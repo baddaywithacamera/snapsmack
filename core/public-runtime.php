@@ -251,6 +251,18 @@ function snapsmack_public_paging_urls(array $response): array
     return $response;
 }
 
+/** Restore the existing floating like control on the CMS side of strict skins. */
+function snapsmack_public_community_dock(PDO $pdo, array $settings, array $item): ?SnapTrustedHtml
+{
+    if (empty($item['id'])) return null;
+    $html = (static function (PDO $pdo, array $settings, array $img): string {
+        ob_start();
+        include __DIR__ . '/community-dock.php';
+        return (string)ob_get_clean();
+    })($pdo, $settings, $item);
+    return trim($html) === '' ? null : SnapTrustedHtml::__snapsmackCmsOnly($html);
+}
+
 function snapsmack_public_runtime(PDO $pdo, array $input, array $settings): array
 {
     // OWNER CONTENT WINS over the reserved word 'archive'. Asked ONCE here,
@@ -265,6 +277,22 @@ function snapsmack_public_runtime(PDO $pdo, array $input, array $settings): arra
     $repository = new SnapPublicRepository($pdo);
     $response = snapsmack_public_controller($repository, $request, $settings);
     $response = snapsmack_public_parse_page_content($pdo, $response);
+    // Restores the dock include removed by 510b001b. The database stays in
+    // core; registered-assets prints the trusted block outside comment panes.
+    // Only skins with a historical floating dock are included. Photogram's
+    // inline like control is deliberately left alone.
+    $dockSkins = ['50-shades-of-noah-grey', 'a-grey-reckoning', 'chaplin',
+        'galleria', 'hip-to-be-square', 'impact-printer', 'new-horizon',
+        'onyx', 'rational-geo', 'scroll', 'slickr', 'true-grit'];
+    $dockManifest = is_array($input['skin_manifest'] ?? null) ? $input['skin_manifest'] : [];
+    $dockSlug = strtolower(str_replace(' ', '-', (string)($dockManifest['name'] ?? '')));
+    if (in_array($response['kind'] ?? '', ['photo', 'post', 'collection'], true)
+        && in_array($dockSlug, $dockSkins, true)) {
+        $response['community_dock'] = snapsmack_public_community_dock(
+            $pdo, $settings, is_array($response['item'] ?? null) ? $response['item'] : []
+        );
+    }
+
     // Comments are one feature with TWO switches: global_comments_enabled in
     // Settings, and community_comments_enabled on the community engine. Only
     // the first was consulted here, so turning the other one off hid the
