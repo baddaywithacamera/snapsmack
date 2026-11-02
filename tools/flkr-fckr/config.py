@@ -128,7 +128,8 @@ def load() -> dict:
     cfg.read(_config_path())
 
     site_url = cfg.get('site', 'url', fallback='')
-    api_key = _decode_pw(cfg.get('site', 'api_key', fallback=''))
+    stored_key = cfg.get('site', 'api_key', fallback='')
+    api_key = _decode_pw(stored_key)
     shared = snap_connections.resolve(site_url, "flkrfckr") if snap_connections else None
     if shared and shared.get('api_key'):
         site_url, api_key = shared['site_url'], shared['api_key']
@@ -136,6 +137,7 @@ def load() -> dict:
         # SnapSmack site
         'site_url':         site_url,
         'api_key':          api_key,
+        'api_key_unreadable': bool(stored_key and not api_key),
         'auth_username':    cfg.get('site', 'auth_username', fallback=''),
         # Username prefilled in the step-up dialog. Convenience only — the
         # password and TOTP code are NEVER stored.
@@ -157,13 +159,24 @@ def load() -> dict:
     }
 
 
-def save(data: dict) -> None:
+def save(data: dict, *, clear_api_key: bool = False) -> None:
     """Write config to disk."""
     cfg = configparser.ConfigParser()
+    existing = configparser.ConfigParser()
+    existing.read(_config_path())
+    # SS-1088: a failed read or omitted key is not an instruction to forget it.
+    # Seal a replacement before opening the output file, so failure preserves it.
+    incoming_key = data.get('api_key', '')
+    if clear_api_key:
+        stored_key = ''
+    elif incoming_key:
+        stored_key = _encode_pw(incoming_key)
+    else:
+        stored_key = existing.get('site', 'api_key', fallback='')
 
     cfg['site'] = {
         'url':           data.get('site_url', ''),
-        'api_key':       _encode_pw(data.get('api_key', '')),
+        'api_key':       stored_key,
         'auth_username': data.get('auth_username', ''),
     }
 
