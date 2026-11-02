@@ -40,6 +40,14 @@ function snap_community_block(?SnapTrustedHtml $block = null, bool $set = false)
     return $current;
 }
 
+/** CMS-owned floating dock, separate from the collapsible comments pane. */
+function snap_community_dock_block(?SnapTrustedHtml $block = null, bool $set = false): ?SnapTrustedHtml
+{
+    static $current = null;
+    if ($set) $current = $block;
+    return $current;
+}
+
 /** Sanitize CMS-rendered rich text into the only trusted HTML type. */
 function snapsmack_trusted_html(string $html): SnapTrustedHtml
 {

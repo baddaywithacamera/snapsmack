@@ -1027,6 +1027,7 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
             $html .= (string)ob_get_clean();
         }
     } elseif ($name === 'registered-assets') {
+        if (snap_community_dock_block() !== null) $html .= (string)snap_community_dock_block();
         $assets=is_array($data['assets']??null)?$data['assets']:[];
         // SS-1042: the owner's saved settings (SNAP_BASE_URL, SNAP_SITE_MODE,
         // the PWA registration and SMACK_CONFIG), printed by the same code as
