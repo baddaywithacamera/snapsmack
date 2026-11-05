@@ -19,6 +19,7 @@
     },
     "default_variant": "garnet",
     "features": {
+        "has_community_dock": true,
         "fedistructure_only": true,
         "supports_wall": false,
         "has_landing": true,

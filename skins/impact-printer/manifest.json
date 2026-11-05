@@ -8,6 +8,7 @@
     "status": "stable",
     "demo_url": "https://pixhellated.ca",
     "features": {
+        "has_community_dock": true,
         "supports_wall": true,
         "archive_layouts": [
             "square",

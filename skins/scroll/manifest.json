@@ -7,6 +7,7 @@
     "description": "A solo photoblog skin with a typographic masthead and selectable native-shape photo walls: columns, rows, square, or asymmetric dense-pack masonry. Built for photographs that refuse to show the whole damn car.",
     "status": "stable",
     "features": {
+        "has_community_dock": true,
         "supports_wall": false,
         "supports_slider": false,
         "has_landing": true,
