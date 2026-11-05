@@ -15,5 +15,73 @@ snapsmack_build_skin_view(['kind'=>'photo','community_dock'=>$block],['site_name
 if (!str_contains((string)snap_render_component('registered-assets',['assets'=>[]]),'ss-cdock-like-btn'))throw new Exception('Registered assets dropped dock');
 snapsmack_build_skin_view(['kind'=>'page'],['site_name'=>'Fixture','base_url'=>'/']);
 if (str_contains((string)snap_render_component('registered-assets',['assets'=>[]]),'ss-cdock-like-btn'))throw new Exception('Dock leaked to next page');
-echo "Actual dock render and disabled/permission gates PASS\n";
+// ---------------------------------------------------------------------------
+// WHO GETS A DOCK. This block is the point of the revision. The gate used to
+// sit inline in snapsmack_public_runtime() and NO test reached it: emptying the
+// entire skin list left every check in this file green. The decision is now a
+// function, and this CALLS it.
+// ---------------------------------------------------------------------------
+$dockFails = 0;
+function dock_cx(bool $cond, string $what): void {
+    global $dockFails;
+    if ($cond) { echo "  ok    $what\n"; } else { $dockFails++; echo "  FAIL  $what\n"; }
+}
+
+$declares    = ['skin_manifest' => ['features' => ['has_community_dock' => true]]];
+$declaresNot = ['skin_manifest' => ['features' => ['has_landing' => true]]];
+
+dock_cx(snapsmack_public_wants_community_dock($declares, 'photo') === true,
+    'a skin that declares the dock gets it on a photograph');
+dock_cx(snapsmack_public_wants_community_dock($declaresNot, 'photo') === false,
+    'a skin that declares none gets none -- PHOTOGRAM keeps its inline control');
+dock_cx(snapsmack_public_wants_community_dock([], 'photo') === false,
+    'no manifest at all gets none rather than erroring');
+dock_cx(snapsmack_public_wants_community_dock(['skin_manifest' => 'not-an-array'], 'photo') === false,
+    'a manifest of the wrong type gets none rather than erroring');
+
+// The kind filter, equally unreachable before.
+foreach (['photo', 'post', 'collection'] as $kind) {
+    dock_cx(snapsmack_public_wants_community_dock($declares, $kind) === true,
+        "the single-subject kind '$kind' gets a dock");
+}
+foreach (['archive', 'hashtag', 'landing', 'page', 'search', 'albums', 'not_found'] as $kind) {
+    dock_cx(snapsmack_public_wants_community_dock($declares, $kind) === false,
+        "the multi-subject kind '$kind' does not -- no single photograph to like");
+}
+
+// NOT A NAME TEST. The old gate derived a slug from the manifest DISPLAY NAME
+// and compared it to directory slugs, so renaming a skin would have removed its
+// dock in silence. Nothing here reads a name.
+$runtimeSrc = (string)file_get_contents(dirname(__DIR__) . '/core/public-runtime.php');
+dock_cx(!str_contains($runtimeSrc, 'a-grey-reckoning'),
+    'the controller no longer names a skin absent from this repository');
+// Counted as declaration and invocation separately, not as a bare name count:
+// a comment mentioning the function would otherwise satisfy the check.
+dock_cx(substr_count($runtimeSrc, 'function snapsmack_public_wants_community_dock(') === 1,
+    'the decision is defined exactly once');
+dock_cx(substr_count($runtimeSrc, 'snapsmack_public_wants_community_dock($input') === 1,
+    'and invoked from exactly one place');
+
+// THE MANIFESTS MUST AGREE WITH THE DECISION. Codex measured a rendered dock on
+// eleven skins; each must declare the flag or its dock is simply gone.
+$expectedDock = ['50-shades-of-noah-grey', 'chaplin', 'galleria', 'hip-to-be-square',
+    'impact-printer', 'new-horizon', 'onyx', 'rational-geo', 'scroll', 'slickr',
+    'true-grit'];
+$declaringDock = [];
+foreach (glob(dirname(__DIR__) . '/skins/*/manifest.json') as $mf) {
+    $data = json_decode((string)file_get_contents($mf), true);
+    if (is_array($data) && !empty($data['features']['has_community_dock'])) {
+        $declaringDock[] = basename(dirname($mf));
+    }
+}
+sort($declaringDock);
+dock_cx($declaringDock === $expectedDock,
+    'exactly the eleven verified skins declare it (got: ' . implode(', ', $declaringDock) . ')');
+foreach ($expectedDock as $slug) {
+    dock_cx(is_file(dirname(__DIR__) . '/skins/' . $slug . '/manifest.json'),
+        "$slug is a real installed skin");
+}
+
+if ($dockFails > 0) throw new Exception("$dockFails dock-gate checks failed");
+echo "Actual dock render, disabled/permission gates and the SKIN GATE PASS\n";
 // ===== SNAPSMACK EOF =====

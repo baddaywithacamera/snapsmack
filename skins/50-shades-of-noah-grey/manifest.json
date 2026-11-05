@@ -11,6 +11,7 @@
         "photoblog"
     ],
     "features": {
+        "has_community_dock": true,
         "supports_wall": true,
         "has_landing": false,
         "post_modes": [
