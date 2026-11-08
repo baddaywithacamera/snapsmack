@@ -193,12 +193,13 @@ def test_close_clears_every_pool():
 
     window = _StandIn()
     for attr, name in (("_scan_pool", "scan"), ("_raw_pool", "raw"),
-                       ("_tiff_pool", "tiff"), ("_pool", "general")):
+                       ("_tiff_pool", "tiff"), ("_pool", "general"),
+                       ("_analysis_pool", "analysis")):  # SS-1222
         setattr(window, attr, _RecordingPool(cleared, name))
 
     library_window.LibraryWindow._clear_all_pools(window)
 
-    assert sorted(cleared) == ["general", "raw", "scan", "tiff"],         f"closing the library left pools running: {sorted(cleared)}"
+    assert sorted(cleared) == ["analysis", "general", "raw", "scan", "tiff"],         f"closing the library left pools running: {sorted(cleared)}"
 
 
 def test_closeevent_actually_calls_it():
