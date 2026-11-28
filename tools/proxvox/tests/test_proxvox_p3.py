@@ -49,6 +49,10 @@ class _ProxmoxMockServer:
         # on /access/ticket and hands back a fresh one. The fake server models
         # that, with a DIFFERENT ticket value so a test can prove the ticket
         # actually rotated rather than just that the call returned 200.
+        #: The ticket a mocked HOST WRITER hands back from its own TOTP
+        #: exchange. Not issued by this fixture, but still a Proxmox ticket,
+        #: so renewal of it has to work.
+        self.host_ticket_value = "PVE:proxvox@pve:fixture-host-session"
         self.renewed_ticket_value = "PVE:proxvox@pve:5678BEEF::sig"
         self.renewed_csrf_value = "ABCD2345:csrf-renewed-value"
         self.renew_401_mode = False
@@ -80,9 +84,21 @@ class _ProxmoxMockServer:
 
                 if self.command == "POST" and self.path == "/api2/json/access/ticket":
                     # SS-1657 renewal: the password IS a live ticket.
+                    #
+                    # host_ticket_value is here because of a real integration
+                    # finding, not for the fixture's convenience. When a HOST
+                    # WRITER is present the ticket Sean's session runs on is
+                    # minted by the host's own TOTP exchange, so the client
+                    # renews a ticket this fixture never issued. Proxmox would
+                    # accept it -- it is Proxmox's own ticket -- and the
+                    # fixture refusing it made the renewal fail, which cleared
+                    # the session and looked exactly like the bug this branch
+                    # fixes. Worth saying because the first reading was that my
+                    # merge had broken renewal.
                     if (parsed_form.get("username") == ["proxvox@pve"]
                             and parsed_form.get("password") in (
                                 [server_ref.ticket_value],
+                                [server_ref.host_ticket_value],
                                 [server_ref.renewed_ticket_value])):
                         server_ref.renew_requests += 1
                         if server_ref.renew_401_mode:
@@ -223,6 +239,7 @@ class ProxVoxP3Tests(unittest.TestCase):
             os.rmdir(self.tmp_dir)
 
     def _client(self, ticket_ttl=7200, expiry_timer_factory=None,
+                host_writer=None,
                 window_seconds=None, renew_margin=None) -> WriteClient:
         # SS-1657 added the 24-hour window. The defaults here stay as they
         # were so every test written before it still describes the same client.
@@ -240,8 +257,71 @@ class ProxVoxP3Tests(unittest.TestCase):
             clock=self.clock,
             ticket_ttl=ticket_ttl,
             expiry_timer_factory=expiry_timer_factory,
+            host_writer=host_writer,
             **extra,
         )
+
+    def test_a_host_that_returns_no_session_id_authorises_nothing(self):
+        """A mutant survived here, and it was the dangerous kind.
+
+        Removing the client's check that the host returned a session id left
+        every test green. The client would then have held a 24-hour deadline
+        with no id to attest with, so every later call would have gone out
+        carrying an empty session and been refused one at a time -- after Sean
+        had already spent his TOTP and been told he was authorised.
+
+        FAIL CLOSED AT AUTHORISATION. A client with no boundary it can name is
+        a client that is not authorised, and it has to say so then, not an
+        hour later.
+        """
+        from unittest.mock import Mock
+
+        for broken in ({}, {"session": None}, {"session": ""},
+                       {"session": "short"}, {"session": "D" * 64},
+                       {"session": "g" * 64}, {"session": " " + "d" * 63},
+                       {"session": "d" * 63}, {"session": "d" * 65},
+                       {"session": 12345}):
+            host = Mock()
+            host.authorize_session.return_value = dict({
+                "ticket": "PVE:proxvox@pve:fixture-host-ticket",
+                "csrf": "fixture-host-csrf",
+                "expires_at": 4600.0,
+            }, **broken)
+            wc = self._client(host_writer=host)
+            with self.assertRaises(Refused, msg=repr(broken)) as caught:
+                wc.authorize("proxvox@pve", "good-pass", "123456")
+            self.assertIn("session id", str(caught.exception), repr(broken))
+            # AND NOTHING IS LEFT BEHIND. A refusal that still set the clock
+            # would leave a client reporting time it could not use.
+            self.assertFalse(wc.is_authorized(), repr(broken))
+            self.assertEqual(wc.seconds_remaining(), 0, repr(broken))
+
+    def test_host_writer_receives_the_real_second_stage_and_explicit_revoke(self):
+        from unittest.mock import Mock
+
+        host = Mock()
+        host.authorize_session.return_value = {
+            "ticket": "PVE:proxvox@pve:fixture-host-ticket",
+            "csrf": "fixture-host-csrf",
+            "expires_at": 4600.0,
+            "session": "d" * 64,
+        }
+        wc = self._client(host_writer=host)
+        auth = wc.authorize("proxvox@pve", "good-pass", "123456")
+        self.assertEqual(len(self.server.requests), 1)
+        self.assertEqual(auth["expires_at"], 4600.0)
+        host.authorize_session.assert_called_once_with(
+            "proxvox@pve", self.server.challenge_value, "123456",
+        )
+        self.assertTrue(wc.is_authorized())
+        wc.revoke()
+        self.assertFalse(wc.is_authorized())
+        # REVOKE NAMES THE SESSION, NOT THE TICKET. A revoke carrying the
+        # ticket could only ever reach the host while the FIRST ticket was
+        # still current; after a renewal it asked the host to close a session
+        # that, by the host's own key, did not exist -- and the window stayed
+        # open while this client reported it shut.
+        host.revoke_session.assert_called_once_with("proxvox@pve", "d" * 64)
 
     def test_host_guard_and_separation_from_p1(self):
         with self.assertRaises(WrongHost):
@@ -257,6 +337,74 @@ class ProxVoxP3Tests(unittest.TestCase):
         with self.assertRaises(Refused):
             p1.call("POST", "/nodes/pve/lxc/101/status/start")
         self.assertEqual(len(self.server.requests), 0)
+
+    def test_one_host_authorization_covers_distinct_actions_for_twenty_four_hours(self):
+        from unittest.mock import Mock
+
+        host = Mock()
+        host.authorize_session.return_value = {
+            "ticket": "PVE:proxvox@pve:fixture-host-session",
+            "csrf": "fixture-host-csrf",
+            "expires_at": self.clock() + 86_400,
+            "session": "e" * 64,
+        }
+        timers = []
+        client = self._client(host_writer=host, ticket_ttl=None,
+                              expiry_timer_factory=self._timer_factory(timers))
+        client.authorize("proxvox@pve", "good-pass", "123456")
+        self.assertEqual(client.seconds_remaining(), 86_400)
+        first = json.loads(client.mint_file_grant(target="101", path="/first", sha256="a" * 64))
+
+        # THE TICKET IS ACTUALLY ROTATED HERE, eleven times, rather than
+        # claimed in a comment. The previous version of this test advanced the
+        # clock 23 hours with no renewal and asserted the ticket was
+        # unchanged -- which was true only because nothing had renewed it. It
+        # was describing a client that had sat idle, not one that had held a
+        # window open.
+        for _ in range(11):
+            self.clock.advance(7200 - 300)
+            live = [t for t in timers if not t.cancelled]
+            self.assertTrue(live, "nothing was scheduled to renew the ticket")
+            live[-1].fire()
+        self.clock.advance(23 * 60 * 60 - 11 * (7200 - 300))
+
+        self.assertEqual(self.server.renew_requests, 11)
+        second = json.loads(client.mint_file_grant(target="101", path="/second", sha256="b" * 64))
+        self.assertEqual(client.seconds_remaining(), 3600)
+
+        # THE TICKET CHANGED AND THE SESSION DID NOT. That sentence is the
+        # whole fix. Asserting the tickets were EQUAL, as this test used to,
+        # could only pass while no renewal had happened.
+        self.assertNotEqual(first["ticket"], second["ticket"])
+        self.assertEqual(second["ticket"], self.server.renewed_ticket_value)
+        self.assertEqual(first["session"], second["session"])
+        plan = {"target": "102"}
+        client.preview_db_update(plan)
+        client.run_db_update(plan, "expected-db")
+        client.preview_maintenance("101", "systemd", "apache2")
+        client.run_maintenance("101", "systemd", "apache2", "expected-service")
+        # THE SECOND ELEMENT IS THE SESSION ID AND THAT IS THE POINT OF THIS
+        # TEST. 23 hours in, the ticket has rotated eleven times -- measured
+        # above, not assumed -- and what the host is asked to attest against is
+        # the id it minted once, which has not changed. Sending the current
+        # ticket here, which is what this used to do, is precisely the call the
+        # host would have refused.
+        owner = ("proxvox@pve", "e" * 64)
+        self.assertEqual(first["session"], "e" * 64)
+        host.preview_db_update.assert_called_once_with(*owner, plan)
+        host.run_db_update.assert_called_once_with(*owner, plan, "expected-db")
+        host.preview_maintenance.assert_called_once_with(*owner, "101", "systemd", "apache2", None)
+        host.run_maintenance.assert_called_once_with(*owner, "101", "systemd", "apache2", "expected-service", None)
+        self.assertEqual(host.authorize_session.call_count, 1)
+        client.revoke()
+        self.assertEqual(client.seconds_remaining(), 0)
+        host.revoke_session.assert_called_once()
+        with self.assertRaises(Refused):
+            client.preview_db_update(plan)
+        with self.assertRaises(Refused):
+            client.run_maintenance("101", "systemd", "apache2", "expected-service")
+        self.assertEqual(host.preview_db_update.call_count, 1)
+        self.assertEqual(host.run_maintenance.call_count, 1)
 
     def test_unauthenticated_write_is_refused_and_logged(self):
         wc = self._client()
@@ -479,6 +627,77 @@ class ProxVoxP3Tests(unittest.TestCase):
         for secret in ("good-pass", "123456", self.server.ticket_value,
                        self.server.csrf_value):
             self.assertNotIn(secret, raw)
+
+    def test_the_shell_cannot_read_what_the_read_path_refuses(self):
+        """SS-1663. The hole was one `cat` wide.
+
+        container_read and root_read enforced Sean's four-entry blocklist.
+        The GENERAL SHELL his 12:56 ruling opens on the host and in every
+        container did not, so `cat /etc/pve/priv/tfa.cfg` ran while the
+        dedicated read of that exact file was refused. The list read as
+        covered and was walkable by the most obvious route there is.
+
+        RUN, not asserted about. The client is driven for real and the fake
+        console is asked afterwards whether anything reached it.
+        """
+        class Console:
+            def __init__(self):
+                self.ran = []
+            def run(self, text):
+                self.ran.append(text)
+                return "ok"
+            def close(self):
+                pass
+
+        console = Console()
+        wc = self._client()
+        wc.authorize("proxvox@pve", "good-pass", "123456")
+        opened = wc.open_container_console("proxmox", 106, connector=lambda **_: console)
+
+        with self.assertRaises(Refused) as caught:
+            wc.run_container_command(opened, "cat /etc/pve/priv/tfa.cfg")
+        self.assertIn("tfa.cfg", str(caught.exception))
+
+        # NOTHING REACHED THE CONSOLE. The refusal happens before the command
+        # leaves the machine, which is the difference between a guard and a
+        # disapproving log entry.
+        self.assertEqual(console.ran, [])
+
+        # AND IT IS LOGGED, which is Sean's 15:02 ruling: a blocked read is
+        # logged, not silently dropped.
+        blocked = [r for r in self.audit.records()
+                   if r["action"] == "container_command_blocked"]
+        self.assertEqual(len(blocked), 1)
+        self.assertIn("tfa.cfg", blocked[0]["detail"]["command"])
+        self.assertIn("2026-11-28", blocked[0]["detail"]["why"])
+        # It did NOT also record a write call, or the log would say the
+        # command ran.
+        self.assertEqual([r for r in self.audit.records()
+                          if r["action"] == "container_write_call"], [])
+
+        # THE SESSION IS STILL LIVE. A refusal is not a revoke: Sean mistyping
+        # a blocked path must not cost him the window and a second TOTP.
+        self.assertTrue(wc.is_authorized())
+        self.assertEqual(wc.run_container_command(opened, "pvesh get /version"), "ok")
+        self.assertEqual(console.ran, ["pvesh get /version"])
+
+        # AND WHAT HE LEFT READABLE IS STILL READABLE. Closing the shell hole
+        # must not quietly add a fifth entry to a list he called COMPLETE.
+        self.assertEqual(wc.run_container_command(opened, "cat /etc/shadow"), "ok")
+
+        # THE HOST SHELL TOO, ASSERTED RATHER THAN REASONED ABOUT. Both
+        # open_container_console and open_host_console append to the same list
+        # and run_container_command is the only run path, so the guard should
+        # cover the host. "Should" is what this line replaces -- and the host
+        # is where /etc/pve/priv actually lives, so it is the case that
+        # matters most.
+        host_console = Console()
+        host = wc.open_host_console("proxmox", connector=lambda **_: host_console)
+        with self.assertRaises(Refused):
+            wc.run_container_command(host, "cat /etc/pve/priv/authkey.key")
+        self.assertEqual(host_console.ran, [])
+        self.assertEqual(wc.run_container_command(host, "pveversion"), "ok")
+        self.assertEqual(host_console.ran, ["pveversion"])
 
     def test_a_logged_command_is_redacted_but_its_digest_is_of_the_original(self):
         """Sean 14:56 "blank", measured on what write_client ACTUALLY records.
@@ -874,6 +1093,86 @@ class ProxVoxP3Tests(unittest.TestCase):
         self.assertNotIn(
             "container_console_open", [row["action"] for row in self.audit.records()]
         )
+
+
+    # ── SS-1507: the grant for the scoped FILE writer ────────────────────
+    #
+    # The Proxmox API cannot put a file on the host, so the scoped writer is a
+    # forced SSH command, and it refuses to act on the SSH account alone. The
+    # grant is what proves a live owner login. These check the thing that
+    # matters most about it: that the ticket inside it never reaches anywhere
+    # else, and that it authorises exactly ONE operation.
+
+    def test_a_grant_needs_a_live_session(self):
+        wc = self._client()
+        with self.assertRaises(Refused):
+            wc.mint_file_grant(target="host", path="/var/www/x.php",
+                               sha256="a" * 64)
+        self.assertIn("file_grant_refused",
+                      [r["action"] for r in self.audit.records()])
+
+    def test_a_grant_is_bound_to_target_path_and_content(self):
+        wc = self._client()
+        wc.authorize("proxvox@pve", "good-pass", "123456")
+        grant = json.loads(wc.mint_file_grant(
+            target="host", path="/var/www/x.php", sha256="B" * 64))
+        self.assertEqual(grant["target"], "host")
+        self.assertEqual(grant["path"], "/var/www/x.php")
+        self.assertEqual(grant["sha256"], "b" * 64)   # normalised to lower case
+        self.assertEqual(grant["user"], "proxvox@pve")
+        self.assertTrue(grant["ticket"])
+
+    def test_the_grant_cannot_outlive_the_session_it_rests_on(self):
+        # A session with 60 seconds left must not mint a 300-second grant: the
+        # host would still accept it after the owner's authorisation lapsed.
+        wc = self._client(ticket_ttl=60)
+        wc.authorize("proxvox@pve", "good-pass", "123456")
+        grant = json.loads(wc.mint_file_grant(
+            target="host", path="/var/www/x.php", sha256="c" * 64, seconds=300))
+        self.assertLessEqual(grant["expires"], float(self.clock()) + 60)
+
+    def test_an_over_long_grant_is_refused_not_quietly_shortened(self):
+        wc = self._client()
+        wc.authorize("proxvox@pve", "good-pass", "123456")
+        with self.assertRaises(Refused):
+            wc.mint_file_grant(target="host", path="/var/www/x.php",
+                               sha256="d" * 64, seconds=3600)
+
+    def test_a_content_hash_that_is_not_a_sha256_is_refused(self):
+        wc = self._client()
+        wc.authorize("proxvox@pve", "good-pass", "123456")
+        for bad in ("", "nope", "e" * 63, "g" * 64):
+            with self.subTest(sha256=bad):
+                with self.assertRaises(Refused):
+                    wc.mint_file_grant(target="host", path="/var/www/x.php",
+                                       sha256=bad)
+
+    def test_minting_a_grant_never_writes_the_ticket_to_the_audit(self):
+        wc = self._client()
+        wc.authorize("proxvox@pve", "good-pass", "123456")
+        grant = json.loads(wc.mint_file_grant(
+            target="host", path="/var/www/x.php", sha256="f" * 64))
+        blob = json.dumps(self.audit.records(), default=str)
+        self.assertNotIn(grant["ticket"], blob)
+        self.assertIn("file_grant_minted", [r["action"] for r in self.audit.records()])
+
+    def test_a_revoked_session_cannot_mint_a_grant(self):
+        wc = self._client()
+        wc.authorize("proxvox@pve", "good-pass", "123456")
+        wc.revoke("test")
+        with self.assertRaises(Refused):
+            wc.mint_file_grant(target="host", path="/var/www/x.php",
+                               sha256="a" * 64)
+
+    def test_the_client_exposes_no_other_route_to_the_ticket(self):
+        # THE POINT OF mint_file_grant IS ENCAPSULATION. If some public
+        # accessor also handed out the ticket, any helper could assemble its
+        # own grant and the binding above would be advisory.
+        wc = self._client()
+        wc.authorize("proxvox@pve", "good-pass", "123456")
+        public = [name for name in dir(wc)
+                  if not name.startswith("_") and "ticket" in name.lower()]
+        self.assertEqual(public, [], public)
 
 
 if __name__ == "__main__":

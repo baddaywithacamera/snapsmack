@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from proxvox.secrets import (                                  # noqa: E402
     BLOCKED_READ_PATHS, BLOCKED_READ_PREFIXES, REDACTED,
-    blocked_read_reason, redact_command,
+    blocked_command_reason, blocked_read_reason, redact_command,
 )
 
 
@@ -210,6 +210,79 @@ class BlocklistTests(unittest.TestCase):
     def test_an_empty_path_is_not_blocked(self):
         self.assertEqual(blocked_read_reason(""), "")
         self.assertEqual(blocked_read_reason(None), "")
+
+
+class BlockedCommandTests(unittest.TestCase):
+    """SS-1663: the general shell could read what the read path refused.
+
+    container_read and root_read enforced Sean's list. The shell his 12:56
+    ruling opens on the host and in every container did not, so one `cat`
+    walked round the whole thing while the list READ as covered.
+    """
+
+    def test_the_obvious_route_is_refused(self):
+        for command in ("cat /etc/pve/priv/tfa.cfg",
+                        "less /etc/pve/priv/authkey.key",
+                        "cp /etc/pve/priv/token.cfg /tmp/x",
+                        "head -1 /etc/pve/priv/tfa.cfg | base64",
+                        "cat /var/lib/proxvox/spent-grants/*",
+                        "ls /run/proxvox/write-sessions",
+                        "rm /run/proxvox/write-nonces/abc",
+                        "cat /etc//pve/priv/tfa.cfg",
+                        "cat \\etc\\pve\\priv\\tfa.cfg"):
+            reason = blocked_command_reason(command)
+            self.assertNotEqual(reason, "", command)
+            self.assertIn("2026-11-28", reason, command)
+
+    def test_the_state_directories_are_blocked_as_WRITES_too(self):
+        """Not just reads. Entry 4 exists so the tool cannot extend its own
+        window, and writing or deleting that state does it just as well as
+        reading it -- removing a spent-grant record would make a spent grant
+        work again."""
+        for command in ("rm -rf /var/lib/proxvox/spent-grants",
+                        "echo '{}' > /run/proxvox/write-sessions/x.json",
+                        "truncate -s 0 /var/lib/proxvox/spent-grants"):
+            self.assertNotEqual(blocked_command_reason(command), "", command)
+
+    def test_ordinary_work_is_NOT_refused(self):
+        """A guard that refuses the day's real work gets turned off."""
+        for command in ("systemctl restart apache2",
+                        "mysql -e 'SELECT COUNT(*) FROM snap_images'",
+                        "cat /var/www/snapsmack.ca/core/db.php",
+                        "cat /etc/shadow",
+                        "cat /root/.ssh/id_rsa",
+                        "cat /etc/pve/priv/other.cfg",
+                        "tail -200 /var/log/apache2/error.log",
+                        "php -l /var/www/snapsmack.ca/index.php",
+                        "ls /var/lib/mysql"):
+            self.assertEqual(blocked_command_reason(command), "", command)
+
+    def test_what_sean_left_readable_stays_readable_in_the_shell_too(self):
+        """His 23 November ruling, and the shell must not quietly tighten it.
+
+        Password hashes and private keys stay readable inside the window.
+        Enforcing the list in the shell is about closing a hole in entries
+        1-4, not about adding a fifth.
+        """
+        self.assertEqual(blocked_command_reason("cat /etc/shadow"), "")
+        self.assertEqual(blocked_command_reason("cat /root/.ssh/id_rsa"), "")
+
+    def test_empty_and_odd_input(self):
+        for odd in ("", None, "   ", "\n"):
+            self.assertEqual(blocked_command_reason(odd), "")
+
+    def test_it_says_what_it_cannot_do(self):
+        """AND IT IS NOT A SANDBOX, asserted so nobody reads it as one.
+
+        `cat $F` is not caught and cannot be. The docstring says so; this
+        test pins that it says so, because the dangerous version of this
+        function is the one somebody later believes is complete.
+        """
+        self.assertEqual(blocked_command_reason("cat $F"), "")
+        self.assertEqual(blocked_command_reason("sh /tmp/read-it.sh"), "")
+        doc = blocked_command_reason.__doc__ or ""
+        self.assertIn("not a sandbox", doc)
+        self.assertIn("cannot", doc)
 
 
 if __name__ == "__main__":                                      # pragma: no cover

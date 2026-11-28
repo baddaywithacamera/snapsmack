@@ -17,6 +17,7 @@ Sean's rulings (2026-11-22 15:50, 15:51, 16:44):
 
 import hashlib
 import json
+import math
 import re
 import threading
 import time
@@ -26,7 +27,7 @@ import urllib.request
 
 from . import host_guard
 from .broker import Refused, _path_refusal
-from .secrets import redact_command
+from .secrets import blocked_command_reason, redact_command
 from .tls_pin import CertificatePinError, pinned_https_opener
 
 ALLOWED_METHODS = ("POST", "PUT", "DELETE", "GET")
@@ -56,8 +57,9 @@ class WriteClient:
 
     def __init__(self, base_url: str, audit, pinned_guid: str,
                  actual_guid: str = None, opener=None, verify_host: bool = True,
-                 clock=None, ticket_ttl: int = PROXMOX_TICKET_TTL_SECONDS,
+                 clock=None, ticket_ttl: int | None = None,
                  certificate_sha256: str = "", expiry_timer_factory=None,
+                 host_writer=None,
                  window_seconds: int = PROXVOX_WRITE_WINDOW_SECONDS,
                  renew_margin: int = 300):
         if verify_host:
@@ -84,19 +86,36 @@ class WriteClient:
             self.audit.record("tls_refused", {"why": "Proxmox URL is not HTTPS"})
             raise Refused("PROX VOX requires an HTTPS Proxmox URL.")
         self._clock = clock or time.time
-        self._ticket_ttl = max(1, int(ticket_ttl))
+        self._ticket_ttl = max(1, int(ticket_ttl)) if ticket_ttl is not None else None
+        if host_writer is None:
+            self._ticket_ttl = min(self._ticket_ttl or PROXMOX_TICKET_TTL_SECONDS,
+                                   PROXMOX_TICKET_TTL_SECONDS)
         # The outer bound on one authorisation. A ticket lives 2 hours; the
         # window may span many tickets and still only ever one TOTP.
         self._window_seconds = max(1, int(window_seconds))
         # Renew THIS EARLY, so a renewal that fails does not leave a dead
         # ticket in the middle of somebody's write.
         self._renew_margin = max(1, int(renew_margin))
+        # WHAT THE RENEWAL TIMER COUNTS, which is not the same as the ticket
+        # TTL. With a host writer, ticket_ttl is None because the HOST's
+        # expiry governs the session -- but the Proxmox ticket underneath
+        # still dies after 7200 seconds and the host verifies it live on every
+        # call, so it still has to be renewed on the Proxmox schedule.
+        # Scheduling off None would have meant no renewal at all in exactly
+        # the configuration Sean uses.
+        self._renew_ttl = self._ticket_ttl or PROXMOX_TICKET_TTL_SECONDS
         self._expiry_timer_factory = expiry_timer_factory or threading.Timer
         self._certificate_sha256 = certificate_sha256
+        self._host_writer = host_writer
         self._session_lock = threading.RLock()
 
         self._username: str = ""
         self._ticket: str = ""
+        #: The host's stable session id, minted once when the TOTP is accepted
+        #: and carried unchanged across every ticket renewal. The ticket above
+        #: rotates; this does not, and it is what the 24-hour window is keyed
+        #: to on both sides.
+        self._session: str = ""
         self._csrf_token: str = ""
         self._expires_at: float = 0.0
         self._window_ends_at: float = 0.0
@@ -121,6 +140,7 @@ class WriteClient:
             self._container_consoles = []
             self._username = ""
             self._ticket = ""
+            self._session = ""
             self._csrf_token = ""
             self._expires_at = 0.0
             self._window_ends_at = 0.0
@@ -137,7 +157,10 @@ class WriteClient:
             # advancing between scheduling and firing, which is true of a real
             # clock and not of a test one -- so the window could never be
             # observed closing. The intent belongs in the schedule.
-            wake_in = max(1, self._ticket_ttl - self._renew_margin)
+            # _renew_ttl, not _ticket_ttl: with a host writer the latter is
+            # None because the host's expiry governs, and arithmetic on None
+            # would have raised here in exactly the configuration Sean uses.
+            wake_in = max(1, self._renew_ttl - self._renew_margin)
             window_left = self._window_ends_at - float(self._clock())
             final = window_left <= wake_in
             if final:
@@ -175,6 +198,24 @@ class WriteClient:
                 self._clear_session()
                 return False
             return True
+
+    def seconds_remaining(self) -> int:
+        """How long this authorisation has left. THE WINDOW, not the ticket.
+
+        It used to return the ticket's remaining time. With the 24-hour window
+        that is the wrong number and it is the number Sean reads: two hours
+        into a day-long authorisation it would have said two hours left, and
+        the renewal that was about to happen would have made it a lie in the
+        other direction a minute later.
+
+        What one TOTP bought is the window. The ticket underneath it is an
+        implementation detail the renewal handles, and a detail nobody should
+        have to know about to answer "how long have I got".
+        """
+        with self._session_lock:
+            if not self.is_authorized():
+                return 0
+            return max(0, math.ceil(self._window_ends_at - float(self._clock())))
 
     # ── P3 Option A: /access/ticket + TFA ────────────────────────────────
     def authorize(self, username: str, password: str, otp: str,
@@ -242,6 +283,8 @@ class WriteClient:
                 raise Refused("Proxmox /access/ticket returned non-JSON response.")
             return payload, status
 
+        if self._host_writer is not None and self.is_authorized():
+            self.revoke("reauthorize")
         stage_one, stage_one_status = request_stage(1, {
             "username": user,
             "password": pw,
@@ -262,15 +305,51 @@ class WriteClient:
                 "Proxmox /access/ticket did not return the required TFA challenge."
             )
 
-        stage_two, status = request_stage(2, {
-            "username": user,
-            "tfa-challenge": challenge,
-            "password": "totp:" + code,
-        })
-        data = stage_two.get("data") if isinstance(stage_two, dict) else None
-        ticket = (data or {}).get("ticket") if isinstance(data, dict) else None
-        csrf = ((data or {}).get("CSRFPreventionToken")
-                if isinstance(data, dict) else None)
+        host_expiration = None
+        host_session = ""
+        if self._host_writer is not None:
+            data = self._host_writer.authorize_session(user, challenge, code)
+            ticket = data.get("ticket") if isinstance(data, dict) else None
+            csrf = data.get("csrf") if isinstance(data, dict) else None
+            host_expiration = data.get("expires_at") if isinstance(data, dict) else None
+            host_session = data.get("session") if isinstance(data, dict) else None
+            if (not isinstance(host_expiration, (int, float))
+                    or not float(self._clock()) < host_expiration < float("inf")):
+                raise Refused("the host did not return an active writer expiry")
+            # THE SESSION ID IS THE 24-HOUR BOUNDARY AND IS REQUIRED.
+            #
+            # It is minted once, when the host accepts the TOTP, and every
+            # later call carries it. Without it the host keyed the session off
+            # the TICKET, which lives 7200 seconds -- so the first renewal
+            # pointed the lookup at a filename that had never been written and
+            # the window died, silently, while this client went on reporting
+            # the twenty-two hours it believed it had.
+            #
+            # REFUSED RATHER THAN DEFAULTED. A client that carried on without
+            # it would be a client with no boundary it could name.
+            # HEX, NOT JUST 64 LOWERCASE CHARACTERS. My first version checked
+            # the length and the case and nothing else, so "g" * 64 passed
+            # here and was refused by the HOST on the first operation --
+            # after Sean had spent his TOTP and been told he was authorised.
+            # Found by the test written for this, which is the only reason it
+            # is not still true.
+            if (not isinstance(host_session, str) or len(host_session) != 64
+                    or host_session != host_session.strip()
+                    or not re.fullmatch(r"[0-9a-f]{64}", host_session)):
+                raise Refused(
+                    "the host did not return a write session id. Without one "
+                    "there is no 24-hour boundary this client can hold on to, "
+                    "so nothing is authorised.")
+            status = 200
+        else:
+            stage_two, status = request_stage(2, {
+                "username": user,
+                "tfa-challenge": challenge,
+                "password": "totp:" + code,
+            })
+            data = stage_two.get("data") if isinstance(stage_two, dict) else None
+            ticket = data.get("ticket") if isinstance(data, dict) else None
+            csrf = data.get("CSRFPreventionToken") if isinstance(data, dict) else None
 
         if (not isinstance(ticket, str) or not ticket.strip()
                 or ticket.startswith("PVE:!tfa!")
@@ -290,13 +369,31 @@ class WriteClient:
         self._clear_session()
         with self._session_lock:
             self._username = user
+            self._session = host_session if self._host_writer is not None else ""
             self._ticket = ticket.strip()
             self._csrf_token = csrf.strip()
-            self._expires_at = now + self._ticket_ttl
-            # THE WINDOW IS SET BY THE TOTP AND BY NOTHING ELSE. _renew() must
-            # never touch it, or a renewal would extend the window and one TOTP
-            # would last for ever.
+            # TWO BOUNDS, AND THIS IS WHERE THE WHOLE INTEGRATION LIVES.
+            #
+            # The INNER bound is the Proxmox ticket. It lives 7200 seconds and
+            # is renewed, about eleven times across a day.
+            self._expires_at = now + self._renew_ttl
+            # The OUTER bound is the window, set by the TOTP and never
+            # extended -- _renew() must not touch it, or one TOTP would last
+            # for ever.
+            #
+            # WITH A HOST WRITER THE HOST'S EXPIRY *IS* THAT BOUNDARY. That is
+            # what "one boundary visible to both sides" means in code: the
+            # host minted the session and knows when it dies, so the client
+            # takes that number rather than inventing its own. Capped by our
+            # own window too, so a host answering with a longer one cannot
+            # stretch what Sean authorised, and the lower of the two always
+            # wins.
             self._window_ends_at = now + self._window_seconds
+            if host_expiration is not None:
+                self._window_ends_at = min(self._window_ends_at,
+                                           float(host_expiration))
+            # The ticket bound can never outlast the window either.
+            self._expires_at = min(self._expires_at, self._window_ends_at)
             self._renewals = 0
             self._schedule_expiry()
 
@@ -377,7 +474,14 @@ class WriteClient:
                 return False
             self._ticket = fresh
             self._csrf_token = csrf
-            self._expires_at = now + self._ticket_ttl
+            # _renew_ttl, and this one was a real crash rather than a tidy-up.
+            # _ticket_ttl is None whenever a host writer is present, which is
+            # Sean's configuration, so `now + None` raised a TypeError inside
+            # the renewal timer -- on a background thread, where it surfaced
+            # as an unhandled-thread warning and a cleared session rather than
+            # as a failure anyone would read. The test only found it once it
+            # actually drove a renewal instead of advancing the clock past one.
+            self._expires_at = min(now + self._renew_ttl, self._window_ends_at)
             self._renewals += 1
             # _window_ends_at IS NOT TOUCHED. That is the whole safety
             # property: renewing extends the TICKET and never the window, so
@@ -389,7 +493,7 @@ class WriteClient:
         self.audit.record("write_renewed", {
             "username": user,
             "renewals": renewals,
-            "expires_at": now + self._ticket_ttl,
+            "expires_at": min(now + self._renew_ttl, window_ends_at),
             "window_ends_at": window_ends_at,
         })
         return True
@@ -397,14 +501,153 @@ class WriteClient:
     # ── P5: manual revoke ────────────────────────────────────────────────
     def revoke(self, reason: str = "manual") -> None:
         """Immediately invalidate the in-memory write session."""
-        was_active = bool(self._ticket or self._csrf_token)
-        user = self._username
-        self._clear_session()
+        with self._session_lock:
+            ticket = self._ticket
+            session = self._session
+            was_active = bool(ticket or self._csrf_token)
+            user = self._username
+            self._clear_session()
+        # EARLY REVOKE HAS TO REACH THE HOST, and reaching it means naming the
+        # session rather than whichever ticket happened to be current. A revoke
+        # sent with a renewed ticket used to hit a path that was never written,
+        # be refused as "no active session", and leave the real window open on
+        # the host while this client reported it closed.
+        if self._host_writer is not None and session:
+            try:
+                self._host_writer.revoke_session(user, session)
+            except Refused:
+                self.audit.record("write_host_revoke_failed", {"username": user})
+                raise
         self.audit.record("write_revoked", {
             "username": user,
             "was_active": was_active,
             "reason": str(reason or "manual"),
         })
+
+    # ── SS-1507: a grant for the scoped FILE writer ──────────────────────
+    #
+    # The Proxmox API has no way to put a file on the host, which is why the
+    # scoped writer exists as a forced SSH command instead. That writer will
+    # not act on the SSH account alone -- Codex's P0 -- so it demands a grant
+    # proving a live owner login, and this is where one is minted.
+    #
+    # THE TICKET NEVER LEAVES THIS OBJECT BY ANY OTHER ROUTE. There is no
+    # accessor for it and no caller needs one: the grant is built in here,
+    # bound to one operation, and handed out already sealed. A client that
+    # exposed the ticket so a helper could assemble its own grant would be a
+    # client that hands a live Proxmox credential to any code that asks.
+    MAX_FILE_GRANT_SECONDS = 900
+
+    def _host_operation(self, operation, *args):
+        with self._session_lock:
+            if self._host_writer is None or not self.is_authorized():
+                raise Refused("This operation needs an active PROX VOX host session.")
+            # THE SESSION, NOT THE TICKET, is what the host attests against.
+            # Every one of these operations used to send the ticket, so every
+            # one of them would have started refusing two hours into a
+            # twenty-four hour window.
+            username, session = self._username, self._session
+        return getattr(self._host_writer, operation)(username, session, *args)
+
+    def preview_db_update(self, plan):
+        return self._host_operation("preview_db_update", plan)
+
+    def signed_release_status(self, site, version):
+        return self._host_operation("signed_release_status", site, version)
+
+    def start_signed_release(self, site, version):
+        return self._host_operation("start_signed_release", site, version)
+
+    def run_db_update(self, plan, expected):
+        return self._host_operation("run_db_update", plan, expected)
+
+    def preview_maintenance(self, target, action, subject, value=None):
+        return self._host_operation("preview_maintenance", target, action, subject, value)
+
+    def run_maintenance(self, target, action, subject, expected, value=None):
+        return self._host_operation("run_maintenance", target, action, subject, expected, value)
+
+    def mint_file_grant(self, *, target: str, path: str, sha256: str,
+                        seconds: int = 300) -> str:
+        """A single-operation grant as JSON, or Refused if not authorised.
+
+        BOUND TO THE OPERATION, not to the session. target, path and the
+        content hash all travel inside the grant, and the host checks each
+        one against the write actually asked for. So a grant obtained for one
+        file cannot be replayed against another, and a grant obtained for one
+        set of bytes cannot authorise different bytes at the same path.
+        """
+        if not self.is_authorized():
+            self.audit.record("file_grant_refused", {
+                "target": str(target), "path": str(path),
+                "why": "no live owner session; authorise again",
+            })
+            raise Refused(
+                "a file write needs a live owner login with password and "
+                "authenticator. Authorise and retry.")
+        # A NONSENSE LIFETIME IS REFUSED, NOT REPAIRED. Muse's note: this
+        # clamped a negative or zero request up to one second, so a caller
+        # asking for -60 got a grant rather than an error. Quietly turning a
+        # caller's mistake into a different working value is how a mistake
+        # survives to be depended on.
+        try:
+            wanted = int(seconds)
+        except (TypeError, ValueError):
+            wanted = 0
+        if wanted < 1:
+            self.audit.record("file_grant_refused", {
+                "target": str(target), "path": str(path),
+                "why": "a grant lifetime must be at least one second",
+            })
+            raise Refused("a grant lifetime must be a whole number of seconds, at least one.")
+        if wanted > self.MAX_FILE_GRANT_SECONDS:
+            # REFUSE, DO NOT SILENTLY SHORTEN. A caller that asked for an
+            # hour should be told it cannot have one, not handed five minutes
+            # and left believing it has an hour.
+            self.audit.record("file_grant_refused", {
+                "target": str(target), "path": str(path),
+                "why": "asked for %ds, cap is %ds" % (wanted, self.MAX_FILE_GRANT_SECONDS),
+            })
+            raise Refused(
+                "a grant may run at most %d seconds; %d was asked for."
+                % (self.MAX_FILE_GRANT_SECONDS, wanted))
+        digest = str(sha256 or "").strip().lower()
+        if not re.fullmatch(r"[0-9a-f]{64}", digest):
+            self.audit.record("file_grant_refused", {
+                "target": str(target), "path": str(path),
+                "why": "the content hash is not a sha256",
+            })
+            raise Refused("the content hash must be a 64-character sha256.")
+
+        with self._session_lock:
+            # THE GRANT CANNOT OUTLIVE THE TICKET IT RESTS ON. A grant that
+            # expired later than the session would be a grant the host might
+            # still accept after the owner's authorisation had lapsed.
+            expires = min(float(self._clock()) + wanted, float(self._expires_at))
+            grant = {
+                "user": self._username,
+                "ticket": self._ticket,
+                # THE SESSION TRAVELS WITH THE GRANT. The host checks the
+                # ticket is live AND the session is inside its window; the
+                # ticket under this grant may already have been renewed twice
+                # by the time the write lands, and that must not matter.
+                "session": self._session,
+                "expires": expires,
+                "target": str(target),
+                "path": str(path),
+                "sha256": digest,
+            }
+        self.audit.record("file_grant_minted", {
+            "user": grant["user"],
+            "target": grant["target"],
+            "path": grant["path"],
+            "sha256": digest,
+            "expires": expires,
+            # The ticket is deliberately absent from this record. The audit
+            # says a grant was minted and for what; it is not a second copy
+            # of the credential.
+        })
+        return json.dumps(grant, separators=(",", ":"))
 
     # ── P3 write execution ───────────────────────────────────────────────
     def call(self, method: str, path: str, data: dict = None, timeout: int = 15):
@@ -639,6 +882,26 @@ class WriteClient:
         # command, not the redacted text, so the entry is still provable even
         # though what it shows has been edited -- which is the only reason
         # redacting a log is honest rather than just tidy.
+        # SEAN'S BLOCKLIST, ENFORCED HERE TOO, AND IT WAS NOT BEFORE.
+        #
+        # container_read and root_read refused these paths. The general shell
+        # did not, so `cat /etc/pve/priv/tfa.cfg` ran while the dedicated read
+        # of the same file was refused -- the blocklist READ as covered and was
+        # walkable by the most obvious route there is.
+        #
+        # CHECKED BEFORE THE COMMAND LEAVES THE MACHINE, and LOGGED, because
+        # his 15:02 ruling says a blocked read is logged and not silently
+        # dropped. The redacted text goes in the record for the same reason it
+        # does below: the log has to be readable.
+        blocked = blocked_command_reason(text)
+        if blocked:
+            self.audit.record("container_command_blocked", {
+                "username": self._username,
+                "command": redact_command(text),
+                "command_sha256": hashlib.sha256(text.encode()).hexdigest(),
+                "why": blocked,
+            })
+            raise Refused("PROX VOX will not run that command: " + blocked)
         self.audit.record("container_write_call", {
             "username": self._username,
             "command": redact_command(text),
