@@ -32,6 +32,24 @@ from .tls_pin import CertificatePinError, pinned_https_opener
 ALLOWED_METHODS = ("POST", "PUT", "DELETE", "GET")
 PROXMOX_TICKET_TTL_SECONDS = 7200
 
+# SEAN'S RULING, 2026-11-27, restated 2026-11-28 after he typed his second TOTP
+# of one morning and asked "what happened to 24 hours?": ONE TOTP opens a
+# 24-hour write window covering every PROX VOX operation. Not one session per
+# operation, and not one per job.
+#
+# WHY THAT NEEDED MORE THAN RAISING THE NUMBER ABOVE. A Proxmox /access/ticket
+# is valid for TWO HOURS and that is Proxmox's lifetime, not ours -- setting
+# this constant to 86400 would just mean the client believed in a ticket the
+# server had already stopped honouring. The window is held open by RENEWING the
+# ticket instead, which Proxmox does by accepting the CURRENT TICKET in place
+# of the password. So the renewal credential is the ticket already in memory:
+# no stored password, no stored TOTP, no stored write token, which are Sean's
+# 2026-11-22 conditions and they still hold.
+#
+# IT IS STILL TIME-BOXED. The window closes at this bound whatever happens, a
+# failed renewal fails CLOSED, and revoke() is still instant.
+PROXVOX_WRITE_WINDOW_SECONDS = 86400
+
 
 class WriteClient:
     """Short-lived, live-authorised Proxmox write client (Option A + P5 revoke)."""
@@ -40,7 +58,9 @@ class WriteClient:
                  actual_guid: str = None, opener=None, verify_host: bool = True,
                  clock=None, ticket_ttl: int | None = None,
                  certificate_sha256: str = "", expiry_timer_factory=None,
-                 host_writer=None):
+                 host_writer=None,
+                 window_seconds: int = PROXVOX_WRITE_WINDOW_SECONDS,
+                 renew_margin: int = 300):
         if verify_host:
             host_guard.require_host(pinned_guid, actual_guid)
         self.base_url = base_url.rstrip("/")
@@ -69,6 +89,20 @@ class WriteClient:
         if host_writer is None:
             self._ticket_ttl = min(self._ticket_ttl or PROXMOX_TICKET_TTL_SECONDS,
                                    PROXMOX_TICKET_TTL_SECONDS)
+        # The outer bound on one authorisation. A ticket lives 2 hours; the
+        # window may span many tickets and still only ever one TOTP.
+        self._window_seconds = max(1, int(window_seconds))
+        # Renew THIS EARLY, so a renewal that fails does not leave a dead
+        # ticket in the middle of somebody's write.
+        self._renew_margin = max(1, int(renew_margin))
+        # WHAT THE RENEWAL TIMER COUNTS, which is not the same as the ticket
+        # TTL. With a host writer, ticket_ttl is None because the HOST's
+        # expiry governs the session -- but the Proxmox ticket underneath
+        # still dies after 7200 seconds and the host verifies it live on every
+        # call, so it still has to be renewed on the Proxmox schedule.
+        # Scheduling off None would have meant no renewal at all in exactly
+        # the configuration Sean uses.
+        self._renew_ttl = self._ticket_ttl or PROXMOX_TICKET_TTL_SECONDS
         self._expiry_timer_factory = expiry_timer_factory or threading.Timer
         self._certificate_sha256 = certificate_sha256
         self._host_writer = host_writer
@@ -83,6 +117,8 @@ class WriteClient:
         self._session: str = ""
         self._csrf_token: str = ""
         self._expires_at: float = 0.0
+        self._window_ends_at: float = 0.0
+        self._renewals: int = 0
         self._container_consoles = []
         self._expiry_timer = None
         self._expiry_generation = 0
@@ -106,21 +142,45 @@ class WriteClient:
             self._session = ""
             self._csrf_token = ""
             self._expires_at = 0.0
+            self._window_ends_at = 0.0
 
     def _schedule_expiry(self):
         with self._session_lock:
             self._expiry_generation += 1
             generation = self._expiry_generation
 
-            def expire():
+            # DECIDED HERE, NOT WHEN IT FIRES. The wake is either a renewal
+            # or the end of the window, and which one it is follows from the
+            # time remaining AT SCHEDULING. Re-deriving it from the clock
+            # inside the callback made the behaviour depend on the clock
+            # advancing between scheduling and firing, which is true of a real
+            # clock and not of a test one -- so the window could never be
+            # observed closing. The intent belongs in the schedule.
+            # _renew_ttl, not _ticket_ttl: with a host writer the latter is
+            # None because the host's expiry governs, and arithmetic on None
+            # would have raised here in exactly the configuration Sean uses.
+            wake_in = max(1, self._renew_ttl - self._renew_margin)
+            window_left = self._window_ends_at - float(self._clock())
+            final = window_left <= wake_in
+            if final:
+                wake_in = max(1, int(window_left))
+
+            def wake():
                 with self._session_lock:
                     if generation != self._expiry_generation or not self._ticket:
                         return
                     user = self._username
-                    self.audit.record("write_expired", {"username": user})
-                    self._clear_session()
+                    if final:
+                        self.audit.record("write_expired", {
+                            "username": user,
+                            "why": "the authorised write window closed",
+                            "renewals": self._renewals,
+                        })
+                        self._clear_session()
+                        return
+                self._renew(user)
 
-            timer = self._expiry_timer_factory(max(0, self._expires_at - float(self._clock())), expire)
+            timer = self._expiry_timer_factory(wake_in, wake)
             if hasattr(timer, "daemon"):
                 timer.daemon = True
             self._expiry_timer = timer
@@ -130,16 +190,31 @@ class WriteClient:
         with self._session_lock:
             if not self._ticket or not self._csrf_token:
                 return False
-            if float(self._clock()) >= self._expires_at:
+            now = float(self._clock())
+            # BOTH bounds. The ticket is the inner one and is renewed; the
+            # window is the outer one and is never extended.
+            if now >= self._window_ends_at or now >= self._expires_at:
                 self._clear_session()
                 return False
             return True
 
     def seconds_remaining(self) -> int:
+        """How long this authorisation has left. THE WINDOW, not the ticket.
+
+        It used to return the ticket's remaining time. With the 24-hour window
+        that is the wrong number and it is the number Sean reads: two hours
+        into a day-long authorisation it would have said two hours left, and
+        the renewal that was about to happen would have made it a lie in the
+        other direction a minute later.
+
+        What one TOTP bought is the window. The ticket underneath it is an
+        implementation detail the renewal handles, and a detail nobody should
+        have to know about to answer "how long have I got".
+        """
         with self._session_lock:
             if not self.is_authorized():
                 return 0
-            return max(0, math.ceil(self._expires_at - float(self._clock())))
+            return max(0, math.ceil(self._window_ends_at - float(self._clock())))
 
     # ── P3 Option A: /access/ticket + TFA ────────────────────────────────
     def authorize(self, username: str, password: str, otp: str,
@@ -296,9 +371,29 @@ class WriteClient:
             self._session = host_session if self._host_writer is not None else ""
             self._ticket = ticket.strip()
             self._csrf_token = csrf.strip()
-            self._expires_at = host_expiration if host_expiration is not None else now + self._ticket_ttl
-            if self._ticket_ttl is not None:
-                self._expires_at = min(self._expires_at, now + self._ticket_ttl)
+            # TWO BOUNDS, AND THIS IS WHERE THE WHOLE INTEGRATION LIVES.
+            #
+            # The INNER bound is the Proxmox ticket. It lives 7200 seconds and
+            # is renewed, about eleven times across a day.
+            self._expires_at = now + self._renew_ttl
+            # The OUTER bound is the window, set by the TOTP and never
+            # extended -- _renew() must not touch it, or one TOTP would last
+            # for ever.
+            #
+            # WITH A HOST WRITER THE HOST'S EXPIRY *IS* THAT BOUNDARY. That is
+            # what "one boundary visible to both sides" means in code: the
+            # host minted the session and knows when it dies, so the client
+            # takes that number rather than inventing its own. Capped by our
+            # own window too, so a host answering with a longer one cannot
+            # stretch what Sean authorised, and the lower of the two always
+            # wins.
+            self._window_ends_at = now + self._window_seconds
+            if host_expiration is not None:
+                self._window_ends_at = min(self._window_ends_at,
+                                           float(host_expiration))
+            # The ticket bound can never outlast the window either.
+            self._expires_at = min(self._expires_at, self._window_ends_at)
+            self._renewals = 0
             self._schedule_expiry()
 
         self.audit.record("write_auth_result", {
@@ -306,8 +401,94 @@ class WriteClient:
             "ok": True,
             "status": status,
             "expires_at": self._expires_at,
+            "window_ends_at": self._window_ends_at,
         })
-        return {"username": user, "expires_at": self._expires_at}
+        return {"username": user, "expires_at": self._expires_at,
+                "window_ends_at": self._window_ends_at}
+
+    # ── the 24-hour window: renew the ticket, never the window ───────────
+    def _renew(self, user: str, timeout: int = 15) -> bool:
+        """Exchange the live ticket for a fresh one. No password, no TOTP.
+
+        Proxmox accepts a VALID TICKET in place of the password on
+        /access/ticket, which is how one TOTP can hold a 24-hour window open
+        without anything being stored. The credential used here is the ticket
+        already in memory, so Sean's 2026-11-22 conditions are untouched: no
+        stored password, no stored TOTP, no stored write token.
+
+        FAILS CLOSED. Anything other than a fresh ticket and CSRF token clears
+        the session, so a renewal that cannot happen ends the window rather
+        than leaving a client that believes in a dead ticket.
+        """
+        with self._session_lock:
+            ticket = self._ticket
+            if not ticket:
+                return False
+
+        url = self.base_url + "/api2/json/access/ticket"
+        form = urllib.parse.urlencode({"username": user, "password": ticket})
+        request = urllib.request.Request(url, data=form.encode("utf-8"), method="POST")
+        request.add_header("Content-Type", "application/x-www-form-urlencoded")
+
+        # Recorded BEFORE the request, like every other call here.
+        self.audit.record("write_renew_attempt", {
+            "username": user,
+            "renewals_so_far": self._renewals,
+        })
+        try:
+            with self._opener(request, timeout=timeout) as response:
+                body = response.read().decode("utf-8", "replace")
+                status = getattr(response, "status", 200)
+        except Exception as err:            # transport, HTTP, or pinning
+            self.audit.record("write_renew_failed", {
+                "username": user,
+                "why": type(err).__name__,
+            })
+            self._clear_session()
+            return False
+
+        try:
+            payload = json.loads(body).get("data") or {}
+        except Exception:
+            self.audit.record("write_renew_failed", {
+                "username": user, "status": status,
+                "why": "invalid JSON from /access/ticket",
+            })
+            self._clear_session()
+            return False
+
+        fresh = str(payload.get("ticket") or "").strip()
+        csrf = str(payload.get("CSRFPreventionToken") or "").strip()
+        if not fresh or not csrf:
+            self.audit.record("write_renew_failed", {
+                "username": user, "status": status,
+                "why": "no ticket or CSRFPreventionToken in the renewal",
+            })
+            self._clear_session()
+            return False
+
+        now = float(self._clock())
+        with self._session_lock:
+            if not self._ticket:               # revoked while we were asking
+                return False
+            self._ticket = fresh
+            self._csrf_token = csrf
+            self._expires_at = now + self._ticket_ttl
+            self._renewals += 1
+            # _window_ends_at IS NOT TOUCHED. That is the whole safety
+            # property: renewing extends the TICKET and never the window, so
+            # one TOTP cannot outlive its 24 hours.
+            renewals = self._renewals
+            window_ends_at = self._window_ends_at
+            self._schedule_expiry()
+
+        self.audit.record("write_renewed", {
+            "username": user,
+            "renewals": renewals,
+            "expires_at": now + self._ticket_ttl,
+            "window_ends_at": window_ends_at,
+        })
+        return True
 
     # ── P5: manual revoke ────────────────────────────────────────────────
     def revoke(self, reason: str = "manual") -> None:
