@@ -11,10 +11,10 @@
 $_pc_sections = [
     'good-shit' => [
         'smack-admin.php', 'smack-post-solo.php', 'smack-manage.php',
-        'smack-edit.php', 'smack-comments.php', 'smack-pages.php',
+        'smack-edit.php', 'smack-comments.php', 'smack-pages.php', 'smack-fediverse.php',
     ],
     'fediverse' => [
-        'smack-fediverse.php', 'smack-dms.php', 'smack-fediverse-portal.php',
+        'smack-pixelfed.php', 'smack-dms.php', 'smack-fediverse-portal.php',
         'smack-sv-followers.php', 'smack-sv-tools.php',
         'smack-sv-delivery-log.php',
     ],
@@ -25,11 +25,12 @@ $_pc_sections = [
         'smack-appearance-solo.php', 'smack-appearance-static.php',
     ],
     'turbo-boost' => [
-        'smack-photochallenge.php', 'smack-photochallenge-queue.php',
+        'smack-photochallenge.php',
+        'smack-photochallenge-queue.php',
         'smack-photochallenge-queued.php',
     ],
     'boring' => [
-        'smack-settings.php', 'smack-users.php', 'smack-2fa.php',
+        'smack-settings.php', 'smack-users.php', 'smack-profile.php', 'smack-2fa.php',
         'smack-maintenance.php', 'smack-fingerprints.php', 'smack-backup.php',
         'smack-disaster.php', 'smack-break-glass.php', 'smack-stats.php',
         'smack-update.php', 'smack-schema.php', 'smack-api-keys.php',
@@ -60,23 +61,23 @@ $_pc_active_class = static fn(string $page): string => $current_page === $page ?
                     <li class="<?php echo $_pc_active_class('smack-admin.php'); ?>"><a href="smack-admin.php">Dashboard</a></li>
                     <li class="<?php echo $_pc_active_class('smack-post-solo.php'); ?>"><a href="smack-post-solo.php">New Post</a></li>
                     <li class="<?php echo in_array($current_page, ['smack-manage.php', 'smack-edit.php'], true) ? 'active' : ''; ?>"><a href="smack-manage.php">Manage Posts</a></li>
-                    <li class="<?php echo $_pc_active_class('smack-comments.php'); ?>"><a href="smack-comments.php">Signals</a></li>
+                    <li class="<?php echo $_pc_active_class('smack-comments.php'); ?>"><a href="smack-comments.php">Comments</a></li>
+                    <li class="<?php echo $_pc_active_class('smack-fediverse.php'); ?>"><a href="smack-fediverse.php">Interactions</a></li>
                     <li class="<?php echo $_pc_active_class('smack-pages.php'); ?>"><a href="smack-pages.php">Static Pages</a></li>
                 </ul>
             </div>
 
             <div class="nav-section<?php echo $_pc_active === 'fediverse' ? ' open' : ''; ?>" data-section="fediverse">
                 <button type="button" class="nav-section-toggle">
-                    <span class="nav-section-label">FEDIVERSE</span>
+                    <span class="nav-section-label">Set up by the Feds</span>
                     <span class="nav-section-arrow"></span>
                 </button>
                 <ul class="nav-section-links">
-                    <li><a href="pixel.php" target="_blank" rel="noopener">Pixelfed &#8599;</a></li>
-                    <li class="<?php echo $_pc_active_class('smack-fediverse.php'); ?>"><a href="smack-fediverse.php">Interactions</a></li>
+                    <li><a href="pixel.php" target="_blank" rel="noopener">Pixelfed Gateway &#8599;</a></li>
                     <li class="<?php echo $_pc_active_class('smack-dms.php'); ?>"><a href="smack-dms.php">Messages</a></li>
-                    <li class="<?php echo $_pc_active_class('smack-fediverse-portal.php'); ?>"><a href="smack-fediverse-portal.php">Federation</a></li>
+                    <li class="<?php echo $_pc_active_class('smack-fediverse-portal.php'); ?>"><a href="smack-fediverse-portal.php">Portal</a></li>
                     <li class="<?php echo $_pc_active_class('smack-sv-followers.php'); ?>"><a href="smack-sv-followers.php">Followers</a></li>
-                    <li class="<?php echo $_pc_active_class('smack-sv-tools.php'); ?>"><a href="smack-sv-tools.php">Push &amp; Tools</a></li>
+                    <li class="<?php echo $_pc_active_class('smack-sv-tools.php'); ?>"><a href="smack-sv-tools.php">Fediverse Publishing Tools</a></li>
                     <li class="<?php echo $_pc_active_class('smack-sv-delivery-log.php'); ?>"><a href="smack-sv-delivery-log.php">Delivery Log</a></li>
                 </ul>
             </div>
@@ -120,6 +121,7 @@ $_pc_active_class = static fn(string $page): string => $current_page === $page ?
                 <ul class="nav-section-links">
                     <li class="<?php echo $_pc_active_class('smack-settings.php'); ?>"><a href="smack-settings.php">Configuration</a></li>
                     <li class="<?php echo $_pc_active_class('smack-users.php'); ?>"><a href="smack-users.php">User Manager</a></li>
+                    <li class="<?php echo $_pc_active_class('smack-profile.php'); ?>"><a href="smack-profile.php">My Profile</a></li>
                     <li class="<?php echo $_pc_active_class('smack-2fa.php'); ?>"><a href="smack-2fa.php">Two-Factor Auth</a></li>
                     <li class="<?php echo $_pc_active_class('smack-maintenance.php'); ?>"><a href="smack-maintenance.php">Maintenance</a></li>
                     <li class="<?php echo $_pc_active_class('smack-cron.php'); ?>"><a href="smack-cron.php">Cron &amp; Jobs</a></li>

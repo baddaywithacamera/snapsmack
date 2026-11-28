@@ -17,6 +17,8 @@
 require_once 'core/auth-smack.php';
 require_once 'core/ste-client.php';
 require_once 'core/client-ip.php';
+require_once 'core/pocket-album-share-control.php';
+require_once 'core/signature-contract.php';   // this blog's default signature
 
 // Separate POST action: test saved settings without saving the main form.
 $brevo_test_flash = (string)($_SESSION['brevo_test_flash'] ?? '');
@@ -256,6 +258,27 @@ if (isset($_POST['save_settings'])) {
     if (isset($_POST['settings']['api_site_scope']) && !in_array($_POST['settings']['api_site_scope'], ['off', 'enforce', 'require'], true)) {
         $_POST['settings']['api_site_scope'] = 'off';
     }
+    // pocket_album_share: 'on' or 'off', nothing else. This widens what the site
+    // hands to OTHER sites, and the loop below stores posted values as they
+    // stand, so the clamp is not optional. The gate that reads it lives in the
+    // same file as this clamp (core/pocket-album-share-control.php).
+    if (isset($_POST['settings'][snap_pocket_album_share_key()])) {
+        smack_require_admin();
+        $_POST['settings'][snap_pocket_album_share_key()] =
+            snap_pocket_album_share_sanitise($_POST['settings'][snap_pocket_album_share_key()]);
+    }
+    // The blog's default signature, one id per surface. The loop below stores
+    // posted values as they stand, so an unclamped value would reach the
+    // settings table and then the render path. Blank is a real choice (no blog
+    // signature); anything that is not a positive integer becomes blank rather
+    // than a number this code invented. Admin only: it changes what appears on
+    // every post that inherits.
+    foreach (SNAP_SIGNATURE_DEFAULT_KEYS as $sig_default_key) {
+        if (!isset($_POST['settings'][$sig_default_key])) { continue; }
+        smack_require_admin();
+        $_POST['settings'][$sig_default_key] =
+            snap_signature_default_sanitise($_POST['settings'][$sig_default_key]);
+    }
     // update_track: only 'stable' or 'dev' are valid; anything else silently collapses to 'stable'.
     if (isset($_POST['settings']['update_track']) && !in_array($_POST['settings']['update_track'], ['stable', 'dev'], true)) {
         $_POST['settings']['update_track'] = 'stable';
@@ -416,9 +439,9 @@ include 'core/sidebar.php';
                     <label for="og-image-override">OG IMAGE OVERRIDE <span class="field-tip" data-tip="Default social-share image (path or URL) used when a page has no image of its own. Individual post images still take priority.">ⓘ</span></label>
                     <input id="og-image-override" type="text" name="settings[og_image_override]" value="<?php echo htmlspecialchars($settings['og_image_override'] ?? ''); ?>" placeholder="e.g. uploads/social-card.jpg">
                     <?php if ($og_picker_assets !== []): ?>
-                        <button type="button" class="sc-btn" data-asset-picker-field="og-image-override">Choose from Media Library</button>
+                        <button type="button" class="sc-btn" data-asset-picker-field="og-image-override">Choose from Asset Library</button>
                     <?php else: ?>
-                        <p class="dim">Add an image in <a href="smack-media.php">Media Library</a> to choose it here.</p>
+                        <p class="dim">Add an image in <a href="smack-media.php">Asset Library</a> to choose it here.</p>
                     <?php endif; ?>
 
                     <label>BASE SITE URL</label>
@@ -449,6 +472,17 @@ include 'core/sidebar.php';
                     <div class="read-only-display client-ip-diagnostic">
                         <?php echo strtoupper(htmlspecialchars($active_skin_friendly)); ?>
                     </div>
+
+                    <?php
+                    // THIS BLOG'S CLOSING SIGNATURE. What a post means when it
+                    // says "use this blog's signature" -- until these are set,
+                    // that choice resolves to nothing, which is why the control
+                    // exists. Both start EMPTY on every site: a signature is
+                    // the author's own mark and nothing seeds it for them.
+                    // Rendering picks light or dark by surface; a site with
+                    // only one set uses it for both.
+                    snap_signature_default_control($pdo, $settings);
+                    ?>
                 </div>
             </div>
         </div>
@@ -706,6 +740,7 @@ include 'core/sidebar.php';
                     <input type="text" name="settings[trusted_proxies]" value="<?php echo htmlspecialchars($settings['trusted_proxies'] ?? '127.0.0.1,::1'); ?>" placeholder="127.0.0.1,::1">
                     <span class="dim text-0-75 mt-4 d-block">The loopback default suits a same-host Cloudflare Tunnel or reverse proxy.</span>
                 </div>
+                <?php snap_pocket_album_share_render($settings); ?>
                 <div class="lens-input-wrapper">
                     <label>CLIENT-IP DIAGNOSTIC</label>
                     <div class="read-only-display client-ip-diagnostic">

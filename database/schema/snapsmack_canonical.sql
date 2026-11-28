@@ -96,6 +96,8 @@ CREATE TABLE IF NOT EXISTS `snap_images` (
   `img_license`         varchar(100)   COLLATE utf8mb4_unicode_ci DEFAULT NULL
                         COMMENT 'Rights/licence label (e.g. Flickr import: "All Rights Reserved", CC BY 2.0). Optional; surfaced per-image.',
   `img_date`            datetime       NOT NULL,
+  `img_date_posted`     datetime                      DEFAULT NULL
+                        COMMENT 'SS-1643: the date the photograph was PUBLISHED AT ITS ORIGINAL SOURCE (Flickr date_imported), as distinct from img_date, which is when it was TAKEN. The Flickr importer used to collapse the two with taken winning, so the posted date was destroyed on import for every photograph that carried EXIF; album 191 then ordered by a 1980 camera clock. NULL means unknown, never "same as img_date" — a reader must not substitute one for the other.',
   `img_file`            varchar(255)   COLLATE utf8mb4_unicode_ci NOT NULL,
   `img_source_file`     varchar(255)   COLLATE utf8mb4_unicode_ci DEFAULT NULL
                         COMMENT 'Original filename on the posting machine at upload time',
@@ -131,8 +133,6 @@ CREATE TABLE IF NOT EXISTS `snap_images` (
                         COMMENT 'Editorial classification: color, bw, or blank when not yet classified.',
   `post_id`             int            DEFAULT NULL
                         COMMENT 'FK to snap_posts — populated when image is wrapped in a post',
-  `user_id`             int unsigned   DEFAULT NULL
-                        COMMENT 'FK to snap_users — owner/author for per-user import attribution. NULL = legacy/unattributed.',
   `sort_order`          int            NOT NULL DEFAULT '0'
                         COMMENT 'Manual display order. Lower = earlier in feed. 0 = unset (falls back to img_date DESC).',
   `modified_at`         datetime       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
@@ -215,7 +215,11 @@ CREATE TABLE IF NOT EXISTS `snap_posts` (
   `colophon`          longtext       COLLATE utf8mb4_unicode_ci DEFAULT NULL
                       COMMENT 'Optional post ephemera such as camera, materials, or production notes.',
   `signature_image_id` int unsigned  DEFAULT NULL
-                      COMMENT 'Optional closing signature image — FK to snap_images.id.',
+                      COMMENT 'Optional closing signature image — FK to snap_images.id. LEGACY/back-compat: follows the light surface. NULL keeps its original meaning here — no signature on this post — so nothing already published moves.',
+  `signature_light_image_id` int unsigned DEFAULT NULL
+                      COMMENT 'Closing signature for the LIGHT surface — FK to snap_images.id. Four states: NULL inherits the blog default, 0 is an explicit opt-out, an id selects that image, and an omitted field preserves whatever is stored. Added for the two-variant signature contract.',
+  `signature_dark_image_id` int unsigned DEFAULT NULL
+                      COMMENT 'Closing signature for the DARK surface — FK to snap_images.id. Same four states as signature_light_image_id. Added for the two-variant signature contract.',
   `featured_asset_id` int unsigned   DEFAULT NULL
                       COMMENT 'Legacy hero image for longform posts — FK to snap_assets.id (Library). Superseded by featured_image_id (Gallery) as the cover source — migration 041',
   `featured_image_id` int unsigned   DEFAULT NULL
@@ -478,6 +482,8 @@ CREATE TABLE IF NOT EXISTS `snap_users` (
   `email`                 varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `preferred_skin`        varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT 'default-dark',
   `ui_mode`               varchar(20)  COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'bigwheel',
+  `default_signature_light_image_id` int unsigned DEFAULT NULL,
+  `default_signature_dark_image_id`  int unsigned DEFAULT NULL,
   `recovery_code_hash`    varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `force_password_change` tinyint(1)   NOT NULL DEFAULT 0,
   `totp_secret`           varchar(32)  DEFAULT NULL,
@@ -992,6 +998,10 @@ CREATE TABLE IF NOT EXISTS `snap_mosaics` (
                COMMENT 'JSON array of snap_assets IDs in display order',
   `focus_positions` LONGTEXT COLLATE utf8mb4_unicode_ci DEFAULT NULL
                COMMENT 'JSON object keyed by image id: per-mosaic crop focal x/y percentages',
+  `mosaic_weights` LONGTEXT COLLATE utf8mb4_unicode_ci DEFAULT NULL
+               COMMENT 'Optional JSON object keyed by snap_images ID with tile size adjustments (-1, 1, 2)',
+  `mosaic_mirrors` LONGTEXT COLLATE utf8mb4_unicode_ci DEFAULT NULL
+               COMMENT 'Optional JSON array of ordered Gallery image ID groups to mirror horizontally',
   `gap`        TINYINT       NOT NULL DEFAULT 4
                COMMENT 'Gap in pixels between mosaic cells (0–20)',
   `emphasis`   VARCHAR(12)   COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'natural'

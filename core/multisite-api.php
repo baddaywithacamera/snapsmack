@@ -1818,6 +1818,14 @@ if ($resource === 'disconnect' && $method === 'POST') {
     if ($node['role'] !== 'hub') ms_err('Only a hub may disconnect this node', 403);
     $pdo->prepare("DELETE FROM snap_multisite_nodes WHERE id = ?")->execute([$node_id]);
 
+    require_once __DIR__ . '/enrollment-grant.php';
+    snap_enrollment_audit($pdo, 'revoked', [
+        'reason'       => 'hub_disconnect_api',
+        'spoke_origin' => defined('BASE_URL') ? rtrim((string)BASE_URL, '/') : '',
+        'hub_origin'   => rtrim((string)($node['site_url'] ?? ''), '/'),
+        'remote_addr'  => (string)($_SERVER['REMOTE_ADDR'] ?? ''),
+    ]);
+
     // Clear all hub_controls_* flags — the spoke is now standalone and its settings
     // sections must no longer be locked. Idempotent: sets to '0' whether or not the
     // hub ever pushed a value.
@@ -2436,7 +2444,7 @@ if ($resource === 'settings' && $sub_action === 'push' && $method === 'POST') {
         'social_dock_color_mode', 'social_dock_icon_style', 'social_dock_shadow', 'social_dock_opacity',
         'social_dock_flickr', 'social_dock_smugmug', 'social_dock_instagram', 'social_dock_facebook',
         'social_dock_youtube', 'social_dock_500px', 'social_dock_vero', 'social_dock_threads',
-        'social_dock_mastodon', 'social_dock_bluesky', 'social_dock_linkedin', 'social_dock_pinterest',
+        'social_dock_mastodon', 'social_dock_bluesky', 'social_dock_pinterest',
         'social_dock_tumblr', 'social_dock_deviantart', 'social_dock_behance', 'social_dock_linktree',
         'social_dock_pixelfed', 'social_dock_email', 'social_dock_website',
         'social_dock_own_fedi',

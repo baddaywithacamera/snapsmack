@@ -13,8 +13,8 @@
             "manifest_css_sha256": "53759ac9939ee3eaf2b45aca9c121d761fd38a74b98c2315e0f7505cfbeac57d"
         },
         "alfred": {
-            "version": "1.0.29",
-            "files_sha256": "c0cc551d8ba01711fb78fd1ce929c5144c44b25d9e968f4872b053fead5971a1",
+            "version": "0.7.31",
+            "files_sha256": "769ff83e7033173b3d0f8d362280d9a0833e7358ba82bb0dd79bac6b4fa4aee5",
             "manifest_css_sha256": "f468a5ecd88eb36426dd3ff8065984b9bb503697e8d7d9baa2613229525439b7"
         },
         "aurora": {
@@ -23,8 +23,8 @@
             "manifest_css_sha256": "f67477db80f99dfe768ffabd28206817df5b3c62d90a452a6ffc4979795552d3"
         },
         "chaplin": {
-            "version": "0.2.34",
-            "files_sha256": "38acfcc4bc0aff5e4a3bf6a722b4b29fd344d52fd81220995eafc93b0390a57a",
+            "version": "0.2.35",
+            "files_sha256": "38aefc9e4fd3c7460c9b72e9fc660531dfcb0f9137978fad896c84d2400ec764",
             "manifest_css_sha256": "2190dc5b444023c881326610eea180b36ba855b894adf87a232d0d1038841df0"
         },
         "full-monty": {
@@ -43,8 +43,8 @@
             "manifest_css_sha256": "e3c6f2c2fb571c6ca6442303d6bd25e1d9d93fb1a6753007f2318120d8af4393"
         },
         "glide": {
-            "version": "0.1.35",
-            "files_sha256": "7cccde6b2c4b00d21bbaf2c360ed58479010ca8828b03254043f89f147ba6235",
+            "version": "0.1.36",
+            "files_sha256": "91ff4e19cdddb6787ee70d10d41d144192ccddc200cb4a272d8ed578812f9be3",
             "manifest_css_sha256": "93d33dcf7c3c8e09ce56384c3fdcf7bb150dd56cdad852cfb0d8b219458fb221"
         },
         "heuristic": {
@@ -98,8 +98,8 @@
             "manifest_css_sha256": "a1f5658d8ba757965e60af97702c2fbc6fa516b5fb153e1509967ae0c09a0d0f"
         },
         "scroll": {
-            "version": "0.1.82",
-            "files_sha256": "f13e837ccc1440d96f36b19a9e5c3ab6f1abfd75829868703186aea3470a3237",
+            "version": "0.1.83",
+            "files_sha256": "a4cdf330ae20c4b3daa295b36636cb9c26f003dcf9725083b0062270d7637ae4",
             "manifest_css_sha256": "c39951476d28171ca60f02879d5aa610061c4f44266f5d20a76119da6c49cf35"
         },
         "show-n-tell": {
@@ -128,19 +128,19 @@
             "manifest_css_sha256": "79996a16f5aaad1ff09769a0188d5b3a3663bf239bc30d3ed854c84eb20d08b1"
         },
         "telegram": {
-            "version": "0.1.11",
-            "files_sha256": "daebd030115a6bce38234364a592874a8deb9790986b272377cffd0d74bfe707",
+            "version": "0.1.12",
+            "files_sha256": "89f4259303c59cb23a1364c1855d181b11bd77ffb8ce94e410f6f19f2860fb34",
             "manifest_css_sha256": "355acaa76a8b27c202de6090980326edcf78f2ddc2af94a00498378dae67d7db"
         },
         "the-grid": {
-            "version": "1.3.63",
-            "files_sha256": "2d14a5f6b81876df320f7ddc6964f20db6f75cbd58b74287a8c74a1e95177a3b",
+            "version": "1.3.64",
+            "files_sha256": "cd2367e3c50d5d6cba9ffa3e170ae290006e17c3326e5bc8fd16c000bfd29ad0",
             "manifest_css_sha256": "eab3f387f9f5546c00035c537a1bb0049f1003da547e89505cdde320f23fb01e"
         },
         "tilez": {
-            "version": "0.2.79",
-            "files_sha256": "c8afa502734d44cc37737fd86aabade4c6496f56f08d925a9b44538581f775da",
-            "manifest_css_sha256": "938bc3dfc24b1e28cdc1c6f8c053edd08aeb64dd220d130dd6d402b2a47ed1a6"
+            "version": "0.2.81",
+            "files_sha256": "22d3910556857c86819564e873bb9308504eab82b1035b4834b68fdcb745f6d1",
+            "manifest_css_sha256": "f3a4227b1767ece36bcf5af9022931a3e23f80fa65720c4a628295cb6e0db1a3"
         },
         "true-grit": {
             "version": "1.3.33",

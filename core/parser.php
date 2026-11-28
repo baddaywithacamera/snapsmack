@@ -40,6 +40,11 @@
  *   [bio img="" name="" role=""]text[/bio] — portrait + bio copy
  *   [snapsmack_contact] — contact form (rendered by core/contact-form.php,
  *                         submitted by ss-engine-contact.js → process-contact.php)
+ *   [pocket_album album="N" src="" limit="N"]
+ *                       — one album's photographs as a grid (SS-1575). src
+ *                         names another SnapSmack site; omitted means this
+ *                         site's own album. limit is an author's subset, not
+ *                         a cap: left out, the whole album renders.
  *
  * Auto-paragraph: double newlines (\n\n) become <p> tags automatically.
  * Single newlines within a paragraph become <br>.
@@ -62,7 +67,7 @@ class SnapSmack {
     private $pdo;
     private $config = [];
 
-    public function __construct($pdo) {
+    public function __construct($pdo, private bool $adminPreview = false) {
         $this->pdo = $pdo;
         $this->loadConfig();
     }
@@ -169,6 +174,12 @@ class SnapSmack {
         // so it runs after block-nesting cleanup like the contact form / mosaics.
         $content = $this->parseFeed($content);
 
+        // --- PHASE 10B: POCKET ALBUM ---
+        // [pocket_album album="N" src="https://other-site"] -> a grid of one
+        // album's photographs, this site's own or another SnapSmack site's.
+        // Block-level, so it runs here with the feed and the contact form.
+        $content = $this->parsePocketAlbum($content);
+
         // --- PHASE 11: PHOTOBLOG DIRECTORY ---
         // Body-only output: the CMS page and active skin own all page chrome.
         $content = $this->parsePhotoblogsDirectory($content);
@@ -225,6 +236,31 @@ class SnapSmack {
                 require_once __DIR__ . '/photoblogs-feed.php';
             }
             return pbfeed_grid_html($this->pdo);
+        }, $content);
+    }
+
+    /**
+     * [pocket_album album="N" src="..." limit="N"] -> one album's grid.
+     *
+     * The attributes are read by core/pocket-album-display.php, in ONE place,
+     * so this parser and the cron that refreshes the cache agree about what a
+     * shortcode means. A src this site cannot prove is a public http(s)
+     * address, or a missing album id, renders nothing rather than guessing.
+     */
+    private function parsePocketAlbum($content) {
+        if (stripos($content, '[pocket_album') === false) {
+            return $content;
+        }
+        if (!function_exists('pocket_album_html')) {
+            require_once __DIR__ . '/pocket-album-display.php';
+        }
+        return preg_replace_callback('/\[pocket_album(?![a-z_])[^\]]*\]/i', function (array $match): string {
+            $uses = pocket_album_shortcodes($match[0]);
+            if ($uses === []) {
+                return '';
+            }
+            $use = $uses[0];
+            return pocket_album_html($this->pdo, $use['src'], $use['album'], $use['limit'], $this->adminPreview);
         }, $content);
     }
 
@@ -380,26 +416,37 @@ class SnapSmack {
      * aspect thumbnail, so tiles load the light thumb while the lightbox opens the
      * full image (engine reads `full` for data-lightbox-src, falling back to `src`).
      * Order is preserved.
+     * Portfolio mosaics may specify an outer column width in pixels, for example
+     * [mosaic:42 width=260]. Omitted widths inherit the skin or stay fluid.
      */
     private function parseMosaics($content) {
-        return preg_replace_callback('/\[mosaic:\s*(\d+)\s*\]/i', function ($m) {
-            $id = (int)$m[1];
-
-            try {
-                $stmt = $this->pdo->prepare("SELECT asset_ids, focus_positions, gap, emphasis, layout, gallery_shuffle FROM snap_mosaics WHERE id = ? LIMIT 1");
-                $stmt->execute([$id]);
-                $mosaic = $stmt->fetch(\PDO::FETCH_ASSOC);
-            } catch (\PDOException $e) {
-                // Backward-compatible read while canonical schema sync is pending.
+        $pattern = '/\[mosaic:(?<id>\s*\d+)(?:\s+width=(?<width>\d{2,4}))?\s*\]'
+                 . '|\[mosaic-images:(?<ids>[1-9]\d{0,9}(?:,[1-9]\d{0,9}){1,499})'
+                 . '\s+layout=(?<layout>masonry|one-column)\s*\]/i';
+        return preg_replace_callback($pattern, function ($m) {
+            if (!empty($m['ids'])) {
+                // A page-editor regroup uses already-associated Gallery photos.
+                // It needs no separate row, so Preview and Save use the same block.
+                $mosaic = [
+                    'asset_ids' => '[' . $m['ids'] . ']',
+                    'focus_positions' => '{}', 'emphasis' => 'auto',
+                    'layout' => strtolower($m['layout']), 'gallery_shuffle' => false, 'gap' => 10,
+                ];
+            } else {
                 try {
-                    $stmt = $this->pdo->prepare("SELECT asset_ids, gap FROM snap_mosaics WHERE id = ? LIMIT 1");
-                    $stmt->execute([$id]);
+                    // Optional presentation columns may be absent before schema sync.
+                    $stmt = $this->pdo->prepare('SELECT * FROM snap_mosaics WHERE id = ? LIMIT 1');
+                    $stmt->execute([(int)$m['id']]);
                     $mosaic = $stmt->fetch(\PDO::FETCH_ASSOC);
-                } catch (\PDOException $fallback) {
-                    return ''; // table absent or query failed — drop the shortcode
+                } catch (\PDOException $e) {
+                    return ''; // Table absent or query failed.
                 }
             }
             if (!$mosaic) return '';
+            if (array_diff(['focus_positions', 'emphasis', 'layout', 'gallery_shuffle'], array_keys($mosaic))) {
+                // Keep the historical asset-and-gap fallback on a partially upgraded schema.
+                $mosaic = array_intersect_key($mosaic, ['asset_ids' => true, 'gap' => true]);
+            }
 
             $image_ids = json_decode($mosaic['asset_ids'] ?? '[]', true);
             if (!is_array($image_ids) || empty($image_ids)) return '';
@@ -414,19 +461,16 @@ class SnapSmack {
             // back. The ordering helper is pure and proven a permutation, so no
             // photograph is lost or repeated.
             //
-            // The older 3-column SELECT in the fallback above has no
-            // gallery_shuffle, so an install mid-schema-sync simply keeps the
-            // authored order rather than erroring.
             require_once __DIR__ . '/gallery-order.php';
             $image_ids = snap_gallery_present_order($image_ids, !empty($mosaic['gallery_shuffle']));
             $focus_positions = json_decode($mosaic['focus_positions'] ?? '{}', true);
             if (!is_array($focus_positions)) $focus_positions = [];
+            $weights = json_decode($mosaic['mosaic_weights'] ?? '{}', true);
+            if (!is_array($weights)) $weights = [];
             $gap = max(0, min(20, (int)($mosaic['gap'] ?? 4)));
             // ARRANGEMENT. ss-engine-mosaic.js reads data-emphasis and falls back
             // to 'natural' (the flattest block shape) when it is absent — which is
             // what every essay mosaic silently got before this attribute existed.
-            // The older 3-column SELECT above omits it, so an install mid-schema-sync
-            // simply keeps the old behaviour rather than erroring.
             $emphasis = (string)($mosaic['emphasis'] ?? 'natural');
             if (!in_array($emphasis, ['natural', 'balanced', 'landscape', 'portrait'], true)) {
                 $emphasis = 'natural';
@@ -439,7 +483,7 @@ class SnapSmack {
             // three. Square needs no JS at all — it is native CSS Grid.
             $layout = (string)($mosaic['layout'] ?? 'asymmetric');
             $templates = ['one-left', 'one-right', 'three-across', 'one-top'];
-            if (!in_array($layout, array_merge(['asymmetric', 'columns', 'rows', 'square'], $templates), true)) {
+            if (!in_array($layout, array_merge(['asymmetric', 'columns', 'rows', 'square', 'masonry', 'one-column'], $templates), true)) {
                 $layout = 'asymmetric';
             }
 
@@ -456,6 +500,7 @@ class SnapSmack {
             foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $r) { $by_id[(int)$r['id']] = $r; }
 
             $images = [];
+            $has_weights = false;
             foreach ($image_ids as $iid) {
                 $iid = (int)$iid;
                 if (!isset($by_id[$iid])) continue;
@@ -481,15 +526,34 @@ class SnapSmack {
                 $w = (int)($by_id[$iid]['img_width'] ?? 0);
                 $h = (int)($by_id[$iid]['img_height'] ?? 0);
                 if ($w > 0 && $h > 0) { $item['width'] = $w; $item['height'] = $h; }
+                $weight = $weights[$iid] ?? 0;
+                if (in_array($weight, [-1, 1, 2], true)) {
+                    $item['weight'] = $weight;
+                    $has_weights = true;
+                }
                 $images[] = $item;
             }
             if (empty($images)) return '';
 
-            if ($layout === 'asymmetric' || in_array($layout, $templates, true)) {
+            // The desktop editor uses the editorial solver for explicit tile sizes.
+            if ($has_weights || $layout === 'asymmetric' || in_array($layout, $templates, true)) {
+                $mirror_sections = [];
+                if (empty($mosaic['gallery_shuffle'])) {
+                    $mirrored_groups = json_decode($mosaic['mosaic_mirrors'] ?? '[]', true);
+                    $rendered_ids = array_column($images, 'id');
+                    foreach ((array)$mirrored_groups as $group) {
+                        if (!is_array($group) || !array_is_list($group) || count($group) < 2) continue;
+                        $start = array_search($group[0], $rendered_ids, true);
+                        if ($start !== false && array_slice($rendered_ids, $start, count($group)) === $group) {
+                            $mirror_sections[] = $start . ':' . count($group);
+                        }
+                    }
+                }
                 return '<div class="snap-mosaic" data-mosaic="'
                     . htmlspecialchars(json_encode($images), ENT_QUOTES)
                     . '" data-gap="' . $gap . '" data-emphasis="' . htmlspecialchars($emphasis, ENT_QUOTES) . '"'
                     . ($layout !== 'asymmetric' ? ' data-template="' . htmlspecialchars($layout, ENT_QUOTES) . '"' : '')
+                    . ($mirror_sections ? ' data-mirror-sections="' . implode(',', $mirror_sections) . '"' : '')
                     . '></div>';
             }
 
@@ -501,6 +565,8 @@ class SnapSmack {
             $container = $layout === 'rows'   ? 'ss-scroll-wall'
                        : ($layout === 'square' ? 'ss-square-wall' : 'ss-masonry');
             $style = '--ss-gap:' . $gap . 'px;';
+            if ($layout === 'masonry') $style .= '--ss-cols:3;';
+            if ($layout === 'one-column') $style .= '--ss-cols:1;';
 
             $tiles = '';
             foreach ($images as $im) {
@@ -514,7 +580,14 @@ class SnapSmack {
                         . $dims . ' loading="lazy"></a>';
             }
 
-            return '<div class="' . $container . ' snap-mosaic-wall" style="' . $style . '">'
+            $galleryClass = in_array($layout, ['masonry', 'one-column'], true)
+                ? ' snap-portfolio-gallery snap-portfolio-gallery--' . $layout : '';
+            $geometry = $galleryClass === '' ? '' : ' data-columns="' . ($layout === 'masonry' ? 3 : 1)
+                . '" data-gap="' . $gap . '"';
+            if ($galleryClass !== '' && !empty($m['width'])) {
+                $geometry .= ' data-column-width="' . max(120, min(1200, (int)$m['width'])) . '"';
+            }
+            return '<div class="' . $container . ' snap-mosaic-wall' . $galleryClass . '" style="' . $style . '"' . $geometry . '>'
                 . $tiles . '</div>';
         }, $content);
     }

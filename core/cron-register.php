@@ -171,12 +171,19 @@ function cron_stamp_scheduler_fire(PDO $pdo, string $job): bool {
     }
 }
 
-/** The three scheduled jobs every site runs: key => [tag, schedule, script, interval seconds]. */
+/** The scheduled jobs: key => [tag, schedule, script, interval seconds]. The
+ *  first three run on every site; see the pocket_album note below. */
 function cron_job_catalogue(): array {
     return [
         'fediverse'     => ['# snapsmack-fediverse',     '*/10 * * * *', 'cron-fediverse.php',     600],
         'rss_fetch'     => ['# snapsmack-rss-fetch',     '0 * * * *',    'cron-rss-fetch.php',     3600],
         'version_check' => ['# snapsmack-version-check', '0 */6 * * *',  'cron-version-check.php', 21600],
+        // SS-1575. NOT a job every site runs: it is only needed on a site that
+        // DISPLAYS another site's album with [pocket_album src=...]. A site
+        // using only its own albums needs no cron at all, because a local
+        // album is a query at render time rather than a cache. Listed here so
+        // cron_job_verdict() knows its interval where it is registered.
+        'pocket_album'  => ['# snapsmack-pocket-album',  '0 * * * *',    'cron-pocket-album.php',  3600],
     ];
 }
 
@@ -340,11 +347,17 @@ function cron_register_job(string $schedule, string $script_abs, string $tag): a
  * @return array<int,array{tag:string,ok:bool,message:string}>
  */
 function cron_refresh_enabled_jobs(string $root): array {
-    $jobs = [
-        ['*/10 * * * *', 'cron-fediverse.php',   '# snapsmack-fediverse'],
-        ['0 * * * *',    'cron-rss-fetch.php',   '# snapsmack-rss-fetch'],
-        ['0 */6 * * *',  'cron-version-check.php','# snapsmack-version-check'],
-    ];
+    // Derived from cron_job_catalogue() rather than written out again. The
+    // hand-copied list held only the first three jobs, so POCKET ALBUM's
+    // refresh (registered since SS-1575) was never adopted after a deploy: its
+    // crontab line kept yesterday's absolute script path, the line stopped
+    // working, and nothing said so -- OPAUDIT 011 happening a second time to
+    // the one job that was missing from this copy. A second list of the same
+    // jobs is the fault, so there is now one list.
+    $jobs = [];
+    foreach (cron_job_catalogue() as [$tag, $schedule, $script, $interval]) {
+        $jobs[] = [$schedule, $script, $tag];
+    }
     $results = [];
     $listing = [];
     if (function_exists('exec')) { $lc = 1; @exec('crontab -l 2>&1', $listing, $lc); if ($lc !== 0) $listing = []; }

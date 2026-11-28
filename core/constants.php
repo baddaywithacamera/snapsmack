@@ -67,8 +67,8 @@ if (PHP_SAPI !== 'cli' && !defined('SNAPSMACK_IS_UPDATER')) {
 // UPGRADED installs even where this constants.php is frozen. SECAUDIT 048
 // follow-up (2026-08-15) — do not re-inline header() calls here.
 
-define('SNAPSMACK_VERSION', 'Alpha 0.7.1003D');
-define('SNAPSMACK_VERSION_SHORT', '0.7.1003D');
+define('SNAPSMACK_VERSION', 'Alpha 0.7.1012D');
+define('SNAPSMACK_VERSION_SHORT', '0.7.1012D');
 define("SNAPSMACK_VERSION_CODENAME", "HEISENBERG DECOMPENSATOR");
 
 // --- THUMBNAIL DIMENSIONS (single source of truth) ---
@@ -90,27 +90,17 @@ define('SNAPSMACK_THUMB_MEDIUM_LONG', 600);  // m_ aspect long-side max (px)
 // Measured on the live foundtextures archive; see core/image-srcset.php.
 define('SNAPSMACK_GRID_IMAGE_SIZES', '100vw');
 
-// --- VERSION COMPARISON ---
-// Versions are standard three-part semver: 0.7.17, 0.7.18, etc.
-// Milestone map: 0.7.x = Alpha, 0.8.x = Closed Beta, 0.9.x = Open Beta, 1.0 = Stable.
-//
-// Legacy installs (pre-0.7.17) used a letter-suffix scheme (0.7.9P, etc.).
-// This function handles both formats: it normalises a trailing letter to a
-// fourth numeric segment (a=1, b=2, ...) before delegating to version_compare().
-// Plain semver strings pass through unmodified (appended .0 is harmless).
-//
-// Usage: snap_version_compare('0.7.123', '0.7.123', '>') => true
-//        snap_version_compare('0.7.9p', '0.7.9n', '>') => true (legacy)
+// Keep the public version helpers available to existing callers. The updater
+// loads version-series.php directly so frozen copies of this file cannot keep
+// an installed site from comparing a release.
 function snap_version_compare(string $v1, string $v2, string $op = '>'): bool {
-    $normalise = function (string $v): string {
-        // Strip non-numeric prefix (e.g. 'Alpha 0.7.182' → '0.7.182').
-        $v = preg_replace('/^[^0-9]+/', '', $v);
-        if (preg_match('/^(\d+(?:\.\d+)*)([a-z])$/i', $v, $m)) {
-            return $m[1] . '.' . (ord(strtolower($m[2])) - ord('a') + 1);
-        }
-        return $v . '.0';
-    };
-    return version_compare($normalise($v1), $normalise($v2), $op);
+    require_once __DIR__ . '/version-series.php';
+    return snap_compare_release_versions($v1, $v2, $op);
+}
+
+function snap_version_with_epoch(array $entry, string $version_key = 'version'): string {
+    require_once __DIR__ . '/version-series.php';
+    return snap_release_version_with_epoch($entry, $version_key);
 }
 
 // --- THE AGE OF A READING ---

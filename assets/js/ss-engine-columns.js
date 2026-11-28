@@ -61,9 +61,9 @@
         for (i = 0; i < els.length; i++) {
             var el = els[i], img = el.querySelector('img');
             var w = parseInt(el.getAttribute('data-w'), 10)
-                || (img ? parseInt(img.getAttribute('data-w'), 10) : 0);
+                || (img ? (parseInt(img.getAttribute('data-w'), 10) || parseInt(img.getAttribute('width'), 10)) : 0);
             var h = parseInt(el.getAttribute('data-h'), 10)
-                || (img ? parseInt(img.getAttribute('data-h'), 10) : 0);
+                || (img ? (parseInt(img.getAttribute('data-h'), 10) || parseInt(img.getAttribute('height'), 10)) : 0);
             var provisional = !(w > 0 && h > 0);
             if (provisional) { w = 3; h = 2; }
             out.push({
@@ -92,8 +92,13 @@
 
     function layout(grid) {
         var cs = window.getComputedStyle(grid);
-        var cols = Math.max(1, Math.round(cssNum(cs, '--ss-cols', DEFAULT_COLS)));
-        var gap = Math.max(0, cssNum(cs, '--ss-gap', DEFAULT_GAP));
+        // Rich-text galleries carry numeric geometry through sanitization.
+        var columnsData = grid.getAttribute('data-columns');
+        var defaultCols = columnsData === '1' || columnsData === '3' ? Number(columnsData) : DEFAULT_COLS;
+        var cols = Math.max(1, Math.round(cssNum(cs, '--ss-cols', defaultCols)));
+        var gapData = parseInt(grid.getAttribute('data-gap'), 10);
+        var defaultGap = Number.isFinite(gapData) ? Math.max(0, Math.min(100, gapData)) : DEFAULT_GAP;
+        var gap = Math.max(0, cssNum(cs, '--ss-gap', defaultGap));
         var bw = Math.max(0, cssNum(cs, '--scroll-border-width', 0));
         var padL = cssNum(cs, 'padding-left', 0);
         var padR = cssNum(cs, 'padding-right', 0);
@@ -102,11 +107,22 @@
         // and a half-pixel short reads as a 1px overflow on the last column.
         var W = grid.getBoundingClientRect().width - padL - padR;
         if (!(W > 0)) return false;
+        var widthData = parseInt(grid.getAttribute('data-column-width'), 10);
+        var fixedWidth = widthData >= 120 && widthData <= 1200
+            ? widthData : cssNum(cs, '--ss-column-width', 0);
+        if (fixedWidth > 0) {
+            cols = Math.min(cols, Math.max(1, Math.floor((W + gap) / (fixedWidth + gap))));
+        }
 
         var items = readItems(grid);
         if (!items.length) { grid.style.height = '0px'; return true; }
 
         var colW = (W - gap * (cols - 1)) / cols;
+        var offset = padL;
+        if (fixedWidth > 0) {
+            colW = Math.min(colW, fixedWidth);
+            offset += (W - cols * colW - gap * (cols - 1)) / 2;
+        }
         if (!(colW > 0)) return false;
 
         var colH = new Array(cols), c;
@@ -132,7 +148,7 @@
             st.position = 'absolute';
             st.boxSizing = 'border-box';
             st.margin = '0';
-            st.left = (padL + best * (colW + gap)) + 'px';
+            st.left = (offset + best * (colW + gap)) + 'px';
             st.top = top + 'px';
             st.width = tileW + 'px';
             st.height = h + 'px';
@@ -317,14 +333,27 @@
             }
         })();
 
-        function exhausted() { return sentinel.getAttribute('data-has-more') !== '1'; }
+        function sentinelState(el) {
+            if (!el) return { hasMore: false, next: 0 };
+            if (el.hasAttribute('data-has-more')) {
+                return {
+                    hasMore: el.getAttribute('data-has-more') === '1',
+                    next: parseInt(el.getAttribute('data-next'), 10) || 1
+                };
+            }
+            var href = el.getAttribute('href') || '';
+            var m = href.match(/[?&]page=(\d+)/);
+            if (m) return { hasMore: true, next: parseInt(m[1], 10) || 1 };
+            return { hasMore: false, next: 0 };
+        }
+        function exhausted() { return !sentinelState(sentinel).hasMore; }
         function stop() { sentinel.setAttribute('data-has-more', '0'); if (io) io.disconnect(); }
 
         function loadNext() {
             if (!released) { pending = true; return; }
             if (loading || exhausted()) return;
             loading = true;
-            var next = parseInt(sentinel.getAttribute('data-next'), 10) || 1;
+            var next = sentinelState(sentinel).next || 1;
             var url = new URL(window.location.href);
             url.searchParams.delete('format');
             url.searchParams.delete('pg');
@@ -353,6 +382,9 @@
                         var sameGrid = doc.getElementById(grid.id);
                         if (sameGrid && sameGrid.children.length) incoming = sameGrid.children;
                     }
+                    if (!incoming && grid.classList.contains('snap-pocket-album')) {
+                        incoming = doc.querySelectorAll('.snap-pocket-album .ss-masonry-item');
+                    }
                     if (!incoming) incoming = doc.querySelectorAll('.ss-masonry-item');
                     if (!incoming.length) { stop(); return; }
                     var added = [], i;
@@ -361,8 +393,9 @@
                         grid.appendChild(el); added.push(el);
                     }
                     var nextSentinel = doc.querySelector('.scroll-wall-sentinel');
-                    if (nextSentinel) {
-                        sentinel.setAttribute('data-next', nextSentinel.getAttribute('data-next') || String(next + 1));
+                    var nextState = sentinelState(nextSentinel);
+                    if (nextState.hasMore) {
+                        sentinel.setAttribute('data-next', String(nextState.next || (next + 1)));
                         sentinel.setAttribute('data-has-more', '1');
                     } else {
                         sentinel.setAttribute('data-has-more', '0');

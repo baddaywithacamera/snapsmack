@@ -218,14 +218,20 @@
         var portraitMax = 0;
         var landscapeMax = 0;
         var smallest = Infinity;
+        var largest = 0;
         var leadArea = 0;
         var variantArea = 0;
+        var totalArea = 0;
+        var adjusted = false;
         var variantOrder = items.length ? variant % Math.min(items.length, 3) : 0;
         items.forEach(function (tile) {
             var area = tile.width * tile.height;
             if (tile.order === 0) leadArea = area;
             if (tile.order === variantOrder) variantArea = area;
             smallest = Math.min(smallest, area);
+            largest = Math.max(largest, area);
+            totalArea += area;
+            adjusted = adjusted || tileWeight(tile.image) !== 0;
             if (imageAR(tile.image) < 1.15) portraitMax = Math.max(portraitMax, area);
             else landscapeMax = Math.max(landscapeMax, area);
         });
@@ -239,6 +245,17 @@
 
         score += smallest * 0.2;
         score -= Math.abs(height - 850) * containerWidth * 0.12;
+        if (adjusted) {
+            // Match COLD SNAP's relative-area score so the same photo takes
+            // the larger span without changing order.
+            var averageArea = totalArea / items.length;
+            var sizeScore = 0;
+            items.forEach(function (tile) {
+                sizeScore += tileWeight(tile.image) * (tile.width * tile.height - averageArea) * 25;
+            });
+            score += sizeScore;
+            if (items.length >= 3 && smallest > 0 && largest / smallest < 1.25) score -= 1e12;
+        }
         return score;
     }
 
@@ -253,18 +270,22 @@
         return tile.width < minWidth || tile.height < minHeight || tile.width * tile.height < minArea;
     }
 
-    function blockIsVisuallyBalanced(items, containerWidth) {
+    function blockIsVisuallyBalanced(items, containerWidth, authoredSize) {
         var smallest = Infinity;
         var largest = 0;
+        // An explicit size edit may make a supporting tile narrower while the
+        // featured one spans the block. Keep a smaller floor on those blocks.
+        var balanceWidth = authoredSize ? containerWidth * 0.75 : containerWidth;
+        var maxAreaRatio = authoredSize ? 9 : 6;
         for (var i = 0; i < items.length; i++) {
-            if (tileIsTooSmall(items[i], containerWidth)) return false;
+            if (tileIsTooSmall(items[i], balanceWidth)) return false;
             var area = items[i].width * items[i].height;
             smallest = Math.min(smallest, area);
             largest = Math.max(largest, area);
         }
         /* A hero may lead, but no supporting photograph may collapse into a
            thumbnail beside it. */
-        return smallest > 0 && largest / smallest <= 6;
+        return smallest > 0 && largest / smallest <= maxAreaRatio;
     }
 
     function blockMatchesEmphasis(items, emphasis) {
@@ -277,8 +298,24 @@
         return emphasis === 'portrait' ? heroIsPortrait : !heroIsPortrait;
     }
 
-    function solveBlock(images, y, containerWidth, gap, emphasis, enforceUsefulSize, variant) {
+    function hasSizeContrast(items) {
+        var areas = items.map(function (tile) { return tile.width * tile.height; });
+        return Math.max.apply(null, areas) >= Math.min.apply(null, areas) * 1.25;
+    }
+
+    function honorsSizeEdits(items, uniform) {
+        return hasSizeContrast(items) && items.every(function (item) {
+            var weight = tileWeight(item.image);
+            if (!weight) return true;
+            var before = uniform[item.order];
+            var area = item.width * item.height / (before.width * before.height);
+            return weight > 0 ? area > 1.01 : area < 0.99;
+        });
+    }
+
+    function solveBlock(images, y, containerWidth, gap, emphasis, enforceUsefulSize, variant, ignoreLimit, uniform) {
         var best = null;
+        var authoredSize = enforceUsefulSize && hasAdjustedTiles(images);
         candidateTrees(images, 0, images.length, {}).forEach(function (tree) {
             var trial = [];
             var height = placeNode(tree, 0, y, containerWidth, gap, trial);
@@ -287,13 +324,23 @@
             // that came back, so an incomplete composition silently skips a
             // photograph. Reject it and let the caller try a smaller group.
             if (trial.length !== images.length) return;
-            if (height <= 0 || trial.some(tileExceedsLimit) ||
-                (enforceUsefulSize && (!blockIsVisuallyBalanced(trial, containerWidth) ||
+            if (height <= 0 || (!ignoreLimit && trial.some(tileExceedsLimit)) ||
+                (uniform && !honorsSizeEdits(trial, uniform)) ||
+                (enforceUsefulSize && (!blockIsVisuallyBalanced(trial, containerWidth, authoredSize) ||
                     !blockMatchesEmphasis(trial, emphasis)))) return;
             var score = blockScore(trial, height, containerWidth, emphasis, variant || 0);
             if (!best || score > best.score) best = { items: trial, height: height, score: score };
         });
         return best;
+    }
+
+    function tileWeight(image) {
+        var weight = image.weight;
+        return weight === -1 || weight === 1 || weight === 2 ? weight : 0;
+    }
+
+    function hasAdjustedTiles(images) {
+        return images.some(tileWeight);
     }
 
     function preferredBlock(images, y, containerWidth, gap, emphasis, template, variant) {
@@ -302,8 +349,20 @@
            boundary. Six-image groups require the general solver because the
            original editorial tree only defines arrangements up to four cells. */
         var enforceUsefulSize = containerWidth >= 1200;
-        if (images.length >= 5) {
-            return solveBlock(images, y, containerWidth, gap, emphasis, enforceUsefulSize, variant);
+        var adjusted = hasAdjustedTiles(images);
+        if (images.length >= 5 || adjusted) {
+            var solved = solveBlock(images, y, containerWidth, gap, emphasis, enforceUsefulSize, variant);
+            if (adjusted && images.length >= 3 && solved && !hasSizeContrast(solved.items)) {
+                // An equal-sized block can be the only candidate inside the
+                // desktop balance limits. Give explicit size edits the same
+                // fallback as other weighted blocks before keeping that grid.
+                solved = solveBlock(images, y, containerWidth, gap, emphasis, false, variant, false, solved.items) ||
+                    solveBlock(images, y, containerWidth, gap, emphasis, false, variant, true, solved.items) || solved;
+            }
+            if (!solved && adjusted) {
+                solved = solveBlock(images, y, containerWidth, gap, emphasis, false, variant, true);
+            }
+            return solved;
         }
         var tree = buildSection(images, false, template);
         var items = [];
@@ -318,6 +377,101 @@
             return { items: items, height: height, score: 0 };
         }
         return solveBlock(images, y, containerWidth, gap, emphasis, enforceUsefulSize, variant);
+    }
+
+    /**
+     * NO PHOTOGRAPH IS RENDERED LARGER THAN IT ACTUALLY IS. (SS-1584.)
+     *
+     * Sean, on the weighted mosaics: no blurry photos. A tile's box comes from
+     * the layout, and a weighted tile's box can be wider than the photograph
+     * has pixels -- the stylesheet then has object-fit: cover on an img sized
+     * width:100%/height:100%, so the browser stretches it and the photograph
+     * goes soft. boundedSingle() already caps the one-photo path at
+     * sourceWidth; the multi-tile path never did.
+     *
+     * THIS DOES NOT MOVE THE TILE. The box keeps the exact x, y, width and
+     * height the layout chose -- so an existing mosaic is laid out today
+     * exactly as it was yesterday, and the golden geometry digest (which
+     * hashes order, x, y, width, height and the layout height, and nothing
+     * else) does not move either. What changes is only the PHOTOGRAPH inside
+     * a box too big for it: it renders at most 1:1 and sits centred, with the
+     * tile's own background showing around it.
+     *
+     * THE TILE'S ASPECT RATIO IS KEPT, not the photograph's. The crop the
+     * layout chose is the composition Sean saw when he made the mosaic;
+     * switching to the photograph's own shape here would re-frame it. So the
+     * image box shrinks along both axes by one factor and the same crop
+     * survives, just smaller.
+     *
+     * Pure arithmetic, exported below, so it is measured by
+     * tests/mosaic-layout.test.js in a vm rather than needing a browser --
+     * which matters because this repository's geometry faults are exactly the
+     * ones that markup-reading tests miss.
+     */
+    function noUpscaleFit(tileWidth, tileHeight, nativeWidth, nativeHeight) {
+        var boxW = Number(tileWidth) || 0;
+        var boxH = Number(tileHeight) || 0;
+        var nativeW = Number(nativeWidth) || 0;
+        var nativeH = Number(nativeHeight) || 0;
+        // A photograph whose size we do not know is left alone. Guessing a
+        // size would be the 3:2 mistake again: a tile shrunk on a guess is a
+        // visible change made on no evidence.
+        if (boxW <= 0 || boxH <= 0 || nativeW <= 0 || nativeH <= 0) {
+            return { width: boxW, height: boxH, left: 0, top: 0, capped: false };
+        }
+        var factor = Math.min(1, nativeW / boxW, nativeH / boxH);
+        if (factor >= 1) {
+            return { width: boxW, height: boxH, left: 0, top: 0, capped: false };
+        }
+        var width = boxW * factor;
+        var height = boxH * factor;
+        return {
+            width: width,
+            height: height,
+            left: (boxW - width) / 2,
+            top: (boxH - height) / 2,
+            capped: true
+        };
+    }
+
+    function fitMosaicPhoto(img, item, image) {
+        var triedOriginal = false;
+        function tryOriginal() {
+            if (triedOriginal || !image.full || image.full === image.src) return;
+            triedOriginal = true;
+            // Load offscreen so a missing original cannot hide a usable derivative.
+            var original = new Image();
+            original.onload = function () {
+                if (!img.isConnected || !original.naturalWidth || !original.naturalHeight) return;
+                img.src = original.src;
+            };
+            original.src = image.full;
+        }
+        img.addEventListener('error', tryOriginal);
+        img.addEventListener('load', function () {
+            // The shared lazy loader replaces its placeholder before firing load.
+            if (img.hasAttribute('data-src') || !img.naturalWidth || !img.naturalHeight) return;
+            var style = window.getComputedStyle(item);
+            var width = parseFloat(item.style.width);
+            var height = parseFloat(item.style.height);
+            if (style.boxSizing === 'border-box') {
+                width -= parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
+                height -= parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+            }
+            if (width <= 0 || height <= 0) return;
+            var fit = noUpscaleFit(width, height, img.naturalWidth, img.naturalHeight);
+
+            img.style.position = fit.capped ? 'absolute' : '';
+            img.style.left = fit.capped ? fit.left + 'px' : '';
+            img.style.top = fit.capped ? fit.top + 'px' : '';
+            img.style.width = fit.capped ? fit.width + 'px' : '';
+            img.style.height = fit.capped ? fit.height + 'px' : '';
+            img.toggleAttribute('data-upscale-capped', fit.capped);
+            var hoverScale = fit.capped ? 1 : Math.min(1.03, img.naturalWidth / width, img.naturalHeight / height);
+            img.style.setProperty('--mosaic-hover-scale', hoverScale);
+
+            if (fit.capped) tryOriginal();
+        });
     }
 
     function boundedSingle(image, y, containerWidth) {
@@ -338,7 +492,7 @@
         };
     }
 
-    function computeLayout(images, containerWidth, gap, emphasis, template) {
+    function computeLayout(images, containerWidth, gap, emphasis, template, mirroredSections) {
         gap = Math.max(0, Math.min(20, Number(gap) || 0));
         containerWidth = Math.max(0, Number(containerWidth) || 0);
         emphasis = ['natural', 'balanced', 'landscape', 'portrait'].indexOf(emphasis) >= 0 ? emphasis : 'natural';
@@ -346,6 +500,7 @@
             return { items: [], sections: [], height: 0 };
         }
 
+        var mirrored = new Set(Array.isArray(mirroredSections) ? mirroredSections : []);
         var sections = [];
         var items = [];
         var index = 0;
@@ -388,12 +543,21 @@
                 }
                 var sectionItems = solved.items;
                 var sectionHeight = solved.height;
+                var sectionX = solved.x || 0;
+                var sectionWidth = solved.width || containerWidth;
+                // A mirror belongs to the exact contiguous group that was solved.
+                // If a narrower layout splits the group, leave its new sections alone.
+                if (count > 1 && mirrored.has(index + ':' + count)) {
+                    sectionItems.forEach(function (item) {
+                        item.x = sectionX + sectionWidth - (item.x - sectionX) - item.width;
+                    });
+                }
                 sectionItems.sort(function (a, b) { return a.order - b.order; });
                 Array.prototype.push.apply(items, sectionItems);
                 sections.push({
-                    x: solved.x || 0,
+                    x: sectionX,
                     y: y,
-                    width: solved.width || containerWidth,
+                    width: sectionWidth,
                     height: sectionHeight
                 });
                 y += sectionHeight + gap;
@@ -425,13 +589,20 @@
         var gap = parseInt(container.getAttribute('data-gap') || '4', 10);
         var emphasis = container.getAttribute('data-emphasis') || 'natural';
         var template = container.getAttribute('data-template') || '';
-        if (!template && images.length === 3) {
+        var adjusted = hasAdjustedTiles(images);
+        if (!template && !adjusted && images.length === 3) {
             template = automaticTripletTemplate(images, container);
         }
         var width = container.clientWidth || container.offsetWidth;
         if (width <= 0) return;
 
-        var layout = computeLayout(images, width, gap, emphasis, template);
+        // COLD SNAP composes groups of five or more at a reference width.
+        // Keep that behavior for weighted mosaics without changing the
+        // installed rendering of any existing unweighted mosaic.
+        var referenceWidth = adjusted && images.length >= 5 && width > MOBILE_BREAKPOINT ? 1200 : width;
+        var scale = width / referenceWidth;
+        var mirroredSections = (container.getAttribute('data-mirror-sections') || '').split(',');
+        var layout = computeLayout(images, referenceWidth, gap, emphasis, template, mirroredSections);
         var fragment = document.createDocumentFragment();
 
         layout.items.forEach(function (tile) {
@@ -441,18 +612,11 @@
             var media = item;
 
             item.className = 'mosaic-item';
-            item.style.left = tile.x.toFixed(2) + 'px';
-            item.style.top = tile.y.toFixed(2) + 'px';
-            item.style.width = tile.width.toFixed(2) + 'px';
-            item.style.height = tile.height.toFixed(2) + 'px';
+            item.style.left = (tile.x * scale).toFixed(2) + 'px';
+            item.style.top = (tile.y * scale).toFixed(2) + 'px';
+            item.style.width = (tile.width * scale).toFixed(2) + 'px';
+            item.style.height = (tile.height * scale).toFixed(2) + 'px';
 
-            if (image.lazy) {
-                img.setAttribute('data-src', image.src);
-                img.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-                img.className = 'ss-lazy';
-            } else {
-                img.src = image.src;
-            }
             img.alt = image.alt || '';
             img.loading = 'lazy';
             img.setAttribute('data-asset-id', image.id || '');
@@ -466,15 +630,25 @@
                 img.setAttribute('data-lightbox-src', image.full || image.src);
             }
             img.style.objectPosition = focalValue(image.focusX) + '% ' + focalValue(image.focusY) + '%';
+
+            fitMosaicPhoto(img, item, image);
+            if (image.lazy) {
+                img.setAttribute('data-src', image.src);
+                img.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+                img.className = 'ss-lazy';
+            } else {
+                img.src = image.src;
+            }
             media.appendChild(img);
             fragment.appendChild(item);
         });
 
         container.replaceChildren(fragment);
-        container.style.height = layout.height.toFixed(2) + 'px';
+        container.style.height = (layout.height * scale).toFixed(2) + 'px';
         if (images.some(function (image) { return !!image.lazy; }) && window.ssLazyScan) {
             window.ssLazyScan(container);
         }
+        return layout;
     }
 
     function promoteInlineImageRuns(scope) {
@@ -541,6 +715,7 @@
             });
 
             function wallKind(element) {
+                if (element.hasAttribute('data-mirror-sections')) return '';
                 if (element.matches('.snap-mosaic[data-mosaic]')) return 'asymmetric';
                 if (element.matches('.snap-mosaic-wall.ss-masonry')) return 'columns';
                 if (element.matches('.snap-mosaic-wall.ss-scroll-wall')) return 'rows';
@@ -561,7 +736,7 @@
                     } catch (error) {
                         return;
                     }
-                    if (!Array.isArray(images)) return;
+                    if (!Array.isArray(images) || hasAdjustedTiles(images)) return;
                 }
 
                 var cursor = first.nextElementSibling;
@@ -577,7 +752,7 @@
                     if (kind === 'asymmetric') {
                         try {
                             var nextImages = JSON.parse(cursor.getAttribute('data-mosaic') || '[]');
-                            if (!Array.isArray(nextImages)) break;
+                            if (!Array.isArray(nextImages) || hasAdjustedTiles(nextImages)) break;
                             images = images.concat(nextImages);
                         } catch (error) {
                             break;
@@ -627,6 +802,11 @@
     window.SnapMosaic = {
         computeLayout: computeLayout,
         renderMosaic: renderMosaic,
+        // Exported so the no-upscale arithmetic is MEASURED in a vm rather
+        // than only exercised through a browser. The geometry faults that
+        // reach Sean are exactly the ones a markup-reading test misses, and a
+        // browser harness is not installed in every checkout.
+        noUpscaleFit: noUpscaleFit,
         init: initMosaics
     };
 
