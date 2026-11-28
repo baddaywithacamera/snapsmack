@@ -898,24 +898,33 @@ def test_real_transport_hides_the_windows_ssh_console(monkeypatch):
 
 def test_session_transport_keeps_secrets_out_of_commands_and_client_audit():
     challenge, code, ticket, csrf = ("PVE:!tfa!fixture", "012345", "fixture-ticket", "fixture-csrf")
+    sid = "f" * 64
     calls = []
     audit = FakeAudit()
 
     def runner(host, account, identity, command, stdin, timeout):
         calls.append((command, json.loads(stdin)))
-        data = {"ticket": ticket, "csrf": csrf, "expires_at": 10000}
+        data = {"ticket": ticket, "csrf": csrf, "expires_at": 10000, "session": sid}
         if command.startswith("revoke-write-session"):
             data = {"revoked": True}
         return 0, json.dumps({"ok": True, "data": data}).encode(), b""
 
     writer = ScopedFileWriter("fixture", audit, "fixture-key", runner=runner)
-    assert writer.authorize_session("root@pam", challenge, code)["ticket"] == ticket
-    assert writer.revoke_session("root@pam", ticket) == {"revoked": True}
+    authorized = writer.authorize_session("root@pam", challenge, code)
+    assert authorized["ticket"] == ticket
+    # The host hands back the session id along with the ticket, and the id is
+    # what every later call travels on.
+    assert authorized["session"] == sid
+    assert writer.revoke_session("root@pam", sid) == {"revoked": True}
     assert calls == [
         ("authorize-write-session root@pam", {"challenge": challenge, "code": code}),
-        ("revoke-write-session root@pam", {"ticket": ticket}),
+        ("revoke-write-session root@pam", {"session": sid}),
     ]
     assert all(secret not in str(audit.entries) for secret in (challenge, code, ticket, csrf))
+    # AND THE SESSION ID IS A SECRET TOO. It is half of what a write needs, so
+    # it must not be sitting in the client's own audit any more than the ticket
+    # is. This was not asserted before, because there was no id to assert on.
+    assert sid not in str(audit.entries)
 
 
 # ===== SNAPSMACK EOF =====

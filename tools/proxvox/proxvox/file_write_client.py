@@ -105,23 +105,23 @@ class ScopedFileWriter:
     def authorize_session(self, user, challenge, code):
         return self._session_request("authorize-write-session", user, challenge=challenge, code=code)
 
-    def check_session(self, user, ticket):
-        return self._session_request("check-write-session", user, ticket=ticket)
+    def check_session(self, user, session):
+        return self._session_request("check-write-session", user, session=session)
 
-    def revoke_session(self, user, ticket):
-        return self._session_request("revoke-write-session", user, ticket=ticket)
+    def revoke_session(self, user, session):
+        return self._session_request("revoke-write-session", user, session=session)
 
     def _session_request(self, op, user, **body):
         return self._send(op, [user], json.dumps(body).encode("utf-8"))
 
-    def preview_maintenance(self, user, ticket, target, action, subject, value=None):
+    def preview_maintenance(self, user, session, target, action, subject, value=None):
         return self._session_request(
-            "preview-maintenance", user, ticket=ticket, target=target,
+            "preview-maintenance", user, session=session, target=target,
             action=action, subject=subject, value=value,
         )
 
-    def run_maintenance(self, user, ticket, target, action, subject, expected, value=None):
-        plan = dict(ticket=ticket, target=target, action=action,
+    def run_maintenance(self, user, session, target, action, subject, expected, value=None):
+        plan = dict(session=session, target=target, action=action,
                     subject=subject, value=value, expected=expected)
         issued = self._session_request("issue-maintenance-nonce", user, **plan)
         nonce = issued.get("write_nonce") if isinstance(issued, dict) else None
@@ -130,15 +130,15 @@ class ScopedFileWriter:
             raise Refused("the host did not issue a valid maintenance nonce")
         return self._session_request("run-maintenance", user, nonce=nonce, **plan)
 
-    def preview_db_update(self, user, ticket, plan):
-        return self._session_request("preview-db-update", user, ticket=ticket, **plan)
+    def preview_db_update(self, user, session, plan):
+        return self._session_request("preview-db-update", user, session=session, **plan)
 
-    def signed_release_status(self, user, ticket, site, version):
-        return self._session_request("signed-release-status", user, ticket=ticket,
+    def signed_release_status(self, user, session, site, version):
+        return self._session_request("signed-release-status", user, session=session,
                                      site=site, version=version)
 
-    def start_signed_release(self, user, ticket, site, version):
-        plan = dict(ticket=ticket, site=site, version=version)
+    def start_signed_release(self, user, session, site, version):
+        plan = dict(session=session, site=site, version=version)
         issued = self._session_request("issue-signed-release-nonce", user, **plan)
         nonce = issued.get("write_nonce") if isinstance(issued, dict) else None
         if (not isinstance(nonce, str) or len(nonce) != 64
@@ -146,8 +146,8 @@ class ScopedFileWriter:
             raise Refused("the host did not issue a valid release nonce")
         return self._session_request("start-signed-release", user, nonce=nonce, **plan)
 
-    def run_db_update(self, user, ticket, plan, expected):
-        request = dict(plan, ticket=ticket, expected=expected)
+    def run_db_update(self, user, session, plan, expected):
+        request = dict(plan, session=session, expected=expected)
         issued = self._session_request("issue-db-update-nonce", user, **request)
         nonce = issued.get("write_nonce") if isinstance(issued, dict) else None
         if (not isinstance(nonce, str) or len(nonce) != 64
