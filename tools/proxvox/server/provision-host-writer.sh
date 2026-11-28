@@ -42,12 +42,32 @@ set -eu
 # The writer at this commit adds host-attested sessions, operation nonces,
 # server-side expiry and revoke, and full regular-file scope while authorized.
 #
-# RE-PIN WHEN THE WRITER MERGES. A commit reachable only from a topic branch
-# stops being fetchable if that branch is deleted without being merged or
-# archived, and this URL would then 404 on a host that is trying to install.
-# Once the writer lands on dev, re-pin to the dev commit.
-WRITER_COMMIT=8edaf1789d12e3a6e20d3a655c8f2cc6e2c6b1c2
-WRITER_SHA256=18aa8c284eb9bbf5e64c6fa59323929f00bd3f7248ef107949e967e319e0712b
+# RE-PINNED ON MERGE, which is what the note below asked for and is now done.
+#
+# The previous pin was 8edaf178, reachable only from a topic branch, with the
+# FIVE-HOUR TICKET-KEYED writer 18aa8c28. That writer stores its write-session
+# record at sha256(ticket) and looks it up the same way, so the first ticket
+# renewal -- at about 1h55m, because a Proxmox ticket lives 7200 seconds --
+# pointed the lookup at a filename that had never been written and the host
+# refused every call from then on. The advertised five hours really ended in
+# under two, and the client went on reporting the time it thought it had.
+#
+# This pin is the merged stable-session writer: the session id is minted once
+# when the TOTP is accepted and carried across every rotation, so a renewal
+# cannot orphan it and revoke reaches the real session.
+#
+# MEASURED, NOT COPIED, and in both directions. The committed bytes at
+# 0f619021 hash to f527711a..., and raw.githubusercontent.com was fetched at
+# this exact commit and serves 87,999 bytes hashing to the same value. That
+# second check is the one that matters here, because this URL is what lands at
+# WRITER_PATH -- a hash taken only from a local checkout can differ by line
+# endings and would fail on the host rather than on my machine.
+#
+# RE-PIN AGAIN WHEN THE WRITER CHANGES. The original note warned that a
+# topic-branch commit stops being fetchable if the branch is deleted; a dev
+# commit does not have that problem, which is why this is pinned to dev.
+WRITER_COMMIT=0f619021b118f79fbbd77774d69d497095492d84
+WRITER_SHA256=f527711a2ffb75a7e0674d86131e915f1177cd760336c6b112dc7eaef9bda2dd
 WRITER_URL="https://raw.githubusercontent.com/baddaywithacamera/snapsmack/${WRITER_COMMIT}/tools/proxvox/server/proxvox_writer.py"
 WRITER_PATH=/usr/local/sbin/proxvox-writer
 DB_SHA256=e04c639235c578cdd3767d21bb20b4208b865bc7f062fd438c84f204fd8702ff
