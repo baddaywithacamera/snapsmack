@@ -157,6 +157,32 @@ def upgrades_in_session(pending):
     return upgradable, blocking
 
 
+#: What the operator is told before spending a code on the switchover.
+#:
+#: THE PM'S RULING (room 9468) IS THE SPEC FOR THIS STRING: two prompts are
+#: accepted for the ONE-TIME switchover only, and "the notice has to say
+#: plainly that this extra prompt happens once, ever." My first version said
+#: what to click and not that it was a one-off, which reads like the new
+#: normal -- exactly the impression that would make a 24-hour window feel
+#: like a worse deal than the five-hour one it replaces.
+#:
+#: IT LIVES HERE, AND IN report_preflight RATHER THAN THE FORM, so a test can
+#: read it. The notice was inside check_host(), which is nested in a tkinter
+#: function and unreachable from a test -- so the one sentence the ruling is
+#: specifically about was the one sentence nothing could check.
+#:
+#: Plain, no metaphor, the answer first. Sean reads these standing at a dialog
+#: deciding whether to type a code.
+SWITCHOVER_NOTICE = (
+    "THIS HAPPENS ONCE, EVER. The host writer is replaced during this "
+    "session, and replacing it ends the session that did it, so today needs "
+    "two codes: authorize now, choose Enable 24-hour sessions, then authorize "
+    "once more. That second code opens the first real 24-hour window. From "
+    "tomorrow on it is one code for a whole day, and you will not see this "
+    "message again."
+)
+
+
 def report_preflight(reader, emit):
     """The upgradable items, or None when the operator must NOT be asked.
 
@@ -177,6 +203,8 @@ def report_preflight(reader, emit):
     if refusal:
         emit(refusal)
         return None
+    if upgradable:
+        emit(SWITCHOVER_NOTICE)
     return upgradable
 
 
@@ -630,17 +658,12 @@ def run_form(signals):
         audit = AuditBuffer(str(ROOT.parent / "audit-buffer.jsonl"))
         reader = RootReadBroker(PVE_HOST, "proxvox-root-ro", audit)
         try:
-            upgradable = report_preflight(reader, events.put)
-            if upgradable is None:
+            # report_preflight emits both the refusal and SWITCHOVER_NOTICE,
+            # so there is nothing to say here. The notice used to be built in
+            # this scope, which tkinter makes unreachable from a test -- and
+            # it is the one sentence the PM's ruling is specifically about.
+            if report_preflight(reader, events.put) is None:
                 return
-            if upgradable:
-                # SAID, NOT HIDDEN. The operator is about to spend a code on a
-                # session whose first act replaces the host's writer, and the
-                # window that session opens is the OLD five-hour one -- so it
-                # is worth knowing before the code is typed rather than after.
-                events.put("The host writer will be replaced in this session. "
-                           "Authorize, choose Enable 24-hour sessions, then "
-                           "authorize again for a real 24-hour window.")
         except Exception:
             events.put("Could not verify the installed host files. Wait for confirmation.")
             return
