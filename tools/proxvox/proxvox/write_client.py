@@ -251,8 +251,15 @@ class WriteClient:
             #
             # REFUSED RATHER THAN DEFAULTED. A client that carried on without
             # it would be a client with no boundary it could name.
+            # HEX, NOT JUST 64 LOWERCASE CHARACTERS. My first version checked
+            # the length and the case and nothing else, so "g" * 64 passed
+            # here and was refused by the HOST on the first operation --
+            # after Sean had spent his TOTP and been told he was authorised.
+            # Found by the test written for this, which is the only reason it
+            # is not still true.
             if (not isinstance(host_session, str) or len(host_session) != 64
-                    or host_session != host_session.strip().lower()):
+                    or host_session != host_session.strip()
+                    or not re.fullmatch(r"[0-9a-f]{64}", host_session)):
                 raise Refused(
                     "the host did not return a write session id. Without one "
                     "there is no 24-hour boundary this client can hold on to, "
