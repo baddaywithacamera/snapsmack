@@ -266,12 +266,45 @@ class DeadlockTests(unittest.TestCase):
         self.assertEqual(len(said), 1)
         self.assertIn(other, said[0])
 
-    def test_report_preflight_returns_the_work_and_says_nothing_when_clear(self):
+    def test_the_switchover_notice_says_it_happens_ONCE_EVER(self):
+        """The PM's ruling in room 9468 is the spec for this string.
+
+        Two prompts are accepted for the one-time switchover only, and "the
+        notice has to say plainly that this extra prompt happens once, ever."
+        My first version said what to click and not that it was a one-off,
+        which reads like the new normal -- the impression that would make a
+        24-hour window feel like a worse deal than the five hours it replaces.
+
+        It is asserted here because the notice used to be built inside
+        check_host(), nested in a tkinter function, so the one sentence the
+        ruling is about was the one sentence nothing could check.
+        """
         module = self.module
         module.prepare = lambda reader: [self._item(module.FIVE_HOUR_WRITER)]
         said = []
         upgradable = module.report_preflight(object(), said.append)
         self.assertEqual(len(upgradable), 1)
+        self.assertEqual(said, [module.SWITCHOVER_NOTICE])
+
+        notice = module.SWITCHOVER_NOTICE
+        # The ruling's requirement, in the operator's words rather than ours.
+        self.assertIn("ONCE, EVER", notice)
+        self.assertIn("two codes", notice)
+        self.assertIn("not see this message again", notice)
+        # And it still says what to DO, which is the half it already had.
+        self.assertIn("Enable 24-hour sessions", notice)
+        self.assertIn("24-hour window", notice)
+
+    def test_an_already_switched_host_is_told_nothing(self):
+        """The notice is for the one-time switchover and no other time.
+
+        A host already on the stable-session writer has nothing pending, so
+        it must not be shown a message about a changeover that is behind it.
+        """
+        module = self.module
+        module.prepare = lambda reader: []
+        said = []
+        self.assertEqual(module.report_preflight(object(), said.append), [])
         self.assertEqual(said, [])
 
     def test_an_up_to_date_host_is_NOT_mistaken_for_a_refusal(self):
@@ -391,7 +424,7 @@ class DeadlockTests(unittest.TestCase):
         self.assertEqual(
             stripped.count("if report_preflight(reader, publish) is None:"), 1)
         self.assertEqual(
-            stripped.count("upgradable = report_preflight(reader, events.put)"), 1)
+            stripped.count("if report_preflight(reader, events.put) is None:"), 1)
         # A CHECK FOR THE OLD MESSAGE TEXT USED TO SIT HERE AND IT MATCHED ITS
         # OWN EXPLANATION. upgrades_in_session's docstring QUOTES the old
         # refusal while describing why it is gone, and stripping `#` comments
