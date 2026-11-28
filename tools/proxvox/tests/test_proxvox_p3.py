@@ -49,6 +49,10 @@ class _ProxmoxMockServer:
         # on /access/ticket and hands back a fresh one. The fake server models
         # that, with a DIFFERENT ticket value so a test can prove the ticket
         # actually rotated rather than just that the call returned 200.
+        #: The ticket a mocked HOST WRITER hands back from its own TOTP
+        #: exchange. Not issued by this fixture, but still a Proxmox ticket,
+        #: so renewal of it has to work.
+        self.host_ticket_value = "PVE:proxvox@pve:fixture-host-session"
         self.renewed_ticket_value = "PVE:proxvox@pve:5678BEEF::sig"
         self.renewed_csrf_value = "ABCD2345:csrf-renewed-value"
         self.renew_401_mode = False
@@ -79,9 +83,21 @@ class _ProxmoxMockServer:
 
                 if self.command == "POST" and self.path == "/api2/json/access/ticket":
                     # SS-1657 renewal: the password IS a live ticket.
+                    #
+                    # host_ticket_value is here because of a real integration
+                    # finding, not for the fixture's convenience. When a HOST
+                    # WRITER is present the ticket Sean's session runs on is
+                    # minted by the host's own TOTP exchange, so the client
+                    # renews a ticket this fixture never issued. Proxmox would
+                    # accept it -- it is Proxmox's own ticket -- and the
+                    # fixture refusing it made the renewal fail, which cleared
+                    # the session and looked exactly like the bug this branch
+                    # fixes. Worth saying because the first reading was that my
+                    # merge had broken renewal.
                     if (parsed_form.get("username") == ["proxvox@pve"]
                             and parsed_form.get("password") in (
                                 [server_ref.ticket_value],
+                                [server_ref.host_ticket_value],
                                 [server_ref.renewed_ticket_value])):
                         server_ref.renew_requests += 1
                         if server_ref.renew_401_mode:
@@ -324,27 +340,49 @@ class ProxVoxP3Tests(unittest.TestCase):
             "expires_at": self.clock() + 86_400,
             "session": "e" * 64,
         }
-        client = self._client(host_writer=host, ticket_ttl=None)
+        timers = []
+        client = self._client(host_writer=host, ticket_ttl=None,
+                              expiry_timer_factory=self._timer_factory(timers))
         client.authorize("proxvox@pve", "good-pass", "123456")
         self.assertEqual(client.seconds_remaining(), 86_400)
         first = json.loads(client.mint_file_grant(target="101", path="/first", sha256="a" * 64))
-        self.clock.advance(23 * 60 * 60)
+
+        # THE TICKET IS ACTUALLY ROTATED HERE, eleven times, rather than
+        # claimed in a comment. The previous version of this test advanced the
+        # clock 23 hours with no renewal and asserted the ticket was
+        # unchanged -- which was true only because nothing had renewed it. It
+        # was describing a client that had sat idle, not one that had held a
+        # window open.
+        for _ in range(11):
+            self.clock.advance(7200 - 300)
+            live = [t for t in timers if not t.cancelled]
+            self.assertTrue(live, "nothing was scheduled to renew the ticket")
+            live[-1].fire()
+        self.clock.advance(23 * 60 * 60 - 11 * (7200 - 300))
+
+        self.assertEqual(self.server.renew_requests, 11)
         second = json.loads(client.mint_file_grant(target="101", path="/second", sha256="b" * 64))
         self.assertEqual(client.seconds_remaining(), 3600)
-        self.assertEqual(first["ticket"], second["ticket"])
+
+        # THE TICKET CHANGED AND THE SESSION DID NOT. That sentence is the
+        # whole fix. Asserting the tickets were EQUAL, as this test used to,
+        # could only pass while no renewal had happened.
+        self.assertNotEqual(first["ticket"], second["ticket"])
+        self.assertEqual(second["ticket"], self.server.renewed_ticket_value)
+        self.assertEqual(first["session"], second["session"])
         plan = {"target": "102"}
         client.preview_db_update(plan)
         client.run_db_update(plan, "expected-db")
         client.preview_maintenance("101", "systemd", "apache2")
         client.run_maintenance("101", "systemd", "apache2", "expected-service")
         # THE SECOND ELEMENT IS THE SESSION ID AND THAT IS THE POINT OF THIS
-        # TEST. 23 hours in, the ticket has rotated eleven times; what the host
-        # is asked to attest against is the id it minted once, which has not
-        # changed. Sending first["ticket"] here -- what this used to do -- is
-        # precisely the call that would have been refused.
+        # TEST. 23 hours in, the ticket has rotated eleven times -- measured
+        # above, not assumed -- and what the host is asked to attest against is
+        # the id it minted once, which has not changed. Sending the current
+        # ticket here, which is what this used to do, is precisely the call the
+        # host would have refused.
         owner = ("proxvox@pve", "e" * 64)
         self.assertEqual(first["session"], "e" * 64)
-        self.assertEqual(second["session"], "e" * 64)
         host.preview_db_update.assert_called_once_with(*owner, plan)
         host.run_db_update.assert_called_once_with(*owner, plan, "expected-db")
         host.preview_maintenance.assert_called_once_with(*owner, "101", "systemd", "apache2", None)

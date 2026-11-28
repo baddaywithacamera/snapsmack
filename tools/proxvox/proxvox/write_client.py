@@ -473,7 +473,14 @@ class WriteClient:
                 return False
             self._ticket = fresh
             self._csrf_token = csrf
-            self._expires_at = now + self._ticket_ttl
+            # _renew_ttl, and this one was a real crash rather than a tidy-up.
+            # _ticket_ttl is None whenever a host writer is present, which is
+            # Sean's configuration, so `now + None` raised a TypeError inside
+            # the renewal timer -- on a background thread, where it surfaced
+            # as an unhandled-thread warning and a cleared session rather than
+            # as a failure anyone would read. The test only found it once it
+            # actually drove a renewal instead of advancing the clock past one.
+            self._expires_at = min(now + self._renew_ttl, self._window_ends_at)
             self._renewals += 1
             # _window_ends_at IS NOT TOUCHED. That is the whole safety
             # property: renewing extends the TICKET and never the window, so
@@ -485,7 +492,7 @@ class WriteClient:
         self.audit.record("write_renewed", {
             "username": user,
             "renewals": renewals,
-            "expires_at": now + self._ticket_ttl,
+            "expires_at": min(now + self._renew_ttl, window_ends_at),
             "window_ends_at": window_ends_at,
         })
         return True
