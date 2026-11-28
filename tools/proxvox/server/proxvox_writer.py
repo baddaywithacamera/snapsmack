@@ -754,10 +754,15 @@ def _check_grant(grant_json, *, target, path, sha256, now=None, verifier=None):
         raise Refused(
             "the grant authorises different content. The hash Sean approved is "
             "not the hash of what arrived, so nothing is written.")
-    expires = min(expires, _check_write_session(user, ticket))
+    # THE SESSION, NOT THE TICKET. The grant carries both: the ticket is
+    # verified live above, and the session is the 24-hour boundary the TOTP
+    # opened. Keying this off the ticket is what died at the first renewal.
+    session = grant.get("session")
+    expires = min(expires, _check_write_session(user, session))
     return {"user": user, "expires": expires,
             "identity": _grant_identity(user, target, path, sha256, expires),
             "ticket": ticket,
+            "session": session,
             "ticket_fingerprint": hashlib.sha256(ticket.encode("utf-8")).hexdigest()}
 
 
@@ -882,15 +887,49 @@ def _exchange_totp(user, challenge, code):
     return ticket, csrf
 
 
-def _write_session_path(ticket):
-    if not isinstance(ticket, str) or not ticket.startswith("PVE:") or len(ticket) > 4096:
-        raise Refused("a host-authorized write ticket is required")
-    fingerprint = hashlib.sha256(ticket.encode("utf-8")).hexdigest()
+def _write_session_path(session):
+    """Where the record for THIS SESSION lives, keyed by the session id.
+
+    IT USED TO BE KEYED BY THE TICKET, and that was the whole fault.
+    `sha256(ticket) + ".json"`, with `_check_write_session(user, ticket)`
+    opening exactly that path. A Proxmox ticket lives 7200 seconds, so a
+    24-hour window has to be held open by RENEWING it -- and a renewal mints a
+    new ticket, which hashes to a different filename. So the first renewal, at
+    about the 1h55m mark, made `_check_write_session` open a path that did not
+    exist: FileNotFoundError, then "no active host write session; authorize
+    again". Sean gave one TOTP, got under two hours, and the client's
+    seconds_remaining() went on reporting twenty-two.
+
+    Two clocks that did not know about each other. The session id is minted
+    ONCE when the TOTP is accepted and carried across every rotation, so there
+    is now one boundary and both sides can see it.
+
+    IT IS STORED AS A DIGEST, not as the id itself, for the same reason the
+    ticket was: the id is a live credential the client presents, and a
+    directory listing must not hand anybody a usable one.
+
+    WHAT THIS GIVES UP, stated rather than glossed. A grant used to be bound to
+    the exact ticket that started the session. It is now bound to the session,
+    while the ticket is still verified live and still must belong to an owner
+    account. So an attacker needs the session id AND a valid Proxmox ticket for
+    root@pam, sean@pam or proxvox@pve -- which needs Sean's password and his
+    authenticator. Binding to one ticket bought nothing beyond that, and it was
+    the thing that broke the window.
+    """
+    if (not isinstance(session, str) or len(session) != 64
+            or session != session.lower() or not _is_sha256(session)):
+        raise Refused("a host-authorized write session id is required")
+    fingerprint = hashlib.sha256(session.encode("utf-8")).hexdigest()
     return os.path.join(WRITE_SESSIONS, fingerprint + ".json")
 
 
 def _start_write_session(user, request):
     ticket, csrf = _exchange_totp(user, request.get("challenge"), request.get("code"))
+    # THE ONE BOUNDARY, SET HERE BY THE TOTP AND BY NOTHING ELSE. Renewal
+    # replaces the ticket and must never touch this record's expiry, or one
+    # TOTP would buy an unbounded window -- which is the opposite failure from
+    # the one above and the worse of the two.
+    session = secrets.token_hex(32)
     expires = time.time() + WRITE_SESSION_SECONDS
     until = time.monotonic() + WRITE_SESSION_SECONDS
     try:
@@ -903,16 +942,17 @@ def _start_write_session(user, request):
                         os.unlink(entry.path)
                 except FileNotFoundError:
                     pass
-        created = os.open(_write_session_path(ticket), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        created = os.open(_write_session_path(session), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
         with os.fdopen(created, "w", encoding="utf-8") as record:
             json.dump({"user": user, "expires": expires, "until": until}, record)
     except OSError as err:
         raise Refused("the host could not start a writer session") from err
-    return {"ticket": ticket, "csrf": csrf, "expires_at": expires}
+    return {"ticket": ticket, "csrf": csrf, "expires_at": expires,
+            "session": session}
 
 
-def _check_write_session(user, ticket):
-    path = _write_session_path(ticket)
+def _check_write_session(user, session):
+    path = _write_session_path(session)
     try:
         _assert_private_state_directory(WRITE_SESSIONS)
         with open(path, encoding="utf-8") as record:
@@ -925,10 +965,10 @@ def _check_write_session(user, ticket):
     return session["expires"]
 
 
-def _revoke_write_session(user, ticket):
-    _check_write_session(user, ticket)
+def _revoke_write_session(user, session):
+    _check_write_session(user, session)
     try:
-        os.unlink(_write_session_path(ticket))
+        os.unlink(_write_session_path(session))
     except FileNotFoundError:
         pass
     except OSError as err:
@@ -1139,8 +1179,8 @@ def _maintenance_plan(request):
 
 
 def _attested_maintenance(op, user, request):
-    ticket = request.get("ticket")
-    _check_write_session(user, ticket)
+    session = request.get("session")
+    _check_write_session(user, session)
     target, command, check = _maintenance_plan(request)
     action = request["action"]
     with _maintenance_lock(target):
@@ -1156,11 +1196,16 @@ def _attested_maintenance(op, user, request):
             return {"argv": command, "before": before, "expected": expected}
         if request.get("expected") != expected:
             raise Refused("maintenance target changed since preview")
+        # THE OPERATION IDENTITY CARRIES THE SESSION, AND THAT IS A SECOND
+        # THING THE TICKET KEY BROKE. This hash is what a write nonce is bound
+        # to. With the ticket in it, a nonce issued before a renewal stopped
+        # matching after one -- so even where the session file had survived,
+        # the nonce would not have. One fix covers both.
         operation = hashlib.sha256(json.dumps(
-            [user, _write_session_path(ticket), target, action, command, expected],
+            [user, _write_session_path(session), target, action, command, expected],
             separators=(",", ":"),
         ).encode("utf-8")).hexdigest()
-        expires = _check_write_session(user, ticket)
+        expires = _check_write_session(user, session)
         if op == "issue-maintenance-nonce":
             return {"write_nonce": _issue_write_nonce(operation, expires)}
 
@@ -1168,7 +1213,7 @@ def _attested_maintenance(op, user, request):
         detail = {"target": target, "argv": command, "before": before}
         if not _audit("maintenance-intent", detail, durable=True):
             raise Refused("could not persist the maintenance audit; command was not run")
-        _check_write_session(user, ticket)
+        _check_write_session(user, session)
         try:
             if action != "status":
                 _run(command)
@@ -1252,10 +1297,10 @@ def _attested_database(op, user, request):
         RowUpdate, UnsafeDatabaseUpdate, apply_row_update, connect_site_database, read_row_fingerprint,
     )
 
-    ticket = request.get("ticket")
+    session = request.get("session")
 
     def attest():
-        return _check_write_session(user, ticket)
+        return _check_write_session(user, session)
 
     attest()
     where = request.get("target")
@@ -1277,7 +1322,7 @@ def _attested_database(op, user, request):
                 if not isinstance(expected, str) or not _is_sha256(expected):
                     raise Refused("Preview the database row before requesting a write.")
                 operation = hashlib.sha256(json.dumps(
-                    ["db-update", user, _write_session_path(ticket), target, path, config_digest,
+                    ["db-update", user, _write_session_path(session), target, path, config_digest,
                      change.audit_record(), expected], separators=(",", ":"), sort_keys=True,
                 ).encode("utf-8")).hexdigest()
                 if op == "issue-db-update-nonce":
@@ -1411,13 +1456,13 @@ def _fleet_worker(domain, path, detail):
 
 
 def _attested_fleet(op, user, request):
-    ticket = request.get("ticket")
-    expires = _check_write_session(user, ticket)
+    session = request.get("session")
+    expires = _check_write_session(user, session)
     domain = request.get("site")
     if domain not in FLEET_SITES or request.get("version") != FLEET_RELEASE:
         raise Refused("site or release is outside the approved update scope")
     operation = hashlib.sha256(json.dumps(
-        ["signed-release", _write_session_path(ticket), user, domain, FLEET_RELEASE],
+        ["signed-release", _write_session_path(session), user, domain, FLEET_RELEASE],
         separators=(",", ":"),
     ).encode()).hexdigest()
     if op == "issue-signed-release-nonce":
@@ -1455,7 +1500,7 @@ def _attested_fleet(op, user, request):
         detail = {"site": domain, "version": FLEET_RELEASE, "user": user}
         if not _audit("signed-release-intent", detail, durable=True):
             raise Refused("could not persist the update audit")
-        _check_write_session(user, ticket)
+        _check_write_session(user, session)
         result = {"state": "running"}
         _save_fleet_result(path, result)
         try:
@@ -1580,8 +1625,8 @@ def dispatch(command):
         if op == "authorize-write-session":
             return _start_write_session(user, request)
         if op == "check-write-session":
-            return {"expires_at": _check_write_session(user, request.get("ticket"))}
-        return _revoke_write_session(user, request.get("ticket"))
+            return {"expires_at": _check_write_session(user, request.get("session"))}
+        return _revoke_write_session(user, request.get("session"))
 
     if op in ATTESTED_MAINTENANCE and len(args) == 2:
         if args[1] not in OWNER_USERS:
@@ -1710,7 +1755,7 @@ def dispatch(command):
             # grant works again.
             _spend_grant(checked["identity"], checked["expires"])
             def require_live_session():
-                _check_write_session(checked["user"], checked["ticket"])
+                _check_write_session(checked["user"], checked["session"])
                 if checked["expires"] <= time.time():
                     raise Refused("the grant expired before the file could be replaced")
 

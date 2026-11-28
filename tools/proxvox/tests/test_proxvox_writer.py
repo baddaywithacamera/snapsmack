@@ -99,13 +99,13 @@ def test_no_host_path_escapes_the_test_directory(w, tmp_path):
 
 
 def test_fleet_nonce_is_bound_to_the_host_session_site_and_release(w):
-    w._write_session_path = lambda ticket: "/session/" + ticket
-    request = {"ticket": "fixture", "site": w.FLEET_SITES[0], "version": w.FLEET_RELEASE}
+    w._write_session_path = lambda session: "/session/" + session
+    request = {"session": "fixture", "site": w.FLEET_SITES[0], "version": w.FLEET_RELEASE}
     first = w._attested_fleet("issue-signed-release-nonce", "proxvox@pve", request)
     nonce = first["write_nonce"]
     with open(w._write_nonce_name(nonce), encoding="utf-8") as record:
         issued = json.load(record)["operation"]
-    for field, other in (("ticket", "different"), ("site", w.FLEET_SITES[1])):
+    for field, other in (("session", "different"), ("site", w.FLEET_SITES[1])):
         second = w._attested_fleet("issue-signed-release-nonce", "proxvox@pve", {**request, field: other})
         with open(w._write_nonce_name(second["write_nonce"]), encoding="utf-8") as record:
             operation = json.load(record)["operation"]
@@ -123,8 +123,8 @@ def test_fleet_nonce_is_bound_to_the_host_session_site_and_release(w):
 def test_fleet_worker_survives_separate_requests_and_reuses_receipt(w, monkeypatch):
     monkeypatch.setattr(w, "_apply_fleet_release",
                         lambda domain: {"site": domain, "version": w.FLEET_RELEASE, "http": 200})
-    w._write_session_path = lambda ticket: "/session/" + ticket
-    plan = {"ticket": "fixture", "site": w.FLEET_SITES[0], "version": w.FLEET_RELEASE}
+    w._write_session_path = lambda session: "/session/" + session
+    plan = {"session": "fixture", "site": w.FLEET_SITES[0], "version": w.FLEET_RELEASE}
     user = "proxvox@pve"
     issued = w._attested_fleet("issue-signed-release-nonce", user, plan)
     started = w._attested_fleet("start-signed-release", user, {**plan, "nonce": issued["write_nonce"]})
@@ -1016,14 +1016,27 @@ def test_host_writer_session_requires_real_challenge_and_supports_revoke(
     monkeypatch.setattr(writer, "WRITE_NONCES", str(tmp_path / "nonces"))
     monkeypatch.setattr(writer, "SPENT_GRANTS", str(tmp_path / "spent"))
     monkeypatch.setattr(writer, "_verify_ticket_against_local_api", lambda ticket, user: True)
-    grant = json.dumps({"user": "root@pam", "target": "host", "path": path,
-                        "sha256": content_hash, "ticket": ticket, "expires": time.time() + 120})
-    issue = f"issue-file-nonce host {shlex.quote(path)} {content_hash} - {shlex.quote(grant)}"
+
+    def grant_for(session_id, expires_in=120):
+        return json.dumps({"user": "root@pam", "target": "host", "path": path,
+                           "sha256": content_hash, "ticket": ticket,
+                           "session": session_id,
+                           "expires": time.time() + expires_in})
+
+    def issue_for(session_id):
+        return ("issue-file-nonce host %s %s - %s"
+                % (shlex.quote(path), content_hash,
+                   shlex.quote(grant_for(session_id))))
+
+    # A WELL FORMED SESSION ID THAT WAS NEVER ISSUED. It has to be well formed,
+    # or the refusal would come from the shape check and prove nothing about
+    # whether an unissued id is honoured.
+    invented = "b" * 64
 
     with pytest.raises(writer.Refused, match="no active host write session"):
-        dispatch("check-write-session", ticket=ticket)
+        dispatch("check-write-session", session=invented)
     with pytest.raises(writer.Refused, match="no active host write session"):
-        writer.dispatch(issue)
+        writer.dispatch(issue_for(invented))
     with pytest.raises(writer.Refused, match="fresh Proxmox"):
         dispatch("authorize-write-session", challenge=ticket, code="012345")
     with pytest.raises(writer.Refused, match="cannot authorize"):
@@ -1034,7 +1047,14 @@ def test_host_writer_session_requires_real_challenge_and_supports_revoke(
         "username": ["root@pam"], "tfa-challenge": [challenge], "password": ["totp:012345"],
     }]
     assert session["ticket"] == ticket
-    assert dispatch("check-write-session", ticket=ticket)["expires_at"] == session["expires_at"]
+    # THE SESSION ID IS RETURNED AND IS NOT THE TICKET. If it were derived from
+    # the ticket, every rotation would mint a new one and the window would die
+    # at the first renewal, which is the fault this replaced.
+    sid = session["session"]
+    assert isinstance(sid, str) and len(sid) == 64 and sid.strip() == sid
+    assert ticket not in sid and sid not in ticket
+    issue = issue_for(sid)
+    assert dispatch("check-write-session", session=sid)["expires_at"] == session["expires_at"]
     nonce = writer.dispatch(issue)["write_nonce"]
     put = issue.replace("issue-file-nonce", "put-file", 1)
     monkeypatch.setattr(writer.sys, "stdin", io.TextIOWrapper(
@@ -1044,10 +1064,10 @@ def test_host_writer_session_requires_real_challenge_and_supports_revoke(
     assert (tmp_path / "index.php").read_bytes() == b"fixture content"
     nonce = writer.dispatch(issue)["write_nonce"]
     with pytest.raises(writer.Refused, match="belongs to another account"):
-        dispatch("check-write-session", "sean@pam", ticket=ticket)
-    assert dispatch("revoke-write-session", ticket=ticket) == {"revoked": True}
+        dispatch("check-write-session", "sean@pam", session=sid)
+    assert dispatch("revoke-write-session", session=sid) == {"revoked": True}
     with pytest.raises(writer.Refused, match="no active host write session"):
-        dispatch("check-write-session", ticket=ticket)
+        dispatch("check-write-session", session=sid)
     with pytest.raises(writer.Refused, match="no active host write session"):
         writer.dispatch(f"{put} {nonce}")
     log = (tmp_path / "audit.log").read_text()
@@ -1063,26 +1083,93 @@ def test_host_writer_session_expires_even_if_wall_clock_moves_back(tmp_path, mon
     session = writer._start_write_session("root@pam", {})
     monkeypatch.setattr(writer.time, "time", lambda: session["expires_at"] - 120)
     assert writer.WRITE_SESSION_SECONDS == 86_400
+    sid = session["session"]
     monkeypatch.setattr(writer.time, "monotonic", lambda: monotonic_start + 23 * 60 * 60)
-    assert writer._check_write_session("root@pam", ticket) == session["expires_at"]
+    assert writer._check_write_session("root@pam", sid) == session["expires_at"]
     monkeypatch.setattr(writer.time, "monotonic", lambda: monotonic_start + 86_401)
     with pytest.raises(writer.Refused, match="authorization expired"):
-        writer._check_write_session("root@pam", ticket)
+        writer._check_write_session("root@pam", sid)
+
+
+def test_a_renewed_ticket_does_not_orphan_the_window(tmp_path, monkeypatch):
+    """THE FAULT THIS BRANCH EXISTS FOR, run rather than described.
+
+    A Proxmox ticket lives 7200 seconds, so holding a 24-hour window open means
+    renewing it -- roughly eleven times. The session record used to be stored at
+    `sha256(ticket) + ".json"`, so every renewal pointed the lookup at a
+    filename that had never been written. The FIRST renewal, at about 1h55m,
+    turned the whole window off while the client went on reporting the time it
+    thought it had left.
+
+    This rotates the ticket eleven times and asserts the session is still live
+    and still ends at the SAME moment. Both halves matter: a fix that kept the
+    session alive by extending it would mean one TOTP buying an unbounded
+    window, which is the worse of the two failures.
+    """
+    writer = _load()
+    monkeypatch.setattr(writer, "WRITE_SESSIONS", str(tmp_path / "sessions"))
+    tickets = ["PVE:root@pam:rotation-%02d" % n for n in range(12)]
+    monkeypatch.setattr(writer, "_exchange_totp",
+                        lambda *args: (tickets[0], "fixture-csrf"))
+    monotonic_start = time.monotonic()
+    started = writer._start_write_session("root@pam", {})
+    sid = started["session"]
+    deadline = started["expires_at"]
+
+    for n, ticket in enumerate(tickets):
+        # Each renewal is a new ticket AND two hours further on, which is what
+        # the client's 7200-second TTL actually does.
+        moved = n * 7200
+        monkeypatch.setattr(writer.time, "time", lambda m=moved: deadline - 86_400 + m)
+        monkeypatch.setattr(writer.time, "monotonic",
+                            lambda m=moved: monotonic_start + m)
+        # The ticket is NOT what the session is keyed by, so a rotation cannot
+        # reach the record at all. Asserted by using the id throughout while
+        # the ticket changes under it.
+        assert writer._check_write_session("root@pam", sid) == deadline, ticket
+
+    # ... and the window is still the one the TOTP opened, not one the
+    # renewals pushed out.
+    assert writer._check_write_session("root@pam", sid) == deadline
+
+    # AND IT STILL CLOSES. Past the 24 hours, no amount of fresh ticket helps.
+    monkeypatch.setattr(writer.time, "monotonic", lambda: monotonic_start + 86_401)
+    with pytest.raises(writer.Refused, match="authorization expired"):
+        writer._check_write_session("root@pam", sid)
+
+
+def test_the_old_ticket_keyed_lookup_is_gone(tmp_path, monkeypatch):
+    """A ticket is not a session id, and must not be accepted as one.
+
+    If `_write_session_path` still took a ticket, this would quietly build a
+    path from `PVE:root@pam:...` and the regression above could come back
+    without any test noticing.
+    """
+    writer = _load()
+    monkeypatch.setattr(writer, "WRITE_SESSIONS", str(tmp_path / "sessions"))
+    for not_a_session in ("PVE:root@pam:fixture-ticket", "", None, "short",
+                          "B" * 64, "g" * 64, " " + "a" * 63, "a" * 63,
+                          "a" * 65):
+        with pytest.raises(writer.Refused, match="write session id is required"):
+            writer._write_session_path(not_a_session)
 
 
 def test_attested_maintenance_binds_command_and_audits_before_mutation(w, monkeypatch):
     from contextlib import nullcontext
 
     user = "root@pam"
-    ticket = "PVE:root@pam:test-maintenance-ticket"
+    # A SESSION ID, NOT A TICKET. The maintenance path attests against the
+    # 24-hour session the TOTP opened; the ticket rotates underneath it and is
+    # verified separately, so it is not what this stub answers for.
+    sid = "c" * 64
     commands = []
     state = "LoadState=loaded\nActiveState=active\nInvocationID=old"
     audit = []
     active = True
     audit_available = True
 
-    def session(account, supplied):
-        if not active or (account, supplied) != (user, ticket):
+    def attest(account, supplied):
+        if not active or (account, supplied) != (user, sid):
             raise w.Refused("no active host write session")
         return time.time() + 120
 
@@ -1102,11 +1189,11 @@ def test_attested_maintenance_binds_command_and_audits_before_mutation(w, monkey
         audit.append((event, detail))
         return audit_available
 
-    monkeypatch.setattr(w, "_check_write_session", session)
+    monkeypatch.setattr(w, "_check_write_session", attest)
     monkeypatch.setattr(w, "_maintenance_lock", lambda target: nullcontext())
     monkeypatch.setattr(w, "_run", run)
     monkeypatch.setattr(w, "_audit", record)
-    plan = {"ticket": ticket, "target": "101", "action": "restart", "subject": "test.service"}
+    plan = {"session": sid, "target": "101", "action": "restart", "subject": "test.service"}
 
     def call(op, **values):
         monkeypatch.setattr(w, "_read_session_request", lambda: dict(plan, **values))
@@ -1139,7 +1226,7 @@ def test_attested_maintenance_binds_command_and_audits_before_mutation(w, monkey
     state = before
     with pytest.raises(w.Refused, match="already used"):
         call("run-maintenance", expected=expected, nonce=nonce)
-    assert ticket not in repr(audit) and nonce not in repr(audit)
+    assert sid not in repr(audit) and nonce not in repr(audit)
 
 
 def test_dedicated_pve_account_still_needs_host_attested_totp(tmp_path, monkeypatch):
@@ -1170,9 +1257,15 @@ def test_dedicated_pve_account_still_needs_host_attested_totp(tmp_path, monkeypa
     result = w._start_write_session("proxvox@pve", {"challenge": challenge, "code": "012345"})
     assert result["ticket"] == ticket
     assert seen == [{"username": ["proxvox@pve"], "tfa-challenge": [challenge], "password": ["totp:012345"]}]
-    assert w._check_write_session("proxvox@pve", ticket) == result["expires_at"]
+    sid = result["session"]
+    assert w._check_write_session("proxvox@pve", sid) == result["expires_at"]
     with pytest.raises(w.Refused, match="belongs to another"):
-        w._check_write_session("sean@pam", ticket)
+        w._check_write_session("sean@pam", sid)
+    # AND THE TICKET IS NOT A WAY IN. The dedicated account's session is keyed
+    # by the id like everybody else's, so presenting the ticket that opened it
+    # is refused on shape before anything is read.
+    with pytest.raises(w.Refused, match="write session id is required"):
+        w._check_write_session("proxvox@pve", ticket)
 
 
 def test_host_proxmox_context_keeps_chain_verification_for_legacy_ca(w, monkeypatch, tmp_path):

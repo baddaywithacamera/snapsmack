@@ -76,6 +76,11 @@ class WriteClient:
 
         self._username: str = ""
         self._ticket: str = ""
+        #: The host's stable session id, minted once when the TOTP is accepted
+        #: and carried unchanged across every ticket renewal. The ticket above
+        #: rotates; this does not, and it is what the 24-hour window is keyed
+        #: to on both sides.
+        self._session: str = ""
         self._csrf_token: str = ""
         self._expires_at: float = 0.0
         self._container_consoles = []
@@ -98,6 +103,7 @@ class WriteClient:
             self._container_consoles = []
             self._username = ""
             self._ticket = ""
+            self._session = ""
             self._csrf_token = ""
             self._expires_at = 0.0
 
@@ -224,14 +230,33 @@ class WriteClient:
             )
 
         host_expiration = None
+        host_session = ""
         if self._host_writer is not None:
             data = self._host_writer.authorize_session(user, challenge, code)
             ticket = data.get("ticket") if isinstance(data, dict) else None
             csrf = data.get("csrf") if isinstance(data, dict) else None
             host_expiration = data.get("expires_at") if isinstance(data, dict) else None
+            host_session = data.get("session") if isinstance(data, dict) else None
             if (not isinstance(host_expiration, (int, float))
                     or not float(self._clock()) < host_expiration < float("inf")):
                 raise Refused("the host did not return an active writer expiry")
+            # THE SESSION ID IS THE 24-HOUR BOUNDARY AND IS REQUIRED.
+            #
+            # It is minted once, when the host accepts the TOTP, and every
+            # later call carries it. Without it the host keyed the session off
+            # the TICKET, which lives 7200 seconds -- so the first renewal
+            # pointed the lookup at a filename that had never been written and
+            # the window died, silently, while this client went on reporting
+            # the twenty-two hours it believed it had.
+            #
+            # REFUSED RATHER THAN DEFAULTED. A client that carried on without
+            # it would be a client with no boundary it could name.
+            if (not isinstance(host_session, str) or len(host_session) != 64
+                    or host_session != host_session.strip().lower()):
+                raise Refused(
+                    "the host did not return a write session id. Without one "
+                    "there is no 24-hour boundary this client can hold on to, "
+                    "so nothing is authorised.")
             status = 200
         else:
             stage_two, status = request_stage(2, {
@@ -261,6 +286,7 @@ class WriteClient:
         self._clear_session()
         with self._session_lock:
             self._username = user
+            self._session = host_session if self._host_writer is not None else ""
             self._ticket = ticket.strip()
             self._csrf_token = csrf.strip()
             self._expires_at = host_expiration if host_expiration is not None else now + self._ticket_ttl
@@ -281,12 +307,18 @@ class WriteClient:
         """Immediately invalidate the in-memory write session."""
         with self._session_lock:
             ticket = self._ticket
+            session = self._session
             was_active = bool(ticket or self._csrf_token)
             user = self._username
             self._clear_session()
-        if self._host_writer is not None and ticket:
+        # EARLY REVOKE HAS TO REACH THE HOST, and reaching it means naming the
+        # session rather than whichever ticket happened to be current. A revoke
+        # sent with a renewed ticket used to hit a path that was never written,
+        # be refused as "no active session", and leave the real window open on
+        # the host while this client reported it closed.
+        if self._host_writer is not None and session:
             try:
-                self._host_writer.revoke_session(user, ticket)
+                self._host_writer.revoke_session(user, session)
             except Refused:
                 self.audit.record("write_host_revoke_failed", {"username": user})
                 raise
@@ -314,8 +346,12 @@ class WriteClient:
         with self._session_lock:
             if self._host_writer is None or not self.is_authorized():
                 raise Refused("This operation needs an active PROX VOX host session.")
-            username, ticket = self._username, self._ticket
-        return getattr(self._host_writer, operation)(username, ticket, *args)
+            # THE SESSION, NOT THE TICKET, is what the host attests against.
+            # Every one of these operations used to send the ticket, so every
+            # one of them would have started refusing two hours into a
+            # twenty-four hour window.
+            username, session = self._username, self._session
+        return getattr(self._host_writer, operation)(username, session, *args)
 
     def preview_db_update(self, plan):
         return self._host_operation("preview_db_update", plan)
@@ -395,6 +431,11 @@ class WriteClient:
             grant = {
                 "user": self._username,
                 "ticket": self._ticket,
+                # THE SESSION TRAVELS WITH THE GRANT. The host checks the
+                # ticket is live AND the session is inside its window; the
+                # ticket under this grant may already have been renewed twice
+                # by the time the write lands, and that must not matter.
+                "session": self._session,
                 "expires": expires,
                 "target": str(target),
                 "path": str(path),

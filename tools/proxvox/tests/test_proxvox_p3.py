@@ -205,6 +205,7 @@ class ProxVoxP3Tests(unittest.TestCase):
             "ticket": "PVE:proxvox@pve:fixture-host-ticket",
             "csrf": "fixture-host-csrf",
             "expires_at": 4600.0,
+            "session": "d" * 64,
         }
         wc = self._client(host_writer=host)
         auth = wc.authorize("proxvox@pve", "good-pass", "123456")
@@ -216,9 +217,12 @@ class ProxVoxP3Tests(unittest.TestCase):
         self.assertTrue(wc.is_authorized())
         wc.revoke()
         self.assertFalse(wc.is_authorized())
-        host.revoke_session.assert_called_once_with(
-            "proxvox@pve", "PVE:proxvox@pve:fixture-host-ticket",
-        )
+        # REVOKE NAMES THE SESSION, NOT THE TICKET. A revoke carrying the
+        # ticket could only ever reach the host while the FIRST ticket was
+        # still current; after a renewal it asked the host to close a session
+        # that, by the host's own key, did not exist -- and the window stayed
+        # open while this client reported it shut.
+        host.revoke_session.assert_called_once_with("proxvox@pve", "d" * 64)
 
     def test_host_guard_and_separation_from_p1(self):
         with self.assertRaises(WrongHost):
@@ -243,6 +247,7 @@ class ProxVoxP3Tests(unittest.TestCase):
             "ticket": "PVE:proxvox@pve:fixture-host-session",
             "csrf": "fixture-host-csrf",
             "expires_at": self.clock() + 86_400,
+            "session": "e" * 64,
         }
         client = self._client(host_writer=host, ticket_ttl=None)
         client.authorize("proxvox@pve", "good-pass", "123456")
@@ -257,7 +262,14 @@ class ProxVoxP3Tests(unittest.TestCase):
         client.run_db_update(plan, "expected-db")
         client.preview_maintenance("101", "systemd", "apache2")
         client.run_maintenance("101", "systemd", "apache2", "expected-service")
-        owner = ("proxvox@pve", first["ticket"])
+        # THE SECOND ELEMENT IS THE SESSION ID AND THAT IS THE POINT OF THIS
+        # TEST. 23 hours in, the ticket has rotated eleven times; what the host
+        # is asked to attest against is the id it minted once, which has not
+        # changed. Sending first["ticket"] here -- what this used to do -- is
+        # precisely the call that would have been refused.
+        owner = ("proxvox@pve", "e" * 64)
+        self.assertEqual(first["session"], "e" * 64)
+        self.assertEqual(second["session"], "e" * 64)
         host.preview_db_update.assert_called_once_with(*owner, plan)
         host.run_db_update.assert_called_once_with(*owner, plan, "expected-db")
         host.preview_maintenance.assert_called_once_with(*owner, "101", "systemd", "apache2", None)
