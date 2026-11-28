@@ -125,6 +125,90 @@ def prepare(reader):
     return pending
 
 
+def upgrades_in_session(pending):
+    """The pending items this form can install INSIDE a session it opens.
+
+    THE DEADLOCK THIS EXISTS TO BREAK, and I built it with the pin an hour
+    ago. Both callers of prepare() used to refuse to authorize while ANYTHING
+    was pending: "the five-hour host update must be installed before you enter
+    credentials." That was true while the pending item was a file the old
+    writer could not install. It stopped being true the moment the wanted
+    writer became the stable-session one, because then the pending item IS the
+    upgrade -- and installing it needs an authorized session, which the refusal
+    prevents. Authorize is blocked on the install; the install is blocked on
+    authorize. The form would not have started on CT101.
+
+    Codex's compatibility pass could not have caught it: he exercised
+    prepare() and fleet_sites() directly, and this is about what check_host()
+    and authorize() DO with prepare()'s answer.
+
+    So the writer is separated out. A pending writer whose live hash is a
+    reviewed predecessor is work for the session; anything else still blocks,
+    because a dependency the old writer cannot place is a genuine stop and the
+    operator should not be asked for a code that cannot be used.
+    """
+    upgradable, blocking = [], []
+    for item in pending:
+        path, wanted, live, _data = item
+        if path == HOST_PATH + "proxvox-writer" and live in UPGRADABLE_WRITERS:
+            upgradable.append(item)
+        else:
+            blocking.append(item)
+    return upgradable, blocking
+
+
+def report_preflight(reader, emit):
+    """The upgradable items, or None when the operator must NOT be asked.
+
+    THE GUARD ITSELF LIVES HERE, and two mutants are the reason. With only
+    preflight() extracted, `if refusal:` still sat in each caller -- and
+    replacing either with `if False:` left every test green, because
+    check_host() is nested inside a tkinter function and cannot be executed at
+    all. A guard in unreachable code is a guard nobody can hold.
+
+    So the callers keep one line each: `if report_preflight(...) is None:
+    return`. There is nothing left in the unreachable scope to get wrong.
+
+    None RATHER THAN False, deliberately. An empty list is a real answer --
+    nothing pending, carry on -- and `if not upgradable` would have treated
+    that as a refusal and stopped a host that was already up to date.
+    """
+    upgradable, refusal = preflight(reader)
+    if refusal:
+        emit(refusal)
+        return None
+    return upgradable
+
+
+def preflight(reader):
+    """(upgradable, refusal) -- the whole decision, in one testable place.
+
+    BOTH CALLERS USED TO MAKE THIS DECISION THEMSELVES, and two mutants
+    showed what that cost. Replacing `if blocking:` with `if False:` in
+    check_host() and again in authorize() left every test green, because the
+    tests asserted that upgrades_in_session was CALLED and never that its
+    answer was acted on. The same mistake as prepare() an hour earlier:
+    checking that a guard is written rather than that it works.
+
+    check_host() is nested inside a tkinter function and cannot be executed
+    from a test at all, so "write a test for it" was not available. Moving the
+    decision out here is what makes it reachable -- the callers keep only
+    `if refusal: report; return`, which is small enough to read and has
+    nothing left to get wrong.
+
+    A refusal is a SENTENCE FOR THE OPERATOR, not a flag. They are standing at
+    a dialog deciding whether to type a code, and "a host file this form
+    cannot install must be placed first" plus the path tells them what to do;
+    True would not.
+    """
+    upgradable, blocking = upgrades_in_session(prepare(reader))
+    if blocking:
+        return upgradable, (
+            "A host file this form cannot install must be placed first: "
+            + ", ".join(path for path, _w, _l, _d in blocking))
+    return upgradable, None
+
+
 def fleet_writer_package():
     path = ROOT / "proxvox-fleet-writer.py"
     if not path.is_file():
@@ -264,8 +348,10 @@ def authorize(user, password, otp, publish, retain):
     retained = False
     phase = "preflight"
     try:
-        if prepare(reader):
-            publish("The five-hour host update must be installed before this form can authorize a session.")
+        # A PENDING WRITER UPGRADE NO LONGER BLOCKS AUTHORIZATION, because it
+        # is the thing the session is for. Only a pending item this form
+        # cannot place inside a session still stops here.
+        if report_preflight(reader, publish) is None:
             return
         if user not in writer.scope().get("owner_users", []):
             publish("The installed writer does not accept this account. Wait for confirmation.")
@@ -544,10 +630,17 @@ def run_form(signals):
         audit = AuditBuffer(str(ROOT.parent / "audit-buffer.jsonl"))
         reader = RootReadBroker(PVE_HOST, "proxvox-root-ro", audit)
         try:
-            pending = prepare(reader)
-            if pending:
-                events.put("The five-hour host update must be installed before you enter credentials.")
+            upgradable = report_preflight(reader, events.put)
+            if upgradable is None:
                 return
+            if upgradable:
+                # SAID, NOT HIDDEN. The operator is about to spend a code on a
+                # session whose first act replaces the host's writer, and the
+                # window that session opens is the OLD five-hour one -- so it
+                # is worth knowing before the code is typed rather than after.
+                events.put("The host writer will be replaced in this session. "
+                           "Authorize, choose Enable 24-hour sessions, then "
+                           "authorize again for a real 24-hour window.")
         except Exception:
             events.put("Could not verify the installed host files. Wait for confirmation.")
             return

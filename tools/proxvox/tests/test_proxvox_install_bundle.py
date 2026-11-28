@@ -194,6 +194,215 @@ class PrepareIsExecutedTests(unittest.TestCase):
         self.assertEqual(asked, [], "the host was consulted before the local check")
 
 
+class DeadlockTests(unittest.TestCase):
+    """The form must still be able to START. I broke this with the pin.
+
+    Both callers of prepare() refused to authorize while ANYTHING was
+    pending. That was right while a pending item was a file the old writer
+    could not install. It stopped being right the moment the wanted writer
+    became the stable-session one, because then the pending item IS the
+    upgrade -- and installing it needs an authorized session, which the
+    refusal prevents. Authorize blocked on the install, the install blocked on
+    authorize, and the form would not have started on CT101.
+
+    Codex's compatibility pass on 673c8aeb could not have caught it. He
+    exercised prepare() and fleet_sites() directly; this is about what
+    check_host() and authorize() DO with prepare()'s answer.
+    """
+
+    def setUp(self):
+        self.module = _launcher()
+        self.writer_path = self.module.HOST_PATH + "proxvox-writer"
+
+    def _item(self, live, path=None):
+        return (path or self.writer_path, self.module.STABLE_SESSION_WRITER,
+                live, b"bytes")
+
+    def test_a_pending_writer_upgrade_does_NOT_block_authorization(self):
+        """The whole point. Every reviewed predecessor is session work."""
+        for live in self.module.UPGRADABLE_WRITERS:
+            upgradable, blocking = self.module.upgrades_in_session(
+                [self._item(live)])
+            self.assertEqual(len(upgradable), 1, live)
+            self.assertEqual(blocking, [], live)
+
+    def test_a_pending_DEPENDENCY_still_blocks(self):
+        """A file the old writer cannot place is a genuine stop.
+
+        The operator must not be asked for a code that cannot be used, so
+        this half of the old behaviour is deliberately kept.
+        """
+        other = self.module.HOST_PATH + "proxvox_database.py"
+        upgradable, blocking = self.module.upgrades_in_session(
+            [self._item("-", path=other)])
+        self.assertEqual(upgradable, [])
+        self.assertEqual(len(blocking), 1)
+
+    def test_an_UNREVIEWED_live_writer_blocks_rather_than_being_upgraded(self):
+        """prepare() would already have raised on this, so it is belt and
+        braces -- but upgrades_in_session must not be the place where an
+        unreviewed hash becomes acceptable."""
+        upgradable, blocking = self.module.upgrades_in_session(
+            [self._item("9" * 64)])
+        self.assertEqual(upgradable, [])
+        self.assertEqual(len(blocking), 1)
+
+    def test_nothing_pending_means_nothing_to_do_and_nothing_to_block(self):
+        self.assertEqual(self.module.upgrades_in_session([]), ([], []))
+
+    def test_report_preflight_EMITS_the_refusal_and_returns_None(self):
+        """The guard, executed. Two mutants survived until it lived here.
+
+        With only preflight() extracted, `if refusal:` still sat in each
+        caller, and replacing either with `if False:` left every test green --
+        check_host() is nested inside a tkinter function and cannot be run at
+        all. A guard in unreachable code is a guard nobody can hold.
+        """
+        module = self.module
+        other = module.HOST_PATH + "proxvox_database.py"
+        module.prepare = lambda reader: [self._item("-", path=other)]
+        said = []
+        self.assertIsNone(module.report_preflight(object(), said.append))
+        self.assertEqual(len(said), 1)
+        self.assertIn(other, said[0])
+
+    def test_report_preflight_returns_the_work_and_says_nothing_when_clear(self):
+        module = self.module
+        module.prepare = lambda reader: [self._item(module.FIVE_HOUR_WRITER)]
+        said = []
+        upgradable = module.report_preflight(object(), said.append)
+        self.assertEqual(len(upgradable), 1)
+        self.assertEqual(said, [])
+
+    def test_an_up_to_date_host_is_NOT_mistaken_for_a_refusal(self):
+        """None rather than False, and this is why.
+
+        An empty list is a real answer -- nothing pending, carry on. A caller
+        testing `if not upgradable` would have stopped a host that was already
+        up to date, which is the most common case once the rollout is done.
+        """
+        module = self.module
+        module.prepare = lambda reader: []
+        said = []
+        result = module.report_preflight(object(), said.append)
+        self.assertEqual(result, [])
+        self.assertIsNotNone(result)
+        self.assertEqual(said, [])
+
+    def test_authorize_REFUSES_WITHOUT_TOUCHING_CREDENTIALS(self):
+        """authorize() is module level, so the real thing is run here.
+
+        What matters is not only that it publishes the refusal but that it
+        gets nowhere near the password: no WriteClient is constructed, so
+        nothing is sent to Proxmox and no code is spent.
+        """
+        module = self.module
+        other = module.HOST_PATH + "proxvox-pymysql.whl"
+        module.prepare = lambda reader: [self._item("-", path=other)]
+        module.AuditBuffer = lambda path: object()
+        module.RootReadBroker = lambda host, user, audit: object()
+        module.ScopedFileWriter = lambda host, audit, key: object()
+        built = []
+        module.WriteClient = lambda *a, **k: built.append(a) or object()
+        said, retained = [], []
+
+        module.authorize("root@pam", "a-password", "012345",
+                         said.append, lambda *a: retained.append(a))
+
+        self.assertEqual(len(said), 1, said)
+        self.assertIn(other, said[0])
+        self.assertEqual(built, [], "a write client was built despite the refusal")
+        self.assertEqual(retained, [], "a session was retained despite the refusal")
+
+    def test_preflight_RETURNS_A_SENTENCE_when_something_really_blocks(self):
+        """Two mutants survived until this existed.
+
+        `if blocking:` became `if False:` in check_host() and again in
+        authorize(), and every test stayed green -- they asserted the splitter
+        was CALLED and never that its answer was acted on. check_host() is
+        nested inside a tkinter function and cannot be executed at all, so the
+        decision moved out here where it can be.
+        """
+        module = self.module
+        other = module.HOST_PATH + "proxvox_database.py"
+        module.prepare = lambda reader: [self._item("-", path=other)]
+        upgradable, refusal = module.preflight(object())
+        self.assertEqual(upgradable, [])
+        self.assertIsNotNone(refusal)
+        # A sentence an operator standing at a dialog can act on, naming the
+        # file. A bare True would not tell them what to do.
+        self.assertIn(other, refusal)
+        self.assertIn("cannot install", refusal)
+
+    def test_preflight_returns_NO_refusal_for_a_writer_upgrade(self):
+        """The deadlock case. The session is what installs it."""
+        module = self.module
+        module.prepare = lambda reader: [self._item(module.FIVE_HOUR_WRITER)]
+        upgradable, refusal = module.preflight(object())
+        self.assertEqual(len(upgradable), 1)
+        self.assertIsNone(refusal)
+
+    def test_preflight_on_a_host_with_nothing_pending(self):
+        module = self.module
+        module.prepare = lambda reader: []
+        self.assertEqual(module.preflight(object()), ([], None))
+
+    def test_a_blocking_item_beside_an_upgrade_still_refuses(self):
+        """Both at once: the refusal wins, and the upgrade is still reported.
+
+        A form that saw one upgradable item and stopped looking would ask for
+        a code it cannot use.
+        """
+        module = self.module
+        other = module.HOST_PATH + "proxvox-pymysql.whl"
+        module.prepare = lambda reader: [
+            self._item(module.FIVE_HOUR_WRITER),
+            self._item("-", path=other),
+        ]
+        upgradable, refusal = module.preflight(object())
+        self.assertEqual(len(upgradable), 1)
+        self.assertIsNotNone(refusal)
+        self.assertIn(other, refusal)
+
+    def test_both_callers_went_through_it_and_neither_blocks_on_everything(self):
+        """SOURCE assertions, labelled as such, and they earn their place.
+
+        The behaviour above is in a pure function the tests can run. What they
+        cannot run is tkinter's check_host() or authorize()'s full preflight.
+        So this pins that neither of them still refuses on a bare truthy
+        prepare() -- which is the exact line that caused the deadlock, and
+        would cause it again if either caller were reverted while
+        upgrades_in_session stayed.
+        """
+        source = _text(LAUNCHER)
+        stripped = re.sub(r"#[^\n]*", "", source)
+        self.assertNotIn("if prepare(reader):", stripped)
+        self.assertNotIn("pending = prepare(reader)\n            if pending:",
+                         stripped)
+        # Both callers consult the splitter.
+        # THE CALL SITES, not every mention. Counting "preflight(reader)"
+        # matched the function's own def line and gave 3 -- a needle that
+        # matches its own definition, which is the same mistake as a needle
+        # that matches its own comment.
+        # THE TWO CALL LINES, named exactly. Counting a function NAME
+        # matches its own def -- I got 3 != 2 three separate times today
+        # doing exactly that, with three different names. A count of a
+        # bare identifier is not a check, it is a coincidence waiting.
+        self.assertEqual(
+            stripped.count("if report_preflight(reader, publish) is None:"), 1)
+        self.assertEqual(
+            stripped.count("upgradable = report_preflight(reader, events.put)"), 1)
+        # A CHECK FOR THE OLD MESSAGE TEXT USED TO SIT HERE AND IT MATCHED ITS
+        # OWN EXPLANATION. upgrades_in_session's docstring QUOTES the old
+        # refusal while describing why it is gone, and stripping `#` comments
+        # does not strip a docstring, so the assertion failed on the very
+        # prose that documents the fix. It is removed rather than patched:
+        # the two assertions above pin the behaviour by its code, and a third
+        # one phrased as prose only added a way to be wrong about it.
+        # (Same class of mistake as several others today -- a needle that
+        # matches the commentary instead of the thing.)
+
+
 class UpgradePathTests(unittest.TestCase):
     """prepare() has to upgrade the host that actually exists. (room 9457)"""
 
