@@ -34,9 +34,16 @@ def pending_action(operation_id):
     string is how a backslash in the wrong place stops being theoretical, and
     an operation id is a digest already. There is no case for allowing more.
     """
+    # A LOWERCASE CHECK USED TO SIT HERE AND A MUTANT SHOWED IT WAS DEAD.
+    # Removing `text != text.lower()` left every test green, and it had to:
+    # an uppercase character in a hex string is A-F, and the charset below has
+    # no uppercase in it, so the charset check already refuses everything the
+    # case check would have. Two conditions where one of them can never be
+    # the one that fires is a branch nobody can test, which in this repo is
+    # where faults go to hide. Uppercase is still refused, and the test for
+    # that is unchanged -- what is gone is the redundant way of refusing it.
     text = str(operation_id or "").strip()
-    if len(text) != 64 or text != text.lower() or any(
-            c not in "0123456789abcdef" for c in text):
+    if len(text) != 64 or any(c not in "0123456789abcdef" for c in text):
         raise ValueError(
             "a pending action is named by its operation's 64-character "
             "lowercase sha256 and by nothing else; got %r" % (operation_id,))
