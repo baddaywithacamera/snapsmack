@@ -12,6 +12,7 @@
  *   POST   smackpress/posts            — create or update longform post
  *   GET    smackpress/posts/{id}       — read back a post
  *   GET    smackpress/categories       — list all categories
+ *   GET    smackpress/mosaics          — report available mosaic editing features
  *   POST   smackpress/mosaics          — create mosaic panel
  */
 
@@ -27,6 +28,7 @@ header('Content-Type: application/json');
 
 // --- AUTH ---
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/signature-contract.php';  // the two-variant signature rules
 
 function smackpress_ensure_key_type(PDO $pdo): void {
     // Defensive: add key_type column if this is a pre-SmackPress install
@@ -82,6 +84,11 @@ function smackpress_ok(array $data): void {
     exit;
 }
 
+/** How this API refuses a signature field that is none of the four states. */
+function smackpress_signature_refuse(string $message): void {
+    smackpress_error(422, $message);
+}
+
 $route = $_GET['route'] ?? '';
 $blogger_flogger = str_starts_with($route, 'bloggerflogger');
 $key_type = $blogger_flogger ? 'bloggerflogger' : 'smackpress';
@@ -113,14 +120,14 @@ if (!function_exists('smack_autop_long')) {
             $text
         )) return $text;
         $text = preg_replace('/(\[img:[^\]]+\])\s*\n+/', '$1', $text);
-        $text = preg_replace('/(\[mosaic:\d+\])\s*\n+/', '$1', $text);
+        $text = preg_replace('/(\[mosaic:\d+(?:\s+width=\d{2,4})?\])\s*\n+/', '$1', $text);
         $text = str_replace(["\r\n", "\r"], "\n", $text);
         $chunks = preg_split('/\n\n+/', $text, -1, PREG_SPLIT_NO_EMPTY);
         foreach ($chunks as &$chunk) {
             $trimmed = trim($chunk);
             if (preg_match('/^\[img:\s*\d+(?:\s*\|[^\]]*)*\]$/', $trimmed)) {
                 $chunk = $trimmed;
-            } elseif (preg_match('/^\[mosaic:\d+\]$/', $trimmed)) {
+            } elseif (preg_match('/^\[mosaic:\d+(?:\s+width=\d{2,4})?\]$/', $trimmed)) {
                 $chunk = $trimmed;
             } elseif (preg_match('/^\[spacer:\s*\d+\]$/', $trimmed)) {
                 $chunk = $trimmed;
@@ -440,7 +447,7 @@ if (in_array($sub, ['media/upload', 'media'], true) && $method === 'POST') {
     if (!function_exists('snap_ingest_image')) {
         require_once __DIR__ . '/image-ingest.php';
     }
-    $upload_opts = ['status' => 'published'];
+    $upload_opts = ['status' => 'published', 'reuse_exact_media' => true];
     if (isset($_POST['caption_from_filename'])) {
         $upload_opts['caption_from_filename'] =
             ($_POST['caption_from_filename'] === '1' || $_POST['caption_from_filename'] === 'true');
@@ -469,6 +476,7 @@ if (in_array($sub, ['media/upload', 'media'], true) && $method === 'POST') {
     smackpress_ok([
         'image_id' => $image_id,
         'asset_id' => $image_id,   // back-compat alias for older callers
+        'reused'   => $ingest['reused'] ?? false,
         'thumb'    => $ingest['thumb'] ?? '',
         'title'    => $ingest['title'] ?? '',
     ]);
@@ -675,14 +683,56 @@ if ($sub === 'posts' && $method === 'POST') {
     // id is also a snap_images id, so we treat it as the cover too.
     $featured_image = !empty($body['featured_image_id']) ? (int)$body['featured_image_id']
                     : (!empty($body['featured_asset_id']) ? (int)$body['featured_asset_id'] : null);
-    $has_signature_image = array_key_exists('signature_image_id', $body);
-    $signature_image = !empty($body['signature_image_id']) ? (int)$body['signature_image_id'] : null;
+    // ── SIGNATURE, FOUR STATES ───────────────────────────────────────────
+    // The two-variant contract: signature_image_id (legacy, follows light),
+    // signature_light_image_id and signature_dark_image_id. Each field has
+    // four states and they are NOT interchangeable:
+    //
+    //   omitted  preserve whatever is stored (a re-pull must not clear one)
+    //   null     inherit the blog default
+    //   0        explicit opt-out: this post carries no signature
+    //   id       that image
+    //
+    // THE OLD LINE COLLAPSED TWO OF THEM. It read
+    //     !empty($body['signature_image_id']) ? (int)... : null
+    // so a client sending 0 got null. That was harmless while null meant "no
+    // signature", and it is the opposite of the author's intent the moment
+    // null means "inherit": asking for no signature would have produced the
+    // blog's. The rules live in core/signature-contract.php, where a test can
+    // run them -- this file reads a route and authenticates at the top level,
+    // so nothing defined in it can be required by the suite.
+    $signature_fields    = snap_signature_read($body, 'smackpress_signature_refuse');
+    $has_signature_image = $signature_fields[SNAP_SIGNATURE_LEGACY_FIELD]['sent'];
+    $signature_image     = $signature_fields[SNAP_SIGNATURE_LEGACY_FIELD]['value'];
     $manual_tags    = trim($body['tags'] ?? '');
     $selected_cats  = array_map('intval', $body['cat_ids'] ?? []);
     if (empty($selected_cats) && !empty($body['category_id'])) {
         $selected_cats = [(int)$body['category_id']];   // single-category alias
     }
     $selected_albums= array_map('intval', $body['album_ids'] ?? []);
+
+    // ── DID THE CALLER SAY ANYTHING ABOUT ALBUMS AND CATEGORIES? (SS-1641) ──
+    // THE MAPS NOW FOLLOW THE SAME RULE AS THE DESIGNATION BELOW, and they did
+    // not. The update path deleted every row in snap_post_album_map and
+    // snap_post_cat_map for the post and re-inserted from these arrays. An
+    // update that did not resend album_ids therefore arrived as an EMPTY array
+    // and erased every album and category the post was in -- silently, with no
+    // way to tell that from "put this post in no albums".
+    //
+    // Nothing had to be wrong with the caller for this to fire. Re-saving a
+    // post to fix its text, or any client that sends the fields it changed and
+    // nothing else, was enough. That is what emptied the taxonomy on
+    // baddaywithacamera.ca: every post reads CATEGORY: NONE and ALBUM: NONE,
+    // the photographs are in no album, and the portfolio page renders nothing.
+    //
+    // The comment on the designation fields twenty lines below has said the
+    // correct rule since SS-1185 -- "ONLY WHAT THE CALLER SENT IS TOUCHED" --
+    // and those fields key on array_key_exists. The maps sat next to them and
+    // did the opposite. Same four states the mosaic contract settled on in
+    // SS-1612: OMITTED preserves what is stored, an EMPTY ARRAY clears on
+    // purpose, a list sets exactly that list.
+    $has_cats   = array_key_exists('cat_ids', $body) || array_key_exists('category_id', $body);
+    $has_albums = array_key_exists('album_ids', $body);
     $custom_date    = smackpress_import_date($pdo, $body['created_at'] ?? ($body['date'] ?? null));
 
     // ── PORTFOLIO DESIGNATION (SS-1185) ──────────────────────────────────
@@ -749,11 +799,20 @@ if ($sub === 'posts' && $method === 'POST') {
         ? smackpress_sanitize_html(smack_autop_long($raw_colophon))
         : null;
 
-    if ($signature_image) {
+    // Every signature id the caller sent must be a real image. An id that is
+    // not there is refused, not stored: a stored id pointing at nothing renders
+    // as a missing picture on a published page.
+    foreach (snap_signature_ids_to_verify($signature_fields) as $field_name => $image_id) {
         $image_check = $pdo->prepare("SELECT id FROM snap_images WHERE id=? LIMIT 1");
-        $image_check->execute([$signature_image]);
-        if (!$image_check->fetchColumn()) smackpress_error(422, 'Signature image was not found.');
+        $image_check->execute([$image_id]);
+        if (!$image_check->fetchColumn()) {
+            smackpress_error(422, "Signature image for {$field_name} was not found.");
+        }
     }
+
+    $signature_update = snap_signature_write_sql($signature_fields, false);
+    $signature_sql    = $signature_update['sql'];
+    $signature_params = $signature_update['params'];
 
     if ($post_id) {
         // UPDATE
@@ -774,19 +833,29 @@ if ($sub === 'posts' && $method === 'POST') {
             if ($has_primary_cat)    { $portfolio_sql .= ', primary_category_id=?'; $portfolio_params[] = $primary_cat; }
         }
         $sql = "UPDATE snap_posts SET title=?, slug=?, content=?, colophon=?, signature_image_id=?, status=?, allow_comments=?, featured_image_id=?, user_id=?"
+             . $signature_sql
              . $portfolio_sql
              . ($custom_date ? ", created_at=?" : "")
              . " WHERE id=? AND post_type='longform'";
         $params = [$title, $slug, $content_html, $colophon_html, $signature_image, $status, $allow_comments, $featured_image, $actor_user_id];
+        foreach ($signature_params as $p) $params[] = $p;
         foreach ($portfolio_params as $p) $params[] = $p;
         if ($custom_date) $params[] = $custom_date;
         $params[] = $post_id;
         $pdo->prepare($sql)->execute($params);
 
-        $pdo->prepare("DELETE FROM snap_post_cat_map WHERE post_id=?")->execute([$post_id]);
-        $pdo->prepare("DELETE FROM snap_post_album_map WHERE post_id=?")->execute([$post_id]);
-        foreach ($selected_cats   as $cid) $pdo->prepare("INSERT IGNORE INTO snap_post_cat_map (post_id,cat_id) VALUES(?,?)")->execute([$post_id,$cid]);
-        foreach ($selected_albums as $aid) $pdo->prepare("INSERT IGNORE INTO snap_post_album_map (post_id,album_id) VALUES(?,?)")->execute([$post_id,$aid]);
+        // REPLACED ONLY WHEN THE CALLER SENT THEM (SS-1641). The delete used to
+        // run unconditionally, so an update that mentioned neither field wiped
+        // both maps. An explicitly empty list still clears, because saying "no
+        // albums" is a thing a caller is allowed to say.
+        if ($has_cats) {
+            $pdo->prepare("DELETE FROM snap_post_cat_map WHERE post_id=?")->execute([$post_id]);
+            foreach ($selected_cats as $cid) $pdo->prepare("INSERT IGNORE INTO snap_post_cat_map (post_id,cat_id) VALUES(?,?)")->execute([$post_id,$cid]);
+        }
+        if ($has_albums) {
+            $pdo->prepare("DELETE FROM snap_post_album_map WHERE post_id=?")->execute([$post_id]);
+            foreach ($selected_albums as $aid) $pdo->prepare("INSERT IGNORE INTO snap_post_album_map (post_id,album_id) VALUES(?,?)")->execute([$post_id,$aid]);
+        }
         snap_sync_tags($pdo, $post_id, $title . ' ' . $manual_tags);
         smackpress_save_bucket($pdo, $post_id, $body, $content_html, $featured_image);
 
@@ -823,13 +892,23 @@ if ($sub === 'posts' && $method === 'POST') {
             if ($has_primary_album)  { $portfolio_cols .= ',primary_album_id';    $portfolio_marks .= ',?'; $portfolio_params[] = $primary_album; }
             if ($has_primary_cat)    { $portfolio_cols .= ',primary_category_id'; $portfolio_marks .= ',?'; $portfolio_params[] = $primary_cat; }
         }
+        // Same for the two signature variants: only what the caller sent is
+        // written, so an omitted field takes the column default rather than a
+        // value this code invented.
+        $signature_insert        = snap_signature_write_sql($signature_fields, true);
+        $signature_cols          = $signature_insert['sql'];
+        $signature_marks         = $signature_insert['marks'];
+        $signature_insert_params = $signature_insert['params'];
         $sql = "INSERT INTO snap_posts (title,slug,content,colophon,signature_image_id,post_type,status,allow_comments,featured_image_id,user_id"
+             . $signature_cols
              . $portfolio_cols
              . ($custom_date ? ",created_at" : "")
              . ") VALUES(?,?,?,?,?,'longform',?,?,?,?"
+             . $signature_marks
              . $portfolio_marks
              . ($custom_date ? ",?" : "") . ")";
         $params = [$title, $slug, $content_html, $colophon_html, $signature_image, $status, $allow_comments, $featured_image, $actor_user_id];
+        foreach ($signature_insert_params as $p) $params[] = $p;
         foreach ($portfolio_params as $p) $params[] = $p;
         if ($custom_date) $params[] = $custom_date;
         $pdo->prepare($sql)->execute($params);
@@ -867,7 +946,9 @@ if ($sub === 'posts' && $method === 'POST') {
 // =====================================================================
 if (preg_match('#^posts/(\d+)$#', $sub, $m) && $method === 'GET') {
     $post_id = (int)$m[1];
-    $stmt = $pdo->prepare("SELECT id,title,slug,content,colophon,signature_image_id,status,allow_comments,created_at,
+    $stmt = $pdo->prepare("SELECT id,title,slug,content,colophon,signature_image_id,
+                                  signature_light_image_id,signature_dark_image_id,
+                                  status,allow_comments,created_at,
                                   featured_image_id
                              FROM snap_posts WHERE id=? AND post_type='longform'");
     $stmt->execute([$post_id]);
@@ -916,6 +997,25 @@ if (preg_match('#^posts/(\d+)$#', $sub, $m) && $method === 'GET') {
     $post['id'] = (int)$post['id'];
     $post['featured_image_id'] = (int)($post['featured_image_id'] ?? 0);
     $post['signature_image_id'] = (int)($post['signature_image_id'] ?? 0);
+    // The two variants go back UNCAST -- see snap_signature_response(), which
+    // is where that rule and the reason for it live.
+    $post = array_merge($post, snap_signature_response($post));
+    // And the client is told plainly that inherit resolves to nothing yet,
+    // rather than being left to wonder why a signature never appears.
+    // Whether "inherit" can resolve depends on THIS blog's settings, so they
+    // are read rather than assumed. A client that is told inherit resolves
+    // when it does not would show the author a choice that silently does
+    // nothing.
+    $sig_settings = [];
+    try {
+        $sig_settings = $pdo->query("SELECT setting_key, setting_val FROM snap_settings")
+                            ->fetchAll(PDO::FETCH_KEY_PAIR) ?: [];
+    } catch (Throwable $e) {
+        $sig_settings = [];   // no settings table on an older install: not resolvable
+    }
+    $post['signature_inherit_resolvable'] = snap_signature_inherit_is_resolvable($sig_settings);
+    $post['signature_default_light_image_id'] = snap_signature_default_for($sig_settings, 'light');
+    $post['signature_default_dark_image_id']  = snap_signature_default_for($sig_settings, 'dark');
     $post['url'] = $base_url . 'post/' . $post['slug'];
     smackpress_ok(['post' => $post]);
 }
@@ -929,39 +1029,329 @@ if ($sub === 'categories' && $method === 'GET') {
 }
 
 // =====================================================================
-// ROUTE: POST smackpress/mosaics
+// ROUTE: GET / POST smackpress/mosaics
 // =====================================================================
+// THE MOSAIC RULES LIVE IN core/mosaic-contract.php, where a test can require
+// them. They used to be inline here, which made every one of them
+// unexecutable by the suite: this file authenticates at the top level, so
+// including it runs the API. Same correction as the signature contract.
+require_once __DIR__ . '/mosaic-contract.php';
+
+// =====================================================================
+// ROUTE: GET smackpress/mosaics/{id} — one mosaic, as the desktop needs it
+// =====================================================================
+// SS-1612. COLD SNAP could CREATE a mosaic on a site and could not ASK a site
+// what one of its mosaics was, so Open published painted a placeholder bar
+// reading "Site mosaic 753" instead of the photographs. The data and the read
+// logic both already existed -- core/parser.php reads this row to render the
+// shortcode on the public page -- and nothing exposed it to the desktop.
+//
+// PATH FORM, not ?id=, to match pages/{id} below. The house style for "one
+// thing by its id" in this file is a path segment.
+if (preg_match('#^mosaics/(\d+)$#', $sub, $m) && $method === 'GET') {
+    $mosaic = smackpress_mosaic_read($pdo, (int)$m[1]);
+    if (!$mosaic) smackpress_error(404, 'Mosaic not found.');
+
+    // EVERY MEMBER, not just the ones in this post's bucket. A mosaic may hold
+    // photographs the post does not, and the desktop cannot paint what it
+    // cannot resolve. These are snap_images.id, the same ids the published
+    // bucket is keyed by, so the client needs no translation.
+    $images = [];
+    if ($mosaic['asset_ids']) {
+        $in = implode(',', array_fill(0, count($mosaic['asset_ids']), '?'));
+        $stmt = $pdo->prepare(
+            "SELECT id, img_file, img_title, img_alt, img_width, img_height
+             FROM snap_images WHERE id IN ({$in})"
+        );
+        $stmt->execute($mosaic['asset_ids']);
+        $by_id = [];
+        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            $by_id[(int)$row['id']] = [
+                'id'     => (int)$row['id'],
+                'file'   => (string)$row['img_file'],
+                'title'  => (string)($row['img_title'] ?? ''),
+                'alt'    => (string)($row['img_alt'] ?? ''),
+                'width'  => (int)($row['img_width'] ?? 0),
+                'height' => (int)($row['img_height'] ?? 0),
+            ];
+        }
+        // IN AUTHORED ORDER, and a MISSING member is reported rather than
+        // skipped. A mosaic naming an image that is gone is a fault the owner
+        // needs to see; silently returning fewer photographs than the mosaic
+        // claims would have the desktop save a shorter mosaic than it opened.
+        foreach ($mosaic['asset_ids'] as $id) {
+            $images[] = $by_id[$id] ?? ['id' => $id, 'missing' => true];
+        }
+    }
+
+    $refs = smackpress_mosaic_references($pdo, $mosaic['id']);
+    smackpress_ok([
+        'mosaic' => $mosaic,
+        'images' => $images,
+        'references' => [
+            'posts'  => count($refs['posts']),
+            'pages'  => count($refs['pages']),
+            'post_ids' => $refs['posts'],
+            'shared' => (count($refs['posts']) + count($refs['pages'])) > 1,
+        ],
+        'capabilities' => [
+            'presentation'   => smackpress_mosaic_weights_available($pdo),
+            'mosaic_mirrors' => smackpress_mosaic_mirrors_available($pdo),
+        ],
+    ]);
+}
+
+if ($sub === 'mosaics' && $method === 'GET') {
+    smackpress_ok([
+        'mosaic_weights' => smackpress_mosaic_weights_available($pdo),
+        'mosaic_mirrors' => smackpress_mosaic_mirrors_available($pdo),
+    ]);
+}
+
 if ($sub === 'mosaics' && $method === 'POST') {
     $body = json_decode(file_get_contents('php://input'), true);
     if (!$body) smackpress_error(400, 'Invalid JSON body.');
 
-    $title     = trim($body['title'] ?? 'Untitled Mosaic');
-    $asset_ids = array_map('intval', $body['asset_ids'] ?? []);
-    $gap       = max(0, min(20, (int)($body['gap'] ?? 4)));
-    $layout    = (string)($body['layout'] ?? 'asymmetric');
-    if (!in_array($layout, ['asymmetric', 'columns', 'rows', 'square',
-                            'one-left', 'one-right', 'three-across', 'one-top'], true)) {
-        $layout = 'asymmetric';
+    // SS-1185 LIVES IN smackpress_mosaic_validate() NOW, with the rest of the
+    // rules: the shuffle flag belongs to the MOSAIC and not the post, because a
+    // post may hold several mosaics and each is its own gallery; it defaults OFF
+    // so a client that says nothing gets the authored order; and asset_ids is
+    // stored exactly as sent either way, because shuffling is presentation and
+    // never rewrites what was saved. Six of the galleries migrating from the old
+    // site were owner-random in WordPress and the import had nowhere to put that.
+    $def = smackpress_mosaic_validate($body, $pdo, function (int $code, string $message): void {
+        smackpress_error($code, $message);
+    });
+    $title           = $def['title'];
+    $asset_ids       = $def['asset_ids'];
+    $gap             = $def['gap'];
+    $layout          = $def['layout'];
+    $gallery_shuffle = $def['gallery_shuffle'];
+    $weights         = $def['weights'];
+    $mirrors         = $def['mirrors'];
+
+    // THE COLUMN LIST IS BUILT, NOT BRANCHED. This was three hardcoded INSERT
+    // statements for the three combinations of weights and mirrors. Adding
+    // focus_positions and emphasis as optional columns too would have made
+    // twelve. One list, appended to under the same conditions, keeps every
+    // refusal exactly where it was and cannot miss a combination.
+    $columns = ['title', 'asset_ids', 'gap', 'layout', 'gallery_shuffle'];
+    $values  = [$title, json_encode($asset_ids), $gap, $layout, $gallery_shuffle];
+
+    if ($mirrors && !smackpress_mosaic_mirrors_available($pdo)) {
+        smackpress_error(409, 'Update the site schema before publishing mirrored mosaic blocks.');
+    }
+    if ($weights && !smackpress_mosaic_weights_available($pdo)) {
+        smackpress_error(409, 'Update the site schema before publishing resized mosaic tiles.');
+    }
+    if ($mirrors) {
+        $columns[] = 'mosaic_mirrors';
+        $values[]  = json_encode($mirrors, JSON_THROW_ON_ERROR);
+    }
+    if ($weights) {
+        $columns[] = 'mosaic_weights';
+        $values[]  = json_encode((object)$weights, JSON_THROW_ON_ERROR);
+    }
+    // SS-1612: carried so a copy-on-edit of a shared mosaic is a real copy.
+    // The schema check for these two is in the validator, which refuses 409
+    // before we reach here.
+    if ($def['focus'] !== []) {
+        $columns[] = 'focus_positions';
+        $values[]  = json_encode((object)$def['focus'], JSON_THROW_ON_ERROR);
+    }
+    if ($def['emphasis'] !== null) {
+        $columns[] = 'emphasis';
+        $values[]  = $def['emphasis'];
+    }
+    $stmt = $pdo->prepare('INSERT INTO snap_mosaics (' . implode(', ', $columns) . ') VALUES ('
+        . implode(', ', array_fill(0, count($columns), '?')) . ')');
+    $stmt->execute($values);
+    $mosaic_id = (int)$pdo->lastInsertId();
+    $receipt = ['mosaic_id' => $mosaic_id, 'shortcode' => '[mosaic:' . $mosaic_id . ']'];
+    if ($weights) $receipt['mosaic_weights'] = (object)$weights;
+    if ($mirrors) $receipt['mosaic_mirrors'] = $mirrors;
+    // ECHOED BACK SO THE CLIENT CAN CHECK RATHER THAN HOPE. Codex said he would
+    // read the returned copy before repointing the post's shortcode, which is
+    // the right instinct: a copy that silently lost its framing must be
+    // detectable by the thing that made it, not by the owner noticing his
+    // photographs are cropped differently a week later.
+    if ($def['focus'] !== [])     $receipt['focus_positions'] = (object)$def['focus'];
+    if ($def['emphasis'] !== null) $receipt['emphasis'] = $def['emphasis'];
+    smackpress_ok($receipt);
+}
+
+// =====================================================================
+// ROUTE: PUT smackpress/mosaics/{id} — edit THIS mosaic, never create one
+// =====================================================================
+// SS-1612. Two guards, independent, both must pass, and NEITHER trusts the read
+// the desktop did when it opened the post:
+//
+//   STALE REVISION    the mosaic changed on the site since it was opened
+//   NOW SHARED        another post or page has come to reference it
+//
+// The second one is the one Codex asked for and he was right to. The owner's
+// ruling is that editing a SHARED mosaic copies rather than changes it, so the
+// desktop chooses its path from the reference count in the read. If a mosaic
+// becomes shared in between, that count is stale, and updating in place on the
+// strength of it would silently rewrite a gallery in somebody else's post. So
+// the write re-counts for itself and refuses; the read's count is advisory and
+// this check is authoritative.
+//
+// AND IT NEVER INSERTS. An id that does not exist is a 404. Creating a row here
+// is how a save turns into a duplicate mosaic nobody asked for.
+// ONE TRANSACTION, AND THE COMPARISON TRAVELS IN THE WRITE. My first version
+// read the row, compared its token, counted the references and then updated, as
+// four separate statements with gaps between them. The PM put it in one line:
+// check-then-write outside a transaction does not guard anything. Every gap is
+// a window in which the thing just checked stops being true, and a guard that
+// can be overtaken is decoration. So the share re-count happens inside the
+// transaction, and the revision comparison is a WHERE on the UPDATE itself --
+// a write that matches nothing affects zero rows and is refused 409.
+//
+// WHAT THIS STILL DOES NOT GUARANTEE, stated rather than implied: the reference
+// count reads other tables, and another request could add a reference to this
+// mosaic after the count and commit before this one does. Locking every post
+// body to close that is not worth what it would cost. The window is now one
+// transaction wide instead of four statements wide, and the next read sees the
+// truth.
+if (preg_match('#^mosaics/(\d+)$#', $sub, $m) && $method === 'PUT') {
+    $mosaic_id = (int)$m[1];
+    $body = json_decode(file_get_contents('php://input'), true);
+    if (!is_array($body)) smackpress_error(400, 'Invalid JSON body.');
+
+    // Every refusal below unwinds the transaction before it answers. Without
+    // this, a 422 from the validator would leave a transaction open and the
+    // connection would decide the outcome.
+    $in_transaction = false;
+    $refuse = function (int $code, string $message) use ($pdo, &$in_transaction): void {
+        if ($in_transaction && $pdo->inTransaction()) {
+            try { $pdo->rollBack(); } catch (PDOException $e) { /* answering matters more */ }
+            $in_transaction = false;
+        }
+        smackpress_error($code, $message);
+    };
+
+    try {
+        $pdo->beginTransaction();
+        $in_transaction = true;
+    } catch (PDOException $e) {
+        smackpress_error(500, 'Could not start the save.');
     }
 
-    if (empty($asset_ids)) smackpress_error(422, 'asset_ids required.');
+    try {
+        $stmt = $pdo->prepare('SELECT * FROM snap_mosaics WHERE id = ? LIMIT 1');
+        $stmt->execute([$mosaic_id]);
+        $existing = $stmt->fetch(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        $refuse(500, 'Could not read the mosaic.');
+    }
+    if (!$existing) $refuse(404, 'Mosaic not found.');
 
-    // SS-1185: six of the galleries migrating from mccormickphotography.com
-    // were owner-random in WordPress, and the import had nowhere to put that,
-    // so it either dropped the setting or claimed an order the owner never
-    // authored. The flag lives on the MOSAIC, not the post: a post may hold
-    // several mosaics and each is a separate gallery, and one WordPress gallery
-    // maps to one mosaic.
+    $sent_revision = (string)($body['revision'] ?? '');
+    if ($sent_revision === '') $refuse(422, 'revision required: read the mosaic first.');
+    // THE CLIENT'S TOKEN AGAINST WHAT WE JUST READ. This is not the same check
+    // as the one in the UPDATE and neither replaces the other: this one says
+    // the client is working from a current definition, the one in the UPDATE
+    // says the row has not moved since this request read it.
+    if (!hash_equals(smackpress_mosaic_revision($existing), $sent_revision)) {
+        $refuse(409, 'This mosaic changed on the site since you opened it. '
+            . 'Reopen it to see the current arrangement.');
+    }
+
+    // post_id names the post the desktop believes it is editing from. A
+    // reference from ANY OTHER post or page means this mosaic is shared and
+    // must be copied instead of changed.
+    $post_id = (int)($body['post_id'] ?? 0);
+    if ($post_id < 1) $refuse(422, 'post_id required: an update must say which post it edits from.');
+    $refs = smackpress_mosaic_references($pdo, $mosaic_id);
+    $others = array_values(array_diff($refs['posts'], [$post_id]));
+    if ($others || $refs['pages']) {
+        $refuse(409, 'This mosaic is now used by ' . (count($others) + count($refs['pages']))
+            . ' other place(s). Save it as a new mosaic instead of changing this one.');
+    }
+
+    // THE STORED ROW IS PASSED IN, so a field the body does not mention keeps
+    // what the site has rather than being overwritten with a create default.
+    $def = smackpress_mosaic_validate($body, $pdo, $refuse, $existing);
+    if ($def['mirrors'] && !smackpress_mosaic_mirrors_available($pdo)) {
+        $refuse(409, 'Update the site schema before publishing mirrored mosaic blocks.');
+    }
+    if ($def['weights'] && !smackpress_mosaic_weights_available($pdo)) {
+        $refuse(409, 'Update the site schema before publishing resized mosaic tiles.');
+    }
+
+    // gallery_shuffle IS ABSENT FROM THIS LIST ON PURPOSE. Shuffle is
+    // presentation and asset_ids is the authored order; if the desktop could
+    // write the flag, a shuffled VIEW could become the stored arrangement and
+    // the owner's sequence would be destroyed by opening a post and saving it,
+    // with nothing to say so. Turning shuffle on and off stays in the admin.
+    $sets   = ['title = ?', 'asset_ids = ?', 'gap = ?', 'layout = ?'];
+    $values = [$def['title'], json_encode($def['asset_ids']), $def['gap'], $def['layout']];
+    foreach ([['mosaic_mirrors', $def['mirrors'] ? json_encode($def['mirrors'], JSON_THROW_ON_ERROR) : null],
+              ['mosaic_weights', $def['weights'] ? json_encode((object)$def['weights'], JSON_THROW_ON_ERROR) : null],
+              ['focus_positions', $def['focus'] ? json_encode((object)$def['focus'], JSON_THROW_ON_ERROR) : null],
+              ['emphasis', $def['emphasis']]] as [$col, $val]) {
+        // Only touch a column this install HAS. The body no longer decides
+        // whether the column is written, because the validator has already put
+        // the stored value back for anything the body left out -- so writing it
+        // is writing what is there.
+        if (!array_key_exists($col, $existing)) continue;
+        $sets[]   = $col . ' = ?';
+        $values[] = $val;
+    }
+
+    [$cas_sql, $cas_values] = smackpress_mosaic_cas($existing);
+    $values[] = $mosaic_id;
+    foreach ($cas_values as $cv) $values[] = $cv;
+    try {
+        $stmt = $pdo->prepare('UPDATE snap_mosaics SET ' . implode(', ', $sets)
+            . ' WHERE id = ? AND ' . $cas_sql);
+        $stmt->execute($values);
+        $changed = $stmt->rowCount();
+    } catch (PDOException $e) {
+        $refuse(500, 'Could not save the mosaic.');
+    }
+
+    // ZERO ROWS DOES NOT MEAN CONFLICT ON ITS OWN, and reading it that way
+    // would have refused good saves on the live fleet.
     //
-    // Default OFF, so a client that says nothing about shuffle gets the
-    // authored order. asset_ids is stored exactly as sent either way --
-    // shuffling is presentation and never rewrites what was saved.
-    $gallery_shuffle = !empty($body['gallery_shuffle']) ? 1 : 0;
+    // rowCount() AFTER AN UPDATE DOES NOT MEAN THE SAME THING ON BOTH ENGINES.
+    // MySQL reports rows CHANGED, so saving a mosaic without altering a single
+    // field reports 0 -- the WHERE matched, the row was found, nothing needed
+    // writing. sqlite reports rows MATCHED, so the same save reports 1. Reading
+    // 0 as "somebody overtook me" would therefore turn every no-op save into a
+    // 409 on MySQL, which is every live site, while the suite stayed green on
+    // sqlite and showed me nothing. PDO::MYSQL_ATTR_FOUND_ROWS would settle it
+    // at the connection, but the connection is not this route's to reconfigure.
+    //
+    // So 0 rows asks the row itself. If the definition still hashes to the
+    // token the client sent, nothing has moved and there was simply nothing to
+    // change: that is a success. If it hashes to something else, the row was
+    // overtaken between this request's read and its write, and that is the
+    // conflict the guard exists for.
+    if ($changed < 1) {
+        try {
+            $stmt = $pdo->prepare('SELECT * FROM snap_mosaics WHERE id = ? LIMIT 1');
+            $stmt->execute([$mosaic_id]);
+            $after = $stmt->fetch(PDO::FETCH_ASSOC);
+        } catch (PDOException $e) {
+            $refuse(500, 'Could not confirm the save.');
+        }
+        if (!$after || !hash_equals(smackpress_mosaic_revision($after), $sent_revision)) {
+            $refuse(409, 'This mosaic changed on the site since you opened it. '
+                . 'Reopen it to see the current arrangement.');
+        }
+    }
 
-    $stmt = $pdo->prepare("INSERT INTO snap_mosaics (title, asset_ids, gap, layout, gallery_shuffle) VALUES (?, ?, ?, ?, ?)");
-    $stmt->execute([$title, json_encode($asset_ids), $gap, $layout, $gallery_shuffle]);
-    $mosaic_id = (int)$pdo->lastInsertId();
-    smackpress_ok(['mosaic_id' => $mosaic_id, 'shortcode' => '[mosaic:' . $mosaic_id . ']']);
+    try {
+        $pdo->commit();
+        $in_transaction = false;
+    } catch (PDOException $e) {
+        smackpress_error(500, 'Could not save the mosaic.');
+    }
+
+    $fresh = smackpress_mosaic_read($pdo, $mosaic_id);
+    smackpress_ok(['mosaic' => $fresh, 'revision' => $fresh['revision'] ?? '']);
 }
 
 // =====================================================================

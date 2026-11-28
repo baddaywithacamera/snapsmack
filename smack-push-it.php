@@ -63,7 +63,7 @@ $push_group_keys = [
         'social_dock_color_mode', 'social_dock_icon_style', 'social_dock_shadow', 'social_dock_opacity',
         'social_dock_flickr', 'social_dock_smugmug', 'social_dock_instagram', 'social_dock_facebook',
         'social_dock_youtube', 'social_dock_500px', 'social_dock_vero', 'social_dock_threads',
-        'social_dock_mastodon', 'social_dock_bluesky', 'social_dock_linkedin', 'social_dock_pinterest',
+        'social_dock_mastodon', 'social_dock_bluesky', 'social_dock_pinterest',
         'social_dock_tumblr', 'social_dock_deviantart', 'social_dock_behance', 'social_dock_linktree',
         'social_dock_pixelfed', 'social_dock_email', 'social_dock_website',
         'social_dock_own_fedi',
@@ -231,14 +231,14 @@ $ai_has_key = !empty($settings[$ai_key_map[$ai_prov] ?? ''] ?? '');
 
 // ─── PAGE RENDER ─────────────────────────────────────────────────────────────
 
-$page_title = 'Push It';
+$page_title = 'Fleet Settings Push';
 include 'core/admin-header.php';
 include 'core/sidebar.php';
 ?>
 
 <div class="main">
     <div class="header-row">
-        <h2>PUSH IT</h2>
+        <h2>FLEET SETTINGS PUSH</h2>
     </div>
     <p class="dim" style="font-size:0.95rem;margin-bottom:4px;letter-spacing:2px;text-transform:uppercase;">Push it real good.</p>
 
@@ -252,7 +252,7 @@ include 'core/sidebar.php';
             <a href="smack-multisite-crosspost.php" class="btn-clear">CROSS-POST</a>
             <a href="smack-multisite-blogroll.php"  class="btn-clear">BLOGROLL</a>
             <a href="smack-multisite-settings.php"  class="btn-clear">SETTINGS</a>
-            <a href="smack-push-it.php"             class="btn-clear active">PUSH IT</a>
+            <a href="smack-push-it.php"             class="btn-clear active">FLEET SETTINGS PUSH</a>
         </div>
     </div>
 
@@ -596,7 +596,7 @@ include 'core/sidebar.php';
                 <div class="lens-input-wrapper">
                     <label>PROFILE LINKS SET</label>
                     <div class="read-only-display"><?php
-                        $_dock_platform_keys = ['social_dock_flickr','social_dock_smugmug','social_dock_instagram','social_dock_facebook','social_dock_youtube','social_dock_500px','social_dock_vero','social_dock_threads','social_dock_mastodon','social_dock_bluesky','social_dock_linkedin','social_dock_pinterest','social_dock_tumblr','social_dock_deviantart','social_dock_behance','social_dock_linktree','social_dock_pixelfed','social_dock_email','social_dock_website'];
+                        $_dock_platform_keys = ['social_dock_flickr','social_dock_smugmug','social_dock_instagram','social_dock_facebook','social_dock_youtube','social_dock_500px','social_dock_vero','social_dock_threads','social_dock_mastodon','social_dock_bluesky','social_dock_pinterest','social_dock_tumblr','social_dock_deviantart','social_dock_behance','social_dock_linktree','social_dock_pixelfed','social_dock_email','social_dock_website'];
                         $_dock_set = 0;
                         foreach ($_dock_platform_keys as $_dk) { if (trim((string)($settings[$_dk] ?? '')) !== '') $_dock_set++; }
                         echo (int)$_dock_set . ' of ' . count($_dock_platform_keys);

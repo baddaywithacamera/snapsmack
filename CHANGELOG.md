@@ -11,6 +11,120 @@
 # SnapSmack Changelog
 ## Unreleased
 
+## 0.7.1012D — opened
+
+- The Flickr publication date backfill skips records where the publication date is less than one day after capture.
+
+## 0.7.1011D — opened
+
+- Pocket Album uses masonry and loads up to 100 photos at a time. `[pocket_album limit="N"]` now returns the newest N photos.
+- Flickr imports retain both capture and publication dates. On Bad Day's `/images` page, the order changes only after the first hourly Pocket Album refresh following the update.
+- SMACKPRESS reuses an existing gallery image when its stored bytes match an upload.
+- ALFRED renders the closing signature on single posts. SCROLL restores matching outlines on its inline dock icons.
+- Removed the duplicate Pixelfed Client menu entry and fixed form verification for password resets and select public actions.
+- Core updates exclude review screenshots and remove unchanged copies shipped by earlier releases.
+
+## 0.7.1010D — opened
+
+- Honor saved inline photo widths in public posts.
+- Keep existing post albums and categories when a SMACKPRESS save omits them.
+- Restore Contest & Feed to the Challenge Me menu.
+
+## 0.7.1009D — opened
+
+- **Keep updates working on older installs.** Core and skin version checks can run with an older copy of the system constants. Signed updates can replace that copy even when the install has the obsolete protection rule.
+- **Require a valid release signature.** A signed update stops if its signature cannot be verified.
+- **Keep recovery files inside the site they belong to.** Restore and import reject paths outside the site.
+- **Keep a hub-side record of enrollment decisions.** The audit records approvals, refusals and revocations without storing enrollment tokens.
+- **Send one opening SMACKBACK email per recipient.** A repeated detection of the same active breach is logged without sending another email. A new breach after recovery sends a new alert.
+
+## 0.7.1008D — opened
+
+<!--
+  OPENED BECAUSE 0.7.1007D IS PUBLISHED AND IN SERVICE, not because this
+  build is finished. 0.7.1007D is tagged at a9d7db1a, published, and the
+  release file reports it live on the fleet as of 2026-11-27, so that number
+  and that tag can never move again. Work that landed on dev afterwards
+  therefore cannot fold into it and needs this number instead.
+
+  EACH AGENT ADDS THEIR OWN LINE AS THEIR WORK LANDS. The entries below are
+  only the ones already on dev that a site owner would notice, written from
+  what was reviewed and merged. Nothing here describes work that has not
+  landed, and nothing here was written from a screenshot.
+-->
+
+- **TELEGRAM reads like a phone feed again.** The mobile skin had drifted from
+  what it is for: the masthead now carries the site name and logo, navigation
+  folds into a single button, thumbnails are square, titles are plain, and
+  each entry shows an excerpt of the writing rather than only a heading.
+- **Edit published mosaics from COLD SNAP.** The API reads the saved photos
+  and layout, checks for concurrent edits, and preserves the original when
+  the mosaic is shared with another post or page.
+
+## 0.7.1007D — opened
+
+- **Find album sharing in Configuration, under SECURITY.** It moved off the
+  Albums page, because it decides what other sites may read from this one and
+  that is an administrator's setting, not a content one. It is a plain OFF /
+  ON choice and it still starts off.
+- **Keep the POCKET ALBUM refresh running after an update.** A site that
+  shows an album from another site had its hourly refresh registered, and an
+  update could leave that scheduled line pointing at the old location, where
+  it quietly stopped. Updates now carry it forward with the other jobs.
+- **Run the POCKET ALBUM refresh from CRON & JOBS.** It appears with the
+  other scheduled jobs, with RUN NOW, REGISTER and UNREGISTER. On a site that
+  shows no album from another site it says there is nothing to do, rather
+  than reporting a job that is not running.
+- **Report the POCKET ALBUM refresh honestly in CRON & JOBS.** On a site
+  that shows an album from another site, the job ran every hour while the
+  page said it had never run.
+- **CRON & JOBS is now administrator-only.** It writes the server's scheduled
+  tasks, and any logged-in editor could open it and change them.
+
+## 0.7.1006D — opened
+
+- **Switch POCKET ALBUM sharing on from the Albums page.** Sharing starts
+  off. Your own albums still show on your own site either way.
+- **See when remote album photos haven't been cached yet.** The editor
+  preview explains the wait. The public page displays the album once photos
+  are available.
+- **Group imported portfolio photos in Static Pages.** Preview a masonry or
+  single-column gallery using the photographs you already imported.
+- **Read the examples in SMACKCODES.** The preview panels use higher-contrast
+  text and colours.
+- **Find Fediverse tools under SET UP BY THE FEDS.** Both admin sidebars
+  display the section name on a single line.
+- **Publish mirrored COLD SNAP mosaic blocks.** The site preserves the
+  arrangement set in the editor, including the existing grouping and sizes.
+
+## 0.7.1005D — opened
+
+- **Find the Pixelfed Client from the admin sidebar.** The site and Photo
+  Challenge sidebars use the same labels for shared tasks, and the correct
+  section opens on the two-factor authentication page.
+- **Add a search box to a public menu.** It searches the archive. ALFRED
+  displays one search control when the menu has a search box of its own.
+- **Update the Social Dock icons.** Vero uses a plain V. LinkedIn is removed
+  from the dock and its settings.
+- **Identify the current OH SNAP build as 0.3.3.** The version appears in
+  the app and on exported skin packages.
+
+## 0.7.1004D — opened
+
+- **POCKET ALBUM puts a photo album inside a page or post.** The block shows
+  the album with lazy-loaded photographs. The source site must opt in before
+  a second site can read its albums.
+- **TRUE GRIT archive categories and albums filter the photos again.** The
+  archive restores its category and album menus. Show All clears the filter.
+- **Skin Packager verifies the files against a specific source commit.**
+  It checks the skin content and rendering options against that commit's
+  recorded baseline and refuses a package that reuses a published version.
+- **Make larger rearranges a weighted quilt.** The selected photo can
+  take a bigger share of the mosaic while the other photos stay in order.
+- **Mosaic photos stay sharp at larger viewport sizes.** The renderer
+  uses a larger source when needed and keeps small originals at native size,
+  including on hover.
+
 ## 0.7.1003D — opened
 
 - **A finished paragraph followed by a label is no longer mistaken for a

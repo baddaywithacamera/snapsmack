@@ -573,7 +573,7 @@ function smackback_dev_dir_prefixes(): array {
     if (is_file(SNAPSMACK_ROOT . '/smack-central/sc-config.php')) {
         return [];
     }
-    return ['tests/', 'core/tests/', 'wip/', 'smack-central/'];
+    return ['tests/', 'core/tests/', 'wip/', 'smack-central/', '_review/'];
 }
 
 /** True when a webroot-relative path sits inside a never-trust dev directory. */
@@ -1136,6 +1136,18 @@ function smackback_init_from_disk(bool $cleanup_installers = true): bool {
     require_once __DIR__ . '/installer-cleanup.php';
     if ($cleanup_installers && snapsmack_cleanup_installers(dirname(__DIR__), $pdo)) return false;
 
+    // Finalization loads this library from the new release even when a hub
+    // request still has the previous updater in memory.
+    if ($cleanup_installers) {
+        require_once __DIR__ . '/shipped-review-cleanup.php';
+        $review_cleanup = snapsmack_cleanup_shipped_review_files(dirname(__DIR__));
+        if ($review_cleanup['removed'] || $review_cleanup['failed']) {
+            error_log(sprintf('SnapSmack review capture cleanup: %d removed, %d could not be removed.',
+                count($review_cleanup['removed']), count($review_cleanup['failed'])));
+        }
+        if ($review_cleanup['failed']) return false;
+    }
+
     $files = smackback_get_monitored_files();
     if (empty($files)) {
         return false;
@@ -1623,16 +1635,21 @@ function smackback_handle_breach(
          ON DUPLICATE KEY UPDATE setting_val = VALUES(setting_val)"
     );
 
-    // Only update breach_at if not already in breach (don't reset the original timestamp)
-    $current_status = $pdo->query(
-        "SELECT setting_val FROM snap_settings WHERE setting_key = 'smackback_status'"
-    )->fetchColumn();
-
-    if ($current_status !== 'breach') {
+    // Claim the transition in the database. Concurrent requests can both
+    // detect a change, but only one may send the opening alert.
+    $pdo->exec(
+        "INSERT INTO snap_settings (setting_key, setting_val) VALUES ('smackback_status', 'pending')
+         ON DUPLICATE KEY UPDATE setting_val = setting_val"
+    );
+    $first_breach = $pdo->exec(
+        "UPDATE snap_settings SET setting_val = 'breach'
+         WHERE setting_key = 'smackback_status'
+           AND (setting_val IS NULL OR setting_val <> 'breach')"
+    ) === 1;
+    if ($first_breach) {
         $upsert->execute(['smackback_breach_at', $now]);
     }
 
-    $upsert->execute(['smackback_status',       'breach']);
     $upsert->execute(['smackback_breach_files', $breach_files]);
 
     // ── Forensic capture (the whole point of the logs/ work) ──────────────────
@@ -1661,7 +1678,7 @@ function smackback_handle_breach(
     };
     snap_diaglog('smackback', 'breach', [
         'source'       => $source,
-        'first_breach' => $current_status !== 'breach',
+        'first_breach' => $first_breach,
         'counts'       => [
             'tampered'   => count($tampered),
             'missing'    => count($missing),
@@ -1680,8 +1697,9 @@ function smackback_handle_breach(
         ),
     ]);
 
-    // Send alert email
-    smackback_send_alert($tampered, $missing, $truncated, $corrupted, $unexpected);
+    if ($first_breach) {
+        smackback_send_alert($tampered, $missing, $truncated, $corrupted, $unexpected);
+    }
 
     // Phase 2 hook: hub/spoke correlation (no-op in this build)
     $mode = $pdo->query(
