@@ -128,6 +128,54 @@ BLOCKED_READ_PREFIXES = (
 )
 
 
+def blocked_command_reason(command: str) -> str:
+    """Why this SHELL COMMAND may not run, or '' if it may. (SS-1663)
+
+    THE HOLE THIS CLOSES. blocked_read_reason() guards the file-read
+    operations, and nothing guarded the general shell -- which Sean's
+    2026-11-28 12:56 ruling opens on the host and in every container for the
+    whole 24 hours. So `cat /etc/pve/priv/tfa.cfg` went through while
+    container_read refused the same path, and the blocklist READ as covered
+    while being trivially walkable. A guard that looks complete and is not is
+    worse than no guard, which is why this exists.
+
+    WHAT IT CANNOT DO, said plainly and not buried. This matches the blocked
+    paths as they appear IN THE COMMAND TEXT. It cannot know that
+    `cat $F`, `sh /tmp/x.sh`, `base64 -d <<< ...` or somebody's own script
+    reads one of them. It is not a sandbox and it is not a guarantee.
+
+    THE ONLY COMPLETE ANSWER FOR ENTRIES 1-3 IS ON THE HOST: file permissions,
+    or a writer that does not run arbitrary commands as root. That is Sean's
+    call and Codex's install, not something this function can decide. What
+    this does is stop the direct spellings and LOG the attempt, so the
+    blocklist is not silently defeated by the most obvious route.
+    """
+    text = str(command or "")
+    if text.strip() == "":
+        return ""
+    # Normalise only what cannot change meaning: separators and duplicate
+    # slashes. NOT ../ -- inside a command a .. may belong to a different
+    # argument entirely, so collapsing it could invent a match that is not
+    # there. The path-level normalisation in blocked_read_reason() is the
+    # right place for that, because there the whole string IS one path.
+    unified = text.replace("\\", "/")
+    while "//" in unified:
+        unified = unified.replace("//", "/")
+    for blocked in BLOCKED_READ_PATHS:
+        if blocked in unified:
+            return ("the command names %s, which holds what would let "
+                    "something authorize as Sean or forge a Proxmox ticket. "
+                    "Blocked by his 2026-11-28 15:02 ruling." % blocked)
+    for prefix in BLOCKED_READ_PREFIXES:
+        if prefix in unified or prefix.rstrip("/") in unified:
+            return ("the command names %s, which is PROX VOX's own session "
+                    "and grant state. Reading or writing it would let the "
+                    "tool extend or forge its own window, which is the one "
+                    "thing the TOTP exists to prevent. Blocked by Sean's "
+                    "2026-11-28 15:02 ruling." % prefix)
+    return ""
+
+
 def blocked_read_reason(path: str) -> str:
     """Why this path may not be read, or '' if it may.
 

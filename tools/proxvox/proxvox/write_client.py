@@ -27,7 +27,7 @@ import urllib.request
 
 from . import host_guard
 from .broker import Refused, _path_refusal
-from .secrets import redact_command
+from .secrets import blocked_command_reason, redact_command
 from .tls_pin import CertificatePinError, pinned_https_opener
 
 ALLOWED_METHODS = ("POST", "PUT", "DELETE", "GET")
@@ -882,6 +882,26 @@ class WriteClient:
         # command, not the redacted text, so the entry is still provable even
         # though what it shows has been edited -- which is the only reason
         # redacting a log is honest rather than just tidy.
+        # SEAN'S BLOCKLIST, ENFORCED HERE TOO, AND IT WAS NOT BEFORE.
+        #
+        # container_read and root_read refused these paths. The general shell
+        # did not, so `cat /etc/pve/priv/tfa.cfg` ran while the dedicated read
+        # of the same file was refused -- the blocklist READ as covered and was
+        # walkable by the most obvious route there is.
+        #
+        # CHECKED BEFORE THE COMMAND LEAVES THE MACHINE, and LOGGED, because
+        # his 15:02 ruling says a blocked read is logged and not silently
+        # dropped. The redacted text goes in the record for the same reason it
+        # does below: the log has to be readable.
+        blocked = blocked_command_reason(text)
+        if blocked:
+            self.audit.record("container_command_blocked", {
+                "username": self._username,
+                "command": redact_command(text),
+                "command_sha256": hashlib.sha256(text.encode()).hexdigest(),
+                "why": blocked,
+            })
+            raise Refused("PROX VOX will not run that command: " + blocked)
         self.audit.record("container_write_call", {
             "username": self._username,
             "command": redact_command(text),

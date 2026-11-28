@@ -628,6 +628,77 @@ class ProxVoxP3Tests(unittest.TestCase):
                        self.server.csrf_value):
             self.assertNotIn(secret, raw)
 
+    def test_the_shell_cannot_read_what_the_read_path_refuses(self):
+        """SS-1663. The hole was one `cat` wide.
+
+        container_read and root_read enforced Sean's four-entry blocklist.
+        The GENERAL SHELL his 12:56 ruling opens on the host and in every
+        container did not, so `cat /etc/pve/priv/tfa.cfg` ran while the
+        dedicated read of that exact file was refused. The list read as
+        covered and was walkable by the most obvious route there is.
+
+        RUN, not asserted about. The client is driven for real and the fake
+        console is asked afterwards whether anything reached it.
+        """
+        class Console:
+            def __init__(self):
+                self.ran = []
+            def run(self, text):
+                self.ran.append(text)
+                return "ok"
+            def close(self):
+                pass
+
+        console = Console()
+        wc = self._client()
+        wc.authorize("proxvox@pve", "good-pass", "123456")
+        opened = wc.open_container_console("proxmox", 106, connector=lambda **_: console)
+
+        with self.assertRaises(Refused) as caught:
+            wc.run_container_command(opened, "cat /etc/pve/priv/tfa.cfg")
+        self.assertIn("tfa.cfg", str(caught.exception))
+
+        # NOTHING REACHED THE CONSOLE. The refusal happens before the command
+        # leaves the machine, which is the difference between a guard and a
+        # disapproving log entry.
+        self.assertEqual(console.ran, [])
+
+        # AND IT IS LOGGED, which is Sean's 15:02 ruling: a blocked read is
+        # logged, not silently dropped.
+        blocked = [r for r in self.audit.records()
+                   if r["action"] == "container_command_blocked"]
+        self.assertEqual(len(blocked), 1)
+        self.assertIn("tfa.cfg", blocked[0]["detail"]["command"])
+        self.assertIn("2026-11-28", blocked[0]["detail"]["why"])
+        # It did NOT also record a write call, or the log would say the
+        # command ran.
+        self.assertEqual([r for r in self.audit.records()
+                          if r["action"] == "container_write_call"], [])
+
+        # THE SESSION IS STILL LIVE. A refusal is not a revoke: Sean mistyping
+        # a blocked path must not cost him the window and a second TOTP.
+        self.assertTrue(wc.is_authorized())
+        self.assertEqual(wc.run_container_command(opened, "pvesh get /version"), "ok")
+        self.assertEqual(console.ran, ["pvesh get /version"])
+
+        # AND WHAT HE LEFT READABLE IS STILL READABLE. Closing the shell hole
+        # must not quietly add a fifth entry to a list he called COMPLETE.
+        self.assertEqual(wc.run_container_command(opened, "cat /etc/shadow"), "ok")
+
+        # THE HOST SHELL TOO, ASSERTED RATHER THAN REASONED ABOUT. Both
+        # open_container_console and open_host_console append to the same list
+        # and run_container_command is the only run path, so the guard should
+        # cover the host. "Should" is what this line replaces -- and the host
+        # is where /etc/pve/priv actually lives, so it is the case that
+        # matters most.
+        host_console = Console()
+        host = wc.open_host_console("proxmox", connector=lambda **_: host_console)
+        with self.assertRaises(Refused):
+            wc.run_container_command(host, "cat /etc/pve/priv/authkey.key")
+        self.assertEqual(host_console.ran, [])
+        self.assertEqual(wc.run_container_command(host, "pveversion"), "ok")
+        self.assertEqual(host_console.ran, ["pveversion"])
+
     def test_a_logged_command_is_redacted_but_its_digest_is_of_the_original(self):
         """Sean 14:56 "blank", measured on what write_client ACTUALLY records.
 
