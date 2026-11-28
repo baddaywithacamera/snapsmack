@@ -34,13 +34,37 @@ WINDOW_TITLE = "Authorize PROX VOX"
 OLD_WRITER = "aedb64d94a21caaa09668685d639c87db3200d9d18e0778cbd53d09f1d485f1d"
 FIVE_HOUR_WRITER = "18aa8c284eb9bbf5e64c6fa59323929f00bd3f7248ef107949e967e319e0712b"
 FLEET_WRITER = "a0b05f03a0b71afc2dd97341dd86ab93ec708e069d2d77837dd7f8847b533ae4"
+
+#: The merged stable-session writer, dev 0f619021. What SHOULD be installed.
+#:
+#: FIVE_HOUR_WRITER above is what IS installed, and it keys its write-session
+#: record by sha256(ticket). A Proxmox ticket lives 7200 seconds, so the first
+#: renewal at about 1h55m pointed the lookup at a filename that had never been
+#: written and the host refused every call after it. The advertised five hours
+#: really ended in under two.
+STABLE_SESSION_WRITER = \
+    "f527711a2ffb75a7e0674d86131e915f1177cd760336c6b112dc7eaef9bda2dd"
+
+#: Every writer this launcher will upgrade FROM. Codex found why this has to
+#: be a set (room 9457): prepare() compared the live hash against exactly two
+#: values, the one wanted and one accepted predecessor, so a host sitting on
+#: any other reviewed writer was refused with "the installed host files differ
+#: from the reviewed pins" -- and the only install that mattered, the five-hour
+#: one on CT101, is exactly such a host. Swapping the writer alone would have
+#: left the form unable to start.
+#:
+#: IT IS A SET OF KNOWN REVIEWED HASHES AND NOT A WILDCARD. An unrecognised
+#: writer is still refused, because "upgrade from whatever is there" would
+#: install over a file nobody has reviewed.
+UPGRADABLE_WRITERS = (OLD_WRITER, FIVE_HOUR_WRITER, FLEET_WRITER)
+
 PACKAGE = (
     ("proxvox-pymysql.whl", "proxvox-pymysql.whl",
-     "e169bed906168fffd0088925f45b3df024c2775c6fd128da0df773d47c458840", "-"),
+     "e169bed906168fffd0088925f45b3df024c2775c6fd128da0df773d47c458840", ("-",)),
     ("proxvox_database.py", "proxvox_database.py",
-     "e04c639235c578cdd3767d21bb20b4208b865bc7f062fd438c84f204fd8702ff", "-"),
+     "e04c639235c578cdd3767d21bb20b4208b865bc7f062fd438c84f204fd8702ff", ("-",)),
     ("proxvox_writer.py", "proxvox-writer",
-     FIVE_HOUR_WRITER, OLD_WRITER),
+     STABLE_SESSION_WRITER, UPGRADABLE_WRITERS),
 )
 SITE_ROOT = "/var/www/sites/baddaywithacamera.ca"
 PUBLICATION_ROOT = "/var/www/snapsmack.ca/"
@@ -65,19 +89,39 @@ def current_hash(reader, path):
 
 
 def prepare(reader):
+    """What has to be written to bring the host to the reviewed package.
+
+    `accepted` is now a TUPLE of prior hashes rather than a single one, which
+    is Codex's finding in room 9457. The old form compared the live hash
+    against exactly two values and refused anything else as "the installed
+    host files differ from the reviewed pins" -- and the host that matters,
+    CT101 on the five-hour ticket-keyed writer, is exactly such a host. The
+    install would have stopped dead on the only machine it was for.
+
+    THE FLEET-WRITER SKIP IS GONE, and that is a behaviour change worth
+    naming rather than burying. It used to `continue` when the live writer was
+    FLEET_WRITER, treating that host as already done. That was right while
+    FLEET_WRITER was a reviewed destination; it is wrong now, because a host
+    on the fleet writer still has the ticket-keyed session fault and still
+    needs replacing. FLEET_WRITER moved into UPGRADABLE_WRITERS instead, so
+    such a host is upgraded rather than skipped.
+    """
     pending = []
-    for local, remote, wanted, old in PACKAGE:
+    for local, remote, wanted, accepted in PACKAGE:
         data = (ROOT / local).read_bytes()
         if digest(data) != wanted:
             raise RuntimeError("The staged package does not match the reviewed hashes.")
         path = HOST_PATH + remote
         live = current_hash(reader, path)
-        if remote == "proxvox-writer" and live == FLEET_WRITER:
+        if live == wanted:
             continue
-        if live not in (old, wanted):
-            raise RuntimeError("The installed host files differ from the reviewed pins.")
-        if live != wanted:
-            pending.append((path, wanted, live, data))
+        if live not in accepted:
+            raise RuntimeError(
+                "The installed %s is not a reviewed revision this launcher "
+                "will upgrade from, so nothing is written. Installed %s; it "
+                "must be one of %s, or already %s."
+                % (remote, live, ", ".join(accepted), wanted))
+        pending.append((path, wanted, live, data))
     return pending
 
 
@@ -92,20 +136,46 @@ def fleet_writer_package():
 
 
 def fleet_sites(reader, writer, client):
-    content = fleet_writer_package()
-    if content is None:
-        raise RuntimeError("The reviewed fleet update files are unavailable.")
+    """The 23 sites the HOST says it will update, asked rather than inferred.
+
+    A REGRESSION I ALMOST SHIPPED, found while re-pinning prepare() and worth
+    the whole comment. This used to swap FLEET_WRITER in over the five-hour
+    writer and then REFUSE unless the installed file hashed to FLEET_WRITER.
+    Once the stable-session writer is installed that check fails: the live
+    hash is neither five-hour nor fleet, the swap is skipped, and the next
+    line raises "the host could not verify its fleet update support". The
+    fleet update path would have broken the moment the window was fixed, on
+    Sean's host, after an install he had just approved.
+
+    THE MERGED WRITER ALREADY DOES THIS JOB, measured rather than assumed:
+    proxvox_writer.py declares FLEET_RELEASE 0.7.1009D and 23 FLEET_SITES and
+    returns them under "signed_release" from scope(). FLEET_VERSION here is
+    0.7.1009D too. So the stable-session writer subsumes the fleet writer, and
+    insisting on the fleet writer's hash asked the wrong question.
+
+    SO THE FILE-HASH CHECK IS GONE AND THE SCOPE CHECK STAYS. The scope check
+    below is the one that was always load-bearing -- it asks the host what it
+    will do and verifies the answer, rather than inferring capability from the
+    identity of a file. A host whose writer cannot answer fails it, whichever
+    writer is installed, and a host on an older writer that CAN answer is not
+    refused for having the wrong hash.
+
+    The swap-in-place is kept for the five-hour writer, because a host still
+    on it has no fleet support at all and this is the only way it gets any
+    without a second authorisation.
+    """
     path = HOST_PATH + "proxvox-writer"
     live = current_hash(reader, path)
     if live == FIVE_HOUR_WRITER:
+        content = fleet_writer_package()
+        if content is None:
+            raise RuntimeError("The reviewed fleet update files are unavailable.")
         grant = client.mint_file_grant(target="host", path=path, sha256=FLEET_WRITER)
         try:
             writer.put_file("host", path, content, grant, live)
         except Exception:
             if current_hash(reader, path) != FLEET_WRITER:
                 raise
-    if current_hash(reader, path) != FLEET_WRITER:
-        raise RuntimeError("The host could not verify its fleet update support.")
     scope = writer.scope().get("signed_release", {})
     sites = scope.get("sites")
     if (scope.get("version") != FLEET_VERSION or not isinstance(sites, list)
