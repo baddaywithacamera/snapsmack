@@ -197,6 +197,41 @@ class ProxVoxP3Tests(unittest.TestCase):
             host_writer=host_writer,
         )
 
+    def test_a_host_that_returns_no_session_id_authorises_nothing(self):
+        """A mutant survived here, and it was the dangerous kind.
+
+        Removing the client's check that the host returned a session id left
+        every test green. The client would then have held a 24-hour deadline
+        with no id to attest with, so every later call would have gone out
+        carrying an empty session and been refused one at a time -- after Sean
+        had already spent his TOTP and been told he was authorised.
+
+        FAIL CLOSED AT AUTHORISATION. A client with no boundary it can name is
+        a client that is not authorised, and it has to say so then, not an
+        hour later.
+        """
+        from unittest.mock import Mock
+
+        for broken in ({}, {"session": None}, {"session": ""},
+                       {"session": "short"}, {"session": "D" * 64},
+                       {"session": "g" * 64}, {"session": " " + "d" * 63},
+                       {"session": "d" * 63}, {"session": "d" * 65},
+                       {"session": 12345}):
+            host = Mock()
+            host.authorize_session.return_value = dict({
+                "ticket": "PVE:proxvox@pve:fixture-host-ticket",
+                "csrf": "fixture-host-csrf",
+                "expires_at": 4600.0,
+            }, **broken)
+            wc = self._client(host_writer=host)
+            with self.assertRaises(Refused, msg=repr(broken)) as caught:
+                wc.authorize("proxvox@pve", "good-pass", "123456")
+            self.assertIn("session id", str(caught.exception), repr(broken))
+            # AND NOTHING IS LEFT BEHIND. A refusal that still set the clock
+            # would leave a client reporting time it could not use.
+            self.assertFalse(wc.is_authorized(), repr(broken))
+            self.assertEqual(wc.seconds_remaining(), 0, repr(broken))
+
     def test_host_writer_receives_the_real_second_stage_and_explicit_revoke(self):
         from unittest.mock import Mock
 

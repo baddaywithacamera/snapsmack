@@ -1168,8 +1168,14 @@ def test_attested_maintenance_binds_command_and_audits_before_mutation(w, monkey
     active = True
     audit_available = True
 
+    # TWO LIVE SESSIONS, so the nonce check below is about the operation
+    # identity and not about which session is authorised. One stub that only
+    # ever accepted `sid` refused on the session first and the identity
+    # assertion never ran.
+    live = {sid, "a" * 64}
+
     def attest(account, supplied):
-        if not active or (account, supplied) != (user, sid):
+        if not active or account != user or supplied not in live:
             raise w.Refused("no active host write session")
         return time.time() + 120
 
@@ -1227,6 +1233,18 @@ def test_attested_maintenance_binds_command_and_audits_before_mutation(w, monkey
     with pytest.raises(w.Refused, match="already used"):
         call("run-maintenance", expected=expected, nonce=nonce)
     assert sid not in repr(audit) and nonce not in repr(audit)
+
+    # A NONCE BELONGS TO THE SESSION IT WAS ISSUED IN, and a mutant is why
+    # this is here. Dropping the session from the operation identity left
+    # every test green, so a nonce minted inside one authorised window would
+    # have been spendable inside another -- which is the whole reason the
+    # identity is hashed rather than trusted.
+    other = "a" * 64
+    fresh = call("issue-maintenance-nonce", expected=expected)["write_nonce"]
+    plan["session"] = other
+    with pytest.raises(w.Refused, match="different operation"):
+        call("run-maintenance", expected=expected, nonce=fresh)
+    plan["session"] = sid
 
 
 def test_dedicated_pve_account_still_needs_host_attested_totp(tmp_path, monkeypatch):
