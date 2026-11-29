@@ -1603,7 +1603,9 @@ class SmacktalkPoster:
 
             if any("src" in block or "wrap" in block for block in blocks):
                 content, verbatim = cls._wire_imported_blocks(
-                    [_wire(block) for block in blocks], biggie.serialize_block,
+                    # Signatures travel as post fields, outside the stored body.
+                    [_wire(block) for block in blocks if block.get("type") != "signature"],
+                    biggie.serialize_block,
                 )
                 return content, "verbatim" if verbatim else "imported"
             return raw or biggie.serialize_blocks([_wire(b) for b in blocks]).strip(), "authored"

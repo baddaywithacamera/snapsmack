@@ -331,7 +331,9 @@ class TheEditorMustNotDestroyTheRoundTrip(unittest.TestCase):
         link = f'<a href="{href}" target="_blank" rel="noopener noreferrer">make it happen</a>'
         body = f"<p>It took a year to {link}, but here we are.</p>\n<p>Bad Days are here again.</p>"
         canvas = BiggieCanvas()
-        canvas.from_blocks(biggie.parse_site_html(body))
+        blocks = biggie.parse_site_html(body)
+        blocks.append(biggie.published_signature_block({"signature_light_image_id": 413}))
+        canvas.from_blocks(blocks)
         first = canvas.document().firstBlock()
         self.assertEqual(first.text(), "It took a year to make it happen, but here we are.")
         self.assertEqual(canvas.to_blocks()[0]["type"], "para")
