@@ -118,7 +118,7 @@ _SP_GALLERY = re.compile(
 # an <img> wrapped in <a>…</a> and/or <figure>…</figure> (with optional figcaption)
 _WRAPPED   = re.compile(
     r"(?:<figure\b[^>]*>\s*)?(?:<a\b[^>]*>\s*)?(<img\b[^>]*>)(?:\s*</a>)?"
-    r"(?:\s*<figcaption\b[^>]*>.*?</figcaption>)?(?:\s*</figure>)?", re.I | re.S)
+    r"(?:\s*<figcaption\b[^>]*>(.*?)</figcaption>)?(?:\s*</figure>)?", re.I | re.S)
 _EMPTY_P   = re.compile(r"<p\b[^>]*>\s*(\[img:g?bucket:\d+\])\s*</p>", re.I)
 _WP_BLOCK_COMMENT = re.compile(r"<!--\s*/?wp:[\s\S]*?-->", re.I)
 _WP_SPACER = re.compile(
@@ -316,10 +316,21 @@ def rewrite_body(content: str, images: List[dict], *,
     # A WordPress image wrapped in a media-file link is authored lightbox intent.
     # Preserve that distinction as a gallery-forced bucket token; the COLD SNAP
     # poster resolves it to [img:gID] after uploading the photograph.
-    body = _WRAPPED.sub(
-        lambda m: token_for_tag(m.group(1), bool(_IMAGE_LINK.search(m.group(0)))),
-        body,
-    )
+    def _wrap_token(match) -> str:
+        tok = token_for_tag(match.group(1), bool(_IMAGE_LINK.search(match.group(0))))
+        if not tok:
+            return ""
+        cap_html = match.group(2) or ""
+        if cap_html:
+            cap_text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", cap_html))).strip()
+            if cap_text:
+                return '\n<figure class="snap-image-figure">%s<figcaption>%s</figcaption></figure>\n' % (
+                    tok.strip(),
+                    html.escape(cap_text, quote=False),
+                )
+        return tok
+
+    body = _WRAPPED.sub(_wrap_token, body)
     body = _IMG_TAG.sub(lambda m: token_for_tag(m.group(0)), body)   # any bare <img> left over
     body = _EMPTY_P.sub(r"\n\1\n", body)
 
