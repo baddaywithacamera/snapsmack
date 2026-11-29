@@ -87,6 +87,12 @@ def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
             assert buttons["Restore updater on 23 sites"].disabled
             buttons["Preview The Artist"].press()
             self.poll()
+            signals.selections.return_value = iter([approved])
+            self.poll()
+            pending_run.assert_not_called()
+            buttons[operation.label].press()
+            self.poll()
+            assert buttons[operation.label].disabled
             signals.selections.return_value = iter(["publish"])
             self.poll()
             publish.assert_not_called()
@@ -107,6 +113,10 @@ def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
                 assert variables[3].get() == "The PROX VOX session expired."
 
     signals = SimpleNamespace(selections=Mock(return_value=()))
+    operation = SimpleNamespace(label="Repair reviewed FAQ")
+    approved = "pending-" + "a" * 64
+    pending_run = Mock()
+    monkeypatch.setenv("PROXVOX_SITE_CHECKOUT", "fixture-checkout")
     client, reader, writer = Mock(), Mock(), Mock()
     client.seconds_remaining.return_value = 18000
     writer.scope.return_value = {"owner_users": ["proxvox@pve"]}
@@ -133,13 +143,15 @@ def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
         "preview_artist": preview,
         "publication_plan": plan,
         "publish_pages": publish,
+        "run_pending_file": pending_run,
         "fleet_writer_package": Mock(return_value=b"writer"),
         "fleet_sites": repair_flow.install,
         "fleet_file_repair": repair_flow,
     }.items():
         monkeypatch.setitem(run_form.__globals__, name, replacement)
-    run_form(signals)
+    run_form(signals, {approved: operation})
 
+    pending_run.assert_called_once_with(operation, "fixture-checkout", reader, writer, client)
     client.authorize.assert_called_once_with("proxvox@pve", "fixture", "000000", timeout=25)
     assert [item[0] for item in repair_flow.mock_calls] == ["install", "package", "preflight", "restore"]
     assert repair_flow.install.call_args.args == (reader, writer, client)
@@ -163,7 +175,7 @@ def test_duplicate_launcher_reopens_the_shared_window_without_another_login(monk
     main = runpy.run_path(str(source / "authorize_database_tools.pyw"))["main"]
     signals = Mock(already_open=True)
     activate, run_form = Mock(), Mock()
-    monkeypatch.setitem(main.__globals__, "LauncherSignals", lambda: signals)
+    monkeypatch.setitem(main.__globals__, "LauncherSignals", lambda **_: signals)
     monkeypatch.setitem(main.__globals__, "run_form", run_form)
     monkeypatch.setitem(main.__globals__, "activate_existing_form", activate)
     main(["--select", "publish"])

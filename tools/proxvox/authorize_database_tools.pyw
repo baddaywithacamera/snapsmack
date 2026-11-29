@@ -22,7 +22,8 @@ from proxvox.file_write_client import ScopedFileWriter
 from proxvox import fleet_file_repair
 from proxvox.fleet_release import VERSION as FLEET_VERSION, run_fleet_release
 from proxvox.host_guard import machine_guid
-from proxvox.launcher_signals import ACTIONS, LauncherSignals
+from proxvox.launcher_signals import ACTIONS, LauncherSignals, pending_operation_id
+from proxvox.pending_files import load_pending_files, run_pending_file
 from proxvox.root_read import RootReadBroker
 from proxvox.write_client import WriteClient
 
@@ -436,21 +437,31 @@ def activate_existing_form():
 
 def main(argv=None):
     parser = argparse.ArgumentParser()
-    parser.add_argument("--select", choices=ACTIONS)
-    action = parser.parse_args(argv).select
-    signals = LauncherSignals()
+    parser.add_argument("--select")
+    parser.add_argument("--pending-file-sha256", action="append", default=[])
+    args = parser.parse_args(argv)
+    try:
+        pending = load_pending_files(ROOT, args.pending_file_sha256)
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+    action = args.select
+    if action and action not in (*ACTIONS, *pending):
+        parser.error("Unknown or unapproved operation selection.")
+    signals = LauncherSignals(pending=[pending_operation_id(name) for name in pending])
     try:
         if action:
             signals.select(action)
         if signals.already_open:
             activate_existing_form()
             return
-        run_form(signals)
+        run_form(signals, pending)
     finally:
         signals.close()
 
 
-def run_form(signals):
+def run_form(signals, pending=None):
+    pending = pending or {}
+    pending_completed = set()
     window = tk.Tk()
     publication_sha = os.environ.get("PROXVOX_PUBLICATION_SHA256")
     window.title(WINDOW_TITLE)
@@ -538,6 +549,8 @@ def run_form(signals):
                 repair_complete = True
             elif item == "writer complete":
                 writer_complete = True
+            elif isinstance(item, tuple) and item[0] == "pending complete":
+                pending_completed.add(item[1])
             elif isinstance(item, tuple) and item[0] == "end":
                 session = None
                 remaining.set("No active session")
@@ -569,6 +582,8 @@ def run_form(signals):
         repair_action.state(state if fleet_ready and not repair_complete else ["disabled"])
         writer_action.state(state if fleet_ready and not writer_complete else ["disabled"])
         end_action.state(state)
+        for action, action_button in pending_buttons.items():
+            action_button.state(state if action not in pending_completed else ["disabled"])
         for action in signals.selections():
             selected_action = action
         if selected_action == "publish" and host_ready and not publication_ready:
@@ -579,14 +594,15 @@ def run_form(signals):
             selected_action = None
         if selected_action and session and not running:
             action_button = {"publish": publish_action, "preview": preview_action,
-                             "signed-release": fleet_action, "restore-updater": repair_action}[selected_action]
-            if not action_button.instate(["disabled"]):
+                             "signed-release": fleet_action, "restore-updater": repair_action,
+                             **pending_buttons}.get(selected_action)
+            if action_button is not None and not action_button.instate(["disabled"]):
                 action_button.focus_set()
             selected_action = None
         window.after(150, poll)
 
     def use_session(end=False, close=False, publish_site=False, update_fleet=False,
-                    repair_spokes=False, install_writer=False):
+                    repair_spokes=False, install_writer=False, pending_action=None):
         nonlocal running
         if running:
             return
@@ -602,6 +618,8 @@ def run_form(signals):
             return
         if install_writer and (not fleet_ready or writer_complete):
             return
+        if pending_action is not None and (pending_action not in pending or pending_action in pending_completed):
+            return
         client, reader, writer = session
         running = True
 
@@ -610,6 +628,11 @@ def run_form(signals):
                 if end:
                     client.revoke("Owner ended PROX VOX session")
                     events.put(("end", True, close))
+                elif pending_action is not None:
+                    operation = pending[pending_action]
+                    run_pending_file(operation, os.environ["PROXVOX_SITE_CHECKOUT"], reader, writer, client)
+                    events.put(f"Verified {operation.label}. The session is still open.")
+                    events.put(("pending complete", pending_action))
                 elif publish_site:
                     plan = publication_plan(publication_sha, reader)
                     count = publish_pages(reader, writer, client, plan, events.put)
@@ -640,6 +663,8 @@ def run_form(signals):
             except Exception as error:
                 if end:
                     events.put(("end", False, close))
+                elif pending_action is not None:
+                    events.put("The pending operation stopped. Check the reviewed file and live hash.")
                 elif publish_site:
                     events.put("Publication stopped. Check the reviewed manifest and live file hashes.")
                 elif update_fleet:
@@ -703,6 +728,13 @@ def run_form(signals):
         fleet_action.pack(anchor="w", pady=(8, 0))
         repair_action.pack(anchor="w", pady=(5, 0))
         writer_action.pack(anchor="w", pady=(5, 0))
+    pending_buttons = {}
+    for action, operation in pending.items():
+        action_button = ttk.Button(panel, text=operation.label,
+                                   command=lambda name=action: use_session(pending_action=name),
+                                   state="disabled")
+        action_button.pack(anchor="w", pady=(5, 0))
+        pending_buttons[action] = action_button
     ttk.Label(panel, textvariable=remaining).pack(anchor="w", pady=(10, 0))
     ttk.Label(panel, textvariable=status, wraplength=585).pack(anchor="w", pady=12)
     window.protocol("WM_DELETE_WINDOW", lambda: status.set("Please wait for the authorized operation to finish.")
