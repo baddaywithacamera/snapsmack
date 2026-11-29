@@ -566,6 +566,15 @@ function snapsmack_declared_skin_style(string $skinSlug, array $options): string
         if ($selector === '' || $property === '' || str_starts_with($property, 'data-')) continue;
         $value = $options[$key];
         $type = strtolower((string)($definition['type'] ?? 'text'));
+        // TILEZ's historic slider wrote 800 for the untouched setting. Preserve
+        // the skin's measured default width for that value, and apply the other
+        // saved widths over its built-in .post-inner width while keeping its gutter.
+        if ($skinSlug === 'tilez' && $key === 'post_content_width') {
+            if ((int)$value !== 800) {
+                $rules[] = 'body.tilez-v2 .post-inner{width:min(' . (int)$value . 'px,calc(100% - 48px)) !important;}';
+            }
+            continue;
+        }
         // Optional colour overrides preserve the skin's existing cascade when
         // reset to their advertised default, including per-element shades.
         if (!empty($definition['omit_if_default'])
