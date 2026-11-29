@@ -54,6 +54,14 @@ This was the second time that day the implementation delivered narrower access t
 
 The launcher correction at `3f8ab1c87a49c29b341183c199a0614bdb73c2ce` adds a local connection for the same Windows account to use the open session without job attachment. The tests covered separate processes, operation routing and rejection after revocation. Muse review and live verification were pending when this was written. The already running launcher had no such connection, so it remained open without running the queued writes.
 
+### Live verification exposed a third gap
+
+Muse passed the replacement launcher (9681). The owner then entered his 32nd code of the day. From the new window Codex verified a full 24-hour grant, live SQL and file reads, a temporary host file write and readback, and a database update preview. Those checks required no further interaction from the owner.
+
+The same session still could not run the assigned McCormick writes. Both the Proxmox host shell and the CT 102 shell disconnected after requesting a terminal. The SQL writer accepted only a one-column update and refused even the first signature preview because the table requires a wider backup. All 14 signatures were still unset on readback. The Engagement Shoot page, portfolio mosaics and menu transaction also remained pending. No site files or rows changed.
+
+The PM assigned a reviewed repair covering the Proxmox terminal handshake and transactional SQL with a table backup taken before the write (9706). Verify both against a real disposable target before claiming the open window can run those jobs.
+
 For a future label or workflow change, record the current behaviour and the proposed behaviour in the review request. Get the owner's approval for exact wording and any new required input before shipping.
 
 <!-- ===== SNAPSMACK EOF ===== -->
