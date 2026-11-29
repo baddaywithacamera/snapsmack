@@ -178,7 +178,7 @@ function snap_extract_body_image_ids(string $content): array {
             if ($id > 0) $ids[$id] = true;
         }
     }
-    if (preg_match_all('/\[mosaic:\s*(\d+(?:\s*,\s*\d+)+)/i', $content, $m)) {
+    if (preg_match_all('/\[mosaic:\s*(\d+(?:\s*,\s*\d+)*)/i', $content, $m)) {
         foreach ($m[1] as $list) {
             foreach (explode(',', $list) as $raw) {
                 $id = (int)trim($raw);

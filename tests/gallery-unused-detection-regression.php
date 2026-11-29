@@ -41,14 +41,14 @@ $pdo->exec('CREATE TABLE snap_pages (id INTEGER PRIMARY KEY, content TEXT, image
 $pdo->exec('CREATE TABLE snap_users (id INTEGER PRIMARY KEY, default_signature_light_image_id INTEGER, default_signature_dark_image_id INTEGER)');
 $pdo->exec('CREATE TABLE snap_settings (setting_key TEXT PRIMARY KEY, setting_val TEXT)');
 
-for ($i = 1; $i <= 17; $i++) {
+for ($i = 1; $i <= 18; $i++) {
     $postId = ($i === 1) ? 10 : null;
     $pdo->prepare('INSERT INTO snap_images (id, post_id) VALUES (?, ?)')->execute([$i, $postId]);
 }
 $pdo->exec('INSERT INTO snap_post_images VALUES (11, 2)');
 $pdo->exec('INSERT INTO snap_bucket_items VALUES (1, 12, 3, 0)');
 $pdo->exec("INSERT INTO snap_mosaics VALUES (1, 'M', '[4, 5]')");
-$pdo->exec("INSERT INTO snap_posts VALUES (13, 'Hello [img:673] and [img:g6] and [mosaic:7,8] and [mosaic:1]', 9, 10, 11, 0)");
+$pdo->exec("INSERT INTO snap_posts VALUES (13, 'Hello [img:673] and [img:g6] and [mosaic:7,8] and [mosaic:18]', 9, 10, 11, 0)");
 $pdo->exec('INSERT INTO snap_images (id, post_id) VALUES (673, NULL)');
 $pdo->exec("INSERT INTO snap_pages VALUES (1, 'Page [img:12] [mosaic-images:15,16 layout=masonry] [mosaic-images:17 layout=one-column]', '')");
 $pdo->exec('INSERT INTO snap_users VALUES (1, 13, NULL)');
@@ -68,6 +68,7 @@ ox(isset($used[12]), 'image 12 used via snap_pages.content [img:12]');
 ox(isset($used[13]), 'image 13 used via snap_users.default_signature_light_image_id');
 ox(isset($used[15]) && isset($used[16]), 'images 15 & 16 used via [mosaic-images:15,16]');
 ox(isset($used[17]), 'image 17 used via single-id [mosaic-images:17]');
+ox(isset($used[18]), 'image 18 used via lone inline [mosaic:18]');
 ox(!isset($used[14]), 'image 14 remains UNUSED when unreferenced');
 
 $gallery = (string)file_get_contents($root . '/smack-gallery.php');
