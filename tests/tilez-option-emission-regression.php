@@ -60,8 +60,11 @@ ox(str_contains($style, '.post-inner{width:920px;}'), 'emits chosen post_content
 $css = (string)file_get_contents($root . '/skins/tilez/style.css');
 ox(str_contains($css, 'body.tilez-v2 .post-content') && str_contains($css, 'color: var(--tilez-ink)'),
     'tilez style.css overrides hard-coded #282828/#222 with --tilez-ink');
-ox(!str_contains($css, 'width: min(var(--tilez-page), calc(100% - 48px)) !important;'),
-    'tilez .post-inner width drops !important so post_content_width wins');
+// The 0.2.82 hotfix takes precedence over the legacy 800px value so essays
+// and mosaics retain their default width. Restoring deliberate custom widths
+// is deferred to 1014D (PM 9800). The setting emission check above still applies.
+ox(str_contains($css, 'width: min(var(--tilez-page), calc(100% - 48px)) !important;'),
+    'tilez keeps the reviewed reading width over the legacy width setting');
 
 echo "\n{$pass} passed, {$fail} failed\n";
 exit($fail > 0 ? 1 : 0);
