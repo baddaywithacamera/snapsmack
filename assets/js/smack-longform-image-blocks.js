@@ -50,20 +50,29 @@
         return el.value;
     }
 
+    function isEditorFigure(openTag) {
+        return /\bclass\s*=\s*(?:"[^"]*\bsnap-image-figure\b[^"]*"|'[^']*\bsnap-image-figure\b[^']*'|snap-image-figure\b)/i.test(openTag || '');
+    }
+
     function figureWrapperAt(text, start, end) {
         var before = text.substring(0, start);
         var after = text.substring(end);
-        var openMatch = before.match(/<figure(?:\s+[^>]*)?>\s*$/i);
-        var closeMatch = after.match(/^\s*(?:<figcaption(?:\s+[^>]*)?>([\s\S]*?)<\/figcaption>\s*)?<\/figure>/i);
+        var openMatch = before.match(/(<figure(?:\s+[^>]*)?>\s*)$/i);
+        var closeMatch = after.match(/^(\s*)(?:<figcaption(?:\s+[^>]*)?>([\s\S]*?)<\/figcaption>(\s*))?(<\/figure>)/i);
         if (openMatch && closeMatch) {
+            var openTag = openMatch[1];
+            var closePad = (closeMatch[3] !== undefined ? closeMatch[3] : closeMatch[1]) || '';
             return {
                 wrapped: true,
+                ownWrapper: isEditorFigure(openTag),
+                openTag: openTag,
+                closeTag: closePad + closeMatch[4],
                 figStart: start - openMatch[0].length,
                 figEnd: end + closeMatch[0].length,
-                caption: closeMatch[1] ? unesc(closeMatch[1].replace(/<[^>]+>/g, '')).trim() : ''
+                caption: closeMatch[2] ? unesc(closeMatch[2].replace(/<[^>]+>/g, '')).trim() : ''
             };
         }
-        return { wrapped: false, figStart: start, figEnd: end, caption: '' };
+        return { wrapped: false, ownWrapper: false, openTag: '', closeTag: '', figStart: start, figEnd: end, caption: '' };
     }
 
     function parse() {
@@ -79,6 +88,9 @@
                 figStart: wrap.figStart,
                 figEnd: wrap.figEnd,
                 wrapped: wrap.wrapped,
+                ownWrapper: wrap.ownWrapper,
+                openTag: wrap.openTag,
+                closeTag: wrap.closeTag,
                 caption: wrap.caption,
                 gallery: !!match[1],
                 id: parseInt(match[2], 10),
@@ -98,7 +110,15 @@
     function renderedBlock(block) {
         var code = shortcode(block);
         var cap = String(block.caption || '').trim();
-        if (!cap) return code;
+        if (!cap) {
+            if (block.wrapped && !block.ownWrapper && block.openTag) {
+                return block.openTag + code + (block.closeTag || '</figure>');
+            }
+            return code;
+        }
+        if (block.wrapped && !block.ownWrapper && block.openTag) {
+            return block.openTag + code + '<figcaption>' + esc(cap) + '</figcaption>' + (block.closeTag || '</figure>');
+        }
         return '<figure class="snap-image-figure">' + code + '<figcaption>' + esc(cap) + '</figcaption></figure>';
     }
 
