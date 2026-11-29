@@ -12,7 +12,7 @@ import requests
 
 from PySide6.QtCore import QObject, QSettings, QThread, Qt, QTimer, Signal, Slot
 from PySide6.QtGui import QGuiApplication, QIcon, QPixmap
-from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QFileDialog,
+from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
     QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
     QMessageBox, QProgressBar, QPushButton, QScrollArea, QTextEdit, QVBoxLayout, QWidget)
 
@@ -22,6 +22,8 @@ import snap_discovery
 import snap_hq_gate
 import snap_profiles
 import snap_prompt_sync
+import snap_session_gate
+import snap_stepup
 import snap_settings_sync
 import snap_site_settings
 
@@ -256,6 +258,7 @@ class SettingsDialog(QDialog):
             try: current = snap_creds.get(key, "")
             except Exception: current = ""
             edit = QLineEdit(current); edit.setEchoMode(QLineEdit.Password if secret else QLineEdit.Normal)
+            edit.setMinimumHeight(edit.fontMetrics().height() + 24)
             line.addWidget(edit, 1); self.fields[key] = edit
             if key in testable:
                 test = QPushButton("TEST")
@@ -275,13 +278,23 @@ class SettingsDialog(QDialog):
         cli_row = QHBoxLayout()
         cli_lbl = QLabel("Desktop CLI step-up"); cli_lbl.setMinimumWidth(185); cli_row.addWidget(cli_lbl)
         self.cli_policy_combo = QComboBox()
+        self.cli_policy_combo.setSizeAdjustPolicy(QComboBox.AdjustToContents)
         self.cli_policy_combo.addItem("Once per device every 30 days (deletes & new devices always require 2FA)", snap_hq_gate.POLICY_30_DAYS)
         self.cli_policy_combo.addItem("Every live-site write requires password + 2FA", snap_hq_gate.POLICY_EVERY_USE)
         idx = self.cli_policy_combo.findData(cli_cfg.get("stepup_policy", snap_hq_gate.POLICY_30_DAYS))
         if idx >= 0:
             self.cli_policy_combo.setCurrentIndex(idx)
+        self.cli_policy_combo.ensurePolished()
+        policy_width = max(
+            self.cli_policy_combo.fontMetrics().horizontalAdvance(self.cli_policy_combo.itemText(i))
+            for i in range(self.cli_policy_combo.count())
+        )
+        self.cli_policy_combo.setMinimumWidth(policy_width + 64)
         cli_row.addWidget(self.cli_policy_combo, 1)
         outer.addLayout(cli_row)
+        self.stepup_button = QPushButton("STEP UP THIS DEVICE")
+        self.stepup_button.clicked.connect(self._step_up_device)
+        outer.addWidget(self.stepup_button, alignment=Qt.AlignLeft)
         self.status = QLabel(""); self.status.setObjectName("muted"); outer.addWidget(self.status)
         self.progress = QProgressBar(); self.progress.setRange(0, 0)
         self.progress.setTextVisible(False); self.progress.hide(); outer.addWidget(self.progress)
@@ -290,6 +303,59 @@ class SettingsDialog(QDialog):
         self.discover_button = QPushButton("DISCOVER FLEET"); self.discover_button.setObjectName("primary")
         self.discover_button.clicked.connect(self._discover); actions.addWidget(self.discover_button)
         actions.addStretch(1); close = QPushButton("DONE"); close.clicked.connect(self.accept); actions.addWidget(close); outer.addLayout(actions)
+        for button in self.findChildren(QPushButton):
+            button.setMinimumHeight(button.fontMetrics().height() + 22)
+
+    def _step_up_device(self):
+        if not snap_hq_gate.cli_settings().get("cli_enabled", False):
+            self.status.setText("Enable Desktop CLI and click SAVE first.")
+            return
+        url = str(snap_creds.get("hub_url", "") or "").strip()
+        key = str(snap_creds.get("hub_key", "") or "").strip()
+        if not url or not key:
+            self.status.setText("Save the Hub site URL and Hub API key first.")
+            return
+        insecure_reason = snap_stepup._insecure_reason(url)
+        if insecure_reason:
+            self.status.setText(insecure_reason)
+            return
+
+        prompt = QDialog(self)
+        prompt.setWindowTitle("Desktop CLI Step-Up")
+        form = QFormLayout(prompt)
+        form.addRow(QLabel(url))
+        username = QLineEdit(snap_session_gate.load().username)
+        password = QLineEdit()
+        password.setEchoMode(QLineEdit.Password)
+        code = QLineEdit()
+        code.setEchoMode(QLineEdit.Password)
+        code.setMaxLength(6)
+        form.addRow("SnapSmack username", username)
+        form.addRow("Password", password)
+        form.addRow("Authenticator code", code)
+        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        buttons.button(QDialogButtonBox.Ok).setText("AUTHORIZE")
+        buttons.accepted.connect(prompt.accept)
+        buttons.rejected.connect(prompt.reject)
+        form.addRow(buttons)
+        if prompt.exec() != QDialog.Accepted:
+            return
+        user, secret, otp = username.text().strip(), password.text(), code.text().strip()
+        password.clear()
+        code.clear()
+        if not user or not secret or len(otp) != 6 or not otp.isascii() or not otp.isdigit():
+            self.status.setText("Enter your username, password and a six-digit authenticator code.")
+            return
+        self.status.setText("Verifying authorization…")
+        self.status.repaint()
+        try:
+            result = snap_session_gate.authorize(url, "hub/authorize", key, user, secret, otp)
+            if result.ok:
+                self.status.setText("Device verified. Your saved Desktop CLI step-up policy applies.")
+            else:
+                self.status.setText(result.message)
+        except Exception:
+            self.status.setText("Could not verify the device. Check the Hub connection and try again.")
 
     def _choose(self, edit):
         path, _ = QFileDialog.getOpenFileName(self, "Choose Google credentials", "", "JSON (*.json);;All files (*)")
