@@ -2456,8 +2456,8 @@ body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
     background: #f3f3f3;
 }
 .post-inner {
-    width: min(var(--tilez-page), calc(100% - 48px));
-    max-width: calc(100% - 48px);
+    width: min(var(--tilez-page), calc(100% - 48px)) !important;
+    max-width: none;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(320px, 370px);
     grid-template-areas: "essay record" "mobile-gear mobile-gear";
