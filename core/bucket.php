@@ -162,4 +162,108 @@ function snap_bucket_posts(PDO $pdo, int $limit = 100): array {
         return [];
     }
 }
+
+/**
+ * Extract [img:ID] / [img:gID] and inline [mosaic:1,2,3] gallery image ids
+ * from a post or page body.
+ *
+ * @return int[]
+ */
+function snap_extract_body_image_ids(string $content): array {
+    $ids = [];
+    if ($content === '') return $ids;
+    if (preg_match_all('/\[img:\s*g?\s*(\d+)/i', $content, $m)) {
+        foreach ($m[1] as $raw) {
+            $id = (int)$raw;
+            if ($id > 0) $ids[$id] = true;
+        }
+    }
+    if (preg_match_all('/\[mosaic:\s*(\d+(?:\s*,\s*\d+)*)/i', $content, $m)) {
+        foreach ($m[1] as $list) {
+            foreach (explode(',', $list) as $raw) {
+                $id = (int)trim($raw);
+                if ($id > 0) $ids[$id] = true;
+            }
+        }
+    }
+    if (preg_match_all('/\[mosaic-images:\s*(\d+(?:\s*,\s*\d+)*)[^\]]*\]/i', $content, $m)) {
+        foreach ($m[1] as $list) {
+            foreach (explode(',', $list) as $raw) {
+                $id = (int)trim($raw);
+                if ($id > 0) $ids[$id] = true;
+            }
+        }
+    }
+    return array_keys($ids);
+}
+
+/**
+ * Every Gallery image id (snap_images.id) referenced anywhere in the site.
+ *
+ * Returns [image_id => true] across:
+ *   - snap_images.post_id
+ *   - snap_post_images.image_id
+ *   - snap_bucket_items.image_id (longform buckets & SMACKPRESS imports)
+ *   - snap_mosaics.asset_ids (via snap_bucket_mosaic_usage)
+ *   - snap_posts (featured_image_id, signature_*_image_id, [img:...] / [mosaic:...] in content)
+ *   - snap_pages (numeric image_asset, [img:...] / [mosaic:...] in content)
+ *   - snap_users (default_signature_*_image_id)
+ *   - snap_settings (signature_default_*_image_id, og_image_override)
+ *
+ * @return array<int, true>
+ */
+function snap_used_image_ids(PDO $pdo): array {
+    $used = [];
+    $mark = static function ($raw) use (&$used): void {
+        if (is_int($raw) || (is_string($raw) && ctype_digit(trim($raw)))) {
+            $id = (int)$raw;
+            if ($id > 0) $used[$id] = true;
+        }
+    };
+    $queryCol = static function (string $sql) use ($pdo, $mark): void {
+        try {
+            $rows = $pdo->query($sql)->fetchAll(PDO::FETCH_COLUMN);
+            foreach ($rows as $val) $mark($val);
+        } catch (Throwable $e) { /* optional table/column on older installs */ }
+    };
+
+    $queryCol("SELECT id FROM snap_images WHERE post_id IS NOT NULL");
+    $queryCol("SELECT DISTINCT image_id FROM snap_post_images");
+    $queryCol("SELECT DISTINCT image_id FROM snap_bucket_items");
+
+    foreach (array_keys(snap_bucket_mosaic_usage($pdo)) as $id) {
+        $mark($id);
+    }
+
+    try {
+        $posts = $pdo->query("SELECT content, featured_image_id, signature_image_id FROM snap_posts")->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($posts as $p) {
+            $mark($p['featured_image_id'] ?? null);
+            $mark($p['signature_image_id'] ?? null);
+            foreach (snap_extract_body_image_ids((string)($p['content'] ?? '')) as $id) {
+                $mark($id);
+            }
+        }
+    } catch (Throwable $e) {}
+
+    $queryCol("SELECT signature_light_image_id FROM snap_posts WHERE signature_light_image_id IS NOT NULL AND signature_light_image_id > 0");
+    $queryCol("SELECT signature_dark_image_id FROM snap_posts WHERE signature_dark_image_id IS NOT NULL AND signature_dark_image_id > 0");
+
+    try {
+        $pages = $pdo->query("SELECT content, image_asset FROM snap_pages")->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($pages as $pg) {
+            $mark($pg['image_asset'] ?? null);
+            foreach (snap_extract_body_image_ids((string)($pg['content'] ?? '')) as $id) {
+                $mark($id);
+            }
+        }
+    } catch (Throwable $e) {}
+
+    $queryCol("SELECT default_signature_light_image_id FROM snap_users WHERE default_signature_light_image_id IS NOT NULL AND default_signature_light_image_id > 0");
+    $queryCol("SELECT default_signature_dark_image_id FROM snap_users WHERE default_signature_dark_image_id IS NOT NULL AND default_signature_dark_image_id > 0");
+    $queryCol("SELECT setting_val FROM snap_settings WHERE setting_key IN ('signature_default_light_image_id', 'signature_default_dark_image_id', 'og_image_override')");
+
+    return $used;
+}
+
 // ===== SNAPSMACK EOF =====
