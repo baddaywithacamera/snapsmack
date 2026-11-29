@@ -34,7 +34,7 @@
 - **`ss-archive-state.js`** — Archive layout / calendar state persistence Was 24 lines of JavaScript written inline in archive.php since 0.7.159.
 - **`ss-config-bootstrap.js`** — Public config bootstrap Was two one-line inline scripts in core/meta.php: window.SNAP_BASE_URL = <?php echo json_encode(BASE_URL); ?>; window.SNAP_SITE_MODE = <?php echo json_encode($settings['site...
 - **`ss-install-forms.js`** — Installer form helpers Was three inline scripts in install.php: the SHOW/HIDE password toggle, the password-match check, and the gate that keeps the Log In link dead until the Break-Glass Card has ...
-- **`ss-pixel-theme.js`** — Fediverse reader light/dark theme bootstrap Was a one-line inline script in pixel.php's <head>.
+- **`ss-pixel-theme.js`** — Fediverse reader light/dark theme bootstrap Was a one-line inline script in gateway.php's <head>.
 - **`ss-pixel.js`** — SNAPSMACK — FEDIVERSE : Standalone Pixelfed-compatible client () ORIGINAL code.
 - **`ss-pixelfed-client.js`** — FEDIVERSE Pixelfed Client
 - **`ss-profile-theme.js`** — Fediverse profile page light/dark theme Was two inline scripts in core/public-profile.php, one in <head> and one at the end of <body>.

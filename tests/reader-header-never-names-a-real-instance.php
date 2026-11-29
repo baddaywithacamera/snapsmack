@@ -5,7 +5,7 @@ declare(strict_types=1);
  * SS-1355. The fediverse reader must not put somebody else's instance name at
  * the top of the page.
  *
- * pixel.php printed "Mastodon.social" as the brand on every SMACKTALK
+ * gateway.php printed "Mastodon.social" as the brand on every SMACKTALK
  * install. That is a REAL INSTANCE run by other people, and a name in the
  * masthead is not a style reference -- it is a claim about whose service is
  * serving the page. Owner ruling 2026-11-14: it comes off.
@@ -20,7 +20,7 @@ declare(strict_types=1);
  */
 
 $root = dirname(__DIR__);
-$src  = (string)file_get_contents($root . '/pixel.php');
+$src  = (string)file_get_contents($root . '/gateway.php');
 
 $fails = [];
 $check = static function (string $what, bool $ok) use (&$fails): void {
@@ -29,10 +29,10 @@ $check = static function (string $what, bool $ok) use (&$fails): void {
 };
 
 // --- render the real header block, once per mode ---------------------------
-// The block is lifted out of pixel.php so the test cannot drift from it. Only
+// The block is lifted out of gateway.php so the test cannot drift from it. Only
 // the masthead is needed and the rest of the page wants a database.
 if (!preg_match('/<a class="sx-brand".*?<\/a>/s', $src, $m)) {
-    fwrite(STDERR, "FAIL: could not find the brand block in pixel.php\n");
+    fwrite(STDERR, "FAIL: could not find the brand block in gateway.php\n");
     exit(1);
 }
 $block = $m[0];
@@ -66,10 +66,10 @@ $check('the two modes render different gateways',
 
 // --- and nowhere else in the reader -----------------------------------------
 $rendered_src = preg_replace('~//[^\n]*~', '', $src) ?? $src;
-$check('no instance name survives anywhere else in pixel.php',
+$check('no instance name survives anywhere else in gateway.php',
     stripos($rendered_src, 'mastodon.social') === false);
 $check('the right-hand card says Gateway too, not "presentation"',
-    str_contains($src, 'Mastodon Gateway · powered by SnapSmack'));
+    str_contains($src, 'Mastodon Gateway · powered by SNAPSMACK'));
 
 // --- THE MARK MUST NOT BE SOMEBODY ELSE'S LOGO ------------------------------
 // Sean, on his own unzucked.ca header: the rainbow conic gradient in a

@@ -2717,7 +2717,7 @@
             "registry_handle": "asset:public:ss-pixel-theme",
             "legacy_handle": null,
             "callers": [
-                "pixel.php"
+                "gateway.php"
             ],
             "security_signals": [],
             "security_review": null,
@@ -2725,7 +2725,7 @@
             "family": "Shared front-end helpers (ss-*)",
             "vendor": false,
             "requires": [],
-            "purpose": "Fediverse reader light/dark theme bootstrap Was a one-line inline script in pixel.php's <head>."
+            "purpose": "Fediverse reader light/dark theme bootstrap Was a one-line inline script in gateway.php's <head>."
         },
         {
             "file": "assets/js/ss-pixel.js",
@@ -2734,7 +2734,7 @@
             "registry_handle": "asset:public:ss-pixel",
             "legacy_handle": null,
             "callers": [
-                "pixel.php",
+                "gateway.php",
                 "core/asset-security-reviews.php",
                 "core/fediverse.php"
             ],
@@ -3971,7 +3971,7 @@
             "registry_handle": "asset:public:ss-pixel",
             "legacy_handle": null,
             "callers": [
-                "pixel.php",
+                "gateway.php",
                 "core/asset-security-reviews.php"
             ],
             "security_signals": [

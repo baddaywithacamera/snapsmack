@@ -6,7 +6,7 @@
  * experience (matched by observation, not by copying their GPL source). All
  * data + interactions go through SnapSmack's OWN engine: the ?ajax=<panel> read
  * endpoints and the sspf_action POST handlers (follow/like/reply/boost/dm_send/
- * mark_read) served by pixel.php. No Pixelfed JS is used.
+ * mark_read) served by gateway.php. No Pixelfed JS is used.
  *
  * PREVIEW MODE: if window.SX_FIXTURE is defined, every network call resolves
  * from that fixture instead of the server, so the exact same renderers can be
@@ -19,7 +19,7 @@
   if (!app) return;
 
   var CFG = {
-    api:     app.getAttribute("data-api") || "pixel.php",
+    api:     app.getAttribute("data-api") || "gateway.php",
     handle:  app.getAttribute("data-actor") || "",
     avatar:  app.getAttribute("data-avatar") || "",
     enabled: app.getAttribute("data-enabled") === "1",

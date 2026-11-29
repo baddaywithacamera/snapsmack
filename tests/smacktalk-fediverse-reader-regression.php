@@ -2,7 +2,7 @@
 /** SMACKTALK must be text-first without changing photography readers. */
 
 $root = dirname(__DIR__);
-$pixel = file_get_contents($root . '/pixel.php');
+$pixel = file_get_contents($root . '/gateway.php');
 $js = file_get_contents($root . '/assets/js/ss-pixel.js');
 $css = file_get_contents($root . '/assets/css/ss-pixel.css');
 $sidebar = file_get_contents($root . '/core/sidebar.php');
@@ -12,7 +12,7 @@ $check = static function (bool $ok, string $message) use (&$failures): void {
     if (!$ok) $failures[] = $message;
 };
 
-$check(str_contains($pixel, "=== 'smacktalk'"), 'pixel.php does not select the SMACKTALK reader');
+$check(str_contains($pixel, "=== 'smacktalk'"), 'gateway.php does not select the SMACKTALK reader');
 $check(str_contains($pixel, "? 'mastodon'") && str_contains($pixel, ": 'pixelfed'"), 'reader fallback is not Pixelfed');
 $check(str_contains($pixel, 'data-reader-style='), 'reader style is not exposed to the client');
 $check(str_contains($js, 'CFG.readerStyle === "mastodon"'), 'feed cards do not branch for SMACKTALK');
@@ -28,7 +28,7 @@ $check(str_contains($css, '--fg:#f5f5f7') && str_contains($css, '--muted:#9baec8
 $check(str_contains($sidebar, "\$_site_is_smacktalk ? 'Mastodon Gateway' : 'Pixelfed Gateway'"),
     'admin reader label is not mode-aware, or does not say Gateway');
 // SS-1355 CHANGED THIS ASSERTION DELIBERATELY, AND IT WAS HOLDING A LEGAL
-// PROBLEM IN PLACE. It required pixel.php to contain the literal string
+// PROBLEM IN PLACE. It required gateway.php to contain the literal string
 // "Mastodon.social" -- a real instance, run by other people, printed as the
 // brand at the top of every SMACKTALK install. Owner ruling 2026-11-14: that
 // comes off. A test that pins the defect is the SS-1322 fault again, where a
