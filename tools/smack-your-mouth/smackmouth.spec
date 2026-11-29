@@ -63,13 +63,19 @@ a = Analysis(
 pyz = PYZ(a.pure)
 
 # Onefile GUI build (single .exe, no console, UPX off — matches the recipe).
+from pathlib import Path as _desktop_path
+from runpy import run_path as _desktop_run_path
+
+_desktop_metadata = _desktop_run_path(str(_desktop_path(SPECPATH).parent / '_build' / 'desktop_version.py'))
+_desktop_version = _desktop_metadata['read_python_version'](_desktop_path(SPECPATH) / 'main.py', 'BUILD_VERSION')
+
 exe = EXE(
     pyz,
     a.scripts,
     a.binaries,
     a.datas,
     [],
-    name='smackmouth',
+    version=_desktop_metadata['windows_resource'](_desktop_version, 'SMACK YOUR MOUTH'), name='smackmouth',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -82,4 +88,7 @@ exe = EXE(
     codesign_identity=None,
     entitlements_file=None,
 )
+
+_desktop_metadata['write_sidecar'](exe.name, _desktop_version)
+
 # ===== SNAPSMACK EOF =====
