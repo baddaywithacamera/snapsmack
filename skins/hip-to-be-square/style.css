@@ -145,6 +145,7 @@ a:hover {
 }
 
 .htbs-header .nav-menu {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     list-style: none;
     margin: 0;
     padding: 0;
