@@ -114,12 +114,8 @@
     function replace(block, next) {
         var at = currentBounds(block);
         if (!at) return;
-        var hasCaptionField = Object.prototype.hasOwnProperty.call(next, 'caption');
-        if (hasCaptionField) {
-            ta.value = ta.value.substring(0, at.figStart) + renderedBlock(next) + ta.value.substring(at.figEnd);
-        } else {
-            ta.value = ta.value.substring(0, at.start) + shortcode(next) + ta.value.substring(at.end);
-        }
+        var merged = Object.assign({}, at, next);
+        ta.value = ta.value.substring(0, at.figStart) + renderedBlock(merged) + ta.value.substring(at.figEnd);
         ta.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
@@ -180,13 +176,13 @@
             }
             range.addEventListener('input', function () { previewWidth(parseInt(this.value, 10)); });
             range.addEventListener('change', function () {
-                replace(block, Object.assign({}, block, { width: parseInt(this.value, 10) }));
+                replace(block, { width: parseInt(this.value, 10) });
             });
             card.querySelector('[data-align]').addEventListener('change', function () {
-                replace(block, Object.assign({}, block, { align: this.value }));
+                replace(block, { align: this.value });
             });
             card.querySelector('[data-caption]').addEventListener('change', function () {
-                replace(block, Object.assign({}, block, { caption: this.value }));
+                replace(block, { caption: this.value });
             });
             card.querySelector('[data-remove]').addEventListener('click', function () { remove(block); });
 
@@ -208,7 +204,7 @@
                     handle.removeEventListener('pointermove', move);
                     handle.removeEventListener('pointerup', up);
                     handle.removeEventListener('pointercancel', up);
-                    replace(block, Object.assign({}, block, { width: parseInt(range.value, 10) }));
+                    replace(block, { width: parseInt(range.value, 10) });
                 }
                 handle.addEventListener('pointermove', move);
                 handle.addEventListener('pointerup', up);
