@@ -2216,7 +2216,7 @@ body.tilez-v2 .post-facts dt,
 body.tilez-v2 .taxonomy-links small { color: var(--tilez-muted); }
 body.tilez-v2 #system-footer,
 body.tilez-v2 .tilez-nav-search-panel { background: var(--tilez-surface); border-color: var(--tilez-border); color: var(--tilez-muted); }
-body.tilez-v2 .post-title { font-size: clamp(1.25rem, 6vw, var(--tilez-post-title-size, 3.5rem)); }
+body.tilez-v2 .post-title { font-size: clamp(min(2.35rem, var(--tilez-post-title-size, 3.5rem)), 10vw, var(--tilez-post-title-size, 3.5rem)); }
 body.tilez-v2 #system-footer a { color: var(--tilez-footer-link); }
 body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
 
