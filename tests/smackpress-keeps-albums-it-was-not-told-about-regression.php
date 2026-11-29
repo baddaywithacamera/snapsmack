@@ -293,12 +293,30 @@ try {
     // 3. THE WAIT IS BOUNDED. proc_close() blocks for as long as the child
     //    likes, which is the same unbounded wait that made the old harness
     //    unkillable. This polls and terminates.
-    $loadCmd = $bin($needed[2]) . ' -h127.0.0.1 -P' . $dbPort . ' -uroot --batch taxonomy < '
-        . escapeshellarg($schemaPath);
-    $loadDesc = [0 => ['file', $nullIn, 'r'], 1 => ['file', $dbLog, 'a'], 2 => ['file', $dbLog, 'a']];
+    // 4. AND THE SHELL IS GONE FROM HERE TOO, which is Muse's note on
+    //    921ae0db (room 9515). She flagged that this client still used a
+    //    STRING proc_open and called it "the client, not the server" -- true,
+    //    and it is still a live instance of the same bug, because the timeout
+    //    branch below calls proc_terminate($load). On a string command that
+    //    kills cmd.exe and leaves mariadb.exe running: a leak on exactly the
+    //    path where something has already gone wrong, which is the worst
+    //    place to have one and the least likely to be noticed.
+    //
+    //    THE ARRAY FORM ALONE WOULD NOT HAVE WORKED, which is why this is a
+    //    rewrite rather than a bracket. The old command ended in
+    //    `< schemaPath` -- SHELL input redirection. With no shell, `<` would
+    //    be passed to mariadb.exe as a literal argument. So the redirection
+    //    becomes what it should always have been: descriptor 0 IS the schema
+    //    file. Point 2 above still holds -- stdin is explicit, the child
+    //    reaches EOF after the schema and exits rather than prompting.
+    $loadDesc = [0 => ['file', $schemaPath, 'r'],
+                 1 => ['file', $dbLog, 'a'], 2 => ['file', $dbLog, 'a']];
     $loadPipes = [];
-    $load = proc_open($loadCmd, $loadDesc, $loadPipes, null,
-                      ['MYSQL_PWD' => $password] + getenv());
+    $load = proc_open(
+        [$binRaw($needed[2]), '-h127.0.0.1', '-P' . $dbPort, '-uroot',
+         '--batch', 'taxonomy'],
+        $loadDesc, $loadPipes, null,
+        ['MYSQL_PWD' => $password] + getenv());
     $loadCode = 1;
     if (is_resource($load)) {
         for ($i = 0; $i < 600; $i++) {      // bounded: ~60s
