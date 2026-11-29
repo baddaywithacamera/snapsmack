@@ -112,8 +112,24 @@ def batch_command(args):
     return {"status": "stored-locally" if args.apply else "planned", "draft": draft.to_dict(), "published": False}
 
 
+COMMAND_SCOPES = {
+    "images": "read",
+    "enrichment-list": "read",
+    "enrichment-import": "local_write",
+    "batches": "read",
+    "batch-inspect": "inspect",
+    "batch-create": "local_write",
+    "batch-draft-create": "local_write",
+    "batch-draft-update": "local_write",
+    "drafts": "read",
+    "draft-inspect": "inspect",
+    "draft-create": "local_write",
+    "draft-save": "local_write",
+}
+
+
 def main(argv=None):
-    return C.run("coldsnap", configure, execute, argv)
+    return C.run("coldsnap", configure, execute, argv, command_scopes=COMMAND_SCOPES)
 
 
 if __name__ == "__main__":

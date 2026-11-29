@@ -27,7 +27,7 @@ from collections import deque
 from PySide6.QtCore import QObject, Qt, QDate, QEvent, QEventLoop, QMetaObject, QRect, QRegularExpression, QSize, Signal, Slot, QTimer, QSettings
 from PySide6.QtGui import QTextCursor, QTextDocumentFragment, QPainter, QPixmap, QColor, QPen, QIcon, QKeySequence, QShortcut, QFont
 from PySide6.QtWidgets import (
-    QWidget, QHBoxLayout, QVBoxLayout, QGridLayout, QLabel, QLineEdit, QPlainTextEdit,
+    QWidget, QHBoxLayout, QVBoxLayout, QGridLayout, QLabel, QLineEdit, QPlainTextEdit, QTextEdit,
     QComboBox, QPushButton, QFileDialog, QMessageBox, QProgressDialog, QScrollArea, QFrame,
     QDialog, QDialogButtonBox, QListWidget, QListWidgetItem, QAbstractItemView,
     QSplitter, QFormLayout, QSpinBox, QSizePolicy, QRadioButton, QSlider, QDateEdit,
@@ -623,7 +623,15 @@ class TakeMode(QWidget):
         card_col.addWidget(self.title_edit)
 
         colophon_label = field_label("Colophon")
-        self.colophon_edit = QLineEdit()
+        self.colophon_edit = QTextEdit()
+        self.colophon_edit.setAcceptRichText(False)
+        self.colophon_edit.setTabChangesFocus(True)
+        self.colophon_edit.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.colophon_edit.document().documentLayout().documentSizeChanged.connect(
+            lambda size: self.colophon_edit.setFixedHeight(
+                max(self.colophon_edit.fontMetrics().lineSpacing(), math.ceil(size.height())) + 20
+            )
+        )
         self.colophon_edit.setPlaceholderText("Equipment or production note (optional)")
         self.colophon_edit.setAccessibleName("Colophon")
         colophon_label.setBuddy(self.colophon_edit)
@@ -2736,7 +2744,7 @@ class TakeMode(QWidget):
 
     def _has_open_draft_content(self) -> bool:
         """True when the editor currently holds any authored title, body, or photos."""
-        if self.title_edit.text().strip() or self.colophon_edit.text().strip():
+        if self.title_edit.text().strip() or self.colophon_edit.toPlainText().strip():
             return True
         if self._bucket:
             return True
@@ -4504,7 +4512,7 @@ class TakeMode(QWidget):
         self._remote_post_id = int(getattr(draft, "remote_post_id", 0) or 0)
         self._remote_slug = str(getattr(draft, "slug", "") or "")
         self.title_edit.setText(draft.title)
-        self.colophon_edit.setText(self._colophon_text(draft.colophon))
+        self.colophon_edit.setPlainText(self._colophon_text(draft.colophon))
         self.signature_check.setChecked(draft.signature_enabled)
         self.tags_edit.setText(draft.tags)
         self.status_combo.setCurrentText(draft.img_status)
@@ -4631,7 +4639,7 @@ class TakeMode(QWidget):
         if getattr(self, "_remote_slug", ""):
             draft.slug = str(self._remote_slug)
         draft.title = self.title_edit.text().strip()
-        colophon = self.colophon_edit.text().strip()
+        colophon = self.colophon_edit.toPlainText().strip()
         if colophon != self._colophon_text(draft.colophon).strip():
             draft.colophon = colophon
         draft.signature_enabled = self.signature_check.isChecked()
