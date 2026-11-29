@@ -1368,14 +1368,6 @@ body.archive-page #scroll-stage.post-inner {
 .post-content figure .snap-inline-frame {
     margin-bottom: 0;
 }
-.post-content figure > figcaption {
-    color: #666;
-    font-size: 14px;
-    font-style: italic;
-    line-height: 120%;
-    margin: 0;
-    padding-top: 12px;
-}
 
 .post-signature {
     margin: 0 0 24px;
