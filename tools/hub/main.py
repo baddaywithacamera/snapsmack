@@ -25,9 +25,10 @@ from datetime import datetime
 from tkinter import filedialog, messagebox
 from PIL import Image, ImageTk
 
+from installed_version import installed_version
 from pending_builds import PendingBuilds
 
-BUILD_VERSION = "0.7.55"
+BUILD_VERSION = "0.7.56"
 
 # Ã¢â€â‚¬Ã¢â€â‚¬ shared plumbing (C:\snapsmack\_shared at runtime, ../_shared in source) Ã¢â€â‚¬Ã¢â€â‚¬
 def _add_shared_to_path():
@@ -618,7 +619,8 @@ class Hub(tk.Tk):
             foot = tk.Frame(cell, bg=CARD)
             foot.pack(fill="x", pady=(2, 0))
             disabled_label = "coming soon" if name == "DRIVE BY" else "not installed"
-            tk.Label(foot, text=(sub if exe else disabled_label),
+            detail = f"{sub} · {installed_version(exe) or 'version unknown'}" if exe else disabled_label
+            tk.Label(foot, text=detail,
                      bg=CARD, fg=DIM, font=("Segoe UI", 8)).pack(side="left", anchor="w")
             if exe:
                 for label, where in (("DESKTOP", "desktop"), ("TASKBAR", "taskbar")):
