@@ -61,6 +61,12 @@ class PinAgreementTests(unittest.TestCase):
         self.assertEqual(module.STABLE_SESSION_WRITER, _sh_value("WRITER_SHA256"),
                          "the launcher and provision-host-writer.sh have drifted")
 
+    def test_the_launcher_and_provisioner_accept_the_same_predecessors(self):
+        module = _launcher()
+        predecessor_case = _text(PROVISION).split('case "$prior" in', 1)[1].split("esac", 1)[0]
+        shell_pins = set(re.findall(r"\b[0-9a-f]{64}\b", predecessor_case))
+        self.assertEqual(set(module.UPGRADABLE_WRITERS), shell_pins)
+
     def test_the_pinned_hash_IS_the_writer_in_this_tree(self):
         """Not just equal to each other. Equal to the actual file.
 

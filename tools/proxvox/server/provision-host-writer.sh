@@ -126,6 +126,7 @@ upgrade_writer() {
             note "the 24-hour writer is already installed and verified"
             return
             ;;
+        aedb64d94a21caaa09668685d639c87db3200d9d18e0778cbd53d09f1d485f1d|\
         18aa8c284eb9bbf5e64c6fa59323929f00bd3f7248ef107949e967e319e0712b|\
         a0b05f03a0b71afc2dd97341dd86ab93ec708e069d2d77837dd7f8847b533ae4)
             ;;
