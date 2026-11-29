@@ -2226,27 +2226,43 @@ body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
 .header,
 .header.section-inner {
     width: min(var(--tilez-page), calc(100% - 48px));
+    max-width: none;
     min-height: 0;
     margin: 0 auto;
     padding: 28px 0 4px;
     text-align: left;
 }
+.header .inside {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+}
 .header .blog-logo {
     display: block;
+    flex: 0 1 auto;
+    min-width: 0;
     width: min(600px, 70vw);
     margin: 0;
 }
 .header .custom-logo { width: 100%; height: auto; max-height: none; object-fit: contain; object-position: left center; }
 .header .blog-description { display: none; }
+/* Welded utility + social dock row, borrowed from SCROLL
+   (assets/css/ss-engine-grid-nav.css:68-69, 90-103; skins/scroll/style.css:473-509, 593). */
+.tilez-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    margin-left: auto;
+    pointer-events: auto;
+}
 .tilez-icon-nav {
-    position: absolute;
-    top: 50%;
-    right: 0;
-    bottom: auto;
+    position: static;
     z-index: 30;
     display: flex;
-    gap: 9px;
-    transform: translateY(-50%);
+    align-items: center;
+    gap: 8px;
     pointer-events: auto;
 }
 .tilez-icon-nav a,
@@ -2254,8 +2270,8 @@ body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
     position: relative;
     z-index: 2;
     display: grid;
-    width: 38px;
-    height: 38px;
+    width: 40px;
+    height: 40px;
     place-items: center;
     color: var(--tilez-icon-color);
     background: transparent;
@@ -2269,17 +2285,66 @@ body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
 .tilez-icon-nav a:focus-visible,
 .tilez-icon-nav summary:hover,
 .tilez-icon-nav summary:focus-visible { color: var(--tilez-icon-color); background: var(--tilez-icon-bg-hover); border-color: var(--tilez-icon-border-hover); outline: none; transform: none; }
+.tilez-header-actions .social-dock-inline {
+    position: static;
+    z-index: auto;
+    flex-direction: row;
+    gap: 8px;
+    max-height: none;
+    overflow: visible;
+    opacity: 1;
+    transform: none;
+}
+.tilez-header-actions .social-dock-inline .dock-link,
 .tilez .social-dock .dock-link {
+    width: 40px;
+    height: 40px;
     background: transparent;
     border-color: var(--tilez-icon-border);
     color: var(--tilez-icon-color);
 }
+.tilez-header-actions .social-dock-inline .dock-link:hover,
+.tilez-header-actions .social-dock-inline .dock-link:focus-visible,
 .tilez .social-dock .dock-link:hover,
 .tilez .social-dock .dock-link:focus-visible {
     background: var(--tilez-icon-bg-hover);
     border-color: var(--tilez-icon-border-hover);
     transform: none;
 }
+/* Skin-side outline glyphs (restored from 58e799b8~1:assets/icons/crop-circles.svg)
+   so Bad Day matches SCROLL's outline circles on 1013D without core edits. */
+.tilez-header-actions .social-dock-inline .dock-link svg { display: none; }
+.tilez-header-actions .social-dock-inline .dock-link::before {
+    content: "";
+    display: block;
+    width: 20px;
+    height: 20px;
+    background-color: currentColor;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+}
+.tilez-header-actions .social-dock-inline .dock-link[title="Bluesky"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%2010.4C9.7%206.1%205.4%204%203.2%205.4%201.4%206.6%202.3%2010.4%206.2%2011.7%202.6%2012.5%201.7%2015.4%203.6%2017c2.6%202.1%206.4-.6%208.4-4.6%202%204%205.8%206.7%208.4%204.6%201.9-1.6%201-4.5-2.6-5.3%203.9-1.3%204.8-5.1%203-6.3-2.2-1.4-6.5.7-8.8%205z%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%2010.4C9.7%206.1%205.4%204%203.2%205.4%201.4%206.6%202.3%2010.4%206.2%2011.7%202.6%2012.5%201.7%2015.4%203.6%2017c2.6%202.1%206.4-.6%208.4-4.6%202%204%205.8%206.7%208.4%204.6%201.9-1.6%201-4.5-2.6-5.3%203.9-1.3%204.8-5.1%203-6.3-2.2-1.4-6.5.7-8.8%205z%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E"); }
+.tilez-header-actions .social-dock-inline .dock-link[title="Linktree"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%203v18M12%208.5l5.5-3.2M12%208.5%206.5%205.3M12%2013.5l5.5%203.2M12%2013.5l-5.5%203.2%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%203v18M12%208.5l5.5-3.2M12%208.5%206.5%205.3M12%2013.5l5.5%203.2M12%2013.5l-5.5%203.2%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E"); }
+.tilez-header-actions .social-dock-inline .dock-link[title="Website"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%228.5%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3Cpath%20d%3D%22M3.5%2012h17M12%203.5c2.4%202.5%203.7%205.6%203.7%208.5S14.4%2018%2012%2020.5C9.6%2018%208.3%2014.9%208.3%2012S9.6%206%2012%203.5z%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%228.5%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3Cpath%20d%3D%22M3.5%2012h17M12%203.5c2.4%202.5%203.7%205.6%203.7%208.5S14.4%2018%2012%2020.5C9.6%2018%208.3%2014.9%208.3%2012S9.6%206%2012%203.5z%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3C%2Fsvg%3E"); }
+.tilez-header-actions .social-dock-inline .dock-link[title="Flickr"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ccircle%20cx%3D%227.5%22%20cy%3D%2212%22%20r%3D%224%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3Ccircle%20cx%3D%2216.5%22%20cy%3D%2212%22%20r%3D%224%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ccircle%20cx%3D%227.5%22%20cy%3D%2212%22%20r%3D%224%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3Ccircle%20cx%3D%2216.5%22%20cy%3D%2212%22%20r%3D%224%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3C%2Fsvg%3E"); }
+.tilez-header-actions .social-dock-inline .dock-link[title="Instagram"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20x%3D%223.5%22%20y%3D%223.5%22%20width%3D%2217%22%20height%3D%2217%22%20rx%3D%224.5%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%224%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20x%3D%223.5%22%20y%3D%223.5%22%20width%3D%2217%22%20height%3D%2217%22%20rx%3D%224.5%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%224%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3C%2Fsvg%3E"); }
+.tilez-header-actions .social-dock-inline .dock-link[title="Facebook"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M15.5%205.5H14A2.5%202.5%200%200%200%2011.5%208v11M8.5%2011.5H15%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M15.5%205.5H14A2.5%202.5%200%200%200%2011.5%208v11M8.5%2011.5H15%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3C%2Fsvg%3E"); }
+.tilez-header-actions .social-dock-inline .dock-link[title="YouTube"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20x%3D%223%22%20y%3D%226.5%22%20width%3D%2218%22%20height%3D%2211%22%20rx%3D%223.2%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3Cpath%20d%3D%22m10.8%209.6%204%202.4-4%202.4z%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20x%3D%223%22%20y%3D%226.5%22%20width%3D%2218%22%20height%3D%2211%22%20rx%3D%223.2%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3Cpath%20d%3D%22m10.8%209.6%204%202.4-4%202.4z%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E"); }
+.tilez-header-actions .social-dock-inline .dock-link[title="Mastodon"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M19%209.6c0-3-1.9-4-1.9-4C15.9%205%2014%204.8%2012%204.8s-3.9.2-5.1.8c0%200-1.9%201-1.9%204%200%203.6.4%206.1%203.5%206.8%201.4.3%202.6.4%203.6.3%22%2F%3E%3Cpath%20d%3D%22M8.6%2012.4V9.6c0-1%20.6-1.6%201.5-1.6.9%200%201.5.6%201.9%201.4.4-.8%201-1.4%201.9-1.4.9%200%201.5.6%201.5%201.6v2.8%22%2F%3E%3Cpath%20d%3D%22M15.2%2015.6c1.2-.1%202-.7%202.2-1.6%22%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M19%209.6c0-3-1.9-4-1.9-4C15.9%205%2014%204.8%2012%204.8s-3.9.2-5.1.8c0%200-1.9%201-1.9%204%200%203.6.4%206.1%203.5%206.8%201.4.3%202.6.4%203.6.3%22%2F%3E%3Cpath%20d%3D%22M8.6%2012.4V9.6c0-1%20.6-1.6%201.5-1.6.9%200%201.5.6%201.9%201.4.4-.8%201-1.4%201.9-1.4.9%200%201.5.6%201.5%201.6v2.8%22%2F%3E%3Cpath%20d%3D%22M15.2%2015.6c1.2-.1%202-.7%202.2-1.6%22%2F%3E%3C%2Fsvg%3E"); }
+.tilez-header-actions .social-dock-inline .dock-link[title="Vero"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M4%206.5l8%2012%208-12%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M4%206.5l8%2012%208-12%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E"); }
+.tilez-header-actions .social-dock-inline .dock-link[title="Threads"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%228.5%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3Cpath%20d%3D%22M8.8%2013.2c0%201.5%201.3%202.4%203.1%202.3%202-.1%203.1-1.4%203.1-3.3%200-2.2-1.5-3.6-3.5-3.6-1.3%200-2.4.6-3%201.6%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%228.5%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3Cpath%20d%3D%22M8.8%2013.2c0%201.5%201.3%202.4%203.1%202.3%202-.1%203.1-1.4%203.1-3.3%200-2.2-1.5-3.6-3.5-3.6-1.3%200-2.4.6-3%201.6%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3C%2Fsvg%3E"); }
+.tilez-header-actions .social-dock-inline .dock-link[title="SmugMug"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M4%208h3l1.6-2.5h6.8L17%208h3v11H4z%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2213%22%20r%3D%223.2%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M4%208h3l1.6-2.5h6.8L17%208h3v11H4z%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2213%22%20r%3D%223.2%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3C%2Fsvg%3E"); }
+.tilez-header-actions .social-dock-inline .dock-link[title="500px"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2213.5%22%20r%3D%225.5%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3Cpath%20d%3D%22M8.5%206.5h7%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2213.5%22%20r%3D%225.5%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3Cpath%20d%3D%22M8.5%206.5h7%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3C%2Fsvg%3E"); }
+.tilez-header-actions .social-dock-inline .dock-link[title="Pinterest"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%228.5%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3Cpath%20d%3D%22M10.6%2016.8l1.6-6.4M9.9%2010.6c0-1.5%201.2-2.7%202.9-2.7%201.7%200%202.8%201.2%202.8%202.9%200%202-1.2%203.5-2.8%203.5%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%228.5%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3Cpath%20d%3D%22M10.6%2016.8l1.6-6.4M9.9%2010.6c0-1.5%201.2-2.7%202.9-2.7%201.7%200%202.8%201.2%202.8%202.9%200%202-1.2%203.5-2.8%203.5%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3C%2Fsvg%3E"); }
+.tilez-header-actions .social-dock-inline .dock-link[title="Tumblr"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M13.5%205v10c0%201.8%201%202.7%202.8%202.5M10.5%209.5H16%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M13.5%205v10c0%201.8%201%202.7%202.8%202.5M10.5%209.5H16%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3C%2Fsvg%3E"); }
+.tilez-header-actions .social-dock-inline .dock-link[title="DeviantArt"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M17%204.5h-3l-1.4%202.8H8.5v3.4h2.4l-2.4%204.7v4.1h3l1.4-2.8H17v-3.4h-2.4L17%208.6z%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M17%204.5h-3l-1.4%202.8H8.5v3.4h2.4l-2.4%204.7v4.1h3l1.4-2.8H17v-3.4h-2.4L17%208.6z%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3C%2Fsvg%3E"); }
+.tilez-header-actions .social-dock-inline .dock-link[title="Behance"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M4%207.5h3.4a1.8%201.8%200%200%201%200%203.6H4zm0%203.6h3.9a1.9%201.9%200%200%201%200%203.8H4zm10%201.5h4.2a2.3%202.3%200%200%200-4.2%200%202.3%202.3%200%200%200%203.8%201.7M15%208.4h3%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M4%207.5h3.4a1.8%201.8%200%200%201%200%203.6H4zm0%203.6h3.9a1.9%201.9%200%200%201%200%203.8H4zm10%201.5h4.2a2.3%202.3%200%200%200-4.2%200%202.3%202.3%200%200%200%203.8%201.7M15%208.4h3%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3C%2Fsvg%3E"); }
+.tilez-header-actions .social-dock-inline .dock-link[title="Pixelfed"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20x%3D%223.5%22%20y%3D%223.5%22%20width%3D%2217%22%20height%3D%2217%22%20rx%3D%225%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3Cpath%20d%3D%22M10%2016.5v-9h3a3%203%200%200%201%200%206h-3%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20x%3D%223.5%22%20y%3D%223.5%22%20width%3D%2217%22%20height%3D%2217%22%20rx%3D%225%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3Cpath%20d%3D%22M10%2016.5v-9h3a3%203%200%200%201%200%206h-3%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E"); }
+.tilez-header-actions .social-dock-inline .dock-link[title="Email"]::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20x%3D%223%22%20y%3D%225%22%20width%3D%2218%22%20height%3D%2214%22%20rx%3D%222%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3Cpath%20d%3D%22m4%207%208%206%208-6%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E"); mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20x%3D%223%22%20y%3D%225%22%20width%3D%2218%22%20height%3D%2214%22%20rx%3D%222%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%2F%3E%3Cpath%20d%3D%22m4%207%208%206%208-6%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E"); }
 .tilez-icon-nav a:active,
 .tilez-icon-nav summary:active { transform: translateY(0) scale(.94); }
 .tilez-icon-nav a::after,
@@ -2306,7 +2371,7 @@ body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
 .tilez-icon-nav a:focus-visible::after,
 .tilez-icon-nav summary:hover::after,
 .tilez-icon-nav summary:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
-.tilez-icon-nav svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.tilez-icon-nav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .tilez-nav-search { position: relative; }
 .tilez-nav-search > summary {
     list-style: none;
@@ -2338,7 +2403,7 @@ body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
     border: 0;
 }
 .navigation .section-inner { position: relative; width: 100%; max-width: none; overflow: visible; isolation: isolate; }
-.main-menu { position: relative; z-index: 1; display: flex; width: auto; max-width: none; gap: 14px; white-space: nowrap; justify-content: flex-start; }
+.main-menu { position: relative; z-index: 1; display: flex; width: auto; max-width: none; gap: 0; white-space: nowrap; justify-content: flex-start; }
 .main-menu > li > a, .main-menu > li > span {
     color: var(--tilez-ink);
     font-size: 16px;
@@ -2353,6 +2418,7 @@ body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
 
 .content > .section-inner {
     width: min(var(--tilez-page), calc(100% - 48px));
+    max-width: none;
     padding-top: var(--tilez-content-start);
 }
 
@@ -2592,11 +2658,11 @@ body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
    paragraph/image transitions remain optically even. */
 .entry-content > :is(.snap-inline-frame, .snap-mosaic, .snap-mosaic-wall, .snapsmack-columns)
     + p:has(+ :is(.snap-inline-frame, .snap-mosaic, .snap-mosaic-wall, .snapsmack-columns)) {
-    margin-top: 2.6em;
-    margin-bottom: 2.6em;
+    margin-top: 1.7em;
+    margin-bottom: 1.7em;
 }
 .entry-content > figure {
-    margin: 0 0 1.7em;
+    margin: 1.7em 0;
 }
 .entry-content figure .snap-inline-frame {
     margin-bottom: 0;
@@ -2606,8 +2672,8 @@ body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
     padding-top: 8px;
 }
 .entry-content > .snap-inline-frame {
-    margin-top: 2.6em;
-    margin-bottom: 2.6em;
+    margin-top: 1.7em;
+    margin-bottom: 1.7em;
 }
 /* Consecutive standalone photos are a sequence, not separate text sections. */
 .entry-content > .snap-inline-frame:has(+ .snap-inline-frame) {
@@ -2622,8 +2688,12 @@ body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
 .entry-content > .snap-mosaic,
 .entry-content > .snap-mosaic-wall {
     width: 100%;
-    margin-top: 3em;
-    margin-bottom: 3em;
+    margin-top: 1.7em;
+    margin-bottom: 1.7em;
+}
+.entry-content > :is(.snap-mosaic, .snap-mosaic-wall):first-child,
+.entry-content > p:empty + :is(.snap-mosaic, .snap-mosaic-wall) {
+    margin-top: 0;
 }
 
 /* The imported WordPress body has empty paragraphs around its shortcodes.
@@ -2709,7 +2779,8 @@ body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
     .navigation { position: relative; top: auto; }
     .main-menu { display: none; }
     .nav-toggle { display: block; }
-    .tilez-icon-nav { display: none; }
+    .tilez-icon-nav,
+    .tilez-header-actions { display: none; }
     .post-inner {
         display: flex;
         flex-direction: column;
