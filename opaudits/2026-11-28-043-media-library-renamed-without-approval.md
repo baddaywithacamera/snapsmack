@@ -44,6 +44,16 @@ The review covered the main and Photo Challenge admin sidebars, plus the affecte
 
 Interactions and Community changed positions without a name change. The separate Pixelfed Client entry was added and later removed under OPAUDIT 038. My Profile is a new destination. The lookback does not verify live wording on every site.
 
+## PROX VOX required job attachment after authorization
+
+The owner directed that one TOTP open a 24-hour window for general shell, SQL and file access, subject to the approved four-file secrets blocklist. He did not ask for a pick list or an authorization per job. This repeated the ruling already recorded in OPAUDIT 042.
+
+At 21:41 on 28 November the owner authorized the updated host writer. The launcher held a valid 24-hour session inside its own process. It gave Codex no way to use that session for operations assigned after the window opened. Codex had built an action picker instead of access to the open session. The owner was told no jobs were attached, and the queued work did not run. The interface also kept a specific Preview The Artist button in the general authorization window.
+
+This was the second time that day the implementation delivered narrower access than the owner had authorized. The earlier launcher had offered a one-file workflow. The result in both cases was an unnecessary barrier after the owner had already authorized the work.
+
+The launcher correction at `3f8ab1c87a49c29b341183c199a0614bdb73c2ce` adds a local connection for the same Windows account to use the open session without job attachment. The tests covered separate processes, operation routing and rejection after revocation. Muse review and live verification were pending when this was written. The already running launcher had no such connection, so it remained open without running the queued writes.
+
 For a future label or workflow change, record the current behaviour and the proposed behaviour in the review request. Get the owner's approval for exact wording and any new required input before shipping.
 
 <!-- ===== SNAPSMACK EOF ===== -->
