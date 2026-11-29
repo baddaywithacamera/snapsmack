@@ -829,9 +829,9 @@ def _assert_private_state_directory(state_directory):
             raise Refused("the host writer state directory is not secured")
 
 
-def _read_session_request():
-    raw = sys.stdin.buffer.read(8193)
-    if len(raw) > 8192:
+def _read_session_request(maximum=8192):
+    raw = sys.stdin.buffer.read(maximum + 1)
+    if len(raw) > maximum:
         raise Refused("write session request is too large")
     try:
         payload = json.loads(raw)
@@ -1651,7 +1651,7 @@ def dispatch(command):
     if op in ATTESTED_DATABASE and len(args) == 2:
         if args[1] not in OWNER_USERS:
             raise Refused("The account cannot authorize a host writer session.")
-        return _attested_database(op, args[1], _read_session_request())
+        return _attested_database(op, args[1], _read_session_request(64 * 1024))
 
     if op in FLEET_OPERATIONS and len(args) == 2:
         if args[1] not in OWNER_USERS:

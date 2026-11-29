@@ -319,6 +319,12 @@ def _batch_value(value, labels):
     raise UnsafeDatabaseUpdate("Use literal values or refer to a previous inserted ID.")
 
 
+def _batch_column(column):
+    _identifier(column)
+    if re.search(r"password|passwd|secret|token|credential|private_key|api_key", column, re.I):
+        raise UnsafeDatabaseUpdate("Credential columns cannot use the database writer.")
+
+
 @dataclass(frozen=True)
 class DatabaseBatch:
     database: str
@@ -340,7 +346,7 @@ class DatabaseBatch:
                 required |= {"key"}
             elif operation != "insert":
                 raise UnsafeDatabaseUpdate("Database batches support inserts and updates.")
-            optional = {"save_id"} if operation == "insert" else set()
+            optional = {"save_id"} if operation == "insert" else {"match"}
             if required - change.keys() or change.keys() - required - optional:
                 raise UnsafeDatabaseUpdate("Invalid database change fields.")
             _identifier(change["table"])
@@ -348,12 +354,17 @@ class DatabaseBatch:
             if not isinstance(values, dict) or not values:
                 raise UnsafeDatabaseUpdate("A database change needs at least one column.")
             for column, value in values.items():
-                _identifier(column)
-                if re.search(r"password|passwd|secret|token|credential|private_key|api_key", column, re.I):
-                    raise UnsafeDatabaseUpdate("Credential columns cannot use the database writer.")
+                _batch_column(column)
                 _batch_value(value, labels)
             if operation == "update" and type(change["key"]) not in (int, str):
                 raise UnsafeDatabaseUpdate("An update needs a literal primary key.")
+            if "match" in change:
+                if not isinstance(change["match"], dict) or not change["match"]:
+                    raise UnsafeDatabaseUpdate("Use named columns to confirm a row's identity.")
+                for column, value in change["match"].items():
+                    _batch_column(column)
+                    if value is not None and type(value) not in (int, str):
+                        raise UnsafeDatabaseUpdate("A row identity check needs literal values.")
             if "save_id" in change:
                 label = change["save_id"]
                 _identifier(label)
@@ -436,6 +447,16 @@ def _batch_snapshot(cursor, batch):
         if change["operation"] == "update":
             if key in change["values"] or change["key"] not in state["keys"]:
                 raise UnsafeDatabaseUpdate("An update must match an existing row without changing its key.")
+            match = change.get("match")
+            if match:
+                if match.keys() - state["columns"].keys():
+                    raise UnsafeDatabaseUpdate("The row identity check mentions an unknown column.")
+                cols = ", ".join(map(_identifier, match))
+                subject = f"{schema}.{_identifier(change['table'])}"
+                cursor.execute(f"SELECT {cols} FROM {subject} WHERE {_identifier(key)}=%s",
+                               (change["key"],))
+                if cursor.fetchone() != tuple(match.values()):
+                    raise UnsafeDatabaseUpdate("The current database row does not match its required identity.")
             for column in change["values"]:
                 cursor.execute(
                     "SELECT COUNT(*) FROM information_schema.KEY_COLUMN_USAGE "
