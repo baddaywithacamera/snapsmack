@@ -521,7 +521,7 @@ class UpgradePathTests(unittest.TestCase):
         self.assertIsNotNone(sites)
         self.assertEqual(len(re.findall(r'"[^"]+"', sites.group(1))), 23)
         release = re.search(r'FLEET_RELEASE\s*=\s*"([^"]+)"', writer)
-        self.assertEqual(release.group(1), "0.7.1009D")
+        self.assertEqual(release.group(1), "0.7.1012D")
         # And the launcher demands that same version, so the two agree.
         from proxvox.fleet_release import VERSION
         self.assertEqual(VERSION, release.group(1))

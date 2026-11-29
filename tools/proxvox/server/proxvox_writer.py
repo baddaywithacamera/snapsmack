@@ -101,9 +101,9 @@ NEVER_WRITE = (
 # plausible.
 MAINTENANCE = {}
 
-FLEET_RELEASE = "0.7.1009D"
-FLEET_BEFORE = "0.7.1007D"
-FLEET_PACKAGE_SHA = "b6399d0c6028ecdb78bdb519426bd2adcd2ed800a41d62a20c61a1ce231f5fc4"
+FLEET_RELEASE = "0.7.1012D"
+FLEET_BEFORE = "0.7.1011D"
+FLEET_PACKAGE_SHA = "eb9e43ee95526c3ed0ac0a1bd87429eb96d63d527c28852f15472784d38f1587"
 FLEET_SOURCE = ("https://raw.githubusercontent.com/baddaywithacamera/snapsmack/"
                 "cc978d4508d5b23793001e570bfa936bfcaa864a/tools/proxvox/server/")
 FLEET_ACTION = {
