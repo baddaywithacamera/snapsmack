@@ -136,7 +136,7 @@ function fb_roster(PDO $pdo, array $settings): array {
         $r['switch_url'] = '';
         if (empty($r['current']) && $r['available']) {
             if (($r['role'] ?? '') === 'hub') {
-                $r['switch_url'] = rtrim($r['site_url'], '/') . '/pixel.php';
+                $r['switch_url'] = rtrim($r['site_url'], '/') . '/gateway.php';
             } elseif ($hub_url !== '') {
                 $r['switch_url'] = rtrim($hub_url, '/') . '/smack-multisite-sso.php?fedboard_site=' . rawurlencode($r['site_url']);
             }

@@ -3650,7 +3650,7 @@ the sites. Each switch is recorded in the hub's and spoke's audit history withou
 <p>Return to the hub and try once more. If the site remains unavailable, check that it is online, out of
 maintenance, current enough to support FEDBOARD, has its Fediverse connection enabled, and has hub sign-in
 enabled. You can still use the manual login link shown on the error page.</p>
-<p><a href="pixel.php">RETURN TO FEDBOARD</a></p>
+<p><a href="gateway.php">RETURN TO FEDBOARD</a></p>
 HTML
 ];
 
@@ -3962,7 +3962,7 @@ $help_topics['fediverse-pixelfed'] = [
 <p>Fediverse is SnapSmack's two-way fediverse layer. Your blog already federates
 <em>out</em> as an ActivityPub actor &mdash; every photo you publish reaches followers on
 Pixelfed, Mastodon and the wider fediverse. The <strong>Pixelfed client</strong> is the
-other half: a standalone page (<code>pixel.php</code>) that lets you interact with that
+other half: a standalone page (<code>gateway.php</code>) that lets you interact with that
 network from inside SnapSmack &mdash; follow people, like and comment, boost, search, send
 direct messages, and read your timelines &mdash; in an interface built to look and feel like
 Pixelfed itself.</p>
@@ -3971,8 +3971,8 @@ the client is purely the interaction surface. Think of it as your Pixelfed app, 
 your own blog's fediverse identity.</p>
 
 <h4>Opening it</h4>
-<p>Browse to <code>pixel.php</code> on your site (for example
-<code>https://yourblog.tld/pixel.php</code>). It is <strong>owner-only</strong> &mdash; you
+<p>Browse to <code>gateway.php</code> on your site (for example
+<code>https://yourblog.tld/gateway.php</code>). It is <strong>owner-only</strong> &mdash; you
 must be logged into the admin; there is no public access. The page renders standalone, with
 none of the admin chrome, so it reads as a clean Pixelfed client. It requires Fediverse to be
 switched on in <strong>Federation</strong> first; if it is off, the client still loads but

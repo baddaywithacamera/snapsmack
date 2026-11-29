@@ -513,7 +513,7 @@ echo "\nSTAGE 9 — WHICH POSTS CARRY VIDEO AND NOTHING ELSE\n";
 // bytes. The predicate stays because Stage 10 needs it to build those cases,
 // and because a rule about video ORIGINATING here will want it.
 //
-// sv_boost_remote() is still the one door every boost goes through -- pixel.php,
+// sv_boost_remote() is still the one door every boost goes through -- gateway.php,
 // smack-pixelfed.php and photochallenge's auto-boost all call it -- which is
 // why one place is enough to assert any of this.
 $fedi  = (string)file_get_contents($root . '/core/fediverse.php');
@@ -572,7 +572,7 @@ mc_check('and an unfetchable post is NOT video-only, so a failed fetch is '
 $boost = substr($fedi, strpos($fedi, 'function sv_boost_remote('));
 $boost = substr($boost, 0, strpos($boost, "\nfunction ", 1));
 mc_check('every boost caller goes through that one function',
-         substr_count((string)file_get_contents($root . '/pixel.php'), 'sv_boost_remote(') === 1
+         substr_count((string)file_get_contents($root . '/gateway.php'), 'sv_boost_remote(') === 1
          && substr_count((string)file_get_contents($root . '/smack-pixelfed.php'), 'sv_boost_remote(') === 1,
          $failures);
 
