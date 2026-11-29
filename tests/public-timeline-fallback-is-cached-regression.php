@@ -10,7 +10,7 @@ declare(strict_types=1);
  *
  * THE FAULT. sv_public_timeline() runs when the owner's local or global tab is
  * empty, and made TWO live JSON requests per view -- the Pixelfed endpoint,
- * then the Mastodon one as a fallback -- from two callers (pixel.php:146,
+ * then the Mastodon one as a fallback -- from two callers (gateway.php:146,
  * smack-pixelfed.php:202), with no cache. Refreshing an empty tab was two
  * round trips against someone else's server, every time.
  *

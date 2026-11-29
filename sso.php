@@ -119,7 +119,7 @@ if (!isset($_SESSION['user_login'])) {
 
 fb_audit($pdo, 'spoke', $requested_by, $destination, 'consumed', (int)$admin['id']);
 header('Referrer-Policy: no-referrer');
-header('Location: ' . ($destination === 'fedboard' ? 'pixel.php' : 'smack-admin.php'));
+header('Location: ' . ($destination === 'fedboard' ? 'gateway.php' : 'smack-admin.php'));
 exit;
 
 // ─────────────────────────────────────────────────────────────────────────────

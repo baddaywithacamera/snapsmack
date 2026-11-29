@@ -155,7 +155,7 @@ function sso_hub_fail(string $reason, ?array $spoke, bool $fedboard = false): vo
                 <?php endif; ?>
             </p>
             <p class="mt-20">
-                <a href="<?php echo $fedboard ? 'pixel.php' : 'smack-multisite.php'; ?>" class="btn-smack"><?php echo $fedboard ? 'RETURN TO HUB FEDBOARD' : 'BACK TO DASHBOARD'; ?></a>
+                <a href="<?php echo $fedboard ? 'gateway.php' : 'smack-multisite.php'; ?>" class="btn-smack"><?php echo $fedboard ? 'RETURN TO HUB FEDBOARD' : 'BACK TO DASHBOARD'; ?></a>
             </p>
         </div>
     </div>

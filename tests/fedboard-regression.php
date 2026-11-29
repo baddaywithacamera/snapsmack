@@ -23,7 +23,7 @@ $consumer = $read('sso.php');
 $hub = $read('smack-multisite-sso.php');
 $multisite = $read('smack-multisite.php');
 $mesh = $read('core/mesh-helpers.php');
-$pixel = $read('pixel.php');
+$pixel = $read('gateway.php');
 $css = $read('assets/css/ss-pixel.css');
 $js = $read('assets/js/ss-pixel.js');
 $fediverse = $read('core/fediverse.php');
@@ -52,7 +52,7 @@ fb_expect(str_contains($api, "['admin','fedboard']"), 'SSO API must allowlist de
 fb_expect(str_contains($api, "hash('sha256', \$token)"), 'SSO API must hash tickets at rest');
 fb_expect(str_contains($api, 'INTERVAL 5 MINUTE'), 'SSO tickets must expire after five minutes');
 fb_expect(str_contains($consumer, 'FOR UPDATE') && str_contains($consumer, 'DELETE FROM snap_multisite_sso_tokens'), 'ticket consumption must be atomic and single-use');
-fb_expect(str_contains($consumer, "\$destination === 'fedboard' ? 'pixel.php' : 'smack-admin.php'"), 'server-bound destination must control the post-login page');
+fb_expect(str_contains($consumer, "\$destination === 'fedboard' ? 'gateway.php' : 'smack-admin.php'"), 'server-bound destination must control the post-login page');
 fb_expect(str_contains($consumer, 'session_regenerate_id(true)'), 'SSO login must rotate the session id');
 fb_expect(substr_count($consumer . $hub, "Referrer-Policy: no-referrer") >= 2, 'ticket redirects must suppress referrers');
 
