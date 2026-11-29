@@ -12,6 +12,7 @@ from pathlib import Path
 import queue
 import re
 import threading
+from threading import Lock
 import tkinter as tk
 import urllib.error
 from tkinter import ttk
@@ -25,6 +26,8 @@ from proxvox.host_guard import machine_guid
 from proxvox.launcher_signals import ACTIONS, LauncherSignals, pending_operation_id
 from proxvox.pending_files import load_pending_files, run_pending_file
 from proxvox.root_read import RootReadBroker
+from proxvox.broker import Refused
+from proxvox.session_access import run_request, start_local_listener
 from proxvox.write_client import WriteClient
 
 ROOT = Path(os.environ.get("PROXVOX_STAGE_DIR", str(Path(__file__).resolve().parent)))
@@ -354,11 +357,14 @@ def publish_pages(reader, writer, client, planned, publish):
     return completed
 
 
-def preview_artist(client):
-    audit = client.audit
+def site_read_sql(audit, database, sql, params):
     target = ContainerTarget("ct102", "192.168.1.12", "proxvox-ro", "ct102_ssh", (SITE_ROOT,))
     site = ContainerReadBroker([target], DatabaseTarget("192.168.1.20", "proxvox_ro"), audit)
-    page = site.select("ct102", "bad", "SELECT id, content FROM snap_pages WHERE slug=%s", ("the-artist",))
+    return site.select("ct102", database, sql, params)
+
+
+def preview_artist(client):
+    page = site_read_sql(client.audit, "bad", "SELECT id, content FROM snap_pages WHERE slug=%s", ("the-artist",))
     if len(page["rows"]) != 1 or page["rows"][0][0] != 3:
         raise RuntimeError("Unexpected live page identity.")
     key, value = page["rows"][0]
@@ -394,7 +400,7 @@ def authorize(user, password, otp, publish, retain):
         password = otp = ""
         retain(client, reader, writer)
         retained = True
-        publish("Session authorized. Choose an action below.")
+        publish("Session authorized. PROX VOX can use this window while it stays open.")
     except Exception as error:
         reason = str(error)
         if phase == "owner authorization" and reason == "the host could not complete Proxmox TOTP verification":
@@ -501,6 +507,18 @@ def run_form(signals, pending=None):
     repair_complete = False
     writer_complete = False
     session = None
+    access_guard = Lock()
+
+    def access_session(request):
+        if not access_guard.acquire(blocking=False):
+            raise Refused("A PROX VOX operation is already running.")
+        try:
+            current = session
+            if running or current is None:
+                raise Refused("An idle, authorized PROX VOX window is required.")
+            return run_request(current, request, lambda *args: site_read_sql(current[0].audit, *args))
+        finally:
+            access_guard.release()
 
     def start():
         nonlocal running
@@ -620,6 +638,9 @@ def run_form(signals, pending=None):
             return
         if pending_action is not None and (pending_action not in pending or pending_action in pending_completed):
             return
+        if not access_guard.acquire(blocking=False):
+            status.set("A PROX VOX operation is already running.")
+            return
         client, reader, writer = session
         running = True
 
@@ -674,6 +695,7 @@ def run_form(signals, pending=None):
                 else:
                     events.put("The Artist preview did not complete.")
             finally:
+                access_guard.release()
                 if not end:
                     events.put(None)
 
@@ -739,6 +761,7 @@ def run_form(signals, pending=None):
     ttk.Label(panel, textvariable=status, wraplength=585).pack(anchor="w", pady=12)
     window.protocol("WM_DELETE_WINDOW", lambda: status.set("Please wait for the authorized operation to finish.")
                     if running else use_session(end=True, close=True))
+    start_local_listener(access_session)
     threading.Thread(target=check_host, daemon=True).start()
     poll()
     window.mainloop()

@@ -144,6 +144,7 @@ def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
         "publication_plan": plan,
         "publish_pages": publish,
         "run_pending_file": pending_run,
+        "start_local_listener": Mock(),
         "fleet_writer_package": Mock(return_value=b"writer"),
         "fleet_sites": repair_flow.install,
         "fleet_file_repair": repair_flow,
