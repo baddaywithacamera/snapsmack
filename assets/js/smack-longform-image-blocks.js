@@ -44,15 +44,42 @@
             .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    function unesc(value) {
+        var el = document.createElement('textarea');
+        el.innerHTML = String(value || '');
+        return el.value;
+    }
+
+    function figureWrapperAt(text, start, end) {
+        var before = text.substring(0, start);
+        var after = text.substring(end);
+        var openMatch = before.match(/<figure(?:\s+[^>]*)?>\s*$/i);
+        var closeMatch = after.match(/^\s*(?:<figcaption(?:\s+[^>]*)?>([\s\S]*?)<\/figcaption>\s*)?<\/figure>/i);
+        if (openMatch && closeMatch) {
+            return {
+                wrapped: true,
+                figStart: start - openMatch[0].length,
+                figEnd: end + closeMatch[0].length,
+                caption: closeMatch[1] ? unesc(closeMatch[1].replace(/<[^>]+>/g, '')).trim() : ''
+            };
+        }
+        return { wrapped: false, figStart: start, figEnd: end, caption: '' };
+    }
+
     function parse() {
         var blocks = [];
         var match;
         rx.lastIndex = 0;
         while ((match = rx.exec(ta.value)) !== null) {
+            var wrap = figureWrapperAt(ta.value, match.index, rx.lastIndex);
             blocks.push({
                 ordinal: blocks.length,   // SS-1626: survives a rewrite; offsets do not
                 start: match.index,
                 end: rx.lastIndex,
+                figStart: wrap.figStart,
+                figEnd: wrap.figEnd,
+                wrapped: wrap.wrapped,
+                caption: wrap.caption,
                 gallery: !!match[1],
                 id: parseInt(match[2], 10),
                 size: match[3] || 'full',
@@ -68,6 +95,13 @@
         return '[img:' + (block.gallery ? 'g' : '') + block.id + '|' + block.size + '|' + block.align + '|' + block.width + (block.decorative ? '|decorative' : '') + ']';
     }
 
+    function renderedBlock(block) {
+        var code = shortcode(block);
+        var cap = String(block.caption || '').trim();
+        if (!cap) return code;
+        return '<figure class="snap-image-figure">' + code + '<figcaption>' + esc(cap) + '</figcaption></figure>';
+    }
+
     function currentBounds(block) {
         var blocks = parse();
         var live = blocks[block.ordinal];
@@ -80,14 +114,19 @@
     function replace(block, next) {
         var at = currentBounds(block);
         if (!at) return;
-        ta.value = ta.value.substring(0, at.start) + shortcode(next) + ta.value.substring(at.end);
+        var hasCaptionField = Object.prototype.hasOwnProperty.call(next, 'caption');
+        if (hasCaptionField) {
+            ta.value = ta.value.substring(0, at.figStart) + renderedBlock(next) + ta.value.substring(at.figEnd);
+        } else {
+            ta.value = ta.value.substring(0, at.start) + shortcode(next) + ta.value.substring(at.end);
+        }
         ta.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
     function remove(block) {
         var at = currentBounds(block);
         if (!at) return;
-        ta.value = (ta.value.substring(0, at.start) + ta.value.substring(at.end))
+        ta.value = (ta.value.substring(0, at.figStart) + ta.value.substring(at.figEnd))
             .replace(/\n{3,}/g, '\n\n');
         ta.dispatchEvent(new Event('input', { bubbles: true }));
     }
@@ -123,6 +162,9 @@
                     '<input data-width type="range" min="20" max="100" step="5" value="' + block.width + '">' +
                     '<output data-output style="font-size:12px;text-align:right;">' + block.width + '%</output>' +
                     '<select data-align style="width:100%;"><option value="left"' + (block.align === 'left' ? ' selected' : '') + '>Left</option><option value="center"' + (block.align === 'center' ? ' selected' : '') + '>Centre</option><option value="right"' + (block.align === 'right' ? ' selected' : '') + '>Right</option></select>' +
+                '</div>' +
+                '<div style="margin-top:8px;">' +
+                    '<input data-caption type="text" placeholder="Caption (optional)" value="' + esc(block.caption) + '" style="width:100%;font-size:12px;">' +
                 '</div>';
 
             var range = card.querySelector('[data-width]');
@@ -142,6 +184,9 @@
             });
             card.querySelector('[data-align]').addEventListener('change', function () {
                 replace(block, Object.assign({}, block, { align: this.value }));
+            });
+            card.querySelector('[data-caption]').addEventListener('change', function () {
+                replace(block, Object.assign({}, block, { caption: this.value }));
             });
             card.querySelector('[data-remove]').addEventListener('click', function () { remove(block); });
 
