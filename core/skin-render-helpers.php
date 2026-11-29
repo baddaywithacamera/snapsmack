@@ -1048,6 +1048,9 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
         // .php:42-45). A skin that places this component without declaring
         // that block gets unstyled links, which is visible rather than silent.
         $model = is_array($data['model'] ?? null) ? $data['model'] : [];
+        if (!empty($data['outline']) && !empty($model['icon_sprite_url'])) {
+            $model['icon_sprite_url'] = (string)preg_replace('/crop-circles\.svg$/', 'crop-circles-outline.svg', (string)$model['icon_sprite_url']);
+        }
         $html = snapsmack_social_dock_markup(
             $model,
             (string)($data['position'] ?? $model['position'] ?? 'inline'),
@@ -1098,8 +1101,12 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
         // variables, same sprite glyphs. The helper also drops the wrapper
         // entirely when no platform is configured, where this printed an empty
         // .social-dock.
+        $dockModel = $model;
+        if (!empty($data['outline']) && !empty($dockModel['icon_sprite_url'])) {
+            $dockModel['icon_sprite_url'] = (string)preg_replace('/crop-circles\.svg$/', 'crop-circles-outline.svg', (string)$dockModel['icon_sprite_url']);
+        }
         $html .= '</div><div class="ss-grid-nav-actions">'
-            . snapsmack_social_dock_markup($model, 'inline', 'Social links')
+            . snapsmack_social_dock_markup($dockModel, 'inline', 'Social links')
             . '</div></nav>';
     } elseif ($name === 'grid-nav-links') {
         // SCROLL and the other wall skins style a row of round icon buttons
