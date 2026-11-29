@@ -331,7 +331,7 @@ function snap_user_signature_default_control(PDO $pdo, array $user_row): void {
  * written a signature the moment an owner set a default. So the legacy field
  * resolves to itself or to nothing, and never to the blog's.
  */
-function snap_signature_resolve(array $post, array $settings, string $surface): int {
+function snap_signature_resolve(array $post, array $settings, string $surface, array $author_row = []): int {
     $key = 'signature_' . $surface . '_image_id';
     // An unknown surface, or a row from an install that has not taken the two
     // columns yet, falls through to the legacy field below. That is the
@@ -343,7 +343,11 @@ function snap_signature_resolve(array $post, array $settings, string $surface): 
             $chosen = (int)$stored;
             return $chosen > 0 ? $chosen : 0;       // an id, or a deliberate opt-out
         }
-        return snap_signature_default_for($settings, $surface);   // inherit
+        $author_default = snap_user_signature_default_for($author_row, $surface);
+        if ($author_default > 0) {
+            return $author_default;                 // author default for inherit
+        }
+        return snap_signature_default_for($settings, $surface);   // blog inherit
     }
     $legacy = $post[SNAP_SIGNATURE_LEGACY_FIELD] ?? null;
     return ($legacy === null) ? 0 : max(0, (int)$legacy);

@@ -57,7 +57,7 @@ class RewriteTests(unittest.TestCase):
         self.assertNotIn("<img", body.lower())
         self.assertNotIn("old-blog.example", body)
         self.assertNotIn("elsewhere.example", body)
-        self.assertNotIn("figcaption", body.lower())
+        self.assertIn('<figure class="snap-image-figure">[img:gbucket:2]<figcaption>A grille</figcaption></figure>', body)
         # featured=1, grille=2, badge=3, hot-linked=4 — resized variant matched the original
         self.assertEqual([o["url"] for o in ordered],
                          [f"{WP}/cover.png", f"{WP}/grille.png", f"{WP}/badge.png",
@@ -66,10 +66,23 @@ class RewriteTests(unittest.TestCase):
         self.assertIn("[mosaic=3,4 layout=asymmetric]", body)
         self.assertNotIn("[img:bucket:1]", body, "the cover is the featured image, not inline")
         # tokens sit on their own lines so the server's shortcode pass sees them
-        for tok in ("[img:gbucket:2]", "[mosaic=3,4 layout=asymmetric]"):
+        for tok in (
+            '<figure class="snap-image-figure">[img:gbucket:2]<figcaption>A grille</figcaption></figure>',
+            "[mosaic=3,4 layout=asymmetric]",
+        ):
             self.assertRegex(body, r"(^|\n)" + re.escape(tok) + r"(\n|$)")
         self.assertIn("<p>Opening words.</p>", body)
         self.assertIn("<p>Closing words.</p>", body)
+
+    def test_empty_figcaption_emits_bare_token_and_strips_inner_html_when_nonempty(self):
+        html_in = (
+            f'<figure><img src="{WP}/a.jpg"><figcaption>   </figcaption></figure>\n'
+            f'<figure><img src="{WP}/b.jpg"><figcaption><em>B</em> &amp; C</figcaption></figure>'
+        )
+        body, _ = wp_source.rewrite_body(html_in, [])
+        self.assertIn("[img:bucket:1]", body)
+        self.assertNotIn("<figcaption></figcaption>", body)
+        self.assertIn('<figure class="snap-image-figure">[img:bucket:2]<figcaption>B &amp; C</figcaption></figure>', body)
 
     def test_media_linked_picture_keeps_lightbox_intent(self):
         content = (

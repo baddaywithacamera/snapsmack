@@ -3714,11 +3714,15 @@
         "thresholds": []
     },
     "user-default-signature-regression.php": {
-        "assertions": 26,
-        "predicates": 18,
+        "assertions": 32,
+        "predicates": 20,
         "thresholds": [
             2,
-            413
+            77,
+            99,
+            413,
+            413,
+            414
         ]
     },
     "version-epoch-reaches-the-fleet-regression.php": {
