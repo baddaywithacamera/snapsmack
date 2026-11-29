@@ -2141,7 +2141,8 @@ class BiggieCanvas(QTextEdit):
                 show_cap_act.setChecked(bool(data.get("show_caption")))
                 show_cap_act.triggered.connect(
                     lambda checked, p=pos: self.set_image_caption(p, show_caption=checked))
-                menu.addAction("Edit caption…", lambda p=pos: self._prompt_image_caption(p))
+                cap_label = "Edit caption…" if str(data.get("caption") or "").strip() else "Set caption…"
+                menu.addAction(cap_label, lambda p=pos: self._prompt_image_caption(p))
             elif kind == "spacer":
                 menu.addAction("Change the gap…", lambda: self._edit_spacer(hit))
             if kind in ("image", "mosaic", "signature"):
