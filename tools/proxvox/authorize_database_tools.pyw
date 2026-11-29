@@ -47,7 +47,7 @@ FLEET_WRITER = "a0b05f03a0b71afc2dd97341dd86ab93ec708e069d2d77837dd7f8847b533ae4
 #: written and the host refused every call after it. The advertised five hours
 #: really ended in under two.
 STABLE_SESSION_WRITER = \
-    "eeaf7a2d27208c35a1658b155ad130e4ec4a603eefc89291231f6c9e56f9d3d5"
+    "7d292d0b3ac1f65b0f435a0d89eaedc8259a14445689435f9a36ffc3e86af412"
 
 #: Every writer this launcher will upgrade FROM. Codex found why this has to
 #: be a set (room 9457): prepare() compared the live hash against exactly two
@@ -60,13 +60,14 @@ STABLE_SESSION_WRITER = \
 #: IT IS A SET OF KNOWN REVIEWED HASHES AND NOT A WILDCARD. An unrecognised
 #: writer is still refused, because "upgrade from whatever is there" would
 #: install over a file nobody has reviewed.
-UPGRADABLE_WRITERS = (OLD_WRITER, FIVE_HOUR_WRITER, FLEET_WRITER)
+PRE_TRANSACTION_WRITER = "eeaf7a2d27208c35a1658b155ad130e4ec4a603eefc89291231f6c9e56f9d3d5"
+UPGRADABLE_WRITERS = (OLD_WRITER, FIVE_HOUR_WRITER, FLEET_WRITER, PRE_TRANSACTION_WRITER)
 
 PACKAGE = (
     ("proxvox-pymysql.whl", "proxvox-pymysql.whl",
      "e169bed906168fffd0088925f45b3df024c2775c6fd128da0df773d47c458840", ("-",)),
     ("proxvox_database.py", "proxvox_database.py",
-     "e04c639235c578cdd3767d21bb20b4208b865bc7f062fd438c84f204fd8702ff", ("-",)),
+     "a9f68c6dc645b5fc70fd28192b2674ddf60d553809662286c02740fab94d5796", ("-", "e04c639235c578cdd3767d21bb20b4208b865bc7f062fd438c84f204fd8702ff")),
     ("proxvox_writer.py", "proxvox-writer",
      STABLE_SESSION_WRITER, UPGRADABLE_WRITERS),
 )

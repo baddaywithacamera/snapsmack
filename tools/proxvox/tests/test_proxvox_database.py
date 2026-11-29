@@ -283,7 +283,7 @@ def test_forced_command_connects_with_site_login_and_rejects_nonce_drift(databas
     _, port, password = database
     writer = _load()
     user = "root@pam"
-    ticket = "PVE:root@pam:fixture"
+    session_id = "4" * 64
     active = True
     backup = tmp_path / "row-backups"
     log = tmp_path / "writer.jsonl"
@@ -304,7 +304,7 @@ $pass = '{password}';
         return connect_site_database(content, db, container=container, connect=connect_fixture)
 
     def session(account, supplied):
-        if not active or (account, supplied) != (user, ticket):
+        if not active or (account, supplied) != (user, session_id):
             raise writer.Refused("Inactive fixture session")
         return time.time() + 120
 
@@ -315,12 +315,12 @@ $pass = '{password}';
     monkeypatch.setattr(writer, "BACKUP_DIR", str(backup))
     monkeypatch.setattr(writer, "AUDIT_LOG", str(log))
     monkeypatch.setattr(writer, "WRITE_NONCES", str(tmp_path / "nonces"))
-    plan = {"ticket": ticket, "target": "host", "config_path": "/var/www/fixture/core/db.php",
+    plan = {"session": session_id, "target": "host", "config_path": "/var/www/fixture/core/db.php",
             "database": "fixture", "table": "pages", "key_column": "id", "key": 4,
             "column": "content", "value": "updated by the site connector"}
 
     def call(action, **extras):
-        monkeypatch.setattr(writer, "_read_session_request", lambda: dict(plan, **extras))
+        monkeypatch.setattr(writer, "_read_session_request", lambda maximum: dict(plan, **extras))
         return writer.dispatch(f"{action} {user}")
 
     before = call("preview-db-update")["expected"]
@@ -338,7 +338,18 @@ $pass = '{password}';
         call("run-db-update", expected=before, nonce=nonce)
     audit = log.read_text()
     assert "database-update-intent" in audit and "database-update-result" in audit
-    assert all(secret not in audit for secret in (password, ticket, nonce, plan["value"]))
+    assert all(secret not in audit for secret in (password, session_id, nonce, plan["value"]))
+
+    plan = {"session": session_id, "target": "host", "config_path": "/var/www/fixture/core/db.php",
+            "database": "fixture", "changes": [
+                {"operation": "update", "table": "pages", "key": 4,
+                 "values": {"content": "updated by the backed-up batch"}},
+            ]}
+    preview = call("preview-db-update")["expected"]
+    token = call("issue-db-update-nonce", expected=preview)["write_nonce"]
+    change = call("run-db-update", expected=preview, nonce=token)
+    assert change["verified"] and Path(change["backup_path"]).is_file()
+    assert "updated by the backed-up batch" not in log.read_text()
 
 
 def test_container_database_namespace_restored_when_connection_fails(monkeypatch):
