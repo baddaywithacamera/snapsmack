@@ -158,7 +158,7 @@ foreach ($_section_map as $sec => $_sec_pages) {
                     <?php endif; ?>
                     <?php if ($_ui_pimpmobile): ?>
                     <li class="<?php echo ($current_page == 'smack-media.php') ? 'active' : ''; ?>">
-                        <a href="smack-media.php">Asset Library</a>
+                        <a href="smack-media.php">Media Library</a>
                     </li>
                     <li class="<?php echo ($current_page == 'smack-gallery.php') ? 'active' : ''; ?>">
                         <a href="smack-gallery.php">Post Photo Gallery</a>
