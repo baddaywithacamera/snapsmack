@@ -16,13 +16,21 @@ a = Analysis(
     hookspath=[], hooksconfig={}, runtime_hooks=[], excludes=[], noarchive=False,
 )
 pyz = PYZ(a.pure)
+from pathlib import Path as _desktop_path
+from runpy import run_path as _desktop_run_path
+
+_desktop_metadata = _desktop_run_path(str(_desktop_path(SPECPATH).parent / '_build' / 'desktop_version.py'))
+_desktop_version = _desktop_metadata['read_python_version'](_desktop_path(SPECPATH) / '_version.py', 'BUILD_VERSION')
+
 exe = EXE(
-    pyz, a.scripts, a.binaries, a.datas, [], name="blogger-flogger-0.1.0",
+    pyz, a.scripts, a.binaries, a.datas, [], version=_desktop_metadata['windows_resource'](_desktop_version, 'BLOGGER FLOGGER'), name="blogger-flogger-0.1.0",
     debug=False, bootloader_ignore_signals=False, strip=False, upx=True,
     upx_exclude=[], runtime_tmpdir=None, console=False,
     disable_windowed_traceback=False, argv_emulation=False,
     target_arch=None, codesign_identity=None, entitlements_file=None,
     icon=os.path.join(ROOT, "assets", "blogger-flogger.png"),
 )
+
+_desktop_metadata['write_sidecar'](exe.name, _desktop_version)
 
 # ===== SNAPSMACK EOF =====

@@ -177,15 +177,25 @@ with open(_version_resource, 'w', encoding='utf-8') as _handle:
 """ % {'t': tuple(_parts), 'v': _build_version})
 
 pyz = PYZ(a.pure)
+from pathlib import Path as _desktop_path
+from runpy import run_path as _desktop_run_path
+
+_desktop_metadata = _desktop_run_path(str(_desktop_path(SPECPATH).parent / '_build' / 'desktop_version.py'))
+_desktop_version = _desktop_metadata['read_python_version'](_desktop_path(SPECPATH) / 'slapper_qt/__init__.py', 'BUILD_VERSION')
+
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name='SNAP SLAPPER',
           debug=False, bootloader_ignore_signals=False, strip=False, upx=False,
           runtime_tmpdir=None, console=False, disable_windowed_traceback=False,
           argv_emulation=False, target_arch=None, codesign_identity=None,
           entitlements_file=None, icon='icons/snap-slapper.ico',
-          version=_version_resource, contents_directory='.')
+          version=_desktop_metadata['windows_resource'](_desktop_version, 'SNAP SLAPPER', _version_resource), contents_directory='.')
 
 # Qt/PySide6 remains replaceable as required by LGPLv3.  Never collapse this
 # recipe back to onefile: the dynamic Qt and OpenImageIO libraries must remain
 # separately inspectable/relinkable in the distributed directory.
 app = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False,
               name='SNAP SLAPPER')
+
+_desktop_metadata['write_sidecar'](_desktop_path(app.name) / _desktop_path(exe.name).name, _desktop_version)
+
+# ===== SNAPSMACK EOF =====

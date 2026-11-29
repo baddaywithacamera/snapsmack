@@ -32,7 +32,11 @@ pip install -r requirements.txt
 
 echo.
 echo Building %EXE_NAME%...
+python ..\_build\desktop_version.py resource main.py UNZUCKER build\version-resource.txt
+if errorlevel 1 exit /b 1
+
 pyinstaller ^
+    --version-file build\version-resource.txt ^
     --onefile ^
     --windowed ^
     --clean ^
@@ -53,16 +57,25 @@ pyinstaller ^
     main.py
 
 echo.
+if errorlevel 1 exit /b 1
+
 if exist dist\%EXE_NAME% (
+    python ..\_build\desktop_version.py sidecar dist\%EXE_NAME% %BUILD_VER%
+    if errorlevel 1 exit /b 1
     echo Build successful: dist\%EXE_NAME%
     echo.
     echo Deploying to C:\snapsmack\unzucker...
     if not exist C:\snapsmack\unzucker mkdir C:\snapsmack\unzucker
     copy /Y dist\%EXE_NAME% C:\snapsmack\unzucker\%EXE_NAME%
     copy /Y dist\%EXE_NAME% C:\snapsmack\unzucker\unzucker.exe
+    if errorlevel 1 exit /b 1
+    copy /Y dist\version.txt C:\snapsmack\unzucker\version.txt
+    if errorlevel 1 exit /b 1
     C:\dev\snapsmack\.python-build\python.exe ..\hub\trust-installed-exe.py C:\snapsmack\unzucker\unzucker.exe
     echo Done. Launch: C:\snapsmack\unzucker\unzucker.exe
 ) else (
     echo Build FAILED. Check output above for errors.
 )
 pause
+
+REM ===== SNAPSMACK EOF =====
