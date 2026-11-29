@@ -158,6 +158,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
             <h3>All Posts</h3>
             <ol>
+                <li><span class="idx-date">Nov 28</span><a href="#cold-snap-back-to-posting">Back to posting with COLD SNAP</a></li>
                 <li><span class="idx-date">Nov 8</span><a href="#tilez-first-smacktalk">TILEZ: The First SMACKTALK Skin</a></li>
                 <li><span class="idx-date">Nov 8</span><a href="#glide">GLIDE Goes Beyond the Old Photoblog</a></li>
                 <li><span class="idx-date">Nov 4</span><a href="#closed-beta-delay">We Missed the Closed Beta Date. Here Is Why, and I&rsquo;m Sorry.</a></li>
@@ -340,6 +341,13 @@ require_once __DIR__ . '/includes/header.php';
 
     <section class="posts">
         <div class="wrap">
+
+            <article class="post" id="cold-snap-back-to-posting">
+                <div class="post-meta"><span class="post-date">November 28, 2026</span><span class="post-tag">Desktop &amp; Editor</span></div>
+                <h2><a href="#cold-snap-back-to-posting">Back to posting with COLD SNAP</a></h2>
+                <p>COLD SNAP 0.7.78 is installed and I&rsquo;m using it to post again. I have a pile of photos to catch up on and I can finally get on with it. There are still a few small bugs to knock out.</p>
+                <p>I build SNAPSMACK with Claude, ChatGPT Codex, Gemini and Muse as AI co-authors.</p>
+            </article>
 
             <article class="post" id="tilez-first-smacktalk">
                 <div class="post-meta"><span class="post-date">November 8, 2026</span><span class="post-tag">Skins</span></div>
