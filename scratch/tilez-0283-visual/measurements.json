@@ -1,0 +1,3343 @@
+{
+  "revision": "fb5fecbf661347b18ac61454d86137d16a9960cd",
+  "evidence": [
+    {
+      "id": "text",
+      "width": 1920,
+      "variant": "before",
+      "version": "0.2.83",
+      "missing": [],
+      "figurePairProbe": null,
+      "masthead": [
+        370,
+        0,
+        1180,
+        246
+      ],
+      "essay": [
+        370,
+        362,
+        746,
+        2505
+      ],
+      "font": "Montserrat, sans-serif",
+      "controls": [
+        {
+          "label": "Home",
+          "box": [
+            1371,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "About",
+          "box": [
+            1418,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Blogroll",
+          "box": [
+            1465,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Search",
+          "box": [
+            1512,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        }
+      ],
+      "rightEdgeGap": 0,
+      "overflow": 0,
+      "blocks": [
+        {
+          "kind": "p",
+          "empty": false,
+          "above": null,
+          "below": 52
+        },
+        {
+          "kind": "inline-frame",
+          "empty": false,
+          "above": 52,
+          "below": 52
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 52,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 39
+        },
+        {
+          "kind": "inline-frame",
+          "empty": false,
+          "above": 39,
+          "below": -211
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": -211,
+          "below": 40
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 40,
+          "below": null
+        }
+      ]
+    },
+    {
+      "id": "text",
+      "width": 1920,
+      "variant": "after",
+      "version": "0.2.83",
+      "missing": [],
+      "figurePairProbe": null,
+      "masthead": [
+        370,
+        0,
+        1180,
+        246
+      ],
+      "essay": [
+        370,
+        362,
+        746,
+        2469
+      ],
+      "font": "Montserrat, sans-serif",
+      "controls": [
+        {
+          "label": "Home",
+          "box": [
+            1126,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "About",
+          "box": [
+            1174,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Blogroll",
+          "box": [
+            1222,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Search",
+          "box": [
+            1270,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Mastodon",
+          "box": [
+            1318,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Bluesky",
+          "box": [
+            1366,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Linktree",
+          "box": [
+            1414,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Pixelfed",
+          "box": [
+            1462,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Website",
+          "box": [
+            1510,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        }
+      ],
+      "rightEdgeGap": 0,
+      "overflow": 0,
+      "blocks": [
+        {
+          "kind": "p",
+          "empty": false,
+          "above": null,
+          "below": 34
+        },
+        {
+          "kind": "inline-frame",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 39
+        },
+        {
+          "kind": "inline-frame",
+          "empty": false,
+          "above": 39,
+          "below": -211
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": -211,
+          "below": 40
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 40,
+          "below": null
+        }
+      ]
+    },
+    {
+      "id": "mosaic",
+      "width": 1920,
+      "variant": "before",
+      "version": "0.2.83",
+      "missing": [],
+      "figurePairProbe": 34,
+      "masthead": [
+        370,
+        0,
+        1180,
+        246
+      ],
+      "essay": [
+        370,
+        354,
+        746,
+        11514
+      ],
+      "font": "Merriweather, serif",
+      "controls": [
+        {
+          "label": "Home",
+          "box": [
+            1371,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "About",
+          "box": [
+            1418,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Blogroll",
+          "box": [
+            1465,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Search",
+          "box": [
+            1512,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        }
+      ],
+      "rightEdgeGap": 0,
+      "overflow": 0,
+      "blocks": [
+        {
+          "kind": "p",
+          "empty": false,
+          "above": null,
+          "below": 52
+        },
+        {
+          "kind": "inline-frame",
+          "empty": false,
+          "above": 52,
+          "below": 52
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 52,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 60
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 60,
+          "below": 34
+        },
+        {
+          "kind": "figure",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 60
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 60,
+          "below": 52
+        },
+        {
+          "kind": "inline-frame",
+          "empty": false,
+          "above": 52,
+          "below": 52
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 52,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 44
+        },
+        {
+          "kind": "div",
+          "empty": false,
+          "above": 44,
+          "below": null
+        }
+      ]
+    },
+    {
+      "id": "mosaic",
+      "width": 1920,
+      "variant": "after",
+      "version": "0.2.83",
+      "missing": [],
+      "figurePairProbe": 34,
+      "masthead": [
+        370,
+        0,
+        1180,
+        246
+      ],
+      "essay": [
+        370,
+        354,
+        746,
+        11182
+      ],
+      "font": "Merriweather, serif",
+      "controls": [
+        {
+          "label": "Home",
+          "box": [
+            1126,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "About",
+          "box": [
+            1174,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Blogroll",
+          "box": [
+            1222,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Search",
+          "box": [
+            1270,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Mastodon",
+          "box": [
+            1318,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Bluesky",
+          "box": [
+            1366,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Linktree",
+          "box": [
+            1414,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Pixelfed",
+          "box": [
+            1462,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Website",
+          "box": [
+            1510,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        }
+      ],
+      "rightEdgeGap": 0,
+      "overflow": 0,
+      "blocks": [
+        {
+          "kind": "p",
+          "empty": false,
+          "above": null,
+          "below": 34
+        },
+        {
+          "kind": "inline-frame",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "figure",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "inline-frame",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 44
+        },
+        {
+          "kind": "div",
+          "empty": false,
+          "above": 44,
+          "below": null
+        }
+      ]
+    },
+    {
+      "id": "caption",
+      "width": 1920,
+      "variant": "before",
+      "version": "0.2.83",
+      "missing": [],
+      "figurePairProbe": null,
+      "masthead": [
+        370,
+        0,
+        1180,
+        246
+      ],
+      "essay": [
+        370,
+        354,
+        746,
+        2139
+      ],
+      "font": "Merriweather, serif",
+      "controls": [
+        {
+          "label": "Home",
+          "box": [
+            1371,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "About",
+          "box": [
+            1418,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Blogroll",
+          "box": [
+            1465,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Search",
+          "box": [
+            1512,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        }
+      ],
+      "rightEdgeGap": 0,
+      "overflow": 0,
+      "blocks": [
+        {
+          "kind": "p",
+          "empty": false,
+          "above": null,
+          "below": 60
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 60,
+          "below": 52
+        },
+        {
+          "kind": "inline-frame",
+          "empty": false,
+          "above": 52,
+          "below": 52
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 52,
+          "below": 34
+        },
+        {
+          "kind": "figure",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": null
+        }
+      ]
+    },
+    {
+      "id": "caption",
+      "width": 1920,
+      "variant": "after",
+      "version": "0.2.83",
+      "missing": [],
+      "figurePairProbe": null,
+      "masthead": [
+        370,
+        0,
+        1180,
+        246
+      ],
+      "essay": [
+        370,
+        354,
+        746,
+        2051
+      ],
+      "font": "Merriweather, serif",
+      "controls": [
+        {
+          "label": "Home",
+          "box": [
+            1126,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "About",
+          "box": [
+            1174,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Blogroll",
+          "box": [
+            1222,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Search",
+          "box": [
+            1270,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Mastodon",
+          "box": [
+            1318,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Bluesky",
+          "box": [
+            1366,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Linktree",
+          "box": [
+            1414,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Pixelfed",
+          "box": [
+            1462,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Website",
+          "box": [
+            1510,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        }
+      ],
+      "rightEdgeGap": 0,
+      "overflow": 0,
+      "blocks": [
+        {
+          "kind": "p",
+          "empty": false,
+          "above": null,
+          "below": 34
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "inline-frame",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "figure",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": null
+        }
+      ]
+    },
+    {
+      "id": "quote-fixture",
+      "width": 1920,
+      "variant": "before",
+      "version": "0.2.83",
+      "missing": [],
+      "figurePairProbe": null,
+      "masthead": [
+        370,
+        0,
+        1180,
+        246
+      ],
+      "essay": [
+        370,
+        354,
+        746,
+        11663
+      ],
+      "font": "Merriweather, serif",
+      "controls": [
+        {
+          "label": "Home",
+          "box": [
+            1371,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "About",
+          "box": [
+            1418,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Blogroll",
+          "box": [
+            1465,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Search",
+          "box": [
+            1512,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        }
+      ],
+      "rightEdgeGap": 0,
+      "overflow": 0,
+      "blocks": [
+        {
+          "kind": "p",
+          "empty": false,
+          "above": null,
+          "below": 34
+        },
+        {
+          "kind": "blockquote",
+          "empty": false,
+          "above": 34,
+          "below": 52
+        },
+        {
+          "kind": "inline-frame",
+          "empty": false,
+          "above": 52,
+          "below": 52
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 52,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 60
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 60,
+          "below": 34
+        },
+        {
+          "kind": "figure",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 60
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 60,
+          "below": 52
+        },
+        {
+          "kind": "inline-frame",
+          "empty": false,
+          "above": 52,
+          "below": 52
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 52,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 44
+        },
+        {
+          "kind": "div",
+          "empty": false,
+          "above": 44,
+          "below": null
+        }
+      ]
+    },
+    {
+      "id": "quote-fixture",
+      "width": 1920,
+      "variant": "after",
+      "version": "0.2.83",
+      "missing": [],
+      "figurePairProbe": null,
+      "masthead": [
+        370,
+        0,
+        1180,
+        246
+      ],
+      "essay": [
+        370,
+        354,
+        746,
+        11331
+      ],
+      "font": "Merriweather, serif",
+      "controls": [
+        {
+          "label": "Home",
+          "box": [
+            1126,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "About",
+          "box": [
+            1174,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Blogroll",
+          "box": [
+            1222,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Search",
+          "box": [
+            1270,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Mastodon",
+          "box": [
+            1318,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Bluesky",
+          "box": [
+            1366,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Linktree",
+          "box": [
+            1414,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Pixelfed",
+          "box": [
+            1462,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Website",
+          "box": [
+            1510,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        }
+      ],
+      "rightEdgeGap": 0,
+      "overflow": 0,
+      "blocks": [
+        {
+          "kind": "p",
+          "empty": false,
+          "above": null,
+          "below": 34
+        },
+        {
+          "kind": "blockquote",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "inline-frame",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "figure",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "inline-frame",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 44
+        },
+        {
+          "kind": "div",
+          "empty": false,
+          "above": 44,
+          "below": null
+        }
+      ]
+    },
+    {
+      "id": "home-grid",
+      "width": 1920,
+      "variant": "before",
+      "version": "0.2.83",
+      "missing": [],
+      "figurePairProbe": null,
+      "masthead": [
+        370,
+        0,
+        1180,
+        246
+      ],
+      "essay": null,
+      "font": null,
+      "controls": [
+        {
+          "label": "Home",
+          "box": [
+            1371,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "About",
+          "box": [
+            1418,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Blogroll",
+          "box": [
+            1465,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Search",
+          "box": [
+            1512,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        }
+      ],
+      "rightEdgeGap": 0,
+      "overflow": 0,
+      "blocks": []
+    },
+    {
+      "id": "home-grid",
+      "width": 1920,
+      "variant": "after",
+      "version": "0.2.83",
+      "missing": [],
+      "figurePairProbe": null,
+      "masthead": [
+        370,
+        0,
+        1180,
+        246
+      ],
+      "essay": null,
+      "font": null,
+      "controls": [
+        {
+          "label": "Home",
+          "box": [
+            1126,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "About",
+          "box": [
+            1174,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Blogroll",
+          "box": [
+            1222,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Search",
+          "box": [
+            1270,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Mastodon",
+          "box": [
+            1318,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Bluesky",
+          "box": [
+            1366,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Linktree",
+          "box": [
+            1414,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Pixelfed",
+          "box": [
+            1462,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Website",
+          "box": [
+            1510,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        }
+      ],
+      "rightEdgeGap": 0,
+      "overflow": 0,
+      "blocks": []
+    },
+    {
+      "id": "text",
+      "width": 1024,
+      "variant": "before",
+      "version": "0.2.83",
+      "missing": [],
+      "figurePairProbe": null,
+      "masthead": [
+        51,
+        0,
+        922,
+        246
+      ],
+      "essay": [
+        24,
+        362,
+        564,
+        2597
+      ],
+      "font": "Montserrat, sans-serif",
+      "controls": [
+        {
+          "label": "Home",
+          "box": [
+            821,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "About",
+          "box": [
+            868,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Blogroll",
+          "box": [
+            915,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Search",
+          "box": [
+            962,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        }
+      ],
+      "rightEdgeGap": -27,
+      "overflow": 0,
+      "blocks": [
+        {
+          "kind": "p",
+          "empty": false,
+          "above": null,
+          "below": 52
+        },
+        {
+          "kind": "inline-frame",
+          "empty": false,
+          "above": 52,
+          "below": 52
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 52,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 39
+        },
+        {
+          "kind": "inline-frame",
+          "empty": false,
+          "above": 39,
+          "below": -164
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": -164,
+          "below": 40
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 40,
+          "below": null
+        }
+      ]
+    },
+    {
+      "id": "text",
+      "width": 1024,
+      "variant": "after",
+      "version": "0.2.83",
+      "missing": [],
+      "figurePairProbe": null,
+      "masthead": [
+        24,
+        0,
+        976,
+        220
+      ],
+      "essay": [
+        24,
+        336,
+        564,
+        2561
+      ],
+      "font": "Montserrat, sans-serif",
+      "controls": [
+        {
+          "label": "Home",
+          "box": [
+            576,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "About",
+          "box": [
+            624,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Blogroll",
+          "box": [
+            672,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Search",
+          "box": [
+            720,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Mastodon",
+          "box": [
+            768,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Bluesky",
+          "box": [
+            816,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Linktree",
+          "box": [
+            864,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Pixelfed",
+          "box": [
+            912,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Website",
+          "box": [
+            960,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        }
+      ],
+      "rightEdgeGap": 0,
+      "overflow": 0,
+      "blocks": [
+        {
+          "kind": "p",
+          "empty": false,
+          "above": null,
+          "below": 34
+        },
+        {
+          "kind": "inline-frame",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 39
+        },
+        {
+          "kind": "inline-frame",
+          "empty": false,
+          "above": 39,
+          "below": -164
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": -164,
+          "below": 40
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 40,
+          "below": null
+        }
+      ]
+    },
+    {
+      "id": "mosaic",
+      "width": 1024,
+      "variant": "before",
+      "version": "0.2.83",
+      "missing": [],
+      "figurePairProbe": 34,
+      "masthead": [
+        51,
+        0,
+        922,
+        246
+      ],
+      "essay": [
+        24,
+        354,
+        564,
+        10971
+      ],
+      "font": "Merriweather, serif",
+      "controls": [
+        {
+          "label": "Home",
+          "box": [
+            821,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "About",
+          "box": [
+            868,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Blogroll",
+          "box": [
+            915,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Search",
+          "box": [
+            962,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        }
+      ],
+      "rightEdgeGap": -27,
+      "overflow": 0,
+      "blocks": [
+        {
+          "kind": "p",
+          "empty": false,
+          "above": null,
+          "below": 52
+        },
+        {
+          "kind": "inline-frame",
+          "empty": false,
+          "above": 52,
+          "below": 52
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 52,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 60
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 60,
+          "below": 34
+        },
+        {
+          "kind": "figure",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 60
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 60,
+          "below": 52
+        },
+        {
+          "kind": "inline-frame",
+          "empty": false,
+          "above": 52,
+          "below": 52
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 52,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 44
+        },
+        {
+          "kind": "div",
+          "empty": false,
+          "above": 44,
+          "below": null
+        }
+      ]
+    },
+    {
+      "id": "mosaic",
+      "width": 1024,
+      "variant": "after",
+      "version": "0.2.83",
+      "missing": [],
+      "figurePairProbe": 34,
+      "masthead": [
+        24,
+        0,
+        976,
+        220
+      ],
+      "essay": [
+        24,
+        328,
+        564,
+        10639
+      ],
+      "font": "Merriweather, serif",
+      "controls": [
+        {
+          "label": "Home",
+          "box": [
+            576,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "About",
+          "box": [
+            624,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Blogroll",
+          "box": [
+            672,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Search",
+          "box": [
+            720,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Mastodon",
+          "box": [
+            768,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Bluesky",
+          "box": [
+            816,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Linktree",
+          "box": [
+            864,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Pixelfed",
+          "box": [
+            912,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Website",
+          "box": [
+            960,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        }
+      ],
+      "rightEdgeGap": 0,
+      "overflow": 0,
+      "blocks": [
+        {
+          "kind": "p",
+          "empty": false,
+          "above": null,
+          "below": 34
+        },
+        {
+          "kind": "inline-frame",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "figure",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "inline-frame",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 44
+        },
+        {
+          "kind": "div",
+          "empty": false,
+          "above": 44,
+          "below": null
+        }
+      ]
+    },
+    {
+      "id": "caption",
+      "width": 1024,
+      "variant": "before",
+      "version": "0.2.83",
+      "missing": [],
+      "figurePairProbe": null,
+      "masthead": [
+        51,
+        0,
+        922,
+        246
+      ],
+      "essay": [
+        24,
+        354,
+        564,
+        2031
+      ],
+      "font": "Merriweather, serif",
+      "controls": [
+        {
+          "label": "Home",
+          "box": [
+            821,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "About",
+          "box": [
+            868,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Blogroll",
+          "box": [
+            915,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Search",
+          "box": [
+            962,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        }
+      ],
+      "rightEdgeGap": -27,
+      "overflow": 0,
+      "blocks": [
+        {
+          "kind": "p",
+          "empty": false,
+          "above": null,
+          "below": 60
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 60,
+          "below": 52
+        },
+        {
+          "kind": "inline-frame",
+          "empty": false,
+          "above": 52,
+          "below": 52
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 52,
+          "below": 34
+        },
+        {
+          "kind": "figure",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": null
+        }
+      ]
+    },
+    {
+      "id": "caption",
+      "width": 1024,
+      "variant": "after",
+      "version": "0.2.83",
+      "missing": [],
+      "figurePairProbe": null,
+      "masthead": [
+        24,
+        0,
+        976,
+        220
+      ],
+      "essay": [
+        24,
+        328,
+        564,
+        1943
+      ],
+      "font": "Merriweather, serif",
+      "controls": [
+        {
+          "label": "Home",
+          "box": [
+            576,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "About",
+          "box": [
+            624,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Blogroll",
+          "box": [
+            672,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Search",
+          "box": [
+            720,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Mastodon",
+          "box": [
+            768,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Bluesky",
+          "box": [
+            816,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Linktree",
+          "box": [
+            864,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Pixelfed",
+          "box": [
+            912,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Website",
+          "box": [
+            960,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        }
+      ],
+      "rightEdgeGap": 0,
+      "overflow": 0,
+      "blocks": [
+        {
+          "kind": "p",
+          "empty": false,
+          "above": null,
+          "below": 34
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "inline-frame",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "figure",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": null
+        }
+      ]
+    },
+    {
+      "id": "quote-fixture",
+      "width": 1024,
+      "variant": "before",
+      "version": "0.2.83",
+      "missing": [],
+      "figurePairProbe": null,
+      "masthead": [
+        51,
+        0,
+        922,
+        246
+      ],
+      "essay": [
+        24,
+        354,
+        564,
+        11150
+      ],
+      "font": "Merriweather, serif",
+      "controls": [
+        {
+          "label": "Home",
+          "box": [
+            821,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "About",
+          "box": [
+            868,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Blogroll",
+          "box": [
+            915,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Search",
+          "box": [
+            962,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        }
+      ],
+      "rightEdgeGap": -27,
+      "overflow": 0,
+      "blocks": [
+        {
+          "kind": "p",
+          "empty": false,
+          "above": null,
+          "below": 34
+        },
+        {
+          "kind": "blockquote",
+          "empty": false,
+          "above": 34,
+          "below": 52
+        },
+        {
+          "kind": "inline-frame",
+          "empty": false,
+          "above": 52,
+          "below": 52
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 52,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 60
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 60,
+          "below": 34
+        },
+        {
+          "kind": "figure",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 60
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 60,
+          "below": 60
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 60,
+          "below": 52
+        },
+        {
+          "kind": "inline-frame",
+          "empty": false,
+          "above": 52,
+          "below": 52
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 52,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 44
+        },
+        {
+          "kind": "div",
+          "empty": false,
+          "above": 44,
+          "below": null
+        }
+      ]
+    },
+    {
+      "id": "quote-fixture",
+      "width": 1024,
+      "variant": "after",
+      "version": "0.2.83",
+      "missing": [],
+      "figurePairProbe": null,
+      "masthead": [
+        24,
+        0,
+        976,
+        220
+      ],
+      "essay": [
+        24,
+        328,
+        564,
+        10818
+      ],
+      "font": "Merriweather, serif",
+      "controls": [
+        {
+          "label": "Home",
+          "box": [
+            576,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "About",
+          "box": [
+            624,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Blogroll",
+          "box": [
+            672,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Search",
+          "box": [
+            720,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Mastodon",
+          "box": [
+            768,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Bluesky",
+          "box": [
+            816,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Linktree",
+          "box": [
+            864,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Pixelfed",
+          "box": [
+            912,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Website",
+          "box": [
+            960,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        }
+      ],
+      "rightEdgeGap": 0,
+      "overflow": 0,
+      "blocks": [
+        {
+          "kind": "p",
+          "empty": false,
+          "above": null,
+          "below": 34
+        },
+        {
+          "kind": "blockquote",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "inline-frame",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "figure",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "mosaic",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "inline-frame",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 34
+        },
+        {
+          "kind": "p",
+          "empty": false,
+          "above": 34,
+          "below": 44
+        },
+        {
+          "kind": "div",
+          "empty": false,
+          "above": 44,
+          "below": null
+        }
+      ]
+    },
+    {
+      "id": "home-grid",
+      "width": 1024,
+      "variant": "before",
+      "version": "0.2.83",
+      "missing": [],
+      "figurePairProbe": null,
+      "masthead": [
+        51,
+        0,
+        922,
+        246
+      ],
+      "essay": null,
+      "font": null,
+      "controls": [
+        {
+          "label": "Home",
+          "box": [
+            821,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "About",
+          "box": [
+            868,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Blogroll",
+          "box": [
+            915,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Search",
+          "box": [
+            962,
+            249,
+            38,
+            38
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        }
+      ],
+      "rightEdgeGap": -27,
+      "overflow": 0,
+      "blocks": []
+    },
+    {
+      "id": "home-grid",
+      "width": 1024,
+      "variant": "after",
+      "version": "0.2.83",
+      "missing": [],
+      "figurePairProbe": null,
+      "masthead": [
+        24,
+        0,
+        976,
+        220
+      ],
+      "essay": null,
+      "font": null,
+      "controls": [
+        {
+          "label": "Home",
+          "box": [
+            576,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "About",
+          "box": [
+            624,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Blogroll",
+          "box": [
+            672,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Search",
+          "box": [
+            720,
+            28,
+            40,
+            40
+          ],
+          "masked": false,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Mastodon",
+          "box": [
+            768,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Bluesky",
+          "box": [
+            816,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Linktree",
+          "box": [
+            864,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Pixelfed",
+          "box": [
+            912,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        },
+        {
+          "label": "Website",
+          "box": [
+            960,
+            28,
+            40,
+            40
+          ],
+          "masked": true,
+          "inlineGlyph": true
+        }
+      ],
+      "rightEdgeGap": 0,
+      "overflow": 0,
+      "blocks": []
+    }
+  ]
+}
