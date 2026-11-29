@@ -99,6 +99,24 @@ ox(str_contains($profile, 'try {') && str_contains($profile, 'catch (Throwable $
 ox(str_contains($profile, "\$_SESSION['user_id']"), 'smack-profile scopes updates to logged-in user_id');
 ox(str_contains($profile, '// ===== SNAPSMACK EOF ====='), 'smack-profile carries EOF marker');
 
+// 5. Public post resolution: author default fallback vs explicit id / 0 opt-out
+$authorRow = ['default_signature_light_image_id' => 413, 'default_signature_dark_image_id' => 414];
+$blogSettings = ['signature_default_light_image_id' => '99', 'signature_default_dark_image_id' => '100'];
+ox(snap_signature_resolve(['signature_light_image_id' => null], $blogSettings, 'light', $authorRow) === 413,
+    'inherit (NULL) resolves to post author light default before blog default');
+ox(snap_signature_resolve(['signature_dark_image_id' => null], $blogSettings, 'dark', $authorRow) === 414,
+    'inherit (NULL) resolves to post author dark default before blog default');
+ox(snap_signature_resolve(['signature_light_image_id' => 77], $blogSettings, 'light', $authorRow) === 77,
+    'explicit per-post id always wins over author default');
+ox(snap_signature_resolve(['signature_light_image_id' => 0], $blogSettings, 'light', $authorRow) === 0,
+    'explicit per-post opt-out (0) always wins over author default');
+ox(snap_signature_resolve(['signature_light_image_id' => null], $blogSettings, 'light', []) === 99,
+    'unset author default falls back to blog default');
+$controller = (string)file_get_contents($root . '/core/smacktalk-public-controller.php');
+ox(str_contains($controller, 'default_signature_light_image_id, default_signature_dark_image_id')
+    && str_contains($controller, "snap_signature_resolve(\$signature_row, \$settings, 'light', \$author_row)"),
+    'smacktalk-public-controller loads author defaults and passes $author_row to snap_signature_resolve');
+
 echo "\n{$pass} passed, {$fail} failed\n";
 exit($fail > 0 ? 1 : 0);
 

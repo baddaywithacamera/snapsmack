@@ -373,9 +373,11 @@ function snapsmack_smacktalk_single(PDO $pdo, array $settings, string $base, str
         // does not carry the two columns.
         require_once __DIR__ . '/signature-contract.php';
         $signature_row = $post;
+        $author_row = [];
+        $author_id = (int)($post['user_id'] ?? 0);
         if ($previewPost === null) {
             try {
-                $sig_q = $pdo->prepare("SELECT signature_light_image_id, signature_dark_image_id
+                $sig_q = $pdo->prepare("SELECT user_id, signature_light_image_id, signature_dark_image_id
                                         FROM snap_posts
                                         WHERE id=? AND status='published' AND created_at <= NOW()
                                         LIMIT 1");
@@ -383,6 +385,7 @@ function snapsmack_smacktalk_single(PDO $pdo, array $settings, string $base, str
                 $surfaces = $sig_q->fetch(PDO::FETCH_ASSOC);
                 if (is_array($surfaces)) {
                     $signature_row = array_merge($post, $surfaces);
+                    $author_id = (int)($surfaces['user_id'] ?? $author_id);
                 } else {
                     // NO ROW MEANS THE POST IS NOT PUBLICLY VISIBLE RIGHT NOW,
                     // and both surfaces are set to an explicit opt-out so no
@@ -410,6 +413,19 @@ function snapsmack_smacktalk_single(PDO $pdo, array $settings, string $base, str
                 $signature_row = $post;   // columns not added yet: legacy meaning
             }
         }
+        if ($author_id > 0) {
+            try {
+                $auth_q = $pdo->prepare("SELECT default_signature_light_image_id, default_signature_dark_image_id
+                                         FROM snap_users WHERE id=? LIMIT 1");
+                $auth_q->execute([$author_id]);
+                $fetched_author = $auth_q->fetch(PDO::FETCH_ASSOC);
+                if (is_array($fetched_author)) {
+                    $author_row = $fetched_author;
+                }
+            } catch (Throwable $e) {
+                $author_row = [];         // user default columns not added yet
+            }
+        }
         // WHICH SURFACE COMES FROM THE SKIN, NOT FROM A GUESS HERE. The skin
         // manifest declares "signature_surface"; light is the default and no
         // skin declares anything yet, so every site behaves as before until
@@ -421,8 +437,8 @@ function snapsmack_smacktalk_single(PDO $pdo, array $settings, string $base, str
         // response depend on the skin in a way a caller cannot see.
         $signature_surface = snap_signature_surface($skin_manifest);
         $signature_ids = [
-            'light' => snap_signature_resolve($signature_row, $settings, 'light'),
-            'dark'  => snap_signature_resolve($signature_row, $settings, 'dark'),
+            'light' => snap_signature_resolve($signature_row, $settings, 'light', $author_row),
+            'dark'  => snap_signature_resolve($signature_row, $settings, 'dark', $author_row),
         ];
         $signature_chosen = $signature_ids[$signature_surface] ?? 0;
         if ($signature_chosen > 0) {
