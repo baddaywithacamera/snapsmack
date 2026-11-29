@@ -3574,6 +3574,11 @@
         "predicates": 0,
         "thresholds": []
     },
+    "tilez-option-emission-regression.php": {
+        "assertions": 14,
+        "predicates": 13,
+        "thresholds": []
+    },
     "tilez-post-total-regression.php": {
         "assertions": 1,
         "predicates": 2,
