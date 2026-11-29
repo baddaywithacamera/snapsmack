@@ -43,7 +43,7 @@ FLEET_WRITER = "a0b05f03a0b71afc2dd97341dd86ab93ec708e069d2d77837dd7f8847b533ae4
 #: written and the host refused every call after it. The advertised five hours
 #: really ended in under two.
 STABLE_SESSION_WRITER = \
-    "f527711a2ffb75a7e0674d86131e915f1177cd760336c6b112dc7eaef9bda2dd"
+    "eeaf7a2d27208c35a1658b155ad130e4ec4a603eefc89291231f6c9e56f9d3d5"
 
 #: Every writer this launcher will upgrade FROM. Codex found why this has to
 #: be a set (room 9457): prepare() compared the live hash against exactly two

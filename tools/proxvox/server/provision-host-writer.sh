@@ -66,8 +66,8 @@ set -eu
 # RE-PIN AGAIN WHEN THE WRITER CHANGES. The original note warned that a
 # topic-branch commit stops being fetchable if the branch is deleted; a dev
 # commit does not have that problem, which is why this is pinned to dev.
-WRITER_COMMIT=0f619021b118f79fbbd77774d69d497095492d84
-WRITER_SHA256=f527711a2ffb75a7e0674d86131e915f1177cd760336c6b112dc7eaef9bda2dd
+WRITER_COMMIT=8bf3a42a3e353e64df67252a67e17881b3dca45d
+WRITER_SHA256=eeaf7a2d27208c35a1658b155ad130e4ec4a603eefc89291231f6c9e56f9d3d5
 WRITER_URL="https://raw.githubusercontent.com/baddaywithacamera/snapsmack/${WRITER_COMMIT}/tools/proxvox/server/proxvox_writer.py"
 WRITER_PATH=/usr/local/sbin/proxvox-writer
 DB_SHA256=e04c639235c578cdd3767d21bb20b4208b865bc7f062fd438c84f204fd8702ff
