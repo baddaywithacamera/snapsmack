@@ -62,6 +62,14 @@ The same session still could not run the assigned McCormick writes. Both the Pro
 
 The PM assigned a reviewed repair covering the Proxmox terminal handshake and transactional SQL with a table backup taken before the write (9742). Verify both against a real disposable target before claiming the open window can run those jobs.
 
+### Follow-up: request size limits
+
+The owner was not told that PROX VOX bounds how much data a single request can carry. The standard session request reader is limited to 8 KiB. The reviewed host writer revision e3c18a06 gives the attested database preview and write routes a separate 64 KiB limit. The limits are per request. An oversize rejection does not expire a valid 24-hour authorization.
+
+While preparing the McCormick caption repair, Codex submitted all 20 complete post bodies and their compare-and-set values in one preview. The request exceeded the attested limit and was refused before any change. Calling that an 8 KiB database limit was inaccurate. Codex then previewed one post at a time using the same open session. All 20 previews passed, including the 11 that exceed 8 KiB. The exact caption matching still required independent review. No caption changes had been made at this point.
+
+Separately, the existing session completed the 14-signature update and the 22-operation portfolio/menu transaction. Both had backups and verified readbacks. The owner did not enter another code for those transactions or the caption previews. The owner decides whether the size limits stay.
+
 For a future label or workflow change, record the current behaviour and the proposed behaviour in the review request. Get the owner's approval for exact wording and any new required input before shipping.
 
 <!-- ===== SNAPSMACK EOF ===== -->
