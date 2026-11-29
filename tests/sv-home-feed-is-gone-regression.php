@@ -129,7 +129,7 @@ echo "\nSTAGE 3 — WHAT REPLACED IT IS STILL THERE\n";
 // the crawl could go.
 hf_check('sv_home_timeline() still exists',
          str_contains($fedi, 'function sv_home_timeline'), $failures);
-foreach (['pixel.php', 'smack-pixelfed.php'] as $entry) {
+foreach (['gateway.php', 'smack-pixelfed.php'] as $entry) {
     $src = (string)file_get_contents($root . '/' . $entry);
     hf_check("{$entry} still reads the inbound Home timeline",
              str_contains($src, 'sv_home_timeline('), $failures);

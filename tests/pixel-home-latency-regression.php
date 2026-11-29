@@ -1,7 +1,7 @@
 <?php
 /** Interactive Home must never synchronously crawl remote federation peers. */
 $root = dirname(__DIR__);
-foreach (['pixel.php', 'smack-pixelfed.php'] as $file) {
+foreach (['gateway.php', 'smack-pixelfed.php'] as $file) {
     $source = file_get_contents($root . '/' . $file);
     if ($source === false) {
         fwrite(STDERR, "Cannot read {$file}\n");
