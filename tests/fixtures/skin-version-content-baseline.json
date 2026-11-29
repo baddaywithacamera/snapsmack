@@ -13,8 +13,8 @@
             "manifest_css_sha256": "53759ac9939ee3eaf2b45aca9c121d761fd38a74b98c2315e0f7505cfbeac57d"
         },
         "alfred": {
-            "version": "0.7.31",
-            "files_sha256": "769ff83e7033173b3d0f8d362280d9a0833e7358ba82bb0dd79bac6b4fa4aee5",
+            "version": "0.7.32",
+            "files_sha256": "7b3da6ce96b0c973588ddd854d5f8e94d64fd0e097146c6d463eaf26fbf1a75f",
             "manifest_css_sha256": "f468a5ecd88eb36426dd3ff8065984b9bb503697e8d7d9baa2613229525439b7"
         },
         "aurora": {
