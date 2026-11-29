@@ -2184,6 +2184,19 @@ body.tilez-v2 .main-menu a:hover,
 body.tilez-v2 .main-menu a:focus-visible { color: var(--tilez-nav-link-hover); }
 body.tilez-v2 .main-menu > li.current-menu-item > a,
 body.tilez-v2 .main-menu > li.active > a { color: var(--tilez-nav-active); }
+body.tilez-v2 .post-content,
+body.tilez-v2 .entry-content,
+body.tilez-v2 .post-content h1,
+body.tilez-v2 .post-content h2,
+body.tilez-v2 .post-content h3,
+body.tilez-v2 .post-content h4,
+body.tilez-v2 .post-content h5,
+body.tilez-v2 .post-content h6,
+body.tilez-v2 .post-facts dd,
+body.tilez-v2 .post-record-gear p,
+body.tilez-v2 .post-mobile-gear p,
+body.tilez-v2 .post-record-gear .post-gear-note,
+body.tilez-v2 .post-mobile-gear .post-gear-note { color: var(--tilez-ink); }
 body.tilez-v2 .post-content a,
 body.tilez-v2 .entry-content a { color: var(--tilez-body-link); }
 body.tilez-v2 .post-content a:hover,
@@ -2203,7 +2216,7 @@ body.tilez-v2 .post-facts dt,
 body.tilez-v2 .taxonomy-links small { color: var(--tilez-muted); }
 body.tilez-v2 #system-footer,
 body.tilez-v2 .tilez-nav-search-panel { background: var(--tilez-surface); border-color: var(--tilez-border); color: var(--tilez-muted); }
-body.tilez-v2 .post-title { font-size: clamp(2.35rem, 10vw, var(--tilez-post-title-size, 3.5rem)); }
+body.tilez-v2 .post-title { font-size: clamp(min(2.35rem, var(--tilez-post-title-size, 3.5rem)), 10vw, var(--tilez-post-title-size, 3.5rem)); }
 body.tilez-v2 #system-footer a { color: var(--tilez-footer-link); }
 body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
 
@@ -2443,8 +2456,8 @@ body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
     background: #f3f3f3;
 }
 .post-inner {
-    width: min(var(--tilez-page), calc(100% - 48px)) !important;
-    max-width: none;
+    width: min(var(--tilez-page), calc(100% - 48px));
+    max-width: calc(100% - 48px);
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(320px, 370px);
     grid-template-areas: "essay record" "mobile-gear mobile-gear";
@@ -2581,6 +2594,16 @@ body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
     + p:has(+ :is(.snap-inline-frame, .snap-mosaic, .snap-mosaic-wall, .snapsmack-columns)) {
     margin-top: 2.6em;
     margin-bottom: 2.6em;
+}
+.entry-content > figure {
+    margin: 0 0 1.7em;
+}
+.entry-content figure .snap-inline-frame {
+    margin-bottom: 0;
+}
+.entry-content figure > figcaption {
+    margin: 0;
+    padding-top: 8px;
 }
 .entry-content > .snap-inline-frame {
     margin-top: 2.6em;

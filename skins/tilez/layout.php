@@ -6,7 +6,7 @@
 <title><?php echo snap_escape_html($view['response']['page_title'] ?? $view['site']['site_name']); ?></title>
 <?php if (!empty($view['site']['favicon_url'])): ?><link rel="icon" href="<?php echo snap_escape_url($view['site']['favicon_url']); ?>"><?php endif; ?>
 <link rel="stylesheet" href="<?php echo snap_escape_url($view['site']['base_style_url'] ?? ''); ?>"><link rel="stylesheet" href="<?php echo snap_escape_url($view['site']['skin_style_url']); ?>">
-<?php echo snap_render_html($view['site']['skin_custom_style'] ?? ''); ?>
+<?php echo snap_render_html($view['site']['skin_custom_style'] ?? ''); ?><?php echo snap_render_html($view['site']['skin_presentation']['style'] ?? ''); ?>
 </head>
 <?php if (($view['response']['kind'] ?? '') === 'feed'): ?><body class="blog<?php if (!empty($view['response']['show_titles'])): ?> show-preview-titles<?php endif; ?> tilez-v2">
 <?php elseif (($view['response']['kind'] ?? '') === 'archive'): ?><body class="archive alfred-archive tilez-v2">
