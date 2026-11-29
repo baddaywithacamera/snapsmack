@@ -138,8 +138,8 @@
             "manifest_css_sha256": "eab3f387f9f5546c00035c537a1bb0049f1003da547e89505cdde320f23fb01e"
         },
         "tilez": {
-            "version": "0.2.84",
-            "files_sha256": "6dacefb93b5ad65ebeec4a1f8acd6a05648bf31525be0b9d2bfac0397b603b8d",
+            "version": "0.2.85",
+            "files_sha256": "92170ad60f08e9628676b4573b3bf07b0c0cc07d94436b3cf03622f276ddfe7e",
             "manifest_css_sha256": "3206d45e58daaca091a86261a3bb9b51b3ac8a57a84411bfc374450a686fc9e3"
         },
         "true-grit": {
