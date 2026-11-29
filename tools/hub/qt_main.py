@@ -258,7 +258,8 @@ class SettingsDialog(QDialog):
             try: current = snap_creds.get(key, "")
             except Exception: current = ""
             edit = QLineEdit(current); edit.setEchoMode(QLineEdit.Password if secret else QLineEdit.Normal)
-            edit.setMinimumHeight(edit.fontMetrics().height() + 24)
+            edit.ensurePolished()
+            edit.setMinimumHeight(edit.sizeHint().height() + 2)
             line.addWidget(edit, 1); self.fields[key] = edit
             if key in testable:
                 test = QPushButton("TEST")
@@ -304,7 +305,8 @@ class SettingsDialog(QDialog):
         self.discover_button.clicked.connect(self._discover); actions.addWidget(self.discover_button)
         actions.addStretch(1); close = QPushButton("DONE"); close.clicked.connect(self.accept); actions.addWidget(close); outer.addLayout(actions)
         for button in self.findChildren(QPushButton):
-            button.setMinimumHeight(button.fontMetrics().height() + 22)
+            button.ensurePolished()
+            button.setMinimumHeight(button.sizeHint().height() + 2)
 
     def _step_up_device(self):
         if not snap_hq_gate.cli_settings().get("cli_enabled", False):
