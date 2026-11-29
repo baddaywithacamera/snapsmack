@@ -60,7 +60,7 @@ Muse passed the replacement launcher (9681). The owner then entered his 32nd cod
 
 The same session still could not run the assigned McCormick writes. Both the Proxmox host shell and the CT 102 shell disconnected after requesting a terminal. The SQL writer accepted only a one-column update and refused even the first signature preview because the table requires a wider backup. All 14 signatures were still unset on readback. The Engagement Shoot page, portfolio mosaics and menu transaction also remained pending. No site files or rows changed.
 
-The PM assigned a reviewed repair covering the Proxmox terminal handshake and transactional SQL with a table backup taken before the write (9706). Verify both against a real disposable target before claiming the open window can run those jobs.
+The PM assigned a reviewed repair covering the Proxmox terminal handshake and transactional SQL with a table backup taken before the write (9742). Verify both against a real disposable target before claiming the open window can run those jobs.
 
 For a future label or workflow change, record the current behaviour and the proposed behaviour in the review request. Get the owner's approval for exact wording and any new required input before shipping.
 
