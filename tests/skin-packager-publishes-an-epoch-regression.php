@@ -57,8 +57,9 @@ $manifest = is_file($manifestPath)
 px(is_array($manifest), '  and it parses');
 
 $candidate = is_array($manifest) ? $manifest : [];
-px(($candidate['version'] ?? '') === '0.7.31',
-   '  it declares version 0.7.31', (string)($candidate['version'] ?? ''));
+$candidateVersion = (string)($candidate['version'] ?? '');
+px(preg_match('/^0\.7\.\d+$/D', $candidateVersion) === 1 && version_compare($candidateVersion, '0.7.31', '>='),
+   '  it is on the re-baselined 0.7 series at 0.7.31 or later', $candidateVersion);
 px((int)($candidate['version_epoch'] ?? 0) === 1,
    '  and version_epoch 1, which is what makes it newer than 1.0.30',
    (string)($candidate['version_epoch'] ?? 0));
@@ -69,14 +70,14 @@ $published = ['version' => '1.0.30'];
 
 $candidateCmp = snap_release_version_with_epoch($candidate);
 $publishedCmp = snap_release_version_with_epoch($published);
-px($candidateCmp === '1:0.7.31', 'the candidate compares as 1:0.7.31', $candidateCmp);
+px($candidateCmp === '1:' . $candidateVersion, 'the candidate comparator includes epoch 1', $candidateCmp);
 px($publishedCmp === '1.0.30',   '  the published entry as 1.0.30',    $publishedCmp);
 
 px(snap_compare_release_versions($candidateCmp, $publishedCmp, '>'),
    'SO THE PACKAGER MUST SEE IT AS NEWER and publish it');
 
 // And the fault, stated as the thing that must NOT decide this.
-px(version_compare('0.7.31', '1.0.30', '<='),
+px(version_compare($candidateVersion, $publishedCmp, '<='),
    '  while a RAW compare calls it older, which is the bug this fixes');
 
 // ─────────────────────────────────────────────────────────────────────────────

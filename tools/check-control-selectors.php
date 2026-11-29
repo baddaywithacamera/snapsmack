@@ -30,8 +30,10 @@ declare(strict_types=1);
  * for a printed report.
  */
 
-function scs_strip_php(string $s): string {
-    return (string)preg_replace('/<\?(php|=)?.*?\?>/s', ' ', $s);
+function scs_strip_php(string $s, string $navigation = ''): string {
+    return (string)preg_replace_callback('/<\?(php|=)?.*?\?>/s',
+        static fn(array $php): string => preg_match("/snap_render_component\(\s*'navigation-tree'/", $php[0])
+            ? $navigation : ' ', $s);
 }
 function scs_component_markup(string $name, string $srh): string {
     $at = strpos($srh, "\$name === '".$name."'");
@@ -90,6 +92,10 @@ function scs_rightmost_class(string $list): ?string {
 
 /** @return array<int,array{skin:string,control:string,selector:string,property:string,status:string}> */
 function snapsmack_scan_control_selectors(string $root): array {
+    require_once $root . '/core/skin-render-helpers.php';
+    // Navigation emits list items inside the skin's own menu wrapper.
+    // Appending them after the layout would break descendant selectors.
+    $navigation = snap_render_navigation_tree([['label' => 'Menu fixture', 'url' => 'https://example.test/']]);
     $shared = is_file($root.'/core/footer-scripts.php') ? scs_strip_php((string)file_get_contents($root.'/core/footer-scripts.php')) : '';
     $srh = @file_get_contents($root.'/core/skin-render-helpers.php') ?: '';
     $rows = [];
@@ -101,9 +107,10 @@ function snapsmack_scan_control_selectors(string $root): array {
         $layout = @file_get_contents($root."/skins/$slug/layout.php") ?: '';
         $css = @file_get_contents($root."/skins/$slug/style.css") ?: '';
         $cssAll = $css; foreach (glob($root."/skins/$slug/*.css") ?: [] as $cf2) $cssAll .= "\n".(string)file_get_contents($cf2);
-        $markup = scs_strip_php($layout);
+        $markup = scs_strip_php($layout, $navigation);
         preg_match_all("/snap_render_component\(\s*'([^']+)'/", $layout, $cm);
         foreach (array_unique($cm[1] ?? []) as $cname) {
+            if ($cname === 'navigation-tree') continue;
             $cf = $root."/core/".$cname."-component.php";
             if (is_file($cf)) $markup .= "\n".scs_strip_php((string)file_get_contents($cf));
             else $markup .= "\n".scs_component_markup($cname, $srh);
