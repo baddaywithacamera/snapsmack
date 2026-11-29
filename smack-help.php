@@ -368,10 +368,10 @@ HTML
 
 $help_topics['media-library'] = [
     'section'  => 'The Good Shit',
-    'title'    => 'Asset Library',
+    'title'    => 'Media Library',
     'icon'     => '&#x25A8;',
     'content'  => <<<'HTML'
-<h3>Asset Library</h3>
+<h3>Media Library</h3>
 <p>The media library is a general-purpose file repository for assets that aren't
 transmissions — logos, illustrations, supplementary images, documents, etc. Files
 uploaded here are stored in the <code>media_assets/</code> directory.</p>
@@ -824,7 +824,7 @@ will wrap your selection.</p>
 <ul>
     <li><strong>IMG</strong> — Prompts for an image ID, size (full/wall/small), and
     alignment (center/left/right), then inserts the <code>[img:ID|size|align]</code>
-    shortcode. Get image IDs from the Asset Library page.</li>
+    shortcode. Get image IDs from the Media Library page.</li>
     <li><strong>COL 2 / COL 3</strong> — Inserts a multi-column layout block with
     placeholder content. Edit the text between <code>[col]</code> markers. See the
     <em>Shortcodes</em> topic for full syntax.</li>
@@ -859,7 +859,7 @@ They are processed by the parser and converted to HTML when the page is displaye
 <pre>[img:ID|size|align]</pre>
 <p>Inserts an image from the media library or your transmissions.</p>
 <ul>
-    <li><strong>ID</strong> — the numeric ID of the asset (shown in Asset Library).</li>
+    <li><strong>ID</strong> — the numeric ID of the asset (shown in Media Library).</li>
     <li><strong>size</strong> — <code>full</code> (original), <code>wall</code> (gallery variant),
     or <code>small</code> (400&times;400 thumbnail). Default: full.</li>
     <li><strong>align</strong> — <code>center</code>, <code>left</code> (floats left with
@@ -1337,7 +1337,7 @@ you don't have to configure anything to get going.</p>
 <p>Once you've got some posts under your belt, the admin will offer to unlock
 <strong>Pimpmobile</strong> mode. Pimpmobile is the full admin interface with everything visible:</p>
 <ul>
-    <li>Asset Library &amp; Post Photo Gallery</li>
+    <li>Media Library &amp; Post Photo Gallery</li>
     <li>Blogroll network tools</li>
     <li>Community / Interaction settings</li>
     <li>Static Pages</li>
@@ -1401,7 +1401,7 @@ copy carries all the detail these fields need). Always review what it wrote befo
 <h4>ALT text (accessibility)</h4>
 <p><strong>ALT text</strong> is a plain one-sentence description of what's in the photo, read aloud
 by screen readers and used by search engines. Every posting surface now has an ALT field —
-new post, edit, gram, carousel, the Post Photo Gallery quick-edit, and the Asset Library — and SYBU
+new post, edit, gram, carousel, the Post Photo Gallery quick-edit, and the Media Library — and SYBU
 writes it on every batch. If you leave ALT blank, the site falls back to the photo's title so an
 image is never left with nothing. To backfill ALT (and any other missing field) across your existing
 library in one pass, use <strong>GYSS &rarr; Repair</strong>, which now includes a "Missing ALT text"
