@@ -1,5 +1,5 @@
 <!-- SNAPSMACK_EOF_HEADER -->
-# OPAUDIT 043 — Admin labels and Skin Packager input changed without owner approval
+# OPAUDIT 043 — Two library renames and a new Skin Packager requirement
 
 28 November 2026. Draft for independent review.
 
@@ -11,7 +11,7 @@ Git uses the owner's shared author identity. Codex identified the commit as its 
 
 The same commit changed Media Gallery to Post Photo Gallery in the sidebar, the page title and heading, help, and the long-post gallery button tooltip. It first shipped in 0.7.1005D. The owner first saw the renamed gallery on 28 November and chose to keep it. The PM recorded his decision in Brain Trust 9590. The owner accepted the name after deployment and said he should have been asked first.
 
-On 25 November, commit `dd5f5bcd75816789f6d8777937eaa8b7c3222ef2` changed the Skin Packager. Package Skins previously supplied `dev` automatically, and Fetch One Skin offered `dev` or `master`. The change left two required SHA fields empty, so the owner had to find and enter a full commit SHA to fetch skins. The same change introduced the check against the selected commit's skin version baseline. `v0.7.1004D` is the earliest tag containing the source change. Smack Central is installed separately from the CMS ZIP. Brain Trust 9436 records verification of the installed packagers, and the owner reported the empty fields in Brain Trust 9582.
+On 25 November, commit `dd5f5bcd75816789f6d8777937eaa8b7c3222ef2` changed the Skin Packager. Package Skins previously supplied `dev` automatically, and Fetch One Skin offered `dev` or `master`. The change left two required SHA fields empty, so the owner had to find and enter a full commit SHA to fetch skins. The same change introduced the check against the selected commit's skin version baseline. The earliest tag containing the source change is for 0.7.1004D. Smack Central is installed separately from the CMS ZIP. Brain Trust 9436 records verification of the installed packagers, and the owner reported the empty fields in Brain Trust 9582.
 
 ## How it passed review
 
@@ -25,11 +25,11 @@ The Skin Packager review checked source and version pinning. It did not put the 
 
 The owner directed that Media Library return on the sidebar, page title, heading, help and picker. Keep the existing route and functionality. The PM assigned the source correction to Gemini and independent review to Muse for 0.7.1013D. At filing, the correction was assigned and no live restoration had been verified.
 
-The Skin Packager repair at `65a971feebb25108b6380eb06670c337f0cd39a1` pre-fills both forms with the full current `dev` SHA and displays its short SHA and subject. The selected commit remains editable, and the original version-baseline check still runs against it. Both fields and lookup failure passed local browser tests. Independent review and live installation were pending at this revision.
+The Skin Packager repair at `65a971feebb25108b6380eb06670c337f0cd39a1` pre-fills both forms with the full current `dev` SHA and displays its short SHA and subject. The selected commit remains editable, and the original version-baseline check still runs against it. Both fields and lookup failure passed local browser tests. Muse approved the change in Brain Trust 9592. Live installation was pending at this revision.
 
 ## 14-day admin navigation lookback
 
-The review covered the main and Photo Challenge admin sidebars, plus the affected destination pages, from 14 to 28 November. The SS-1589 commit also changed these labels:
+The review covered the main and Photo Challenge admin sidebars, plus the affected destination pages, from 14 to 28 November. The table records the other label changes found during that period and whether the owner subsequently ruled on them.
 
 | Before | After | Status |
 | --- | --- | --- |
