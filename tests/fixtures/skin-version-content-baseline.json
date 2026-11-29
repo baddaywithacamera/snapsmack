@@ -139,7 +139,7 @@
         },
         "tilez": {
             "version": "0.2.81",
-            "files_sha256": "0276647a06f68f639191dfb1f7bf160c141286ee931581cafe8166743b01b4f8",
+            "files_sha256": "2c7d66a4d079f59bf90d9c073a5918e92a8774f3775b6006130b5bda764012c8",
             "manifest_css_sha256": "3206d45e58daaca091a86261a3bb9b51b3ac8a57a84411bfc374450a686fc9e3"
         },
         "true-grit": {
