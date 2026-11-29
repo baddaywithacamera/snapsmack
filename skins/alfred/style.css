@@ -325,6 +325,11 @@ blockquote {
 
 blockquote p { font-style: italic; }
 
+blockquote > :last-child,
+.post-content blockquote > :last-child {
+	margin-bottom: 0;
+}
+
 cite {
     display: block;
     font-style: normal;
@@ -1351,6 +1356,17 @@ body.archive-page #scroll-stage.post-inner {
     font-family: 'Droid Serif', Georgia, serif;
     color: #333;
     position: relative;
+}
+.post-content p,
+.post-content li,
+.post-content blockquote {
+    font-size: 18.4px;
+}
+.post-content figure {
+    margin: 0 0 1.25em;
+}
+.post-content figure .snap-inline-frame {
+    margin-bottom: 0;
 }
 
 .post-signature {
