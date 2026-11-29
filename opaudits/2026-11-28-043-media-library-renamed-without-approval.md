@@ -33,11 +33,11 @@ The review covered the main and Photo Challenge admin sidebars, plus the affecte
 
 | Before | After | Status |
 | --- | --- | --- |
-| Companion Tools | Desktop Tools | Goal approved in 7797. Exact wording approval not found. |
-| Push It | Fleet Settings Push | Goal approved in 7797. Exact wording approval not found. |
-| Push & Tools | Fediverse Publishing Tools | Goal approved in 7797. Exact wording approval not found. |
-| Signals | Comments | Photo Challenge sidebar only. Exact wording approval not found. |
-| Federation | Portal | Photo Challenge sidebar only. Exact wording approval not found. |
+| Companion Tools | Desktop Tools | Owner chose to keep the new name after deployment (9599). |
+| Push It | Fleet Settings Push | Owner chose to keep the new name after deployment (9599). |
+| Push & Tools | Fediverse Publishing Tools | Owner requested an explanation before deciding (9599). Both names refer to the same page and controls. |
+| Signals | Comments | Photo Challenge sidebar only. Owner chose to keep the new name after deployment (9599). |
+| Federation | Portal | Photo Challenge sidebar. Owner ordered the original label restored (9599), because Portal reads like Gateway. Source correction assigned and live change pending. |
 | Fediverse Config / Fediverse | Set up by the Feds | Owner chose the name in 7800. A subtitle was also added and later removed in `f19c9036`. |
 | Pixelfed | Pixelfed Gateway | Photo Challenge sidebar aligned with the main sidebar, where `96d6d94c` had changed Mastodon and Pixelfed to Mastodon Gateway and Pixelfed Gateway. The owner later affirmed Gateway in OPAUDIT 038. |
 | Contest & Feed | Photo Challenge | Also moved. Restored in OPAUDIT 037. |
