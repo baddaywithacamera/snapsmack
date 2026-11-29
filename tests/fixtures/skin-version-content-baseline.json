@@ -53,8 +53,8 @@
             "manifest_css_sha256": "cdc3124b68df1ed2adde3b6945b56d54738341ba30014969c06d8e98ea604236"
         },
         "hip-to-be-square": {
-            "version": "1.3.22",
-            "files_sha256": "edc6ac6a900706e79bf6eeff47c2a01812fd3a4530367caebe3b96e944504267",
+            "version": "1.3.23",
+            "files_sha256": "6633cc56f8963ac8440cbc5de65eefccd61c6aa2e4d3b656344bfe06e731cb39",
             "manifest_css_sha256": "6354f1225e5dfd93ed693b112ede9dcc702980a019f1254df3fabb7c551641a6"
         },
         "impact-printer": {
