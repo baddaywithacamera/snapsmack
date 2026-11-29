@@ -1,5 +1,5 @@
 <!-- SNAPSMACK_EOF_HEADER -->
-# OPAUDIT 043 — Media Library was renamed without approval for the new label
+# OPAUDIT 043 — Admin labels and Skin Packager input changed without owner approval
 
 28 November 2026. Draft for independent review.
 
@@ -9,18 +9,41 @@ On 25 November at 16:43 Edmonton time, the Codex seat changed the existing Media
 
 Git uses the owner's shared author identity. Codex identified the commit as its own work in Brain Trust 7812. The previous label is present in the parent and the 0.7.1003D tag. The earliest containing tag is 0.7.1005D. The PM confirmed it was deployed in Brain Trust 7993 and 7997. The old public ZIP is no longer available for direct readback.
 
+The same commit changed Media Gallery to Post Photo Gallery in the sidebar, the page title and heading, help, and the long-post gallery button tooltip. It first shipped in 0.7.1005D. The owner first saw the renamed gallery on 28 November and chose to keep it. The PM recorded his decision in Brain Trust 9590. The owner accepted the name after deployment and said he should have been asked first.
+
+On 25 November, commit `dd5f5bcd75816789f6d8777937eaa8b7c3222ef2` changed the Skin Packager. Package Skins previously supplied `dev` automatically, and Fetch One Skin offered `dev` or `master`. The change left two required SHA fields empty, so the owner had to find and enter a full commit SHA to fetch skins. The same change introduced the check against the selected commit's skin version baseline. `v0.7.1004D` is the earliest tag containing the source change. Smack Central is installed separately from the CMS ZIP. Brain Trust 9436 records verification of the installed packagers, and the owner reported the empty fields in Brain Trust 9582.
+
 ## How it passed review
 
 Brain Trust 7797 assigned SS-1589 to distinguish the two library destinations. The owner explicitly chose a separate Fediverse section name in 7800. I found no record of the owner choosing Asset Library. Codex chose that wording during implementation and used it consistently across the affected screens.
 
 Muse checked the rendered navigation and label consistency in 7823. The PM approved the reviewed batch merge in 7832. Neither review asked the owner to approve the specific replacement. Codex treated the instruction to distinguish the destinations as authority for the new wording. The owner reported the difference on 28 November in 9522 and asked to put the original name back.
 
+The Skin Packager review checked source and version pinning. It did not put the extra step in both fetching forms to the owner. Pinning to one commit and obtaining that commit automatically are compatible. The owner asked for the automatic step back.
+
 ## Correction
 
 The owner directed that Media Library return on the sidebar, page title, heading, help and picker. Keep the existing route and functionality. The PM assigned the source correction to Gemini and independent review to Muse for 0.7.1013D. At filing, the correction was assigned and no live restoration had been verified.
 
-The 14-day lookback found other navigation changes in the same SS-1589 commit. The PM called for distinguishing Push It, Push & Tools, Companion Tools, and the two library destinations. Exact replacement wording was not recorded in the messages checked. Report the candidates for an owner decision. The separate Contest & Feed move and Pixelfed Client addition already have OPAUDITs 037 and 038 and both were corrected.
+The Skin Packager repair at `65a971feebb25108b6380eb06670c337f0cd39a1` pre-fills both forms with the full current `dev` SHA and displays its short SHA and subject. The selected commit remains editable, and the original version-baseline check still runs against it. Both fields and lookup failure passed local browser tests. Independent review and live installation were pending at this revision.
 
-For a future label change, record the old and proposed names with the destination in the review request. If the owner has approved a goal but has not chosen the wording, record that decision before changing the public label.
+## 14-day admin navigation lookback
+
+The review covered the main and Photo Challenge admin sidebars, plus the affected destination pages, from 14 to 28 November. The SS-1589 commit also changed these labels:
+
+| Before | After | Status |
+| --- | --- | --- |
+| Companion Tools | Desktop Tools | Goal approved in 7797. Exact wording approval not found. |
+| Push It | Fleet Settings Push | Goal approved in 7797. Exact wording approval not found. |
+| Push & Tools | Fediverse Publishing Tools | Goal approved in 7797. Exact wording approval not found. |
+| Signals | Comments | Photo Challenge sidebar only. Exact wording approval not found. |
+| Federation | Portal | Photo Challenge sidebar only. Exact wording approval not found. |
+| Fediverse Config / Fediverse | Set up by the Feds | Owner chose the name in 7800. A subtitle was also added and later removed in `f19c9036`. |
+| Pixelfed | Pixelfed Gateway | Photo Challenge sidebar aligned with the main sidebar, where `96d6d94c` had changed Mastodon and Pixelfed to Mastodon Gateway and Pixelfed Gateway. The owner later affirmed Gateway in OPAUDIT 038. |
+| Contest & Feed | Photo Challenge | Also moved. Restored in OPAUDIT 037. |
+
+Interactions and Community changed positions without a name change. The separate Pixelfed Client entry was added and later removed under OPAUDIT 038. My Profile is a new destination. The lookback does not verify live wording on every site.
+
+For a future label or workflow change, record the current behaviour and the proposed behaviour in the review request. Get the owner's approval for exact wording and any new required input before shipping.
 
 <!-- ===== SNAPSMACK EOF ===== -->
