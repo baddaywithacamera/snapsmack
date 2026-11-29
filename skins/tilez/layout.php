@@ -19,15 +19,18 @@
 <header id="header" class="site-header header section-inner" data-sticky-header="false"><div class="inside">
 <a class="custom-logo-link blog-logo" href="<?php echo snap_route_url('home'); ?>"><?php if (!empty($view['site']['skin_presentation']['header_media']['logo'])): ?><img class="custom-logo<?php if (!empty($view['site']['skin_presentation']['header_media']['retina'])): ?> site-logo-retina<?php endif; ?>" src="<?php echo snap_escape_url($view['site']['skin_presentation']['header_media']['logo']); ?>" alt="<?php echo snap_escape_attr($view['site']['site_name']); ?>"><?php else: ?><span class="site-title-text"><?php echo snap_escape_html($view['site']['site_name']); ?></span><?php endif; ?></a>
 <?php if (!empty($view['site']['skin_presentation']['header_media']['show_tagline']) && !empty($view['site']['tagline'])): ?><p class="site-tagline blog-description"><?php echo snap_escape_html($view['site']['tagline']); ?></p><?php endif; ?>
-</div></header>
-<nav class="navigation" aria-label="Primary"><div class="section-inner">
-<ul class="main-menu"><?php echo snap_render_html(snap_render_component('navigation-tree', ['items' => $view['response']['navigation'] ?? []])); ?></ul>
+<div class="tilez-header-actions ss-grid-nav-actions">
 <div class="tilez-icon-nav" aria-label="Quick navigation">
 <a href="<?php echo snap_route_url('home'); ?>" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
 <a href="<?php echo snap_route_url('page', ['slug' => $view['site']['skin_presentation']['options']['tilez_info_page_slug'] ?? 'about']); ?>" aria-label="About"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16.5"/><circle cx="12" cy="7.8" r="1.05" fill="currentColor"/></svg></a>
 <a href="<?php echo snap_route_url('blogroll'); ?>" aria-label="Blogroll"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6" r="1.5" fill="currentColor"/><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="5" cy="18" r="1.5" fill="currentColor"/><path d="M9 6h11M9 12h11M9 18h11"/></svg></a>
 <details class="tilez-nav-search"><summary aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></summary><form class="tilez-nav-search-panel" method="get" action="<?php echo snap_route_url('archive'); ?>"><label class="screen-reader-text" for="tilez-nav-search-input">Search photographs</label><input id="tilez-nav-search-input" type="search" name="q" placeholder="Search or #tag…" autocomplete="off"><button type="submit">GO</button></form></details>
 </div>
+<?php echo snap_render_html(snap_render_component('social-dock', ['model' => $view['site']['crop_circles'] ?? [], 'position' => 'inline', 'label' => 'Social links'])); ?>
+</div>
+</div></header>
+<nav class="navigation" aria-label="Primary"><div class="section-inner">
+<ul class="main-menu"><?php echo snap_render_html(snap_render_component('navigation-tree', ['items' => $view['response']['navigation'] ?? []])); ?></ul>
 <button class="nav-toggle" type="button" aria-label="Toggle navigation"><span class="bars"><span class="bar"></span><span class="bar"></span><span class="bar"></span></span></button>
 <div class="mobile-navigation"><ul class="mobile-menu"><?php echo snap_render_html(snap_render_component('navigation-tree', ['items' => $view['response']['navigation'] ?? []])); ?></ul></div>
 </div></nav>
