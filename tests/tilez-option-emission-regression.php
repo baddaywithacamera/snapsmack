@@ -55,14 +55,25 @@ ox(str_contains($style, 'family=Playfair+Display:'), 'attaches Google Fonts link
 ox(str_contains($style, '--tilez-bg:#0b2228;'), 'emits chosen page background color');
 ox(str_contains($style, '--tilez-body-link:#ffffff;'), 'emits chosen body link color');
 ox(str_contains($style, '.main-menu > li > a, .main-menu a, .mobile-menu a{font-size:17px;}'), 'nav_font_size targets .main-menu > li > a');
-ox(str_contains($style, '.post-inner{width:920px;}'), 'emits chosen post_content_width');
+ox(str_contains($style, 'body.tilez-v2 .post-inner{width:min(920px,calc(100% - 48px)) !important;}'),
+    'emits a bounded override for a chosen post_content_width');
+foreach ([[], ['post_content_width' => '800']] as $settings) {
+    $default = snapsmack_skin_presentation($settings, 'tilez');
+    ox(!str_contains((string)$default['style'], 'body.tilez-v2 .post-inner{width:'),
+        'a missing or legacy 800px width uses the TILEZ stylesheet default');
+}
+foreach ([480, 799, 801, 1100] as $width) {
+    $custom = snapsmack_skin_presentation(['post_content_width' => (string)$width], 'tilez');
+    ox(str_contains((string)$custom['style'], '.post-inner{width:min(' . $width . 'px,'),
+        "honours the saved non-default width {$width}");
+}
 
 $css = (string)file_get_contents($root . '/skins/tilez/style.css');
 ox(str_contains($css, 'body.tilez-v2 .post-content') && str_contains($css, 'color: var(--tilez-ink)'),
     'tilez style.css overrides hard-coded #282828/#222 with --tilez-ink');
 // The 0.2.82 hotfix takes precedence over the legacy 800px value so essays
-// and mosaics retain their default width. Restoring deliberate custom widths
-// is deferred to 1014D (PM 9800). The setting emission check above still applies.
+// and mosaics retain their default width. The compiler overrides it only for
+// deliberate custom widths.
 ox(str_contains($css, 'width: min(var(--tilez-page), calc(100% - 48px)) !important;'),
     'tilez keeps the reviewed reading width over the legacy width setting');
 
