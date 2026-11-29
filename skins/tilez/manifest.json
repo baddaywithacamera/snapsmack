@@ -2,7 +2,7 @@
     "schema_version": 2,
     "security_policy": 2,
     "name": "TILEZ",
-    "version": "0.2.80",
+    "version": "0.2.81",
     "author": "Sean McCormick & Claude",
     "author_email": "sean@baddaywithacamera.ca",
     "description": "A quiet white SMACKTALK portfolio inspired by editorial design studios. Longform posts flow through a native-aspect three-column wall powered by SnapSmack's shared columns engine.",
@@ -1216,7 +1216,7 @@
             "min": "10",
             "max": "20",
             "unit": "px",
-            "selector": ".main-menu a, .mobile-menu a",
+            "selector": ".main-menu > li > a, .main-menu a, .mobile-menu a",
             "property": "font-size"
         },
         "sidebar_font_family": {
