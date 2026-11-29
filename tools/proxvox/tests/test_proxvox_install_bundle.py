@@ -471,7 +471,10 @@ class UpgradePathTests(unittest.TestCase):
         """"Upgrade from whatever is there" would install over a file nobody
         has reviewed, which is the opposite of what a pin is for."""
         module = self.module
-        self.assertEqual(len(module.UPGRADABLE_WRITERS), 3)
+        self.assertEqual(set(module.UPGRADABLE_WRITERS), {
+            module.OLD_WRITER, module.FIVE_HOUR_WRITER,
+            module.FLEET_WRITER, module.PRE_TRANSACTION_WRITER,
+        })
         unknown = "9" * 64
         self.assertNotIn(unknown, module.UPGRADABLE_WRITERS)
         for entry in module.UPGRADABLE_WRITERS:
