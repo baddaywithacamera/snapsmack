@@ -37,12 +37,18 @@ a = Analysis(
 
 pyz = PYZ(a.pure)
 
+from pathlib import Path as _desktop_path
+from runpy import run_path as _desktop_run_path
+
+_desktop_metadata = _desktop_run_path(str(_desktop_path(SPECPATH).parent / '_build' / 'desktop_version.py'))
+_desktop_version = _desktop_metadata['read_python_version'](_desktop_path(SPECPATH) / '_version.py', 'BUILD_VERSION')
+
 exe = EXE(
     pyz,
     a.scripts,
     [],
     exclude_binaries=True,
-    name='keysplease',
+    version=_desktop_metadata['windows_resource'](_desktop_version, 'KEYS PLEASE'), name='keysplease',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -61,4 +67,7 @@ coll = COLLECT(
     upx_exclude=[],
     name='keysplease',
 )
+
+_desktop_metadata['write_sidecar'](_desktop_path(coll.name) / _desktop_path(exe.name).name, _desktop_version)
+
 # ===== SNAPSMACK EOF =====
