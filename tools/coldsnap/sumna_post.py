@@ -1339,7 +1339,7 @@ class SmacktalkPoster:
                     # Escape all other text as before, including literal angle brackets.
                     parts = re.split(
                         r'(<a href="[^"<>\r\n]+"(?: target="_blank")?'
-                        r'(?: rel="(?:noopener(?: nofollow)?|nofollow)")?>[^<>\r\n]*</a>)',
+                        r'(?: rel="(?:noopener|noreferrer|nofollow)(?: (?:noopener|noreferrer|nofollow))*")?>[^<>\r\n]*</a>)',
                         t,
                     )
                     parts[::2] = [
@@ -1401,7 +1401,7 @@ class SmacktalkPoster:
     def _wire_prose(text):
         parts = re.split(
             r'(<a href="[^"<>\r\n]+"(?: target="_blank")?'
-            r'(?: rel="(?:noopener(?: nofollow)?|nofollow)")?>[^<>\r\n]*</a>'
+            r'(?: rel="(?:noopener|noreferrer|nofollow)(?: (?:noopener|noreferrer|nofollow))*")?>[^<>\r\n]*</a>'
             r'|</?(?:b|i|u|strong|em)>)', text,
         )
         parts[::2] = [html.escape(html.unescape(part), quote=False).replace("\n", "<br>\n")

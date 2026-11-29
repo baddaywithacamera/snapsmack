@@ -52,7 +52,7 @@ from .mosaic_browser import MosaicBrowser
 from .mosaic_clusters import break_cluster_weights, uniform_clusters
 from .mosaic_site_layout import compute_layout as site_compute_layout
 from .photo_loader import PhotoLoader
-from .shortcode_bar import link_markup, link_values
+from .shortcode_bar import AUTHORING_LINK_RE, link_markup, link_values
 
 # ── document vocabulary ─────────────────────────────────────────────────────
 OBJ_TYPE     = QTextFormat.UserObject + 41          # our inline objects
@@ -62,9 +62,6 @@ PROP_DROPCAP = QTextFormat.UserProperty + 3         # paragraph: drop cap on
 PROP_RATIO   = QTextFormat.UserProperty + 4         # table: columns ratio
 PROP_LINK_OPTIONS = QTextFormat.UserProperty + 5
 PROP_SITE_SOURCE = QTextFormat.UserProperty + 6
-_LINK = re.compile(
-    r'<a href="([^"]*)"( target="_blank")?(?: rel="(noopener(?: nofollow)?|nofollow)")?>([^<]*)</a>'
-)
 OBJECT_CHAR  = "￼"
 
 BLOCK_KINDS = ("para", "h2", "h3", "quote", "pullquote", "raw")
@@ -1393,11 +1390,11 @@ class BiggieCanvas(QTextEdit):
         self.setTextCursor(cur)
         self.setCurrentCharFormat(base)
 
-    def _link_format(self, base, url, new_tab, nofollow):
+    def _link_format(self, base, url, new_tab, nofollow, *, noreferrer=False):
         fmt = QTextCharFormat(base)
         fmt.setAnchor(True)
         fmt.setAnchorHref(url)
-        fmt.setProperty(PROP_LINK_OPTIONS, int(new_tab) | (int(nofollow) << 1))
+        fmt.setProperty(PROP_LINK_OPTIONS, int(new_tab) | (int(nofollow) << 1) | (int(noreferrer) << 2))
         fmt.setForeground(QColor(self._surface_palette["link"]))
         fmt.setFontUnderline(True)
         return fmt
@@ -1405,11 +1402,13 @@ class BiggieCanvas(QTextEdit):
     def _insert_link_text(self, cursor, text, kind):
         fmt = self._char_format_for(kind)
         end = 0
-        for match in _LINK.finditer(text):
+        for match in AUTHORING_LINK_RE.finditer(text):
             cursor.insertText(text[end:match.start()], fmt)
             href, target, rel, label = match.groups()
+            rels = (rel or "").split()
             cursor.insertText(unescape(label), self._link_format(
-                fmt, unescape(href), bool(target), "nofollow" in (rel or "").split()))
+                fmt, unescape(href), bool(target), "nofollow" in rels,
+                noreferrer="noreferrer" in rels))
             end = match.end()
         cursor.insertText(text[end:], fmt)
 
@@ -2727,7 +2726,8 @@ def _fragment_text(fragment):
     fmt = fragment.charFormat()
     if fmt.isAnchor() and fmt.anchorHref():
         options = int(fmt.property(PROP_LINK_OPTIONS) or 0)
-        return link_markup(fmt.anchorHref(), fragment.text(), bool(options & 1), bool(options & 2))
+        return link_markup(fmt.anchorHref(), fragment.text(), bool(options & 1), bool(options & 2),
+                           noreferrer=bool(options & 4))
     return fragment.text()
 
 
