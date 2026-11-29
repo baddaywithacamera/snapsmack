@@ -839,6 +839,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
 
 render:
 
+$source_ref = sc_skin_source_is_commit($ref) ? $ref : '';
+$dev_sha = '';
+$dev_subject = '';
+$show_dev_tip = $phase === 'select_ref' && $preflight_ok && $_SERVER['REQUEST_METHOD'] === 'GET';
+if ($show_dev_tip) {
+    $dev_commit = sc_github_get('repos/' . SNAPSMACK_GITHUB_REPO . '/commits/dev');
+    $sha = $dev_commit['sha'] ?? null;
+    if (is_string($sha) && sc_skin_source_is_commit($sha)) {
+        $dev_sha = $source_ref = $sha;
+        $message = $dev_commit['commit']['message'] ?? null;
+        if (is_string($message)) {
+            $dev_subject = trim(explode("\n", $message, 2)[0]);
+        }
+    }
+}
+
 // ── HTML ──────────────────────────────────────────────────────────────────────
 include __DIR__ . '/sc-layout-top.php';
 ?>
@@ -915,13 +931,19 @@ include __DIR__ . '/sc-layout-top.php';
         <h2 class="sc-card-title">Package Skins</h2>
         <p class="sc-dim" style="margin-bottom:20px; font-size:0.875rem;">
             Downloads <strong><?php echo htmlspecialchars(SNAPSMACK_GITHUB_REPO); ?></strong>
-            at the full reviewed commit SHA. The packager checks the skin against that commit’s version baseline.
-            Use the SHA from the review record.
+            at the selected commit. The packager checks each skin against that commit’s version baseline.
         </p>
+        <?php if ($dev_sha !== ''): ?>
+            <p class="sc-dim">Current <code>dev</code> commit <code><?php echo substr($dev_sha, 0, 8); ?></code>
+                <?php echo htmlspecialchars($dev_subject, ENT_QUOTES); ?></p>
+        <?php elseif ($show_dev_tip): ?>
+            <p class="sc-dim">GitHub did not return the current <code>dev</code> commit. Reload or enter a full commit SHA.</p>
+        <?php endif; ?>
         <form method="POST" action="sc-skins.php">
             <div class="sc-field">
-                <label for="all-skins-ref">REVIEWED COMMIT SHA</label>
-                <input id="all-skins-ref" name="ref" type="text" pattern="[a-fA-F0-9]{40}" required>
+                <label for="all-skins-ref">COMMIT SHA</label>
+                <input id="all-skins-ref" name="ref" type="text" pattern="[a-fA-F0-9]{40}"
+                       value="<?php echo htmlspecialchars($source_ref, ENT_QUOTES); ?>" required>
             </div>
             <button type="submit" name="fetch_skins" value="1" class="sc-btn sc-btn--primary">
                 Fetch Skins
@@ -931,13 +953,14 @@ include __DIR__ . '/sc-layout-top.php';
         <hr style="border:0; border-top:1px solid var(--sc-border); margin:22px 0;">
         <h3 style="margin-bottom:8px;">Fetch One Skin</h3>
         <p class="sc-dim" style="margin-bottom:14px; font-size:0.875rem;">
-            Fetch one skin and its version baseline from the reviewed commit.
+            Fetch one skin and its version baseline from the selected commit.
         </p>
         <form method="POST" action="sc-skins.php"
               style="display:grid; grid-template-columns:150px minmax(220px,1fr) auto; gap:10px; align-items:end;">
             <div class="sc-field" style="margin:0;">
-                <label for="one-skin-ref">REVIEWED COMMIT SHA</label>
-                <input id="one-skin-ref" name="ref" type="text" pattern="[a-fA-F0-9]{40}" required>
+                <label for="one-skin-ref">COMMIT SHA</label>
+                <input id="one-skin-ref" name="ref" type="text" pattern="[a-fA-F0-9]{40}"
+                       value="<?php echo htmlspecialchars($source_ref, ENT_QUOTES); ?>" required>
             </div>
             <div class="sc-field" style="margin:0;">
                 <label for="one-skin-slug">SKIN SLUG</label>
