@@ -13,6 +13,9 @@
 
 ## 0.7.1013D — opened
 
+- Restore the Media Library name in the admin sidebar, library page, help, and settings picker.
+- Add My Profile controls for storing light and dark signature defaults. A later update will apply them to new SMACKTALK posts.
+
 ## 0.7.1012D — opened
 
 - The Flickr publication date backfill skips records where the publication date is less than one day after capture.
