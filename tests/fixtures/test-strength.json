@@ -1106,10 +1106,10 @@
         "thresholds": []
     },
     "gallery-unused-detection-regression.php": {
-        "assertions": 17,
-        "predicates": 19,
+        "assertions": 18,
+        "predicates": 20,
         "thresholds": [
-            17
+            18
         ]
     },
     "game-on-browser-load-regression.php": {
