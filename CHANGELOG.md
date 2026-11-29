@@ -15,6 +15,8 @@
 
 - Restore the Media Library name in the admin sidebar, library page, help, and settings picker.
 - Add My Profile controls for storing light and dark signature defaults. A later update will apply them to new SMACKTALK posts.
+- Show Configuration in the standard admin sidebar and Federation in the Photo Challenge sidebar.
+- Count images referenced by posts, pages, mosaics, and signatures when showing usage in Post Photo Gallery.
 
 ## 0.7.1012D — opened
 
