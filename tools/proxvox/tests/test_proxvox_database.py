@@ -20,7 +20,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "server"))
 from proxvox_database import (
 
-    RowUpdate, UnsafeDatabaseUpdate, apply_row_update, connect_site_database, read_row_fingerprint,
+    DatabaseBatch, RowUpdate, UnsafeDatabaseUpdate, apply_row_update, connect_site_database,
+    read_row_fingerprint, run_database_batch,
 )
 
 
@@ -76,6 +77,75 @@ def database(tmp_path):
     finally:
         server.terminate()
         server.wait(timeout=15)
+
+
+def test_backed_up_batch_rolls_back_and_preserves_generated_insert_references(database, tmp_path):
+    connection, _, _ = database
+    pymysql = pytest.importorskip("pymysql")
+    backup = tmp_path / "table-backup"
+    backup.mkdir(mode=0o700)
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "ALTER TABLE fixture.pages ADD updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP "
+            "ON UPDATE CURRENT_TIMESTAMP"
+        )
+        cursor.execute("UPDATE fixture.pages SET updated_at='2001-01-01 00:00:00'")
+        cursor.execute(
+            "CREATE TABLE fixture.mosaics (id INT PRIMARY KEY AUTO_INCREMENT, "
+            "title VARCHAR(80) NOT NULL UNIQUE) ENGINE=InnoDB"
+        )
+        cursor.execute("INSERT INTO fixture.mosaics (title) VALUES ('existing')")
+    connection.commit()
+    changes = [
+        {"operation": "insert", "table": "mosaics", "values": {"title": "new"}, "save_id": "mosaic"},
+        {"operation": "update", "table": "pages", "key": 4,
+         "values": {"content": {"insert_id": "mosaic", "before": "[mosaic:", "after": "]"}}},
+    ]
+    invalid = DatabaseBatch("fixture", changes + [
+        {"operation": "insert", "table": "mosaics", "values": {"title": "existing"}},
+    ])
+    audits = []
+
+    def record(detail):
+        assert hashlib.sha256(Path(detail["backup_path"]).read_bytes()).hexdigest() == detail["backup_sha256"]
+        audits.append(detail)
+
+    with pytest.raises(pymysql.IntegrityError) as failed:
+        run_database_batch(connection, invalid, run_database_batch(connection, invalid)["expected"],
+                           backup, attest=lambda: None, record_intent=record)
+    assert failed.value.args[0] == 1062
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT content, CAST(updated_at AS CHAR) FROM fixture.pages WHERE id=4")
+        assert cursor.fetchone() == ("before 'quoted'", "2001-01-01 00:00:00")
+        cursor.execute("SELECT title FROM fixture.mosaics")
+        assert cursor.fetchall() == (("existing",),)
+    connection.rollback()
+    batch = DatabaseBatch("fixture", changes)
+    preview = run_database_batch(connection, batch)
+    assert preview["tables"] == ["mosaics", "pages"]
+    with pytest.raises(UnsafeDatabaseUpdate, match="changed since preview"):
+        run_database_batch(connection, batch, "0" * 64, backup,
+                           attest=lambda: None, record_intent=record)
+    result = run_database_batch(connection, batch, preview["expected"], backup,
+                                attest=lambda: None, record_intent=record)
+    assert result["verified"] and len(audits) == 2
+    saved = json.loads(Path(result["backup_path"]).read_bytes())
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT content, CAST(updated_at AS CHAR) FROM fixture.pages WHERE id=4")
+        content, timestamp = cursor.fetchone()
+        assert content == f"[mosaic:{result['insert_ids']['mosaic']}]"
+        assert timestamp > "2001-01-01 00:00:00"
+        # Prove the saved DDL and rows are executable and restore the timestamp and binary value.
+        cursor.execute("USE fixture")
+        for name, data in saved["tables"].items():
+            cursor.execute(f"RENAME TABLE `{name}` TO `{name}_modified`")
+            cursor.execute(data["schema"])
+            for statement in data["snapshot_inserts"]:
+                cursor.execute(statement)
+        cursor.execute("SELECT content,raw_data,CAST(updated_at AS CHAR) FROM fixture.pages WHERE id=4")
+        assert cursor.fetchone() == ("before 'quoted'", b"\x00\xff", "2001-01-01 00:00:00")
+        cursor.execute("SELECT title FROM fixture.mosaics")
+        assert cursor.fetchall() == (("existing",),)
 
 
 def test_locked_row_backup_audit_rollback_and_restore(database, tmp_path):

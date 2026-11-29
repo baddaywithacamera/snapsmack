@@ -1294,7 +1294,8 @@ def _site_network_namespace(target):
 
 def _attested_database(op, user, request):
     from proxvox_database import (
-        RowUpdate, UnsafeDatabaseUpdate, apply_row_update, connect_site_database, read_row_fingerprint,
+        DatabaseBatch, RowUpdate, UnsafeDatabaseUpdate, apply_row_update, connect_site_database,
+        read_row_fingerprint, run_database_batch,
     )
 
     session = request.get("session")
@@ -1307,8 +1308,14 @@ def _attested_database(op, user, request):
     target = "host" if where == "host" else _vmid(where)
     path = _absolute(request.get("config_path"))
     try:
-        change = RowUpdate(*(request.get(field) for field in
-                           ("database", "table", "key_column", "key", "column", "value")))
+        is_batch = "changes" in request
+        if is_batch:
+            if any(field in request for field in ("table", "key_column", "key", "column", "value")):
+                raise Refused("Choose a database batch or a single row update.")
+            change = DatabaseBatch(request.get("database"), request["changes"])
+        else:
+            change = RowUpdate(*(request.get(field) for field in
+                               ("database", "table", "key_column", "key", "column", "value")))
         expected = request.get("expected")
         with _maintenance_lock(target):
             config = _read_site_db_config(target, path)
@@ -1317,8 +1324,13 @@ def _attested_database(op, user, request):
             with (_site_network_namespace(target),
                   connect_site_database(config, change.database, container=target != "host") as connection):
                 del config
-                if op == "preview-db-update":
+                def preview():
+                    if is_batch:
+                        return run_database_batch(connection, change)
                     return {"expected": read_row_fingerprint(connection, change)}
+
+                if op == "preview-db-update":
+                    return preview()
                 if not isinstance(expected, str) or not _is_sha256(expected):
                     raise Refused("Preview the database row before requesting a write.")
                 operation = hashlib.sha256(json.dumps(
@@ -1326,7 +1338,9 @@ def _attested_database(op, user, request):
                      change.audit_record(), expected], separators=(",", ":"), sort_keys=True,
                 ).encode("utf-8")).hexdigest()
                 if op == "issue-db-update-nonce":
-                    if read_row_fingerprint(connection, change) != expected:
+                    if preview()["expected"] != expected:
+                        if is_batch:
+                            raise Refused("The database tables or plan changed since preview.")
                         raise Refused("The database row changed since preview.")
                     return {"write_nonce": _issue_write_nonce(operation, attest())}
                 _consume_write_nonce(request.get("nonce"), operation)
@@ -1339,8 +1353,9 @@ def _attested_database(op, user, request):
                         raise Refused("Could not persist the database audit; the row was not written.")
 
                 try:
-                    result = apply_row_update(connection, change, expected, BACKUP_DIR,
-                                              attest=attest, record_intent=record_intent)
+                    apply = run_database_batch if is_batch else apply_row_update
+                    result = apply(connection, change, expected, BACKUP_DIR,
+                                   attest=attest, record_intent=record_intent)
                 except Exception:
                     _audit("database-update-result", {
                         "target": target, "result": "failed or not confirmed",
