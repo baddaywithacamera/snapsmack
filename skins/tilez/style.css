@@ -2595,6 +2595,16 @@ body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
     margin-top: 2.6em;
     margin-bottom: 2.6em;
 }
+.entry-content > figure {
+    margin: 0 0 1.7em;
+}
+.entry-content figure .snap-inline-frame {
+    margin-bottom: 0;
+}
+.entry-content figure > figcaption {
+    margin: 0;
+    padding-top: 8px;
+}
 .entry-content > .snap-inline-frame {
     margin-top: 2.6em;
     margin-bottom: 2.6em;
