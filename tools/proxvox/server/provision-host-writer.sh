@@ -19,6 +19,7 @@
 #
 #   ./provision-host-writer.sh /path/to/writer.pub  install or re-install
 #   ./provision-host-writer.sh verify               check the installed binary
+#   ./provision-host-writer.sh upgrade-writer       upgrade only the installed writer
 #
 # THE verify MODE IS WHY THIS FILE EXISTS IN THIS SHAPE, and it comes straight
 # out of SS-1574. The read-only provisioner checks the installed checksum AT
@@ -86,6 +87,87 @@ fail() {
 note() {
     printf 'PROX VOX WRITER: %s\n' "$*" >&2
 }
+
+writer_sha() {
+    sha256sum -- "$1" | awk '{print $1}'
+}
+
+check_writer_scope() {
+    response=$(SSH_ORIGINAL_COMMAND=scope timeout 10s "$1") || return 1
+    printf '%s\n' "$response" | python3 -I -c '
+import json, sys
+try:
+    result = json.load(sys.stdin)
+    scope = result["data"]
+    owners = scope["owner_users"]
+    if result["ok"] is not True or not isinstance(owners, list) or "proxvox@pve" not in owners:
+        sys.exit(1)
+    if sys.argv[1] == "stable" and scope["write_session_seconds"] != 86400:
+        sys.exit(1)
+except (KeyError, TypeError, ValueError):
+    sys.exit(1)
+' "$2"
+}
+
+upgrade_writer() {
+    [ "$(id -u)" -eq 0 ] || fail "run this on the Proxmox host as root"
+    for command_name in curl sha256sum awk mktemp install mv flock timeout python3; do
+        command -v "$command_name" >/dev/null 2>&1 || fail "missing command: $command_name"
+    done
+    exec 9>"$WRITER_PATH.upgrade.lock"
+    flock -n 9 || fail "another writer upgrade is active"
+    [ -f "$WRITER_PATH" ] && [ ! -L "$WRITER_PATH" ] || fail "installed writer must be a regular file"
+    [ "$(writer_sha "$DB_PATH")" = "$DB_SHA256" ] || fail "database companion does not match the reviewed pin"
+    [ "$(writer_sha "$CONNECTOR_PATH")" = "$CONNECTOR_SHA256" ] || fail "connector does not match the reviewed pin"
+    prior=$(writer_sha "$WRITER_PATH")
+    case "$prior" in
+        "$WRITER_SHA256")
+            check_writer_scope "$WRITER_PATH" stable || fail "installed writer did not confirm its 24-hour scope"
+            note "the 24-hour writer is already installed and verified"
+            return
+            ;;
+        18aa8c284eb9bbf5e64c6fa59323929f00bd3f7248ef107949e967e319e0712b|\
+        a0b05f03a0b71afc2dd97341dd86ab93ec708e069d2d77837dd7f8847b533ae4)
+            ;;
+        *) fail "the installed writer is not a reviewed predecessor" ;;
+    esac
+    check_writer_scope "$WRITER_PATH" prior || fail "the existing writer scope did not answer"
+    work=$(mktemp -d "$WRITER_PATH.upgrade.XXXXXX")
+    switched=0
+    trap '
+        result=$?
+        if [ "$switched" -eq 1 ] && [ "$(writer_sha "$WRITER_PATH")" = "$WRITER_SHA256" ]; then
+            if mv -f -- "$work/previous" "$WRITER_PATH" &&
+                [ "$(writer_sha "$WRITER_PATH")" = "$prior" ] && check_writer_scope "$WRITER_PATH" prior; then
+                note "restored and verified the previous writer"
+            else
+                note "automatic rollback could not be verified; inspect $work"
+                exit 1
+            fi
+        fi
+        exit "$result"
+    ' EXIT
+    trap 'exit 1' HUP INT TERM
+    curl --fail --silent --show-error --location --max-time 60 "$WRITER_URL" --output "$work/candidate"
+    [ "$(writer_sha "$work/candidate")" = "$WRITER_SHA256" ] || fail "candidate does not match the reviewed writer pin"
+    chmod 0755 "$work/candidate"
+    check_writer_scope "$work/candidate" stable || fail "candidate did not confirm its 24-hour scope"
+    install -o root -g root -m 0755 "$WRITER_PATH" "$work/previous"
+    [ "$(writer_sha "$work/previous")" = "$prior" ] && [ "$(writer_sha "$WRITER_PATH")" = "$prior" ] \
+        || fail "the installed writer changed before replacement"
+    switched=1
+    mv -f -- "$work/candidate" "$WRITER_PATH"
+    [ "$(writer_sha "$WRITER_PATH")" = "$WRITER_SHA256" ] && check_writer_scope "$WRITER_PATH" stable \
+        || fail "the replacement writer could not be verified"
+    switched=0
+    note "24-hour writer verified at $WRITER_PATH; previous writer saved in $work/previous"
+}
+
+if [ "${1-}" = "upgrade-writer" ]; then
+    [ "$#" -eq 1 ] || fail "upgrade-writer accepts no extra arguments"
+    upgrade_writer
+    exit 0
+fi
 
 # ── verify: read-only, changes nothing, and is safe to run any time ─────────
 if [ "${1-}" = "verify" ]; then
