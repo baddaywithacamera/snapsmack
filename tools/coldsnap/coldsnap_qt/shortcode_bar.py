@@ -14,6 +14,7 @@ logged-in admin session in a browser.
 """
 
 from html import escape
+import re
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeySequence, QShortcut, QIntValidator
@@ -23,6 +24,12 @@ from PySide6.QtWidgets import (
 )
 
 from .widgets import hint, field_label
+
+
+AUTHORING_LINK_RE = re.compile(
+    r'<a href="([^"]*)"( target="_blank")?'
+    r'(?: rel="((?:noopener|noreferrer|nofollow)(?: (?:noopener|noreferrer|nofollow))*)")?>([^<]*)</a>'
+)
 
 
 def link_values(parent, selected):
@@ -68,12 +75,14 @@ def link_values(parent, selected):
     return url, label, newtab.isChecked(), nofollow.isChecked()
 
 
-def link_markup(url, label, new_tab=False, nofollow=False):
+def link_markup(url, label, new_tab=False, nofollow=False, *, noreferrer=False):
     tag = f'<a href="{escape(url, quote=True)}"'
     rels = []
     if new_tab:
         tag += ' target="_blank"'
         rels.append("noopener")
+    if noreferrer:
+        rels.append("noreferrer")
     if nofollow:
         rels.append("nofollow")
     if rels:

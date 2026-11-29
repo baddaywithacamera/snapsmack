@@ -1339,7 +1339,7 @@ class SmacktalkPoster:
                     # Escape all other text as before, including literal angle brackets.
                     parts = re.split(
                         r'(<a href="[^"<>\r\n]+"(?: target="_blank")?'
-                        r'(?: rel="(?:noopener(?: nofollow)?|nofollow)")?>[^<>\r\n]*</a>)',
+                        r'(?: rel="(?:noopener|noreferrer|nofollow)(?: (?:noopener|noreferrer|nofollow))*")?>[^<>\r\n]*</a>)',
                         t,
                     )
                     parts[::2] = [
@@ -1401,7 +1401,7 @@ class SmacktalkPoster:
     def _wire_prose(text):
         parts = re.split(
             r'(<a href="[^"<>\r\n]+"(?: target="_blank")?'
-            r'(?: rel="(?:noopener(?: nofollow)?|nofollow)")?>[^<>\r\n]*</a>'
+            r'(?: rel="(?:noopener|noreferrer|nofollow)(?: (?:noopener|noreferrer|nofollow))*")?>[^<>\r\n]*</a>'
             r'|</?(?:b|i|u|strong|em)>)', text,
         )
         parts[::2] = [html.escape(html.unescape(part), quote=False).replace("\n", "<br>\n")
@@ -1603,7 +1603,9 @@ class SmacktalkPoster:
 
             if any("src" in block or "wrap" in block for block in blocks):
                 content, verbatim = cls._wire_imported_blocks(
-                    [_wire(block) for block in blocks], biggie.serialize_block,
+                    # Signatures travel as post fields, outside the stored body.
+                    [_wire(block) for block in blocks if block.get("type") != "signature"],
+                    biggie.serialize_block,
                 )
                 return content, "verbatim" if verbatim else "imported"
             return raw or biggie.serialize_blocks([_wire(b) for b in blocks]).strip(), "authored"

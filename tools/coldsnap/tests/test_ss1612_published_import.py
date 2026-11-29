@@ -322,6 +322,35 @@ class TheEditorMustNotDestroyTheRoundTrip(unittest.TestCase):
         self.assertEqual(out[0]["wrap"]["open"], "<p>")
 
 
+    def test_published_inline_link_is_editable_and_the_send_body_is_unchanged(self):
+        from PySide6.QtGui import QTextCursor
+        from coldsnap_qt.canvas import BiggieCanvas
+        from sumna_post import SmacktalkPoster
+
+        href = "https://example.test/story"
+        link = f'<a href="{href}" target="_blank" rel="noopener noreferrer">make it happen</a>'
+        body = f"<p>It took a year to {link}, but here we are.</p>\n<p>Bad Days are here again.</p>"
+        canvas = BiggieCanvas()
+        blocks = biggie.parse_site_html(body)
+        blocks.append(biggie.published_signature_block({"signature_light_image_id": 413}))
+        canvas.from_blocks(blocks)
+        first = canvas.document().firstBlock()
+        self.assertEqual(first.text(), "It took a year to make it happen, but here we are.")
+        self.assertEqual(canvas.to_blocks()[0]["type"], "para")
+
+        def wire():
+            blocks = biggie.blocks_to_json(canvas.to_blocks())
+            return SmacktalkPoster._wire_body(SimpleNamespace(body_blocks=blocks, caption="", images=[]))
+
+        self.assertEqual(wire(), (body, "verbatim"))
+        cursor = QTextCursor(first)
+        cursor.movePosition(QTextCursor.EndOfBlock)
+        cursor.insertText(" Welcome back.")
+        changed, _ = wire()
+        self.assertIn(f"{link}, but here we are. Welcome back.", changed)
+        self.assertTrue(changed.endswith("<p>Bad Days are here again.</p>"))
+
+
 class AnImageBlockMustNotLoseWhatTheEditorCannotShow(unittest.TestCase):
     """A fault older than SS-1612, found by the round-trip test above.
 

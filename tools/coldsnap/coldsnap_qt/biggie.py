@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
     QPlainTextEdit, QComboBox, QPushButton, QMenu, QSpinBox, QCheckBox,
 )
 
+from .shortcode_bar import AUTHORING_LINK_RE
 from .widgets import hint, field_label
 
 # ── Block model ──────────────────────────────────────────────────────────────
@@ -458,7 +459,10 @@ def _site_block_for(fragment: str) -> dict:
     # On this path that fallback is only acceptable when the fragment carries
     # no markup of its own; otherwise it is the fault this function exists to
     # prevent, so it becomes a labelled raw block instead.
-    if block.get("type") == "para" and re.search(r"<[a-z/!][^>]*>", fragment, re.IGNORECASE):
+    # BIGGIE already represents supported links as editable inline text.
+    if block.get("type") == "para" and re.search(
+        r"<[a-z/!][^>]*>", AUTHORING_LINK_RE.sub("", fragment), re.IGNORECASE,
+    ):
         return {"type": "raw", "text": fragment, "label": "Kept exactly as the site stored it"}
     return block
 
