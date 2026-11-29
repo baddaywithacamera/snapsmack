@@ -166,17 +166,18 @@ class ToolCard(QFrame):
     def _refresh_build(self):
         slot = core._tool_slot(self.target)
         detail = self.description
+        version = core.installed_version(self.exe) if self.exe else None
+        if self.exe:
+            detail += f" · {version or 'version unknown'}"
         pending = None
         if slot:
             try:
                 builds = core._pending_builds()
                 pending = builds.pending(slot)
                 installed = builds.installed(slot)
-                if installed:
-                    detail += f" · {installed['version']} · {installed['commit'][:8]}"
-                elif self.exe:
-                    detail += " · build unrecorded"
-                else:
+                if installed and installed['version'] == version:
+                    detail += f" · {installed['commit'][:8]}"
+                if not self.exe:
                     detail += " · not installed"
                 if pending:
                     detail += f" · {pending['version']} ready"
