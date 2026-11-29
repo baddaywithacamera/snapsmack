@@ -310,7 +310,7 @@ function snap_user_signature_default_control(PDO $pdo, array $user_row): void {
         $current,
         $fields,
         'YOUR DEFAULT SIGNATURE',
-        'Used on your new SMACKTALK posts when no per-post signature is set. Leave blank for no default signature; an explicit per-post signature always wins.',
+        'Used on your new SMACKTALK posts once enabled in a coming update when no per-post signature is set. Leave blank for no default signature; an explicit per-post signature always wins.',
         'YOUR POSTS INHERITING IT SHOW NO SIGNATURE'
     );
 }
