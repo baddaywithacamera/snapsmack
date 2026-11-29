@@ -227,16 +227,20 @@ def _snapshot(cursor, change, columns, values):
 
 
 def _backup(directory, snapshot, restore):
+    payload = json.dumps({"snapshot_insert": snapshot, "restore_update": restore},
+                         ensure_ascii=True).encode("ascii")
+    return _backup_bytes(directory, "row", payload)
+
+
+def _backup_bytes(directory, prefix, payload):
     directory = Path(directory)
     metadata = directory.lstat()
     if not stat.S_ISDIR(metadata.st_mode) or (
         os.name == "posix" and (metadata.st_uid != os.geteuid() or metadata.st_mode & 0o077)
     ):
         raise UnsafeDatabaseUpdate("The backup directory must be private.")
-    name = f"row-{secrets.token_hex(16)}.json"
+    name = f"{prefix}-{secrets.token_hex(16)}.json"
     fd = os.open(directory / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    payload = json.dumps({"snapshot_insert": snapshot, "restore_update": restore},
-                         ensure_ascii=True).encode("ascii")
     with os.fdopen(fd, "wb") as out:
         out.write(payload)
         out.flush()
@@ -299,6 +303,221 @@ def apply_row_update(connection, change, expected, backup_directory, *, attest, 
     except BaseException:
         connection.rollback()
         raise
+
+
+def _batch_json(value):
+    return json.dumps(value, ensure_ascii=True, separators=(",", ":"), sort_keys=True).encode("ascii")
+
+
+def _batch_value(value, labels):
+    if value is None or type(value) in (int, str):
+        return
+    if isinstance(value, dict) and set(value) == {"insert_id", "before", "after"}:
+        if (type(value["insert_id"]) is str and value["insert_id"] in labels
+                and type(value["before"]) is str and type(value["after"]) is str):
+            return
+    raise UnsafeDatabaseUpdate("Use literal values or refer to a previous inserted ID.")
+
+
+@dataclass(frozen=True)
+class DatabaseBatch:
+    database: str
+    changes: list
+
+    def __post_init__(self):
+        _identifier(self.database)
+        if self.database.lower() in {"mysql", "sys", "information_schema", "performance_schema"}:
+            raise UnsafeDatabaseUpdate("System catalogs cannot use the database writer.")
+        if not isinstance(self.changes, list) or not 1 <= len(self.changes) <= 100:
+            raise UnsafeDatabaseUpdate("A database batch must contain one to 100 changes.")
+        labels = set()
+        for change in self.changes:
+            if not isinstance(change, dict):
+                raise UnsafeDatabaseUpdate("Invalid database change.")
+            operation = change.get("operation")
+            required = {"operation", "table", "values"}
+            if operation == "update":
+                required |= {"key"}
+            elif operation != "insert":
+                raise UnsafeDatabaseUpdate("Database batches support inserts and updates.")
+            optional = {"save_id"} if operation == "insert" else set()
+            if required - change.keys() or change.keys() - required - optional:
+                raise UnsafeDatabaseUpdate("Invalid database change fields.")
+            _identifier(change["table"])
+            values = change["values"]
+            if not isinstance(values, dict) or not values:
+                raise UnsafeDatabaseUpdate("A database change needs at least one column.")
+            for column, value in values.items():
+                _identifier(column)
+                if re.search(r"password|passwd|secret|token|credential|private_key|api_key", column, re.I):
+                    raise UnsafeDatabaseUpdate("Credential columns cannot use the database writer.")
+                _batch_value(value, labels)
+            if operation == "update" and type(change["key"]) not in (int, str):
+                raise UnsafeDatabaseUpdate("An update needs a literal primary key.")
+            if "save_id" in change:
+                label = change["save_id"]
+                _identifier(label)
+                if label in labels:
+                    raise UnsafeDatabaseUpdate("Inserted ID labels must be unique.")
+                labels.add(label)
+
+    def audit_record(self):
+        return {
+            "tables": sorted({change["table"] for change in self.changes}),
+            "changes": len(self.changes),
+            "plan_sha256": hashlib.sha256(_batch_json(self.changes)).hexdigest(),
+        }
+
+
+def _batch_metadata(cursor, database, table):
+    target = database, table
+    cursor.execute(
+        "SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=%s AND TABLE_NAME=%s", target,
+    )
+    if cursor.fetchone() != ("InnoDB",):
+        raise UnsafeDatabaseUpdate("Database batches require InnoDB base tables.")
+    cursor.execute(
+        "SELECT COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE "
+        "WHERE TABLE_SCHEMA=%s AND TABLE_NAME=%s AND CONSTRAINT_NAME='PRIMARY' ORDER BY ORDINAL_POSITION",
+        target,
+    )
+    primary = cursor.fetchall()
+    if len(primary) != 1:
+        raise UnsafeDatabaseUpdate("A database batch requires a sole primary key in each table.")
+    cursor.execute(
+        "SELECT COLUMN_NAME, EXTRA FROM information_schema.COLUMNS "
+        "WHERE TABLE_SCHEMA=%s AND TABLE_NAME=%s ORDER BY ORDINAL_POSITION", target,
+    )
+    columns = dict(cursor.fetchall())
+    if any("generated" in extra.lower() for extra in columns.values()):
+        raise UnsafeDatabaseUpdate("Generated columns require a separate restore plan.")
+    cursor.execute(
+        "SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE EVENT_OBJECT_SCHEMA=%s AND EVENT_OBJECT_TABLE=%s",
+        target,
+    )
+    if cursor.fetchone()[0]:
+        raise UnsafeDatabaseUpdate("Tables with triggers require a separate restore plan.")
+    return primary[0][0], columns
+
+
+def _batch_snapshot(cursor, batch):
+    schema = _identifier(batch.database)
+    tables = {}
+    budget = 32 * 1024 * 1024
+    for table in batch.audit_record()["tables"]:
+        subject = f"{schema}.{_identifier(table)}"
+        key, columns = _batch_metadata(cursor, batch.database, table)
+        # Lock the complete primary-key range for this snapshot and the write.
+        fields = ", ".join(map(_identifier, columns))
+        cursor.execute(f"SELECT {fields} FROM {subject} ORDER BY {_identifier(key)} FOR UPDATE")
+        statements = []
+        keys = set()
+        key_position = tuple(columns).index(key)
+        for row in cursor:
+            marks = ", ".join("UNHEX(%s)" if isinstance(value, bytes) else "%s" for value in row)
+            arguments = tuple(value.hex() if isinstance(value, bytes) else value for value in row)
+            line = cursor.mogrify(f"INSERT INTO {subject} ({fields}) VALUES ({marks});", arguments)
+            budget -= len(_batch_json(line)) + 1
+            if budget < 0:
+                raise UnsafeDatabaseUpdate("The table snapshot exceeds the batch backup limit.")
+            statements.append(line)
+            keys.add(row[key_position])
+        if (key, columns) != _batch_metadata(cursor, batch.database, table):
+            raise UnsafeDatabaseUpdate("The table schema changed during preview.")
+        cursor.execute(f"SHOW CREATE TABLE {subject}")
+        ddl = cursor.fetchone()[1]
+        tables[table] = {"primary": key, "columns": columns, "schema": ddl,
+                         "snapshot_inserts": statements, "keys": keys}
+    for change in batch.changes:
+        state = tables[change["table"]]
+        if change["values"].keys() - state["columns"].keys():
+            raise UnsafeDatabaseUpdate("The database change mentions an unknown column.")
+        key = state["primary"]
+        if change["operation"] == "update":
+            if key in change["values"] or change["key"] not in state["keys"]:
+                raise UnsafeDatabaseUpdate("An update must match an existing row without changing its key.")
+            for column in change["values"]:
+                cursor.execute(
+                    "SELECT COUNT(*) FROM information_schema.KEY_COLUMN_USAGE "
+                    "WHERE REFERENCED_TABLE_SCHEMA=%s AND REFERENCED_TABLE_NAME=%s AND REFERENCED_COLUMN_NAME=%s",
+                    (batch.database, change["table"], column),
+                )
+                if cursor.fetchone()[0]:
+                    raise UnsafeDatabaseUpdate("Referenced columns require a separate restore plan.")
+        elif "save_id" in change and (
+            "auto_increment" not in state["columns"][key].lower() or key in change["values"]
+        ):
+            raise UnsafeDatabaseUpdate("Saving an inserted ID requires an auto-increment primary key.")
+    return tables
+
+
+def _batch_write_rows(cursor, batch, tables):
+    insert_ids = {}
+    schema = _identifier(batch.database)
+    for change in batch.changes:
+        table = change["table"]
+        subject = f"{schema}.{_identifier(table)}"
+        primary = tables[table]["primary"]
+        values = {
+            column: (value["before"] + str(insert_ids[value["insert_id"]]) + value["after"]
+                     if isinstance(value, dict) else value)
+            for column, value in change["values"].items()
+        }
+        if change["operation"] == "insert":
+            columns = ", ".join(map(_identifier, values))
+            marks = ", ".join(["%s"] * len(values))
+            cursor.execute(f"INSERT INTO {subject} ({columns}) VALUES ({marks})", tuple(values.values()))
+            key = values.get(primary, cursor.lastrowid)
+            if "save_id" in change:
+                insert_ids[change["save_id"]] = key
+        else:
+            key = change["key"]
+            assignments = ", ".join(f"{_identifier(column)}=%s" for column in values)
+            cursor.execute(f"UPDATE {subject} SET {assignments} WHERE {_identifier(primary)}=%s",
+                           (*values.values(), key))
+        # Compare row values before commit, in the same transaction and locks.
+        columns = ", ".join(map(_identifier, values))
+        cursor.execute(f"SELECT {columns} FROM {subject} WHERE {_identifier(primary)}=%s", (key,))
+        if cursor.fetchone() != tuple(values.values()):
+            raise UnsafeDatabaseUpdate("The database change did not match its readback.")
+    return insert_ids
+
+
+def run_database_batch(connection, batch, expected=None, backup_directory=None, *,
+                       attest=None, record_intent=None):
+    """Preview or apply a whole batch with a durable snapshot before any write."""
+    committed = False
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+            connection.begin()
+            tables = _batch_snapshot(cursor, batch)
+            payload = _batch_json({
+                "database": batch.database,
+                "tables": {name: {key: value for key, value in table.items() if key != "keys"}
+                           for name, table in tables.items()},
+            })
+            digest = hashlib.sha256(payload).hexdigest()
+            detail = dict(batch.audit_record(), snapshot_sha256=digest)
+            fingerprint = hashlib.sha256(_batch_json(detail)).hexdigest()
+            if expected is None:
+                return {"expected": fingerprint, **detail}
+            if expected != fingerprint:
+                raise UnsafeDatabaseUpdate("Database tables or plan changed since preview.")
+            path, checksum = _backup_bytes(backup_directory, "tables", payload)
+            if checksum != hashlib.sha256(Path(path).read_bytes()).hexdigest():
+                raise UnsafeDatabaseUpdate("The database backup did not match its readback.")
+            detail.update(backup_path=path, backup_sha256=checksum)
+            record_intent(detail)
+            attest()
+            insert_ids = _batch_write_rows(cursor, batch, tables)
+        attest()
+        connection.commit()
+        committed = True
+        return dict(detail, insert_ids=insert_ids, verified=True)
+    finally:
+        if not committed:
+            connection.rollback()
 
 
 # ===== SNAPSMACK EOF =====

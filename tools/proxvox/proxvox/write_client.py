@@ -784,7 +784,7 @@ class WriteClient:
         console = connector(
             base_url=self.base_url, node=node_name, vmid=guest,
             port=int(data["port"]), vncticket=str(data["ticket"]),
-            pve_ticket=self._ticket,
+            pve_ticket=self._ticket, username=self._username,
             certificate_sha256=self._certificate_sha256, timeout=timeout,
         )
         self._container_consoles.append(console)
@@ -826,7 +826,7 @@ class WriteClient:
         console = connector(
             base_url=self.base_url, node=node_name, vmid=0,
             port=int(data["port"]), vncticket=str(data["ticket"]),
-            pve_ticket=self._ticket,
+            pve_ticket=self._ticket, username=self._username,
             certificate_sha256=self._certificate_sha256, timeout=timeout,
             # host=True IS THE WHOLE FIX. Without it the shared connector
             # builds /nodes/{node}/lxc/0/vncwebsocket -- a console on LXC
