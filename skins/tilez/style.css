@@ -2226,27 +2226,43 @@ body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
 .header,
 .header.section-inner {
     width: min(var(--tilez-page), calc(100% - 48px));
+    max-width: none;
     min-height: 0;
     margin: 0 auto;
     padding: 28px 0 4px;
     text-align: left;
 }
+.header .inside {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+}
 .header .blog-logo {
     display: block;
+    flex: 0 1 auto;
+    min-width: 0;
     width: min(600px, 70vw);
     margin: 0;
 }
 .header .custom-logo { width: 100%; height: auto; max-height: none; object-fit: contain; object-position: left center; }
 .header .blog-description { display: none; }
+/* Welded utility + social dock row, borrowed from SCROLL
+   (assets/css/ss-engine-grid-nav.css:68-69, 90-103; skins/scroll/style.css:473-509, 593). */
+.tilez-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    margin-left: auto;
+    pointer-events: auto;
+}
 .tilez-icon-nav {
-    position: absolute;
-    top: 50%;
-    right: 0;
-    bottom: auto;
+    position: static;
     z-index: 30;
     display: flex;
-    gap: 9px;
-    transform: translateY(-50%);
+    align-items: center;
+    gap: 8px;
     pointer-events: auto;
 }
 .tilez-icon-nav a,
@@ -2254,8 +2270,8 @@ body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
     position: relative;
     z-index: 2;
     display: grid;
-    width: 38px;
-    height: 38px;
+    width: 40px;
+    height: 40px;
     place-items: center;
     color: var(--tilez-icon-color);
     background: transparent;
@@ -2269,11 +2285,26 @@ body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
 .tilez-icon-nav a:focus-visible,
 .tilez-icon-nav summary:hover,
 .tilez-icon-nav summary:focus-visible { color: var(--tilez-icon-color); background: var(--tilez-icon-bg-hover); border-color: var(--tilez-icon-border-hover); outline: none; transform: none; }
+.tilez-header-actions .social-dock-inline {
+    position: static;
+    z-index: auto;
+    flex-direction: row;
+    gap: 8px;
+    max-height: none;
+    overflow: visible;
+    opacity: 1;
+    transform: none;
+}
+.tilez-header-actions .social-dock-inline .dock-link,
 .tilez .social-dock .dock-link {
+    width: 40px;
+    height: 40px;
     background: transparent;
     border-color: var(--tilez-icon-border);
     color: var(--tilez-icon-color);
 }
+.tilez-header-actions .social-dock-inline .dock-link:hover,
+.tilez-header-actions .social-dock-inline .dock-link:focus-visible,
 .tilez .social-dock .dock-link:hover,
 .tilez .social-dock .dock-link:focus-visible {
     background: var(--tilez-icon-bg-hover);
@@ -2306,7 +2337,7 @@ body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
 .tilez-icon-nav a:focus-visible::after,
 .tilez-icon-nav summary:hover::after,
 .tilez-icon-nav summary:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
-.tilez-icon-nav svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.tilez-icon-nav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .tilez-nav-search { position: relative; }
 .tilez-nav-search > summary {
     list-style: none;
@@ -2338,7 +2369,7 @@ body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
     border: 0;
 }
 .navigation .section-inner { position: relative; width: 100%; max-width: none; overflow: visible; isolation: isolate; }
-.main-menu { position: relative; z-index: 1; display: flex; width: auto; max-width: none; gap: 14px; white-space: nowrap; justify-content: flex-start; }
+.main-menu { position: relative; z-index: 1; display: flex; width: auto; max-width: none; gap: 0; white-space: nowrap; justify-content: flex-start; }
 .main-menu > li > a, .main-menu > li > span {
     color: var(--tilez-ink);
     font-size: 16px;
@@ -2353,6 +2384,7 @@ body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
 
 .content > .section-inner {
     width: min(var(--tilez-page), calc(100% - 48px));
+    max-width: none;
     padding-top: var(--tilez-content-start);
 }
 
@@ -2625,6 +2657,10 @@ body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
     margin-top: 3em;
     margin-bottom: 3em;
 }
+.entry-content > :is(.snap-mosaic, .snap-mosaic-wall):first-child,
+.entry-content > p:empty + :is(.snap-mosaic, .snap-mosaic-wall) {
+    margin-top: 0;
+}
 
 /* The imported WordPress body has empty paragraphs around its shortcodes.
    They carry no content and must not create false seams in the photo wall. */
@@ -2709,7 +2745,8 @@ body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
     .navigation { position: relative; top: auto; }
     .main-menu { display: none; }
     .nav-toggle { display: block; }
-    .tilez-icon-nav { display: none; }
+    .tilez-icon-nav,
+    .tilez-header-actions { display: none; }
     .post-inner {
         display: flex;
         flex-direction: column;
