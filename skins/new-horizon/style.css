@@ -230,6 +230,22 @@ img.post-image {
     box-sizing: border-box; /* FIX: Include borders in 60px — prevents 2px scrollbar overflow */
 }
 
+#infobox .archive-search-input {
+    background-color: var(--input-bg);
+    color: var(--text-primary);
+    border: 1px solid var(--text-dim);
+}
+
+#infobox .archive-search-input::placeholder {
+    color: var(--text-secondary);
+    opacity: 1;
+}
+
+#infobox .archive-search-input:focus-visible {
+    outline: 2px solid var(--text-link);
+    outline-offset: 2px;
+}
+
 .nav-links {
     display: inline-flex;
     align-items: center;
