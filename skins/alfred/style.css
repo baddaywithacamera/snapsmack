@@ -54,8 +54,8 @@ body.alfred-v2 {
 @media (forced-colors: none) {
     html:has(> body.alfred-v2) {
         --alfred-scroll-track: #1d1d1d;
-        --alfred-scroll-thumb: #6e6e6e;
-        --alfred-scroll-thumb-hover: #858585;
+        --alfred-scroll-thumb: #4a4a4a;
+        --alfred-scroll-thumb-hover: #6e6e6e;
         scrollbar-color: var(--alfred-scroll-thumb) var(--alfred-scroll-track);
         scrollbar-width: thin;
     }
@@ -72,8 +72,8 @@ body.alfred-v2 {
         }
 
         html:has(> body.alfred-v2)::-webkit-scrollbar {
-            width: 10px;
-            height: 10px;
+            width: 8px;
+            height: 8px;
         }
 
         html:has(> body.alfred-v2)::-webkit-scrollbar-track,
