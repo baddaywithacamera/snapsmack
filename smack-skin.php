@@ -957,7 +957,7 @@ if (!empty($google_families)) {
 }
 .skin-card-screenshot {
     width: 100%;
-    height: 180px;
+    aspect-ratio: 16 / 9;
     background: rgba(128,128,128,0.08);
     display: flex;
     align-items: center;
@@ -968,7 +968,7 @@ if (!empty($google_families)) {
 .skin-card-screenshot img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
     display: none;
 }
 .skin-card-screenshot img.ss-active { display: block; }
@@ -2412,7 +2412,7 @@ function openSkinModal(slug) {
     if (skin.screenshots.length > 0) {
         skin.screenshots.forEach(function(s) {
             ssHtml += '<div style="flex:1;position:relative;aspect-ratio:16/9;overflow:hidden;cursor:pointer;" onclick="openScreenshotLightbox(\'' + s.src.replace(/'/g, "\\'") + '\',\'' + s.label.replace(/'/g, "\\'") + '\')">' +
-                '<img src="' + s.src + '" alt="' + s.label + '" style="width:100%;height:100%;object-fit:cover;display:block;" loading="lazy">' +
+                '<img src="' + s.src + '" alt="' + s.label + '" style="width:100%;height:100%;object-fit:contain;display:block;" loading="lazy">' +
                 '<div style="position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,0.6);color:var(--text, #fff);font-size:0.65rem;text-transform:uppercase;letter-spacing:1px;padding:4px 8px;text-align:center;">' + s.label + '</div>' +
                 '</div>';
         });
