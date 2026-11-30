@@ -42,7 +42,7 @@ import hashlib
 import json
 import os
 import sys
-from typing import Optional, Tuple
+from typing import Callable, Optional, Tuple
 
 
 class CertificateChanged(Exception):
@@ -138,16 +138,24 @@ def publicly_valid(host: str, port: int, timeout: int = 15) -> Tuple[bool, str]:
 
 
 def check_connection(ftp_tls, host: str, port: int, store: Optional[PinStore] = None,
-                     log=None) -> str:
+                     log=None, confirm: Optional[Callable[[str, int, Optional[str], str], bool]] = None,
+                     publicly_verified: bool = False) -> str:
     """Call right after `ftp.auth()` (the TLS handshake). Returns the fingerprint
     in use. Raises CertificateChanged when the operator must decide."""
     store = store or PinStore()
     sock = getattr(ftp_tls, "sock", None)
     der = sock.getpeercert(binary_form=True) if sock is not None else None
     if not der:
+        if confirm is not None:
+            raise RuntimeError("The FTPS server did not supply a certificate.")
         return ""
     fp = fingerprint(der)
     known = store.get(host, port)
+    if confirm is not None and known != fp:
+        if (known is not None or not publicly_verified) and not confirm(host, port, known, fp):
+            raise RuntimeError("The owner declined this FTPS certificate.")
+        store.set(host, port, fp, "accepted by operator")
+        return fp
     if known is None:
         store.set(host, port, fp, "first connection")
         if log: log(f"FTPS: remembered {host}'s certificate ({fp[:23]}…)")
