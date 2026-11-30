@@ -665,6 +665,11 @@ figcaption {
     margin-bottom: 20px;
 }
 
+/* Match the spacing above the gallery when portfolio prose continues below it. */
+.alfred-v2 .post-content > .snap-portfolio-gallery + p {
+    margin-block-start: 40px;
+}
+
 /* Footer and archive lightbox */
 .alfred-v2 #system-footer {
     padding: 60px 0;
