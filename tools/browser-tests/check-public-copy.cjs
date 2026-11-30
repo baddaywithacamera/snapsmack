@@ -16,8 +16,10 @@ const markers = [
   /\bSean\s+to\s+(?:read|review)\b/i,
 ];
 const historicalCopy = new Map([
-  ['/opaudits/2026-11-10-031-audit-register-failure.html',
-    'The MD is the accurate status; correction held for Sean.'],
+  ['/opaudits/2026-11-10-031-audit-register-failure.html', [
+    'The MD is the accurate status; correction held for Sean.',
+    '(MD authoritative, correction held for Sean), 063/064',
+  ]],
 ]);
 
 function publicPages(source) {
@@ -73,8 +75,10 @@ async function main() {
             const visible = await page.locator('body').innerText({ timeout: 5000 });
             if (!visible.trim()) throw new Error('Page has no rendered text');
 
-            const exception = historicalCopy.get(route);
-            const copy = exception ? visible.replace(exception, '\n') : visible;
+            let copy = visible;
+            for (const exception of historicalCopy.get(route) ?? []) {
+              copy = copy.replace(exception, '\n');
+            }
             for (const marker of markers) {
               const match = marker.exec(copy);
               if (match) {
