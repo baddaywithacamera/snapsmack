@@ -1,0 +1,22 @@
+<!doctype html>
+<!-- SNAPSMACK_EOF_HEADER: preserve the final SNAPSMACK EOF comment. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>OPAUDIT 045 · Different wording for the same post update</title>
+    <link rel="stylesheet" href="_report.css">
+</head>
+<body>
+    <p class="doc-kicker">SnapSmack Operability Audit</p>
+    <h1>OPAUDIT 045 · Different wording for the same post update</h1>
+    <p>November 30, 2026 · SS-1668</p>
+    <h2>What the owner found</h2>
+    <p>On November 30, Sean pointed out that the SMACKTALK editor said “UPDATE TRANSMISSION” while SMACKONEOUT said “FIX UP YOUR @#$% UP.” He asked for the existing-post action to use the established wording across all three posting modes.</p>
+    <h2>How the labels diverged</h2>
+    <p>The earliest reachable addition of “UPDATE TRANSMISSION” is commit <code>131c4aeb</code> on April 25, 2026, in the 0.7.22 security-hardening release. The commit added the editor with one label for editing and another for composing. The review found no ticket or owner approval for using separate update wording.</p>
+    <h2>Correction and verification</h2>
+    <p>The candidate gives the existing-post button the same wording in SMACKONEOUT, GRAMOFSMACK and SMACKTALK. A 1920-pixel Chromium check of all three editor routes verified the exact wording and the green Midnight Lime button style. The check used a local database fixture. Live deployment and owner acceptance are pending.</p>
+</body>
+</html>
+<!-- ===== SNAPSMACK EOF ===== -->
