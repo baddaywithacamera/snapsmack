@@ -57,6 +57,48 @@ body {
     text-shadow: var(--ip-ink-bleed, none);
 }
 
+/* Match the document and scroll stage scrollbars to the paper variant. */
+@media (forced-colors: none) {
+    :is(body.impact-printer-v2, body.impact-printer-v2 #scroll-stage) {
+        --ip-scroll-track: var(--bg-primary, #f0ede5);
+        --ip-scroll-thumb: color-mix(in srgb, var(--ip-scroll-track) 86%, var(--text-primary, #2a2520));
+        --ip-scroll-thumb-hover: color-mix(in srgb, var(--ip-scroll-track) 70%, var(--text-primary, #2a2520));
+        scrollbar-color: var(--ip-scroll-thumb) var(--ip-scroll-track);
+        scrollbar-width: thin;
+    }
+
+    body.impact-printer-v2 :where(*) {
+        scrollbar-color: auto;
+    }
+
+    /* Chromium and WebKit need auto to paint the interactive pseudo-elements. */
+    @supports selector(::-webkit-scrollbar) {
+        :is(body.impact-printer-v2, body.impact-printer-v2 #scroll-stage) {
+            scrollbar-color: auto;
+            scrollbar-width: auto;
+        }
+
+        :is(body.impact-printer-v2, body.impact-printer-v2 #scroll-stage)::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        :is(body.impact-printer-v2, body.impact-printer-v2 #scroll-stage)::-webkit-scrollbar-track,
+        :is(body.impact-printer-v2, body.impact-printer-v2 #scroll-stage)::-webkit-scrollbar-corner {
+            background-color: var(--ip-scroll-track);
+        }
+
+        :is(body.impact-printer-v2, body.impact-printer-v2 #scroll-stage)::-webkit-scrollbar-thumb {
+            background-color: var(--ip-scroll-thumb);
+            border: 1px solid var(--ip-scroll-track);
+            border-radius: 5px;
+        }
+
+        :is(body.impact-printer-v2, body.impact-printer-v2 #scroll-stage)::-webkit-scrollbar-thumb:hover {
+            background-color: var(--ip-scroll-thumb-hover);
+        }
+    }
+}
 /* ==========================================================================
    LAYOUT STRUCTURE
    ========================================================================= */
