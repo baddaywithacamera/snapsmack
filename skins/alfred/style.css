@@ -194,7 +194,7 @@ body.alfred-v2 {
 /* The CMS may supply a heading with children or a search item. */
 .alfred-v2 .main-menu > .nav-has-children > :is(a, span) {
     position: relative;
-    padding-inline-end: 14px;
+    padding-inline-end: 15px;
 }
 .alfred-v2 .main-menu > .nav-has-children > :is(a, span)::after {
     content: "";
@@ -203,6 +203,9 @@ body.alfred-v2 {
     inset-block-start: 28px;
     border-inline: 4px solid transparent;
     border-top: 4px solid currentColor;
+}
+.alfred-v2 .main-menu > .header-search:not(.alfred-search-fallback) {
+    inline-size: 182px;
 }
 .alfred-v2 .main-menu:has(> .header-search:not(.alfred-search-fallback)) > .alfred-search-fallback {
     display: none;
@@ -436,13 +439,12 @@ body.alfred-v2.archive-page #scroll-stage {
     margin-block: 1.38em .7em;
 }
 .alfred-v2 .post-content :where(ul, ol) {
-    display: flow-root;
     margin-block: 8px;
     margin-inline: 24px 0;
     padding-inline-start: 0;
 }
 .alfred-v2 .post-content :where(ul, ol) > li {
-    margin-block-end: .4em;
+    margin-block-end: .5em;
 }
 .alfred-v2 .post-content :where(blockquote) {
     padding: 1.875rem;
@@ -499,6 +501,11 @@ figcaption {
     inline-size: auto;
     max-inline-size: 100%;
     opacity: 1;
+}
+.alfred-v2 .smacktalk-post .snap-comments {
+    margin-block: 8px;
+    margin-inline: 24px 0;
+    padding: 0;
 }
 .alfred-v2 .post-signature--closing img {
     width: min(340px, 72%);
