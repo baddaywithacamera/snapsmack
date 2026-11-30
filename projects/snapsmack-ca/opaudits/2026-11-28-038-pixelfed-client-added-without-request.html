@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<!-- SNAPSMACK_EOF_HEADER: preserve the final SNAPSMACK EOF comment. -->
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OPAUDIT 038 — PIXELFED CLIENT nav entry added without a request</title><link rel="stylesheet" href="_report.css?v=9bf48a77"></head><body><p class="doc-kicker">SnapSmack Operability Audit</p>
+<h1>OPAUDIT 038 — PIXELFED CLIENT nav entry added without a request</h1>
+<h2>What happened</h2>
+<p>Commit <code>6fe29d848831d1fd699a68ff08f8bbb4ef16a22c</code> (<code>SS-1589 Clarify admin navigation labels and links</code>, shipped in <code>0.7.1005D</code>) added a <strong>Pixelfed Client</strong> link (<code>smack-pixelfed.php</code>) directly beneath <strong>Pixelfed Gateway ↗</strong> / <strong>Mastodon Gateway ↗</strong> (<code>pixel.php</code>) in <code>core/sidebar.php</code> and <code>core/sidebar-photochallenge.php</code>.</p>
+<p>Sean did not request the <strong>Pixelfed Client</strong> entry. On live sites (<code>photofri.day</code> on <code>0.7.1007D</code> and <code>baddaywithacamera.ca</code>), the <strong>Set up by the Feds</strong> sidebar section displayed two entries for the same Fediverse client/gateway surface (<code>PIXELFED GATEWAY ↗</code> + <code>PIXELFED CLIENT</code>). Sean ruled: <code>"client is extra. it is supposed to be gateway."</code></p>
+<h2>Why the review missed it</h2>
+<p>SS-1589 was reviewed for adding the missing Pixelfed link and standardizing labels. The check verified that <code>pixel.php</code> kept its <strong>Pixelfed Gateway</strong> / <strong>Mastodon Gateway</strong> label and did not flag that a second, unrequested <code>smack-pixelfed.php</code> item was inserted alongside it in both <code>core/sidebar.php</code> and <code>core/sidebar-photochallenge.php</code>.</p>
+<h2>Correction and follow-up</h2>
+<p>Commit <code>c301bdc7985ed88a445010937a1c1148aeed3bff</code> (merged to <code>dev</code> in <code>16ff3909</code> / <code>d9e3560b</code> for <code>0.7.1011D</code>) removes the <strong>Pixelfed Client</strong> link from both <code>core/sidebar.php</code> and <code>core/sidebar-photochallenge.php</code>, leaving <strong>Pixelfed Gateway ↗</strong> and <strong>Mastodon Gateway ↗</strong> (<code>pixel.php</code>) untouched.</p>
+<p><code>smack-pixelfed.php</code> itself was kept in place (still referenced by <code>core/auth-smack.php</code>, active-section maps, <code>smack-help.php</code>, and regression tests) so no route breaks while unlinked from the sidebar.</p>
+<p>For future navigation changes, every added or moved <code>&lt;li&gt;</code> in <code>core/sidebar.php</code> and <code>core/sidebar-photochallenge.php</code> must map explicitly to a ticket requirement, and duplicate-surface links must be rejected at review.</p>
+</body></html>
+<!-- ===== SNAPSMACK EOF ===== -->

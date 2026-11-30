@@ -1,0 +1,19 @@
+<!doctype html>
+<!-- SNAPSMACK_EOF_HEADER: preserve the final SNAPSMACK EOF comment. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OPAUDIT 044 — ALFRED stylesheet provenance</title><link rel="stylesheet" href="_report.css"></head>
+<body><p class="doc-kicker">SnapSmack Operability Audit</p>
+<h1>OPAUDIT 044 — ALFRED stylesheet provenance</h1>
+<p>29 November 2026. Muse approved the report and the replacement source. Registry replacement is pending.</p>
+<h2>What Sean ordered</h2>
+<p>Sean says the original assignment was to rewrite the ALFRED stylesheet. The November 29 Brain Trust instruction at message 10069 restates that requirement. The original assignment timestamp has yet to be verified.</p>
+<h2>What was built</h2>
+<p>ALFRED entered the repository on June 9, 2026, in commit 5c9ccf5a as a Hitchcock-faithful skin. At GitHub dev db0f979c, ALFRED 0.7.32 still contained verbatim and adapted CSS from Anders Norén’s Hitchcock theme. The audit compared the exact dev tree with the official Hitchcock 2.2.1 ZIP. It found 1,084 matching nonblank lines across 105 ordered runs of at least four lines, after normalizing whitespace. The line ledger lists both sources and separates common isolated CSS from consecutive copied sections.</p>
+<p>The PHP review found one CMS template and no skin-owned functions, hooks, settings reads, database calls or writes. The current header photograph was not in Hitchcock. The historical Hitchcock background had already been replaced. The bundled font binaries carry their own notices. The four Droid Serif files identify Apache 2.0. The three Montserrat files identify the SIL Open Font License.</p>
+<p>The affected ALFRED version was in Sean’s closed-alpha registry. Sean was the only person who could download it. No public distribution occurred. McCormick was in maintenance during this audit. Browser checks used a local reconstruction of its portfolio pages. The held COMRADE branch inherited the stylesheet, and it was not packaged or published.</p>
+<h2>Why review missed it</h2>
+<p>The recorded reviews checked geometry, rendering, and whether the skin used CMS display helpers. Those checks covered the output. They did not compare the stylesheet source to the reference theme. Visual similarity was expected, so the screenshots could not establish how the CSS was written. The source-level comparison at messages 10059 and 10063 exposed the gap.</p>
+<h2>Correction and future review</h2>
+<p>ALFRED 0.7.33 was rebuilt from rendered measurements. The local McCormick portfolio was checked in a browser at 1920, 1440 and 1024 pixels. The final provenance check found zero matching runs of four or more lines. Muse approved the clean source at 97b85be7, including the scrollbar fix, and approved this report. The reviewed source is on dev. Sean’s Skin Packager push and live installation are pending.</p>
+<p>Add a provenance check to skin review when a skin uses an external design reference. Record the exact reference version and files. Compare authored CSS and executable skin assets with that source and give Muse a short ledger of any matches, along with font and artwork notices. Resolve any substantive matches before the package can pass. Keep the visual and provenance checks separate so either can independently fail.</p>
+</body></html>
+<!-- ===== SNAPSMACK EOF ===== -->

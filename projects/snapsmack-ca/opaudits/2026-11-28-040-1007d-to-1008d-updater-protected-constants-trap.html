@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<!-- SNAPSMACK_EOF_HEADER: preserve the final SNAPSMACK EOF comment. -->
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OPAUDIT 040 — 1007D to 1008D update failed on 24 of 27 sites (protected constants.php trap)</title><link rel="stylesheet" href="_report.css?v=9bf48a77"></head><body><p class="doc-kicker">SnapSmack Operability Audit</p>
+<h1>OPAUDIT 040 — 1007D to 1008D update failed on 24 of 27 sites (protected constants.php trap)</h1>
+<h2>What happened</h2>
+<p>The <code>0.7.1007D</code> to <code>0.7.1008D</code> fleet update failed on 24 of 27 spokes. <code>core/constants.php</code> is protected across updates (never overwritten on an existing install because site configuration lived there), so a helper introduced in the new <code>core/constants.php</code> was absent on already-installed <code>1007D</code> sites when the updated <code>smack-update.php</code> / <code>core/updater.php</code> ran, causing a fatal error on <strong>CHECK NOW</strong>.</p>
+<p>This was the same failure mode recorded earlier on <code>0.7.464</code>: updater and runtime code assumed a symbol from <code>core/constants.php</code> existed on disk even though <code>core/constants.php</code> is not replaced during an in-place upgrade.</p>
+<h2>Why the review missed it</h2>
+<p>Unit checks and fresh-tree runs load the new <code>core/constants.php</code> from the checkout rather than an older site's frozen <code>core/constants.php</code>. Without an in-place upgrade test starting from the prior shipped build's protected files, the missing helper did not surface until fleet rollout.</p>
+<h2>Correction and follow-up</h2>
+<p>Commit <code>e78dc49b</code> (merged via <code>903bda57</code>, shipped in <code>0.7.1009D</code>) moves the helper / compatibility guard out of the frozen <code>core/constants.php</code> assumption so update checks and updater runs succeed with an older <code>core/constants.php</code> on disk.</p>
+<p>The release gate now requires loopback in-place upgrade receipts starting from actual prior shipped archives (<code>1009D</code> and <code>1010D</code>) rather than testing only against a fresh checkout. Any site still stranded on <code>0.7.1007D</code> (such as <code>photofri.day</code>) requires restoring the missing helper once in the owner's PROX VOX window so <code>smack-update.php</code> can pull current builds.</p>
+</body></html>
+<!-- ===== SNAPSMACK EOF ===== -->
