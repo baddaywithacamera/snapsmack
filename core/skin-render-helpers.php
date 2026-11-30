@@ -321,7 +321,10 @@ function snap_render_navigation_tree(array $items, int $depth = 0): string {
         // inside, not the location, and two aria-current values in one menu
         // announce two current pages.
         $current = !empty($item['current']) ? ' aria-current="page"' : '';
-        if ($url === '') $html .= '<span>' . $label . '</span>';
+        if ($url === '') {
+            $folder = $hasChildren ? ' role="button" tabindex="0" aria-expanded="false"' : '';
+            $html .= '<span' . $folder . '>' . $label . '</span>';
+        }
         else $html .= '<a href="' . snap_escape_url($url) . '"' . (($item['target'] ?? '') === '_blank' ? ' target="_blank" rel="noopener noreferrer"' : '') . $current . '>' . $label . '</a>';
         if ($hasChildren) $html .= '<ul class="nav-submenu">' . snap_render_navigation_tree($children, $depth + 1) . '</ul>';
         $html .= '</li>';

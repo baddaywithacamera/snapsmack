@@ -818,6 +818,7 @@ function snapsmack_public_engine_assets(): array
         'scripts' => ['smack-thomas',
          'asset:public:ss-engine-public-help',
          'asset:public:ss-engine-consent',
+         'asset:public:ss-engine-nav-dropdown',
          // THE KEYBOARD ENGINE, which core/meta.php shipped to every skin
          // before the conversion. Afterwards only the 24 skins that happened
          // to declare smack-keyboard in their own manifest had it, so six lost
