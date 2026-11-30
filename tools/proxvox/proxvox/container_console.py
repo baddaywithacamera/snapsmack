@@ -25,7 +25,8 @@ class PVEConsole:
     def run(self, command: str) -> str:
         marker = "__PROXVOX_DONE_%s__" % uuid.uuid4().hex
         wrapped = "%s\nprintf '\\n%s:%%s\\n' $?\n" % (command, marker)
-        self._websocket.send("0:%d:%s" % (len(wrapped.encode("utf-8")), wrapped))
+        payload = wrapped.encode("utf-8")
+        self._websocket.send_binary(("0:%d:" % len(payload)).encode("ascii") + payload)
         completion = re.compile(rb"(?:^|\n)" + marker.encode("ascii") + rb":([0-9]+)\r?\n")
         output = bytearray(self._prefix)
         self._prefix = b""
@@ -99,12 +100,13 @@ def connect_console(*, base_url: str, node: str, vmid: int, port: int,
         )
         if any(ch in username + vncticket for ch in "\r\n\x00"):
             raise ValueError("Invalid terminal authentication input.")
-        ws.send("%s:%s\n" % (username, vncticket))
+        ws.send_binary(("%s:%s\n" % (username, vncticket)).encode("utf-8"))
         answer = ws.recv()
         if isinstance(answer, str):
             answer = answer.encode("utf-8")
         if not answer or not answer.startswith(b"OK"):
             raise RuntimeError("The terminal authentication was refused.")
+        ws.send_binary(b"1:120:40:")
     except Exception:
         if ws is not None:
             try:

@@ -6,7 +6,7 @@
 
 import hashlib
 import re
-from unittest.mock import Mock
+from unittest.mock import Mock, call
 
 import pytest
 
@@ -31,12 +31,15 @@ def test_console_waits_for_handshake_and_a_real_completion(monkeypatch):
         vncticket="terminal-ticket", pve_ticket="api-ticket", username="proxvox@pve",
         certificate_sha256=hashlib.sha256(cert).hexdigest(),
     )
-    ws.send.assert_called_once_with("proxvox@pve:terminal-ticket\n")
+    assert ws.send_binary.call_args_list == [
+        call(b"proxvox@pve:terminal-ticket\n"), call(b"1:120:40:"),
+    ]
     assert connect.call_args.kwargs["subprotocols"] == ["binary"]
 
     def reply_to_command():
-        _, count, command = ws.send.call_args.args[0].split(":", 2)
-        assert int(count) == len(command.encode("utf-8"))
+        kind, count, payload = ws.send_binary.call_args.args[0].split(b":", 2)
+        assert kind == b"0" and int(count) == len(payload)
+        command = payload.decode("utf-8")
         marker = re.search("__PROXVOX_DONE_[a-f0-9]+__", command)[0]
         for chunk in (command.encode("utf-8"), b"\r\nworked\r\n",
                       marker[:15].encode(), marker[15:].encode() + b":0\r\n"):
