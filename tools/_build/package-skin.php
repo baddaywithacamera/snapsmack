@@ -360,6 +360,7 @@ foreach ($slugs as $slug) {
         continue;
     }
 
+    $zip->addEmptyDir($slug);
     $file_count   = add_directory_to_zip($zip, $skin_path, $slug, $exclude);
     $smack_hashes = collect_smackback_hashes($skin_path, $slug, $exclude);
 
