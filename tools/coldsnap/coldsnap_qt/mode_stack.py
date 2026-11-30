@@ -100,8 +100,8 @@ class StackMode(QWidget):
         self.cut_b.slider.sliderReleased.connect(self._reslice)
         tb.addWidget(self.cut_a)
         tb.addWidget(self.cut_b)
+        tb.addWidget(hint("Band preview (how the row lands):"))
         band_row = QHBoxLayout()
-        band_row.addWidget(hint("Band preview (how the row lands):"))
         self.band_host = QHBoxLayout()
         band_row.addLayout(self.band_host)
         band_row.addStretch(1)
@@ -207,7 +207,8 @@ class StackMode(QWidget):
         post.body.addWidget(field_label("Caption"))
         # Same shortcode toolbar the CMS carousel editor puts on this field;
         # BIGGIE face builds the same caption out of blocks.
-        self.caption_edit = BodyEditor(allow_mosaic=False, simple_height=84, rich=False)
+        self.caption_edit = BodyEditor(allow_mosaic=False, simple_height=84, rich=False,
+                                       paragraph_on_enter=True)
         post.body.addWidget(self.caption_edit)
 
         ai_row = QHBoxLayout()
@@ -471,22 +472,18 @@ class StackMode(QWidget):
             else:
                 labels = ("Left / Top", "Middle", "Right / Bottom")
                 for i, slot in enumerate(self._trig_slots):
-                    row = QHBoxLayout()
+                    header = QHBoxLayout()
                     tag = QLabel(labels[i])
                     tag.setObjectName("CardTitle")
-                    tag.setFixedWidth(96)
-                    row.addWidget(tag)
-                    self._render_image_row(row, slot, slot_idx=i)
+                    header.addWidget(tag)
+                    header.addStretch(1)
                     add = QPushButton("+ photos")
                     add.clicked.connect(lambda _=False, i=i: self._add_to_slot(i))
-                    row.addWidget(add)
-                    row.addStretch(1)
-                    self.strip_col.addLayout(row)
+                    header.addWidget(add)
+                    self.strip_col.addLayout(header)
+                    self._render_image_grid(slot, slot_idx=i)
         else:
-            row = QHBoxLayout()
-            self._render_image_row(row, self._work_images, slot_idx=None)
-            row.addStretch(1)
-            self.strip_col.addLayout(row)
+            self._render_image_grid(self._work_images, slot_idx=None)
         self._render_band()
         self._reflect_ctrl_enabled()   # every photo mutation lands here
         n = (sum(len(s) for s in self._trig_slots) if self._kind() == "trigram"
@@ -494,10 +491,13 @@ class StackMode(QWidget):
         self.photos_sec.header.setText(
             f"PHOTOS — {n} added" if n else "PHOTOS — none yet")
 
-    def _render_image_row(self, lay, images, slot_idx):
+    def _render_image_grid(self, images, slot_idx):
         if not images:
-            lay.addWidget(hint("(no photos)"))
+            self.strip_col.addWidget(hint("(no photos)"))
             return
+        grid = QGridLayout()
+        grid.setColumnStretch(2, 1)
+        self.strip_col.addLayout(grid)
         for i, im in enumerate(images):
             cell = QVBoxLayout()
             holder = QFrame()
@@ -524,7 +524,7 @@ class StackMode(QWidget):
             rm.clicked.connect(lambda _=False, im=im, s=slot_idx: self._remove(im, s))
             brow.addWidget(left); brow.addWidget(right); brow.addWidget(rm)
             cell.addLayout(brow)
-            lay.addLayout(cell)
+            grid.addLayout(cell, i // 2, i % 2)
 
     def _render_band(self):
         self._clear_layout(self.band_host)

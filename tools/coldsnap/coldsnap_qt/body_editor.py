@@ -14,8 +14,10 @@ toPlainText / setPlainText / clear so the modes barely change.
 # Missing or different = truncated/corrupted. Restore before saving.
 """
 
+import re
+
 from PySide6.QtCore import Qt, QRect, QSettings, QSize, Signal
-from PySide6.QtGui import QColor, QFont, QPainter
+from PySide6.QtGui import QColor, QFont, QPainter, QTextCursor
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QPlainTextEdit, QPushButton, QFrame
 
 
@@ -40,8 +42,9 @@ class _LineNumberArea(QWidget):
 class TwiggyEditor(QPlainTextEdit):
     """Dark, line-numbered plain-text shortcode editor for TWIGGY mode."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, *, paragraph_on_enter: bool = False):
         super().__init__(parent)
+        self._paragraph_on_enter = paragraph_on_enter
         self.setObjectName("TwiggyEditor")
         font = QFont("Consolas")
         font.setStyleHint(QFont.Monospace)
@@ -51,6 +54,43 @@ class TwiggyEditor(QPlainTextEdit):
         self.blockCountChanged.connect(self._update_line_area_width)
         self.updateRequest.connect(self._update_line_area)
         self._update_line_area_width(0)
+
+    def keyPressEvent(self, event):
+        if self._paragraph_on_enter and event.key() in (Qt.Key_Return, Qt.Key_Enter):
+            modifiers = event.modifiers() & ~Qt.KeypadModifier
+            if modifiers in (Qt.NoModifier, Qt.ShiftModifier):
+                if modifiers == Qt.ShiftModifier:
+                    self.insertPlainText("\n")
+                else:
+                    self._insert_paragraph_break()
+                event.accept()
+                return
+        super().keyPressEvent(event)
+
+    def _insert_paragraph_break(self):
+        cursor = self.textCursor()
+        start, end = cursor.selectionStart(), cursor.selectionEnd()
+        context = QTextCursor(self.document())
+        context.setPosition(max(0, start - 2))
+        context.setPosition(start, QTextCursor.KeepAnchor)
+        before = context.selectedText()
+        context.setPosition(end)
+        context.setPosition(min(self.document().characterCount() - 1, end + 2),
+                            QTextCursor.KeepAnchor)
+        after = context.selectedText()
+        adjacent = (len(before) - len(before.rstrip("\u2029"))
+                    + len(after) - len(after.lstrip("\u2029")))
+        if adjacent < 2:
+            self.insertPlainText("\n" * (2 - adjacent))
+        elif cursor.hasSelection():
+            cursor.removeSelectedText()
+
+    def insertFromMimeData(self, source):
+        if self._paragraph_on_enter and source.hasText():
+            text = source.text().replace("\r\n", "\n").replace("\r", "\n")
+            self.insertPlainText(re.sub(r"\n(?:[ \t]*\n){2,}", "\n\n", text))
+            return
+        super().insertFromMimeData(source)
 
     def line_number_area_width(self) -> int:
         digits = max(2, len(str(max(1, self.blockCount()))))
@@ -96,7 +136,7 @@ class BodyEditor(QWidget):
     changed = Signal()
     faceChanged = Signal(bool)  # True = BIGGIE visual, False = TWIGGY text
     def __init__(self, *, allow_mosaic: bool = False, simple_height: int = 84,
-                 rich: bool = True, parent=None):
+                 rich: bool = True, paragraph_on_enter: bool = False, parent=None):
         """rich=False (COLD ONE / COLD STACK): the plain box and bar only, no
         TWIGGY/BIGGIE pills, no canvas. Sean 2026-09-10: the advanced editor is
         for long-form (COLD TAKE) only."""
@@ -160,7 +200,7 @@ class BodyEditor(QWidget):
         s = QVBoxLayout(self._simple)
         s.setContentsMargins(0, 0, 0, 0)
         s.setSpacing(4)
-        self.editor = TwiggyEditor()
+        self.editor = TwiggyEditor(paragraph_on_enter=paragraph_on_enter)
         self.editor.setMinimumHeight(simple_height)
         self.bar = ShortcodeBar(self.editor)
         s.addWidget(self.bar)
