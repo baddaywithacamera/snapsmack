@@ -18,7 +18,7 @@
             "manifest_css_sha256": "f468a5ecd88eb36426dd3ff8065984b9bb503697e8d7d9baa2613229525439b7"
         },
         "aurora": {
-            "version": "1.0.62",
+            "version": "1.0.61",
             "files_sha256": "bcbe78347f50b0f59b1e9782ac1cf54989075c66cf8f19b40d3dd87296825462",
             "manifest_css_sha256": "f67477db80f99dfe768ffabd28206817df5b3c62d90a452a6ffc4979795552d3"
         },
@@ -43,7 +43,7 @@
             "manifest_css_sha256": "82dd12ca562dc273ad9c02d53eb2d180c944ab7ba2833eacbb1bbfd189e89c8c"
         },
         "game-on": {
-            "version": "0.1.44",
+            "version": "0.1.43",
             "files_sha256": "43e0eefd5a6fadfdcf25323eb6cb00cad9897d269b72f466e2e77b8592284ece",
             "manifest_css_sha256": "e3c6f2c2fb571c6ca6442303d6bd25e1d9d93fb1a6753007f2318120d8af4393"
         },
@@ -53,7 +53,7 @@
             "manifest_css_sha256": "93d33dcf7c3c8e09ce56384c3fdcf7bb150dd56cdad852cfb0d8b219458fb221"
         },
         "heuristic": {
-            "version": "0.1.22",
+            "version": "0.1.21",
             "files_sha256": "207cccfaee6f2de42325c5d6c0221929941ae6816df694f570e0ce96b2cbd220",
             "manifest_css_sha256": "cdc3124b68df1ed2adde3b6945b56d54738341ba30014969c06d8e98ea604236"
         },
@@ -73,7 +73,7 @@
             "manifest_css_sha256": "9f063a0c2f9bb2373403c8ae99ce96df101706f2b2e6b97728f72abe7122a3a0"
         },
         "jive-turkey": {
-            "version": "0.1.51",
+            "version": "0.1.50",
             "files_sha256": "c1d7189abfc9cec47b010158cbbd3e26d213f314af21a4324a027d15d43971d0",
             "manifest_css_sha256": "f5ade19134d0fe0731b124814ea8cf74151079a73356af70e3fe19cd87006aa7"
         },
@@ -88,7 +88,7 @@
             "manifest_css_sha256": "d140a8d1a2446bb436bf161c5223d8a1e02ba36b7607318565a7d1a9acaa09b7"
         },
         "parade": {
-            "version": "1.2.59",
+            "version": "1.2.58",
             "files_sha256": "3fa125ee44dea43d7c815f01ab29263629958e55ce19634a3032b8427a145303",
             "manifest_css_sha256": "d037815ba4381789c20187682fe43e93838442fe07473aba7a5e04f8929c51ed"
         },
@@ -118,7 +118,7 @@
             "manifest_css_sha256": "00f4c68332312cba078d32b419a366b7bec518ec322a17748e5c1884bc7245df"
         },
         "sliders": {
-            "version": "0.1.22",
+            "version": "0.1.21",
             "files_sha256": "44cb69d3ecc2df759cc25b137b7749677523a84ace7f9f5f10d26b28a629c423",
             "manifest_css_sha256": "649ec65c436bd7740d3f1301089d767ba3de976fff4e680d652d7a5d22579267"
         },
@@ -128,7 +128,7 @@
             "manifest_css_sha256": "c3b9279f81005d1fdb3cf36f5cdb5959de66924bd72dcc0f912d93ef1666f150"
         },
         "sudden-impact": {
-            "version": "1.0.29",
+            "version": "1.0.28",
             "files_sha256": "33d8414ba2cdda158fc04b4d046406efadd9d66b94f2a7f0bd04028a5deb02b5",
             "manifest_css_sha256": "79996a16f5aaad1ff09769a0188d5b3a3663bf239bc30d3ed854c84eb20d08b1"
         },
@@ -138,7 +138,7 @@
             "manifest_css_sha256": "355acaa76a8b27c202de6090980326edcf78f2ddc2af94a00498378dae67d7db"
         },
         "the-grid": {
-            "version": "1.3.65",
+            "version": "1.3.64",
             "files_sha256": "cd2367e3c50d5d6cba9ffa3e170ae290006e17c3326e5bc8fd16c000bfd29ad0",
             "manifest_css_sha256": "eab3f387f9f5546c00035c537a1bb0049f1003da547e89505cdde320f23fb01e"
         },
