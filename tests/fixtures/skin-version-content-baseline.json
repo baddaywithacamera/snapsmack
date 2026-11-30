@@ -27,6 +27,11 @@
             "files_sha256": "38aefc9e4fd3c7460c9b72e9fc660531dfcb0f9137978fad896c84d2400ec764",
             "manifest_css_sha256": "2190dc5b444023c881326610eea180b36ba855b894adf87a232d0d1038841df0"
         },
+        "comrade": {
+            "version": "0.1.0",
+            "files_sha256": "95cb2f982a1386e844127a2cd028387607a16ad8eb9675e7c7a32f66891144cd",
+            "manifest_css_sha256": "4727ac2afe36f7e0a3aad9faa16b18b40314f18a60d45e6efca0a093a4a4c69a"
+        },
         "full-monty": {
             "version": "0.1.12",
             "files_sha256": "f99bd02fe101ef44f8b89bf834a126ea24e6bc0981c0178e2131e6d1b88a822b",
