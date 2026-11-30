@@ -240,11 +240,6 @@ $STRANDED = [
  * declare it, and those were the only skins where it still worked.
  */
 $SKIN_DEPENDENT = [
-    'assets/js/ss-engine-nav-dropdown.js' =>
-        'Declared by 1 skin of 30 (instant-camera). If the dropdown is meant '
-        . 'to be a CMS behaviour it belongs on the strict path like Thomas now '
-        . 'is; if it is one skin\'s own, the legacy emitter should stop '
-        . 'claiming it. Needs a decision, not a repair.',
     'assets/js/ss-engine-rows.js' =>
         'Handle smack-rows, declared by 7 of 30. This one is EXPECTED and is '
         . 'not a stranding: the rows engine belongs to the SCROLL wall family '
