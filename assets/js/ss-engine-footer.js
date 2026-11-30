@@ -79,9 +79,10 @@ document.addEventListener('DOMContentLoaded', () => {
             else if (target === 'info') paneInfo.style.display = 'block';
             else if (target === 'help') paneHelp.style.display = 'block';
 
-            // Show footer and scroll into view
             footer.style.display = 'block';
-            scrollToDrawer();
+            if (target !== 'info' || !footer.hasAttribute('data-ss-info-manual-scroll')) {
+                scrollToDrawer();
+            }
         };
 
         // --- CLOSE (animated slide-up) ---

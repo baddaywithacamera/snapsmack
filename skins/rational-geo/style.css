@@ -482,7 +482,8 @@ small,
 
 #rg-photobox {
   display: flex;
-  justify-content: center;
+  /* Anchor the photo before the in-flow tray, even when the tray overflows. */
+  justify-content: flex-start;
   align-items: center;
   width: 100%;
   background-color: transparent;
