@@ -665,12 +665,9 @@ figcaption {
     margin-bottom: 20px;
 }
 
-/* Portfolio prose resumes below the gallery at the original page spacing. */
-.alfred-v2.page-slug-portfolio-seans-selections .post-content > .snap-portfolio-gallery + p {
-    margin-block-start: 10px;
-}
-.alfred-v2.page-slug-portfolio-grad-shoot .post-content > .snap-portfolio-gallery + p {
-    margin-block-start: 30px;
+/* Match the spacing above the gallery when portfolio prose continues below it. */
+.alfred-v2 .post-content > .snap-portfolio-gallery + p {
+    margin-block-start: 40px;
 }
 
 /* Footer and archive lightbox */
