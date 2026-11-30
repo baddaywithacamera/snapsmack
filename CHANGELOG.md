@@ -11,6 +11,8 @@
 # SnapSmack Changelog
 ## Unreleased
 
+## 0.7.1014D — opened
+
 ## 0.7.1013D — opened
 
 - Restore the Media Library name in the admin sidebar, library page, help, and settings picker.
