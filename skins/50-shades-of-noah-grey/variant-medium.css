@@ -15,6 +15,9 @@
 
 
 :root {
+    --noah-scroll-track: #3c3c3c;
+    --noah-scroll-thumb: #4d4d4d;
+    --noah-scroll-thumb-hover: #6d6d6d;
     --bg-primary:    #3c3c3c;
     --bg-secondary:  #484848;
     --static-card-bg:  #404040;
