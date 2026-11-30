@@ -2018,6 +2018,24 @@
             "purpose": "SnapSmack public navigation dropdown engine."
         },
         {
+            "file": "assets/js/ss-engine-nav-folder-keyboard.js",
+            "owner": "cms",
+            "scope": "public",
+            "registry_handle": "asset:public:ss-engine-nav-folder-keyboard",
+            "legacy_handle": null,
+            "callers": [
+                "core/footer.php",
+                "core/public-runtime.php"
+            ],
+            "security_signals": [],
+            "security_review": null,
+            "enable": "loaded by the strict public runtime and legacy public footer",
+            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "vendor": false,
+            "requires": [],
+            "purpose": "Shared keyboard disclosure for URL-less public navigation folders."
+        },
+        {
             "file": "assets/js/ss-engine-organized-mayhem.js",
             "owner": "cms",
             "scope": "public",

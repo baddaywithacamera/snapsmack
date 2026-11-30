@@ -51,7 +51,7 @@
 }
 
 /* Open folder menus must be able to leave the legacy 40px sticky bar. */
-nav > [class$="-sticky-nav-inner"]:has(.nav-has-children:is(:hover, .open) > .nav-submenu) {
+nav > [class$="-sticky-nav-inner"]:has(.nav-has-children:is(:hover, .open, [data-nav-folder-keyboard="open"]) > .nav-submenu) {
     overflow: visible;
 }
 

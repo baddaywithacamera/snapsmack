@@ -29,7 +29,7 @@
 
         // Escape closes the drawer and returns focus to the menu button.
         document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && toggle.classList.contains('active')) {
+            if (!e.defaultPrevented && e.key === 'Escape' && toggle.classList.contains('active')) {
                 toggle.classList.remove('active');
                 toggle.setAttribute('aria-expanded', 'false');
                 drawer.style.display = 'none';

@@ -100,6 +100,7 @@
 - **`ss-engine-mosaic-feed.js`** — Incremental MOSAIC block feed.
 - **`ss-engine-mosaic.js`** — Mosaic Layout Engine Renders inline image mosaics from [mosaic:ID] shortcodes.
 - **`ss-engine-nav-dropdown.js`** — SnapSmack public navigation dropdown engine.
+- **`ss-engine-nav-folder-keyboard.js`** — Shared keyboard disclosure for URL-less public navigation folders.
 - **`ss-engine-organized-mayhem.js`** — Organized Mayhem Tabletop Background FX Engine (spec: _spec/organized-mayhem-spec-v0.1.docx).
 - **`ss-engine-other-side.js`** — THE OTHER SIDE engine A deliberately small state engine for dual-reality skins.
 - **`ss-engine-overlay.js`** — Center Overlay Controller Shared overlay engine for skins that use the HTBS-style center-expand info/comments panel (Galleria, Hip to be Square).
