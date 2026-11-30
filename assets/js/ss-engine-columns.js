@@ -265,7 +265,7 @@
      * relayout. Because the
      * column placement is deterministic (item i -> shortest column at step i),
      * re-laying out with the new tiles appended leaves every earlier tile in the
-     * exact same spot â€” no reflow, no jump â€” it just extends the columns. Columns
+     * exact same spot — no reflow, no jump — it just extends the columns. Columns
      * have no ragged join, so appended pages flow in seamlessly. */
     function initInfiniteScroll() {
         var sentinel = document.querySelector('.scroll-wall-sentinel');
@@ -410,7 +410,7 @@
                 })
                 .catch(function () {
                     // A non-JSON response (another skin answering ?pg=wall) would
-                    // fail identically and retry forever â€” give up after a few.
+                    // fail identically and retry forever — give up after a few.
                     if (++fails >= MAX_FAILS) stop();
                 })
                 .then(function () {

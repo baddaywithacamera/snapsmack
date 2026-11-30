@@ -5,43 +5,43 @@
  * Parses shortcodes in content and converts them to rich HTML.
  *
  * Supported shortcodes:
- *   [img:ID|size|align]              â€” inline image from media library or posts
- *   [columns=N] ... [col] ... [/columns] â€” multi-column grid layout
- *   [dropcap]X[/dropcap]            â€” decorative first-letter dropcap
- *   [spacer:N]                       â€” vertical gap (1â€“100 pixels)
- *   [post_count]                     â€” total published images
- *   [site_name]                      â€” site name from settings
- *   [site_url]                       â€” site URL from settings
- *   [current_year]                   â€” four-digit current year
- *   [years_since year="" month="" day=""] â€” years elapsed since a date
- *   [random_image]                   â€” renders a random published image
- *   [latest_image]                   â€” renders the most recent published image
- *   [archive_link]                   â€” anchor to archive (blank if disabled)
- *   [gallery_link]                   â€” anchor to floating gallery (blank if disabled)
- *   [newest_post]                    â€” date of most recent post
- *   [oldest_post]                    â€” date of first post
- *   [embed:key]                      â€” named HTML embed from Smack Your Scripts Up!
- *   Bare YouTube URLs                â€” privacy-enhanced inline video player
- *   [fedi_handle]                    â€” blog's own fediverse @handle as a follow link (blank if federation off)
+ *   [img:ID|size|align]              — inline image from media library or posts
+ *   [columns=N] ... [col] ... [/columns] — multi-column grid layout
+ *   [dropcap]X[/dropcap]            — decorative first-letter dropcap
+ *   [spacer:N]                       — vertical gap (1–100 pixels)
+ *   [post_count]                     — total published images
+ *   [site_name]                      — site name from settings
+ *   [site_url]                       — site URL from settings
+ *   [current_year]                   — four-digit current year
+ *   [years_since year="" month="" day=""] — years elapsed since a date
+ *   [random_image]                   — renders a random published image
+ *   [latest_image]                   — renders the most recent published image
+ *   [archive_link]                   — anchor to archive (blank if disabled)
+ *   [gallery_link]                   — anchor to floating gallery (blank if disabled)
+ *   [newest_post]                    — date of most recent post
+ *   [oldest_post]                    — date of first post
+ *   [embed:key]                      — named HTML embed from Smack Your Scripts Up!
+ *   Bare YouTube URLs                — privacy-enhanced inline video player
+ *   [fedi_handle]                    — blog's own fediverse @handle as a follow link (blank if federation off)
  *   [pc_prompt which="next|current" field="prompt|tag|drop|open|close|friday" format="" empty=""]
- *                                    â€” live PHOTO CHALLENGE schedule read from the prompt queue
- *   [game_scores]                    â€” current and historical game leaderboards
+ *                                    — live PHOTO CHALLENGE schedule read from the prompt queue
+ *   [game_scores]                    — current and historical game leaderboards
  *
  * SMACKONEOUT + SMACKTALK only (not carousel/GRAMOFSMACK):
- *   [lede]text[/lede]                â€” large grey introductory paragraph
- *   [callout]text[/callout]          â€” red left-border info/warning box
- *   [kicker]text[/kicker]            â€” small uppercase label above a heading
- *   [dict word="" phon="" pos=""]def[/dict] â€” full-width dictionary interstitial
- *   [list bullet="check|arrow"]a|b|c[/list] â€” styled list, pipe-separated items
- *   [btn href="" style="primary|secondary"]label[/btn] â€” call-to-action button
+ *   [lede]text[/lede]                — large grey introductory paragraph
+ *   [callout]text[/callout]          — red left-border info/warning box
+ *   [kicker]text[/kicker]            — small uppercase label above a heading
+ *   [dict word="" phon="" pos=""]def[/dict] — full-width dictionary interstitial
+ *   [list bullet="check|arrow"]a|b|c[/list] — styled list, pipe-separated items
+ *   [btn href="" style="primary|secondary"]label[/btn] — call-to-action button
  *   [card-grid cols="N" canvas="light|dark"]...[card label="" title="" tagline=""]...[/card]...[/card-grid]
  *   [accent-grid cols="N"]...[accent-card title=""]...[/accent-card]...[/accent-grid]
  *   [feature-box title=""]item one|item two|item three[/feature-box]
- *   [bio img="" name="" role=""]text[/bio] â€” portrait + bio copy
- *   [snapsmack_contact] â€” contact form (rendered by core/contact-form.php,
- *                         submitted by ss-engine-contact.js â†’ process-contact.php)
+ *   [bio img="" name="" role=""]text[/bio] — portrait + bio copy
+ *   [snapsmack_contact] — contact form (rendered by core/contact-form.php,
+ *                         submitted by ss-engine-contact.js → process-contact.php)
  *   [pocket_album album="N" src="" limit="N"]
- *                       â€” one album's photographs as a grid (SS-1575). src
+ *                       — one album's photographs as a grid (SS-1575). src
  *                         names another SnapSmack site; omitted means this
  *                         site's own album. limit is an author's subset, not
  *                         a cap: left out, the whole album renders.
@@ -59,7 +59,7 @@
 
 // ALT sanitize/escape helpers. Required here so snap_alt_attr() is available to
 // every render entry point that loads the parser (archive, index, page,
-// collection, â€¦) without each one re-declaring the include.
+// collection, …) without each one re-declaring the include.
 require_once __DIR__ . '/alt-text.php';
 
 
@@ -89,7 +89,7 @@ class SnapSmack {
     // =========================================================================
 
     /**
-     * Main content parser â€” runs the full pipeline on raw textarea content.
+     * Main content parser — runs the full pipeline on raw textarea content.
      *
      * Pipeline order:
      *   1. Columns (extract and protect column blocks first)
@@ -112,7 +112,7 @@ class SnapSmack {
 
         // --- PHASE 1b: LAYOUT SHORTCODES ---
         // Must run before autoParagraph to avoid <p><div> nesting issues.
-        // SMACKONEOUT + SMACKTALK only â€” parser methods exist on all installs
+        // SMACKONEOUT + SMACKTALK only — parser methods exist on all installs
         // but these shortcodes only appear in non-carousel content.
         $content = $this->parseCardGrids($content);
         $content = $this->parseAccentGrids($content);
@@ -141,7 +141,7 @@ class SnapSmack {
         $content = $this->parseSpacers($content);
 
         // --- PHASE 6c: PROSE SHORTCODES ---
-        // Run after autoParagraph â€” inline/block replacements that don't
+        // Run after autoParagraph — inline/block replacements that don't
         // conflict with <p> wrapping.
         $content = $this->parseLede($content);
         $content = $this->parseCallout($content);
@@ -166,11 +166,11 @@ class SnapSmack {
         // --- PHASE 9: CONTACT FORM ---
         // [snapsmack_contact] expands to the contact form markup. Runs last,
         // after block-nesting cleanup, so the emitted <form> block is already
-        // outside any wrapping <p> â€” same reason parseMosaics runs here.
+        // outside any wrapping <p> — same reason parseMosaics runs here.
         $content = $this->parseContactForm($content);
 
         // --- PHASE 10: DISCOVERY FEED ---
-        // [photoblogs_feed] â†’ the photoblogs.fyi square-thumb grid. Block-level,
+        // [photoblogs_feed] → the photoblogs.fyi square-thumb grid. Block-level,
         // so it runs after block-nesting cleanup like the contact form / mosaics.
         $content = $this->parseFeed($content);
 
@@ -311,7 +311,7 @@ class SnapSmack {
     /**
      * Expand [snapsmack_contact] into the contact form. The rendered markup is
      * static (no session, no per-request token), so it is safe to page-cache;
-     * submission is handled by ss-engine-contact.js â†’ process-contact.php.
+     * submission is handled by ss-engine-contact.js → process-contact.php.
      */
     private function parseContactForm($content) {
         if (stripos($content, '[snapsmack_contact]') === false) {
@@ -344,11 +344,11 @@ class SnapSmack {
         //
         // Top-level block elements only. Child-only elements (li, td, th,
         // tr, thead, tbody) are always nested inside their parent block and
-        // must NOT appear in this list â€” otherwise the non-greedy .*? will
+        // must NOT appear in this list — otherwise the non-greedy .*? will
         // match <ul>...<li>...</li> as a single "block" and leave the rest
         // of the list orphaned as text that gets incorrectly wrapped in <p>.
         // NOTE: <p> IS included because the user's content may already
-        // contain <p> tags from the editor â€” these must be passed through,
+        // contain <p> tags from the editor — these must be passed through,
         // not wrapped in another <p>.
         $block_tags = 'p|h[1-6]|div|blockquote|ul|ol|table|figure|figcaption|pre|form|section|article|aside|nav|header|footer|details';
 
@@ -369,7 +369,7 @@ class SnapSmack {
             if ($trimmed === '') continue;
 
             // The backreference capture group (\2) produces bare tag-name
-            // segments like "ul", "h3" etc. â€” skip those.
+            // segments like "ul", "h3" etc. — skip those.
             if (preg_match('/^(?:' . $block_tags . ')$/i', $trimmed)) continue;
 
             // If this segment starts with a block-level tag, pass it through
@@ -405,13 +405,13 @@ class SnapSmack {
     // =========================================================================
 
     /**
-     * Parse [mosaic:ID] shortcodes into the <div class="snap-mosaic" data-mosaic="â€¦">
+     * Parse [mosaic:ID] shortcodes into the <div class="snap-mosaic" data-mosaic="…">
      * container that ss-engine-mosaic.js reads and packs into a justified tiled
      * gallery. A mosaic (snap_mosaics) stores an ordered JSON id list (column name
-     * `asset_ids`, kept for back-compat) â€” these are GALLERY image ids (snap_images),
+     * `asset_ids`, kept for back-compat) — these are GALLERY image ids (snap_images),
      * NOT Library assets: mosaic images are POST content and live in the Gallery.
      *
-     * Each id resolves to {src, full, width, height, alt, id} â€” the shape the engine
+     * Each id resolves to {src, full, width, height, alt, id} — the shape the engine
      * expects. snap_images already stores dimensions (img_width/img_height) and an
      * aspect thumbnail, so tiles load the light thumb while the lightbox opens the
      * full image (engine reads `full` for data-lightbox-src, falling back to `src`).
@@ -470,7 +470,7 @@ class SnapSmack {
             if (!is_array($weights)) $weights = [];
             $gap = max(0, min(20, (int)($mosaic['gap'] ?? 4)));
             // ARRANGEMENT. ss-engine-mosaic.js reads data-emphasis and falls back
-            // to 'natural' (the flattest block shape) when it is absent â€” which is
+            // to 'natural' (the flattest block shape) when it is absent — which is
             // what every essay mosaic silently got before this attribute existed.
             $emphasis = (string)($mosaic['emphasis'] ?? 'natural');
             if (!in_array($emphasis, ['natural', 'balanced', 'landscape', 'portrait'], true)) {
@@ -481,7 +481,7 @@ class SnapSmack {
             // SCROLL wall's shipped engines rather than new code: columns and square
             // via ss-engine-columns.js, rows via ss-engine-rows.js. Container class is
             // what each engine binds to; the item class is '.ss-masonry-item' for all
-            // three. Square needs no JS at all â€” it is native CSS Grid.
+            // three. Square needs no JS at all — it is native CSS Grid.
             $layout = (string)($mosaic['layout'] ?? 'asymmetric');
             $templates = ['one-left', 'one-right', 'three-across', 'one-top'];
             if (!in_array($layout, array_merge(['asymmetric', 'columns', 'rows', 'square', 'masonry', 'one-column'], $templates), true)) {
@@ -515,7 +515,7 @@ class SnapSmack {
                     'src'  => $base . $thumb_rel,   // light aspect thumb for the tile
                     'full' => $base . $full_rel,    // full image for the lightbox
                     // ALT (accessibility) with img_title fallback when blank. Rides
-                    // JSON â†’ JS â†’ element.alt (DOM property, never innerHTML), so
+                    // JSON → JS → element.alt (DOM property, never innerHTML), so
                     // json_encode is the correct escaping context here.
                     'alt'  => (string)(trim((string)($by_id[$iid]['img_alt'] ?? '')) !== ''
                                 ? $by_id[$iid]['img_alt']
@@ -559,7 +559,7 @@ class SnapSmack {
             }
 
             // Wall layouts. The engines read --ss-gap (and --ss-cols for columns)
-            // off the container, and read each tile's SHAPE from data-w / data-h â€”
+            // off the container, and read each tile's SHAPE from data-w / data-h —
             // never from the loaded image, because a lazy tile is a 1x1 placeholder
             // until it arrives. Emitting both attributes is what keeps lazy loading
             // and the layout correct at the same time.
@@ -679,7 +679,7 @@ class SnapSmack {
     /**
      * Parse [spacer:N] (vertical) and [hspacer:N] (horizontal) gap shortcodes.
      *
-     * Accepts pixel values 1â€“100. Values outside range are clamped.
+     * Accepts pixel values 1–100. Values outside range are clamped.
      * Renders as an empty div with an explicit height.
      */
     private function parseSpacers($content) {
@@ -689,7 +689,7 @@ class SnapSmack {
                 $horizontal = strtolower($matches[1]) === 'h';
                 $px = max(1, min(100, (int) $matches[2]));
                 if ($horizontal) {
-                    // Inline horizontal gap â€” e.g. between two inline images.
+                    // Inline horizontal gap — e.g. between two inline images.
                     return '<span class="snap-spacer-h" style="display:inline-block;width:'
                         . $px . 'px" aria-hidden="true"></span>';
                 }
@@ -736,10 +736,10 @@ class SnapSmack {
                     if ($trimmed === '' || $trimmed === '<br>' || $trimmed === '<br/>') continue;
 
                     if (str_starts_with($trimmed, '<div class="snap-inline-frame')) {
-                        // Block-level frame â€” output as-is, no <p> wrapper
+                        // Block-level frame — output as-is, no <p> wrapper
                         $output .= $trimmed . "\n";
                     } else {
-                        // Leftover text â€” strip leading/trailing <br> and re-wrap
+                        // Leftover text — strip leading/trailing <br> and re-wrap
                         $trimmed = preg_replace('/^(<br\s*\/?>)+|(<br\s*\/?>)+$/i', '', $trimmed);
                         $trimmed = trim($trimmed);
                         if ($trimmed !== '') {
@@ -755,7 +755,7 @@ class SnapSmack {
 
         // General block-in-paragraph cleanup. autoParagraph cannot protect
         // NESTED block elements (a [columns] wrapper holds inner column divs),
-        // so the wrapper leaks into <p> tags â€” e.g. <p><div class="snapsmack-
+        // so the wrapper leaks into <p> tags — e.g. <p><div class="snapsmack-
         // columns">. Unwrap any block element from a surrounding paragraph and
         // drop the empty / <br>-only paragraphs that get left behind.
         $block = 'div|figure|table|ul|ol|blockquote|section|article|header|footer|nav|aside|h[1-6]|pre|form|hr';
@@ -919,9 +919,9 @@ class SnapSmack {
         //   which="next"    = the soonest queued prompt that has not dropped yet
         //   which="current" = the prompt whose submission window is open now or
         //                     opens next (the one people are shooting for)
-        //   field: prompt (name) Â· tag (#hashtag) Â· drop (drop date/time) Â·
-        //          open / close (submission window, UTC) Â· friday (post-on date)
-        //   format = PHP date() format (optional) Â· empty = text when nothing is queued
+        //   field: prompt (name) · tag (#hashtag) · drop (drop date/time) ·
+        //          open / close (submission window, UTC) · friday (post-on date)
+        //   format = PHP date() format (optional) · empty = text when nothing is queued
         // Blank (or the empty= text) when the challenge tables don't exist here.
         $content = preg_replace_callback('/\[pc_prompt\b([^\]]*)\]/i', function ($m) {
             $attrs = [];
@@ -1045,9 +1045,9 @@ class SnapSmack {
                     // --- ASSET LOOKUP (PRIORITY 1) ---
                     // Try media assets first (smack-media.php uploads). The global
                     // per-asset border (width + colour) rides along on this existing
-                    // SELECT â€” zero extra queries, applied everywhere [img:ID] renders.
+                    // SELECT — zero extra queries, applied everywhere [img:ID] renders.
                     // Fallback SELECT (no border cols) protects blogs where the schema
-                    // sync hasn't added the columns yet â€” avoids an Unknown-column fatal.
+                    // sync hasn't added the columns yet — avoids an Unknown-column fatal.
                     try {
                         $stmt = $this->pdo->prepare("SELECT asset_path as path, asset_name as name, asset_alt as alt, asset_caption as caption, asset_border_width as bw, asset_border_color as bc FROM snap_assets WHERE id = ? LIMIT 1");
                         $stmt->execute([$id]);
@@ -1224,7 +1224,7 @@ class SnapSmack {
     }
 
     // =========================================================================
-    //  LAYOUT SHORTCODES (Phase 1b â€” before autoParagraph)
+    //  LAYOUT SHORTCODES (Phase 1b — before autoParagraph)
     // =========================================================================
 
     /**
@@ -1358,11 +1358,11 @@ class SnapSmack {
     }
 
     // =========================================================================
-    //  PROSE SHORTCODES (Phase 6c â€” after autoParagraph)
+    //  PROSE SHORTCODES (Phase 6c — after autoParagraph)
     // =========================================================================
 
     /**
-     * Parse [lede]text[/lede] â€” large grey introductory paragraph.
+     * Parse [lede]text[/lede] — large grey introductory paragraph.
      */
     private function parseLede(string $content): string {
         return preg_replace(
@@ -1373,7 +1373,7 @@ class SnapSmack {
     }
 
     /**
-     * Parse [callout]text[/callout] â€” red left-border info box.
+     * Parse [callout]text[/callout] — red left-border info box.
      * Inner content is auto-paragraphed.
      */
     private function parseCallout(string $content): string {
@@ -1387,7 +1387,7 @@ class SnapSmack {
     }
 
     /**
-     * Parse [kicker]text[/kicker] â€” small uppercase label above a heading.
+     * Parse [kicker]text[/kicker] — small uppercase label above a heading.
      */
     private function parseKicker(string $content): string {
         return preg_replace(
