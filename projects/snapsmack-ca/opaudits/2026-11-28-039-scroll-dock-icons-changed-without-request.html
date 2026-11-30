@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!-- SNAPSMACK_EOF_HEADER: preserve the final SNAPSMACK EOF comment. -->
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OPAUDIT 039 — SCROLL dock icons changed without a request</title><link rel="stylesheet" href="_report.css?v=9bf48a77"></head><body><p class="doc-kicker">SnapSmack Operability Audit</p>
+<h1>OPAUDIT 039 — SCROLL dock icons changed without a request</h1>
+<h2>What happened</h2>
+<p>On <code>usedcarparts.photoblogs.fyi</code> (running the <strong>SCROLL</strong> skin), the inline Social Dock icons (<code>Vero</code>, <code>Bluesky</code>, <code>Linktree</code>, <code>Website</code>) in the header row rendered as <strong>filled dark circles</strong> (<code>rgba(0, 0, 0, .7)</code>) with <strong>solid white glyphs</strong> (<code>#ffffff</code>), sitting directly beside SCROLL's own outlined transparent nav chips (<code>Home</code>, <code>Blogroll</code>, <code>Info</code>, <code>Search</code>, <code>Filter</code>).</p>
+<p>Sean did not request any change to SCROLL's header dock appearance. Three commits combined to produce the mismatch:</p>
+<ol>
+<li><code>9b7b972c</code> (<code>One precedence for both dock paths, and the admin stops claiming the skin owns it</code>) switched <code>core/skin-view-model.php</code> from skin-first to owner-first via <code>core/social-dock-appearance.php</code>. On <code>usedcarparts.photoblogs.fyi</code>, an older saved <code>social_dock_color_mode = 'light'</code> setting overrode SCROLL's <code>default_color_mode = 'dark'</code>, turning <code>--dock-bg</code> dark (<code>rgba(0,0,0,.7)</code>) and <code>--dock-icon</code> white (<code>#ffffff</code>).</li>
+<li><code>58e799b8</code> (<code>Use solid brand marks in the shared social dock</code>) and <code>1c2fde73</code> (<code>Draw Vero as a V and remove LinkedIn from the social dock</code>) replaced the outline brand <code>&lt;symbol&gt;</code> paths in <code>assets/icons/crop-circles.svg</code> with solid <code>fill="currentColor"</code> paths while leaving the five SCROLL nav symbols (<code>home</code>, <code>about</code>, <code>blogroll</code>, <code>search</code>, <code>filter</code>) as <code>stroke="currentColor"</code> line art.</li>
+</ol>
+<h2>Why the review missed it</h2>
+<p>Each change was verified against its own target: <code>9b7b972c</code> proved precedence order in unit tests, and <code>58e799b8</code> / <code>1c2fde73</code> verified solid brand marks in <code>tests/ss1555-social-dock-outline-regression.php</code> and ALFRED captures. Neither check inspected the rendered header of a live SCROLL site where <code>.scroll-sticky-nav .ss-grid-nav-link</code> sits inline next to <code>.social-dock-inline .dock-link</code>.</p>
+<h2>Correction and follow-up</h2>
+<p>Commits <code>807e66132ed2ac550a5e1e8a6afee977c60b691c</code> and <code>1cc8b1688314564dae5ed945eff1ec3e83128f08</code> (<code>SCROLL 0.1.83</code>) pin <code>.scroll-sticky-nav .social-dock-inline .dock-link</code> in <code>skins/scroll/style.css</code> to SCROLL's exact nav-chip values (<code>background: transparent; border-color: rgba(26, 26, 26, .3); color: #1a1a1a;</code>, hover <code>rgba(255, 255, 255, .95)</code> / <code>rgba(26, 26, 26, .7)</code>), with <code>1920</code>/<code>1440</code>/<code>1024</code> before/after captures committed in <code>_review/scroll-dock-icons/</code>. Shared <code>assets/icons/crop-circles.svg</code> and other skins were not altered.</p>
+<h3 class="page-break-before">Shared grid-nav / social-dock inventory (NOT CHECKED)</h3>
+<p>Eleven skins reference the grid-nav engine (<code>smack-grid-nav</code> in ten manifests plus <code>glide</code> via <code>grid-nav-links</code>), and <code>assets/css/ss-engine-grid-nav.css:100</code> pins only <code>width</code> and <code>height</code> on <code>.social-dock-inline .dock-link</code>. Only <strong>SCROLL</strong> renders the social dock inline inside the sticky nav row via <code>crop-circles</code>; the other ten skins render their own sticky navs with text-link <code>navigation-tree</code> and no inline dock:</p>
+<ul>
+<li><code>aurora</code> — text-link sticky nav, no inline dock (<strong>NOT CHECKED</strong> for floating dock vs nav appearance)</li>
+<li><code>game-on</code> — text-link sticky nav, no inline dock (<strong>NOT CHECKED</strong>)</li>
+<li><code>glide</code> — text-link sticky nav, no inline dock (<strong>NOT CHECKED</strong>)</li>
+<li><code>heuristic</code> — text-link sticky nav, no inline dock (<strong>NOT CHECKED</strong>)</li>
+<li><code>instant-camera</code> — text-link sticky nav, no inline dock (<strong>NOT CHECKED</strong>)</li>
+<li><code>jive-turkey</code> — text-link sticky nav, no inline dock (<strong>NOT CHECKED</strong>)</li>
+<li><code>parade</code> — text-link sticky nav, no inline dock (<strong>NOT CHECKED</strong>)</li>
+<li><code>sliders</code> — text-link sticky nav, no inline dock (<strong>NOT CHECKED</strong>)</li>
+<li><code>sudden-impact</code> — text-link sticky nav, no inline dock (<strong>NOT CHECKED</strong>)</li>
+<li><code>the-grid</code> — text-link sticky nav, no inline dock (<strong>NOT CHECKED</strong>)</li>
+</ul>
+<p>In addition, two conflicting <code>--dock-*</code> default families exist in core: <code>core/skin-render-helpers.php</code> defaults light (<code>transparent</code> / <code>rgba(26, 26, 26, .3)</code> / <code>#1a1a1a</code>), while <code>core/social-dock.php</code> and <code>assets/css/ss-engine-social-dock.css</code> default dark (<code>rgba(0, 0, 0, 0.7)</code> / <code>#fff</code>). No other skin was modified here; any further alignment awaits Sean's decision.</p>
+</body></html>
+<!-- ===== SNAPSMACK EOF ===== -->
