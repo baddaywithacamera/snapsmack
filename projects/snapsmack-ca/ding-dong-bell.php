@@ -207,6 +207,12 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
 
             <div class="entry">
+                <div class="entry-top"><h3>OPAUDIT 046 &mdash; LOG FLOGGER shipped without its server log workflow</h3><span class="date">2026-11-30</span><span class="state open">Open</span></div>
+                <p>Release 0.7.902D collected desktop logs and detected probes in supplied access logs. It left the requested server-log retrieval and per-site analysis unfinished. A November 28 investigation proved the read-only path and reported security findings to the team. The owner&rsquo;s traffic and error report is still pending.</p>
+                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-11-30-046-log-flogger-web-logs.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
+            </div>
+
+            <div class="entry">
                 <div class="entry-top"><h3>OPAUDIT 035 - Green on the fixture, broken on the page</h3><span class="date">2026-11-14</span><span class="state open">Open</span></div>
                 <p><strong>What happened:</strong> Four changes passed the checks written for them and then failed when a real page, real install or real photograph reached them. A related desktop-build gap let version numbers and source repairs look current without proving that the owner&rsquo;s referenced design or the repaired code existed in the installed program.</p>
                 <p><strong>Status:</strong> Open. Real-page rendering, installed-build checks, reuse-before-rewrite and revert-first rules are now explicit. The current RATIONAL GEO instance and installed-application acceptance remain open.</p>

@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- SNAPSMACK_EOF_HEADER: Preserve the final SNAPSMACK EOF comment. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>OPAUDIT 046 · LOG FLOGGER shipped without its server log workflow</title>
+    <link rel="stylesheet" href="_report.css">
+</head>
+<body>
+    <p class="doc-kicker">SnapSmack Operability Audit</p>
+    <h1>OPAUDIT 046 · LOG FLOGGER shipped without its server log workflow</h1>
+    <p>November 30, 2026 · SS-1671</p>
+    <h2>What was requested</h2>
+    <p>LOG FLOGGER was commissioned to analyse web server logs. Desktop logs were accepted as an additional source.</p>
+    <h2>What shipped</h2>
+    <p>Release 0.7.902D gathered desktop-tool logs. It could also scan for probes when given an access-log file. Retrieving server logs and reporting traffic and errors per site were left in the handoff.</p>
+    <h2>What ran</h2>
+    <p>A November 28 investigation used PROX VOX to read 14 days of named web access logs. The team received anonymized security findings. The owner still lacked the per-site traffic and error report. The separate workflow remains open.</p>
+    <h2>Acceptance</h2>
+    <p>The repair needs to read through PROX VOX after owner authorization and produce a per-site report with its coverage, traffic estimates, errors, timings where logged, silence and security findings. Any missing source or field needs to be visible in the report.</p>
+</body>
+</html>
+<!-- ===== SNAPSMACK EOF ===== -->
