@@ -125,6 +125,7 @@
         }
         if (!(colW > 0)) return false;
 
+        var horizontalOrder = grid.classList.contains('snap-portfolio-gallery--horizontal-order');
         var colH = new Array(cols), c;
         for (c = 0; c < cols; c++) colH[c] = 0;
 
@@ -133,10 +134,12 @@
             var it = items[i];
             if (it.provisional) anyProvisional = true;
 
-            // shortest column wins; ties go to the LEFTMOST so the first row fills
-            // left-to-right in feed order rather than by floating-point accident.
-            var best = 0;
-            for (c = 1; c < cols; c++) if (colH[c] < colH[best] - 1e-6) best = c;
+            var best = i % cols;
+            if (!horizontalOrder) {
+                // Shortest column wins. The leftmost column wins ties.
+                best = 0;
+                for (c = 1; c < cols; c++) if (colH[c] < colH[best] - 1e-6) best = c;
+            }
 
             var top = colH[best] === 0 ? 0 : colH[best] + gap;
             // Preserve native aspect and fill the complete column slot.
@@ -262,7 +265,7 @@
      * relayout. Because the
      * column placement is deterministic (item i -> shortest column at step i),
      * re-laying out with the new tiles appended leaves every earlier tile in the
-     * exact same spot — no reflow, no jump — it just extends the columns. Columns
+     * exact same spot â€” no reflow, no jump â€” it just extends the columns. Columns
      * have no ragged join, so appended pages flow in seamlessly. */
     function initInfiniteScroll() {
         var sentinel = document.querySelector('.scroll-wall-sentinel');
@@ -407,7 +410,7 @@
                 })
                 .catch(function () {
                     // A non-JSON response (another skin answering ?pg=wall) would
-                    // fail identically and retry forever — give up after a few.
+                    // fail identically and retry forever â€” give up after a few.
                     if (++fails >= MAX_FAILS) stop();
                 })
                 .then(function () {
