@@ -746,7 +746,7 @@
             "section": "TYPOGRAPHY",
             "type": "select",
             "label": "Post Body Font",
-            "default": "Droid Serif",
+            "default": "Montserrat",
             "no_size_slider": true,
             "selector": ".post-content, .comment-content",
             "property": "font-family",
