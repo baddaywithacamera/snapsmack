@@ -14,7 +14,7 @@
  * Last non-empty line of this file MUST match the line above.
  */
 
-document.addEventListener('DOMContentLoaded', function () {
+document.addEventListener('DOMContentLoaded', function (scriptUrl) {
     'use strict';
 
     const page = document.querySelector('#stanley-page[data-stanley-variant]');
@@ -35,10 +35,45 @@ document.addEventListener('DOMContentLoaded', function () {
     const delayRange = 10 * 60 * 1000;
     let timer = null;
     let crossing = false;
+    const faviconSelector = 'link[rel~="icon" i][href]';
+    const implicitFavicon = document.head.querySelector(faviconSelector) ? null : new Image();
+    if (implicitFavicon) implicitFavicon.src = new URL('/favicon.ico', location.href).href;
 
     function setOtherSide(active) {
         page.classList.toggle('stanley-other-side-active', active);
         body.classList.toggle('stanley-other-side-active', active);
+    }
+
+    function showObserverFavicon() {
+        if (!scriptUrl) return function () {};
+        const originalIcons = Array.from(document.head.querySelectorAll(faviconSelector));
+        const implicitReady = implicitFavicon && implicitFavicon.complete && implicitFavicon.naturalWidth > 0;
+        if (!originalIcons.length && !implicitReady) return function () {};
+        const originalRelationships = originalIcons.map(function (icon) {
+            const relationship = icon.getAttribute('rel');
+            icon.removeAttribute('rel');
+            return relationship;
+        });
+        const observer = document.createElement('link');
+        observer.rel = 'icon';
+        observer.type = 'image/png';
+        observer.sizes = '64x64';
+        observer.href = new URL('../../skins/stanley/september.png', scriptUrl).href;
+        document.head.append(observer);
+
+        return function () {
+            if (!originalIcons.length) {
+                // Browsers retain the last icon when the link disappears.
+                observer.removeAttribute('sizes');
+                observer.removeAttribute('type');
+                observer.href = implicitFavicon.src;
+                return;
+            }
+            observer.remove();
+            originalIcons.forEach(function (icon, index) {
+                icon.setAttribute('rel', originalRelationships[index]);
+            });
+        };
     }
 
     function schedule() {
@@ -55,6 +90,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         crossing = true;
+        const restoreFavicon = showObserverFavicon();
         page.classList.add('stanley-reality-tear');
         body.classList.add('stanley-reality-tear');
 
@@ -71,6 +107,7 @@ document.addEventListener('DOMContentLoaded', function () {
         window.setTimeout(function () {
             page.classList.remove('stanley-reality-tear', 'stanley-reality-snap');
             body.classList.remove('stanley-reality-tear', 'stanley-reality-snap');
+            restoreFavicon();
             crossing = false;
             schedule();
         }, 1160);
@@ -83,5 +120,5 @@ document.addEventListener('DOMContentLoaded', function () {
     } else {
         schedule();
     }
-});
+}.bind(null, document.currentScript?.src));
 // ===== SNAPSMACK EOF =====
