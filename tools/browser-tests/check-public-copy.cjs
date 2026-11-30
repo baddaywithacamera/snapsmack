@@ -16,6 +16,9 @@ const markers = [
   /\bSean\s+to\s+(?:read|review)\b/i,
 ];
 const historicalCopy = new Map([
+  ['/ding-dong-bell.php', [
+    "any further alignment waits for Sean's decision.",
+  ]],
   ['/opaudits/2026-11-10-031-audit-register-failure.html', [
     'The MD is the accurate status; correction held for Sean.',
     '(MD authoritative, correction held for Sean), 063/064',
