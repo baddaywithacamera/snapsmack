@@ -12,13 +12,13 @@
     <h1>OPAUDIT 046 · LOG FLOGGER shipped without its server log workflow</h1>
     <p>November 30, 2026 · SS-1671</p>
     <h2>What was requested</h2>
-    <p>LOG FLOGGER was commissioned to analyse web server logs. Desktop logs were accepted as an additional source.</p>
+    <p>LOG FLOGGER was commissioned to analyse web server logs. Desktop logs were accepted as an additional source. The owner confirmed that ordinary shared hosting needs to work with SFTP or FTP over TLS without shell access. Plain FTP requires an explicit warning before login.</p>
     <h2>What shipped</h2>
     <p>Release 0.7.902D gathered desktop-tool logs. It could also scan for probes when given an access-log file. Retrieving server logs and reporting traffic and errors per site were left in the handoff.</p>
     <h2>What ran</h2>
     <p>A November 28 investigation used PROX VOX to read 14 days of named web access logs. The team received anonymized security findings. The owner still lacked the per-site traffic and error report. The separate workflow remains open.</p>
     <h2>Acceptance</h2>
-    <p>The repair needs to read through PROX VOX after owner authorization and produce a per-site report with its coverage, traffic estimates, errors, timings where logged, silence and security findings. Any missing source or field needs to be visible in the report.</p>
+    <p>The repair needs to read over a supported shared-host connection and produce a per-site report with its coverage, traffic estimates, errors, timings where logged, silence and security findings. Any missing source or field needs to be visible. Local files and PROX VOX are additional sources.</p>
 </body>
 </html>
 <!-- ===== SNAPSMACK EOF ===== -->
