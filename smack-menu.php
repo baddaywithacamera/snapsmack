@@ -241,6 +241,7 @@ include 'core/sidebar.php';
                         <div class="menu-custom-link-form">
                             <input type="text" id="custom-label" placeholder="Label" maxlength="60">
                             <input type="url"  id="custom-url"   placeholder="https://" maxlength="500">
+                            <label class="menu-tab-option"><input type="checkbox" id="custom-new-tab"> Open in new tab</label>
                             <button type="button" id="add-custom-btn" class="btn-smack">Add</button>
                         </div>
                     </div>
@@ -400,6 +401,14 @@ include 'core/sidebar.php';
     box-sizing: border-box;
     font-size: 0.76rem;
 }
+.menu-tab-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.76rem;
+    white-space: nowrap;
+}
+.menu-custom-link-form .menu-tab-option input { width: auto; }
 .menu-custom-link-form .btn-smack {
     font-size: 0.72rem;
     padding: 4px 10px;

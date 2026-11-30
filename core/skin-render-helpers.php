@@ -212,6 +212,10 @@ function snap_route_url(string $route, array $parameters = []): string {
     return snap_escape_url(snap_route_url_raw($route, $parameters));
 }
 
+function snapsmack_nav_target_attributes(array $item): string {
+    return ($item['target'] ?? '') === '_blank' ? ' target="_blank" rel="noopener noreferrer"' : '';
+}
+
 /**
  * Render a menu tree: list items and links, and nothing else.
  *
@@ -322,7 +326,7 @@ function snap_render_navigation_tree(array $items, int $depth = 0): string {
         // announce two current pages.
         $current = !empty($item['current']) ? ' aria-current="page"' : '';
         if ($url === '') $html .= '<span>' . $label . '</span>';
-        else $html .= '<a href="' . snap_escape_url($url) . '"' . (($item['target'] ?? '') === '_blank' ? ' target="_blank" rel="noopener noreferrer"' : '') . $current . '>' . $label . '</a>';
+        else $html .= '<a href="' . snap_escape_url($url) . '"' . snapsmack_nav_target_attributes($item) . $current . '>' . $label . '</a>';
         if ($hasChildren) $html .= '<ul class="nav-submenu">' . snap_render_navigation_tree($children, $depth + 1) . '</ul>';
         $html .= '</li>';
     }
@@ -1020,7 +1024,8 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
             if (!empty($item['current_ancestor'])) $classes[] = 'current-menu-ancestor';
             $current = !empty($item['current']) ? ' aria-current="page"' : '';
             $html .= '<li' . ($classes !== [] ? ' class="' . implode(' ', $classes) . '"' : '') . '>'
-                . '<a href="' . snap_escape_url($item['url'] ?? '') . '"' . $current . '>'
+                . '<a href="' . snap_escape_url($item['url'] ?? '') . '"'
+                . snapsmack_nav_target_attributes($item) . $current . '>'
                 . snap_escape_html($item['label'] ?? '') . '</a></li>';
         }
         $html .= '</ul></nav>';
@@ -1073,7 +1078,8 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
             if (!empty($item['current'])) $navClasses .= ' current-menu-item';
             if (!empty($item['current_ancestor'])) $navClasses .= ' current-menu-ancestor';
             $navCurrent = !empty($item['current']) ? ' aria-current="page"' : '';
-            $html .= '<a class="' . $navClasses . '" href="' . snap_escape_url($item['url']) . '" title="' . snap_escape_attr($label) . '"' . $navCurrent . '>' . $icon($glyph) . '<span class="ss-grid-nav-label">' . snap_escape_html($label) . '</span></a>';
+            $target = snapsmack_nav_target_attributes($item);
+            $html .= '<a class="' . $navClasses . '" href="' . snap_escape_url($item['url']) . '" title="' . snap_escape_attr($label) . '"' . $target . $navCurrent . '>' . $icon($glyph) . '<span class="ss-grid-nav-label">' . snap_escape_html($label) . '</span></a>';
         }
         $search = is_array($model['search'] ?? null) ? $model['search'] : [];
         $html .= '<details class="scroll-nav-search"><summary class="ss-grid-nav-link" title="Search">' . $icon('search') . '<span class="ss-grid-nav-label">Search</span></summary><form class="scroll-nav-search-panel" method="get" action="' . snap_escape_url($search['action'] ?? '') . '"><label class="ss-grid-nav-label" for="crop-circles-search">Search photographs</label><input id="crop-circles-search" type="search" name="q" placeholder="' . snap_escape_attr($search['placeholder'] ?? 'Search or #tag…') . '" autocomplete="off"><button type="submit">GO</button></form></details>';
@@ -1130,7 +1136,7 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
                 elseif (str_contains($probe, 'archive') || str_contains($probe, 'album')) $icon = 'archive';
             }
             $html .= '<a class="ss-grid-nav-link" href="' . snap_escape_url($item['url'] ?? '')
-                . '" title="' . snap_escape_attr($label) . '">'
+                . '" title="' . snap_escape_attr($label) . '"' . snapsmack_nav_target_attributes($item) . '>'
                 . '<svg viewBox="0 0 24 24" aria-hidden="true">'
                 . ($icons[$icon] ?? $fallback) . '</svg>'
                 . '<span class="ss-grid-nav-label">' . snap_escape_html($label) . '</span></a>';
