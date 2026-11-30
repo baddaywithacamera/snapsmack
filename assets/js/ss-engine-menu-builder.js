@@ -258,6 +258,20 @@
           + '<button type="button" class="btn-remove" title="Remove">&#215;</button>'
           + '</div>';
 
+        if (item.type === 'custom' || item.type === 'external') {
+            var tabOption = document.createElement('label');
+            tabOption.className = 'menu-tab-option';
+            var newTab = document.createElement('input');
+            newTab.type = 'checkbox';
+            newTab.checked = item.target === '_blank';
+            newTab.addEventListener('change', function () {
+                item.target = newTab.checked ? '_blank' : '_self';
+                syncJson();
+            });
+            tabOption.append(newTab, ' Open in new tab');
+            bar.querySelector('.menu-item-actions').prepend(tabOption);
+        }
+
         // Edit label
         bar.querySelector('.btn-edit').addEventListener('click', function () {
             var labelEl = bar.querySelector('[data-label]');
@@ -352,7 +366,10 @@
         var label = document.getElementById('custom-label').value.trim();
         var url   = document.getElementById('custom-url').value.trim();
         if (!label || !url) { alert('Enter both a label and a URL.'); return; }
-        menu.push({ id: uid(), type: 'custom', label: label.toUpperCase(), url: url, active: true, children: [] });
+        var newTab = document.getElementById('custom-new-tab');
+        menu.push({ id: uid(), type: 'custom', label: label.toUpperCase(), url: url,
+                    target: newTab.checked ? '_blank' : '_self', active: true, children: [] });
+        newTab.checked = false;
         document.getElementById('custom-label').value = '';
         document.getElementById('custom-url').value   = '';
         render();
