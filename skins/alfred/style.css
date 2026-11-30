@@ -50,6 +50,48 @@ body.alfred-v2 {
     font: 400 16px var(--alfred-font-ui);
     margin: 0;
 }
+/* Match the viewport scrollbar to ALFRED's dark outer canvas. */
+@media (forced-colors: none) {
+    html:has(> body.alfred-v2) {
+        --alfred-scroll-track: #1d1d1d;
+        --alfred-scroll-thumb: #6e6e6e;
+        --alfred-scroll-thumb-hover: #858585;
+        scrollbar-color: var(--alfred-scroll-thumb) var(--alfred-scroll-track);
+        scrollbar-width: thin;
+    }
+
+    body.alfred-v2 {
+        scrollbar-color: auto;
+    }
+
+    /* Chromium and WebKit need auto to paint the interactive pseudo-elements. */
+    @supports selector(::-webkit-scrollbar) {
+        html:has(> body.alfred-v2) {
+            scrollbar-color: auto;
+            scrollbar-width: auto;
+        }
+
+        html:has(> body.alfred-v2)::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+
+        html:has(> body.alfred-v2)::-webkit-scrollbar-track,
+        html:has(> body.alfred-v2)::-webkit-scrollbar-corner {
+            background-color: var(--alfred-scroll-track);
+        }
+
+        html:has(> body.alfred-v2)::-webkit-scrollbar-thumb {
+            background-color: var(--alfred-scroll-thumb);
+            border: 1px solid var(--alfred-scroll-track);
+            border-radius: 5px;
+        }
+
+        html:has(> body.alfred-v2)::-webkit-scrollbar-thumb:hover {
+            background-color: var(--alfred-scroll-thumb-hover);
+        }
+    }
+}
 .alfred-v2 :where(button, input, select, textarea) {
     font: inherit;
 }
