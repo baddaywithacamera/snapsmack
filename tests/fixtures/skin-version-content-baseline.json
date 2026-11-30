@@ -3,7 +3,7 @@
     "purpose": "One published skin version must mean exactly one set of files. A site installs a skin BY VERSION, so if two different file-states ship under one number, the sites that took the first are frozen on it and no CMS release can move them. That is what left photowalk.ing running the 0.7.850D 50 SHADES layout while reporting the same 1.5.2 as the repaired one. Change any skin file and change its version in the same commit, then regenerate this file.",
     "skins": {
         "50-shades-of-noah-grey": {
-            "version": "1.7.10",
+            "version": "0.7.10",
             "files_sha256": "9659fd64e80f33c60b1bdd1fe1b4553bee175d4cc746af1aa58a627ec0d9228e",
             "manifest_css_sha256": "482b16aaba5f4fb8e6049ffe7bb68c2a5c5fbd0784241777fd90ce6f66d4069c"
         },
