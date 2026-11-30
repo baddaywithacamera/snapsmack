@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<!-- SNAPSMACK_EOF_HEADER: preserve the final SNAPSMACK EOF comment. -->
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OPAUDIT 037 — Contest navigation changed without approval</title><link rel="stylesheet" href="_report.css?v=9bf48a77"></head><body><p class="doc-kicker">SnapSmack Operability Audit</p>
+<h1>OPAUDIT 037 — Contest navigation changed without approval</h1>
+<h2>What happened</h2>
+<p>SS-1589 covered admin navigation cleanup. The approved scope included renaming the Fediverse section, standardizing several labels, adding the missing Pixelfed link and correcting the active section map. Codex additionally moved <strong>Contest &amp; Feed</strong> out of <strong>Challenge Me</strong> and renamed it <strong>Photo Challenge</strong> in <strong>Set Up by the Feds</strong>. Sean did not request that move or rename. Commit <code>6fe29d848831d1fd699a68ff08f8bbb4ef16a22c</code> first shipped the change in <code>0.7.1005D</code>.</p>
+<p>The admin page remained at <code>smack-photochallenge.php</code>. On November 27 Sean reported that <strong>Challenge Me</strong> showed only the queue composer and queued posts. A read-only inspection of the live sidebar confirmed the third link had moved. The install time of that particular sidebar file was not established.</p>
+<h2>Why the review missed it</h2>
+<p>Codex reported that all previous routes remained linked. That check counted destinations and missed a change to where an existing task appeared. The Photo Challenge regression test was then changed to require the new location, turning the unintended change into an expected result.</p>
+<h2>Correction and follow-up</h2>
+<p>Sean asked to return <strong>Contest &amp; Feed</strong> to <strong>Challenge Me</strong>. The correction restores the original label and position, opens <strong>Challenge Me</strong> when the page is active, and checks that the Fediverse section has no duplicate link. Codex reported the cause to Brain Trust under SS-1589.</p>
+<p>For future navigation cleanup, compare each affected task's section and label to the baseline. Record each intended move or rename against the owner's request. Include the active section for the destination page in the rendered comparison.</p>
+<p>The correction is staged in source. Live deployment and verification are open. The installed sidebar is tracked by SMACKBACK.</p>
+</body></html>
+<!-- ===== SNAPSMACK EOF ===== -->

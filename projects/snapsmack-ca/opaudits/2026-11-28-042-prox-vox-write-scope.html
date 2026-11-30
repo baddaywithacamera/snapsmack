@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<!-- SNAPSMACK_EOF_HEADER: preserve the final SNAPSMACK EOF comment. -->
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OPAUDIT 042 — PROX VOX write scope and desktop workflow</title><link rel="stylesheet" href="_report.css?v=9bf48a77"></head><body><p class="doc-kicker">SnapSmack Operability Audit</p>
+<h1>OPAUDIT 042 — PROX VOX write scope and desktop workflow</h1>
+<p>28 November 2026. Draft for independent review. No live permissions were changed for this audit.</p>
+<h2>What happened</h2>
+<p>The live SnapSmack FAQ loaded the older standalone Security page ahead of BRASS TACKS. The correct local copy needed a one-file restore. I read the live PROX VOX scope and reported that CT101 permitted only its homepage. That interpretation delayed the repair. The same response labels the single path as the unauthenticated rehearsal scope and separately lists what an authorized session can do. The installed shared desktop launcher also has its own fixed list of publication files, which did not include the Security FAQ.</p>
+<h2>When the limit was introduced</h2>
+<ul>
+<li>On 24 November at 23:33 Edmonton time, commit <code>169b4ce0</code> added the measured CT101 homepage as the only path in the initial rehearsal list. The commit describes a single approved Desktop Tools edit and the corresponding room message 7543 explicitly states that the whole list was one file. I found the limit disclosed to the room. I did not find evidence that Sean acknowledged it as a product-wide limit.</li>
+<li>After the 25 November ruling, <code>36f450db</code> changed the server so a host-attested session with an operation nonce could replace regular files beyond the rehearsal list. The list remained for rehearsal without owner authorization. The live scope response on 28 November describes that distinction and the matching source enforces the list for unauthenticated requests. The shared desktop publication list remained fixed. The initial report conflated the rehearsal list with the authorized path and missed the separate desktop limit.</li>
+<li>In the supervised PhotoFri repair on 28 November, PROX VOX backed up, replaced and verified the CT106 constants file. That path is outside the published rehearsal list. This verifies an authorized write beyond the list. The subsequent authorized CT101 FAQ restore also passed. The writer verified its private backup and the installed hash. A browser confirmed BRASS TACKS leads the page, Security is sixth, and the old URL redirects to that section (room 9346 and independent check 9348).</li>
+</ul>
+<h2>Current capability</h2>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Evidence and limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>File rehearsal without owner authorization</td>
+<td>One path on CT101. The live scope lists no host path and no path on another container.</td>
+</tr>
+<tr>
+<td>File replacement with owner authorization</td>
+<td>The live writer advertises regular-file support on the host and containers with per-operation authorization, an expected original hash and a verified replacement hash. CT106 was verified in a supervised write. An authorized CT101 FAQ restore also passed. Coverage of every container remains unverified.</td>
+</tr>
+<tr>
+<td>File backup</td>
+<td>Matching writer source takes backups outside the public document root, preserving file metadata on container copies. The writer uses private backups. The PM approved that convention for the FAQ restore in room 9329. The source explains that a backup beside a PHP file may expose source code to web visitors.</td>
+</tr>
+<tr>
+<td>Database writes</td>
+<td>The live writer advertises the audited row-update operation under an authorized session. It previews and backs up the selected row and uses the site's configured database login. General SQL, arbitrary command execution and a bulk backfill are outside this operation. The separate McCormick repair was re-scoped to 14 published longform posts. Read-only verification found all 14 and the existing signature image.</td>
+</tr>
+<tr>
+<td>Maintenance</td>
+<td>The live writer advertises attested chmod, chown, reload, restart and status. It exposes no arbitrary command operation.</td>
+</tr>
+<tr>
+<td>Desktop workflow</td>
+<td>The shared launcher publication list omits the FAQ. Full handling of the pending FAQ restore, McCormick setting and Bad Day backfill through the shared app has not been demonstrated.</td>
+</tr>
+</tbody>
+</table>
+<h2>Desktop issues from the FAQ restore</h2>
+<ul>
+<li>SS-1656. The reviewed shared app exposes a fixed set of choices, so it cannot select the pending FAQ or settings actions.</li>
+<li>SS-1657. The dedicated FAQ action ends its authorization after a single operation. The PM recorded Sean's 27 November request for one 24-hour authorization and the earlier instruction to reuse authorization across approved writes. I found no owner decision approving a single-operation limit. SS-1623 separately covers reusing an active session across launchers.</li>
+<li>The 28 November ruling recorded at 12:56 in room 9349 changed the intended product behavior. One 24-hour owner authorization covers the supported work across the host and its containers, including general shell, SQL and file operations. The ruling removes the intended per-job dialogs, single-row limit and per-operation nonces. The append-only log, alerts and early revocation remain.</li>
+<li>The earlier record did not identify an exact secrets read blocklist. Sean approved the complete list on 28 November at 15:02 as recorded in room 9402:</li>
+<li><code>/etc/pve/priv/tfa.cfg</code>.</li>
+<li><code>/etc/pve/priv/authkey.key</code>.</li>
+<li><code>/etc/pve/priv/token.cfg</code>.</li>
+<li>PROX VOX's own session and grant state files.
+  The rule covers shell, file and SQL reads during the authorized window. Blocked reads are logged. The earlier rehearsal write restriction is separate. Implementation and installed verification of the approved list are pending.</li>
+<li>Code's reviewed renewal change at <code>371bb7ca</code> replaces the two-hour Proxmox ticket during the active window using the current in-memory ticket. Renewal rotates the ticket without extending the fixed authorization deadline. Failed renewal closes the session and explicit revocation wins over renewal. This is reviewed source behavior and still requires installed acceptance. General shell and SQL are separate work.</li>
+</ul>
+<h2>Closure</h2>
+<p>Code owns the operations changes. The broker and its launchers must use the same revocable window. Verify that multiple approved app jobs use one owner authorization, expiry remains fixed across renewal, and actions are recorded. Keep authenticated operation coverage distinct from rehearsal coverage. The FAQ restore and its private backup were verified separately. The audit itself changed no live permissions.</p>
+</body></html>
+<!-- ===== SNAPSMACK EOF ===== -->
