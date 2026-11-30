@@ -325,22 +325,7 @@ function snapsmack_skin_number_string(float $n): string
 function snapsmack_skin_presentation(array $settings, string $skinSlug): array
 {
     $presentation = ['options' => snapsmack_declared_skin_options($settings, $skinSlug)];
-    $presentation += snapsmack_public_skin_presentation($skinSlug, $presentation['options']);
-    if ($skinSlug === 'stanley') {
-        $variant = $settings['active_skin_variant'] ?? 'retro-flicker';
-        if (!in_array($variant, ['retro-flicker', 'retro-stable', 'other-flicker', 'other-stable'], true)) {
-            $variant = 'retro-flicker';
-        }
-        $presentation['stanley']['variant'] = $variant;
-        $presentation['stanley']['test_marker'] =
-            ($settings['other_side_test_mode'] ?? '0') === '1' ? '1' : '0';
-        $presentation['stanley']['reality_class'] = str_starts_with($variant, 'other-')
-            ? ' stanley-other-side-active'
-            : '';
-        $presentation['stanley']['other_side_stylesheet_url'] = (defined('BASE_URL') ? BASE_URL : '/')
-            . 'skins/stanley/other-side.css'
-            . (defined('SNAPSMACK_VERSION_SHORT') ? '?v=' . rawurlencode(SNAPSMACK_VERSION_SHORT) : '');
-    }
+    $presentation += snapsmack_public_skin_presentation($skinSlug, $presentation['options'], $settings);
     if ($skinSlug === 'instant-camera' || $skinSlug === 'sliders') {
         $presentation += snapsmack_instant_camera_presentation($presentation['options'], $settings);
     }
