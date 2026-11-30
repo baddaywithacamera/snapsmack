@@ -852,7 +852,7 @@ include 'core/sidebar.php';
 
                     <div class="lens-input-wrapper mt-20">
                         <button type="submit" class="master-update-btn">
-                            <?php echo $edit_post ? "UPDATE TRANSMISSION" : "TRANSMIT"; ?>
+                            <?php echo $edit_post ? "FIX UP YOUR @#$% UP" : "TRANSMIT"; ?>
                         </button>
                     </div>
 
@@ -1262,7 +1262,7 @@ document.getElementById('mosaic-modal').addEventListener('click', function (e) {
 
     // Leaving with unsaved picks loses them, and the mosaic builder would then
     // show a bucket that does not match what is on screen. BUT submitting the
-    // post itself (UPDATE TRANSMISSION / TRANSMIT) is a save, not a "leave" —
+    // post itself (FIX UP YOUR @#$% UP / TRANSMIT) is a save, not a "leave" —
     // it must never trigger the warning. Same for the mosaic link, which opens
     // in a new tab. So the guard only fires on a genuine navigation away.
     var postForm = document.getElementById('long-post-form');
