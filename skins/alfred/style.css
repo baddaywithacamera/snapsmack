@@ -270,11 +270,23 @@ body.alfred-v2 {
 .alfred-v2 .main-menu li:is(:hover, :focus-within) > ul {
     visibility: visible;
 }
-.alfred-v2 .main-menu ul a {
+.alfred-v2 .main-menu ul li > :is(a, span, button) {
     display: block;
     color: #bbb;
     padding: 12px 18px;
     font-size: 13px;
+}
+.alfred-v2 .main-menu ul .nav-has-children > :is(a, span, button) {
+    position: relative;
+}
+.alfred-v2 .main-menu ul .nav-has-children > :is(a, span, button)::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: 10px;
+    inset-block-start: 50%;
+    margin-block-start: -3px;
+    border-block: 4px solid transparent;
+    border-inline-start: 4px solid #757575;
 }
 .alfred-v2 .main-menu ul ul {
     inset-block-start: 0;
