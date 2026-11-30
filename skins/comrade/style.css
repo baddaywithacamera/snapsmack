@@ -1,0 +1,883 @@
+/* SNAPSMACK_EOF_HEADER: close this stylesheet with the SNAPSMACK EOF marker. */
+/* COMRADE presentation derived from the measured ALFRED 0.7.33 stylesheet. */
+
+@font-face {
+    font-family: Alfred Sans;
+    src: url("./assets/montserrat-v24-latin-regular.woff2") format("woff2");
+    font-weight: 400;
+    font-display: swap;
+}
+@font-face {
+    font-family: Alfred Sans;
+    src: url("./assets/montserrat-v24-latin-500.woff2") format("woff2");
+    font-weight: 500;
+    font-display: swap;
+}
+@font-face {
+    font-family: Alfred Sans;
+    src: url("./assets/montserrat-v24-latin-700.woff2") format("woff2");
+    font-weight: 700;
+    font-display: swap;
+}
+@font-face {
+    font-family: Alfred Reading;
+    src: url("./assets/noto-serif-latin-normal.woff2") format("woff2");
+    font-weight: 400 700;
+    font-display: swap;
+}
+@font-face {
+    font-family: Alfred Reading;
+    src: url("./assets/noto-serif-latin-italic.woff2") format("woff2");
+    font-weight: 400 700;
+    font-style: italic;
+    font-display: swap;
+}
+
+/* Include borders in the geometry of ALFRED controls and panels. */
+:where(.alfred-v2, .alfred-v2 *, .alfred-v2 *::before, .alfred-v2 *::after) {
+    box-sizing: border-box;
+}
+body.alfred-v2 {
+    --alfred-canvas: #1d1d1d;
+    --alfred-paper: #fff;
+    --alfred-text: #333;
+    --alfred-on-dark: #f1f1f1;
+    --alfred-measure: min(90vw, 1040px);
+    --alfred-font-ui: "Alfred Sans", "Helvetica Neue", Helvetica, sans-serif;
+    --alfred-font-article: "Alfred Reading", Georgia, serif;
+    background: var(--alfred-canvas);
+    color: var(--alfred-on-dark);
+    font: 400 16px var(--alfred-font-ui);
+    margin: 0;
+}
+/* Match the viewport scrollbar to ALFRED's dark outer canvas. */
+@media (forced-colors: none) {
+    html:has(> body.alfred-v2) {
+        --alfred-scroll-track: #1d1d1d;
+        --alfred-scroll-thumb: #6e6e6e;
+        --alfred-scroll-thumb-hover: #858585;
+        scrollbar-color: var(--alfred-scroll-thumb) var(--alfred-scroll-track);
+        scrollbar-width: thin;
+    }
+
+    body.alfred-v2 {
+        scrollbar-color: auto;
+    }
+
+    /* Chromium and WebKit need auto to paint the interactive pseudo-elements. */
+    @supports selector(::-webkit-scrollbar) {
+        html:has(> body.alfred-v2) {
+            scrollbar-color: auto;
+            scrollbar-width: auto;
+        }
+
+        html:has(> body.alfred-v2)::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+
+        html:has(> body.alfred-v2)::-webkit-scrollbar-track,
+        html:has(> body.alfred-v2)::-webkit-scrollbar-corner {
+            background-color: var(--alfred-scroll-track);
+        }
+
+        html:has(> body.alfred-v2)::-webkit-scrollbar-thumb {
+            background-color: var(--alfred-scroll-thumb);
+            border: 1px solid var(--alfred-scroll-track);
+            border-radius: 5px;
+        }
+
+        html:has(> body.alfred-v2)::-webkit-scrollbar-thumb:hover {
+            background-color: var(--alfred-scroll-thumb-hover);
+        }
+    }
+}
+.alfred-v2 :where(button, input, select, textarea) {
+    font: inherit;
+}
+.alfred-v2 :where(a) {
+    color: var(--alfred-accent, #1e73be);
+    text-decoration: none;
+}
+.alfred-v2 :where(button, a):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+}
+/* Icon labels remain available to assistive technology. */
+.alfred-v2 .screen-reader-text:not(:focus) {
+    position: absolute;
+    left: -100vw;
+    block-size: 1px;
+    inline-size: 1px;
+    white-space: nowrap;
+    clip-path: inset(50%);
+    overflow: hidden;
+}
+.alfred-v2 #page {
+    position: relative;
+    isolation: isolate;
+}
+.alfred-v2 :is(#content, #system-footer) {
+    position: relative;
+}
+
+/* Masthead and menu */
+.alfred-v2 .header-image {
+    position: absolute;
+    inset-inline: 0;
+    block-size: var(--alfred-header-h, 1000px);
+    background-color: var(--alfred-canvas);
+    background-image: url(assets/images/sean-storm-panorama.jpg);
+    background-position: center top;
+    background-repeat: no-repeat;
+    background-size: cover;
+    overflow: clip;
+    z-index: -1;
+}
+.alfred-v2 .header-media-image {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: var(--alfred-header-fit, cover);
+}
+.alfred-v2 .header-image::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+    background: linear-gradient(to bottom, rgb(29 29 29 / .2), var(--alfred-canvas));
+}
+.alfred-v2 .site-header {
+    color: var(--alfred-on-dark);
+    inline-size: min(90vw, 600px);
+    margin-inline: auto;
+    padding-block: 48px 36px;
+    text-align: center;
+    position: relative;
+}
+.alfred-v2 .site-title {
+    display: block;
+    color: var(--alfred-paper);
+    font-size: 28px;
+    font-weight: 500;
+    letter-spacing: .7px;
+    text-shadow: 0 1px 1px rgb(0 0 0 / .2);
+    margin: 0;
+    text-transform: uppercase;
+}
+.alfred-v2 .site-title a {
+    color: inherit;
+}
+.alfred-v2 .site-logo {
+    display: inline-block;
+    max-inline-size: 100%;
+    height: auto;
+}
+.alfred-v2 .site-tagline {
+    color: #fff;
+    font: 400 16px / 1.45 var(--alfred-font-article);
+    text-shadow: 0 1px rgb(0 0 0 / .2);
+    margin-block: 18px 20px;
+}
+.alfred-v2 .navigation {
+    position: relative;
+    min-block-size: 60px;
+    z-index: 5;
+    background: var(--alfred-canvas);
+}
+.alfred-v2 .navigation > .section-inner {
+    inline-size: var(--alfred-measure);
+    margin-inline: auto;
+}
+.alfred-v2 :is(.main-menu, .mobile-menu, .main-menu ul) {
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+.alfred-v2 .main-menu {
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+    flex-wrap: wrap;
+    min-height: 60px;
+    line-height: 1.5;
+}
+.alfred-v2 .main-menu li {
+    position: relative;
+}
+.alfred-v2 .main-menu > li + li {
+    margin-inline-start: 40px;
+}
+.alfred-v2 .main-menu > li + li::before {
+    content: "/";
+    position: absolute;
+    inset-inline-start: -25px;
+    inset-block-start: 50%;
+    translate: 0 -50%;
+    margin-block-start: 1px;
+    color: #3d3d3d;
+    font-size: 14px;
+}
+.alfred-v2 .main-menu > li > :is(a, span) {
+    display: block;
+    padding-block: 23px;
+    color: #999;
+    font: 500 14px / 1 var(--alfred-font-ui);
+    letter-spacing: .01em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.alfred-v2 .main-menu li:is(:hover, :focus-within) > :is(a, span),
+.alfred-v2 .main-menu a[aria-current="page"] {
+    color: var(--alfred-paper);
+}
+.alfred-v2 .main-menu a[aria-current="page"] {
+    font-weight: 700;
+}
+/* The CMS may supply a heading with children or a search item. */
+.alfred-v2 .main-menu > .nav-has-children > :is(a, span) {
+    position: relative;
+    padding-inline-end: 15px;
+}
+.alfred-v2 .main-menu > .nav-has-children > :is(a, span)::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-start: 28px;
+    border-inline: 4px solid transparent;
+    border-top: 4px solid currentColor;
+}
+.alfred-v2 .main-menu > .header-search:not(.alfred-search-fallback) {
+    inline-size: 182px;
+}
+.alfred-v2 .main-menu:has(> .header-search:not(.alfred-search-fallback)) > .alfred-search-fallback {
+    display: none;
+}
+.alfred-v2 .header-search .search-icon {
+    inline-size: 18px;
+    block-size: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 2;
+}
+.alfred-v2 .main-menu li > ul {
+    visibility: hidden;
+    position: absolute;
+    background: #242424;
+    min-inline-size: 220px;
+    inset-block-start: 100%;
+}
+.alfred-v2 .main-menu li:is(:hover, :focus-within) > ul {
+    visibility: visible;
+}
+.alfred-v2 .main-menu ul a {
+    display: block;
+    color: #bbb;
+    padding: 12px 18px;
+    font-size: 13px;
+}
+.alfred-v2 .main-menu ul ul {
+    inset-block-start: 0;
+    inset-inline-start: 100%;
+}
+.alfred-v2 .main-menu .header-search form {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: 166px;
+    display: flex;
+    align-items: center;
+    background: var(--alfred-canvas);
+}
+.alfred-v2 .header-search .search-field {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    inline-size: 0;
+    color: #fff;
+    font: 400 14px / 1 var(--alfred-font-ui);
+}
+.alfred-v2 .header-search form:is(:hover, :focus-within) .search-field,
+.alfred-v2 .header-search .search-field:not(:placeholder-shown) {
+    inline-size: 146px;
+}
+.alfred-v2 .header-search .search-button {
+    flex: 0 0 20px;
+    height: 21px;
+    padding: 0;
+    border: 0;
+    color: #757575;
+    background: var(--alfred-canvas);
+    font: 400 18px / 1 var(--alfred-font-ui);
+    cursor: pointer;
+}
+.alfred-v2 :is(.mobile-navigation, .nav-toggle) {
+    display: none;
+}
+
+/* Common page lanes */
+.alfred-v2 #scroll-stage {
+    position: relative;
+    inline-size: var(--alfred-measure);
+    margin-inline: auto;
+}
+body.landing-page #scroll-stage.post-inner,
+body.alfred-v2.archive-page #scroll-stage {
+    inline-size: 100%;
+    padding-block: 65px 90px;
+}
+body.alfred-v2.archive-page #scroll-stage {
+    padding-block-start: 80px;
+}
+.alfred-v2 .smacktalk-archive {
+    inline-size: var(--alfred-measure);
+    margin: auto;
+}
+.alfred-v2 .smacktalk-archive > h1 {
+    color: var(--alfred-paper);
+    font-size: 36px;
+    font-weight: 700;
+    text-transform: uppercase;
+    margin-block: 50px 25px;
+}
+.alfred-v2 .alfred-archive-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--alfred-square-cols, 3), minmax(0, 1fr));
+    gap: 30px;
+    inline-size: var(--alfred-measure);
+    margin: 12px auto 40px;
+}
+.alfred-v2.landing-page .alfred-archive-grid {
+    column-gap: 3.95%;
+}
+.alfred-archive-grid.posts > .post,
+.alfred-archive-grid.posts > .post + .post {
+    width: auto;
+    padding-bottom: 0;
+    margin: 0;
+}
+/* Square cover cards own their aspect even before optional scripts load. */
+.alfred-v2 #browse-grid.ss-square-wall > .ss-masonry-item {
+    aspect-ratio: 1;
+    min-inline-size: 0;
+    overflow: clip;
+}
+.alfred-v2 #browse-grid.ss-square-wall > .ss-masonry-item img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+}
+.alfred-v2 .alfred-archive-frame {
+    position: relative;
+}
+.alfred-v2 .alfred-archive-tile {
+    position: relative;
+    display: block;
+    background: #111;
+    overflow: clip;
+    aspect-ratio: 1;
+}
+.alfred-v2 .alfred-archive-tile img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    transition: opacity .25s ease;
+}
+.alfred-v2 .alfred-tile-title {
+    position: absolute;
+    inset: auto 0 0;
+    color: white;
+    background: rgb(0 0 0 / .65);
+    min-height: 38px;
+    padding-inline: 10px;
+    opacity: 0;
+}
+.alfred-v2 :is(.alfred-archive-tile:hover, .alfred-archive-tile:focus-visible) .alfred-tile-title {
+    opacity: 1;
+}
+.alfred-v2 .alfred-archive-empty {
+    text-align: center;
+    margin: 0 0 20px;
+    line-height: 1.5;
+}
+.alfred-v2 .ss-feed-pager {
+    text-align: center;
+    padding: 16px;
+}
+.alfred-v2 .ss-feed-pager-link {
+    display: inline-grid;
+    padding: 12px 20px;
+    min-block-size: 44px;
+    color: inherit;
+}
+
+/* Article surface and authored content */
+.alfred-v2 :is(.smacktalk-post, .blogroll-canvas) {
+    background-color: var(--alfred-paper);
+    color: var(--alfred-canvas);
+}
+.alfred-v2 .post-header {
+    inline-size: 90%;
+    margin: auto;
+    padding: 80px 0;
+    text-align: center;
+}
+.alfred-v2 .post-title {
+    margin: 0;
+    font: 700 40px / 1.2 var(--alfred-font-ui);
+    text-transform: uppercase;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+.alfred-v2 .smacktalk-post:not(.static-page) .post-header {
+    text-align: start;
+}
+.alfred-v2 .alfred-post-heart {
+    display: inline-flex;
+    --ss-tile-like-ink: #333;
+    --ss-tile-like-focus: #333;
+}
+.alfred-v2 .alfred-post-heart .ss-tile-like {
+    position: static;
+    opacity: 1;
+    filter: none;
+}
+.alfred-v2 .post-date {
+    display: block;
+    margin-block: 0 10px;
+    color: #757575;
+    font-size: 14px;
+    text-transform: uppercase;
+    text-align: center;
+}
+.alfred-v2 .smacktalk-post > .post-inner {
+    inline-size: min(85%, 800px);
+    margin: auto;
+    padding-block-end: 90px;
+}
+.alfred-v2 .post-content {
+    --alfred-paragraph-gap: 23px;
+    color: var(--alfred-text);
+    font-family: var(--alfred-font-article);
+    position: relative;
+    display: flow-root;
+}
+.alfred-v2 .post-content :where(p, ul, ol, blockquote, table) {
+    font-size: 1.15rem;
+    line-height: 1.5;
+    margin-block: 0 var(--alfred-paragraph-gap);
+}
+.alfred-v2 .post-content > :is(.snap-mosaic, .snap-mosaic-wall):first-child {
+    margin-block-start: 0;
+}
+.alfred-v2 .post-content > :last-child {
+    margin-bottom: 0;
+}
+.alfred-v2 .post-content :where(h2, h3, h4, h5, h6) {
+    font-family: var(--alfred-font-ui);
+    text-transform: uppercase;
+    margin-block: 1.38em .7em;
+}
+.alfred-v2 .post-content :where(ul, ol) {
+    margin-block: 8px;
+    margin-inline: 24px 0;
+    padding-inline-start: 0;
+}
+.alfred-v2 .post-content :where(ul, ol) > li {
+    margin-block-end: .5em;
+}
+.alfred-v2 .post-content :where(blockquote) {
+    padding: 1.875rem;
+    margin-inline: 0;
+    background: #f1f1f1;
+    font-style: italic;
+}
+.alfred-v2 .post-content blockquote > :last-child {
+    margin-bottom: 0;
+}
+.alfred-v2 .post-content :where(img) {
+    max-inline-size: 100%;
+    display: block;
+    height: auto;
+}
+.alfred-v2 .post-content :where(figure) {
+    margin: 0 0 20px;
+}
+.alfred-v2 .post-content :where(p, li) a {
+    text-decoration: underline;
+}
+figcaption {
+    color: #666;
+    font-size: 14px;
+    font-style: italic;
+    line-height: 1.2;
+    padding-top: 12px;
+}
+.alfred-v2 .post-content :where(pre) {
+    overflow: auto;
+    padding: 1.25rem;
+    background: #3d3d3d;
+    color: #fff;
+    white-space: pre-wrap;
+}
+.alfred-v2 .post-content :where(th, td) {
+    padding: .8em;
+    vertical-align: top;
+    border-bottom: 1px solid #ddd;
+}
+.alfred-v2 .post-content :where(hr) {
+    border: 0;
+    height: 2px;
+    background: #ddd;
+    inline-size: 50%;
+    margin: 3em auto;
+}
+.alfred-v2 .static-page .snap-inline-frame {
+    margin-inline: auto;
+    display: table;
+    max-inline-size: min(100%, 520px);
+}
+.alfred-v2 .static-page .snap-inline-frame img {
+    inline-size: auto;
+    max-inline-size: 100%;
+    opacity: 1;
+}
+.alfred-v2 .smacktalk-post .snap-comments {
+    margin-block: 8px;
+    margin-inline: 24px 0;
+    padding: 0;
+}
+.alfred-v2 .post-signature--closing img {
+    width: min(340px, 72%);
+    height: auto;
+}
+.alfred-v2 .post-navigation a {
+    position: fixed;
+    top: 50%;
+    translate: 0 -50%;
+    display: grid;
+    place-items: center;
+    width: 45px;
+    height: 200px;
+    background: #2d2d2d;
+    color: #fff;
+    z-index: 4;
+}
+.alfred-v2 .post-nav-prev {
+    right: 0;
+}
+.alfred-v2 .post-nav-next {
+    left: 0;
+}
+.alfred-v2 .post-navigation .fa {
+    font: 30px / 1 Arial, sans-serif;
+}
+.alfred-v2 .post-navigation p {
+    display: none;
+    position: absolute;
+    width: max-content;
+    max-width: min(45vw, 340px);
+    padding: 12px 16px;
+    margin: 0;
+    background: #2d2d2d;
+}
+.alfred-v2 .post-nav-prev p {
+    right: 100%;
+}
+.alfred-v2 .post-nav-next p {
+    left: 100%;
+}
+.alfred-v2 .post-navigation a:is(:hover, :focus-visible) p {
+    display: block;
+}
+
+/* The shared social dock supplies links and icon artwork. */
+.alfred-v2 .site-header .social-dock-inline {
+    justify-content: center;
+    margin: 24px auto 0;
+    flex-wrap: wrap;
+}
+.alfred-v2 #system-footer .social-dock-inline {
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-inline: auto;
+}
+.alfred-v2 .site-header .dock-link {
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+}
+.alfred-v2 #system-footer .dock-link {
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+}
+.alfred-v2 .site-header .dock-link,
+.alfred-v2 .site-header .dock-link:hover,
+.alfred-v2 #system-footer .dock-link,
+.alfred-v2 #system-footer .dock-link:hover {
+    background: transparent;
+    border-color: var(--dock-icon);
+    color: var(--dock-icon);
+}
+
+/* Portfolio gallery frames and entrance spacing */
+.alfred-v2 .static-page .snap-portfolio-gallery {
+    --ss-column-width: 250px;
+    --scroll-border-width: 4px;
+}
+.alfred-v2 .static-page .snap-portfolio-gallery--one-column {
+    --ss-column-width: 800px;
+    --scroll-border-width: 10px;
+}
+.alfred-v2 .static-page .snap-portfolio-gallery > .ss-masonry-item {
+    border: var(--scroll-border-width) solid #333;
+}
+.alfred-v2[class*=" page-slug-portfolio-"] .snap-portfolio-gallery > .ss-masonry-item {
+    box-shadow: 0 1px 4px rgb(0 0 0 / .5);
+}
+.alfred-v2[class*=" page-slug-portfolio-"] .post-content > p:has(+ .snap-portfolio-gallery) {
+    margin-bottom: 40px;
+}
+.alfred-v2:is(.page-slug-portfolio-alberta-skies, .page-slug-portfolio-landscapes) .post-content > p:has(+ .snap-portfolio-gallery) {
+    margin-bottom: 20px;
+}
+
+/* Footer and archive lightbox */
+.alfred-v2 #system-footer {
+    padding: 60px 0;
+    color: #9a9a9a;
+    background-color: var(--alfred-canvas);
+    text-align: center;
+}
+.alfred-v2 #system-footer .footer-metadata-bar p {
+    margin: 0;
+    color: #666;
+    font: 400 13.2px / 1.9 var(--alfred-font-ui);
+    text-transform: uppercase;
+}
+.alfred-v2 #system-footer.footer-lowercase .footer-metadata-bar p {
+    text-transform: lowercase;
+}
+.alfred-v2 #system-footer .footer-metadata-bar a {
+    color: #9a9a9a;
+}
+.alfred-v2 #system-footer .footer-metadata-bar .sep {
+    color: #555;
+    margin-inline: 10px;
+}
+.alfred-v2 #system-footer a {
+    color: inherit;
+}
+.alfred-v2 #system-footer a:is(:hover, :focus-visible) {
+    color: var(--alfred-paper);
+}
+.alfred-v2 .reverse-email {
+    direction: rtl;
+    unicode-bidi: bidi-override;
+}
+.alfred-v2 .alfred-lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgb(0 0 0 / .92);
+    color: #fff;
+    align-items: center;
+    justify-items: center;
+}
+.alfred-v2 .alfred-lightbox.is-open {
+    display: grid;
+}
+.alfred-v2 .alfred-lb-img {
+    max-inline-size: min(84vw, 1600px);
+    max-block-size: 84vh;
+}
+.alfred-v2 .alfred-lb-caption {
+    position: absolute;
+    inset-block-end: 12px;
+    text-align: center;
+}
+.alfred-v2 .alfred-lightbox button {
+    position: absolute;
+    border: 0;
+    color: inherit;
+    background: transparent;
+    padding: 12px;
+    cursor: pointer;
+}
+.alfred-v2 .alfred-lb-close { inset: 10px 10px auto auto; }
+.alfred-v2 .alfred-lb-prev { inset-inline-start: 10px; }
+.alfred-v2 .alfred-lb-next { inset-inline-end: 10px; }
+
+@media (max-width: 850px) {
+    .alfred-v2 .main-menu {
+        display: none;
+    }
+    .alfred-v2 .nav-toggle {
+        display: inline-grid;
+        min-block-size: 60px;
+        min-inline-size: 60px;
+        place-items: center;
+        background: none;
+        border: 0;
+        color: #ddd;
+    }
+    .alfred-v2 .nav-toggle .bars {
+        display: grid;
+        gap: 4px;
+    }
+    .alfred-v2 .nav-toggle .bar {
+        width: 21px;
+        height: 2px;
+        background: currentColor;
+    }
+    .alfred-v2 .nav-toggle.active + .mobile-navigation {
+        display: block;
+    }
+    .alfred-v2 .mobile-menu a {
+        display: block;
+        padding: 10px 16px;
+        color: #ddd;
+    }
+    .alfred-v2 .post-header {
+        padding-block: 48px;
+    }
+    .alfred-v2 .alfred-archive-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+/* COMRADE masthead and editorial reading surfaces. The ALFRED classes
+   remain available to the shared navigation and archive scripts. */
+.comrade-v2 {
+    --comrade-ink: #111;
+    --comrade-surface: #fff;
+    --comrade-signal: #ff2539;
+    background: var(--comrade-ink);
+}
+
+.comrade-v2 .navigation {
+    background: #080808;
+    border-bottom: 3px solid var(--comrade-signal);
+}
+
+.comrade-v2 .header-image {
+    background-color: var(--comrade-ink);
+}
+
+.comrade-v2 .header-image:after {
+    background: linear-gradient(to bottom, rgba(17, 17, 17, 0.45), #111);
+}
+
+.comrade-v2 .site-header {
+    width: min(1040px, 90%);
+    padding-block: clamp(35px, 5vw, 72px) clamp(28px, 4vw, 52px);
+}
+
+.comrade-v2 .site-title-text {
+    color: var(--comrade-surface);
+    font-size: clamp(2.75rem, 8vw, 7.5rem);
+    font-weight: 700;
+    letter-spacing: -0.07em;
+    line-height: 0.9;
+    text-shadow: none;
+}
+
+.comrade-v2 .blog-description {
+    color: #dedede;
+    font: 500 clamp(0.9rem, 1.35vw, 1.1rem)/1.45 var(--alfred-font-ui);
+    margin-top: 19px;
+}
+
+.comrade-v2.landing-page #scroll-stage.post-inner {
+    padding-top: 0;
+}
+
+.comrade-v2 .smacktalk-feed:not(.ss-square-wall) {
+    column-gap: 22px;
+    row-gap: 22px;
+}
+
+.comrade-v2 .smacktalk-feed:not(.ss-square-wall) .alfred-archive-tile {
+    display: flex;
+    flex-direction: column;
+    aspect-ratio: auto;
+    height: 100%;
+    background: var(--comrade-surface);
+    color: var(--comrade-ink);
+    text-decoration: none;
+}
+
+.comrade-v2 .smacktalk-feed:not(.ss-square-wall) .alfred-archive-tile img {
+    aspect-ratio: 16 / 10;
+    height: auto;
+    object-fit: contain;
+    background: #e9e9e9;
+    transition: none;
+    transform: none;
+    opacity: 1;
+}
+
+.comrade-v2 .smacktalk-feed:not(.ss-square-wall) .alfred-tile-title {
+    position: static;
+    flex: 1;
+    display: block;
+    opacity: 1;
+    transform: none;
+    background: none;
+    color: var(--comrade-ink);
+    font-size: 1rem;
+    line-height: 1.4;
+    padding: 15px 17px 17px;
+    border-top: 3px solid var(--comrade-signal);
+    text-align: left;
+}
+
+.comrade-v2 .smacktalk-feed:not(.ss-square-wall) .alfred-archive-tile:hover .alfred-tile-title {
+    text-decoration: underline;
+}
+
+.comrade-v2 .smacktalk-feed:not(.ss-square-wall) .alfred-archive-tile:not(:has(img)) {
+    justify-content: center;
+    background: #252525;
+    border-top: 3px solid var(--comrade-signal);
+}
+
+.comrade-v2 .smacktalk-feed:not(.ss-square-wall) .alfred-archive-tile:not(:has(img)) .alfred-tile-title {
+    flex: initial;
+    border: 0;
+    padding: 23px;
+    color: var(--comrade-surface);
+    font-size: clamp(1.2rem, 2vw, 1.55rem);
+    font-weight: 700;
+}
+
+.comrade-v2 .smacktalk-post {
+    border-top: 6px solid var(--comrade-signal);
+}
+
+.comrade-v2 .smacktalk-post .post-header {
+    width: min(800px, 85%);
+    padding: clamp(32px, 5vw, 63px) 0 28px;
+}
+
+.comrade-v2 .smacktalk-post :is(.post-title, .post-date) {
+    text-align: left;
+}
+
+.comrade-v2 .smacktalk-post .post-title {
+    color: var(--comrade-ink);
+    font-size: clamp(2rem, 4.2vw, 3.8rem);
+    line-height: 1.05;
+    letter-spacing: -0.055em;
+    text-transform: none;
+}
+
+.comrade-v2 .smacktalk-post .post-date {
+    color: #515151;
+    letter-spacing: 0.09em;
+}
+
+/* ===== SNAPSMACK EOF ===== */
