@@ -308,12 +308,16 @@ document.addEventListener('keydown', function(e) {
 
     // Quick toggle shortcuts for info panes (solo only — skipped on gram)
     if (e.key === '1' && !gram) {
+        const manualInfoScroll = document.getElementById('footer')?.hasAttribute('data-ss-info-manual-scroll');
         if (window.smackdown && window.smackdown.toggleFooter) {
             window.smackdown.toggleFooter('info', null);
-            scrollToFooter();
+            if (!manualInfoScroll) scrollToFooter();
         } else {
             const infoBtn = document.getElementById('show-details');
-            if (infoBtn) { infoBtn.click(); scrollToFooter(); }
+            if (infoBtn) {
+                infoBtn.click();
+                if (!manualInfoScroll) scrollToFooter();
+            }
         }
     }
 
