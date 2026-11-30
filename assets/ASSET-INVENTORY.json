@@ -293,6 +293,32 @@
             "purpose": "SMACK THAT APP UP service-worker registration."
         },
         {
+            "file": "assets/js/smack-skin-gallery-modal.js",
+            "owner": "cms",
+            "scope": "admin",
+            "registry_handle": "asset:admin:smack-skin-gallery-modal",
+            "legacy_handle": null,
+            "callers": [
+                "smack-skin.php",
+                "core/asset-security-reviews.php"
+            ],
+            "security_signals": [
+                "html-sink"
+            ],
+            "security_review": {
+                "signals": [
+                    "html-sink"
+                ],
+                "reviewer": "Codex",
+                "review": "Reviewed extraction from the authenticated Skin Gallery. The inert JSON transfer hex-escapes tags. Inputs remain the existing local and configured registry skin metadata. The modal HTML sinks are unchanged by this move."
+            },
+            "enable": "loaded by the CMS where needed",
+            "family": "Admin & tool scripts (smack-*) \u2014 the CMS back office",
+            "vendor": false,
+            "requires": [],
+            "purpose": "Skin gallery details and screenshot lightbox on the authenticated admin page."
+        },
+        {
             "file": "assets/js/smack-qr.min.js",
             "owner": "cms",
             "scope": "admin",
