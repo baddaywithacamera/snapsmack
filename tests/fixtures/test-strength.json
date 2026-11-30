@@ -3740,7 +3740,7 @@
         "predicates": 8,
         "thresholds": [
             2,
-            30
+            31
         ]
     },
     "wall-endless-scroll-regression.php": {
