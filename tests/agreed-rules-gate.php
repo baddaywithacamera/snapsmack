@@ -340,7 +340,6 @@ $JS_IN_PHP_ALLOWLIST = [
     'smack-collections.php#a9d844c5ac182b4c' => 'SS-1041 (223 lines, was line 496)',
     // smack-skin.php -- 3 block(s), 174 lines
     'smack-skin.php#1ceffd47446f70f8' => 'SS-1041 (42 lines, was line 1512)',
-    'smack-skin.php#470d5f1e36ff67c4' => 'SS-1041 (108 lines, was line 2277)',
     'smack-skin.php#cf40d7af525c1ee4' => 'SS-1041 (24 lines, was line 2409)',
     // smack-update.php -- 2 block(s), 158 lines
     'smack-update.php#6c4f2241a24882a1' => 'SS-1041 (118 lines, was line 2054)',
