@@ -566,20 +566,19 @@ function snapsmack_declared_skin_style(string $skinSlug, array $options): string
         if ($selector === '' || $property === '' || str_starts_with($property, 'data-')) continue;
         $value = $options[$key];
         $type = strtolower((string)($definition['type'] ?? 'text'));
-        // TILEZ's historic slider wrote 800 for the untouched setting. Preserve
-        // the skin's measured default width for that value, and apply the other
-        // saved widths over its built-in .post-inner width while keeping its gutter.
-        if ($skinSlug === 'tilez' && $key === 'post_content_width') {
-            if ((int)$value !== 800) {
-                $rules[] = 'body.tilez-v2 .post-inner{width:min(' . (int)$value . 'px,calc(100% - 48px)) !important;}';
+        $numeric = in_array($type, ['range', 'range_numeric', 'number'], true);
+        if (!empty($definition['omit_if_default']) && array_key_exists('default', $definition)) {
+            if ($numeric && is_numeric($definition['default'])) {
+                // Whole-step sliders can have fractional values from older saves.
+                if ($type === 'range' && (float)($definition['step'] ?? 1) === 1.0) {
+                    $value = (int)$value;
+                }
+                if ((float)$value === (float)$definition['default']) continue;
+            } elseif (in_array($type, ['color', 'colour'], true)
+                && strcasecmp((string)$value, (string)$definition['default']) === 0) {
+                continue;
             }
-            continue;
         }
-        // Optional colour overrides preserve the skin's existing cascade when
-        // reset to their advertised default, including per-element shades.
-        if (!empty($definition['omit_if_default'])
-            && in_array($type, ['color', 'colour'], true)
-            && strcasecmp((string)$value, (string)($definition['default'] ?? '')) === 0) continue;
 
         if (str_starts_with($property, 'custom-')) {
             $choice = $definition['options'][(string)$value] ?? null;
@@ -617,7 +616,7 @@ function snapsmack_declared_skin_style(string $skinSlug, array $options): string
                     $font, (string)($definition['fallback'] ?? ''));
                 $cssValue = '"' . $safe . '"' . ($tail === '' ? '' : ', ' . $tail);
             }
-        } elseif (in_array($type, ['range', 'range_numeric', 'number'], true)) {
+        } elseif ($numeric) {
             $cssValue = (string)$value . (string)($definition['unit'] ?? (str_starts_with($property, '--') ? '' : 'px'));
         } elseif (is_bool($value)) {
             $cssValue = $value ? '1' : '0';
