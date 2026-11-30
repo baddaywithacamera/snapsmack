@@ -1,7 +1,9 @@
 {
     "schema_version": 2,
     "name": "RATIONAL GEO",
-    "version": "2.1.47",
+    "version": "0.7.47",
+    "version_epoch": 1,
+    "rebaselined_from": "2.1.46",
     "author": "Sean McCormick",
     "author_email": "sean@baddaywithacamera.ca",
     "description": "An homage to the world's best magazine. Editorial serif typography, the iconic yellow accent, light and dark variants. For anyone who has read it and loved it or dreamed of having their work published in it.",
