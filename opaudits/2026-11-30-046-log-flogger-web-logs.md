@@ -6,7 +6,7 @@ November 30, 2026 · SS-1671
 
 ## What was requested
 
-The owner asked LOG FLOGGER to analyse web server logs. Desktop logs were accepted as an additional source. On November 30 the owner asked where to find the analysis for his sites. The room recorded the primary use again at 10225–10226.
+The owner asked LOG FLOGGER to analyse web server logs. Desktop logs were accepted as an additional source. On November 30 the owner asked where to find the analysis for his sites. The room recorded the primary use again at 10225–10226. At 10231 the owner recalled agreeing to “FTP or SFTP as needed” using existing tool code, and manual certificate trust for shared hosts without a valid certificate. The original older exchange about those transports was not found in the searchable room. At 10237 the owner confirmed plain FTP with a warning, and reuse of the backup tool’s credentials.
 
 ## What shipped
 
@@ -18,6 +18,6 @@ For SS-1649, PROX VOX supplied named Apache access logs from three containers. T
 
 ## What closes the gap
 
-The primary use is complete when an owner-authorized run reads logs through PROX VOX and delivers a per-site report with coverage dates, traffic and bot estimates, errors, slowdown where timings exist, silence and security findings. The report must state any missing source or field. The desktop workflow is still available. The repair is pending.
+The primary use is complete when an owner on shared hosting can read logs without shell access and obtain a per-site report with coverage dates, traffic and bot estimates, errors, slowdown where timings exist, silence and security findings. The report must state any missing source or field. SFTP and FTPS are the primary sources. Plain FTP requires an explicit warning. Local files and PROX VOX support other installations. The desktop workflow is still available. The repair is pending.
 
 <!-- ===== SNAPSMACK EOF ===== -->
