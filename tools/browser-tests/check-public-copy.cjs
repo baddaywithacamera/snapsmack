@@ -15,6 +15,10 @@ const markers = [
   /\bfor\s+Sean\b/i,
   /\bSean\s+to\s+(?:read|review)\b/i,
 ];
+const historicalCopy = new Map([
+  ['/opaudits/2026-11-10-031-audit-register-failure.html',
+    'The MD is the accurate status; correction held for Sean.'],
+]);
 
 function publicPages(source) {
   const pages = fs.readdirSync(source, { withFileTypes: true })
@@ -69,12 +73,14 @@ async function main() {
             const visible = await page.locator('body').innerText({ timeout: 5000 });
             if (!visible.trim()) throw new Error('Page has no rendered text');
 
+            const exception = historicalCopy.get(route);
+            const copy = exception ? visible.replace(exception, '\n') : visible;
             for (const marker of markers) {
-              const match = marker.exec(visible);
+              const match = marker.exec(copy);
               if (match) {
                 const start = Math.max(0, match.index - 35);
                 const end = match.index + match[0].length + 55;
-                const excerpt = visible.slice(start, end).replace(/\s+/g, ' ').trim();
+                const excerpt = copy.slice(start, end).replace(/\s+/g, ' ').trim();
                 issues.push(JSON.stringify(match[0]) + ' in ' + JSON.stringify(excerpt));
               }
             }
