@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 )
 
 from logflogger import analyze, gather, probes, report as reportmod, summarize
+from logflogger.web_ui import WebTab
 
 STYLE = """
 QWidget { background:#141414; color:#e6e6e6; font-size:13px; }
@@ -64,6 +65,7 @@ class Flogger(QMainWindow):
         self.summary_path = ""
 
         tabs = QTabWidget()
+        tabs.addTab(WebTab(), "Web logs")
         tabs.addTab(self._gather_tab(), "1 · Gather")
         tabs.addTab(self._analyze_tab(), "2 · Analyze")
         tabs.addTab(self._probe_tab(), "3 · Probes")

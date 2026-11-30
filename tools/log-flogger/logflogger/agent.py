@@ -31,6 +31,16 @@ PURPOSE = (
 # build_parser() in lf.py — tests/test_agent.py fails if they drift.
 COMMANDS = [
     {
+        "name": "web",
+        "does": "Analyse named Apache access/error logs for one site, including rotations.",
+        "returns": "coverage, silences, traffic, failures, timings when logged and probe counts",
+        "args": ["SITE", "--source sftp|ftps|ftp|local|proxvox", "--directory DIR",
+                 "--profile SUYB_PROFILE", "--days N", "--identify"],
+        "example": f"{ENTRY} web example.test --source sftp --profile Example",
+        "notes": "Read-only. Reports are anonymous by default. Explicit FTPS trust "
+                 "and plain FTP acceptance occur before authentication. See web --help.",
+    },
+    {
         "name": "gather",
         "does": "Find every log and sort it by app and kind.",
         "returns": "apps -> count, total_bytes, roots searched",
@@ -97,10 +107,8 @@ REFUSALS = [
     "report is ANONYMOUS by default and checks itself for leaks. If leaks are "
     "found it exits 1 and tells you what slipped through. Do not work around "
     "this — fix the scrubber.",
-    "Nothing here sends anything anywhere. There is no network call except "
-    "reading files you name.",
-    "It reads DESKTOP logs only. Servers, boxes and web access logs are not "
-    "gathered — pass an access log to `probes` explicitly.",
+    "Nothing here sends reports anywhere. The web command reads the explicitly "
+    "selected source. Desktop gathering is local, and probes consumes supplied files.",
 ]
 
 BANDS = [
