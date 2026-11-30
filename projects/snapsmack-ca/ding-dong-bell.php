@@ -207,6 +207,12 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
 
             <div class="entry">
+                <div class="entry-top"><h3>OPAUDIT 045 &mdash; Different wording for the same post update</h3><span class="date">2026-11-30</span></div>
+                <p>SMACKTALK called an existing-post update &ldquo;UPDATE TRANSMISSION&rdquo; since the editor was added in 0.7.22. The owner asked for the established &ldquo;FIX UP YOUR @#$% UP&rdquo; wording in all three posting modes. The candidate passed the three editor checks in Chromium. Live deployment is pending.</p>
+                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-11-30-045-post-update-button.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
+            </div>
+
+            <div class="entry">
                 <div class="entry-top"><h3>OPAUDIT 035 - Green on the fixture, broken on the page</h3><span class="date">2026-11-14</span><span class="state open">Open</span></div>
                 <p><strong>What happened:</strong> Four changes passed the checks written for them and then failed when a real page, real install or real photograph reached them. A related desktop-build gap let version numbers and source repairs look current without proving that the owner&rsquo;s referenced design or the repaired code existed in the installed program.</p>
                 <p><strong>Status:</strong> Open. Real-page rendering, installed-build checks, reuse-before-rewrite and revert-first rules are now explicit. The current RATIONAL GEO instance and installed-application acceptance remain open.</p>
