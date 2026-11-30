@@ -74,13 +74,6 @@ function _lbNavBtn(glyph, side) {
 
 function _lbUpdateArrows() {
     if (!_lbPrev || !_lbNext) return;
-    if (_lbSoloPhoto()) {
-        _lbPrev.setAttribute('aria-label', 'Next photograph');
-        _lbNext.setAttribute('aria-label', 'Previous photograph');
-        _lbPrev.style.display = ssNavUrl('next') ? 'flex' : 'none';
-        _lbNext.style.display = ssNavUrl('prev') ? 'flex' : 'none';
-        return;
-    }
     if (!_lbMulti()) { _lbPrev.style.display = 'none'; _lbNext.style.display = 'none'; return; }
     _lbPrev.style.display = _lbCurrent <= 0 ? 'none' : 'flex';
     _lbNext.style.display = _lbCurrent >= _lbItems.length - 1 ? 'none' : 'flex';
@@ -129,16 +122,8 @@ function _lbBuildOverlay() {
     _lbNext = _lbNavBtn('›', 'right');
     _lbOverlay.appendChild(_lbPrev);
     _lbOverlay.appendChild(_lbNext);
-    _lbPrev.addEventListener('click', function (e) {
-        e.stopPropagation();
-        if (_lbSoloPhoto()) _lbFollowPhoto('next');
-        else _lbGo(_lbCurrent - 1);
-    });
-    _lbNext.addEventListener('click', function (e) {
-        e.stopPropagation();
-        if (_lbSoloPhoto()) _lbFollowPhoto('prev');
-        else _lbGo(_lbCurrent + 1);
-    });
+    _lbPrev.addEventListener('click', function (e) { e.stopPropagation(); _lbGo(_lbCurrent - 1); });
+    _lbNext.addEventListener('click', function (e) { e.stopPropagation(); _lbGo(_lbCurrent + 1); });
 
     // Click anywhere — background OR the image itself — shrinks/closes. The
     // zoomed image shows a zoom-out cursor, so clicking it to dismiss is the

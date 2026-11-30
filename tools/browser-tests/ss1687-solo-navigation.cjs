@@ -84,8 +84,11 @@ async function main() {
         await page.goto(base + 'newer');
         await page.locator('img.post-image').click();
         await viewer.waitFor({ state: 'visible' });
-        assert.equal(await viewer.getByRole('button', { name: 'Next photograph' }).isVisible(), false);
-        assert.equal(await viewer.getByRole('button', { name: 'Previous photograph' }).isVisible(), true);
+        await page.keyboard.press('ArrowLeft');
+        assert.equal(page.url(), base + 'newer');
+        assert.equal(await image.getAttribute('src'), '/photo/newer.svg');
+        assert.equal(await viewer.getByRole('button', { name: 'Previous' }).isVisible(), false);
+        assert.equal(await viewer.getByRole('button', { name: 'Next' }).isVisible(), false);
         console.log('PASS: right/space/right-swipe open the older post, left/left-swipe the newer, in the page and open viewer.');
     } finally {
         if (browser) await browser.close();
