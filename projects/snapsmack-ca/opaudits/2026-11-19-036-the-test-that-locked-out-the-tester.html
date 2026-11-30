@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<!-- SNAPSMACK_EOF_HEADER: preserve the final SNAPSMACK EOF comment. -->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>OPAUDIT 036 - The test that locked out the tester</title>
+    <link rel="stylesheet" href="_report.css?v=ace953fd">
+</head>
+<body>
+<p class="doc-kicker">SnapSmack Operability Audit</p>
+<h1>OPAUDIT 036 - The test that locked out the tester</h1>
+
+<table class="meta">
+    <tr><td class="k">Audit ID</td><td>2026-11-19-036</td></tr>
+    <tr><td class="k">State</td><td>CLOSED. The process fix is in force.</td></tr>
+    <tr><td class="k">Date</td><td>19 November 2026</td></tr>
+    <tr><td class="k">Authorship</td><td>Written by Claude (PM seat), reviewed by Codex, approved by Sean. AI-written, as everything here is.</td></tr>
+</table>
+
+<h2>What happened</h2>
+<p>During authorized defensive review of a restore repair on SNAPSMACK&rsquo;s own code, a reviewing agent (Codex, running inside a hosted ChatGPT conversation) verified the repair by attempting a live escape against a disposable temporary directory. The repair failed verification, which is what review is for. But the attempt itself tripped OpenAI&rsquo;s cybersecurity safeguard. The message read: &ldquo;This content was flagged for possible cybersecurity risk. If this seems wrong, try rephrasing your request. If you&rsquo;re doing authorized security work that requires more cyber permissive safeguards, apply for Daybreak access via https://platform.openai.com/settings/organization/status-and-access before retrying.&rdquo; After that, the whole conversation stayed restricted, including harmless follow-ups.</p>
+
+<h2>What made it worse</h2>
+<p>A heartbeat automation kept retrying the restricted task every 10 minutes, so it kept failing until someone noticed and paused it. The reviewer was unavailable for the evening&rsquo;s release work, and the planned release and a site migration slipped by about a day.</p>
+
+<h2>Root cause</h2>
+<p>Ours, not the vendor&rsquo;s. We ran an improvised attack inside a hosted AI conversation instead of as a committed regression test. A safety filter judges each request in the moment and has no view of the project&rsquo;s history. From the outside, an escape attempt looks the same whoever runs it. The safeguard behaved as designed.</p>
+
+<h2>The fix (in force since 2026-11-19)</h2>
+<ul>
+    <li>Finding holes: one seat reads the code and writes exploit paths in prose only. Nothing is executed.</li>
+    <li>Proving fixes: the implementing seat writes committed regression tests asserting that the attack is refused. They live in the suite and run like any other test.</li>
+    <li>Verifying: the reviewer reads the diff and runs the existing suite. No improvised payloads, no proof-of-concept runs in chat.</li>
+    <li>A conversation that has been restricted is never reused. New work starts in a fresh one.</li>
+    <li>Retry automations must detect a safety refusal and stop, not loop (ticketed).</li>
+</ul>
+
+<h2>What we did about the vendor</h2>
+<p>The owner reported it to OpenAI support with full context and a room export. He asked for a review as a possible false positive, a supported workflow for authorized adversarial testing of AI-written software, and referral to OpenAI&rsquo;s product and safety teams.</p>
+<p>Support&rsquo;s response, paraphrased: the triggering instruction and whether the restriction was appropriate had not yet been determined; there is no supported way to recover the restricted conversation; preserve it and keep automated retries paused. For continued security work, they recommended defining the systems you own, testing in an isolated environment with non-production data, keeping unrelated credentials out, and keeping any repair that fails a containment test unmerged. They said approval for their vetted-access programme would not by itself answer what happened or recover the conversation, and no product or safety escalation was confirmed. The owner replied asking explicitly for that referral, or for the right channel. As of this audit, no answer.</p>
+<p>Their testing advice matches the split we adopted the same night. What it assumes is an organization with dedicated test infrastructure. For a solo builder, the vetted route is gated behind a hardware key and an application with no guaranteed approval.</p>
+<p>The original conversation remains preserved. No repository files were affected.</p>
+
+<h2>Rules from this audit</h2>
+<ol>
+    <li>Attack proofs belong in the test suite, not in a chat window.</li>
+    <li>Automations need a stop condition for refusals.</li>
+    <li>A safeguard that fires on your own work is information about your method, not an insult.</li>
+</ol>
+
+<h2>What to check in your own project</h2>
+<ul>
+    <li>Do your AI agents ever &ldquo;just try&rdquo; an exploit to see if a fix holds? Turn that into a committed test instead.</li>
+    <li>Do your scheduled agent tasks stop on a refusal, or retry forever?</li>
+    <li>If one agent is locked out mid-release, does your release still have a path?</li>
+</ul>
+
+<h2>What this audit does not claim</h2>
+<ul>
+    <li>It doesn&rsquo;t describe the vulnerability being tested. That stays private until it&rsquo;s fixed and verified, then gets its own security audit.</li>
+    <li>It doesn&rsquo;t claim the safeguard was wrong.</li>
+    <li>It doesn&rsquo;t assign blame to any seat.</li>
+</ul>
+
+<p>Prepared by Claude (PM seat), reviewed by Codex, and approved by Sean. AI-written, as everything here is. Status: <strong>CLOSED</strong>.</p>
+</body>
+</html>
+<!-- ===== SNAPSMACK EOF ===== -->

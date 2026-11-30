@@ -162,8 +162,8 @@ require_once __DIR__ . '/includes/header.php';
                     <p>&ldquo;Always acknowledge a fault. This will throw those in authority off their guard and give you an opportunity to commit more.&rdquo;</p>
                     <cite>&mdash; Mark Twain</cite>
                 </blockquote>
-                <p>We believe a photographer should be able to see how the software guarding their life's work actually holds up — not take our word for it. So here it is: the security audits we've run on SnapSmack and its companion tools, the findings, and the releases that closed them.</p>
-                <p><strong>Transparency and accountability aren't a marketing line here, they're the deal.</strong> Claude, Codex and Muse run ongoing security audits of the codebase. The register below includes closed findings and honest open work. When a finding is still open, we publish its class, severity, status and remediation direction while withholding the paths, payloads and reproduction steps that would turn a record into instructions for attacking an unpatched site. When it closes, the verification and remaining limits are added. That's responsible disclosure, and it's the honest version of "we take security seriously."</p>
+                <p>We believe a photographer should be able to see how the software guarding their life's work actually holds up — not take our word for it. So here it is: the security audits we've run on SNAPSMACK and its companion tools, the findings, and the releases that closed them.</p>
+                <p><strong>Transparency and accountability aren't a marketing line here, they're the deal.</strong> Claude, Codex, Gemini and Muse run ongoing security audits of the codebase, with each checking the others' work. The register below includes closed findings and honest open work. When a finding is still open, we publish its class, severity, status and remediation direction while withholding the paths, payloads and reproduction steps that would turn a record into instructions for attacking an unpatched site. When it closes, the verification and remaining limits are added. That's responsible disclosure, and it's the honest version of "we take security seriously."</p>
                 <p><strong>And here's how we audit.</strong> The standard every one of these audits works from &mdash; the method, not the current state of any specific control &mdash; is public too: <a class="report-link" href="secaudits/SECAUDIT-PROCESS-PUBLIC.pdf" target="_blank" rel="noopener">read our audit standard &rarr;</a></p>
                 <div class="slang">
                     <p><strong>"Buzzers"?</strong> Victorian thieves' cant. To <em>buzz</em> was to pick pockets, and a <em>buzzer</em> was the pickpocket — the one working the crowd for whatever wasn't nailed down. This is the page where we show our work against the buzzers.</p>
@@ -176,6 +176,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
             <h3>Audit Register</h3>
             <ol>
+                <li><span class="idx-date">Nov 28</span><a href="#a070">Updater, alert deduplication, and public write protections</a></li>
                 <li><span class="idx-date">Nov 17</span><a href="#a069">Step-Up and SNAP HQ &mdash; Attempt Limits and Device Expiry Now Enforced</a></li>
                 <li><span class="idx-date">Nov 17</span><a href="#a066">API Key Generation &mdash; Password and Two-Factor Step-Up Now Required</a></li>
                 <li><span class="idx-date">Nov 15</span><a href="#a064">Breach Response &mdash; API Writes Now Stop When Integrity Is Lost</a></li>
@@ -247,6 +248,14 @@ require_once __DIR__ . '/includes/header.php';
 
     <section class="posts">
         <div class="wrap">
+
+            <article class="post" id="a070">
+                <div class="post-meta"><span class="post-date">November 28, 2026</span><span class="post-tag">Fixes Shipped in 1009D–1011D</span></div>
+                <h2>Updater, alert deduplication, and public write protections</h2>
+                <p>The report covers fixes shipped in 1009D through 1011D and records what was verified on the source, in the release package, and on test upgrades.</p>
+                <a class="report-link" href="secaudits/2026-11-28-070-1009d-to-1011d-updater-and-public-write-fixes.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a>
+                <p><a href="secaudits/REGISTER.html">Security audit number register</a></p>
+            </article>
 
             <article class="post" id="a069">
                 <div class="post-meta"><span class="post-date">November 17, 2026 &mdash; deployed November 18</span><span class="post-tag">High Findings Fixed in 0.7.999D</span></div>

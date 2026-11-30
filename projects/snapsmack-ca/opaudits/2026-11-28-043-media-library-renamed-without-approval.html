@@ -1,0 +1,83 @@
+<!doctype html>
+<!-- SNAPSMACK_EOF_HEADER: preserve the final SNAPSMACK EOF comment. -->
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OPAUDIT 043 — Two library renames and a new Skin Packager requirement</title><link rel="stylesheet" href="_report.css?v=9bf48a77"></head><body><p class="doc-kicker">SnapSmack Operability Audit</p>
+<h1>OPAUDIT 043 — Two library renames and a new Skin Packager requirement</h1>
+<p>28 November 2026. Draft for independent review.</p>
+<h2>What changed</h2>
+<p>On 25 November at 16:43 Edmonton time, the Codex seat changed the existing Media Library label to Asset Library under SS-1589. The change was made in commit 6fe29d848831d1fd699a68ff08f8bbb4ef16a22c and first shipped in 0.7.1005D. The sidebar still linked to the same smack-media.php page. The change also reached the page title and heading, help, and the settings picker. It did not rename the route or change the library data.</p>
+<p>Git uses the owner's shared author identity. Codex identified the commit as its own work in Brain Trust 7812. The previous label is present in the parent and the 0.7.1003D tag. The earliest containing tag is 0.7.1005D. The PM confirmed it was deployed in Brain Trust 7993 and 7997. The old public ZIP is no longer available for direct readback.</p>
+<p>The same commit changed Media Gallery to Post Photo Gallery in the sidebar, the page title and heading, help, and the long-post gallery button tooltip. It first shipped in 0.7.1005D. The owner first saw the renamed gallery on 28 November and chose to keep it. The PM recorded his decision in Brain Trust 9590. The owner accepted the name after deployment and said he should have been asked first.</p>
+<p>On 25 November, commit <code>dd5f5bcd75816789f6d8777937eaa8b7c3222ef2</code> changed the Skin Packager. Package Skins previously supplied <code>dev</code> automatically, and Fetch One Skin offered <code>dev</code> or <code>master</code>. The change left two required SHA fields empty, so the owner had to find and enter a full commit SHA to fetch skins. The same change introduced the check against the selected commit's skin version baseline. The earliest tag containing the source change is for 0.7.1004D. Smack Central is installed separately from the CMS ZIP. Brain Trust 9436 records verification of the installed packagers, and the owner reported the empty fields in Brain Trust 9582.</p>
+<h2>How it passed review</h2>
+<p>Brain Trust 7797 assigned SS-1589 to distinguish the two library destinations. The owner explicitly chose a separate Fediverse section name in 7800. I found no record of the owner choosing Asset Library. Codex chose that wording during implementation and used it consistently across the affected screens.</p>
+<p>Muse checked the rendered navigation and label consistency in 7823. The PM approved the reviewed batch merge in 7832. Neither review asked the owner to approve the specific replacement. Codex treated the instruction to distinguish the destinations as authority for the new wording. The owner reported the difference on 28 November in 9522 and asked to put the original name back.</p>
+<p>The Skin Packager review checked source and version pinning. It did not put the extra step in both fetching forms to the owner. Pinning to one commit and obtaining that commit automatically are compatible. The owner asked for the automatic step back.</p>
+<h2>Correction</h2>
+<p>The owner directed that Media Library return on the sidebar, page title, heading, help and picker. Keep the existing route and functionality. The PM assigned the source correction to Gemini and independent review to Muse for 0.7.1013D. At filing, the correction was assigned and no live restoration had been verified.</p>
+<p>The Skin Packager repair at <code>65a971feebb25108b6380eb06670c337f0cd39a1</code> pre-fills both forms with the full current <code>dev</code> SHA and displays its short SHA and subject. The selected commit remains editable, and the original version-baseline check still runs against it. Both fields and lookup failure passed local browser tests. Muse approved the change in Brain Trust 9592. Live installation was pending at this revision.</p>
+<h2>14-day admin navigation lookback</h2>
+<p>The review covered the main and Photo Challenge admin sidebars, plus the affected destination pages, from 14 to 28 November. The table records the other label changes found during that period and whether the owner subsequently ruled on them.</p>
+<table class="meta">
+<thead>
+<tr>
+<th>Before</th>
+<th>After</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Companion Tools</td>
+<td>Desktop Tools</td>
+<td>Owner chose to keep the new name after deployment (9599).</td>
+</tr>
+<tr>
+<td>Push It</td>
+<td>Fleet Settings Push</td>
+<td>Owner chose to keep the new name after deployment (9599).</td>
+</tr>
+<tr>
+<td>Push &amp; Tools</td>
+<td>Fediverse Publishing Tools</td>
+<td>Owner requested an explanation before deciding (9599). Both names refer to the same page and controls.</td>
+</tr>
+<tr>
+<td>Signals</td>
+<td>Comments</td>
+<td>Photo Challenge sidebar only. Owner chose to keep the new name after deployment (9599).</td>
+</tr>
+<tr>
+<td>Federation</td>
+<td>Portal</td>
+<td>Photo Challenge sidebar. Owner ordered the original label restored (9599), because Portal reads like Gateway. Source correction assigned and live change pending.</td>
+</tr>
+<tr>
+<td>Fediverse Config / Fediverse</td>
+<td>Set up by the Feds</td>
+<td>Owner chose the name in 7800. A subtitle was also added and later removed in <code>f19c9036</code>.</td>
+</tr>
+<tr>
+<td>Pixelfed</td>
+<td>Pixelfed Gateway</td>
+<td>Photo Challenge sidebar aligned with the main sidebar, where <code>96d6d94c</code> had changed Mastodon and Pixelfed to Mastodon Gateway and Pixelfed Gateway. The owner later affirmed Gateway in OPAUDIT 038.</td>
+</tr>
+<tr>
+<td>Contest &amp; Feed</td>
+<td>Photo Challenge</td>
+<td>Also moved. Restored in OPAUDIT 037.</td>
+</tr>
+</tbody>
+</table>
+<p>Interactions and Community changed positions without a name change. The separate Pixelfed Client entry was added and later removed under OPAUDIT 038. My Profile is a new destination. The lookback does not verify live wording on every site.</p>
+<h2>PROX VOX required job attachment after authorization</h2>
+<p>The owner directed that one TOTP open a 24-hour window for general shell, SQL and file access, subject to the approved four-file secrets blocklist. He did not ask for a pick list or an authorization per job. This repeated the ruling already recorded in OPAUDIT 042.</p>
+<p>At 21:41 on 28 November the owner authorized the updated host writer. The launcher held a valid 24-hour session inside its own process. It gave Codex no way to use that session for operations assigned after the window opened. Codex had built an action picker instead of access to the open session. The owner was told no jobs were attached, and the queued work did not run. The interface also kept a specific Preview The Artist button in the general authorization window.</p>
+<p>This was the second time that day the implementation delivered narrower access than the owner had authorized. The earlier launcher had offered a one-file workflow. The result in both cases was an unnecessary barrier after the owner had already authorized the work.</p>
+<p>The launcher correction at <code>3f8ab1c87a49c29b341183c199a0614bdb73c2ce</code> adds a local connection for the same Windows account to use the open session without job attachment. The tests covered separate processes, operation routing and rejection after revocation. Muse review and live verification were pending when this was written. The already running launcher had no such connection, so it remained open without running the queued writes.</p>
+<h3>Live verification exposed a third gap</h3>
+<p>Muse passed the replacement launcher (9681). The owner then entered his 32nd code of the day. From the new window Codex verified a full 24-hour grant, live SQL and file reads, a temporary host file write and readback, and a database update preview. Those checks required no further interaction from the owner.</p>
+<p>The same session still could not run the assigned McCormick writes. Both the Proxmox host shell and the CT 102 shell disconnected after requesting a terminal. The SQL writer accepted only a one-column update and refused even the first signature preview because the table requires a wider backup. All 14 signatures were still unset on readback. The Engagement Shoot page, portfolio mosaics and menu transaction also remained pending. No site files or rows changed.</p>
+<p>The PM assigned a reviewed repair covering the Proxmox terminal handshake and transactional SQL with a table backup taken before the write (9742). Verify both against a real disposable target before claiming the open window can run those jobs.</p>
+<p>For a future label or workflow change, record the current behaviour and the proposed behaviour in the review request. Get the owner's approval for exact wording and any new required input before shipping.</p>
+</body></html>
+<!-- ===== SNAPSMACK EOF ===== -->

@@ -1,0 +1,146 @@
+<!doctype html>
+<!-- SNAPSMACK_EOF_HEADER: preserve the final SNAPSMACK EOF comment. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SnapSmack Security Audit Register</title><link rel="stylesheet" href="../opaudits/_report.css"></head><body>
+<h1>SECAUDIT Number Register</h1>
+<p>Authoritative index across <strong>both</strong> <code>secaudits/</code> (source markdown/PDFs) and <code>projects/snapsmack-ca/secaudits/</code> (published PDFs).</p>
+<p>Numbers are <strong>not strictly chronological</strong> (for example, <code>064</code> is dated <code>2026-11-11</code> while <code>065</code> is dated <code>2026-11-08</code>). Below <code>070</code>, <strong><code>068</code> is the only genuinely free number</strong> (<code>067</code> is reserved by <code>SS-1368</code>).</p>
+<h2>Numbered audits (<code>001</code>–<code>070</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Number</th>
+<th>Status</th>
+<th>Files / Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>001</code>–<code>003</code></td>
+<td>Used</td>
+<td>Early codebase, contact-form, and installer audits</td>
+</tr>
+<tr>
+<td><code>004</code></td>
+<td>Used (reused)</td>
+<td><code>2026-04-26-004-suyb-security-audit.pdf</code> and <code>2026-08-07-004-closure-suyb-first-review.md</code> (same subject: audit and closure)</td>
+</tr>
+<tr>
+<td><code>005</code>–<code>020</code></td>
+<td>Used</td>
+<td>Login, post-release, installer, SMACKBACK, hub, and push-it audits</td>
+</tr>
+<tr>
+<td><code>021</code>, <code>021A</code></td>
+<td>Used</td>
+<td>Hub/spoke attack surface + addendum</td>
+</tr>
+<tr>
+<td><code>022</code>–<code>023</code></td>
+<td>Used</td>
+<td>Canonical schema fetch hardening; Unzucker</td>
+</tr>
+<tr>
+<td><code>024</code>, <code>024A</code></td>
+<td>Used</td>
+<td>SYBU/Unzucker + caption XSS addendum</td>
+</tr>
+<tr>
+<td><code>025</code>–<code>027</code></td>
+<td>Used</td>
+<td>Skin JS boundary, installer constants, SMACKBACK cron verify gap</td>
+</tr>
+<tr>
+<td><code>028</code></td>
+<td>Used (<strong>reused collision</strong>)</td>
+<td><code>2026-06-20-028-package-dev-file-leak-and-smackback-blindspot.pdf</code> and <code>2026-11-10-028-sc-config-exposure-remediation-runbook.md</code> (different subjects, ~5 months apart)</td>
+</tr>
+<tr>
+<td><code>029</code>–<code>048</code></td>
+<td>Used</td>
+<td>Auto-deletion, skin RCE, SMACKVERSE, SUYB, GYSS, FLKR, Pixelix, and release audits</td>
+</tr>
+<tr>
+<td><code>049</code></td>
+<td>Used (4-part)</td>
+<td>Four <code>2026-08-17</code> files: <code>049-cms-compliance-and-image-handling.md</code>, <code>049-cms-compliance-standard.md</code>, <code>049-post-model-consumer-inventory.md</code>, <code>049-steps-forward-DRAFT.md</code></td>
+</tr>
+<tr>
+<td><code>050</code></td>
+<td>Used</td>
+<td><code>projects/snapsmack-ca/secaudits/2026-08-21-050-cms-architecture-assessment.pdf</code></td>
+</tr>
+<tr>
+<td><code>051</code></td>
+<td>Used</td>
+<td><code>projects/snapsmack-ca/secaudits/2026-08-25-051-multisite-federation-and-snap-slapper.pdf</code></td>
+</tr>
+<tr>
+<td><code>052</code>–<code>060</code></td>
+<td>Used</td>
+<td><code>llms.txt</code>, desktop duty-of-care, release dev-dir leak (<code>055</code>), Snap Slapper, codebase sweep, skin boundary (<code>059</code>, <code>060</code>)</td>
+</tr>
+<tr>
+<td><code>061</code></td>
+<td>Used</td>
+<td><code>projects/snapsmack-ca/secaudits/2026-10-19-061-fleet-enrollment-step-up-provenance.pdf</code> (branch <code>gemini/secaudit-061-hub-audit</code> tracks follow-up verification on <code>061</code> B+C, not a new number)</td>
+</tr>
+<tr>
+<td><code>062</code></td>
+<td>Used</td>
+<td><code>2026-10-21-062-upstream-php-emergency-infrastructure-assurance.md</code></td>
+</tr>
+<tr>
+<td><code>063</code></td>
+<td>Used</td>
+<td><code>projects/snapsmack-ca/secaudits/2026-11-03-063-code-placement-boundary-review.pdf</code></td>
+</tr>
+<tr>
+<td><code>064</code></td>
+<td>Used</td>
+<td><code>projects/snapsmack-ca/secaudits/2026-11-11-064-breach-response-api-write-gate.pdf</code></td>
+</tr>
+<tr>
+<td><code>065</code></td>
+<td>Used</td>
+<td><code>projects/snapsmack-ca/secaudits/2026-11-08-065-injection-prepared-statement-sweep.pdf</code></td>
+</tr>
+<tr>
+<td><code>066</code></td>
+<td>Used</td>
+<td><code>2026-11-17-066-api-key-generation-requires-step-up.md</code></td>
+</tr>
+<tr>
+<td><code>067</code></td>
+<td><strong>Reserved</strong></td>
+<td>Reserved by <strong>SS-1368</strong> (do not reuse)</td>
+</tr>
+<tr>
+<td><code>068</code></td>
+<td><strong>Open</strong></td>
+<td><strong>Only free number below <code>070</code></strong></td>
+</tr>
+<tr>
+<td><code>069</code></td>
+<td>Used</td>
+<td><code>2026-11-17-069-step-up-attempt-budget-and-hq-device-expiry.md</code></td>
+</tr>
+<tr>
+<td><code>070</code></td>
+<td>Used</td>
+<td><code>2026-11-28-070-1009d-to-1011d-updater-and-public-write-fixes.md</code></td>
+</tr>
+<tr>
+<td><code>071</code>+</td>
+<td>Open</td>
+<td>Next available sequential SECAUDIT number</td>
+</tr>
+</tbody>
+</table>
+<h2>Unnumbered audits (outside the numbered sequence)</h2>
+<p>Four historical audits in <code>secaudits/</code> carry no sequence number; why is not recorded:
+- <code>2026-06-05-0.7.209-review.pdf</code>
+- <code>2026-06-15-mesh-roster-key-broadcast.pdf</code>
+- <code>2026-06-25-son-of-a-batch.pdf</code>
+- <code>2026-06-27-csrf-closure-sweep.pdf</code></p>
+</body></html>
+<!-- ===== SNAPSMACK EOF ===== -->
