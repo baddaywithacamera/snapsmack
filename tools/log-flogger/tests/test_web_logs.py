@@ -1,0 +1,198 @@
+"""SS-1671: server log discovery, report privacy and trust boundaries.
+
+# SNAPSMACK_EOF_HEADER
+# Last non-empty line must be the Python SNAPSMACK EOF marker.
+"""
+from datetime import datetime, timedelta, timezone
+import gzip
+import io
+import socket
+import threading
+import json
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import lf
+from logflogger.web import WebLogAnalysis
+from logflogger.web_sources import read_site
+from web_log_reader import Local, _kind
+
+
+def access(when, path, code=200, agent='Mozilla/5.0', duration=''):
+    stamp = when.strftime('%d/%b/%Y:%H:%M:%S %z')
+    return (
+        f'192.0.2.4 - - [{stamp}] "GET {path} HTTP/1.1" {code} 100 '
+        f'"https://referrer.example/foo?secret=hidden" "{agent}" {duration}\n'
+    )
+
+
+def test_vhost_rotations_and_anonymous_report(tmp_path):
+    now = datetime.now(timezone.utc)
+    first = now - timedelta(hours=3)
+    site = 'example.test'
+    folder = tmp_path / site
+    folder.mkdir()
+    (folder / 'access.log').write_text(access(first, '/public-album?token=private', 200))
+    (folder / 'access.log.1.gz').write_bytes(gzip.compress(
+        access(first, '/slow-url?token=private', 502, 'I am a bot', 'duration_us=350000').encode()
+    ))
+    (folder / 'error.log').write_text(
+        f"[{first.strftime('%a %b %d %H:%M:%S.%f %Y')}] [proxy:error] client 192.0.2.4 hidden\n"
+    )
+    (folder / 'example.test.other-access.log').write_text(access(first, '/wrong-site'))
+    assert _kind('example.test-ssl_log-Nov-2026.gz', site, False) == 'access'
+    assert _kind('example.test.other-access.log', site, False) is None
+    a = WebLogAnalysis(site, now - timedelta(days=30), now)
+    assert read_site(Local(), a, tmp_path.as_posix()) == {
+        'access_files': 2, 'error_files': 1, 'unavailable_files': 0,
+    }
+    anonymous = a.report()
+    assert anonymous['traffic']['requests'] == 2
+    assert anonymous['traffic']['requests_by_user_agent'] == {'likely_browser': 1, 'bot': 1}
+    assert anonymous['web_server_error_events'] == {'error': 1}
+    assert anonymous['http_errors']['5xx']['count'] == 1
+    assert anonymous['timings'][0]['max_ms'] == 350
+    emitted = json.dumps(anonymous, default=str)
+    assert not any(x in emitted for x in (site, '192.0.2.4', '/public-album', 'private', 'referrer.example'))
+    assert a.report(identify=True)['http_errors']['5xx']['routes'][0]['name'] == '/slow-url'
+
+
+def test_silence_requires_recent_site_coverage():
+    now = datetime.now(timezone.utc)
+    a = WebLogAnalysis('example.test', now - timedelta(days=30), now)
+    a.read_access(access(now - timedelta(days=i), '/cron.php') for i in range(4, 10))
+    assert not a.report()['silences']
+    a.read_access(access(now - timedelta(days=i), '/') for i in (1, 2, 3))
+    assert a.report(identify=True)['silences'][0]['route'] == '/cron.php'
+
+
+def test_ftps_first_trust_and_changed_fingerprint(monkeypatch, tmp_path):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / 'smack-up-your-backup'))
+    import ftps_pins
+
+    store = ftps_pins.PinStore(str(tmp_path / 'pins.json'))
+    conn = SimpleNamespace(sock=SimpleNamespace(getpeercert=lambda **kw: b'first cert'))
+    with pytest.raises(RuntimeError, match='declined'):
+        ftps_pins.check_connection(conn, 'example.test', 21, store, confirm=lambda *args: False)
+    assert store.get('example.test', 21) is None
+    approved = ftps_pins.check_connection(conn, 'example.test', 21, store, confirm=lambda *args: True)
+    assert store.get('example.test', 21) == approved
+    conn.sock.getpeercert = lambda **kw: b'new cert'
+    with pytest.raises(RuntimeError, match='declined'):
+        ftps_pins.check_connection(conn, 'example.test', 21, store, confirm=lambda *args: False)
+    assert store.get('example.test', 21) == approved
+
+
+def test_cli_local_read_without_source_addresses(tmp_path, capsys):
+    file = tmp_path / 'web-access'
+    file.write_text(access(datetime.now(timezone.utc) - timedelta(minutes=2), '/test'))
+    assert lf.main(['web', 'example.test', '--source', 'local', '--access-file', str(file), '--json']) == 0
+    result = capsys.readouterr().out
+    assert json.loads(result)['traffic']['requests'] == 1
+    assert '192.0.2.4' not in result
+    assert 'example.test' not in result
+
+
+
+def test_sftp_runs_the_report_on_a_real_local_ssh_server(monkeypatch, tmp_path):
+    paramiko = pytest.importorskip('paramiko')
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / 'smack-up-your-backup'))
+    import sftp_client
+    from logflogger.web_sources import run_web
+
+    monkeypatch.setattr(sftp_client, '_default_known_hosts', lambda: str(tmp_path / 'known_hosts'))
+    path = '/logs/example.test-access.log'
+    data = access(datetime.now(timezone.utc) - timedelta(minutes=1), '/shared-host').encode()
+
+    class Auth(paramiko.ServerInterface):
+        def check_auth_password(self, user, password):
+            return paramiko.AUTH_SUCCESSFUL if (user, password) == ('fixture', 'synthetic') else paramiko.AUTH_FAILED
+
+        def check_channel_request(self, kind, chanid):
+            return paramiko.OPEN_SUCCEEDED if kind == 'session' else paramiko.OPEN_FAILED_ADMINISTRATIVELY_PROHIBITED
+
+    class Files(paramiko.SFTPServerInterface):
+        def list_folder(self, directory):
+            if directory != '/logs':
+                return paramiko.SFTP_NO_SUCH_FILE
+            attrs = paramiko.SFTPAttributes()
+            attrs.filename = path.rsplit('/', 1)[-1]
+            attrs.st_size = len(data)
+            return [attrs]
+
+        def open(self, name, flags, attributes):
+            if name != path or flags != 0:
+                return paramiko.SFTP_PERMISSION_DENIED
+            file = paramiko.SFTPHandle(flags)
+            file.readfile = io.BytesIO(data)
+            return file
+
+    listener = socket.socket()
+    listener.bind(('127.0.0.1', 0))
+    listener.listen(1)
+    port = listener.getsockname()[1]
+    active = []
+    done = threading.Event()
+
+    def serve():
+        conn, _ = listener.accept()
+        with conn, paramiko.Transport(conn) as transport:
+            active.append(transport)
+            transport.add_server_key(paramiko.RSAKey.generate(2048))
+            transport.set_subsystem_handler('sftp', paramiko.SFTPServer, Files)
+            transport.start_server(server=Auth())
+            done.wait(10)
+
+    worker = threading.Thread(target=serve, daemon=True)
+    worker.start()
+    try:
+        args = lf.build_parser().parse_args(['web', 'example.test', '--host', '127.0.0.1',
+                                            '--port', str(port), '--user', 'fixture', '--directory', '/logs'])
+        args.prompt_secret = lambda _: 'synthetic'
+        result, _ = run_web(args)
+        assert result['traffic']['requests'] == 1
+        assert result['files']['access_files'] == 1
+        assert (tmp_path / 'known_hosts').read_text()
+    finally:
+        done.set()
+        listener.close()
+        worker.join(3)
+        if active:
+            active[0].close()
+
+
+
+def test_security_trends_report_products_and_weekly_mix():
+    now = datetime.now(timezone.utc)
+    a = WebLogAnalysis('example.test', now - timedelta(days=30), now)
+    for path in ('/wp-content/plugins/woocommerce/readme.txt', '/phpmyadmin/', '/snap-in.php', '/.env'):
+        a.read_access([access(now - timedelta(minutes=1), path, 404)])
+    a.read_access([access(now - timedelta(days=10), '/xmlrpc.php', 404)])
+    trends = a.report()['security_trends']
+    assert {g['system'] for g in trends['groups']} == {
+        'WordPress plugin: woocommerce', 'Admin panels', 'SnapSmack routes',
+        'Configuration or repository files', 'WordPress XML-RPC',
+    }
+    assert len(trends['weeks_beginning_utc']) == 2
+    assert '192.0.2.4' not in json.dumps(trends)
+
+
+def test_plain_ftp_refusal_stops_before_credential_prompt(monkeypatch):
+    from web_log_reader import source_for
+    args = lf.build_parser().parse_args(['web', 'example.test', '--source', 'ftp',
+                                        '--host', 'shared.example.test', '--user', 'reader'])
+    prompted = []
+    args.confirm_host = lambda message, host: prompted.append((message, host)) or False
+    args.prompt_secret = lambda label: pytest.fail('A password was requested after FTP refusal')
+    with pytest.raises(RuntimeError, match='not approved'):
+        with source_for(args):
+            pytest.fail('A plain FTP connection started despite refusal')
+    assert prompted and prompted[0][1] == 'shared.example.test'
+    assert 'unencrypted' in prompted[0][0]
+
+
+# ===== SNAPSMACK EOF =====
