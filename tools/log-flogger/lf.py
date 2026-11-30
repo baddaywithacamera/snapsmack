@@ -20,6 +20,7 @@ summary already written. See logflogger/summarize.py for why.
 
 import argparse
 import json
+import ftplib
 import os
 import sys
 from datetime import datetime, timedelta
@@ -217,6 +218,17 @@ def cmd_report(args):
     return 1 if problems else 0
 
 
+def cmd_web(args):
+    from logflogger.web_sources import run_web
+    try:
+        payload, text = run_web(args)
+    except (ValueError, OSError, RuntimeError, ftplib.Error) as exc:
+        print("Could not read web logs: " + reportmod.scrub(str(exc)), file=sys.stderr)
+        return 2
+    _out(args, payload, text)
+    return 0 if payload["coverage"]["days"] or payload["web_server_error_events"] else 1
+
+
 def cmd_agent(args):
     """What Claude and Codex can do here. Refusals first — knowing what the
     tool will not let you do saves a turn and, twice, prevents harm."""
@@ -249,6 +261,25 @@ def build_parser():
     pr.add_argument("paths", nargs="+", help="web server access logs")
     pr.add_argument("--limit", type=int, default=25)
     pr.set_defaults(func=cmd_probes)
+
+    web = sub.add_parser("web", help="per-site Apache access and error log analysis")
+    web.add_argument("site", help="site domain")
+    web.add_argument("--source", choices=("sftp", "ftps", "ftp", "local", "proxvox"), default="sftp")
+    web.add_argument("--directory", help="log directory if automatic discovery fails")
+    web.add_argument("--access-file", action="append", default=[], help="exact access log path, repeatable")
+    web.add_argument("--error-file", action="append", default=[], help="exact error log path, repeatable")
+    web.add_argument("--days", type=int, default=30)
+    web.add_argument("--error-utc-offset", type=int, default=0, help="server error log time zone offset in whole hours")
+    web.add_argument("--identify", action="store_true", help="show site, safe paths and referrer domains")
+    web.add_argument("--profile", help="read an existing SUYB login profile without saving changes")
+    web.add_argument("--host", help="shared hosting login host or PROX VOX host")
+    web.add_argument("--user", help="server login name")
+    web.add_argument("--port", type=int, help="SFTP or FTP port")
+    web.add_argument("--sftp-key", help="path to an SSH private key")
+    web.add_argument("--trust-certificate", action="store_true", help="offer to confirm a non-public FTPS certificate")
+    web.add_argument("--proxvox-dir", help="directory containing the authorized PROX VOX client")
+    web.add_argument("--container", type=int, help="PROX VOX guest ID")
+    web.set_defaults(func=cmd_web)
 
     s = common(sub.add_parser("summarize", help="write the summary that replaces the logs"))
     s.add_argument("--quiet-days", type=int, default=14)

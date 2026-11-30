@@ -41,6 +41,7 @@ class FTPClient:
         keepalive_interval: int   = 60,
         connect_timeout:    int   = 15,
         transfer_timeout:   int   = 120,
+        confirm_certificate: Optional[Callable[[str, int, Optional[str], str], bool]] = None,
     ):
         self.host               = host
         self.user               = user
@@ -54,6 +55,7 @@ class FTPClient:
         self.keepalive_interval = keepalive_interval
         self.connect_timeout    = connect_timeout
         self.transfer_timeout   = transfer_timeout
+        self.confirm_certificate = confirm_certificate
         self.on_log: Optional[Callable[[str], None]] = None   # engines attach their log
 
         self._ftp: Optional[ftplib.FTP] = None
@@ -84,9 +86,16 @@ class FTPClient:
             # certificate that a public CA vouches for is a renewal and re-pins
             # silently; any other change stops here BEFORE the password is sent.
             # See ftps_pins.py for why naive pinning would alarm every 60-90 days.
-            if not self.verify_cert:
+            if not self.verify_cert or self.confirm_certificate is not None:
                 import ftps_pins
-                ftps_pins.check_connection(ftp, self.host, self.port, log=self.on_log)
+                try:
+                    ftps_pins.check_connection(
+                        ftp, self.host, self.port, log=self.on_log,
+                        confirm=self.confirm_certificate, publicly_verified=self.verify_cert
+                    )
+                except Exception:
+                    ftp.close()
+                    raise
             ftp.login(self.user, self.password)
             ftp.prot_p()
         else:
