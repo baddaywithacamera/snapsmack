@@ -1447,4 +1447,45 @@ form.ml-block-form {
    THIS skin decides what that means. The rule lives here, in the skin's own
    stylesheet, so changing it cannot reach any other skin. */
 [data-pane-hidden] { display: none; }
+
+/* Match the document and photo-stage scrollbars to the current grey variant. */
+@media (forced-colors: none) {
+    :is(html:has(> body[class~="50-shades-of-noah-grey-v2"]), body[class~="50-shades-of-noah-grey-v2"] #scroll-stage) {
+        scrollbar-color: var(--noah-scroll-thumb) var(--noah-scroll-track);
+        scrollbar-width: thin;
+    }
+
+    body[class~="50-shades-of-noah-grey-v2"] {
+        scrollbar-color: auto;
+    }
+
+    /* Chromium and WebKit need auto to paint the interactive pseudo-elements. */
+    @supports selector(::-webkit-scrollbar) {
+        :is(html:has(> body[class~="50-shades-of-noah-grey-v2"]), body[class~="50-shades-of-noah-grey-v2"] #scroll-stage) {
+            scrollbar-color: auto;
+            scrollbar-width: auto;
+        }
+
+        :is(html:has(> body[class~="50-shades-of-noah-grey-v2"]), body[class~="50-shades-of-noah-grey-v2"] #scroll-stage)::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+
+        :is(html:has(> body[class~="50-shades-of-noah-grey-v2"]), body[class~="50-shades-of-noah-grey-v2"] #scroll-stage)::-webkit-scrollbar-track,
+        :is(html:has(> body[class~="50-shades-of-noah-grey-v2"]), body[class~="50-shades-of-noah-grey-v2"] #scroll-stage)::-webkit-scrollbar-corner {
+            background-color: var(--noah-scroll-track);
+        }
+
+        :is(html:has(> body[class~="50-shades-of-noah-grey-v2"]), body[class~="50-shades-of-noah-grey-v2"] #scroll-stage)::-webkit-scrollbar-thumb {
+            background-color: var(--noah-scroll-thumb);
+            border: 1px solid var(--noah-scroll-track);
+            border-radius: 5px;
+        }
+
+        :is(html:has(> body[class~="50-shades-of-noah-grey-v2"]), body[class~="50-shades-of-noah-grey-v2"] #scroll-stage)::-webkit-scrollbar-thumb:hover {
+            background-color: var(--noah-scroll-thumb-hover);
+        }
+    }
+}
+
 /* ===== SNAPSMACK EOF ===== */
