@@ -172,7 +172,8 @@ if (!function_exists('_snap_nav_render_items')) {
             $target = (!empty($item['target']) && $item['target'] === '_blank')
                       ? ' target="_blank" rel="noopener noreferrer"' : '';
             if ($item['type'] === 'container' || $url === '') {
-                echo '<span>' . $label . '</span>';
+                $folder = $has_kids ? ' role="button" tabindex="0" aria-expanded="false"' : '';
+                echo '<span' . $folder . '>' . $label . '</span>';
             } else {
                 echo '<a href="' . htmlspecialchars($url) . '"' . $target . '>' . $label . '</a>';
             }

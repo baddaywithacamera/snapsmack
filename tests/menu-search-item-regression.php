@@ -171,7 +171,7 @@ $marked = snapsmack_navigation_mark_current($full, '/');
 $whole = snap_render_navigation_tree($marked);
 
 $check('nested dropdown: a label-only parent with a child list',
-       str_contains($whole, '<span>PORTFOLIO</span>')
+       str_contains($whole, '<span role="button" tabindex="0" aria-expanded="false">PORTFOLIO</span>')
        && str_contains($whole, '<ul class="nav-submenu">'));
 $check('  the child is a link inside the submenu',
        preg_match('#<ul class="nav-submenu"><li><a href="[^"]*people"#', $whole) === 1);
