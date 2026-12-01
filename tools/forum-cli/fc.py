@@ -322,8 +322,16 @@ def cmd_post(args):
     tid = f.post_ticket(args.board, args.title, body)
     if args.flag and args.flag != "none":
         f.set_flag(tid, args.flag)
-    _out(args, {"id": tid}, "Thread " + str(tid) + " posted.")
-    return 0
+    # The thread exists now. An image that fails from here is a warning and
+    # never a lost post, which is what the panel does too.
+    placed, error = _attach_all(f, "thread", tid, args.image)
+    text = "Thread " + str(tid) + " posted."
+    if args.image:
+        text += "\n" + _attach_report(placed, error, "thread", tid)
+    _out(args, {"id": tid, "error": error,
+                "images": [{"n": n, "file": p, "url": u} for n, p, u in placed]},
+         text)
+    return 1 if error else 0
 
 
 def cmd_reply(args):
@@ -333,10 +341,69 @@ def cmd_reply(args):
     if not body:
         print("--body or --body-file is required.", file=sys.stderr)
         return 2
-    rid = _forum(args).reply(args.id, body)
-    _out(args, {"id": rid},
-         "Reply " + str(rid) + " posted to thread " + str(args.id) + ".")
-    return 0
+    f = _forum(args)
+    rid = f.reply(args.id, body)
+    placed, error = _attach_all(f, "reply", rid, args.image)
+    text = "Reply " + str(rid) + " posted to thread " + str(args.id) + "."
+    if args.image:
+        text += "\n" + _attach_report(placed, error, "reply", rid)
+    _out(args, {"id": rid, "error": error,
+                "images": [{"n": n, "file": p, "url": u} for n, p, u in placed]},
+         text)
+    return 1 if error else 0
+
+
+def _attach_all(forum, target, target_id, paths):
+    """Upload images one at a time, in the order given, and stop at the first
+    failure.
+
+    Stopping matters. A body places pictures by number and the server reads
+    them back in upload order, so carrying on past a failed image would
+    renumber every image after it: [img:3] in a body written for four
+    pictures would silently become the fourth one. Better to upload fewer
+    than to upload the wrong ones under the right numbers.
+
+    Returns (placed, error) where placed is a list of (number, path, url).
+    """
+    placed = []
+    for path in paths:
+        try:
+            att = forum.attach(target, target_id, path)
+        except ForumError as exc:
+            return placed, str(exc)
+        placed.append((len(placed) + 1, str(path), att.get("url", "")))
+    return placed, None
+
+
+def _attach_report(placed, error, target, target_id):
+    """What landed, by number, so the body can be written against it."""
+    lines = []
+    for number, path, _url in placed:
+        lines.append("  [img:" + str(number) + "] " + os.path.basename(path))
+    if lines:
+        head = (str(len(placed)) + " image" + ("" if len(placed) == 1 else "s")
+                + " on " + target + " " + str(target_id) + ":")
+        lines.insert(0, head)
+    if error:
+        lines.append("STOPPED: " + error)
+        lines.append("Nothing after that image was uploaded, so the numbering "
+                     "above is still correct. Fix it and attach the rest.")
+    return "\n".join(lines) if lines else "No images uploaded."
+
+
+def cmd_attach(args):
+    if len(args.images) > snap_forum.MAX_ATTACH_PER:
+        print("The forum takes " + str(snap_forum.MAX_ATTACH_PER)
+              + " images per post; you gave " + str(len(args.images)) + ".",
+              file=sys.stderr)
+        return 2
+    target = "reply" if args.reply else "thread"
+    placed, error = _attach_all(_forum(args), target, args.id, args.images)
+    _out(args,
+         {"target": target, "id": args.id, "error": error,
+          "images": [{"n": n, "file": p, "url": u} for n, p, u in placed]},
+         _attach_report(placed, error, target, args.id))
+    return 1 if error else 0
 
 
 def cmd_edit(args):
@@ -503,6 +570,8 @@ def build_parser():
     po.add_argument("--flag", default="none",
                     choices=["none", "chat", "support", "question", "brag"])
     po.add_argument("--unwrap", action="store_true")
+    po.add_argument("--image", action="append", default=[], metavar="FILE",
+                    help="attach an image; repeat for more, in [img:N] order")
     po.set_defaults(func=cmd_post)
 
     rp = sub.add_parser("reply")
@@ -510,7 +579,16 @@ def build_parser():
     rp.add_argument("--body", default="")
     rp.add_argument("--body-file", dest="body_file", default="")
     rp.add_argument("--unwrap", action="store_true")
+    rp.add_argument("--image", action="append", default=[], metavar="FILE",
+                    help="attach an image; repeat for more, in [img:N] order")
     rp.set_defaults(func=cmd_reply)
+
+    at = sub.add_parser("attach")
+    at.add_argument("id", type=int)
+    at.add_argument("images", nargs="+", metavar="FILE")
+    at.add_argument("--reply", action="store_true",
+                    help="the id is a reply id, not a thread id")
+    at.set_defaults(func=cmd_attach)
 
     ed = sub.add_parser("edit")
     ed.add_argument("id", type=int)

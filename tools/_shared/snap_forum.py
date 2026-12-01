@@ -43,10 +43,12 @@ API, not a trick.
 """
 
 import json
+import os
 import re
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 
 # The emoji that means "this is happening to me too".
 AFFECTED = "🙋"
@@ -270,6 +272,62 @@ def board_id(forum, name: str) -> int:
     return 0
 
 
+# ── images ───────────────────────────────────────────────────────────────────
+# These mirror the server's own limits (FORUM_MAX_UPLOAD_BYTES,
+# FORUM_MAX_ATTACH_PER in projects/forum-server/api/forum/index.php). They are
+# here to REFUSE EARLY with a sentence worth reading, never to decide: the
+# server re-encodes every image through GD and its answer is the real one.
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+MAX_ATTACH_PER = 8
+
+_IMAGE_MAGIC = (
+    (bytes([0xFF, 0xD8, 0xFF]), "image/jpeg"),
+    (bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), "image/png"),
+    (b"GIF87a", "image/gif"),
+    (b"GIF89a", "image/gif"),
+)
+
+_CRLF = chr(13) + chr(10)
+# A filename rides in a Content-Disposition header, so a quote, a backslash,
+# a CR or an LF in one is header injection. They come out before it is sent.
+_UNSAFE_IN_FILENAME = (chr(34), chr(92))
+
+
+def image_mime(blob: bytes) -> str:
+    """The real type of these bytes, or "".
+
+    Read from the CONTENT, never the file name, because that is what the
+    server does: getimagesize() then a re-encode through GD. A screenshot
+    saved as .jpg that is really a PNG is fine and uploads; a .png that is
+    really a text file fails there, and the only use of checking here is to
+    say so before spending the upload instead of after it.
+    """
+    for magic, mime in _IMAGE_MAGIC:
+        if blob.startswith(magic):
+            return mime
+    if blob[:4] == b"RIFF" and blob[8:12] == b"WEBP":
+        return "image/webp"
+    return ""
+
+
+def _multipart_image(blob: bytes, filename: str, mime: str):
+    """Encode one image as a multipart/form-data body in the field "image".
+
+    The field name is what the server reads ($_FILES['image']); the filename
+    is kept only for the alt text under the picture.
+    """
+    safe = "".join(c for c in filename
+                   if c >= " " and c not in _UNSAFE_IN_FILENAME).strip() or "image"
+    boundary = "----snapsmackforum" + uuid.uuid4().hex
+    head = (
+        "--" + boundary + _CRLF
+        + "Content-Disposition: form-data; name=\"image\"; filename=\"" + safe + "\"" + _CRLF
+        + "Content-Type: " + mime + _CRLF + _CRLF
+    ).encode("utf-8")
+    tail = (_CRLF + "--" + boundary + "--" + _CRLF).encode("utf-8")
+    return boundary, head + blob + tail
+
+
 class Forum:
     """Thin client. Read methods work with any key. Posting, locking and
     pinning need role >= 2; creating the Tickets board needs role >= 3, which is
@@ -298,6 +356,15 @@ class Forum:
         req.add_header("Authorization", f"Bearer {self.key}")
         if data:
             req.add_header("Content-Type", "application/json")
+        return self._open(req)
+
+    def _open(self, req):
+        """Send a prepared request and translate the failures.
+
+        Shared by the JSON path and the multipart upload path, so a refused
+        upload reports a 403 in the same words as everything else rather than
+        growing its own dialect of the same error.
+        """
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                 body = resp.read().decode("utf-8", "replace")
@@ -425,6 +492,58 @@ class Forum:
     def reply(self, thread_id: int, body: str) -> int:
         made = self._call("POST", f"threads/{thread_id}/replies", {"body": body})
         return _created_id(made, "reply")
+
+    def attach(self, target_type: str, target_id: int, path) -> dict:
+        """Add ONE image to a thread or reply that already exists.
+
+        The post comes first and the picture second, because the API attaches
+        to an id. That is also why this is not folded into post_ticket(): if
+        the upload fails the post is still there, which is the behaviour the
+        panel already has.
+
+        ORDER IS THE WHOLE POINT. A body places its pictures by number, and
+        the server reads them back ORDER BY id ASC, so the first image
+        attached is [img:1]. Upload sequentially and never concurrently: two
+        uploads in flight at once decide between themselves which one [img:1]
+        means.
+
+        Returns the API's attachment record: id, url, width, height.
+        """
+        if target_type not in ("thread", "reply"):
+            raise ForumError("target_type is 'thread' or 'reply', not " + repr(target_type))
+        try:
+            blob = open(path, "rb").read()
+        except OSError as exc:
+            raise ForumError("Cannot read " + str(path) + ": " + exc.strerror) from exc
+        if not blob:
+            raise ForumError(str(path) + " is empty.")
+        if len(blob) > MAX_UPLOAD_BYTES:
+            raise ForumError(
+                str(path) + " is " + str(round(len(blob) / 1048576, 1))
+                + " MB. The forum takes " + str(MAX_UPLOAD_BYTES // 1048576)
+                + " MB per image.")
+        mime = image_mime(blob)
+        if not mime:
+            raise ForumError(
+                str(path) + " is not a JPEG, PNG, GIF or WebP. The forum reads "
+                "the file's contents, not its name, so renaming it will not "
+                "help.")
+        if not self.base:
+            raise ForumError("No forum base URL configured.")
+        if not self.key:
+            raise ForumError("No forum API key.")
+
+        boundary, body = _multipart_image(blob, os.path.basename(str(path)), mime)
+        plural = "threads" if target_type == "thread" else "replies"
+        url = f"{self.base}/{plural}/{int(target_id)}/attachments"
+        req = urllib.request.Request(url, data=body, method="POST")
+        req.add_header("User-Agent", _UA)
+        req.add_header("Accept", "application/json")
+        req.add_header("Authorization", f"Bearer {self.key}")
+        req.add_header("Content-Type", "multipart/form-data; boundary=" + boundary)
+        req.add_header("Content-Length", str(len(body)))
+        made = self._open(req)
+        return made.get("attachment") or made
 
     def edit_thread(self, thread_id: int, body: str) -> None:
         """Replace a thread's body. The API distinguishes the PATCH branches by

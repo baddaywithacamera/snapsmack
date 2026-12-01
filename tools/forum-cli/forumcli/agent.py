@@ -84,14 +84,27 @@ COMMANDS = [
 
     {"name": "post", "does": "Start a thread.", "returns": "thread id",
      "args": ["--board N", "--title T", "--body B | --body-file F",
-              "--flag none|chat|support|question|brag", "--unwrap"],
+              "--flag none|chat|support|question|brag", "--unwrap",
+              "--image FILE (repeatable)"],
      "example": ENTRY + " post --board 3 --title 'Upload fails' --body-file bug.txt",
      "notes": "Rate limited: 3/hour ordinary, 12/hour role>=1, mods exempt."},
 
     {"name": "reply", "does": "Reply to a thread.", "returns": "reply id",
-     "args": ["ID", "--body B | --body-file F", "--unwrap"],
+     "args": ["ID", "--body B | --body-file F", "--unwrap",
+              "--image FILE (repeatable)"],
      "example": ENTRY + " reply 42 --body 'Fixed in 0.7.903D.'",
      "notes": "Notifies the author and everyone following. 10/hour ordinary."},
+
+    {"name": "attach", "does": "Add images to a post that already exists.",
+     "returns": "each image's number, file and url",
+     "args": ["ID", "FILE [FILE ...]", "--reply"],
+     "example": ENTRY + " attach 42 one.png two.png",
+     "notes": "Up to 8 per post, 10 MB each, JPEG/PNG/GIF/WebP, read from the "
+              "file's CONTENTS and not its name. ORDER IS THE NUMBERING: the "
+              "first file is [img:1]. Uploading stops at the first failure so "
+              "the numbers already given stay correct. The post must exist "
+              "first, so either attach after posting or pass --image to post "
+              "and reply, which does both. 40/hour, 160 for role>=1."},
 
     {"name": "edit", "does": "Rewrite a thread's body.", "returns": "status",
      "args": ["ID", "--body B | --body-file F", "--unwrap"],

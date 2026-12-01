@@ -63,6 +63,14 @@ class FakeForum:
         self._record("post_ticket", board, title, body)
         return 99
 
+    attach_fails_on = ""
+
+    def attach(self, target_type, target_id, path):
+        self._record("attach", target_type, target_id, str(path))
+        if self.attach_fails_on and str(path).endswith(self.attach_fails_on):
+            raise snap_forum.ForumError("BAD_IMAGE: that file is not a valid image.")
+        return {"id": len(self.calls), "url": "/api/forum/uploads/x.png"}
+
     def set_flag(self, tid, flag):
         self._record("set_flag", tid, flag)
 
@@ -659,5 +667,136 @@ def test_a_good_body_still_posts():
     body = "One paragraph on one line, long enough to be a candidate for it.\n"
     assert run(["post", "--board", "3", "--title", "T", "--body", body]) == 0
     assert [c for c in FakeForum.last.calls if c[0] == "post_ticket"]
+
+
+# ── images: a post can say where its pictures go ────────────────────────────
+# Sean, on waiting for this: the panel has had image upload since it was
+# built and the agent CLI never did, so an agent could write the words for a
+# post whose whole point was five screenshots and then not put them in.
+
+
+def _png(tmp_path, name="shot.png"):
+    f = tmp_path / name
+    f.write_bytes(bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) + b"body")
+    return f
+
+
+def test_attach_uploads_every_file_in_the_order_given(tmp_path, fake):
+    a, b = _png(tmp_path, "one.png"), _png(tmp_path, "two.png")
+    assert run(["attach", "42", str(a), str(b)]) == 0
+    sent = [c for c in FakeForum.last.calls if c[0] == "attach"]
+    assert [c[1][2] for c in sent] == [str(a), str(b)]
+    assert all(c[1][0] == "thread" and c[1][1] == 42 for c in sent)
+
+
+def test_attach_reports_the_number_each_image_got(tmp_path, fake, capsys):
+    a, b = _png(tmp_path, "one.png"), _png(tmp_path, "two.png")
+    run(["attach", "42", str(a), str(b)])
+    out = capsys.readouterr().out
+    assert "[img:1] one.png" in out and "[img:2] two.png" in out
+
+
+def test_attach_targets_a_reply_when_told_to(tmp_path, fake):
+    run(["attach", "101", str(_png(tmp_path)), "--reply"])
+    sent = [c for c in FakeForum.last.calls if c[0] == "attach"][0]
+    assert sent[1][0] == "reply" and sent[1][1] == 101
+
+
+def test_a_failed_image_stops_the_upload_instead_of_renumbering_the_rest(
+        tmp_path, fake, capsys):
+    """The point of stopping. If image 2 fails and image 3 still goes up, it
+    becomes [img:2] and every picture after the failure is captioned with
+    somebody else's text. Fewer images is recoverable; wrong ones are not."""
+    a = _png(tmp_path, "one.png")
+    bad = _png(tmp_path, "two.png")
+    c = _png(tmp_path, "three.png")
+    FakeForum.attach_fails_on = "two.png"
+    try:
+        code = run(["attach", "42", str(a), str(bad), str(c)])
+    finally:
+        FakeForum.attach_fails_on = ""
+    assert code == 1
+    tried = [os.path.basename(x[1][2]) for x in FakeForum.last.calls if x[0] == "attach"]
+    assert tried == ["one.png", "two.png"], "three.png must not have been sent"
+    out = capsys.readouterr().out
+    assert "[img:1] one.png" in out and "STOPPED" in out
+
+
+def test_attach_refuses_more_than_the_forum_accepts(tmp_path, fake, capsys):
+    nine = [str(_png(tmp_path, "i%d.png" % i)) for i in range(9)]
+    assert run(["attach", "42"] + nine) == 2
+    assert not [c for c in FakeForum.last.calls if c[0] == "attach"]
+
+
+def test_post_attaches_its_images_to_the_thread_it_just_made(tmp_path, fake):
+    run(["post", "--board", "3", "--title", "T", "--body", "Words.",
+         "--image", str(_png(tmp_path, "one.png"))])
+    names = [c[0] for c in FakeForum.last.calls]
+    assert names.index("post_ticket") < names.index("attach")
+    sent = [c for c in FakeForum.last.calls if c[0] == "attach"][0]
+    assert sent[1][0] == "thread" and sent[1][1] == 99
+
+
+def test_reply_attaches_to_the_reply_and_not_the_thread(tmp_path, fake):
+    run(["reply", "42", "--body", "Words.", "--image", str(_png(tmp_path))])
+    sent = [c for c in FakeForum.last.calls if c[0] == "attach"][0]
+    assert sent[1][0] == "reply" and sent[1][1] == 101
+
+
+# ── the client: what it refuses before spending an upload ───────────────────
+
+
+def test_a_file_that_is_not_an_image_never_reaches_the_network(tmp_path):
+    """The server reads the file's contents, so a renamed text file fails
+    there anyway. Refusing here says why, before the round trip."""
+    f = tmp_path / "notes.png"
+    f.write_text("this is text")
+    with pytest.raises(snap_forum.ForumError) as exc:
+        snap_forum.Forum("https://x.test", "key").attach("thread", 1, f)
+    assert "not a JPEG" in str(exc.value)
+
+
+def test_an_image_over_the_size_limit_is_refused_with_its_size(tmp_path):
+    f = tmp_path / "big.png"
+    f.write_bytes(bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
+                  + b"x" * snap_forum.MAX_UPLOAD_BYTES)
+    with pytest.raises(snap_forum.ForumError) as exc:
+        snap_forum.Forum("https://x.test", "key").attach("thread", 1, f)
+    assert "10 MB per image" in str(exc.value)
+
+
+def test_the_type_is_read_from_the_bytes_not_the_extension():
+    assert snap_forum.image_mime(bytes([0xFF, 0xD8, 0xFF, 0])) == "image/jpeg"
+    assert snap_forum.image_mime(b"GIF89a....") == "image/gif"
+    assert snap_forum.image_mime(b"RIFF1234WEBPxxxx") == "image/webp"
+    assert snap_forum.image_mime(b"<?php echo 1;") == ""
+
+
+def test_a_filename_cannot_inject_a_header(tmp_path):
+    """The filename lands in a Content-Disposition header and is sent for the
+    alt text only. A quote or a newline in one would end the header early."""
+    blob = bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
+    name = 'sh"ot' + chr(13) + chr(10) + 'X-Evil: 1' + chr(92) + '.png'
+    boundary, body = snap_forum._multipart_image(blob, name, "image/png")
+    head = body.split(blob)[0]
+    assert b'filename="shotX-Evil: 1.png"' in head
+    assert b"X-Evil: 1" + bytes([13, 10]) not in head
+    assert head.count(bytes([13, 10, 13, 10])) == 1
+
+
+def test_the_multipart_body_is_shaped_the_way_the_api_reads_it():
+    """The server reads $_FILES['image'], so the field name is not optional."""
+    blob = bytes([0xFF, 0xD8, 0xFF, 0])
+    boundary, body = snap_forum._multipart_image(blob, "a.jpg", "image/jpeg")
+    assert body.startswith(("--" + boundary).encode())
+    assert b'name="image"' in body
+    assert blob in body
+    assert body.endswith((chr(13) + chr(10) + "--" + boundary + "--"
+                          + chr(13) + chr(10)).encode())
+
+
+def test_attach_refuses_a_target_that_is_neither_a_thread_nor_a_reply(tmp_path):
+    with pytest.raises(snap_forum.ForumError):
+        snap_forum.Forum("https://x.test", "k").attach("board", 1, _png(tmp_path))
 
 # ===== SNAPSMACK EOF =====
