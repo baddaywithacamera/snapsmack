@@ -25,6 +25,7 @@
 - **`smack-skin-gallery-modal.js`** — Skin gallery details and screenshot lightbox on the authenticated admin page.
 - **`smack-mosaic-editor.js`** — Select, arrange and preview photographs in the mosaic editor.
 - **`smack-passphrase.js`** — Passphrase Generator Generates memorable 6-word passphrases.
+- **`smack-post-paragraphs.js`** — Starts a paragraph on Enter in CMS post prose fields.
 - **`smack-prompt-schedule.js`** — Schedule a Prompt (admin helper) Two small conveniences on the PHOTO CHALLENGE admin's SCHEDULE A PROMPT panel: 1.
 - **`smack-pwa.js`** — SMACK THAT APP UP service-worker registration.
 - **`smack-sc-forum.js`** — SMACK CENTRAL — Forum JS Shared utilities for sc-forum.php: emoji insertion, the role-change guard, and inline install name editing.
