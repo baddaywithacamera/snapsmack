@@ -35,7 +35,7 @@
 }
 
 /* ─── 2. SIZE UTILITIES ──────────────────────────────────────────────────── */
-.asset-small  { width: 300px !important; }
+.asset-small  { width: auto !important; max-width: min(100%, 300px) !important; }
 .asset-medium { width: 600px !important; }
 .asset-full   { width: 100%  !important; }
 
