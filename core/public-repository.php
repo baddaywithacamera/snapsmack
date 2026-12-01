@@ -938,22 +938,29 @@ final class SnapPublicRepository
     }
 
     public function adjacentPhotograph(int $id, bool $next): ?array {
-        $op = $next ? '>' : '<';
-        $direction = $next ? 'ASC' : 'DESC';
+        // Match the public archive: smaller sort order first, larger ID first on ties.
+        $orderOperator = $next ? '<' : '>';
+        $idOperator = $next ? '>' : '<';
+        $orderDirection = $next ? 'DESC' : 'ASC';
+        $idDirection = $next ? 'ASC' : 'DESC';
         return $this->one(
-            "SELECT id,img_slug,img_title,img_date FROM snap_images
-             WHERE img_status='published' AND img_date <= NOW() AND id {$op} ?
-             ORDER BY id {$direction} LIMIT 1",
+            "SELECT i.id,i.img_slug,i.img_title,i.img_date
+             FROM snap_images i JOIN snap_images current_photo ON current_photo.id = ?
+             WHERE i.img_status='published' AND i.img_date <= NOW()
+               AND (i.sort_order {$orderOperator} current_photo.sort_order
+                    OR (i.sort_order = current_photo.sort_order AND i.id {$idOperator} current_photo.id))
+             ORDER BY i.sort_order {$orderDirection}, i.id {$idDirection} LIMIT 1",
             [$id]
         );
     }
 
     public function photographBoundary(bool $newest): ?array {
-        $direction = $newest ? 'DESC' : 'ASC';
+        $orderDirection = $newest ? 'ASC' : 'DESC';
+        $idDirection = $newest ? 'DESC' : 'ASC';
         return $this->one(
             "SELECT id,img_slug,img_title,img_date FROM snap_images
              WHERE img_status='published' AND img_date <= NOW()
-             ORDER BY id {$direction} LIMIT 1"
+             ORDER BY sort_order {$orderDirection}, id {$idDirection} LIMIT 1"
         );
     }
 

@@ -46,6 +46,19 @@ var _lbOpacity = (window.SMACK_CONFIG && window.SMACK_CONFIG.lightbox && window.
 
 function _lbMulti() { return _lbItems.length > 1; }
 
+function _lbSoloPhoto() {
+    return typeof ssSoloPhoto === 'function' && ssSoloPhoto();
+}
+
+function _lbFollowPhoto(which) {
+    var url = ssNavUrl(which);
+    if (!url) return;
+    try {
+        sessionStorage.setItem('snap-lightbox-destination', new URL(url, location.href).href);
+    } catch (error) { /* The same navigation works without storage. */ }
+    location.href = url;
+}
+
 function _lbNavBtn(glyph, side) {
     var b = document.createElement('button');
     b.type = 'button';
@@ -119,16 +132,23 @@ function _lbBuildOverlay() {
     _lbBigImg.addEventListener('click', function (e) { e.stopPropagation(); _lbClose(); });
 
     // Touch swipe (tablet).
-    var tsx = 0, tsy = 0;
+    var tsx = 0, tsy = 0, tracking = false;
     _lbOverlay.addEventListener('touchstart', function (e) {
+        tracking = e.touches.length === 1;
+        if (!tracking) return;
         tsx = e.changedTouches[0].clientX; tsy = e.changedTouches[0].clientY;
     }, { passive: true });
+    _lbOverlay.addEventListener('touchcancel', function () {
+        tracking = false;
+    }, { passive: true });
     _lbOverlay.addEventListener('touchend', function (e) {
+        if (!tracking) return;
+        tracking = false;
         var dx = e.changedTouches[0].clientX - tsx;
         var dy = e.changedTouches[0].clientY - tsy;
-        if (_lbMulti() && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
-            _lbGo(dx < 0 ? _lbCurrent + 1 : _lbCurrent - 1);
-        }
+        if (Math.abs(dx) <= 50 || Math.abs(dx) <= Math.abs(dy)) return;
+        if (_lbSoloPhoto()) _lbFollowPhoto(dx < 0 ? 'next' : 'prev');
+        else if (_lbMulti()) _lbGo(dx < 0 ? _lbCurrent + 1 : _lbCurrent - 1);
     }, { passive: true });
 
     document.body.appendChild(_lbOverlay);
@@ -205,6 +225,12 @@ function _lbScan(root) {
 
 function _ssLightboxInit() {
     _lbScan(document);
+    try {
+        if (_lbItems.length && sessionStorage.getItem('snap-lightbox-destination') === location.href) {
+            sessionStorage.removeItem('snap-lightbox-destination');
+            _lbOpen(0);
+        }
+    } catch (error) { /* No pending viewer on this tab. */ }
 }
 
 // GRAM-family modal injects its post after load; scope the gallery to that modal
@@ -219,8 +245,15 @@ document.addEventListener('snapsmack:modal:opened', function (e) {
 
 // --- KEYBOARD (bound once) ---
 document.addEventListener('keydown', function (e) {
-    if (!_lbIsOpen()) return;
+    // The solo viewer owns navigation from the moment it opens, even during
+    // the two animation frames before its opacity changes.
+    var openingSolo = _lbSoloPhoto() && window.smackdown?.closeLightbox === _lbClose;
+    if (!_lbIsOpen() && !openingSolo) return;
     if (e.key === 'Escape') { _lbClose(); }
+    else if (_lbSoloPhoto() && ['ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
+        e.preventDefault();
+        _lbFollowPhoto(e.key === 'ArrowLeft' ? 'next' : 'prev');
+    }
     else if (_lbMulti() && e.key === 'ArrowLeft')  { _lbGo(_lbCurrent - 1); }
     else if (_lbMulti() && e.key === 'ArrowRight') { _lbGo(_lbCurrent + 1); }
 });
