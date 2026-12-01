@@ -356,11 +356,16 @@ body.alfred-v2.archive-page #scroll-stage {
     margin-block: 50px 25px;
 }
 .alfred-v2 .alfred-archive-grid {
-    display: grid;
-    grid-template-columns: repeat(var(--alfred-square-cols, 3), minmax(0, 1fr));
     gap: 30px;
     inline-size: var(--alfred-measure);
     margin: 12px auto 40px;
+}
+.alfred-v2 .alfred-archive-grid:not(.ss-square-wall) {
+    display: grid;
+    grid-template-columns: repeat(var(--alfred-square-cols, 3), minmax(0, 1fr));
+}
+.alfred-v2 .alfred-archive-grid.ss-square-wall {
+    --ss-square-cols: var(--alfred-square-cols, 3);
 }
 .alfred-v2.landing-page .alfred-archive-grid {
     column-gap: 3.95%;
@@ -372,17 +377,11 @@ body.alfred-v2.archive-page #scroll-stage {
     padding-bottom: 0;
     margin: 0;
 }
-/* Square cover cards own their aspect even before optional scripts load. */
 .alfred-v2 #browse-grid.ss-square-wall > .ss-masonry-item {
-    aspect-ratio: 1;
-    min-inline-size: 0;
     overflow: clip;
 }
 .alfred-v2 #browse-grid.ss-square-wall > .ss-masonry-item img {
     display: block;
-    inline-size: 100%;
-    block-size: 100%;
-    object-fit: cover;
 }
 .alfred-v2 .alfred-archive-frame {
     position: relative;
