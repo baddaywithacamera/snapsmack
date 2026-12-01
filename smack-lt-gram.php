@@ -570,7 +570,7 @@ include 'core/sidebar.php';
     <?php if (empty($posts)): ?>
     <div class="box box--no-header" style="text-align:center;padding:60px 20px;color:var(--text-secondary);">
         <p>No posts yet. This lighttable is for Grid (GramOfSmack) installs.</p>
-        <a href="smack-post-gram.php" class="btn">CREATE FIRST POST</a>
+        <a href="smack-post-gram.php" class="btn-secondary d-inline-block">CREATE FIRST POST</a>
     </div>
     <?php else: ?>
 
