@@ -3449,6 +3449,9 @@ input[type="range"]:active::-webkit-slider-thumb {
 }
 
 /* --- SIGNAL CONTROL (COMMENTS PAGE LAYOUT) --- */
+.fleet-push-tagline { font-size: 0.95rem; }
+.fleet-push-help { font-size: 0.88rem; line-height: 1.7; }
+
 .signal-control-header {
     display: flex;
     justify-content: space-between;
