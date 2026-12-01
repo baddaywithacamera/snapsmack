@@ -278,7 +278,7 @@ include 'core/sidebar.php';
     <div class="header-row">
         <h2>FLEET SETTINGS PUSH</h2>
     </div>
-    <p class="dim text-0-9 mb-4 text-upper">Push it real good.</p>
+    <p class="dim mb-4 text-upper ls-2 fleet-push-tagline">Push it real good.</p>
     <div class="signal-control-header mb-20">
         <div class="signal-nav-group">
             <a href="smack-multisite.php"           class="btn-clear">DASHBOARD</a>
@@ -389,7 +389,7 @@ include 'core/sidebar.php';
 
     <?php else: ?>
     <div class="box">
-        <p class="dim text-0-85">
+        <p class="dim fleet-push-help">
             Toggle <strong>HUB CONTROLS</strong> on a setting group to own it fleet-wide.
             When on, that section is locked on every spoke — spokes can't change it locally.
             When off, spokes manage their own value. Push anytime to sync current hub values.
