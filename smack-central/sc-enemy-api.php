@@ -6,12 +6,14 @@
  * Called by opted-in SnapSmack blogs — NOT the SC admin interface.
  *
  * Routes (all require Authorization: Bearer {api_key}):
- *   POST ?route=register       — Register a new site (no auth required)
- *   POST ?route=report         — Submit ban report(s)
- *   POST ?route=allow          — Submit allow vote
- *   GET  ?route=scores/delta   — Pull score updates since timestamp
- *   POST ?route=heartbeat      — Keep registration alive, update post count
- *   POST ?route=optout         — Permanently opt out
+ *   POST ?route=register             — Register a new site (no auth required)
+ *   POST ?route=report               — Submit ban report(s)
+ *   POST ?route=allow                — Submit allow vote
+ *   GET  ?route=scores/delta         — Pull score updates since timestamp
+ *   POST ?route=heartbeat            — Keep registration alive, update post count
+ *   POST ?route=optout               — Permanently opt out
+ *   GET  ?route=admin/style/vectors  — Pull style vectors (Bearer SC_STYLE_ADMIN_TOKEN)
+ *   POST ?route=admin/style/results  — Upload desktop style analysis (Bearer SC_STYLE_ADMIN_TOKEN)
  */
 
 require_once __DIR__ . '/sc-config.php';
@@ -421,6 +423,168 @@ if ($route === 'optout' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         'ok'               => true,
         'confirmation_token' => $token,
         'message'          => 'Opted out. Your API key has been revoked. Historical contributions are retained per the SMACKATTACK privacy policy.',
+    ]);
+}
+
+
+// ── Admin Style Engine Auth & Helpers ─────────────────────────────────────────
+
+function ste_admin_auth(): void {
+    if (!defined('SC_STYLE_ADMIN_TOKEN') || !is_string(SC_STYLE_ADMIN_TOKEN)
+        || SC_STYLE_ADMIN_TOKEN === '' || SC_STYLE_ADMIN_TOKEN === 'your_style_admin_token_here') {
+        ste_json(['ok' => false, 'error' => 'Stylometric admin API is not configured.'], 503);
+    }
+    $header = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+    if (!preg_match('/^Bearer\s+(\S+)$/i', $header, $m)) {
+        ste_json(['ok' => false, 'error' => 'Missing or invalid Authorization header.'], 401);
+    }
+    if (!hash_equals(SC_STYLE_ADMIN_TOKEN, trim($m[1]))) {
+        ste_json(['ok' => false, 'error' => 'Invalid admin token.'], 401);
+    }
+}
+
+function ste_load_dismissed_pairs(): array {
+    try {
+        $sc_pdo = sc_db();
+        $raw = $sc_pdo->query("SELECT setting_val FROM sc_settings WHERE setting_key='ste_style_dismissed' LIMIT 1")->fetchColumn();
+        $decoded = $raw ? json_decode((string)$raw, true) : [];
+        return is_array($decoded) ? $decoded : [];
+    } catch (Exception $e) {
+        return [];
+    }
+}
+
+// ── GET admin/style/vectors ───────────────────────────────────────────────────
+if ($route === 'admin/style/vectors' && $_SERVER['REQUEST_METHOD'] === 'GET') {
+    ste_admin_auth();
+
+    $limit = max(1, min(500, (int)($_GET['limit'] ?? 200)));
+    $after_id = max(0, (int)($_GET['after_id'] ?? 0));
+    $include_green = in_array(strtolower((string)($_GET['include_green'] ?? '')), ['1', 'true', 'yes'], true);
+    $green_clause = $include_green ? '' : "AND f.colour_level != 'green'";
+    $fetch_limit = $limit + 1;
+
+    $stmt = $pdo->prepare("
+        SELECT sv.fingerprint_id, sv.vector, sv.word_count, sv.comment_count,
+               f.ban_type, f.ban_value, f.score, f.colour_level,
+               GROUP_CONCAT(DISTINCT ss.site_url ORDER BY ss.site_url SEPARATOR ', ') AS reporting_sites
+        FROM ste_style_vectors sv
+        JOIN ste_fingerprints f ON f.id = sv.fingerprint_id
+        JOIN ste_sites ss       ON ss.id = sv.site_id
+        WHERE sv.expires_at >= CURDATE()
+          {$green_clause}
+          AND sv.fingerprint_id > ?
+        GROUP BY sv.fingerprint_id
+        ORDER BY sv.fingerprint_id ASC
+        LIMIT {$fetch_limit}
+    ");
+    $stmt->execute([$after_id]);
+    $rows = $stmt->fetchAll();
+
+    $has_more = count($rows) > $limit;
+    if ($has_more) {
+        $rows = array_slice($rows, 0, $limit);
+    }
+
+    $vectors = [];
+    $last_id = null;
+    foreach ($rows as $row) {
+        $fp_id = (int)$row['fingerprint_id'];
+        $last_id = $fp_id;
+        $vec = json_decode((string)$row['vector'], true);
+        if (!is_array($vec) || count($vec) !== 25) {
+            continue;
+        }
+        $vectors[] = [
+            'fingerprint_id'  => $fp_id,
+            'vector'          => array_map('floatval', $vec),
+            'word_count'      => (int)$row['word_count'],
+            'comment_count'   => (int)$row['comment_count'],
+            'ban_type'        => (string)$row['ban_type'],
+            'ban_value'       => (string)$row['ban_value'],
+            'score'           => (int)$row['score'],
+            'colour_level'    => (string)$row['colour_level'],
+            'reporting_sites' => (string)($row['reporting_sites'] ?? ''),
+        ];
+    }
+
+    ste_json([
+        'ok'              => true,
+        'vectors'         => $vectors,
+        'dismissed_pairs' => $after_id === 0 ? ste_load_dismissed_pairs() : [],
+        'has_more'        => $has_more,
+        'next_after_id'   => $has_more ? $last_id : null,
+    ]);
+}
+
+// ── POST admin/style/results ──────────────────────────────────────────────────
+if ($route === 'admin/style/results' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    ste_admin_auth();
+    $body = ste_body();
+
+    $clusters      = is_array($body['clusters'] ?? null) ? $body['clusters'] : [];
+    $outcomes      = is_array($body['outcomes'] ?? null) ? $body['outcomes'] : [];
+    $dismiss_pairs = is_array($body['dismiss_pairs'] ?? null) ? $body['dismiss_pairs'] : [];
+    $escalations   = is_array($body['escalations'] ?? null) ? $body['escalations'] : [];
+
+    $dismissed_added = 0;
+    if ($dismiss_pairs !== []) {
+        $sc_pdo = sc_db();
+        $existing = ste_load_dismissed_pairs();
+        foreach ($dismiss_pairs as $pair) {
+            if (!is_array($pair) || count($pair) !== 2) continue;
+            $a = (int)$pair[0];
+            $b = (int)$pair[1];
+            if ($a <= 0 || $b <= 0 || $a === $b) continue;
+            $norm = [$a < $b ? $a : $b, $a < $b ? $b : $a];
+            if (!in_array($norm, $existing, true)) {
+                $existing[] = $norm;
+                $dismissed_added++;
+            }
+        }
+        if ($dismissed_added > 0) {
+            $sc_pdo->prepare("INSERT INTO sc_settings (setting_key, setting_val) VALUES ('ste_style_dismissed', ?)
+                              ON DUPLICATE KEY UPDATE setting_val = VALUES(setting_val)")
+                   ->execute([json_encode($existing)]);
+        }
+    }
+
+    $valid_cols = ['yellow', 'orange', 'red', 'black'];
+    $escalated_rows = 0;
+    foreach ($escalations as $esc) {
+        if (!is_array($esc)) continue;
+        $target_col = (string)($esc['target_colour'] ?? '');
+        $raw_ids = is_array($esc['fp_ids'] ?? null) ? $esc['fp_ids'] : [];
+        $fp_ids = array_values(array_unique(array_filter(array_map('intval', $raw_ids), static fn(int $v): bool => $v > 0)));
+        if ($fp_ids === [] || !in_array($target_col, $valid_cols, true)) continue;
+        $placeholders = implode(',', array_fill(0, count($fp_ids), '?'));
+        $stmt = $pdo->prepare("UPDATE ste_fingerprints SET colour_level = ? WHERE id IN ({$placeholders})");
+        $stmt->execute(array_merge([$target_col], $fp_ids));
+        $escalated_rows += $stmt->rowCount();
+    }
+
+    try {
+        $sc_pdo = sc_db();
+        $summary = json_encode([
+            'ran_at'           => gmdate('Y-m-d\TH:i:s\Z'),
+            'cluster_count'    => count($clusters),
+            'outcome_count'    => count($outcomes),
+            'dismissed_added'  => $dismissed_added,
+            'escalated_rows'   => $escalated_rows,
+        ]);
+        $sc_pdo->prepare("INSERT INTO sc_settings (setting_key, setting_val) VALUES ('ste_style_last_run', ?)
+                          ON DUPLICATE KEY UPDATE setting_val = VALUES(setting_val)")
+               ->execute([$summary]);
+    } catch (Exception $e) {
+        // Non-fatal metadata log
+    }
+
+    ste_json([
+        'ok'                => true,
+        'clusters_received' => count($clusters),
+        'outcomes_received' => count($outcomes),
+        'dismissed_added'   => $dismissed_added,
+        'escalated_rows'    => $escalated_rows,
     ]);
 }
 
