@@ -23,6 +23,12 @@ define('STE_DB_NAME', 'squir871_enemy');
 define('STE_DB_USER', 'squir871_enemyadmin');
 define('STE_DB_PASS', 'your_ste_database_password');
 
+// ── SMACK THE ENEMY Stylometric Admin API ────────────────────────────────────
+// Dedicated bearer token for the desktop stylometric engine (SS-1457).
+// Generate with: php -r "echo bin2hex(random_bytes(32));"
+// Keep separate from blog API keys and FORUM_MOD_KEY.
+define('SC_STYLE_ADMIN_TOKEN', 'your_style_admin_token_here');
+
 // ── Session ───────────────────────────────────────────────────────────────────
 define('SC_SESSION_NAME', 'smack_central_session');
 define('SC_BASE_URL',     'https://snapsmack.ca/smack-central/');
