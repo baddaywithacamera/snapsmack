@@ -1582,7 +1582,7 @@ if (!empty($google_families)) {
                                     <img src="<?php echo htmlspecialchars($img_preview_url); ?>" alt="">
                                     <?php endif; ?>
                                 </div>
-                                <button type="button" class="sc-btn mb-8"
+                                <button type="button" class="btn-secondary mb-8"
                                         onclick="window.ssOpenAssetPicker('field',document.getElementById('<?php echo htmlspecialchars($img_input_id); ?>'))">
                                     CHOOSE FROM MEDIA LIBRARY
                                 </button>
@@ -1616,11 +1616,11 @@ if (!empty($google_families)) {
                                     <span class="dim">AN IMAGE WILL BE CHOSEN FROM YOUR LIBRARY ON FIRST USE.</span>
                                     <?php endif; ?>
                                 </div>
-                                <button type="button" class="sc-btn"
+                                <button type="button" class="btn-secondary"
                                         onclick="window.ssOpenAssetPicker('field',document.getElementById('<?php echo htmlspecialchars($asset_input_id); ?>'))">
                                     SELECT FROM LIBRARY
                                 </button>
-                                <button type="button" class="sc-btn"
+                                <button type="button" class="btn-secondary"
                                         onclick="(function(i,p){i.value='';p.innerHTML='<span class=&quot;dim&quot;>AN IMAGE WILL BE CHOSEN FROM YOUR LIBRARY ON FIRST USE.</span>';})(document.getElementById('<?php echo htmlspecialchars($asset_input_id); ?>'),document.getElementById('<?php echo htmlspecialchars($asset_preview_id); ?>'))">
                                     USE AUTOMATIC
                                 </button>
@@ -2415,7 +2415,7 @@ echo json_encode($modal_skins, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE);
         <div id="asset-picker-sc-opts" class="asset-picker-sc-opts d-none">
             <select id="asset-sc-size"><option value="full">Full</option></select>
             <select id="asset-sc-align"><option value="center">Center</option></select>
-            <button type="button" id="asset-sc-insert" class="sc-btn">INSERT</button>
+            <button type="button" id="asset-sc-insert" class="btn-secondary">INSERT</button>
         </div>
     </div>
 </div>
