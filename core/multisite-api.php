@@ -2431,6 +2431,7 @@ if ($resource === 'settings' && $sub_action === 'push' && $method === 'POST') {
         'global_comments_enabled',
         'site_email', 'admin_email', 'email_from', 'email_from_name', 'brevo_api_key',
         'footer_slot_copyright', 'footer_slot_copyright_custom', 'footer_slot_theme', 'footer_slot_theme_custom',
+        'footer_copyright_holder',
         'download_link_required', 'download_default_mode',
         'hub_controls_timezone', 'hub_controls_imagesize', 'hub_controls_akismet', 'hub_controls_ai', 'hub_controls_aicrawl',
         'hub_controls_smackback', 'hub_controls_comments', 'hub_controls_email', 'hub_controls_footer',

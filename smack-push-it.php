@@ -464,6 +464,7 @@ include 'core/sidebar.php';
                 </div>
             </div>
             <?php $render_result('footer'); ?>
+            <a href="smack-multisite-settings.php#copyright-holder-push" class="btn-clear">PUSH COPYRIGHT HOLDER ONLY</a>
         </div>
 
         <!-- ── SMACKBACK ─────────────────────────────────────────────────── -->
