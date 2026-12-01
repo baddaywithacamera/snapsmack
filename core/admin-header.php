@@ -64,6 +64,10 @@ if (!isset($cron_capability_detail)) {
 $_admin_is_photochallenge = ($settings['distribution_profile'] ?? '') === 'photo-challenge'
                          || ($settings['photochallenge_enabled'] ?? '0') === '1';
 $active_theme = $_SESSION['user_preferred_skin'] ?? $settings['active_theme'] ?? 'midnight-lime';
+if (!preg_match('/\A[a-z0-9-]+\z/', $active_theme)
+    || !is_dir(dirname(__DIR__) . '/assets/adminthemes/' . $active_theme)) {
+    $active_theme = 'midnight-lime';
+}
 
 // --- ALERT THEME OVERRIDE ---
 // Hidden pulsing themes auto-applied on an active alert, replacing the user's
