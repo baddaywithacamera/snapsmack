@@ -1077,6 +1077,7 @@ include 'core/sidebar.php';
 <script src="assets/js/smack-longform-image-blocks.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <?php if (snap_ai_active()): ?>
 <!-- AI Assist Modal -->
+<!-- The engine clears the inline display value so the stylesheet can center the dialog with flex. -->
 <div id="ai-assist-panel" class="ai-assist-overlay" style="display:none;" aria-modal="true" role="dialog" aria-label="AI Writing Assistant">
     <div id="ai-assist-modal" class="ai-assist-modal">
         <div class="ai-assist-header">
