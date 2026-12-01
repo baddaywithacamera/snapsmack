@@ -5375,4 +5375,15 @@ input[type="range"]:active::-webkit-slider-thumb {
 .mosaic-shortcode-field code { color: var(--accent); cursor: pointer; }
 .mosaic-picker-fields { gap: 10px; margin-bottom: 10px; }
 
+/* Categories and Albums share the same two-card editor layout. */
+.taxonomy-editor > .post-col-right {
+    padding-left: 0;
+}
+
+.taxonomy-editor > .post-col-left > .box,
+.taxonomy-editor > .post-col-right > .box {
+    flex: 1;
+    margin-bottom: 0;
+}
+
 /* ===== SNAPSMACK EOF ===== */
