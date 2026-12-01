@@ -132,12 +132,39 @@ tg_check(strpos($style, '--telegram-column:46rem') !== false
     'TELEGRAM constrains essays and mosaics to its reading column');
 tg_check(strpos($tilez, 'ORDER BY p.created_at DESC, p.id DESC') !== false,
     'TILEZ orders imported posts by publication date');
-tg_check(strpos($tilezLayout, "snap_render_component('navigation-tree'") !== false
-    && strpos($tilezLayout, 'class="main-menu"') !== false
-    && strpos($tilezCss, 'font-synthesis: none') !== false
-    && preg_match('/\.entry-content\s*>\s*\.snap-mosaic\s*,\s*\.entry-content\s*>\s*\.snap-mosaic-wall\s*\{[^}]*width:\s*100%[^}]*margin-top:\s*1\.7em[^}]*margin-bottom:\s*1\.7em/s', $tilezCss) === 1
-    && preg_match('/\.entry-content\s*>\s*p:empty\s*\{\s*display:\s*none;\s*\}/s', $tilezCss) === 1,
-    'TILEZ receives CMS navigation and keeps its readable presentation');
+// These five were ONE grouped assertion under one message until 1 December.
+// A grouped AND fails closed and then reports uselessly: when ef1005be moved
+// the mosaic margins, the failure named "TILEZ receives CMS navigation and keeps
+// its readable presentation" and told nobody which of the five had broken, and
+// updating the margin alone would have turned the whole group green again and
+// hidden any live break in the other four. Split, so each fact fails on its own
+// name. The count going up is the point.
+tg_check(strpos($tilezLayout, "snap_render_component('navigation-tree'") !== false,
+    'TILEZ renders the CMS navigation-tree component');
+tg_check(strpos($tilezLayout, 'class="main-menu"') !== false,
+    'TILEZ carries the shared main-menu class');
+tg_check(strpos($tilezCss, 'font-synthesis: none') !== false,
+    'TILEZ refuses synthetic font faces');
+
+// The rule block is captured once, then each declaration is asserted inside it.
+// The old single regex also pinned the ORDER the declarations were written in,
+// so reordering them -- which changes nothing a reader sees -- failed the test.
+// 1.7em is TILEZ 0.2.83 (ef1005be, "34px block gaps"); it was 3em before that.
+preg_match(
+    '/\.entry-content\s*>\s*\.snap-mosaic\s*,\s*\.entry-content\s*>\s*\.snap-mosaic-wall\s*\{([^}]*)\}/s',
+    $tilezCss,
+    $tilezMosaicRule
+);
+$tilezMosaicBlock = $tilezMosaicRule[1] ?? '';
+tg_check($tilezMosaicBlock !== '',
+    'TILEZ declares the inline mosaic rule for the reading column');
+tg_check(preg_match('/width:\s*100%/', $tilezMosaicBlock) === 1,
+    'TILEZ mosaics span the full reading column');
+tg_check(preg_match('/margin-top:\s*1\.7em/', $tilezMosaicBlock) === 1
+    && preg_match('/margin-bottom:\s*1\.7em/', $tilezMosaicBlock) === 1,
+    'TILEZ mosaics keep the 0.2.83 block gaps above and below');
+tg_check(preg_match('/\.entry-content\s*>\s*p:empty\s*\{\s*display:\s*none;\s*\}/s', $tilezCss) === 1,
+    'TILEZ hides empty paragraphs');
 
 echo "TELEGRAM/TILEZ regression checks passed.\n";
 
