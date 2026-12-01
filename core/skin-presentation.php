@@ -325,7 +325,7 @@ function snapsmack_skin_number_string(float $n): string
 function snapsmack_skin_presentation(array $settings, string $skinSlug): array
 {
     $presentation = ['options' => snapsmack_declared_skin_options($settings, $skinSlug)];
-    $presentation += snapsmack_public_skin_presentation($skinSlug, $presentation['options']);
+    $presentation += snapsmack_public_skin_presentation($skinSlug, $presentation['options'], $settings);
     if ($skinSlug === 'instant-camera' || $skinSlug === 'sliders') {
         $presentation += snapsmack_instant_camera_presentation($presentation['options'], $settings);
     }
