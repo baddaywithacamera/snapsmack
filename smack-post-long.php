@@ -427,6 +427,8 @@ if ($edit_post && !empty($edit_post['featured_image_id'])) {
     $featured_image_data = $fis->fetch(PDO::FETCH_ASSOC) ?: null;
 }
 
+$all_assets = $pdo->query("SELECT id, asset_name, asset_path FROM snap_assets ORDER BY created_at DESC")->fetchAll();
+
 $page_title = "SmackTalk — Longform Post";
 include 'core/admin-header.php';
 include 'core/sidebar.php';
@@ -934,6 +936,31 @@ include 'core/sidebar.php';
         <p id="gallery-pick-empty" class="dim" style="font-size:12px;padding:10px;display:none;">
             No images in the Gallery yet. <a href="smack-gallery.php" target="_blank" style="color:var(--link);">Upload some →</a>
         </p>
+    </div>
+</div>
+
+<div id="ss-asset-picker-overlay" class="asset-picker-overlay d-none">
+    <div class="asset-picker-modal">
+        <div class="asset-picker-header">
+            <span>SELECT IMAGE</span>
+            <button type="button" id="asset-picker-close">&times;</button>
+        </div>
+        <div class="asset-picker-grid" id="asset-picker-grid"
+             data-assets="<?php echo htmlspecialchars(json_encode(array_values($all_assets)), ENT_QUOTES, 'UTF-8'); ?>"
+             data-base-url="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES, 'UTF-8'); ?>"></div>
+        <div id="asset-picker-sc-opts" class="asset-picker-sc-opts d-none">
+            <select id="asset-sc-size">
+                <option value="full">Full</option>
+                <option value="wall">Wall</option>
+                <option value="small">Small</option>
+            </select>
+            <select id="asset-sc-align">
+                <option value="center">Center</option>
+                <option value="left">Left</option>
+                <option value="right">Right</option>
+            </select>
+            <button type="button" id="asset-sc-insert" class="btn-secondary">INSERT SHORTCODE</button>
+        </div>
     </div>
 </div>
 
