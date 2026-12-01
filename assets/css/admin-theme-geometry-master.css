@@ -923,11 +923,11 @@ button:active,
 /* The two-class selector overrides .btn-smack background, and :where() keeps the geometry rule at one class. */
 .btn-secondary,
 .btn-smack.btn-secondary {
-    background: #333;
-    color: #aaa;
+    background: var(--admin-secondary-bg, #333);
+    color: var(--admin-secondary-fg, #aaa);
 }
 .btn-secondary:not(:where(.btn-smack)) {
-    border: 1px solid #555;
+    border: 1px solid var(--admin-secondary-fg, #555);
     padding: 6px 14px;
     cursor: pointer;
     font-size: 0.8em;
@@ -936,8 +936,8 @@ button:active,
 }
 .btn-secondary:hover,
 .btn-smack.btn-secondary:hover {
-    background: #444;
-    color: #fff;
+    background: var(--admin-secondary-hover-bg, #444);
+    color: var(--admin-secondary-fg, #fff);
 }
 
 /* Danger button modifier — destructive actions (disconnect, delete) */
@@ -946,6 +946,7 @@ button:active,
     background-color: #CC4444;
     color: #fff;
 }
+.btn-secondary.btn-danger:not(:where(.btn-smack)) { border-color: #555; }
 .btn-smack.btn-danger:hover,
 .btn-secondary.btn-danger:hover {
     filter: brightness(1.1);

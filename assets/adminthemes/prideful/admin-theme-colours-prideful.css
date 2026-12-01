@@ -19,7 +19,12 @@
    Green  #008026   Blue   #004DFF   Purple #750787 */
 
 
-:root { --accent: #004DFF; }
+:root {
+    --accent: #004DFF;
+    --admin-secondary-bg: #eef6ff;
+    --admin-secondary-fg: #333333;
+    --admin-secondary-hover-bg: #ddeeff;
+}
 
 /* 01: GLOBAL BASE */
 html, body {
