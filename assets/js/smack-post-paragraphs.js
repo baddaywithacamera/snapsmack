@@ -1,4 +1,7 @@
-/** SNAPSMACK_EOF_HEADER: last non-empty line must be the SNAPSMACK EOF comment. */
+/**
+ * Starts a paragraph on Enter in CMS post prose fields.
+ * SNAPSMACK_EOF_HEADER: last non-empty line must be the SNAPSMACK EOF comment.
+ */
 
 document.querySelectorAll('textarea[data-post-prose]').forEach(function (field) {
     field.addEventListener('keydown', function (event) {
