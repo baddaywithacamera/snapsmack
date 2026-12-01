@@ -135,7 +135,7 @@ tg_check(strpos($tilez, 'ORDER BY p.created_at DESC, p.id DESC') !== false,
 tg_check(strpos($tilezLayout, "snap_render_component('navigation-tree'") !== false
     && strpos($tilezLayout, 'class="main-menu"') !== false
     && strpos($tilezCss, 'font-synthesis: none') !== false
-    && preg_match('/\.entry-content\s*>\s*\.snap-mosaic\s*,\s*\.entry-content\s*>\s*\.snap-mosaic-wall\s*\{[^}]*width:\s*100%[^}]*margin-top:\s*3em[^}]*margin-bottom:\s*3em/s', $tilezCss) === 1
+    && preg_match('/\.entry-content\s*>\s*\.snap-mosaic\s*,\s*\.entry-content\s*>\s*\.snap-mosaic-wall\s*\{[^}]*width:\s*100%[^}]*margin-top:\s*1\.7em[^}]*margin-bottom:\s*1\.7em/s', $tilezCss) === 1
     && preg_match('/\.entry-content\s*>\s*p:empty\s*\{\s*display:\s*none;\s*\}/s', $tilezCss) === 1,
     'TILEZ receives CMS navigation and keeps its readable presentation');
 
