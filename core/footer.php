@@ -189,6 +189,7 @@ $_footer_lowercase = (($settings['footer_lowercase'] ?? '0') === '1');
     </div>
 <?php if (!empty($settings['nav_menu_json']) && $settings['nav_menu_json'] !== '[]'): ?>
 <script src="<?php echo BASE_URL; ?>assets/js/ss-engine-nav-dropdown.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
+<script src="<?php echo BASE_URL; ?>assets/js/ss-engine-nav-folder-keyboard.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>" defer></script>
 <?php endif; ?>
 <!-- 0.7.80: public help modal — F1 / footer HELP link -->
 <script src="<?php echo BASE_URL; ?>assets/js/ss-engine-public-help.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>" defer></script>
