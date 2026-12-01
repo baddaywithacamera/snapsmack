@@ -3,8 +3,8 @@
  * SNAPSMACK - Network Settings Push
  *
  * Hub-only page. Pushes selected settings from the hub to connected spokes.
- * Most groups push to all active spokes. Downloads uses a custom spoke selector
- * (stored so the selection persists across sessions).
+ * Most groups push to all active spokes. Downloads and copyright holder can
+ * target selected spokes.
  *
  * SNAPSMACK_EOF_HEADER
  *     <?php // ===== SNAPSMACK EOF =====
@@ -67,10 +67,15 @@ function ms_settings_push(string $site_url, string $api_key, array $pairs): arra
 // ─────────────────────────────────────────────────────────────────────────────
 $push_results = [];
 $csrf = $_SESSION['csrf_token'] ?? '';
-$csrf_valid = !empty($_POST['csrf']) && hash_equals($csrf, $_POST['csrf']);
+$csrf_valid = is_string($_POST['csrf'] ?? null) && $_POST['csrf'] !== '' && hash_equals($csrf, $_POST['csrf']);
+$footer_action = isset($_POST['preview_footer']) || isset($_POST['footer_all_spokes']) || isset($_POST['push_footer']);
+$footer_holder = trim((string)($settings['footer_copyright_holder'] ?? ''));
+$footer_targets = [];
+$footer_preview = '';
+$footer_error = '';
 
-// STEP-UP AUTH for any push to spokes (one entry covers the batch; 2FA enforced
-// when enrolled). Saving the spoke selection is NOT a push and stays auth-free.
+// STEP-UP AUTH for any push to spokes (password and 2FA). Previewing or
+// saving a spoke selection does not push or require step-up.
 $push_actions = ['push_timezone','push_akismet','push_ai','push_smackback','push_comments','push_email','push_footer','push_downloads'];
 $is_push = false;
 foreach ($push_actions as $pa) { if (isset($_POST[$pa])) { $is_push = true; break; } }
@@ -83,7 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $csrf_valid && $is_push) {
 }
 
 // Save downloads spoke selection
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && $csrf_valid && isset($_POST['save_dl_spokes'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $csrf_valid && !$footer_action && isset($_POST['save_dl_spokes'])) {
     $selected = array_map('intval', (array)($_POST['dl_spoke_ids'] ?? []));
     $encoded  = json_encode(array_values($selected));
     $pdo->prepare("INSERT INTO snap_settings (setting_key, setting_val) VALUES ('network_push_downloads_spokes', ?)
@@ -103,11 +108,44 @@ $push_groups = [
     'push_smackback' => ['smackback_enabled', 'smackback_mode'],
     'push_comments'  => ['global_comments_enabled'],
     'push_email'     => ['site_email'],
-    'push_footer'    => ['footer_slot_copyright', 'footer_slot_copyright_custom', 'footer_slot_theme', 'footer_slot_theme_custom'],
 ];
 
+// The footer action reuses the authenticated settings push with a single key.
+// Confirmed targets must match the preview, including the saved value and URLs.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $csrf_valid && $footer_action) {
+    $confirm = isset($_POST['push_footer']);
+    $selected = $_POST['footer_spoke_ids'] ?? [];
+    $ids = is_array($selected) ? array_unique(array_filter($selected, static fn($id) => is_string($id) && ctype_digit($id))) : [];
+    $all = !$confirm && isset($_POST['footer_all_spokes']);
+    $footer_targets = array_values(array_filter($spokes, static fn($spoke) => $all || in_array((string)$spoke['id'], $ids, true)));
+    if (!$footer_targets || (!$all && count($footer_targets) !== count($ids))) {
+        $footer_error = 'Select active spokes and preview again.';
+    } else {
+        $snapshot = array_map(static fn($spoke) => [(string)$spoke['id'], $spoke['site_url']], $footer_targets);
+        $footer_preview = hash('sha256', serialize([$footer_holder, $snapshot]));
+        if ($confirm) {
+            $submitted_preview = $_POST['footer_preview'] ?? '';
+            if (!is_string($submitted_preview) || !hash_equals($footer_preview, $submitted_preview)) {
+                $footer_error = 'The holder or target sites changed. Preview again before pushing.';
+                $footer_preview = '';
+            } elseif ($push_auth_ok) {
+                $results = [];
+                foreach ($footer_targets as $spoke) {
+                    $result = ms_settings_push($spoke['site_url'], $spoke['api_key_local'], ['footer_copyright_holder' => $footer_holder]);
+                    $applied = !empty($result['ok']) && in_array('footer_copyright_holder', (array)($result['applied'] ?? []), true);
+                    $results[$spoke['site_url']] = $applied ? 'OK' : ($result['error'] ?? 'Copyright holder was not applied');
+                }
+                $push_results['push_footer'] = $results;
+                $footer_preview = '';
+            } else {
+                $footer_error = $push_error;
+            }
+        }
+    }
+}
+
 // SMACKBACK fleet enable/mode — save to hub first, then push
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && $csrf_valid && $push_auth_ok && isset($_POST['push_smackback'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $csrf_valid && !$footer_action && $push_auth_ok && isset($_POST['push_smackback'])) {
     $fleet_enabled = ($_POST['smackback_enabled'] ?? '0') === '1' ? '1' : '0';
     $fleet_mode    = in_array($_POST['smackback_mode'] ?? '', ['alert','lockout','paranoid'], true)
                      ? $_POST['smackback_mode'] : 'lockout';
@@ -119,7 +157,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $csrf_valid && $push_auth_ok && iss
     $settings['smackback_mode']    = $fleet_mode;
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && $csrf_valid && $push_auth_ok) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $csrf_valid && !$footer_action && $push_auth_ok) {
     foreach ($push_groups as $action => $keys) {
         if (!isset($_POST[$action])) continue;
         $pairs = [];
@@ -189,8 +227,78 @@ require_once 'core/admin-header.php';
     <?php else: ?>
 
     <p class="dim" style="margin-bottom:24px; font-size:0.85rem;">
-        Downloads can be targeted to specific spokes. To push settings to your fleet, use <a href="smack-push-it.php">FLEET SETTINGS PUSH</a>.
+        Downloads and copyright holder can be sent to selected spokes. For other groups, use <a href="smack-push-it.php">Fleet Settings Push</a>.
     </p>
+
+    <div class="box" id="copyright-holder-push">
+        <h3>PUSH COPYRIGHT HOLDER ONLY</h3>
+        <p class="dim">Set the name in <a href="smack-globalvibe.php">Global Vibe</a>. It appears in footers whose Copyright slot is On.</p>
+        <?php if ($footer_error !== ''): ?>
+        <p role="alert"><?php echo htmlspecialchars($footer_error); ?></p>
+        <?php endif; ?>
+        <?php if (!empty($push_results['push_footer'])): ?>
+        <ul class="push-result-block" aria-label="Copyright holder push results">
+            <?php foreach ($push_results['push_footer'] as $site_url => $result): ?>
+            <li class="<?php echo $result === 'OK' ? 'push-ok' : 'push-fail'; ?>">
+                <?php echo htmlspecialchars($site_url . ' — ' . $result); ?>
+            </li>
+            <?php endforeach; ?>
+        </ul>
+        <?php endif; ?>
+
+        <div class="read-only-display mb-16">Copyright holder: <?php echo $footer_holder === '' ? 'Blank (use each blog name)' : htmlspecialchars($footer_holder); ?></div>
+        <?php if ($footer_preview !== ''): ?>
+        <?php if ($footer_holder === ''): ?>
+        <p>This clears the holder on the selected spokes. In On mode, each footer uses its own blog name.</p>
+        <?php else: ?>
+        <p>Footer when Copyright is On: &copy; <?php echo date('Y'); ?> <?php echo htmlspecialchars($footer_holder); ?></p>
+        <?php endif; ?>
+        <p>Sending the holder name only. Each site keeps its footer mode, theme and hub control settings.</p>
+        <ul>
+            <?php foreach ($footer_targets as $spoke): ?>
+            <li><?php echo htmlspecialchars($spoke['site_name'] ?: $spoke['site_url']); ?> &mdash; <?php echo htmlspecialchars($spoke['site_url']); ?></li>
+            <?php endforeach; ?>
+        </ul>
+        <form method="post" action="smack-multisite-settings.php#copyright-holder-push">
+            <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($csrf); ?>">
+            <input type="hidden" name="footer_preview" value="<?php echo htmlspecialchars($footer_preview); ?>">
+            <?php foreach ($footer_targets as $spoke): ?>
+            <input type="hidden" name="footer_spoke_ids[]" value="<?php echo (int)$spoke['id']; ?>">
+            <?php endforeach; ?>
+            <div class="dash-grid mb-16">
+                <div class="lens-input-wrapper">
+                    <label for="footer-reauth-password">PASSWORD</label>
+                    <input id="footer-reauth-password" type="password" name="reauth_password" autocomplete="off" required>
+                </div>
+                <div class="lens-input-wrapper">
+                    <label for="footer-reauth-totp">AUTHENTICATOR CODE</label>
+                    <input id="footer-reauth-totp" type="text" name="reauth_totp" inputmode="numeric" autocomplete="one-time-code" required>
+                </div>
+            </div>
+            <button type="submit" name="push_footer" class="btn-smack">PUSH HOLDER TO <?php echo count($footer_targets); ?> SPOKE<?php echo count($footer_targets) === 1 ? '' : 'S'; ?></button>
+            <a href="smack-multisite-settings.php?select=copyright#copyright-holder-push" class="btn-clear">CHANGE SELECTION</a>
+        </form>
+        <?php else: ?>
+        <form method="post" action="smack-multisite-settings.php#copyright-holder-push">
+            <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($csrf); ?>">
+            <fieldset class="mb-16">
+                <legend>TARGET SPOKES</legend>
+                <?php foreach ($spokes as $spoke): ?>
+                <div>
+                    <label>
+                        <input type="checkbox" name="footer_spoke_ids[]" value="<?php echo (int)$spoke['id']; ?>"
+                               <?php echo in_array($spoke, $footer_targets, true) ? 'checked' : ''; ?>>
+                        <?php echo htmlspecialchars($spoke['site_name'] ?: $spoke['site_url']); ?>
+                        <span class="dim text-0-75"><?php echo htmlspecialchars($spoke['site_url']); ?></span>
+                    </label>
+                </div>
+                <?php endforeach; ?>
+            </fieldset>
+            <button type="submit" name="preview_footer" class="btn-smack">PREVIEW SELECTED SPOKES</button>
+            <button type="submit" name="footer_all_spokes" class="btn-clear">PREVIEW ALL ACTIVE SPOKES</button>
+        </form>
+        <?php endif; ?>
+    </div>
 
     <!-- DOWNLOADS — custom spoke selector -->
     <div class="box">

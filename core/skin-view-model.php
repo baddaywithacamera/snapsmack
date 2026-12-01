@@ -510,7 +510,10 @@ function snapsmack_prepare_public_footer(array $settings, array $manifest): arra
     $site = (string)($settings['site_name'] ?? 'SnapSmack');
 
     if ($mode('footer_slot_copyright') === 'on') {
-        $slots[] = ['kind' => 'copyright', 'year' => date('Y'), 'site_name' => $site];
+        $holder = $custom('footer_copyright_holder');
+        $slots[] = $holder === ''
+            ? ['kind' => 'copyright', 'year' => date('Y'), 'site_name' => $site]
+            : ['kind' => 'text', 'text' => '© ' . date('Y') . ' ' . $holder];
     } elseif ($mode('footer_slot_copyright') === 'custom' && ($text = $custom('footer_slot_copyright_custom')) !== '') {
         $slots[] = ['kind' => 'text', 'text' => strtr($text, ['{year}' => date('Y'), '{site_name}' => $site])];
     }

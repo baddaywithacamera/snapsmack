@@ -30,8 +30,10 @@ $copy_mode = $settings['footer_slot_copyright'] ?? 'on';
 if ($copy_mode === 'on') {
     $site_name = htmlspecialchars($settings['site_name'] ?? 'SnapSmack');
     $home_url = defined('BASE_URL') ? BASE_URL : '/';
-    $slots[] = "&copy; " . date("Y") . ' <a class="p-name u-url footer-link" href="'
-             . htmlspecialchars($home_url) . '">' . $site_name . '</a>';
+    $holder = trim((string)($settings['footer_copyright_holder'] ?? ''));
+    $slots[] = "&copy; " . date("Y") . ' ' . ($holder === ''
+        ? '<a class="p-name u-url footer-link" href="' . htmlspecialchars($home_url) . '">' . $site_name . '</a>'
+        : htmlspecialchars($holder));
 } elseif ($copy_mode === 'custom') {
     $custom = trim($settings['footer_slot_copyright_custom'] ?? '');
     if ($custom !== '') {
