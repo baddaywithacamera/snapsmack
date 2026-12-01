@@ -141,6 +141,7 @@
     function openModal(url, replaceCurrent) {
         var sep      = url.indexOf('?') !== -1 ? '&' : '?';
         var fetchUrl = url + sep + 'modal=1';
+        // Carry the deep-link flag across keyboard moves so Escape returns to the grid.
         var isDeepLink = url === location.href || !!(replaceCurrent && history.state && history.state.deepLink);
 
         fetch(fetchUrl, { credentials: 'same-origin' })
