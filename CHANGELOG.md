@@ -13,6 +13,55 @@
 
 ## 0.7.1014D — opened
 
+### Writing and posting
+
+- Press **Enter** once to start a paragraph in the CMS post editors. Press **Shift+Enter** for a line break within the paragraph.
+- Add or edit a caption directly on an inline photo. Replacing the photo keeps its caption and current placement. The default Small inline photo style uses native image width up to 300 px. Skin-specific sizing still applies.
+- The longform edit screen uses the established update label. Its Categories and Albums controls load with the rest of the editor. The **IMG** button opens the Media Library picker.
+- Post Photo Gallery distinguishes gallery image references from the saved mosaics that use them, improving the accuracy of the Used and Unused badges.
+- Grid upload errors and Slicer validation errors use the active admin theme's error styling.
+- The Mosaics, Categories and Albums editors have more consistent card and action layouts. Existing category descriptions retain their presentation.
+
+### Menus and photo navigation
+
+- When adding a custom menu link, choose **Open in new tab** to keep the current page open.
+- Menu folders can be reached with the keyboard, opened with Enter or Space, and closed with Escape. Dropdowns on the affected sticky navigation bars can open below the bar.
+- Use the arrow keys to move through photographs in the Grid-family photo overlay. Escape returns to the grid.
+- On a SMACKONEOUT photo, Right and Space go to the older photo and Left goes to the newer photo. Swipes follow the same order. The photo viewer follows those directions as well.
+- The Fediverse reader is available as **Mastodon Gateway** or **Pixelfed Gateway**, according to the site mode. Find the Fediverse settings under **Configuration**.
+
+### Skins and reading
+
+- **ALFRED** restores the square landing tile geometry and keeps its column settings working. The navigation, longform layout, footer and portfolio gallery spacing also received adjustments. The viewport scrollbar is eight pixels wide.
+- **COMRADE** picks up the reviewed ALFRED layout work with its own typography. Skin Gallery previews show the full 16:9 images.
+- **TILEZ** keeps saved reading widths. Its navigation is centered, Search sits on the right with its popover aligned to it, and the Mastodon and Pixelfed icons use matching outlines.
+- **RATIONAL GEO** keeps the photograph reachable while **INFO** is open. The current versioned package also carries the archive spacing that matches the About page.
+- **STANLEY** applies its saved appearance settings and receives its existing Other Side settings consistently. Its September favicon appears only when the page can restore the normal icon. **HIP TO BE SQUARE** specifies its navigation font.
+- **NEW HORIZON** uses the global archive gutter when set, then the skin’s own value, then 50 px. Archive search controls follow the skin palettes on **NEW HORIZON**, **ONYX** and **50 SHADES OF NOAH GREY**.
+- The **50 SHADES OF NOAH GREY** scrollbar follows the active grey variant and is quieter at rest. **IMPACT PRINTER** restores a paper-colored scrollbar with a fallback for browsers without CSS color mixing.
+
+- The **OH SNAP desktop app** recognizes **NEW HORIZON** as editable and offers eight controls for its backgrounds, text, borders and typography. This release leaves the website appearance unchanged.
+
+- **WRITING WITH IMPACT** applies saved appearance settings, including ink color and bundled typefaces.
+
+- The global **Columns** setting applies to **IMPACT PRINTER** and **NEW HORIZON** archives when the skin has no saved column override.
+
+### Fleet and site settings
+
+- **Fleet Settings Push** previews the selected settings, destination sites and local hub changes before confirmation. Footer settings can be selected on their own. The existing copyright-holder-only action remains available.
+- Set a separate **Copyright Holder** in Global Vibe and send that field to selected spokes. Choosing custom footer text reveals its input.
+- Site setup waits for the database form before checking credentials. Clean public routes work on Apache subdirectory installs. An existing public slug with a trailing slash redirects to its canonical address and retains the query string.
+- SMACK CENTRAL’s updater restores its shared forum renderer when the file is missing and preserves an installed copy.
+
+### Admin controls and build tooling
+
+- Secondary actions follow the active admin theme. This covers the affected Media Library pickers, Stats maintenance, the Grid Lighttable toolbar, Privacy’s **Use PIPEDA Starter**, and Multisite’s **Force a full reinstall instead**. The Grid Lighttable toolbar wraps at narrower desktop widths.
+- The single-photo **AI Assist** dialog follows the active admin theme. On browsers that use the fallback header style, the accent appears as a top border.
+- **Extend 24 Hours** in Photo Challenge uses the same theme styling as the other main actions.
+- The Windows **TROLL BOOTH** installer archives retired launchers outside the Startup folder.
+- The dashboard shows load averages to two decimal places. A missing selected admin theme falls back to Midnight Lime.
+- The command-line skin packager emits the expected top-level folder. Windows desktop build tooling records the version in the executable and a companion file.
+
 ## 0.7.1013D — opened
 
 - Restore the Media Library name in the admin sidebar, library page, help, and settings picker.
