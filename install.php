@@ -1663,7 +1663,7 @@ php_value max_execution_time 120
 </IfModule>
 
 # ─── CLEAN URL ROUTER ────────────────────────────────────────
-RewriteBase /
+# Keep substitutions relative to this install directory.
 
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d

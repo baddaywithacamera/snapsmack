@@ -86,7 +86,7 @@ RewriteRule ^(tests|wip|smack-central|core/tests)(/|$) - [R=404,L]
 RewriteRule ^(?:skins|core)(?:/.*)?\.php$ - [R=404,L,NC]
 
 # ─── CLEAN URL ROUTER ────────────────────────────────────────
-RewriteBase /
+# Keep substitutions relative to this install directory.
 
 # Don't rewrite real files or directories
 RewriteCond %{REQUEST_FILENAME} !-f
