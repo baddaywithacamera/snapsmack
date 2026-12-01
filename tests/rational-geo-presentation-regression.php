@@ -19,7 +19,8 @@ $inventory = include dirname(__DIR__) . '/core/manifest-inventory.php';
 // skin release fail this test, so the cheap way out was to change the
 // files and leave the version alone — which is exactly how sites ended
 // up frozen on an old package under a current-looking version number.
-if (version_compare((string)($manifest['version'] ?? '0'), '2.1.11', '<')) {
+require_once dirname(__DIR__) . '/core/version-series.php';
+if (snap_compare_release_versions(snap_release_version_with_epoch($manifest), '2.1.11', '<')) {
     throw new RuntimeException('RATIONAL GEO release must stay at or above 2.1.11.');
 }
 if (!isset($inventory['local_fonts']['Marcellus'])
