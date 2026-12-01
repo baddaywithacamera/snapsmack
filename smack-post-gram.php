@@ -490,10 +490,10 @@ if (($settings['active_skin'] ?? '') === 'instant-camera') {
     </div>
 
     <?php if (!empty($msg)): ?>
-        <div class="notice notice-error"><?php echo htmlspecialchars($msg); ?></div>
+        <div class="alert alert-error"><?php echo htmlspecialchars($msg); ?></div>
     <?php endif; ?>
 
-    <div id="gp-error" class="notice notice-error" style="display:none;"></div>
+    <div id="gp-error" class="alert alert-error" style="display:none;"></div>
 
     <style>
     /* The caption is now the first field in the left column (the POST TYPE
