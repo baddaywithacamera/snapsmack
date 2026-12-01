@@ -213,6 +213,7 @@ if (in_array($step, ['preview', 'confirm'], true)) {
                     $push_error = 'Push blocked — ' . $ra['error'];
                     $preview = true;
                 } else {
+                    // The PHP session lock serialises concurrent confirmation requests.
                     unset($_SESSION['fleet_settings_preview']);
                     if ($hub_changes) {
                         $pdo->beginTransaction();
@@ -277,6 +278,7 @@ include 'core/sidebar.php';
     <div class="header-row">
         <h2>FLEET SETTINGS PUSH</h2>
     </div>
+    <p class="dim text-0-9 mb-4 text-upper">Push it real good.</p>
     <div class="signal-control-header mb-20">
         <div class="signal-nav-group">
             <a href="smack-multisite.php"           class="btn-clear">DASHBOARD</a>
@@ -386,6 +388,16 @@ include 'core/sidebar.php';
     </form>
 
     <?php else: ?>
+    <div class="box">
+        <p class="dim text-0-85">
+            Toggle <strong>HUB CONTROLS</strong> on a setting group to own it fleet-wide.
+            When on, that section is locked on every spoke — spokes can't change it locally.
+            When off, spokes manage their own value. Push anytime to sync current hub values.
+            <br><br>
+            Changes to toggles are saved when you confirm the push.
+        </p>
+    </div>
+
     <form method="post">
         <input type="hidden" name="csrf" value="<?php echo $escape($csrf); ?>">
         <input type="hidden" name="step" value="preview">
