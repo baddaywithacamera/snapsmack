@@ -138,10 +138,10 @@
         });
     }
 
-    function openModal(url) {
+    function openModal(url, replaceCurrent) {
         var sep      = url.indexOf('?') !== -1 ? '&' : '?';
         var fetchUrl = url + sep + 'modal=1';
-        var isDeepLink = (url === location.href);
+        var isDeepLink = url === location.href || !!(replaceCurrent && history.state && history.state.deepLink);
 
         fetch(fetchUrl, { credentials: 'same-origin' })
             .then(function (r) { if (!r.ok) throw new Error('fetch failed'); return r.text(); })
@@ -151,7 +151,7 @@
                 document.body.classList.add(openClass);
 
                 var state = { ssModal: true, deepLink: isDeepLink };
-                if (isDeepLink) { history.replaceState(state, '', url); }
+                if (replaceCurrent || isDeepLink) { history.replaceState(state, '', url); }
                 else { history.pushState(state, '', url); }
 
                 initCarouselIn(frame);
@@ -222,7 +222,8 @@
         // Only now, so an unhandled key and a refused move both leave the
         // page exactly as the browser would.
         e.preventDefault();
-        openModal(to);
+        // Keep one history entry for the open overlay so closing returns to the grid.
+        openModal(to, true);
     });
 
     window.addEventListener('popstate', function () {
