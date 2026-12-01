@@ -168,12 +168,10 @@ ll_check('bounded 3 to 5 in the declaration too, not only in PHP',
 // skin-specific inline style or a data attribute interpreted by new code.
 ll_check('the column control targets ALFRED\'s stable grid hook',
          ($opts['landing_square_cols']['selector'] ?? '') === '.alfred-archive-grid', $failures);
-ll_check('and writes the skin-owned input mapped to the shared engine',
+ll_check('and writes the skin-owned column input',
          ($opts['landing_square_cols']['property'] ?? '') === '--alfred-square-cols', $failures);
-$alfredCss = (string)file_get_contents($root . '/skins/alfred/style.css');
-ll_check('the skin maps that input to the shared engine variable without copying geometry',
-         str_contains($alfredCss, '.alfred-archive-grid.ss-square-wall')
-         && str_contains($alfredCss, '--ss-square-cols: var(--alfred-square-cols, 3)'), $failures);
+// tools/browser-tests/alfred-landing-columns.cjs checks the resulting tracks
+// and square cards in the real strict layout.
 ll_check('and the hint names the shared engine that now owns the crop',
          stripos((string)($opts['landing_square_cols']['hint'] ?? ''), 'shared mosaic engine') !== false,
          $failures);
