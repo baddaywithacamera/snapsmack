@@ -920,6 +920,7 @@ button:active,
     filter: brightness(0.9);
 }
 
+/* The two-class selector overrides .btn-smack background, and :where() keeps the geometry rule at one class. */
 .btn-secondary,
 .btn-smack.btn-secondary {
     background: #333;
