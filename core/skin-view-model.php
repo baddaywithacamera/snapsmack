@@ -787,7 +787,7 @@ function snapsmack_archive_grid_metrics(array $settings, string $grid_layout): a
     if (!in_array($step, ['xs', 's', 'm', 'l', 'xl'], true)) $step = 'm';
     if (!isset($map[$grid_layout])) $grid_layout = 'square';
 
-    $cols = max(1, min(12, (int)($settings['browse_cols'] ?? 4)));
+    $cols = max(1, min(12, (int)($settings['_archive_grid_cols'] ?? $settings['browse_cols'] ?? 4)));
 
     return [
         'cols' => $cols,

@@ -135,22 +135,34 @@ function snapsmack_apply_skin_settings(array &$settings, string $skin_slug): voi
     // and otherwise restore the manifest default.  Without this pass, merely
     // opening and saving a skin can permanently stamp another skin's font,
     // colour, or layout choice into it.
+    unset($settings['_archive_appearance_cols'], $settings['_archive_grid_cols']);
     $manifest_path = dirname(__DIR__) . '/skins/' . $skin_slug . '/manifest.json';
     if (is_file($manifest_path)) {
         $manifest = json_decode((string) file_get_contents($manifest_path), true);
+        $archive_appearance_cols = $settings['browse_cols'] ?? '4';
         foreach (($manifest['options'] ?? []) as $bare_key => $meta) {
             if (in_array($bare_key, $global_only, true)) {
                 continue;
             }
             $scoped_key = $prefix . $bare_key;
+            $migrated_key = is_array($meta) && !empty($meta['migrated_from'])
+                ? $prefix . (string)$meta['migrated_from'] : '';
+            if (!empty($meta['archive_appearance_fallback'])) {
+                // The prepared grid class uses the original site setting
+                // unless the owner saved an override for this skin.
+                $settings['_archive_appearance_cols'] = $archive_appearance_cols;
+                $override = $settings[$scoped_key] ?? $settings[$migrated_key] ?? null;
+                $settings['_archive_grid_cols'] = $override === null
+                    ? $archive_appearance_cols
+                    : snapsmack_skin_migrated_value((string)$override, $meta);
+            }
             if (array_key_exists($scoped_key, $settings)) {
                 $settings[$bare_key] = $settings[$scoped_key];
-            } elseif (is_array($meta) && !empty($meta['migrated_from'])
-                && array_key_exists($prefix . (string) $meta['migrated_from'], $settings)) {
+            } elseif ($migrated_key !== '' && array_key_exists($migrated_key, $settings)) {
                 // A renamed/reshaped control with no value of its own yet inherits
                 // the value of the control it replaced, so no live grid changes.
                 $settings[$bare_key] = snapsmack_skin_migrated_value(
-                    (string) $settings[$prefix . (string) $meta['migrated_from']], $meta
+                    (string) $settings[$migrated_key], $meta
                 );
             } elseif ($legacy_owned_prefix !== ''
                 && str_starts_with((string)$bare_key, $legacy_owned_prefix)

@@ -90,6 +90,7 @@
         },
         "archive_columns": {
             "section": "ARCHIVE GRID",
+            "archive_appearance_fallback": true,
             "type": "range",
             "label": "Grid Columns (Square & Cropped)",
             "default": "4",
