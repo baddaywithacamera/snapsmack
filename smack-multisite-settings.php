@@ -122,8 +122,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $csrf_valid && $footer_action) {
         $footer_error = 'Select active spokes and preview again.';
     } else {
         $snapshot = array_map(static fn($spoke) => [(string)$spoke['id'], $spoke['site_url']], $footer_targets);
-        $footer_preview = hash('sha256', serialize([$footer_holder, $snapshot]));
-        if ($confirm) {
+        usort($snapshot, static fn(array $left, array $right): int => strcmp($left[0], $right[0]));
+        try {
+            $footer_preview = hash('sha256', json_encode([$footer_holder, $snapshot], JSON_THROW_ON_ERROR));
+        } catch (JsonException $error) {
+            $footer_error = 'The holder or target sites changed. Preview again before pushing.';
+        }
+        if ($confirm && $footer_preview !== '') {
             $submitted_preview = $_POST['footer_preview'] ?? '';
             if (!is_string($submitted_preview) || !hash_equals($footer_preview, $submitted_preview)) {
                 $footer_error = 'The holder or target sites changed. Preview again before pushing.';
