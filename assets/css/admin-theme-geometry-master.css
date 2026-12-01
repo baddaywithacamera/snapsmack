@@ -920,16 +920,38 @@ button:active,
     filter: brightness(0.9);
 }
 
+.btn-secondary,
+.btn-smack.btn-secondary {
+    background: #333;
+    color: #aaa;
+}
+.btn-secondary:not(:where(.btn-smack)) {
+    border: 1px solid #555;
+    padding: 6px 14px;
+    cursor: pointer;
+    font-size: 0.8em;
+    text-transform: uppercase;
+    text-decoration: none;
+}
+.btn-secondary:hover,
+.btn-smack.btn-secondary:hover {
+    background: #444;
+    color: #fff;
+}
+
 /* Danger button modifier — destructive actions (disconnect, delete) */
-.btn-smack.btn-danger {
+.btn-smack.btn-danger,
+.btn-secondary.btn-danger {
     background-color: #CC4444;
     color: #fff;
 }
-.btn-smack.btn-danger:hover {
+.btn-smack.btn-danger:hover,
+.btn-secondary.btn-danger:hover {
     filter: brightness(1.1);
     transform: translateY(-1px);
 }
-.btn-smack.btn-danger:active {
+.btn-smack.btn-danger:active,
+.btn-secondary.btn-danger:active {
     transform: translateY(1px);
     filter: brightness(0.9);
 }

@@ -668,8 +668,6 @@ include 'core/sidebar.php';
 .palette-chip { width: 36px; height: 36px; border-radius: 4px; cursor: pointer; border: 1px solid #444; transition: transform 0.15s; }
 .palette-chip:hover { transform: scale(1.15); border-color: #aaa; }
 .range-val { color: #888; font-size: 0.85em; margin-left: 6px; }
-.btn-secondary { background: #333; color: #aaa; border: 1px solid #555; padding: 6px 14px; cursor: pointer; font-size: 0.8em; text-transform: uppercase; }
-.btn-secondary:hover { background: #444; color: #fff; }
 </style>
 <script src="assets/js/ss-engine-admin-ui.js?v=<?php echo time(); ?>"></script>
 <script>
