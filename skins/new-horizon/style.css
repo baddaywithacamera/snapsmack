@@ -529,7 +529,7 @@ img.post-image {
     display: grid;
     /* Shared archive controls keep legacy saved values as fallbacks. */
     grid-template-columns: repeat(var(--ss-cols, var(--grid-cols, 4)), minmax(0, var(--ss-thumb-size, var(--thumb-width, 200px))));
-    gap: var(--ss-gap, var(--grid-gap, 50px));
+    gap: var(--grid-gap, var(--ss-gap, 50px));
     justify-content: center;
 }
 #browse-grid.square-grid .thumb-container,
