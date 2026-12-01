@@ -153,8 +153,8 @@
             "manifest_css_sha256": "1a23cbc672ce9923b6011615dd9dd10c68e23a32ac9591ccf915e59fec2067d6"
         },
         "writing-with-impact": {
-            "version": "1.1.12",
-            "files_sha256": "7acd251b4e0b3ad03191e0e214709933a89f415bf34807dec77cf5a28a10e259",
+            "version": "1.1.13",
+            "files_sha256": "6913e414407d5ccfb42565a2fad8cd76506d8113cce6e31817ffbb8a00c42247",
             "manifest_css_sha256": "ce91daf5061b87718c273563b86f71d32392d3cf46177058a00c09e189b8ccc9"
         }
     }
