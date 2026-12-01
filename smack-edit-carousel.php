@@ -1158,12 +1158,6 @@ include 'core/sidebar.php';
     font-size:13px; border:0; border-radius:4px; cursor:pointer;
     background:rgba(0,0,0,.55); color:#fff; }
 .ce-edit-img-btn:hover { background:rgba(0,0,0,.8); }
-.btn-secondary {
-    background: #333; color: #aaa;
-    border: 1px solid #555; padding: 6px 14px;
-    cursor: pointer; font-size: 0.8em; text-transform: uppercase;
-}
-.btn-secondary:hover { background: #444; color: #fff; }
 </style>
 
 <script src="assets/js/ss-engine-admin-ui.js?v=<?php echo time(); ?>"></script>
