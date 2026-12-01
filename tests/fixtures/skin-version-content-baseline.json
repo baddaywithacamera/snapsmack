@@ -64,7 +64,7 @@
         },
         "impact-printer": {
             "version": "2.1.31",
-            "files_sha256": "1e87f0265282a3dcf623babfc3e10c1d1cd423c9a174bc639405f1c5c249e3d8",
+            "files_sha256": "44788c140b98f19599daf97ad78c8e060fa986a552bc745b942ceaaf058ff33a",
             "manifest_css_sha256": "5f75fbffd1ab3f6c505e5556c31a4dc3a5f4f2d510461c6d3eb130e62a017b3f"
         },
         "instant-camera": {
