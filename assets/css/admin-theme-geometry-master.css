@@ -5363,4 +5363,15 @@ input[type="range"]:active::-webkit-slider-thumb {
     flex: 0 0 auto;
 }
 
+/* MOSAICS editor cards and picker */
+.mosaic-editor-column { min-width: 0; }
+.mosaic-editor-column.post-col-right { padding-left: 0; }
+.mosaic-editor-column > .box { flex: 1; margin-bottom: 0; }
+.mosaic-editor-fields { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+.mosaic-editor-fields > .lens-input-wrapper { flex: 1 1 230px; min-width: 0; margin: 0; }
+.mosaic-editor-fields > .mosaic-gap-field { flex: 0 0 80px; }
+.mosaic-editor-fields > .mosaic-shortcode-field { flex: 0 1 auto; }
+.mosaic-shortcode-field code { color: var(--accent); cursor: pointer; }
+.mosaic-picker-fields { gap: 10px; margin-bottom: 10px; }
+
 /* ===== SNAPSMACK EOF ===== */

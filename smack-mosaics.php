@@ -320,24 +320,24 @@ include 'core/sidebar.php';
     <?php endif; ?>
 
     <div class="post-layout-grid">
-        <div class="post-col-left">
+        <div class="post-col-left mosaic-editor-column">
             <div class="box">
                 <div class="lens-input-wrapper">
                     <label>TITLE</label>
                     <input type="text" id="mosaic-title" value="<?php echo $mosaic_title; ?>" placeholder="Give this mosaic a name">
                 </div>
 
-                <div style="display:flex;gap:16px;align-items:flex-end;margin-top:16px;">
-                    <div class="lens-input-wrapper flex-none mt-0">
-                        <label>GAP (PX)</label>
-                        <input type="number" id="mosaic-gap" value="<?php echo $mosaic_gap; ?>" min="0" max="20" style="width:80px;">
+                <div class="mosaic-editor-fields mt-16">
+                    <div class="lens-input-wrapper mosaic-gap-field">
+                        <label for="mosaic-gap">GAP (PX)</label>
+                        <input type="number" id="mosaic-gap" value="<?php echo $mosaic_gap; ?>" min="0" max="20">
                     </div>
-                    <div class="lens-input-wrapper flex-none mt-0">
-                        <label>LAYOUT</label>
+                    <div class="lens-input-wrapper">
+                        <label for="mosaic-layout">LAYOUT</label>
                         <?php /* The same four the SCROLL wall offers, same wording. HERO
                                  EMPHASIS below only affects Asymmetric, so the JS hides it
                                  for the other three rather than leaving a dead control. */ ?>
-                        <select id="mosaic-layout" style="width:230px;">
+                        <select id="mosaic-layout">
                             <?php foreach ([
                                 'columns'    => 'Columns (portraits stand tallest)',
                                 'masonry'    => 'Gallery (three columns)',
@@ -350,13 +350,13 @@ include 'core/sidebar.php';
                             <?php endforeach; ?>
                         </select>
                     </div>
-                    <div class="lens-input-wrapper flex-none mt-0" id="emphasis-wrap">
-                        <label>HERO EMPHASIS</label>
+                    <div class="lens-input-wrapper" id="emphasis-wrap">
+                        <label for="mosaic-emphasis">HERO EMPHASIS</label>
                         <?php /* Wording matches SCROLL's "MOSAIC Hero Emphasis" control
                                  (skins/scroll/manifest.json) so the same setting is not
                                  called two different things in two places. The stored
                                  values are identical either way. */ ?>
-                        <select id="mosaic-emphasis" style="width:230px;" title="Which shape leads each block. Follow Library Order keeps every photo near its own size — the flattest result. The Favor settings pick a hero of that shape and build the block around it, which is what gives you the asymmetric quilt.">
+                        <select id="mosaic-emphasis" title="Which shape leads each block. Follow Library Order keeps every photo near its own size — the flattest result. The Favor settings pick a hero of that shape and build the block around it, which is what gives you the asymmetric quilt.">
                             <?php foreach ([
                                 'natural'   => 'Follow Library Order',
                                 'balanced'  => 'Balance Portraits &amp; Landscapes',
@@ -367,12 +367,11 @@ include 'core/sidebar.php';
                             <?php endforeach; ?>
                         </select>
                     </div>
-                    <div class="flex-1">
-                        <label style="font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--dim);display:block;margin-bottom:6px;">SHORTCODE</label>
-                        <code id="mosaic-shortcode" style="color:var(--accent);cursor:pointer;font-size:13px;"
-                              onclick="navigator.clipboard.writeText(this.textContent)" title="Click to copy">
-                            <?php echo $mosaic_id ? '[mosaic:' . $mosaic_id . ']' : '(save first)'; ?>
-                        </code>
+                    <div class="lens-input-wrapper mosaic-shortcode-field">
+                        <label>SHORTCODE</label>
+                        <div class="read-only-display">
+                            <code id="mosaic-shortcode" onclick="navigator.clipboard.writeText(this.textContent)" title="Click to copy"><?php echo $mosaic_id ? '[mosaic:' . $mosaic_id . ']' : '(save first)'; ?></code>
+                        </div>
                     </div>
                 </div>
 
@@ -387,7 +386,7 @@ include 'core/sidebar.php';
             </div>
         </div>
 
-        <div class="flex-1">
+        <div class="post-col-right mosaic-editor-column">
             <div class="box">
                 <!-- SELECTED ASSETS -->
                 <div class="lens-input-wrapper">
@@ -414,10 +413,10 @@ include 'core/sidebar.php';
                     <?php /* SCOPE is the answer to "one endless scroll". Narrowing to a
                              post's BUCKET turns the whole Gallery into the dozen photos
                              that essay is actually built from. */ ?>
-                    <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px;">
-                        <div class="lens-input-wrapper flex-none mt-0">
-                            <label>SHOWING</label>
-                            <select id="picker-scope" style="width:280px;">
+                    <div class="mosaic-editor-fields mosaic-picker-fields">
+                        <div class="lens-input-wrapper">
+                            <label for="picker-scope">SHOWING</label>
+                            <select id="picker-scope">
                                 <option value="all" <?php echo $bucket_post_id ? '' : 'selected'; ?>>All gallery photos</option>
                                 <?php /* Opened from a post, that post's bucket leads and is
                                          preselected. Opened cold from the sidebar, every post
@@ -438,8 +437,8 @@ include 'core/sidebar.php';
                                 <?php endforeach; ?>
                             </select>
                         </div>
-                        <div class="lens-input-wrapper" style="flex:1;min-width:180px;margin-top:0;">
-                            <label>SEARCH BY NAME</label>
+                        <div class="lens-input-wrapper">
+                            <label for="picker-search">SEARCH BY NAME</label>
                             <input type="text" id="picker-search" placeholder="Type part of a filename or title" class="w-100">
                         </div>
                     </div>
