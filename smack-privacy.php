@@ -119,7 +119,7 @@ include 'core/sidebar.php';
             <div class="lens-input-wrapper">
                 <label>Privacy Policy Content <span class="field-tip" data-tip="HTML accepted. If you participate in SMACKATTACK or GOBSMACKED, disclose it here — your visitors have a right to know.">ⓘ</span></label>
                 <p>Start with plain, accurate language, then add any optional services this site actually uses.</p>
-                <button type="button" id="use-pipeda-starter" class="secondary-btn">USE PIPEDA STARTER</button>
+                <button type="button" id="use-pipeda-starter" class="btn-secondary">USE PIPEDA STARTER</button>
                 <textarea id="privacy-policy-content" name="privacy_policy_content" class="css-override-textarea" spellcheck="false" rows="24"><?php echo htmlspecialchars($pp_content); ?></textarea>
             </div>
         </div>
