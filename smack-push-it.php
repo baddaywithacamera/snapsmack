@@ -192,8 +192,29 @@ if (in_array($step, ['preview', 'confirm'], true)) {
     if ($push_error === '') {
         $snapshot = array_map(static fn($spoke) => [(string)$spoke['id'], $spoke['site_url'], $spoke['site_name'], $spoke['api_key_local']], $targets);
         $local_changes = array_filter($hub_changes, static fn($value, $key) => $value !== ($settings[$key] ?? '0'), ARRAY_FILTER_USE_BOTH);
-        $fingerprint = hash('sha256', serialize([$choice, $hub_changes, $local_changes, $payloads, $snapshot]));
-        if ($step === 'preview') {
+        // Sort fingerprint copies so key order cannot invalidate an unchanged plan.
+        $fingerprint_payloads = $payloads;
+        foreach ($fingerprint_payloads as $group => $pairs) {
+            ksort($pairs, SORT_STRING);
+            $fingerprint_payloads[$group] = $pairs;
+        }
+        $fingerprint_hub = $hub_changes;
+        $fingerprint_local = $local_changes;
+        ksort($fingerprint_payloads, SORT_STRING);
+        ksort($fingerprint_hub, SORT_STRING);
+        ksort($fingerprint_local, SORT_STRING);
+        usort($snapshot, static fn(array $left, array $right): int => strcmp($left[0], $right[0]));
+        try {
+            $fingerprint = hash('sha256', json_encode(
+                [$choice, $fingerprint_hub, $fingerprint_local, $fingerprint_payloads, $snapshot],
+                JSON_THROW_ON_ERROR
+            ));
+        } catch (JsonException $error) {
+            $fingerprint = '';
+        }
+        if ($fingerprint === '') {
+            $push_error = 'The preview expired or the settings or blogs changed. Preview again.';
+        } elseif ($step === 'preview') {
             $nonce = bin2hex(random_bytes(24));
             $_SESSION['fleet_settings_preview'] = ['nonce' => $nonce, 'fingerprint' => $fingerprint, 'expires' => time() + 600];
             $preview = true;
