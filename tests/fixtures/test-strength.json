@@ -1280,6 +1280,11 @@
             100
         ]
     },
+    "grid-modal-arrow-keys.test.js": {
+        "assertions": 53,
+        "predicates": 15,
+        "thresholds": []
+    },
     "grid-srcset-falls-back-to-aspect-regression.php": {
         "assertions": 32,
         "predicates": 25,
