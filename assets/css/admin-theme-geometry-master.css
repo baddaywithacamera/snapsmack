@@ -946,6 +946,7 @@ button:active,
     background-color: #CC4444;
     color: #fff;
 }
+/* Keep this destructive-action border the same grey in every admin theme. */
 .btn-secondary.btn-danger:not(:where(.btn-smack)) { border-color: #555; }
 .btn-smack.btn-danger:hover,
 .btn-secondary.btn-danger:hover {
