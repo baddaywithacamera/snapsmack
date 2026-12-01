@@ -1616,11 +1616,11 @@ if (!empty($google_families)) {
                                     <span class="dim">AN IMAGE WILL BE CHOSEN FROM YOUR LIBRARY ON FIRST USE.</span>
                                     <?php endif; ?>
                                 </div>
-                                <button type="button" class="btn-secondary"
+                                <button type="button" class="btn-smack"
                                         onclick="window.ssOpenAssetPicker('field',document.getElementById('<?php echo htmlspecialchars($asset_input_id); ?>'))">
                                     SELECT FROM LIBRARY
                                 </button>
-                                <button type="button" class="btn-secondary"
+                                <button type="button" class="btn-smack"
                                         onclick="(function(i,p){i.value='';p.innerHTML='<span class=&quot;dim&quot;>AN IMAGE WILL BE CHOSEN FROM YOUR LIBRARY ON FIRST USE.</span>';})(document.getElementById('<?php echo htmlspecialchars($asset_input_id); ?>'),document.getElementById('<?php echo htmlspecialchars($asset_preview_id); ?>'))">
                                     USE AUTOMATIC
                                 </button>
