@@ -2453,7 +2453,8 @@ input[type="range"]:active::-webkit-slider-thumb {
     flex: 1;
     margin: 0;
 }
-.btn-sm {
+.btn-sm,
+.btn-smack--sm {
     font-size: 11px;
     padding: 5px 12px;
     line-height: 1.2;
