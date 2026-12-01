@@ -1488,4 +1488,20 @@ form.ml-block-form {
     }
 }
 
+.archive-search-input {
+    background-color: var(--input-bg);
+    color: var(--text-primary);
+    border: 1px solid var(--text-secondary);
+}
+
+.archive-search-input::placeholder {
+    color: var(--text-secondary);
+    opacity: 1;
+}
+
+.archive-search-input:focus-visible {
+    outline: 2px solid var(--accent-hover);
+    outline-offset: 2px;
+}
+
 /* ===== SNAPSMACK EOF ===== */
