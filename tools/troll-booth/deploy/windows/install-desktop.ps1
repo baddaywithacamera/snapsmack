@@ -22,6 +22,18 @@ New-Shortcut (Join-Path $Programs 'SMACK DEALER.lnk') $DealerExe 'Launch SnapSma
 New-Shortcut (Join-Path $Programs 'TROLL BOOTH.lnk') $BoothExe 'Open the SnapSmack agent bridge'
 New-Shortcut (Join-Path $Desktop 'SMACK DEALER.lnk') $DealerExe 'Launch SnapSmack admin applications'
 New-Shortcut (Join-Path $Startup 'TROLL BOOTH.lnk') $BoothExe 'Keep the SnapSmack agent bridge available'
-$OldStartup = Join-Path $Startup 'TROLL BOOTH Owner Console.cmd'
-if (Test-Path $OldStartup) { Rename-Item -LiteralPath $OldStartup -NewName 'TROLL BOOTH Owner Console.cmd.disabled' -Force }
+# Keep retired launchers outside every Windows Startup folder.
+$LegacyLaunchers = @('TROLL BOOTH Owner Console.cmd', 'TROLL BOOTH Worker.cmd')
+$LaunchersToArchive = foreach ($Name in $LegacyLaunchers) {
+    $Path = Join-Path $Startup $Name
+    if (Test-Path -LiteralPath $Path -PathType Leaf) { $Path }
+}
+if ($LaunchersToArchive) {
+    $ArchiveRoot = Join-Path $env:LOCALAPPDATA 'SnapSmack\TROLL BOOTH\retired-startup'
+    $Archive = Join-Path $ArchiveRoot ([Guid]::NewGuid().ToString('N'))
+    [IO.Directory]::CreateDirectory($Archive) | Out-Null
+    foreach ($Path in $LaunchersToArchive) {
+        Move-Item -LiteralPath $Path -Destination $Archive
+    }
+}
 Write-Host 'Installed SMACK DEALER and TROLL BOOTH shortcuts.'
