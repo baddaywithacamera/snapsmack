@@ -30,7 +30,7 @@
         "comrade": {
             "version": "0.1.0",
             "files_sha256": "95cb2f982a1386e844127a2cd028387607a16ad8eb9675e7c7a32f66891144cd",
-            "manifest_css_sha256": "4727ac2afe36f7e0a3aad9faa16b18b40314f18a60d45e6efca0a093a4a4c69a"
+            "manifest_css_sha256": "fe29edd0b5299f9d5654ec30af67ea67f2954ce8f2a8e10420717def1aa02682"
         },
         "full-monty": {
             "version": "0.1.12",
