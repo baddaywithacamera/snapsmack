@@ -236,6 +236,7 @@
         },
         "browse_cols": {
             "section": "ARCHIVE GRID",
+            "archive_appearance_fallback": true,
             "type": "range",
             "label": "Grid Columns",
             "default": "4",

@@ -285,7 +285,7 @@ if ($collections_rows !== 2) $collections_rows = 1;
 // Note: archive_border_style / archive_shadow_depth removed — were saved but never consumed.
 
 // Grid sizing
-$current_cols   = max(2, min(8, (int)($settings['browse_cols'] ?? 4)));
+$current_cols   = max(2, min(8, (int)($settings['_archive_appearance_cols'] ?? $settings['browse_cols'] ?? 4)));
 $current_gutter = (int)($settings['archive_gutter'] ?? 4);
 $current_row_h  = (int)($settings['justified_row_height'] ?? 220);
 $masonry_use_thumbs = isset($settings['masonry_use_thumbs']) ? !empty($settings['masonry_use_thumbs']) : true;

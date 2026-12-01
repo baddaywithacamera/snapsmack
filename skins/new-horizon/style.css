@@ -532,6 +532,19 @@ img.post-image {
     gap: var(--grid-gap, var(--ss-gap, 50px));
     justify-content: center;
 }
+/* The archive class includes any saved skin-specific column override. */
+#browse-grid.nh-grid.archive-cols-1  { --ss-cols: 1; }
+#browse-grid.nh-grid.archive-cols-2  { --ss-cols: 2; }
+#browse-grid.nh-grid.archive-cols-3  { --ss-cols: 3; }
+#browse-grid.nh-grid.archive-cols-4  { --ss-cols: 4; }
+#browse-grid.nh-grid.archive-cols-5  { --ss-cols: 5; }
+#browse-grid.nh-grid.archive-cols-6  { --ss-cols: 6; }
+#browse-grid.nh-grid.archive-cols-7  { --ss-cols: 7; }
+#browse-grid.nh-grid.archive-cols-8  { --ss-cols: 8; }
+#browse-grid.nh-grid.archive-cols-9  { --ss-cols: 9; }
+#browse-grid.nh-grid.archive-cols-10 { --ss-cols: 10; }
+#browse-grid.nh-grid.archive-cols-11 { --ss-cols: 11; }
+#browse-grid.nh-grid.archive-cols-12 { --ss-cols: 12; }
 #browse-grid.square-grid .thumb-container,
 #browse-grid.cropped-grid .thumb-container {
     position: relative;
