@@ -60,17 +60,17 @@ body {
 /* Match the document and scroll stage scrollbars to the paper variant. */
 @media (forced-colors: none) {
     :is(body.impact-printer-v2, body.impact-printer-v2 #scroll-stage) {
-        --ip-scroll-track: var(--bg-primary, #f0ede5);
-        --ip-scroll-thumb: var(--border, #ccc8bc);
-        --ip-scroll-thumb-hover: var(--text-secondary, #5a5347);
+        --ip-scroll-track: var(--bg-primary);
+        --ip-scroll-thumb: var(--border);
+        --ip-scroll-thumb-hover: var(--text-secondary);
         scrollbar-color: var(--ip-scroll-thumb) var(--ip-scroll-track);
         scrollbar-width: thin;
     }
 
     @supports (color: color-mix(in srgb, black, white)) {
         :is(body.impact-printer-v2, body.impact-printer-v2 #scroll-stage) {
-            --ip-scroll-thumb: color-mix(in srgb, var(--ip-scroll-track) 86%, var(--text-primary, #2a2520));
-            --ip-scroll-thumb-hover: color-mix(in srgb, var(--ip-scroll-track) 70%, var(--text-primary, #2a2520));
+            --ip-scroll-thumb: color-mix(in srgb, var(--ip-scroll-track) 86%, var(--text-primary));
+            --ip-scroll-thumb-hover: color-mix(in srgb, var(--ip-scroll-track) 70%, var(--text-primary));
         }
     }
 
