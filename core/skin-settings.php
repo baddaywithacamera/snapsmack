@@ -135,10 +135,12 @@ function snapsmack_apply_skin_settings(array &$settings, string $skin_slug): voi
     // and otherwise restore the manifest default.  Without this pass, merely
     // opening and saving a skin can permanently stamp another skin's font,
     // colour, or layout choice into it.
+    // Recompute these internal keys each time so incoming settings cannot supply them.
     unset($settings['_archive_appearance_cols'], $settings['_archive_grid_cols']);
     $manifest_path = dirname(__DIR__) . '/skins/' . $skin_slug . '/manifest.json';
     if (is_file($manifest_path)) {
         $manifest = json_decode((string) file_get_contents($manifest_path), true);
+        // Capture the site value before the loop can overlay IMPACT PRINTER's browse_cols.
         $archive_appearance_cols = $settings['browse_cols'] ?? '4';
         foreach (($manifest['options'] ?? []) as $bare_key => $meta) {
             if (in_array($bare_key, $global_only, true)) {
