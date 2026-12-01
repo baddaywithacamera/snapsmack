@@ -946,7 +946,7 @@ include 'core/sidebar.php';
             <button type="button" id="asset-picker-close">&times;</button>
         </div>
         <div class="asset-picker-grid" id="asset-picker-grid"
-             data-assets="<?php echo htmlspecialchars(json_encode(array_values($all_assets)), ENT_QUOTES, 'UTF-8'); ?>"
+             data-assets="<?php echo htmlspecialchars(json_encode(array_values($all_assets), JSON_INVALID_UTF8_SUBSTITUTE), ENT_QUOTES, 'UTF-8'); ?>"
              data-base-url="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES, 'UTF-8'); ?>"></div>
         <div id="asset-picker-sc-opts" class="asset-picker-sc-opts d-none">
             <select id="asset-sc-size">
