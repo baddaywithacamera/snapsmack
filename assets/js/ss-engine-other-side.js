@@ -58,7 +58,7 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
         observer.rel = 'icon';
         observer.type = 'image/png';
         observer.sizes = '64x64';
-        observer.href = new URL('../../skins/stanley/september.png', scriptUrl).href;
+        observer.href = new URL('../site-images/september.png', scriptUrl).href;
         document.head.append(observer);
 
         return function () {
