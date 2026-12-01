@@ -359,12 +359,14 @@ $success = [];
 // --- STEP PROCESSORS ---
 
 // =====================================================================
-// STEP 2 HANDLER: Database Connection Test
+// STEP 2 HANDLER: Edition selection and database connection test
 // =====================================================================
 if ($step === 2 && $_SERVER['REQUEST_METHOD'] === 'POST' && empty($errors)) {
 
-    // Check rate limit
-    if (time() < $_SESSION['db_lockout_until']) {
+    // Both forms post step 2. Only the database form sends credential fields,
+    // including when the user leaves them empty.
+    $db_submitted = array_key_exists('db_name', $_POST) || array_key_exists('db_user', $_POST);
+    if ($db_submitted && time() < $_SESSION['db_lockout_until']) {
         $wait = $_SESSION['db_lockout_until'] - time();
         $errors[] = "Too many failed attempts. Please wait {$wait} seconds.";
         $step = 2;
@@ -409,7 +411,9 @@ if ($step === 2 && $_SERVER['REQUEST_METHOD'] === 'POST' && empty($errors)) {
             $_SESSION['site_mode'] = 'photoblog'; // safe default
         }
         }
+    }
 
+    if ($db_submitted && empty($errors)) {
         $db_host   = trim($_POST['db_host'] ?? 'localhost');
         $db_name   = trim($_POST['db_name'] ?? '');
         $db_user   = trim($_POST['db_user'] ?? '');
