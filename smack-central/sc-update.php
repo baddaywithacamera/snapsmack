@@ -224,6 +224,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'pull'
             throw new RuntimeException('smack-central/ not found in extracted archive.');
         }
 
+        // The Central forum loads this CMS renderer before opening its database.
+        // Central fills this missing dependency and keeps any installed renderer.
+        $forum_renderer = 'core/forum-post-body.php';
+        $forum_renderer_dest = dirname(__DIR__) . '/' . $forum_renderer;
+        if (!is_file($forum_renderer_dest)) {
+            $forum_renderer_src = $wrapper . $forum_renderer;
+            if (!is_file($forum_renderer_src)) {
+                throw new RuntimeException("Forum renderer missing from release: {$forum_renderer}");
+            }
+            if (!is_dir(dirname($forum_renderer_dest))
+                && !@mkdir(dirname($forum_renderer_dest), 0755, true)) {
+                throw new RuntimeException("Could not create directory for {$forum_renderer}");
+            }
+            if (!copy($forum_renderer_src, $forum_renderer_dest)) {
+                throw new RuntimeException("Could not deploy {$forum_renderer}");
+            }
+            $result_log[] = ['ok', 'Missing shared forum renderer deployed'];
+        }
+
         // 3. Copy smack-central/ files into place ─────────────────────────────
         // sc-config.php: never touched — live server config.
         // sc-db.php: never touched — DB connection changes require manual deploy
