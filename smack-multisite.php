@@ -2524,7 +2524,7 @@ include 'core/sidebar.php';
             <form method="POST"
                   onsubmit="return confirm('REINSTALL every installed registry skin on this hub and every active spoke, including ones already up to date? This downloads every skin again and may take several minutes.');">
                 <input type="hidden" name="push_all_skins_force" value="1">
-                <button type="submit" name="push_all_skins_all_spokes" class="secondary-btn">
+                <button type="submit" name="push_all_skins_all_spokes" class="btn-secondary">
                     Force a full reinstall instead
                 </button>
             </form>
