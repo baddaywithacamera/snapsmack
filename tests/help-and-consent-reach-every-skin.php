@@ -172,11 +172,11 @@ hc_test($withoutConsent >= count($skins) - 1,
     'without the declaration the consent engine is absent from ' . $withoutConsent
     . ' of ' . count($skins) . ' skins');
 // The keyboard engine is the one case where the manifests carry real cover:
-// 24 of 30 declare it themselves, so removing the core declaration should
-// leave exactly the six that lost it. That number is the fault Sean hit.
-hc_test($withoutKeyboard === 6,
-    'without the declaration the keyboard engine is absent from exactly 6 skins '
-    . '(got ' . $withoutKeyboard . ') -- the six whose manifests never declared it');
+// 24 of 31 declare it themselves. COMRADE also relies on the core declaration,
+// so removing it should leave exactly seven skins without the keyboard engine.
+hc_test($withoutKeyboard === 7,
+    'without the declaration the keyboard engine is absent from exactly 7 skins '
+    . '(got ' . $withoutKeyboard . ') -- the seven whose manifests do not declare it');
 
 echo "\nThe banner markup is the one the engine can actually drive\n";
 // ss-engine-consent.js binds these two by id. Renaming either silently breaks
