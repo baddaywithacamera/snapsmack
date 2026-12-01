@@ -142,6 +142,14 @@ try {
 
     if (empty($requested_slug)) $requested_slug = $_GET['s'] ?? $_GET['name'] ?? null;
 
+    require_once __DIR__ . '/core/public-route-aliases.php';
+    $slash_location = snapsmack_public_slash_location(
+        (string)($_SERVER['REQUEST_URI'] ?? ''),
+        BASE_URL,
+        is_string($requested_slug) ? $requested_slug : '',
+        (string)($_SERVER['REQUEST_METHOD'] ?? '')
+    );
+
     // --- PORTFOLIO PATHS: /<album>/<category>/<slug> (SS-1185) ---
     // THE ONLY PLACE IN THE PRODUCT WHERE A URL PATH BECOMES A SLUG, which is
     // why the resolver is called here and nowhere else. The three public
@@ -325,7 +333,11 @@ try {
                 header('Location: ' . $_smacktalk['redirect'], true, (int)($_smacktalk['redirect_status'] ?? 302));
                 exit;
             }
-            if (($_smacktalk['kind'] ?? '') === 'not_found') http_response_code(404);
+            if (($_smacktalk['kind'] ?? '') === 'not_found') {
+                http_response_code(404);
+            } else {
+                snapsmack_public_redirect_resolved_slash($slash_location);
+            }
                 require_once __DIR__ . '/core/trusted-html.php';
                 require_once __DIR__ . '/core/skin-render-helpers.php';
                 require_once __DIR__ . '/core/skin-view-contract.php';
@@ -552,6 +564,9 @@ try {
             'archive_layout_cookie'   => $_COOKIE['smack_archive_layout'] ?? '',
             'archive_calendar_cookie' => $_COOKIE['smack_archive_calendar'] ?? '',
         ], $_public_settings);
+        if (($_public['status'] ?? 500) === 200) {
+            snapsmack_public_redirect_resolved_slash($slash_location);
+        }
         if (!empty($_GET['viewer_comments'])
             && in_array($_public['kind'] ?? '', ['photo', 'post'], true)) {
             header('Cache-Control: private, no-store');
@@ -949,6 +964,9 @@ try {
         $stmt = $pdo->query("SELECT * FROM snap_images WHERE img_status = 'published' AND img_date <= NOW() ORDER BY sort_order ASC, id DESC LIMIT 1");
     }
     $img = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($img || $force_blog) {
+        snapsmack_public_redirect_resolved_slash($slash_location);
+    }
 
     // --- STATIC PAGE FALLBACK ---
     // A bare slug arrives here via .htaccess (index.php?name=slug). If it is not
@@ -961,6 +979,7 @@ try {
         $page_data = $pg_stmt->fetch(PDO::FETCH_ASSOC);
 
         if ($page_data) {
+            snapsmack_public_redirect_resolved_slash($slash_location);
             $page_title = htmlspecialchars($page_data['title']);
             $skin_path  = 'skins/' . $active_skin;
 
