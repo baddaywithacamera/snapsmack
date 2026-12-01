@@ -2453,6 +2453,7 @@ input[type="range"]:active::-webkit-slider-thumb {
     flex: 1;
     margin: 0;
 }
+/* Keep this alias: an allowlisted inline script emits it, and renaming it breaks the fingerprint. */
 .btn-sm,
 .btn-smack--sm {
     font-size: 11px;
