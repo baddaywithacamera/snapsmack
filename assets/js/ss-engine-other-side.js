@@ -30,7 +30,7 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const body = document.body;
-    const baseIsOther = variant === 'other-flicker';
+    const baseIsOther = variant.startsWith('other-');
     const minimumDelay = 25 * 60 * 1000;
     const delayRange = 10 * 60 * 1000;
     let timer = null;

@@ -77,7 +77,7 @@
             "label": "STANLEY 2024 Hero Image",
             "default": "",
             "accept": "image",
-            "help": "Choose the modern reality's masthead photograph from the Asset Repository. When STANLEY is activated, the CMS can initialize an empty slot from an existing image; your selection then remains fixed until you change it."
+            "help": "Choose the masthead photograph shown only in the Other Side view. When STANLEY is activated, the CMS can initialize an empty slot from an existing image; your selection then remains fixed until you change it."
         },
         "header_image": {
             "section": "HEADER",

@@ -1,7 +1,9 @@
 <?php
 declare(strict_types=1);
 
-/** CMS-owned bounded models for the quieter public skins. */
+/** CMS-owned bounded models for the quieter public skins.
+ * SNAPSMACK_EOF_HEADER: last non-empty line must be the SNAPSMACK EOF comment.
+ */
 function snapsmack_public_skin_presentation(string $skin, array $options, array $settings = []): array
 {
     $on = static fn(string $key): bool => array_key_exists($key, $options)
@@ -96,13 +98,23 @@ function snapsmack_public_skin_presentation(string $skin, array $options, array 
 
         $out['stanley'] = [
             'reality_test' => $on('other_side_test_mode'),
-            'hero' => $media('stanley_2024_hero'),
             'variant' => $variant,
             'test_marker' => ($settings['other_side_test_mode'] ?? '0') === '1' ? '1' : '0',
             'reality_class' => str_starts_with($variant, 'other-') ? ' stanley-other-side-active' : '',
             'other_side_stylesheet_url' => (defined('BASE_URL') ? BASE_URL : '/') . 'skins/stanley/other-side.css'
                 . (defined('SNAPSMACK_VERSION_SHORT') ? '?v=' . rawurlencode(SNAPSMACK_VERSION_SHORT) : ''),
         ];
+        // The original masthead CSS picks its photo when the reality class changes.
+        $mastheadPhotos = '';
+        foreach (['--stanley-header-photo' => 'header_image', '--stanley-2024-photo' => 'stanley_2024_hero'] as $property => $option) {
+            $url = $media($option);
+            if ($url !== '') {
+                $mastheadPhotos .= $property . ':url("' . $url . '");';
+            }
+        }
+        if ($mastheadPhotos !== '') {
+            snapsmack_presentation_style($out, 'snapsmack-stanley-masthead', [], '#stanley-header{' . $mastheadPhotos . '}');
+        }
     }
     if ($skin === 'writing-with-impact') $out['writing']=[
         'paper'=>in_array((string)($options['paper_style'] ?? ''),['plain','greenbar'],true)
@@ -110,3 +122,5 @@ function snapsmack_public_skin_presentation(string $skin, array $options, array 
     ];
     return $out;
 }
+
+// ===== SNAPSMACK EOF =====
