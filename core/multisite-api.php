@@ -2332,7 +2332,20 @@ if ($resource === 'skins' && $sub_action === 'reinstall' && $method === 'POST') 
     $public_key = defined('SNAPSMACK_RELEASE_PUBKEY') ? SNAPSMACK_RELEASE_PUBKEY : '';
     $result     = skin_registry_install($slug, $download_url, $signature, $public_key, $download_size);
 
-    if ($result['success']) ms_ok(['skin' => $slug, 'message' => $result['message']]);
+    // What is ACTUALLY on disk afterwards, version and epoch, so the hub can
+    // verify the push instead of trusting "installed" (SS-1023 for the
+    // single-skin path, room 11717). Read from the manifest the heartbeat reads.
+    $on_disk = [];
+    if ($result['success'] && defined('SKINS_DIR')) {
+        $mf = json_decode((string)@file_get_contents(SKINS_DIR . '/' . $slug . '/manifest.json'), true);
+        if (is_array($mf)) $on_disk = $mf;
+    }
+    if ($result['success']) ms_ok([
+        'skin'              => $slug,
+        'message'           => $result['message'],
+        'version_installed' => trim((string)($on_disk['version'] ?? '')),
+        'epoch_installed'   => (int)($on_disk['version_epoch'] ?? 0),
+    ]);
     ms_err($result['message']);
 }
 

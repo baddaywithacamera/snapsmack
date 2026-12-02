@@ -730,6 +730,35 @@ function skin_fleet_verify_push(array $packages, array $results): array {
     return $out;
 }
 
+/**
+ * Which registry release is this package? For the single-skin push, whose
+ * forms post a slug and a download URL but (mostly) no version.
+ *
+ * The answer is the registry entry for $slug whose download_url is exactly
+ * $download_url -- so it is right for the package actually being sent even
+ * when the session copy of the registry is stale (SS-1023). The session copy
+ * is tried first; on a miss the registry is fetched fresh once. null means
+ * the hub cannot say which version the push is for, and the caller must then
+ * report the result as NOT VERIFIED rather than done (room 11717).
+ *
+ * @return array{skin_slug:string, version:string, version_epoch:int}|null
+ */
+function skin_registry_package_for_push(string $slug, string $download_url, string $registry_url): ?array {
+    foreach ([false, true] as $fresh) {
+        $reg   = skin_registry_fetch($registry_url, $fresh);
+        $entry = $reg['skins'][$slug] ?? null;
+        if (is_array($entry) && (string)($entry['download_url'] ?? '') === $download_url
+            && trim((string)($entry['version'] ?? '')) !== '') {
+            return [
+                'skin_slug'     => $slug,
+                'version'       => trim((string)$entry['version']),
+                'version_epoch' => (int)($entry['version_epoch'] ?? 0),
+            ];
+        }
+    }
+    return null;
+}
+
 /** "1:0.7.47" -> "0.7.47" for showing to people; the epoch is an internal ordering mark. */
 function skin_fleet_version_label(string $reported): string {
     $reported = trim($reported);

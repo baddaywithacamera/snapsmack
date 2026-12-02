@@ -39,7 +39,12 @@ cx($at !== false, 'the skin push handler was located');
 // Bounded to the handler, not the whole file: a 2,000-line admin page will
 // contain almost any string somewhere, and a check that matches elsewhere is
 // not a check. Learned this the hard way three times in two days.
-$handler = $at === false ? '' : substr($src, (int)$at, 12000);
+// Bounded on the next handler, not on a character count: the 12000-character
+// slice stopped short of the spoke loop once the single push gained its own
+// result verification (room 11717) -- the same fixed-width mistake the
+// comment below describes, one level up.
+$atEnd   = $at === false ? false : strpos($src, '// --- VERIFY CONNECTION', (int)$at);
+$handler = ($at === false || $atEnd === false) ? '' : substr($src, (int)$at, (int)$atEnd - (int)$at);
 cx(strlen($handler) > 2000, 'and a bounded slice of it was taken (' . strlen($handler) . ' chars)');
 
 echo "THE HUB IS A TARGET OF A FLEET PUSH\n";

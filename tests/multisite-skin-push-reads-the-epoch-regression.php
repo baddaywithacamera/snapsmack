@@ -230,6 +230,65 @@ ep_test(str_contains((string)$code, '&& empty($epoch_unconfirmed)'),
 ep_test(str_contains((string)$code, '$installed_epoch !== $reg_epoch'),
     'the hub\'s own install is checked for the epoch as well');
 
+// ---------------------------------------------------------------------------
+// 7. THE SINGLE-SKIN PUSH IS VERIFIED TOO (PM, room 11717). It used to report
+//    whatever "ok" the site returned -- the same false success as SS-1023.
+// ---------------------------------------------------------------------------
+// Which release a package is, from the registry entry with that exact URL --
+// right even when the session copy of the registry is stale.
+$regfile = sys_get_temp_dir() . '/snapsmack-push-registry-' . getmypid() . '.json';
+file_put_contents($regfile, json_encode(['skins' => ['rational-geo' => [
+    'version' => '0.7.47', 'version_epoch' => 1, 'download_url' => 'https://example.test/rg-0.7.47.zip']]]));
+$_SESSION['skin_registry_cache'] = ['fetched' => time(), 'data' => ['skins' => ['rational-geo' => [
+    'version' => '0.7.46', 'version_epoch' => 1, 'download_url' => 'https://example.test/rg-0.7.46.zip']]]];
+// Asked first: a URL the session copy names is answered from it, no fetch.
+$p46 = skin_registry_package_for_push('rational-geo', 'https://example.test/rg-0.7.46.zip', $regfile);
+ep_test(($p46['version'] ?? '') === '0.7.46', 'a URL the session copy describes is identified without a fresh fetch');
+$p = skin_registry_package_for_push('rational-geo', 'https://example.test/rg-0.7.47.zip', $regfile);
+ep_test($p === ['skin_slug' => 'rational-geo', 'version' => '0.7.47', 'version_epoch' => 1],
+    'the package being pushed is identified from the fresh registry when the session copy is stale');
+ep_test(skin_registry_package_for_push('rational-geo', 'https://example.test/unknown.zip', $regfile) === null,
+    'a URL no registry entry names gives null, so the push cannot be called verified');
+@unlink($regfile);
+unset($_SESSION['skin_registry_cache']);
+
+// The handler's own verifier closure, lifted out of smack-multisite.php and run.
+$vs = strpos($hub, '$push_verify = static function');
+$ve = $vs === false ? false : strpos($hub, "\n            };", $vs);
+ep_test($vs !== false && $ve !== false, 'the single-push verifier is found in smack-multisite.php');
+if ($vs !== false && $ve !== false) {
+    $verify_src = substr($hub, $vs, $ve - $vs + 15);
+    $make = static function (?array $push_pkg, string $skin_slug) use ($verify_src) {
+        $push_verify = null;
+        eval($verify_src);
+        return $push_verify;
+    };
+    $pv = $make(['skin_slug' => 'rational-geo', 'version' => '0.7.47', 'version_epoch' => 1], 'rational-geo');
+    [$ok, $note] = $pv(['version_installed' => '0.7.47', 'epoch_installed' => 1]);
+    ep_test($ok === true && str_contains($note, 'Verified'), 'a site now on 0.7.47 epoch 1 is verified');
+    [$ok, $note] = $pv([]);
+    ep_test($ok === false && str_contains($note, 'NOT VERIFIED'),
+        'THE OLD BEHAVIOUR: a site that only says "ok" (an older core) is NOT VERIFIED, not done');
+    [$ok, $note] = $pv(['version_installed' => '2.1.46', 'epoch_installed' => 0]);
+    ep_test($ok === false && str_contains($note, 'STILL ON THE OLD PACKAGE'), 'a site still on 2.1.46 is reported on the old package');
+    [$ok, $note] = $pv(['version_installed' => '0.7.47', 'epoch_installed' => 0]);
+    ep_test($ok === false, 'the right number with the wrong epoch is not verified');
+    [$ok, $note] = $make(null, 'rational-geo')(['version_installed' => '0.7.47', 'epoch_installed' => 1]);
+    ep_test($ok === false && str_contains($note, 'could not match'),
+        'when the hub cannot identify the package, the result is NOT VERIFIED');
+}
+$reinstall_at  = strpos($api_code, "\$sub_action === 'reinstall' &&");
+$reinstall_blk = $reinstall_at === false ? '' : substr($api_code, $reinstall_at, 4000);
+ep_test(str_contains($reinstall_blk, "'version_installed' => trim((string)(\$on_disk['version'] ?? ''))")
+     && str_contains($reinstall_blk, "'epoch_installed'   => (int)(\$on_disk['version_epoch'] ?? 0)"),
+    'the single reinstall endpoint reports the version and epoch on disk');
+ep_test(str_contains((string)$code, '[$result[\'ok\'], $note] = $push_verify($reply);'),
+    'a spoke\'s "ok" on the single push goes through the verifier before it counts');
+ep_test(str_contains((string)$code, '[$hub_ok, $hub_note] = $push_verify(['),
+    'the hub\'s own single-push install goes through the verifier too');
+ep_test(str_contains((string)$code, "'version' => \$push_pkg['version'] ?? ''"),
+    'the single push tells the site which release it is for');
+
 echo "\n";
 if ($fail) { echo "FAILED ($fail)\n"; exit(1); }
 echo "ALL PASS\n";
