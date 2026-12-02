@@ -127,6 +127,7 @@ function ss_tool_card(string $href, string $name, string $platform, string $stat
                 <?php echo ss_tool_card('tool-smackpress.php', 'SMACKPRESS', 'Windows / Linux', 'Closed alpha', 'A WordPress photo blog into SMACKTALK, one post at a time, with a review step for each. For the blogs where every post deserves a look.', 'smackpress-workspace.png', 'SMACKPRESS WordPress source panel and post editor'); ?>
             </div>
             <ul>
+                <li><strong>BLOGGER FLOGGER</strong> imports a Blogger archive from Google Takeout into SMACKTALK.</li>
                 <li><strong>GHOSTED</strong> imports Ghost posts into SMACKTALK.</li>
                 <li><strong>FED UP</strong> imports Fediverse content into SNAPSMACK.</li>
             </ul>
