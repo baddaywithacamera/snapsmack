@@ -231,6 +231,11 @@
         ta.value = before + insert + after;
         ta.selectionStart = ta.selectionEnd = start + insert.length;
         ta.focus();
+        // Room 11633 walkthrough: setting .value fires no event, so the Image
+        // blocks panel (smack-longform-image-blocks.js listens for 'input')
+        // never showed a card for a picked photo until the writer typed.
+        // A typed or dropped insert fires 'input'; this makes a picked one match.
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
     // ── COVER (featured image) ───────────────────────────────────────────────
