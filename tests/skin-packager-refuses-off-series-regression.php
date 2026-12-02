@@ -218,8 +218,11 @@ $check('the fixture skin was removed from skins/', !is_dir($fixtureDir));
 $check('no tracked skin was modified',
     trim((string)@shell_exec('git -C ' . escapeshellarg($root)
         . ' status --porcelain -- skins/ 2>&1')) === '');
-$check('the build still has exactly 30 skins',
-    count(glob($root . '/skins/*/manifest.json') ?: []) === 30);
+// 31 since COMRADE joined the build. The number is pinned deliberately rather
+// than counted from the tree, so a skin appearing or disappearing by accident
+// still fails here.
+$check('the build still has exactly 31 skins',
+    count(glob($root . '/skins/*/manifest.json') ?: []) === 31);
 
 // ---------------------------------------------------------------------------
 // WHERE THE PACKAGES GO. PM ruling, room 8472: outside the checkout, never the

@@ -413,7 +413,7 @@ include 'core/sidebar.php';
                                 <button type="button" class="sc-btn sc-btn-preview" data-action="preview" title="Preview in New Tab">PREVIEW</button>
                             </div>
                         </div>
-                        <textarea id="desc" name="desc" placeholder="Plain text. Blank lines become paragraph breaks."><?php echo htmlspecialchars($post['img_description']); ?></textarea>
+                        <textarea data-post-prose id="desc" name="desc" placeholder="Plain text. Blank lines become paragraph breaks."><?php echo htmlspecialchars($post['img_description']); ?></textarea>
                         <section id="long-image-blocks" data-target="desc" data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES); ?>" style="margin-top:18px;display:none;">
                             <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px;">
                                 <strong style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;">Image blocks</strong>
@@ -668,8 +668,6 @@ include 'core/sidebar.php';
 .palette-chip { width: 36px; height: 36px; border-radius: 4px; cursor: pointer; border: 1px solid #444; transition: transform 0.15s; }
 .palette-chip:hover { transform: scale(1.15); border-color: #aaa; }
 .range-val { color: #888; font-size: 0.85em; margin-left: 6px; }
-.btn-secondary { background: #333; color: #aaa; border: 1px solid #555; padding: 6px 14px; cursor: pointer; font-size: 0.8em; text-transform: uppercase; }
-.btn-secondary:hover { background: #444; color: #fff; }
 </style>
 <script src="assets/js/ss-engine-admin-ui.js?v=<?php echo time(); ?>"></script>
 <script>
@@ -681,6 +679,7 @@ include 'core/sidebar.php';
         }
     });
 </script>
+<script src="assets/js/smack-post-paragraphs.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <script src="assets/js/shortcode-toolbar.js"></script>
 <script src="assets/js/smack-longform-image-blocks.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <script>

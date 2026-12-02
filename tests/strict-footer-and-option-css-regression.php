@@ -42,6 +42,15 @@ $check = static function (bool $ok, string $what) use (&$failures): void {
     if (!$ok) $failures[] = $what;
 };
 
+// The admin form sets the initial mode with d-none. Its external handler
+// must toggle that same class when a different mode is selected.
+$footerAdmin = (string)file_get_contents($root . '/smack-globalvibe.php');
+$footerScript = (string)file_get_contents($root . '/assets/js/smack-globalvibe-footer.js');
+$check(str_contains($footerAdmin, 'src="assets/js/smack-globalvibe-footer.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"'),
+    'Global Vibe must load the footer slot handler as a versioned script');
+$check(str_contains($footerScript, "field.classList.toggle('d-none', this.value !== 'custom')"),
+    'the footer slot handler must remove d-none when Custom Text is selected');
+
 // --- every strict renderer must render the shared footer ----------------
 $renderers = ['50-shades', 'chaplin', 'galleria', 'impact-printer'];
 foreach ($renderers as $slug) {

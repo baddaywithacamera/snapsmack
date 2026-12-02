@@ -57,6 +57,55 @@ body {
     text-shadow: var(--ip-ink-bleed, none);
 }
 
+/* Match the document and scroll stage scrollbars to the paper variant. */
+@media (forced-colors: none) {
+    :is(body.impact-printer-v2, body.impact-printer-v2 #scroll-stage) {
+        --ip-scroll-track: var(--bg-primary);
+        --ip-scroll-thumb: var(--border);
+        --ip-scroll-thumb-hover: var(--text-secondary);
+        scrollbar-color: var(--ip-scroll-thumb) var(--ip-scroll-track);
+        scrollbar-width: thin;
+    }
+
+    @supports (color: color-mix(in srgb, black, white)) {
+        :is(body.impact-printer-v2, body.impact-printer-v2 #scroll-stage) {
+            --ip-scroll-thumb: color-mix(in srgb, var(--ip-scroll-track) 86%, var(--text-primary));
+            --ip-scroll-thumb-hover: color-mix(in srgb, var(--ip-scroll-track) 70%, var(--text-primary));
+        }
+    }
+
+    body.impact-printer-v2 :where(*) {
+        scrollbar-color: auto;
+    }
+
+    /* Chromium and WebKit need auto to paint the interactive pseudo-elements. */
+    @supports selector(::-webkit-scrollbar) {
+        :is(body.impact-printer-v2, body.impact-printer-v2 #scroll-stage) {
+            scrollbar-color: auto;
+            scrollbar-width: auto;
+        }
+
+        :is(body.impact-printer-v2, body.impact-printer-v2 #scroll-stage)::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        :is(body.impact-printer-v2, body.impact-printer-v2 #scroll-stage)::-webkit-scrollbar-track,
+        :is(body.impact-printer-v2, body.impact-printer-v2 #scroll-stage)::-webkit-scrollbar-corner {
+            background-color: var(--ip-scroll-track);
+        }
+
+        :is(body.impact-printer-v2, body.impact-printer-v2 #scroll-stage)::-webkit-scrollbar-thumb {
+            background-color: var(--ip-scroll-thumb);
+            border: 1px solid var(--ip-scroll-track);
+            border-radius: 5px;
+        }
+
+        :is(body.impact-printer-v2, body.impact-printer-v2 #scroll-stage)::-webkit-scrollbar-thumb:hover {
+            background-color: var(--ip-scroll-thumb-hover);
+        }
+    }
+}
 /* ==========================================================================
    LAYOUT STRUCTURE
    ========================================================================= */
@@ -1495,18 +1544,18 @@ time.dt-published,
    inline-style ratchet where it is and puts the size table somewhere a
    stylesheet can be read. The numbers are archive.php's own map: cropped
    runs about a quarter larger than square to hold the same visual weight. */
-.archive-grid.archive-cols-1 { --grid-cols: 1; }
-.archive-grid.archive-cols-2 { --grid-cols: 2; }
-.archive-grid.archive-cols-3 { --grid-cols: 3; }
-.archive-grid.archive-cols-4 { --grid-cols: 4; }
-.archive-grid.archive-cols-5 { --grid-cols: 5; }
-.archive-grid.archive-cols-6 { --grid-cols: 6; }
-.archive-grid.archive-cols-7 { --grid-cols: 7; }
-.archive-grid.archive-cols-8 { --grid-cols: 8; }
-.archive-grid.archive-cols-9 { --grid-cols: 9; }
-.archive-grid.archive-cols-10 { --grid-cols: 10; }
-.archive-grid.archive-cols-11 { --grid-cols: 11; }
-.archive-grid.archive-cols-12 { --grid-cols: 12; }
+#browse-grid.archive-cols-1 { --grid-cols: 1; }
+#browse-grid.archive-cols-2 { --grid-cols: 2; }
+#browse-grid.archive-cols-3 { --grid-cols: 3; }
+#browse-grid.archive-cols-4 { --grid-cols: 4; }
+#browse-grid.archive-cols-5 { --grid-cols: 5; }
+#browse-grid.archive-cols-6 { --grid-cols: 6; }
+#browse-grid.archive-cols-7 { --grid-cols: 7; }
+#browse-grid.archive-cols-8 { --grid-cols: 8; }
+#browse-grid.archive-cols-9 { --grid-cols: 9; }
+#browse-grid.archive-cols-10 { --grid-cols: 10; }
+#browse-grid.archive-cols-11 { --grid-cols: 11; }
+#browse-grid.archive-cols-12 { --grid-cols: 12; }
 
 .square-grid.archive-thumbs-xs { --thumb-width: 120px; }
 .square-grid.archive-thumbs-s { --thumb-width: 150px; }

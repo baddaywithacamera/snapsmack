@@ -65,6 +65,10 @@ foreach (($manifest['options'] ?? []) as $key => $option) {
         $fixtureSettings[$key] = $option['default'];
     }
 }
+if ($slug === 'alfred' && in_array($_GET['landing_cols'] ?? '', ['3', '4', '5'], true)) {
+    $fixtureSettings['landing_layout'] = 'square';
+    $fixtureSettings['landing_square_cols'] = $_GET['landing_cols'];
+}
 $fixtureItems = snapsmack_grid_frame_items($fixtureItems, $fixtureSettings, $slug);
 $site = [
     'site_name' => 'SNAPSMACK VISUAL CHECK',

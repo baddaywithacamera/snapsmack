@@ -50,6 +50,46 @@
     position: fixed;
 }
 
+/* Open folder menus must be able to leave the legacy 40px sticky bar. */
+nav > [class$="-sticky-nav-inner"]:has(.nav-has-children:is(:hover, .open, [data-nav-folder-keyboard="open"]) > .nav-submenu) {
+    overflow: visible;
+}
+
+/* The existing Grid dropdown geometry also applies outside Instant Camera. */
+:where(nav > [class$="-sticky-nav-inner"]) .nav-has-children {
+    position: relative;
+}
+
+:where(nav > [class$="-sticky-nav-inner"]) .nav-submenu {
+    display: none;
+    position: absolute;
+    z-index: 1000;
+    top: 100%;
+    left: 0;
+    min-width: 180px;
+    margin: 0;
+    padding: 8px 0;
+    list-style: none;
+    background: var(--nav-dropdown-bg, rgba(0, 0, 0, 0.88));
+}
+
+:where(nav > [class$="-sticky-nav-inner"]) .nav-has-children:is(:hover, .open) > .nav-submenu,
+:where(nav > [class$="-sticky-nav-inner"]) .nav-submenu li,
+:where(nav > [class$="-sticky-nav-inner"]) .nav-submenu :is(a, span) {
+    display: block;
+}
+
+:where(nav > [class$="-sticky-nav-inner"]) .nav-submenu :is(a, span) {
+    padding: 8px 14px;
+    white-space: nowrap;
+    color: var(--nav-dropdown-text, #fff);
+}
+
+:where(nav > [class$="-sticky-nav-inner"]) .nav-submenu .nav-submenu {
+    top: 0;
+    left: 100%;
+}
+
 .ss-grid-nav-identity,
 .ss-grid-nav-links,
 .ss-grid-nav-actions {

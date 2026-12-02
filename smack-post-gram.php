@@ -490,10 +490,10 @@ if (($settings['active_skin'] ?? '') === 'instant-camera') {
     </div>
 
     <?php if (!empty($msg)): ?>
-        <div class="notice notice-error"><?php echo htmlspecialchars($msg); ?></div>
+        <div class="alert alert-error"><?php echo htmlspecialchars($msg); ?></div>
     <?php endif; ?>
 
-    <div id="gp-error" class="notice notice-error" style="display:none;"></div>
+    <div id="gp-error" class="alert alert-error" style="display:none;"></div>
 
     <style>
     /* The caption is now the first field in the left column (the POST TYPE
@@ -666,7 +666,7 @@ if (($settings['active_skin'] ?? '') === 'instant-camera') {
 
                     <div class="lens-input-wrapper post-description-wrap">
                         <label>CAPTION</label>
-                        <textarea id="desc" name="desc" autofocus
+                        <textarea data-post-prose id="desc" name="desc" autofocus
                                   placeholder="Write a caption… blank lines become paragraph breaks. #hashtags become tags."
                                   rows="8"></textarea>
                     </div>
@@ -777,6 +777,7 @@ if (($settings['active_skin'] ?? '') === 'instant-camera') {
 <?php if ($ic_aspect !== ''): ?>
 <script src="<?php echo BASE_URL; ?>assets/js/ss-engine-scan-align.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <?php endif; ?>
+<script src="assets/js/smack-post-paragraphs.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <script src="assets/js/ss-engine-gram-post.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <link rel="stylesheet" href="assets/css/ss-engine-ai-enrichment.css?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>">
 <script src="assets/js/ss-engine-ai-enrichment.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>

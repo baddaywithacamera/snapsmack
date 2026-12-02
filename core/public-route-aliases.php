@@ -21,6 +21,29 @@ function snapsmack_public_route_slug(string $label, string $fallback): string
     return $value !== '' ? $value : $fallback;
 }
 
+/** Prepare a same-site Location for a slash-suffixed public slug. */
+function snapsmack_public_slash_location(string $uri, string $base, string $slug, string $method): ?string
+{
+    if (!in_array($method, ['GET', 'HEAD'], true) || !preg_match('/^[a-zA-Z0-9_-]+$/D', $slug)) {
+        return null;
+    }
+    [$path, $query] = array_pad(explode('?', $uri, 2), 2, null);
+    $canonical = rtrim((string)parse_url($base, PHP_URL_PATH), '/') . '/' . $slug;
+    if (!str_starts_with($canonical, '/') || str_starts_with($canonical, '//') || $path !== $canonical . '/') {
+        return null;
+    }
+    return $canonical . ($query === null ? '' : '?' . $query);
+}
+
+/** Call only once the public controller has matched an existing resource. */
+function snapsmack_public_redirect_resolved_slash(?string $location): void
+{
+    if ($location !== null) {
+        header('Location: ' . $location, true, 301);
+        exit;
+    }
+}
+
 /**
  * Return the bounded public aliases declared by the configured navigation.
  * Keys are public path segments; values are internal controller views.

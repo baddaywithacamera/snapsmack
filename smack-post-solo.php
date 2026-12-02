@@ -899,7 +899,7 @@ include 'core/sidebar.php';
                                 <?php endif; ?>
                             </div>
                         </div>
-                        <textarea id="desc" name="desc" placeholder="Plain text. Blank lines become paragraph breaks."></textarea>
+                        <textarea data-post-prose id="desc" name="desc" placeholder="Plain text. Blank lines become paragraph breaks."></textarea>
                         <section id="long-image-blocks" data-target="desc" data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES); ?>" style="margin-top:18px;display:none;">
                             <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px;">
                                 <strong style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;">Image blocks</strong>
@@ -1072,11 +1072,13 @@ include 'core/sidebar.php';
         }
     });
 </script>
+<script src="assets/js/smack-post-paragraphs.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <script src="assets/js/shortcode-toolbar.js"></script>
 <script src="assets/js/smack-longform-image-blocks.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <?php if (snap_ai_active()): ?>
 <!-- AI Assist Modal -->
-<div id="ai-assist-overlay" class="ai-assist-overlay" style="display:none;" aria-modal="true" role="dialog" aria-label="AI Writing Assistant">
+<!-- The engine clears the inline display value so the stylesheet can center the dialog with flex. -->
+<div id="ai-assist-panel" class="ai-assist-overlay" style="display:none;" aria-modal="true" role="dialog" aria-label="AI Writing Assistant">
     <div id="ai-assist-modal" class="ai-assist-modal">
         <div class="ai-assist-header">
             <span>AI WRITING ASSISTANT</span>

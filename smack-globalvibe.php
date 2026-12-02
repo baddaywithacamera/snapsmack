@@ -354,6 +354,14 @@ include 'core/sidebar.php';
                                        placeholder="<?php echo $slot['placeholder']; ?>">
                             </div>
                         </div>
+                        <?php if ($slot['key'] === 'copyright'): ?>
+                        <div class="lens-input-wrapper">
+                            <label for="footer-copyright-holder">COPYRIGHT HOLDER</label>
+                            <input type="text" id="footer-copyright-holder" name="settings[footer_copyright_holder]"
+                                   value="<?php echo htmlspecialchars($settings['footer_copyright_holder'] ?? ''); ?>">
+                            <span class="dim text-0-82">Used when Copyright is On. Leave blank to use the blog name.</span>
+                        </div>
+                        <?php endif; ?>
                         <?php endforeach; ?>
 
                         <div class="lens-input-wrapper">
@@ -568,14 +576,7 @@ include 'core/sidebar.php';
     </form>
 </div>
 
-<script>
-document.querySelectorAll('.footer-slot-toggle').forEach(function(sel) {
-    sel.addEventListener('change', function() {
-        var field = document.getElementById('field-' + this.getAttribute('data-target'));
-        if (field) field.style.display = (this.value === 'custom') ? '' : 'none';
-    });
-});
-</script>
+<script src="assets/js/smack-globalvibe-footer.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 
 <?php include 'core/admin-footer.php'; ?>
 <?php // ===== SNAPSMACK EOF =====

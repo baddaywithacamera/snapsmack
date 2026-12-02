@@ -212,8 +212,8 @@ include 'core/sidebar.php';
                     <?php endif; ?>
                 </div>
                 <div class="hero-picker-actions">
-                    <button type="button" id="hero-pick-btn" class="sc-btn">SELECT FROM LIBRARY</button>
-                    <button type="button" id="hero-clear-btn" class="sc-btn">CLEAR</button>
+                    <button type="button" id="hero-pick-btn" class="btn-secondary">SELECT FROM LIBRARY</button>
+                    <button type="button" id="hero-clear-btn" class="btn-secondary">CLEAR</button>
                 </div>
             </div>
 
@@ -385,7 +385,7 @@ include 'core/sidebar.php';
                 <option value="left">Left</option>
                 <option value="right">Right</option>
             </select>
-            <button type="button" id="asset-sc-insert" class="sc-btn">INSERT SHORTCODE</button>
+            <button type="button" id="asset-sc-insert" class="btn-secondary">INSERT SHORTCODE</button>
         </div>
     </div>
 </div>

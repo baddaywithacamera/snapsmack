@@ -427,6 +427,8 @@ if ($edit_post && !empty($edit_post['featured_image_id'])) {
     $featured_image_data = $fis->fetch(PDO::FETCH_ASSOC) ?: null;
 }
 
+$all_assets = $pdo->query("SELECT id, asset_name, asset_path FROM snap_assets ORDER BY created_at DESC")->fetchAll();
+
 $page_title = "SmackTalk — Longform Post";
 include 'core/admin-header.php';
 include 'core/sidebar.php';
@@ -519,7 +521,7 @@ include 'core/sidebar.php';
                     <button type="button" class="sc-btn sc-btn-preview" data-action="preview" title="Preview in New Tab">PREVIEW</button>
                 </div>
             </div>
-            <textarea id="long-content" name="content" rows="28"
+            <textarea data-post-prose id="long-content" name="content" rows="28"
                       style="width:100%;box-sizing:border-box;font-family:monospace;font-size:13px;"
                       placeholder="Write something worth saying. Blank lines become paragraph breaks. Embed image shortcodes and MOSAIC panels inline."><?php echo htmlspecialchars($edit_content ?? ($edit_post['content'] ?? '')); ?></textarea>
             <section id="long-image-blocks" data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES); ?>" style="margin-top:18px;display:none;">
@@ -937,7 +939,34 @@ include 'core/sidebar.php';
     </div>
 </div>
 
+<div id="ss-asset-picker-overlay" class="asset-picker-overlay d-none">
+    <div class="asset-picker-modal">
+        <div class="asset-picker-header">
+            <span>SELECT IMAGE</span>
+            <button type="button" id="asset-picker-close">&times;</button>
+        </div>
+        <div class="asset-picker-grid" id="asset-picker-grid"
+             data-assets="<?php echo htmlspecialchars(json_encode(array_values($all_assets), JSON_INVALID_UTF8_SUBSTITUTE), ENT_QUOTES, 'UTF-8'); ?>"
+             data-base-url="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES, 'UTF-8'); ?>"></div>
+        <div id="asset-picker-sc-opts" class="asset-picker-sc-opts d-none">
+            <select id="asset-sc-size">
+                <option value="full">Full</option>
+                <option value="wall">Wall</option>
+                <option value="small">Small</option>
+            </select>
+            <select id="asset-sc-align">
+                <option value="center">Center</option>
+                <option value="left">Left</option>
+                <option value="right">Right</option>
+            </select>
+            <button type="button" id="asset-sc-insert" class="btn-secondary">INSERT SHORTCODE</button>
+        </div>
+    </div>
+</div>
+
 <script src="assets/js/smack-asset-picker.js"></script>
+<script src="assets/js/ss-engine-admin-ui.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
+<script src="assets/js/smack-post-paragraphs.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <script src="assets/js/shortcode-toolbar.js"></script>
 <script src="assets/js/smack-longform-gallery-picker.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <script src="assets/js/smack-longform-image-blocks.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>

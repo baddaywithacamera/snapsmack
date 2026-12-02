@@ -40,6 +40,7 @@ $failures = [];
  */
 $exempt = [
     'alfred' => 'SMACKTALK: search is answered as a filtered archive by core/smacktalk-public-controller.php',
+    'comrade' => 'SMACKTALK: same route',
     'stanley' => 'SMACKTALK: same route',
     'telegram' => 'SMACKTALK: same route',
     'tilez' => 'SMACKTALK: same route',
@@ -138,7 +139,7 @@ foreach ($exempt as $skin => $reason) {
 $smacktalk = (string)@file_get_contents($root . '/core/smacktalk-public-controller.php');
 if (!str_contains($smacktalk, "'search_posts'") || !str_contains($smacktalk, "archiveSearchPosts")) {
     $failures[] = 'core/smacktalk-public-controller.php no longer answers a '
-        . 'search at the archive route, so the five SMACKTALK exemptions in '
+        . 'search at the archive route, so the six SMACKTALK exemptions in '
         . 'this file are no longer true and those skins need the branch too';
 }
 

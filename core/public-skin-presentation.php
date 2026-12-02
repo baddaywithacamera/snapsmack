@@ -1,8 +1,10 @@
 <?php
 declare(strict_types=1);
 
-/** CMS-owned bounded models for the quieter public skins. */
-function snapsmack_public_skin_presentation(string $skin, array $options): array
+/** CMS-owned bounded models for the quieter public skins.
+ * SNAPSMACK_EOF_HEADER: last non-empty line must be the SNAPSMACK EOF comment.
+ */
+function snapsmack_public_skin_presentation(string $skin, array $options, array $settings = []): array
 {
     $on = static fn(string $key): bool => array_key_exists($key, $options)
         && in_array((string)$options[$key], ['1','true','on','yes'], true);
@@ -88,12 +90,37 @@ function snapsmack_public_skin_presentation(string $skin, array $options): array
         'show_description'=>$on('single_show_description'), 'show_exif'=>$on('show_exif_panel'),
         'show_geo'=>$on('show_geo_link'), 'show_provenance'=>$on('show_provenance_footer'),
     ];
-    if ($skin === 'stanley') $out['stanley']=[
-        'reality_test'=>$on('other_side_test_mode'), 'hero'=>$media('stanley_2024_hero'),
-    ];
+    if ($skin === 'stanley') {
+        $variant = $settings['active_skin_variant'] ?? 'retro-flicker';
+        if (!in_array($variant, ['retro-flicker', 'retro-stable', 'other-flicker', 'other-stable'], true)) {
+            $variant = 'retro-flicker';
+        }
+
+        $out['stanley'] = [
+            'reality_test' => $on('other_side_test_mode'),
+            'variant' => $variant,
+            'test_marker' => ($settings['other_side_test_mode'] ?? '0') === '1' ? '1' : '0',
+            'reality_class' => str_starts_with($variant, 'other-') ? ' stanley-other-side-active' : '',
+            'other_side_stylesheet_url' => (defined('BASE_URL') ? BASE_URL : '/') . 'skins/stanley/other-side.css'
+                . (defined('SNAPSMACK_VERSION_SHORT') ? '?v=' . rawurlencode(SNAPSMACK_VERSION_SHORT) : ''),
+        ];
+        // The original masthead CSS picks its photo when the reality class changes.
+        $mastheadPhotos = '';
+        foreach (['--stanley-header-photo' => 'header_image', '--stanley-2024-photo' => 'stanley_2024_hero'] as $property => $option) {
+            $url = $media($option);
+            if ($url !== '') {
+                $mastheadPhotos .= $property . ':url("' . $url . '");';
+            }
+        }
+        if ($mastheadPhotos !== '') {
+            snapsmack_presentation_style($out, 'snapsmack-stanley-masthead', [], '#stanley-header{' . $mastheadPhotos . '}');
+        }
+    }
     if ($skin === 'writing-with-impact') $out['writing']=[
         'paper'=>in_array((string)($options['paper_style'] ?? ''),['plain','greenbar'],true)
             ? (string)$options['paper_style'] : '',
     ];
     return $out;
 }
+
+// ===== SNAPSMACK EOF =====

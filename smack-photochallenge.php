@@ -543,7 +543,7 @@ include 'core/sidebar.php';
         <form method="post" action="" style="margin:12px 0;">
             <?php csrf_field(); ?>
             <input type="hidden" name="action" value="extend_window_24">
-            <button type="submit" class="btn btn-primary">EXTEND 24 HOURS</button>
+            <button type="submit" class="btn-smack">EXTEND 24 HOURS</button>
             <span class="dim">Keeps this same round and moves its closing time forward exactly one day.</span>
         </form>
         <?php endif; ?>

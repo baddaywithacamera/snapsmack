@@ -192,7 +192,7 @@
             "section": "CAPTIONS",
             "type": "color",
             "label": "Caption Colour",
-            "default": "#505050",
+            "default": "#666666",
             "selector": "figcaption",
             "property": "color",
             "omit_if_default": true,

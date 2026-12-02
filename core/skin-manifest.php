@@ -158,7 +158,7 @@ function snapsmack_normalize_skin_manifest(array $input, string $slug = ''): arr
     $string_keys = [
         'name', 'version', 'author', 'author_email', 'support', 'description',
         'status', 'demo_url', 'default_variant', 'edit_page', 'post_page',
-        'cover_aspect', 'cms_controller', 'view_model',
+        'cover_aspect', 'cms_controller', 'view_model', 'signature_surface',
     ];
     $array_keys = [
         'features', 'variants', 'allowed_fonts', 'require_scripts',
@@ -179,7 +179,7 @@ function snapsmack_normalize_skin_manifest(array $input, string $slug = ''): arr
         'palettes',
     ];
     $boolean_keys = [
-        'community_comments', 'community_likes',
+        'community_comments', 'community_likes', 'oh_snap_ready',
     ];
     $known = array_flip(array_merge(
         ['schema_version', 'security_policy', 'min_images', 'version_epoch'],

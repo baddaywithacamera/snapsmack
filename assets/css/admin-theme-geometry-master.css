@@ -920,16 +920,41 @@ button:active,
     filter: brightness(0.9);
 }
 
+/* The two-class selector overrides .btn-smack background, and :where() keeps the geometry rule at one class. */
+.btn-secondary,
+.btn-smack.btn-secondary {
+    background: var(--admin-secondary-bg, #333);
+    color: var(--admin-secondary-fg, #aaa);
+}
+.btn-secondary:not(:where(.btn-smack)) {
+    border: 1px solid var(--admin-secondary-fg, #555);
+    padding: 6px 14px;
+    cursor: pointer;
+    font-size: 0.8em;
+    text-transform: uppercase;
+    text-decoration: none;
+}
+.btn-secondary:hover,
+.btn-smack.btn-secondary:hover {
+    background: var(--admin-secondary-hover-bg, #444);
+    color: var(--admin-secondary-fg, #fff);
+}
+
 /* Danger button modifier — destructive actions (disconnect, delete) */
-.btn-smack.btn-danger {
+.btn-smack.btn-danger,
+.btn-secondary.btn-danger {
     background-color: #CC4444;
     color: #fff;
 }
-.btn-smack.btn-danger:hover {
+/* Keep this destructive-action border the same grey in every admin theme. */
+.btn-secondary.btn-danger:not(:where(.btn-smack)) { border-color: #555; }
+.btn-smack.btn-danger:hover,
+.btn-secondary.btn-danger:hover {
     filter: brightness(1.1);
     transform: translateY(-1px);
 }
-.btn-smack.btn-danger:active {
+.btn-smack.btn-danger:active,
+.btn-secondary.btn-danger:active {
     transform: translateY(1px);
     filter: brightness(0.9);
 }
@@ -2428,7 +2453,9 @@ input[type="range"]:active::-webkit-slider-thumb {
     flex: 1;
     margin: 0;
 }
-.btn-sm {
+/* Keep this alias: an allowlisted inline script emits it, and renaming it breaks the fingerprint. */
+.btn-sm,
+.btn-smack--sm {
     font-size: 11px;
     padding: 5px 12px;
     line-height: 1.2;
@@ -3424,6 +3451,9 @@ input[type="range"]:active::-webkit-slider-thumb {
 }
 
 /* --- SIGNAL CONTROL (COMMENTS PAGE LAYOUT) --- */
+.fleet-push-tagline { font-size: 0.95rem; }
+.fleet-push-help { font-size: 0.88rem; line-height: 1.7; }
+
 .signal-control-header {
     display: flex;
     justify-content: space-between;
@@ -5339,6 +5369,162 @@ input[type="range"]:active::-webkit-slider-thumb {
     margin-top: 0;
     padding: 0 26px;
     flex: 0 0 auto;
+}
+
+/* MOSAICS editor cards and picker */
+.mosaic-editor-column { min-width: 0; }
+.mosaic-editor-column.post-col-right { padding-left: 0; }
+.mosaic-editor-column > .box { flex: 1; margin-bottom: 0; }
+.mosaic-editor-fields { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+.mosaic-editor-fields > .lens-input-wrapper { flex: 1 1 230px; min-width: 0; margin: 0; }
+.mosaic-editor-fields > .mosaic-gap-field { flex: 0 0 80px; }
+.mosaic-editor-fields > .mosaic-shortcode-field { flex: 0 1 auto; }
+.mosaic-shortcode-field code { color: var(--accent); cursor: pointer; }
+.mosaic-picker-fields { gap: 10px; margin-bottom: 10px; }
+
+/* Categories and Albums share the same two-card editor layout. */
+.taxonomy-editor > .post-col-right {
+    padding-left: 0;
+}
+
+.taxonomy-editor > .post-col-left > .box,
+.taxonomy-editor > .post-col-right > .box {
+    flex: 1;
+    margin-bottom: 0;
+}
+
+/* AI Assist dialog for the single-photo composer. */
+.ai-assist-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    z-index: 9000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ai-assist-modal {
+    width: 560px;
+    max-width: calc(100vw - 40px);
+    max-height: calc(100vh - 80px);
+    display: flex;
+    flex-direction: column;
+    background: var(--lens-bg-raised, #1e1e1e);
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.6);
+}
+
+.ai-assist-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-top: 4px solid var(--accent);
+    color: var(--lens-fg, #f0f0f0);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    flex-shrink: 0;
+}
+
+@supports (color: contrast-color(black)) {
+    .ai-assist-header {
+        background: var(--accent);
+        color: contrast-color(var(--accent));
+    }
+}
+
+.ai-assist-close-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 1.1rem;
+    color: inherit;
+    line-height: 1;
+    padding: 0;
+}
+
+.ai-assist-close-btn:hover {
+    opacity: 0.6;
+}
+
+.ai-assist-messages {
+    flex: 1;
+    min-height: 120px;
+    max-height: 380px;
+    overflow-y: auto;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ai-msg {
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 0.84rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.ai-msg--user {
+    background: var(--lens-input-bg, #2a2a2a);
+    color: var(--lens-fg-dim, #aaa);
+    align-self: flex-end;
+    max-width: 85%;
+}
+
+.ai-msg--ai {
+    background: var(--lens-bg, #141414);
+    color: var(--lens-fg, #f0f0f0);
+    border: 1px solid var(--lens-border, #333);
+    align-self: flex-start;
+    max-width: 100%;
+}
+
+.ai-msg--error {
+    background: rgba(224, 82, 82, 0.12);
+    color: #e05252;
+    font-size: 0.8rem;
+}
+
+.ai-assist-input-row {
+    display: flex;
+    gap: 8px;
+    padding: 12px 16px 0;
+    flex-shrink: 0;
+}
+
+.ai-assist-input-row input {
+    flex: 1;
+    background: var(--lens-input-bg, #2a2a2a);
+    color: var(--lens-fg, #f0f0f0);
+    border: 1px solid var(--lens-border, #333);
+    border-radius: 3px;
+    padding: 7px 10px;
+    font-size: 0.84rem;
+}
+
+.ai-assist-input-row input:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+
+.ai-assist-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px 14px;
+    flex-shrink: 0;
+}
+
+.ai-assist-hint {
+    font-size: 0.75rem;
+    color: var(--lens-fg-dim, #888);
 }
 
 /* ===== SNAPSMACK EOF ===== */

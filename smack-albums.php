@@ -172,7 +172,7 @@ include 'core/sidebar.php';
     <?php endif; ?>
 
     <form method="POST">
-        <div class="post-layout-grid">
+        <div class="post-layout-grid taxonomy-editor">
             <div class="post-col-left">
                 <div class="box">
                     <h3><?php echo $edit_mode ? "MODIFY ALBUM" : "INITIALIZE ALBUM"; ?></h3>
@@ -216,7 +216,7 @@ include 'core/sidebar.php';
                 </div>
             </div>
 
-            <div class="flex-1">
+            <div class="post-col-right">
                 <div class="box">
                     <h3>ACTIVE ALBUMS</h3>
 

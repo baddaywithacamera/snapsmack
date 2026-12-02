@@ -118,117 +118,176 @@ function pushit_push(string $site_url, string $api_key, array $pairs): array {
     return is_array($json) ? $json : ['ok' => false, 'error' => 'Bad response'];
 }
 
-function pushit_push_group(array $spokes, array $settings, array $keys, string $hub_controls_key, string $control_val): array {
-    $pairs = [];
-    foreach ($keys as $k) {
-        if (isset($settings[$k])) $pairs[$k] = $settings[$k];
-    }
-    $pairs[$hub_controls_key] = $control_val;
-
-    $results = [];
-    foreach ($spokes as $spoke) {
-        $r = pushit_push($spoke['site_url'], $spoke['api_key_local'], $pairs);
-        $results[$spoke['site_name'] ?: $spoke['site_url']] = ($r['ok'] ?? false) ? 'OK' : ($r['error'] ?? 'Failed');
-    }
-    return $results;
+$group_labels = [
+    'timezone' => 'Timezone and date format',
+    'imagesize' => 'Maximum image size',
+    'akismet' => 'Akismet spam protection',
+    'ai' => 'AI enrichment (billable)',
+    'aicrawl' => 'AI crawler policy',
+    'smackback' => 'SMACKBACK file integrity',
+    'comments' => 'Global comments',
+    'email' => 'Email and communications',
+    'footer' => 'Footer copyright and theme',
+    'netalert' => 'Network alerts',
+    'socialdock' => 'Social dock',
+];
+$csrf = $_SESSION['csrf_token'] ?? '';
+$is_post = $_SERVER['REQUEST_METHOD'] === 'POST';
+$valid_post = $is_post && is_string($_POST['csrf'] ?? null) && $csrf !== '' && hash_equals($csrf, $_POST['csrf']);
+$step = $valid_post && is_string($_POST['step'] ?? null) ? $_POST['step'] : '';
+$choice = $valid_post && is_string($_POST['choice'] ?? null) ? $_POST['choice'] : 'selected';
+$requested_groups = array_filter((array)($valid_post ? ($_POST['groups'] ?? []) : []), 'is_string');
+$chosen_groups = array_intersect(array_keys($push_group_keys), $requested_groups);
+$active_ids = array_map(static fn($spoke) => (string)$spoke['id'], $spokes);
+$requested_ids = array_unique(array_filter((array)($valid_post ? ($_POST['spoke_ids'] ?? []) : []), 'is_string'));
+$chosen_ids = array_intersect($active_ids, $requested_ids);
+$submitted_locks = (array)($valid_post ? ($_POST['hub_controls'] ?? []) : []);
+$lock_choice = [];
+foreach ($push_group_keys as $group => $keys) {
+    $lock_choice[$group] = $valid_post ? isset($submitted_locks[$group]) : ($settings['hub_controls_' . $group] ?? '0') === '1';
 }
-
-// ─── SAVE HUB CONTROLS ───────────────────────────────────────────────────────
+$preset = $valid_post && is_string($_POST['image_size_preset'] ?? null) ? $_POST['image_size_preset'] : '';
+$size_values = pushit_size_preset_vals($preset);
+$push_error = $is_post && !$valid_post ? 'This form expired. Reload and preview again.' : '';
+$preview = false;
 $push_results = [];
+$nonce = '';
+$targets = [];
+$hub_changes = [];
+$local_changes = [];
+$payloads = [];
 
-$push_error = '';
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['csrf']) && hash_equals($_SESSION['csrf_token'] ?? '', $_POST['csrf'])) {
-
-    // STEP-UP AUTH: pushing to spokes is a powerful fleet action. Require the hub
-    // admin's password (+ 2FA when enrolled — reauth_verify enforces TOTP if the
-    // account has it) ONCE per submit. This page is a single form carrying every
-    // push button, so one entry covers the whole batch.
-    require_once 'core/reauth.php';
-    $ra = reauth_verify($pdo, (string)($_POST['reauth_password'] ?? ''), (string)($_POST['reauth_totp'] ?? ''));
-    if (!$ra['ok']) {
-        $push_error = 'Push blocked — ' . $ra['error'];
+// Preview and confirm build the same plan from saved values and active spokes.
+// A stale plan must be reviewed again before any local or remote write.
+if (in_array($step, ['preview', 'confirm'], true)) {
+    if (!in_array($choice, ['selected', 'all', 'register'], true)) {
+        $push_error = 'Choose an action and preview again.';
     } else {
+        $groups = $choice === 'all' ? array_keys(array_filter($lock_choice)) : $chosen_groups;
+        $targets = $choice === 'selected'
+            ? array_values(array_filter($spokes, static fn($spoke) => in_array((string)$spoke['id'], $chosen_ids, true)))
+            : $spokes;
 
-    $upsert = $pdo->prepare(
-        "INSERT INTO snap_settings (setting_key, setting_val) VALUES (?, ?)
-         ON DUPLICATE KEY UPDATE setting_val = VALUES(setting_val)"
-    );
+        if ($choice === 'register') {
+            $payloads['register'] = ['network_alert_push_registered' => '0'];
+        } else {
+            if ($choice === 'all' || in_array('imagesize', $groups, true)) {
+                $hub_changes = $size_values;
+            }
+            foreach ($choice === 'all' ? array_keys($push_group_keys) : $groups as $group) {
+                $key = 'hub_controls_' . $group;
+                $hub_changes[$key] = $lock_choice[$group] ? '1' : '0';
+            }
+            $effective_settings = array_replace($settings, $hub_changes);
+            foreach ($groups as $group) {
+                $payloads[$group] = array_intersect_key($effective_settings, array_flip($push_group_keys[$group]));
+            }
+        }
 
-    // Save all hub_controls toggles from the form
-    foreach (array_keys($push_group_keys) as $group) {
-        $ctrl_key = 'hub_controls_' . $group;
-        $ctrl_val = isset($_POST['hub_controls'][$group]) ? '1' : '0';
-        $upsert->execute([$ctrl_key, $ctrl_val]);
-        $settings[$ctrl_key] = $ctrl_val; // update in-memory
-    }
-
-    // Fleet image-size preset: when the operator picks 4K / Full HD, set the hub's
-    // OWN size values from the preset BEFORE the imagesize push carries them to the
-    // fleet (same "save hub first, then push" shape as SMACKBACK). FORWARD-ONLY —
-    // this caps future uploads; it never touches a single stored image, and it never
-    // enlarges (only downscales oversized uploads). 3840 is symmetric (Sean, 2026-09-01).
-    $size_vals = pushit_size_preset_vals($_POST['image_size_preset'] ?? '');
-    if ($size_vals && (isset($_POST['push_imagesize']) || isset($_POST['push_all']))) {
-        foreach ($size_vals as $k => $v) { $upsert->execute([$k, $v]); $settings[$k] = $v; }
-    }
-
-    // Individual group push
-    foreach (array_keys($push_group_keys) as $group) {
-        if (!isset($_POST['push_' . $group])) continue;
-        $ctrl_val = ($settings['hub_controls_' . $group] ?? '0');
-        $push_results[$group] = pushit_push_group(
-            $spokes, $settings,
-            $push_group_keys[$group],
-            'hub_controls_' . $group,
-            $ctrl_val
-        );
-    }
-
-    // Force push re-registration — resets push_registered=0 on all spokes so they
-    // re-register on their next admin page load via nalert_maybe_poll() auto-register.
-    if (isset($_POST['push_force_register'])) {
-        $pairs = ['network_alert_push_registered' => '0'];
-        foreach ($spokes as $spoke) {
-            $r = pushit_push($spoke['site_url'], $spoke['api_key_local'], $pairs);
-            $push_results['force_register'][$spoke['site_name'] ?: $spoke['site_url']] =
-                ($r['ok'] ?? false) ? 'OK' : ($r['error'] ?? 'Failed');
+        if (!$targets || !$payloads || ($choice === 'selected' && count($requested_ids) !== count($chosen_ids))) {
+            $push_error = 'Choose settings and active blogs before previewing.';
         }
     }
 
-    // PUSH IT ALL — push every hub-controlled group
-    if (isset($_POST['push_all'])) {
-        foreach (array_keys($push_group_keys) as $group) {
-            $ctrl_key = 'hub_controls_' . $group;
-            if (($settings[$ctrl_key] ?? '0') !== '1') continue;
-            $push_results[$group] = pushit_push_group(
-                $spokes, $settings,
-                $push_group_keys[$group],
-                $ctrl_key,
-                '1'
-            );
+    if ($push_error === '') {
+        $snapshot = array_map(static fn($spoke) => [(string)$spoke['id'], $spoke['site_url'], $spoke['site_name'], $spoke['api_key_local']], $targets);
+        $local_changes = array_filter($hub_changes, static fn($value, $key) => $value !== ($settings[$key] ?? '0'), ARRAY_FILTER_USE_BOTH);
+        // Sort fingerprint copies so key order cannot invalidate an unchanged plan.
+        $fingerprint_payloads = $payloads;
+        foreach ($fingerprint_payloads as $group => $pairs) {
+            ksort($pairs, SORT_STRING);
+            $fingerprint_payloads[$group] = $pairs;
+        }
+        $fingerprint_hub = $hub_changes;
+        $fingerprint_local = $local_changes;
+        ksort($fingerprint_payloads, SORT_STRING);
+        ksort($fingerprint_hub, SORT_STRING);
+        ksort($fingerprint_local, SORT_STRING);
+        usort($snapshot, static fn(array $left, array $right): int => strcmp($left[0], $right[0]));
+        try {
+            $fingerprint = hash('sha256', json_encode(
+                [$choice, $fingerprint_hub, $fingerprint_local, $fingerprint_payloads, $snapshot],
+                JSON_THROW_ON_ERROR
+            ));
+        } catch (JsonException $error) {
+            $fingerprint = '';
+        }
+        if ($fingerprint === '') {
+            $push_error = 'The preview expired or the settings or blogs changed. Preview again.';
+        } elseif ($step === 'preview') {
+            $nonce = bin2hex(random_bytes(24));
+            $_SESSION['fleet_settings_preview'] = ['nonce' => $nonce, 'fingerprint' => $fingerprint, 'expires' => time() + 600];
+            $preview = true;
+        } else {
+            $saved = $_SESSION['fleet_settings_preview'] ?? [];
+            $nonce = is_string($_POST['plan_nonce'] ?? null) ? $_POST['plan_nonce'] : '';
+            if (($saved['expires'] ?? 0) < time()
+                || !hash_equals($saved['nonce'] ?? '', $nonce)
+                || !hash_equals($saved['fingerprint'] ?? '', $fingerprint)) {
+                $push_error = 'The preview expired or the settings or blogs changed. Preview again.';
+            } else {
+                require_once 'core/reauth.php';
+                $password = is_string($_POST['reauth_password'] ?? null) ? $_POST['reauth_password'] : '';
+                $totp = is_string($_POST['reauth_totp'] ?? null) ? $_POST['reauth_totp'] : '';
+                $ra = reauth_verify($pdo, $password, $totp);
+                if (!$ra['ok']) {
+                    $push_error = 'Push blocked — ' . $ra['error'];
+                    $preview = true;
+                } else {
+                    // The PHP session lock serialises concurrent confirmation requests.
+                    unset($_SESSION['fleet_settings_preview']);
+                    if ($hub_changes) {
+                        $pdo->beginTransaction();
+                        try {
+                            $upsert = $pdo->prepare(
+                                "INSERT INTO snap_settings (setting_key, setting_val) VALUES (?, ?)
+                                 ON DUPLICATE KEY UPDATE setting_val = VALUES(setting_val)"
+                            );
+                            foreach ($hub_changes as $key => $value) {
+                                $upsert->execute([$key, $value]);
+                            }
+                            $pdo->commit();
+                        } catch (Throwable $error) {
+                            $pdo->rollBack();
+                            $push_error = 'Could not save hub settings. No push was sent.';
+                        }
+                    }
+                    if ($push_error === '') {
+                        foreach ($targets as $spoke) {
+                            $outcomes = [];
+                            foreach ($payloads as $group => $pairs) {
+                                $result = pushit_push($spoke['site_url'], $spoke['api_key_local'], $pairs);
+                                $outcomes[$group] = !empty($result['ok']) ? 'Applied' : 'Failed';
+                                if (!empty($result['pending_confirmation'])) {
+                                    $outcomes[$group] = 'Spoke owner confirmation required';
+                                } elseif (!empty($result['ok']) && isset($result['applied']) && is_array($result['applied'])
+                                    && array_diff(array_keys($pairs), $result['applied'])) {
+                                    $outcomes[$group] = 'Some fields were skipped';
+                                }
+                            }
+                            $push_results[] = ['blog' => $spoke, 'outcomes' => $outcomes];
+                        }
+                    }
+                }
+            }
         }
     }
-    } // end step-up-auth else
 }
-
-// Re-read hub_controls from DB (after saves)
-foreach (array_keys($push_group_keys) as $group) {
-    $ctrl_key = 'hub_controls_' . $group;
-    if (!isset($settings[$ctrl_key])) {
-        $settings[$ctrl_key] = '0';
+if ($step === 'back' && is_string($_POST['plan_nonce'] ?? null)
+    && hash_equals($_SESSION['fleet_settings_preview']['nonce'] ?? '', $_POST['plan_nonce'])) {
+    unset($_SESSION['fleet_settings_preview']);
+}
+$group_labels['register'] = 'Network alert re-registration';
+$escape = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$field_value = static function (string $key, string $value): string {
+    if (str_starts_with($key, 'ai_key_') || in_array($key, ['akismet_key', 'brevo_api_key'], true)) {
+        return $value !== '' ? 'Set' : 'Not set';
     }
-}
-
-$hub_controlled_count = count(array_filter(
-    array_keys($push_group_keys),
-    fn($g) => ($settings['hub_controls_' . $g] ?? '0') === '1'
-));
-
-$ai_prov = $settings['ai_provider'] ?? 'none';
-$ai_prov_labels = ['claude' => 'Claude (Anthropic)', 'gemini' => 'Gemini (Google)', 'openai' => 'ChatGPT (OpenAI)', 'none' => 'None'];
-$ai_key_map = ['claude' => 'ai_key_claude', 'gemini' => 'ai_key_gemini', 'openai' => 'ai_key_openai'];
-$ai_has_key = !empty($settings[$ai_key_map[$ai_prov] ?? ''] ?? '');
-
+    if (str_starts_with($key, 'hub_controls_')) {
+        return $value === '1' ? 'Set lock' : 'Release lock';
+    }
+    return $value === '' ? '(blank)' : $value;
+};
 // ─── PAGE RENDER ─────────────────────────────────────────────────────────────
 
 $page_title = 'Fleet Settings Push';
@@ -240,9 +299,8 @@ include 'core/sidebar.php';
     <div class="header-row">
         <h2>FLEET SETTINGS PUSH</h2>
     </div>
-    <p class="dim" style="font-size:0.95rem;margin-bottom:4px;letter-spacing:2px;text-transform:uppercase;">Push it real good.</p>
-
-    <div class="signal-control-header" style="margin:16px 0 24px;">
+    <p class="dim mb-4 text-upper ls-2 fleet-push-tagline">Push it real good.</p>
+    <div class="signal-control-header mb-20">
         <div class="signal-nav-group">
             <a href="smack-multisite.php"           class="btn-clear">DASHBOARD</a>
             <a href="smack-multisite-comments.php"  class="btn-clear">COMMENTS</a>
@@ -262,419 +320,170 @@ include 'core/sidebar.php';
     </div>
     <?php else: ?>
 
+    <?php if ($push_error !== ''): ?>
+    <div class="box" role="alert">
+        <p><?php echo $escape($push_error); ?></p>
+    </div>
+    <?php endif; ?>
+
+    <?php if ($push_results): ?>
+    <div class="box" role="status">
+        <h3>Push results</h3>
+        <ul>
+            <?php foreach ($push_results as $row): ?>
+            <li>
+                <strong><?php echo $escape($row['blog']['site_name'] ?: $row['blog']['site_url']); ?></strong>
+                <ul>
+                    <?php foreach ($row['outcomes'] as $group => $outcome): ?>
+                    <li><?php echo $escape($group_labels[$group]); ?> — <?php echo $escape($outcome); ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            </li>
+            <?php endforeach; ?>
+        </ul>
+    </div>
+    <?php endif; ?>
+
+    <?php if ($preview): ?>
+    <form method="post" class="box">
+        <h3><?php echo match ($choice) {
+            'all' => 'Preview Push It All',
+            'register' => 'Preview alert re-registration',
+            default => 'Preview push',
+        }; ?></h3>
+
+        <h4>Recipient blogs</h4>
+        <ul>
+            <?php foreach ($targets as $spoke): ?>
+            <li><?php echo $escape($spoke['site_name'] ?: $spoke['site_url']); ?>
+                <span class="dim"><?php echo $escape($spoke['site_url']); ?></span></li>
+            <?php endforeach; ?>
+        </ul>
+        <h4>Fields sent to each recipient</h4>
+        <?php foreach ($payloads as $group => $pairs): ?>
+        <h5><?php echo $escape($group_labels[$group]); ?></h5>
+        <dl>
+            <?php foreach ($pairs as $key => $value): ?>
+            <dt><?php echo $escape($key); ?></dt>
+            <dd><?php echo $escape($field_value($key, (string)$value)); ?></dd>
+            <?php endforeach; ?>
+        </dl>
+        <?php endforeach; ?>
+        <?php if (isset($payloads['ai'])): ?>
+        <p>AI enrichment sends provider settings and credentials and can enable paid usage.</p>
+        <?php endif; ?>
+        <?php if ($local_changes): ?>
+        <h4>Hub changes</h4>
+        <ul>
+            <?php foreach ($local_changes as $key => $value): ?>
+            <li><?php echo $escape($key); ?> — <?php echo $escape($field_value($key, (string)$value)); ?></li>
+            <?php endforeach; ?>
+        </ul>
+        <?php endif; ?>
+
+        <input type="hidden" name="csrf" value="<?php echo $escape($csrf); ?>">
+        <input type="hidden" name="choice" value="<?php echo $escape($choice); ?>">
+        <input type="hidden" name="plan_nonce" value="<?php echo $escape($nonce); ?>">
+        <input type="hidden" name="image_size_preset" value="<?php echo $escape($preset); ?>">
+        <?php foreach ($chosen_groups as $group): ?>
+        <input type="hidden" name="groups[]" value="<?php echo $escape($group); ?>">
+        <?php endforeach; ?>
+        <?php foreach ($chosen_ids as $id): ?>
+        <input type="hidden" name="spoke_ids[]" value="<?php echo $escape($id); ?>">
+        <?php endforeach; ?>
+        <?php foreach (array_keys(array_filter($lock_choice)) as $group): ?>
+        <input type="hidden" name="hub_controls[<?php echo $escape($group); ?>]" value="1">
+        <?php endforeach; ?>
+        <div class="dash-grid mb-16">
+            <div class="lens-input-wrapper">
+                <label for="fleet-reauth-password">Password</label>
+                <input id="fleet-reauth-password" type="password" name="reauth_password" autocomplete="off" required>
+            </div>
+            <div class="lens-input-wrapper">
+                <label for="fleet-reauth-totp">Authenticator code (if enabled)</label>
+                <input id="fleet-reauth-totp" type="text" name="reauth_totp" inputmode="numeric" autocomplete="one-time-code">
+            </div>
+        </div>
+        <button type="submit" name="step" value="confirm" class="btn-smack btn-sm">Confirm push</button>
+        <button type="submit" name="step" value="back" class="btn-smack btn-sm" formnovalidate>Back to edit</button>
+    </form>
+
+    <?php else: ?>
     <div class="box">
-        <p class="dim" style="line-height:1.7;font-size:0.88rem;">
+        <p class="dim fleet-push-help">
             Toggle <strong>HUB CONTROLS</strong> on a setting group to own it fleet-wide.
             When on, that section is locked on every spoke — spokes can't change it locally.
             When off, spokes manage their own value. Push anytime to sync current hub values.
             <br><br>
-            Changes to toggles are saved when you click any PUSH button or PUSH ALL.
+            Changes to toggles are saved when you confirm the push.
         </p>
     </div>
 
-    <form method="POST">
-        <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($_SESSION['csrf_token'] ?? ''); ?>">
-
-        <?php if (!empty($push_error)): ?>
-        <div class="box" style="border:1px solid var(--warning, #c55400); background:rgba(197,84,0,0.08);">
-            <p style="margin:0; color:var(--warning, #c55400); font-size:0.9rem;"><?php echo htmlspecialchars($push_error); ?></p>
-        </div>
-        <?php endif; ?>
-
-        <?php
-        // Helper: render push results for a group
-        $render_result = function(string $group) use ($push_results): void {
-            if (empty($push_results[$group])) return;
-            echo '<div class="push-result-block" style="margin:10px 0;">';
-            foreach ($push_results[$group] as $name => $status) {
-                $ok  = $status === 'OK';
-                echo '<span class="' . ($ok ? 'push-ok' : 'push-fail') . '">'
-                   . htmlspecialchars($name) . ': ' . htmlspecialchars($status) . '</span>';
-            }
-            echo '</div>';
-        };
-        ?>
-
-        <!-- ── TIMEZONE & DATE FORMAT ───────────────────────────────────── -->
-        <div class="box">
-            <h3>TIMEZONE &amp; DATE FORMAT</h3>
-            <div class="dash-grid mb-16">
-                <div class="lens-input-wrapper">
-                    <label>TIMEZONE</label>
-                    <div class="read-only-display"><?php echo htmlspecialchars($settings['timezone'] ?? 'America/Edmonton'); ?></div>
-                </div>
-                <div class="lens-input-wrapper">
-                    <label>DATE FORMAT</label>
-                    <div class="read-only-display"><?php echo htmlspecialchars($settings['date_format'] ?? 'F j, Y'); ?></div>
-                </div>
-                <div class="lens-input-wrapper">
-                    <label>HUB CONTROLS THIS SETTING</label>
-                    <label class="toggle-switch">
-                        <input type="checkbox" name="hub_controls[timezone]" value="1"
-                               <?php echo ($settings['hub_controls_timezone'] ?? '0') === '1' ? 'checked' : ''; ?>>
-                        <span class="toggle-slider"></span>
-                    </label>
-                    <span class="dim text-0-82">When on, spokes cannot change their timezone or date format.</span>
-                </div>
-            </div>
-            <?php $render_result('timezone'); ?>
-        </div>
-
-        <!-- ── MAXIMUM IMAGE SIZE ───────────────────────────────────────── -->
-        <div class="box">
-            <h3>MAXIMUM IMAGE SIZE</h3>
-            <div class="dash-grid mb-16">
-                <div class="lens-input-wrapper">
-                    <label>SET FLEET TO</label>
-                    <?php $cur_edge = htmlspecialchars($settings['max_long_edge'] ?? $settings['max_width_landscape'] ?? '2500'); ?>
-                    <select name="image_size_preset">
-                        <option value="">KEEP CURRENT (<?php echo $cur_edge; ?> PX LONG EDGE)</option>
-                        <option value="4k">4K — 3840 PX LONG EDGE</option>
-                        <option value="fullhd">FULL HD — 1920 PX LONG EDGE</option>
+    <form method="post">
+        <input type="hidden" name="csrf" value="<?php echo $escape($csrf); ?>">
+        <input type="hidden" name="step" value="preview">
+        <div class="dash-grid dash-grid-2 mb-16">
+            <section class="box">
+                <h3>Choose settings</h3>
+                <p class="dim">Hub controls locks that group on recipient blogs. Clear it to release the lock when pushing that group.</p>
+                <table class="data-table dir-table">
+                    <thead>
+                        <tr><th scope="col">Setting group</th><th scope="col">Send</th><th scope="col">Hub controls</th></tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($push_group_keys as $group => $keys): ?>
+                        <tr>
+                            <th scope="row"><?php echo $escape($group_labels[$group]); ?></th>
+                            <td class="dir-flag"><input type="checkbox" name="groups[]" value="<?php echo $escape($group); ?>"
+                                aria-label="Send <?php echo $escape($group_labels[$group]); ?>"
+                                <?php echo in_array($group, $chosen_groups, true) ? 'checked' : ''; ?>></td>
+                            <td class="dir-flag"><input type="checkbox" name="hub_controls[<?php echo $escape($group); ?>]" value="1"
+                                aria-label="Hub controls <?php echo $escape($group_labels[$group]); ?>"
+                                <?php echo $lock_choice[$group] ? 'checked' : ''; ?>></td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+                <div class="lens-input-wrapper mt-16">
+                    <label for="fleet-size-preset">Image size for future uploads</label>
+                    <select id="fleet-size-preset" name="image_size_preset">
+                        <option value="">Keep current</option>
+                        <option value="4k" <?php echo $preset === '4k' ? 'selected' : ''; ?>>4K — 3840 px long edge</option>
+                        <option value="fullhd" <?php echo $preset === 'fullhd' ? 'selected' : ''; ?>>Full HD — 1920 px long edge</option>
                     </select>
-                    <span class="dim text-0-82">Applies to FUTURE uploads only — existing images are never changed. Oversized photos are downscaled to fit; smaller ones are never enlarged.</span>
                 </div>
-                <div class="lens-input-wrapper">
-                    <label>HUB CONTROLS THIS SETTING</label>
-                    <label class="toggle-switch">
-                        <input type="checkbox" name="hub_controls[imagesize]" value="1"
-                               <?php echo ($settings['hub_controls_imagesize'] ?? '0') === '1' ? 'checked' : ''; ?>>
-                        <span class="toggle-slider"></span>
-                    </label>
-                    <span class="dim text-0-82">When on, spokes cannot change their maximum image dimensions — the whole fleet resizes uploads to the same caps.</span>
-                </div>
-            </div>
-            <button type="submit" name="push_imagesize" class="btn-smack">PUSH IMAGE SIZE TO FLEET</button>
-            <?php $render_result('imagesize'); ?>
+                <a href="smack-multisite-settings.php#copyright-holder-push" class="btn-clear">Push copyright holder only</a>
+            </section>
+            <section class="box">
+                <h3>Choose blogs</h3>
+                <table class="data-table dir-table">
+                    <thead><tr><th scope="col">Blog</th><th scope="col">Send</th></tr></thead>
+                    <tbody>
+                        <?php foreach ($spokes as $spoke): ?>
+                        <tr>
+                            <th scope="row"><?php echo $escape($spoke['site_name'] ?: $spoke['site_url']); ?></th>
+                            <td class="dir-flag"><input type="checkbox" name="spoke_ids[]" value="<?php echo $escape($spoke['id']); ?>"
+                                aria-label="Send to <?php echo $escape($spoke['site_name'] ?: $spoke['site_url']); ?>"
+                                <?php echo in_array((string)$spoke['id'], $chosen_ids, true) ? 'checked' : ''; ?>></td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </section>
         </div>
-
-        <!-- ── SPAM PROTECTION ──────────────────────────────────────────── -->
+        <div class="mb-16">
+            <button type="submit" name="choice" value="selected" class="btn-smack btn-sm">Preview push</button>
+        </div>
         <div class="box">
-            <h3>SPAM PROTECTION</h3>
-            <div class="dash-grid mb-16">
-                <div class="lens-input-wrapper">
-                    <label>AKISMET API KEY</label>
-                    <div class="read-only-display mono">
-                        <?php $ak = $settings['akismet_key'] ?? '';
-                        echo $ak ? '••••••••' . htmlspecialchars(substr($ak, -4)) : '<span class="dim">(not set)</span>'; ?>
-                    </div>
-                </div>
-                <div class="lens-input-wrapper">
-                    <label>HUB CONTROLS THIS SETTING</label>
-                    <label class="toggle-switch">
-                        <input type="checkbox" name="hub_controls[akismet]" value="1"
-                               <?php echo ($settings['hub_controls_akismet'] ?? '0') === '1' ? 'checked' : ''; ?>>
-                        <span class="toggle-slider"></span>
-                    </label>
-                    <span class="dim text-0-82">When on, spokes cannot change their Akismet key.</span>
-                </div>
-            </div>
-            <?php $render_result('akismet'); ?>
+            <h3>Fleet shortcuts</h3>
+            <p class="dim">Push It All sends every group marked Hub controls to all active blogs.</p>
+            <button type="submit" name="choice" value="all" class="btn-smack btn-sm">Push It All</button>
+            <p class="dim">Reset alert registration on all active blogs so they re-register on their next admin visit.</p>
+            <button type="submit" name="choice" value="register" class="btn-smack btn-sm">Preview alert re-registration</button>
         </div>
-
-        <!-- ── AI ENRICHMENT (BILLABLE) ─────────────────────────────────── -->
-        <div class="box">
-            <h3>AI ENRICHMENT <span class="dim" style="font-size:0.72rem;letter-spacing:.1em;">— BILLABLE</span></h3>
-            <p class="dim" style="font-size:0.82rem;margin:0 0 12px;">
-                ⚠ Pushing this arms <strong>paid</strong> AI enrichment on every spoke it reaches
-                (provider + keys + cost-acceptance, starting each spoke's 30-day grace). It does
-                NOT touch AI crawling — that's the free section below.
-            </p>
-            <div class="dash-grid mb-16">
-                <div class="lens-input-wrapper">
-                    <label>PROVIDER</label>
-                    <div class="read-only-display"><?php echo htmlspecialchars($ai_prov_labels[$ai_prov] ?? strtoupper($ai_prov)); ?></div>
-                </div>
-                <div class="lens-input-wrapper">
-                    <label>API KEY</label>
-                    <div class="read-only-display"><?php echo $ai_has_key ? '<span class="msg">SET</span>' : '<span class="dim">NOT SET</span>'; ?></div>
-                </div>
-                <div class="lens-input-wrapper">
-                    <label>HUB CONTROLS THIS SETTING</label>
-                    <label class="toggle-switch">
-                        <input type="checkbox" name="hub_controls[ai]" value="1"
-                               <?php echo ($settings['hub_controls_ai'] ?? '0') === '1' ? 'checked' : ''; ?>>
-                        <span class="toggle-slider"></span>
-                    </label>
-                    <span class="dim text-0-82">When on, spokes cannot change their AI provider or keys.</span>
-                </div>
-            </div>
-            <?php $render_result('ai'); ?>
-        </div>
-
-        <!-- ── AI CRAWLER POLICY (FREE) ─────────────────────────────────── -->
-        <div class="box">
-            <h3>AI CRAWLER POLICY <span class="dim" style="font-size:0.72rem;letter-spacing:.1em;">— FREE</span></h3>
-            <p class="dim" style="font-size:0.82rem;margin:0 0 12px;">
-                Whether AI/search crawlers may use the site (a meta tag + robots.txt only —
-                no cost, no keys). Separate from enrichment so "allow AI to find me" can never
-                start a bill.
-            </p>
-            <div class="dash-grid mb-16">
-                <div class="lens-input-wrapper">
-                    <label>CRAWLER POLICY</label>
-                    <div class="read-only-display"><?php
-                        $pol = $settings['ai_training_policy'] ?? 'no_opinion';
-                        echo htmlspecialchars(strtoupper(str_replace('_', ' ', $pol)));
-                    ?></div>
-                </div>
-                <div class="lens-input-wrapper">
-                    <label>HUB CONTROLS THIS SETTING</label>
-                    <label class="toggle-switch">
-                        <input type="checkbox" name="hub_controls[aicrawl]" value="1"
-                               <?php echo ($settings['hub_controls_aicrawl'] ?? '0') === '1' ? 'checked' : ''; ?>>
-                        <span class="toggle-slider"></span>
-                    </label>
-                    <span class="dim text-0-82">When on, spokes cannot change their AI crawler policy.</span>
-                </div>
-            </div>
-            <?php $render_result('aicrawl'); ?>
-        </div>
-
-        <!-- ── FOOTER ────────────────────────────────────────────────────── -->
-        <div class="box">
-            <h3>FOOTER — COPYRIGHT &amp; THEME</h3>
-            <div class="dash-grid mb-16">
-                <div class="lens-input-wrapper">
-                    <label>COPYRIGHT</label>
-                    <div class="read-only-display"><?php
-                        $_cm = $settings['footer_slot_copyright'] ?? 'on';
-                        echo $_cm === 'custom'
-                            ? htmlspecialchars($settings['footer_slot_copyright_custom'] ?? '')
-                            : strtoupper($_cm);
-                    ?></div>
-                </div>
-                <div class="lens-input-wrapper">
-                    <label>THEME IN FOOTER</label>
-                    <div class="read-only-display"><?php
-                        $_tm = $settings['footer_slot_theme'] ?? 'on';
-                        echo $_tm === 'custom'
-                            ? htmlspecialchars($settings['footer_slot_theme_custom'] ?? '')
-                            : strtoupper($_tm);
-                    ?></div>
-                </div>
-                <div class="lens-input-wrapper">
-                    <label>HUB CONTROLS THIS SETTING</label>
-                    <label class="toggle-switch">
-                        <input type="checkbox" name="hub_controls[footer]" value="1"
-                               <?php echo ($settings['hub_controls_footer'] ?? '0') === '1' ? 'checked' : ''; ?>>
-                        <span class="toggle-slider"></span>
-                    </label>
-                    <span class="dim text-0-82">When on, spokes use the hub's footer copyright and "theme in footer" setting. Tip: put {year} in custom copyright to auto-fill the current year.</span>
-                </div>
-            </div>
-            <?php $render_result('footer'); ?>
-        </div>
-
-        <!-- ── SMACKBACK ─────────────────────────────────────────────────── -->
-        <div class="box">
-            <h3>SMACKBACK — FILE INTEGRITY</h3>
-            <div class="dash-grid mb-16">
-                <div class="lens-input-wrapper">
-                    <label>ENABLED</label>
-                    <div class="read-only-display"><?php echo ($settings['smackback_enabled'] ?? '0') === '1' ? 'YES' : 'NO'; ?></div>
-                </div>
-                <div class="lens-input-wrapper">
-                    <label>RESPONSE MODE</label>
-                    <div class="read-only-display"><?php echo htmlspecialchars(strtoupper($settings['smackback_mode'] ?? 'lockout')); ?></div>
-                </div>
-                <div class="lens-input-wrapper">
-                    <label>HUB CONTROLS THIS SETTING</label>
-                    <label class="toggle-switch">
-                        <input type="checkbox" name="hub_controls[smackback]" value="1"
-                               <?php echo ($settings['hub_controls_smackback'] ?? '0') === '1' ? 'checked' : ''; ?>>
-                        <span class="toggle-slider"></span>
-                    </label>
-                    <span class="dim text-0-82">When on, spokes cannot change their SMACKBACK enabled state or response mode.</span>
-                </div>
-            </div>
-            <?php $render_result('smackback'); ?>
-        </div>
-
-        <!-- ── GLOBAL COMMENTS ───────────────────────────────────────────── -->
-        <div class="box">
-            <h3>GLOBAL COMMENTS</h3>
-            <div class="dash-grid mb-16">
-                <div class="lens-input-wrapper">
-                    <label>COMMENTS</label>
-                    <div class="read-only-display"><?php echo ($settings['global_comments_enabled'] ?? '1') === '1' ? 'ENABLED' : 'DISABLED (KILL-SWITCH)'; ?></div>
-                </div>
-                <div class="lens-input-wrapper">
-                    <label>HUB CONTROLS THIS SETTING</label>
-                    <label class="toggle-switch">
-                        <input type="checkbox" name="hub_controls[comments]" value="1"
-                               <?php echo ($settings['hub_controls_comments'] ?? '0') === '1' ? 'checked' : ''; ?>>
-                        <span class="toggle-slider"></span>
-                    </label>
-                    <span class="dim text-0-82">When on, spokes cannot toggle their global comments switch.</span>
-                </div>
-            </div>
-            <?php $render_result('comments'); ?>
-        </div>
-
-        <!-- ── EMAIL & COMMUNICATIONS ──────────────────────────────────────── -->
-        <div class="box">
-            <h3>EMAIL &amp; COMMUNICATIONS</h3>
-            <p class="dim" style="font-size:0.82rem;margin:0 0 14px;">
-                Pushing this group syncs your whole outbound-email setup to the fleet:
-                <strong>site email</strong>, <strong>admin email</strong>, <strong>sender email &amp; name</strong>,
-                and your <strong>Brevo API key</strong> — so every spoke sends mail through this hub's Brevo account.
-                Enter Brevo once here on the hub, push, and all your blogs email properly with nothing to re-enter on each one.
-            </p>
-            <div class="dash-grid mb-16">
-                <div class="lens-input-wrapper">
-                    <label>SITE EMAIL</label>
-                    <div class="read-only-display"><?php echo htmlspecialchars($settings['site_email'] ?? '(not set)'); ?></div>
-                </div>
-                <div class="lens-input-wrapper">
-                    <label>BREVO API KEY</label>
-                    <div class="read-only-display"><?php echo trim($settings['brevo_api_key'] ?? '') !== '' ? '•••••••• set — pushes to fleet' : '(not set)'; ?></div>
-                </div>
-                <div class="lens-input-wrapper">
-                    <label>HUB CONTROLS THIS GROUP</label>
-                    <label class="toggle-switch">
-                        <input type="checkbox" name="hub_controls[email]" value="1"
-                               <?php echo ($settings['hub_controls_email'] ?? '0') === '1' ? 'checked' : ''; ?>>
-                        <span class="toggle-slider"></span>
-                    </label>
-                    <span class="dim text-0-82">When on, spokes can't change their email/comms settings — and they send through this hub's Brevo account (one shared fleet sender).</span>
-                </div>
-            </div>
-            <?php $render_result('email'); ?>
-        </div>
-
-        <!-- ── NETWORK ALERT (SMACKATTACK) ─────────────────────────────── -->
-        <div class="box">
-            <h3>SMACKATTACK — NETWORK ALERT</h3>
-            <div class="dash-grid mb-16">
-                <div class="lens-input-wrapper">
-                    <label>RECEIVE SC ALERTS</label>
-                    <div class="read-only-display"><?php echo ($settings['network_alert_receive'] ?? '0') === '1' ? 'YES' : 'NO'; ?></div>
-                </div>
-                <div class="lens-input-wrapper">
-                    <label>SEND BREACH REPORTS</label>
-                    <div class="read-only-display"><?php echo ($settings['network_alert_send'] ?? '0') === '1' ? 'YES' : 'NO'; ?></div>
-                </div>
-                <div class="lens-input-wrapper">
-                    <label>HUB CONTROLS THIS SETTING</label>
-                    <label class="toggle-switch">
-                        <input type="checkbox" name="hub_controls[netalert]" value="1"
-                               <?php echo ($settings['hub_controls_netalert'] ?? '0') === '1' ? 'checked' : ''; ?>>
-                        <span class="toggle-slider"></span>
-                    </label>
-                    <span class="dim text-0-82">When on, spokes cannot change their network alert receive/send settings.</span>
-                </div>
-            </div>
-            <?php $render_result('netalert'); ?>
-            <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border-color,#333);">
-                <p class="dim" style="font-size:0.82rem;margin:0 0 10px;">
-                    <strong>FORCE RE-REGISTER PUSH</strong> — resets push subscription state on all spokes.
-                    Spokes with push enabled will automatically re-register on their next admin page load.
-                    Use this when subscribers are stuck at 0 after fixing the SC endpoint.
-                </p>
-                <?php $render_result('force_register'); ?>
-                <button type="submit" name="push_force_register" class="btn-smack"
-                        onclick="return confirm('Reset push registration on all spokes?')">
-                    FORCE RE-REGISTER PUSH
-                </button>
-            </div>
-        </div>
-
-        <!-- ── SOCIAL DOCK ───────────────────────────────────────────────── -->
-        <div class="box">
-            <h3>SOCIAL DOCK</h3>
-            <p class="dim" style="font-size:0.82rem;margin:0 0 14px;">
-                Pushing this group syncs the whole dock to the fleet — enabled state,
-                appearance, and every profile URL. Your profiles are the same everywhere,
-                so set them once here and push to all sites.
-            </p>
-            <div class="dash-grid mb-16">
-                <div class="lens-input-wrapper">
-                    <label>ENABLED</label>
-                    <div class="read-only-display"><?php echo ($settings['social_dock_enabled'] ?? '0') === '1' ? 'YES' : 'NO'; ?></div>
-                </div>
-                <div class="lens-input-wrapper">
-                    <label>PROFILE LINKS SET</label>
-                    <div class="read-only-display"><?php
-                        $_dock_platform_keys = ['social_dock_flickr','social_dock_smugmug','social_dock_instagram','social_dock_facebook','social_dock_youtube','social_dock_500px','social_dock_vero','social_dock_threads','social_dock_mastodon','social_dock_bluesky','social_dock_pinterest','social_dock_tumblr','social_dock_deviantart','social_dock_behance','social_dock_linktree','social_dock_pixelfed','social_dock_email','social_dock_website'];
-                        $_dock_set = 0;
-                        foreach ($_dock_platform_keys as $_dk) { if (trim((string)($settings[$_dk] ?? '')) !== '') $_dock_set++; }
-                        echo (int)$_dock_set . ' of ' . count($_dock_platform_keys);
-                    ?></div>
-                </div>
-                <div class="lens-input-wrapper">
-                    <label>HUB CONTROLS THIS GROUP</label>
-                    <label class="toggle-switch">
-                        <input type="checkbox" name="hub_controls[socialdock]" value="1"
-                               <?php echo ($settings['hub_controls_socialdock'] ?? '0') === '1' ? 'checked' : ''; ?>>
-                        <span class="toggle-slider"></span>
-                    </label>
-                    <span class="dim text-0-82">When on, the dock's enable state, appearance and profile URLs are pushed from the hub and spokes use the hub's values.</span>
-                </div>
-            </div>
-            <?php $render_result('socialdock'); ?>
-        </div>
-
-        <!-- STEP-UP AUTH — one entry covers every push on this page. Sits right
-             above PUSH IT ALL so there's no fill-at-top-then-scroll-to-push. -->
-        <div class="box">
-            <h3>CONFIRM IT'S YOU</h3>
-            <p class="dim" style="font-size:0.85rem; margin-bottom:14px;">
-                Pushing settings to your fleet needs your password — and your 2FA code if you have it turned on.
-                One entry here covers every push button on this page. Fill it in, then hit PUSH IT ALL below (or any group's PUSH button above).
-            </p>
-            <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;">
-                <div>
-                    <label class="overline">PASSWORD</label>
-                    <input type="password" name="reauth_password" autocomplete="off"
-                           class="field-input">
-                </div>
-                <div>
-                    <label class="overline">2FA CODE (if enabled)</label>
-                    <input type="text" name="reauth_totp" inputmode="numeric" autocomplete="off"
-                           class="field-input-120">
-                </div>
-            </div>
-        </div>
-
-        <!-- ── PUSH ALL ──────────────────────────────────────────────────── -->
-        <div class="box">
-            <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
-                <div>
-                    <strong><?php echo $hub_controlled_count; ?> of <?php echo count($push_group_keys); ?> setting groups under hub control.</strong>
-                    <span class="dim" style="font-size:0.85rem;display:block;margin-top:4px;">
-                        PUSH ALL pushes every hub-controlled group simultaneously.
-                        Spoke-only groups are skipped.
-                    </span>
-                </div>
-                <button type="submit" name="push_all" class="master-update-btn"
-                        <?php echo $hub_controlled_count === 0 ? 'disabled title="No groups set to hub control"' : ''; ?>>
-                    PUSH IT ALL
-                </button>
-            </div>
-            <?php
-            // Show combined results from push_all
-            $any_all_results = false;
-            foreach (array_keys($push_group_keys) as $group) {
-                if (!empty($push_results[$group]) && isset($_POST['push_all'])) {
-                    $any_all_results = true; break;
-                }
-            }
-            if ($any_all_results && isset($_POST['push_all'])):
-            ?>
-            <div class="mt-16">
-                <?php foreach (array_keys($push_group_keys) as $group): ?>
-                    <?php if (!empty($push_results[$group])): ?>
-                        <div style="margin-bottom:6px;font-size:0.82rem;"><strong style="text-transform:uppercase;"><?php echo $group; ?>:</strong> <?php $render_result($group); ?></div>
-                    <?php endif; ?>
-                <?php endforeach; ?>
-            </div>
-            <?php endif; ?>
-        </div>
-
     </form>
-
-    <?php endif; // spokes ?>
+    <?php endif; ?>
+    <?php endif; ?>
 </div>
 
 <?php include 'core/admin-footer.php'; ?>
