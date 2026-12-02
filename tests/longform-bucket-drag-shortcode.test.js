@@ -226,15 +226,27 @@ test('a SAVED post keeps its Save bucket button', () => {
     assert.notEqual(els['bucket-save-btn'].hidden, true);
 });
 
-test('dragging a Gallery-grid photo in adds it to the bucket, and redraws only after the drag ends', () => {
+test('a Gallery-grid photo that is DROPPED into the text joins the bucket, after the drag ends', () => {
     const { els } = run(SAVED_POST);
     const before = els['bucket-selected'].innerHTML;
     const { calls } = dragFrom(els['bucket-panel'], 9, true);
     assert.equal(calls.filter((c) => c[0] === 'setData')[0][2].trim(), '[img:g9|full|center|100]');
-    assert.equal(els['bucket-image-ids'].value, '[42,9]', 'in the bucket as soon as the drag starts');
+    assert.equal(els['bucket-image-ids'].value, '[42]', 'nothing added while the drag is still in the air');
     assert.equal(els['bucket-selected'].innerHTML, before, 'NOT redrawn mid-drag (that would destroy the dragged tile)');
-    els['bucket-panel'].fire('dragend', {});
-    assert.notEqual(els['bucket-selected'].innerHTML, before, 'redrawn once the drag ends');
+    els['bucket-panel'].fire('dragend', { dataTransfer: { dropEffect: 'copy' } });   // the text box accepted it
+    assert.equal(els['bucket-image-ids'].value, '[42,9]', 'added once the drop succeeded');
+    assert.ok(els['bucket-selected'].innerHTML.includes('data-drag-id="9"'), 'and drawn in the strip');
+});
+
+test('Codex 11663: a CANCELLED grid drag adds nothing to the bucket', () => {
+    const { els } = run(SAVED_POST);
+    dragFrom(els['bucket-panel'], 9, true);
+    els['bucket-panel'].fire('dragend', { dataTransfer: { dropEffect: 'none' } });   // Esc, or dropped nowhere
+    assert.equal(els['bucket-image-ids'].value, '[42]');
+    assert.ok(!els['bucket-selected'].innerHTML.includes('data-drag-id="9"'));
+    // and a later unrelated dragend does not resurrect it
+    els['bucket-panel'].fire('dragend', { dataTransfer: { dropEffect: 'copy' } });
+    assert.equal(els['bucket-image-ids'].value, '[42]', 'the pending drag was cleared, not left waiting');
 });
 
 test('Codex 11660: a pick made BEFORE the bucket request answers keeps the saved photos', () => {
