@@ -53,14 +53,27 @@
     var orientationFilter = 'ALL';
     var sourceScope = 'all';
 
+    // Room 11628: the post's bucket as it stands on screen, unsaved picks
+    // included, published by the longform editor script. A bucket only exists
+    // on a saved post, so it is read only when postId > 0.
+    function liveBucketIds() {
+        if (!(postId > 0) || typeof window.ssLongformBucketIds !== 'function') return null;
+        var ids = window.ssLongformBucketIds();
+        return Array.isArray(ids) ? ids : null;
+    }
+
     // ── MODAL ────────────────────────────────────────────────────────────────
-    function openModal(m) {
+    // startScope 'bucket' (the toolbar IMG button) opens on this post's own
+    // photos, as the cover picker already did. The GALLERY button passes
+    // nothing and still opens on the whole Gallery.
+    function openModal(m, startScope) {
         mode = m;
+        var ownPhotos = mode === 'cover' || startScope === 'bucket';
         modal.style.display = 'block';
         if (titleEl) titleEl.textContent = mode === 'cover' ? 'SELECT COVER FROM GALLERY' : 'INSERT IMAGE FROM GALLERY';
         if (widthWrap) widthWrap.style.display = mode === 'cover' ? 'none' : 'flex';
-        if (scopeBar) scopeBar.style.display = mode === 'cover' ? 'flex' : 'none';
-        setSourceScope(mode === 'cover' && postId > 0 ? 'bucket' : 'all', false);
+        if (scopeBar) scopeBar.style.display = ownPhotos ? 'flex' : 'none';
+        setSourceScope(ownPhotos && postId > 0 ? 'bucket' : 'all', false);
         search.value = '';
         setOrientationFilter('ALL');
         if (widthEl) widthEl.value = '100';
@@ -77,8 +90,17 @@
         grid.innerHTML = '<p class="dim" style="font-size:12px;padding:10px;grid-column:1/-1;">Loading…</p>';
 
         var url = 'smack-gallery.php?ajax=1&page=1&per_page=100' + (q ? '&q=' + encodeURIComponent(q) : '');
-        if (mode === 'cover' && sourceScope === 'bucket' && postId > 0) {
-            url += '&bucket_post_id=' + encodeURIComponent(postId);
+        if (sourceScope === 'bucket') {
+            // Cover keeps reading the SAVED bucket, exactly as before.
+            var live = mode === 'cover' ? null : liveBucketIds();
+            if (live !== null) {
+                // An empty ids= list is no filter at all and would return the
+                // whole Gallery, so an empty bucket never reaches the server.
+                if (!live.length) { loadedImages = []; renderFilteredGrid(); return; }
+                url += '&ids=' + encodeURIComponent(live.join(','));
+            } else if (postId > 0) {
+                url += '&bucket_post_id=' + encodeURIComponent(postId);
+            }
         }
         if (orientationFilter !== 'ALL') url += '&orientation=' + encodeURIComponent(orientationFilter.toLowerCase());
         var xhr = new XMLHttpRequest();
@@ -152,7 +174,7 @@
             if (emptyEl) {
                 emptyEl.innerHTML = filtered
                     ? 'No ' + orientationFilter.toLowerCase() + ' images match this view.'
-                    : (mode === 'cover' && sourceScope === 'bucket'
+                    : (sourceScope === 'bucket'
                         ? 'This post\'s bucket has no matching images. Choose ALL GALLERY IMAGES or add photographs to the bucket.'
                         : 'No images in the Gallery yet. <a href="smack-gallery.php" target="_blank" style="color:var(--link);">Upload some →</a>');
                 emptyEl.style.display = 'block';
@@ -249,6 +271,10 @@
 
     // ── WIRING ───────────────────────────────────────────────────────────────
     if (insertBtn) insertBtn.addEventListener('click', function () { openModal('insert'); });
+    // Room 11628: the toolbar IMG button in a longform post inserts from this
+    // post's own photos. shortcode-toolbar.js calls this when it is present;
+    // static pages do not load this file and keep the Asset Library picker.
+    window.ssOpenPostGalleryPicker = function () { openModal('insert', 'bucket'); };
     if (coverBtn)  coverBtn.addEventListener('click',  function () { openModal('cover'); });
     if (coverDel)  coverDel.addEventListener('click',  clearCover);
     if (widthEl && widthOut) widthEl.addEventListener('input', function () {

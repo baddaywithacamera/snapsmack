@@ -1615,6 +1615,11 @@
         "predicates": 3,
         "thresholds": []
     },
+    "longform-bucket-drag-shortcode.test.js": {
+        "assertions": 40,
+        "predicates": 11,
+        "thresholds": []
+    },
     "longform-cover-bucket-picker-regression.php": {
         "assertions": 1,
         "predicates": 6,
@@ -1633,6 +1638,11 @@
     "longform-image-blocks-resize.test.js": {
         "assertions": 21,
         "predicates": 16,
+        "thresholds": []
+    },
+    "longform-img-button-post-photos.test.js": {
+        "assertions": 36,
+        "predicates": 9,
         "thresholds": []
     },
     "longform-page-loads-the-engines-its-content-needs.php": {
