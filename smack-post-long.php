@@ -322,6 +322,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_long'])) {
 
     $content_html = smack_autop_long($raw_content);
 
+    // Room 11656 (Sean's ruling): photos reach a longform post THROUGH its
+    // bucket, and the bucket and the post text stay in step. So saving the post
+    // saves the bucket the editor holds, unsaved picks included; on a brand-new
+    // post this is what creates its bucket. ABSENT IS NOT OFF: a form without
+    // the field (an older page, the API) leaves the stored bucket alone.
+    $bucket_from_form = null;
+    if (array_key_exists('bucket_image_ids', $_POST)) {
+        $decoded = json_decode((string)$_POST['bucket_image_ids'], true);
+        $bucket_from_form = is_array($decoded) ? $decoded : null;
+    }
+    $bucket_note = '';
+    $save_bucket_with_post = function (int $pid) use ($pdo, $bucket_from_form, &$bucket_note): void {
+        if ($bucket_from_form === null) return;
+        try {
+            snap_bucket_save($pdo, $pid, $bucket_from_form);
+        } catch (PDOException $e) {
+            $bucket_note = '+%E2%80%94+BUCKET+NOT+SAVED';   // the post saved; say plainly that the bucket did not
+        }
+    };
+
     if ($post_id) {
         // UPDATE
         $upd = $pdo->prepare("
@@ -350,9 +370,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_long'])) {
             $pdo->prepare("INSERT IGNORE INTO snap_post_album_map (post_id, album_id) VALUES (?, ?)")->execute([$post_id, (int)$aid]);
         }
         snap_sync_tags($pdo, $post_id, $title . ' ' . $manual_tags);
+        $save_bucket_with_post($post_id);
         require_once __DIR__ . '/core/page-cache.php';
         page_cache_purge_all();
-        header("Location: smack-post-long.php?msg=TRANSMISSION+UPDATED&edit=" . $post_id);
+        header("Location: smack-post-long.php?msg=TRANSMISSION+UPDATED" . $bucket_note . "&edit=" . $post_id);
         exit;
     } else {
         // INSERT
@@ -378,9 +399,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_long'])) {
             $pdo->prepare("INSERT IGNORE INTO snap_post_album_map (post_id, album_id) VALUES (?, ?)")->execute([$new_id, (int)$aid]);
         }
         snap_sync_tags($pdo, $new_id, $title . ' ' . $manual_tags);
+        $save_bucket_with_post($new_id);
         require_once __DIR__ . '/core/page-cache.php';
         page_cache_purge_all();
-        header("Location: smack-post-long.php?msg=TRANSMISSION+LIVE&edit=" . $new_id);
+        header("Location: smack-post-long.php?msg=TRANSMISSION+LIVE" . $bucket_note . "&edit=" . $new_id);
         exit;
     }
 }
@@ -598,15 +620,14 @@ include 'core/sidebar.php';
             </div>
 
             <?php $bucket_post_id_form = $edit_post ? (int)$edit_post['id'] : 0; ?>
-            <?php if (!$bucket_post_id_form): ?>
-                <?php /* A bucket belongs to a post, and a post that has never been
-                         saved has no id to belong to. Say so plainly rather than
-                         showing a picker that silently discards what you choose. */ ?>
-                <p class="dim" style="font-size:12px;margin:0;">
-                    Save this post once — as a <strong>Draft</strong> is fine — and the bucket appears here.
-                    Then pick the photos you are writing from, and the mosaic builder will show only those.
-                </p>
-            <?php else: ?>
+            <?php /* Room 11656 (Sean's ruling): every photo reaches a longform post
+                     through its bucket, so a NEW post has a working bucket at once.
+                     Before the first save it lives on the page and travels with the
+                     post form in this field; saving the post stores it as the
+                     post's real bucket. The field always carries the full list, so
+                     a later post save keeps the bucket and the text in step. */ ?>
+            <input type="hidden" name="bucket_image_ids" id="bucket-image-ids"
+                   value="<?php echo htmlspecialchars(json_encode(snap_bucket_ids($pdo, $bucket_post_id_form)), ENT_QUOTES); ?>">
                 <div id="bucket-selected"
                      style="display:flex;flex-wrap:wrap;gap:8px;min-height:76px;padding:12px;border:1px solid var(--border);border-radius:3px;background:var(--input-bg);"></div>
 
@@ -621,11 +642,13 @@ include 'core/sidebar.php';
                     <button type="button" id="bucket-save-btn" class="bkt-btn bkt-save" disabled>Save bucket</button>
                 </div>
 
+                <?php if ($bucket_post_id_form): ?>
                 <div>
                     <a id="bucket-mosaic-link" href="smack-mosaics.php?new=1&amp;post=<?php echo $bucket_post_id_form; ?>"
                        target="_blank" class="bkt-link">Build a mosaic from this bucket →</a>
                     <span class="bkt-hint">save first, or the builder won't see your latest picks</span>
                 </div>
+                <?php endif; ?>
 
                 <!-- BUCKET PICKER (hidden until asked for) -->
                 <div id="bucket-picker" style="display:none;margin-top:12px;border:1px solid var(--border);border-radius:3px;padding:12px;background:var(--card-bg);">
@@ -644,7 +667,6 @@ include 'core/sidebar.php';
                              tiles as text instead of selecting photos. */ ?>
                     <div id="bucket-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px;max-height:340px;overflow-y:auto;user-select:none;"></div>
                 </div>
-            <?php endif; ?>
         </div>
 
         <!-- META SIDEBAR ROW -->
@@ -910,13 +932,16 @@ include 'core/sidebar.php';
         </div>
         <input type="text" id="gallery-pick-search" placeholder="Search titles, descriptions, tags…"
                style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:3px;background:var(--input-bg);color:var(--text);font-size:13px;margin-bottom:12px;box-sizing:border-box;">
-        <?php if ($edit_post): ?>
-        <div id="gallery-pick-scope" style="display:none;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 14px;" aria-label="Choose cover image source">
+        <?php /* Room 11656: rendered for NEW posts too. A new post has a bucket
+                 on the page, and IMG opens on it; the empty-bucket message tells
+                 the author to choose ALL GALLERY IMAGES, so the button must exist.
+                 The picker script keeps it hidden for a cover on a new post, as
+                 before, because the cover reads the SAVED bucket. */ ?>
+        <div id="gallery-pick-scope" style="display:none;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 14px;" aria-label="Choose image source">
             <span style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-right:3px;">Source</span>
             <button type="button" class="gallery-orientation-filter is-active" data-scope="bucket" aria-pressed="true">THIS POST'S BUCKET</button>
             <button type="button" class="gallery-orientation-filter" data-scope="all" aria-pressed="false">ALL GALLERY IMAGES</button>
         </div>
-        <?php endif; ?>
         <div id="gallery-width-control" style="display:flex;align-items:center;gap:12px;margin:0 0 14px;">
             <label for="gallery-pick-width" style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;">Display width</label>
             <input type="range" id="gallery-pick-width" min="20" max="100" step="5" value="100" style="flex:1;">

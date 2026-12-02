@@ -66,7 +66,10 @@ function run(attrs) {
         this.status = 200;
         this.responseText = /ajax=bucket/.test(this.url)
             ? JSON.stringify({
-                images: [{ id: 42, name: 'test photo', path: 'img_uploads/2026/12/thumbs/a_test.jpg' }],
+                images: [
+                    { id: 42, name: 'test photo', path: 'img_uploads/2026/12/thumbs/a_test.jpg' },
+                    { id: 9, name: 'grid photo not in the bucket', path: 'img_uploads/2026/12/thumbs/a_9.jpg' },
+                ],
                 bucket: [42],
                 total: 1,
                 shown: 1,
@@ -105,9 +108,12 @@ function run(attrs) {
 
 const SAVED_POST = { 'data-post-id': '42', 'data-slug-edited': '1', 'data-base': '/' };
 
-function dragFrom(panel, dragId) {
+function dragFrom(panel, dragId, fromGrid) {
     const calls = [];
-    const tile = { getAttribute: (name) => (name === 'data-drag-id' ? String(dragId) : null) };
+    const tile = {
+        getAttribute: (name) => (name === 'data-drag-id' ? String(dragId) : (name === 'data-pick' && fromGrid ? String(dragId) : null)),
+        hasAttribute: (name) => name === 'data-drag-id' || (name === 'data-pick' && !!fromGrid),
+    };
     const img = { closest: (sel) => (sel === '[data-drag-id]' ? tile : null) };
     const dataTransfer = {
         clearData() { calls.push(['clearData']); },
@@ -175,6 +181,56 @@ test('the dropped shortcode is the same one the GALLERY button inserts', () => {
     const picker = fs.readFileSync(path.join(root, 'assets', 'js', 'smack-longform-gallery-picker.js'), 'utf8');
     assert.match(picker, /'\[img:g' \+ id \+ '\|full\|center\|' \+ width \+ '\]'/,
         'gallery picker still inserts [img:gID|full|center|W]; keep the two in step');
+});
+
+// ── Room 11656: Sean's ruling — every photo reaches the post through its bucket ──
+
+test('the hidden bucket field starts equal to the saved bucket, so a post save keeps it', () => {
+    const { els } = run(SAVED_POST);
+    assert.equal(els['bucket-image-ids'].value, '[42]');
+});
+
+test('a Gallery pick goes INTO the bucket: id added once, field synced, strip shows it', () => {
+    const { els, window } = run(SAVED_POST);
+    assert.equal(window.ssLongformBucketAdd(7, { name: 'Picked elsewhere', path: 'img_uploads/thumbs/a_7.jpg' }), true);
+    assert.equal(els['bucket-image-ids'].value, '[42,7]');
+    assert.ok(els['bucket-selected'].innerHTML.includes('data-drag-id="7"'), 'strip draws the newly added photo');
+    assert.ok(els['bucket-selected'].innerHTML.includes('src="/img_uploads/thumbs/a_7.jpg"'), 'from the info the picker passed');
+    assert.equal(window.ssLongformBucketAdd(7), false, 'adding it again changes nothing');
+    assert.equal(els['bucket-image-ids'].value, '[42,7]');
+    assert.match(els['bucket-status'].textContent, /2 photos — unsaved/);
+});
+
+test('a NEW post has a working bucket: no separate Save button, status says it saves with the post', () => {
+    const { els, window } = run({ 'data-post-id': '0', 'data-slug-edited': '0', 'data-base': '/' });
+    assert.equal(els['bucket-save-btn'].hidden, true, 'Save bucket would always fail without a post id, so it is hidden');
+    assert.equal(typeof window.ssLongformBucketIds, 'function', 'the picker can read the new post bucket');
+    window.ssLongformBucketAdd(3, { name: 'Blue door', path: 'img_uploads/thumbs/a_3.jpg' });
+    assert.ok(Array.from(window.ssLongformBucketIds()).includes(3));
+    assert.ok(els['bucket-image-ids'].value.includes('3'), 'the field the post form sends carries it');
+    assert.match(els['bucket-status'].textContent, /saved with the post/);
+});
+
+test('a SAVED post keeps its Save bucket button', () => {
+    const { els } = run(SAVED_POST);
+    assert.notEqual(els['bucket-save-btn'].hidden, true);
+});
+
+test('dragging a Gallery-grid photo in adds it to the bucket, and redraws only after the drag ends', () => {
+    const { els } = run(SAVED_POST);
+    const before = els['bucket-selected'].innerHTML;
+    const { calls } = dragFrom(els['bucket-panel'], 9, true);
+    assert.equal(calls.filter((c) => c[0] === 'setData')[0][2].trim(), '[img:g9|full|center|100]');
+    assert.equal(els['bucket-image-ids'].value, '[42,9]', 'in the bucket as soon as the drag starts');
+    assert.equal(els['bucket-selected'].innerHTML, before, 'NOT redrawn mid-drag (that would destroy the dragged tile)');
+    els['bucket-panel'].fire('dragend', {});
+    assert.notEqual(els['bucket-selected'].innerHTML, before, 'redrawn once the drag ends');
+});
+
+test('dragging a photo already in the bucket strip does not add it twice', () => {
+    const { els } = run(SAVED_POST);
+    dragFrom(els['bucket-panel'], 42, false);
+    assert.equal(els['bucket-image-ids'].value, '[42]');
 });
 
 test('the live bucket list is published for the IMG button (room 11628)', () => {
