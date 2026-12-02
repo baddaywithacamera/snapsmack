@@ -152,21 +152,50 @@ ep_test(str_contains((string)$code, 'name="skin_version_epoch"'), 'the UPDATE AL
 //    echoes the right bare version but omits or misstates the epoch of an
 //    epoch-bearing push must not be reported as verified.
 // ---------------------------------------------------------------------------
+$pkg1 = ['skin_slug' => 'rational-geo', 'version' => '0.7.47', 'version_epoch' => 1];
+$pkg0 = ['skin_slug' => 'rational-geo', 'version' => '0.7.47', 'version_epoch' => 0];
 $sr = ['skin' => 'rational-geo', 'ok' => true, 'version_requested' => '0.7.47', 'version_installed' => '0.7.47'];
-ep_test(skin_fleet_verify_result($sr, 1)['state'] === 'epoch_unconfirmed',
+ep_test(skin_fleet_verify_result($sr, $pkg1)['state'] === 'epoch_unconfirmed',
     'THE 11705 CASE: right bare version, no epoch reported, epoch-1 push -> NOT verified');
-ep_test(skin_fleet_verify_result($sr + ['epoch_installed' => 0], 1)['state'] === 'stale',
+ep_test(skin_fleet_verify_result($sr + ['epoch_installed' => 0], $pkg1)['state'] === 'stale',
     'right bare version but epoch 0 reported for an epoch-1 push -> stale');
-ep_test(skin_fleet_verify_result($sr + ['epoch_installed' => 1], 1)['state'] === 'verified',
+ep_test(skin_fleet_verify_result($sr + ['epoch_installed' => 1], $pkg1)['state'] === 'verified',
     'version and epoch both match -> verified');
-ep_test(skin_fleet_verify_result($sr, 0)['state'] === 'verified',
+ep_test(skin_fleet_verify_result($sr, $pkg0)['state'] === 'verified',
     'a push with no epoch is verified by the bare version, exactly as before');
-ep_test(skin_fleet_verify_result(['skin' => 'x', 'version_requested' => '1.3.25', 'version_installed' => '1.3.24'], 0)['state'] === 'stale',
+ep_test(skin_fleet_verify_result(['skin' => 'x', 'version_installed' => '1.3.24'], ['skin_slug' => 'x', 'version' => '1.3.25'])['state'] === 'stale',
     'a different version is still stale');
-ep_test(skin_fleet_verify_result(['skin' => 'x', 'version_requested' => '1.3.25'], 0)['state'] === 'unverified',
+ep_test(skin_fleet_verify_result(['skin' => 'x', 'version_requested' => '1.3.25'], ['skin_slug' => 'x', 'version' => '1.3.25'])['state'] === 'unverified',
     'no version reported is still unverified');
-ep_test(str_contains(skin_fleet_verify_result($sr + ['epoch_installed' => 0], 1)['label'], 'wanted 1:0.7.47, has 0:0.7.47'),
+ep_test(str_contains(skin_fleet_verify_result($sr + ['epoch_installed' => 0], $pkg1)['label'], 'wanted 1:0.7.47, has 0:0.7.47'),
     'and the stale line names both epochs');
+
+// ---------------------------------------------------------------------------
+// 6. JUDGED AGAINST THE HUB'S PACKAGE, NOT THE SPOKE'S ECHO (Codex, room 11713).
+// ---------------------------------------------------------------------------
+$echo46 = ['skin' => 'rational-geo', 'ok' => true, 'version_requested' => '0.7.46',
+           'version_installed' => '0.7.46', 'epoch_installed' => 1];
+ep_test(skin_fleet_verify_result($echo46, $pkg1)['state'] === 'stale',
+    'THE 11713 CASE: hub sent 0.7.47, reply echoes 0.7.46/0.7.46 epoch 1 -> stale, not verified');
+$good = $sr + ['epoch_installed' => 1];
+$v = skin_fleet_verify_push([$pkg1], [$good]);
+ep_test(count($v['verified']) === 1 && !$v['stale'] && !$v['unverified'] && !$v['epoch_unconfirmed'],
+    'one package, one matching row -> verified');
+$v = skin_fleet_verify_push([$pkg1], [$echo46]);
+ep_test(count($v['verified']) === 0 && count($v['stale']) === 1, 'the 11713 echo through the whole-reply check -> stale');
+$alfred = ['skin_slug' => 'alfred', 'version' => '0.7.36', 'version_epoch' => 1];
+$v = skin_fleet_verify_push([$pkg1, $alfred], [$good, $good]);
+ep_test(count($v['verified']) === 0 && count($v['unverified']) === 2,
+    'a duplicate row for one slug cannot stand in for another: both slugs left unverified (got '
+    . count($v['verified']) . ' verified, ' . count($v['unverified']) . ' unverified)');
+$v = skin_fleet_verify_push([$alfred], [$good]);
+ep_test(count($v['verified']) === 0 && count($v['unverified']) === 2,
+    'a row for a skin that was not sent counts for nothing, and the sent one is unverified');
+$v = skin_fleet_verify_push([$pkg1], []);
+ep_test(count($v['unverified']) === 1, 'a package with no row at all is unverified');
+$v = skin_fleet_verify_push([$pkg1], [['skin' => 'rational-geo', 'ok' => false, 'message' => 'x']]);
+ep_test(!$v['verified'] && !$v['unverified'] && !$v['stale'],
+    'a failed row is left to the failed count, not double-reported');
 
 // The spoke's own epoch reader, lifted from core/multisite-api.php and run
 // against the checkout's skins, compared with the raw manifest.
@@ -190,8 +219,12 @@ ep_test(str_contains($api_code, "'epoch_installed'   => \$ms_skin_epoch_on_disk(
     'each reinstall-all result carries epoch_installed');
 ep_test(str_contains((string)$code, "'version_epoch' => (int)(\$rskin['version_epoch'] ?? 0)"),
     'each bulk package says which epoch it is for');
-ep_test(str_contains((string)$code, 'skin_fleet_verify_result($sr, $want_epochs['),
-    'the hub verifies each spoke result through skin_fleet_verify_result, with the epoch from its own packages');
+ep_test(str_contains((string)$code, '$verdict = skin_fleet_verify_push($packages,'),
+    'the hub judges each reply through skin_fleet_verify_push against its own packages');
+ep_test(str_contains((string)$code, "count(\$verdict['verified']) === count(\$packages)"),
+    'a site is OK only when every package it was sent is verified');
+ep_test(!str_contains((string)$code, 'version_requested'),
+    'the hub no longer reads the spoke\'s echoed version_requested at all');
 ep_test(str_contains((string)$code, '&& empty($epoch_unconfirmed)'),
     'an unconfirmed epoch makes the site result not OK');
 ep_test(str_contains((string)$code, '$installed_epoch !== $reg_epoch'),

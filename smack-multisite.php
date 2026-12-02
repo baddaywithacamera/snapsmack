@@ -1242,28 +1242,22 @@ if (isset($_POST['push_all_skins_all_spokes'])) {
                     // So compare what came back against what was asked for,
                     // and where a spoke cannot say, report NOT VERIFIED
                     // rather than counting it as done. (SS-1023.)
-                    $stale = [];
-                    $unverified = [];
-                    $epoch_unconfirmed = [];
-                    // The epoch each package was FOR, from the hub's own
-                    // registry entry -- never trusted from the spoke's echo.
-                    $want_epochs = [];
-                    foreach ($packages as $pkg) {
-                        $want_epochs[(string)$pkg['skin_slug']] = (int)($pkg['version_epoch'] ?? 0);
-                    }
-                    foreach ((array)($data['results'] ?? []) as $sr) {
-                        if (!is_array($sr) || empty($sr['ok'])) continue;
-                        $check = skin_fleet_verify_result($sr, $want_epochs[(string)($sr['skin'] ?? '')] ?? 0);
-                        if ($check['state'] === 'unverified')        $unverified[] = $check['label'];
-                        elseif ($check['state'] === 'stale')         $stale[] = $check['label'];
-                        elseif ($check['state'] === 'epoch_unconfirmed') $epoch_unconfirmed[] = $check['label'];
-                    }
+                    // Judged against the HUB's own packages -- slug, version
+                    // and epoch -- never the spoke's echo. Each package needs
+                    // exactly one successful row for its own slug; a stray,
+                    // duplicate or missing row leaves the site unverified
+                    // (rooms 11705, 11713).
+                    $verdict = skin_fleet_verify_push($packages, (array)($data['results'] ?? []));
+                    $stale             = $verdict['stale'];
+                    $unverified        = $verdict['unverified'];
+                    $epoch_unconfirmed = $verdict['epoch_unconfirmed'];
 
                     $result['stale']      = $stale;
                     $result['unverified'] = $unverified;
                     $result['epoch_unconfirmed'] = $epoch_unconfirmed;
                     $result['ok'] = $fail_count === 0
                         && $ok_count === count($packages)
+                        && count($verdict['verified']) === count($packages)
                         && empty($stale)
                         && empty($unverified)
                         && empty($epoch_unconfirmed);
