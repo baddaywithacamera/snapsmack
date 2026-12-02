@@ -734,6 +734,18 @@ include 'core/sidebar.php';
                                value="<?php echo htmlspecialchars($edit_tags_str ?? ''); ?>"
                                placeholder="#narrative #essay #portraits">
                     </div>
+
+                    <?php
+                        // SS-1185. Shared component, so this editor and the
+                        // carousel/single editor cannot drift. $edit_post is
+                        // null when composing, which the renderer treats as
+                        // "nothing designated yet".
+                        require_once __DIR__ . '/core/portfolio-designation-controls.php';
+                        snap_portfolio_controls_render(
+                            is_array($edit_post) ? $edit_post : [],
+                            array_map(static fn($a) => ['id' => $a['id'], 'name' => $a['album_name']], $all_albums),
+                            array_map(static fn($c) => ['id' => $c['id'], 'name' => $c['cat_name']], $all_cats));
+                    ?>
                 </div>
 
                 <!-- RIGHT META: status, date, comments, hero, save -->
@@ -752,18 +764,6 @@ include 'core/sidebar.php';
                                onclick="this.showPicker()"
                                value="<?php echo $edit_post ? date('Y-m-d\TH:i', strtotime($edit_post['created_at'])) : date('Y-m-d\TH:i'); ?>">
                     </div>
-
-                    <?php
-                        // SS-1185. Shared component, so this editor and the
-                        // carousel/single editor cannot drift. $edit_post is
-                        // null when composing, which the renderer treats as
-                        // "nothing designated yet".
-                        require_once __DIR__ . '/core/portfolio-designation-controls.php';
-                        snap_portfolio_controls_render(
-                            is_array($edit_post) ? $edit_post : [],
-                            array_map(static fn($a) => ['id' => $a['id'], 'name' => $a['album_name']], $all_albums),
-                            array_map(static fn($c) => ['id' => $c['id'], 'name' => $c['cat_name']], $all_cats));
-                    ?>
 
                     <div class="lens-input-wrapper">
                         <label>PUBLIC SIGNALS (COMMENTS)?</label>
