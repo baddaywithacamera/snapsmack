@@ -505,7 +505,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
             <div class="scale-layout">
                 <div class="scale-media">
-                    <button type="button" class="scale-shot" data-lightbox="<?php echo htmlspecialchars(ss_site_image_url('img/fleet-view-no-backup.png')); ?>" data-lightbox-caption="1 hub, 27 spokes, one dashboard" aria-label="Open a full-size screenshot showing 1 hub and 27 spokes in one dashboard"><img src="<?php echo htmlspecialchars(ss_site_image_url('img/fleet-view-no-backup.png')); ?>" alt="1 hub, 27 spokes, one dashboard" width="1832" height="1706" loading="lazy"></button>
+                    <button type="button" class="scale-shot" data-lightbox="<?php echo htmlspecialchars(ss_site_image_url('img/fleet-view-no-backup.png')); ?>" data-lightbox-caption="1 hub, 27 spokes, one dashboard" aria-label="Open a full-size screenshot showing 1 hub and 27 spokes in one dashboard"><img src="<?php echo htmlspecialchars(ss_site_image_url('img/fleet-view-no-backup.png')); ?>" alt="1 hub, 27 spokes, one dashboard" width="1920" height="1846" loading="lazy"></button>
                 </div>
                 <div class="scale-copy">
                     <div class="scale-heading">
