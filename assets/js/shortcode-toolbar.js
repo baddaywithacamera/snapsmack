@@ -169,6 +169,13 @@
 
     // --- Image shortcode: open asset picker if available, else fallback prompts ---
     function insertImage(textarea) {
+        // Room 11628: a longform POST inserts from its own photos (the Gallery
+        // picker, opened on this post's bucket). Only static pages use the
+        // Media / Asset Library. Same textarea test the preview uses below.
+        if (textarea && textarea.id === 'long-content' && typeof window.ssOpenPostGalleryPicker === 'function') {
+            window.ssOpenPostGalleryPicker();
+            return;
+        }
         if (typeof window.ssOpenAssetPicker === 'function') {
             window.ssOpenAssetPicker('shortcode', textarea);
         } else {

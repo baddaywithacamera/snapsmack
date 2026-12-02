@@ -12,6 +12,7 @@
  *     data-post-id      the post being edited, 0 for a new post
  *     data-slug-edited  1 when the post already has a slug
  *     data-base         BASE_URL
+ * Room 11628/11630 changes are applied on top of the moved code and marked.
  *
  * Top-level names stay global, exactly as they were in the inline block.
  *
@@ -136,6 +137,10 @@ document.getElementById('mosaic-modal').addEventListener('click', function (e) {
     var dirty      = false;   // unsaved changes?
     var searchTimer = null;
 
+    // Room 11628: the toolbar IMG button inserts from this post's own photos,
+    // including picks not saved yet. The Gallery picker reads the live list here.
+    window.ssLongformBucketIds = function () { return bucketIds.slice(); };
+
     var statusEl = document.getElementById('bucket-status');
     var picker   = document.getElementById('bucket-picker');
     var grid     = document.getElementById('bucket-grid');
@@ -217,7 +222,7 @@ document.getElementById('mosaic-modal').addEventListener('click', function (e) {
             if (!im) return;
             // object-fit:contain — the shape of a photo is the thing that matters
             // when these are headed for an arrangement.
-            html += '<div style="position:relative;width:72px;height:72px;border:1px solid var(--border);'
+            html += '<div data-drag-id="' + id + '" draggable="true" style="position:relative;width:72px;height:72px;border:1px solid var(--border);'
                   + 'border-radius:3px;overflow:hidden;flex-shrink:0;background:var(--input-bg, #111);" title="' + esc(im.name || '') + '">'
                   + '<img src="' + BASE + im.path + '" class="img-contain" loading="lazy" alt="">'
                   + '<button type="button" data-remove="' + id + '" title="Remove from bucket" aria-label="Remove from bucket"'
@@ -235,7 +240,7 @@ document.getElementById('mosaic-modal').addEventListener('click', function (e) {
             var im = known[id];
             if (!im) return;
             var inBucket = bucketIds.indexOf(id) !== -1;
-            html += '<div data-pick="' + id + '" title="' + esc(im.name || '') + '"'
+            html += '<div data-pick="' + id + '" data-drag-id="' + id + '" draggable="true" title="' + esc(im.name || '') + '"'
                   + ' style="cursor:pointer;position:relative;aspect-ratio:1;border:2px solid '
                   + (inBucket ? 'var(--accent)' : 'transparent') + ';border-radius:3px;overflow:hidden;background:var(--input-bg, #111);">'
                   + '<img src="' + BASE + im.path + '" class="img-contain" loading="lazy" alt="">';
@@ -276,6 +281,21 @@ document.getElementById('mosaic-modal').addEventListener('click', function (e) {
         markDirty();
         renderGrid();
         renderStrip();
+    });
+
+    // Room 11630: dragging a bucket photo into the body must drop the Gallery
+    // shortcode, the same one the GALLERY button inserts. Left to the browser,
+    // dragging the <img> drops its src: the 900px aspect THUMBNAIL (a_*.jpg),
+    // which then renders stretched across the column. The shortcode lets the
+    // site render the original at the size the post asks for.
+    panel.addEventListener('dragstart', function (e) {
+        var tile = e.target && e.target.closest ? e.target.closest('[data-drag-id]') : null;
+        if (!tile || !e.dataTransfer) return;
+        var id = parseInt(tile.getAttribute('data-drag-id'), 10);
+        if (!id) return;
+        e.dataTransfer.clearData();   // drop the browser's own URL and HTML for the <img>
+        e.dataTransfer.setData('text/plain', '\n\n[img:g' + id + '|full|center|100]\n\n');
+        e.dataTransfer.effectAllowed = 'copy';
     });
 
     strip.addEventListener('click', function (e) {
