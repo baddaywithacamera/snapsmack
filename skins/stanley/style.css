@@ -120,6 +120,7 @@ body.stanley :focus-visible {
     font: bold 62px/1.08 "Trebuchet MS", "Lucida Grande", Verdana, sans-serif;
 }
 
+#stanley-header a.stanley-blog-title,
 .stanley-blog-title a,
 .stanley-blog-title a:visited,
 .stanley-blog-title a:hover {
