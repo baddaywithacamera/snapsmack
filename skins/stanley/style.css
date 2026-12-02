@@ -239,6 +239,13 @@ body.stanley :focus-visible {
     margin: 12px 0;
 }
 
+/* At the two-column width, align Pages with the first feed photograph. */
+@media (min-width: 1286px) {
+    body.stanley:not(.stanley-other-side-active) #stanley-page.has-sidebar:has(.stanley-post-summary:first-child > .summary-thumb) #stanley-sidebar {
+        padding-top: 7px;
+    }
+}
+
 .summary-thumb img,
 .featured-media img {
     display: block;
