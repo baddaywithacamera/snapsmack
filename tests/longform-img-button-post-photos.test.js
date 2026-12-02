@@ -144,6 +144,59 @@ function runPicker(opts) {
     return { els, requests, window };
 }
 
+/**
+ * Like runPicker, but answers the gallery request with the images given and
+ * exposes a way to click a rendered tile (els.__pick), so an insert can run.
+ */
+function runPickerWithGrid(opts) {
+    const textarea = fakeElement({ id: 'long-content' });
+    textarea.selectionStart = 0;
+    textarea.selectionEnd = 0;
+    const cells = [];
+    const grid = fakeElement({ 'data-base': '/', 'data-post-id': String(opts.postId) });
+    grid.appendChild = (c) => { cells.push(c); return c; };
+    const els = {
+        'gallery-insert-btn': fakeElement(),
+        'long-cover-btn': fakeElement(),
+        'gallery-pick-modal': fakeElement(),
+        'gallery-pick-grid': grid,
+        'gallery-pick-search': fakeElement(),
+        'gallery-pick-close': fakeElement(),
+        'gallery-pick-empty': fakeElement(),
+        'long-content': textarea,
+        'gallery-pick-scope': fakeElement(),
+    };
+    let pendingXhr = null;
+    function FakeXHR() {}
+    FakeXHR.prototype.open = function () {};
+    FakeXHR.prototype.send = function () { pendingXhr = this; };
+    const window = {};
+    if (opts.liveBucket !== undefined) window.ssLongformBucketIds = () => opts.liveBucket.slice();
+    const sandbox = {
+        window,
+        document: {
+            getElementById: (id) => els[id] || null,
+            addEventListener() {},
+            createElement: () => fakeElement(),
+        },
+        Event: function Event(type, init) { this.type = type; this.bubbles = !!(init && init.bubbles); },
+        XMLHttpRequest: FakeXHR,
+        setTimeout, clearTimeout, encodeURIComponent, parseInt, Math, Array, String, JSON,
+    };
+    textarea.dispatchEvent = function (event) { this.fire(event.type, event); return true; };
+    vm.createContext(sandbox);
+    vm.runInContext(pickerSrc, sandbox, { filename: 'smack-longform-gallery-picker.js' });
+    els.__pick = (img) => {
+        pendingXhr.status = 200;
+        pendingXhr.responseText = JSON.stringify({ images: [img] });
+        pendingXhr.onload();
+        const cell = cells[cells.length - 1];
+        assert.ok(cell, 'a tile was rendered for the picked photo');
+        cell.fire('click');
+    };
+    return { window, els };
+}
+
 test('IMG on a saved post requests exactly the photos in the bucket on screen, unsaved picks included', () => {
     const { window, requests, els } = runPicker({ postId: 42, liveBucket: [7, 9, 13] });
     window.ssOpenPostGalleryPicker();
@@ -174,6 +227,16 @@ test('GALLERY button is unchanged: whole Gallery, no scope switch', () => {
     assert.equal(requests.length, 1);
     assert.ok(!/ids=|bucket_post_id/.test(requests[0]), requests[0]);
     assert.equal(els['gallery-pick-scope'].style.display, 'none');
+});
+
+test('picking a photo tells the editor the text changed, so the image-card panel shows it (room 11633)', () => {
+    const { window, els } = runPickerWithGrid({ postId: 42, liveBucket: [1] });
+    const events = [];
+    els['long-content'].addEventListener('input', (e) => events.push(e.type));
+    window.ssOpenPostGalleryPicker();
+    els.__pick({ id: 1, img_title: 'Orange pumpkin', img_file: 'img_uploads/g1.jpg' });
+    assert.match(els['long-content'].value, /\[img:g1\|full\|center\|100\]/);
+    assert.deepEqual(events, ['input'], 'exactly one input event after the insert');
 });
 
 test('cover picker is unchanged: it still reads the SAVED bucket', () => {
