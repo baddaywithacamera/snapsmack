@@ -13,7 +13,6 @@ body.stanley.stanley-other-side-active {
     --stanley-2024-ink: #2d3136;
     --stanley-2024-rule: #d9d6d2;
     --stanley-2024-nav: #2d3136;
-    --stanley-2024-photo: none;
     background: var(--stanley-2024-ground);
     color: var(--stanley-2024-ink);
     font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -43,7 +42,7 @@ body.stanley.stanley-other-side-active #stanley-header {
     border-radius: 8px 8px 0 0;
     background:
         linear-gradient(rgba(20, 24, 27, .30), rgba(20, 24, 27, .30)),
-        var(--stanley-2024-photo),
+        var(--stanley-2024-photo, var(--stanley-header-photo)),
         linear-gradient(135deg, #74858b 0%, #c4b79d 48%, #59696f 100%);
     background-position: center;
     background-size: cover;
@@ -76,6 +75,15 @@ body.stanley.stanley-other-side-active .stanley-blog-title {
     font-size: clamp(44px, 6vw, 76px);
     font-weight: 500;
     letter-spacing: .025em;
+}
+
+body.stanley.stanley-other-side-active #stanley-header .site-logo {
+    display: block;
+    margin-inline: auto;
+}
+
+body.stanley.stanley-other-side-active #stanley-header .site-logo + .site-title-text {
+    display: none;
 }
 
 body.stanley.stanley-other-side-active .stanley-blog-desc {
