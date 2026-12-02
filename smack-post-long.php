@@ -322,6 +322,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_long'])) {
 
     $content_html = smack_autop_long($raw_content);
 
+    // Room 11656 (Sean's ruling): photos reach a longform post THROUGH its
+    // bucket, and the bucket and the post text stay in step. So saving the post
+    // saves the bucket the editor holds, unsaved picks included; on a brand-new
+    // post this is what creates its bucket. ABSENT IS NOT OFF: a form without
+    // the field (an older page, the API) leaves the stored bucket alone.
+    $bucket_from_form = null;
+    if (array_key_exists('bucket_image_ids', $_POST)) {
+        $decoded = json_decode((string)$_POST['bucket_image_ids'], true);
+        $bucket_from_form = is_array($decoded) ? $decoded : null;
+    }
+    $bucket_note = '';
+    $save_bucket_with_post = function (int $pid) use ($pdo, $bucket_from_form, &$bucket_note): void {
+        if ($bucket_from_form === null) return;
+        try {
+            snap_bucket_save($pdo, $pid, $bucket_from_form);
+        } catch (PDOException $e) {
+            $bucket_note = '+%E2%80%94+BUCKET+NOT+SAVED';   // the post saved; say plainly that the bucket did not
+        }
+    };
+
     if ($post_id) {
         // UPDATE
         $upd = $pdo->prepare("
@@ -350,9 +370,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_long'])) {
             $pdo->prepare("INSERT IGNORE INTO snap_post_album_map (post_id, album_id) VALUES (?, ?)")->execute([$post_id, (int)$aid]);
         }
         snap_sync_tags($pdo, $post_id, $title . ' ' . $manual_tags);
+        $save_bucket_with_post($post_id);
         require_once __DIR__ . '/core/page-cache.php';
         page_cache_purge_all();
-        header("Location: smack-post-long.php?msg=TRANSMISSION+UPDATED&edit=" . $post_id);
+        header("Location: smack-post-long.php?msg=TRANSMISSION+UPDATED" . $bucket_note . "&edit=" . $post_id);
         exit;
     } else {
         // INSERT
@@ -378,9 +399,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_long'])) {
             $pdo->prepare("INSERT IGNORE INTO snap_post_album_map (post_id, album_id) VALUES (?, ?)")->execute([$new_id, (int)$aid]);
         }
         snap_sync_tags($pdo, $new_id, $title . ' ' . $manual_tags);
+        $save_bucket_with_post($new_id);
         require_once __DIR__ . '/core/page-cache.php';
         page_cache_purge_all();
-        header("Location: smack-post-long.php?msg=TRANSMISSION+LIVE&edit=" . $new_id);
+        header("Location: smack-post-long.php?msg=TRANSMISSION+LIVE" . $bucket_note . "&edit=" . $new_id);
         exit;
     }
 }
@@ -598,15 +620,14 @@ include 'core/sidebar.php';
             </div>
 
             <?php $bucket_post_id_form = $edit_post ? (int)$edit_post['id'] : 0; ?>
-            <?php if (!$bucket_post_id_form): ?>
-                <?php /* A bucket belongs to a post, and a post that has never been
-                         saved has no id to belong to. Say so plainly rather than
-                         showing a picker that silently discards what you choose. */ ?>
-                <p class="dim" style="font-size:12px;margin:0;">
-                    Save this post once — as a <strong>Draft</strong> is fine — and the bucket appears here.
-                    Then pick the photos you are writing from, and the mosaic builder will show only those.
-                </p>
-            <?php else: ?>
+            <?php /* Room 11656 (Sean's ruling): every photo reaches a longform post
+                     through its bucket, so a NEW post has a working bucket at once.
+                     Before the first save it lives on the page and travels with the
+                     post form in this field; saving the post stores it as the
+                     post's real bucket. The field always carries the full list, so
+                     a later post save keeps the bucket and the text in step. */ ?>
+            <input type="hidden" name="bucket_image_ids" id="bucket-image-ids"
+                   value="<?php echo htmlspecialchars(json_encode(snap_bucket_ids($pdo, $bucket_post_id_form)), ENT_QUOTES); ?>">
                 <div id="bucket-selected"
                      style="display:flex;flex-wrap:wrap;gap:8px;min-height:76px;padding:12px;border:1px solid var(--border);border-radius:3px;background:var(--input-bg);"></div>
 
@@ -621,11 +642,13 @@ include 'core/sidebar.php';
                     <button type="button" id="bucket-save-btn" class="bkt-btn bkt-save" disabled>Save bucket</button>
                 </div>
 
+                <?php if ($bucket_post_id_form): ?>
                 <div>
                     <a id="bucket-mosaic-link" href="smack-mosaics.php?new=1&amp;post=<?php echo $bucket_post_id_form; ?>"
                        target="_blank" class="bkt-link">Build a mosaic from this bucket →</a>
                     <span class="bkt-hint">save first, or the builder won't see your latest picks</span>
                 </div>
+                <?php endif; ?>
 
                 <!-- BUCKET PICKER (hidden until asked for) -->
                 <div id="bucket-picker" style="display:none;margin-top:12px;border:1px solid var(--border);border-radius:3px;padding:12px;background:var(--card-bg);">
@@ -644,7 +667,6 @@ include 'core/sidebar.php';
                              tiles as text instead of selecting photos. */ ?>
                     <div id="bucket-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px;max-height:340px;overflow-y:auto;user-select:none;"></div>
                 </div>
-            <?php endif; ?>
         </div>
 
         <!-- META SIDEBAR ROW -->
@@ -910,13 +932,16 @@ include 'core/sidebar.php';
         </div>
         <input type="text" id="gallery-pick-search" placeholder="Search titles, descriptions, tags…"
                style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:3px;background:var(--input-bg);color:var(--text);font-size:13px;margin-bottom:12px;box-sizing:border-box;">
-        <?php if ($edit_post): ?>
-        <div id="gallery-pick-scope" style="display:none;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 14px;" aria-label="Choose cover image source">
+        <?php /* Room 11656: rendered for NEW posts too. A new post has a bucket
+                 on the page, and IMG opens on it; the empty-bucket message tells
+                 the author to choose ALL GALLERY IMAGES, so the button must exist.
+                 The picker script keeps it hidden for a cover on a new post, as
+                 before, because the cover reads the SAVED bucket. */ ?>
+        <div id="gallery-pick-scope" style="display:none;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 14px;" aria-label="Choose image source">
             <span style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-right:3px;">Source</span>
             <button type="button" class="gallery-orientation-filter is-active" data-scope="bucket" aria-pressed="true">THIS POST'S BUCKET</button>
             <button type="button" class="gallery-orientation-filter" data-scope="all" aria-pressed="false">ALL GALLERY IMAGES</button>
         </div>
-        <?php endif; ?>
         <div id="gallery-width-control" style="display:flex;align-items:center;gap:12px;margin:0 0 14px;">
             <label for="gallery-pick-width" style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;">Display width</label>
             <input type="range" id="gallery-pick-width" min="20" max="100" step="5" value="100" style="flex:1;">
@@ -972,339 +997,5 @@ include 'core/sidebar.php';
 <script src="assets/js/smack-longform-image-blocks.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <script src="assets/js/ss-engine-longform-cover-crop.js"></script>
 
-<script>
-// --- Slug auto-generation ---
-var _slugManuallyEdited = <?php echo ($edit_post && !empty($edit_post['slug'])) ? 'true' : 'false'; ?>;
-var _slugField = document.getElementById('long-slug');
-var _titleField = document.getElementById('long-title');
-
-function slugify(s) {
-    return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-}
-_titleField.addEventListener('input', function () {
-    if (!_slugManuallyEdited) {
-        _slugField.value = slugify(this.value);
-    }
-});
-_slugField.addEventListener('input', function () {
-    _slugManuallyEdited = (this.value.trim() !== '');
-});
-_slugField.addEventListener('blur', function () {
-    if (this.value.trim() === '') _slugManuallyEdited = false;
-});
-
-// --- Multi-select label updater for long post form ---
-function updateLabelLong(labelId, dropId, defaultText) {
-    var drop  = document.getElementById(dropId);
-    var label = document.getElementById(labelId);
-    var checked = drop.querySelectorAll('input[type=checkbox]:checked');
-    if (checked.length === 0) {
-        label.textContent = defaultText;
-    } else {
-        var names = [];
-        checked.forEach(function (cb) {
-            var span = cb.parentNode.querySelector('.cat-name-text');
-            if (span) names.push(span.textContent.trim());
-        });
-        label.textContent = names.join(', ');
-    }
-}
-
-// --- MOSAIC INSERT ---
-function openMosaicModal() {
-    var modal = document.getElementById('mosaic-modal');
-    var list  = document.getElementById('mosaic-modal-list');
-    modal.style.display = 'block';
-    list.innerHTML = '<p class="dim text-12 p-10">Loading…</p>';
-    var xhr = new XMLHttpRequest();
-    xhr.open('GET', 'smack-post-long.php?ajax=mosaics', true);
-    xhr.onload = function () {
-        if (xhr.status !== 200) {
-            list.innerHTML = '<p class="dim text-12 p-10">Failed to load mosaics.</p>';
-            return;
-        }
-        var mosaics = JSON.parse(xhr.responseText);
-        if (!mosaics.length) {
-            list.innerHTML = '<p class="dim text-12 p-10">No mosaics yet. <a href="smack-mosaics.php?new=1<?php echo $edit_post ? '&amp;post=' . (int)$edit_post['id'] : ''; ?>" target="_blank" style="color:var(--link);">Build one →</a></p>';
-            return;
-        }
-        var html = '';
-        mosaics.forEach(function (m) {
-            html += '<div onclick="insertMosaic(' + m.id + ')" style="'
-                  + 'cursor:pointer;padding:10px 14px;border:1px solid var(--border);border-radius:3px;'
-                  + 'margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;'
-                  + 'transition:background .15s;"'
-                  + ' onmouseover="this.style.background=\'var(--hover-bg)\'"'
-                  + ' onmouseout="this.style.background=\'\'">'
-                  + '<span style="font-size:13px;">' + m.title + '</span>'
-                  + '<code style="font-size:11px;color:var(--dim);">[mosaic:' + m.id + ']</code>'
-                  + '</div>';
-        });
-        list.innerHTML = html;
-    };
-    xhr.send();
-}
-function closeMosaicModal() {
-    document.getElementById('mosaic-modal').style.display = 'none';
-}
-function insertMosaic(id) {
-    var sc = '[mosaic:' + id + ']';
-    var ta = document.getElementById('long-content');
-    var start = ta.selectionStart, end = ta.selectionEnd;
-    var before = ta.value.substring(0, start);
-    var after  = ta.value.substring(end);
-    // Insert on its own line with surrounding blank lines
-    var insert = '\n\n' + sc + '\n\n';
-    ta.value = before + insert + after;
-    ta.selectionStart = ta.selectionEnd = start + insert.length;
-    ta.focus();
-    closeMosaicModal();
-}
-document.getElementById('mosaic-insert-btn').addEventListener('click', openMosaicModal);
-document.getElementById('mosaic-modal').addEventListener('click', function (e) {
-    if (e.target === this) closeMosaicModal();
-});
-
-// --- BUCKET: this post's working set of Gallery photos ---
-// Whole block is inert on an unsaved post — there is no post id for a bucket to
-// belong to, so the panel renders an explanation instead of these controls.
-(function () {
-    var panel = document.getElementById('bucket-panel');
-    var strip = document.getElementById('bucket-selected');
-    if (!panel || !strip) return;
-
-    var POST_ID    = <?php echo $edit_post ? (int)$edit_post['id'] : 0; ?>;
-    var BASE       = <?php echo json_encode(BASE_URL); ?>;
-    var bucketIds  = [];      // ordered image ids in the bucket
-    var known      = {};      // id → {id, name, path} for everything seen this session
-    var gridOrder  = [];      // ids currently listed in the picker
-    var lastPickIndex = null; // anchor for shift-click range selection
-    var dirty      = false;   // unsaved changes?
-    var searchTimer = null;
-
-    var statusEl = document.getElementById('bucket-status');
-    var picker   = document.getElementById('bucket-picker');
-    var grid     = document.getElementById('bucket-grid');
-    var countEl  = document.getElementById('bucket-count');
-    var searchEl = document.getElementById('bucket-search');
-    var hideUsedEl = document.getElementById('bucket-hide-used');
-
-    function esc(s) {
-        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
-                        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
-
-    var saveBtn = document.getElementById('bucket-save-btn');
-
-    function setStatus(msg) {
-        statusEl.textContent = msg;
-    }
-
-    // Clean: quiet count, save disabled (nothing to save). Dirty: save lights
-    // accent and enables, so the signal to save lives on the button you press.
-    function setClean(count) {
-        dirty = false;
-        setStatus(count ? count + ' photo' + (count === 1 ? '' : 's') + ' saved' : 'Empty');
-        if (saveBtn) { saveBtn.classList.remove('is-dirty'); saveBtn.disabled = true; }
-    }
-
-    function markDirty() {
-        dirty = true;
-        setStatus(bucketIds.length + ' photo' + (bucketIds.length === 1 ? '' : 's') + ' — unsaved');
-        if (saveBtn) { saveBtn.classList.add('is-dirty'); saveBtn.disabled = false; }
-    }
-
-    function load(q) {
-        var url = 'smack-post-long.php?ajax=bucket&post_id=' + POST_ID
-                + (q ? '&q=' + encodeURIComponent(q) : '')
-                + (hideUsedEl && hideUsedEl.checked ? '&unused=1' : '');
-        var xhr = new XMLHttpRequest();
-        xhr.open('GET', url, true);
-        xhr.onload = function () {
-            if (xhr.status !== 200) { setStatus('Could not load the gallery.', true); return; }
-            var resp;
-            try { resp = JSON.parse(xhr.responseText); }
-            catch (e) { setStatus('Could not load the gallery.', true); return; }
-
-            gridOrder = [];
-            lastPickIndex = null;   // grid order just changed; the old anchor is meaningless
-            (resp.images || []).forEach(function (im) {
-                known[im.id] = im;
-                gridOrder.push(parseInt(im.id, 10));
-            });
-            // Known so the strip can draw them, but NOT in gridOrder — the grid
-            // shows what the search asked for, the strip shows the bucket.
-            (resp.extra || []).forEach(function (im) { known[im.id] = im; });
-            // Only adopt the SAVED bucket on the first load. Re-reading it after
-            // a search would throw away picks not yet saved.
-            if (!dirty) {
-                bucketIds = (resp.bucket || []).map(function (n) { return parseInt(n, 10); });
-                setClean(bucketIds.length);
-            }
-            // A capped list must never look like the whole list.
-            countEl.textContent = resp.capped
-                ? 'Showing the ' + resp.shown + ' newest of ' + resp.total + (resp.unused ? ' unused' : '') + ' photos — search by name to reach the rest.'
-                : 'Showing all ' + resp.total + (resp.unused ? ' unused' : '') + ' photo' + (resp.total === 1 ? '' : 's') + '.';
-            renderGrid();
-            renderStrip();
-        };
-        xhr.send();
-    }
-
-    function renderStrip() {
-        if (!bucketIds.length) {
-            strip.innerHTML = '<p class="dim" style="padding:10px;margin:0;font-size:12px;">'
-                            + 'Nothing in the bucket yet. Add the photos this post is built from.</p>';
-            return;
-        }
-        var html = '';
-        bucketIds.forEach(function (id) {
-            var im = known[id];
-            if (!im) return;
-            // object-fit:contain — the shape of a photo is the thing that matters
-            // when these are headed for an arrangement.
-            html += '<div style="position:relative;width:72px;height:72px;border:1px solid var(--border);'
-                  + 'border-radius:3px;overflow:hidden;flex-shrink:0;background:var(--input-bg, #111);" title="' + esc(im.name || '') + '">'
-                  + '<img src="' + BASE + im.path + '" class="img-contain" loading="lazy" alt="">'
-                  + '<button type="button" data-remove="' + id + '" title="Remove from bucket" aria-label="Remove from bucket"'
-                  + ' style="position:absolute;top:2px;right:2px;background:rgba(0,0,0,.7);border:none;color:var(--danger, #ff5555);'
-                  + 'cursor:pointer;width:20px;height:20px;border-radius:50%;font-size:13px;line-height:1;padding:0;'
-                  + 'display:flex;align-items:center;justify-content:center;">×</button>'
-                  + '</div>';
-        });
-        strip.innerHTML = html;
-    }
-
-    function renderGrid() {
-        var html = '';
-        gridOrder.forEach(function (id) {
-            var im = known[id];
-            if (!im) return;
-            var inBucket = bucketIds.indexOf(id) !== -1;
-            html += '<div data-pick="' + id + '" title="' + esc(im.name || '') + '"'
-                  + ' style="cursor:pointer;position:relative;aspect-ratio:1;border:2px solid '
-                  + (inBucket ? 'var(--accent)' : 'transparent') + ';border-radius:3px;overflow:hidden;background:var(--input-bg, #111);">'
-                  + '<img src="' + BASE + im.path + '" class="img-contain" loading="lazy" alt="">';
-            if (inBucket) {
-                html += '<div style="position:absolute;top:3px;right:3px;background:var(--accent);color:var(--text-muted, #111);'
-                      + 'border-radius:50%;width:18px;height:18px;display:flex;align-items:center;'
-                      + 'justify-content:center;font-size:11px;font-weight:700;">&#10003;</div>';
-            }
-            html += '</div>';
-        });
-        grid.innerHTML = html || '<p style="color:var(--dim);font-size:12px;grid-column:1/-1;">No photos match.</p>';
-    }
-
-    // Delegated clicks: the grid and strip are re-rendered constantly, so
-    // per-tile handlers would be rebound on every keystroke of a search.
-    // lastPickIndex is the anchor for shift-click range selection; reset on
-    // every load() because the grid order changes with search/scope.
-    grid.addEventListener('click', function (e) {
-        var tile = e.target.closest('[data-pick]');
-        if (!tile) return;
-        var id  = parseInt(tile.getAttribute('data-pick'), 10);
-        var idx = gridOrder.indexOf(id);
-
-        if (e.shiftKey && lastPickIndex !== null && idx !== -1) {
-            // Shift-click grabs the whole run between the last photo you clicked
-            // and this one — and ADDS them (never toggles off), so dragging a
-            // range can only ever build the selection, not silently gut it.
-            var lo = Math.min(lastPickIndex, idx), hi = Math.max(lastPickIndex, idx);
-            for (var k = lo; k <= hi; k++) {
-                var rid = gridOrder[k];
-                if (bucketIds.indexOf(rid) === -1) bucketIds.push(rid);
-            }
-        } else {
-            var i = bucketIds.indexOf(id);
-            if (i === -1) bucketIds.push(id); else bucketIds.splice(i, 1);
-        }
-        lastPickIndex = idx;
-        markDirty();
-        renderGrid();
-        renderStrip();
-    });
-
-    strip.addEventListener('click', function (e) {
-        var btn = e.target.closest('[data-remove]');
-        if (!btn) return;
-        var id = parseInt(btn.getAttribute('data-remove'), 10);
-        var i  = bucketIds.indexOf(id);
-        if (i !== -1) {
-            bucketIds.splice(i, 1);
-            markDirty();
-            renderGrid();
-            renderStrip();
-        }
-    });
-
-    document.getElementById('bucket-add-btn').addEventListener('click', function () {
-        var open = picker.style.display !== 'none';
-        picker.style.display = open ? 'none' : 'block';
-        if (!open && !gridOrder.length) load('');
-    });
-    document.getElementById('bucket-picker-close').addEventListener('click', function () {
-        picker.style.display = 'none';
-    });
-
-    searchEl.addEventListener('input', function () {
-        clearTimeout(searchTimer);
-        var q = searchEl.value.trim();
-        searchTimer = setTimeout(function () { load(q); }, 250);
-    });
-    if (hideUsedEl) {
-        hideUsedEl.addEventListener('change', function () {
-            load(searchEl.value.trim());
-        });
-    }
-
-    document.getElementById('bucket-save-btn').addEventListener('click', function () {
-        var btn = this;
-        btn.disabled = true;
-        setStatus('Saving…');
-        var body = 'action=save_bucket&post_id=' + POST_ID
-                 + '&image_ids=' + encodeURIComponent(JSON.stringify(bucketIds));
-        var xhr = new XMLHttpRequest();
-        xhr.open('POST', 'smack-post-long.php', true);
-        xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
-        xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
-        xhr.onload = function () {
-            btn.disabled = false;
-            var resp;
-            try { resp = JSON.parse(xhr.responseText); }
-            catch (e) {
-                // A 403 from the CSRF guard arrives as plain text, not JSON.
-                setStatus('Could not save — reload the page and try again.', true);
-                return;
-            }
-            if (resp.ok) {
-                setClean(resp.count);           // disables save, drops the accent
-            } else {
-                setStatus(resp.error || 'Could not save the bucket.');
-            }
-        };
-        xhr.onerror = function () {
-            btn.disabled = false;
-            setStatus('Could not save — check your connection and try again.', true);
-        };
-        xhr.send(body);
-    });
-
-    // Leaving with unsaved picks loses them, and the mosaic builder would then
-    // show a bucket that does not match what is on screen. BUT submitting the
-    // post itself (UPDATE TRANSMISSION / TRANSMIT) is a save, not a "leave" —
-    // it must never trigger the warning. Same for the mosaic link, which opens
-    // in a new tab. So the guard only fires on a genuine navigation away.
-    var postForm = document.getElementById('long-post-form');
-    if (postForm) postForm.addEventListener('submit', function () { dirty = false; });
-
-    window.addEventListener('beforeunload', function (e) {
-        if (!dirty) return;
-        e.preventDefault();
-        e.returnValue = '';
-    });
-
-    load('');
-}());
-
-</script>
+<script src="assets/js/smack-post-long-editor.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>" data-post-id="<?php echo $edit_post ? (int)$edit_post['id'] : 0; ?>" data-slug-edited="<?php echo ($edit_post && !empty($edit_post['slug'])) ? '1' : '0'; ?>" data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES); ?>"></script>
 <?php // ===== SNAPSMACK EOF =====

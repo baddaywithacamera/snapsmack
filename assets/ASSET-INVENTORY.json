@@ -274,6 +274,34 @@
             "purpose": "Passphrase Generator Generates memorable 6-word passphrases."
         },
         {
+            "file": "assets/js/smack-post-long-editor.js",
+            "owner": "cms",
+            "scope": "admin",
+            "registry_handle": "asset:admin:smack-post-long-editor",
+            "legacy_handle": null,
+            "callers": [
+                "smack-post-long.php",
+                "core/asset-security-reviews.php"
+            ],
+            "security_signals": [
+                "html-sink",
+                "network"
+            ],
+            "security_review": {
+                "signals": [
+                    "html-sink",
+                    "network"
+                ],
+                "reviewer": "Claude Code (mover; independent review requested in room)",
+                "review": "MOVED, not new: the 333-line inline script from smack-post-long.php (agreed-rules row #9f449e2a, SS-1041), byte for byte except its four PHP echoes, which now arrive as data-* attributes on the script tag (post id via (int) cast and parseInt, a 1/0 slug flag, BASE_URL via htmlspecialchars). NETWORK: XMLHttpRequest to same-origin admin endpoints only (smack-post-long.php ajax=bucket and save_bucket, the mosaic list); unchanged by the move. HTML-SINK, 7 innerHTML writes, all present before the move: five are literal markup or numeric ids (the mosaic link post id is an integer); the bucket strip and grid interpolate BASE plus the stored image path and the image name, the name through the file own esc(). PRE-EXISTING AND NOT CHANGED BY THIS MOVE, recorded so it is not mistaken for new: the mosaic list writes m.title into innerHTML unescaped and uses inline onclick/onmouseover handlers. The title is the admin own mosaic title from a same-origin admin endpoint. Room 11628/11630 additions add no sink: data-drag-id carries a numeric id, the dragstart handler writes text/plain to the drag, and ssLongformBucketIds returns a copy of an integer array. Room 11656 adds ssLongformBucketAdd: it takes an integer id plus a name and thumbnail path from the same-origin Gallery picker and hands them to the existing bucket strip, where the name goes through esc() and the path is prefixed with BASE exactly as for a bucket loaded from the server; it adds no new sink."
+            },
+            "enable": "loaded by the CMS where needed",
+            "family": "Admin & tool scripts (smack-*) \u2014 the CMS back office",
+            "vendor": false,
+            "requires": [],
+            "purpose": "Longform post editor (smack-post-long.php) Slug auto-generation, the mosaic insert modal, and the post's BUCKET panel."
+        },
+        {
             "file": "assets/js/smack-post-paragraphs.js",
             "owner": "cms",
             "scope": "admin",

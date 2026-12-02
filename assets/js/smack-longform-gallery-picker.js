@@ -53,14 +53,52 @@
     var orientationFilter = 'ALL';
     var sourceScope = 'all';
 
+    // Room 11628/11656: the post's bucket as it stands on screen, unsaved picks
+    // included, published by the longform editor script. Since 11656 a NEW
+    // post has a bucket too (it is saved with the post), so this no longer
+    // waits for a post id. Null when the editor script is not on the page.
+    function liveBucketIds() {
+        if (typeof window.ssLongformBucketIds !== 'function') return null;
+        var ids = window.ssLongformBucketIds();
+        return Array.isArray(ids) ? ids : null;
+    }
+
+    // Whether the bucket view can be shown in the current mode. Inserting reads
+    // the live bucket; the cover picker still reads the SAVED bucket, so for a
+    // cover it needs a saved post exactly as before.
+    function bucketScopeAvailable() {
+        if (mode !== 'cover' && liveBucketIds() !== null) return true;
+        return postId > 0;
+    }
+
+    // Room 11656: inserting a photo puts it IN the post's bucket as well.
+    function addToBucket(img) {
+        if (typeof window.ssLongformBucketAdd !== 'function' || !img) return;
+        window.ssLongformBucketAdd(img.id, {
+            name: img.img_title || '',
+            path: String(img.thumb || img.img_file || '').replace(/^\//, '')
+        });
+    }
+
     // ── MODAL ────────────────────────────────────────────────────────────────
-    function openModal(m) {
+    // startScope 'bucket' (the toolbar IMG button) opens on this post's own
+    // photos, as the cover picker already did. The GALLERY button passes
+    // nothing and still opens on the whole Gallery; what it inserts still
+    // joins the bucket (addToBucket).
+    function openModal(m, startScope) {
         mode = m;
+        var ownPhotos = mode === 'cover' || startScope === 'bucket';
         modal.style.display = 'block';
         if (titleEl) titleEl.textContent = mode === 'cover' ? 'SELECT COVER FROM GALLERY' : 'INSERT IMAGE FROM GALLERY';
         if (widthWrap) widthWrap.style.display = mode === 'cover' ? 'none' : 'flex';
-        if (scopeBar) scopeBar.style.display = mode === 'cover' ? 'flex' : 'none';
-        setSourceScope(mode === 'cover' && postId > 0 ? 'bucket' : 'all', false);
+        // The switch is offered when there is a bucket to switch from: always for
+        // IMG (a new post has an on-page bucket), and for a cover only on a saved
+        // post, because the cover reads the SAVED bucket (unchanged).
+        var offerSwitch = mode === 'cover' ? postId > 0 : startScope === 'bucket';
+        if (scopeBar) scopeBar.style.display = offerSwitch ? 'flex' : 'none';
+        // Cover: exactly the rule it always had. Insert from IMG: ask for the
+        // bucket; setSourceScope falls back to 'all' when no bucket is on the page.
+        setSourceScope(mode === 'cover' ? (postId > 0 ? 'bucket' : 'all') : (startScope === 'bucket' ? 'bucket' : 'all'), false);
         search.value = '';
         setOrientationFilter('ALL');
         if (widthEl) widthEl.value = '100';
@@ -77,8 +115,17 @@
         grid.innerHTML = '<p class="dim" style="font-size:12px;padding:10px;grid-column:1/-1;">Loading…</p>';
 
         var url = 'smack-gallery.php?ajax=1&page=1&per_page=100' + (q ? '&q=' + encodeURIComponent(q) : '');
-        if (mode === 'cover' && sourceScope === 'bucket' && postId > 0) {
-            url += '&bucket_post_id=' + encodeURIComponent(postId);
+        if (sourceScope === 'bucket') {
+            // Cover keeps reading the SAVED bucket, exactly as before.
+            var live = mode === 'cover' ? null : liveBucketIds();
+            if (live !== null) {
+                // An empty ids= list is no filter at all and would return the
+                // whole Gallery, so an empty bucket never reaches the server.
+                if (!live.length) { loadedImages = []; renderFilteredGrid(); return; }
+                url += '&ids=' + encodeURIComponent(live.join(','));
+            } else if (postId > 0) {
+                url += '&bucket_post_id=' + encodeURIComponent(postId);
+            }
         }
         if (orientationFilter !== 'ALL') url += '&orientation=' + encodeURIComponent(orientationFilter.toLowerCase());
         var xhr = new XMLHttpRequest();
@@ -130,7 +177,7 @@
     }
 
     function setSourceScope(next, reload) {
-        sourceScope = next === 'bucket' && postId > 0 ? 'bucket' : 'all';
+        sourceScope = next === 'bucket' && bucketScopeAvailable() ? 'bucket' : 'all';
         Array.prototype.forEach.call(scopeButtons, function (button) {
             var active = button.getAttribute('data-scope') === sourceScope;
             button.classList.toggle('is-active', active);
@@ -152,7 +199,7 @@
             if (emptyEl) {
                 emptyEl.innerHTML = filtered
                     ? 'No ' + orientationFilter.toLowerCase() + ' images match this view.'
-                    : (mode === 'cover' && sourceScope === 'bucket'
+                    : (sourceScope === 'bucket'
                         ? 'This post\'s bucket has no matching images. Choose ALL GALLERY IMAGES or add photographs to the bucket.'
                         : 'No images in the Gallery yet. <a href="smack-gallery.php" target="_blank" style="color:var(--link);">Upload some →</a>');
                 emptyEl.style.display = 'block';
@@ -192,6 +239,7 @@
             setCover(img);
         } else {
             insertShortcode(img.id);
+            addToBucket(img);   // room 11656: nothing reaches the post around its bucket
         }
         closeModal();
     }
@@ -209,6 +257,11 @@
         ta.value = before + insert + after;
         ta.selectionStart = ta.selectionEnd = start + insert.length;
         ta.focus();
+        // Room 11633 walkthrough: setting .value fires no event, so the Image
+        // blocks panel (smack-longform-image-blocks.js listens for 'input')
+        // never showed a card for a picked photo until the writer typed.
+        // A typed or dropped insert fires 'input'; this makes a picked one match.
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
     // ── COVER (featured image) ───────────────────────────────────────────────
@@ -249,6 +302,10 @@
 
     // ── WIRING ───────────────────────────────────────────────────────────────
     if (insertBtn) insertBtn.addEventListener('click', function () { openModal('insert'); });
+    // Room 11628: the toolbar IMG button in a longform post inserts from this
+    // post's own photos. shortcode-toolbar.js calls this when it is present;
+    // static pages do not load this file and keep the Asset Library picker.
+    window.ssOpenPostGalleryPicker = function () { openModal('insert', 'bucket'); };
     if (coverBtn)  coverBtn.addEventListener('click',  function () { openModal('cover'); });
     if (coverDel)  coverDel.addEventListener('click',  clearCover);
     if (widthEl && widthOut) widthEl.addEventListener('input', function () {
