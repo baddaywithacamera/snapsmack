@@ -205,12 +205,18 @@ try {
     $check('and not reported as unreadable',
         !str_contains($output, 'cannot be read as a version'));
 
-    // Re-baselined to the wrong number: refused, and told the right one.
-    $fixtureManifest(['version' => '0.7.99', 'rebaselined_from' => '2.1.30', 'version_epoch' => 1]);
+    // An approved target can differ from the historical patch formula.
+    $fixtureManifest(['version' => '0.4.0', 'rebaselined_from' => '1.1.12', 'version_epoch' => 1]);
     [$code, $output] = $pack($fixtureSlug);
-    $check('a re-baselined skin with the WRONG number is refused',
-        str_contains($output, 'BLOCK ' . $fixtureSlug));
-    $check('and it is told the number it should carry', str_contains($output, '0.7.31'));
+    $check('an approved in-series epoch reset packages without the old patch formula',
+        $code === 0 && str_contains($output, 'v0.4.0 epoch 1'));
+    $check('the approved 0.4.0 ZIP was created',
+        is_file($out . '/' . $fixtureSlug . '-0.4.0.zip'));
+
+    $fixtureManifest(['version' => '1.0.0', 'rebaselined_from' => '1.1.12', 'version_epoch' => 1]);
+    [$code, $output] = $pack($fixtureSlug);
+    $check('an epoch does not allow an off-series target',
+        $code !== 0 && str_contains($output, 'BLOCK ' . $fixtureSlug));
 } finally {
     $removeFixture($fixtureDir);
 }
@@ -218,8 +224,11 @@ $check('the fixture skin was removed from skins/', !is_dir($fixtureDir));
 $check('no tracked skin was modified',
     trim((string)@shell_exec('git -C ' . escapeshellarg($root)
         . ' status --porcelain -- skins/ 2>&1')) === '');
-$check('the build still has exactly 30 skins',
-    count(glob($root . '/skins/*/manifest.json') ?: []) === 30);
+// 31 since COMRADE joined the build. The number is pinned deliberately rather
+// than counted from the tree, so a skin appearing or disappearing by accident
+// still fails here.
+$check('the build still has exactly 31 skins',
+    count(glob($root . '/skins/*/manifest.json') ?: []) === 31);
 
 // ---------------------------------------------------------------------------
 // WHERE THE PACKAGES GO. PM ruling, room 8472: outside the checkout, never the
