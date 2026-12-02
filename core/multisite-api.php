@@ -2371,6 +2371,16 @@ if ($resource === 'skins' && $sub_action === 'reinstall-all' && $method === 'POS
         $meta = json_decode((string)@file_get_contents($manifest), true);
         return is_array($meta) ? trim((string)($meta['version'] ?? '')) : '';
     };
+    // ...and its epoch. Equal bare numbers are ambiguous once a skin has been
+    // re-baselined (room 11705): 0.7.47 epoch 1 and a stray 0.7.47 epoch 0
+    // read the same, so the hub needs this to call a push verified.
+    $ms_skin_epoch_on_disk = static function (string $slug): int {
+        if (!defined('SKINS_DIR')) return 0;
+        $manifest = SKINS_DIR . '/' . $slug . '/manifest.json';
+        if (!is_file($manifest)) return 0;
+        $meta = json_decode((string)@file_get_contents($manifest), true);
+        return is_array($meta) ? (int)($meta['version_epoch'] ?? 0) : 0;
+    };
 
     foreach ($packages as $package) {
         $slug         = trim((string)($package['skin_slug'] ?? ''));
@@ -2400,6 +2410,7 @@ if ($resource === 'skins' && $sub_action === 'reinstall-all' && $method === 'POS
             'message'           => $result['message'] ?? '',
             'version_requested' => $version_want,
             'version_installed' => $ms_skin_version_on_disk($slug),
+            'epoch_installed'   => $ms_skin_epoch_on_disk($slug),
         ];
         if ($ok) $installed++; else $failed++;
     }
@@ -2411,6 +2422,9 @@ if ($resource === 'skins' && $sub_action === 'reinstall-all' && $method === 'POS
         // hub talking to an older spoke can say "not verified" instead of
         // quietly counting it as a success.
         'reports_versions' => true,
+        // Each result carries epoch_installed. A hub must not call an
+        // epoch-bearing push verified by a spoke that omits it.
+        'reports_epochs'   => true,
         'results'   => $results,
     ]);
 }

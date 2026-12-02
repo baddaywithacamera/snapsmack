@@ -642,6 +642,45 @@ function skin_fleet_is_behind(array $registry_entry, string $reported): ?bool {
         snap_release_version_with_epoch($registry_entry), $reported, '>');
 }
 
+/**
+ * Did one pushed skin really land? The SS-1023 check, made epoch-aware.
+ *
+ * $sr is one entry of a spoke's reinstall-all results; $want_epoch is the
+ * epoch the HUB asked for (from its own registry entry, never echoed back).
+ *
+ *   verified          the version and, where one was asked for, the epoch match
+ *   stale             the site is on a different version or epoch
+ *   unverified        the site did not say which version it ended up on
+ *   epoch_unconfirmed the version matches but the site did not report the
+ *                     epoch an epoch-bearing push asked for (an older core).
+ *                     Equal bare numbers are ambiguous after a re-baseline,
+ *                     so this is NOT verified (room 11705).
+ *
+ * @return array{state:string, label:string}
+ */
+function skin_fleet_verify_result(array $sr, int $want_epoch): array {
+    $slug = (string)($sr['skin'] ?? '?');
+    $want = trim((string)($sr['version_requested'] ?? ''));
+    $got  = trim((string)($sr['version_installed'] ?? ''));
+    if ($want === '' || $got === '') {
+        return ['state' => 'unverified', 'label' => $slug];
+    }
+    if ($want !== $got) {
+        return ['state' => 'stale', 'label' => $slug . ' wanted ' . $want . ', has ' . $got];
+    }
+    if ($want_epoch > 0) {
+        if (!array_key_exists('epoch_installed', $sr)) {
+            return ['state' => 'epoch_unconfirmed', 'label' => $slug . ' v' . $got];
+        }
+        $got_epoch = (int)$sr['epoch_installed'];
+        if ($got_epoch !== $want_epoch) {
+            return ['state' => 'stale', 'label' => $slug . ' wanted ' . $want_epoch . ':' . $want
+                . ', has ' . $got_epoch . ':' . $got];
+        }
+    }
+    return ['state' => 'verified', 'label' => $slug . ' v' . $got];
+}
+
 /** "1:0.7.47" -> "0.7.47" for showing to people; the epoch is an internal ordering mark. */
 function skin_fleet_version_label(string $reported): string {
     $reported = trim($reported);
