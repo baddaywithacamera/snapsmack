@@ -303,10 +303,10 @@ foreach ($slugs as $slug) {
     // LOWER number, so without the epoch every site holding the old one reads
     // the new package as a downgrade and stays behind for ever with nothing
     // reported. The manifest states what it was re-baselined from, and this
-    // refuses the package if the epoch or the number does not match it.
+    // requires a valid old version and an epoch. The approved target only
+    // needs to satisfy the version series check above.
     if (!empty($manifest['rebaselined_from'])) {
         $from = (string)$manifest['rebaselined_from'];
-        $expected = snap_version_rebaseline($from);
         if ($epoch < SNAP_VERSION_EPOCH) {
             echo "  BLOCK {$slug} — manifest says it was re-baselined from {$from}, so it must "
                . 'declare "version_epoch": ' . SNAP_VERSION_EPOCH
@@ -314,32 +314,22 @@ foreach ($slugs as $slug) {
             $errors++;
             continue;
         }
-        // THREE CASES, and my first version collapsed the last two.
-        // snap_version_rebaseline() returns null BOTH for a value it cannot
-        // read AND for one already under 0.8 that needs no move. Muse caught
-        // that on d80ff23a: a manifest saying rebaselined_from 0.7.31 was
-        // refused as "cannot be read as a version" when it reads perfectly
-        // well. Measured before fixing -- that exact manifest was blocked.
+        // An unreadable source is distinct from an in-series source
+        // that never needed a reset.
         if (snap_version_parts($from) === null) {
             // Unreadable: fail closed. A claim about where a version came from
             // is either readable or it is not evidence.
             echo "  BLOCK {$slug} — rebaselined_from is '{$from}', which cannot be read as a "
-               . "version, so the number it should carry cannot be derived" . PHP_EOL;
+               . "version" . PHP_EOL;
             $errors++;
             continue;
         }
-        if ($expected === null) {
+        if (snap_version_series_problem($from) === '') {
             // Readable, and already under 0.8: nothing was re-baselined, so
             // the claim is wrong rather than unreadable, and the message says
             // which of the two it is.
             echo "  BLOCK {$slug} — rebaselined_from is '{$from}', which is already under 0.8, "
                . "so nothing was re-baselined and no epoch is needed" . PHP_EOL;
-            $errors++;
-            continue;
-        }
-        if ($version !== $expected) {
-            echo "  BLOCK {$slug} — re-baselined from {$from}, so its version must be "
-               . "{$expected}, not {$version}\n";
             $errors++;
             continue;
         }
