@@ -11,7 +11,7 @@
         "default": "layout.php"
     },
     "name": "COMRADE",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "author": "Sean McCormick",
     "author_email": "sean@baddaywithacamera.ca",
     "description": "A SMACKTALK skin for release notes, project news and longform articles. Screenshots lead the news grid, with black, white, grey and red typography.",

@@ -28,8 +28,8 @@
             "manifest_css_sha256": "2190dc5b444023c881326610eea180b36ba855b894adf87a232d0d1038841df0"
         },
         "comrade": {
-            "version": "0.1.0",
-            "files_sha256": "95cb2f982a1386e844127a2cd028387607a16ad8eb9675e7c7a32f66891144cd",
+            "version": "0.1.1",
+            "files_sha256": "96158238d2ab8fdf57a70a9b921d11f3461ba8f1c7a1f706dca6c90eec04d50a",
             "manifest_css_sha256": "4727ac2afe36f7e0a3aad9faa16b18b40314f18a60d45e6efca0a093a4a4c69a"
         },
         "full-monty": {
@@ -133,8 +133,8 @@
             "manifest_css_sha256": "79996a16f5aaad1ff09769a0188d5b3a3663bf239bc30d3ed854c84eb20d08b1"
         },
         "telegram": {
-            "version": "0.1.12",
-            "files_sha256": "89f4259303c59cb23a1364c1855d181b11bd77ffb8ce94e410f6f19f2860fb34",
+            "version": "0.1.14",
+            "files_sha256": "8a17bea494ec4ca30e1e019eece787a030424156adf09c0505e6883446850427",
             "manifest_css_sha256": "355acaa76a8b27c202de6090980326edcf78f2ddc2af94a00498378dae67d7db"
         },
         "the-grid": {
@@ -153,8 +153,8 @@
             "manifest_css_sha256": "1a23cbc672ce9923b6011615dd9dd10c68e23a32ac9591ccf915e59fec2067d6"
         },
         "writing-with-impact": {
-            "version": "1.1.12",
-            "files_sha256": "7acd251b4e0b3ad03191e0e214709933a89f415bf34807dec77cf5a28a10e259",
+            "version": "1.1.14",
+            "files_sha256": "03cb671e3eb70939d069f987808be035c346ae6ae600a245497d2c78e50eb641",
             "manifest_css_sha256": "ce91daf5061b87718c273563b86f71d32392d3cf46177058a00c09e189b8ccc9"
         }
     }
