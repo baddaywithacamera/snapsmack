@@ -2398,6 +2398,13 @@
         "predicates": 13,
         "thresholds": []
     },
+    "raw-image-url-finder-regression.php": {
+        "assertions": 35,
+        "predicates": 3,
+        "thresholds": [
+            5
+        ]
+    },
     "reactions-retired-regression.php": {
         "assertions": 35,
         "predicates": 26,
