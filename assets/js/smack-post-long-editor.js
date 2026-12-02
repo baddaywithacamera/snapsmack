@@ -212,23 +212,15 @@ document.getElementById('mosaic-modal').addEventListener('click', function (e) {
     // bucket as part of being inserted; nothing reaches the post around it.
     // The Gallery picker calls this with the photo's id, name and thumbnail
     // path, so the strip can draw a photo the bucket grid never loaded.
-    // deferRender: the drag handler passes true, because redrawing the grid
-    // mid-drag would destroy the tile being dragged and cancel the drag. The
-    // redraw then happens on dragend.
-    var renderAfterDrag = false;
-    window.ssLongformBucketAdd = function (id, info, deferRender) {
+    window.ssLongformBucketAdd = function (id, info) {
         id = parseInt(id, 10);
         if (!id) return false;
         if (info && !known[id]) known[id] = { id: id, name: info.name || '', path: info.path || '' };
         if (bucketIds.indexOf(id) !== -1) return false;
         bucketIds.push(id);
         markDirty();
-        if (deferRender) {
-            renderAfterDrag = true;
-        } else {
-            renderGrid();
-            renderStrip();
-        }
+        renderGrid();
+        renderStrip();
         return true;
     };
 
@@ -347,24 +339,29 @@ document.getElementById('mosaic-modal').addEventListener('click', function (e) {
     // dragging the <img> drops its src: the 900px aspect THUMBNAIL (a_*.jpg),
     // which then renders stretched across the column. The shortcode lets the
     // site render the original at the size the post asks for.
+    var pendingDragId = null;   // a Gallery-grid photo being dragged, not yet in the bucket
     panel.addEventListener('dragstart', function (e) {
         var tile = e.target && e.target.closest ? e.target.closest('[data-drag-id]') : null;
         if (!tile || !e.dataTransfer) return;
         var id = parseInt(tile.getAttribute('data-drag-id'), 10);
         if (!id) return;
-        // Room 11656: a photo dragged in from the Gallery grid joins the bucket.
-        // (Strip tiles are already in it.) Added when the drag starts; a drag
-        // the author abandons still leaves the photo picked, as a click would.
-        if (tile.hasAttribute('data-pick')) window.ssLongformBucketAdd(id, null, true);
+        // Room 11656: a photo dragged in from the Gallery grid joins the bucket,
+        // but only if it is actually dropped (Codex, room 11663: a cancelled
+        // drag must add nothing). Remember it here; dragend decides. Strip tiles
+        // are already in the bucket.
+        pendingDragId = tile.hasAttribute('data-pick') ? id : null;
         e.dataTransfer.clearData();   // drop the browser's own URL and HTML for the <img>
         e.dataTransfer.setData('text/plain', '\n\n[img:g' + id + '|full|center|100]\n\n');
         e.dataTransfer.effectAllowed = 'copy';
     });
-    panel.addEventListener('dragend', function () {
-        if (!renderAfterDrag) return;
-        renderAfterDrag = false;
-        renderGrid();
-        renderStrip();
+    // dropEffect on dragend is 'none' when the drag was cancelled or dropped
+    // somewhere that refused it, and 'copy' when the text box accepted it.
+    // The drag is over by now, so redrawing the grid cannot cancel it.
+    panel.addEventListener('dragend', function (e) {
+        var id = pendingDragId;
+        pendingDragId = null;
+        if (!id || !e || !e.dataTransfer || e.dataTransfer.dropEffect === 'none') return;
+        window.ssLongformBucketAdd(id);
     });
 
     strip.addEventListener('click', function (e) {
