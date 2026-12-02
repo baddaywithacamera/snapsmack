@@ -325,6 +325,59 @@ function snapsmack_smacktalk_single(PDO $pdo, array $settings, string $base, str
     } catch (Throwable $e) { return null; }
     if (!$post) return null;
 
+    // "ALSO SHOW THIS IMAGE AT THE TOP OF THE POST" (smack-post-long.php saves
+    // show_featured_image). Until 300fbff7 (28 Sep) ALFRED, STANLEY and WRITING
+    // WITH IMPACT each read it in their own layout:
+    //   (int)($_alfred_post['show_featured_image'] ?? 1) === 1
+    // The strict-skin conversion dropped that check and 0cc521d0 took the
+    // column out of the public lookup (on purpose: an un-synced site must not
+    // fatal), so the box has been saved and ignored ever since (room 11735).
+    // Restored here, read the way the signature surfaces below are read: a
+    // separate query carrying the visibility clause, tolerant of a missing
+    // column. Unset or unreadable means 1, the column's own default and the
+    // old layouts' default.
+    //
+    // The cover FRAMING travels with it. Those same layouts framed the cover
+    // to the skin's manifest cover_aspect with the post's pan/zoom
+    // (cover_pos_x / cover_pos_y / cover_zoom, set in the editor's cover
+    // stage), and a strict skin cannot compute that style itself. So the
+    // three values and the skin's aspect are handed over here, and the
+    // 'post-cover' component prints the figure those layouts printed.
+    $post['show_featured_image'] = 1;
+    $post['cover_pos_x'] = 50; $post['cover_pos_y'] = 50; $post['cover_zoom'] = 100;
+    $cover_source = [];
+    if ($previewPost !== null) {
+        $cover_source = $previewPost;
+    } else {
+        // One read per column group, each tolerant on its own: the flag and the
+        // framing columns arrived at different times, and a site missing one
+        // must not lose the other.
+        foreach (['show_featured_image', 'cover_pos_x, cover_pos_y, cover_zoom'] as $cover_cols) {
+            try {
+                $cov_q = $pdo->prepare("SELECT {$cover_cols} FROM snap_posts
+                                        WHERE id=? AND status='published' AND created_at <= NOW()
+                                        LIMIT 1");
+                $cov_q->execute([(int)$post['id']]);
+                $cov = $cov_q->fetch(PDO::FETCH_ASSOC);
+                if (is_array($cov)) $cover_source = array_merge($cover_source, $cov);
+            } catch (Throwable $e) {
+                // Column(s) not there yet (schema-sync has not run): keep the defaults.
+            }
+        }
+    }
+    if (array_key_exists('show_featured_image', $cover_source) && $cover_source['show_featured_image'] !== null) {
+        $post['show_featured_image'] = (int)$cover_source['show_featured_image'] === 1 ? 1 : 0;
+    }
+    foreach (['cover_pos_x' => [0, 100], 'cover_pos_y' => [0, 100], 'cover_zoom' => [100, 300]] as $cover_key => [$lo, $hi]) {
+        if (isset($cover_source[$cover_key]) && is_numeric($cover_source[$cover_key])) {
+            $post[$cover_key] = max($lo, min($hi, (int)$cover_source[$cover_key]));
+        }
+    }
+    $aspect = strtolower(trim((string)($skin_manifest['cover_aspect'] ?? '1/1')));
+    $post['cover_aspect'] = preg_match('~^(native|[1-9][0-9]?/[1-9][0-9]?)$~', $aspect) ? $aspect : '1/1';
+    $post['cover_url'] = !empty($post['featured_image_path'])
+        ? $base . ltrim((string)$post['featured_image_path'], '/') : '';
+
     $previous = $next = null;
     $categories = $albums = [];
     $signature = null;

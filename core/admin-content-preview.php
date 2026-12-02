@@ -61,7 +61,7 @@ function snapsmack_admin_content_preview(PDO $pdo, array $settings, array $input
         if (isset($input['featured_image_id'])) $post['featured_image_id'] = max(0, (int)$input['featured_image_id']);
         if (is_string($input['post_date'] ?? null) && $input['post_date'] !== '' && strtotime($input['post_date']) !== false)
             $post['created_at'] = date('Y-m-d H:i:s', strtotime($input['post_date']));
-        $response = snapsmack_smacktalk_single($pdo, $settings, $base, '', $id, $post);
+        $response = snapsmack_smacktalk_single($pdo, $settings, $base, '', $id, $post, $manifest);
         if (!$response) throw new RuntimeException('Could not build the unsaved post preview.');
         $response['kind'] = 'single'; $response['status'] = 200;
         $response['rendered_content'] = snapsmack_trusted_html((string)$response['rendered_content']);
