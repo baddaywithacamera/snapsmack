@@ -137,7 +137,7 @@ function snap_portfolio_controls_render(array $row, array $albums = [],
       </div>
 
       <div class="lens-input-wrapper">
-        <label>CANONICAL ALBUM</label>
+        <label>ALBUM</label>
         <select name="primary_album_id" class="full-width-select">
           <option value="">NOT DESIGNATED &mdash; keep the flat address</option>
           <?php foreach ($albums as $a): ?>
@@ -148,7 +148,7 @@ function snap_portfolio_controls_render(array $row, array $albums = [],
         </select>
       </div>
       <div class="lens-input-wrapper">
-        <label>CANONICAL CATEGORY</label>
+        <label>CATEGORY</label>
         <select name="primary_category_id" class="full-width-select">
           <option value="">NOT DESIGNATED</option>
           <?php foreach ($categories as $c): ?>
