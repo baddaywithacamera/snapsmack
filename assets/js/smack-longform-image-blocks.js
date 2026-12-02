@@ -21,6 +21,10 @@
 
     var base = panel.getAttribute('data-base') || '';
     var timer = null;
+    // SS-1626: the block objects the visible cards hold. The card list only
+    // refreshes 120ms after an edit, so remove() renumbers these in place;
+    // otherwise a later card keeps its old ordinal and can rewrite the wrong image.
+    var currentBlocks = [];
     var galleryCache = {};
     var libraryCache = {};
     var rx = /\[img:\s*(g)?\s*(\d+)(?:\s*\|\s*(small|wall|full))?(?:\s*\|\s*(left|center|right))?(?:\s*\|\s*(\d{1,3})(?:%)?)?(?:\s*\|\s*(decorative))?\s*\]/gi;
@@ -124,6 +128,11 @@
         if (!at) return;
         ta.value = (ta.value.substring(0, at.figStart) + ta.value.substring(at.figEnd))
             .replace(/\n{3,}/g, '\n\n');
+        var gone = block.ordinal;
+        currentBlocks.forEach(function (b) {
+            if (b === block) b.ordinal = -1;          // its card can no longer write
+            else if (b.ordinal > gone) b.ordinal -= 1; // everything after it moved up one
+        });
         ta.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
@@ -134,6 +143,7 @@
 
     function render() {
         var blocks = parse();
+        currentBlocks = blocks;
         panel.style.display = blocks.length ? 'block' : 'none';
         list.innerHTML = '';
         if (!blocks.length) return;
