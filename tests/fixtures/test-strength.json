@@ -972,7 +972,7 @@
     },
     "fleet-skin-push-includes-the-hub-regression.php": {
         "assertions": 75,
-        "predicates": 37,
+        "predicates": 38,
         "thresholds": [
             3,
             1500,
@@ -1948,8 +1948,8 @@
         ]
     },
     "multisite-skin-push-reads-the-epoch-regression.php": {
-        "assertions": 118,
-        "predicates": 20,
+        "assertions": 146,
+        "predicates": 32,
         "thresholds": [
             2,
             2,

@@ -1319,6 +1319,26 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
         if (!$skin_slug || !$download_url) {
             $err = "Skin slug and download URL are required.";
         } else {
+            // WHICH RELEASE THIS PUSH IS FOR -- version and epoch, from the
+            // registry entry whose download_url is this package. Every result
+            // below is verified against it; without it a result is NOT
+            // VERIFIED, never done. This path used to report whatever "ok" the
+            // site returned (room 11717, same fault as SS-1023).
+            $push_pkg = skin_registry_package_for_push(
+                $skin_slug, $download_url,
+                $settings['skin_registry_url'] ?? SKIN_REGISTRY_DEFAULT_URL);
+            $push_verify = static function (array $reply) use ($push_pkg, $skin_slug): array {
+                if ($push_pkg === null) {
+                    return [false, ' NOT VERIFIED (the hub could not match this package to a registry release, so it cannot tell which version should now be installed).'];
+                }
+                $v = skin_fleet_verify_push([$push_pkg], [['skin' => $skin_slug, 'ok' => true] + $reply]);
+                if (count($v['verified']) === 1) {
+                    return [true, ' Verified: ' . $v['verified'][0] . ($push_pkg['version_epoch'] > 0 ? ' (epoch ' . $push_pkg['version_epoch'] . ')' : '') . '.'];
+                }
+                if ($v['stale'])             return [false, ' STILL ON THE OLD PACKAGE: ' . $v['stale'][0] . '.'];
+                if ($v['epoch_unconfirmed']) return [false, ' NOT VERIFIED (the version number matches, but this site\'s core does not report the version epoch): ' . $v['epoch_unconfirmed'][0] . '.'];
+                return [false, ' NOT VERIFIED (this site did not report which version it ended up on).'];
+            };
             if (isset($_POST['push_skin_all'])) {
                 $stmt = $pdo->prepare("SELECT * FROM snap_multisite_nodes WHERE role = 'spoke' AND status = 'active'");
                 $stmt->execute();
@@ -1452,11 +1472,23 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
                         $hub_key = defined('SNAPSMACK_RELEASE_PUBKEY') ? SNAPSMACK_RELEASE_PUBKEY : '';
                         $hub_res = skin_registry_install($skin_slug, $download_url, $signature,
                                                          $hub_key, $download_size);
+                        $hub_ok     = !empty($hub_res['success']);
+                        $hub_detail = (string)($hub_res['message'] ?? '')
+                                    . ($hub_ver !== '' ? ' (was v' . $hub_ver . ')' : '');
+                        if ($hub_ok) {
+                            // The hub's own result is verified from its manifest
+                            // the same way a spoke's is.
+                            $hub_after = json_decode((string)@file_get_contents($hub_manifest), true);
+                            [$hub_ok, $hub_note] = $push_verify([
+                                'version_installed' => trim((string)($hub_after['version'] ?? '')),
+                                'epoch_installed'   => (int)($hub_after['version_epoch'] ?? 0),
+                            ]);
+                            $hub_detail .= $hub_note;
+                        }
                         $skin_results[] = [
                             'name'   => $hub_label,
-                            'ok'     => !empty($hub_res['success']),
-                            'detail' => (string)($hub_res['message'] ?? '')
-                                        . ($hub_ver !== '' ? ' (was v' . $hub_ver . ')' : ''),
+                            'ok'     => $hub_ok,
+                            'detail' => $hub_detail,
                         ];
                     }
                 }
@@ -1468,7 +1500,8 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
                 curl_setopt_array($ch, [
                     CURLOPT_URL            => rtrim($tn['site_url'], '/') . '/api.php?route=multisite/skins/reinstall',
                     CURLOPT_POST           => true,
-                    CURLOPT_POSTFIELDS     => json_encode(['skin_slug' => $skin_slug, 'download_url' => $download_url, 'signature' => $signature, 'download_size' => $download_size]),
+                    CURLOPT_POSTFIELDS     => json_encode(['skin_slug' => $skin_slug, 'download_url' => $download_url, 'signature' => $signature, 'download_size' => $download_size,
+                                                       'version' => $push_pkg['version'] ?? '', 'version_epoch' => $push_pkg['version_epoch'] ?? 0]),
                     CURLOPT_RETURNTRANSFER => true,
                     CURLOPT_SSL_VERIFYPEER => true,
                     CURLOPT_TIMEOUT        => 120,
@@ -1492,6 +1525,13 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
                     $data            = json_decode($raw, true) ?? [];
                     $result['ok']    = !empty($data['ok']);
                     $result['detail']= $data['message'] ?? '';
+                    if ($result['ok']) {
+                        // "ok" from the site means the install ran, not that
+                        // the release asked for is the one now running.
+                        $reply = array_intersect_key($data, ['version_installed' => 1, 'epoch_installed' => 1]);
+                        [$result['ok'], $note] = $push_verify($reply);
+                        $result['detail'] .= $note;
+                    }
                 }
                 $skin_results[] = $result;
             }
