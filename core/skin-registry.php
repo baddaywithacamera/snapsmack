@@ -613,6 +613,159 @@ function skin_registry_compare(array $registry, array $local): array {
 }
 
 /**
+ * Is a site's copy of a skin older than the registry's? The hub's version of
+ * skin_registry_compare(), for the multisite pushes and the fleet skin board.
+ *
+ * THE SAME EPOCH RULE, IN THE OTHER PLACE IT WAS NEEDED. 8faa5eab made the
+ * per-site Skin Updates screen read version_epoch, but the multisite bulk
+ * push, the "only stale" push and the fleet board kept comparing bare
+ * numbers. RATIONAL GEO 2.1.46 -> 0.7.47 (epoch 1) therefore read as a
+ * downgrade on the hub, every spoke still on 2.1.46 was reported "already
+ * current", and the owner was told the push had worked when nothing had been
+ * sent. This keeps one comparison for every caller.
+ *
+ * $reported is what the spoke's heartbeat said: "1:0.7.47" from a core that
+ * reports its epoch, a bare "2.1.46" from an older one. A bare number is epoch
+ * 0, which is what every release before the re-baseline was. A spoke already
+ * on the re-baselined skin but running an older core reports "0.7.47" with no
+ * epoch and is re-sent the same package: the error falls toward doing the work
+ * (and the post-install check confirms it), never toward a false "current".
+ *
+ * @return bool|null  null when either side has no version to compare.
+ */
+function skin_fleet_is_behind(array $registry_entry, string $reported): ?bool {
+    $reported = trim($reported);
+    if (trim((string)($registry_entry['version'] ?? '')) === '' || $reported === '') {
+        return null;
+    }
+    return snap_compare_release_versions(
+        snap_release_version_with_epoch($registry_entry), $reported, '>');
+}
+
+/**
+ * Did one pushed skin really land? The SS-1023 check, made epoch-aware.
+ *
+ * $sr is one entry of a spoke's reinstall-all results. $pkg is the package
+ * the HUB sent for that skin: its version and epoch are what the result is
+ * judged against. The spoke's echoed version_requested is NOT trusted (Codex,
+ * room 11713): a reply echoing 0.7.46/0.7.46 for a 0.7.47 push matched
+ * itself and passed.
+ *
+ *   verified          the version and, where one was asked for, the epoch match
+ *   stale             the site is on a different version or epoch
+ *   unverified        the site did not say which version it ended up on
+ *   epoch_unconfirmed the version matches but the site did not report the
+ *                     epoch an epoch-bearing push asked for (an older core).
+ *                     Equal bare numbers are ambiguous after a re-baseline,
+ *                     so this is NOT verified (room 11705).
+ *
+ * @return array{state:string, label:string}
+ */
+function skin_fleet_verify_result(array $sr, array $pkg): array {
+    $slug = (string)($pkg['skin_slug'] ?? $sr['skin'] ?? '?');
+    $want = trim((string)($pkg['version'] ?? ''));
+    $want_epoch = (int)($pkg['version_epoch'] ?? 0);
+    $got  = trim((string)($sr['version_installed'] ?? ''));
+    if ($want === '' || $got === '') {
+        return ['state' => 'unverified', 'label' => $slug];
+    }
+    if ($want !== $got) {
+        return ['state' => 'stale', 'label' => $slug . ' wanted ' . $want . ', has ' . $got];
+    }
+    if ($want_epoch > 0) {
+        if (!array_key_exists('epoch_installed', $sr)) {
+            return ['state' => 'epoch_unconfirmed', 'label' => $slug . ' v' . $got];
+        }
+        $got_epoch = (int)$sr['epoch_installed'];
+        if ($got_epoch !== $want_epoch) {
+            return ['state' => 'stale', 'label' => $slug . ' wanted ' . $want_epoch . ':' . $want
+                . ', has ' . $got_epoch . ':' . $got];
+        }
+    }
+    return ['state' => 'verified', 'label' => $slug . ' v' . $got];
+}
+
+/**
+ * Judge a whole reinstall-all reply against the packages the hub sent.
+ *
+ * Each HUB package must be answered by exactly one successful result for its
+ * own slug (Codex, room 11713). A reply row for a slug the hub did not send,
+ * a second row for the same slug, or a package with no successful row cannot
+ * stand in for a verified install. Failed rows (ok=false) are the spoke's
+ * failed count and are reported there, not here.
+ *
+ * @return array{verified:list<string>, stale:list<string>, unverified:list<string>, epoch_unconfirmed:list<string>}
+ */
+function skin_fleet_verify_push(array $packages, array $results): array {
+    $out = ['verified' => [], 'stale' => [], 'unverified' => [], 'epoch_unconfirmed' => []];
+    $sent = [];
+    foreach ($packages as $pkg) {
+        if (is_array($pkg) && ($pkg['skin_slug'] ?? '') !== '') $sent[(string)$pkg['skin_slug']] = $pkg;
+    }
+    $rows = [];   // slug => successful rows
+    $failed = []; // slug => true when a failed row came back
+    foreach ($results as $sr) {
+        if (!is_array($sr)) continue;
+        $slug = (string)($sr['skin'] ?? '');
+        if (!isset($sent[$slug])) {
+            $out['unverified'][] = ($slug !== '' ? $slug : '?') . ' (a reply for a skin this push did not send)';
+            continue;
+        }
+        if (empty($sr['ok'])) { $failed[$slug] = true; continue; }
+        $rows[$slug][] = $sr;
+    }
+    foreach ($sent as $slug => $pkg) {
+        $got = $rows[$slug] ?? [];
+        if (count($got) > 1) {
+            $out['unverified'][] = $slug . ' (the site answered for it more than once)';
+            continue;
+        }
+        if (!$got) {
+            if (empty($failed[$slug])) $out['unverified'][] = $slug . ' (no result came back for it)';
+            continue;
+        }
+        $check = skin_fleet_verify_result($got[0], $pkg);
+        $out[$check['state']][] = $check['label'];
+    }
+    return $out;
+}
+
+/**
+ * Which registry release is this package? For the single-skin push, whose
+ * forms post a slug and a download URL but (mostly) no version.
+ *
+ * The answer is the registry entry for $slug whose download_url is exactly
+ * $download_url -- so it is right for the package actually being sent even
+ * when the session copy of the registry is stale (SS-1023). The session copy
+ * is tried first; on a miss the registry is fetched fresh once. null means
+ * the hub cannot say which version the push is for, and the caller must then
+ * report the result as NOT VERIFIED rather than done (room 11717).
+ *
+ * @return array{skin_slug:string, version:string, version_epoch:int}|null
+ */
+function skin_registry_package_for_push(string $slug, string $download_url, string $registry_url): ?array {
+    foreach ([false, true] as $fresh) {
+        $reg   = skin_registry_fetch($registry_url, $fresh);
+        $entry = $reg['skins'][$slug] ?? null;
+        if (is_array($entry) && (string)($entry['download_url'] ?? '') === $download_url
+            && trim((string)($entry['version'] ?? '')) !== '') {
+            return [
+                'skin_slug'     => $slug,
+                'version'       => trim((string)$entry['version']),
+                'version_epoch' => (int)($entry['version_epoch'] ?? 0),
+            ];
+        }
+    }
+    return null;
+}
+
+/** "1:0.7.47" -> "0.7.47" for showing to people; the epoch is an internal ordering mark. */
+function skin_fleet_version_label(string $reported): string {
+    $reported = trim($reported);
+    return preg_match('/^\d+:(.+)$/', $reported, $m) ? $m[1] : $reported;
+}
+
+/**
  * Download and install a skin from the registry.
  *
  * Downloads the zip, optionally verifies the Ed25519 signature, extracts to

@@ -116,9 +116,15 @@ bp_test(str_contains($push_block, 'NOT VERIFIED'),
 //    compares a value with itself would pass everything above and prove
 //    nothing, which is the shape of mistake that put this ticket here.
 // ---------------------------------------------------------------------------
-bp_test(preg_match('/\$want\s*!==\s*\$got/', $push_block) === 1,
+// The comparison moved into core/skin-registry.php skin_fleet_verify_result()
+// when it learned the epoch (room 11705). The hub block must call it and the
+// function must still hold both rules; its behaviour is exercised in
+// tests/multisite-skin-push-reads-the-epoch-regression.php.
+bp_test(str_contains($push_block, 'skin_fleet_verify_push($packages,'),
+    'the hub checks each returned skin against its own packages through skin_fleet_verify_push');
+bp_test(preg_match('/\$want\s*!==\s*\$got/', $registry) === 1,
     'the hub compares the version it asked for against the version that came back');
-bp_test(preg_match('/\$want\s*===\s*\'\'\s*\|\|\s*\$got\s*===\s*\'\'/', $push_block) === 1,
+bp_test(preg_match('/\$want\s*===\s*\'\'\s*\|\|\s*\$got\s*===\s*\'\'/', $registry) === 1,
     'a missing version on either side counts as not verified, not as a match');
 
 echo "\n";
@@ -139,10 +145,13 @@ bp_test(preg_match('/\$registry\s*=\s*skin_registry_fetch\(\$registry_url,\s*tru
 //    deliver one changed file. The owner: no time for manual site updates.
 //    The hub already knows each spoke's installed version from the heartbeat.
 // ---------------------------------------------------------------------------
-bp_test(preg_match('/snap_version_compare\(\$registryVersion,\s*\$spokeVersion/', $push_block) === 1,
-    'the fleet push compares the registry version against the version each spoke reports');
+// Epoch-aware since the multisite false-success fix: the comparison takes the
+// whole registry entry, so version_epoch is read (see
+// tests/multisite-skin-push-reads-the-epoch-regression.php).
+bp_test(preg_match('/skin_fleet_is_behind\(\$rskin,\s*\$spokeVersion\)/', $push_block) === 1,
+    'the fleet push compares the registry entry, epoch included, against the version each spoke reports');
 bp_test(str_contains($push_block, 'if (!$bulk_force) {')
-     && preg_match("/!snap_version_compare.{0,200}continue;/s", $push_block) === 1,
+     && preg_match("/!skin_fleet_is_behind.{0,200}continue;/s", $push_block) === 1,
     'a skin already on the current version is not packaged at all');
 bp_test(str_contains($push_block, '$bulk_force'),
     'a full reinstall is still possible, as its own explicit action');

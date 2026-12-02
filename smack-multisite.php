@@ -1076,7 +1076,9 @@ if (isset($_POST['push_all_skins_all_spokes'])) {
                 if (!$bulk_force) {
                     if ($reg_ver === '' || $hub_ver === '') {
                         $hub_unknown[] = $hub_slug;        // fall through and install
-                    } elseif (!snap_version_compare($reg_ver, $hub_ver, '>')) {
+                    } elseif (!skin_fleet_is_behind($rskin, snap_release_version_with_epoch($hub_mf))) {
+                        // Epoch-aware: a bare compare called the hub's own
+                        // RATIONAL GEO 2.1.46 "current" against 0.7.47 epoch 1.
                         $hub_current[] = $hub_slug . ' v' . $hub_ver;
                         continue;
                     }
@@ -1090,6 +1092,13 @@ if (isset($_POST['push_all_skins_all_spokes'])) {
                 }
                 $installed_manifest = json_decode((string)@file_get_contents($hub_mf_path), true);
                 $installed_version = trim((string)($installed_manifest['version'] ?? ''));
+                $installed_epoch = (int)($installed_manifest['version_epoch'] ?? 0);
+                $reg_epoch       = (int)($rskin['version_epoch'] ?? 0);
+                if ($reg_ver !== '' && $reg_ver === $installed_version && $installed_epoch !== $reg_epoch) {
+                    $hub_failed[] = $hub_slug . ': version not verified (expected epoch ' . $reg_epoch . ':' . $reg_ver
+                        . ', found ' . $installed_epoch . ':' . $installed_version . ')';
+                    continue;
+                }
                 if ($reg_ver === '' || $reg_ver !== $installed_version) {
                     $hub_failed[] = $hub_slug . ': version not verified (expected ' . ($reg_ver ?: 'unknown')
                         . ', found ' . ($installed_version ?: 'unknown') . ')';
@@ -1136,10 +1145,16 @@ if (isset($_POST['push_all_skins_all_spokes'])) {
                 // skins to deliver one changed file. The hub already knows
                 // each spoke's installed version: the heartbeat stores
                 // installed_skins as {slug: version}. Compare it with the
-                // registry and send only the ones that are older, using the
-                // same snap_version_compare the per-skin push has used since
-                // 0.7.343. FORCE remains available as its own action for a
-                // deliberate full reinstall. (SS-1034.)
+                // registry and send only the ones that are older. FORCE
+                // remains available as its own action for a deliberate full
+                // reinstall. (SS-1034.)
+                //
+                // OLDER MUST READ THE EPOCH. This compared bare numbers until
+                // the multisite false-success fix, so after the 27 Nov
+                // re-baseline every spoke on RATIONAL GEO 2.1.46 was "already
+                // current" against 0.7.47 epoch 1, skipped, and reported OK.
+                // skin_fleet_is_behind() is the comparison the per-site Skin
+                // Updates screen uses.
                 $packages   = [];
                 $current    = [];   // already on the registry version
                 $unknown    = [];   // spoke or registry did not say
@@ -1154,8 +1169,8 @@ if (isset($_POST['push_all_skins_all_spokes'])) {
                             // and say it could not be compared, so "skipped"
                             // always means "checked and already current".
                             $unknown[] = $slug;
-                        } elseif (!snap_version_compare($registryVersion, $spokeVersion, '>')) {
-                            $current[] = $slug . ' v' . $spokeVersion;
+                        } elseif (!skin_fleet_is_behind($rskin, $spokeVersion)) {
+                            $current[] = $slug . ' v' . skin_fleet_version_label($spokeVersion);
                             continue;
                         }
                     }
@@ -1168,6 +1183,9 @@ if (isset($_POST['push_all_skins_all_spokes'])) {
                         // the hub can tell a real update from a reinstall of
                         // the same old package.
                         'version'      => (string)($rskin['version'] ?? ''),
+                        // And its epoch, which the hub verifies against the
+                        // spoke's epoch_installed (room 11705).
+                        'version_epoch' => (int)($rskin['version_epoch'] ?? 0),
                         // Carried so a spoke can tell a half-published
                         // package from a network fault it does not have.
                         'download_size' => (int)($rskin['download_size'] ?? 0),
@@ -1224,23 +1242,25 @@ if (isset($_POST['push_all_skins_all_spokes'])) {
                     // So compare what came back against what was asked for,
                     // and where a spoke cannot say, report NOT VERIFIED
                     // rather than counting it as done. (SS-1023.)
-                    $stale = [];
-                    $unverified = [];
-                    foreach ((array)($data['results'] ?? []) as $sr) {
-                        if (!is_array($sr) || empty($sr['ok'])) continue;
-                        $slug_got = (string)($sr['skin'] ?? '?');
-                        $want     = trim((string)($sr['version_requested'] ?? ''));
-                        $got      = trim((string)($sr['version_installed'] ?? ''));
-                        if ($want === '' || $got === '') { $unverified[] = $slug_got; continue; }
-                        if ($want !== $got) $stale[] = $slug_got . ' wanted ' . $want . ', has ' . $got;
-                    }
+                    // Judged against the HUB's own packages -- slug, version
+                    // and epoch -- never the spoke's echo. Each package needs
+                    // exactly one successful row for its own slug; a stray,
+                    // duplicate or missing row leaves the site unverified
+                    // (rooms 11705, 11713).
+                    $verdict = skin_fleet_verify_push($packages, (array)($data['results'] ?? []));
+                    $stale             = $verdict['stale'];
+                    $unverified        = $verdict['unverified'];
+                    $epoch_unconfirmed = $verdict['epoch_unconfirmed'];
 
                     $result['stale']      = $stale;
                     $result['unverified'] = $unverified;
+                    $result['epoch_unconfirmed'] = $epoch_unconfirmed;
                     $result['ok'] = $fail_count === 0
                         && $ok_count === count($packages)
+                        && count($verdict['verified']) === count($packages)
                         && empty($stale)
-                        && empty($unverified);
+                        && empty($unverified)
+                        && empty($epoch_unconfirmed);
                     $result['detail'] = $ok_count . ' skin' . ($ok_count === 1 ? '' : 's') . ' updated'
                         . ($fail_count ? '; ' . $fail_count . ' failed' : '') . '.';
                     // Say what was NOT sent and why, so a small number here
@@ -1259,6 +1279,11 @@ if (isset($_POST['push_all_skins_all_spokes'])) {
                     if ($unverified) {
                         $result['detail'] .= ' NOT VERIFIED (this site did not report which version it ended up on): '
                             . implode(', ', $unverified) . '.';
+                    }
+                    if ($epoch_unconfirmed) {
+                        $result['detail'] .= ' NOT VERIFIED (the version number matches, but this site\'s core does not'
+                            . ' report the version epoch, so the new release cannot be told from the old one): '
+                            . implode(', ', $epoch_unconfirmed) . '.';
                     }
                     if ($fail_count && !empty($data['results']) && is_array($data['results'])) {
                         $first_failure = null;
@@ -1294,6 +1319,32 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
         if (!$skin_slug || !$download_url) {
             $err = "Skin slug and download URL are required.";
         } else {
+            // WHICH RELEASE THIS PUSH IS FOR -- version and epoch, from the
+            // registry entry whose download_url is this package. Every result
+            // below is verified against it; without it a result is NOT
+            // VERIFIED, never done. This path used to report whatever "ok" the
+            // site returned (room 11717, same fault as SS-1023).
+            $push_pkg = skin_registry_package_for_push(
+                $skin_slug, $download_url,
+                $settings['skin_registry_url'] ?? SKIN_REGISTRY_DEFAULT_URL);
+            $push_verify = static function (array $reply) use ($push_pkg): array {
+                if ($push_pkg === null) {
+                    return [false, ' NOT VERIFIED (the hub could not match this package to a registry release, so it cannot tell which version should now be installed).'];
+                }
+                // The reply's OWN skin slug is judged, never filled in from
+                // the request: a reply naming another skin at the same
+                // version must not pass (Codex, room 11721).
+                $v = skin_fleet_verify_push([$push_pkg], [['ok' => true] + $reply]);
+                if (count($v['verified']) === 1) {
+                    return [true, ' Verified: ' . $v['verified'][0] . ($push_pkg['version_epoch'] > 0 ? ' (epoch ' . $push_pkg['version_epoch'] . ')' : '') . '.'];
+                }
+                if ($v['stale'])             return [false, ' STILL ON THE OLD PACKAGE: ' . $v['stale'][0] . '.'];
+                if ($v['epoch_unconfirmed']) return [false, ' NOT VERIFIED (the version number matches, but this site\'s core does not report the version epoch): ' . $v['epoch_unconfirmed'][0] . '.'];
+                if ($v['unverified'] && !str_contains(implode(' ', $v['unverified']), 'no result came back')) {
+                    return [false, ' NOT VERIFIED: ' . implode('; ', $v['unverified']) . '.'];
+                }
+                return [false, ' NOT VERIFIED (this site did not report which skin and version it ended up on).'];
+            };
             if (isset($_POST['push_skin_all'])) {
                 $stmt = $pdo->prepare("SELECT * FROM snap_multisite_nodes WHERE role = 'spoke' AND status = 'active'");
                 $stmt->execute();
@@ -1325,6 +1376,21 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
             // fleet-wide push only touches the spokes that actually need it.
             $only_stale   = !empty($_POST['only_stale']);
             $skin_version = trim($_POST['skin_version'] ?? '');
+            // The version to push AS AN ENTRY, epoch included. The board now
+            // posts skin_version_epoch beside skin_version. A page rendered
+            // before that field existed posts none, so the registry (session
+            // copy) supplies the epoch when it describes the same version:
+            // without it 0.7.47 epoch 1 read as older than 2.1.46 and every
+            // spoke still on 2.1.46 was skipped as "already up to date".
+            $skin_want = ['version' => $skin_version,
+                          'version_epoch' => (int)($_POST['skin_version_epoch'] ?? 0)];
+            if ($only_stale && $skin_version !== '' && $skin_want['version_epoch'] === 0) {
+                $stale_reg = skin_registry_fetch($settings['skin_registry_url'] ?? SKIN_REGISTRY_DEFAULT_URL);
+                $stale_entry = $stale_reg['skins'][$skin_slug] ?? null;
+                if (is_array($stale_entry) && trim((string)($stale_entry['version'] ?? '')) === $skin_version) {
+                    $skin_want['version_epoch'] = (int)($stale_entry['version_epoch'] ?? 0);
+                }
+            }
             $node_skin_ver = function (array $node, string $slug): ?string {
                 $raw = $node['installed_skins'] ?? '';
                 if ($raw === '' || $raw === null) return null;
@@ -1340,9 +1406,9 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
                 if ($has === true) {
                     if ($only_stale && $skin_version !== '') {
                         $cur = (string)($node_skin_ver($tn, $skin_slug) ?? '');
-                        if ($cur !== '' && !snap_version_compare($skin_version, $cur, '>')) {
+                        if ($cur !== '' && skin_fleet_is_behind($skin_want, $cur) === false) {
                             $skin_results[] = ['name' => $tn['site_name'] ?? $tn['site_url'], 'ok' => true, 'skipped' => true,
-                                'detail' => 'Skipped — already up to date (v' . $cur . ').'];
+                                'detail' => 'Skipped — already up to date (v' . skin_fleet_version_label($cur) . ').'];
                             continue;
                         }
                     }
@@ -1403,7 +1469,7 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
                     $hub_mf  = load_skin_manifest($skin_slug);
                     $hub_ver = (string)($hub_mf['version'] ?? '');
                     if ($only_stale && $skin_version !== '' && $hub_ver !== ''
-                        && !snap_version_compare($skin_version, $hub_ver, '>')) {
+                        && skin_fleet_is_behind($skin_want, snap_release_version_with_epoch($hub_mf)) === false) {
                         $skin_results[] = ['name' => $hub_label, 'ok' => true, 'skipped' => true,
                             'detail' => 'Skipped — already up to date (v' . $hub_ver . ').'];
                     } else {
@@ -1412,11 +1478,25 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
                         $hub_key = defined('SNAPSMACK_RELEASE_PUBKEY') ? SNAPSMACK_RELEASE_PUBKEY : '';
                         $hub_res = skin_registry_install($skin_slug, $download_url, $signature,
                                                          $hub_key, $download_size);
+                        $hub_ok     = !empty($hub_res['success']);
+                        $hub_detail = (string)($hub_res['message'] ?? '')
+                                    . ($hub_ver !== '' ? ' (was v' . $hub_ver . ')' : '');
+                        if ($hub_ok) {
+                            // The hub's own result is verified from its manifest
+                            // the same way a spoke's is.
+                            $hub_after = json_decode((string)@file_get_contents($hub_manifest), true);
+                            [$hub_ok, $hub_note] = $push_verify([
+                                // The slug of the directory actually read.
+                                'skin'              => basename(dirname($hub_manifest)),
+                                'version_installed' => trim((string)($hub_after['version'] ?? '')),
+                                'epoch_installed'   => (int)($hub_after['version_epoch'] ?? 0),
+                            ]);
+                            $hub_detail .= $hub_note;
+                        }
                         $skin_results[] = [
                             'name'   => $hub_label,
-                            'ok'     => !empty($hub_res['success']),
-                            'detail' => (string)($hub_res['message'] ?? '')
-                                        . ($hub_ver !== '' ? ' (was v' . $hub_ver . ')' : ''),
+                            'ok'     => $hub_ok,
+                            'detail' => $hub_detail,
                         ];
                     }
                 }
@@ -1428,7 +1508,8 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
                 curl_setopt_array($ch, [
                     CURLOPT_URL            => rtrim($tn['site_url'], '/') . '/api.php?route=multisite/skins/reinstall',
                     CURLOPT_POST           => true,
-                    CURLOPT_POSTFIELDS     => json_encode(['skin_slug' => $skin_slug, 'download_url' => $download_url, 'signature' => $signature, 'download_size' => $download_size]),
+                    CURLOPT_POSTFIELDS     => json_encode(['skin_slug' => $skin_slug, 'download_url' => $download_url, 'signature' => $signature, 'download_size' => $download_size,
+                                                       'version' => $push_pkg['version'] ?? '', 'version_epoch' => $push_pkg['version_epoch'] ?? 0]),
                     CURLOPT_RETURNTRANSFER => true,
                     CURLOPT_SSL_VERIFYPEER => true,
                     CURLOPT_TIMEOUT        => 120,
@@ -1452,6 +1533,13 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
                     $data            = json_decode($raw, true) ?? [];
                     $result['ok']    = !empty($data['ok']);
                     $result['detail']= $data['message'] ?? '';
+                    if ($result['ok']) {
+                        // "ok" from the site means the install ran, not that
+                        // the release asked for is the one now running.
+                        $reply = array_intersect_key($data, ['skin' => 1, 'version_installed' => 1, 'epoch_installed' => 1]);
+                        [$result['ok'], $note] = $push_verify($reply);
+                        $result['detail'] .= $note;
+                    }
                 }
                 $skin_results[] = $result;
             }
@@ -1713,7 +1801,9 @@ $skin_status_for_node = function (array $node) use ($registry_skins) {
         $latest = $reg['version'] ?? null;
         if ($reg === null) {
             $state = 'custom';   // not in the registry — forked/local, no push offered
-        } elseif ($latest !== null && snap_version_compare($latest, (string)$ver, '>')) {
+        } elseif ($latest !== null && skin_fleet_is_behind($reg, (string)$ver)) {
+            // Epoch-aware, like the pushes: a bare compare showed spokes on
+            // RATIONAL GEO 2.1.46 as current against 0.7.47 epoch 1.
             $state = 'update';
         } else {
             $state = 'current';
@@ -1721,8 +1811,9 @@ $skin_status_for_node = function (array $node) use ($registry_skins) {
         $rows[$slug] = [
             'slug'      => $slug,
             'name'      => $reg['name'] ?? $slug,
-            'version'   => (string)$ver,
+            'version'   => skin_fleet_version_label((string)$ver),
             'latest'    => $latest,
+            'latest_epoch' => (int)($reg['version_epoch'] ?? 0),
             'state'     => $state,
             'is_active' => ($active !== '' && $active === $slug),
             'url'       => $reg['download_url'] ?? '',
@@ -2603,6 +2694,7 @@ include 'core/sidebar.php';
                             $fleet_updates[$sk['slug']] = [
                                 'name'   => $sk['name'],
                                 'latest' => (string)$sk['latest'],
+                                'latest_epoch' => (int)$sk['latest_epoch'],
                                 'url'    => $sk['url'],
                                 'sig'    => $sk['sig'],
                                 'count'  => 0,
@@ -2629,6 +2721,7 @@ include 'core/sidebar.php';
                         <input type="hidden" name="signature"    value="<?php echo htmlspecialchars($fu['sig']); ?>">
                         <input type="hidden" name="download_size" value="<?php echo (int)($fu['size'] ?? 0); ?>">
                         <input type="hidden" name="skin_version" value="<?php echo htmlspecialchars($fu['latest']); ?>">
+                        <input type="hidden" name="skin_version_epoch" value="<?php echo (int)($fu['latest_epoch'] ?? 0); ?>">
                         <input type="hidden" name="only_stale"   value="1">
                         <button type="submit" name="push_skin_all" class="btn-smack"
                                 style="width:auto;height:auto;margin-top:0;padding:4px 14px;font-size:0.75rem;"

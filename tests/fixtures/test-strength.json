@@ -972,7 +972,7 @@
     },
     "fleet-skin-push-includes-the-hub-regression.php": {
         "assertions": 75,
-        "predicates": 37,
+        "predicates": 38,
         "thresholds": [
             3,
             1500,
@@ -1930,8 +1930,8 @@
         ]
     },
     "multisite-bulk-push-version-verified-regression.php": {
-        "assertions": 53,
-        "predicates": 22,
+        "assertions": 57,
+        "predicates": 23,
         "thresholds": []
     },
     "multisite-dashboard-survives-frozen-constants.php": {
@@ -1945,6 +1945,17 @@
         "thresholds": [
             3,
             35
+        ]
+    },
+    "multisite-skin-push-reads-the-epoch-regression.php": {
+        "assertions": 156,
+        "predicates": 36,
+        "thresholds": [
+            2,
+            2,
+            2.1,
+            5,
+            7.47
         ]
     },
     "multisite-spoke-count-regression.php": {
