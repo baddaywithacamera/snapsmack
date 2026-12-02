@@ -97,9 +97,9 @@ body.stanley :focus-visible {
     overflow: hidden;
     color: #fff;
     background:
+        var(--stanley-header-photo),
         linear-gradient(180deg, var(--stanley-banner-top) 0%, var(--stanley-banner-top) 20%,
-            var(--stanley-banner-bottom) 100%),
-        var(--stanley-header-photo);
+            var(--stanley-banner-bottom) 100%);
     background-position: center;
     background-size: cover;
     border: 12px solid #fff;
@@ -110,12 +110,17 @@ body.stanley :focus-visible {
     text-align: center;
 }
 
+#stanley-header .site-logo {
+    display: none;
+}
+
 .stanley-blog-title {
     margin: 0;
     padding: 0;
     font: bold 62px/1.08 "Trebuchet MS", "Lucida Grande", Verdana, sans-serif;
 }
 
+#stanley-header a.stanley-blog-title,
 .stanley-blog-title a,
 .stanley-blog-title a:visited,
 .stanley-blog-title a:hover {

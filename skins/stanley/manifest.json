@@ -11,7 +11,7 @@
         "default": "layout.php"
     },
     "name": "STANLEY",
-    "version": "0.3.1",
+    "version": "0.3.2",
     "version_epoch": 1,
     "author": "Sean McCormick",
     "author_email": "sean@baddaywithacamera.ca",
@@ -78,7 +78,7 @@
             "label": "STANLEY 2024 Hero Image",
             "default": "",
             "accept": "image",
-            "help": "Choose the modern reality's masthead photograph from the Asset Repository. When STANLEY is activated, the CMS can initialize an empty slot from an existing image; your selection then remains fixed until you change it."
+            "help": "Choose the masthead photograph shown only in the Other Side view. When STANLEY is activated, the CMS can initialize an empty slot from an existing image; your selection then remains fixed until you change it."
         },
         "header_image": {
             "section": "HEADER",
@@ -95,7 +95,7 @@
             "label": "Custom Logo",
             "default": "",
             "accept": "image/jpeg,image/png,image/webp,image/svg+xml",
-            "help": "Upload a logo to replace the site title text in the banner. Transparent PNG recommended.",
+            "help": "Upload a logo to replace the site title in the STANLEY 2024 masthead. The original template always shows the site title. Transparent PNG recommended.",
             "hint": "Transparent PNG recommended."
         },
         "show_header": {
@@ -107,7 +107,7 @@
                 "1": "Show",
                 "0": "Hide"
             },
-            "help": "Hide the whole blue masthead band, with the title and tagline inside it. Clearing the header photo only falls back to the blue gradient; this removes the band itself."
+            "help": "Hide the whole masthead in both templates, including the photo, title or logo, and tagline."
         },
         "show_tagline": {
             "section": "HEADER",
