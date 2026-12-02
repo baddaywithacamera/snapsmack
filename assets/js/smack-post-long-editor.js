@@ -161,6 +161,21 @@ document.getElementById('mosaic-modal').addEventListener('click', function (e) {
     function syncField() {
         if (bucketField) bucketField.value = JSON.stringify(bucketIds);
     }
+    // Start from the SAVED bucket the server printed into the field, not from
+    // an empty list. Codex, room 11660: the bucket request takes a moment, and
+    // a Gallery pick made before it answers used to push onto [] and mark the
+    // bucket dirty. load() then (rightly) kept the dirty list instead of the
+    // server's, so the saved photos were dropped and the next post save wrote
+    // the shorter list. Seeded here, an early pick is added to the saved list.
+    if (bucketField) {
+        try {
+            var seeded = JSON.parse(bucketField.value || '[]');
+            if (Array.isArray(seeded)) {
+                bucketIds = seeded.map(function (n) { return parseInt(n, 10); })
+                                  .filter(function (n, i, all) { return n > 0 && all.indexOf(n) === i; });
+            }
+        } catch (err) { /* malformed field: keep [] and let load() supply the bucket */ }
+    }
     // A new post has no id yet, so its bucket can only be saved WITH the post.
     // The separate Save bucket button would always fail there; hide it.
     if (!POST_ID && saveBtn) saveBtn.hidden = true;
