@@ -11,7 +11,7 @@
         "default": "layout.php"
     },
     "name": "ALFRED",
-    "version": "0.7.36",
+    "version": "0.7.37",
     "version_epoch": 1,
     "author": "Sean McCormick",
     "author_email": "sean@baddaywithacamera.ca",
