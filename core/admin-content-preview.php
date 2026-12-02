@@ -59,6 +59,15 @@ function snapsmack_admin_content_preview(PDO $pdo, array $settings, array $input
             'content' => $content, 'allow_comments' => 0,
             'created_at' => $post['created_at'] ?? date('Y-m-d H:i:s')]);
         if (isset($input['featured_image_id'])) $post['featured_image_id'] = max(0, (int)$input['featured_image_id']);
+        // The editor's CURRENT cover box and framing, unsaved (SS-1760). The
+        // toolbar sends show_featured_image explicitly as 1 or 0; an explicit
+        // 0 must win over the saved 1. Bounded as the editor bounds them.
+        if (isset($input['show_featured_image']) && is_scalar($input['show_featured_image']))
+            $post['show_featured_image'] = (string)$input['show_featured_image'] === '1' ? 1 : 0;
+        foreach (['cover_pos_x' => [0, 100], 'cover_pos_y' => [0, 100], 'cover_zoom' => [100, 300]] as $cover_key => [$lo, $hi]) {
+            if (isset($input[$cover_key]) && is_numeric($input[$cover_key]))
+                $post[$cover_key] = max($lo, min($hi, (int)$input[$cover_key]));
+        }
         if (is_string($input['post_date'] ?? null) && $input['post_date'] !== '' && strtotime($input['post_date']) !== false)
             $post['created_at'] = date('Y-m-d H:i:s', strtotime($input['post_date']));
         $response = snapsmack_smacktalk_single($pdo, $settings, $base, '', $id, $post, $manifest);

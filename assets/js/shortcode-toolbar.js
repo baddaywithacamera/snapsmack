@@ -256,12 +256,26 @@
         // title/cover/date as well as the body. No editor save is performed.
         var editorForm = textarea.closest('form');
         var values = editorForm ? new FormData(editorForm) : null;
-        ['title', 'post_id', 'featured_image_id', 'post_date'].forEach(function (name) {
+        // The cover framing (pan/zoom) is sent too, so the preview frames the
+        // cover the way the post will (SS-1760).
+        ['title', 'post_id', 'featured_image_id', 'post_date',
+         'cover_pos_x', 'cover_pos_y', 'cover_zoom'].forEach(function (name) {
             if (!values || !values.has(name)) return;
             var field = document.createElement('input');
             field.type = 'hidden'; field.name = name; field.value = values.get(name);
             form.appendChild(field);
         });
+        // "ALSO SHOW THIS IMAGE AT THE TOP OF THE POST". An unticked checkbox is
+        // absent from FormData, which the preview would read as "not sent" and
+        // fall back to the saved value -- so its state is sent explicitly,
+        // 1 or 0, whenever the editor has the box (SS-1760, Codex 11747).
+        var showCover = editorForm ? editorForm.querySelector('input[name="show_featured_image"]') : null;
+        if (showCover) {
+            var showField = document.createElement('input');
+            showField.type = 'hidden'; showField.name = 'show_featured_image';
+            showField.value = showCover.checked ? '1' : '0';
+            form.appendChild(showField);
+        }
         var kind = document.createElement('input');
         kind.type = 'hidden'; kind.name = 'preview_kind';
         kind.value = textarea.id === 'long-content' ? 'post' : 'page';
