@@ -2437,4 +2437,29 @@ html,body { background:#fff; }
 
 .ss-feed-pager { text-align: center; padding: 16px; }
 .ss-feed-pager-link { display: inline-block; min-height: 44px; padding: 12px 20px; color: inherit; }
+.static-page .telegram-body .page-hero {
+    margin-block-end: 28px;
+}
+.static-page .telegram-body .page-hero .post-image {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    margin-inline: auto;
+}
+.static-page .telegram-body .page-hero--medium .post-image {
+    inline-size: 60%;
+}
+.static-page .telegram-body .page-hero--small .post-image {
+    inline-size: 35%;
+}
+.static-page .telegram-body .page-hero--left .post-image {
+    margin-inline-start: 0;
+}
+.static-page .telegram-body .page-hero--right .post-image {
+    margin-inline-end: 0;
+}
+.static-page .telegram-body .page-hero--shadow .post-image {
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+}
+
 /* ===== SNAPSMACK EOF ===== */
