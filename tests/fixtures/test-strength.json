@@ -1630,6 +1630,13 @@
         "predicates": 1,
         "thresholds": []
     },
+    "longform-image-blocks-quick-rewrite.test.js": {
+        "assertions": 23,
+        "predicates": 4,
+        "thresholds": [
+            5
+        ]
+    },
     "longform-image-blocks-resize.test.js": {
         "assertions": 21,
         "predicates": 16,
