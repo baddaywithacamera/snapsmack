@@ -22,6 +22,7 @@
 - **`smack-login.js`** — Login page tab switcher Handles the tab strip on login.php and smack-2fa-verify.php.
 - **`smack-longform-gallery-picker.js`** — Longform Gallery pickers Drives two controls on smack-post-long.php, both sourcing POST images from the Media Gallery (snap_images) via the smack-gallery.php?ajax=1 endpoint: 1.
 - **`smack-longform-image-blocks.js`** — Visual controls for inline image shortcodes in the longform editor.
+- **`smack-post-long-editor.js`** — Longform post editor (smack-post-long.php) Slug auto-generation, the mosaic insert modal, and the post's BUCKET panel.
 - **`smack-skin-gallery-modal.js`** — Skin gallery details and screenshot lightbox on the authenticated admin page.
 - **`smack-mosaic-editor.js`** — Select, arrange and preview photographs in the mosaic editor.
 - **`smack-passphrase.js`** — Passphrase Generator Generates memorable 6-word passphrases.
