@@ -97,9 +97,9 @@ body.stanley :focus-visible {
     overflow: hidden;
     color: #fff;
     background:
+        var(--stanley-header-photo),
         linear-gradient(180deg, var(--stanley-banner-top) 0%, var(--stanley-banner-top) 20%,
-            var(--stanley-banner-bottom) 100%),
-        var(--stanley-header-photo);
+            var(--stanley-banner-bottom) 100%);
     background-position: center;
     background-size: cover;
     border: 12px solid #fff;
@@ -108,6 +108,10 @@ body.stanley :focus-visible {
         inset 0 1px 0 rgba(255, 255, 255, .25),
         0 0 2px rgba(0, 0, 0, .45);
     text-align: center;
+}
+
+#stanley-header .site-logo {
+    display: none;
 }
 
 .stanley-blog-title {
