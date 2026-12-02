@@ -168,12 +168,11 @@ if ($route === 'report' && $method === 'POST') {
 
             // Push escalation to all subscribers immediately
             // Flush response first so the reporting install doesn't wait
-            ob_start();
-            na_ok(['received' => true]);
-            $out = ob_get_clean();
+            $out = json_encode(['status' => 'ok', 'received' => true]);
+            header('Content-Length: ' . strlen($out));
             echo $out;
             if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
-            else { header('Content-Length: ' . strlen($out)); flush(); }
+            else flush();
 
             $new_state = na_get_state($db);
             na_fanout($db, $new_state['level'], $new_state['message'], $new_state['set_at']);
@@ -188,12 +187,11 @@ if ($route === 'report' && $method === 'POST') {
                  WHERE id = 1"
             )->execute(['Elevated breach activity reported on the SnapSmack network. Monitor your site.']);
 
-            ob_start();
-            na_ok(['received' => true]);
-            $out = ob_get_clean();
+            $out = json_encode(['status' => 'ok', 'received' => true]);
+            header('Content-Length: ' . strlen($out));
             echo $out;
             if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
-            else { header('Content-Length: ' . strlen($out)); flush(); }
+            else flush();
 
             $new_state = na_get_state($db);
             na_fanout($db, $new_state['level'], $new_state['message'], $new_state['set_at']);
