@@ -116,9 +116,15 @@ bp_test(str_contains($push_block, 'NOT VERIFIED'),
 //    compares a value with itself would pass everything above and prove
 //    nothing, which is the shape of mistake that put this ticket here.
 // ---------------------------------------------------------------------------
-bp_test(preg_match('/\$want\s*!==\s*\$got/', $push_block) === 1,
+// The comparison moved into core/skin-registry.php skin_fleet_verify_result()
+// when it learned the epoch (room 11705). The hub block must call it and the
+// function must still hold both rules; its behaviour is exercised in
+// tests/multisite-skin-push-reads-the-epoch-regression.php.
+bp_test(str_contains($push_block, 'skin_fleet_verify_result($sr,'),
+    'the hub checks each returned skin through skin_fleet_verify_result');
+bp_test(preg_match('/\$want\s*!==\s*\$got/', $registry) === 1,
     'the hub compares the version it asked for against the version that came back');
-bp_test(preg_match('/\$want\s*===\s*\'\'\s*\|\|\s*\$got\s*===\s*\'\'/', $push_block) === 1,
+bp_test(preg_match('/\$want\s*===\s*\'\'\s*\|\|\s*\$got\s*===\s*\'\'/', $registry) === 1,
     'a missing version on either side counts as not verified, not as a match');
 
 echo "\n";

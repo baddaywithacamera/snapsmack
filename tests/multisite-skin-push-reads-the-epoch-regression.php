@@ -146,6 +146,57 @@ $calls = substr_count((string)$code, 'skin_fleet' . '_is_behind(');
 ep_test($calls === 5, 'skin_fleet_is_behind() is called by the five hub comparisons: bulk hub, bulk spoke, stale spoke, stale hub, board (found ' . $calls . ')');
 ep_test(str_contains((string)$code, 'name="skin_version_epoch"'), 'the UPDATE ALL form posts the epoch beside the version');
 
+// ---------------------------------------------------------------------------
+// 5. THE POST-INSTALL CHECK (SS-1023) READS THE EPOCH TOO (Codex, room 11705).
+//    Equal bare numbers are ambiguous after a re-baseline, so a spoke that
+//    echoes the right bare version but omits or misstates the epoch of an
+//    epoch-bearing push must not be reported as verified.
+// ---------------------------------------------------------------------------
+$sr = ['skin' => 'rational-geo', 'ok' => true, 'version_requested' => '0.7.47', 'version_installed' => '0.7.47'];
+ep_test(skin_fleet_verify_result($sr, 1)['state'] === 'epoch_unconfirmed',
+    'THE 11705 CASE: right bare version, no epoch reported, epoch-1 push -> NOT verified');
+ep_test(skin_fleet_verify_result($sr + ['epoch_installed' => 0], 1)['state'] === 'stale',
+    'right bare version but epoch 0 reported for an epoch-1 push -> stale');
+ep_test(skin_fleet_verify_result($sr + ['epoch_installed' => 1], 1)['state'] === 'verified',
+    'version and epoch both match -> verified');
+ep_test(skin_fleet_verify_result($sr, 0)['state'] === 'verified',
+    'a push with no epoch is verified by the bare version, exactly as before');
+ep_test(skin_fleet_verify_result(['skin' => 'x', 'version_requested' => '1.3.25', 'version_installed' => '1.3.24'], 0)['state'] === 'stale',
+    'a different version is still stale');
+ep_test(skin_fleet_verify_result(['skin' => 'x', 'version_requested' => '1.3.25'], 0)['state'] === 'unverified',
+    'no version reported is still unverified');
+ep_test(str_contains(skin_fleet_verify_result($sr + ['epoch_installed' => 0], 1)['label'], 'wanted 1:0.7.47, has 0:0.7.47'),
+    'and the stale line names both epochs');
+
+// The spoke's own epoch reader, lifted from core/multisite-api.php and run
+// against the checkout's skins, compared with the raw manifest.
+$es = strpos($api, '$ms_skin_epoch_on_disk = static function');
+$ee = $es === false ? false : strpos($api, "\n    };", $es);
+ep_test($es !== false && $ee !== false, 'the spoke epoch reader is found in core/multisite-api.php');
+if ($es !== false && $ee !== false) {
+    $ms_skin_epoch_on_disk = null;
+    eval(substr($api, $es, $ee - $es + 7));
+    $raw_rg = json_decode((string)file_get_contents($root . '/skins/rational-geo/manifest.json'), true);
+    ep_test($ms_skin_epoch_on_disk('rational-geo') === (int)($raw_rg['version_epoch'] ?? -1),
+        'the spoke reports rational-geo epoch ' . (int)($raw_rg['version_epoch'] ?? -1) . ' from disk');
+    ep_test($ms_skin_epoch_on_disk('no-such-skin') === 0, 'and 0 for a skin it does not have');
+}
+$api_code = '';
+foreach (token_get_all($api) as $tok) {
+    if (is_array($tok) && in_array($tok[0], [T_COMMENT, T_DOC_COMMENT], true)) continue;
+    $api_code .= is_array($tok) ? $tok[1] : $tok;
+}
+ep_test(str_contains($api_code, "'epoch_installed'   => \$ms_skin_epoch_on_disk(\$slug)"),
+    'each reinstall-all result carries epoch_installed');
+ep_test(str_contains((string)$code, "'version_epoch' => (int)(\$rskin['version_epoch'] ?? 0)"),
+    'each bulk package says which epoch it is for');
+ep_test(str_contains((string)$code, 'skin_fleet_verify_result($sr, $want_epochs['),
+    'the hub verifies each spoke result through skin_fleet_verify_result, with the epoch from its own packages');
+ep_test(str_contains((string)$code, '&& empty($epoch_unconfirmed)'),
+    'an unconfirmed epoch makes the site result not OK');
+ep_test(str_contains((string)$code, '$installed_epoch !== $reg_epoch'),
+    'the hub\'s own install is checked for the epoch as well');
+
 echo "\n";
 if ($fail) { echo "FAILED ($fail)\n"; exit(1); }
 echo "ALL PASS\n";

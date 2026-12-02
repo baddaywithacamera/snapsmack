@@ -1092,6 +1092,13 @@ if (isset($_POST['push_all_skins_all_spokes'])) {
                 }
                 $installed_manifest = json_decode((string)@file_get_contents($hub_mf_path), true);
                 $installed_version = trim((string)($installed_manifest['version'] ?? ''));
+                $installed_epoch = (int)($installed_manifest['version_epoch'] ?? 0);
+                $reg_epoch       = (int)($rskin['version_epoch'] ?? 0);
+                if ($reg_ver !== '' && $reg_ver === $installed_version && $installed_epoch !== $reg_epoch) {
+                    $hub_failed[] = $hub_slug . ': version not verified (expected epoch ' . $reg_epoch . ':' . $reg_ver
+                        . ', found ' . $installed_epoch . ':' . $installed_version . ')';
+                    continue;
+                }
                 if ($reg_ver === '' || $reg_ver !== $installed_version) {
                     $hub_failed[] = $hub_slug . ': version not verified (expected ' . ($reg_ver ?: 'unknown')
                         . ', found ' . ($installed_version ?: 'unknown') . ')';
@@ -1176,6 +1183,9 @@ if (isset($_POST['push_all_skins_all_spokes'])) {
                         // the hub can tell a real update from a reinstall of
                         // the same old package.
                         'version'      => (string)($rskin['version'] ?? ''),
+                        // And its epoch, which the hub verifies against the
+                        // spoke's epoch_installed (room 11705).
+                        'version_epoch' => (int)($rskin['version_epoch'] ?? 0),
                         // Carried so a spoke can tell a half-published
                         // package from a network fault it does not have.
                         'download_size' => (int)($rskin['download_size'] ?? 0),
@@ -1234,21 +1244,29 @@ if (isset($_POST['push_all_skins_all_spokes'])) {
                     // rather than counting it as done. (SS-1023.)
                     $stale = [];
                     $unverified = [];
+                    $epoch_unconfirmed = [];
+                    // The epoch each package was FOR, from the hub's own
+                    // registry entry -- never trusted from the spoke's echo.
+                    $want_epochs = [];
+                    foreach ($packages as $pkg) {
+                        $want_epochs[(string)$pkg['skin_slug']] = (int)($pkg['version_epoch'] ?? 0);
+                    }
                     foreach ((array)($data['results'] ?? []) as $sr) {
                         if (!is_array($sr) || empty($sr['ok'])) continue;
-                        $slug_got = (string)($sr['skin'] ?? '?');
-                        $want     = trim((string)($sr['version_requested'] ?? ''));
-                        $got      = trim((string)($sr['version_installed'] ?? ''));
-                        if ($want === '' || $got === '') { $unverified[] = $slug_got; continue; }
-                        if ($want !== $got) $stale[] = $slug_got . ' wanted ' . $want . ', has ' . $got;
+                        $check = skin_fleet_verify_result($sr, $want_epochs[(string)($sr['skin'] ?? '')] ?? 0);
+                        if ($check['state'] === 'unverified')        $unverified[] = $check['label'];
+                        elseif ($check['state'] === 'stale')         $stale[] = $check['label'];
+                        elseif ($check['state'] === 'epoch_unconfirmed') $epoch_unconfirmed[] = $check['label'];
                     }
 
                     $result['stale']      = $stale;
                     $result['unverified'] = $unverified;
+                    $result['epoch_unconfirmed'] = $epoch_unconfirmed;
                     $result['ok'] = $fail_count === 0
                         && $ok_count === count($packages)
                         && empty($stale)
-                        && empty($unverified);
+                        && empty($unverified)
+                        && empty($epoch_unconfirmed);
                     $result['detail'] = $ok_count . ' skin' . ($ok_count === 1 ? '' : 's') . ' updated'
                         . ($fail_count ? '; ' . $fail_count . ' failed' : '') . '.';
                     // Say what was NOT sent and why, so a small number here
@@ -1267,6 +1285,11 @@ if (isset($_POST['push_all_skins_all_spokes'])) {
                     if ($unverified) {
                         $result['detail'] .= ' NOT VERIFIED (this site did not report which version it ended up on): '
                             . implode(', ', $unverified) . '.';
+                    }
+                    if ($epoch_unconfirmed) {
+                        $result['detail'] .= ' NOT VERIFIED (the version number matches, but this site\'s core does not'
+                            . ' report the version epoch, so the new release cannot be told from the old one): '
+                            . implode(', ', $epoch_unconfirmed) . '.';
                     }
                     if ($fail_count && !empty($data['results']) && is_array($data['results'])) {
                         $first_failure = null;
