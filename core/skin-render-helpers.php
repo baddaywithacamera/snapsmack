@@ -354,6 +354,39 @@ function snap_render_navigation_tree(array $items, int $depth = 0): string {
  * Returns '' when the page has no photograph, so a caller can print it
  * unconditionally.
  */
+function snap_post_cover_html(array $post, string $extra_class = ''): string {
+    // The v0.7.772D preload figure, byte-for-byte in shape (SS-1760):
+    //   <figure class="featured-media[ extra]" style="aspect-ratio:A;overflow:hidden;">
+    //     <img class="u-photo" src alt style="width:100%;height:100%;object-fit:cover;
+    //       object-position:X% Y%;transform-origin:X% Y%;transform:scale(Z);display:block;">
+    // The style is generated from the post's saved framing, not static.
+    if (empty($post['show_featured_image']) || trim((string)($post['cover_url'] ?? '')) === '') {
+        return '';
+    }
+    $x = max(0, min(100, (int)($post['cover_pos_x'] ?? 50)));
+    $y = max(0, min(100, (int)($post['cover_pos_y'] ?? 50)));
+    $z = max(100, min(300, (int)($post['cover_zoom'] ?? 100)));
+    $aspect = strtolower(trim((string)($post['cover_aspect'] ?? '1/1')));
+    if (!preg_match('~^(native|[1-9][0-9]?/[1-9][0-9]?)$~', $aspect)) $aspect = '1/1';
+    $class = trim('featured-media ' . preg_replace('/[^a-z0-9 _-]/', '', strtolower($extra_class)));
+    $scale = number_format($z / 100, 3, '.', '');
+    if ($aspect === 'native') {
+        // A native-shape skin (TILEZ) frames to the photograph's own shape, so
+        // nothing is cropped; only the zoom applies.
+        $figure_style = 'overflow:hidden;';
+        $img_style = 'width:100%;height:auto;transform-origin:' . $x . '% ' . $y . '%;transform:scale(' . $scale . ');display:block;';
+    } else {
+        $figure_style = 'aspect-ratio:' . $aspect . ';overflow:hidden;';
+        $img_style = 'width:100%;height:100%;object-fit:cover;object-position:' . $x . '% ' . $y . '%;'
+            . 'transform-origin:' . $x . '% ' . $y . '%;transform:scale(' . $scale . ');display:block;';
+    }
+    return '<figure class="' . snap_escape_attr($class) . '" style="' . snap_escape_attr($figure_style) . '">'
+        . '<img class="u-photo" src="' . snap_escape_url((string)$post['cover_url']) . '"'
+        . ' alt="' . snap_escape_attr((string)($post['title'] ?? '')) . '"'
+        . ' style="' . snap_escape_attr($img_style) . '">'
+        . '</figure>';
+}
+
 function snap_page_hero_html(array $item, string $title = ''): string {
     $hero = trim((string)($item['image_asset'] ?? ''));
     if ($hero === '') return '';
@@ -1305,6 +1338,20 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
             $rendered = "<p class='dim'>No content signal found for this sector.</p>";
         }
         $html .= '<div class="description">' . $rendered . '</div></div>';
+    } elseif ($name === 'post-cover') {
+        // A SMACKTALK post's cover, "ALSO SHOW THIS IMAGE AT THE TOP OF THE
+        // POST" (SS-1760). MOVED from the v0.7.772D ALFRED, STANLEY and
+        // WRITING WITH IMPACT preloads, which each printed exactly this figure
+        // and differed only in the aspect (their manifest cover_aspect) and
+        // WWI's extra frame class. A strict skin cannot compute the generated
+        // object-position / scale style, so the figure lives here and the
+        // controller hands over the inputs: post.show_featured_image,
+        // post.cover_url, post.cover_aspect, post.cover_pos_x/y, post.cover_zoom.
+        // Prints nothing when the box is unticked or there is no cover.
+        $html = snap_post_cover_html(
+            is_array($data['post'] ?? null) ? $data['post'] : [],
+            (string)($data['class'] ?? '')
+        );
     } elseif ($name === 'page-hero') {
         // The About page photograph, on its own, for the skins that render
         // their own static-page markup instead of calling 'static-page'.
