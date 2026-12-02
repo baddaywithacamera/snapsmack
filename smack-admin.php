@@ -479,7 +479,8 @@ include 'core/sidebar.php';
             <h3>SYSTEM VITALS</h3>
             <label>LOAD AVERAGE</label>
             <div class="read-only-display">
-                <span class="highlight-green"><?php echo $load[0]; ?></span> / <?php echo $load[1]; ?> / <?php echo $load[2]; ?>
+                <span class="highlight-green"><?php printf('%.2F', $load[0]); ?></span>
+                / <?php printf('%.2F', $load[1]); ?> / <?php printf('%.2F', $load[2]); ?>
             </div>
             <label class="mt-30">DISK USAGE (<?php echo $disk_used_pct; ?>%)</label>
             <div class="read-only-display"><?php echo formatBytes($disk_total - $disk_free); ?> of <?php echo formatBytes($disk_total); ?></div>

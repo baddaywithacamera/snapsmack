@@ -30,8 +30,10 @@ $copy_mode = $settings['footer_slot_copyright'] ?? 'on';
 if ($copy_mode === 'on') {
     $site_name = htmlspecialchars($settings['site_name'] ?? 'SnapSmack');
     $home_url = defined('BASE_URL') ? BASE_URL : '/';
-    $slots[] = "&copy; " . date("Y") . ' <a class="p-name u-url footer-link" href="'
-             . htmlspecialchars($home_url) . '">' . $site_name . '</a>';
+    $holder = trim((string)($settings['footer_copyright_holder'] ?? ''));
+    $slots[] = "&copy; " . date("Y") . ' ' . ($holder === ''
+        ? '<a class="p-name u-url footer-link" href="' . htmlspecialchars($home_url) . '">' . $site_name . '</a>'
+        : htmlspecialchars($holder));
 } elseif ($copy_mode === 'custom') {
     $custom = trim($settings['footer_slot_copyright_custom'] ?? '');
     if ($custom !== '') {
@@ -189,6 +191,7 @@ $_footer_lowercase = (($settings['footer_lowercase'] ?? '0') === '1');
     </div>
 <?php if (!empty($settings['nav_menu_json']) && $settings['nav_menu_json'] !== '[]'): ?>
 <script src="<?php echo BASE_URL; ?>assets/js/ss-engine-nav-dropdown.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
+<script src="<?php echo BASE_URL; ?>assets/js/ss-engine-nav-folder-keyboard.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>" defer></script>
 <?php endif; ?>
 <!-- 0.7.80: public help modal — F1 / footer HELP link -->
 <script src="<?php echo BASE_URL; ?>assets/js/ss-engine-public-help.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>" defer></script>

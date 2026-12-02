@@ -813,7 +813,7 @@ include 'core/sidebar.php';
                                 <button type="button" class="sc-btn" data-action="ol">OL</button>
                             </div>
                         </div>
-                        <textarea id="desc" name="desc" placeholder="Post-level description. EXIF notes go per image below."><?php echo htmlspecialchars($post['description']); ?></textarea>
+                        <textarea data-post-prose id="desc" name="desc" placeholder="Post-level description. EXIF notes go per image below."><?php echo htmlspecialchars($post['description']); ?></textarea>
                         <section id="long-image-blocks" data-target="desc" data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES); ?>" style="margin-top:18px;display:none;">
                             <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px;">
                                 <strong style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;">Image blocks</strong>
@@ -1158,15 +1158,10 @@ include 'core/sidebar.php';
     font-size:13px; border:0; border-radius:4px; cursor:pointer;
     background:rgba(0,0,0,.55); color:#fff; }
 .ce-edit-img-btn:hover { background:rgba(0,0,0,.8); }
-.btn-secondary {
-    background: #333; color: #aaa;
-    border: 1px solid #555; padding: 6px 14px;
-    cursor: pointer; font-size: 0.8em; text-transform: uppercase;
-}
-.btn-secondary:hover { background: #444; color: #fff; }
 </style>
 
 <script src="assets/js/ss-engine-admin-ui.js?v=<?php echo time(); ?>"></script>
+<script src="assets/js/smack-post-paragraphs.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <script src="assets/js/shortcode-toolbar.js"></script>
 <script src="assets/js/smack-longform-image-blocks.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <script src="assets/js/ss-engine-carousel-edit.js?v=<?php echo time(); ?>"></script>

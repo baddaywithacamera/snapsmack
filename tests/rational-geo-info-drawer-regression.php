@@ -65,7 +65,8 @@ foreach (['.rg-single .rg-description', 'margin-bottom: 0', 'font-size: var(--fo
 // belongs with the successor work, not here: this file reads source, and
 // reading source is what could not settle direction in the first place.
 
-if (version_compare((string)($manifest['version'] ?? '0'), '2.1.40', '<')) {
+require_once dirname(__DIR__) . '/core/version-series.php';
+if (snap_compare_release_versions(snap_release_version_with_epoch($manifest), '2.1.40', '<')) {
     throw new RuntimeException('RATIONAL GEO version was not advanced for the info-tray repair.');
 }
 

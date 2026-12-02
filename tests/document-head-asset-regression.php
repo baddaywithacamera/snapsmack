@@ -107,11 +107,9 @@ foreach (glob($root . '/skins/*/layout.php') ?: [] as $layout) {
     else $different[$skin] = $normalise($skinHead);
 }
 
-// 25, not 30: five skins whose whole page lives in a core component have no
-// head of their own to compare. The measured 25/19 baseline has been true
-// since at least 0.7.886D; raise these numbers only when a skin adopts or
-// restores its own layout without changing presentation.
-$check($heads === 25, 'expected 25 skin-owned head blocks, found ' . $heads);
+// COMRADE adds one owned head to the 25 in 0.7.1013D. Five skins still render
+// their whole documents through a core component. Keep the 19-match minimum.
+$check($heads === 26, 'expected 26 skin-owned head blocks, found ' . $heads);
 $check($identical >= 19,
     'at least 19 skins should match the shared head exactly, matched ' . $identical);
 

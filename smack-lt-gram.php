@@ -529,33 +529,33 @@ include 'core/sidebar.php';
         </h2>
         <div class="ltg-toolbar">
             <span class="ltg-save-status" id="ltgSaveStatus"></span>
-            <button class="btn btn--sm" id="ltgConfirmOrder" title="Write this exact order everywhere — feed AND fediverse. Locked trigrams stay put; nothing saves until you click this.">&#10003; CONFIRM ORDER</button>
+            <button class="btn-secondary" id="ltgConfirmOrder" title="Write this exact order everywhere — feed AND fediverse. Locked trigrams stay put; nothing saves until you click this.">&#10003; CONFIRM ORDER</button>
             <span class="ltg-trigram-lock" id="ltgTrigramLock" style="display:none;align-items:center;gap:6px;">
-                <select id="ltgTrigramOrient" class="btn btn--sm" title="Trigram orientation" style="padding:3px 6px;">
+                <select id="ltgTrigramOrient" class="btn-secondary" title="Trigram orientation" style="padding:3px 6px;">
                     <option value="h">Horizontal · L / M / R</option>
                     <option value="v">Vertical · T / M / B</option>
                 </select>
-                <button class="btn btn--sm" id="ltgLockTrigramBtn" onclick="ltgLockTrigram()" title="Lock the 3 selected posts into a trigram, in the order you ticked them">🔒 LOCK TRIGRAM</button>
+                <button class="btn-secondary" id="ltgLockTrigramBtn" onclick="ltgLockTrigram()" title="Lock the 3 selected posts into a trigram, in the order you ticked them">🔒 LOCK TRIGRAM</button>
             </span>
             <span class="ltg-carousel-make" id="ltgCarouselMake" style="display:none;align-items:center;gap:6px;">
                 <label class="ltg-col-label" title="Which selected photo fronts the carousel (the tile shown in the feed). Defaults to the first you ticked.">
                     Cover:
-                    <select id="ltgCoverSel" class="btn btn--sm" style="padding:3px 6px;"></select>
+                    <select id="ltgCoverSel" class="btn-secondary" style="padding:3px 6px;"></select>
                 </label>
-                <button class="btn btn--sm" id="ltgMakeCarouselBtn" onclick="ltgMakeCarousel()" title="Combine the selected posts into ONE carousel, in the order you ticked them. The originals are merged in — this can retract them from followers and re-post as a carousel.">⧉ MAKE CAROUSEL</button>
+                <button class="btn-secondary" id="ltgMakeCarouselBtn" onclick="ltgMakeCarousel()" title="Combine the selected posts into ONE carousel, in the order you ticked them. The originals are merged in — this can retract them from followers and re-post as a carousel.">⧉ MAKE CAROUSEL</button>
             </span>
-            <button class="btn btn--sm" id="ltgBulkPublishBtn" style="display:none;" onclick="ltgBulkPublish()">PUBLISH SELECTED</button>
+            <button class="btn-secondary" id="ltgBulkPublishBtn" style="display:none;" onclick="ltgBulkPublish()">PUBLISH SELECTED</button>
             <?php if (($settings['fediverse_enabled'] ?? '0') === '1'): ?>
                 <?php if (isset($_GET['imprinted'])): ?><span style="color:var(--success, #4ade80); font-size:.85rem;">&#10003; Imprinted <?php echo (int)$_GET['imprinted']; ?> posts to fediverse order</span><?php endif; ?>
                 <form method="post" style="display:inline;" onsubmit="return confirm('Imprint this grid order onto your fediverse post dates? The top of the grid becomes newest, so a fresh fediverse follower sees this exact order.\n\n(Followers who already have your posts keep the order they first received — the fediverse pins a post\'s date at first sight.)');">
                     <input type="hidden" name="action" value="imprint_fedi">
-                    <button type="submit" class="btn btn--sm" title="Stamp fediverse post dates to match this grid order — top = newest">&#128424; IMPRINT ORDER FOR FEDIVERSE</button>
+                    <button type="submit" class="btn-secondary" title="Stamp fediverse post dates to match this grid order — top = newest">&#128424; IMPRINT ORDER FOR FEDIVERSE</button>
                 </form>
             <?php endif; ?>
             <?php if (isset($_GET['unburied'])): ?><span style="color:var(--success, #4ade80); font-size:.85rem;">&#10003; Sent <?php echo (int)$_GET['unburied']; ?> batch post(s) to the top</span><?php endif; ?>
             <form method="post" style="display:inline;" onsubmit="return confirm('Send SYBU / Pixelix batch-posted photos to the top of the feed (newest-first)?\n\nYour hand-arranged posts are NOT changed — only auto-posted photos move.');">
                 <input type="hidden" name="action" value="unbury_batch">
-                <button type="submit" class="btn btn--sm" title="Fixes batch photos a past bug buried below your feed. Only auto-posted (SYBU/Pixelix) photos move to the top; manual ordering is left untouched.">&#8593; BATCH POSTS TO TOP</button>
+                <button type="submit" class="btn-secondary" title="Fixes batch photos a past bug buried below your feed. Only auto-posted (SYBU/Pixelix) photos move to the top; manual ordering is left untouched.">&#8593; BATCH POSTS TO TOP</button>
             </form>
             <label class="ltg-col-label" title="3-across: hold a lone trailing post as queued until two more complete its row. Creating a trigram turns this on automatically.">
                 <input type="checkbox" id="ltgThreeAcross" <?php echo $three_on ? 'checked' : ''; ?>> 3-across
@@ -563,14 +563,14 @@ include 'core/sidebar.php';
             <label class="ltg-col-label" title="Tile size">
                 🔍 <input type="range" id="ltgZoomSlider" min="240" max="900" value="900" step="30">
             </label>
-            <a href="smack-post-gram.php" class="btn btn--sm">+ NEW POST</a>
+            <a href="smack-post-gram.php" class="btn-secondary">+ NEW POST</a>
         </div>
     </div>
 
     <?php if (empty($posts)): ?>
     <div class="box box--no-header" style="text-align:center;padding:60px 20px;color:var(--text-secondary);">
         <p>No posts yet. This lighttable is for Grid (GramOfSmack) installs.</p>
-        <a href="smack-post-gram.php" class="btn">CREATE FIRST POST</a>
+        <a href="smack-post-gram.php" class="btn-secondary d-inline-block">CREATE FIRST POST</a>
     </div>
     <?php else: ?>
 
@@ -1505,6 +1505,8 @@ include 'core/sidebar.php';
 /* ── Toolbar + count badges ────────────────────────────────────────────── */
 .ltg-toolbar {
     display:     flex;
+    flex-wrap:   wrap;
+    min-width:   0;
     align-items: center;
     gap:         10px;
 }

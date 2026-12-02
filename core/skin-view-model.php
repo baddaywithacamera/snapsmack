@@ -510,7 +510,10 @@ function snapsmack_prepare_public_footer(array $settings, array $manifest): arra
     $site = (string)($settings['site_name'] ?? 'SnapSmack');
 
     if ($mode('footer_slot_copyright') === 'on') {
-        $slots[] = ['kind' => 'copyright', 'year' => date('Y'), 'site_name' => $site];
+        $holder = $custom('footer_copyright_holder');
+        $slots[] = $holder === ''
+            ? ['kind' => 'copyright', 'year' => date('Y'), 'site_name' => $site]
+            : ['kind' => 'text', 'text' => '© ' . date('Y') . ' ' . $holder];
     } elseif ($mode('footer_slot_copyright') === 'custom' && ($text = $custom('footer_slot_copyright_custom')) !== '') {
         $slots[] = ['kind' => 'text', 'text' => strtr($text, ['{year}' => date('Y'), '{site_name}' => $site])];
     }
@@ -784,7 +787,7 @@ function snapsmack_archive_grid_metrics(array $settings, string $grid_layout): a
     if (!in_array($step, ['xs', 's', 'm', 'l', 'xl'], true)) $step = 'm';
     if (!isset($map[$grid_layout])) $grid_layout = 'square';
 
-    $cols = max(1, min(12, (int)($settings['browse_cols'] ?? 4)));
+    $cols = max(1, min(12, (int)($settings['_archive_grid_cols'] ?? $settings['browse_cols'] ?? 4)));
 
     return [
         'cols' => $cols,

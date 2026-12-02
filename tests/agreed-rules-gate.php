@@ -388,7 +388,6 @@ $JS_IN_PHP_ALLOWLIST = [
     // smack-post-solo.php -- 1 block(s), 7 lines
     'smack-post-solo.php#17fda85c483b0213' => 'SS-1041 (7 lines, was line 1026)',
     // smack-globalvibe.php -- 1 block(s), 6 lines
-    'smack-globalvibe.php#6253d0c2d6c3199b' => 'SS-1041 (6 lines, was line 571)',
     // core/admin-footer.php -- 1 block(s), 1 lines
     'core/admin-footer.php#c51b145e3fdddc58' => 'SS-1041 (1 lines, was line 44)',
     // core/admin-header.php -- 1 block(s), 1 lines

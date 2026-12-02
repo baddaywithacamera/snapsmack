@@ -136,6 +136,23 @@
             "purpose": "Asset Picker Visual media library picker shared between the static-page hero field (smack-pages.php) and the shortcode toolbar image button."
         },
         {
+            "file": "assets/js/smack-globalvibe-footer.js",
+            "owner": "cms",
+            "scope": "admin",
+            "registry_handle": "asset:admin:smack-globalvibe-footer",
+            "legacy_handle": null,
+            "callers": [
+                "smack-globalvibe.php"
+            ],
+            "security_signals": [],
+            "security_review": null,
+            "enable": "loaded by the CMS where needed",
+            "family": "Admin & tool scripts (smack-*) \u2014 the CMS back office",
+            "vendor": false,
+            "requires": [],
+            "purpose": "Shows the custom text field for each Global Vibe footer slot when selected."
+        },
+        {
             "file": "assets/js/smack-login.js",
             "owner": "cms",
             "scope": "admin",
@@ -255,6 +272,27 @@
             "vendor": false,
             "requires": [],
             "purpose": "Passphrase Generator Generates memorable 6-word passphrases."
+        },
+        {
+            "file": "assets/js/smack-post-paragraphs.js",
+            "owner": "cms",
+            "scope": "admin",
+            "registry_handle": "asset:admin:smack-post-paragraphs",
+            "legacy_handle": null,
+            "callers": [
+                "smack-edit-carousel.php",
+                "smack-edit.php",
+                "smack-post-gram.php",
+                "smack-post-long.php",
+                "smack-post-solo.php"
+            ],
+            "security_signals": [],
+            "security_review": null,
+            "enable": "loaded by the CMS where needed",
+            "family": "Admin & tool scripts (smack-*) \u2014 the CMS back office",
+            "vendor": false,
+            "requires": [],
+            "purpose": "Starts a paragraph on Enter in CMS post prose fields."
         },
         {
             "file": "assets/js/smack-prompt-schedule.js",
@@ -2042,6 +2080,24 @@
             "vendor": false,
             "requires": [],
             "purpose": "SnapSmack public navigation dropdown engine."
+        },
+        {
+            "file": "assets/js/ss-engine-nav-folder-keyboard.js",
+            "owner": "cms",
+            "scope": "public",
+            "registry_handle": "asset:public:ss-engine-nav-folder-keyboard",
+            "legacy_handle": null,
+            "callers": [
+                "core/footer.php",
+                "core/public-runtime.php"
+            ],
+            "security_signals": [],
+            "security_review": null,
+            "enable": "loaded by the strict public runtime and legacy public footer",
+            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "vendor": false,
+            "requires": [],
+            "purpose": "Shared keyboard disclosure for URL-less public navigation folders."
         },
         {
             "file": "assets/js/ss-engine-organized-mayhem.js",

@@ -25,6 +25,7 @@
 - **`smack-skin-gallery-modal.js`** — Skin gallery details and screenshot lightbox on the authenticated admin page.
 - **`smack-mosaic-editor.js`** — Select, arrange and preview photographs in the mosaic editor.
 - **`smack-passphrase.js`** — Passphrase Generator Generates memorable 6-word passphrases.
+- **`smack-post-paragraphs.js`** — Starts a paragraph on Enter in CMS post prose fields.
 - **`smack-prompt-schedule.js`** — Schedule a Prompt (admin helper) Two small conveniences on the PHOTO CHALLENGE admin's SCHEDULE A PROMPT panel: 1.
 - **`smack-pwa.js`** — SMACK THAT APP UP service-worker registration.
 - **`smack-sc-forum.js`** — SMACK CENTRAL — Forum JS Shared utilities for sc-forum.php: emoji insertion, the role-change guard, and inline install name editing.
@@ -101,6 +102,7 @@
 - **`ss-engine-mosaic-feed.js`** — Incremental MOSAIC block feed.
 - **`ss-engine-mosaic.js`** — Mosaic Layout Engine Renders inline image mosaics from [mosaic:ID] shortcodes.
 - **`ss-engine-nav-dropdown.js`** — SnapSmack public navigation dropdown engine.
+- **`ss-engine-nav-folder-keyboard.js`** — Shared keyboard disclosure for URL-less public navigation folders.
 - **`ss-engine-organized-mayhem.js`** — Organized Mayhem Tabletop Background FX Engine (spec: _spec/organized-mayhem-spec-v0.1.docx).
 - **`ss-engine-other-side.js`** — THE OTHER SIDE engine A deliberately small state engine for dual-reality skins.
 - **`ss-engine-overlay.js`** — Center Overlay Controller Shared overlay engine for skins that use the HTBS-style center-expand info/comments panel (Galleria, Hip to be Square).

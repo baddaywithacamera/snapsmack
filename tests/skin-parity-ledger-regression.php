@@ -27,11 +27,28 @@ try {
     $currentSkins = array_map(static fn (string $path): string => basename(dirname($path)), glob($root . '/skins/*/manifest.json') ?: []);
     sort($currentSkins, SORT_STRING);
     $baselineSkins = array_keys($ledger['skins'] ?? []);
-    if (($ledger['skin_count'] ?? null) !== count($currentSkins) || $baselineSkins !== $currentSkins) {
-        throw new RuntimeException('The baseline and current packaged skin inventories differ.');
+
+    // The ledger's skins map is the INTERSECTION of the v0.7.772D baseline and
+    // the current tree -- generate-skin-parity-ledger.php:119 is
+    // array_intersect(), and skin_count counts that. It is NOT the current skin
+    // count, and the two were equal only while the single difference was a
+    // BASELINE-only skin (beatbox retired). COMRADE is the first CURRENT-only
+    // skin, so `skin_count === count($currentSkins)` stopped being true the day
+    // it landed. Both differences are pinned to exact sets below; neither side
+    // is loosened to "any".
+    $expectedBaselineOnly = ['beatbox'];   // retired, still in the baseline tag
+    $expectedCurrentOnly  = ['comrade'];   // added after the baseline tag
+    if (($ledger['baseline_only_skins'] ?? null) !== $expectedBaselineOnly
+        || ($ledger['current_only_skins'] ?? null) !== $expectedCurrentOnly) {
+        throw new RuntimeException(
+            'The baseline/current skin difference is not exactly the expected retirement and addition.'
+        );
     }
-    if (($ledger['baseline_only_skins'] ?? null) !== ['beatbox'] || ($ledger['current_only_skins'] ?? null) !== []) {
-        throw new RuntimeException('Historical Beatbox retirement is not explicitly accounted for.');
+    $expectedLedgerSkins = array_values(array_diff($currentSkins, $expectedCurrentOnly));
+    sort($expectedLedgerSkins, SORT_STRING);
+    if (($ledger['skin_count'] ?? null) !== count($expectedLedgerSkins)
+        || $baselineSkins !== $expectedLedgerSkins) {
+        throw new RuntimeException('The baseline and current packaged skin inventories differ.');
     }
     foreach (['instant-camera', 'game-on', 'parade'] as $skin) {
         if (empty($ledger['skins'][$skin]['templates']) || empty($ledger['skins'][$skin]['dom_classes'])) {

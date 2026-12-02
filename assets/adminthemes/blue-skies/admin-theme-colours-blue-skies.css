@@ -14,7 +14,12 @@
  */
 
 
-:root { --accent: #3498db; }
+:root {
+    --accent: #3498db;
+    --admin-secondary-bg: #ffffff;
+    --admin-secondary-fg: #34495e;
+    --admin-secondary-hover-bg: #e8f0f7;
+}
 
 /* 01: GLOBAL BASE */
 html, body {

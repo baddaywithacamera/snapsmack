@@ -702,22 +702,22 @@ $msg = $_GET['msg'] ?? '';
         <div class="stats-maintenance-actions">
             <form method="post" class="stats-action-inline">
                 <input type="hidden" name="action" value="rollup">
-                <button type="submit" class="btn btn-small">Run Daily Rollup</button>
+                <button type="submit" class="btn-secondary">Run Daily Rollup</button>
             </form>
             <form method="post" class="stats-action-inline"
                   onsubmit="return confirm('Backfill all missing historical dates from raw stats?');">
                 <input type="hidden" name="action" value="backfill">
-                <button type="submit" class="btn btn-small">Backfill Historical Data</button>
+                <button type="submit" class="btn-secondary">Backfill Historical Data</button>
             </form>
             <form method="post" class="stats-action-inline"
                   onsubmit="return confirm('Re-count every day still held in raw stats with the behavioural bot rule (one page, no referrer, never seen again that day = fetcher, not reader)? Nothing is deleted; the daily numbers are rebuilt. Takes a moment on a busy site.');">
                 <input type="hidden" name="action" value="reroll">
-                <button type="submit" class="btn btn-small">Re-count History (bot rule)</button>
+                <button type="submit" class="btn-secondary">Re-count History (bot rule)</button>
             </form>
             <form method="post" class="stats-action-inline"
                   onsubmit="return confirm('Purge stats older than <?php echo (int)($settings['stats_retention_days'] ?? 365); ?> days?');">
                 <input type="hidden" name="action" value="purge">
-                <button type="submit" class="btn btn-small btn-danger">Purge Old Data</button>
+                <button type="submit" class="btn-secondary btn-danger">Purge Old Data</button>
             </form>
         </div>
     </div>

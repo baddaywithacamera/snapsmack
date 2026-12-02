@@ -289,7 +289,7 @@ include 'core/sidebar.php';
     </div>
 
     <?php if (!empty($msg)): ?>
-        <div class="notice notice-error"><?php echo htmlspecialchars($msg); ?></div>
+        <div class="alert alert-error"><?php echo htmlspecialchars($msg); ?></div>
     <?php endif; ?>
 
     <style>

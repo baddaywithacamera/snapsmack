@@ -1304,4 +1304,20 @@ a.logo-area,
    THIS skin decides what that means. The rule lives here, in the skin's own
    stylesheet, so changing it cannot reach any other skin. */
 [data-pane-hidden] { display: none; }
+.archive-search-input {
+    background-color: var(--pfd-canvas);
+    color: var(--pfd-ink);
+    border: 1px solid var(--pfd-muted);
+}
+
+.archive-search-input::placeholder {
+    color: var(--pfd-muted);
+    opacity: 1;
+}
+
+.archive-search-input:focus-visible {
+    outline: 2px solid var(--pfd-link);
+    outline-offset: 2px;
+}
+
 /* ===== SNAPSMACK EOF ===== */

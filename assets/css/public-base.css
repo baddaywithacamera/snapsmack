@@ -35,7 +35,7 @@
 }
 
 /* ─── 2. SIZE UTILITIES ──────────────────────────────────────────────────── */
-.asset-small  { width: 300px !important; }
+.asset-small  { width: auto !important; max-width: min(100%, 300px) !important; }
 .asset-medium { width: 600px !important; }
 .asset-full   { width: 100%  !important; }
 
@@ -255,6 +255,30 @@ body.ss-subtle-scrollbars > :not(.ss-scroll-surface), .ss-scroll-surface > * {
     overflow: visible;
     clip: auto;
     white-space: normal;
+}
+
+/* Explicit keyboard disclosure overrides the skin hover rules only while
+   focus is inside a folder operated by keyboard. */
+.nav-has-children[data-nav-folder-keyboard="closed"] > .nav-submenu {
+    display: none !important;
+}
+.nav-has-children[data-nav-folder-keyboard="open"] > .nav-submenu {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+}
+
+/* Legacy main-menu dropdowns park their closed panels offscreen. Reuse
+   their hover placement when the folder is opened by keyboard. */
+.main-menu > [data-nav-folder-keyboard="open"] > .nav-submenu {
+    left: 50%;
+    margin-left: -100px;
+    top: 100%;
+}
+.main-menu .nav-submenu > [data-nav-folder-keyboard="open"] > .nav-submenu {
+    left: 200px;
+    top: 0;
 }
 
 /* ===== SNAPSMACK EOF ===== */

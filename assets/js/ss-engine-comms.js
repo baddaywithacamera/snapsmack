@@ -80,6 +80,10 @@ document.addEventListener('DOMContentLoaded', () => {
 function ssGram()   { return window.SNAP_SITE_MODE === 'carousel'; }
 function ssSlider() { return !!document.querySelector('.ss-slider'); }
 function ssWall()   { return !!document.getElementById('wall-canvas'); }
+function ssSoloPhoto() {
+    return !ssGram() && !!(document.getElementById('snap-nav-data')
+        || document.querySelector('#infobox .nav-links a[rel="prev"], #infobox .nav-links a[rel="next"]'));
+}
 
 function ssRelLink(rel) {
     var el = document.querySelector('a[rel="' + rel + '"][href]');
@@ -124,8 +128,8 @@ function ssShortcuts() {
 
     if (document.querySelector('[data-glide-wall]') && document.querySelector('.wall-viewer')) {
         return [
-            ['LEFT / SPACE', 'Previous photograph in the lightbox'],
-            ['RIGHT', 'Next photograph in the lightbox'],
+            [ssSoloPhoto() ? 'RIGHT / SPACE' : 'LEFT / SPACE', 'Previous photograph in the lightbox'],
+            [ssSoloPhoto() ? 'LEFT' : 'RIGHT', 'Next photograph in the lightbox'],
             ['1', 'Toggle post info in the lightbox'],
             ['2', 'Toggle comments in the lightbox'],
             ['F1', 'Show this help'],
@@ -141,8 +145,9 @@ function ssShortcuts() {
         rows.push(['RIGHT', 'Next slide']);
     } else {
         var prev = ssNavUrl('prev');
-        if (prev)             rows.push(['LEFT',  'Previous photo']);
-        if (ssNavUrl('next')) rows.push(['RIGHT', 'Next photo']);
+        var solo = ssSoloPhoto();
+        if (prev)             rows.push([solo ? 'RIGHT' : 'LEFT', 'Previous photo']);
+        if (ssNavUrl('next')) rows.push([solo ? 'LEFT' : 'RIGHT', 'Next photo']);
         if (prev)             rows.push(['SPACE', 'Previous photo']);
         // The swipe below goes to the same two places as the arrows, so it is
         // listed here for the same reason the arrows are: this file's rule is
@@ -240,6 +245,8 @@ window.snapKeyboard = { shortcuts: ssShortcuts };
 document.addEventListener('keydown', function(e) {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
     if (document.getElementById('wall-canvas')) return;
+    if (ssSoloPhoto() && document.getElementById('ss-lightbox-overlay')?.style.display === 'flex'
+        && ['ArrowLeft', 'ArrowRight', ' '].includes(e.key)) return;
 
     // GRAMOFSMACK (carousel) deliberately runs standard cursor controls ONLY —
     // arrow-key navigation + ESC. F1 help and the [1]/[2]/[D] shortcuts are
@@ -292,12 +299,10 @@ document.addEventListener('keydown', function(e) {
         var prevUrl = ssNavUrl('prev');
         var nextUrl = ssNavUrl('next');
 
-        if (e.key === 'ArrowLeft' && prevUrl) {
-            window.location.href = prevUrl;
-        }
-
-        if (e.key === 'ArrowRight' && nextUrl) {
-            window.location.href = nextUrl;
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+            var previous = ssSoloPhoto() ? e.key === 'ArrowRight' : e.key === 'ArrowLeft';
+            var destination = previous ? prevUrl : nextUrl;
+            if (destination) window.location.href = destination;
         }
 
         // Spacebar navigates backward through the archive (newest to oldest)
