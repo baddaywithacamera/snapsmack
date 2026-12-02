@@ -53,27 +53,52 @@
     var orientationFilter = 'ALL';
     var sourceScope = 'all';
 
-    // Room 11628: the post's bucket as it stands on screen, unsaved picks
-    // included, published by the longform editor script. A bucket only exists
-    // on a saved post, so it is read only when postId > 0.
+    // Room 11628/11656: the post's bucket as it stands on screen, unsaved picks
+    // included, published by the longform editor script. Since 11656 a NEW
+    // post has a bucket too (it is saved with the post), so this no longer
+    // waits for a post id. Null when the editor script is not on the page.
     function liveBucketIds() {
-        if (!(postId > 0) || typeof window.ssLongformBucketIds !== 'function') return null;
+        if (typeof window.ssLongformBucketIds !== 'function') return null;
         var ids = window.ssLongformBucketIds();
         return Array.isArray(ids) ? ids : null;
+    }
+
+    // Whether the bucket view can be shown in the current mode. Inserting reads
+    // the live bucket; the cover picker still reads the SAVED bucket, so for a
+    // cover it needs a saved post exactly as before.
+    function bucketScopeAvailable() {
+        if (mode !== 'cover' && liveBucketIds() !== null) return true;
+        return postId > 0;
+    }
+
+    // Room 11656: inserting a photo puts it IN the post's bucket as well.
+    function addToBucket(img) {
+        if (typeof window.ssLongformBucketAdd !== 'function' || !img) return;
+        window.ssLongformBucketAdd(img.id, {
+            name: img.img_title || '',
+            path: String(img.thumb || img.img_file || '').replace(/^\//, '')
+        });
     }
 
     // ── MODAL ────────────────────────────────────────────────────────────────
     // startScope 'bucket' (the toolbar IMG button) opens on this post's own
     // photos, as the cover picker already did. The GALLERY button passes
-    // nothing and still opens on the whole Gallery.
+    // nothing and still opens on the whole Gallery; what it inserts still
+    // joins the bucket (addToBucket).
     function openModal(m, startScope) {
         mode = m;
         var ownPhotos = mode === 'cover' || startScope === 'bucket';
         modal.style.display = 'block';
         if (titleEl) titleEl.textContent = mode === 'cover' ? 'SELECT COVER FROM GALLERY' : 'INSERT IMAGE FROM GALLERY';
         if (widthWrap) widthWrap.style.display = mode === 'cover' ? 'none' : 'flex';
-        if (scopeBar) scopeBar.style.display = ownPhotos ? 'flex' : 'none';
-        setSourceScope(ownPhotos && postId > 0 ? 'bucket' : 'all', false);
+        // The switch is offered when there is a bucket to switch from: always for
+        // IMG (a new post has an on-page bucket), and for a cover only on a saved
+        // post, because the cover reads the SAVED bucket (unchanged).
+        var offerSwitch = mode === 'cover' ? postId > 0 : startScope === 'bucket';
+        if (scopeBar) scopeBar.style.display = offerSwitch ? 'flex' : 'none';
+        // Cover: exactly the rule it always had. Insert from IMG: ask for the
+        // bucket; setSourceScope falls back to 'all' when no bucket is on the page.
+        setSourceScope(mode === 'cover' ? (postId > 0 ? 'bucket' : 'all') : (startScope === 'bucket' ? 'bucket' : 'all'), false);
         search.value = '';
         setOrientationFilter('ALL');
         if (widthEl) widthEl.value = '100';
@@ -152,7 +177,7 @@
     }
 
     function setSourceScope(next, reload) {
-        sourceScope = next === 'bucket' && postId > 0 ? 'bucket' : 'all';
+        sourceScope = next === 'bucket' && bucketScopeAvailable() ? 'bucket' : 'all';
         Array.prototype.forEach.call(scopeButtons, function (button) {
             var active = button.getAttribute('data-scope') === sourceScope;
             button.classList.toggle('is-active', active);
@@ -214,6 +239,7 @@
             setCover(img);
         } else {
             insertShortcode(img.id);
+            addToBucket(img);   // room 11656: nothing reaches the post around its bucket
         }
         closeModal();
     }

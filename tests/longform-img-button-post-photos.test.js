@@ -213,12 +213,52 @@ test('IMG with an empty bucket makes no request (an empty ids= list would return
     assert.match(els['gallery-pick-empty'].innerHTML, /bucket has no matching images/);
 });
 
-test('IMG on a new post (no bucket yet) opens the whole Gallery, never the Asset Library', () => {
+test('room 11656: IMG on a NEW post opens its on-page bucket, not the whole Gallery', () => {
+    const empty = runPicker({ postId: 0, liveBucket: [] });
+    empty.window.ssOpenPostGalleryPicker();
+    assert.deepEqual(empty.requests, [], 'empty bucket: no request');
+    assert.match(empty.els['gallery-pick-empty'].innerHTML, /bucket has no matching images/);
+    assert.equal(empty.els['gallery-pick-scope'].style.display, 'flex', 'the switch to all Gallery photos is still offered');
+
+    const one = runPicker({ postId: 0, liveBucket: [3] });
+    one.window.ssOpenPostGalleryPicker();
+    assert.equal(one.requests.length, 1);
+    assert.match(one.requests[0], /[?&]ids=3(&|$)/, 'exactly the photo picked into the new post bucket');
+});
+
+test('a longform page without the editor script falls back to the whole Gallery, never the Asset Library', () => {
     const { window, requests } = runPicker({ postId: 0 });
     window.ssOpenPostGalleryPicker();
     assert.equal(requests.length, 1);
     assert.match(requests[0], /^smack-gallery\.php\?ajax=1/);
     assert.ok(!/ids=|bucket_post_id/.test(requests[0]));
+});
+
+test('room 11656: every inserted photo is added to the bucket, from IMG and from GALLERY', () => {
+    for (const open of ['img', 'gallery']) {
+        const added = [];
+        const { window, els } = runPickerWithGrid({ postId: 42, liveBucket: [1] });
+        window.ssLongformBucketAdd = (id, info) => { added.push([id, info]); return true; };
+        if (open === 'img') window.ssOpenPostGalleryPicker(); else els['gallery-insert-btn'].fire('click');
+        els.__pick({ id: 8, img_title: 'Green field', thumb: '/img_uploads/thumbs/a_8.jpg', img_file: 'img_uploads/g8.jpg' });
+        assert.match(els['long-content'].value, /\[img:g8\|full\|center\|100\]/, open + ': shortcode inserted');
+        // Field by field: an object built inside the vm sandbox has its own
+        // Object prototype, which deepStrictEqual would treat as a difference.
+        assert.equal(added.length, 1, open + ': added to the bucket exactly once');
+        assert.equal(added[0][0], 8, open + ': the picked photo id');
+        assert.equal(added[0][1].name, 'Green field', open + ': with its name');
+        assert.equal(added[0][1].path, 'img_uploads/thumbs/a_8.jpg', open + ': and its thumbnail path, leading slash removed');
+    }
+});
+
+test('the cover picker never adds to the bucket and, on a new post, still opens the whole Gallery', () => {
+    const added = [];
+    const { requests, els, window } = runPicker({ postId: 0, liveBucket: [3] });
+    window.ssLongformBucketAdd = (id) => { added.push(id); return true; };
+    els['long-cover-btn'].fire('click');
+    assert.equal(requests.length, 1);
+    assert.ok(!/ids=|bucket_post_id/.test(requests[0]), 'cover on a new post: whole Gallery, as before');
+    assert.deepEqual(added, []);
 });
 
 test('GALLERY button is unchanged: whole Gallery, no scope switch', () => {

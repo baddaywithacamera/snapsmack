@@ -155,23 +155,67 @@ document.getElementById('mosaic-modal').addEventListener('click', function (e) {
 
     var saveBtn = document.getElementById('bucket-save-btn');
 
+    // Room 11656: the bucket travels with the post form in this hidden field,
+    // so saving the post saves the bucket. Kept equal to bucketIds at all times.
+    var bucketField = document.getElementById('bucket-image-ids');
+    function syncField() {
+        if (bucketField) bucketField.value = JSON.stringify(bucketIds);
+    }
+    // A new post has no id yet, so its bucket can only be saved WITH the post.
+    // The separate Save bucket button would always fail there; hide it.
+    if (!POST_ID && saveBtn) saveBtn.hidden = true;
+
     function setStatus(msg) {
         statusEl.textContent = msg;
+    }
+
+    function photoCount(n) {
+        return n + ' photo' + (n === 1 ? '' : 's');
     }
 
     // Clean: quiet count, save disabled (nothing to save). Dirty: save lights
     // accent and enables, so the signal to save lives on the button you press.
     function setClean(count) {
         dirty = false;
-        setStatus(count ? count + ' photo' + (count === 1 ? '' : 's') + ' saved' : 'Empty');
+        syncField();
+        if (!POST_ID) {
+            setStatus(count ? photoCount(count) + ' — saved with the post' : 'Empty');
+        } else {
+            setStatus(count ? photoCount(count) + ' saved' : 'Empty');
+        }
         if (saveBtn) { saveBtn.classList.remove('is-dirty'); saveBtn.disabled = true; }
     }
 
     function markDirty() {
         dirty = true;
-        setStatus(bucketIds.length + ' photo' + (bucketIds.length === 1 ? '' : 's') + ' — unsaved');
+        syncField();
+        setStatus(photoCount(bucketIds.length) + (POST_ID ? ' — unsaved' : ' — saved with the post'));
         if (saveBtn) { saveBtn.classList.add('is-dirty'); saveBtn.disabled = false; }
     }
+
+    // Room 11656 (Sean's ruling): a photo picked from the Gallery goes INTO the
+    // bucket as part of being inserted; nothing reaches the post around it.
+    // The Gallery picker calls this with the photo's id, name and thumbnail
+    // path, so the strip can draw a photo the bucket grid never loaded.
+    // deferRender: the drag handler passes true, because redrawing the grid
+    // mid-drag would destroy the tile being dragged and cancel the drag. The
+    // redraw then happens on dragend.
+    var renderAfterDrag = false;
+    window.ssLongformBucketAdd = function (id, info, deferRender) {
+        id = parseInt(id, 10);
+        if (!id) return false;
+        if (info && !known[id]) known[id] = { id: id, name: info.name || '', path: info.path || '' };
+        if (bucketIds.indexOf(id) !== -1) return false;
+        bucketIds.push(id);
+        markDirty();
+        if (deferRender) {
+            renderAfterDrag = true;
+        } else {
+            renderGrid();
+            renderStrip();
+        }
+        return true;
+    };
 
     function load(q) {
         var url = 'smack-post-long.php?ajax=bucket&post_id=' + POST_ID
@@ -293,9 +337,19 @@ document.getElementById('mosaic-modal').addEventListener('click', function (e) {
         if (!tile || !e.dataTransfer) return;
         var id = parseInt(tile.getAttribute('data-drag-id'), 10);
         if (!id) return;
+        // Room 11656: a photo dragged in from the Gallery grid joins the bucket.
+        // (Strip tiles are already in it.) Added when the drag starts; a drag
+        // the author abandons still leaves the photo picked, as a click would.
+        if (tile.hasAttribute('data-pick')) window.ssLongformBucketAdd(id, null, true);
         e.dataTransfer.clearData();   // drop the browser's own URL and HTML for the <img>
         e.dataTransfer.setData('text/plain', '\n\n[img:g' + id + '|full|center|100]\n\n');
         e.dataTransfer.effectAllowed = 'copy';
+    });
+    panel.addEventListener('dragend', function () {
+        if (!renderAfterDrag) return;
+        renderAfterDrag = false;
+        renderGrid();
+        renderStrip();
     });
 
     strip.addEventListener('click', function (e) {
