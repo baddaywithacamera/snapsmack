@@ -1657,6 +1657,11 @@
         "predicates": 9,
         "thresholds": []
     },
+    "longform-preview-sends-cover-state.test.js": {
+        "assertions": 12,
+        "predicates": 7,
+        "thresholds": []
+    },
     "maintenance-lets-the-owner-through-regression.php": {
         "assertions": 19,
         "predicates": 12,
@@ -3263,14 +3268,17 @@
         ]
     },
     "smacktalk-show-featured-image-reaches-the-view-regression.php": {
-        "assertions": 47,
-        "predicates": 8,
+        "assertions": 57,
+        "predicates": 11,
         "thresholds": [
+            30,
             30,
             50,
             70,
+            70,
             100,
-            150
+            150,
+            300
         ]
     },
     "smacktalk-tile-like-regression.php": {

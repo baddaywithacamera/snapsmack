@@ -139,6 +139,33 @@ sfi_test(!str_contains((string)snap_render_component('post-cover', ['post' => ['
         'cover_url' => '/a.jpg', 'cover_aspect' => '1/1', 'cover_zoom' => 999]]), 'scale(3.000)'),
     'an aspect that is not a ratio is refused, and zoom is bounded');
 
+// ---------------------------------------------------------------------------
+// The Preview button's UNSAVED box and framing (Codex 11747). The toolbar now
+// sends show_featured_image as an explicit 1 or 0; the preview builder lays it
+// over the saved row. Its overlay lines are lifted out and run, because the
+// preview returns finished HTML and no skin prints post-cover yet.
+// ---------------------------------------------------------------------------
+$acp = (string)file_get_contents($root . '/core/admin-content-preview.php');
+$os = strpos($acp, "        if (isset(\$input['show_featured_image'])");
+$oe = $os === false ? false : strpos($acp, "\n        }\n", $os);
+sfi_test($os !== false && $oe !== false, 'the preview builder overlays the editor\'s cover box and framing');
+if ($os !== false && $oe !== false) {
+    $overlay = substr($acp, $os, $oe - $os + 10);
+    $run = static function (array $input, array $post) use ($overlay): array { eval($overlay); return $post; };
+    $saved = ['show_featured_image' => 1, 'cover_pos_x' => 50, 'cover_pos_y' => 50, 'cover_zoom' => 100];
+    $o = $run(['show_featured_image' => '0'], $saved);
+    sfi_test($o['show_featured_image'] === 0, 'THE PREVIEW CASE: an explicit 0 from the editor wins over the saved 1');
+    $o = $run([], ['show_featured_image' => 0] + $saved);
+    sfi_test($o['show_featured_image'] === 0, 'nothing sent leaves the saved value alone');
+    $o = $run(['show_featured_image' => '1', 'cover_pos_x' => '30', 'cover_pos_y' => '70', 'cover_zoom' => '999'], ['show_featured_image' => 0] + $saved);
+    sfi_test($o['show_featured_image'] === 1 && $o['cover_pos_x'] === 30 && $o['cover_pos_y'] === 70 && $o['cover_zoom'] === 300,
+        'a tick and new framing are laid over the saved row, zoom bounded as the editor bounds it');
+    $r = snapsmack_smacktalk_single($framed, [], '/', '', 1, $run(['show_featured_image' => '0'], ['id' => 1, 'title' => 'P',
+        'content' => '<p>x</p>', 'created_at' => '2024-03-20 10:00:00', 'allow_comments' => 0, 'featured_image_id' => 5] + $saved));
+    sfi_test((string)snap_render_component('post-cover', ['post' => $r['post'] ?? []]) === '',
+        'and through the controller, an unticked preview prints no cover');
+}
+
 // The column stays OUT of the public lookup -- tests/public-repository-legacy-
 // post-schema-regression.php forbids it there, for the un-synced-site reason.
 $repo = (string)file_get_contents($root . '/core/public-repository.php');
