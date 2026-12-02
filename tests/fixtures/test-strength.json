@@ -3338,6 +3338,11 @@
         "predicates": 0,
         "thresholds": []
     },
+    "stanley-crossing-engine-wiring-regression.php": {
+        "assertions": 19,
+        "predicates": 10,
+        "thresholds": []
+    },
     "static-page-body-class-regression.php": {
         "assertions": 13,
         "predicates": 6,
