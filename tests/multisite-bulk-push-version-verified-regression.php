@@ -120,8 +120,8 @@ bp_test(str_contains($push_block, 'NOT VERIFIED'),
 // when it learned the epoch (room 11705). The hub block must call it and the
 // function must still hold both rules; its behaviour is exercised in
 // tests/multisite-skin-push-reads-the-epoch-regression.php.
-bp_test(str_contains($push_block, 'skin_fleet_verify_result($sr,'),
-    'the hub checks each returned skin through skin_fleet_verify_result');
+bp_test(str_contains($push_block, 'skin_fleet_verify_push($packages,'),
+    'the hub checks each returned skin against its own packages through skin_fleet_verify_push');
 bp_test(preg_match('/\$want\s*!==\s*\$got/', $registry) === 1,
     'the hub compares the version it asked for against the version that came back');
 bp_test(preg_match('/\$want\s*===\s*\'\'\s*\|\|\s*\$got\s*===\s*\'\'/', $registry) === 1,

@@ -645,8 +645,11 @@ function skin_fleet_is_behind(array $registry_entry, string $reported): ?bool {
 /**
  * Did one pushed skin really land? The SS-1023 check, made epoch-aware.
  *
- * $sr is one entry of a spoke's reinstall-all results; $want_epoch is the
- * epoch the HUB asked for (from its own registry entry, never echoed back).
+ * $sr is one entry of a spoke's reinstall-all results. $pkg is the package
+ * the HUB sent for that skin: its version and epoch are what the result is
+ * judged against. The spoke's echoed version_requested is NOT trusted (Codex,
+ * room 11713): a reply echoing 0.7.46/0.7.46 for a 0.7.47 push matched
+ * itself and passed.
  *
  *   verified          the version and, where one was asked for, the epoch match
  *   stale             the site is on a different version or epoch
@@ -658,9 +661,10 @@ function skin_fleet_is_behind(array $registry_entry, string $reported): ?bool {
  *
  * @return array{state:string, label:string}
  */
-function skin_fleet_verify_result(array $sr, int $want_epoch): array {
-    $slug = (string)($sr['skin'] ?? '?');
-    $want = trim((string)($sr['version_requested'] ?? ''));
+function skin_fleet_verify_result(array $sr, array $pkg): array {
+    $slug = (string)($pkg['skin_slug'] ?? $sr['skin'] ?? '?');
+    $want = trim((string)($pkg['version'] ?? ''));
+    $want_epoch = (int)($pkg['version_epoch'] ?? 0);
     $got  = trim((string)($sr['version_installed'] ?? ''));
     if ($want === '' || $got === '') {
         return ['state' => 'unverified', 'label' => $slug];
@@ -679,6 +683,51 @@ function skin_fleet_verify_result(array $sr, int $want_epoch): array {
         }
     }
     return ['state' => 'verified', 'label' => $slug . ' v' . $got];
+}
+
+/**
+ * Judge a whole reinstall-all reply against the packages the hub sent.
+ *
+ * Each HUB package must be answered by exactly one successful result for its
+ * own slug (Codex, room 11713). A reply row for a slug the hub did not send,
+ * a second row for the same slug, or a package with no successful row cannot
+ * stand in for a verified install. Failed rows (ok=false) are the spoke's
+ * failed count and are reported there, not here.
+ *
+ * @return array{verified:list<string>, stale:list<string>, unverified:list<string>, epoch_unconfirmed:list<string>}
+ */
+function skin_fleet_verify_push(array $packages, array $results): array {
+    $out = ['verified' => [], 'stale' => [], 'unverified' => [], 'epoch_unconfirmed' => []];
+    $sent = [];
+    foreach ($packages as $pkg) {
+        if (is_array($pkg) && ($pkg['skin_slug'] ?? '') !== '') $sent[(string)$pkg['skin_slug']] = $pkg;
+    }
+    $rows = [];   // slug => successful rows
+    $failed = []; // slug => true when a failed row came back
+    foreach ($results as $sr) {
+        if (!is_array($sr)) continue;
+        $slug = (string)($sr['skin'] ?? '');
+        if (!isset($sent[$slug])) {
+            $out['unverified'][] = ($slug !== '' ? $slug : '?') . ' (a reply for a skin this push did not send)';
+            continue;
+        }
+        if (empty($sr['ok'])) { $failed[$slug] = true; continue; }
+        $rows[$slug][] = $sr;
+    }
+    foreach ($sent as $slug => $pkg) {
+        $got = $rows[$slug] ?? [];
+        if (count($got) > 1) {
+            $out['unverified'][] = $slug . ' (the site answered for it more than once)';
+            continue;
+        }
+        if (!$got) {
+            if (empty($failed[$slug])) $out['unverified'][] = $slug . ' (no result came back for it)';
+            continue;
+        }
+        $check = skin_fleet_verify_result($got[0], $pkg);
+        $out[$check['state']][] = $check['label'];
+    }
+    return $out;
 }
 
 /** "1:0.7.47" -> "0.7.47" for showing to people; the epoch is an internal ordering mark. */
