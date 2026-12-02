@@ -2856,4 +2856,29 @@ html { scrollbar-color: #ccc transparent; scrollbar-width: thin; }
 ::-webkit-scrollbar-thumb:hover { background-color: #bbb; }
 ::-webkit-scrollbar-corner { background: transparent; }
 
+.tilez-page .page-content .page-hero {
+    margin-block-end: 28px;
+}
+.tilez-page .page-content .page-hero .post-image {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    margin-inline: auto;
+}
+.tilez-page .page-content .page-hero--medium .post-image {
+    inline-size: 60%;
+}
+.tilez-page .page-content .page-hero--small .post-image {
+    inline-size: 35%;
+}
+.tilez-page .page-content .page-hero--left .post-image {
+    margin-inline-start: 0;
+}
+.tilez-page .page-content .page-hero--right .post-image {
+    margin-inline-end: 0;
+}
+.tilez-page .page-content .page-hero--shadow .post-image {
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+}
+
 /* ===== SNAPSMACK EOF ===== */
