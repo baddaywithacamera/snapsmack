@@ -552,6 +552,30 @@ figcaption {
     inline-size: 50%;
     margin: 3em auto;
 }
+.alfred-v2 .static-page .page-hero {
+    margin-block-end: 28px;
+}
+.alfred-v2 .static-page .page-hero .post-image {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    margin-inline: auto;
+}
+.alfred-v2 .static-page .page-hero--medium .post-image {
+    inline-size: 60%;
+}
+.alfred-v2 .static-page .page-hero--small .post-image {
+    inline-size: 35%;
+}
+.alfred-v2 .static-page .page-hero--left .post-image {
+    margin-inline-start: 0;
+}
+.alfred-v2 .static-page .page-hero--right .post-image {
+    margin-inline-end: 0;
+}
+.alfred-v2 .static-page .page-hero--shadow .post-image {
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+}
 .alfred-v2 .static-page .snap-inline-frame {
     margin-inline: auto;
     display: table;
