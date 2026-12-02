@@ -53,16 +53,25 @@ function fakeElement() {
 }
 
 /** Run the editor script the way smack-post-long.php loads it. */
-function run(attrs) {
+// opts.fieldValue: what the server printed into #bucket-image-ids (the saved bucket).
+// opts.holdBucket: hold the bucket request; the returned release() answers it.
+function run(attrs, opts) {
+    opts = opts || {};
     const els = {};
     const byId = (id) => (els[id] = els[id] || fakeElement());
+    if (opts.fieldValue !== undefined) byId('bucket-image-ids').value = opts.fieldValue;
     const script = { getAttribute: (name) => (name in attrs ? String(attrs[name]) : null) };
     const requests = [];
+    const held = [];
 
     function FakeXHR() {}
     FakeXHR.prototype.open = function (method, url) { this.url = url; requests.push(url); };
     FakeXHR.prototype.setRequestHeader = function () {};
     FakeXHR.prototype.send = function () {
+        if (opts.holdBucket && /ajax=bucket/.test(this.url)) { held.push(this); return; }
+        this.respond();
+    };
+    FakeXHR.prototype.respond = function () {
         this.status = 200;
         this.responseText = /ajax=bucket/.test(this.url)
             ? JSON.stringify({
@@ -103,7 +112,8 @@ function run(attrs) {
     };
     vm.createContext(sandbox);
     vm.runInContext(editorSrc, sandbox, { filename: 'smack-post-long-editor.js' });
-    return { els, requests, window, sandbox };
+    const release = () => { while (held.length) held.shift().respond(); };
+    return { els, requests, window, sandbox, release };
 }
 
 const SAVED_POST = { 'data-post-id': '42', 'data-slug-edited': '1', 'data-base': '/' };
@@ -225,6 +235,25 @@ test('dragging a Gallery-grid photo in adds it to the bucket, and redraws only a
     assert.equal(els['bucket-selected'].innerHTML, before, 'NOT redrawn mid-drag (that would destroy the dragged tile)');
     els['bucket-panel'].fire('dragend', {});
     assert.notEqual(els['bucket-selected'].innerHTML, before, 'redrawn once the drag ends');
+});
+
+test('Codex 11660: a pick made BEFORE the bucket request answers keeps the saved photos', () => {
+    // The server printed the saved bucket [42] into the field; the request is held.
+    const { els, window, release } = run(SAVED_POST, { fieldValue: '[42]', holdBucket: true });
+    assert.deepEqual(Array.from(window.ssLongformBucketIds()), [42], 'the in-page bucket starts from the saved list, not empty');
+    window.ssLongformBucketAdd(7, { name: 'Early pick', path: 'img_uploads/thumbs/a_7.jpg' });
+    assert.equal(els['bucket-image-ids'].value, '[42,7]', 'the field the post form sends still holds the saved photo');
+    release();   // now the bucket request answers with bucket [42]
+    assert.equal(els['bucket-image-ids'].value, '[42,7]', 'after the reply: saved photo kept, early pick kept');
+    assert.deepEqual(Array.from(window.ssLongformBucketIds()), [42, 7]);
+    assert.ok(els['bucket-selected'].innerHTML.includes('data-drag-id="42"') && els['bucket-selected'].innerHTML.includes('data-drag-id="7"'),
+        'the strip shows both');
+});
+
+test('a malformed bucket field falls back to the server bucket instead of breaking', () => {
+    const { els, window } = run(SAVED_POST, { fieldValue: 'not json' });
+    assert.deepEqual(Array.from(window.ssLongformBucketIds()), [42]);
+    assert.equal(els['bucket-image-ids'].value, '[42]');
 });
 
 test('dragging a photo already in the bucket strip does not add it twice', () => {
