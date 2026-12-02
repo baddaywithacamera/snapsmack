@@ -756,7 +756,13 @@ if ($resource === 'heartbeat' && $method === 'GET') {
             $_heartbeat_skins = snapsmack_skins_for_distribution($_heartbeat_skins);
         }
         foreach ($_heartbeat_skins as $_slug => $_meta) {
-            $installed_skins[$_slug] = $_meta['version'] ?? '0.0';
+            // WITH ITS EPOCH ("1:0.7.47"), so the hub can tell a re-baselined
+            // skin from an old one. A bare number made a site already on
+            // RATIONAL GEO 0.7.47 indistinguishable from one that should be
+            // offered it; skin_fleet_is_behind() reads both forms.
+            $installed_skins[$_slug] = function_exists('snap_release_version_with_epoch')
+                ? snap_release_version_with_epoch($_meta)
+                : ($_meta['version'] ?? '0.0');
         }
     }
 
@@ -2326,7 +2332,20 @@ if ($resource === 'skins' && $sub_action === 'reinstall' && $method === 'POST') 
     $public_key = defined('SNAPSMACK_RELEASE_PUBKEY') ? SNAPSMACK_RELEASE_PUBKEY : '';
     $result     = skin_registry_install($slug, $download_url, $signature, $public_key, $download_size);
 
-    if ($result['success']) ms_ok(['skin' => $slug, 'message' => $result['message']]);
+    // What is ACTUALLY on disk afterwards, version and epoch, so the hub can
+    // verify the push instead of trusting "installed" (SS-1023 for the
+    // single-skin path, room 11717). Read from the manifest the heartbeat reads.
+    $on_disk = [];
+    if ($result['success'] && defined('SKINS_DIR')) {
+        $mf = json_decode((string)@file_get_contents(SKINS_DIR . '/' . $slug . '/manifest.json'), true);
+        if (is_array($mf)) $on_disk = $mf;
+    }
+    if ($result['success']) ms_ok([
+        'skin'              => $slug,
+        'message'           => $result['message'],
+        'version_installed' => trim((string)($on_disk['version'] ?? '')),
+        'epoch_installed'   => (int)($on_disk['version_epoch'] ?? 0),
+    ]);
     ms_err($result['message']);
 }
 
@@ -2365,6 +2384,16 @@ if ($resource === 'skins' && $sub_action === 'reinstall-all' && $method === 'POS
         $meta = json_decode((string)@file_get_contents($manifest), true);
         return is_array($meta) ? trim((string)($meta['version'] ?? '')) : '';
     };
+    // ...and its epoch. Equal bare numbers are ambiguous once a skin has been
+    // re-baselined (room 11705): 0.7.47 epoch 1 and a stray 0.7.47 epoch 0
+    // read the same, so the hub needs this to call a push verified.
+    $ms_skin_epoch_on_disk = static function (string $slug): int {
+        if (!defined('SKINS_DIR')) return 0;
+        $manifest = SKINS_DIR . '/' . $slug . '/manifest.json';
+        if (!is_file($manifest)) return 0;
+        $meta = json_decode((string)@file_get_contents($manifest), true);
+        return is_array($meta) ? (int)($meta['version_epoch'] ?? 0) : 0;
+    };
 
     foreach ($packages as $package) {
         $slug         = trim((string)($package['skin_slug'] ?? ''));
@@ -2394,6 +2423,7 @@ if ($resource === 'skins' && $sub_action === 'reinstall-all' && $method === 'POS
             'message'           => $result['message'] ?? '',
             'version_requested' => $version_want,
             'version_installed' => $ms_skin_version_on_disk($slug),
+            'epoch_installed'   => $ms_skin_epoch_on_disk($slug),
         ];
         if ($ok) $installed++; else $failed++;
     }
@@ -2405,6 +2435,9 @@ if ($resource === 'skins' && $sub_action === 'reinstall-all' && $method === 'POS
         // hub talking to an older spoke can say "not verified" instead of
         // quietly counting it as a success.
         'reports_versions' => true,
+        // Each result carries epoch_installed. A hub must not call an
+        // epoch-bearing push verified by a spoke that omits it.
+        'reports_epochs'   => true,
         'results'   => $results,
     ]);
 }
