@@ -1948,8 +1948,8 @@
         ]
     },
     "multisite-skin-push-reads-the-epoch-regression.php": {
-        "assertions": 146,
-        "predicates": 32,
+        "assertions": 156,
+        "predicates": 36,
         "thresholds": [
             2,
             2,

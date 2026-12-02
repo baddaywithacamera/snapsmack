@@ -1327,17 +1327,23 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
             $push_pkg = skin_registry_package_for_push(
                 $skin_slug, $download_url,
                 $settings['skin_registry_url'] ?? SKIN_REGISTRY_DEFAULT_URL);
-            $push_verify = static function (array $reply) use ($push_pkg, $skin_slug): array {
+            $push_verify = static function (array $reply) use ($push_pkg): array {
                 if ($push_pkg === null) {
                     return [false, ' NOT VERIFIED (the hub could not match this package to a registry release, so it cannot tell which version should now be installed).'];
                 }
-                $v = skin_fleet_verify_push([$push_pkg], [['skin' => $skin_slug, 'ok' => true] + $reply]);
+                // The reply's OWN skin slug is judged, never filled in from
+                // the request: a reply naming another skin at the same
+                // version must not pass (Codex, room 11721).
+                $v = skin_fleet_verify_push([$push_pkg], [['ok' => true] + $reply]);
                 if (count($v['verified']) === 1) {
                     return [true, ' Verified: ' . $v['verified'][0] . ($push_pkg['version_epoch'] > 0 ? ' (epoch ' . $push_pkg['version_epoch'] . ')' : '') . '.'];
                 }
                 if ($v['stale'])             return [false, ' STILL ON THE OLD PACKAGE: ' . $v['stale'][0] . '.'];
                 if ($v['epoch_unconfirmed']) return [false, ' NOT VERIFIED (the version number matches, but this site\'s core does not report the version epoch): ' . $v['epoch_unconfirmed'][0] . '.'];
-                return [false, ' NOT VERIFIED (this site did not report which version it ended up on).'];
+                if ($v['unverified'] && !str_contains(implode(' ', $v['unverified']), 'no result came back')) {
+                    return [false, ' NOT VERIFIED: ' . implode('; ', $v['unverified']) . '.'];
+                }
+                return [false, ' NOT VERIFIED (this site did not report which skin and version it ended up on).'];
             };
             if (isset($_POST['push_skin_all'])) {
                 $stmt = $pdo->prepare("SELECT * FROM snap_multisite_nodes WHERE role = 'spoke' AND status = 'active'");
@@ -1480,6 +1486,8 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
                             // the same way a spoke's is.
                             $hub_after = json_decode((string)@file_get_contents($hub_manifest), true);
                             [$hub_ok, $hub_note] = $push_verify([
+                                // The slug of the directory actually read.
+                                'skin'              => basename(dirname($hub_manifest)),
                                 'version_installed' => trim((string)($hub_after['version'] ?? '')),
                                 'epoch_installed'   => (int)($hub_after['version_epoch'] ?? 0),
                             ]);
@@ -1528,7 +1536,7 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
                     if ($result['ok']) {
                         // "ok" from the site means the install ran, not that
                         // the release asked for is the one now running.
-                        $reply = array_intersect_key($data, ['version_installed' => 1, 'epoch_installed' => 1]);
+                        $reply = array_intersect_key($data, ['skin' => 1, 'version_installed' => 1, 'epoch_installed' => 1]);
                         [$result['ok'], $note] = $push_verify($reply);
                         $result['detail'] .= $note;
                     }

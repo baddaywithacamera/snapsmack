@@ -264,16 +264,21 @@ if ($vs !== false && $ve !== false) {
         return $push_verify;
     };
     $pv = $make(['skin_slug' => 'rational-geo', 'version' => '0.7.47', 'version_epoch' => 1], 'rational-geo');
-    [$ok, $note] = $pv(['version_installed' => '0.7.47', 'epoch_installed' => 1]);
+    [$ok, $note] = $pv(['skin' => 'rational-geo', 'version_installed' => '0.7.47', 'epoch_installed' => 1]);
     ep_test($ok === true && str_contains($note, 'Verified'), 'a site now on 0.7.47 epoch 1 is verified');
-    [$ok, $note] = $pv([]);
+    [$ok, $note] = $pv(['skin' => 'rational-geo']);
     ep_test($ok === false && str_contains($note, 'NOT VERIFIED'),
         'THE OLD BEHAVIOUR: a site that only says "ok" (an older core) is NOT VERIFIED, not done');
-    [$ok, $note] = $pv(['version_installed' => '2.1.46', 'epoch_installed' => 0]);
+    [$ok, $note] = $pv(['skin' => 'alfred', 'version_installed' => '0.7.47', 'epoch_installed' => 1]);
+    ep_test($ok === false && str_contains($note, 'NOT VERIFIED'),
+        'THE 11721 CASE: a reply naming ANOTHER skin at the same version and epoch is NOT VERIFIED');
+    [$ok, $note] = $pv(['version_installed' => '0.7.47', 'epoch_installed' => 1]);
+    ep_test($ok === false, 'a reply that names no skin at all is not verified');
+    [$ok, $note] = $pv(['skin' => 'rational-geo', 'version_installed' => '2.1.46', 'epoch_installed' => 0]);
     ep_test($ok === false && str_contains($note, 'STILL ON THE OLD PACKAGE'), 'a site still on 2.1.46 is reported on the old package');
-    [$ok, $note] = $pv(['version_installed' => '0.7.47', 'epoch_installed' => 0]);
+    [$ok, $note] = $pv(['skin' => 'rational-geo', 'version_installed' => '0.7.47', 'epoch_installed' => 0]);
     ep_test($ok === false, 'the right number with the wrong epoch is not verified');
-    [$ok, $note] = $make(null, 'rational-geo')(['version_installed' => '0.7.47', 'epoch_installed' => 1]);
+    [$ok, $note] = $make(null, 'rational-geo')(['skin' => 'rational-geo', 'version_installed' => '0.7.47', 'epoch_installed' => 1]);
     ep_test($ok === false && str_contains($note, 'could not match'),
         'when the hub cannot identify the package, the result is NOT VERIFIED');
 }
@@ -286,6 +291,12 @@ ep_test(str_contains((string)$code, '[$result[\'ok\'], $note] = $push_verify($re
     'a spoke\'s "ok" on the single push goes through the verifier before it counts');
 ep_test(str_contains((string)$code, '[$hub_ok, $hub_note] = $push_verify(['),
     'the hub\'s own single-push install goes through the verifier too');
+ep_test(str_contains((string)$code, "array_intersect_key(\$data, ['skin' => 1,"),
+    'the spoke reply\'s own skin slug is passed to the verifier, not dropped');
+ep_test(!str_contains((string)$code, "[['skin' => \$skin_slug, 'ok' => true] + \$reply]"),
+    'the verifier no longer fills the reply\'s slug in from the request');
+ep_test(str_contains((string)$code, "'skin'              => basename(dirname(\$hub_manifest)),"),
+    'the hub\'s own result names the directory actually read');
 ep_test(str_contains((string)$code, "'version' => \$push_pkg['version'] ?? ''"),
     'the single push tells the site which release it is for');
 
