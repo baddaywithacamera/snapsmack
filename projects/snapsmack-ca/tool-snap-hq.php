@@ -12,7 +12,7 @@ $nav_active       = 'tool-snap-hq';
 $tool_name     = 'SNAP HQ';
 $tool_short    = 'One place to launch the suite, find your sites, and keep the profiles, keys, and prompts every tool needs.';
 $tool_platform = 'Windows';
-$tool_status   = 'Closed beta';
+$tool_status   = 'Closed alpha';
 $tool_group    = 'keep';
 $tool_news     = '';
 $tool_facts    = [
@@ -23,12 +23,12 @@ $tool_facts    = [
 ];
 $tool_body = <<<'HTML'
             <h2>What it does for your site</h2>
-            <p>Six desktop tools that each want your site&rsquo;s address, an API key, an AI key, and a prompt is five too many places to type them. SNAP HQ holds that once, in a protected local vault, and hands it to whichever tool you launch. Add a site in one place; every tool knows it.</p>
+            <p>Add your sites once in SNAP HQ. The launcher keeps site details and credentials in a protected local vault for the tools that need them. The desktop suite is currently in closed alpha.</p>
             <h2>How it works</h2>
             <ul>
                 <li>Install SNAP HQ. Authorise the device &mdash; a signed entitlement, up to four devices per owner.</li>
                 <li>Add your sites, or let it discover the fleet from your hub.</li>
-                <li>Launch SNAP SLAPPER, COLD SNAP, SMACK YOUR BATCH UP, GET YOUR SHIT SORTED, SMACK UP YOUR BACKUP, and the importers from one window. Updates to the tools arrive through it.</li>
+                <li>Launch the editing, publishing, migration, backup, and fleet tools from one window. See <a href="tools.php">the current SNAP HQ roster</a> for individual tools.</li>
                 <li>Set your per-site AI prompt once. Every tool that writes for that site uses it.</li>
             </ul>
             <h2>The rules it follows</h2>

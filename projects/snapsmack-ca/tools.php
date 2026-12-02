@@ -41,15 +41,8 @@ $page_css = <<<'CSS'
 .tool-card-copy h3 { margin-bottom: 8px; color: var(--black); font-size: 1.05rem; }
 .tool-card-copy h3::after { content: " \2192"; color: var(--red); }
 .tool-card-copy p { margin: 0; font-size: .9rem; line-height: 1.55; }
-.workshop { border-top: 8px solid var(--black); background: var(--light-grey); }
-.workshop-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin-top: 26px; background: var(--border); border: 1px solid var(--border); }
-.workshop-list a { display: block; padding: 18px 20px; background: var(--white); color: var(--black); }
-.workshop-list a strong { display: block; font: 900 .85rem/1.2 Arial Black, Arial, sans-serif; text-transform: uppercase; }
-.workshop-list a span { display: block; margin-top: 5px; color: var(--mid-grey); font-size: .82rem; line-height: 1.45; }
-.workshop-list a:hover { background: var(--white); text-decoration: none; box-shadow: inset 0 -4px 0 var(--red); }
 .suite-band { padding: 22px 26px; margin-top: 34px; border-left: 5px solid var(--red); background: var(--black); color: var(--white); font: 900 clamp(1rem, 1.9vw, 1.25rem)/1.4 Arial Black, Arial, sans-serif; }
-@media (max-width: 850px) { .workshop-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 700px) { .tool-cards, .workshop-list { grid-template-columns: 1fr; } }
+@media (max-width: 700px) { .tool-cards { grid-template-columns: 1fr; } }
 CSS;
 
 require_once __DIR__ . '/includes/header.php';
@@ -69,7 +62,7 @@ function ss_tool_card(string $href, string $name, string $platform, string $stat
         <div class="wrap">
             <p class="site-discovery-kicker">BOX O' TRICKS!</p>
             <h1>The heavy lifting<br><span>happens on your desk.</span></h1>
-            <p class="lede tools-intro">Free Windows and Linux tools for the jobs that are too large, too slow, or too important to trust to one browser tab on a shared host. Your photographs never go through anyone&rsquo;s cloud to get to your own site.</p>
+            <p class="lede tools-intro">Free desktop tools for editing, publishing, migration, and running a SnapSmack fleet. The suite is currently in closed alpha.</p>
         </div>
     </section>
 
@@ -101,8 +94,8 @@ function ss_tool_card(string $href, string $name, string $platform, string $stat
                 <p>The photograph and the words, finished on your machine before they go anywhere.</p>
             </div>
             <div class="tool-cards">
-                <?php echo ss_tool_card('tool-snap-slapper.php', 'SNAP SLAPPER', 'Windows / Linux', 'Closed beta', 'A private photo library and a real non-destructive editor. Normal mode for most photographs, Advanced mode when one needs the whole bench. LEWKS you can see, change, and keep. Generative Fill and Expand &mdash; and every AI edit goes on the record in the export, no off switch.', 'snapslapper-editor-norm.png', 'SNAP SLAPPER editor in Normal mode'); ?>
-                <?php echo ss_tool_card('tool-cold-snap.php', 'COLD SNAP', 'Windows / Linux', 'Shipping', 'Write posts and build BIGGIE photo essays with no connection, from a local cold-storage copy of your site. Sync when the internet comes back.', null); ?>
+                <?php echo ss_tool_card('tool-snap-slapper.php', 'SNAP SLAPPER', 'Windows / Linux', 'Closed alpha', 'A private photo library and a real non-destructive editor. Normal mode for most photographs, Advanced mode when one needs the whole bench. LEWKS you can see, change, and keep. Generative Fill and Expand &mdash; and every AI edit goes on the record in the export, no off switch.', 'snapslapper-editor-norm.png', 'SNAP SLAPPER editor in Normal mode'); ?>
+                <?php echo ss_tool_card('tool-cold-snap.php', 'COLD SNAP', 'Windows / Linux', 'Closed alpha', 'Write posts and build BIGGIE photo essays with no connection, from a local cold-storage copy of your site. Sync when the internet comes back.', 'coldsnap-workspace.png', 'COLD TAKE visual editor with a draft and the photo tray'); ?>
             </div>
         </div>
     </section>
@@ -115,8 +108,8 @@ function ss_tool_card(string $href, string $name, string $platform, string $stat
                 <p>Batch work belongs on a desktop, not in forty browser tabs.</p>
             </div>
             <div class="tool-cards">
-                <?php echo ss_tool_card('tool-sybu.php', 'SMACK YOUR BATCH UP', 'Windows / Linux', 'Shipping', 'Load a shoot, reorder it, assign categories and albums, keep the EXIF copyright, and publish the entire batch. Optional AI writes the captions and tags while the queue runs.', 'sybu-uploading.png', 'Smack Your Batch Up publishing a batch of photographs'); ?>
-                <?php echo ss_tool_card('tool-gyss.php', 'GET YOUR SHIT SORTED', 'Windows / Linux', 'Shipping', 'An offline sorter for a whole blog. Repair missing titles, captions, alt text, tags and albums; reorder the feed; build carousels. Then push it back.', null); ?>
+                <?php echo ss_tool_card('tool-sybu.php', 'SMACK YOUR BATCH UP', 'Windows / Linux', 'Closed alpha', 'Load a shoot, reorder it, assign categories and albums, keep the EXIF copyright, and publish the entire batch. Optional AI writes the captions and tags while the queue runs.', 'sybu-uploading.png', 'Smack Your Batch Up publishing a batch of photographs'); ?>
+                <?php echo ss_tool_card('tool-gyss.php', 'GET YOUR SHIT SORTED', 'Windows / Linux', 'Closed alpha', 'An offline sorter for a whole blog. Repair missing titles, captions, alt text, tags and albums; reorder the feed; build carousels. Then push it back.', 'gyss-workspace.png', 'GET YOUR SHIT SORTED categories and albums workspace'); ?>
             </div>
         </div>
     </section>
@@ -129,11 +122,14 @@ function ss_tool_card(string $href, string $name, string $platform, string $stat
                 <p>Dates, captions, tags, and order survive the trip. Fifteen years of work should still read as fifteen years.</p>
             </div>
             <div class="tool-cards">
-                <?php echo ss_tool_card('tool-unzucker.php', 'THE UNZUCKER', 'Windows / Linux', 'Shipping', 'Instagram export in, classic three-across grid out. Images, captions, hashtags, carousels, and original dates intact. Arrange the grid, lock the panoramas, walk away.', 'unzucker-gridsorter.png', 'The Unzucker arranging an imported Instagram grid'); ?>
-                <?php echo ss_tool_card('tool-flkr-fckr.php', 'FLKR FCKR', 'Windows / Linux', 'Shipping', 'A Flickr archive without resetting its history. Photographs, titles, descriptions, tags, upload dates, views, comments, and likes all make the trip.', 'flkr-fckr.png', 'FLKR FCKR importing a Flickr archive'); ?>
-                <?php echo ss_tool_card('tool-smackpress.php', 'SMACKPRESS', 'Windows / Linux', 'Closed beta', 'A WordPress photo blog into SMACKTALK, one post at a time, with a review step for each. For the blogs where every post deserves a look.', null); ?>
-                <?php echo ss_tool_card('coming-soon.php', 'BLOGGER FLOGGER', 'Windows / Linux', 'Drawing board', 'An old Blogger site into SMACKTALK from a Google Takeout &mdash; posts, pages, comments, labels, photographs copied off Blogger instead of hotlinked. Spec&rsquo;d, not built.', null); ?>
+                <?php echo ss_tool_card('tool-unzucker.php', 'UNZUCKER', 'Windows / Linux', 'Closed alpha', 'Instagram export in, classic three-across grid out. Images, captions, hashtags, carousels, and original dates intact. Arrange the grid, lock the panoramas, walk away.', 'unzucker-gridsorter.png', 'Unzucker arranging an imported Instagram grid'); ?>
+                <?php echo ss_tool_card('tool-flkr-fckr.php', 'FLKR FCKR', 'Windows / Linux', 'Closed alpha', 'A Flickr archive without resetting its history. Photographs, titles, descriptions, tags, upload dates, views, comments, and likes all make the trip.', 'flkr-fckr.png', 'FLKR FCKR importing a Flickr archive'); ?>
+                <?php echo ss_tool_card('tool-smackpress.php', 'SMACKPRESS', 'Windows / Linux', 'Closed alpha', 'A WordPress photo blog into SMACKTALK, one post at a time, with a review step for each. For the blogs where every post deserves a look.', 'smackpress-workspace.png', 'SMACKPRESS WordPress source panel and post editor'); ?>
             </div>
+            <ul>
+                <li><strong>GHOSTED</strong> imports Ghost posts into SMACKTALK.</li>
+                <li><strong>FED UP</strong> imports Fediverse content into SNAPSMACK.</li>
+            </ul>
         </div>
     </section>
 
@@ -145,24 +141,27 @@ function ss_tool_card(string $href, string $name, string $platform, string $stat
                 <p>One site or twenty-five. Recoverable even when the original installation is gone.</p>
             </div>
             <div class="tool-cards">
-                <?php echo ss_tool_card('tool-suyb.php', 'SMACK UP YOUR BACKUP', 'Windows / Linux', 'Shipping', 'Back up one site or a fleet to local storage and cloud providers, audit what exists where, and recover from nothing. Long transfers checkpoint and resume.', 'suyb-backupinprogress-01.png', 'Smack Up Your Backup transferring a photography site backup'); ?>
-                <?php echo ss_tool_card('tool-snap-hq.php', 'SNAP HQ', 'Windows', 'Closed beta', 'Local headquarters for the suite. Launch every tool from one place, discover the sites in your fleet, and share protected profiles, libraries, and prompts between the tools that need them.', 'snap-hq-new.png', 'SNAP HQ launcher and shared setup'); ?>
+                <?php echo ss_tool_card('tool-suyb.php', 'SMACK UP YOUR BACKUP', 'Windows / Linux', 'Closed alpha', 'Back up one site or a fleet to local storage and cloud providers, audit what exists where, and recover from nothing. Long transfers checkpoint and resume.', 'suyb-backupinprogress-01.png', 'Smack Up Your Backup transferring a photography site backup'); ?>
+                <?php echo ss_tool_card('tool-snap-hq.php', 'SNAP HQ', 'Windows', 'Closed alpha', 'Local headquarters for the suite. Launch every tool from one place, discover the sites in your fleet, and share protected profiles, libraries, and prompts between the tools that need them.', 'snap-hq-new.png', 'SNAP HQ launcher and shared setup'); ?>
             </div>
             <p class="suite-band">One rule across the whole suite: the local store is a cache of your <em>site</em>, never a second copy of your originals. You archive your own files. The tools never quietly shadow-copy them anywhere.</p>
         </div>
     </section>
 
-    <section class="workshop">
+    <section class="tool-group" id="more-in-snap-hq">
         <div class="wrap">
-            <p class="site-discovery-kicker">Not on the shelf yet</p>
-            <h2>In the workshop</h2>
-            <p class="lede">Built and working on the bench, not yet packaged and released. Details on <a href="coming-soon.php">COMING UP THE REAR!</a></p>
-            <div class="workshop-list">
-                <a href="coming-soon.php"><strong>Take Your Shit With You</strong><span>The complete export. Ownership includes the right to leave.</span></a>
-                <a href="coming-soon.php"><strong>Smack Your Mouth</strong><span>Offline comment moderation and replies for a whole fleet.</span></a>
-                <a href="coming-soon.php"><strong>CRONOMETER</strong><span>Is every scheduled job on every site actually running?</span></a>
-                <a href="coming-soon.php"><strong>Oh Snap!</strong><span>Design a skin visually, push it to a live site.</span></a>
+            <div class="tool-group-head">
+                <h2>More tools in SNAP HQ</h2>
             </div>
+            <ul>
+                <li><strong>OH SNAP</strong> designs skins.</li>
+                <li><strong>SMACK YOUR MOUTH</strong> moderates comments and writes replies.</li>
+                <li><strong>SHOTS FIRED</strong> shows the publishing schedule.</li>
+                <li><strong>CRONOMETER</strong> shows the health of scheduled fleet jobs.</li>
+                <li><strong>INSTANT REPLAY</strong> restores a backup to a test blog.</li>
+                <li><strong>KEYS PLEASE</strong> manages and audits API keys.</li>
+                <li><strong>DRIVE BY</strong> inventories backups and helps prune them.</li>
+            </ul>
         </div>
     </section>
 </main>
