@@ -1,0 +1,157 @@
+<?php
+declare(strict_types=1);
+
+// SNAPSMACK_EOF_HEADER
+// Last non-empty line must be: // ===== SNAPSMACK EOF =====
+
+/**
+ * The multisite skin pushes must read the version epoch, or a re-baselined
+ * skin is skipped as "already current" and the push is reported as a success.
+ *
+ * WHAT HAPPENED (room 11695-11701, 2 Dec 2026). The owner ran the hub's bulk
+ * skin update, was told it worked, and RATIONAL GEO on his site was still the
+ * old code. A manual per-site update then applied it at once.
+ *
+ * WHY. 8faa5eab (27 Nov) re-baselined skin versions behind an epoch: RATIONAL
+ * GEO went 2.1.46 -> 0.7.47 with version_epoch 1. It made the per-site Skin
+ * Updates screen epoch-aware (skin_registry_compare) and left three hub paths
+ * comparing bare numbers: the bulk push, the "only stale" push and the fleet
+ * board. Bare, 0.7.47 < 2.1.46, so every spoke still on 2.1.46 was "already
+ * current", nothing was sent, and the result line said OK. The heartbeat
+ * reported bare numbers too, so the hub had no epoch to read.
+ *
+ * This test drives the real comparison, the real heartbeat inputs and the real
+ * board closure out of smack-multisite.php. The final section is a source
+ * check, stated as one: it is the only way to hold the three inline paths.
+ */
+
+$root = dirname(__DIR__);
+$fail = 0;
+function ep_test(bool $ok, string $message): void {
+    global $fail;
+    echo ($ok ? "PASS " : "FAIL ") . $message . "\n";
+    if (!$ok) $fail++;
+}
+
+if (session_status() === PHP_SESSION_NONE) { @session_start(); }
+if (!defined('SNAPSMACK_VERSION_SHORT')) define('SNAPSMACK_VERSION_SHORT', '0.7');
+require_once $root . '/core/skin-registry.php';
+
+if (!function_exists('skin_fleet_is_behind')) {
+    ep_test(false, 'core/skin-registry.php defines skin_fleet_is_behind() for the hub pushes');
+    echo "\nFAILED (1)\n";
+    exit(1);
+}
+
+// ---------------------------------------------------------------------------
+// 1. The comparison, with the shapes the hub actually holds.
+// ---------------------------------------------------------------------------
+$rg = ['name' => 'RATIONAL GEO', 'version' => '0.7.47', 'version_epoch' => 1,
+       'download_url' => 'https://example.test/rational-geo-0.7.47.zip'];
+
+ep_test(skin_fleet_is_behind($rg, '2.1.46') === true,
+    'THE FAULT: a spoke on RATIONAL GEO 2.1.46 is BEHIND 0.7.47 epoch 1');
+ep_test(skin_fleet_is_behind($rg, '1:0.7.47') === false,
+    'a spoke that reports 1:0.7.47 is current and is not re-sent');
+ep_test(skin_fleet_is_behind($rg, '1:0.7.46') === true,
+    'a spoke on 1:0.7.46 is behind 1:0.7.47');
+ep_test(skin_fleet_is_behind($rg, '0.7.47') === true,
+    'an older core reporting a bare 0.7.47 is re-sent, never called current by guess');
+ep_test(skin_fleet_is_behind($rg, '') === null,
+    'a spoke that reported no version is "could not compare", not current');
+ep_test(skin_fleet_is_behind(['version' => ''], '2.1.46') === null,
+    'a registry entry with no version is "could not compare", not current');
+
+$tilez = ['version' => '0.2.80'];
+ep_test(skin_fleet_is_behind($tilez, '0.2.79') === true,  'an ordinary bump without an epoch is still behind');
+ep_test(skin_fleet_is_behind($tilez, '0.2.80') === false, 'the same version without an epoch is current');
+ep_test(skin_fleet_is_behind($tilez, '0.2.81') === false, 'a newer site is never pushed an older package');
+
+ep_test(skin_fleet_version_label('1:0.7.47') === '0.7.47', 'the epoch is not shown to people: 1:0.7.47 reads 0.7.47');
+ep_test(skin_fleet_version_label('2.1.46') === '2.1.46',   'a bare version is shown unchanged');
+
+// ---------------------------------------------------------------------------
+// 2. The heartbeat's input carries the epoch, and the value the heartbeat now
+//    builds from it round-trips through the comparison.
+// ---------------------------------------------------------------------------
+// The manifest loader reads the real skins/ folder by slug, so this runs over
+// the checkout's own skins. Expected values come from each manifest file read
+// raw, never from the code under test; the re-baselined skins are the cases.
+$local = skin_registry_local();
+$epoch_skins = 0;
+foreach (glob($root . '/skins/*/manifest.json') ?: [] as $mf) {
+    $slug = basename(dirname($mf));
+    $raw  = json_decode((string)file_get_contents($mf), true);
+    if (!is_array($raw) || (int)($raw['version_epoch'] ?? 0) <= 0 || !isset($local[$slug])) continue;
+    $epoch_skins++;
+    $want = (int)$raw['version_epoch'] . ':' . (string)$raw['version'];
+    $hb_value = snap_release_version_with_epoch($local[$slug]);
+    ep_test($hb_value === $want, "$slug: the heartbeat value is $want (got $hb_value)");
+    ep_test(skin_fleet_is_behind($raw, $hb_value) === false, "$slug: the hub reads that report as current");
+}
+ep_test($epoch_skins > 0, "at least one re-baselined skin was checked (checked $epoch_skins)");
+
+$api = (string)file_get_contents($root . '/core/multisite-api.php');
+ep_test((bool)preg_match('/\$installed_skins\[\$_slug\]\s*=\s*function_exists\(\'snap_release_version_with_epoch\'\)\s*\?\s*snap_release_version_with_epoch\(\$_meta\)/', $api),
+    'the heartbeat builds installed_skins with snap_release_version_with_epoch()');
+
+// ---------------------------------------------------------------------------
+// 3. The fleet board's own closure, lifted out of smack-multisite.php and run.
+// ---------------------------------------------------------------------------
+$hub = (string)file_get_contents($root . '/smack-multisite.php');
+$start = strpos($hub, '$skin_status_for_node = function');
+$end   = $start === false ? false : strpos($hub, "\n};", $start);
+ep_test($start !== false && $end !== false, 'the fleet board closure is found in smack-multisite.php');
+if ($start !== false && $end !== false) {
+    $registry_skins = ['rational-geo' => $rg, 'tilez' => $tilez + ['name' => 'TILEZ']];
+    $skin_status_for_node = null;
+    eval(substr($hub, $start, $end - $start + 3));
+    $stale = $skin_status_for_node(['installed_skins' => json_encode(['rational-geo' => '2.1.46']), 'active_skin' => 'rational-geo']);
+    ep_test(($stale['skins']['rational-geo']['state'] ?? '') === 'update',
+        'THE BOARD: a spoke on 2.1.46 shows UPDATE, not current');
+    $done = $skin_status_for_node(['installed_skins' => json_encode(['rational-geo' => '1:0.7.47']), 'active_skin' => '']);
+    ep_test(($done['skins']['rational-geo']['state'] ?? '') === 'current',
+        'a spoke reporting 1:0.7.47 shows current');
+    ep_test(($done['skins']['rational-geo']['version'] ?? '') === '0.7.47',
+        'and the board prints 0.7.47, not 1:0.7.47');
+    ep_test(($stale['skins']['rational-geo']['latest_epoch'] ?? null) === 1,
+        'the board row carries the registry epoch for the UPDATE ALL form');
+}
+
+// ---------------------------------------------------------------------------
+// 4. SOURCE CHECK: no skin version in smack-multisite.php is compared bare.
+//    Every remaining snap_version_compare() call must be the core version
+//    check, whose first argument is SNAPSMACK_VERSION_SHORT.
+// ---------------------------------------------------------------------------
+// Comments stripped by PHP's own tokenizer: a regex reads the glob string
+// 'skins/*/manifest.json' as the start of a block comment and eats the file.
+$code = '';
+foreach (token_get_all($hub) as $tok) {
+    if (is_array($tok) && in_array($tok[0], [T_COMMENT, T_DOC_COMMENT], true)) continue;
+    $code .= is_array($tok) ? $tok[1] : $tok;
+}
+$needle = 'snap_version' . '_compare(';
+$bare = [];
+$offset = 0;
+while (($pos = strpos((string)$code, $needle, $offset)) !== false) {
+    $args = substr((string)$code, $pos + strlen($needle), 40);
+    if (strpos($args, 'SNAPSMACK_VERSION_SHORT') !== 0) {
+        $bare[] = trim(substr($args, 0, 40));
+    }
+    $offset = $pos + 1;
+}
+ep_test($bare === [], 'smack-multisite.php compares no skin version bare' . ($bare ? ' (found: ' . implode(' | ', $bare) . ')' : ''));
+
+$calls = substr_count((string)$code, 'skin_fleet' . '_is_behind(');
+ep_test($calls === 5, 'skin_fleet_is_behind() is called by the five hub comparisons: bulk hub, bulk spoke, stale spoke, stale hub, board (found ' . $calls . ')');
+ep_test(str_contains((string)$code, 'name="skin_version_epoch"'), 'the UPDATE ALL form posts the epoch beside the version');
+
+echo "\n";
+if ($fail) { echo "FAILED ($fail)\n"; exit(1); }
+echo "ALL PASS\n";
+
+// NOT CHECKED here: a real hub pushing to a real spoke over HTTP. The bulk and
+// stale push branches are inline in a page behind admin auth; section 4 holds
+// them by source. The local fixture walkthrough is the runtime check.
+
+// ===== SNAPSMACK EOF =====

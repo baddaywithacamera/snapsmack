@@ -139,10 +139,13 @@ bp_test(preg_match('/\$registry\s*=\s*skin_registry_fetch\(\$registry_url,\s*tru
 //    deliver one changed file. The owner: no time for manual site updates.
 //    The hub already knows each spoke's installed version from the heartbeat.
 // ---------------------------------------------------------------------------
-bp_test(preg_match('/snap_version_compare\(\$registryVersion,\s*\$spokeVersion/', $push_block) === 1,
-    'the fleet push compares the registry version against the version each spoke reports');
+// Epoch-aware since the multisite false-success fix: the comparison takes the
+// whole registry entry, so version_epoch is read (see
+// tests/multisite-skin-push-reads-the-epoch-regression.php).
+bp_test(preg_match('/skin_fleet_is_behind\(\$rskin,\s*\$spokeVersion\)/', $push_block) === 1,
+    'the fleet push compares the registry entry, epoch included, against the version each spoke reports');
 bp_test(str_contains($push_block, 'if (!$bulk_force) {')
-     && preg_match("/!snap_version_compare.{0,200}continue;/s", $push_block) === 1,
+     && preg_match("/!skin_fleet_is_behind.{0,200}continue;/s", $push_block) === 1,
     'a skin already on the current version is not packaged at all');
 bp_test(str_contains($push_block, '$bulk_force'),
     'a full reinstall is still possible, as its own explicit action');

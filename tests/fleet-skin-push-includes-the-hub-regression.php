@@ -89,8 +89,10 @@ cx((bool)preg_match('/if \(!is_file\(\$hub_manifest\)\)/', $hubBranch),
    'HAS THE SKIN: the branch turns on !is_file($hub_manifest), so a hub without the skin is skipped');
 cx(str_contains($hubBranch, 'not installed on the hub'),
    'and it says so plainly when it is not, rather than installing it fresh');
-cx(str_contains($hubBranch, 'snap_version_compare($skin_version, $hub_ver'),
-   'IS BEHIND: the version is compared before reinstalling');
+// Epoch-aware since the multisite false-success fix; the decision itself is
+// called for real in tests/multisite-skin-push-reads-the-epoch-regression.php.
+cx(str_contains($hubBranch, 'skin_fleet_is_behind($skin_want, snap_release_version_with_epoch($hub_mf)) === false'),
+   'IS BEHIND: the version, epoch included, is compared before reinstalling');
 cx(str_contains($hubBranch, 'already up to date'),
    'and an up-to-date hub is reported as skipped, not pushed to');
 
@@ -155,7 +157,7 @@ cx(!str_contains($bulkHub, 'curl_init('),
 // compares and skips current. The negation is the decision (mutant M2/M4).
 cx(str_contains($bulkHub, '$bulk_force'),
    'FORCE reinstalls every registry skin on the hub, matching the spoke force path');
-cx((bool)preg_match('/snap_version_compare\(\$reg_ver, \$hub_ver, .>.\)/', $bulkHub),
+cx((bool)preg_match('/!skin_fleet_is_behind\(\$rskin, snap_release_version_with_epoch\(\$hub_mf\)\)/', $bulkHub),
    'STALE-ONLY compares the hub version against the registry before reinstalling');
 cx(str_contains($bulkHub, 'Already current'),
    'and a hub already on the registry version is reported current, not reinstalled');

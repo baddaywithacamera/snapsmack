@@ -1076,7 +1076,9 @@ if (isset($_POST['push_all_skins_all_spokes'])) {
                 if (!$bulk_force) {
                     if ($reg_ver === '' || $hub_ver === '') {
                         $hub_unknown[] = $hub_slug;        // fall through and install
-                    } elseif (!snap_version_compare($reg_ver, $hub_ver, '>')) {
+                    } elseif (!skin_fleet_is_behind($rskin, snap_release_version_with_epoch($hub_mf))) {
+                        // Epoch-aware: a bare compare called the hub's own
+                        // RATIONAL GEO 2.1.46 "current" against 0.7.47 epoch 1.
                         $hub_current[] = $hub_slug . ' v' . $hub_ver;
                         continue;
                     }
@@ -1136,10 +1138,16 @@ if (isset($_POST['push_all_skins_all_spokes'])) {
                 // skins to deliver one changed file. The hub already knows
                 // each spoke's installed version: the heartbeat stores
                 // installed_skins as {slug: version}. Compare it with the
-                // registry and send only the ones that are older, using the
-                // same snap_version_compare the per-skin push has used since
-                // 0.7.343. FORCE remains available as its own action for a
-                // deliberate full reinstall. (SS-1034.)
+                // registry and send only the ones that are older. FORCE
+                // remains available as its own action for a deliberate full
+                // reinstall. (SS-1034.)
+                //
+                // OLDER MUST READ THE EPOCH. This compared bare numbers until
+                // the multisite false-success fix, so after the 27 Nov
+                // re-baseline every spoke on RATIONAL GEO 2.1.46 was "already
+                // current" against 0.7.47 epoch 1, skipped, and reported OK.
+                // skin_fleet_is_behind() is the comparison the per-site Skin
+                // Updates screen uses.
                 $packages   = [];
                 $current    = [];   // already on the registry version
                 $unknown    = [];   // spoke or registry did not say
@@ -1154,8 +1162,8 @@ if (isset($_POST['push_all_skins_all_spokes'])) {
                             // and say it could not be compared, so "skipped"
                             // always means "checked and already current".
                             $unknown[] = $slug;
-                        } elseif (!snap_version_compare($registryVersion, $spokeVersion, '>')) {
-                            $current[] = $slug . ' v' . $spokeVersion;
+                        } elseif (!skin_fleet_is_behind($rskin, $spokeVersion)) {
+                            $current[] = $slug . ' v' . skin_fleet_version_label($spokeVersion);
                             continue;
                         }
                     }
@@ -1325,6 +1333,21 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
             // fleet-wide push only touches the spokes that actually need it.
             $only_stale   = !empty($_POST['only_stale']);
             $skin_version = trim($_POST['skin_version'] ?? '');
+            // The version to push AS AN ENTRY, epoch included. The board now
+            // posts skin_version_epoch beside skin_version. A page rendered
+            // before that field existed posts none, so the registry (session
+            // copy) supplies the epoch when it describes the same version:
+            // without it 0.7.47 epoch 1 read as older than 2.1.46 and every
+            // spoke still on 2.1.46 was skipped as "already up to date".
+            $skin_want = ['version' => $skin_version,
+                          'version_epoch' => (int)($_POST['skin_version_epoch'] ?? 0)];
+            if ($only_stale && $skin_version !== '' && $skin_want['version_epoch'] === 0) {
+                $stale_reg = skin_registry_fetch($settings['skin_registry_url'] ?? SKIN_REGISTRY_DEFAULT_URL);
+                $stale_entry = $stale_reg['skins'][$skin_slug] ?? null;
+                if (is_array($stale_entry) && trim((string)($stale_entry['version'] ?? '')) === $skin_version) {
+                    $skin_want['version_epoch'] = (int)($stale_entry['version_epoch'] ?? 0);
+                }
+            }
             $node_skin_ver = function (array $node, string $slug): ?string {
                 $raw = $node['installed_skins'] ?? '';
                 if ($raw === '' || $raw === null) return null;
@@ -1340,9 +1363,9 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
                 if ($has === true) {
                     if ($only_stale && $skin_version !== '') {
                         $cur = (string)($node_skin_ver($tn, $skin_slug) ?? '');
-                        if ($cur !== '' && !snap_version_compare($skin_version, $cur, '>')) {
+                        if ($cur !== '' && skin_fleet_is_behind($skin_want, $cur) === false) {
                             $skin_results[] = ['name' => $tn['site_name'] ?? $tn['site_url'], 'ok' => true, 'skipped' => true,
-                                'detail' => 'Skipped — already up to date (v' . $cur . ').'];
+                                'detail' => 'Skipped — already up to date (v' . skin_fleet_version_label($cur) . ').'];
                             continue;
                         }
                     }
@@ -1403,7 +1426,7 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
                     $hub_mf  = load_skin_manifest($skin_slug);
                     $hub_ver = (string)($hub_mf['version'] ?? '');
                     if ($only_stale && $skin_version !== '' && $hub_ver !== ''
-                        && !snap_version_compare($skin_version, $hub_ver, '>')) {
+                        && skin_fleet_is_behind($skin_want, snap_release_version_with_epoch($hub_mf)) === false) {
                         $skin_results[] = ['name' => $hub_label, 'ok' => true, 'skipped' => true,
                             'detail' => 'Skipped — already up to date (v' . $hub_ver . ').'];
                     } else {
@@ -1713,7 +1736,9 @@ $skin_status_for_node = function (array $node) use ($registry_skins) {
         $latest = $reg['version'] ?? null;
         if ($reg === null) {
             $state = 'custom';   // not in the registry — forked/local, no push offered
-        } elseif ($latest !== null && snap_version_compare($latest, (string)$ver, '>')) {
+        } elseif ($latest !== null && skin_fleet_is_behind($reg, (string)$ver)) {
+            // Epoch-aware, like the pushes: a bare compare showed spokes on
+            // RATIONAL GEO 2.1.46 as current against 0.7.47 epoch 1.
             $state = 'update';
         } else {
             $state = 'current';
@@ -1721,8 +1746,9 @@ $skin_status_for_node = function (array $node) use ($registry_skins) {
         $rows[$slug] = [
             'slug'      => $slug,
             'name'      => $reg['name'] ?? $slug,
-            'version'   => (string)$ver,
+            'version'   => skin_fleet_version_label((string)$ver),
             'latest'    => $latest,
+            'latest_epoch' => (int)($reg['version_epoch'] ?? 0),
             'state'     => $state,
             'is_active' => ($active !== '' && $active === $slug),
             'url'       => $reg['download_url'] ?? '',
@@ -2603,6 +2629,7 @@ include 'core/sidebar.php';
                             $fleet_updates[$sk['slug']] = [
                                 'name'   => $sk['name'],
                                 'latest' => (string)$sk['latest'],
+                                'latest_epoch' => (int)$sk['latest_epoch'],
                                 'url'    => $sk['url'],
                                 'sig'    => $sk['sig'],
                                 'count'  => 0,
@@ -2629,6 +2656,7 @@ include 'core/sidebar.php';
                         <input type="hidden" name="signature"    value="<?php echo htmlspecialchars($fu['sig']); ?>">
                         <input type="hidden" name="download_size" value="<?php echo (int)($fu['size'] ?? 0); ?>">
                         <input type="hidden" name="skin_version" value="<?php echo htmlspecialchars($fu['latest']); ?>">
+                        <input type="hidden" name="skin_version_epoch" value="<?php echo (int)($fu['latest_epoch'] ?? 0); ?>">
                         <input type="hidden" name="only_stale"   value="1">
                         <button type="submit" name="push_skin_all" class="btn-smack"
                                 style="width:auto;height:auto;margin-top:0;padding:4px 14px;font-size:0.75rem;"

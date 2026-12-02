@@ -756,7 +756,13 @@ if ($resource === 'heartbeat' && $method === 'GET') {
             $_heartbeat_skins = snapsmack_skins_for_distribution($_heartbeat_skins);
         }
         foreach ($_heartbeat_skins as $_slug => $_meta) {
-            $installed_skins[$_slug] = $_meta['version'] ?? '0.0';
+            // WITH ITS EPOCH ("1:0.7.47"), so the hub can tell a re-baselined
+            // skin from an old one. A bare number made a site already on
+            // RATIONAL GEO 0.7.47 indistinguishable from one that should be
+            // offered it; skin_fleet_is_behind() reads both forms.
+            $installed_skins[$_slug] = function_exists('snap_release_version_with_epoch')
+                ? snap_release_version_with_epoch($_meta)
+                : ($_meta['version'] ?? '0.0');
         }
     }
 

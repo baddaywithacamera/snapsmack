@@ -613,6 +613,42 @@ function skin_registry_compare(array $registry, array $local): array {
 }
 
 /**
+ * Is a site's copy of a skin older than the registry's? The hub's version of
+ * skin_registry_compare(), for the multisite pushes and the fleet skin board.
+ *
+ * THE SAME EPOCH RULE, IN THE OTHER PLACE IT WAS NEEDED. 8faa5eab made the
+ * per-site Skin Updates screen read version_epoch, but the multisite bulk
+ * push, the "only stale" push and the fleet board kept comparing bare
+ * numbers. RATIONAL GEO 2.1.46 -> 0.7.47 (epoch 1) therefore read as a
+ * downgrade on the hub, every spoke still on 2.1.46 was reported "already
+ * current", and the owner was told the push had worked when nothing had been
+ * sent. This keeps one comparison for every caller.
+ *
+ * $reported is what the spoke's heartbeat said: "1:0.7.47" from a core that
+ * reports its epoch, a bare "2.1.46" from an older one. A bare number is epoch
+ * 0, which is what every release before the re-baseline was. A spoke already
+ * on the re-baselined skin but running an older core reports "0.7.47" with no
+ * epoch and is re-sent the same package: the error falls toward doing the work
+ * (and the post-install check confirms it), never toward a false "current".
+ *
+ * @return bool|null  null when either side has no version to compare.
+ */
+function skin_fleet_is_behind(array $registry_entry, string $reported): ?bool {
+    $reported = trim($reported);
+    if (trim((string)($registry_entry['version'] ?? '')) === '' || $reported === '') {
+        return null;
+    }
+    return snap_compare_release_versions(
+        snap_release_version_with_epoch($registry_entry), $reported, '>');
+}
+
+/** "1:0.7.47" -> "0.7.47" for showing to people; the epoch is an internal ordering mark. */
+function skin_fleet_version_label(string $reported): string {
+    $reported = trim($reported);
+    return preg_match('/^\d+:(.+)$/', $reported, $m) ? $m[1] : $reported;
+}
+
+/**
  * Download and install a skin from the registry.
  *
  * Downloads the zip, optionally verifies the Ed25519 signature, extracts to
