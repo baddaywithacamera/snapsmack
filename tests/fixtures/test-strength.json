@@ -3268,8 +3268,8 @@
         ]
     },
     "smacktalk-show-featured-image-reaches-the-view-regression.php": {
-        "assertions": 57,
-        "predicates": 11,
+        "assertions": 67,
+        "predicates": 14,
         "thresholds": [
             30,
             30,

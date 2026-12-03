@@ -842,7 +842,13 @@ include 'core/sidebar.php';
                         $_ck_skin   = preg_replace('/[^a-z0-9_-]/', '', (string)($pdo->query("SELECT setting_val FROM snap_settings WHERE setting_key='active_skin'")->fetchColumn() ?: 'alfred'));
                         $_ck_mf     = __DIR__ . '/skins/' . $_ck_skin . '/manifest.json';
                         $cover_aspect = '1/1';
-                        if (is_file($_ck_mf)) { $_m = snapsmack_load_manifest($_ck_mf); if (!empty($_m['cover_aspect'])) $cover_aspect = (string)$_m['cover_aspect']; }
+                        // The stage frames the shape the POST page shows: post_cover_aspect when
+                        // the skin declares one (TILEZ: native wall, 3:2 post cover), else
+                        // cover_aspect. Otherwise the pan is set against one shape and shown in
+                        // another (SS-1760, Codex 11748).
+                        if (is_file($_ck_mf)) { $_m = snapsmack_load_manifest($_ck_mf);
+                            if (!empty($_m['post_cover_aspect'])) $cover_aspect = (string)$_m['post_cover_aspect'];
+                            elseif (!empty($_m['cover_aspect'])) $cover_aspect = (string)$_m['cover_aspect']; }
                         $cover_is_native = strtolower(trim($cover_aspect)) === 'native';
                         if ($cover_is_native) {
                             $native_w = max(1, (int)($featured_image_data['img_width'] ?? 1));
