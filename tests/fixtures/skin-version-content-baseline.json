@@ -143,7 +143,7 @@
             "manifest_css_sha256": "eab3f387f9f5546c00035c537a1bb0049f1003da547e89505cdde320f23fb01e"
         },
         "tilez": {
-            "version": "0.2.87",
+            "version": "0.2.88",
             "files_sha256": "a2f0811ced74f73fc90a51d04044d82a8be0cb8e3c6a2ebe11b24540682d2f4b",
             "manifest_css_sha256": "77985471a7d779e65973c1d94e60341763c75091c98f5265419c77a34f576433"
         },
