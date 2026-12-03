@@ -9,7 +9,7 @@
         },
         "52-card-pickup": {
             "version": "1.4.19",
-            "files_sha256": "90e830fa391d555b37d7d1dc43ab6f3bded625d5bf29ab85b90a4c29b10b3ecf",
+            "files_sha256": "d39c9b88a87a644845736382e5b87b03767c75cd8ac98bc1fcfa36d99a650f35",
             "manifest_css_sha256": "53759ac9939ee3eaf2b45aca9c121d761fd38a74b98c2315e0f7505cfbeac57d"
         },
         "alfred": {

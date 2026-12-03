@@ -2191,6 +2191,11 @@
             400
         ]
     },
+    "pickup-single-photo-is-bounded-regression.php": {
+        "assertions": 7,
+        "predicates": 2,
+        "thresholds": []
+    },
     "pipeda-privacy-baseline-regression.php": {
         "assertions": 1,
         "predicates": 19,
