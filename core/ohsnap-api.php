@@ -374,8 +374,10 @@ if ($resource === 'skin' && $sub === 'push') {
 // the key "ohsnap_vars_{skin_slug}" as a JSON blob.
 //
 // Request body (JSON): { "vars": { "--bg-page": "#000", ... } }
-// The meta system reads this blob and injects it as a :root block after the
-// compiled skin CSS, so changes appear immediately on the live site.
+// snapsmack_ohsnap_override_vars() in core/skin-presentation.php reads this
+// blob, re-checks it against the skin's declared variables, and the strict
+// presentation model prints it as a :root block after the skin's own style
+// (SS-1461). Until that existed nothing read it, though this comment said so.
 // =============================================================================
 if ($resource === 'skin' && $sub === 'vars' && $method === 'POST') {
     $active_skin = $settings['active_skin'] ?? '';

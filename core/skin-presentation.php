@@ -444,6 +444,12 @@ function snapsmack_skin_presentation(array $settings, string $skinSlug): array
     // tests/privileged-wrapper-construction-regression.php: a new privileged
     // wrap here would have had to be approved into that list for no reason
     // other than my not having looked for the helper first.
+    // OH SNAP's pushed variables (SS-1461). After the skin's own blocks so the
+    // owner's design wins, before the gutter so the gutter rule above still holds.
+    $ohsnapVars = snapsmack_ohsnap_override_vars($settings, $skinSlug);
+    if ($ohsnapVars !== []) {
+        snapsmack_presentation_style($presentation, 'snapsmack-ohsnap-overrides', $ohsnapVars);
+    }
     $gutter = snapsmack_owner_gutter_px($settings);
     if ($gutter !== null) {
         snapsmack_presentation_style($presentation, 'snapsmack-owner-gutter',
@@ -832,6 +838,64 @@ function snapsmack_sliders_presentation(array $options): array
 }
 
 /** Append a bounded, CMS-created custom-property block to a strict presentation. */
+/**
+ * The CSS variables OH SNAP pushed for this skin, re-checked at render time.
+ *
+ * SS-1461. core/ohsnap-api.php (skin/vars) validates and stores the owner's
+ * overrides as ohsnap_vars_{skin} in snap_settings, and its comment says the
+ * page injects them as a :root block. Nothing did: no file read the key, so
+ * every push was saved and never shown (Muse 11974). Strict skins print
+ * $presentation['style'], not core/meta.php, so this is where it has to land.
+ *
+ * Stored data is not trusted twice-removed: the same three rules the write
+ * path applies are applied again here, so a hand-edited or stale row can only
+ * ever emit a declared --variable with a value that cannot leave the block.
+ *   - the skin must still declare oh_snap_ready;
+ *   - the name must be a --custom-property the skin's css_variables declares;
+ *   - the value must contain none of ; < > { } and no line break.
+ * Anything else is dropped silently, row by row.
+ *
+ * @return array<string,string>
+ */
+function snapsmack_ohsnap_override_vars(array $settings, string $skinSlug): array
+{
+    $skinSlug = preg_replace('/[^a-z0-9-]/', '', strtolower($skinSlug));
+    $raw = (string)($settings['ohsnap_vars_' . $skinSlug] ?? '');
+    if ($skinSlug === '' || $raw === '') return [];
+    $stored = json_decode($raw, true);
+    if (!is_array($stored) || $stored === []) return [];
+
+    if (!function_exists('snapsmack_load_manifest')) require_once __DIR__ . '/skin-manifest.php';
+    $path = dirname(__DIR__) . '/skins/' . $skinSlug . '/manifest.json';
+    if (!is_file($path)) return [];
+    try {
+        $manifest = snapsmack_load_manifest($path);
+    } catch (Throwable $e) {
+        return [];
+    }
+    if (empty($manifest['oh_snap_ready'])) return [];
+
+    $declared = [];
+    $collect = static function (array $node) use (&$collect, &$declared): void {
+        foreach ($node as $key => $value) {
+            if (is_string($key) && preg_match('/^--[a-z][a-z0-9-]*$/i', $key)) $declared[$key] = true;
+            if (is_array($value)) $collect($value);
+        }
+    };
+    $collect(is_array($manifest['css_variables'] ?? null) ? $manifest['css_variables'] : []);
+
+    $out = [];
+    foreach ($stored as $name => $value) {
+        $name = (string)$name;
+        if (!is_scalar($value)) continue;
+        $value = trim((string)$value);
+        if (!preg_match('/^--[a-z][a-z0-9-]*$/i', $name) || empty($declared[$name])) continue;
+        if ($value === '' || preg_match('/[;<>{}\r\n\\\\]/', $value)) continue;
+        $out[$name] = $value;
+    }
+    return $out;
+}
+
 function snapsmack_presentation_style(array &$presentation, string $id, array $vars, string $scopedRules = ''): void
 {
     $css = ':root{';
