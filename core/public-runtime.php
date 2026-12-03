@@ -741,7 +741,8 @@ function snapsmack_public_runtime(PDO $pdo, array $input, array $settings): arra
  * the longform branch did not, and every strict skin inherited the gap.
  *
  * The markers are what the parser actually emits, not guesses:
- *   - core/parser.php:517 wraps a mosaic in  class="... snap-mosaic-wall"
+ *   - core/parser.php wraps a WALL mosaic in  class="... snap-mosaic-wall"
+ *   - and renders an asymmetric or template mosaic as  class="snap-mosaic" data-mosaic="..."
  *   - core/parser.php puts data-lightbox-src on every [img:] it renders
  * Looking for the shortcode SOURCE instead would miss content that arrived
  * already-rendered, and would fire on a shortcode inside a code sample.
@@ -773,7 +774,16 @@ function snapsmack_assets_required_by_content(array $response): array
     if (strpos($haystack, 'snap-portfolio-gallery') !== false) {
         $scripts[] = 'asset:public:ss-engine-columns';
     }
-    if (strpos($haystack, 'snap-mosaic-wall') !== false) {
+    // A mosaic comes in two rendered shapes (core/parser.php):
+    //   - the wall layouts:  <div class="... snap-mosaic-wall">
+    //   - asymmetric and the four templates:  <div class="snap-mosaic" data-mosaic="...">
+    // Looking for the first alone missed every asymmetric mosaic, the DEFAULT
+    // layout: the page shipped no engine and the container stayed at zero height
+    // (someshitifound, Codex 11898/11900). The second is matched as an attribute
+    // inside a real tag, so prose or an escaped code sample naming it does not count.
+    $hasMosaic = strpos($haystack, 'snap-mosaic-wall') !== false
+        || preg_match('/<[a-z][^>]*\sdata-mosaic=/i', $haystack) === 1;
+    if ($hasMosaic) {
         // Handles copied from core/admin-content-preview.php:27-30.
         $scripts[] = 'asset:public:ss-engine-mosaic';
         $styles[]  = 'asset:public:ss-engine-mosaic:css';
@@ -781,8 +791,7 @@ function snapsmack_assets_required_by_content(array $response): array
     // A mosaic is made of photographs somebody will click, so it needs the
     // lightbox too -- that was the SECOND half of the fault, found only after
     // the mosaic was replaced with plain images and they still did nothing.
-    if (strpos($haystack, 'data-lightbox-src') !== false
-        || strpos($haystack, 'snap-mosaic-wall') !== false) {
+    if (strpos($haystack, 'data-lightbox-src') !== false || $hasMosaic) {
         $scripts[] = 'asset:public:ss-engine-lightbox';
     }
     return ['scripts' => $scripts, 'styles' => $styles];

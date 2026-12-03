@@ -266,6 +266,11 @@
             2
         ]
     },
+    "asymmetric-mosaic-loads-its-engine-regression.php": {
+        "assertions": 11,
+        "predicates": 12,
+        "thresholds": []
+    },
     "audit-reports-never-ship-regression.php": {
         "assertions": 17,
         "predicates": 6,
