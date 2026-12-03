@@ -338,21 +338,9 @@ function snap_render_navigation_tree(array $items, int $depth = 0): string {
 
 /** Render fixed shared chrome from bounded data; components cannot execute code. */
 /**
- * The photograph at the top of a static page, as an About page carries.
- *
- * Measured on 25 October 2026: five live sites had a photograph stored on
- * their About page that their skin never drew, because this markup existed
- * only inside the 'static-page' component and twelve skins render their own
- * page markup instead. The photograph was never lost -- nothing put it on the
- * page.
- *
- * It lives here so there is one copy. snap_pages stores image_asset with
- * image_size, image_align and image_shadow beside it; a page row has never
- * had img_file or featured_image_path, and a skin that reaches for those
- * finds nothing however carefully it is written.
- *
- * Returns '' when the page has no photograph, so a caller can print it
- * unconditionally.
+ * A SMACKTALK post's cover, framed: the figure behind the 'post-cover'
+ * component (SS-1760). Returns '' when the post's cover box is unticked or it
+ * has no cover, so a caller can print it unconditionally.
  */
 function snap_post_cover_html(array $post, string $extra_class = ''): string {
     // The v0.7.772D preload figure, byte-for-byte in shape (SS-1760):
@@ -371,8 +359,9 @@ function snap_post_cover_html(array $post, string $extra_class = ''): string {
     $class = trim('featured-media ' . preg_replace('/[^a-z0-9 _-]/', '', strtolower($extra_class)));
     $scale = number_format($z / 100, 3, '.', '');
     if ($aspect === 'native') {
-        // A native-shape skin (TILEZ) frames to the photograph's own shape, so
-        // nothing is cropped; only the zoom applies.
+        // A skin whose cover_aspect (or post_cover_aspect) is "native" frames
+        // to the photograph's own shape, so nothing is cropped; only the zoom
+        // applies.
         $figure_style = 'overflow:hidden;';
         $img_style = 'width:100%;height:auto;transform-origin:' . $x . '% ' . $y . '%;transform:scale(' . $scale . ');display:block;';
     } else {
@@ -387,6 +376,23 @@ function snap_post_cover_html(array $post, string $extra_class = ''): string {
         . '</figure>';
 }
 
+/**
+ * The photograph at the top of a static page, as an About page carries.
+ *
+ * Measured on 25 October 2026: five live sites had a photograph stored on
+ * their About page that their skin never drew, because this markup existed
+ * only inside the 'static-page' component and twelve skins render their own
+ * page markup instead. The photograph was never lost -- nothing put it on the
+ * page.
+ *
+ * It lives here so there is one copy. snap_pages stores image_asset with
+ * image_size, image_align and image_shadow beside it; a page row has never
+ * had img_file or featured_image_path, and a skin that reaches for those
+ * finds nothing however carefully it is written.
+ *
+ * Returns '' when the page has no photograph, so a caller can print it
+ * unconditionally.
+ */
 function snap_page_hero_html(array $item, string $title = ''): string {
     $hero = trim((string)($item['image_asset'] ?? ''));
     if ($hero === '') return '';
