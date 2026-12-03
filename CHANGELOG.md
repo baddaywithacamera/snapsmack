@@ -17,7 +17,8 @@
 
 - Press **Enter** once to start a paragraph in the CMS post editors. Press **Shift+Enter** for a line break within the paragraph.
 - Add or edit a caption directly on an inline photo. Replacing the photo keeps its caption and current placement. The default Small inline photo style uses native image width up to 300 px. Skin-specific sizing still applies.
-- The longform edit screen uses the established update label. Its Categories and Albums controls load with the rest of the editor. The **IMG** button opens the Media Library picker.
+- The longform editor uses the existing Update label and loads Categories and Albums with the form. **IMG** opens the post's photo bucket. Photos picked from the Gallery join the bucket immediately, including on new posts. Dragging a photo from the bucket inserts a reference to the full photo. The bucket saves with the post, including when you pick a new photo before the saved bucket finishes loading.
+- A quick size or placement change after removing an inline photo updates the intended photo. (SS-1626)
 - Post Photo Gallery distinguishes gallery image references from the saved mosaics that use them, improving the accuracy of the Used and Unused badges.
 - Grid upload errors and Slicer validation errors use the active admin theme's error styling.
 - The Mosaics, Categories and Albums editors have more consistent card and action layouts. Existing category descriptions retain their presentation.
@@ -33,21 +34,25 @@
 ### Skins and reading
 
 - **ALFRED** restores the square landing tile geometry and keeps its column settings working. The navigation, longform layout, footer and portfolio gallery spacing also received adjustments. The viewport scrollbar is eight pixels wide.
-- **COMRADE** picks up the reviewed ALFRED layout work with its own typography. Skin Gallery previews show the full 16:9 images.
-- **TILEZ** keeps saved reading widths. Its navigation is centered, Search sits on the right with its popover aligned to it, and the Mastodon and Pixelfed icons use matching outlines.
+- **COMRADE** picks up the reviewed ALFRED layout work with its own typography. Its caption size matches the default control. Skin Gallery previews show the full 16:9 images. (SS-1495)
+- **TILEZ 0.2.88** keeps the normal essay width on older CMS installs and applies saved custom widths with this CMS release. Its navigation is centered, Search sits on the right, and the Mastodon and Pixelfed icons have matching outlines. (SS-1761)
+- **Show this image at the top of the post** now controls the cover on ALFRED, COMRADE, STANLEY, TELEGRAM, TILEZ and WRITING WITH IMPACT when running the updated CMS and skin. Editor Preview reflects unsaved cover choices and framing. Turning the cover off hides it on the post and keeps the listing thumbnail. (SS-1760)
 - **RATIONAL GEO** keeps the photograph reachable while **INFO** is open. The current versioned package also carries the archive spacing that matches the About page.
-- **STANLEY** applies its saved appearance settings and receives its existing Other Side settings consistently. Its September favicon appears only when the page can restore the normal icon. **HIP TO BE SQUARE** specifies its navigation font.
+- **STANLEY** respects its saved heading, masthead and appearance settings when The Other Side switches versions. Its September favicon appears only when the page can restore the normal icon. The main landing photo aligns with the Pages heading at desktop widths of 1286 px and wider. (SS-1700, SS-1746, SS-1747, SS-1756)
+- **HIP TO BE SQUARE** specifies its navigation font.
 - **NEW HORIZON** uses the global archive gutter when set, then the skin’s own value, then 50 px. Archive search controls follow the skin palettes on **NEW HORIZON**, **ONYX** and **50 SHADES OF NOAH GREY**.
 - The **50 SHADES OF NOAH GREY** scrollbar follows the active grey variant and is quieter at rest. **IMPACT PRINTER** restores a paper-colored scrollbar with a fallback for browsers without CSS color mixing.
 
 - The **OH SNAP desktop app** recognizes **NEW HORIZON** as editable and offers eight controls for its backgrounds, text, borders and typography. This release leaves the website appearance unchanged.
 
-- **WRITING WITH IMPACT** applies saved appearance settings, including ink color and bundled typefaces.
+- **WRITING WITH IMPACT** applies saved appearance settings, including ink color and bundled typefaces. **ALFRED** and **WRITING WITH IMPACT** can display the saved static-page photo above the content. (SS-1745)
 
 - The global **Columns** setting applies to **IMPACT PRINTER** and **NEW HORIZON** archives when the skin has no saved column override.
 
 ### Fleet and site settings
 
+- Eligible automatic Yellow Alerts send their notifications. (SS-1744)
+- Multisite recognizes skin updates that restart version numbering. Bulk and single-skin pushes verify the installed skin, version and epoch. An older spoke that cannot confirm what it installed is marked unverified.
 - **Fleet Settings Push** previews the selected settings, destination sites and local hub changes before confirmation. Footer settings can be selected on their own. The existing copyright-holder-only action remains available.
 - Set a separate **Copyright Holder** in Global Vibe and send that field to selected spokes. Choosing custom footer text reveals its input.
 - Site setup waits for the database form before checking credentials. Clean public routes work on Apache subdirectory installs. An existing public slug with a trailing slash redirects to its canonical address and retains the query string.
@@ -60,7 +65,9 @@
 - **Extend 24 Hours** in Photo Challenge uses the same theme styling as the other main actions.
 - The Windows **TROLL BOOTH** installer archives retired launchers outside the Startup folder.
 - The dashboard shows load averages to two decimal places. A missing selected admin theme falls back to Midnight Lime.
-- The command-line skin packager emits the expected top-level folder. Windows desktop build tooling records the version in the executable and a companion file.
+- The command-line skin packager emits the expected top-level folder and accepts approved version resets within a version series. (SS-1748)
+- In the separate Smack Central update, both Skin Packager forms fill in the current dev commit automatically.
+- Windows desktop build tooling records the version in the executable and a companion file.
 
 ## 0.7.1013D — opened
 
