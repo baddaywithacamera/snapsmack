@@ -166,6 +166,28 @@ if ($os !== false && $oe !== false) {
         'and through the controller, an unticked preview prints no cover');
 }
 
+// ---------------------------------------------------------------------------
+// post_cover_aspect: the POST page's cover shape, apart from the wall's
+// (Codex 11748). TILEZ: native wall (d4e6b351), 3:2 post cover (67907ae4).
+// ---------------------------------------------------------------------------
+$r = snapsmack_smacktalk_single($framed, [], '/', 'framed', 0, null,
+    ['cover_aspect' => 'native', 'post_cover_aspect' => '3/2']);
+sfi_test(($r['post']['cover_aspect'] ?? '') === '3/2',
+    'a skin declaring post_cover_aspect 3/2 with a native wall gets a 3:2 post cover');
+sfi_test(str_contains((string)snap_render_component('post-cover', ['post' => $r['post'] ?? []]),
+        'aspect-ratio:3/2;') && str_contains((string)snap_render_component('post-cover', ['post' => $r['post'] ?? []]),
+        'object-position:30% 70%;'),
+    'and the saved pan applies to it (the TILEZ pan failure Codex measured)');
+$r = snapsmack_smacktalk_single($framed, [], '/', 'framed', 0, null, ['cover_aspect' => '4/3', 'post_cover_aspect' => '']);
+sfi_test(($r['post']['cover_aspect'] ?? '') === '4/3', 'an empty post_cover_aspect falls back to cover_aspect');
+require_once $root . '/core/skin-manifest.php';
+$norm = snapsmack_normalize_skin_manifest(['schema_version' => 2, 'name' => 'X', 'version' => '1.0.0', 'cover_aspect' => 'native',
+    'post_cover_aspect' => '3/2'], 'x');
+sfi_test(($norm['post_cover_aspect'] ?? null) === '3/2', 'the manifest loader keeps post_cover_aspect');
+$editor = (string)file_get_contents($root . '/smack-post-long.php');
+sfi_test(str_contains($editor, "if (!empty(\$_m['post_cover_aspect'])) \$cover_aspect = (string)\$_m['post_cover_aspect'];"),
+    'the editor\'s pan stage frames the post cover\'s shape, so the pan is set against what the post shows');
+
 // The column stays OUT of the public lookup -- tests/public-repository-legacy-
 // post-schema-regression.php forbids it there, for the un-synced-site reason.
 $repo = (string)file_get_contents($root . '/core/public-repository.php');

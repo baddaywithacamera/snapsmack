@@ -373,7 +373,12 @@ function snapsmack_smacktalk_single(PDO $pdo, array $settings, string $base, str
             $post[$cover_key] = max($lo, min($hi, (int)$cover_source[$cover_key]));
         }
     }
-    $aspect = strtolower(trim((string)($skin_manifest['cover_aspect'] ?? '1/1')));
+    // post_cover_aspect, when a skin declares it, is the shape of the cover on
+    // the POST page; cover_aspect stays the shape of its cards and wall. TILEZ
+    // is the case: its wall went native (d4e6b351) while its post cover was,
+    // and is, 3:2 (67907ae4) -- one value could not describe both (Codex 11748).
+    $aspect = strtolower(trim((string)(($skin_manifest['post_cover_aspect'] ?? '') !== ''
+        ? $skin_manifest['post_cover_aspect'] : ($skin_manifest['cover_aspect'] ?? '1/1'))));
     $post['cover_aspect'] = preg_match('~^(native|[1-9][0-9]?/[1-9][0-9]?)$~', $aspect) ? $aspect : '1/1';
     $post['cover_url'] = !empty($post['featured_image_path'])
         ? $base . ltrim((string)$post['featured_image_path'], '/') : '';

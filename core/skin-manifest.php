@@ -158,7 +158,7 @@ function snapsmack_normalize_skin_manifest(array $input, string $slug = ''): arr
     $string_keys = [
         'name', 'version', 'author', 'author_email', 'support', 'description',
         'status', 'demo_url', 'default_variant', 'edit_page', 'post_page',
-        'cover_aspect', 'cms_controller', 'view_model', 'signature_surface',
+        'cover_aspect', 'post_cover_aspect', 'cms_controller', 'view_model', 'signature_surface',
     ];
     $array_keys = [
         'features', 'variants', 'allowed_fonts', 'require_scripts',
