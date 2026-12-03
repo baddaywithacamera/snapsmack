@@ -171,6 +171,8 @@ $check('telegram: a tile opens the full photograph',
 $check('telegram: the lightbox the archive engine drives is on the page',
     $tx->query("//*[@id='alfred-archive-lightbox'][{$cls('alfred-lightbox')}]")->length === 1
     && $tx->query("//*[{$cls('alfred-lb-img')}]")->length === 1);
+$check('telegram: the viewer is not hidden from screen readers once opened (no fixed aria-hidden)',
+    $tx->query("//*[@id='alfred-archive-lightbox'][@aria-hidden]")->length === 0);
 $check('telegram: the manifest loads the archive lightbox engine',
     in_array('smack-alfred-archive', $manifest('telegram')['require_scripts'] ?? [], true));
 $check('telegram: an empty archive says so instead of drawing an empty grid',
