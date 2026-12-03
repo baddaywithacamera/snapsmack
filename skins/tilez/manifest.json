@@ -1557,6 +1557,8 @@
             "max": "1100",
             "selector": ".post-inner",
             "property": "width",
+            "omit_if_default": true,
+            "important": true,
             "unit": "px"
         },
         "posts_per_page": {

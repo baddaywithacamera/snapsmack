@@ -2534,7 +2534,7 @@ body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
 }
 .post-inner {
     width: min(var(--tilez-page), calc(100% - 48px)) !important;
-    max-width: none;
+    max-width: calc(100% - 48px);
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(320px, 370px);
     grid-template-areas: "essay record" "mobile-gear mobile-gear";
@@ -2815,7 +2815,10 @@ body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
     .header { padding: 58px 0 20px; }
     .header .blog-logo { width: 100%; }
     .posts.ss-masonry { --ss-cols: 1; }
-    .post-inner { width: calc(100% - 28px) !important; }
+    .post-inner {
+        width: calc(100% - 28px) !important;
+        max-width: calc(100% - 28px);
+    }
     .featured-media, .post-header { width: calc(100% - 28px); }
     .post-content,
     .entry-content { font-size: 17px; line-height: 1.7; }
