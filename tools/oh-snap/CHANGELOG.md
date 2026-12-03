@@ -1,5 +1,9 @@
 <!-- SNAPSMACK_EOF_HEADER: preserve final EOF marker. -->
 
+# OH SNAP 0.3.4
+
+- Match the SNAP HQ desktop suite: black-and-lime controls in place of gold, a desktop-width start screen split into Start designing and Connect to a site panels, and the SNAP HQ launcher icon for the window and executable (SS-1764).
+
 # OH SNAP 0.3.3
 
 - Identify the current SNAP HQ rebuild as 0.3.3 in the window title and exported package notes.
