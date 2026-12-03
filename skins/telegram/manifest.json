@@ -48,7 +48,8 @@
         "smack-columns",
         "smack-rows",
         "smack-lightbox",
-        "smack-community"
+        "smack-community",
+        "smack-alfred-archive"
     ],
     "community_comments": "1",
     "community_likes": "0",

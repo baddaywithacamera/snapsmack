@@ -57,6 +57,7 @@
         "DotMatrix-Duo-UltraCondensed"
     ],
     "cover_aspect": "4/3",
+    "archive_source": "featured-posts",
     "features": {
         "supports_wall": false,
         "archive_layouts": [

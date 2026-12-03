@@ -51,12 +51,14 @@
 <?php elseif (($view['response']['kind'] ?? '') === 'archive'): ?>
     <?php echo snap_render_html(snap_render_component('search-summary', ['term' => $view['response']['search_term'] ?? '', 'posts' => $view['response']['search_posts'] ?? [], 'tiles' => $view['response']['tiles'] ?? []])); ?><section class="telegram-archive">
         <h1><?php echo snap_escape_html($view['response']['page_title'] ?? 'Archive'); ?></h1>
-        <?php foreach (($view['response']['tiles'] ?? []) as $tile): ?>
-            <a href="<?php echo snap_escape_url($tile['full']); ?>">
-                <?php echo snap_render_html(snap_render_component('image', ['url' => $tile['thumb'], 'alt' => $tile['title']])); ?>
+        <?php if (empty($view['response']['tiles'])): ?><p class="telegram-archive-empty">NO PHOTOGRAPHS YET.</p><?php else: ?>
+        <div class="alfred-archive-grid"><?php foreach (($view['response']['tiles'] ?? []) as $tile): ?>
+            <a href="<?php echo snap_escape_url($tile['full'] ?? ''); ?>" class="alfred-archive-tile" data-full="<?php echo snap_escape_url($tile['full'] ?? ''); ?>" data-title="<?php echo snap_escape_attr($tile['title'] ?? ''); ?>" title="<?php echo snap_escape_attr($tile['title'] ?? ''); ?>">
+                <?php echo snap_render_html(snap_render_component('image', ['url' => $tile['thumb'] ?? '', 'alt' => $tile['title'] ?? ''])); ?>
             </a>
-        <?php endforeach; ?>
+        <?php endforeach; ?></div><?php endif; ?>
     </section>
+    <div id="alfred-archive-lightbox" class="alfred-lightbox" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="Photograph viewer"><button type="button" class="alfred-lb-close" aria-label="Close">&#10005;</button><button type="button" class="alfred-lb-prev" aria-label="Previous photograph">&#8249;</button><img class="alfred-lb-img" src="" alt=""><button type="button" class="alfred-lb-next" aria-label="Next photograph">&#8250;</button><p class="alfred-lb-caption"></p></div>
 <?php else: ?>
     <section class="telegram-not-found"><h1>Not found</h1></section>
 <?php endif; ?>

@@ -3250,6 +3250,16 @@
         "predicates": 17,
         "thresholds": []
     },
+    "smacktalk-archive-tile-contract-regression.php": {
+        "assertions": 37,
+        "predicates": 8,
+        "thresholds": [
+            2,
+            3,
+            3,
+            3
+        ]
+    },
     "smacktalk-family-v2-regression.php": {
         "assertions": 16,
         "predicates": 21,

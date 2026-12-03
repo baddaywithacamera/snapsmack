@@ -619,6 +619,27 @@ final class SnapPublicRepository
         );
     }
 
+    /**
+     * SS-1211. The archive STANLEY and WRITING WITH IMPACT drew before the
+     * strict-skin conversion (300fbff7, 28 Sep): one tile per published
+     * long-form post that has a published featured photograph, newest first,
+     * each tile linking to its post. The query is the one both skins'
+     * preload.php ran, moved here unchanged except for the archive-exclusion
+     * flag every other archive query here now honours.
+     */
+    public function archiveFeaturedPosts(): array {
+        $px = $this->postFilter('exclude_from_archive', 'p');
+        return $this->all(
+            "SELECT p.id,p.title,p.slug,p.created_at,p.featured_image_id,
+                    i.img_file,i.img_thumb_square,i.img_thumb_aspect,i.img_width,i.img_height
+             FROM snap_posts p
+             INNER JOIN snap_images i ON i.id=p.featured_image_id
+             WHERE p.post_type='longform' AND p.status='published' AND i.img_status='published'
+               AND p.created_at <= NOW() AND i.img_date <= NOW(){$px}
+             ORDER BY p.id DESC"
+        );
+    }
+
     /** Published writing matches accompanying the photograph search wall. */
     public function archiveSearchPosts(string $search): array {
         $px = $this->postFilter('exclude_from_search', '');
