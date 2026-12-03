@@ -2551,6 +2551,13 @@
             6
         ]
     },
+    "registry-keeps-curated-screenshots-regression.php": {
+        "assertions": 8,
+        "predicates": 2,
+        "thresholds": [
+            3
+        ]
+    },
     "relay-fanout-honours-blocks-regression.php": {
         "assertions": 45,
         "predicates": 8,
