@@ -116,4 +116,33 @@ function snapsmack_skin_screenshot_package_plan(string $abs_dir): array
     }
     return $plan;
 }
+
+/**
+ * The registry "screenshots" list a publish writes for one skin.
+ *
+ * Skin screenshots are served from snapsmack.ca, not shipped in the package
+ * (Sean, room 12126). The Skin Packager wrote only the files it found in the
+ * skin folder, so a skin with none -- TILEZ, ALFRED, STANLEY -- had its curated
+ * three-screen list replaced by [] on every publish, while the single
+ * "screenshot" field beside it already fell back to the existing entry. TILEZ
+ * carried its three snapsmack.ca URLs at 0.2.85 and had lost them by 0.2.88;
+ * the gallery modal then showed one screen (rooms 12124, 12127).
+ *
+ * Files found in the skin folder still win. With none, the existing list is
+ * kept, reduced to well-formed {src,label} rows with an http(s) src.
+ */
+function snapsmack_registry_screenshots(array $detected, array $existing_entry): array
+{
+    if ($detected !== []) {
+        return array_values($detected);
+    }
+    $kept = [];
+    foreach ((array)($existing_entry['screenshots'] ?? []) as $row) {
+        if (!is_array($row)) continue;
+        $src = trim((string)($row['src'] ?? ''));
+        if ($src === '' || preg_match('#^https?://#i', $src) !== 1) continue;
+        $kept[] = ['src' => $src, 'label' => (string)($row['label'] ?? '')];
+    }
+    return $kept;
+}
 // ===== SNAPSMACK EOF =====

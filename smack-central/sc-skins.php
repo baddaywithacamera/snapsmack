@@ -780,7 +780,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
                     'author'             => $meta['author'],
                     'description'        => $meta['description'],
                     'screenshot'         => $screenshot,
-                    'screenshots'        => $detected_screenshots,
+                    'screenshots'        => snapsmack_registry_screenshots(
+                        $detected_screenshots, (array)($existing_registry['skins'][$slug] ?? [])),
                     'download_url'       => $download_url,
                     'download_size'      => $zip_size,
                     'signature'          => $sig_hex,
