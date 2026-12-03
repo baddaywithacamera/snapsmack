@@ -2016,6 +2016,11 @@
         "predicates": 5,
         "thresholds": []
     },
+    "ohsnap-overrides-reach-the-page-regression.php": {
+        "assertions": 17,
+        "predicates": 17,
+        "thresholds": []
+    },
     "ohsnap-regression.php": {
         "assertions": 26,
         "predicates": 10,
