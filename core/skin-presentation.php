@@ -625,7 +625,7 @@ function snapsmack_declared_skin_style(string $skinSlug, array $options): string
         }
         if ($cssValue === '') continue;
         // "important": true -- a skin whose stylesheet sets this property with
-        // !important (TILEZ .post-inner width since 0.2.82) declares that its
+        // !important (for example a reading-width default) declares that its
         // owner's saved value must win over that default. Skin-neutral: the
         // decision lives in the manifest, core names no skin (SS-1761, PM
         // 11798). A core that predates this flag emits the plain declaration,
