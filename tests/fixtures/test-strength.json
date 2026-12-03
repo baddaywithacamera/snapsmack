@@ -2283,6 +2283,11 @@
             6
         ]
     },
+    "post-editor-columns-balanced-regression.php": {
+        "assertions": 7,
+        "predicates": 6,
+        "thresholds": []
+    },
     "postmodel-born-a-post-regression.php": {
         "assertions": 32,
         "predicates": 4,
