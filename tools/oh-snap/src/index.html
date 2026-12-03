@@ -35,55 +35,59 @@
             <p class="connect-brand-sub">SnapSmack Skin Designer</p>
         </div>
 
-        <div class="connect-card">
-            <h2 class="connect-card-title">Start designing</h2>
+        <div class="connect-panels">
+            <section class="connect-card" aria-labelledby="projects-heading">
+                <h2 class="connect-card-title" id="projects-heading">Start designing</h2>
 
-            <div class="start-actions">
-                <button type="button" id="btn-new-offline" class="btn btn-primary">New Offline Skin</button>
-                <button type="button" id="btn-open-project" class="btn">Open Project</button>
-                <button type="button" id="btn-resume-draft" class="btn">Resume Last Draft</button>
-            </div>
-            <div class="field offline-mode-field">
-                <label for="offline-mode">New project type</label>
-                <select id="offline-mode">
-                    <option value="SMACKONEOUT">SMACKONEOUT — single-photo blog</option>
-                    <option value="GRAMOFSMACK">GRAMOFSMACK / SMACKTHEMUP — shared gallery skin</option>
-                    <option value="SMACKTALK">SMACKTALK — long-form blog</option>
-                </select>
-            </div>
-            <p class="field-hint start-hint">No site, photos, or AI account required.</p>
-            <div class="start-divider"><span>or customize a connected skin</span></div>
-
-            <div id="connect-error" class="connect-error hidden"></div>
-
-            <div class="field">
-                <label for="input-url">Site URL</label>
-                <input type="url" id="input-url" placeholder="https://yoursite.com/"
-                       autocomplete="off" spellcheck="false">
-                <p class="field-hint">Your SnapSmack install — include the trailing slash.</p>
-            </div>
-
-            <div class="field">
-                <label for="input-key">API Key</label>
-                <div class="input-with-toggle">
-                    <input type="password" id="input-key" placeholder="Paste your Oh Snap! API key"
-                           autocomplete="off" spellcheck="false">
-                    <button type="button" class="key-toggle" id="btn-key-toggle"
-                            title="Show / hide key">&#x1F441;</button>
+                <div class="start-actions">
+                    <button type="button" id="btn-new-offline" class="btn btn-primary">New Offline Skin</button>
+                    <button type="button" id="btn-open-project" class="btn">Open Project</button>
+                    <button type="button" id="btn-resume-draft" class="btn">Resume Last Draft</button>
                 </div>
-                <p class="field-hint">Generate one in SnapSmack → Boring Ass Stuff → Oh Snap! API Keys.</p>
-            </div>
+                <div class="field offline-mode-field">
+                    <label for="offline-mode">New project type</label>
+                    <select id="offline-mode">
+                        <option value="SMACKONEOUT">SMACKONEOUT — single-photo blog</option>
+                        <option value="GRAMOFSMACK">GRAMOFSMACK / SMACKTHEMUP — shared gallery skin</option>
+                        <option value="SMACKTALK">SMACKTALK — long-form blog</option>
+                    </select>
+                </div>
+                <p class="field-hint start-hint">No site, photos, or AI account required.</p>
+            </section>
 
-            <div class="field">
-                <label for="input-profile">Profile Name <span class="optional">(optional)</span></label>
-                <input type="text" id="input-profile" placeholder="e.g. My Photography Site"
-                       autocomplete="off">
-            </div>
+            <section class="connect-card" aria-labelledby="connect-heading">
+                <h2 class="connect-card-title" id="connect-heading">Connect to a site</h2>
+                <div id="connect-error" class="connect-error hidden"></div>
 
-            <button type="button" id="btn-connect" class="btn btn-full">
-                <span id="btn-connect-label">Connect</span>
-                <span id="btn-connect-spinner" class="spinner hidden"></span>
-            </button>
+                <div class="field">
+                    <label for="input-url">Site URL</label>
+                    <input type="url" id="input-url" placeholder="https://yoursite.com/"
+                           autocomplete="off" spellcheck="false">
+                    <p class="field-hint">Your SnapSmack install — include the trailing slash.</p>
+                </div>
+
+                <div class="field">
+                    <label for="input-key">API Key</label>
+                    <div class="input-with-toggle">
+                        <input type="password" id="input-key" placeholder="Paste your Oh Snap! API key"
+                               autocomplete="off" spellcheck="false">
+                        <button type="button" class="key-toggle" id="btn-key-toggle"
+                                title="Show / hide key">&#x1F441;</button>
+                    </div>
+                    <p class="field-hint">Generate one in SnapSmack → Boring Ass Stuff → Oh Snap! API Keys.</p>
+                </div>
+
+                <div class="field">
+                    <label for="input-profile">Profile Name <span class="optional">(optional)</span></label>
+                    <input type="text" id="input-profile" placeholder="e.g. My Photography Site"
+                           autocomplete="off">
+                </div>
+
+                <button type="button" id="btn-connect" class="btn btn-primary btn-full">
+                    <span id="btn-connect-label">Connect</span>
+                    <span id="btn-connect-spinner" class="spinner hidden"></span>
+                </button>
+            </section>
         </div>
 
         <!-- Saved profiles — hidden until at least one exists -->
