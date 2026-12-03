@@ -58,7 +58,7 @@
             </a>
         <?php endforeach; ?></div><?php endif; ?>
     </section>
-    <div id="alfred-archive-lightbox" class="alfred-lightbox" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="Photograph viewer"><button type="button" class="alfred-lb-close" aria-label="Close">&#10005;</button><button type="button" class="alfred-lb-prev" aria-label="Previous photograph">&#8249;</button><img class="alfred-lb-img" src="" alt=""><button type="button" class="alfred-lb-next" aria-label="Next photograph">&#8250;</button><p class="alfred-lb-caption"></p></div>
+    <div id="alfred-archive-lightbox" class="alfred-lightbox" hidden role="dialog" aria-modal="true" aria-label="Photograph viewer"><button type="button" class="alfred-lb-close" aria-label="Close">&#10005;</button><button type="button" class="alfred-lb-prev" aria-label="Previous photograph">&#8249;</button><img class="alfred-lb-img" src="" alt=""><button type="button" class="alfred-lb-next" aria-label="Next photograph">&#8250;</button><p class="alfred-lb-caption"></p></div>
 <?php else: ?>
     <section class="telegram-not-found"><h1>Not found</h1></section>
 <?php endif; ?>
