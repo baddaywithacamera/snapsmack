@@ -684,16 +684,19 @@ figcaption {
 .alfred-v2[class*=" page-slug-portfolio-"] .snap-portfolio-gallery > .ss-masonry-item {
     box-shadow: 0 1px 4px rgb(0 0 0 / .5);
 }
-.alfred-v2[class*=" page-slug-portfolio-"] .post-content > p:has(+ .snap-portfolio-gallery) {
-    margin-bottom: 40px;
+.alfred-v2[class*=" page-slug-portfolio-"] .post-content {
+    --alfred-portfolio-prose-gap: 40px;
 }
-.alfred-v2:is(.page-slug-portfolio-alberta-skies, .page-slug-portfolio-landscapes) .post-content > p:has(+ .snap-portfolio-gallery) {
-    margin-bottom: 20px;
+.alfred-v2:is(.page-slug-portfolio-alberta-skies, .page-slug-portfolio-landscapes) .post-content {
+    --alfred-portfolio-prose-gap: 20px;
+}
+.alfred-v2[class*=" page-slug-portfolio-"] .post-content > p:has(+ .snap-portfolio-gallery) {
+    margin-bottom: var(--alfred-portfolio-prose-gap);
 }
 
-/* Match the spacing above the gallery when portfolio prose continues below it. */
+/* Prose after a gallery matches the preceding paragraph's spacing. */
 .alfred-v2 .post-content > .snap-portfolio-gallery + p {
-    margin-block-start: 40px;
+    margin-block-start: var(--alfred-portfolio-prose-gap, var(--alfred-paragraph-gap));
 }
 
 /* Footer and archive lightbox */
