@@ -2408,6 +2408,9 @@ body.blog, body.single, body.archive { background: #fff; }
 :root { --telegram-column:46rem; }
 html,body { background:#fff; }
 .navigation { width: min(var(--telegram-column), calc(100% - 28px)); margin: 0 auto; background: transparent; border-bottom: 1px solid #ececec; }
+.mobile-menu { border-top: 1px solid #ececec; padding: 8px 0; background: #fff; }
+.mobile-menu a { color: var(--tilez-ink, #111); padding: 12px 4px; font-size: 0.9rem; letter-spacing: 0.04em; }
+.mobile-menu a:hover { color: #555; }
 .header { max-width:var(--telegram-column); padding:18px 0 14px; width:calc(100% - 28px); margin: 0 auto; }
 .header-image { display:none; }
 .site-header .site-title { display:block; font-family:Georgia,'Times New Roman',serif; font-size:1.35rem; font-weight:700; line-height:1.2; letter-spacing:-0.01em; text-transform:none; color:var(--tilez-ink); text-decoration:none; }
@@ -2437,4 +2440,29 @@ html,body { background:#fff; }
 
 .ss-feed-pager { text-align: center; padding: 16px; }
 .ss-feed-pager-link { display: inline-block; min-height: 44px; padding: 12px 20px; color: inherit; }
+.static-page .telegram-body .page-hero {
+    margin-block-end: 28px;
+}
+.static-page .telegram-body .page-hero .post-image {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    margin-inline: auto;
+}
+.static-page .telegram-body .page-hero--medium .post-image {
+    inline-size: 60%;
+}
+.static-page .telegram-body .page-hero--small .post-image {
+    inline-size: 35%;
+}
+.static-page .telegram-body .page-hero--left .post-image {
+    margin-inline-start: 0;
+}
+.static-page .telegram-body .page-hero--right .post-image {
+    margin-inline-end: 0;
+}
+.static-page .telegram-body .page-hero--shadow .post-image {
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+}
+
 /* ===== SNAPSMACK EOF ===== */
