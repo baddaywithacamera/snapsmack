@@ -3695,6 +3695,11 @@
             2
         ]
     },
+    "tilez-single-has-no-standalone-cover-regression.php": {
+        "assertions": 7,
+        "predicates": 0,
+        "thresholds": []
+    },
     "tilez-smacktalk-restoration-regression.php": {
         "assertions": 11,
         "predicates": 12,
