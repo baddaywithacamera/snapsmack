@@ -31,7 +31,7 @@
 </div></header>
 <nav class="navigation" aria-label="Primary"><div class="section-inner">
 <ul class="main-menu"><?php echo snap_render_html(snap_render_component('navigation-tree', ['items' => $view['response']['navigation'] ?? []])); ?></ul>
-<button class="nav-toggle" type="button" aria-label="Toggle navigation"><span class="bars"><span class="bar"></span><span class="bar"></span><span class="bar"></span></span></button>
+<button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false"><span class="bars"><span class="bar"></span><span class="bar"></span><span class="bar"></span></span></button>
 <div class="mobile-navigation"><ul class="mobile-menu"><?php echo snap_render_html(snap_render_component('navigation-tree', ['items' => $view['response']['navigation'] ?? []])); ?></ul></div>
 </div></nav>
 <div class="header-image" aria-hidden="true"><?php if (!empty($view['site']['skin_presentation']['header_media']['image'])): ?><img class="header-media-image" src="<?php echo snap_escape_url($view['site']['skin_presentation']['header_media']['image']); ?>" alt=""><?php endif; ?></div>
