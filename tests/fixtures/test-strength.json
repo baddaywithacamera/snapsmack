@@ -1679,6 +1679,11 @@
             2
         ]
     },
+    "manifest-option-important-flag-regression.php": {
+        "assertions": 18,
+        "predicates": 8,
+        "thresholds": []
+    },
     "masthead-anchor-regression.php": {
         "assertions": 8,
         "predicates": 5,
@@ -3646,8 +3651,8 @@
         "thresholds": []
     },
     "tilez-option-emission-regression.php": {
-        "assertions": 16,
-        "predicates": 16,
+        "assertions": 18,
+        "predicates": 18,
         "thresholds": []
     },
     "tilez-post-total-regression.php": {

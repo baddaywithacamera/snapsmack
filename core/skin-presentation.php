@@ -624,8 +624,16 @@ function snapsmack_declared_skin_style(string $skinSlug, array $options): string
             $cssValue = (string)$value;
         }
         if ($cssValue === '') continue;
+        // "important": true -- a skin whose stylesheet sets this property with
+        // !important (TILEZ .post-inner width since 0.2.82) declares that its
+        // owner's saved value must win over that default. Skin-neutral: the
+        // decision lives in the manifest, core names no skin (SS-1761, PM
+        // 11798). A core that predates this flag emits the plain declaration,
+        // which loses to the stylesheet's !important -- the skin's default
+        // shows, which is the safe direction on an older core.
+        $important = ($definition['important'] ?? false) === true ? ' !important' : '';
         $declarations = [];
-        foreach ($properties as $name) $declarations[] = $name . ':' . $cssValue;
+        foreach ($properties as $name) $declarations[] = $name . ':' . $cssValue . $important;
         $rules[] = $selector . '{' . implode(';', $declarations) . ';}';
 
         // The size slider under a font control. Two things were wrong here.
