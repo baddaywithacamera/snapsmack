@@ -1,7 +1,7 @@
 {
     "schema_version": 2,
     "name": "HIP TO BE SQUARE",
-    "version": "1.3.23",
+    "version": "1.3.24",
     "scrolltime_pages": ["landing", "archive"],
     "author": "Sean McCormick",
     "support": "sean@baddaywithacamera.ca",
@@ -32,7 +32,8 @@
         "smack-keyboard",
         "smack-slider",
         "smack-community",
-        "smack-overlay"
+        "smack-overlay",
+        "smack-tag-infinite"
     ],
     "options": {
         "htbs_wall_texture": {

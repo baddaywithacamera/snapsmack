@@ -145,6 +145,14 @@
         "predicates": 6,
         "thresholds": []
     },
+    "archive-continuation-is-wired-regression.php": {
+        "assertions": 11,
+        "predicates": 2,
+        "thresholds": [
+            12,
+            12
+        ]
+    },
     "archive-controls-reach-the-page-regression.php": {
         "assertions": 111,
         "predicates": 55,

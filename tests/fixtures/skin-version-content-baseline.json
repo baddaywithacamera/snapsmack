@@ -8,8 +8,8 @@
             "manifest_css_sha256": "482b16aaba5f4fb8e6049ffe7bb68c2a5c5fbd0784241777fd90ce6f66d4069c"
         },
         "52-card-pickup": {
-            "version": "1.4.18",
-            "files_sha256": "dd79cf4501aea7a9903e621487f2315d851bb613b5070a1609b586e4a5b7f542",
+            "version": "1.4.19",
+            "files_sha256": "90e830fa391d555b37d7d1dc43ab6f3bded625d5bf29ab85b90a4c29b10b3ecf",
             "manifest_css_sha256": "53759ac9939ee3eaf2b45aca9c121d761fd38a74b98c2315e0f7505cfbeac57d"
         },
         "alfred": {
@@ -33,12 +33,12 @@
             "manifest_css_sha256": "fe29edd0b5299f9d5654ec30af67ea67f2954ce8f2a8e10420717def1aa02682"
         },
         "full-monty": {
-            "version": "0.1.12",
-            "files_sha256": "f99bd02fe101ef44f8b89bf834a126ea24e6bc0981c0178e2131e6d1b88a822b",
+            "version": "0.1.13",
+            "files_sha256": "0e2822c7bdbb3ab67c95a397ce801671e9f45e24040509287444d943142105a1",
             "manifest_css_sha256": "85c6797b236bae8cb65b0ebc1272b1f2480c2a7ddab219bfc921c68a8fb7a8be"
         },
         "galleria": {
-            "version": "1.3.27",
+            "version": "1.3.28",
             "files_sha256": "43958869445901016675ca8c9fdc588cd31b6c82fd01ab6615b01e035a188f93",
             "manifest_css_sha256": "82dd12ca562dc273ad9c02d53eb2d180c944ab7ba2833eacbb1bbfd189e89c8c"
         },
@@ -58,8 +58,8 @@
             "manifest_css_sha256": "cdc3124b68df1ed2adde3b6945b56d54738341ba30014969c06d8e98ea604236"
         },
         "hip-to-be-square": {
-            "version": "1.3.23",
-            "files_sha256": "6633cc56f8963ac8440cbc5de65eefccd61c6aa2e4d3b656344bfe06e731cb39",
+            "version": "1.3.24",
+            "files_sha256": "4a3c0d5fb23b8aa6c0252b276ae5e30505605ca32f3defdc6f80db2d66daeb40",
             "manifest_css_sha256": "6354f1225e5dfd93ed693b112ede9dcc702980a019f1254df3fabb7c551641a6"
         },
         "impact-printer": {
@@ -108,8 +108,8 @@
             "manifest_css_sha256": "c39951476d28171ca60f02879d5aa610061c4f44266f5d20a76119da6c49cf35"
         },
         "show-n-tell": {
-            "version": "1.2.15",
-            "files_sha256": "23f67f36a15235a086548c3c2b62dbcfda8d2fb7bd0ffb278daa82ab2aa1b4a0",
+            "version": "1.2.16",
+            "files_sha256": "b94e16b2a76f4d5202cc29780dfa555e205d4e733986477fd9d78256144cd74f",
             "manifest_css_sha256": "ed224763d773f545f51e8316978fd4f725d4a4057136a31fc0a1d0bba5afc139"
         },
         "slickr": {
