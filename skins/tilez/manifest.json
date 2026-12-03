@@ -54,6 +54,7 @@
     },
     "default_variant": "default",
     "cover_aspect": "native",
+    "post_cover_aspect": "3/2",
     "features": {
         "supports_wall": false,
         "has_landing": false,
