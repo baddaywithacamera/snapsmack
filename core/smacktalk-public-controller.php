@@ -150,14 +150,24 @@ function snapsmack_smacktalk_request(PDO $pdo, array $settings, array $request,
             }
             unset($searchPost);
         }
+        // SS-1211. A skin whose archive was always a wall of its POSTS (each
+        // featured photograph linking to its post) says so in its manifest
+        // with "archive_source": "featured-posts". Searching still answers
+        // with the photograph matches and the writing list above, as before.
+        $featuredPosts = $archiveSearch === ''
+            && (string)($skin_manifest['archive_source'] ?? '') === 'featured-posts';
+        $tileLayout = snapsmack_smacktalk_archive_tile_layout($settings);
         return ['handled' => true, 'kind' => 'archive',
             'page_title' => $archiveSearch === '' ? 'ARCHIVE' : 'SEARCH',
             'search_term' => $archiveSearch === '' ? null : $archiveSearch,
             'search_posts' => $searchPosts,
-            'tiles' => snapsmack_smacktalk_archive_tiles(
-                $pdo, $base, max(0, (int)($request['category'] ?? 0)), max(0, (int)($request['album'] ?? 0)),
-                $archiveSearch
-            )];
+            'tile_layout' => $tileLayout,
+            'tiles' => $featuredPosts
+                ? snapsmack_smacktalk_featured_post_tiles($pdo, $base, $tileLayout)
+                : snapsmack_smacktalk_archive_tiles(
+                    $pdo, $base, max(0, (int)($request['category'] ?? 0)), max(0, (int)($request['album'] ?? 0)),
+                    $archiveSearch
+                )];
     }
 
     // Pretty page URLs arrive as a requested path. Resolve an active CMS page
@@ -306,6 +316,66 @@ function snapsmack_smacktalk_archive_tiles(PDO $pdo, string $base, int $category
             'title' => (string)($image['img_title'] ?? ''),
             'width' => max(1, (int)($image['img_width'] ?? 3)),
             'height' => max(1, (int)($image['img_height'] ?? 2))];
+    }
+    return $tiles;
+}
+
+/**
+ * SS-1211. 'square' when the owner picked square, otherwise 'cropped' -- the
+ * exact test STANLEY and WRITING WITH IMPACT made before 300fbff7.
+ */
+function snapsmack_smacktalk_archive_tile_layout(array $settings): string
+{
+    return (string)($settings['archive_layout'] ?? 'cropped') === 'square' ? 'square' : 'cropped';
+}
+
+/**
+ * SS-1211. The post tiles STANLEY's and WRITING WITH IMPACT's preload.php
+ * built until the strict-skin conversion (300fbff7^), moved here so a strict
+ * layout only prints them. Same thumbnail preference (square layout takes the
+ * square thumb first; otherwise aspect, then square, then the photograph),
+ * same ratio (1 for square; the photograph's own shape clamped to 2:3..3:2
+ * for cropped, 1 when the size is unknown), same link (the post).
+ *
+ * 'ratio' is a ready-to-print CSS number, so the layout writes it straight
+ * into the generated aspect-ratio without a cast or a calculation of its own.
+ */
+function snapsmack_smacktalk_featured_post_tiles(PDO $pdo, string $base, string $layout): array
+{
+    try {
+        $posts = (new SnapPublicRepository($pdo))->archiveFeaturedPosts();
+    } catch (Throwable $e) { return []; }
+
+    $tiles = [];
+    foreach ($posts as $post) {
+        if ($layout === 'square' && !empty($post['img_thumb_square'])) {
+            $thumb = ltrim((string)$post['img_thumb_square'], '/');
+        } elseif (!empty($post['img_thumb_aspect'])) {
+            $thumb = ltrim((string)$post['img_thumb_aspect'], '/');
+        } elseif (!empty($post['img_thumb_square'])) {
+            $thumb = ltrim((string)$post['img_thumb_square'], '/');
+        } else {
+            $thumb = ltrim((string)($post['img_file'] ?? ''), '/');
+        }
+        if ($thumb === '') continue;
+
+        $ratio = 1.0;
+        if ($layout === 'cropped') {
+            $w = (int)($post['img_width'] ?? 0);
+            $h = (int)($post['img_height'] ?? 0);
+            if ($w > 0 && $h > 0) $ratio = max(2 / 3, min(3 / 2, $w / $h));
+        }
+
+        $tiles[] = [
+            'image_id' => (int)($post['featured_image_id'] ?? 0),
+            'url' => snapsmack_smacktalk_slug_url($base, (string)($post['slug'] ?? '')),
+            'full' => $base . ltrim((string)($post['img_file'] ?? ''), '/'),
+            'thumb' => $base . $thumb,
+            'title' => (string)($post['title'] ?? ''),
+            'ratio' => number_format($ratio, 4, '.', ''),
+            'width' => max(1, (int)($post['img_width'] ?? 1)),
+            'height' => max(1, (int)($post['img_height'] ?? 1)),
+        ];
     }
     return $tiles;
 }

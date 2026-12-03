@@ -175,6 +175,9 @@ function snapsmack_build_skin_view(array $response, array $presentation = []): a
         'albums', 'categories_label', 'albums_label', 'author', 'colophon', 'published_post_count', 'photo_count', 'photo_count_display', 'comment_count', 'comment_count_display', 'like_count', 'like_count_display', 'word_count', 'comments_enabled',
         'show_titles', 'blogroll_groups', 'taxonomy', 'groups', 'puzzle_items', 'fragment', 'autoopen',
         'first', 'last', 'next_page', 'is_homepage', 'sort', 'sort_options', 'album', 'filmstrip', 'community', 'mosaic_blocks', 'about_url', 'archive_controls',
+        // SS-1211: 'square' or 'cropped', so a layout can mark its archive
+        // grid the way STANLEY and WRITING WITH IMPACT marked their body.
+        'tile_layout',
         // THE ARCHIVE BUILDS SEVEN PAGING VALUES AND THIS LIST WAS KEEPING
         // FOUR OF THEM FROM THE SKIN.
         //

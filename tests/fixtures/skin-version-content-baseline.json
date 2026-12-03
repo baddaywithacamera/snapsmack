@@ -124,7 +124,7 @@
         },
         "stanley": {
             "version": "0.3.2",
-            "files_sha256": "7a25beb433ef5d663410f35b44cd00b4572014d7e09c00aa80bbab77df8e97c9",
+            "files_sha256": "3c9b12699d99c74875e9d568071f657c515caccd5b8e86557f0fa26d5ee156f9",
             "manifest_css_sha256": "6b4c6cb1c6b59013a5c9091dfac2d720ca66747de44ed99a2de1319e75c3069b"
         },
         "sudden-impact": {
@@ -134,7 +134,7 @@
         },
         "telegram": {
             "version": "0.1.13",
-            "files_sha256": "6d028b696a86fcca849e4117e18e521a00ab7eae14ab0fa03118356447dbe2c4",
+            "files_sha256": "5ad353306c434f16727b6882d8fa04f4f1a78ae4e795177f758ac36c8ebf0cbb",
             "manifest_css_sha256": "355acaa76a8b27c202de6090980326edcf78f2ddc2af94a00498378dae67d7db"
         },
         "the-grid": {
@@ -154,7 +154,7 @@
         },
         "writing-with-impact": {
             "version": "0.4.0",
-            "files_sha256": "f9561c4c8296c8761f4cc313dffeea473924870600a2389da43509a97ac2ca73",
+            "files_sha256": "a83090dcd919baa367afeed885e4165aacd9a84dba69ac621733e5d4dcdc4995",
             "manifest_css_sha256": "ce91daf5061b87718c273563b86f71d32392d3cf46177058a00c09e189b8ccc9"
         }
     }
