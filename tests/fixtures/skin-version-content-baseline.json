@@ -14,7 +14,7 @@
         },
         "alfred": {
             "version": "0.7.37",
-            "files_sha256": "901a4068b01efcf5e2d9ced86954adf1ffe4511a85cea8b1483029af8cb97cfc",
+            "files_sha256": "d2fd5939afc669cfac0a919b56150569c85f73d77a733c59d538a11f5a30541a",
             "manifest_css_sha256": "f468a5ecd88eb36426dd3ff8065984b9bb503697e8d7d9baa2613229525439b7"
         },
         "aurora": {
@@ -29,7 +29,7 @@
         },
         "comrade": {
             "version": "0.1.0",
-            "files_sha256": "95cb2f982a1386e844127a2cd028387607a16ad8eb9675e7c7a32f66891144cd",
+            "files_sha256": "bc28d731140920d45324d4518b0b450420a6b3a7265c629d42e9f6d1106c1941",
             "manifest_css_sha256": "fe29edd0b5299f9d5654ec30af67ea67f2954ce8f2a8e10420717def1aa02682"
         },
         "full-monty": {
@@ -124,7 +124,7 @@
         },
         "stanley": {
             "version": "0.3.2",
-            "files_sha256": "a896eb886753f2ed7a06df39c37e4c5d464a0e5d4561a4835d63b46e24c3f512",
+            "files_sha256": "7a25beb433ef5d663410f35b44cd00b4572014d7e09c00aa80bbab77df8e97c9",
             "manifest_css_sha256": "6b4c6cb1c6b59013a5c9091dfac2d720ca66747de44ed99a2de1319e75c3069b"
         },
         "sudden-impact": {
@@ -134,7 +134,7 @@
         },
         "telegram": {
             "version": "0.1.12",
-            "files_sha256": "89f4259303c59cb23a1364c1855d181b11bd77ffb8ce94e410f6f19f2860fb34",
+            "files_sha256": "9246130e403f11bef897269d1fe99aa995525b4cd541c6c3482e7aa09e9e81ce",
             "manifest_css_sha256": "355acaa76a8b27c202de6090980326edcf78f2ddc2af94a00498378dae67d7db"
         },
         "the-grid": {
@@ -144,7 +144,7 @@
         },
         "tilez": {
             "version": "0.2.86",
-            "files_sha256": "c36069ced682e537dbf0bd02fe132c228d426dbc90520f1bb260e3c31676ae23",
+            "files_sha256": "0db9cb43d064c6928fee988bca369cb72eeae637ed22d56b081df761066e6242",
             "manifest_css_sha256": "b5993146d2b95b6f46d5f62f90867c51c9daed303c8976aaae89859ae7644017"
         },
         "true-grit": {
@@ -154,7 +154,7 @@
         },
         "writing-with-impact": {
             "version": "0.4.0",
-            "files_sha256": "94a43fdc46e04da5d69d00fafd2314a396dfce888db49feee6d4868e22a23029",
+            "files_sha256": "f9561c4c8296c8761f4cc313dffeea473924870600a2389da43509a97ac2ca73",
             "manifest_css_sha256": "ce91daf5061b87718c273563b86f71d32392d3cf46177058a00c09e189b8ccc9"
         }
     }
