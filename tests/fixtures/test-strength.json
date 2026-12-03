@@ -3150,13 +3150,13 @@
         "thresholds": []
     },
     "slickr-house-row-engine-regression.php": {
-        "assertions": 10,
-        "predicates": 10,
+        "assertions": 11,
+        "predicates": 14,
         "thresholds": []
     },
     "slickr-secondary-pages-regression.php": {
-        "assertions": 13,
-        "predicates": 12,
+        "assertions": 14,
+        "predicates": 16,
         "thresholds": []
     },
     "slickr-solo-fill-regression.php": {
