@@ -44,8 +44,19 @@ foreach (["=== 'albums'", "=== 'collections'", "=== 'collection'", "=== 'blogrol
 }
 if (!str_contains($css, 'border-radius: 999px;')) throw new RuntimeException('SLICKR search is no longer a pill.');
 if (!in_array('smack-rows', $manifest['require_scripts'] ?? [], true)) throw new RuntimeException('SLICKR is not using the CMS row wall engine.');
-foreach (['smack-justified-lib', 'smack-justified', 'smack-tag-infinite'] as $obsolete) {
+foreach (['smack-justified-lib', 'smack-justified'] as $obsolete) {
     if (in_array($obsolete, $manifest['require_scripts'] ?? [], true)) throw new RuntimeException("SLICKR still loads obsolete engine: {$obsolete}");
+}
+// SS-1211/SS-1228 (PM 12047): smack-tag-infinite is no longer obsolete for SLICKR
+// as a whole. It stays forbidden as the WALL's engine (the wall must keep the
+// row engine and its scroll-wall-sentinel, checked here), but the owner's
+// Cropped Grid choice draws a different grid that the row engine cannot
+// continue, and that grid is continued by the shared feed-pager (#sl-sentinel)
+// with this engine. So it is allowed only while the pager is the cropped one.
+if (in_array('smack-tag-infinite', $manifest['require_scripts'] ?? [], true)
+    && !(str_contains($layout, "'prefix' => 'sl'") && str_contains($layout, "'item_selector' => '#browse-grid > .sl-archive-item'")
+         && substr_count($layout, "snap_render_component('feed-pager'") === 1)) {
+    throw new RuntimeException('SLICKR loads smack-tag-infinite for something other than its Cropped Grid pager.');
 }
 if (str_contains($controller, "\$skin === 'slickr'\n            ? snapsmack_justified_rows")) throw new RuntimeException('SLICKR search still depends on server-composed FJGallery rows.');
 foreach (['presentation_id', 'presentation_count', 'presentation_posted'] as $field) {
