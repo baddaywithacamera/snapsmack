@@ -2533,8 +2533,7 @@ body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
     background: #f3f3f3;
 }
 .post-inner {
-    --tilez-custom-reading-width: min(var(--tilez-saved-post-width), calc(100% - 48px));
-    width: var(--tilez-custom-reading-width, min(var(--tilez-page), calc(100% - 48px))) !important;
+    width: min(var(--tilez-page), calc(100% - 48px)) !important;
     max-width: none;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(320px, 370px);
@@ -2816,7 +2815,7 @@ body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
     .header { padding: 58px 0 20px; }
     .header .blog-logo { width: 100%; }
     .posts.ss-masonry { --ss-cols: 1; }
-    .post-inner { width: var(--tilez-custom-reading-width, calc(100% - 28px)) !important; }
+    .post-inner { width: calc(100% - 28px) !important; }
     .featured-media, .post-header { width: calc(100% - 28px); }
     .post-content,
     .entry-content { font-size: 17px; line-height: 1.7; }

@@ -144,8 +144,8 @@
         },
         "tilez": {
             "version": "0.2.87",
-            "files_sha256": "09cde080a1b29c53acb6bb1f088d53ce237045f059d7c5bdea281908b16105ee",
-            "manifest_css_sha256": "8a1e7926c3b5e5fdf25a5394d2aafbcc1f77391336ad87291eebc7ed06d1515a"
+            "files_sha256": "a2f0811ced74f73fc90a51d04044d82a8be0cb8e3c6a2ebe11b24540682d2f4b",
+            "manifest_css_sha256": "77985471a7d779e65973c1d94e60341763c75091c98f5265419c77a34f576433"
         },
         "true-grit": {
             "version": "1.3.33",
