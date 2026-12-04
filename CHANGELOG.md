@@ -36,6 +36,7 @@
 
 - **CRONOMETER** is no longer offered as a tile in **SMACK DEALER**: it is not an admin app. (SS-1770)
 - The **OH SNAP** desktop app (0.3.4) matches the SNAP HQ appearance. (SS-1764)
+- **SNAP SLAPPER** Generative Fill shows its progress and has a Stop button. A filled area comes back at full resolution instead of stretched, and a selection in a corner no longer comes back black. (SS-1338)
 
 ### Release safety
 
