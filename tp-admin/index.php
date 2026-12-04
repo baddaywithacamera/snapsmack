@@ -41,7 +41,7 @@ header('Cache-Control: public, max-age=86400');
   It is deliberately NOT at wp-login.php or wp-admin: those are in the probe
   guard (core/htaccess-template) and ban the visitor's IP for 30 days.
 
-  The jokes in turdpress.js are marked PLACEHOLDER until Sean picks them.
+  The jokes in turdpress.js are Sean's pick (room, 2026-12-04).
   "Lost your innocence?" -> snapsmack.ca is Sean's (room 12187/12188).
 -->
 <html lang="en">
