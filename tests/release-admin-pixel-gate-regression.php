@@ -90,10 +90,23 @@ catch (RuntimeException $e) { $refused = $e->getMessage(); }
 $check(str_contains($refused, 'no approved baselines'), 'with an incomplete baseline set it refuses');
 $make(15, true);
 foreach (['SNAPSMACK_ADMIN_PIXEL_APACHE', 'SNAPSMACK_ADMIN_PIXEL_PHP', 'SNAPSMACK_ADMIN_PIXEL_MARIADB'] as $v) putenv("{$v}={$dir}");
+// NO DEFAULT PYTHON: the py launcher fails when PHP starts it on Windows
+// (Codex measured it on the release host), so the release host must name
+// its python.exe. Unset, or a launcher command instead of a file, is refused.
+try { rf_admin_pixel_capture($commit, $runner, $failer, $dir); $refused = ''; }
+catch (RuntimeException $e) { $refused = $e->getMessage(); }
+$check(str_contains($refused, 'SNAPSMACK_ADMIN_PIXEL_PYTHON') && $ran === [],
+    'with no python.exe path it REFUSES (no "py -3.10" default), and runs nothing');
+putenv('SNAPSMACK_ADMIN_PIXEL_PYTHON=py -3.10');
+try { rf_admin_pixel_capture($commit, $runner, $failer, $dir); $refused = ''; }
+catch (RuntimeException $e) { $refused = $e->getMessage(); }
+$check(str_contains($refused, 'full path of python.exe') && $ran === [], 'a launcher command instead of a file path is refused');
+$fakePython = (string)tempnam(sys_get_temp_dir(), 'snap-py');   // outside $dir, which $make empties
+putenv("SNAPSMACK_ADMIN_PIXEL_PYTHON={$fakePython}");
 $fields = rf_admin_pixel_capture($commit, $runner, $failer, $dir);
 $args = $ran[0] ?? [];
-$check(count($ran) === 1 && ($args[0] ?? '') === 'py' && ($args[1] ?? '') === '-3.10'
-    && str_ends_with(str_replace('\\', '/', (string)($args[2] ?? '')), 'tools/browser-tests/admin-pixel-fixture.py')
+$check(count($ran) === 1 && ($args[0] ?? '') === $fakePython
+    && str_ends_with(str_replace('\\', '/', (string)($args[1] ?? '')), 'tools/browser-tests/admin-pixel-fixture.py')
     && in_array('--apache', $args, true) && in_array('--output', $args, true) && !in_array('--candidate', $args, true),
     'it runs the gate\'s fixture once, in comparison mode (never --candidate)');
 $check(($fields['admin_pixels'] ?? '') === 'pass' && ($fields['admin_pixels_count'] ?? 0) === 15
@@ -103,7 +116,8 @@ $swapRun = static function (array $a) use ($dir): string { file_put_contents("{$
 try { rf_admin_pixel_capture($commit, $swapRun, $failer, $dir); $refused = ''; }
 catch (RuntimeException $e) { $refused = $e->getMessage(); }
 $check(str_contains($refused, 'changed while'), 'a baseline changed during the run is refused');
-foreach (['SNAPSMACK_ADMIN_PIXEL_APACHE', 'SNAPSMACK_ADMIN_PIXEL_PHP', 'SNAPSMACK_ADMIN_PIXEL_MARIADB'] as $v) putenv($v);
+foreach (['SNAPSMACK_ADMIN_PIXEL_APACHE', 'SNAPSMACK_ADMIN_PIXEL_PHP', 'SNAPSMACK_ADMIN_PIXEL_MARIADB', 'SNAPSMACK_ADMIN_PIXEL_PYTHON'] as $v) putenv($v);
+@unlink($fakePython);
 
 // --- release-flow.php wires it in three places -----------------------------
 // Raw source: a block-comment strip mangles this file, whose code contains
