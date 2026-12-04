@@ -69,6 +69,11 @@ function fakeTile(width) {
         tabIndex: 0,
         setAttribute(k, v) { attrs[k] = v; },
         getAttribute(k) { return Object.prototype.hasOwnProperty.call(attrs, k) ? attrs[k] : null; },
+        // glideFill() also strips tab stops from a copy's own links and
+        // buttons (9e65c2e1, 16 Nov). This stand-in has no descendants, so
+        // there is nothing to strip. That behaviour has its own test,
+        // glide-scenery-has-no-tab-stops.test.js.
+        querySelectorAll() { return []; },
         cloneNode() { return fakeTile(width); }
     };
 }
