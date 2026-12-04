@@ -79,6 +79,14 @@ foreach ($layouts as $i => $layout) {
         in_array('asset:public:ss-engine-mosaic', $got['scripts'], true)
         && in_array('asset:public:ss-engine-mosaic:css', $got['styles'], true));
 }
+$rows = $need((string)snapsmack_trusted_html($parser->parseContent('[mosaic:7]')));
+$check('rows load their wall engine and stylesheet after sanitization',
+    in_array('asset:public:ss-engine-rows', $rows['scripts'], true)
+    && in_array('asset:public:ss-engine-scroll-wall', $rows['styles'], true));
+$columns = $need((string)snapsmack_trusted_html($parser->parseContent('[mosaic:6]')));
+$check('columns load their wall engine and stylesheet after sanitization',
+    in_array('asset:public:ss-engine-columns', $columns['scripts'], true)
+    && in_array('asset:public:ss-engine-scroll-wall', $columns['styles'], true));
 
 // --- the same, after the public sanitizer, as the page actually serves it ---
 $got = $need((string)snapsmack_trusted_html((string)$parser->parseContent('[mosaic:1]')));

@@ -67,7 +67,7 @@ class SnapSmack {
     private $pdo;
     private $config = [];
 
-    public function __construct($pdo, private bool $adminPreview = false) {
+    public function __construct($pdo, private bool $adminPreview = false, private ?array $previewMosaic = null) {
         $this->pdo = $pdo;
         $this->loadConfig();
     }
@@ -424,6 +424,8 @@ class SnapSmack {
                  . '|\[mosaic-images:(?<ids>[1-9]\d{0,9}(?:,[1-9]\d{0,9}){1,499})'
                  . '\s+layout=(?<layout>masonry|one-column)\s*\]/i';
         return preg_replace_callback($pattern, function ($m) {
+            $preview = $this->adminPreview && $this->previewMosaic !== null
+                && isset($m['id']) && trim($m['id']) === '0';
             if (!empty($m['ids'])) {
                 // A page-editor regroup uses already-associated Gallery photos.
                 // It needs no separate row, so Preview and Save use the same block.
@@ -432,6 +434,8 @@ class SnapSmack {
                     'focus_positions' => '{}', 'emphasis' => 'auto',
                     'layout' => strtolower($m['layout']), 'gallery_shuffle' => false, 'gap' => 10,
                 ];
+            } elseif ($preview) {
+                $mosaic = $this->previewMosaic;
             } else {
                 try {
                     // Optional presentation columns may be absent before schema sync.
@@ -577,6 +581,7 @@ class SnapSmack {
                 $tiles .= '<a class="ss-masonry-item" href="' . htmlspecialchars($im['full'], ENT_QUOTES) . '">'
                         . '<img src="' . htmlspecialchars($im['src'], ENT_QUOTES) . '"'
                         . ' alt="' . htmlspecialchars((string)$im['alt'], ENT_QUOTES) . '"'
+                        . ($preview ? ' data-asset-id="' . (int)$im['id'] . '"' : '')
                         . $dims . ' loading="lazy"></a>';
             }
 
