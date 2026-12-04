@@ -187,6 +187,9 @@ function snapsmack_normalize_skin_manifest(array $input, string $slug = ''): arr
     ];
     $boolean_keys = [
         'community_comments', 'community_likes', 'oh_snap_ready',
+        // 1015D THE OTHER SIDE: the skin crosses over and swaps in alternate
+        // text (core/alternates.php). Gates the admin fields and crossover.php.
+        'crossover',
     ];
     $known = array_flip(array_merge(
         ['schema_version', 'security_policy', 'min_images', 'version_epoch'],

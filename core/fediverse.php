@@ -7496,6 +7496,7 @@ function sv_convert_to_carousel(PDO $pdo, array $settings, array $image_ids, int
             $c->execute([$pid]);
             if ((int)$c->fetchColumn() === 0) {
                 $pdo->prepare("DELETE FROM snap_posts WHERE id = ?")->execute([$pid]);
+                require_once __DIR__ . '/alternates.php'; snapsmack_alternates_forget($pdo, 'post', $pid); // 1015D: no orphaned alternate text
             }
         }
         $pdo->commit();

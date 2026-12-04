@@ -100,6 +100,7 @@ if (isset($_GET['delete'])) {
     $id = (int)$_GET['delete'];
     $pdo->prepare("DELETE FROM snap_image_cat_map WHERE cat_id = ?")->execute([$id]);
     $pdo->prepare("DELETE FROM snap_categories WHERE id = ?")->execute([$id]);
+    require_once __DIR__ . '/core/alternates.php'; snapsmack_alternates_forget($pdo, 'category', $id); // 1015D: no orphaned alternate text
     header("Location: smack-cats.php?msg=CATEGORY+PURGED");
     exit;
 }

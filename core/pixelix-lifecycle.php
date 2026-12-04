@@ -66,6 +66,7 @@ function snap_pixelix_lifecycle_maintenance(
                 $del_owner->execute([(int)$row['id']]);
                 $del_image->execute([(int)$row['id']]);
                 if ($del_image->rowCount() === 1) {
+                    require_once __DIR__ . '/alternates.php'; snapsmack_alternates_forget($pdo, 'image', (int)$row['id']); // 1015D
                     foreach (['img_file','img_thumb_square','img_thumb_aspect'] as $column) {
                         if (!empty($row[$column])) $files[] = (string)$row[$column];
                     }
