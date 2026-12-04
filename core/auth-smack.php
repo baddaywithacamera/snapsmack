@@ -161,10 +161,11 @@ if (!isset($_SESSION['user_login'])) {
             $_SESSION['snapsmack_oauth_return'] = $oauth_return;
         }
     }
-    $login_slug = $pdo->query(
-        "SELECT setting_val FROM snap_settings WHERE setting_key = 'login_slug' LIMIT 1"
-    )->fetchColumn() ?: 'snap-in';
-    header("Location: " . BASE_URL . ltrim($login_slug, '/'));
+    // SS-1677: the login answers at /snap-in until the owner chooses this
+    // site's own address. A login_slug saved by the old Settings field never
+    // worked and is not a choice, so it no longer sends people to a 404.
+    require_once __DIR__ . '/login-address.php';
+    header("Location: " . snapsmack_login_url(snapsmack_login_settings($pdo), BASE_URL));
     exit;
 }
 
@@ -189,6 +190,31 @@ if (isset($_SESSION['force_password_change'])) {
         header("Location: " . BASE_URL . "smack-change-password.php");
         exit;
     }
+}
+
+// --- LOGIN ADDRESS: 30 DAYS, THEN CHOOSE (SS-1677) ---
+// Every install gets its own login address (Sean, 30 Nov). The 30-day clock
+// starts the first time an admin page loads on this core. Past it, an admin
+// is sent to choose one before anything else, the same way the forced
+// password change works above. Editors are never forced: the address is the
+// site owner's setting. XHR calls are left alone so a JSON endpoint is never
+// answered with an HTML page.
+$GLOBALS['snapsmack_login_address_days_left'] = null;
+if (isset($_SESSION['user_login']) && empty($_SESSION['force_password_change']) && smack_is_admin()) {
+    require_once __DIR__ . '/login-address.php';
+    $_la_settings = snapsmack_login_settings($pdo);
+    if (!snapsmack_login_slug_chosen($_la_settings)) {
+        $_la_deadline = snapsmack_login_deadline($pdo, $_la_settings);
+        $GLOBALS['snapsmack_login_address_days_left'] = snapsmack_login_days_left($_la_deadline);
+        $_la_xhr = strtolower((string)($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest';
+        $_la_exempt = ['smack-login-address.php', 'smack-update.php', 'smack-change-password.php', 'smack-2fa.php'];
+        if (!$_la_xhr && snapsmack_login_choice_overdue($_la_settings, $_la_deadline)
+            && !in_array(basename($_SERVER['SCRIPT_FILENAME'] ?? ''), $_la_exempt, true)) {
+            header('Location: ' . BASE_URL . 'smack-login-address.php');
+            exit;
+        }
+    }
+    unset($_la_settings, $_la_deadline, $_la_xhr, $_la_exempt);
 }
 
 // --- USER PREFERENCE SYNC ---

@@ -311,6 +311,12 @@ if (isset($_POST['save_settings'])) {
         }
     }
 
+    // SS-1677: the login address is set ONLY on its own screen, which checks
+    // it for collisions and asks for the password and 2FA code first. A
+    // crafted POST to this generic form must not change it.
+    unset($_POST['settings']['login_slug'], $_POST['settings']['login_slug_chosen_at'],
+          $_POST['settings']['login_slug_deadline']);
+
     // Persist all settings, inserting or updating as needed.
     foreach ($_POST['settings'] as $key => $val) {
         $stmt = $pdo->prepare("INSERT INTO snap_settings (setting_key, setting_val) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_val = ?");
@@ -728,8 +734,10 @@ include 'core/sidebar.php';
             <?php $ip_diag = snap_client_ip_diagnostic($pdo); ?>
             <div class="post-layout-grid">
                 <div class="lens-input-wrapper">
-                    <label>LOGIN SLUG <span class="field-tip" data-tip="The URL path for your login page (e.g. snap-in → yoursite.com/snap-in). Bots won't find it. Changing this takes effect immediately — bookmark the new URL before saving.">ⓘ</span></label>
-                    <input type="text" name="settings[login_slug]" value="<?php echo htmlspecialchars($settings['login_slug'] ?? 'snap-in'); ?>" placeholder="snap-in">
+                    <?php require_once __DIR__ . '/core/login-address.php'; ?>
+                    <label>LOGIN ADDRESS <span class="field-tip" data-tip="The private address of this site's login page. Set it on its own screen, which checks it and asks for your password and 2FA code.">ⓘ</span></label>
+                    <p class="dim"><?php echo htmlspecialchars(snapsmack_login_url($settings, BASE_URL)); ?></p>
+                    <a href="smack-login-address.php" class="master-update-btn">CHANGE LOGIN ADDRESS</a>
                 </div>
                 <div class="lens-input-wrapper">
                     <label>RECOVERY TOKEN <span class="field-tip" data-tip="If you forget your login slug, visit snap-in.php?key=TOKEN to be redirected to it. Leave blank to disable. Use a long random string.">ⓘ</span></label>
