@@ -270,70 +270,16 @@ $check('the two lines come first, then the existing footer, which is kept (reord
     && $w->query("//div[@id='footer']/*[2][contains(@class,'stanley-feeds')]")->length === 1
     && str_contains($footerText, '© 2026 Fixture'));
 
-// --- TURDPRESS: a parody page that cannot take a password ---------------------------
-$tpSource = (string)file_get_contents($root . '/tp-admin/index.php');
-// Run it as its own PHP process, the way a web request would, so its header()
-// calls do not collide with this test's output.
-$tpHtml = (string)shell_exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/tp-admin/index.php'));
-$tpPhp = (string)preg_replace('~/\*.*?\*/|//[^\n]*|<!--.*?-->~s', '', substr($tpSource, 0, (int)strpos($tpSource, '?>')));
-// SS-1781: it may now READ the owner's jokes -- one read-only lookup of the
-// active skin and one of <skin>__tp_jokes, through the site's own db.php and
-// nothing else. Everything else this check always held still holds.
-$check('its PHP reads no request data, starts no session and writes nothing',
-    preg_match('~\$_(GET|POST|REQUEST|COOKIE|SERVER|SESSION|FILES|ENV)|session_|file_put|fopen|fwrite|error_log|mail\s*\(|mysqli~i', $tpPhp) === 0);
-$tpIncludes = preg_match_all('~\b(require|include)(_once)?\b[^;]*;~i', $tpPhp, $tpInc) ?: 0;
-$check('the only file it loads is the site database settings file, core/db.php',
-    $tpIncludes === 1 && str_contains($tpInc[0][0], '$tp_db') && str_contains($tpPhp, "dirname(__DIR__) . '/core/db.php'"));
-preg_match_all('~(SELECT|INSERT|UPDATE|DELETE|REPLACE|CREATE|DROP|ALTER|TRUNCATE)\b~', $tpPhp, $tpSql);
-$check('its database use is two read-only SELECTs and nothing that writes',
-    count($tpSql[1]) === 2 && array_unique($tpSql[1]) === ['SELECT'] && !preg_match('~->exec\s*\(~', $tpPhp));
-$check('it sends the noindex header itself, so no folder .htaccess is needed',
-    str_contains($tpPhp, "header('X-Robots-Tag: noindex, nofollow')"));
-// THE CHECK THAT WOULD HAVE CAUGHT IT: sc-release.php ships only allowlisted
-// extensions, so an index.html or .htaccess never reaches an install.
-$release = (string)file_get_contents($root . '/smack-central/sc-release.php');
-preg_match('~\$allow_ext\s*=\s*\[([^\]]*)\]~', $release, $am);
-$allowExt = array_map(static fn($e) => trim($e, " '\""), explode(',', $am[1] ?? ''));
-$tpFiles = array_values(array_diff(scandir($root . '/tp-admin') ?: [], ['.', '..']));
-$unshipped = array_values(array_filter($tpFiles, static fn($f) => !in_array(strtolower(pathinfo($f, PATHINFO_EXTENSION)), $allowExt, true)));
-$check('fixture premise: the release allowlist was found (' . count($allowExt) . ' types)', in_array('php', $allowExt, true) && !in_array('html', $allowExt, true));
-$check('every TURDPRESS file is a type the release actually ships (unshipped: ' . implode(',', $unshipped) . ')',
-    $tpFiles !== [] && $unshipped === [] && in_array('index.php', $tpFiles, true));
-$tpJs = (string)file_get_contents($root . '/tp-admin/turdpress.js');
-$tpCode = (string)preg_replace('~/\*.*?\*/|//[^\n]*~s', '', $tpJs);
-$tp = new DOMDocument();
-libxml_use_internal_errors(true);
-$tp->loadHTML($tpHtml);
-libxml_clear_errors();
-$tx = new DOMXPath($tp);
+// --- TURDPRESS: the Meta "Log in" target ------------------------------------------
+// SS-1788 (Sean, 4 Dec 2026: a skin's features ship in the skin, not core).
+// TURDPRESS left core: the page, its jokes and its logo ship in STANLEY and are
+// served through the generic skin-page hook (core/skin-pages.php), tested in
+// tests/skin-pages-regression.php. What stays here is the address the Meta
+// link points at, and that core no longer carries the page itself.
 $check('the route is /tp-admin/', snap_route_url_raw('tp-admin') === '/tp-admin/');
-$check('TURDPRESS has no form and nothing with an action, so nothing can be submitted',
-    $tx->query('//form')->length === 0 && $tx->query('//*[@action or @formaction]')->length === 0);
-$check('its inputs carry no name, so even a form could not post them',
-    $tx->query('//input')->length >= 3 && $tx->query('//input[@name]')->length === 0);
-$check('a password field exists for the look, and the button is type="button"',
-    $tx->query("//input[@type='password']")->length === 1 && $tx->query("//button[@type='button']")->length === 1
-    && $tx->query("//button[not(@type='button')]")->length === 0);
-$check('its script makes no network request and never reads what was typed',
-    preg_match('~fetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|\.value\b|navigator\.|localStorage|document\.cookie|new\s+Image~', $tpCode) === 0);
-$check('it stays out of search', $tx->query("//meta[@name='robots'][contains(@content,'noindex')]")->length === 1);
-$check('"Lost your innocence?" links to snapsmack.ca (Sean, room 12188)',
-    $tx->query("//a[@href='https://snapsmack.ca'][normalize-space(.)='Lost your innocence?']")->length === 1);
-$check('the approved TURDPRESS logo is available as a PNG and renders in the 84-pixel slot',
-    $tx->query('//h1//img[@src="tp-logo.png" and @width="84" and @height="84"]')->length === 1
-    && (getimagesize($root . '/tp-admin/tp-logo.png')[2] ?? null) === IMAGETYPE_PNG);
-// Sean's pick (room, 2026-12-04): twenty jokes, every one an ERROR line, and
-// no placeholder wording anywhere a visitor could see it.
-$tpJokes = preg_match('~var jokes = (\[.*?\]);~s', $tpJs, $tpM) ? json_decode($tpM[1], true) : null;
-$check('TURDPRESS carries the twenty picked jokes, each an ERROR line',
-    is_array($tpJokes) && count($tpJokes) === 20
-    && count(array_filter($tpJokes, static fn($j): bool => is_string($j) && str_starts_with($j, 'ERROR: '))) === 20);
-$check('and no PLACEHOLDER or "awaiting Sean" text ships in the page or its script',
-    !preg_match('~PLACEHOLDER|awaiting Sean~i', $tpJs . (string)file_get_contents($root . '/tp-admin/index.php')));
-$check('the draft Sean dropped (a fake successful login) is not among them',
-    is_array($tpJokes) && !in_array(true, array_map(static fn($j): bool => str_contains((string)$j, 'Logged in successfully'), $tpJokes), true));
-$guard = (string)file_get_contents($root . '/core/htaccess-template');
-preg_match('~RewriteRule \^\(([^)]*wp-login[^)]*)\)~', $guard, $g);
+$check('core no longer ships a tp-admin folder: TURDPRESS is a STANLEY page now',
+    !file_exists($root . '/tp-admin'));
+preg_match('~^RewriteRule \^\(([^)]*)\)\(\.\*\)\$ probe-ban\.php~m', (string)file_get_contents($root . '/core/htaccess-template'), $g);
 $check('tp-admin is NOT in the probe guard that bans an IP for 30 days',
     ($g[1] ?? '') !== '' && preg_match('~^(' . $g[1] . ')~', 'tp-admin/') === 0 && preg_match('~^(' . $g[1] . ')~', 'wp-login.php') === 1);
 
