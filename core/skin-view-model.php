@@ -736,6 +736,8 @@ function snapsmack_prepare_public_sidebar(PDO $pdo, array $settings, array $mani
     // Also printed by the Kubrick footer's "Entries (RSS)" line.
     $out['entries_rss_url'] = (defined('BASE_URL') ? BASE_URL : '/') . 'rss';
 
+    require_once __DIR__ . '/alternates.php';
+    $crossover = snapsmack_crossover_enabled($manifest);
     if ((string)($manifest['archive_source'] ?? '') === 'featured-posts') {
         try {
             $repository = new SnapPublicRepository($pdo);
@@ -745,7 +747,9 @@ function snapsmack_prepare_public_sidebar(PDO $pdo, array $settings, array $mani
                     $label = trim((string)($row['label'] ?? ''));
                     if ($id <= 0 || $label === '') continue;
                     $out[$kind][] = ['label' => $label, 'url' => snap_route_url_raw('archive', [$key => $id]),
-                        'count' => (int)($row['post_count'] ?? 0)];
+                        'count' => (int)($row['post_count'] ?? 0),
+                        // 1015D: the name's reference on a crossover skin, else ''.
+                        'ref' => $crossover ? snapsmack_alternate_ref($kind === 'categories' ? 'category' : 'album', (string)$id, 'name') : ''];
                 }
             }
             $names = ['January', 'February', 'March', 'April', 'May', 'June', 'July',

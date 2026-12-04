@@ -2043,8 +2043,15 @@
     },
     "other-side-alternates-regression.php": {
         "assertions": 40,
-        "predicates": 30,
+        "predicates": 31,
         "thresholds": []
+    },
+    "other-side-page-hooks-regression.php": {
+        "assertions": 28,
+        "predicates": 11,
+        "thresholds": [
+            2
+        ]
     },
     "overlay-contract-regression.php": {
         "assertions": 27,

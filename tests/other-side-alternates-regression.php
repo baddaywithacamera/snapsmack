@@ -125,7 +125,9 @@ foreach ($it as $file) {
     $code = (string)file_get_contents((string)$file);
     if (!str_contains($code, 'alternate')) continue;
     $stripped = preg_replace('~snapsmack_alternates_forget\(~', '', $code);
-    if (preg_match('~snap_alternates|snapsmack_alternates?_(?!forget)[a-z_]+\(~', (string)$stripped) === 1) $offenders[] = $rel;
+    // Readers and writers of alternate TEXT. Reference helpers (snapsmack_alternate_ref,
+    // snapsmack_crossover_*) build data-ref keys and read nothing, so they are allowed.
+    if (preg_match('~snap_alternates|snapsmack_alternates_resolve\(|snapsmack_alternate_set\(~', (string)$stripped) === 1) $offenders[] = $rel;
 }
 $check('only the crossover files read alternate text; everything else may only forget it (offenders: ' . implode(', ', $offenders) . ')',
     $offenders === []);
@@ -134,7 +136,8 @@ foreach (['rss.php', 'feed-rss.php', 'core/meta.php', 'core/fediverse.php', 'cor
     if (!is_file($root . '/' . $surface)) continue;
     // A delete site's one line -- load the helper, forget the rows -- is allowed.
     $code = preg_replace("~require_once [^;]*alternates\.php'; snapsmack_alternates_forget\([^;]*;~", '', $src($surface));
-    $check("{$surface} never reads alternate text", !str_contains((string)$code, 'alternates.php') && !str_contains((string)$code, 'snap_alternates'));
+    $check("{$surface} never reads alternate text", !str_contains((string)$code, 'snapsmack_alternates_resolve(')
+        && !str_contains((string)$code, 'snapsmack_alternate_set(') && !str_contains((string)$code, 'snap_alternates'));
 }
 
 // --- the endpoint ---------------------------------------------------------------------------
