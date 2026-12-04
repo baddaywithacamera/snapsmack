@@ -310,9 +310,11 @@ $check('its script makes no network request and never reads what was typed',
 $check('it stays out of search', $tx->query("//meta[@name='robots'][contains(@content,'noindex')]")->length === 1);
 $check('"Lost your innocence?" links to snapsmack.ca (Sean, room 12188)',
     $tx->query("//a[@href='https://snapsmack.ca'][normalize-space(.)='Lost your innocence?']")->length === 1);
-$check('placeholder art and jokes say they are placeholders until Sean replaces them',
-    str_contains((string)file_get_contents($root . '/tp-admin/tp-placeholder.svg'), 'PLACEHOLDER')
-    && preg_match_all('~PLACEHOLDER JOKE~', $tpCode) >= 1);
+$check('the approved TURDPRESS logo is available as a PNG and renders in the 84-pixel slot',
+    $tx->query('//h1//img[@src="tp-logo.png" and @width="84" and @height="84"]')->length === 1
+    && (getimagesize($root . '/tp-admin/tp-logo.png')[2] ?? null) === IMAGETYPE_PNG);
+$check('the jokes say they are placeholders until Sean replaces them',
+    preg_match_all('~PLACEHOLDER JOKE~', $tpCode) >= 1);
 $guard = (string)file_get_contents($root . '/core/htaccess-template');
 preg_match('~RewriteRule \^\(([^)]*wp-login[^)]*)\)~', $guard, $g);
 $check('tp-admin is NOT in the probe guard that bans an IP for 30 days',
