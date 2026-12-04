@@ -45,9 +45,12 @@ function _ssLazyInit(root) {
         ? window.SMACK_CONFIG.lazy.rootMargin
         : '200px';   // start loading 200px before entering viewport
 
-    const fadeDuration = (window.SMACK_CONFIG && window.SMACK_CONFIG.lazy && window.SMACK_CONFIG.lazy.fadeDuration)
+    // SS-1290: tested for presence, not truthiness. The control's range starts
+    // at 0 (no fade), and a truthiness test turned an owner's 0 back into 300.
+    const _lazyFade = (window.SMACK_CONFIG && window.SMACK_CONFIG.lazy)
         ? parseInt(window.SMACK_CONFIG.lazy.fadeDuration, 10)
-        : 300;        // ms
+        : NaN;
+    const fadeDuration = Number.isFinite(_lazyFade) && _lazyFade >= 0 ? _lazyFade : 300;   // ms
 
     // --- AUTO-UPGRADE EXISTING IMAGES ---
     // Convert standard <img src="..."> inside known gallery containers
