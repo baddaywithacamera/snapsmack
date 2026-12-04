@@ -1153,9 +1153,11 @@
         "thresholds": []
     },
     "git-hook-behaviour-regression.php": {
-        "assertions": 49,
-        "predicates": 7,
-        "thresholds": []
+        "assertions": 51,
+        "predicates": 8,
+        "thresholds": [
+            15
+        ]
     },
     "git-hooks-installed-regression.php": {
         "assertions": 8,
@@ -2609,6 +2611,14 @@
         "predicates": 9,
         "thresholds": [
             2
+        ]
+    },
+    "release-admin-pixel-gate-regression.php": {
+        "assertions": 39,
+        "predicates": 16,
+        "thresholds": [
+            2,
+            15
         ]
     },
     "release-demo-parity-gate-regression.php": {
