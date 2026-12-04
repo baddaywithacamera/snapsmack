@@ -221,6 +221,7 @@ if (empty($GLOBALS['snapsmack_engine_css_emitted']['assets/css/ss-community.css'
      data-post-id="<?php echo $post_id; ?>"
      data-auth-url="<?php echo htmlspecialchars($auth_url); ?>"
      data-logged-in="<?php echo $community_user ? '1' : '0'; ?>"
+     data-csrf="<?php echo $community_user ? htmlspecialchars(community_csrf_token()) : ''; ?>"
      data-comment-mode="<?php echo htmlspecialchars($comment_identity); ?>">
 
     <?php // ================================================================

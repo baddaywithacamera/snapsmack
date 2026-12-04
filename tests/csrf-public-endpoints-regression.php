@@ -204,7 +204,6 @@ echo "\n-- the two comment endpoints: the hole is OPEN and must READ as open --\
 // GUARD, and this is what holds it there: put csrf_ok_public() back without a
 // carrier and these fail.
 foreach ([
-    'process-community-comment.php' => 'SS-1634, community comment submit and delete',
     'process-comment.php'           => 'SS-1635 first half, the image comment endpoint',
 ] as $file => $why) {
     $src = (string) @file_get_contents($root . '/' . $file);
@@ -214,6 +213,16 @@ foreach ([
     $check("{$why}: and the open state is written down where the guard was",
         str_contains($src, 'OPEN'));
 }
+// SS-1634's endpoint now HAS a carrier and a guard of its own, derived from
+// the member's community cookie, so it is pinned by
+// tests/community-comment-token-regression.php. What still holds here: it
+// must never use csrf_ok_public(), which reads $_SESSION and would validate
+// nothing for a community member.
+$pccSrc = (string) @file_get_contents($root . '/process-community-comment.php');
+$check('SS-1634, community comment endpoint: still no csrf_ok_public() (wrong session store)',
+    $pccSrc !== '' && !str_contains($strip($pccSrc), 'csrf_ok_public('));
+$check('SS-1634, community comment endpoint: guarded by its own cookie-bound token instead',
+    str_contains($strip($pccSrc), 'community_csrf_ok($user)'));
 
 echo "\n-- SS-1635's second half: the rate limit, which is not a token --\n";
 $pc = (string) @file_get_contents($root . '/process-comment.php');
