@@ -151,6 +151,9 @@ function snap_route_url_raw(string $route, array $parameters = []): string {
         'collections' => 'collections', 'collection' => 'collection', 'blogroll' => 'blogroll',
         'app' => 'app',
         'game-scores' => 'game-on-scores.php',
+        // TURDPRESS, the parody login page (static, tp-admin/index.html).
+        // Never the real admin: that address stays out of public HTML.
+        'tp-admin' => 'tp-admin/',
     ];
     if (!array_key_exists($route, $routes)) return '';
     // 'q' is the PUBLIC name of the search term: index.php:431 reads the

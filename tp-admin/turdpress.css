@@ -1,0 +1,66 @@
+/*
+ * TURDPRESS -- our own stylesheet for the parody login page. Written fresh;
+ * not derived from any WordPress stylesheet. Codex owns the look and may
+ * restyle freely; this is a working first pass.
+ *
+ * SNAPSMACK_EOF_HEADER
+ *     ===== SNAPSMACK EOF =====
+ * Last non-empty line of this file MUST be the EOF comment.
+ */
+:root {
+    --tp-page: #f1f1f1;
+    --tp-box: #ffffff;
+    --tp-ink: #3c434a;
+    --tp-link: #50575e;
+    --tp-accent: #2a6ea6;
+    --tp-error: #d63638;
+}
+* { box-sizing: border-box; }
+body.turdpress {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--tp-page);
+    color: var(--tp-ink);
+    font: 14px/1.5 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+.tp-login { width: 320px; max-width: calc(100% - 32px); margin: 0 auto; padding: 8% 0 0; }
+.tp-logo { margin: 0 0 24px; text-align: center; }
+.tp-logo a { display: inline-block; color: var(--tp-ink); text-decoration: none; }
+.tp-logo img { display: block; margin: 0 auto 6px; }
+.tp-logo span { font-size: 20px; font-weight: 600; letter-spacing: .08em; }
+.tp-box {
+    padding: 26px 24px;
+    background: var(--tp-box);
+    border: 1px solid #c3c4c7;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .04);
+}
+.tp-field { margin: 0 0 16px; }
+.tp-field label { display: block; margin-bottom: 4px; }
+.tp-field input {
+    width: 100%;
+    padding: 6px 8px;
+    font-size: 20px;
+    border: 1px solid #8c8f94;
+    border-radius: 4px;
+}
+.tp-row { display: flex; align-items: center; justify-content: space-between; margin: 0; }
+.tp-submit {
+    padding: 6px 14px;
+    color: #fff;
+    background: var(--tp-accent);
+    border: 1px solid var(--tp-accent);
+    border-radius: 3px;
+    font-size: 13px;
+    cursor: pointer;
+}
+.tp-error {
+    margin: 0 0 16px;
+    padding: 12px;
+    background: var(--tp-box);
+    border-left: 4px solid var(--tp-error);
+    box-shadow: 0 1px 1px rgba(0, 0, 0, .04);
+}
+.tp-nav, .tp-back { margin: 16px 0 0; padding: 0 24px; font-size: 13px; }
+.tp-nav a, .tp-back a { color: var(--tp-link); text-decoration: none; }
+.tp-nav a:hover, .tp-back a:hover { color: var(--tp-accent); }
+/* ===== SNAPSMACK EOF ===== */
