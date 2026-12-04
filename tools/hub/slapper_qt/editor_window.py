@@ -3736,22 +3736,10 @@ class EditorWindow(QMainWindow):
         except Exception as error:  # noqa: BLE001
             self._error("Textures unavailable", str(error))
             return
-        resolved = found_textures.resolve_profile()
-        if not resolved or not resolved[0]:
-            self._error(
-                "No Found Textures site",
-                "No Found Textures site is set up in The Hub. Add the "
-                "foundtextures.ca site (with its API key) in The Hub first.")
-            return
-        site, key = resolved
-        if not key:
-            self._error(
-                "Found Textures needs discovery",
-                "The Found Textures site is present, but it could not issue its "
-                "read-only catalogue key. SNAP SLAPPER tried to repair discovery "
-                "automatically. If this remains, update Found Textures on the "
-                "server, run SNAP HQ discovery once, then open Textures again.")
-            return
+        # Every SNAP SLAPPER user gets the textures (Sean, 2026-12-04): the
+        # owner's own Hub connection if it has a key, otherwise the public
+        # foundtextures.ca catalogue with no key. No Hub setup is required.
+        site, key = found_textures.catalogue_source()
         TexturesDialog(self, site, key).show()
 
     def add_texture_layer(self, path, provenance, *, fit="cover",
