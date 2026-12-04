@@ -811,10 +811,15 @@ class SnapSmackRecovery {
             }
         }
 
-        // Block PHP execution in uploads
+        // Block PHP execution in uploads. SS-1154: the bare Apache 2.2
+        // "Order Deny,Allow" block this used to write is a FATAL .htaccess error
+        // where mod_access_compat is not loaded, so after a restore onto such a
+        // host every photo answered 500. Write the canonical guard, which wraps
+        // both forms in IfModule. Still only when the file is missing.
         $htaccess = $this->baseDir . '/img_uploads/.htaccess';
         if (!file_exists($htaccess)) {
-            @file_put_contents($htaccess, "<FilesMatch \"\\.php$\">\n    Order Deny,Allow\n    Deny from all\n</FilesMatch>\n");
+            require_once __DIR__ . '/upload-execution-guard.php';
+            snapsmack_write_upload_execution_guard($this->baseDir . '/img_uploads');
         }
     }
 

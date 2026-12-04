@@ -73,6 +73,47 @@ if (!preg_match('/\$snapsmack_rules = <<<.HTACCESS.\n(.*?)\nHTACCESS;/s', $insta
     }
 }
 
+// 2b. SS-1154 — the upload directory's own .htaccess. install.php and
+//     core/recovery-engine.php each wrote a bare "Order Deny,Allow" into
+//     img_uploads/.htaccess, which 500s every photo there on a host without
+//     mod_access_compat. Both must write the canonical guard, and the guard
+//     itself -- EXECUTED, written to a temp directory -- must hold nothing
+//     unguarded.
+require_once "$root/core/upload-execution-guard.php";
+$guardDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'ss1154-guard-' . bin2hex(random_bytes(6));
+if (!@mkdir($guardDir, 0700, true) || !snapsmack_write_upload_execution_guard($guardDir)) {
+    $failures[] = 'SS-1154 could not write the canonical upload guard to a temp directory';
+} else {
+    $written = (string)file_get_contents($guardDir . DIRECTORY_SEPARATOR . '.htaccess');
+    foreach ($unguarded($written, 'written upload guard') as $hit) {
+        $failures[] = "SS-1154 unguarded directive would 500 every upload: $hit";
+    }
+    @unlink($guardDir . DIRECTORY_SEPARATOR . '.htaccess');
+    @rmdir($guardDir);
+}
+$codeOnly = static function (string $src): string {
+    $src = (string)preg_replace('#/\*.*?\*/#s', '', $src);
+    return (string)preg_replace('#^\s*//.*$#m', '', $src);
+};
+foreach ([
+    'install.php'              => "snapsmack_write_upload_execution_guard(__DIR__ . '/img_uploads')",
+    'core/recovery-engine.php' => "snapsmack_write_upload_execution_guard(\$this->baseDir . '/img_uploads')",
+] as $file => $call) {
+    $code = $codeOnly((string)file_get_contents("$root/$file"));
+    if (!str_contains($code, $call)) {
+        $failures[] = "SS-1154 $file no longer writes img_uploads/.htaccess through the canonical guard";
+    }
+    // No PHP string literal anywhere in the file may carry a bare 2.2 access
+    // directive at the start of a line it writes.
+    if (preg_match('/["\'][^"\']*\\\\n\s*(Order\s+(Allow|Deny)|Deny\s+from|Allow\s+from)/i', $code, $hit)
+        && !preg_match('/IfModule\s+!mod_authz_core/i', $code)) {
+        $failures[] = "SS-1154 $file still builds a bare access directive in a string: {$hit[1]}";
+    }
+    if (preg_match('/Order Deny,Allow\\\\n\s*Deny from all/i', $code)) {
+        $failures[] = "SS-1154 $file still writes the bare \"Order Deny,Allow / Deny from all\" upload rule";
+    }
+}
+
 // 3. SS-1149 — measured through the real function, not by reading its source.
 if (!defined('SNAPSMACK_ROOT')) {
     define('SNAPSMACK_ROOT', $root);
