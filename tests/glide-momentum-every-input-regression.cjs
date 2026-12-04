@@ -56,8 +56,12 @@ function cx(ok, what) {
  * body. If that ever stops being true, the length assertion below says so
  * rather than letting a window creep.
  */
-function handler(name) {
-    const at = code.indexOf("addEventListener('" + name + "'");
+function handler(name, owner) {
+    // OWNER, not just the event name (2026-12-04). d990bbc6 added a viewer
+    // panel's own pointerdown ABOVE the wall's, so the bare search read the
+    // panel's two-line handler and reported the wall's mouse-only button guard
+    // missing. Each check now names the element whose handler it means.
+    const at = code.indexOf(owner + ".addEventListener('" + name + "'");
     if (at === -1) return '';
     const next = code.indexOf('addEventListener(', at + 20);
     return next === -1 ? code.slice(at) : code.slice(at, next);
@@ -78,11 +82,14 @@ cx(!Number.isNaN(SLOP) && SLOP >= 8 && SLOP <= 10,
    'the drag slop is the 8-10px Sean asked for (got ' + SLOP + ')');
 
 console.log('\nEVERY INPUT THAT MOVES THE WALL ALSO CARRIES MOMENTUM');
-const wheel = handler('wheel');
-const move = handler('pointermove');
+const wheel = handler('wheel', 'state.row');
+const move = handler('pointermove', 'state.row');
 cx(wheel !== '', 'there is a wheel handler to inspect');
 // The bound has to be real, or every check below can pass on a neighbour.
-cx(wheel.length > 40 && wheel.length < 1100,
+// 1100 -> 1600 (2026-12-04): SS-1346 (462c0766) added the settle-after-the-
+// last-notch timer inside the wheel handler, which took it to 1143. The body is
+// bounded by the next registration, so this bound only catches window creep.
+cx(wheel.length > 40 && wheel.length < 1600,
    'the wheel handler body is bounded to a plausible size (' + wheel.length
    + ' chars), so these checks cannot read the next handler');
 cx(!/addEventListener\('pointerdown'/.test(wheel),
@@ -112,7 +119,7 @@ console.log('\nTHE BROWSER OWN DRAG-AND-DROP CANNOT EAT THE FLING');
 // 170px and 362px this file's own arithmetic predicted.
 cx(/addEventListener\('dragstart'/.test(code),
    'the engine suppresses native drag-and-drop');
-const dragstart = handler('dragstart');
+const dragstart = handler('dragstart', 'wall');
 cx(/preventDefault\(\)/.test(dragstart),
    'by preventing the default, which is what stops the browser taking the gesture');
 cx(/closest\('\[data-glide-row\]'\)/.test(dragstart),
@@ -130,7 +137,7 @@ console.log('\nTOUCH GOES DOWN THE SAME PATH, AND NOTHING EXCLUDES IT');
 // gesture itself, which is what touch-action: none buys.
 cx(/touch-action:\s*none/.test(css),
    'the row sets touch-action: none, so the browser hands touch to the engine');
-const down = handler('pointerdown');
+const down = handler('pointerdown', 'state.row');
 cx(/pointerType\s*===\s*'mouse'/.test(down),
    "the button guard is narrowed to pointerType 'mouse', so a touch is never dropped by it");
 cx(!/pointerType\s*===\s*'touch'/.test(code),
