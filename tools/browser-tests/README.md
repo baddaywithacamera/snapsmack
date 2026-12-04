@@ -78,7 +78,9 @@ py -3.10 tools/browser-tests/admin-pixel-fixture.py --apache C:/path/to/Apache24
 The launcher creates two photographs and a Media graphic, then removes the
 fixture when finished. Browser requests stay on loopback. The capture fixes
 browser time and uses fixed fixture values for the timestamp input and the
-dashboard disk meter. The rest of the pages are rendered by the CMS.
+dashboard disk meter. It verifies the admin footer shows the source build
+number, then substitutes the baseline build number for that token only.
+All other footer text, styling, and layout remain part of the comparison.
 The tablet composer is captured by scrolling its real viewport, because
 Chromium's full-page screenshot clips the form at that width.
 Differences fail the gate and leave the actual PNGs, expected PNGs, pixel
