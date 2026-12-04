@@ -166,8 +166,8 @@ $keywords_str = implode(', ', $page_keywords);
       // ss-engine-comms.js read. They were two inline one-liners; extracted
       // 29 October 2026 (SS-1041). No defer, so this runs before the deferred
       // pwa script below. ?>
-<script src="<?php echo BASE_URL; ?>assets/js/ss-config-bootstrap.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>" data-base-url="<?php echo htmlspecialchars((string)BASE_URL, ENT_QUOTES); ?>" data-site-mode="<?php echo htmlspecialchars((string)($settings['site_mode'] ?? 'photoblog'), ENT_QUOTES); ?>"></script>
-<script src="<?php echo BASE_URL; ?>assets/js/smack-pwa.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>" defer></script>
+<?php // SS-1042: moved to core/public-config.php so strict pages print the same tags. ?>
+<?php require_once __DIR__ . '/public-config.php'; echo snapsmack_public_bootstrap_tags($settings, (string)BASE_URL, (string)SNAPSMACK_VERSION_SHORT); ?>
 <?php
 // --- AI TRAINING META DIRECTIVE ---
 // Belt-and-suspenders alongside robots.txt. Tells AI crawlers that respect
@@ -521,47 +521,10 @@ if (in_array(($active_skin ?? ''), $_mobile_renderers, true) && isset($pdo)) {
 /**
  * SMACK_CONFIG — JS engine configuration object.
  * Emitted before body scripts so engines can read settings at init time.
- * Add keys here as new engine options are introduced.
+ * SS-1042: built in core/public-config.php, which strict pages share.
  */
-$_smack_js_config = [];
-
-// Lightbox backdrop opacity (set via skin manifest 'lightbox_bg_opacity' option)
-if (!empty($settings['lightbox_bg_opacity'])) {
-    $_smack_js_config['lightbox'] = [
-        'opacity' => (string) round(intval($settings['lightbox_bg_opacity']) / 100, 2)
-    ];
-}
-
-// Lazy Load engine (smack-lazyload) — SS-1290. Its two controls, Preload
-// Distance and Fade-In Speed (core/manifest-inventory.php), saved to
-// snap_settings and were never emitted here, so ss-engine-lazyload.js always
-// fell back to 200px / 300ms whatever the owner chose. Emitted only when the
-// owner has set them, so a site that never touched them renders exactly as
-// before; each value is held to its control's own declared options / range.
-$_lazy_cfg = [];
-if (in_array((string)($settings['lazy_root_margin'] ?? ''), ['100px', '200px', '400px', '800px'], true)) {
-    $_lazy_cfg['rootMargin'] = (string)$settings['lazy_root_margin'];
-}
-if (isset($settings['lazy_fade_duration']) && is_numeric($settings['lazy_fade_duration'])) {
-    $_lazy_cfg['fadeDuration'] = max(0, min(800, (int)$settings['lazy_fade_duration']));
-}
-if ($_lazy_cfg) $_smack_js_config['lazy'] = $_lazy_cfg;
-unset($_lazy_cfg);
-
-// Calendar sidebar settings — always output so the JS engine respects Archive
-// Appearance settings regardless of whether the skin lists smack-calendar in
-// require_scripts. The JS only reads this if it's loaded; no harm if it's not.
-$_smack_js_config['calendar'] = [
-    'side'      => $settings['calendar_side']       ?? 'right',
-    'months'    => (int)($settings['calendar_months']     ?? 1),
-    'postCount' => (int)($settings['calendar_post_count'] ?? 10),
-    'endpoint'  => BASE_URL . 'api-calendar.php',
-];
-
-if (!empty($_smack_js_config)):
+echo snapsmack_public_engine_config_tag($settings, (string)BASE_URL, (string)SNAPSMACK_VERSION_SHORT);
 ?>
-<script src="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES, 'UTF-8'); ?>assets/js/ss-engine-config.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>" data-smack-config="<?php echo htmlspecialchars(json_encode($_smack_js_config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8'); ?>"></script>
-<?php endif; ?>
 
 <?php if (!empty($settings['nav_menu_json']) && $settings['nav_menu_json'] !== '[]'): ?>
 <style id="snapsmack-nav-vars">
