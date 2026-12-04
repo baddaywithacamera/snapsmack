@@ -269,6 +269,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($_SERVER['HTTP_X_REQUESTED_WI
     if (!empty($_POST['action_delete'])) {
         $id = (int)$_POST['collection_id'];
         $pdo->prepare("DELETE FROM snap_collections WHERE id=?")->execute([$id]);
+        require_once __DIR__ . '/core/alternates.php'; snapsmack_alternates_forget($pdo, 'collection', $id); // 1015D: no orphaned alternate text
         header("Location: smack-collections.php?msg=COLLECTION+PURGED");
         exit;
     }

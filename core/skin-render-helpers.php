@@ -215,6 +215,17 @@ function snap_route_url(string $route, array $parameters = []): string {
     return snap_escape_url(snap_route_url_raw($route, $parameters));
 }
 
+/**
+ * 1015D THE OTHER SIDE: a menu label's reference as data-ref, for both menu
+ * renderers. Present only when core added a 'ref' (crossover skins, see
+ * core/alternates.php), and only in the strict reference format.
+ */
+function snapsmack_nav_ref_attribute(array $item): string {
+    $ref = $item['ref'] ?? null;
+    return (is_string($ref) && preg_match('/^[spicalgm][a-z0-9_-]{1,64}\.[a-z]$/', $ref) === 1)
+        ? ' data-ref="' . snap_escape_attr($ref) . '"' : '';
+}
+
 function snapsmack_nav_target_attributes(array $item): string {
     return ($item['target'] ?? '') === '_blank' ? ' target="_blank" rel="noopener noreferrer"' : '';
 }
@@ -328,11 +339,12 @@ function snap_render_navigation_tree(array $items, int $depth = 0): string {
         // inside, not the location, and two aria-current values in one menu
         // announce two current pages.
         $current = !empty($item['current']) ? ' aria-current="page"' : '';
+        $xref = snapsmack_nav_ref_attribute($item);
         if ($url === '') {
             $folder = $hasChildren ? ' role="button" tabindex="0" aria-expanded="false"' : '';
-            $html .= '<span' . $folder . '>' . $label . '</span>';
+            $html .= '<span' . $folder . $xref . '>' . $label . '</span>';
         }
-        else $html .= '<a href="' . snap_escape_url($url) . '"' . snapsmack_nav_target_attributes($item) . $current . '>' . $label . '</a>';
+        else $html .= '<a href="' . snap_escape_url($url) . '"' . snapsmack_nav_target_attributes($item) . $current . $xref . '>' . $label . '</a>';
         if ($hasChildren) $html .= '<ul class="nav-submenu">' . snap_render_navigation_tree($children, $depth + 1) . '</ul>';
         $html .= '</li>';
     }
@@ -1064,7 +1076,7 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
             $current = !empty($item['current']) ? ' aria-current="page"' : '';
             $html .= '<li' . ($classes !== [] ? ' class="' . implode(' ', $classes) . '"' : '') . '>'
                 . '<a href="' . snap_escape_url($item['url'] ?? '') . '"'
-                . snapsmack_nav_target_attributes($item) . $current . '>'
+                . snapsmack_nav_target_attributes($item) . $current . snapsmack_nav_ref_attribute($item) . '>'
                 . snap_escape_html($item['label'] ?? '') . '</a></li>';
         }
         $html .= '</ul></nav>';

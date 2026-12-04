@@ -2048,6 +2048,36 @@
         "predicates": 4,
         "thresholds": []
     },
+    "other-side-admin-regression.php": {
+        "assertions": 20,
+        "predicates": 17,
+        "thresholds": [
+            2,
+            2
+        ]
+    },
+    "other-side-alternates-regression.php": {
+        "assertions": 40,
+        "predicates": 31,
+        "thresholds": []
+    },
+    "other-side-crossover-engine-regression.cjs": {
+        "assertions": 28,
+        "predicates": 31,
+        "thresholds": [
+            25,
+            25,
+            25,
+            35
+        ]
+    },
+    "other-side-page-hooks-regression.php": {
+        "assertions": 38,
+        "predicates": 26,
+        "thresholds": [
+            2
+        ]
+    },
     "overlay-contract-regression.php": {
         "assertions": 27,
         "predicates": 14,
