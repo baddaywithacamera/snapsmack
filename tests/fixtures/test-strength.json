@@ -36,7 +36,7 @@
         "thresholds": []
     },
     "agreed-rules-gate.php": {
-        "assertions": 26,
+        "assertions": 28,
         "predicates": 16,
         "thresholds": [
             2,
@@ -47,6 +47,11 @@
             2,
             2
         ]
+    },
+    "agreed-rules-published-skin-regression.php": {
+        "assertions": 9,
+        "predicates": 0,
+        "thresholds": []
     },
     "ai-vision-filename-regression.php": {
         "assertions": 11,

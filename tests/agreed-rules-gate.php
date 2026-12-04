@@ -140,6 +140,8 @@ $check(count($cssInPhp) <= $CSS_IN_PHP_BUDGET,
  * is what made five "fixes" to wateronthebrain.ca change nothing. */
 $lastTag = trim((string)@shell_exec('git -C ' . escapeshellarg($root) . ' describe --tags --abbrev=0 2>/dev/null'));
 if ($lastTag !== '') {
+    require_once __DIR__ . '/fixtures/published-skin-content.inc';
+    $published = json_decode((string)file_get_contents(__DIR__ . '/fixtures/published-skin-content.json'), true, flags: JSON_THROW_ON_ERROR);
     $changed = (string)@shell_exec('git -C ' . escapeshellarg($root)
         . ' diff --name-only ' . escapeshellarg($lastTag) . ' -- skins/ 2>/dev/null');
     $touched = [];
@@ -154,13 +156,21 @@ if ($lastTag !== '') {
         $touched[$m[1]][] = $bn;
     }
     foreach ($touched as $slug => $files) {
-        if (in_array('manifest.json', $files, true)) continue;   // version may have moved
         // A directory with no manifest.json is not a shippable skin -- the
         // packager skips it and the registry has nowhere to list it, so
         // "bump its version" is advice with nothing to bump. skins/beatbox
         // has no manifest and was flagged for two fleet-wide security
         // commits from 29 September that touched every skin at once.
-        if (!is_file($root . '/skins/' . $slug . '/manifest.json')) continue;
+        $skinDir = $root . '/skins/' . $slug;
+        if (!is_file($skinDir . '/manifest.json')) continue;
+        $receipt = $published[$slug] ?? null;
+        $manifest = json_decode((string)file_get_contents($skinDir . '/manifest.json'), true);
+        if (is_array($receipt) && ($manifest['version'] ?? null) === ($receipt['version'] ?? null)) {
+            $check(agreed_rules_matches_published_skin($skinDir, $receipt),
+                "{$slug} differs from its published {$receipt['version']} files. Bump the skin version.");
+            continue;
+        }
+        if (in_array('manifest.json', $files, true)) continue;   // version may have moved
         $check(false, $slug . ' has changed files since ' . $lastTag . ' ('
             . implode(', ', $files) . ') but its manifest.json was not touched. '
             . 'Skins install by version: without a bump this change reaches no site.');
