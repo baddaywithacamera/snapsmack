@@ -151,6 +151,9 @@ function snap_route_url_raw(string $route, array $parameters = []): string {
         'collections' => 'collections', 'collection' => 'collection', 'blogroll' => 'blogroll',
         'app' => 'app',
         'game-scores' => 'game-on-scores.php',
+        // TURDPRESS, the parody login page (static, tp-admin/index.html).
+        // Never the real admin: that address stays out of public HTML.
+        'tp-admin' => 'tp-admin/',
     ];
     if (!array_key_exists($route, $routes)) return '';
     // 'q' is the PUBLIC name of the search term: index.php:431 reads the
@@ -165,7 +168,7 @@ function snap_route_url_raw(string $route, array $parameters = []): string {
     // request state -- and it reads the source text, so even a comment
     // quoting it trips the guard. It was right to refuse mine; the guard
     // stays as it is and the comment says the name in words.
-    $allowed = array_intersect_key($parameters, array_flip(['slug', 'id', 'page', 'q', 'query', 'album', 'category']));
+    $allowed = array_intersect_key($parameters, array_flip(['slug', 'id', 'page', 'q', 'query', 'album', 'category', 'month']));
     foreach ($allowed as $key => $value) {
         if (!is_scalar($value)) unset($allowed[$key]);
         else $allowed[$key] = (string)$value;

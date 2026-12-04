@@ -163,6 +163,9 @@ function snapsmack_normalize_skin_manifest(array $input, string $slug = ''): arr
         // "featured-posts" means anything (one tile per post, linking to the
         // post); absent or anything else keeps the photograph archive.
         'archive_source',
+        // SS-1774/1775. "1" asks the CMS for the Kubrick sidebar lists
+        // (snapsmack_prepare_public_sidebar). Absent: no lists, no queries.
+        'sidebar_widgets',
     ];
     $array_keys = [
         'features', 'variants', 'allowed_fonts', 'require_scripts',

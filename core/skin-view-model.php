@@ -705,7 +705,118 @@ function snapsmack_public_presentation(PDO $pdo, array $settings, string $active
             ? snapsmack_prepare_slickr_profile($pdo, $settings, $navigation) : [],
         'crop_circles' => $cropCircles,
         'social_dock' => snapsmack_social_dock_model($cropCircles, $manifest),
+        'sidebar' => snapsmack_prepare_public_sidebar($pdo, $settings, $manifest, $active_skin),
     ];
+}
+
+/**
+ * SS-1774/1775 and STANLEY 0.3.4 (PM rooms 12168-12195). The Kubrick sidebar
+ * lists, for a skin that asks with "sidebar_widgets": "1" in its manifest.
+ * Every other skin gets the empty shape and pays no query.
+ *
+ *   categories, albums  alphabetical, only entries the filtered archive has
+ *                       posts for, each with its post count (featured-posts
+ *                       archives only: STANLEY, WRITING WITH IMPACT)
+ *   archives            one link per month, newest first, same rule
+ *   blogroll            five visible entries at random plus "see the rest"
+ *   meta                the owner's Meta items, from the skin's own options
+ *   search_url          where the sidebar search box submits (?q=)
+ *
+ * Built HERE because a strict skin holds no executable code: the layout only
+ * loops over finished labels and URLs.
+ */
+function snapsmack_prepare_public_sidebar(PDO $pdo, array $settings, array $manifest, string $skinSlug): array
+{
+    $out = ['categories' => [], 'albums' => [], 'archives' => [], 'blogroll' => [], 'meta' => [], 'search_url' => '',
+            'entries_rss_url' => ''];
+    if ((string)($manifest['sidebar_widgets'] ?? '') !== '1') return $out;
+    require_once __DIR__ . '/public-repository.php';
+    require_once __DIR__ . '/skin-render-helpers.php';
+    $out['search_url'] = snap_route_url_raw('archive');
+    // Also printed by the Kubrick footer's "Entries (RSS)" line.
+    $out['entries_rss_url'] = (defined('BASE_URL') ? BASE_URL : '/') . 'rss';
+
+    if ((string)($manifest['archive_source'] ?? '') === 'featured-posts') {
+        try {
+            $repository = new SnapPublicRepository($pdo);
+            foreach (['categories' => 'category', 'albums' => 'album'] as $kind => $key) {
+                foreach ($repository->featuredPostTaxonomy($kind) as $row) {
+                    $id = (int)($row['id'] ?? 0);
+                    $label = trim((string)($row['label'] ?? ''));
+                    if ($id <= 0 || $label === '') continue;
+                    $out[$kind][] = ['label' => $label, 'url' => snap_route_url_raw('archive', [$key => $id]),
+                        'count' => (int)($row['post_count'] ?? 0)];
+                }
+            }
+            $names = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+                      'August', 'September', 'October', 'November', 'December'];
+            foreach ($repository->featuredPostMonths() as $row) {
+                $month = (string)($row['month'] ?? '');
+                if (SnapPublicRepository::monthRange($month) === null) continue;
+                $out['archives'][] = ['label' => $names[(int)substr($month, 5, 2) - 1] . ' ' . substr($month, 0, 4),
+                    'url' => snap_route_url_raw('archive', ['month' => $month]),
+                    'count' => (int)($row['post_count'] ?? 0)];
+            }
+        } catch (Throwable $e) {
+            // Older installs may lack a map table; those lists are simply omitted.
+            $out['categories'] = $out['albums'] = $out['archives'] = [];
+        }
+    }
+
+    // BLOGROLL: five at random, picked on the server. HTML pages carry no
+    // Cache-Control and Cloudflare answers them DYNAMIC (Codex, room 12191),
+    // so every load draws a fresh five. KNOWN TRADE-OFF: if an HTML cache is
+    // ever put in front of these pages, the same five show until it expires
+    // -- still valid links, just not reshuffled. Retest on any cache change.
+    if (($settings['blogroll_enabled'] ?? '1') !== '0') {
+        require_once __DIR__ . '/smacktalk-public-controller.php';
+        $entries = [];
+        foreach ((snapsmack_smacktalk_blogroll($pdo)['blogroll_groups'] ?? []) as $group) {
+            foreach ((array)($group['items'] ?? []) as $item) {
+                if (!is_array($item) || (string)($item['url'] ?? '') === '') continue;
+                $entries[] = ['label' => (string)($item['name'] ?? ''), 'url' => (string)$item['url']];
+            }
+        }
+        if ($entries) {
+            shuffle($entries);
+            $out['blogroll'] = ['items' => array_slice($entries, 0, 5), 'all_url' => snap_route_url_raw('blogroll')];
+        }
+    }
+
+    // META: defaults are the owner's to hide, and up to three links of their
+    // own (Sean, room 12190: "we don't dictate what they show, only the
+    // defaults"). Read from the skin's declared options, never from markup.
+    require_once __DIR__ . '/skin-presentation.php';
+    $options = snapsmack_declared_skin_options($settings, $skinSlug);
+    // "Log in" goes to TURDPRESS, the parody page, never the real admin.
+    // On the plain-Kubrick Classic variant it starts hidden: there it shows
+    // only if the owner has explicitly switched it on (PM room 12195).
+    //
+    // THE OWNER'S CHOICE IS THE SKIN-SCOPED KEY, NOT THE BARE ONE. Skin Admin
+    // saves "<skin>__meta_show_login"; snapsmack_apply_skin_settings() then
+    // copies it to the bare key AND fills the bare key with the manifest
+    // default when the owner never chose. So a bare key is present on every
+    // site and proves nothing -- the first build read it and Classic showed
+    // Log in on a fresh install (Codex, room 12213).
+    $showLogin = array_key_exists('meta_show_login', $options) && (string)$options['meta_show_login'] === '1';
+    if ((string)($settings['active_skin_variant'] ?? '') === 'retro-classic') {
+        $showLogin = (string)($settings[$skinSlug . '__meta_show_login'] ?? '') === '1';
+    }
+    if ($showLogin) {
+        $out['meta'][] = ['label' => 'Log in', 'url' => snap_route_url_raw('tp-admin')];
+    }
+    if (array_key_exists('meta_show_rss', $options) && (string)$options['meta_show_rss'] === '1') {
+        $out['meta'][] = ['label' => 'Entries RSS', 'url' => $out['entries_rss_url']];
+    }
+    for ($n = 1; $n <= 3; $n++) {
+        $label = trim((string)($options['meta_link_' . $n . '_label'] ?? ''));
+        $url = trim((string)($options['meta_link_' . $n . '_url'] ?? ''));
+        if ($label === '' || $url === '') continue;
+        // An absolute http(s) address or a path on this site; nothing else.
+        if (preg_match('#^https?://#i', $url) !== 1 && preg_match('#^/(?!/)#', $url) !== 1) continue;
+        $out['meta'][] = ['label' => $label, 'url' => $url];
+    }
+    return $out;
 }
 
 /**
