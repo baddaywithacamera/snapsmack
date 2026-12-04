@@ -1,0 +1,38 @@
+{
+  "dev_gate": {
+    "commit": "9ede83b377e63ae81c1a6b1122e463855447b710",
+    "security": "pass",
+    "tests": "pass",
+    "test_reference": "Exact 9ede83b3: 521 stock PHP passes, hook fixture passed in a clean environment, and SS-1641 five exact-package HTTP and MariaDB cases passed. Both browser commands passed. See 1012d-full-php and 1012d-ss1641-1a324153.",
+    "code_review": "pass",
+    "reviewer": "Muse",
+    "review_reference": "Brain Trust 9408; component reviews 9280, 9391 and 9396.",
+    "authority_review": "approved",
+    "authority_reference": "Sean approved release of the exact candidate at 17:37. Brain Trust 9467.",
+    "skin_baseline": "b75f2bfce86ad0a3a5e29cf4060cae8a4282db56",
+    "skin_evidence": {
+      "skins/tilez": "Muse PASS on 7bbe7daf, Brain Trust 9280. Before and after captures at 1024, 1440 and 1920 in _review/tilez-dock-icons."
+    },
+    "php_exclusions": [
+      {
+        "status": "deliberate_skip",
+        "test": "smackpress-keeps-albums-it-was-not-told-about-regression.php",
+        "receipt_sha256": "930dd654ffb172a5d043edafe66c2a42928fbbb10043aa2c5b31f4b681e9df29",
+        "alternate_evidence": "Five real HTTP 200 saves against MariaDB from the exact 1012D package, with changed post content and DB taxonomy joins checked.",
+        "approval": "PM accepted for 1012D under standing delegation in Brain Trust 9472, citing 9251 as precedent."
+      }
+    ],
+    "demo_parity": "pass",
+    "demo_parity_checked_by": "Codex (local exact-commit fixture); Muse (independent order review)",
+    "demo_parity_checked_at": "2026-11-28T17:51:19.7781085-06:00",
+    "demo_parity_record_sha256": "1a278947086a56acec2c8717f28eadf07b6cb6f0283947194d7b0b929027fbf2",
+    "demo_parity_features": [
+      {
+        "ticket": "SS-1659",
+        "site": "Local exact-commit Pocket Album cache and /images rendering fixtures",
+        "room_message_id": "XUJH1vK0oBl9W8yTqu0NoOEn",
+        "capture_count": 2
+      }
+    ]
+  }
+}
