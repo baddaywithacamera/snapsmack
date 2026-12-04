@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title><?php echo snap_escape_html($view['response']['page_title'] ?? $view['site']['site_name']); ?></title>
     <link rel="stylesheet" href="<?php echo snap_escape_url($view['site']['base_style_url'] ?? ''); ?>"><link rel="stylesheet" href="<?php echo snap_escape_url($view['site']['skin_style_url']); ?>">
+    <?php echo snap_render_html($view['site']['skin_presentation']['style'] ?? ''); ?>
     <?php echo snap_render_html($view['site']['skin_custom_style'] ?? ''); ?>
 </head>
 <body class="telegram-v2">
