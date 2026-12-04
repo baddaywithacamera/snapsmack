@@ -9,6 +9,10 @@ const php = String.raw`
 define('BASE_URL', 'https://config.test/subdir/');
 define('SNAPSMACK_VERSION_SHORT', 'test');
 $settings = ['calendar_side' => "left\"</script><script>window.injected=1</script>", 'calendar_months' => 3, 'calendar_post_count' => 17, 'lightbox_bg_opacity' => 65];
+// SS-1042 moved the tag builder into core/public-config.php. meta.php loads it
+// earlier in the head, outside the slice evaluated below, so load it here the
+// same way a real page has by the time the settings block runs.
+require 'core/public-config.php';
 $source = file_get_contents('core/meta.php');
 $start = strrpos(substr($source, 0, strpos($source, ' * SMACK_CONFIG')), '<?php');
 $end = strpos($source, '<?php if (!empty($settings[\'nav_menu_json\'])', $start);
