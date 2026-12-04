@@ -2695,7 +2695,7 @@
     },
     "release-ships-no-screenshots-regression.php": {
         "assertions": 45,
-        "predicates": 23,
+        "predicates": 22,
         "thresholds": [
             2,
             2
@@ -3506,17 +3506,13 @@
         "thresholds": []
     },
     "stanley-sidebar-taxonomy-regression.php": {
-        "assertions": 82,
-        "predicates": 37,
+        "assertions": 67,
+        "predicates": 18,
         "thresholds": [
             2,
             2,
-            2,
-            3,
             3,
             5,
-            20,
-            20,
             40
         ]
     },
@@ -3997,16 +3993,16 @@
         "predicates": 9,
         "thresholds": []
     },
-    "turdpress-owner-jokes-regression.php": {
-        "assertions": 17,
-        "predicates": 13,
-        "thresholds": [
-            2
-        ]
-    },
     "mosaic-editor-warns-before-losing-edits.test.js": {
         "assertions": 19,
         "predicates": 3,
         "thresholds": []
+    },
+    "skin-pages-regression.php": {
+        "assertions": 20,
+        "predicates": 12,
+        "thresholds": [
+            20
+        ]
     }
 }
