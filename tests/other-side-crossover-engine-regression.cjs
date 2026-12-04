@@ -135,6 +135,19 @@ function boot(opts) {
     ok(title.innerHTML === 'Original title' && bodyEl.innerHTML === '<p>Original body</p>' && name.innerHTML === 'Apples', 'OLIVIA restores every original exactly');
     ok(!e.page.classList.contains('stanley-other-side-active') && e.favicon.restores === 1, 'and the class and the favicon');
 
+    // --- OLIVIA during the ten-second wait calls the crossover off (Muse 12274) ------
+    const w1 = el('p5.t', 'Stay');
+    const w = boot({ refs: [w1], fetchResult: { 'p5.t': { text: 'Gone' } } });
+    await w.type('FAUXLIVIA');
+    await w.advance(3000);
+    await w.type('OLIVIA');
+    await w.advance(20000);
+    ok(!w.page.classList.contains('stanley-other-side-active') && w1.textContent === 'Stay' && w.favicon.swaps === 0,
+        'OLIVIA typed during the wait calls the crossover off: nothing crosses later');
+    await w.type('FAUXLIVIA');
+    await w.advance(10500);
+    ok(w.page.classList.contains('stanley-other-side-active') && w1.textContent === 'Gone', 'and FAUXLIVIA works again afterwards');
+
     // --- a failed fetch ------------------------------------------------------------
     const t2 = el('p1.t', 'Keep');
     const f = boot({ refs: [t2], fetchFails: true });

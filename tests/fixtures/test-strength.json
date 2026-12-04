@@ -2047,8 +2047,8 @@
         "thresholds": []
     },
     "other-side-crossover-engine-regression.cjs": {
-        "assertions": 26,
-        "predicates": 28,
+        "assertions": 28,
+        "predicates": 31,
         "thresholds": [
             25,
             25,
