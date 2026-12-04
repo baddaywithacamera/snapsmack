@@ -450,7 +450,11 @@ function snap_signature_render_asset_pickers(
         $cur_id   = (int)($cur['id'] ?? 0);
         echo '<label>' . $label_prefix . ' &mdash; ' . $labels[$surface]
            . ' SURFACE <span class="field-tip" data-tip="' . $h($tip) . '">&#9432;</span></label>' . PHP_EOL;
-        echo '<div class="asset-grid signature-picker">' . PHP_EOL;
+        // The surface class paints each thumbnail on the surface it is for, so
+        // a black signature is visible on the LIGHT grid (Codex 12312: on the
+        // dark admin theme it was almost invisible). On the DARK grid it stays
+        // hard to see, which is the truth: that surface needs a light version.
+        echo '<div class="asset-grid signature-picker signature-picker--' . $h($surface) . '">' . PHP_EOL;
         $card($input_name, '', $cur_kind === 'none', '', '&mdash; NONE &mdash;');
 
         $warning = '';

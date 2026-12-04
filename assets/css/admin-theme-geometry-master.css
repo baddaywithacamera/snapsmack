@@ -1505,6 +1505,20 @@ button:active,
     object-fit: contain;
 }
 
+/*
+ * SS-1778: the blog signature picker shows each thumbnail on the PUBLIC
+ * surface it will be printed on, not on the admin theme's colour. This is the
+ * one deliberate colour here: it is a preview of the page, so it must not
+ * change with the admin theme, and copying it into every theme file would let
+ * them drift apart. Two classes, so it outranks a theme's .asset-thumb-wrapper.
+ */
+.signature-picker--light .asset-thumb-wrapper {
+    background-color: #ffffff;
+}
+.signature-picker--dark .asset-thumb-wrapper {
+    background-color: #111111;
+}
+
 .asset-no-preview {
     font-family: monospace;
     font-size: 1.1rem;

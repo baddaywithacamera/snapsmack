@@ -2895,8 +2895,8 @@
         ]
     },
     "signature-site-graphics-regression.php": {
-        "assertions": 56,
-        "predicates": 26,
+        "assertions": 60,
+        "predicates": 30,
         "thresholds": [
             2,
             2,
