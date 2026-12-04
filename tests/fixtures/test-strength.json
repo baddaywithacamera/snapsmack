@@ -3612,8 +3612,8 @@
         ]
     },
     "strict-stats-logging-regression.php": {
-        "assertions": 18,
-        "predicates": 9,
+        "assertions": 20,
+        "predicates": 10,
         "thresholds": [
             2,
             3,
