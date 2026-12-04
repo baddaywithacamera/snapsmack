@@ -339,6 +339,36 @@ img($pdo, 81, ['img_title' => 'Low tide', 'img_date' => '2016-02-02 07:00:00',
                'img_width' => 900, 'img_height' => 600]);
 check(sets_of($pdo) === ['80,81'], 'the TITLE+DATE arm still groups on its own key');
 
+// ---------------------------------------------------------------------------
+// THE TITLE ARM'S DATE MUST BE A REAL DATE. (Codex, room 12686, on published
+// 1014D.) Two different photographs imported with the same title and no
+// capture date share the key "t:<title>|0000-00-00 00:00:00", so the date that
+// was meant to corroborate the title was the same blank on both. The banner
+// rose and the second photograph was ticked for removal. A blank date never
+// corroborates on the filename arm; it does not on the title arm either.
+// ---------------------------------------------------------------------------
+$pdo = dupe_db();
+img($pdo, 82, ['img_title' => 'Untitled', 'img_date' => '0000-00-00 00:00:00',
+               'img_width' => 4000, 'img_height' => 3000]);
+img($pdo, 83, ['img_title' => 'Untitled', 'img_date' => '0000-00-00 00:00:00',
+               'img_width' => 4000, 'img_height' => 3000]);
+check(sets_of($pdo) === [], 'two same-title rows with the zero date are NOT a duplicate set');
+check(snap_manage_duplicate_extra_count($pdo) === 0, 'and the banner offers nothing for removal');
+
+$pdo = dupe_db();
+img($pdo, 84, ['img_title' => 'Untitled']);
+img($pdo, 85, ['img_title' => 'Untitled']);
+img($pdo, 86, ['img_title' => 'Untitled']);
+check(sets_of($pdo) === [] && snap_manage_duplicate_extra_count($pdo) === 0,
+    'three same-title rows with an empty date are not a set either');
+
+$pdo = dupe_db();
+img($pdo, 87, ['img_title' => 'Low tide', 'img_date' => '2016-02-02 07:00:00']);
+img($pdo, 88, ['img_title' => 'Low tide', 'img_date' => '2016-02-02 07:00:00']);
+img($pdo, 89, ['img_title' => 'Low tide', 'img_date' => '0000-00-00 00:00:00']);
+check(sets_of($pdo) === ['87,88'] && snap_manage_duplicate_extra_count($pdo) === 1,
+    'a real same-title same-date pair still groups, and the undated namesake stays out');
+
 $pdo = dupe_db();
 img($pdo, 90, []);
 img($pdo, 91, []);
