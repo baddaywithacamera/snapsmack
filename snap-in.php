@@ -2,9 +2,13 @@
 /**
  * SNAPSMACK - Admin login portal
  *
- * Reached only through the configured login slug (default: /snap-in).
- * Direct access to snap-in.php is blocked except via a pre-shared recovery
- * token (?key=TOKEN), which redirects to the real login slug.
+ * Until the owner chooses this site's login address, it answers at /snap-in
+ * (and /snap-in.php) as it always has. Once an address is chosen (SS-1677,
+ * core/login-address.php), index.php serves this file at that address and
+ * every other path is handed to index.php as an ordinary missing page.
+ * (The old "direct access is blocked" rule and the ?key= recovery redirect
+ * were removed on 27 Sep 2026, 8b773fbc; this comment said otherwise until
+ * SS-1677.)
  */
 
 /**
@@ -16,6 +20,18 @@
 
 
 require_once 'core/db.php';
+
+// SS-1677. Once this site has its own login address, the old door is shut:
+// /snap-in and /snap-in.php answer exactly as any missing page does, by
+// handing the request to index.php's 404, so a scanner learns nothing.
+require_once __DIR__ . '/core/login-address.php';
+if (!snapsmack_login_entry_allowed($_SERVER, snapsmack_login_settings($pdo))) {
+    $_GET = ['name' => 'snap-in'];
+    $_POST = [];
+    require __DIR__ . '/index.php';
+    exit;
+}
+
 require_once 'core/auth-recovery.php';
 require_once 'core/totp.php';
 require_once 'core/client-ip.php';

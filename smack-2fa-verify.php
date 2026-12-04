@@ -49,15 +49,12 @@ function snapsmack_2fa_destination(): string {
     return 'smack-admin.php';
 }
 
-// --- LOGIN SLUG ---
-// Logins ALWAYS route through the configured pretty slug (default /snap-in),
-// NEVER the raw snap-in.php file. snap-in.php 403s any direct hit on the .php
-// (DIRECT ACCESS PROTECTION), so a bare `Location: snap-in.php` dead-ends every
-// failed/incomplete 2FA in a 403 loop with no way back to the login form.
-$login_slug = $pdo->query(
-    "SELECT setting_val FROM snap_settings WHERE setting_key = 'login_slug' LIMIT 1"
-)->fetchColumn() ?: 'snap-in';
-$login_url = '/' . ltrim($login_slug, '/');
+// --- LOGIN ADDRESS ---
+// Back to the login form, wherever it answers now: /snap-in until the owner
+// chooses this site's own address, then that address (SS-1677). Built from
+// the install's base path, so a site in a subfolder is not sent to the root.
+require_once __DIR__ . '/core/login-address.php';
+$login_url = snapsmack_login_path(snapsmack_login_settings($pdo));
 
 // --- GUARD ---
 // Only reachable if snap-in.php planted a pending user ID.

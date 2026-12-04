@@ -1987,6 +1987,12 @@ input[type="range"]:active::-webkit-slider-thumb {
     color: #ffbb33;
 }
 
+/* SS-1677: the login-address notice printed above every admin page. Clears
+   the fixed sidebar the way the SMACKBACK banner does. */
+.admin-top-notice { margin: 0 0 0 240px; border-radius: 0; }
+.admin-top-notice a { margin-left: 12px; color: inherit; }
+@media (max-width: 1024px) { .admin-top-notice { margin-left: 0; } }
+
 /* Cron & Jobs — the SCHEDULER row is the one verdict that says whether cron
    fires (OPAUDIT 014). Green = firing; red = not firing / never / not since
    the deploy. Same tokens as the alerts so it reads the same in every theme. */
