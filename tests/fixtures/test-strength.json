@@ -4020,8 +4020,8 @@
         ]
     },
     "strict-pages-get-owner-settings-regression.php": {
-        "assertions": 18,
-        "predicates": 24,
+        "assertions": 23,
+        "predicates": 35,
         "thresholds": [
             2,
             3
