@@ -124,6 +124,22 @@ $check('both strict view arrays carry the site references', substr_count($index,
 $built = snapsmack_build_skin_view(['kind' => 'feed'], ['site_name' => 'F', 'xref' => ['title' => 's0.t']]);
 $check('the view contract carries the site references through', ($built['site']['xref']['title'] ?? '') === 's0.t');
 
+// --- ticket C: the engines are registered, and the old name still works ----------
+$inv = (string)file_get_contents($root . '/core/manifest-inventory.php');
+$entry = static function (string $handle) use ($inv): string {
+    return preg_match("~'" . preg_quote($handle, '~') . "' => \[(.*?)\],~s", $inv, $m) === 1 ? $m[1] : '';
+};
+$check('smack-crossover loads ss-engine-crossover.js and its box stylesheet',
+    str_contains($entry('smack-crossover'), "'assets/js/ss-engine-crossover.js'") && str_contains($entry('smack-crossover'), "'assets/css/ss-engine-crossover.css'"));
+$check('smack-favicon loads ss-engine-favicon.js', str_contains($entry('smack-favicon'), "'assets/js/ss-engine-favicon.js'"));
+$check('the old handle smack-other-side still loads the SAME engine, so an older STANLEY manifest keeps working',
+    str_contains($entry('smack-other-side'), "'assets/js/ss-engine-crossover.js'"));
+$check('the engine was renamed, not duplicated', !is_file($root . '/assets/js/ss-engine-other-side.js')
+    && is_file($root . '/assets/js/ss-engine-crossover.js') && is_file($root . '/assets/js/ss-engine-favicon.js'));
+$check('STANLEY asks for the favicon helper and the crossover engine',
+    in_array('smack-favicon', $stanley['require_scripts'] ?? [], true) && in_array('smack-crossover', $stanley['require_scripts'] ?? [], true)
+    && !in_array('smack-other-side', $stanley['require_scripts'] ?? [], true));
+
 echo "\n";
 if ($fail) { echo "FAILED ({$fail})\n"; exit(1); }
 echo "ALL PASS\n";

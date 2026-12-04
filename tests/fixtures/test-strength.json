@@ -2046,9 +2046,19 @@
         "predicates": 31,
         "thresholds": []
     },
+    "other-side-crossover-engine-regression.cjs": {
+        "assertions": 26,
+        "predicates": 28,
+        "thresholds": [
+            25,
+            25,
+            25,
+            35
+        ]
+    },
     "other-side-page-hooks-regression.php": {
-        "assertions": 28,
-        "predicates": 11,
+        "assertions": 33,
+        "predicates": 19,
         "thresholds": [
             2
         ]

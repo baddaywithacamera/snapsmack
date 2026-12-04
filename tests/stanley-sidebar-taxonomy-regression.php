@@ -324,7 +324,7 @@ $classic = snapsmack_skin_presentation(['active_skin_variant' => 'retro-classic'
 $check('retro-classic is a declared variant with its own label', isset($manifest('stanley')['variants']['retro-classic']));
 $check('it is honoured, not reset to the crossover default', ($classic['stanley']['variant'] ?? '') === 'retro-classic'
     && ($classic['stanley']['reality_class'] ?? 'x') === '');
-$engine = (string)file_get_contents($root . '/assets/js/ss-engine-other-side.js');
+$engine = (string)file_get_contents($root . '/assets/js/ss-engine-crossover.js');
 $check('and the crossover engine (glimpse and favicon swap) runs only for the two *-flicker variants',
     str_contains($engine, "const productionEnabled = variant === 'retro-flicker' || variant === 'other-flicker';"));
 

@@ -619,9 +619,24 @@ $inventory = [
                 ]
             ]
         ],
+        // 1015D: the Other Side engine is ss-engine-crossover.js. The old
+        // handle stays as an alias so a skin manifest that still names it
+        // (an older STANLEY on a newer core) loads the same engine.
         'smack-other-side' => [
-            'label'        => 'The Other Side reality bleed',
-            'path'         => 'assets/js/ss-engine-other-side.js',
+            'label'        => 'The Other Side crossover (alias of smack-crossover)',
+            'path'         => 'assets/js/ss-engine-crossover.js',
+            'css'          => 'assets/css/ss-engine-crossover.css',
+            'has_settings' => false
+        ],
+        'smack-crossover' => [
+            'label'        => 'The Other Side crossover',
+            'path'         => 'assets/js/ss-engine-crossover.js',
+            'css'          => 'assets/css/ss-engine-crossover.css',
+            'has_settings' => false
+        ],
+        'smack-favicon' => [
+            'label'        => 'Favicon swap helper',
+            'path'         => 'assets/js/ss-engine-favicon.js',
             'has_settings' => false
         ],
         'smack-keyboard' => [

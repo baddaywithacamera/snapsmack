@@ -1,0 +1,29 @@
+/**
+ * SNAPSMACK - THE OTHER SIDE crossover box
+ *
+ * The small Shift+Ctrl+F box ss-engine-crossover.js opens for FAUXLIVIA and
+ * OLIVIA. A plain first pass; the skin may restyle it.
+ */
+
+/*
+ * SNAPSMACK_EOF_HEADER
+ * Last non-empty line of this file MUST be the canonical CSS EOF
+ * marker: slash-star, space, five equals, space, the literal string
+ * 'SNAPSMACK EOF', space, five equals, space, star-slash.
+ * (Authoritative byte sequence: tools/check-eof.py EOF_MARKERS['.css'].)
+ */
+
+.ss-crossover-box {
+    padding: 10px;
+    border: 1px solid currentColor;
+    background: #fff;
+    color: #111;
+}
+.ss-crossover-box::backdrop { background: rgba(0, 0, 0, .25); }
+.ss-crossover-input {
+    width: 14em;
+    padding: 4px 6px;
+    font: inherit;
+    letter-spacing: .08em;
+}
+/* ===== SNAPSMACK EOF ===== */
