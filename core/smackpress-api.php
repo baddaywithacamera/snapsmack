@@ -1016,6 +1016,11 @@ if (preg_match('#^posts/(\d+)$#', $sub, $m) && $method === 'GET') {
     $post['signature_inherit_resolvable'] = snap_signature_inherit_is_resolvable($sig_settings);
     $post['signature_default_light_image_id'] = snap_signature_default_for($sig_settings, 'light');
     $post['signature_default_dark_image_id']  = snap_signature_default_for($sig_settings, 'dark');
+    // SS-1778: a blog default chosen from the site graphics library is
+    // "asset:N" and has no snap_images id, so the two id fields above read 0
+    // for it. These carry the stored reference as it is ('' / '12' / 'asset:12').
+    $post['signature_default_light_ref'] = snap_signature_ref_string(snap_signature_default_ref_for($sig_settings, 'light'));
+    $post['signature_default_dark_ref']  = snap_signature_ref_string(snap_signature_default_ref_for($sig_settings, 'dark'));
     $post['url'] = $base_url . 'post/' . $post['slug'];
     smackpress_ok(['post' => $post]);
 }

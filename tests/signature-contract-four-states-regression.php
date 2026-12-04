@@ -488,38 +488,41 @@ function sig_images_db(): PDO {
     return $pdo;
 }
 
+// SS-1778 CHANGED THIS CONTROL, and the checks below changed with it. The blog
+// default is now a thumbnail grid of radio cards over the site graphics library
+// (snap_assets) instead of a <select> of up to 500 gallery images. What these
+// checks protect is unchanged: NONE is offered, a stored choice comes back
+// selected, and a missing one stays selected with a warning. The new rules are
+// in tests/signature-site-graphics-regression.php.
 $pdo = sig_images_db();
+$pdo->exec("CREATE TABLE snap_assets (id INTEGER PRIMARY KEY, asset_name TEXT, asset_path TEXT, asset_alt TEXT)");
 ob_start();
 snap_signature_default_control($pdo, []);
 $control = (string)ob_get_clean();
 
-check(substr_count($control, '<select name="settings[signature_default_light_image_id]">') === 1,
+check(substr_count($control, 'name="settings[signature_default_light_image_id]" value=""') === 1,
     'the control renders the LIGHT picker');
-check(substr_count($control, '<select name="settings[signature_default_dark_image_id]">') === 1,
+check(substr_count($control, 'name="settings[signature_default_dark_image_id]" value=""') === 1,
     'and the DARK picker');
-check(substr_count($control, 'NONE') === 2, 'each picker offers NONE');
-check(str_contains($control, 'value=""' . ' selected'),
+check(substr_count($control, '&mdash; NONE &mdash;') === 2, 'each picker offers NONE');
+check(substr_count($control, 'value="" checked') === 2,
     'with nothing chosen, NONE is the selected option');
-check(str_contains($control, '#413 Sean signature'),
-    'a titled image is offered by id and title');
-check(str_contains($control, '#500 untitled-sig.png'),
-    'an untitled one falls back to its filename');
 check(!str_contains($control, 'style="'),
     'NO STATIC STYLE ATTRIBUTES in the generated control');
 
 ob_start();
 snap_signature_default_control($pdo, ['signature_default_light_image_id' => '413']);
 $chosen = (string)ob_get_clean();
-check(str_contains($chosen, 'value="413" selected'), 'a stored choice comes back selected');
-check(substr_count($chosen, 'IMAGE NOT FOUND') === 0,
+check(str_contains($chosen, 'value="413" checked'), 'a stored choice comes back selected');
+check(substr_count($chosen, 'NOT FOUND') === 0,
     'and is not reported missing when it is there');
 
 ob_start();
 snap_signature_default_control($pdo, ['signature_default_light_image_id' => '9999']);
 $missing = (string)ob_get_clean();
-check(str_contains($missing, 'value="9999" selected'),
+check(str_contains($missing, 'value="9999" checked'),
     'A DELETED IMAGE STAYS SELECTED, so saving the form does not silently drop it');
-check(str_contains($missing, 'IMAGE NOT FOUND'), 'and it is named as missing in the list');
+check(str_contains($missing, 'NOT FOUND'), 'and it is named as missing in the list');
 check(str_contains($missing, 'NO LONGER IN THE GALLERY'),
     'with a warning that posts inheriting it show nothing');
 

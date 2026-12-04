@@ -277,7 +277,7 @@ if (isset($_POST['save_settings'])) {
         if (!isset($_POST['settings'][$sig_default_key])) { continue; }
         smack_require_admin();
         $_POST['settings'][$sig_default_key] =
-            snap_signature_default_sanitise($_POST['settings'][$sig_default_key]);
+            snap_signature_default_ref_sanitise($_POST['settings'][$sig_default_key]);   // SS-1778: keeps "asset:N"
     }
     // update_track: only 'stable' or 'dev' are valid; anything else silently collapses to 'stable'.
     if (isset($_POST['settings']['update_track']) && !in_array($_POST['settings']['update_track'], ['stable', 'dev'], true)) {
