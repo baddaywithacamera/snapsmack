@@ -64,6 +64,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const authUrl     = root.dataset.authUrl;
         const loggedIn    = root.dataset.loggedIn === '1';
         const commentMode = root.dataset.commentMode || 'open'; // open | hybrid | registered
+        // SS-1634: a signed-in member's request token, printed by core on this
+        // block. Empty for a guest, who needs none. Sent with both comment actions.
+        const csrfToken   = root.dataset.csrf || '';
 
         // --- Like button ---
         const likeBtn   = root.querySelector('.ss-like-btn');
@@ -167,6 +170,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (guestNameInput)  payload.guest_name  = guestNameInput.value.trim();
                 if (guestEmailInput) payload.guest_email = guestEmailInput.value.trim();
                 if (window.__ssFpHash) payload.fp_hash   = window.__ssFpHash;
+                if (csrfToken)         payload.csrf_token = csrfToken;
 
                 post('/process-community-comment.php', payload)
                 .then(data => {
@@ -252,7 +256,9 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.addEventListener('click', () => {
                 const commentId = btn.dataset.commentId;
                 if (!confirm('Delete this comment?')) return;
-                post('/process-community-comment.php', { action: 'delete', comment_id: commentId })
+                const delPayload = { action: 'delete', comment_id: commentId };
+                if (csrfToken) delPayload.csrf_token = csrfToken;
+                post('/process-community-comment.php', delPayload)
                     .then(data => {
                         if (data.deleted) {
                             const node = root.querySelector(`.ss-comment[data-comment-id="${commentId}"]`);

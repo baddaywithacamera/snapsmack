@@ -50,27 +50,21 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-// --- TOKEN: STILL MISSING, AND SAYING SO IS THE POINT (SS-1634, OPEN) ---
-// THE FAULT IS REAL. Both actions here are authorised by the session cookie
-// alone, so a form POST from any other page could run either one while a
-// member was signed in: SUBMIT writes a comment in their name, DELETE
-// soft-deletes one they wrote. Comment ids are sequential and comments are
-// public, so the id a deletion needs is not a secret.
+// --- TOKEN (SS-1634) ---
+// Both actions here are authorised by the member's ss_community_token cookie,
+// so without a token a form POST from another page could run either one while
+// a member was signed in: SUBMIT writes a comment in their name, DELETE
+// soft-deletes one they wrote.
 //
-// A CHECK WAS PUT HERE AND HAS BEEN TAKEN BACK OUT. It called
-// csrf_ok_public(), and this client -- ss-engine-community.js -- sends no
-// token at all, so the check had nothing to compare and waved every request
-// through. It read as protection on every subsequent audit while validating
-// nothing, which is worse than the honest hole: the next person greps for
-// csrf, sees a guard, and stops looking.
-//
-// WHAT CLOSING IT NEEDS, and it is not a line here: a token carrier for this
-// client. The like control was closeable because its button is CMS-built
-// (snap_tile_like_html), so the token rides on markup core already owns. This
-// form is assembled in the engine's JS from values the page does not carry,
-// so the carrier has to be added deliberately -- and this is the public
-// comment path on 25 live sites, which is not somewhere to bolt one on at
-// speed. SS-1634 stays OPEN with that named as the remaining work.
+// csrf_ok_public() is NOT the guard here and must not come back: it compares
+// against $_SESSION, which a community member does not have, so it waved every
+// request through (that is how the first attempt read as protection while
+// validating nothing). The token for this endpoint is derived from the
+// member's own cookie -- community_csrf_ok() in core/community-session.php --
+// and carried on the community block core already renders for that member
+// (data-csrf on .ss-community, core/community-component.php), which
+// ss-engine-community.js sends with both actions. Checked below, once the
+// member is known, before either action runs.
 
 // --- SETTINGS ---
 $settings = $pdo->query("SELECT setting_key, setting_val FROM snap_settings")
@@ -87,6 +81,13 @@ $comment_identity = $settings['comment_identity'] ?? 'open';
 
 // --- CURRENT USER (may be null for open/hybrid guest submissions) ---
 $user = community_current_user();
+
+// --- TOKEN CHECK: a signed-in member's request must carry their token ---
+if (!community_csrf_ok($user)) {
+    http_response_code(403);
+    echo json_encode(['error' => 'bad_token']);
+    exit;
+}
 
 $action_type = trim($_POST['action'] ?? 'submit');
 
