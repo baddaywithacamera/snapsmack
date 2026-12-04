@@ -403,6 +403,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'repla
         $pdo->prepare("DELETE FROM snap_image_cat_map WHERE image_id = ?")->execute([$new_id]);
         $pdo->prepare("DELETE FROM snap_image_album_map WHERE image_id = ?")->execute([$new_id]);
         $pdo->prepare("DELETE FROM snap_images WHERE id = ?")->execute([$new_id]);
+        require_once __DIR__ . '/core/alternates.php'; snapsmack_alternates_forget($pdo, 'image', $new_id); // 1015D: no orphaned alternate text
     }
 
     require_once __DIR__ . '/core/page-cache.php';
@@ -469,6 +470,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'bulk'
                     unlink($img['img_file']);
                 }
                 $pdo->prepare("DELETE FROM snap_images WHERE id = ?")->execute([$img_id]);
+                require_once __DIR__ . '/core/alternates.php'; snapsmack_alternates_forget($pdo, 'image', $img_id); // 1015D: no orphaned alternate text
                 $pdo->prepare("DELETE FROM snap_image_cat_map WHERE image_id = ?")->execute([$img_id]);
                 $pdo->prepare("DELETE FROM snap_image_album_map WHERE image_id = ?")->execute([$img_id]);
                 $pdo->prepare("DELETE FROM snap_image_tags WHERE image_id = ?")->execute([$img_id]);

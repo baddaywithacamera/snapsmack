@@ -156,6 +156,7 @@ if (isset($_GET['delete'])) {
     csrf_verify(); // SECAUDIT 047 — GET deletion must carry the CSRF token
     $stmt = $pdo->prepare("DELETE FROM snap_pages WHERE id = ?");
     $stmt->execute([$_GET['delete']]);
+    require_once __DIR__ . '/core/alternates.php'; snapsmack_alternates_forget($pdo, 'page', (int)$_GET['delete']); // 1015D: no orphaned alternate text
     header("Location: smack-pages.php");
     exit;
 }

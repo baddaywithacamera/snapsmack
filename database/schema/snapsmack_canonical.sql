@@ -1841,4 +1841,20 @@ CREATE TABLE IF NOT EXISTS `snap_enrollment_audit` (
   KEY `idx_enroll_created` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 1015D THE OTHER SIDE (core/alternates.php). Alternate text shown only to a
+-- visitor who has crossed over on a crossover skin. Read ONLY by crossover.php
+-- and the admin; never by a feed, Open Graph, federation, sitemap or search.
+-- entity_key is a string because menu items are keyed by string ids.
+CREATE TABLE IF NOT EXISTS `snap_alternates` (
+  `id`          int unsigned NOT NULL AUTO_INCREMENT,
+  `entity_type` varchar(16)  COLLATE utf8mb4_unicode_ci NOT NULL,
+  `entity_key`  varchar(64)  COLLATE utf8mb4_unicode_ci NOT NULL,
+  `field`       varchar(32)  COLLATE utf8mb4_unicode_ci NOT NULL,
+  `alt_text`    mediumtext   COLLATE utf8mb4_unicode_ci NOT NULL,
+  `source`      varchar(8)   COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'owner',
+  `updated_at`  datetime     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_alternate` (`entity_type`, `entity_key`, `field`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ===== SNAPSMACK EOF =====

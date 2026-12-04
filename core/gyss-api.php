@@ -1766,6 +1766,7 @@ if (in_array($resource, ['delete-stepup','delete-image'], true)) {
         $pdo->prepare("DELETE FROM snap_collection_items WHERE item_type='image' AND item_id=?")->execute([$id]);
         $pdo->prepare('DELETE FROM snap_comments WHERE img_id=?')->execute([$id]);
         $pdo->prepare('DELETE FROM snap_images WHERE id=?')->execute([$id]);
+        require_once __DIR__ . '/alternates.php'; snapsmack_alternates_forget($pdo, 'image', $id); // 1015D: no orphaned alternate text
         $pdo->prepare('INSERT INTO snap_gyss_delete_audit(key_id,user_id,image_id) VALUES(?,?,?)')->execute([$key_id,$user_id,$id]);
         $pdo->commit();
     } catch(Throwable $e) { if($pdo->inTransaction())$pdo->rollBack(); gy_err('The photograph was not deleted.',500); }

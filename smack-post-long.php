@@ -253,6 +253,7 @@ if (isset($_GET['delete'])) {
     $pdo->prepare("DELETE FROM snap_post_album_map WHERE post_id = ?")->execute([$del_id]);
     $pdo->prepare("DELETE FROM snap_image_tags WHERE image_id = ?")->execute([$del_id]);
     $pdo->prepare("DELETE FROM snap_posts WHERE id = ? AND post_type = 'longform'")->execute([$del_id]);
+    require_once __DIR__ . '/core/alternates.php'; snapsmack_alternates_forget($pdo, 'post', $del_id); // 1015D: no orphaned alternate text
     require_once __DIR__ . '/core/page-cache.php';
     page_cache_purge_all();
     header("Location: smack-post-long.php?msg=TRANSMISSION+PURGED");

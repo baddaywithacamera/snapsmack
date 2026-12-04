@@ -2041,6 +2041,11 @@
         "predicates": 4,
         "thresholds": []
     },
+    "other-side-alternates-regression.php": {
+        "assertions": 40,
+        "predicates": 30,
+        "thresholds": []
+    },
     "overlay-contract-regression.php": {
         "assertions": 27,
         "predicates": 14,
