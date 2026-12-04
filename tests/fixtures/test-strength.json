@@ -3999,10 +3999,17 @@
         "thresholds": []
     },
     "skin-pages-regression.php": {
-        "assertions": 20,
-        "predicates": 12,
+        "assertions": 27,
+        "predicates": 13,
         "thresholds": [
             20
+        ]
+    },
+    "next-item-engine.test.js": {
+        "assertions": 17,
+        "predicates": 3,
+        "thresholds": [
+            7
         ]
     }
 }
