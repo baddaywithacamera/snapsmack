@@ -418,9 +418,13 @@
         if (img.lens)   meta.push('Lens: ' + img.lens);
         qeMeta.innerHTML = meta.join('<br>');
 
-        // Full edit link
-        if (qeEditLink && img.post_id) {
-            qeEditLink.href = 'smack-edit.php?id=' + img.post_id;
+        // Full edit link. SS-1785: smack-edit.php takes the PHOTO's id, as
+        // every other admin page links it (Manage, Light Table, Dashboard).
+        // This used img.post_id, which is empty for a standalone photo -- so
+        // the link stayed "#" and did nothing -- and for a photo in a post
+        // named a different id, opening the wrong photo. Wrong since 71780ef0.
+        if (qeEditLink && img.id) {
+            qeEditLink.href = 'smack-edit.php?id=' + encodeURIComponent(img.id);
         }
 
         document.getElementById('qe-title-display').textContent = img.img_title || 'Quick Edit';
