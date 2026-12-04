@@ -2614,8 +2614,8 @@
         ]
     },
     "release-admin-pixel-gate-regression.php": {
-        "assertions": 39,
-        "predicates": 16,
+        "assertions": 43,
+        "predicates": 18,
         "thresholds": [
             2,
             15

@@ -111,9 +111,15 @@ function rf_admin_pixel_note_problem(array $gate, ?string $baselineSha = null): 
  * Run the gate against the approved baselines and return the fields a note
  * records. The fixture needs local Apache, PHP and MariaDB; their folders come
  * from SNAPSMACK_ADMIN_PIXEL_APACHE, SNAPSMACK_ADMIN_PIXEL_PHP and
- * SNAPSMACK_ADMIN_PIXEL_MARIADB, and the Python launcher from
- * SNAPSMACK_ADMIN_PIXEL_PYTHON (default "py -3.10", as the gate's README says).
- * Refuses, never skips, when any of them is missing.
+ * SNAPSMACK_ADMIN_PIXEL_MARIADB, and Python from SNAPSMACK_ADMIN_PIXEL_PYTHON,
+ * which must be the full path to python.exe. Refuses, never skips, when any
+ * of them is missing.
+ *
+ * NO DEFAULT PYTHON. The first version defaulted to "py -3.10", as the gate's
+ * README runs it by hand. Started from PHP on Windows, the py launcher handed
+ * Python a malformed script argument and the run failed (Codex measured it on
+ * the release host). A default that fails there is worse than none, so the
+ * release host must name its python.exe.
  *
  * @param callable $run   rf_run-shaped: (array $args) => string, fails on error
  * @param callable $fail  rf_fail-shaped: (string $message) => never
@@ -137,11 +143,14 @@ function rf_admin_pixel_capture(string $commit, callable $run, callable $fail, ?
         $paths[$flag] = $value;
     }
     $python = trim((string)getenv('SNAPSMACK_ADMIN_PIXEL_PYTHON'));
-    $launcher = $python !== '' ? preg_split('/\s+/', $python) : ['py', '-3.10'];
+    if ($python === '' || !is_file($python)) {
+        $fail('the admin screenshot gate needs SNAPSMACK_ADMIN_PIXEL_PYTHON set to the full path of '
+            . 'python.exe (Python with PyMySQL and Pillow); the py launcher fails when PHP starts it');
+    }
     // A fresh folder per run: the gate's evidence (actual, expected and diff
     // PNGs, differences.json) is never mixed with an earlier run's.
     $output = dirname(__DIR__, 2) . '/outputs/admin-pixel-gate/' . $commit . '-' . gmdate('Ymd\THis\Z');
-    $run(array_merge($launcher, [
+    $run(array_merge([$python], [
         dirname(__DIR__) . '/browser-tests/admin-pixel-fixture.py',
         '--apache', $paths['apache'], '--php', $paths['php'], '--mariadb', $paths['mariadb'],
         '--output', $output,
