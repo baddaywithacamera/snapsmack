@@ -115,7 +115,10 @@ foreach ($deletes as $file => $calls) {
 }
 
 // --- THE EXCLUSION, BY CONSTRUCTION ------------------------------------------------------
-$readers = ['core/alternates.php', 'crossover.php', 'database/schema/snapsmack_canonical.sql'];
+// The public endpoint, the schema, and (ticket D) the two authenticated admin
+// pages where the owner writes alternates. Nothing else reads or writes them.
+$readers = ['core/alternates.php', 'crossover.php', 'database/schema/snapsmack_canonical.sql',
+            'smack-other-side.php', 'smack-post-long.php'];
 $offenders = [];
 $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS));
 foreach ($it as $file) {
@@ -127,7 +130,7 @@ foreach ($it as $file) {
     $stripped = preg_replace('~snapsmack_alternates_forget\(~', '', $code);
     // Readers and writers of alternate TEXT. Reference helpers (snapsmack_alternate_ref,
     // snapsmack_crossover_*) build data-ref keys and read nothing, so they are allowed.
-    if (preg_match('~snap_alternates|snapsmack_alternates_resolve\(|snapsmack_alternate_set\(~', (string)$stripped) === 1) $offenders[] = $rel;
+    if (preg_match('~snap_alternates|snapsmack_alternates_resolve\(|snapsmack_alternate_set\(|snapsmack_alternates_all\(|snapsmack_alternates_save_form\(|snapsmack_post_alternates_save\(~', (string)$stripped) === 1) $offenders[] = $rel;
 }
 $check('only the crossover files read alternate text; everything else may only forget it (offenders: ' . implode(', ', $offenders) . ')',
     $offenders === []);

@@ -371,6 +371,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_long'])) {
             $pdo->prepare("INSERT IGNORE INTO snap_post_album_map (post_id, album_id) VALUES (?, ?)")->execute([$post_id, (int)$aid]);
         }
         snap_sync_tags($pdo, $post_id, $title . ' ' . $manual_tags);
+        // 1015D THE OTHER SIDE: the box's fields exist only on a crossover skin.
+        require_once __DIR__ . '/core/alternates.php';
+        snapsmack_post_alternates_save($pdo, (int)$post_id, $_POST, 'smack_autop_long');
         $save_bucket_with_post($post_id);
         require_once __DIR__ . '/core/page-cache.php';
         page_cache_purge_all();
@@ -400,6 +403,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_long'])) {
             $pdo->prepare("INSERT IGNORE INTO snap_post_album_map (post_id, album_id) VALUES (?, ?)")->execute([$new_id, (int)$aid]);
         }
         snap_sync_tags($pdo, $new_id, $title . ' ' . $manual_tags);
+        require_once __DIR__ . '/core/alternates.php';
+        snapsmack_post_alternates_save($pdo, (int)$new_id, $_POST, 'smack_autop_long');
         $save_bucket_with_post($new_id);
         require_once __DIR__ . '/core/page-cache.php';
         page_cache_purge_all();
@@ -414,6 +419,12 @@ $edit_post    = null;
 $edit_cats    = [];
 $edit_albums  = [];
 $edit_content = '';
+// 1015D THE OTHER SIDE: the alternate title/body box, only on a crossover skin
+// (Sean, room 12199: invisible everywhere else).
+require_once __DIR__ . '/core/alternates.php';
+$xo_editor_enabled = snapsmack_crossover_enabled(snapsmack_crossover_active_manifest(is_array($settings ?? null) ? $settings : [], __DIR__));
+$xo_post_alt = ($xo_editor_enabled && isset($_GET['edit'])) ? snapsmack_alternates_all($pdo) : [];
+$xo_post_key = isset($_GET['edit']) ? 'p' . (int)$_GET['edit'] : '';
 if (isset($_GET['edit'])) {
     $ep_id = (int)$_GET['edit'];
     $stmt = $pdo->prepare("SELECT * FROM snap_posts WHERE id = ? AND post_type = 'longform'");
@@ -547,6 +558,16 @@ include 'core/sidebar.php';
             <textarea data-post-prose id="long-content" name="content" rows="28"
                       style="width:100%;box-sizing:border-box;font-family:monospace;font-size:13px;"
                       placeholder="Write something worth saying. Blank lines become paragraph breaks. Embed image shortcodes and MOSAIC panels inline."><?php echo htmlspecialchars($edit_content ?? ($edit_post['content'] ?? '')); ?></textarea>
+            <?php if (!empty($xo_editor_enabled)): ?>
+            <fieldset class="other-side-fields" id="other-side-fields">
+                <legend>THE OTHER SIDE</legend>
+                <p class="dim">Shown only to a visitor who has crossed over. Leave blank to keep the original.</p>
+                <label for="alt-post-title">OTHER TITLE</label>
+                <input type="text" name="alt_post_title" id="alt-post-title" value="<?php echo htmlspecialchars((string)($xo_post_alt[$xo_post_key . '.t']['text'] ?? '')); ?>">
+                <label for="alt-post-body">OTHER TEXT</label>
+                <textarea name="alt_post_body" id="alt-post-body" rows="10" placeholder="Same formatting as the post itself: blank lines become paragraphs, shortcodes work."><?php echo htmlspecialchars(smack_reverse_autop_long((string)($xo_post_alt[$xo_post_key . '.b']['text'] ?? ''))); ?></textarea>
+            </fieldset>
+            <?php endif; ?>
             <section id="long-image-blocks" data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES); ?>" style="margin-top:18px;display:none;">
                 <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px;">
                     <strong style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;">Image blocks</strong>
