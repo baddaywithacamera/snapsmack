@@ -3352,7 +3352,7 @@
     },
     "smacktalk-family-v2-regression.php": {
         "assertions": 16,
-        "predicates": 21,
+        "predicates": 22,
         "thresholds": [
             2,
             2
