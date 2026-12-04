@@ -57,4 +57,41 @@ live deployment. The all-skin geometry matrix is separate work. Pixel parity
 is deliberately a change detector, not a design judge: an intended difference
 still needs rendered review before the release signer can accept it.
 
+## Admin screenshot baseline gate
+
+The admin gate compares rendered PNGs of Dashboard, New
+Post, Manage Archive, Configuration, and Media Library at 1920×1080,
+1366×900 and 768×1050. It uses the local real CMS with a disposable
+Apache/MariaDB fixture. Use the same Windows build, Apache/PHP/MariaDB
+versions, installed fonts, and lockfile Chromium as the approved baseline.
+Install the browser-test dependencies with `npm ci` and
+`npx playwright install chromium` from this directory. The fixture launcher
+also needs Windows Apache with its PHP module and OpenSSL, Windows MariaDB
+binaries, and Python with PyMySQL and Pillow.
+
+From the repository root, with loopback port 18443 free:
+
+```powershell
+py -3.10 tools/browser-tests/admin-pixel-fixture.py --apache C:/path/to/Apache24 --php C:/path/to/php --mariadb C:/path/to/mariadb/bin --output C:/path/to/fresh-evidence
+```
+
+The launcher creates two photographs and a Media graphic, then removes the
+fixture when finished. Browser requests stay on loopback. The capture fixes
+browser time and uses fixed fixture values for the timestamp input and the
+dashboard disk meter. The rest of the pages are rendered by the CMS.
+The tablet composer is captured by scrolling its real viewport, because
+Chromium's full-page screenshot clips the form at that width.
+Differences fail the gate and leave the actual PNGs, expected PNGs, pixel
+difference maps when dimensions match, and a JSON report in the output
+folder. A missing baseline or mismatched environment also fails.
+
+To propose baselines, add `--candidate` and use a fresh output directory
+outside the repo. That mode compares captures from two independent browser
+contexts against one another. Repeat with a fresh fixture to confirm that
+the captures agree across starts. Review the PNGs and any differences
+against the prior approved set. Only then copy the 15 reviewed candidate
+PNGs and `environment.json` from the output's `actual` directory to
+`baselines/admin/`, with approval from Sean or the PM and the named reason
+recorded in the commit. The gate never refreshes the baselines.
+
 <!-- ===== SNAPSMACK EOF ===== -->
