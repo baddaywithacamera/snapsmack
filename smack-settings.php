@@ -824,11 +824,11 @@ include 'core/sidebar.php';
                 </div>
 
                 <div class="lens-input-wrapper">
-                    <?php /* LAST in the box, with short option text. At 768px this grid has two
-                       columns, each as wide as its widest option. Placed between the two existing
-                       controls with a 37-character option, it overflowed Configuration by 50px
-                       (Codex, admin screenshot gate). After them, the first row is unchanged. */ ?>
-                    <label>SHARE PHOTOS AS A PUBLIC TEXTURE CATALOGUE? <span class="field-tip" data-tip="When YES, anyone using SNAP SLAPPER can browse this site's published photographs and add them as texture layers, without an API key. Your image files are already public; this opens the list. Off on every site unless you turn it on.">ⓘ</span></label>
+                    <?php /* SHORT LABEL ON PURPOSE. The help icon's 260px tooltip is centred on the
+                       icon and takes up width even while hidden; at the end of a long label it ran
+                       past the page edge: +50px at 768, then +45px at 1366 (Codex measured both
+                       with the admin screenshot gate). A short label keeps the icon far enough in. */ ?>
+                    <label>PUBLIC TEXTURE CATALOGUE? <span class="field-tip" data-tip="When YES, anyone using SNAP SLAPPER can browse this site's published photographs and add them as texture layers, without an API key. Your image files are already public; this opens the list. Off on every site unless you turn it on.">ⓘ</span></label>
                     <select name="settings[texture_catalogue_public]">
                         <option value="0" <?php echo (($settings['texture_catalogue_public'] ?? '0') !== '1') ? 'selected' : ''; ?>>NO — KEY REQUIRED</option>
                         <option value="1" <?php echo (($settings['texture_catalogue_public'] ?? '0') === '1') ? 'selected' : ''; ?>>YES — OPEN TO EVERYONE</option>
