@@ -1624,6 +1624,12 @@ if (!empty($google_families)) {
                                         onclick="(function(i,p){i.value='';p.innerHTML='<span class=&quot;dim&quot;>AN IMAGE WILL BE CHOSEN FROM YOUR LIBRARY ON FIRST USE.</span>';})(document.getElementById('<?php echo htmlspecialchars($asset_input_id); ?>'),document.getElementById('<?php echo htmlspecialchars($asset_preview_id); ?>'))">
                                     USE AUTOMATIC
                                 </button>
+                            <?php elseif ($o['type'] === 'textarea'): ?>
+                                <?php // SS-1781: multi-line owner text (e.g. TURDPRESS jokes, one per line). ?>
+                                <textarea name="skin_opt[<?php echo htmlspecialchars($k); ?>]" rows="<?php echo max(3, min(20, (int)($o['rows'] ?? 8))); ?>"><?php echo htmlspecialchars((string)$val); ?></textarea>
+                                <?php if (!empty($o['hint'])): ?>
+                                <p class="dim field-hint mt-4"><?php echo htmlspecialchars(strtoupper($o['hint'])); ?></p>
+                                <?php endif; ?>
                             <?php else: ?>
                                 <input type="text" name="skin_opt[<?php echo $k; ?>]" value="<?php echo htmlspecialchars($val); ?>">
                             <?php endif; ?>

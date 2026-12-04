@@ -230,6 +230,13 @@ function snapsmack_declared_skin_options(array $settings, string $skinSlug): arr
                 : (preg_match('/^#[0-9a-f]{6}$/i', $fallback) ? strtolower($fallback) : '#000000');
             continue;
         }
+        if ($type === 'textarea') {
+            // SS-1781 (Muse 12439): a multi-line owner list must not be cut at
+            // 500 characters on the render path. Kept whole; whoever prints it
+            // escapes it as text.
+            $out[$key] = trim((string)$value);
+            continue;
+        }
         $out[$key] = substr(trim((string)$value), 0, 500);
     }
 
