@@ -178,12 +178,17 @@ function snapsmack_send_recovery_email(
 ): bool {
     if (empty($to) || !filter_var($to, FILTER_VALIDATE_EMAIL)) return false;
 
+    // The login answers at this site's own address once one is chosen (SS-1677).
+    require_once __DIR__ . '/login-address.php';
+    $login_url = isset($GLOBALS['pdo']) && $GLOBALS['pdo'] instanceof PDO
+        ? snapsmack_login_url(snapsmack_login_settings($GLOBALS['pdo']), $site_url)
+        : rtrim($site_url, '/') . '/' . SNAPSMACK_LOGIN_DEFAULT;
     $subject = "[{$site_name}] Your one-time recovery code";
     $body    = "Hi {$username},\n\n"
              . "A one-time recovery code has been generated for your SnapSmack account at {$site_url}.\n\n"
              . "Your recovery code is:\n\n"
              . "    {$code}\n\n"
-             . "Go to {$site_url}snap-in and use the RECOVERY CODE tab to log in.\n"
+             . "Go to {$login_url} and use the RECOVERY CODE tab to log in.\n"
              . "You will be required to set a new password immediately after.\n\n"
              . "This code can only be used once. If you did not request this, contact your administrator.\n\n"
              . "— {$site_name}";

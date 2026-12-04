@@ -2400,9 +2400,10 @@ $help_topics['ip_shield'] = [
 <p>SnapSmack has three layers of protection on the login endpoint.</p>
 
 <h4>1. Non-Standard Login Path</h4>
-<p>The login page lives at a URL you configure in Configuration &rarr; Security (default: <code>/snap-in</code>).
-Direct access to <code>snap-in.php</code> returns a 403. Bots scanning for <code>wp-login.php</code>
-and similar standard paths hit dead ends without ever finding the door.</p>
+<p>Every site chooses its own private login address in Configuration &rarr; Security &rarr; Change Login Address.
+Until you choose one, the login is at <code>/snap-in</code>, which every SNAPSMACK site shares; you have 30 days,
+then the next login asks you to choose. Once chosen, <code>/snap-in</code> and <code>snap-in.php</code> answer like
+any missing page. If you forget the address, recover with your Break-Glass card at <code>break-glass.php</code>, which never moves; once you are in, Configuration &rarr; Security shows the address.</p>
 
 <h4>2. User-Agent Filtering</h4>
 <p>Requests with a blank, curl, Python, or other scripted User-Agent are silently rejected with a 403

@@ -1605,6 +1605,13 @@
         "predicates": 11,
         "thresholds": []
     },
+    "login-address-regression.php": {
+        "assertions": 47,
+        "predicates": 29,
+        "thresholds": [
+            30
+        ]
+    },
     "login-recovery-code-types-regression.php": {
         "assertions": 3,
         "predicates": 0,

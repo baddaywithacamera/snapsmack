@@ -138,6 +138,15 @@ ob_start();
 </div>
 <script>if(localStorage.getItem('smackback_alarm_silenced')==='1'){document.body.classList.add('alarm-silenced');var b=document.getElementById('smackback-silence-btn');if(b)b.style.display='none';}</script>
 <?php endif; ?>
+<?php if (($GLOBALS['snapsmack_login_address_days_left'] ?? null) !== null
+          && basename($_SERVER['SCRIPT_FILENAME'] ?? '') !== 'smack-login-address.php'): ?>
+<?php /* SS-1677: until this site has its own login address. */ ?>
+<div class="alert alert-warning admin-top-notice" role="status">
+    Choose a private login address for this site: it replaces the shared /snap-in.
+    <?php echo (int)$GLOBALS['snapsmack_login_address_days_left']; ?> day(s) left before it is required.
+    <a href="smack-login-address.php">Choose it now &rarr;</a>
+</div>
+<?php endif; ?>
 <?php if (!empty($GLOBALS['_nalert_status'])): ?>
 <?php
     // Network alert banner (Layer 2 — SC global YELLOW). Separate from SMACKBACK RED above.

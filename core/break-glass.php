@@ -90,7 +90,13 @@ function break_glass_generate(PDO $pdo, int $user_id): array {
     $generated_at = gmdate('Y-m-d\TH:i:s\Z');
     $site_url     = rtrim(break_glass_setting_get($pdo, 'site_url'), '/');
     $site_name    = break_glass_setting_get($pdo, 'site_name', 'SnapSmack');
-    $login_slug   = trim(break_glass_setting_get($pdo, 'login_slug', 'snap-in'), '/');
+    // The address the login ACTUALLY answers at (SS-1677): /snap-in until the
+    // owner chooses one. A value saved by the old Settings field never worked.
+    require_once __DIR__ . '/login-address.php';
+    $login_slug   = snapsmack_login_slug([
+        'login_slug'           => break_glass_setting_get($pdo, 'login_slug', ''),
+        'login_slug_chosen_at' => break_glass_setting_get($pdo, 'login_slug_chosen_at', ''),
+    ]);
 
     $payload = [
         'format'       => SNAP_BREAK_GLASS_FORMAT,

@@ -25,6 +25,20 @@ ini_set('log_errors', 1);
 error_reporting(E_ALL);
 
 require_once __DIR__ . '/core/db.php';
+
+// SS-1677. THIS SITE'S OWN LOGIN ADDRESS. It is per-install, and the shared
+// .htaccess is rewritten from one template on every update, so it is routed
+// here instead. Runs before anything else so a cached page, the maintenance
+// gate or a public header can never stand in front of the owner's login.
+// snap-in.php is included at the top level on purpose: it uses the global
+// $pdo that core/db.php just created.
+require_once __DIR__ . '/core/login-address.php';
+if (snapsmack_login_request_is_chosen_address($_SERVER, snapsmack_login_settings($pdo))) {
+    snapsmack_login_admin_headers();
+    require __DIR__ . '/snap-in.php';
+    exit;
+}
+
 require_once __DIR__ . '/core/parser.php';
 require_once __DIR__ . '/core/skin-settings.php';
 require_once __DIR__ . '/core/skin-view-model.php';
