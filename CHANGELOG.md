@@ -11,6 +11,36 @@
 # SnapSmack Changelog
 ## Unreleased
 
+## 0.7.1015D — opened
+
+### Writing and posting
+
+- Choose the blog's closing signature from your site graphics in **Configuration**, with a thumbnail of each. Upload a new one in **Media** and it appears there. A signature chosen before this release keeps working, and a saved choice older than the 500 newest photographs no longer shows as missing. (SS-1778)
+- In the long-form post editor, the portfolio switches and the album and category pickers move to the left column, below Tags. (SS-1754)
+
+### Sign-in
+
+- Set your own address for the admin sign-in page. Once it is set, the standard address shows a not-found page, and admins see a reminder of the new address for 30 days. (SS-1677)
+
+### Skins and reading
+
+- **THE OTHER SIDE:** on a skin that supports it, a visitor can cross over to alternate words for the site title, tagline, description, menu labels, category, album and collection names, page titles, and post titles and text. Write them on the new **The Other Side** admin screen and in the post editor. Addresses never change. The admin screen appears only when the active skin supports it. STANLEY 0.3.4 is the first skin to support it.
+- The CMS now supplies STANLEY 0.3.4's classic sidebar (categories, albums, monthly archives, blogroll, meta and search) and its TURDPRESS parody login page at /tp-admin/, which sends nothing anywhere. The skin itself arrives through the Skin Gallery. (SS-1773)
+- The CMS builds the archive tiles for **STANLEY**, **WRITING WITH IMPACT** and **TELEGRAM** again, so archive photographs no longer appear at their raw size. The TELEGRAM archive viewer is no longer hidden from screen readers while it is open. (SS-1211)
+- **TILEZ 0.2.89** no longer repeats the featured photograph above the essay on a single post. (SS-1760)
+- **ALFRED 0.7.37** spaces its gallery evenly above and below, and insets and styles the photo titles that appear on hover. (SS-1669, SS-1759)
+- Appearance changes pushed from the **OH SNAP** desktop app reach the page. (SS-1461)
+- Skin Gallery previews keep a skin's full set of screenshots after the skin is updated.
+
+### Admin and desktop tools
+
+- **CRONOMETER** is no longer offered as a tile in **SMACK DEALER**: it is not an admin app. (SS-1770)
+- The **OH SNAP** desktop app (0.3.4) matches the SNAP HQ appearance. (SS-1764)
+
+### Release safety
+
+- Each release now compares five admin pages (dashboard, new post, manage archive, Configuration and Media) at three widths against approved screenshots, so a layout change nobody asked for is caught before it ships. (SS-1780)
+
 ## 0.7.1014D — opened
 
 ### Writing and posting
