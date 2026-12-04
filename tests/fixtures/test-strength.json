@@ -3516,6 +3516,13 @@
             40
         ]
     },
+    "stanley-turdpress-skin-regression.php": {
+        "assertions": 22,
+        "predicates": 0,
+        "thresholds": [
+            20
+        ]
+    },
     "static-page-body-class-regression.php": {
         "assertions": 13,
         "predicates": 6,

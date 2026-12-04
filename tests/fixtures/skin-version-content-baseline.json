@@ -124,8 +124,8 @@
         },
         "stanley": {
             "version": "0.3.4",
-            "files_sha256": "3f88e8a25814dd4c7d717b5df6c84181c17a7230aaaebf91295d6fc65f80e36d",
-            "manifest_css_sha256": "33b0f18b0089f240b4fd605a8f99fd9b01128585e7c5d5c300770df4d6fbd060"
+            "files_sha256": "2953fb2e7da6064b1d47571820fcd8079a63d3cb2cfc02c0654a81293328a0c6",
+            "manifest_css_sha256": "9081bcfa27f1d1c194fd7ce80746cf53d79b79b0b5217f29d6b462c48ee55b93"
         },
         "sudden-impact": {
             "version": "1.0.28",
