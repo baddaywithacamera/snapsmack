@@ -19,8 +19,14 @@ foreach ($skins as $skin) {
     $dir = $root . '/skins/' . $skin;
     $manifest = json_decode((string)file_get_contents($dir . '/manifest.json'), true, 512, JSON_THROW_ON_ERROR);
     if (($manifest['schema_version'] ?? 0) !== 2 || ($manifest['security_policy'] ?? 0) !== 2 || ($manifest['cms_controller'] ?? '') !== 'smacktalk' || ($manifest['view_model'] ?? '') !== 'snapsmack.public.v1') throw new RuntimeException("{$skin} is not schema-v2.");
-    $php = glob($dir . '/*.php') ?: [];
-    if (count($php) !== 1 || basename($php[0]) !== 'layout.php') throw new RuntimeException("{$skin} retains executable PHP outside its strict layout.");
+    // SS-1788: every PHP file must be a manifest-declared strict template and
+    // layout.php must be one -- the security policy's rule. A skin page such as
+    // STANLEY's turdpress.php is declared; an undeclared file still fails.
+    $php = array_map('basename', glob($dir . '/*.php') ?: []);
+    sort($php);
+    $declared = array_values(array_unique(array_filter((array)($manifest['templates'] ?? []), 'is_string')));
+    sort($declared);
+    if (!in_array('layout.php', $php, true) || $php !== $declared) throw new RuntimeException("{$skin} retains executable PHP outside its declared templates.");
     $layoutSource = (string)file_get_contents($dir . '/layout.php');
     if (str_contains($layoutSource, "snap_render_component('smacktalk-page'")) throw new RuntimeException("{$skin} still delegates its document skeleton to the CMS.");
     if (!str_contains($layoutSource, "snap_render_component('registered-assets'")) throw new RuntimeException("{$skin} does not mount registered CMS behavior assets.");
