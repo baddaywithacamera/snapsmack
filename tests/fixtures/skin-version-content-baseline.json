@@ -134,7 +134,7 @@
         },
         "telegram": {
             "version": "0.1.14",
-            "files_sha256": "82099ee58643a2ce3c336a6efcb0ca9e8456f7438213662def5cb22979fa140e",
+            "files_sha256": "9df4c16a4eb2b043c6b51d68214bbe7080f40d091f02440aa918952db255d092",
             "manifest_css_sha256": "355acaa76a8b27c202de6090980326edcf78f2ddc2af94a00498378dae67d7db"
         },
         "the-grid": {
