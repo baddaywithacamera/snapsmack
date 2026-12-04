@@ -708,6 +708,14 @@ $inventory = [
         // SS-1323. The in-tile heart. Its own handle rather than riding on
         // smack-community, because a skin may want a heart on its conveyor
         // without the floating dock, and the two are different surfaces.
+        // SS-1788. Each click shows the next line of a list, looping. Generic:
+        // STANLEY's TURDPRESS jokes use it from a skin page ("pages" entry
+        // require_scripts), but it names no skin and no page.
+        'smack-next-item' => [
+            'label'        => 'Next Item (each click shows the next line of a list)',
+            'path'         => 'assets/js/ss-engine-next-item.js',
+            'has_settings' => false,
+        ],
         'smack-tile-like' => [
             'label'        => 'Tile Like (heart on each photograph)',
             'path'         => 'assets/js/ss-engine-tile-like.js',

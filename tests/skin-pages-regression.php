@@ -63,6 +63,23 @@ $check('smack- and snap- prefixes are refused',
     $t($manifest(['smack-fun' => 'turdpress']), 'smack-fun') === null
     && $t($manifest(['snap-fun' => 'turdpress']), 'snap-fun') === null);
 
+echo "\n-- a page that names core scripts of its own --\n";
+if (!defined('BASE_URL')) define('BASE_URL', 'https://example.test/');
+$objectPage = ['pages' => ['tp-admin' => ['template' => 'turdpress', 'require_scripts' => ['smack-next-item', 'no-such-handle']]],
+    'templates' => ['turdpress' => 'turdpress.php'], 'require_scripts' => ['smack-community', 'smack-tile-like']];
+$check('the object form names its template the same way the string form does', $t($objectPage, 'tp-admin') === 'turdpress.php');
+$check('an object with no template gets nothing', $t(['pages' => ['tp-admin' => ['require_scripts' => ['smack-next-item']]], 'templates' => ['turdpress' => 'turdpress.php']], 'tp-admin') === null);
+$pageAssets = snapsmack_skin_page_assets($objectPage, 'tp-admin');
+$scriptPaths = array_map(static fn(string $u): string => (string)parse_url($u, PHP_URL_PATH), $pageAssets['scripts']);
+$check('the page gets exactly the script it named, resolved by the registry, and an unknown name loads nothing',
+    $scriptPaths === ['/assets/js/ss-engine-next-item.js']);
+$check('the skin\'s own require_scripts do NOT load on its standalone page', !preg_grep('~community|tile-like~', $pageAssets['scripts']) && $pageAssets['styles'] === []);
+$check('a string-form page loads no scripts at all', snapsmack_skin_page_assets($manifest(['tp-admin' => 'turdpress']), 'tp-admin') === ['scripts' => [], 'styles' => []]);
+$inventory = require $root . '/core/manifest-inventory.php';
+$check('smack-next-item is a registered public handle with its engine file',
+    ($inventory['scripts']['smack-next-item']['path'] ?? '') === 'assets/js/ss-engine-next-item.js'
+    && is_file($root . '/assets/js/ss-engine-next-item.js'));
+
 echo "\n-- the lines a template is handed --\n";
 $lines = snapsmack_skin_page_lines(
     ['options' => ['tp_jokes' => ['type' => 'textarea'], 'title' => ['type' => 'text']]],
@@ -85,6 +102,7 @@ $cacheAt = strpos($index, 'page_cache_serve_or_start($settings);');
 $check('index.php asks the hook for the ACTIVE skin\'s manifest', str_contains($index, '$_sp_manifest = load_skin_manifest($active_skin);'));
 $check('before the page cache, so a skin page is never stored', $hookAt !== false && $cacheAt !== false && $hookAt < $cacheAt);
 $check('it renders through the strict template path', str_contains($index, 'snapsmack_render_strict_skin_template(__DIR__ . \'/skins/\' . $active_skin, $_sp_template, $_sp_view)'));
+$check('the view carries the page\'s own scripts as registered_assets', str_contains($index, "'registered_assets' => snapsmack_skin_page_assets(\$_sp_manifest, \$_sp_slug),"));
 $check('and sends noindex and no-cache', str_contains($index, "header('X-Robots-Tag: noindex, nofollow');") && str_contains($index, "header('Cache-Control: no-cache');"));
 $contract = (string)file_get_contents($root . '/core/skin-view-contract.php');
 $check('the view keeps response.skin_page', (bool)preg_match("~\\\$allowedResponse = \\[.*?'skin_page',~s", $contract));

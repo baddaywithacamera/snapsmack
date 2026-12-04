@@ -186,6 +186,7 @@ try {
                 'site_url' => BASE_URL,
                 'base_url' => BASE_URL,
                 'skin_slug' => (string)$active_skin,
+                'registered_assets' => snapsmack_skin_page_assets($_sp_manifest, $_sp_slug),
             ]);
             header('X-Robots-Tag: noindex, nofollow');
             header('Cache-Control: no-cache');
