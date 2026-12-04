@@ -1,0 +1,195 @@
+<?php
+declare(strict_types=1);
+
+// SNAPSMACK_EOF_HEADER
+// Last non-empty line must be: // ===== SNAPSMACK EOF =====
+
+/**
+ * SS-1778: the blog signature is chosen from the site graphics library.
+ *
+ * The blog-default picker listed up to 500 unattached gallery images, and
+ * called a saved choice older than those 500 "IMAGE NOT FOUND". It now lists
+ * snap_assets with thumbnails and stores a site-graphics pick as "asset:N",
+ * so it cannot be confused with snap_images row N. A bare number keeps its old
+ * meaning, so every saved choice reads as before.
+ *
+ * Proved here, on SQLite:
+ *   - SAVE: the posted value goes through the same sanitiser smack-settings.php
+ *     calls and is stored with the same INSERT shape; RELOAD: settings are read
+ *     back and the control shows the stored choice selected; RENDER: the post
+ *     page is built by the real snapsmack_smacktalk_single(), with NOW()
+ *     supplied, and its signature URL is checked.
+ *   - snap_images #2 and snap_assets #2 both exist: "asset:2" renders the
+ *     graphic and "2" renders the photograph.
+ *   - A saved choice older than the 500 newest gallery images is shown by name,
+ *     selected, in both pickers, and still renders.
+ * NOT CHECKED here: a browser, a logged-in save through smack-settings.php,
+ * MySQL, a live site.
+ */
+
+$root = dirname(__DIR__);
+if (!defined('BASE_URL')) define('BASE_URL', '/');
+if (!defined('SNAPSMACK_VERSION_SHORT')) define('SNAPSMACK_VERSION_SHORT', '0.7');
+require_once $root . '/core/smacktalk-public-controller.php';
+require_once $root . '/core/signature-contract.php';
+
+$fail = 0;
+$check = static function (bool $ok, string $what) use (&$fail): void {
+    echo ($ok ? 'PASS ' : 'FAIL ') . $what . "\n";
+    if (!$ok) $fail++;
+};
+$capture = static function (callable $fn): string { ob_start(); $fn(); return (string)ob_get_clean(); };
+
+// --- references ------------------------------------------------------------
+$check(snap_signature_ref_parse('asset:12') === ['kind' => 'asset', 'id' => 12], '"asset:12" is site graphic 12');
+$check(snap_signature_ref_parse('12') === ['kind' => 'image', 'id' => 12]
+    && snap_signature_ref_parse(12) === ['kind' => 'image', 'id' => 12], 'a bare 12 is still gallery image 12');
+$none = ['kind' => 'none', 'id' => 0];
+$bad = ['', '0', 'asset:', 'asset:0', 'asset:-3', 'asset:3x', 'ASSET:3', 'image:3', '-3', 'latest', ' asset: 3', null, [], 0, -4];
+$all_none = true;
+foreach ($bad as $b) { if (snap_signature_ref_parse($b) !== $none) { $all_none = false; echo '  not none: ' . json_encode($b) . "\n"; } }
+$check($all_none, 'anything else is no reference (blank, zero, negative, misspelt, wrong case, arrays)');
+$check(snap_signature_default_ref_sanitise('asset:7') === 'asset:7' && snap_signature_default_ref_sanitise(' 413 ') === '413'
+    && snap_signature_default_ref_sanitise('asset:x') === '' && snap_signature_default_ref_sanitise('') === '',
+    'the blog-default save keeps "asset:N" and a gallery id, and blanks the rest');
+$check(snap_signature_default_sanitise('asset:7') === '',
+    'the per-user (INT column) sanitiser still refuses "asset:N", so it can never become 0 there');
+
+// --- the fixture -----------------------------------------------------------
+$pdo = class_exists('Pdo\Sqlite') ? \Pdo\Sqlite::connect('sqlite::memory:') : new PDO('sqlite::memory:');
+$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$now = static fn() => date('Y-m-d H:i:s');
+if ($pdo instanceof \Pdo\Sqlite) { $pdo->createFunction('NOW', $now, 0); } else { $pdo->sqliteCreateFunction('NOW', $now, 0); }
+$pdo->exec("CREATE TABLE snap_posts (id INTEGER PRIMARY KEY, title TEXT, slug TEXT, post_type TEXT, status TEXT,
+    created_at TEXT, allow_comments INTEGER, content TEXT, colophon TEXT, user_id INTEGER,
+    signature_image_id INTEGER, signature_light_image_id INTEGER, signature_dark_image_id INTEGER, featured_image_id INTEGER)");
+// snap_images carries every column photographById() reads, because the post
+// page renders a gallery signature through it.
+$pdo->exec("CREATE TABLE snap_images (id INTEGER PRIMARY KEY, img_title TEXT DEFAULT '', img_file TEXT, img_alt TEXT DEFAULT '',
+    img_status TEXT DEFAULT 'published', img_date TEXT, post_id INTEGER DEFAULT NULL, img_slug TEXT, img_description TEXT,
+    img_film TEXT, img_license TEXT, img_download_url TEXT, img_width INTEGER, img_height INTEGER, img_orientation INTEGER,
+    allow_comments INTEGER, allow_download INTEGER, download_url TEXT, img_thumb_square TEXT, img_thumb_aspect TEXT,
+    img_display_options TEXT, img_color_mode TEXT, img_exif TEXT, img_source_file TEXT, img_source_url TEXT,
+    sort_order INTEGER, is_sensitive INTEGER, content_warning TEXT)");
+$pdo->exec("CREATE TABLE snap_post_images (image_id INTEGER, img_focus_x INTEGER, img_focus_y INTEGER, img_zoom INTEGER,
+    is_cover INTEGER, sort_position INTEGER)");
+$pdo->exec("CREATE TABLE snap_categories (id INTEGER PRIMARY KEY, cat_name TEXT)");
+$pdo->exec("CREATE TABLE snap_post_cat_map (post_id INTEGER, cat_id INTEGER)");
+$pdo->exec("CREATE TABLE snap_albums (id INTEGER PRIMARY KEY, album_name TEXT)");
+$pdo->exec("CREATE TABLE snap_post_album_map (post_id INTEGER, album_id INTEGER)");
+$pdo->exec("CREATE TABLE snap_assets (id INTEGER PRIMARY KEY, asset_name TEXT, asset_path TEXT, asset_alt TEXT)");
+$pdo->exec("CREATE TABLE snap_settings (setting_key TEXT PRIMARY KEY, setting_val TEXT)");
+$pdo->exec("CREATE TABLE snap_users (id INTEGER PRIMARY KEY, username TEXT, display_name TEXT, default_signature_light_image_id INTEGER, default_signature_dark_image_id INTEGER)");
+$pdo->exec("CREATE TABLE snap_comments (id INTEGER PRIMARY KEY, img_id INTEGER, post_id INTEGER, comment_author TEXT, comment_url TEXT,
+    comment_text TEXT, comment_date TEXT, ap_source TEXT, ap_actor_url TEXT, is_approved INTEGER, is_spam INTEGER)");
+
+// 601 unattached published gallery images. #1 is the OLDEST, so it is outside
+// the picker's 500-newest window; #2 shares its number with site graphic #2.
+$ins = $pdo->prepare('INSERT INTO snap_images (id, img_title, img_file, img_date) VALUES (?, ?, ?, ?)');
+$ins->execute([1, 'Old signature', 'img_uploads/old-sig.png', '2019-01-01 00:00:00']);
+for ($i = 2; $i <= 601; $i++) {
+    $ins->execute([$i, 'Photo ' . $i, 'img_uploads/photo-' . $i . '.jpg', date('Y-m-d H:i:s', 1700000000 + $i * 60)]);
+}
+$pdo->exec("INSERT INTO snap_assets (id, asset_name, asset_path, asset_alt) VALUES
+    (2, 'Sean-McCormick-black.png', 'media_assets/sig-black.png', 'Signature'),
+    (5, 'logo.webp', 'media_assets/logo.webp', NULL)");
+$pdo->exec("INSERT INTO snap_users (id) VALUES (1)");
+$post = $pdo->prepare("INSERT INTO snap_posts (id, title, slug, post_type, status, created_at, allow_comments, content, user_id,
+    signature_light_image_id, signature_dark_image_id) VALUES (?, 'T', ?, 'longform', 'published', '2024-03-20 10:00:00', 0, '<p>x</p>', 1, ?, NULL)");
+$post->execute([1, 'inherits', null]);   // inherit the blog default
+$post->execute([2, 'opts-out', 0]);      // explicit: no signature
+$post->execute([3, 'own-photo', 300]);   // its own gallery image
+
+// The save exactly as smack-settings.php does it: sanitise, then store.
+$save = static function (PDO $pdo, string $posted): void {
+    $val = snap_signature_default_ref_sanitise($posted);
+    $pdo->prepare('INSERT INTO snap_settings (setting_key, setting_val) VALUES (?, ?)
+                   ON CONFLICT(setting_key) DO UPDATE SET setting_val = excluded.setting_val')
+        ->execute(['signature_default_light_image_id', $val]);
+};
+$reload = static fn(PDO $pdo): array => $pdo->query('SELECT setting_key, setting_val FROM snap_settings')->fetchAll(PDO::FETCH_KEY_PAIR);
+$sig = static fn(PDO $pdo, string $slug): array => (array)(snapsmack_smacktalk_single($pdo, $reload($pdo), '/', $slug, 0)['signature'] ?? []);
+
+// --- the picker, before anything is saved ----------------------------------
+$html = $capture(static fn() => snap_signature_default_control($pdo, $reload($pdo)));
+$check(substr_count($html, 'value="asset:2"') === 2 && substr_count($html, 'value="asset:5"') === 2,
+    'both surfaces list every site graphic as "asset:N"');
+$check(str_contains($html, 'src="media_assets/sig-black.png"') && str_contains($html, 'loading="lazy"'),
+    'each with its thumbnail, loaded lazily');
+$check(!str_contains($html, 'value="600"') && !str_contains($html, 'Photo 600') && !str_contains($html, '<select'),
+    'THE FAULT: the gallery photographs are no longer listed');
+$check(str_contains($html, 'href="smack-media.php"'), 'and it says where to upload a new one');
+$check(!preg_match('/\sstyle="/', $html), 'no static style attributes');
+$check(substr_count($html, 'class="asset-grid signature-picker signature-picker--light"') === 1
+    && substr_count($html, 'class="asset-grid signature-picker signature-picker--dark"') === 1,
+    'each grid is marked with the surface it previews (Codex 12312)');
+$css = str_replace("
+", "
+", (string)file_get_contents($root . '/assets/css/admin-theme-geometry-master.css'));
+$check(str_contains($css, ".signature-picker--light .asset-thumb-wrapper {
+    background-color: #ffffff;
+}")
+    && str_contains($css, ".signature-picker--dark .asset-thumb-wrapper {
+    background-color: #111111;
+}"),
+    'and the stylesheet paints the light grid white and the dark grid near-black, whatever the admin theme');
+
+// --- save, reload, render: a site graphic -----------------------------------
+$save($pdo, 'asset:2');
+$check(($reload($pdo)['signature_default_light_image_id'] ?? null) === 'asset:2', 'SAVE: "asset:2" is stored as sent');
+$html = $capture(static fn() => snap_signature_default_control($pdo, $reload($pdo)));
+$check(substr_count($html, 'value="asset:2" checked') === 1 && substr_count($html, 'checked') === 2,
+    'RELOAD: it comes back selected on the light surface (dark stays NONE)');
+$s = $sig($pdo, 'inherits');
+$check(($s['url'] ?? '') === '/media_assets/sig-black.png' && ($s['alt'] ?? '') === 'Signature',
+    'RENDER: a post inheriting the blog signature shows the site graphic, not gallery photo #2');
+$check(snap_signature_inherit_is_resolvable($reload($pdo)), 'the API is told inherit resolves');
+$check(snap_signature_resolve(['signature_light_image_id' => null], $reload($pdo), 'light') === 0,
+    'snap_signature_resolve() still returns only gallery ids: 0 for a site graphic, never 2');
+$check(($sig($pdo, 'opts-out')['url'] ?? '') === '', 'a post that opted out (0) still shows none');
+$check(($sig($pdo, 'own-photo')['url'] ?? '') === '/img_uploads/photo-300.jpg', 'a post with its own image still shows its own');
+
+// --- the same number in the other table --------------------------------------
+$save($pdo, '2');
+$check(($sig($pdo, 'inherits')['url'] ?? '') === '/img_uploads/photo-2.jpg',
+    'a bare "2" saved earlier still means gallery image #2');
+
+// --- a saved choice older than the 500-image window ---------------------------
+$save($pdo, '1');
+$html = $capture(static fn() => snap_signature_default_control($pdo, $reload($pdo)));
+$check(str_contains($html, 'value="1" checked') && str_contains($html, 'Old signature (YOUR EARLIER CHOICE)')
+    && str_contains($html, 'src="img_uploads/old-sig.png"') && !str_contains($html, 'NOT FOUND'),
+    'OLDER THAN 500: the blog picker shows the earlier choice by name and picture, selected, not "not found"');
+$check(($sig($pdo, 'inherits')['url'] ?? '') === '/img_uploads/old-sig.png', 'and it renders');
+$user = $capture(static fn() => snap_user_signature_default_control($pdo, ['default_signature_light_image_id' => 1]));
+$check(str_contains($user, '<option value="1" selected>#1 Old signature</option>') && !str_contains($user, 'NOT FOUND')
+    && !str_contains($user, 'NO LONGER IN THE GALLERY'),
+    'OLDER THAN 500: the per-user picker names it too, instead of calling it missing');
+$user = $capture(static fn() => snap_user_signature_default_control($pdo, ['default_signature_light_image_id' => 9999]));
+$check(str_contains($user, 'IMAGE NOT FOUND') && str_contains($user, 'NO LONGER IN THE GALLERY'),
+    'a really deleted image is still reported as missing');
+
+// --- a site graphic that has gone ------------------------------------------
+$save($pdo, 'asset:77');
+$html = $capture(static fn() => snap_signature_default_control($pdo, $reload($pdo)));
+$check(str_contains($html, 'value="asset:77" checked') && str_contains($html, 'NO LONGER IN THE MEDIA LIBRARY'),
+    'a deleted site graphic stays selected with a warning, so a re-save does not silently clear it');
+$check(($sig($pdo, 'inherits')['url'] ?? '') === '', 'and renders nothing rather than a broken image');
+
+// --- wiring, from source ------------------------------------------------------
+$strip = static fn(string $f): string => (string)preg_replace('~/\*.*?\*/|//[^\n]*~s', '', (string)file_get_contents($root . '/' . $f));
+$settings_src = $strip('smack-settings.php');
+$check(substr_count($settings_src, 'snap_signature_default_ref_sanitise($_POST[\'settings\'][$sig_default_key])') === 1
+    && !str_contains($settings_src, 'snap_signature_default_sanitise('),
+    'SOURCE: the Configuration save uses the reference sanitiser');
+$check(str_contains($strip('smack-profile.php'), 'snap_signature_default_sanitise($_POST[\'default_signature_light_image_id\']'),
+    'SOURCE: the profile save keeps the id-only sanitiser for its INT columns');
+$api = $strip('core/smackpress-api.php');
+$check(str_contains($api, "\$post['signature_default_light_ref'] = snap_signature_ref_string(snap_signature_default_ref_for(\$sig_settings, 'light'));"),
+    'SOURCE: the SMACKPRESS post response carries the stored reference');
+
+echo "\n";
+if ($fail) { echo "FAILED ({$fail})\n"; exit(1); }
+echo "ALL PASS\n";
+
+// ===== SNAPSMACK EOF =====
