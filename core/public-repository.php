@@ -627,12 +627,12 @@ final class SnapPublicRepository
      * preload.php ran, moved here unchanged except for the archive-exclusion
      * flag every other archive query here now honours.
      */
-    public function archiveFeaturedPosts(int $categoryId = 0, int $albumId = 0, string $month = ''): array {
+    public function archiveFeaturedPosts(int $categoryId = 0, int $albumId = 0, string $month = '', string $day = ''): array {
         $px = $this->postFilter('exclude_from_archive', 'p');
         [$tx, $params] = $this->featuredPostTaxonomyScope($categoryId, $albumId);
         // Kubrick's "Archives" month links: ?month=YYYY-MM, the post's own date.
         // A half-open range on the stored value works on MySQL and SQLite alike.
-        $range = self::monthRange($month);
+        $range = self::dayRange($day) ?? self::monthRange($month);
         if ($range !== null) {
             $tx .= ' AND p.created_at >= ? AND p.created_at < ?';
             array_push($params, $range[0], $range[1]);
@@ -679,6 +679,14 @@ final class SnapPublicRepository
         $y = (int)$m[1]; $mo = (int)$m[2];
         $next = $mo === 12 ? sprintf('%04d-01', $y + 1) : sprintf('%04d-%02d', $y, $mo + 1);
         return [sprintf('%04d-%02d-01 00:00:00', $y, $mo), $next . '-01 00:00:00'];
+    }
+
+    /** [first instant, first instant of the next day] for a valid YYYY-MM-DD. */
+    public static function dayRange(string $day): ?array {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/D', $day) !== 1) return null;
+        $start = DateTimeImmutable::createFromFormat('!Y-m-d', $day);
+        if ($start === false || $start->format('Y-m-d') !== $day) return null;
+        return [$start->format('Y-m-d H:i:s'), $start->modify('+1 day')->format('Y-m-d H:i:s')];
     }
 
     /**

@@ -51,6 +51,11 @@
 
     var panel       = null;
     var overlay     = null;
+    var host        = null;
+    var featuredPosts = false;
+    var endpoint    = ENDPOINT;
+    var hostedMonths = 0;
+    var coveredWidgets = [];
     var calBody     = null;
     var rangeHint   = null;
     var isOpen      = false;
@@ -65,10 +70,12 @@
 
     function buildPanel() {
         // Transparent overlay behind the panel — closes on click-outside
-        overlay = document.createElement('div');
-        overlay.id = 'smack-cal-overlay';
-        overlay.addEventListener('click', closePanel);
-        document.body.appendChild(overlay);
+        if (!host) {
+            overlay = document.createElement('div');
+            overlay.id = 'smack-cal-overlay';
+            overlay.addEventListener('click', closePanel);
+            document.body.appendChild(overlay);
+        }
 
         panel = document.createElement('div');
         panel.id = 'smack-cal-panel';
@@ -121,7 +128,8 @@
         navRow.appendChild(nextBtn);
         panel.appendChild(navRow);
 
-        document.body.appendChild(panel);
+        (host || document.body).appendChild(panel);
+        if (host) panel.inert = true;
     }
 
     // ── Close ──────────────────────────────────────────────────────────────
@@ -140,6 +148,11 @@
                 btn.setAttribute('aria-pressed', 'false');
                 btn.classList.remove('alt-btn--active');
             }
+            if (host) {
+                coveredWidgets.forEach(function (widget) { widget.inert = false; });
+                coveredWidgets = [];
+                if (btn) btn.focus({ preventScroll: true });
+            }
             try {
                 document.dispatchEvent(new CustomEvent('smackcal:closed'));
             } catch (e) {}
@@ -151,6 +164,7 @@
     // Fall back to viewport-derived count only when not set.
 
     function computeMonthCount() {
+        if (hostedMonths > 0) return hostedMonths;
         if (cfg.months && cfg.months > 0) {
             return cfg.months;
         }
@@ -167,10 +181,15 @@
 
         computedMonths = computeMonthCount();
 
-        var url = ENDPOINT
+        var url = endpoint
             + '?offset='  + encodeURIComponent(monthOffset)
             + '&months='  + encodeURIComponent(computedMonths)
             + '&count=5';
+        if (featuredPosts) {
+            var filters = featuredPostFilters();
+            filters.set('source', 'featured-posts');
+            url += '&' + filters.toString();
+        }
 
         var xhr = new XMLHttpRequest();
         xhr.open('GET', url, true);
@@ -245,7 +264,7 @@
             var dateKey = monthData.year + '-' + pad(monthData.month) + '-' + pad(d);
             var count   = monthData.days[dateKey] || 0;
 
-            var cell = document.createElement('div');
+            var cell = document.createElement(featuredPosts && count > 0 ? 'a' : 'div');
             cell.className = 'smack-cal-day';
             if (dateKey === todayKey)  cell.classList.add('smack-cal-day--today');
             if (count > 0)             cell.classList.add('smack-cal-day--has-post');
@@ -255,11 +274,20 @@
             cell.textContent   = d;
 
             if (count > 0) {
-                cell.title = count + (count === 1 ? ' photo' : ' photos');
+                cell.title = featuredPosts
+                    ? count + (count === 1 ? ' post' : ' posts')
+                    : count + (count === 1 ? ' photo' : ' photos');
             }
 
-            cell.addEventListener('click', function () { onDayClick(this); });
-            cell.addEventListener('mouseenter', function () { onDayHover(this.dataset.date); });
+            if (featuredPosts) {
+                if (count > 0) {
+                    cell.href = buildArchiveUrl({ date: dateKey });
+                    cell.setAttribute('aria-label', dateKey + ': ' + cell.title);
+                }
+            } else {
+                cell.addEventListener('click', function () { onDayClick(this); });
+                cell.addEventListener('mouseenter', function () { onDayHover(this.dataset.date); });
+            }
 
             grid.appendChild(cell);
             allDayCells.push({ dateKey: dateKey, el: cell });
@@ -331,10 +359,25 @@
 
     // ── URL building ───────────────────────────────────────────────────────
 
+    function featuredPostFilters() {
+        var current = new URLSearchParams(window.location.search);
+        var filters = new URLSearchParams();
+        ['category', 'album'].forEach(function (key) {
+            var value = current.get(key);
+            if (value !== null) filters.set(key, value);
+        });
+        return filters;
+    }
+
     function buildArchiveUrl(params) {
         // 0.7.79: calendar is independent of layout. Date filter URLs no
         // longer need a ?layout= param — server uses cookie + admin default.
         var base = window.location.pathname;
+        if (featuredPosts) {
+            var filters = featuredPostFilters();
+            filters.set('date', params.date);
+            return base + '?' + filters.toString();
+        }
         var parts = [];
         if (params.date) parts.push('date=' + encodeURIComponent(params.date));
         if (params.from) parts.push('from=' + encodeURIComponent(params.from));
@@ -353,7 +396,7 @@
 
     // ── Open / Close ───────────────────────────────────────────────────────
 
-    function open() {
+    function open(moveFocus) {
         if (isOpen) return;
         isOpen = true;
         if (overlay) overlay.classList.add('smack-cal-overlay--visible');
@@ -367,18 +410,27 @@
             btn.setAttribute('aria-pressed', 'true');
             btn.classList.add('alt-btn--active');
         }
+        if (host) {
+            panel.inert = false;
+            coveredWidgets = Array.from(host.parentElement.children).filter(function (widget) {
+                return widget !== host && !widget.inert;
+            });
+            coveredWidgets.forEach(function (widget) { widget.inert = true; });
+            if (moveFocus === true) panel.querySelector('.smack-cal-close').focus({ preventScroll: true });
+        }
         loadData();
     }
 
     function toggle() {
         if (isOpen) closePanel();
-        else        open();
+        else        open(true);
     }
 
     function slideOutThen(cb) {
         if (overlay) overlay.classList.remove('smack-cal-overlay--visible');
+        if (host) panel.inert = true;
         panel.classList.remove('smack-cal-panel--open');
-        setTimeout(cb, 340);
+        setTimeout(cb, host && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 340);
     }
 
     // Find the URL for the first non-calendar layout.
@@ -440,8 +492,14 @@
         // button is present (admin enabled it). Initial open/closed state
         // comes from the <html data-archive-calendar="..."> attribute set
         // server-side from the cookie.
-        var hasToggle = !!document.querySelector('[data-calendar-toggle]');
-        if (!hasToggle) return;
+        var toggleButton = document.querySelector('[data-calendar-toggle]');
+        if (!toggleButton) return;
+        host = document.getElementById(toggleButton.dataset.calendarHost || '');
+        if (host) {
+            featuredPosts = toggleButton.dataset.calendarSource === 'featured-posts';
+            endpoint = toggleButton.dataset.calendarEndpoint || ENDPOINT;
+            hostedMonths = Number(toggleButton.dataset.calendarMonths) || 0;
+        }
 
         buildPanel();
         wireCalendarToggle();

@@ -11,7 +11,7 @@
         "default": "layout.php"
     },
     "name": "STANLEY",
-    "version": "0.3.4",
+    "version": "0.3.5",
     "version_epoch": 1,
     "author": "Sean McCormick",
     "author_email": "sean@baddaywithacamera.ca",
@@ -34,6 +34,7 @@
     "crossover": true,
     "features": {
         "supports_wall": false,
+        "archive_calendar_supported": true,
         "archive_layouts": [
             "square",
             "cropped"
@@ -49,7 +50,8 @@
         ]
     },
     "require_scripts": [
-    "smack-tag-infinite",
+        "smack-tag-infinite",
+        "smack-calendar",
         "smack-footer",
         "smack-community",
         "smack-favicon",
@@ -205,6 +207,13 @@
             "default": "10",
             "min": "4",
             "max": "40"
+        },
+        "stanley_excerpt_length": {
+            "section": "LAYOUT",
+            "type": "text",
+            "label": "Front Page Excerpt Length (characters)",
+            "default": "320",
+            "help": "A positive whole-number target. Excerpts end at a sentence break."
         },
         "meta_show_login": {
             "section": "SIDEBAR META",
