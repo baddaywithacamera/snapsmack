@@ -3988,5 +3988,10 @@
         "thresholds": [
             2
         ]
+    },
+    "mosaic-editor-warns-before-losing-edits.test.js": {
+        "assertions": 19,
+        "predicates": 3,
+        "thresholds": []
     }
 }
