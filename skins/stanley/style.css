@@ -324,6 +324,31 @@ body.stanley:not(.stanley-other-side-active) #browse-grid.stanley-posts > .stanl
     height: auto;
 }
 
+.static-page .page-hero {
+    margin-block-end: 28px;
+}
+.static-page .page-hero .post-image {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    margin-inline: auto;
+}
+.static-page .page-hero--medium .post-image {
+    inline-size: 60%;
+}
+.static-page .page-hero--small .post-image {
+    inline-size: 35%;
+}
+.static-page .page-hero--left .post-image {
+    margin-inline-start: 0;
+}
+.static-page .page-hero--right .post-image {
+    margin-inline-end: 0;
+}
+.static-page .page-hero--shadow .post-image {
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+}
+
 .post-content h2,
 .post-content h3 {
     margin: 30px 0 0;
