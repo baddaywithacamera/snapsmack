@@ -8,6 +8,16 @@
  *     "pages":     { "tp-admin": "turdpress" },
  *     "templates": { "turdpress": "turdpress.php", ... }
  *
+ * or, when the page needs core scripts of its own:
+ *
+ *     "pages": { "tp-admin": { "template": "turdpress",
+ *                              "require_scripts": ["smack-next-item"] } }
+ *
+ * A page loads ONLY the scripts it names here, never the skin's own
+ * require_scripts, so a standalone page does not drag the whole skin's
+ * engines onto itself. Handles resolve through the same registry as every
+ * other skin script (core/asset-registry.php): an unknown name loads nothing.
+ *
  * WHY THIS EXISTS. Sean's ruling, 4 Dec 2026: a skin's features ship in the
  * skin, not core -- "any time the cms grows the risk of it failing on a crappy
  * shared host increases." A skin cannot ship JavaScript or a directly reachable
@@ -66,8 +76,8 @@ function snapsmack_skin_page_template(array $manifest, string $slug, ?string $ro
 {
     if (!preg_match('/^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/', $slug)) return null;
     $pages = is_array($manifest['pages'] ?? null) ? $manifest['pages'] : [];
-    $key = $pages[$slug] ?? null;
-    if (!is_string($key) || $key === '') return null;
+    $key = snapsmack_skin_page_entry($pages[$slug] ?? null)['template'];
+    if ($key === '') return null;
     $templates = is_array($manifest['templates'] ?? null) ? $manifest['templates'] : [];
     $file = $templates[$key] ?? null;
     if (!is_string($file) || !preg_match('/^[a-zA-Z0-9._-]+\.php$/', $file)) return null;
@@ -82,6 +92,31 @@ function snapsmack_skin_page_template(array $manifest, string $slug, ?string $ro
         if ($prefix !== '' && str_starts_with($slug, $prefix)) return null;
     }
     return $file;
+}
+
+/** One "pages" entry, either form, as {template, require_scripts}. */
+function snapsmack_skin_page_entry($entry): array
+{
+    if (is_string($entry)) return ['template' => $entry, 'require_scripts' => []];
+    if (!is_array($entry)) return ['template' => '', 'require_scripts' => []];
+    $scripts = [];
+    foreach ((array)($entry['require_scripts'] ?? []) as $handle) {
+        if (is_string($handle) && $handle !== '') $scripts[] = $handle;
+    }
+    return [
+        'template' => is_string($entry['template'] ?? null) ? $entry['template'] : '',
+        'require_scripts' => array_values(array_unique($scripts)),
+    ];
+}
+
+/** The script and style URLs a skin page asked for, resolved by the registry. */
+function snapsmack_skin_page_assets(array $manifest, string $slug): array
+{
+    $pages = is_array($manifest['pages'] ?? null) ? $manifest['pages'] : [];
+    $handles = snapsmack_skin_page_entry($pages[$slug] ?? null)['require_scripts'];
+    if ($handles === []) return ['scripts' => [], 'styles' => []];
+    if (!function_exists('snapsmack_skin_declared_assets')) require_once __DIR__ . '/asset-registry.php';
+    return snapsmack_skin_declared_assets(['require_scripts' => $handles]);
 }
 
 /** For every textarea option the skin declares: its trimmed, non-empty lines. */
