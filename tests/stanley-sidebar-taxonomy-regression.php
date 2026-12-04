@@ -276,8 +276,17 @@ $tpSource = (string)file_get_contents($root . '/tp-admin/index.php');
 // calls do not collide with this test's output.
 $tpHtml = (string)shell_exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/tp-admin/index.php'));
 $tpPhp = (string)preg_replace('~/\*.*?\*/|//[^\n]*|<!--.*?-->~s', '', substr($tpSource, 0, (int)strpos($tpSource, '?>')));
-$check('its PHP reads no request data, opens no database or session, includes and writes nothing',
-    preg_match('~\$_(GET|POST|REQUEST|COOKIE|SERVER|SESSION|FILES|ENV)|require|include|PDO|mysqli|session_|file_put|fopen|fwrite|error_log|mail\s*\(~i', $tpPhp) === 0);
+// SS-1781: it may now READ the owner's jokes -- one read-only lookup of the
+// active skin and one of <skin>__tp_jokes, through the site's own db.php and
+// nothing else. Everything else this check always held still holds.
+$check('its PHP reads no request data, starts no session and writes nothing',
+    preg_match('~\$_(GET|POST|REQUEST|COOKIE|SERVER|SESSION|FILES|ENV)|session_|file_put|fopen|fwrite|error_log|mail\s*\(|mysqli~i', $tpPhp) === 0);
+$tpIncludes = preg_match_all('~\b(require|include)(_once)?\b[^;]*;~i', $tpPhp, $tpInc) ?: 0;
+$check('the only file it loads is the site database settings file, core/db.php',
+    $tpIncludes === 1 && str_contains($tpInc[0][0], '$tp_db') && str_contains($tpPhp, "dirname(__DIR__) . '/core/db.php'"));
+preg_match_all('~(SELECT|INSERT|UPDATE|DELETE|REPLACE|CREATE|DROP|ALTER|TRUNCATE)\b~', $tpPhp, $tpSql);
+$check('its database use is two read-only SELECTs and nothing that writes',
+    count($tpSql[1]) === 2 && array_unique($tpSql[1]) === ['SELECT'] && !preg_match('~->exec\s*\(~', $tpPhp));
 $check('it sends the noindex header itself, so no folder .htaccess is needed',
     str_contains($tpPhp, "header('X-Robots-Tag: noindex, nofollow')"));
 // THE CHECK THAT WOULD HAVE CAUGHT IT: sc-release.php ships only allowlisted
