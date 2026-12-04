@@ -26,7 +26,6 @@ class DealerWindow(QMainWindow):
         box.addWidget(subtitle)
         grid = QGridLayout()
         grid.addWidget(self._tile("TROLL BOOTH", "Agent bridge, shared rooms, CLI connections", self.launch_troll_booth), 0, 0)
-        grid.addWidget(self._tile("CRONOMETER", "Scheduled operations", None), 0, 1)
         box.addLayout(grid, 1)
         self.setCentralWidget(root)
         self.setStyleSheet("QWidget{background:#0a0f0b;color:#edf7ee;font:11pt 'Segoe UI'}")
