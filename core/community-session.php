@@ -323,4 +323,51 @@ function community_rate_limit(string $action): bool {
 
     return $count <= $limit;
 }
+
+
+// ---------------------------------------------------------------------------
+// community_csrf_token() / community_csrf_ok($user)          SS-1634
+//
+// The request token for the community comment endpoint. A member is
+// authenticated by the ss_community_token cookie alone, not by the PHP
+// session, so csrf_ok_public() -- which compares against $_SESSION -- has
+// nothing to compare here. That is why the guard it once had validated
+// nothing and was taken back out.
+//
+// THE TOKEN IS DERIVED FROM THE MEMBER'S OWN COOKIE: an HMAC of the raw cookie
+// value, keyed with the site salt and domain-separated by a prefix so it can
+// never be replayed as a download or dwell token (same pattern as
+// snapsmack_dwell_token). Nothing is stored. The page prints it on the
+// community block it already renders for that member; the endpoint recomputes
+// it from the cookie the request carries and compares.
+//
+// Another site's page cannot produce it: it needs the cookie value, which is
+// HttpOnly, and it cannot read the token out of our page.
+//
+// THE RULE:
+//   a signed-in member  -> the token is REQUIRED and must match. This is the
+//                          identity a cross-site form would abuse.
+//   no member           -> allowed. A guest has no identity to abuse through
+//                          their browser; anyone can post as a stranger
+//                          directly. Requiring a token would break the guest
+//                          path for nothing. An expired or invalid cookie is
+//                          no identity either, so it is treated as a guest.
+// ---------------------------------------------------------------------------
+function community_csrf_token(): string {
+    $raw = (string)($_COOKIE[COMMUNITY_COOKIE_NAME] ?? '');
+    if ($raw === '') return '';
+    if (!function_exists('snap_ensure_download_salt')) {
+        require_once __DIR__ . '/secret-store.php';
+    }
+    $salt = (string)snap_ensure_download_salt($GLOBALS['pdo'] ?? null);
+    if ($salt === '') return '';
+    return hash_hmac('sha256', "snapsmack-community-csrf\n" . $raw, $salt);
+}
+
+function community_csrf_ok(?array $user): bool {
+    if ($user === null) return true;
+    $expected = community_csrf_token();
+    $supplied = (string)($_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+    return $expected !== '' && $supplied !== '' && hash_equals($expected, $supplied);
+}
 // ===== SNAPSMACK EOF =====

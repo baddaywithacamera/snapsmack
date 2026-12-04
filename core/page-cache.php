@@ -68,6 +68,11 @@ function page_cache_eligible(array $settings): bool {
     if (!empty($_COOKIE[session_name()])) return false;
     // Belt-and-suspenders: a live session with a login also bypasses.
     if (!empty($_SESSION['user_login'])) return false;
+    // A signed-in community member is a logged-in visitor too, authenticated
+    // by its own cookie rather than the PHP session. Their page carries
+    // per-member state (signed-in comment form, their like, and since SS-1634
+    // their request token), so it must never be stored or served from cache.
+    if (!empty($_COOKIE['ss_community_token'])) return false;
     return true;
 }
 
