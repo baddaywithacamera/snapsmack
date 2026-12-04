@@ -669,7 +669,7 @@
         ]
     },
     "duplicate-detection-needs-corroboration-regression.php": {
-        "assertions": 73,
+        "assertions": 81,
         "predicates": 5,
         "thresholds": [
             2,

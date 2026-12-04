@@ -30,7 +30,9 @@ declare(strict_types=1);
  * WHICH ARMS CORROBORATE:
  *   c:  img_checksum         byte-identical. Certain. No corroboration needed.
  *   s:  img_source_file      filename. NEEDS corroboration (this file's point).
- *   t:  img_title|img_date   already carries the date as its own corroboration.
+ *   t:  img_title|img_date   carries the date as its own corroboration, so the
+ *                            date must be a real one (SS-1624: two undated rows
+ *                            with one title are not evidence of anything).
  *
  * THE DIRECTION OF THE ERROR MATTERS. This rule can now miss a real duplicate
  * -- the same photo re-imported with a different recorded date AND different
@@ -144,8 +146,20 @@ function snap_dupe_partition(array $rows): array {
     foreach ($buckets as $key => $items) {
         if (count($items) < 2) { continue; }
 
+        // TITLE+DATE: the date in the key is the corroboration, so it has to be
+        // a real date. Two different photographs imported with one title and
+        // no capture date both key as "t:<title>|0000-00-00 00:00:00" (or an
+        // empty date), and a blank that matches a blank is not evidence -- the
+        // same rule snap_dupe_corroborates() applies to the filename arm. Such
+        // rows join nothing. (SS-1624, Codex's reproduction in room 12686.)
+        if (strncmp($key, 't:', 2) === 0) {
+            $items = array_values(array_filter($items, static fn(array $r): bool => snap_dupe_date_of($r) !== ''));
+            if (count($items) >= 2) { $sets[] = $items; }
+            continue;
+        }
+
         if (strncmp($key, SNAP_DUPE_FILENAME_ARM, strlen(SNAP_DUPE_FILENAME_ARM)) !== 0) {
-            $sets[] = $items;   // checksum or title+date: the key is enough
+            $sets[] = $items;   // checksum: byte-identical, the key is enough
             continue;
         }
 
