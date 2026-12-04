@@ -6,7 +6,7 @@
         var settings      = document.currentScript.dataset;
         var BASE          = settings.base;
         var mosaicId      = Number(settings.mosaicId);
-        var selectedIds   = JSON.parse(settings.selectedIds);
+        var selectedIds   = JSON.parse(settings.selectedIds).map(Number);
         var focusPositions = JSON.parse(settings.focusPositions);
         var allAssets     = {};   // id → {id, asset_name, asset_path}
         var pickerOrder   = [];   // ids in the order the server returned them
@@ -15,9 +15,24 @@
         var searchTimer   = null;
         var dragSrcIndex  = null;
         var pickerOpen    = false;
+        var previewRevision = 0;
+        var previewFrame = null;
+        var previewResizeTimer;
+        var savedMosaic;
 
         // --- Bootstrap ---
         document.addEventListener('DOMContentLoaded', function () {
+            savedMosaic = JSON.stringify(mosaicFields());
+            bindPreviewEdits(document.getElementById('mosaic-preview'));
+            window.addEventListener('resize', function () {
+                clearTimeout(previewResizeTimer);
+                previewResizeTimer = setTimeout(updatePreview, 150);
+            });
+            window.addEventListener('beforeunload', function (event) {
+                if (savedMosaic === JSON.stringify(mosaicFields())) return;
+                event.preventDefault();
+                event.returnValue = true;
+            });
             loadAssets();
             document.getElementById('mosaic-gap').addEventListener('input', updatePreview);
             document.getElementById('mosaic-emphasis').addEventListener('change', updatePreview);
@@ -293,133 +308,198 @@
 
 
         // --- Live preview ---
-        function updatePreview() {
-            var container = document.getElementById('mosaic-preview');
-            if (selectedIds.length === 0) {
-                container.innerHTML = '<p class="dim" style="text-align:center;padding:20px 0;margin:0;">Add images to see preview.</p>';
-                container.removeAttribute('data-mosaic');
-                return;
-            }
-
-            var gap = currentGap();
-            var images = [];
-            selectedIds.forEach(function (id) {
-                var a = allAssets[id];
-                var focus = focusPositions[id] || { x: 50, y: 50 };
-                if (a) images.push({
-                    src: BASE + a.asset_path,
-                    width: 800,
-                    height: 600,
-                    alt: a.asset_name,
-                    id: id,
-                    focusX: focalValue(focus.x),
-                    focusY: focalValue(focus.y)
-                });
-            });
-
-            // Preload to get real dimensions, then render
-            var loaded = 0;
-            images.forEach(function (img, idx) {
-                var t   = new Image();
-                t.onload = t.onerror = function () {
-                    if (t.naturalWidth) {
-                        images[idx].width = t.naturalWidth;
-                        allAssets[img.id].naturalWidth = t.naturalWidth;
-                    }
-                    if (t.naturalHeight) {
-                        images[idx].height = t.naturalHeight;
-                        allAssets[img.id].naturalHeight = t.naturalHeight;
-                    }
-                    if (++loaded === images.length) renderWithData(images, gap, container);
-                };
-                t.src = img.src;
-            });
-        }
-
         function currentLayout() {
-            var s = document.getElementById('mosaic-layout');
-            return s ? s.value : 'asymmetric';
+            return document.getElementById('mosaic-layout').value;
         }
 
-        function currentGap() {
+        function mosaicFields() {
             var gap = parseInt(document.getElementById('mosaic-gap').value, 10);
-            return Number.isFinite(gap) ? Math.max(0, Math.min(20, gap)) : 4;
+            return {
+                title: document.getElementById('mosaic-title').value.trim() || 'Untitled Mosaic',
+                asset_ids: JSON.stringify(selectedIds),
+                focus_positions: JSON.stringify(focusPositions),
+                gap: Number.isFinite(gap) ? Math.max(0, Math.min(20, gap)) : 4,
+                emphasis: document.getElementById('mosaic-emphasis').value,
+                layout: currentLayout()
+            };
         }
 
-        function renderWithData(images, gap, container) {
-            var emphSel = document.getElementById('mosaic-emphasis');
-            var layout  = currentLayout();
-
-            // Reset anything the previous layout left behind, or a switch leaves a
-            // half-rendered block from the old engine underneath the new one.
-            container.removeAttribute('style');
-            container.className = (layout === 'asymmetric') ? 'snap-mosaic'
-                                : (layout === 'rows')   ? 'ss-scroll-wall snap-mosaic-wall'
-                                : (layout === 'square') ? 'ss-square-wall snap-mosaic-wall'
-                                                        : 'ss-masonry snap-mosaic-wall';
-
-            if (layout === 'asymmetric') {
-                container.innerHTML = '';
-                container.setAttribute('data-mosaic', JSON.stringify(images));
-                container.setAttribute('data-gap',    gap);
-                // The preview must pass the SAME arrangement the published block will
-                // carry, or it previews a layout the essay will never render.
-                container.setAttribute('data-emphasis', emphSel ? emphSel.value : 'natural');
-                if (window.SnapMosaic) {
-                    window.SnapMosaic.renderMosaic(container);
-                    bindCropPanning(container);
-                }
+        function updatePreview() {
+            var revision = ++previewRevision;
+            var container = document.getElementById('mosaic-preview');
+            var status = document.getElementById('mosaic-preview-status');
+            if (previewFrame) { previewFrame.remove(); previewFrame = null; }
+            status.textContent = '';
+            if (selectedIds.length === 0) {
+                container.replaceChildren();
+                container.removeAttribute('style');
+                container.removeAttribute('data-mosaic');
+                status.textContent = 'Add images to see preview.';
                 return;
             }
 
-            // Wall layouts: same markup core/parser.php emits, so the preview and the
-            // published essay hand the engines identical input. Shape comes from
-            // data-w/data-h, never the loaded image.
-            container.removeAttribute('data-mosaic');
-            container.removeAttribute('data-emphasis');
-            container.style.setProperty('--ss-gap', gap + 'px');
-            if (layout === 'masonry') container.style.setProperty('--ss-cols', '3');
-            if (layout === 'one-column') container.style.setProperty('--ss-cols', '1');
-            var html = '';
-            images.forEach(function (im) {
-                var dims = (im.width && im.height)
-                    ? ' data-w="' + im.width + '" data-h="' + im.height + '"' : '';
-                html += '<a class="ss-masonry-item" href="' + esc(im.full || im.src) + '">'
-                      + '<img src="' + esc(im.src) + '" alt=""' + dims + ' loading="lazy"></a>';
-            });
-            container.innerHTML = html;
+            var data = mosaicFields();
+            data.mosaic_id = mosaicId;
+            data.post_id = settings.postId;
+            status.textContent = 'Updating preview…';
+            ajax('preview_mosaic', data, function (resp) {
+                if (revision !== previewRevision) return;
+                if (!resp.ok) {
+                    container.replaceChildren();
+                    status.textContent = resp.error || 'Could not update the preview.';
+                    return;
+                }
 
-            // Square is native CSS Grid — no engine call. The other two relayout.
-            if (['columns', 'masonry', 'one-column'].includes(layout) && window.SSColumns) {
-                window.SSColumns.init(container);
+                // Let the active public skin lay out its own post column. No
+                // scripts run in this frame; the editor runs the shared engines
+                // on the prepared public mosaic at that measured width.
+                var frame = document.createElement('iframe');
+                frame.className = 'mosaic-preview-measure';
+                frame.setAttribute('sandbox', 'allow-same-origin');
+                frame.setAttribute('aria-hidden', 'true');
+                frame.tabIndex = -1;
+                frame.style.width = window.innerWidth + 'px';
+                frame.onload = function () {
+                    if (revision !== previewRevision) return;
+                    var block = frame.contentDocument.querySelector('.snap-mosaic[data-mosaic], .snap-mosaic-wall');
+                    if (block && block.clientWidth) {
+                        renderPublicMosaic(container, block);
+                        status.textContent = '';
+                    } else {
+                        container.replaceChildren();
+                        status.textContent = 'The active skin did not render a mosaic.';
+                    }
+                    frame.remove();
+                    previewFrame = null;
+                };
+                var skinDocument = new DOMParser().parseFromString(resp.html, 'text/html');
+                skinDocument.querySelectorAll('script').forEach(function (script) { script.remove(); });
+                frame.srcdoc = '<!doctype html>' + skinDocument.documentElement.outerHTML;
+                previewFrame = frame;
+                document.body.appendChild(frame);
+            }, function () {
+                if (revision !== previewRevision) return;
+                container.replaceChildren();
+                status.textContent = 'Could not update the preview.';
+            });
+        }
+
+        function renderPublicMosaic(container, block) {
+            var width = block.clientWidth;
+            Array.from(container.attributes).forEach(function (attribute) {
+                if (attribute.name !== 'id') container.removeAttribute(attribute.name);
+            });
+            Array.from(block.attributes).forEach(function (attribute) {
+                container.setAttribute(attribute.name, attribute.value);
+            });
+            container.style.width = width + 'px';
+            container.style.maxWidth = 'none';
+            container.replaceChildren();
+
+            if (container.hasAttribute('data-mosaic')) {
+                window.SnapMosaic.renderMosaic(container);
+                bindCropPanning(container);
+            } else {
+                var geometry = block.ownerDocument.defaultView.getComputedStyle(block);
+                container.style.width = block.getBoundingClientRect().width + 'px';
+                container.style.boxSizing = 'border-box';
+                [
+                    '--ss-cols', '--ss-column-width', '--ss-row-height', '--ss-square-cols',
+                    '--ss-gap', '--scroll-border-width', 'padding-left', 'padding-right',
+                    'font-family', 'font-size', 'line-height'
+                ].forEach(function (property) {
+                    container.style.setProperty(property, geometry.getPropertyValue(property));
+                });
+                block.querySelectorAll('.ss-masonry-item').forEach(function (item) {
+                    // Keep the public engine's tile class and dimensions without
+                    // nesting an editing button inside a navigable link.
+                    var tile = document.importNode(item, true);
+                    tile.removeAttribute('href');
+                    container.appendChild(tile);
+                });
+                if (container.classList.contains('ss-masonry')) window.SSColumns.init(container);
+                if (container.classList.contains('ss-scroll-wall')) window.SSRows.init(container);
             }
-            if (layout === 'rows'    && window.SSRows)    window.SSRows.init(container);
+
+            container.querySelectorAll('.mosaic-item, .ss-masonry-item').forEach(function (tile) {
+                tile.querySelector('img').draggable = false;
+                var remove = document.createElement('button');
+                remove.type = 'button';
+                remove.className = 'mosaic-preview-remove';
+                remove.setAttribute('aria-label', 'Remove photo from mosaic');
+                remove.textContent = '×';
+                tile.appendChild(remove);
+            });
+        }
+
+        function previewTile(event) {
+            return event.target.closest('.mosaic-item, .ss-masonry-item');
+        }
+
+        function selectedIndex(tile) {
+            return selectedIds.indexOf(Number(tile.querySelector('img').dataset.assetId));
+        }
+
+        function bindPreviewEdits(container) {
+            var sourceTile = null;
+            container.addEventListener('pointerdown', function (event) {
+                sourceTile = event.button === 0 && !event.altKey && !event.target.closest('button')
+                    ? previewTile(event) : null;
+            });
+            container.addEventListener('pointerup', function (event) {
+                var source = sourceTile;
+                var target = previewTile(event);
+                sourceTile = null;
+                if (!source || !target || source === target || !container.contains(source)) return;
+                var first = selectedIndex(source);
+                var second = selectedIndex(target);
+                if (first < 0 || second < 0 || first === second) return;
+                var a = source.getBoundingClientRect();
+                var b = target.getBoundingClientRect();
+                // COLD SNAP groups measured tiles within two CSS pixels on each
+                // axis and swaps the two indices, leaving other indices alone.
+                if (Math.abs(a.width - b.width) > 2 || Math.abs(a.height - b.height) > 2) {
+                    document.getElementById('mosaic-preview-status').textContent = 'Choose a tile of the same size to swap.';
+                    return;
+                }
+                [selectedIds[first], selectedIds[second]] = [selectedIds[second], selectedIds[first]];
+                renderSelected();
+                updatePreview();
+            });
+            container.addEventListener('click', function (event) {
+                event.preventDefault();
+                if (!event.target.closest('.mosaic-preview-remove')) return;
+                var index = selectedIndex(previewTile(event));
+                if (index !== -1) window.removeAsset(index);
+            });
         }
 
         function syncLayoutControls() {
             var wrap = document.getElementById('emphasis-wrap');
-            if (wrap) wrap.style.display = (currentLayout() === 'asymmetric') ? '' : 'none';
+            if (wrap) wrap.style.display = ['asymmetric', 'one-left', 'one-right', 'three-across', 'one-top'].includes(currentLayout()) ? '' : 'none';
         }
 
         // Same focal-point drag model used by the GRAMOFSMACK square crop.
         // Movement is enabled only on an axis where object-fit:cover overflows.
         function bindCropPanning(container) {
+            var images = JSON.parse(container.dataset.mosaic);
             container.querySelectorAll('.mosaic-item img').forEach(function (image) {
                 var frame = image.parentElement;
                 var id = image.getAttribute('data-asset-id');
-                var asset = allAssets[id];
-                if (!asset) return;
+                var asset = images.find(function (item) { return String(item.id) === id; });
+                if (!asset || !asset.width || !asset.height) return;
 
                 var scale = Math.max(
-                    frame.clientWidth / asset.naturalWidth,
-                    frame.clientHeight / asset.naturalHeight
+                    frame.clientWidth / asset.width,
+                    frame.clientHeight / asset.height
                 );
-                var rangeX = asset.naturalWidth * scale - frame.clientWidth;
-                var rangeY = asset.naturalHeight * scale - frame.clientHeight;
+                var rangeX = asset.width * scale - frame.clientWidth;
+                var rangeY = asset.height * scale - frame.clientHeight;
                 if (rangeX <= 1 && rangeY <= 1) return;
 
                 image.style.cursor = 'grab';
                 image.addEventListener('mousedown', function (e) {
+                    if (e.button !== 0 || !e.altKey) return;
                     e.preventDefault();
                     e.stopPropagation();
                     image.style.cursor = 'grabbing';
@@ -454,23 +534,17 @@
 
         // --- Save ---
         window.saveMosaic = function () {
-            var title = (document.getElementById('mosaic-title').value.trim() || 'Untitled Mosaic');
-            var gap   = currentGap();
             if (selectedIds.length === 0) { alert('Select at least one image.'); return; }
-
-            ajax('save_mosaic', {
-                mosaic_id: mosaicId,
-                title:     title,
-                asset_ids: JSON.stringify(selectedIds),
-                focus_positions: JSON.stringify(focusPositions),
-                gap:       gap,
-                emphasis:  (document.getElementById('mosaic-emphasis') || {}).value || 'natural',
-                layout:    (document.getElementById('mosaic-layout') || {}).value || 'asymmetric'
-            }, function (resp) {
+            var data = mosaicFields();
+            var snapshot = JSON.stringify(data);
+            data.mosaic_id = mosaicId;
+            ajax('save_mosaic', data, function (resp) {
                 if (resp.ok) {
+                    savedMosaic = snapshot;
                     mosaicId = resp.id;
                     document.getElementById('mosaic-shortcode').textContent = resp.shortcode;
-                    history.replaceState(null, '', 'smack-mosaics.php?edit=' + resp.id);
+                    var post = Number(settings.postId);
+                    history.replaceState(null, '', 'smack-mosaics.php?edit=' + resp.id + (post > 0 ? '&post=' + post : ''));
                 } else {
                     alert('Error: ' + (resp.error || 'Unknown error'));
                 }
@@ -478,7 +552,7 @@
         };
 
         // --- XHR helper ---
-        function ajax(action, data, cb) {
+        function ajax(action, data, cb, onFailure) {
             data.action = action;
             var body = Object.keys(data).map(function (k) {
                 return encodeURIComponent(k) + '=' + encodeURIComponent(data[k]);
@@ -487,7 +561,14 @@
             xhr.open('POST', 'smack-mosaics.php', true);
             xhr.setRequestHeader('Content-Type',  'application/x-www-form-urlencoded');
             xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
-            xhr.onload = function () { if (xhr.status === 200) cb(JSON.parse(xhr.responseText)); };
+            xhr.onload = function () {
+                if (xhr.status !== 200) { if (onFailure) onFailure(); return; }
+                var response;
+                try { response = JSON.parse(xhr.responseText); }
+                catch (error) { if (onFailure) onFailure(); return; }
+                cb(response);
+            };
+            if (onFailure) xhr.onerror = onFailure;
             xhr.send(body);
         }
 

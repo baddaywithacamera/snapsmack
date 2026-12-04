@@ -52,6 +52,22 @@ if (!str_contains($render(2), 'data-mirror-sections="0:3"')) {
 if (!str_contains((string)snapsmack_trusted_html($render(2)), 'data-mirror-sections="0:3"')) {
     throw new RuntimeException('The public content sanitizer must preserve the valid mirror group.');
 }
+$stored = $pdo->query('SELECT * FROM snap_mosaics WHERE id = 2')->fetch(PDO::FETCH_ASSOC);
+$preview = new SnapSmack($pdo, adminPreview: true, previewMosaic: $stored);
+if ($preview->parseContent('[mosaic:0]') !== $render(2)) {
+    throw new RuntimeException('The in-memory preview must use the same geometry as the saved shortcode.');
+}
+$publicParser = new SnapSmack($pdo, previewMosaic: $stored);
+if (str_contains($publicParser->parseContent('[mosaic:0]'), 'class="snap-mosaic"')) {
+    throw new RuntimeException('Only the admin preview may render the in-memory mosaic.');
+}
+$edited = array_replace($stored, ['asset_ids' => '[10,8]', 'mosaic_weights' => '{}', 'layout' => 'square']);
+$editedPreview = new SnapSmack($pdo, adminPreview: true, previewMosaic: $edited);
+$wall = (string)snapsmack_trusted_html($editedPreview->parseContent('[mosaic:0]'));
+preg_match_all('/data-asset-id="([0-9]+)"/', $wall, $previewIds);
+if ($previewIds[1] !== ['10', '8'] || $pdo->query('SELECT * FROM snap_mosaics WHERE id = 2')->fetch(PDO::FETCH_ASSOC) !== $stored) {
+    throw new RuntimeException('Wall editing must use the preview tile IDs and leave the saved row untouched.');
+}
 $malformed = '<div class="snap-mosaic" data-mirror-sections="0:3,invalid">Test</div>';
 if (str_contains((string)snapsmack_trusted_html($malformed), 'data-mirror-sections=')) {
     throw new RuntimeException('The content sanitizer must remove malformed mirror attributes.');
