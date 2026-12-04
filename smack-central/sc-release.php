@@ -14,6 +14,7 @@
 
 require_once __DIR__ . '/sc-auth.php';
 require_once __DIR__ . '/sc-release-sequence.php';
+require_once __DIR__ . '/sc-release-paths.php';   // SS-1784: evidence / runtime-PNG rules
 $sc_release_csrf = $_SESSION['sc_release_csrf'] ??= bin2hex(random_bytes(32));
 $sc_active_nav = 'sc-release.php';
 $sc_page_title = 'Release Packager';
@@ -809,9 +810,7 @@ function sc_build_release_zip(string $tag, string $zip_dest, array $include_file
                 return ['ok' => false, 'msg' => "BUILD REFUSED — dev path '{$zrel}' reached the release zip. Fix the exclude list; never ship dev directories (SECAUDIT 055)."];
             }
         }
-        if (sc_is_release_evidence_path($zrel)
-            || (strtolower(pathinfo($zrel, PATHINFO_EXTENSION)) === 'png'
-                && !str_starts_with($zrel, 'assets/') && !str_starts_with($zrel, 'skins/'))) {
+        if (sc_release_zip_path_is_evidence($zrel)) {   // sc-release-paths.php; SS-1784
             $dst->close();
             $src->close();
             @unlink($tmp_src);
@@ -853,10 +852,7 @@ function sc_build_release_zip(string $tag, string $zip_dest, array $include_file
     ];
 }
 
-/** Review captures are never runtime files, even when nested. */
-function sc_is_release_evidence_path(string $path): bool {
-    return preg_match('~(?:^|/)(?:_review|_continuity|tests|evidence|captures|[^/]+-captures)/~i', $path) === 1;
-}
+// sc_is_release_evidence_path() moved to sc-release-paths.php (SS-1784).
 
 /** Compare compressed file counts and payload size with the previous release. */
 function sc_release_zip_comparison(string $zip_path, string $previous_manifest): string {
