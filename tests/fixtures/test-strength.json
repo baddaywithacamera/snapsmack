@@ -3975,5 +3975,10 @@
         "thresholds": [
             64
         ]
+    },
+    "gallery-full-edit-link-regression.php": {
+        "assertions": 7,
+        "predicates": 9,
+        "thresholds": []
     }
 }
