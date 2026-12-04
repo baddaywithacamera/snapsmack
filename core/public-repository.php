@@ -627,16 +627,73 @@ final class SnapPublicRepository
      * preload.php ran, moved here unchanged except for the archive-exclusion
      * flag every other archive query here now honours.
      */
-    public function archiveFeaturedPosts(): array {
+    public function archiveFeaturedPosts(int $categoryId = 0, int $albumId = 0): array {
         $px = $this->postFilter('exclude_from_archive', 'p');
+        [$tx, $params] = $this->featuredPostTaxonomyScope($categoryId, $albumId);
         return $this->all(
             "SELECT p.id,p.title,p.slug,p.created_at,p.featured_image_id,
                     i.img_file,i.img_thumb_square,i.img_thumb_aspect,i.img_width,i.img_height
              FROM snap_posts p
              INNER JOIN snap_images i ON i.id=p.featured_image_id
              WHERE p.post_type='longform' AND p.status='published' AND i.img_status='published'
-               AND p.created_at <= NOW() AND i.img_date <= NOW(){$px}
-             ORDER BY p.id DESC"
+               AND p.created_at <= NOW() AND i.img_date <= NOW(){$px}{$tx}
+             ORDER BY p.id DESC", $params
+        );
+    }
+
+    /**
+     * SS-1774/1775. A featured-posts archive (STANLEY, WRITING WITH IMPACT)
+     * filtered to one category or album. A long-form post is IN a category
+     * when the post itself carries it -- smack-post-long.php saves the
+     * writer's picks to snap_post_cat_map / snap_post_album_map, and the
+     * single-post page lists exactly those -- or when its featured photograph
+     * does (snap_image_cat_map / snap_image_album_map, the PM's reading in
+     * room 12180). Either counts; neither alone would match what a reader sees.
+     */
+    private function featuredPostTaxonomyScope(int $categoryId, int $albumId): array {
+        $sql = '';
+        $params = [];
+        if ($categoryId > 0) {
+            $sql .= " AND (EXISTS (SELECT 1 FROM snap_post_cat_map pc WHERE pc.post_id=p.id AND pc.cat_id=?)
+                       OR EXISTS (SELECT 1 FROM snap_image_cat_map ic WHERE ic.image_id=i.id AND ic.cat_id=?))";
+            array_push($params, $categoryId, $categoryId);
+        }
+        if ($albumId > 0) {
+            $sql .= " AND (EXISTS (SELECT 1 FROM snap_post_album_map pa WHERE pa.post_id=p.id AND pa.album_id=?)
+                       OR EXISTS (SELECT 1 FROM snap_image_album_map ia WHERE ia.image_id=i.id AND ia.album_id=?))";
+            array_push($params, $albumId, $albumId);
+        }
+        return [$sql, $params];
+    }
+
+    /**
+     * The categories or albums a featured-posts archive can be filtered to:
+     * only those with at least one post archiveFeaturedPosts() would return
+     * for them, so a sidebar link never lands on an empty archive. Ordered by
+     * name, as publicCategories()/publicAlbums() are. Returns id, label and
+     * post_count (posts, which is what a blog reader counts).
+     */
+    public function featuredPostTaxonomy(string $kind): array {
+        if ($kind === 'categories') {
+            $table = 'snap_categories'; $label = 't.cat_name'; $where = ' WHERE t.show_in_archive=1';
+            $postMap = 'snap_post_cat_map'; $imageMap = 'snap_image_cat_map'; $key = 'cat_id';
+        } elseif ($kind === 'albums') {
+            $table = 'snap_albums'; $label = 't.album_name'; $where = '';
+            $postMap = 'snap_post_album_map'; $imageMap = 'snap_image_album_map'; $key = 'album_id';
+        } else {
+            return [];
+        }
+        $px = $this->postFilter('exclude_from_archive', 'p');
+        return $this->all(
+            "SELECT t.id, {$label} AS label, COUNT(DISTINCT p.id) AS post_count
+             FROM {$table} t
+             INNER JOIN snap_posts p ON p.post_type='longform' AND p.status='published' AND p.created_at <= NOW(){$px}
+             INNER JOIN snap_images i ON i.id=p.featured_image_id AND i.img_status='published' AND i.img_date <= NOW()
+             {$where}" . ($where === '' ? ' WHERE' : ' AND') . "
+               (EXISTS (SELECT 1 FROM {$postMap} pm WHERE pm.post_id=p.id AND pm.{$key}=t.id)
+                OR EXISTS (SELECT 1 FROM {$imageMap} im WHERE im.image_id=i.id AND im.{$key}=t.id))
+             GROUP BY t.id, {$label}
+             ORDER BY {$label} ASC, t.id ASC"
         );
     }
 
