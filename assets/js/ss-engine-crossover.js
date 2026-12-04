@@ -119,6 +119,9 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
     const preloadMs = 10 * 1000;
     const originals = new Map();
     let restoreCrossFavicon = function () {};
+    // Bumped by OLIVIA so a crossover still waiting out its ten seconds is
+    // called off rather than landing after the visitor changed their mind.
+    let crossToken = 0;
 
     function pageRefs() {
         const seen = new Set();
@@ -164,9 +167,12 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
         if (crossed || crossing) return;
         crossing = true;
         window.clearTimeout(timer);
+        const token = ++crossToken;
         const started = Date.now();
         fetchAlternates(pageRefs()).then(function (alternates) {
+            if (token !== crossToken) return;
             window.setTimeout(function () {
+                if (token !== crossToken) return;
                 if (!reducedMotion) {
                     page.classList.add('stanley-reality-tear');
                     body.classList.add('stanley-reality-tear');
@@ -185,6 +191,13 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
     }
 
     function crossBack() {
+        if (crossing && !crossed) {
+            // OLIVIA during the ten-second wait: call the crossover off.
+            crossToken++;
+            crossing = false;
+            schedule();
+            return;
+        }
         if (!crossed) return;
         originals.forEach(function (html, el) { el.innerHTML = html; });
         originals.clear();
@@ -205,7 +218,7 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
         input.className = 'ss-crossover-input';
         input.autocomplete = 'off';
         input.spellcheck = false;
-        input.setAttribute('aria-label', '?');
+        input.setAttribute('aria-label', 'Word');
         form.append(input);
         box.append(form);
         body.append(box);
