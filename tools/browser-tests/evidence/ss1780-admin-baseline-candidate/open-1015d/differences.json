@@ -1,0 +1,198 @@
+[
+  {
+    "file": "dashboard-1920.png",
+    "dimensions": {
+      "expected": [
+        1920,
+        1552
+      ],
+      "actual": [
+        1920,
+        1552
+      ]
+    },
+    "changed": 39
+  },
+  {
+    "file": "new-post-1920.png",
+    "dimensions": {
+      "expected": [
+        1920,
+        2440
+      ],
+      "actual": [
+        1920,
+        2440
+      ]
+    },
+    "changed": 39
+  },
+  {
+    "file": "archive-1920.png",
+    "dimensions": {
+      "expected": [
+        1920,
+        1196
+      ],
+      "actual": [
+        1920,
+        1196
+      ]
+    },
+    "changed": 39
+  },
+  {
+    "file": "settings-1920.png",
+    "dimensions": {
+      "expected": [
+        1920,
+        6824
+      ],
+      "actual": [
+        1920,
+        6824
+      ]
+    },
+    "changed": 39
+  },
+  {
+    "file": "media-1920.png",
+    "dimensions": {
+      "expected": [
+        1920,
+        1356
+      ],
+      "actual": [
+        1920,
+        1356
+      ]
+    },
+    "changed": 39
+  },
+  {
+    "file": "dashboard-1366.png",
+    "dimensions": {
+      "expected": [
+        1366,
+        1569
+      ],
+      "actual": [
+        1366,
+        1569
+      ]
+    },
+    "changed": 39
+  },
+  {
+    "file": "new-post-1366.png",
+    "dimensions": {
+      "expected": [
+        1366,
+        2472
+      ],
+      "actual": [
+        1366,
+        2472
+      ]
+    },
+    "changed": 39
+  },
+  {
+    "file": "archive-1366.png",
+    "dimensions": {
+      "expected": [
+        1366,
+        1016
+      ],
+      "actual": [
+        1366,
+        1016
+      ]
+    },
+    "changed": 39
+  },
+  {
+    "file": "settings-1366.png",
+    "dimensions": {
+      "expected": [
+        1366,
+        7032
+      ],
+      "actual": [
+        1366,
+        7032
+      ]
+    },
+    "changed": 39
+  },
+  {
+    "file": "media-1366.png",
+    "dimensions": {
+      "expected": [
+        1366,
+        1356
+      ],
+      "actual": [
+        1366,
+        1356
+      ]
+    },
+    "changed": 39
+  },
+  {
+    "file": "dashboard-768.png",
+    "dimensions": {
+      "expected": [
+        768,
+        2791
+      ],
+      "actual": [
+        768,
+        2791
+      ]
+    },
+    "changed": 39
+  },
+  {
+    "file": "archive-768.png",
+    "dimensions": {
+      "expected": [
+        768,
+        1646
+      ],
+      "actual": [
+        768,
+        1646
+      ]
+    },
+    "changed": 39
+  },
+  {
+    "file": "settings-768.png",
+    "dimensions": {
+      "expected": [
+        768,
+        8655
+      ],
+      "actual": [
+        768,
+        8655
+      ]
+    },
+    "changed": 39
+  },
+  {
+    "file": "media-768.png",
+    "dimensions": {
+      "expected": [
+        768,
+        1391
+      ],
+      "actual": [
+        768,
+        1391
+      ]
+    },
+    "changed": 39
+  }
+]
