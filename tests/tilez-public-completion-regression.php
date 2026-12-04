@@ -91,7 +91,9 @@ $expect(str_contains($assetRegistry, "if(isset(\$registry[\$handle]))")
 // old form was satisfied by any code that touched that column, including code
 // that ignored what it found. The person-name prohibitions below are the real
 // teeth of this rule and are untouched.
-$expect(str_contains($controller, 'snap_signature_resolve(')
+// SS-1778: the controller now calls snap_signature_resolve_ref(), the same
+// resolution returning a reference so a site-graphics default renders.
+$expect(str_contains($controller, 'snap_signature_resolve_ref(')
     && !str_contains($controller, "\$post['signature_image_id']")
     && !str_contains(strtolower($controller), 'mccormick')
     && !str_contains(strtolower($repository), 'mccormick'),

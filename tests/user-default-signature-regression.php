@@ -114,7 +114,7 @@ ox(snap_signature_resolve(['signature_light_image_id' => null], $blogSettings, '
     'unset author default falls back to blog default');
 $controller = (string)file_get_contents($root . '/core/smacktalk-public-controller.php');
 ox(str_contains($controller, 'default_signature_light_image_id, default_signature_dark_image_id')
-    && str_contains($controller, "snap_signature_resolve(\$signature_row, \$settings, 'light', \$author_row)"),
+    && str_contains($controller, "snap_signature_resolve_ref(\$signature_row, \$settings, 'light', \$author_row)"), // SS-1778
     'smacktalk-public-controller loads author defaults and passes $author_row to snap_signature_resolve');
 
 echo "\n{$pass} passed, {$fail} failed\n";
