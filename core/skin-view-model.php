@@ -791,9 +791,16 @@ function snapsmack_prepare_public_sidebar(PDO $pdo, array $settings, array $mani
     // "Log in" goes to TURDPRESS, the parody page, never the real admin.
     // On the plain-Kubrick Classic variant it starts hidden: there it shows
     // only if the owner has explicitly switched it on (PM room 12195).
+    //
+    // THE OWNER'S CHOICE IS THE SKIN-SCOPED KEY, NOT THE BARE ONE. Skin Admin
+    // saves "<skin>__meta_show_login"; snapsmack_apply_skin_settings() then
+    // copies it to the bare key AND fills the bare key with the manifest
+    // default when the owner never chose. So a bare key is present on every
+    // site and proves nothing -- the first build read it and Classic showed
+    // Log in on a fresh install (Codex, room 12213).
     $showLogin = array_key_exists('meta_show_login', $options) && (string)$options['meta_show_login'] === '1';
-    if ((string)($settings['active_skin_variant'] ?? '') === 'retro-classic' && !array_key_exists('meta_show_login', $settings)) {
-        $showLogin = false;
+    if ((string)($settings['active_skin_variant'] ?? '') === 'retro-classic') {
+        $showLogin = (string)($settings[$skinSlug . '__meta_show_login'] ?? '') === '1';
     }
     if ($showLogin) {
         $out['meta'][] = ['label' => 'Log in', 'url' => snap_route_url_raw('tp-admin')];

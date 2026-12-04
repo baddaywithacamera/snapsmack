@@ -3428,8 +3428,8 @@
         "thresholds": []
     },
     "stanley-sidebar-taxonomy-regression.php": {
-        "assertions": 70,
-        "predicates": 21,
+        "assertions": 77,
+        "predicates": 29,
         "thresholds": [
             2,
             2,

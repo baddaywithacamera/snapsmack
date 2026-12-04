@@ -214,10 +214,27 @@ $check('"Log in" never points at the real admin or its login slug',
     !preg_grep('~smack-admin|snap-in|login_slug~', array_column($meta(['login_slug' => 'snap-in']), 'url')));
 $check('the owner can hide each default', $meta(['meta_show_login' => '0']) === [['label' => 'Entries RSS', 'url' => '/rss']]
     && $meta(['meta_show_login' => '0', 'meta_show_rss' => '0']) === []);
-$check('on the Classic variant "Log in" starts hidden',
-    $meta(['active_skin_variant' => 'retro-classic']) === [['label' => 'Entries RSS', 'url' => '/rss']]);
-$check('and shows there only once the owner switches it on',
-    ($meta(['active_skin_variant' => 'retro-classic', 'meta_show_login' => '1'])[0]['label'] ?? '') === 'Log in');
+// Classic through the REAL settings path: index.php:134 runs
+// snapsmack_apply_skin_settings() first, which fills every bare option key
+// with its manifest default. The first build mistook that for an owner's
+// choice and showed Log in on a fresh Classic site (Codex, room 12213).
+require_once $root . '/core/skin-settings.php';
+$entry = static function (array $saved) use ($meta): array {
+    snapsmack_apply_skin_settings($saved, 'stanley');
+    return $meta($saved);
+};
+$labels = static fn(array $items): array => array_column($items, 'label');
+$check('fixture premise: the real settings path fills the bare key with the default',
+    (static function (): bool { $s = []; snapsmack_apply_skin_settings($s, 'stanley'); return ($s['meta_show_login'] ?? null) === '1'; })());
+$check('Classic, fresh install (owner never chose): "Log in" is hidden',
+    $labels($entry(['active_skin_variant' => 'retro-classic'])) === ['Entries RSS']);
+$check('Classic, owner switched it on: "Log in" shows',
+    $labels($entry(['active_skin_variant' => 'retro-classic', 'stanley__meta_show_login' => '1'])) === ['Log in', 'Entries RSS']);
+$check('Classic, owner switched it off: hidden',
+    $labels($entry(['active_skin_variant' => 'retro-classic', 'stanley__meta_show_login' => '0'])) === ['Entries RSS']);
+$check('not Classic, fresh: "Log in" shows by default; owner Hide hides it',
+    $labels($entry(['active_skin_variant' => 'retro-flicker'])) === ['Log in', 'Entries RSS']
+    && $labels($entry(['active_skin_variant' => 'retro-flicker', 'stanley__meta_show_login' => '0'])) === ['Entries RSS']);
 $check('the owner\'s own links appear after the defaults',
     $meta(['meta_show_login' => '0', 'meta_link_1_label' => 'Flickr', 'meta_link_1_url' => 'https://flickr.com/x', 'meta_link_3_label' => 'Colophon', 'meta_link_3_url' => '/colophon'])
     === [['label' => 'Entries RSS', 'url' => '/rss'], ['label' => 'Flickr', 'url' => 'https://flickr.com/x'], ['label' => 'Colophon', 'url' => '/colophon']]);
@@ -254,7 +271,25 @@ $check('the two lines come first, then the existing footer, which is kept (reord
     && str_contains($footerText, '© 2026 Fixture'));
 
 // --- TURDPRESS: a parody page that cannot take a password ---------------------------
-$tpHtml = (string)file_get_contents($root . '/tp-admin/index.html');
+$tpSource = (string)file_get_contents($root . '/tp-admin/index.php');
+// Run it as its own PHP process, the way a web request would, so its header()
+// calls do not collide with this test's output.
+$tpHtml = (string)shell_exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/tp-admin/index.php'));
+$tpPhp = (string)preg_replace('~/\*.*?\*/|//[^\n]*|<!--.*?-->~s', '', substr($tpSource, 0, (int)strpos($tpSource, '?>')));
+$check('its PHP reads no request data, opens no database or session, includes and writes nothing',
+    preg_match('~\$_(GET|POST|REQUEST|COOKIE|SERVER|SESSION|FILES|ENV)|require|include|PDO|mysqli|session_|file_put|fopen|fwrite|error_log|mail\s*\(~i', $tpPhp) === 0);
+$check('it sends the noindex header itself, so no folder .htaccess is needed',
+    str_contains($tpPhp, "header('X-Robots-Tag: noindex, nofollow')"));
+// THE CHECK THAT WOULD HAVE CAUGHT IT: sc-release.php ships only allowlisted
+// extensions, so an index.html or .htaccess never reaches an install.
+$release = (string)file_get_contents($root . '/smack-central/sc-release.php');
+preg_match('~\$allow_ext\s*=\s*\[([^\]]*)\]~', $release, $am);
+$allowExt = array_map(static fn($e) => trim($e, " '\""), explode(',', $am[1] ?? ''));
+$tpFiles = array_values(array_diff(scandir($root . '/tp-admin') ?: [], ['.', '..']));
+$unshipped = array_values(array_filter($tpFiles, static fn($f) => !in_array(strtolower(pathinfo($f, PATHINFO_EXTENSION)), $allowExt, true)));
+$check('fixture premise: the release allowlist was found (' . count($allowExt) . ' types)', in_array('php', $allowExt, true) && !in_array('html', $allowExt, true));
+$check('every TURDPRESS file is a type the release actually ships (unshipped: ' . implode(',', $unshipped) . ')',
+    $tpFiles !== [] && $unshipped === [] && in_array('index.php', $tpFiles, true));
 $tpJs = (string)file_get_contents($root . '/tp-admin/turdpress.js');
 $tpCode = (string)preg_replace('~/\*.*?\*/|//[^\n]*~s', '', $tpJs);
 $tp = new DOMDocument();
