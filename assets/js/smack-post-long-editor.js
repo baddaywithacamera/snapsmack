@@ -66,6 +66,11 @@ function updateLabelLong(labelId, dropId, defaultText) {
 }
 
 // --- MOSAIC INSERT ---
+function mosaicEsc(s) {
+    return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
 function openMosaicModal() {
     var modal = document.getElementById('mosaic-modal');
     var list  = document.getElementById('mosaic-modal-list');
@@ -85,14 +90,29 @@ function openMosaicModal() {
         }
         var html = '';
         mosaics.forEach(function (m) {
-            html += '<div onclick="insertMosaic(' + m.id + ')" style="'
+            var id = parseInt(m.id, 10) || 0;
+            // SS-1762: a strip of the mosaic's own photos, in saved order, so the
+            // row shows which mosaic it is. The photo ids ride on the tiles.
+            var photos = Array.isArray(m.photos) ? m.photos : [];
+            var strip = '';
+            photos.forEach(function (p) {
+                strip += '<img src="' + mosaicEsc(__ssPostLongBase + p.path) + '" data-image-id="' + (parseInt(p.id, 10) || 0) + '"'
+                       + ' class="img-contain" loading="lazy" alt=""'
+                       + ' style="width:56px;height:56px;object-fit:cover;border-radius:2px;flex:0 0 auto;">';
+            });
+            var more = (parseInt(m.photo_count, 10) || 0) - photos.length;
+            if (more > 0) strip += '<span style="font-size:11px;color:var(--dim);align-self:center;">+' + more + '</span>';
+            if (!strip) strip = '<span style="font-size:11px;color:var(--dim);">No photos</span>';
+            html += '<div class="mosaic-picker-row" data-mosaic-id="' + id + '" onclick="insertMosaic(' + id + ')" style="'
                   + 'cursor:pointer;padding:10px 14px;border:1px solid var(--border);border-radius:3px;'
-                  + 'margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;'
-                  + 'transition:background .15s;"'
+                  + 'margin-bottom:6px;transition:background .15s;"'
                   + ' onmouseover="this.style.background=\'var(--hover-bg)\'"'
                   + ' onmouseout="this.style.background=\'\'">'
-                  + '<span style="font-size:13px;">' + m.title + '</span>'
-                  + '<code style="font-size:11px;color:var(--dim);">[mosaic:' + m.id + ']</code>'
+                  + '<div style="display:flex;justify-content:space-between;align-items:center;">'
+                  + '<span style="font-size:13px;">' + mosaicEsc(m.title) + '</span>'
+                  + '<code style="font-size:11px;color:var(--dim);">[mosaic:' + id + ']</code>'
+                  + '</div>'
+                  + '<div class="mosaic-picker-photos" style="display:flex;gap:4px;margin-top:8px;overflow:hidden;">' + strip + '</div>'
                   + '</div>';
         });
         list.innerHTML = html;

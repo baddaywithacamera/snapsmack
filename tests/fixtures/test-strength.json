@@ -1671,6 +1671,11 @@
         "predicates": 9,
         "thresholds": []
     },
+    "longform-mosaic-picker-preview.test.js": {
+        "assertions": 26,
+        "predicates": 13,
+        "thresholds": []
+    },
     "longform-page-loads-the-engines-its-content-needs.php": {
         "assertions": 13,
         "predicates": 9,
@@ -1888,6 +1893,16 @@
             1200.01,
             69990,
             69990
+        ]
+    },
+    "mosaic-picker-rows-regression.php": {
+        "assertions": 14,
+        "predicates": 3,
+        "thresholds": [
+            3,
+            4,
+            8,
+            10
         ]
     },
     "mosaic-preview-browser.cjs": {
