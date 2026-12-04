@@ -771,8 +771,16 @@ function snapsmack_assets_required_by_content(array $response): array
     if ($haystack === '') return ['scripts' => [], 'styles' => []];
 
     $scripts = $styles = [];
-    if (strpos($haystack, 'snap-portfolio-gallery') !== false) {
+    $hasRows = preg_match('/<div\s+class="ss-scroll-wall snap-mosaic-wall\b/i', $haystack) === 1;
+    $hasColumns = preg_match('/<div\s+class="ss-masonry snap-mosaic-wall\b/i', $haystack) === 1;
+    if ($hasColumns || strpos($haystack, 'snap-portfolio-gallery') !== false) {
         $scripts[] = 'asset:public:ss-engine-columns';
+    }
+    if ($hasRows) {
+        $scripts[] = 'asset:public:ss-engine-rows';
+    }
+    if ($hasRows || $hasColumns) {
+        $styles[] = 'asset:public:ss-engine-scroll-wall';
     }
     // A mosaic comes in two rendered shapes (core/parser.php):
     //   - the wall layouts:  <div class="... snap-mosaic-wall">
