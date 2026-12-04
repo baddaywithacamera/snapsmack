@@ -28,6 +28,9 @@ require_once __DIR__ . '/core/db.php';
 require_once __DIR__ . '/core/parser.php';
 require_once __DIR__ . '/core/skin-settings.php';
 require_once __DIR__ . '/core/skin-view-model.php';
+// 1015D THE OTHER SIDE reference helpers (data-ref keys only; this page never
+// reads alternate text -- that leaves the server only through crossover.php).
+require_once __DIR__ . '/core/alternates.php';
 
 // SMACKBACK: silent stat check on public page loads (admin notified, visitor uninterrupted)
 // Load only the two settings we need; $settings isn't fully populated yet at this point.
@@ -403,6 +406,10 @@ try {
                 // prints from $settings on this same request.
                 require_once __DIR__ . '/core/skin-css-recompile.php';
                 snapsmack_public_css_refresh_if_stale($pdo, (string)$active_skin, $settings);
+                // 1015D THE OTHER SIDE: the references a crossover skin prints
+                // as data-ref (post and page titles and bodies, menu labels).
+                // A skin that does not declare crossover gets nothing added.
+                $_smacktalk = snapsmack_crossover_annotate_response(is_array($_active_manifest) ? $_active_manifest : [], $_smacktalk);
                 $_smacktalk_crop_circles = snapsmack_prepare_crop_circles(
                     $pdo,
                     $settings,
@@ -460,6 +467,8 @@ try {
                     // which these arrays do not call, and STANLEY rendered
                     // without it (Codex, room 12194).
                     'sidebar' => snapsmack_prepare_public_sidebar($pdo, $settings, is_array($_active_manifest) ? $_active_manifest : [], (string)$active_skin),
+                    // 1015D: the site title/tagline/description references.
+                    'xref' => snapsmack_crossover_site_refs(is_array($_active_manifest) ? $_active_manifest : []),
                 ]);
                 // The SMACKTALK controller exits here too, so it had the same
                 // silent hole: a converted SMACKTALK site recorded nothing.
@@ -680,6 +689,7 @@ try {
             'crop_circles' => $_crop_circles,
             'social_dock' => snapsmack_social_dock_model($_crop_circles, $_active_manifest),
             'sidebar' => snapsmack_prepare_public_sidebar($pdo, $settings, is_array($_active_manifest) ? $_active_manifest : [], (string)$active_skin),
+            'xref' => snapsmack_crossover_site_refs(is_array($_active_manifest) ? $_active_manifest : []),
         ]);
 
         // PHOTOGRAM's phone feed uses its historical ?format=json&p=N wire

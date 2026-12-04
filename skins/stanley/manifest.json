@@ -31,6 +31,7 @@
     "cover_aspect": "4/3",
     "archive_source": "featured-posts",
     "sidebar_widgets": "1",
+    "crossover": true,
     "features": {
         "supports_wall": false,
         "archive_layouts": [
@@ -51,7 +52,8 @@
     "smack-tag-infinite",
         "smack-footer",
         "smack-community",
-        "smack-other-side"
+        "smack-favicon",
+        "smack-crossover"
     ],
     "community_comments": "1",
     "community_likes": "0",

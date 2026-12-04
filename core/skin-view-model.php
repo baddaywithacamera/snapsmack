@@ -346,7 +346,13 @@ function snapsmack_prepare_skin_navigation(PDO $pdo, array $settings, array $man
     $is_carousel = (($settings['site_mode'] ?? '') === 'carousel');
     $route_aliases = snapsmack_public_route_aliases($settings, $manifest);
     $blogroll_enabled = ((string)($settings['blogroll_enabled'] ?? '1') !== '0');
-    $resolve = function (array $item) use (&$resolve, $pdo, $base, $strict_controller, $strict_smacktalk, $is_carousel, $route_aliases, $blogroll_enabled): ?array {
+    // 1015D THE OTHER SIDE: on a crossover skin each item carries its label's
+    // reference. Computed HERE because the resolved items below keep no id,
+    // so nothing downstream could work it out (Codex, room 12255). Every
+    // other skin's items keep exactly the shape they had.
+    require_once __DIR__ . '/alternates.php';
+    $crossover = snapsmack_crossover_enabled($manifest);
+    $resolve = function (array $item) use (&$resolve, $pdo, $base, $strict_controller, $strict_smacktalk, $is_carousel, $route_aliases, $blogroll_enabled, $crossover): ?array {
         if (isset($item['active']) && !$item['active']) return null;
         $type = (string)($item['type'] ?? 'custom');
         $label = (string)($item['label'] ?? '');
@@ -473,6 +479,15 @@ function snapsmack_prepare_skin_navigation(PDO $pdo, array $settings, array $man
             'target' => (($item['target'] ?? '') === '_blank') ? '_blank' : '',
             'children' => $children,
         ];
+        if ($crossover) {
+            // A saved menu item's own id; the built-in fallback menu has none,
+            // so it is keyed the way the Menu Manager's defaults are (home,
+            // blogroll, page_<slug>), and the key survives the owner saving it.
+            $menuKey = is_scalar($item['id'] ?? null) ? (string)$item['id']
+                : ($type === 'page' && trim((string)($item['slug'] ?? '')) !== '' ? 'page_' . (string)$item['slug'] : (string)$type);
+            $ref = snapsmack_alternate_ref('menu', strtolower($menuKey), 'label');
+            if ($ref !== '') $resolved['ref'] = $ref;
+        }
         // 'kind' IS CARRIED ONLY FOR SEARCH, so every other item's shape is
         // byte-for-byte what it was. A skin that does not read a new key
         // cannot be changed by one -- the same reasoning the response
@@ -736,6 +751,8 @@ function snapsmack_prepare_public_sidebar(PDO $pdo, array $settings, array $mani
     // Also printed by the Kubrick footer's "Entries (RSS)" line.
     $out['entries_rss_url'] = (defined('BASE_URL') ? BASE_URL : '/') . 'rss';
 
+    require_once __DIR__ . '/alternates.php';
+    $crossover = snapsmack_crossover_enabled($manifest);
     if ((string)($manifest['archive_source'] ?? '') === 'featured-posts') {
         try {
             $repository = new SnapPublicRepository($pdo);
@@ -745,7 +762,9 @@ function snapsmack_prepare_public_sidebar(PDO $pdo, array $settings, array $mani
                     $label = trim((string)($row['label'] ?? ''));
                     if ($id <= 0 || $label === '') continue;
                     $out[$kind][] = ['label' => $label, 'url' => snap_route_url_raw('archive', [$key => $id]),
-                        'count' => (int)($row['post_count'] ?? 0)];
+                        'count' => (int)($row['post_count'] ?? 0),
+                        // 1015D: the name's reference on a crossover skin, else ''.
+                        'ref' => $crossover ? snapsmack_alternate_ref($kind === 'categories' ? 'category' : 'album', (string)$id, 'name') : ''];
                 }
             }
             $names = ['January', 'February', 'March', 'April', 'May', 'June', 'July',

@@ -71,6 +71,7 @@ function snap_manage_delete_image(PDO $pdo, int $id): void {
         @unlink($img['img_file']);
     }
     $pdo->prepare("DELETE FROM snap_images WHERE id = ?")->execute([$id]);
+    require_once __DIR__ . '/core/alternates.php'; snapsmack_alternates_forget($pdo, 'image', $id); // 1015D: no orphaned alternate text
     $pdo->prepare("DELETE FROM snap_image_cat_map WHERE image_id = ?")->execute([$id]);
     $pdo->prepare("DELETE FROM snap_image_album_map WHERE image_id = ?")->execute([$id]);
     $pdo->prepare("DELETE FROM snap_comments WHERE img_id = ?")->execute([$id]);
@@ -105,6 +106,7 @@ function snap_manage_delete_post(PDO $pdo, int $pid): void {
     $pdo->prepare("DELETE FROM snap_collection_items WHERE item_type = 'post' AND item_id = ?")
         ->execute([$pid]);
     $pdo->prepare("DELETE FROM snap_posts WHERE id = ?")->execute([$pid]);
+    require_once __DIR__ . '/core/alternates.php'; snapsmack_alternates_forget($pdo, 'post', $pid); // 1015D: no orphaned alternate text
 }
 
 /**
@@ -174,6 +176,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['purge_orphans'])) {
         $pdo->prepare("DELETE FROM snap_trigrams WHERE post_id_1 = ? OR post_id_2 = ? OR post_id_3 = ?")->execute([$pid, $pid, $pid]);
         $pdo->prepare("DELETE FROM snap_collection_items WHERE item_type = 'post' AND item_id = ?")->execute([$pid]);
         $pdo->prepare("DELETE FROM snap_posts WHERE id = ?")->execute([$pid]);
+        require_once __DIR__ . '/core/alternates.php'; snapsmack_alternates_forget($pdo, 'post', $pid); // 1015D: no orphaned alternate text
     }
     header('Location: smack-manage.php?msg=orphans_purged&count=' . count($orphans));
     exit;

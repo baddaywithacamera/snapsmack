@@ -216,9 +216,11 @@ function px_delete_status(PDO $pdo, int $postId, array $token): ?array {
         $pdo->prepare('DELETE FROM snap_post_images WHERE post_id=?')->execute([$postId]);
         foreach($images as$image){$id=(int)$image['image_id'];$r=$pdo->prepare('SELECT COUNT(*) FROM snap_post_images WHERE image_id=?');$r->execute([$id]);if((int)$r->fetchColumn()>0)continue;
             $pdo->prepare('DELETE FROM snap_image_cat_map WHERE image_id=?')->execute([$id]);$pdo->prepare('DELETE FROM snap_image_album_map WHERE image_id=?')->execute([$id]);$pdo->prepare('DELETE FROM snap_comments WHERE img_id=?')->execute([$id]);$pdo->prepare('DELETE FROM snap_oauth_media WHERE image_id=?')->execute([$id]);$pdo->prepare('DELETE FROM snap_images WHERE id=?')->execute([$id]);
+            require_once __DIR__ . '/core/alternates.php'; snapsmack_alternates_forget($pdo, 'image', $id); // 1015D: no orphaned alternate text
             foreach(['img_file','img_thumb_square','img_thumb_aspect']as$key)if(!empty($image[$key]))$files[]=(string)$image[$key];
         }
         $pdo->prepare('DELETE FROM snap_trigrams WHERE post_id_1=? OR post_id_2=? OR post_id_3=?')->execute([$postId,$postId,$postId]);$pdo->prepare("DELETE FROM snap_collection_items WHERE item_type='post' AND item_id=?")->execute([$postId]);$pdo->prepare('DELETE FROM snap_posts WHERE id=?')->execute([$postId]);$pdo->commit();
+        require_once __DIR__ . '/core/alternates.php'; snapsmack_alternates_forget($pdo, 'post', $postId); // 1015D: no orphaned alternate text
     } catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
     foreach(array_unique($files)as$file)snap_pixelix_unlink_upload(__DIR__,$file);
     require_once __DIR__ . '/core/fediverse-kick.php';sv_kick_delivery();return $status;
