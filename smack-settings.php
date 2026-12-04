@@ -18,6 +18,7 @@ require_once 'core/auth-smack.php';
 require_once 'core/ste-client.php';
 require_once 'core/client-ip.php';
 require_once 'core/pocket-album-share-control.php';
+require_once 'core/texture-catalogue.php';      // public texture catalogue switch
 require_once 'core/signature-contract.php';   // this blog's default signature
 
 // Separate POST action: test saved settings without saving the main form.
@@ -278,6 +279,13 @@ if (isset($_POST['save_settings'])) {
         smack_require_admin();
         $_POST['settings'][$sig_default_key] =
             snap_signature_default_ref_sanitise($_POST['settings'][$sig_default_key]);   // SS-1778: keeps "asset:N"
+    }
+    // Public texture catalogue: only '1' opens it (core/texture-catalogue.php).
+    // Admin only: it decides whether this site's catalogue answers without a key.
+    if (isset($_POST['settings'][SNAP_TEXTURE_CATALOGUE_PUBLIC_KEY])) {
+        smack_require_admin();
+        $_POST['settings'][SNAP_TEXTURE_CATALOGUE_PUBLIC_KEY] =
+            snap_texture_catalogue_sanitise($_POST['settings'][SNAP_TEXTURE_CATALOGUE_PUBLIC_KEY]);
     }
     // update_track: only 'stable' or 'dev' are valid; anything else silently collapses to 'stable'.
     if (isset($_POST['settings']['update_track']) && !in_array($_POST['settings']['update_track'], ['stable', 'dev'], true)) {
@@ -804,6 +812,14 @@ include 'core/sidebar.php';
                     <select name="settings[download_link_required]">
                         <option value="0" <?php echo (($settings['download_link_required'] ?? '0') == '0') ? 'selected' : ''; ?>>NO — OPTIONAL</option>
                         <option value="1" <?php echo (($settings['download_link_required'] ?? '0') == '1') ? 'selected' : ''; ?>>YES — BLOCK PUBLISH IF MISSING</option>
+                    </select>
+                </div>
+
+                <div class="lens-input-wrapper">
+                    <label>SHARE PHOTOS AS A PUBLIC TEXTURE CATALOGUE? <span class="field-tip" data-tip="When YES, anyone using SNAP SLAPPER can browse this site's published photographs and add them as texture layers, without an API key. Your image files are already public; this opens the list. Off on every site unless you turn it on.">ⓘ</span></label>
+                    <select name="settings[texture_catalogue_public]">
+                        <option value="0" <?php echo (($settings['texture_catalogue_public'] ?? '0') !== '1') ? 'selected' : ''; ?>>NO — OWNER'S KEY ONLY</option>
+                        <option value="1" <?php echo (($settings['texture_catalogue_public'] ?? '0') === '1') ? 'selected' : ''; ?>>YES — OPEN TO EVERY SNAP SLAPPER USER</option>
                     </select>
                 </div>
 
