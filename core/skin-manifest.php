@@ -302,11 +302,12 @@ function snapsmack_normalize_skin_manifest(array $input, string $slug = ''): arr
 function snapsmack_normalize_manifest_options(mixed $options, string $slug): array {
     if (!is_array($options)) return [];
 
-    $types = ['color', 'hidden', 'image', 'range', 'range_numeric', 'select', 'text', 'asset'];
+    // 'textarea': multi-line owner text, e.g. the TURDPRESS jokes (SS-1781).
+    $types = ['color', 'hidden', 'image', 'range', 'range_numeric', 'select', 'text', 'asset', 'textarea'];
     $fields = [
         'accept', 'admin_page', 'css_var', 'default', 'font_filter', 'help',
         'font_source', 'hint', 'inherit_label', 'is_font', 'is_greyscale', 'label', 'max', 'min', 'min_height',
-        'min_width', 'no_size_slider', 'options', 'property', 'section',
+        'min_width', 'no_size_slider', 'options', 'property', 'rows', 'section',
         'selector', 'show_when', 'size', 'step', 'sz_key_override', 'type',
         'unit', 'uppercase', 'lowercase', 'capitalize',
     ];
