@@ -127,6 +127,8 @@ exit;
 // ─────────────────────────────────────────────────────────────────────────────
 function sso_fail(string $reason, string $destination = 'admin'): void {
     global $settings;
+    // The login answers at this site's own address once one is chosen (SS-1677).
+    require_once __DIR__ . '/core/login-address.php';
     header('Referrer-Policy: no-referrer');
     $site_name = htmlspecialchars($settings['site_name'] ?? 'SnapSmack');
     http_response_code(403);
@@ -136,7 +138,7 @@ function sso_fail(string $reason, string $destination = 'admin'): void {
     h2{color:#f44336;margin-top:0;letter-spacing:2px;} p{color:#888;line-height:1.6;}
     a{color:#aaa;}</style></head><body>
     <div class="box"><h2>' . ($destination === 'fedboard' ? 'FEDBOARD COULD NOT SWITCH SITES' : 'SSO FAILED') . '</h2><p>' . htmlspecialchars($reason) . '</p>
-    <p><a href="snap-in">LOG IN MANUALLY</a></p></div></body></html>';
+    <p><a href="' . htmlspecialchars(snapsmack_login_slug(is_array($settings) ? $settings : []), ENT_QUOTES) . '">LOG IN MANUALLY</a></p></div></body></html>';
     exit;
 }
 // ===== SNAPSMACK EOF =====
