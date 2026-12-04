@@ -492,7 +492,7 @@ try {
                     'skin_presentation' => snapsmack_skin_presentation($settings, (string)$active_skin),
                     'archive_layout' => (string)($settings['archive_layout'] ?? 'square'),
                     'owner_custom_code' => snapsmack_owner_custom_code($settings),
-                    'registered_assets' => $_registered_skin_assets,
+                    'registered_assets' => $_registered_skin_assets + ['config' => true], // SS-1042: settings reach strict pages
                     'footer' => snapsmack_prepare_public_footer($settings, $_active_manifest),
                     'crop_circles' => $_smacktalk_crop_circles,
                     'social_dock' => snapsmack_social_dock_model($_smacktalk_crop_circles, $_active_manifest),
@@ -718,7 +718,7 @@ try {
                 $settings, (string)($settings['archive_thumb_style'] ?? 'cropped')),
             'search_dock' => snapsmack_gram_search_dock_presentation($settings),
             'owner_custom_code' => snapsmack_owner_custom_code($settings),
-            'registered_assets' => $_registered_skin_assets,
+            'registered_assets' => $_registered_skin_assets + ['config' => true], // SS-1042: settings reach strict pages
             'footer' => snapsmack_prepare_public_footer($settings, $_active_manifest),
             'slickr_profile' => $active_skin === 'slickr' ? snapsmack_prepare_slickr_profile($pdo, $settings, $_public['navigation'] ?? []) : [],
             'crop_circles' => $_crop_circles,
