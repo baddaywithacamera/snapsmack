@@ -1028,6 +1028,19 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
         }
     } elseif ($name === 'registered-assets') {
         $assets=is_array($data['assets']??null)?$data['assets']:[];
+        // SS-1042: the owner's saved settings (SNAP_BASE_URL, SNAP_SITE_MODE,
+        // the PWA registration and SMACK_CONFIG), printed by the same code as
+        // classic pages (core/public-config.php). Only when the view asks:
+        // index.php sets config on public and SMACKTALK pages; a skin page
+        // (core/skin-pages.php) does not, so it loads only what it names.
+        // First, and without defer, so the globals exist before any engine.
+        if (($assets['config'] ?? false) === true) {
+            require_once __DIR__ . '/public-config.php';
+            $html .= snapsmack_public_config_markup(
+                is_array($GLOBALS['settings'] ?? null) ? $GLOBALS['settings'] : [],
+                defined('BASE_URL') ? (string)BASE_URL : '/',
+                defined('SNAPSMACK_VERSION_SHORT') ? (string)SNAPSMACK_VERSION_SHORT : '');
+        }
         foreach(($assets['styles']??[]) as $url)$html.='<link rel="stylesheet" href="'.snap_escape_url($url).'">';
         foreach(($assets['scripts']??[]) as $url)$html.='<script src="'.snap_escape_url($url).'" defer></script>';
         // Strict pages do not include the legacy footer. Keep telemetry in the
