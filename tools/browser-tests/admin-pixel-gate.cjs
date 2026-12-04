@@ -45,7 +45,10 @@ async function captureTabletComposer(page, browser, filename) {
         const top = await page.evaluate(async ({ bodyScroll, top }) => {
             const scroller = bodyScroll ? document.body : document.scrollingElement;
             scroller.scrollTo({ top, behavior: 'instant' });
-            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            // Wait for the scrolled frame to paint before requesting a tile.
+            for (let frame = 0; frame < 3; frame++) {
+                await new Promise(resolve => requestAnimationFrame(resolve));
+            }
             return scroller.scrollTop;
         }, { bodyScroll, top: Math.max(0, covered - 128) });
         const end = Math.min(height, top + visibleHeight);
