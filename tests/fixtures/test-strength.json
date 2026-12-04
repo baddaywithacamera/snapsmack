@@ -2041,6 +2041,14 @@
         "predicates": 4,
         "thresholds": []
     },
+    "other-side-admin-regression.php": {
+        "assertions": 20,
+        "predicates": 17,
+        "thresholds": [
+            2,
+            2
+        ]
+    },
     "other-side-alternates-regression.php": {
         "assertions": 40,
         "predicates": 31,

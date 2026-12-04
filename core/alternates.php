@@ -196,6 +196,82 @@ function snapsmack_alternates_resolve(PDO $pdo, array $refs, array $settings, ca
     return $out;
 }
 
+// --- ticket D: the owner's admin -------------------------------------------------
+// The ONLY other readers and writers of alternate text: the THE OTHER SIDE
+// admin screen (smack-other-side.php) and the long-form post editor. Both are
+// authenticated admin pages; no public surface ever calls these.
+
+/** Every stored alternate, [ref => ['text' => …, 'source' => 'owner'|'ai']]. */
+function snapsmack_alternates_all(PDO $pdo): array
+{
+    $out = [];
+    try {
+        $rows = $pdo->query('SELECT entity_type, entity_key, field, alt_text, source FROM snap_alternates')->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable $e) {
+        return [];
+    }
+    foreach ($rows as $row) {
+        $ref = snapsmack_alternate_ref((string)$row['entity_type'], (string)$row['entity_key'], (string)$row['field']);
+        if ($ref !== '') $out[$ref] = ['text' => (string)$row['alt_text'], 'source' => (string)$row['source']];
+    }
+    return $out;
+}
+
+/**
+ * Save an owner's form, [ref => text]. Only a field whose text CHANGED is
+ * written, so re-saving a page full of AI alternates leaves them AI (an
+ * owner's later "regenerate" can still replace them); an edited one becomes
+ * the owner's and AI never overwrites it again. Empty text removes the
+ * alternate. Malformed references are ignored. Returns how many changed.
+ */
+function snapsmack_alternates_save_form(PDO $pdo, array $input): int
+{
+    $existing = snapsmack_alternates_all($pdo);
+    $changed = 0;
+    foreach ($input as $ref => $text) {
+        if (!is_string($ref) || !is_string($text)) continue;
+        $parsed = snapsmack_alternate_ref_parse($ref);
+        if ($parsed === null) continue;
+        $text = str_replace(["\r\n", "\r"], "\n", $text);
+        if (trim($text) === trim((string)($existing[$ref]['text'] ?? ''))) continue;
+        [$type, $key, $field] = $parsed;
+        if (snapsmack_alternate_set($pdo, $type, $key, $field, $text, 'owner')) $changed++;
+    }
+    return $changed;
+}
+
+/**
+ * The long-form post editor's THE OTHER SIDE box: the alternate title and body
+ * for one post. Only fields that were actually submitted are considered, so a
+ * save from a skin that shows no box (the fields are absent) never touches
+ * the post's alternates. The body goes through $toHtml, the same converter
+ * the editor applies to the post's own text (smack_autop_long), so it is
+ * stored and rendered exactly as a post body is. Returns how many changed.
+ */
+function snapsmack_post_alternates_save(PDO $pdo, int $postId, array $request, callable $toHtml): int
+{
+    if ($postId <= 0) return 0;
+    $input = [];
+    if (array_key_exists('alt_post_title', $request) && is_string($request['alt_post_title'])) {
+        $input['p' . $postId . '.t'] = $request['alt_post_title'];
+    }
+    if (array_key_exists('alt_post_body', $request) && is_string($request['alt_post_body'])) {
+        $body = $request['alt_post_body'];
+        $input['p' . $postId . '.b'] = trim($body) === '' ? '' : (string)$toHtml($body);
+    }
+    return $input ? snapsmack_alternates_save_form($pdo, $input) : 0;
+}
+
+/** The active skin's manifest, for the admin's crossover gate. */
+function snapsmack_crossover_active_manifest(array $settings, string $root): array
+{
+    $slug = preg_replace('/[^a-z0-9_-]/', '', strtolower((string)($settings['active_skin'] ?? '')));
+    if ($slug === '' || !is_file($root . '/skins/' . $slug . '/manifest.json')) return [];
+    require_once __DIR__ . '/skin-manifest.php';
+    $m = snapsmack_load_manifest($root . '/skins/' . $slug . '/manifest.json');
+    return is_array($m) ? $m : [];
+}
+
 /** Does this skin's manifest declare THE OTHER SIDE crossover? */
 function snapsmack_crossover_enabled(array $manifest): bool
 {
