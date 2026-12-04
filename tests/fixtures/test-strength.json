@@ -3042,8 +3042,8 @@
         ]
     },
     "skin-packager-refuses-off-series-regression.php": {
-        "assertions": 87,
-        "predicates": 44,
+        "assertions": 89,
+        "predicates": 45,
         "thresholds": [
             2,
             2,

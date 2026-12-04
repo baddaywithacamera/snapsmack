@@ -308,6 +308,21 @@ $check('--output with no directory is an error', $code !== 0);
 [$code, $output] = $raw(['tilez', '--output=']);
 $check('--output= with nothing after it is an error', $code !== 0);
 
+// INSIDE means the checkout itself or a path under it, at a FOLDER BOUNDARY.
+// A plain string prefix called the packager's correct default, the sibling
+// folder <checkout>-builds, "inside" the checkout, because "C:/x/snapsmack"
+// is a prefix of "C:/x/snapsmack-builds" (Codex, room 12445). Case is folded
+// on Windows, where paths are case-insensitive.
+$packagerPathInside = static function (string $path, string $root): bool {
+    $fold = static fn(string $p): string => DIRECTORY_SEPARATOR === chr(92) ? strtolower($p) : $p;
+    $path = rtrim($fold($path), '/');
+    $root = rtrim($fold($root), '/');
+    return $root !== '' && ($path === $root || str_starts_with($path, $root . '/'));
+};
+$check('the inside rule respects folder boundaries: a sibling "-builds" folder is NOT inside',
+    !$packagerPathInside('C:/x/snapsmack-builds', 'C:/x/snapsmack')
+    && $packagerPathInside('C:/x/snapsmack/sub/dir', 'C:/x/snapsmack')
+    && $packagerPathInside('C:/x/snapsmack', 'C:/x/snapsmack/'));
 // The default must resolve OUTSIDE the repository. Run from a git worktree, the
 // first version resolved to .claude/worktrees/snapsmack-builds -- inside the
 // repository's own internals, which is the scatter this change exists to stop.
@@ -317,7 +332,7 @@ if (preg_match('~default is (.+?)\.?$~m', $output, $m) === 1) {
     $normalised = str_replace('\\', '/', $defaultPath);
     $rootNorm = str_replace('\\', '/', (string)realpath($root));
     $check('the default output directory is OUTSIDE the checkout: ' . $defaultPath,
-        $normalised !== '' && strncmp($normalised, $rootNorm, strlen($rootNorm)) !== 0);
+        $normalised !== '' && !$packagerPathInside($normalised, $rootNorm));
     $check('and not inside the repository internals either',
         !str_contains($normalised, '/.claude/') && !str_contains($normalised, '/.git/'));
     // The no-git run below must MATCH this. It said "must NOT match" until
@@ -464,7 +479,7 @@ if (preg_match('~default is (.+?)\.?$~m', $output, $m) === 1) {
     $noGitDefault = str_replace(chr(92), '/', trim($m[1], " .\t\r\n"));
     $rootNorm = str_replace(chr(92), '/', (string)realpath($root));
     $check('WITHOUT GIT the default is still outside the checkout: ' . $noGitDefault,
-        $noGitDefault !== '' && strncmp($noGitDefault, $rootNorm, strlen($rootNorm)) !== 0);
+        $noGitDefault !== '' && !$packagerPathInside($noGitDefault, $rootNorm));
     $check('and carries no .claude segment', !str_contains($noGitDefault, '/.claude'));
     $check('and no worktrees segment', !str_contains($noGitDefault, '/worktrees'));
     $check('and no .git segment', !str_contains($noGitDefault, '/.git'));
