@@ -313,8 +313,16 @@ $check('"Lost your innocence?" links to snapsmack.ca (Sean, room 12188)',
 $check('the approved TURDPRESS logo is available as a PNG and renders in the 84-pixel slot',
     $tx->query('//h1//img[@src="tp-logo.png" and @width="84" and @height="84"]')->length === 1
     && (getimagesize($root . '/tp-admin/tp-logo.png')[2] ?? null) === IMAGETYPE_PNG);
-$check('the jokes say they are placeholders until Sean replaces them',
-    preg_match_all('~PLACEHOLDER JOKE~', $tpCode) >= 1);
+// Sean's pick (room, 2026-12-04): twenty jokes, every one an ERROR line, and
+// no placeholder wording anywhere a visitor could see it.
+$tpJokes = preg_match('~var jokes = (\[.*?\]);~s', $tpJs, $tpM) ? json_decode($tpM[1], true) : null;
+$check('TURDPRESS carries the twenty picked jokes, each an ERROR line',
+    is_array($tpJokes) && count($tpJokes) === 20
+    && count(array_filter($tpJokes, static fn($j): bool => is_string($j) && str_starts_with($j, 'ERROR: '))) === 20);
+$check('and no PLACEHOLDER or "awaiting Sean" text ships in the page or its script',
+    !preg_match('~PLACEHOLDER|awaiting Sean~i', $tpJs . (string)file_get_contents($root . '/tp-admin/index.php')));
+$check('the draft Sean dropped (a fake successful login) is not among them',
+    is_array($tpJokes) && !in_array(true, array_map(static fn($j): bool => str_contains((string)$j, 'Logged in successfully'), $tpJokes), true));
 $guard = (string)file_get_contents($root . '/core/htaccess-template');
 preg_match('~RewriteRule \^\(([^)]*wp-login[^)]*)\)~', $guard, $g);
 $check('tp-admin is NOT in the probe guard that bans an IP for 30 days',
