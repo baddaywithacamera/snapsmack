@@ -2679,8 +2679,8 @@
         "thresholds": []
     },
     "release-ships-no-screenshots-regression.php": {
-        "assertions": 29,
-        "predicates": 26,
+        "assertions": 45,
+        "predicates": 23,
         "thresholds": [
             2,
             2
