@@ -1575,9 +1575,14 @@ try {
             }
         }
 
-        // Block PHP execution inside the uploads directory
-        $htaccess_content = "<FilesMatch \"\\.php$\">\n    Order Deny,Allow\n    Deny from all\n</FilesMatch>\n";
-        @file_put_contents(__DIR__ . '/img_uploads/.htaccess', $htaccess_content);
+        // Block PHP execution inside the uploads directory. SS-1154: this used
+        // to write a bare Apache 2.2 "Order Deny,Allow" block, which is a FATAL
+        // .htaccess error where mod_access_compat is not loaded, so every photo
+        // in img_uploads answered 500 until the first upload rewrote the file.
+        // Write the canonical guard instead -- the same one image ingest keeps
+        // current (core/image-ingest.php) -- which wraps both forms in IfModule.
+        require_once __DIR__ . '/core/upload-execution-guard.php';
+        snapsmack_write_upload_execution_guard(__DIR__ . '/img_uploads');
 
         // Generate or append SnapSmack rules to root .htaccess
         // Uses a marker comment so we can detect if our rules are already present
