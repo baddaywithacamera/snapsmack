@@ -21,6 +21,7 @@ const viewports = [
 ];
 const baselineRoot = path.join(__dirname, 'baselines', 'admin');
 const fixtureTime = new Date('2026-10-01T18:00:00Z');
+const fixtureFooterVersion = '0.7.1014D';
 
 async function openPage(page, origin, route) {
     const response = await page.goto(origin + route, { waitUntil: 'load' });
@@ -74,7 +75,7 @@ async function captureTabletComposer(page, browser, filename) {
     }
 }
 
-async function capture(browser, origin, output) {
+async function capture(browser, origin, output, sourceVersion) {
     await fs.mkdir(output, { recursive: true });
     const context = await browser.newContext({
         deviceScaleFactor: 1, locale: 'en-CA', timezoneId: 'America/Edmonton',
@@ -114,6 +115,21 @@ async function capture(browser, origin, output) {
                         input.value = '2026-10-01T12:00';
                     });
                 }
+                // Check what the CMS actually printed, then pin just the
+                // version token. The footer's remaining text and geometry
+                // still participate in the exact pixel comparison.
+                const footerVersion = await page.locator('#admin-universal-footer > .footer-right')
+                    .evaluate((footer, { sourceVersion, fixtureVersion }) => {
+                        const text = footer.firstChild;
+                        if (text?.nodeType !== Node.TEXT_NODE) return null;
+                        const pattern = /^(\s*SNAPSMACK\s+[A-Z]+\s+)(\d+\.\d+\.\d+D?)(?=\s+©)/;
+                        const found = text.nodeValue.match(pattern)?.[2];
+                        if (found === sourceVersion) {
+                            text.nodeValue = text.nodeValue.replace(pattern, (_, prefix) => prefix + fixtureVersion);
+                        }
+                        return found ?? null;
+                    }, { sourceVersion, fixtureVersion: fixtureFooterVersion });
+                assert.equal(footerVersion, sourceVersion, `Unexpected footer version on ${route}`);
                 await page.evaluate(async () => {
                     await document.fonts.ready;
                     for (const img of document.images) {
@@ -200,6 +216,11 @@ async function main() {
     const outputRoot = path.resolve(output);
     const relativeToBaselines = path.relative(baselineRoot, outputRoot);
     assert.ok(relativeToBaselines.startsWith('..' + path.sep), 'Capture outside the baseline directory');
+    const constants = await fs.readFile(path.join(__dirname, '../../core/constants.php'), 'utf8');
+    const sourceVersion = constants.match(
+        /^\s*define\(\s*['"]SNAPSMACK_VERSION_SHORT['"]\s*,\s*['"](\d+\.\d+\.\d+D?)['"]\s*\);/m,
+    )?.[1];
+    assert.ok(sourceVersion, 'Expected the core build version in core/constants.php');
     const browser = await chromium.launch();
     try {
         const environment = { chrome: browser.version(), os: os.release(), platform: process.platform, arch: process.arch };
@@ -210,9 +231,9 @@ async function main() {
             const approved = JSON.parse(await fs.readFile(path.join(baselineRoot, 'environment.json'), 'utf8'));
             assert.deepEqual(environment, approved, 'Use the same browser and OS as the approved baselines');
         }
-        await capture(browser, origin, actual);
+        await capture(browser, origin, actual, sourceVersion);
         const expected = mode === '--candidate' ? path.join(outputRoot, 'repeat') : baselineRoot;
-        if (mode) await capture(browser, origin, expected);
+        if (mode) await capture(browser, origin, expected, sourceVersion);
         const results = await compare(browser, expected, actual, path.join(outputRoot, 'differences'));
         assert.equal(results.length, 0, `Admin pixel differences: ${outputRoot}`);
         if (mode) await fs.writeFile(path.join(actual, 'environment.json'), JSON.stringify(environment, null, 2) + '\n');
