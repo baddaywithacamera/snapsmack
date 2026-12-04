@@ -39,6 +39,17 @@
     var button = document.getElementById('tp-submit');
     var box = document.getElementById('tp-error');
     if (!button || !box) return;
+    // SS-1781: the site owner's own jokes, one per line in the skin settings,
+    // printed by index.php as a JSON list on the box. If there are any, ONLY
+    // they are shown, looping in order; otherwise the built-in list above.
+    // Shown with textContent like the built-ins, so no HTML in them renders.
+    try {
+        var own = JSON.parse(box.getAttribute('data-jokes') || '[]');
+        if (Array.isArray(own)) {
+            own = own.filter(function (j) { return typeof j === 'string' && j.trim() !== ''; });
+            if (own.length) jokes = own;
+        }
+    } catch (e) { /* unreadable list: keep the built-in jokes */ }
     var next = 0;
     button.addEventListener('click', function () {
         box.textContent = jokes[next % jokes.length];

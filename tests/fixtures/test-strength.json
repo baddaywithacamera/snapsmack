@@ -3491,9 +3491,10 @@
         "thresholds": []
     },
     "stanley-sidebar-taxonomy-regression.php": {
-        "assertions": 80,
-        "predicates": 32,
+        "assertions": 82,
+        "predicates": 37,
         "thresholds": [
+            2,
             2,
             2,
             3,
@@ -3968,5 +3969,12 @@
         "assertions": 7,
         "predicates": 8,
         "thresholds": []
+    },
+    "turdpress-owner-jokes-regression.php": {
+        "assertions": 17,
+        "predicates": 13,
+        "thresholds": [
+            2
+        ]
     }
 }

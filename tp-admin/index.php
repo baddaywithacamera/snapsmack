@@ -9,9 +9,17 @@
  * working install already serves index.php as a folder's default page.
  *
  * IT STILL CANNOT RECEIVE OR KEEP ANYTHING: this file reads no request data,
- * opens no database, starts no session, includes nothing and writes nothing.
- * It sends two headers and prints fixed markup. The page itself has no form,
- * no action and no named inputs (see the markup below and turdpress.js).
+ * starts no session and writes nothing. The page itself has no form, no
+ * action and no named inputs (see the markup below and turdpress.js).
+ *
+ * SS-1781: it now READS ONE THING. The site owner may replace the jokes from
+ * the active skin's settings (one per line, stored as <skin>__tp_jokes). This
+ * file opens the site database read-only for exactly that one setting and the
+ * active skin's name, prints the lines as a JSON list in a data attribute
+ * (HTML-escaped), and turdpress.js shows them with textContent. Any failure
+ * to read leaves the built-in jokes in place. Because the page now varies
+ * with that setting it is no longer cached for a day: an owner's edit shows
+ * on the next load.
  */
 /**
  * SNAPSMACK_EOF_HEADER
@@ -20,7 +28,32 @@
  */
 header('Content-Type: text/html; charset=utf-8');
 header('X-Robots-Tag: noindex, nofollow');
-header('Cache-Control: public, max-age=86400');
+header('Cache-Control: no-cache');
+
+// SS-1781: the owner's jokes, if any. Read-only; blank lines ignored.
+$tp_owner_jokes = [];
+$tp_db = dirname(__DIR__) . '/core/db.php';
+if (is_file($tp_db)) {
+    try {
+        require_once $tp_db;
+        if (isset($pdo) && $pdo instanceof PDO) {
+            $tp_skin = (string)($pdo->query("SELECT setting_val FROM snap_settings WHERE setting_key = 'active_skin' LIMIT 1")->fetchColumn() ?: '');
+            if (preg_match('/^[a-z0-9-]{1,64}$/', $tp_skin)) {
+                $tp_stmt = $pdo->prepare('SELECT setting_val FROM snap_settings WHERE setting_key = ? LIMIT 1');
+                $tp_stmt->execute([$tp_skin . '__tp_jokes']);
+                foreach (preg_split('/\R/u', (string)($tp_stmt->fetchColumn() ?: '')) ?: [] as $tp_line) {
+                    $tp_line = trim($tp_line);
+                    if ($tp_line !== '') $tp_owner_jokes[] = $tp_line;
+                }
+            }
+        }
+    } catch (Throwable $e) {
+        $tp_owner_jokes = [];
+    }
+}
+$tp_jokes_attr = $tp_owner_jokes
+    ? ' data-jokes="' . htmlspecialchars((string)json_encode($tp_owner_jokes, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE), ENT_QUOTES, 'UTF-8') . '"'
+    : '';
 ?>
 <!DOCTYPE html>
 <!--
@@ -55,7 +88,7 @@ header('Cache-Control: public, max-age=86400');
 <body class="turdpress">
 <main class="tp-login">
   <h1 class="tp-logo"><a href="https://snapsmack.ca" title="Powered by TURDPRESS"><img src="tp-logo.png" alt="" width="84" height="84"><span>TURDPRESS</span></a></h1>
-  <p class="tp-error" id="tp-error" role="alert" hidden></p>
+  <p class="tp-error" id="tp-error" role="alert"<?php echo $tp_jokes_attr; ?> hidden></p>
   <div class="tp-box">
     <p class="tp-field">
       <label for="tp-user">Username or Email Address</label>
