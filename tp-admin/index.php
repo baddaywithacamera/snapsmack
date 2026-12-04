@@ -41,9 +41,8 @@ header('Cache-Control: public, max-age=86400');
   It is deliberately NOT at wp-login.php or wp-admin: those are in the probe
   guard (core/htaccess-template) and ban the visitor's IP for 30 days.
 
-  PLACEHOLDERS: the art (tp-placeholder.svg) and every joke in turdpress.js
-  are marked PLACEHOLDER until Sean supplies the TP-roll art and picks the
-  jokes. "Lost your innocence?" -> snapsmack.ca is Sean's (room 12187/12188).
+  The jokes in turdpress.js are marked PLACEHOLDER until Sean picks them.
+  "Lost your innocence?" -> snapsmack.ca is Sean's (room 12187/12188).
 -->
 <html lang="en">
 <head>
@@ -55,7 +54,7 @@ header('Cache-Control: public, max-age=86400');
 </head>
 <body class="turdpress">
 <main class="tp-login">
-  <h1 class="tp-logo"><a href="https://snapsmack.ca" title="Powered by TURDPRESS"><img src="tp-placeholder.svg" alt="TURDPRESS (placeholder art)" width="84" height="84"><span>TURDPRESS</span></a></h1>
+  <h1 class="tp-logo"><a href="https://snapsmack.ca" title="Powered by TURDPRESS"><img src="tp-logo.png" alt="" width="84" height="84"><span>TURDPRESS</span></a></h1>
   <p class="tp-error" id="tp-error" role="alert" hidden></p>
   <div class="tp-box">
     <p class="tp-field">
