@@ -1,0 +1,44 @@
+[
+  {
+    "file": "settings-1920.png",
+    "dimensions": {
+      "expected": [
+        1920,
+        6824
+      ],
+      "actual": [
+        1920,
+        6824
+      ]
+    },
+    "changed": 27019
+  },
+  {
+    "file": "settings-1366.png",
+    "dimensions": {
+      "expected": [
+        1366,
+        7032
+      ],
+      "actual": [
+        1366,
+        7032
+      ]
+    },
+    "changed": 17464
+  },
+  {
+    "file": "settings-768.png",
+    "dimensions": {
+      "expected": [
+        768,
+        8655
+      ],
+      "actual": [
+        768,
+        8791
+      ]
+    },
+    "changed": null
+  }
+]
