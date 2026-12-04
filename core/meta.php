@@ -532,6 +532,22 @@ if (!empty($settings['lightbox_bg_opacity'])) {
     ];
 }
 
+// Lazy Load engine (smack-lazyload) — SS-1290. Its two controls, Preload
+// Distance and Fade-In Speed (core/manifest-inventory.php), saved to
+// snap_settings and were never emitted here, so ss-engine-lazyload.js always
+// fell back to 200px / 300ms whatever the owner chose. Emitted only when the
+// owner has set them, so a site that never touched them renders exactly as
+// before; each value is held to its control's own declared options / range.
+$_lazy_cfg = [];
+if (in_array((string)($settings['lazy_root_margin'] ?? ''), ['100px', '200px', '400px', '800px'], true)) {
+    $_lazy_cfg['rootMargin'] = (string)$settings['lazy_root_margin'];
+}
+if (isset($settings['lazy_fade_duration']) && is_numeric($settings['lazy_fade_duration'])) {
+    $_lazy_cfg['fadeDuration'] = max(0, min(800, (int)$settings['lazy_fade_duration']));
+}
+if ($_lazy_cfg) $_smack_js_config['lazy'] = $_lazy_cfg;
+unset($_lazy_cfg);
+
 // Calendar sidebar settings — always output so the JS engine respects Archive
 // Appearance settings regardless of whether the skin lists smack-calendar in
 // require_scripts. The JS only reads this if it's loaded; no harm if it's not.
