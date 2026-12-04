@@ -2057,8 +2057,8 @@
         ]
     },
     "other-side-page-hooks-regression.php": {
-        "assertions": 33,
-        "predicates": 19,
+        "assertions": 38,
+        "predicates": 26,
         "thresholds": [
             2
         ]
