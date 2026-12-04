@@ -124,6 +124,33 @@ $check('both strict view arrays carry the site references', substr_count($index,
 $built = snapsmack_build_skin_view(['kind' => 'feed'], ['site_name' => 'F', 'xref' => ['title' => 's0.t']]);
 $check('the view contract carries the site references through', ($built['site']['xref']['title'] ?? '') === 's0.t');
 
+// --- the REAL menu route (Codex room 12255): a SAVED menu, through the navigation
+// preparation that drops ids, into STANLEY's own menu component ------------------
+$navPdo = class_exists('Pdo\Sqlite') ? PDO::connect('sqlite::memory:') : new PDO('sqlite::memory:');
+$navPdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$navPdo->exec('CREATE TABLE snap_pages (id INTEGER PRIMARY KEY, slug TEXT, title TEXT, is_active INTEGER, menu_order INTEGER DEFAULT 0)');
+$navPdo->exec("INSERT INTO snap_pages VALUES (4,'about','About',1,0)");
+require_once $root . '/core/skin-view-model.php';
+$saved = ['nav_menu_json' => json_encode([
+    ['id' => 'home', 'type' => 'home', 'label' => 'HOME'],
+    ['id' => 'note', 'type' => 'custom', 'label' => 'NOTE', 'url' => '/note'],
+    ['id' => 'more', 'type' => 'custom', 'label' => 'MORE', 'url' => '/more', 'children' => [['id' => 'deep_one', 'type' => 'custom', 'label' => 'DEEP', 'url' => '/deep']]],
+])];
+$prepared = snapsmack_prepare_skin_navigation($navPdo, $saved, $stanley);
+$check('a saved menu keeps each label\'s reference through navigation preparation',
+    ($prepared[0]['ref'] ?? '') === 'mhome.l' && ($prepared[1]['ref'] ?? '') === 'mnote.l');
+$check('a nested saved item keeps its reference too', ($prepared[2]['children'][0]['ref'] ?? '') === 'mdeep_one.l');
+$navHtml2 = (string)snap_render_component('navigation', ['items' => $prepared]);
+$check('STANLEY\'s own menu component prints them (the route Codex rendered)',
+    str_contains($navHtml2, 'data-ref="mhome.l"') && str_contains($navHtml2, 'data-ref="mnote.l"'));
+$fallback = snapsmack_prepare_skin_navigation($navPdo, [], $stanley);
+$fbRefs = array_column($fallback, 'ref');
+$check('the built-in fallback menu is keyed like the Menu Manager defaults (home, blogroll, page_<slug>)',
+    in_array('mhome.l', $fbRefs, true) && in_array('mblogroll.l', $fbRefs, true) && in_array('mpage_about.l', $fbRefs, true));
+$plainNav = snapsmack_prepare_skin_navigation($navPdo, $saved, $plain);
+$check('a skin that does not cross over gets menu items of exactly the old shape (no ref key)',
+    !array_key_exists('ref', $plainNav[0]) && !array_key_exists('ref', $plainNav[2]['children'][0] ?? []));
+
 // --- ticket C: the engines are registered, and the old name still works ----------
 $inv = (string)file_get_contents($root . '/core/manifest-inventory.php');
 $entry = static function (string $handle) use ($inv): string {
