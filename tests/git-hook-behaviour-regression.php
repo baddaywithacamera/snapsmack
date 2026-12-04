@@ -209,6 +209,17 @@ if ($python === null) {
         $root . '/tools/_build/release-demo-parity.php',
         $tmp . '/tools/_build/release-demo-parity.php'
     );
+    // SS-1780: stable releases now carry the admin screenshot gate, bound to
+    // the approved baselines by hash. Stand-in baselines (15 PNG names plus
+    // environment.json) let the throwaway repository answer that check too.
+    copy($root . '/tools/_build/release-admin-pixels.php', $tmp . '/tools/_build/release-admin-pixels.php');
+    mkdir($tmp . '/tools/browser-tests/baselines/admin', 0775, true);
+    for ($i = 1; $i <= 15; $i++) {
+        file_put_contents($tmp . "/tools/browser-tests/baselines/admin/shot-{$i}.png", "fixture {$i}");
+    }
+    file_put_contents($tmp . '/tools/browser-tests/baselines/admin/environment.json', '{"chrome":"fixture"}');
+    require_once $root . '/tools/_build/release-admin-pixels.php';
+    $tmpAdminBaselines = rf_admin_pixel_baseline_sha256($tmp . '/tools/browser-tests/baselines/admin');
     mkdir($tmp . '/skins/testskin', 0775, true);
     file_put_contents($tmp . '/skins/testskin/manifest.json', json_encode(['name' => 'testskin']));
 
@@ -261,7 +272,21 @@ if ($python === null) {
         'skin_count' => 1,
         'skin_inventory_sha256' => hash('sha256', 'testskin'),
         'skin_render_changes' => [],
+        'admin_pixels' => 'pass',
+        'admin_pixels_count' => 15,
+        'admin_pixels_baseline_sha256' => $tmpAdminBaselines,
     ]);
+    // SS-1780: a stable note with no admin screenshot record, or one bound to
+    // other baselines, is refused, and for that reason.
+    foreach (['missing', 'other baselines'] as $adminCase) {
+        $badAdmin = json_decode($passing, true);
+        if ($adminCase === 'missing') unset($badAdmin['admin_pixels']);
+        else $badAdmin['admin_pixels_baseline_sha256'] = str_repeat('e', 64);
+        hook_note($tmp, $head, json_encode($badAdmin));
+        [$code, $out] = hook_prepush($python, $hook, $tmp, $refs('refs/tags/v0.7.946', $head));
+        $check($code !== 0 && str_contains($out, 'admin'),
+            "pre-push accepted a stable note with {$adminCase} admin screenshot evidence: " . $out);
+    }
     foreach (['missing', 'fail'] as $browserResult) {
         $badBrowser = json_decode($passing, true);
         if ($browserResult === 'missing') unset($badBrowser['browser_regressions']);

@@ -15,6 +15,7 @@ if (PHP_SAPI !== 'cli') {
 $root = dirname(__DIR__);
 chdir($root);
 require_once __DIR__ . '/_build/release-demo-parity.php';
+require_once __DIR__ . '/_build/release-admin-pixels.php';   // SS-1780 admin screenshot gate
 
 function rf_fail(string $message): never {
     fwrite(STDERR, "REFUSED: {$message}\n");
@@ -416,6 +417,9 @@ function rf_release_gate_problem(string $head, string $tier = 'stable'): string 
     }
     $demoParityProblem = rf_demo_parity_note_problem($gate);
     if ($demoParityProblem !== '') return $demoParityProblem;
+    // Every stable release runs the admin screenshot gate (SS-1780).
+    $adminPixelProblem = rf_admin_pixel_note_problem($gate);
+    if ($adminPixelProblem !== '') return $adminPixelProblem;
     $skinDirs = glob(dirname(__DIR__) . '/skins/*/manifest.json') ?: [];
     $skinNames = array_map(static fn (string $manifest): string => basename(dirname($manifest)), $skinDirs);
     sort($skinNames, SORT_STRING);
@@ -471,6 +475,17 @@ function rf_dev_skin_scope(string $head): array {
     return [$baseline, $targets];
 }
 
+/**
+ * The files that draw the admin, changed since the previous development tag.
+ * A D build that touches any of them must show the admin screenshot gate
+ * passed (SS-1780); one that touches none is not asked to.
+ */
+function rf_dev_admin_scope(string $head): array {
+    [$baseline] = rf_dev_skin_scope($head);
+    $changed = rf_git(['diff', '--name-only', '--no-renames', $baseline, $head]);
+    return rf_admin_pixel_scope(preg_split('/\R/', $changed) ?: []);
+}
+
 function rf_dev_gate_problem(string $head, mixed $gate): string {
     if (!is_array($gate)) return 'D-build gate must be an object';
     $required = [
@@ -508,6 +523,10 @@ function rf_dev_gate_problem(string $head, mixed $gate): string {
         if (!is_string($reference) || trim($reference) === '') {
             return "D-build skin evidence for {$target} must cite a capture or review";
         }
+    }
+    if (rf_dev_admin_scope($head) !== []) {
+        $adminPixelProblem = rf_admin_pixel_note_problem($gate);
+        if ($adminPixelProblem !== '') return 'this D build changes the admin: ' . $adminPixelProblem;
     }
     return '';
 }
@@ -965,6 +984,11 @@ if ($command === 'gate-note') {
             'skin_baseline' => $baseline,
             'skin_evidence' => $skinEvidence,
         ] + rf_demo_parity_note_fields($parityRecord, $parityRaw);
+        // The tool runs the admin screenshot gate itself when this build
+        // changes the admin; nobody types a pass (SS-1780).
+        if (rf_dev_admin_scope($head) !== []) {
+            $devGate += rf_admin_pixel_capture($head, 'rf_run', 'rf_fail');
+        }
         $problem = rf_dev_gate_problem($head, $devGate);
         if ($problem !== '') rf_fail($problem);
         $note = rf_existing_release_note($head);
@@ -977,6 +1001,7 @@ if ($command === 'gate-note') {
 
     $fleetBefore = rf_fleet_capture('before', $head);
     rf_browser_tests();
+    $adminPixels = rf_admin_pixel_capture($head, 'rf_run', 'rf_fail');   // SS-1780
     $skinDirs = glob(dirname(__DIR__) . '/skins/*/manifest.json') ?: [];
     $skinNames = array_map(static fn (string $manifest): string => basename(dirname($manifest)), $skinDirs);
     sort($skinNames, SORT_STRING);
@@ -1048,7 +1073,7 @@ if ($command === 'gate-note') {
         'fleet_before_surface_count' => $fleetBefore['surface_count'],
         'fleet_before_manifest_sha256' => $fleetBefore['manifest_sha256'],
     ];
-    $note = array_merge($note, rf_demo_parity_note_fields($parityRecord, $parityRaw));
+    $note = array_merge($note, rf_demo_parity_note_fields($parityRecord, $parityRaw), $adminPixels);
     if (isset($flags['tests'])) $note['tests'] = $flags['tests'];
     if (isset($flags['authority-by'])) $note['authority'] = $flags['authority-by'];
 
