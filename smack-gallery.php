@@ -668,7 +668,7 @@ include 'core/sidebar.php';
     </div>
 </div>
 
-<script src="assets/js/ss-engine-gallery.js?v=083L"></script>
+<script src="assets/js/ss-engine-gallery.js?v=<?php echo htmlspecialchars(SNAPSMACK_VERSION_SHORT); ?>"></script>
 
 <?php include 'core/admin-footer.php'; ?>
 <?php // ===== SNAPSMACK EOF =====
