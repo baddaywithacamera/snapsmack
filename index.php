@@ -25,20 +25,6 @@ ini_set('log_errors', 1);
 error_reporting(E_ALL);
 
 require_once __DIR__ . '/core/db.php';
-
-// SS-1677. THIS SITE'S OWN LOGIN ADDRESS. It is per-install, and the shared
-// .htaccess is rewritten from one template on every update, so it is routed
-// here instead. Runs before anything else so a cached page, the maintenance
-// gate or a public header can never stand in front of the owner's login.
-// snap-in.php is included at the top level on purpose: it uses the global
-// $pdo that core/db.php just created.
-require_once __DIR__ . '/core/login-address.php';
-if (snapsmack_login_request_is_chosen_address($_SERVER, snapsmack_login_settings($pdo))) {
-    snapsmack_login_admin_headers();
-    require __DIR__ . '/snap-in.php';
-    exit;
-}
-
 require_once __DIR__ . '/core/parser.php';
 require_once __DIR__ . '/core/skin-settings.php';
 require_once __DIR__ . '/core/skin-view-model.php';
@@ -73,6 +59,21 @@ try {
     // --- SETTINGS LOADING ---
     $settings_stmt = $pdo->query("SELECT setting_key, setting_val FROM snap_settings");
     $settings = $settings_stmt->fetchAll(PDO::FETCH_KEY_PAIR);
+
+    // SS-1677. THIS SITE'S OWN LOGIN ADDRESS. It is per-install, and the
+    // shared .htaccess is rewritten from one template on every update, so it
+    // is routed here instead: right after the settings this page loads
+    // anyway (no extra query on a public page, Muse 12226), and before the
+    // public CSP, the maintenance gate and the page cache, so none of them
+    // can stand in front of the owner's login. Included at the top level of
+    // this file (a try block is not a new scope): snap-in.php uses the global
+    // $pdo.
+    require_once __DIR__ . '/core/login-address.php';
+    if (snapsmack_login_request_is_chosen_address($_SERVER, $settings)) {
+        snapsmack_login_admin_headers();
+        require __DIR__ . '/snap-in.php';
+        exit;
+    }
 
     require_once __DIR__ . '/core/custom-code-policy.php';
     snapsmack_emit_public_csp(snapsmack_owner_custom_code_enabled($settings));

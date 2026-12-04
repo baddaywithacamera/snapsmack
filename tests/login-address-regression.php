@@ -107,14 +107,19 @@ $check('once chosen there is no deadline and nothing is overdue',
 
 // --- the entry points, from source ---------------------------------------------------
 $index = $src('index.php');
-$posIntercept = strpos($index, 'snapsmack_login_request_is_chosen_address($_SERVER, snapsmack_login_settings($pdo))');
+$posIntercept = strpos($index, 'snapsmack_login_request_is_chosen_address($_SERVER, $settings)');
 $check('index.php serves the login at the chosen address', $posIntercept !== false
-    && preg_match('~if \(snapsmack_login_request_is_chosen_address\(\$_SERVER, snapsmack_login_settings\(\$pdo\)\)\) \{\s*snapsmack_login_admin_headers\(\);\s*require __DIR__ \. \'/snap-in\.php\';\s*exit;~', $index) === 1);
-$check('before the page cache, the maintenance gate and the rest of the site load',
-    $posIntercept !== false && $posIntercept < (int)strpos($index, "core/parser.php")
-    && $posIntercept < (int)strpos($index, "core/maintenance-gate.php") && $posIntercept < (int)strpos($index, "core/page-cache.php"));
+    && preg_match('~if \(snapsmack_login_request_is_chosen_address\(\$_SERVER, \$settings\)\) \{\s*snapsmack_login_admin_headers\(\);\s*require __DIR__ \. \'/snap-in\.php\';\s*exit;~', $index) === 1);
+$check('right after the settings it loads anyway (no extra query on public pages, Muse 12226)',
+    $posIntercept !== false && $posIntercept > (int)strpos($index, '$settings = $settings_stmt->fetchAll(PDO::FETCH_KEY_PAIR);')
+    && !str_contains($index, 'snapsmack_login_settings($pdo)'));
+$check('before the public CSP, the maintenance gate and the page cache',
+    $posIntercept !== false && $posIntercept < (int)strpos($index, 'snapsmack_emit_public_csp(')
+    && $posIntercept < (int)strpos($index, 'core/maintenance-gate.php') && $posIntercept < (int)strpos($index, 'core/page-cache.php'));
 $check('and at the top level, not inside a function (snap-in.php needs the global $pdo)',
-    substr_count(substr($index, 0, (int)$posIntercept), 'function ') === 0);
+    preg_match('~\bfunction\s+[a-z_]+\s*\(~i', substr($index, 0, (int)$posIntercept)) === 0);
+$check('the browser-side pattern refuses double hyphens too, as the server does (Muse 12226)',
+    str_contains($src('smack-login-address.php'), 'pattern="[a-z0-9](?:[a-z0-9]|-(?!-)){6,62}[a-z0-9]"'));
 $snapIn = $src('snap-in.php');
 $posGate = strpos($snapIn, 'snapsmack_login_entry_allowed($_SERVER, snapsmack_login_settings($pdo))');
 $check('snap-in.php shuts the old door once an address is chosen, before any login code runs',

@@ -1606,8 +1606,8 @@
         "thresholds": []
     },
     "login-address-regression.php": {
-        "assertions": 47,
-        "predicates": 29,
+        "assertions": 49,
+        "predicates": 32,
         "thresholds": [
             30
         ]

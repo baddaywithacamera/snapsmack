@@ -106,7 +106,7 @@ include 'core/sidebar.php';
                 <label for="login-slug">NEW LOGIN ADDRESS</label>
                 <p class="dim"><?php echo htmlspecialchars(rtrim(BASE_URL, '/')); ?>/</p>
                 <input type="text" name="login_slug" id="login-slug" value="<?php echo htmlspecialchars($suggestion); ?>"
-                       minlength="8" maxlength="64" pattern="[a-z0-9][a-z0-9\-]{6,62}[a-z0-9]" required autofocus
+                       minlength="8" maxlength="64" pattern="[a-z0-9](?:[a-z0-9]|-(?!-)){6,62}[a-z0-9]" required autofocus
                        spellcheck="false" autocapitalize="off">
                 <p class="dim">8 to 64 characters: lowercase letters, numbers and hyphens.</p>
 
