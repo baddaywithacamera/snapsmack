@@ -219,10 +219,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
 // --- AJAX: list mosaics for insert picker ---
 if (!empty($_GET['ajax']) && $_GET['ajax'] === 'mosaics') {
     header('Content-Type: application/json');
-    $mosaics = $pdo->query(
-        "SELECT id, title, updated_at FROM snap_mosaics ORDER BY updated_at DESC LIMIT 100"
-    )->fetchAll(PDO::FETCH_ASSOC);
-    echo json_encode($mosaics);
+    // SS-1762: each row carries its own photos, in saved order (core/mosaic-contract.php).
+    require_once __DIR__ . '/core/mosaic-contract.php';
+    echo json_encode(snap_mosaic_picker_rows($pdo));
     exit;
 }
 

@@ -394,4 +394,51 @@ function smackpress_mosaic_validate(array $body, PDO $pdo, callable $refuse, ?ar
             'focus' => $focus, 'emphasis' => $emphasis];
 }
 
+/**
+ * The rows the longform MOSAIC picker lists, each with its own photos.
+ *
+ * SS-1762. The picker showed a title and a shortcode only, so two mosaics with
+ * similar names could not be told apart without opening each one. Each row now
+ * carries up to $cap of its photos in the SAVED order, plus the full count. The
+ * thumbnail rule is the mosaic editor's own (smack-mosaics.php list_assets): the
+ * light aspect thumb, else the original. A photo deleted since is left out
+ * rather than shown broken. Here, not in smack-post-long.php, so a test can run it.
+ *
+ * @return list<array{id:int,title:string,updated_at:mixed,photo_count:int,photos:list<array{id:int,path:string}>}>
+ */
+function snap_mosaic_picker_rows(PDO $pdo, int $limit = 100, int $cap = 8): array {
+    $stmt = $pdo->prepare(
+        'SELECT id, title, updated_at, asset_ids FROM snap_mosaics ORDER BY updated_at DESC LIMIT ' . max(1, $limit)
+    );
+    $stmt->execute();
+    $rows = [];
+    $wanted = [];
+    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $m) {
+        $ids = json_decode((string)($m['asset_ids'] ?? '[]'), true);
+        $ids = is_array($ids) ? array_values(array_filter(array_map('intval', $ids), static fn($i) => $i > 0)) : [];
+        $show = array_slice($ids, 0, max(0, $cap));
+        foreach ($show as $i) $wanted[$i] = true;
+        $rows[] = ['id' => (int)$m['id'], 'title' => (string)$m['title'], 'updated_at' => $m['updated_at'],
+                   'photo_count' => count($ids), '_ids' => $show];
+    }
+    $paths = [];
+    if ($wanted) {
+        $ph = implode(',', array_fill(0, count($wanted), '?'));
+        $q = $pdo->prepare(
+            "SELECT id, COALESCE(NULLIF(img_thumb_aspect, ''), img_file) AS path FROM snap_images WHERE id IN ($ph)"
+        );
+        $q->execute(array_keys($wanted));
+        foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) $paths[(int)$r['id']] = (string)$r['path'];
+    }
+    foreach ($rows as &$row) {
+        $row['photos'] = [];
+        foreach ($row['_ids'] as $i) {
+            if (($paths[$i] ?? '') !== '') $row['photos'][] = ['id' => $i, 'path' => $paths[$i]];
+        }
+        unset($row['_ids']);
+    }
+    unset($row);
+    return $rows;
+}
+
 // ===== SNAPSMACK EOF =====
