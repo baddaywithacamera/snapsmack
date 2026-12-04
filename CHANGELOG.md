@@ -11,7 +11,7 @@
 # SnapSmack Changelog
 ## Unreleased
 
-## 0.7.1016D — opened
+## 0.7.1015D — opened
 
 ### Comments
 
@@ -24,16 +24,9 @@
 ### Admin
 
 - In the **Post Photo Gallery**, **Full Edit** in the side panel opens the full editor for the photo you selected. It used to do nothing for a photo that is not in a post, and to open a different photo for one that is. (SS-1785)
-- On skins that offer it, you can write your own jokes for the TURDPRESS parody login page in the skin settings, one per line. Leave the box empty to keep the built-in jokes. STANLEY gains the box in a later skin version. (SS-1781)
 - The **Mosaic** editor now shows the layout exactly as the published post will, at the real width of the post column. You can drag a photo onto another tile of the same size to swap them, and remove a photo from the mosaic with × (it stays in your library). Nothing changes on the site until **Save Mosaic**, and leaving with unsaved changes asks first. The rows and columns mosaic layouts now load on every post. (SS-1786, SS-1787, SS-1763)
 - In the long-form post editor, the mosaic picker shows a preview of each layout. (SS-1762)
 - The **Dashboard** and **Configuration** page titles now line up with the sidebar heading, like the other admin pages.
-
-### Releases
-
-- The release builder no longer refuses the core package because of the TURDPRESS logo. Every other image outside the normal image folders is still refused. (SS-1784)
-
-## 0.7.1015D — opened
 
 ### Writing and posting
 
@@ -47,7 +40,8 @@
 ### Skins and reading
 
 - **THE OTHER SIDE:** on a skin that supports it, a visitor can cross over to alternate words for the site title, tagline, description, menu labels, category, album and collection names, page titles, and post titles and text. Write them on the new **The Other Side** admin screen and in the post editor. Addresses never change. The admin screen appears only when the active skin supports it. STANLEY 0.3.4 is the first skin to support it.
-- The CMS now supplies STANLEY 0.3.4's classic sidebar (categories, albums, monthly archives, blogroll, meta and search) and its TURDPRESS parody login page at /tp-admin/, which sends nothing anywhere. The skin itself arrives through the Skin Gallery. (SS-1773)
+- The CMS now supplies STANLEY 0.3.4's classic sidebar (categories, albums, monthly archives, blogroll, meta and search). STANLEY 0.3.4 carries its own TURDPRESS parody login page at /tp-admin/, which sends nothing anywhere, and a box in its skin settings for your own jokes, one per line (leave it empty for the built-in ones). The skin itself arrives through the Skin Gallery. (SS-1773, SS-1781, SS-1788)
+- A skin can now serve a standalone page of its own at an address it declares. The CMS serves it only while that skin is the active one; with any other skin the address is a normal page-not-found. (SS-1788)
 - The CMS builds the archive tiles for **STANLEY**, **WRITING WITH IMPACT** and **TELEGRAM** again, so archive photographs no longer appear at their raw size. The TELEGRAM archive viewer is no longer hidden from screen readers while it is open. (SS-1211)
 - **TILEZ 0.2.89** no longer repeats the featured photograph above the essay on a single post. (SS-1760)
 - **ALFRED 0.7.37** spaces its gallery evenly above and below, and insets and styles the photo titles that appear on hover. (SS-1669, SS-1759)
