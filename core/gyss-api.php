@@ -55,6 +55,7 @@ require_once __DIR__ . '/ai-enrichment-prompts.php';
 require_once __DIR__ . '/snap-tags.php';
 require_once __DIR__ . '/alt-text.php';
 require_once __DIR__ . '/api-input-safety.php';
+require_once __DIR__ . '/texture-catalogue.php';
 
 // --- CORS: allow GYSS desktop app origins only ---
 // Tauri 1 used tauri://localhost; Tauri 2 uses http://tauri.localhost on
@@ -199,10 +200,16 @@ $raw_key     = '';
 if (preg_match('/^Bearer\s+(\S+)$/i', $auth_header, $m)) {
     $raw_key = $m[1];
 }
-if (!$raw_key) {
+// Public texture catalogue (Sean, 2026-12-04; core/texture-catalogue.php): a
+// site that switched its catalogue public answers a KEYLESS GET of photos.
+// Any request that carries a key is still checked below, and every other
+// route still requires one.
+$keyless_catalogue = snap_gyss_keyless_catalogue_read($method, $resource, $raw_key, $settings);
+if (!$raw_key && !$keyless_catalogue) {
     gy_err('Authorization header required', 401);
 }
 
+if (!$keyless_catalogue) {
 $key_hash = hash('sha256', $raw_key);
 // SECAUDIT 039: enforce key EXPIRY. smack-api-keys.php stamps every generated key
 // with an expires_at (mandatory <=4-week keys since 0.7.263) and core/api-auth.php
@@ -256,6 +263,11 @@ if (($api_key_row['key_type'] ?? '') === 'hub'
 // Touch last_used_at
 $pdo->prepare("UPDATE snap_ohsnap_keys SET last_used_at = NOW() WHERE id = ?")
     ->execute([$api_key_row['id']]);
+} // end key check (skipped only for a keyless public catalogue read)
+
+if ($keyless_catalogue && !($resource === 'photos' && $method === 'GET')) {
+    gy_err('Authorization header required', 401);   // unreachable by construction; fail closed
+}
 
 // --- HELPERS ---
 

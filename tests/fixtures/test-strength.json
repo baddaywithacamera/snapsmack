@@ -2454,6 +2454,13 @@
             2
         ]
     },
+    "public-texture-catalogue-regression.php": {
+        "assertions": 26,
+        "predicates": 7,
+        "thresholds": [
+            2
+        ]
+    },
     "public-timeline-fallback-is-cached-regression.php": {
         "assertions": 19,
         "predicates": 2,
