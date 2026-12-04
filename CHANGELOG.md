@@ -25,6 +25,9 @@
 
 - In the **Post Photo Gallery**, **Full Edit** in the side panel opens the full editor for the photo you selected. It used to do nothing for a photo that is not in a post, and to open a different photo for one that is. (SS-1785)
 - On skins that offer it, you can write your own jokes for the TURDPRESS parody login page in the skin settings, one per line. Leave the box empty to keep the built-in jokes. STANLEY gains the box in a later skin version. (SS-1781)
+- The **Mosaic** editor now shows the layout exactly as the published post will, at the real width of the post column. You can drag a photo onto another tile of the same size to swap them, and remove a photo from the mosaic with × (it stays in your library). Nothing changes on the site until **Save Mosaic**, and leaving with unsaved changes asks first. The rows and columns mosaic layouts now load on every post. (SS-1786, SS-1787, SS-1763)
+- In the long-form post editor, the mosaic picker shows a preview of each layout. (SS-1762)
+- The **Dashboard** and **Configuration** page titles now line up with the sidebar heading, like the other admin pages.
 
 ### Releases
 
