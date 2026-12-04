@@ -19,7 +19,6 @@ import datetime
 import json
 import os
 import re
-import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -59,12 +58,6 @@ except Exception:  # noqa: BLE001
     _log = logging.getLogger("snapsmack.snap_slapper")
 
 DEFAULT_SITE_HINT = "foundtextures"
-
-# Sean, 2026-12-04: "IT WORKS FOR ANYONE WITH SNAP SLAPPER. THE TEXTURES ARE
-# SHARED FOR EVERYONE." foundtextures.ca switches its catalogue public
-# (core/texture-catalogue.php), so a user with no Found Textures site in The
-# Hub browses it with no key at all.
-PUBLIC_SITE = "https://foundtextures.ca"
 
 
 # --- Credentials (from The Hub's profile store) ------------------------------
@@ -108,19 +101,6 @@ def resolve_profile(hint=DEFAULT_SITE_HINT):
     except Exception:  # noqa: BLE001
         _log.exception("Found Textures: could not read Hub profiles")
     return None
-
-
-def catalogue_source():
-    """Where to browse, and with which key: (site_url, api_key).
-
-    The owner's own Hub connection when it has a key (unchanged behaviour);
-    otherwise the public foundtextures.ca catalogue with NO key. Never None:
-    every SNAP SLAPPER user gets the textures.
-    """
-    resolved = resolve_profile()
-    if resolved and resolved[0] and resolved[1]:
-        return resolved[0], resolved[1]
-    return PUBLIC_SITE, ""
 
 
 # --- Pure helpers (no network) ----------------------------------------------
@@ -225,25 +205,13 @@ def search(site_url, api_key, query="", category_id=None, page=1, per_page=40,
         if 300 <= response.status_code < 400:
             raise ValueError("Found Textures API redirected — refused to follow "
                              "with the site key")
-        if response.status_code == 401 and not api_key:
-            raise ValueError(_KEYLESS_REFUSED)
         response.raise_for_status()
         payload = response.json()
     else:
         request = urllib.request.Request(url, headers=headers)
-        try:
-            with _NO_REDIRECT_OPENER.open(request, timeout=timeout) as resp:
-                payload = json.loads(resp.read().decode("utf-8"))
-        except urllib.error.HTTPError as error:
-            if error.code == 401 and not api_key:
-                raise ValueError(_KEYLESS_REFUSED) from error
-            raise
+        with _NO_REDIRECT_OPENER.open(request, timeout=timeout) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
     return parse_response(payload, site_url)
-
-
-_KEYLESS_REFUSED = ("The Found Textures site has not opened its catalogue to "
-                    "everyone yet (it answered: key required). Try again after "
-                    "it is updated.")
 
 
 def search_catalog(site_url, api_key, query="", page=1, per_page=40,
