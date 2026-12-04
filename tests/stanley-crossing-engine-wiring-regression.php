@@ -2,7 +2,7 @@
 /**
  * STANLEY crossing-engine wiring regression.
  *
- * The Other Side engine (assets/js/ss-engine-other-side.js) arms only when it
+ * The Other Side engine (assets/js/ss-engine-crossover.js) arms only when it
  * finds #stanley-page[data-stanley-variant]; it reads page.dataset.stanleyVariant
  * and page.dataset.stanleyTest. core/public-skin-presentation.php already
  * computes 'variant' and 'test_marker' for stanley, but skins/stanley/layout.php
@@ -102,7 +102,7 @@ $check(preg_match('/<div id="stanley-page"[^>]*\bdata-stanley-variant="[^"]+"/',
 
 // Tie the markup to the engine's documented contract (execute the contract,
 // don't just assert the markup's shape).
-$engine = (string)file_get_contents(__DIR__ . '/../assets/js/ss-engine-other-side.js');
+$engine = (string)file_get_contents(__DIR__ . '/../assets/js/ss-engine-crossover.js');
 $check(strpos($engine, '#stanley-page[data-stanley-variant]') !== false,
     'engine still selects #stanley-page[data-stanley-variant]');
 $check(strpos($engine, 'dataset.stanleyVariant') !== false

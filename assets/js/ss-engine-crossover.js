@@ -1,0 +1,239 @@
+/**
+ * SNAPSMACK - THE OTHER SIDE crossover engine
+ *
+ * Purpose: crosses a dual-reality skin over to its other side -- the random
+ * sub-second glimpse, and the FAUXLIVIA crossover that also swaps the page's
+ * words for their alternates and stays until OLIVIA.
+ * Presentation lives in the skin stylesheet; this engine only crosses the
+ * documented class boundary and swaps text on elements carrying data-ref.
+ *
+ * Contract:
+ *   [data-stanley-variant="retro-flicker"]  base retro, briefly show other
+ *   [data-stanley-variant="other-flicker"]  base other, briefly show retro
+ *   *-stable variants never glimpse; the FAUXLIVIA box still works
+ *   retro-classic never glimpses and has no box (plain Kubrick, room 12221)
+ *   [data-ref="p12.t"]  a reference crossover.php may hold an alternate for
+ *
+ * THE GLIMPSE is moved unchanged from ss-engine-other-side.js (renamed in
+ * 1015D): every 25-35 minutes on a *-flicker variant, swap at 120 ms, back
+ * at 980 ms, visual only (room 12200 default 2), never under reduced motion.
+ *
+ * THE CROSSOVER (rooms 11615, 11981, 12206): Shift+Ctrl+F opens a box.
+ * FAUXLIVIA starts fetching the page's alternates at once and crosses about
+ * ten seconds later, so nothing visibly loads; it stays crossed until OLIVIA
+ * or the visitor leaves the page (each page starts normal). A reference with
+ * no alternate keeps its original. If the fetch fails, it crosses visually.
+ * Nothing is fetched at page load, and the page itself holds only keys.
+ *
+ * Enable: declare "smack-crossover" in the skin manifest require_scripts
+ * ("smack-other-side" is kept as an alias so an older skin manifest still
+ * loads this engine).
+ * Family: Skin engines (ss-engine-*) -- public-facing behaviour a skin can switch on
+ *
+ * SNAPSMACK_EOF_HEADER
+ *     // ===== SNAPSMACK EOF =====
+ * Last non-empty line of this file MUST match the line above.
+ */
+
+document.addEventListener('DOMContentLoaded', function (scriptUrl) {
+    'use strict';
+
+    const page = document.querySelector('#stanley-page[data-stanley-variant]');
+    if (!page) return;
+
+    const variant = page.dataset.stanleyVariant || '';
+    const productionEnabled = variant === 'retro-flicker' || variant === 'other-flicker';
+    const testMode = page.dataset.stanleyTest === '1';
+    const boxEnabled = variant !== 'retro-classic';
+    if (!productionEnabled && !testMode && !boxEnabled) return;
+
+    // An atmospheric surprise, not essential information: under reduced motion
+    // the random glimpse never runs and the crossover skips its tear animation.
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const body = document.body;
+    const baseIsOther = variant.startsWith('other-');
+    const minimumDelay = 25 * 60 * 1000;
+    const delayRange = 10 * 60 * 1000;
+    let timer = null;
+    let crossing = false;
+    let crossed = false;
+
+    // The favicon swap lives in the reusable favicon engine; load it from this
+    // engine's own folder if the skin did not declare it.
+    if (!window.SnapFavicon && scriptUrl) {
+        const helper = document.createElement('script');
+        helper.src = new URL('ss-engine-favicon.js', scriptUrl).href;
+        document.head.append(helper);
+    }
+
+    function setOtherSide(active) {
+        page.classList.toggle('stanley-other-side-active', active);
+        body.classList.toggle('stanley-other-side-active', active);
+    }
+
+    function showObserverFavicon() {
+        if (!scriptUrl || !window.SnapFavicon) return function () {};
+        return window.SnapFavicon.swap(new URL('../site-images/september.png', scriptUrl).href);
+    }
+
+    function schedule() {
+        window.clearTimeout(timer);
+        if (!productionEnabled || reducedMotion) return;
+        const delay = minimumDelay + Math.floor(Math.random() * delayRange);
+        timer = window.setTimeout(cross, delay);
+    }
+
+    function cross() {
+        if (document.hidden || crossing || crossed) {
+            schedule();
+            return;
+        }
+
+        crossing = true;
+        const restoreFavicon = showObserverFavicon();
+        page.classList.add('stanley-reality-tear');
+        body.classList.add('stanley-reality-tear');
+
+        window.setTimeout(function () {
+            setOtherSide(!baseIsOther);
+        }, 120);
+
+        window.setTimeout(function () {
+            setOtherSide(baseIsOther);
+            page.classList.add('stanley-reality-snap');
+            body.classList.add('stanley-reality-snap');
+        }, 980);
+
+        window.setTimeout(function () {
+            page.classList.remove('stanley-reality-tear', 'stanley-reality-snap');
+            body.classList.remove('stanley-reality-tear', 'stanley-reality-snap');
+            restoreFavicon();
+            crossing = false;
+            schedule();
+        }, 1160);
+    }
+
+    // --- THE CROSSOVER ---------------------------------------------------------
+    const refPattern = /^[spicalgm][a-z0-9_-]{1,64}\.[a-z]$/;
+    const preloadMs = 10 * 1000;
+    const originals = new Map();
+    let restoreCrossFavicon = function () {};
+
+    function pageRefs() {
+        const seen = new Set();
+        document.querySelectorAll('[data-ref]').forEach(function (el) {
+            const ref = el.getAttribute('data-ref') || '';
+            if (refPattern.test(ref)) seen.add(ref);
+        });
+        return Array.from(seen);
+    }
+
+    function fetchAlternates(refs) {
+        if (!scriptUrl || !refs.length) return Promise.resolve({});
+        const endpoint = new URL('../../crossover.php', scriptUrl);
+        const batches = [];
+        for (let i = 0; i < refs.length; i += 200) {
+            const url = new URL(endpoint.href);
+            url.searchParams.set('r', refs.slice(i, i + 200).join(','));
+            batches.push(fetch(url.href, { credentials: 'omit', headers: { Accept: 'application/json' } })
+                .then(function (r) { return r.ok ? r.json() : {}; })
+                .catch(function () { return {}; }));
+        }
+        return Promise.all(batches).then(function (parts) {
+            return Object.assign.apply(null, [{}].concat(parts.map(function (p) {
+                return p && typeof p === 'object' ? p : {};
+            })));
+        });
+    }
+
+    function applyAlternates(alternates) {
+        document.querySelectorAll('[data-ref]').forEach(function (el) {
+            const ref = el.getAttribute('data-ref') || '';
+            const entry = alternates[ref];
+            if (!entry || typeof entry !== 'object') return;
+            if (!originals.has(el)) originals.set(el, el.innerHTML);
+            // Only a BODY reference may carry markup (rendered by the server's
+            // own content pipeline); every other field is set as plain text.
+            if (/\.b$/.test(ref) && typeof entry.html === 'string') el.innerHTML = entry.html;
+            else if (typeof entry.text === 'string') el.textContent = entry.text;
+        });
+    }
+
+    function crossOver() {
+        if (crossed || crossing) return;
+        crossing = true;
+        window.clearTimeout(timer);
+        const started = Date.now();
+        fetchAlternates(pageRefs()).then(function (alternates) {
+            window.setTimeout(function () {
+                if (!reducedMotion) {
+                    page.classList.add('stanley-reality-tear');
+                    body.classList.add('stanley-reality-tear');
+                }
+                setOtherSide(!baseIsOther);
+                applyAlternates(alternates);
+                restoreCrossFavicon = showObserverFavicon();
+                window.setTimeout(function () {
+                    page.classList.remove('stanley-reality-tear');
+                    body.classList.remove('stanley-reality-tear');
+                }, 980);
+                crossing = false;
+                crossed = true;
+            }, Math.max(0, preloadMs - (Date.now() - started)));
+        });
+    }
+
+    function crossBack() {
+        if (!crossed) return;
+        originals.forEach(function (html, el) { el.innerHTML = html; });
+        originals.clear();
+        setOtherSide(baseIsOther);
+        restoreCrossFavicon();
+        restoreCrossFavicon = function () {};
+        crossed = false;
+        schedule();
+    }
+
+    if (boxEnabled) {
+        const box = document.createElement('dialog');
+        box.className = 'ss-crossover-box';
+        const form = document.createElement('form');
+        form.method = 'dialog';
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'ss-crossover-input';
+        input.autocomplete = 'off';
+        input.spellcheck = false;
+        input.setAttribute('aria-label', '?');
+        form.append(input);
+        box.append(form);
+        body.append(box);
+
+        form.addEventListener('submit', function () {
+            const word = input.value.trim().toUpperCase();
+            input.value = '';
+            if (word === 'FAUXLIVIA') crossOver();
+            else if (word === 'OLIVIA') crossBack();
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (!(event.ctrlKey && event.shiftKey && (event.key === 'F' || event.key === 'f'))) return;
+            event.preventDefault();
+            if (box.open) return;
+            input.value = '';
+            if (typeof box.showModal === 'function') box.showModal();
+            else box.setAttribute('open', '');
+            input.focus();
+        });
+    }
+
+    // Ensure the body matches the server-rendered page before the first crossing.
+    setOtherSide(baseIsOther);
+    if (testMode) {
+        timer = window.setTimeout(cross, 1500);
+    } else {
+        schedule();
+    }
+}.bind(null, document.currentScript?.src));
+// ===== SNAPSMACK EOF =====
