@@ -107,4 +107,41 @@ function snapsmack_public_config_markup(array $settings, string $base_url, strin
     return snapsmack_public_bootstrap_tags($settings, $base_url, $version)
         . snapsmack_public_engine_config_tag($settings, $base_url, $version);
 }
+/**
+ * SS-1028. The sticky header's two saved looks, as CSS variables, or '' when
+ * the owner has not switched it on. MOVED from core/sticky-header.php, which
+ * now prints this; the values are held to the admin control's ranges.
+ */
+function snapsmack_sticky_header_vars_style(array $settings): string
+{
+    if (empty($settings['sticky_header_enabled']) || $settings['sticky_header_enabled'] !== '1') {
+        return '';
+    }
+    $opacity = max(0, min(100, (int)($settings['sticky_header_opacity'] ?? 12)));
+    $blur    = max(0, min(30, (int)($settings['sticky_header_blur'] ?? 14)));
+    return "<style>
+:root {
+    --sticky-opacity: " . ($opacity / 100) . ";
+    --sticky-blur: " . $blur . "px;
+}
+</style>
+";
+}
+
+/**
+ * SS-1028. The sticky header engine's stylesheet and script, or '' when the
+ * owner has not switched it on. MOVED from core/footer-scripts.php, which only
+ * classic pages include. The engine decides for itself on the page: it leaves
+ * a header marked data-sticky-header="false" (ALFRED, COMRADE, STANLEY, TILEZ,
+ * WRITING WITH IMPACT) and one the skin already pins, exactly as on classic
+ * pages, so delivery needs no skin list of its own.
+ */
+function snapsmack_sticky_header_engine_tags(array $settings, string $base_url, string $cache_buster): string
+{
+    if (($settings['sticky_header_enabled'] ?? '') !== '1') return '';
+    return '<link rel="stylesheet" href="' . $base_url . 'assets/css/ss-engine-sticky-header.css">' . "
+"
+        . '<script src="' . $base_url . 'assets/js/ss-engine-sticky-header.js?v=' . $cache_buster . '"></script>' . "
+";
+}
 // ===== SNAPSMACK EOF =====
