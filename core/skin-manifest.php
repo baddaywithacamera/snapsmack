@@ -184,6 +184,10 @@ function snapsmack_normalize_skin_manifest(array $input, string $slug = ''): arr
         // a CMS release and the CMS held 114 hex colours belonging to three
         // skins. Colour belongs to the skin.
         'palettes',
+        // SS-1788. Standalone pages a skin serves at its own address:
+        // {"<slug>": "<template key>"}. core/skin-pages.php decides whether a
+        // request may reach one; this only keeps the declaration.
+        'pages',
     ];
     $boolean_keys = [
         'community_comments', 'community_likes', 'oh_snap_ready',

@@ -2695,7 +2695,7 @@
     },
     "release-ships-no-screenshots-regression.php": {
         "assertions": 45,
-        "predicates": 23,
+        "predicates": 22,
         "thresholds": [
             2,
             2
@@ -3352,7 +3352,7 @@
     },
     "smacktalk-family-v2-regression.php": {
         "assertions": 16,
-        "predicates": 21,
+        "predicates": 22,
         "thresholds": [
             2,
             2
@@ -3506,18 +3506,21 @@
         "thresholds": []
     },
     "stanley-sidebar-taxonomy-regression.php": {
-        "assertions": 82,
-        "predicates": 37,
+        "assertions": 67,
+        "predicates": 18,
         "thresholds": [
             2,
             2,
-            2,
-            3,
             3,
             5,
-            20,
-            20,
             40
+        ]
+    },
+    "stanley-turdpress-skin-regression.php": {
+        "assertions": 22,
+        "predicates": 0,
+        "thresholds": [
+            20
         ]
     },
     "static-page-body-class-regression.php": {
@@ -3616,8 +3619,8 @@
         ]
     },
     "strict-stats-logging-regression.php": {
-        "assertions": 18,
-        "predicates": 9,
+        "assertions": 20,
+        "predicates": 10,
         "thresholds": [
             2,
             3,
@@ -3997,16 +4000,23 @@
         "predicates": 9,
         "thresholds": []
     },
-    "turdpress-owner-jokes-regression.php": {
-        "assertions": 17,
-        "predicates": 13,
-        "thresholds": [
-            2
-        ]
-    },
     "mosaic-editor-warns-before-losing-edits.test.js": {
         "assertions": 19,
         "predicates": 3,
         "thresholds": []
+    },
+    "skin-pages-regression.php": {
+        "assertions": 27,
+        "predicates": 13,
+        "thresholds": [
+            20
+        ]
+    },
+    "next-item-engine.test.js": {
+        "assertions": 17,
+        "predicates": 3,
+        "thresholds": [
+            7
+        ]
     }
 }

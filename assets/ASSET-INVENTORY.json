@@ -2192,6 +2192,23 @@
             "purpose": "Shared keyboard disclosure for URL-less public navigation folders."
         },
         {
+            "file": "assets/js/ss-engine-next-item.js",
+            "owner": "cms",
+            "scope": "public",
+            "registry_handle": "asset:public:ss-engine-next-item",
+            "legacy_handle": "smack-next-item",
+            "callers": [
+                "core/skin-pages.php"
+            ],
+            "security_signals": [],
+            "security_review": null,
+            "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
+            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "vendor": false,
+            "requires": [],
+            "purpose": "NEXT ITEM (SS-1788) Each click of a button shows the next line of a list in a box, looping in order."
+        },
+        {
             "file": "assets/js/ss-engine-organized-mayhem.js",
             "owner": "cms",
             "scope": "public",

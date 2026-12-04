@@ -18,12 +18,12 @@
  * and refuses the build (b987bd2d). Add a path here only for a file a shipped
  * page actually serves, and name it exactly: no folders, no patterns.
  *
- *   tp-admin/tp-logo.png  the TURDPRESS logo, served by tp-admin/index.php
- *                         (owner-approved, ce39656c). SS-1784: the 1015D build
- *                         refused it as evidence.
+ * (SS-1784 added tp-admin/tp-logo.png; SS-1788 removed it with tp-admin/.)
  */
 const SC_RELEASE_RUNTIME_PNGS = [
-    'tp-admin/tp-logo.png',
+    // Empty. tp-admin/tp-logo.png was here (SS-1784) until SS-1788 moved
+    // TURDPRESS out of core into STANLEY; the logo now ships inside the skin,
+    // on the skins/ rail, and needs no exception.
 ];
 
 /** Review captures are never runtime files, even when nested. */
