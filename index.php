@@ -160,6 +160,41 @@ try {
 
     if (empty($requested_slug)) $requested_slug = $_GET['s'] ?? $_GET['name'] ?? null;
 
+    // --- SKIN PAGES (SS-1788) ---
+    // A standalone page the ACTIVE skin serves at an address of its own
+    // (manifest "pages"). Every rule about which addresses qualify lives in
+    // core/skin-pages.php; with any other skin this falls through to the
+    // normal router. Before the page cache, so it is never stored.
+    if (is_string($requested_slug) && $requested_slug !== '' && !str_contains(trim($requested_slug, '/'), '/')) {
+        require_once __DIR__ . '/core/skin-pages.php';
+        $_sp_slug = trim($requested_slug, '/');
+        $_sp_manifest = load_skin_manifest($active_skin);
+        $_sp_template = snapsmack_skin_page_template(is_array($_sp_manifest) ? $_sp_manifest : [], $_sp_slug, __DIR__);
+        if ($_sp_template !== null) {
+            require_once __DIR__ . '/core/skin-view-contract.php';
+            $_sp_view = snapsmack_build_skin_view([
+                'status' => 200,
+                'kind' => 'skin_page',
+                'slug' => $_sp_slug,
+                'skin_page' => [
+                    'slug' => $_sp_slug,
+                    'asset_base' => BASE_URL . 'skins/' . rawurlencode((string)$active_skin) . '/',
+                    'lines' => snapsmack_skin_page_lines($_sp_manifest, $settings),
+                ],
+            ], [
+                'site_name' => (string)($settings['site_name'] ?? ''),
+                'site_url' => BASE_URL,
+                'base_url' => BASE_URL,
+                'skin_slug' => (string)$active_skin,
+                'registered_assets' => snapsmack_skin_page_assets($_sp_manifest, $_sp_slug),
+            ]);
+            header('X-Robots-Tag: noindex, nofollow');
+            header('Cache-Control: no-cache');
+            if (snapsmack_render_strict_skin_template(__DIR__ . '/skins/' . $active_skin, $_sp_template, $_sp_view)) exit;
+        }
+        unset($_sp_slug, $_sp_manifest, $_sp_template, $_sp_view);
+    }
+
     require_once __DIR__ . '/core/public-route-aliases.php';
     $slash_location = snapsmack_public_slash_location(
         (string)($_SERVER['REQUEST_URI'] ?? ''),

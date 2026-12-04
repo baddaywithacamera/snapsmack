@@ -32,14 +32,21 @@ $lines = explode("\n", $src);
 
 // --- every strict render must be preceded by a logged hit ---------------
 $renders = 0;
+$skinPageRenders = 0;
 foreach ($lines as $i => $line) {
     if (!str_contains($line, 'snapsmack_render_strict_skin_template')) continue;
+    // SS-1788: a skin page (manifest "pages", e.g. STANLEY's TURDPRESS joke
+    // login at /tp-admin/) is exempt. It was a standalone folder that never
+    // counted a visit; moving it into the skin keeps that. Counting it would
+    // add a new kind of view, which is a product decision, not a move.
+    if (str_contains($line, '$_sp_template, $_sp_view')) { $skinPageRenders++; continue; }
     $renders++;
     $before = implode("\n", array_slice($lines, max(0, $i - 40), min($i, 40)));
     $check(str_contains($before, 'snapsmack_log_hit('),
         'the strict render on line ' . ($i + 1) . ' must count the visit before it exits');
 }
 $check($renders >= 2, 'expected both strict branches to be present, found ' . $renders);
+$check($skinPageRenders <= 1, 'only the one skin-page render may skip counting, found ' . $skinPageRenders);
 
 // --- the endless-scroll feed must NOT be counted as a page view ---------
 $feedAt = strpos($src, "(\$_GET['pg'] ?? '') === 'wall'");

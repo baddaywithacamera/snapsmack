@@ -70,11 +70,10 @@ rs_test((bool)preg_match('/if \(sc_release_zip_path_is_evidence\(\$zrel\)\) \{.{
 // sc-release-paths.php, which defines and runs nothing on include.
 require_once $root . '/smack-central/sc-release-paths.php';
 $ev = 'sc_release_zip_path_is_evidence';
-rs_test(!$ev('tp-admin/tp-logo.png'), 'the TURDPRESS logo, a named runtime PNG, may ship (SS-1784)');
-rs_test(is_file($root . '/tp-admin/tp-logo.png') && str_contains((string)file_get_contents($root . '/tp-admin/index.php'), 'src="tp-logo.png"'),
-    'and it is a file a shipped page really serves');
-rs_test($ev('tp-admin/other.png') && $ev('tp-admin/tp-logo-v2.png') && $ev('tp-admin/sub/tp-logo.png'),
-    'any OTHER PNG in tp-admin still refuses the build: the allowance is one exact path, not the folder');
+rs_test($ev('tp-admin/tp-logo.png'),
+    'the TURDPRESS logo is refused outside the rails again: SS-1788 moved it into STANLEY (skins/), so the SS-1784 exception is gone');
+rs_test(!file_exists($root . '/tp-admin'), 'and core no longer carries a tp-admin folder at all');
+rs_test(!$ev('skins/stanley/tp-logo.png'), 'the logo inside the skin is on the skins/ rail and ships');
 rs_test($ev('TP-ADMIN/tp-logo.png') && $ev('x/tp-admin/tp-logo.png'), 'case and prefix variants of that path are not the path');
 rs_test($ev('opaudits/evidence/027/capture.png') && $ev('core/review.png') && $ev('tools/captures/x.png'),
     'evidence PNGs elsewhere still refuse the build');
@@ -82,7 +81,7 @@ rs_test($ev('assets/x/evidence/a.png') && $ev('skins/foo/_review/a.png'),
     'an evidence directory refuses even inside assets/ or skins/');
 rs_test(!$ev('assets/img/logo.png') && !$ev('skins/stanley/september.png') && !$ev('core/x.php'),
     'runtime rails and non-PNG files are unaffected');
-rs_test(SC_RELEASE_RUNTIME_PNGS === ['tp-admin/tp-logo.png'], 'the runtime-PNG allowance names exactly one path');
+rs_test(SC_RELEASE_RUNTIME_PNGS === [], 'the runtime-PNG allowance is empty: no PNG outside assets/ and skins/ ships');
 rs_test(substr_count($screl, 'sc_release_zip_comparison($zip_dest,') === 2,
     'both build screens show size and file counts versus the previous release');
 

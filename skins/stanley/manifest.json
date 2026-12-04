@@ -8,7 +8,14 @@
         "feed": "layout.php",
         "archive": "layout.php",
         "not_found": "layout.php",
-        "default": "layout.php"
+        "default": "layout.php",
+        "turdpress": "turdpress.php"
+    },
+    "pages": {
+        "tp-admin": {
+            "template": "turdpress",
+            "require_scripts": ["smack-next-item"]
+        }
     },
     "name": "STANLEY",
     "version": "0.3.4",
@@ -214,6 +221,16 @@
             "options": {
                 "1": "Show",
                 "0": "Hide"
+            }
+        },
+        "tp_jokes": {
+            "section": "SIDEBAR META",
+            "type": "textarea",
+            "label": "Your own TURDPRESS jokes, one per line (leave empty for the built-in ones)",
+            "default": "",
+            "rows": 8,
+            "show_when": {
+                "meta_show_login": "1"
             }
         },
         "meta_show_rss": {
