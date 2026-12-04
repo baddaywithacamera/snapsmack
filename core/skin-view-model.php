@@ -727,11 +727,14 @@ function snapsmack_public_presentation(PDO $pdo, array $settings, string $active
  */
 function snapsmack_prepare_public_sidebar(PDO $pdo, array $settings, array $manifest, string $skinSlug): array
 {
-    $out = ['categories' => [], 'albums' => [], 'archives' => [], 'blogroll' => [], 'meta' => [], 'search_url' => ''];
+    $out = ['categories' => [], 'albums' => [], 'archives' => [], 'blogroll' => [], 'meta' => [], 'search_url' => '',
+            'entries_rss_url' => ''];
     if ((string)($manifest['sidebar_widgets'] ?? '') !== '1') return $out;
     require_once __DIR__ . '/public-repository.php';
     require_once __DIR__ . '/skin-render-helpers.php';
     $out['search_url'] = snap_route_url_raw('archive');
+    // Also printed by the Kubrick footer's "Entries (RSS)" line.
+    $out['entries_rss_url'] = (defined('BASE_URL') ? BASE_URL : '/') . 'rss';
 
     if ((string)($manifest['archive_source'] ?? '') === 'featured-posts') {
         try {
@@ -785,8 +788,18 @@ function snapsmack_prepare_public_sidebar(PDO $pdo, array $settings, array $mani
     // defaults"). Read from the skin's declared options, never from markup.
     require_once __DIR__ . '/skin-presentation.php';
     $options = snapsmack_declared_skin_options($settings, $skinSlug);
+    // "Log in" goes to TURDPRESS, the parody page, never the real admin.
+    // On the plain-Kubrick Classic variant it starts hidden: there it shows
+    // only if the owner has explicitly switched it on (PM room 12195).
+    $showLogin = array_key_exists('meta_show_login', $options) && (string)$options['meta_show_login'] === '1';
+    if ((string)($settings['active_skin_variant'] ?? '') === 'retro-classic' && !array_key_exists('meta_show_login', $settings)) {
+        $showLogin = false;
+    }
+    if ($showLogin) {
+        $out['meta'][] = ['label' => 'Log in', 'url' => snap_route_url_raw('tp-admin')];
+    }
     if (array_key_exists('meta_show_rss', $options) && (string)$options['meta_show_rss'] === '1') {
-        $out['meta'][] = ['label' => 'Entries RSS', 'url' => (defined('BASE_URL') ? BASE_URL : '/') . 'rss'];
+        $out['meta'][] = ['label' => 'Entries RSS', 'url' => $out['entries_rss_url']];
     }
     for ($n = 1; $n <= 3; $n++) {
         $label = trim((string)($options['meta_link_' . $n . '_label'] ?? ''));

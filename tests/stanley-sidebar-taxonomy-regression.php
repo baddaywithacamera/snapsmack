@@ -117,7 +117,7 @@ $check('Albums: only the one with a post', array_column($side['albums'], 'label'
     && ($side['albums'][0]['url'] ?? '') === '/archive?album=1');
 $alfred = snapsmack_prepare_public_sidebar($pdo, [], $manifest('alfred'), 'alfred');
 $check('a skin that does not ask (no sidebar_widgets) gets the empty shape (no query cost, no change)',
-    $alfred === ['categories' => [], 'albums' => [], 'archives' => [], 'blogroll' => [], 'meta' => [], 'search_url' => '']);
+    $alfred === ['categories' => [], 'albums' => [], 'archives' => [], 'blogroll' => [], 'meta' => [], 'search_url' => '', 'entries_rss_url' => '']);
 $check('fixture premise: STANLEY asks for the sidebar', ($manifest('stanley')['sidebar_widgets'] ?? '') === '1');
 foreach ($side['categories'] as $entry) {
     parse_str((string)parse_url($entry['url'], PHP_URL_QUERY), $q);
@@ -208,18 +208,27 @@ $check('blogroll switched off in Settings: no Blogroll section',
 
 // --- Meta: defaults the owner can hide, plus links of their own -------------------
 $meta = static fn(array $settings): array => snapsmack_prepare_public_sidebar($pdo, $settings, $manifest('stanley'), 'stanley')['meta'];
-$check('default Meta: Entries RSS, linked to the feed', $meta([]) === [['label' => 'Entries RSS', 'url' => '/rss']]);
-$check('the owner can hide it', $meta(['meta_show_rss' => '0']) === []);
+$check('default Meta, in Kubrick order: "Log in" to TURDPRESS, then Entries RSS',
+    $meta([]) === [['label' => 'Log in', 'url' => '/tp-admin/'], ['label' => 'Entries RSS', 'url' => '/rss']]);
+$check('"Log in" never points at the real admin or its login slug',
+    !preg_grep('~smack-admin|snap-in|login_slug~', array_column($meta(['login_slug' => 'snap-in']), 'url')));
+$check('the owner can hide each default', $meta(['meta_show_login' => '0']) === [['label' => 'Entries RSS', 'url' => '/rss']]
+    && $meta(['meta_show_login' => '0', 'meta_show_rss' => '0']) === []);
+$check('on the Classic variant "Log in" starts hidden',
+    $meta(['active_skin_variant' => 'retro-classic']) === [['label' => 'Entries RSS', 'url' => '/rss']]);
+$check('and shows there only once the owner switches it on',
+    ($meta(['active_skin_variant' => 'retro-classic', 'meta_show_login' => '1'])[0]['label'] ?? '') === 'Log in');
 $check('the owner\'s own links appear after the defaults',
-    $meta(['meta_link_1_label' => 'Flickr', 'meta_link_1_url' => 'https://flickr.com/x', 'meta_link_3_label' => 'Colophon', 'meta_link_3_url' => '/colophon'])
+    $meta(['meta_show_login' => '0', 'meta_link_1_label' => 'Flickr', 'meta_link_1_url' => 'https://flickr.com/x', 'meta_link_3_label' => 'Colophon', 'meta_link_3_url' => '/colophon'])
     === [['label' => 'Entries RSS', 'url' => '/rss'], ['label' => 'Flickr', 'url' => 'https://flickr.com/x'], ['label' => 'Colophon', 'url' => '/colophon']]);
 $check('a javascript: or protocol-relative address is refused, and a link needs both fields',
-    $meta(['meta_show_rss' => '0', 'meta_link_1_label' => 'x', 'meta_link_1_url' => 'javascript:alert(1)',
+    $meta(['meta_show_login' => '0', 'meta_show_rss' => '0', 'meta_link_1_label' => 'x', 'meta_link_1_url' => 'javascript:alert(1)',
            'meta_link_2_label' => 'y', 'meta_link_2_url' => '//evil.example', 'meta_link_3_label' => '', 'meta_link_3_url' => '/a']) === []);
 
 // --- search box and the rendered new sections --------------------------------------
-$full = snapsmack_prepare_public_sidebar($pdo, ['meta_link_1_label' => 'Flickr', 'meta_link_1_url' => 'https://flickr.com/x'], $manifest('stanley'), 'stanley');
-$w = $render(['tagline' => 't', 'site_description' => '', 'sidebar' => $full]);
+$full = snapsmack_prepare_public_sidebar($pdo, ['meta_show_login' => '0', 'meta_link_1_label' => 'Flickr', 'meta_link_1_url' => 'https://flickr.com/x'], $manifest('stanley'), 'stanley');
+$w = $render(['tagline' => 't', 'site_description' => '', 'sidebar' => $full,
+    'footer' => ['slots' => [['kind' => 'copyright', 'year' => '2026', 'site_name' => 'Fixture']]]]);
 $check('the search box comes first and submits ?q= to the archive',
     $w->query("//aside[@id='stanley-sidebar']/*[1]//form[@action='/archive'][@method='get']//input[@name='q']")->length === 1);
 $check('Kubrick order: Search, Pages, About, Archives, Categories, Albums, Blogroll, Meta',
@@ -230,6 +239,49 @@ $check('Blogroll prints five linked titles and "see the rest"',
     && $w->query("//nav[h2='Blogroll']//a[@href='/blogroll'][.='see the rest']")->length === 1);
 $check('Meta prints its links, without counts',
     $text($w, "//nav[h2='Meta']/ul/li[1]") === 'Entries RSS' && $w->query("//nav[h2='Meta']//a[@href='https://flickr.com/x']")->length === 1);
+
+// --- the Kubrick footer lines, above the existing footer items --------------------
+$footerText = trim(preg_replace('/\s+/', ' ', (string)$w->query("//footer[@id='stanley-footer']")->item(0)?->textContent));
+$check('footer line 1: "{site name} is proudly powered by SNAPSMACK", linked to snapsmack.ca',
+    $text($w, "//footer[@id='stanley-footer']//p[contains(@class,'stanley-powered')]") === 'Fixture is proudly powered by SNAPSMACK'
+    && $w->query("//p[contains(@class,'stanley-powered')]/a[@href='https://snapsmack.ca'][.='SNAPSMACK']")->length === 1);
+$check('footer line 2: "Entries (RSS)." only -- SNAPSMACK has no comments feed, so none is faked',
+    $w->query("//p[contains(@class,'stanley-feeds')]/a[@href='/rss'][.='Entries (RSS)']")->length === 1
+    && !str_contains($footerText, 'Comments (RSS)'));
+$check('the two lines come first, then the existing footer, which is kept (reordered, not deleted)',
+    $w->query("//div[@id='footer']/*[1][contains(@class,'stanley-powered')]")->length === 1
+    && $w->query("//div[@id='footer']/*[2][contains(@class,'stanley-feeds')]")->length === 1
+    && str_contains($footerText, '© 2026 Fixture'));
+
+// --- TURDPRESS: a parody page that cannot take a password ---------------------------
+$tpHtml = (string)file_get_contents($root . '/tp-admin/index.html');
+$tpJs = (string)file_get_contents($root . '/tp-admin/turdpress.js');
+$tpCode = (string)preg_replace('~/\*.*?\*/|//[^\n]*~s', '', $tpJs);
+$tp = new DOMDocument();
+libxml_use_internal_errors(true);
+$tp->loadHTML($tpHtml);
+libxml_clear_errors();
+$tx = new DOMXPath($tp);
+$check('the route is /tp-admin/', snap_route_url_raw('tp-admin') === '/tp-admin/');
+$check('TURDPRESS has no form and nothing with an action, so nothing can be submitted',
+    $tx->query('//form')->length === 0 && $tx->query('//*[@action or @formaction]')->length === 0);
+$check('its inputs carry no name, so even a form could not post them',
+    $tx->query('//input')->length >= 3 && $tx->query('//input[@name]')->length === 0);
+$check('a password field exists for the look, and the button is type="button"',
+    $tx->query("//input[@type='password']")->length === 1 && $tx->query("//button[@type='button']")->length === 1
+    && $tx->query("//button[not(@type='button')]")->length === 0);
+$check('its script makes no network request and never reads what was typed',
+    preg_match('~fetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|\.value\b|navigator\.|localStorage|document\.cookie|new\s+Image~', $tpCode) === 0);
+$check('it stays out of search', $tx->query("//meta[@name='robots'][contains(@content,'noindex')]")->length === 1);
+$check('"Lost your innocence?" links to snapsmack.ca (Sean, room 12188)',
+    $tx->query("//a[@href='https://snapsmack.ca'][normalize-space(.)='Lost your innocence?']")->length === 1);
+$check('placeholder art and jokes say they are placeholders until Sean replaces them',
+    str_contains((string)file_get_contents($root . '/tp-admin/tp-placeholder.svg'), 'PLACEHOLDER')
+    && preg_match_all('~PLACEHOLDER JOKE~', $tpCode) >= 1);
+$guard = (string)file_get_contents($root . '/core/htaccess-template');
+preg_match('~RewriteRule \^\(([^)]*wp-login[^)]*)\)~', $guard, $g);
+$check('tp-admin is NOT in the probe guard that bans an IP for 30 days',
+    ($g[1] ?? '') !== '' && preg_match('~^(' . $g[1] . ')~', 'tp-admin/') === 0 && preg_match('~^(' . $g[1] . ')~', 'wp-login.php') === 1);
 
 // --- retro-classic: the plain Kubrick STANLEY ---------------------------------------
 require_once $root . '/core/public-skin-presentation.php';

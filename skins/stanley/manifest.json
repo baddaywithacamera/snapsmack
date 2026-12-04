@@ -204,6 +204,16 @@
             "min": "4",
             "max": "40"
         },
+        "meta_show_login": {
+            "section": "SIDEBAR META",
+            "type": "select",
+            "label": "Show \"Log in\" in Meta (goes to the TURDPRESS joke page, never your real login)",
+            "default": "1",
+            "options": {
+                "1": "Show",
+                "0": "Hide"
+            }
+        },
         "meta_show_rss": {
             "section": "SIDEBAR META",
             "type": "select",
