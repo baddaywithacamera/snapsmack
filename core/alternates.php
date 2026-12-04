@@ -201,4 +201,61 @@ function snapsmack_crossover_enabled(array $manifest): bool
 {
     return ($manifest['crossover'] ?? false) === true;
 }
+
+// --- ticket B: the page hooks ----------------------------------------------------
+// Core works out every reference; a strict layout only prints them as
+// data-ref="…". Nothing is added for a skin that does not declare crossover,
+// so no other skin's markup changes.
+
+/** The site's title, tagline and description references, or [] off-crossover. */
+function snapsmack_crossover_site_refs(array $manifest): array
+{
+    if (!snapsmack_crossover_enabled($manifest)) return [];
+    return ['title' => 's0.t', 'tagline' => 's0.g', 'description' => 's0.d'];
+}
+
+/** Menu items with a 'ref' for their label, at any depth. */
+function snapsmack_crossover_tag_navigation(array $items): array
+{
+    foreach ($items as &$item) {
+        if (!is_array($item)) continue;
+        $id = is_scalar($item['id'] ?? null) ? strtolower((string)$item['id']) : '';
+        $ref = $id !== '' ? snapsmack_alternate_ref('menu', $id, 'label') : '';
+        if ($ref !== '') $item['ref'] = $ref;
+        if (is_array($item['children'] ?? null)) $item['children'] = snapsmack_crossover_tag_navigation($item['children']);
+    }
+    unset($item);
+    return $items;
+}
+
+/**
+ * Add the references a SMACKTALK page needs: each listed post's title, the
+ * single post's title and body, a static page's title and body, and the menu
+ * labels -- as 'xref' / 'ref' keys the layout prints. Off-crossover the
+ * response comes back untouched.
+ */
+function snapsmack_crossover_annotate_response(array $manifest, array $response): array
+{
+    if (!snapsmack_crossover_enabled($manifest)) return $response;
+    $refs = static function (string $type, $id): array {
+        $key = (string)(int)$id;
+        return ['title' => snapsmack_alternate_ref($type, $key, 'title'), 'body' => snapsmack_alternate_ref($type, $key, 'content')];
+    };
+    if (is_array($response['posts'] ?? null)) {
+        foreach ($response['posts'] as &$post) {
+            if (is_array($post) && !empty($post['id'])) $post['xref'] = $refs('post', $post['id']);
+        }
+        unset($post);
+    }
+    if (is_array($response['post'] ?? null) && !empty($response['post']['id'])) {
+        $response['post']['xref'] = $refs('post', $response['post']['id']);
+    }
+    if (($response['kind'] ?? '') === 'page' && is_array($response['item'] ?? null) && !empty($response['item']['id'])) {
+        $response['item']['xref'] = $refs('page', $response['item']['id']);
+    }
+    if (is_array($response['navigation'] ?? null)) {
+        $response['navigation'] = snapsmack_crossover_tag_navigation($response['navigation']);
+    }
+    return $response;
+}
 // ===== SNAPSMACK EOF =====
