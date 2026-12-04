@@ -405,7 +405,9 @@ include 'core/sidebar.php';
 ?>
 
 <div class="main">
-    <h2>CONFIGURATION</h2>
+    <div class="header-row header-row--ruled">
+        <h2>CONFIGURATION</h2>
+    </div>
     
     <?php if(isset($msg)): ?>
         <div class="alert">> <?php echo $msg; ?></div>
