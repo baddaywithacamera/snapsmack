@@ -133,8 +133,8 @@
             "manifest_css_sha256": "79996a16f5aaad1ff09769a0188d5b3a3663bf239bc30d3ed854c84eb20d08b1"
         },
         "telegram": {
-            "version": "0.1.13",
-            "files_sha256": "b5345101c6242942fc449cbf57cde8dd27ce3fe1456d7171d626ffc02e212289",
+            "version": "0.1.14",
+            "files_sha256": "9df4c16a4eb2b043c6b51d68214bbe7080f40d091f02440aa918952db255d092",
             "manifest_css_sha256": "355acaa76a8b27c202de6090980326edcf78f2ddc2af94a00498378dae67d7db"
         },
         "the-grid": {
