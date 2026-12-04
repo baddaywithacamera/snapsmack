@@ -161,8 +161,9 @@ function snap_signature_default_for(array $settings, string $surface): int {
  * "not resolvable" on a site where it is, and be wrong in the quiet direction.
  */
 function snap_signature_inherit_is_resolvable(array $settings): bool {
+    // SS-1778: a site-graphics default ("asset:N") resolves too.
     foreach (array_keys(SNAP_SIGNATURE_DEFAULT_KEYS) as $surface) {
-        if (snap_signature_default_for($settings, $surface) > 0) { return true; }
+        if (snap_signature_default_ref_for($settings, $surface)['kind'] !== 'none') { return true; }
     }
     return false;
 }
@@ -210,17 +211,126 @@ function snap_signature_default_sanitise($posted): string {
     return (string)(int)$raw;
 }
 
-/**
- * The two blog-default pickers, for the admin Configuration page.
+/*
+ * SS-1778 — A SIGNATURE FROM THE SITE GRAPHICS LIBRARY.
  *
- * Choices come from snap_images, which is where every signature any post can
- * use already lives. An id that is no longer in the table is shown as a
- * missing-image warning rather than silently dropped, so an owner who deletes
- * the photograph their signature pointed at is told, not left wondering why it
- * stopped appearing.
+ * The blog default used to be chosen from a dropdown of up to 500 unattached
+ * gallery images (snap_images). On a migrated site that is hundreds of
+ * photographs, and a choice older than the 500 newest was reported as
+ * "IMAGE NOT FOUND" even though it was there. A signature is a site graphic,
+ * not a photograph, so the owner now picks it from snap_assets (the MEDIA
+ * library), with thumbnails.
  *
- * No static style attributes: the markup leans on the page's own classes.
+ * THE REFERENCE MUST SAY WHICH TABLE. snap_images and snap_assets both number
+ * from 1, so a bare "12" cannot mean both. A site-graphics pick is stored as
+ * "asset:12". A bare number keeps its old meaning, a snap_images id, so every
+ * saved choice on every site reads exactly as before and nothing is rewritten.
+ * Same collision the parser solves with [img:gID] (core/parser.php).
+ *
+ * WHERE IT APPLIES. Only the BLOG default (snap_settings, a text value). The
+ * per-post fields and the per-user default are INT columns that hold
+ * snap_images ids and cannot carry "asset:", so they keep their meaning
+ * unchanged; snap_signature_resolve() still returns a snap_images id or 0.
  */
+
+/** Marks a site-graphics (snap_assets) signature reference. */
+const SNAP_SIGNATURE_ASSET_PREFIX = 'asset:';
+
+/**
+ * Read a stored signature reference.
+ *
+ * @return array{kind: string, id: int} kind is 'image' (snap_images),
+ *         'asset' (snap_assets) or 'none' (id 0).
+ */
+function snap_signature_ref_parse($raw): array {
+    if (is_int($raw)) {
+        return $raw > 0 ? ['kind' => 'image', 'id' => $raw] : ['kind' => 'none', 'id' => 0];
+    }
+    if (!is_string($raw)) { return ['kind' => 'none', 'id' => 0]; }
+    $raw = trim($raw);
+    if ($raw !== '' && ctype_digit($raw) && (int)$raw > 0) {
+        return ['kind' => 'image', 'id' => (int)$raw];
+    }
+    $plen = strlen(SNAP_SIGNATURE_ASSET_PREFIX);
+    if (strncmp($raw, SNAP_SIGNATURE_ASSET_PREFIX, $plen) === 0) {
+        $num = substr($raw, $plen);
+        if ($num !== '' && ctype_digit($num) && (int)$num > 0) {
+            return ['kind' => 'asset', 'id' => (int)$num];
+        }
+    }
+    return ['kind' => 'none', 'id' => 0];
+}
+
+/** The stored form of a reference: '' for none, '12' for an image, 'asset:12'. */
+function snap_signature_ref_string(array $ref): string {
+    $id = (int)($ref['id'] ?? 0);
+    if ($id <= 0) { return ''; }
+    if (($ref['kind'] ?? '') === 'asset') { return SNAP_SIGNATURE_ASSET_PREFIX . $id; }
+    return ($ref['kind'] ?? '') === 'image' ? (string)$id : '';
+}
+
+/**
+ * Clamp a posted BLOG default. Like snap_signature_default_sanitise(), but
+ * also keeps a site-graphics reference. Blank stays blank; anything else that
+ * is neither form becomes blank rather than something this code invented.
+ */
+function snap_signature_default_ref_sanitise($posted): string {
+    return snap_signature_ref_string(snap_signature_ref_parse(is_int($posted) ? $posted : (string)$posted));
+}
+
+/** The blog's default for one surface, as a reference (see ref_parse). */
+function snap_signature_default_ref_for(array $settings, string $surface): array {
+    $key = SNAP_SIGNATURE_DEFAULT_KEYS[$surface] ?? '';
+    if ($key === '') { return ['kind' => 'none', 'id' => 0]; }
+    return snap_signature_ref_parse($settings[$key] ?? '');
+}
+
+/**
+ * The picture behind a reference, ready to print, or null when there is none
+ * or the row is gone. 'file' is relative to the install root.
+ *
+ * @return array{file: string, alt: string, name: string}|null
+ */
+function snap_signature_ref_row(PDO $pdo, array $ref): ?array {
+    $id = (int)($ref['id'] ?? 0);
+    if ($id <= 0) { return null; }
+    try {
+        if (($ref['kind'] ?? '') === 'asset') {
+            try {
+                $q = $pdo->prepare('SELECT asset_path, asset_name, asset_alt FROM snap_assets WHERE id = ? LIMIT 1');
+                $q->execute([$id]);
+            } catch (PDOException $e) {
+                // asset_alt arrived in 0.7.512; an older table still has a picture.
+                $q = $pdo->prepare('SELECT asset_path, asset_name FROM snap_assets WHERE id = ? LIMIT 1');
+                $q->execute([$id]);
+            }
+            $row = $q->fetch(PDO::FETCH_ASSOC);
+            if (!is_array($row) || trim((string)($row['asset_path'] ?? '')) === '') { return null; }
+            $name = (string)($row['asset_name'] ?? '');
+            $alt  = trim((string)($row['asset_alt'] ?? ''));
+            return ['file' => (string)$row['asset_path'], 'alt' => $alt !== '' ? $alt : $name, 'name' => $name];
+        }
+        if (($ref['kind'] ?? '') === 'image') {
+            try {
+                $q = $pdo->prepare('SELECT img_file, img_title, img_alt FROM snap_images WHERE id = ? LIMIT 1');
+                $q->execute([$id]);
+            } catch (PDOException $e) {
+                $q = $pdo->prepare('SELECT img_file, img_title FROM snap_images WHERE id = ? LIMIT 1');
+                $q->execute([$id]);
+            }
+            $row = $q->fetch(PDO::FETCH_ASSOC);
+            if (!is_array($row) || trim((string)($row['img_file'] ?? '')) === '') { return null; }
+            $name = trim((string)($row['img_title'] ?? ''));
+            $alt  = trim((string)($row['img_alt'] ?? ''));
+            return ['file' => (string)$row['img_file'], 'alt' => $alt !== '' ? $alt : $name,
+                    'name' => $name !== '' ? $name : basename((string)$row['img_file'])];
+        }
+    } catch (Throwable $e) {
+        return null;
+    }
+    return null;
+}
+
 /**
  * Shared light/dark signature image picker renderer.
  *
@@ -265,31 +375,130 @@ function snap_signature_render_pickers(
             echo '<option value="' . $id . '"' . ($id === $current ? ' selected' : '') . '>'
                . htmlspecialchars('#' . $id . ' ' . $name) . '</option>' . PHP_EOL;
         }
+        // SS-1778: a saved choice OLDER than the 500 listed is not missing.
+        // Look it up by id before calling it gone; the first version said
+        // "IMAGE NOT FOUND" for any image outside the window.
+        $older = null;
         if ($current > 0 && !$known) {
-            echo '<option value="' . $current . '" selected>#' . $current
-               . ' &mdash; IMAGE NOT FOUND</option>' . PHP_EOL;
+            $older = snap_signature_ref_row($pdo, ['kind' => 'image', 'id' => $current]);
+        }
+        if ($current > 0 && !$known) {
+            echo '<option value="' . $current . '" selected>#' . $current . ' '
+               . ($older !== null ? htmlspecialchars($older['name']) : '&mdash; IMAGE NOT FOUND')
+               . '</option>' . PHP_EOL;
         }
         echo '</select>' . PHP_EOL;
-        if ($current > 0 && !$known) {
+        if ($current > 0 && !$known && $older === null) {
             echo '<span class="dim text-0-75 mt-4 d-block">&#9888; IMAGE #' . $current
                . ' IS NO LONGER IN THE GALLERY &mdash; ' . $missing_hint . '</span>' . PHP_EOL;
         }
     }
 }
 
+/**
+ * SS-1778: the blog-default picker, one thumbnail grid per surface, choosing
+ * from the site graphics library (snap_assets). Every graphic is listed on the
+ * one page: SNAPSMACK never paginates, and images load lazily.
+ *
+ * A choice saved before this existed (a bare snap_images id) is shown as its
+ * own card, selected, with its picture, so re-saving the page keeps it. A
+ * saved reference whose row is gone is shown selected with a warning, so the
+ * owner is told rather than having it silently cleared.
+ *
+ * Uploading stays where uploads already happen, the MEDIA library: a graphic
+ * uploaded there appears here. No second upload path to secure.
+ *
+ * No static style attributes: the cards reuse the MEDIA library's classes.
+ *
+ * @param array<string, array{kind: string, id: int}> $current_by_surface
+ * @param array<string, string>                       $field_names
+ */
+function snap_signature_render_asset_pickers(
+    PDO $pdo,
+    array $current_by_surface,
+    array $field_names,
+    string $label_prefix,
+    string $tip,
+    string $missing_hint
+): void {
+    try {
+        $assets = $pdo->query('SELECT id, asset_name, asset_path FROM snap_assets ORDER BY id DESC')
+                      ->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    } catch (Throwable $e) {
+        $assets = [];
+    }
+    $web    = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'avif'];
+    $labels = ['light' => 'LIGHT', 'dark' => 'DARK'];
+    $h = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES);
+    $card = static function (string $name, string $value, bool $checked, string $file, string $caption) use ($h, $web): void {
+        $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
+        echo '<label class="asset-card signature-choice">' . PHP_EOL;
+        echo '<span class="asset-thumb-wrapper">';
+        if ($file !== '' && in_array($ext, $web, true)) {
+            echo '<img src="' . $h($file) . '" alt="" loading="lazy">';
+        } elseif ($file !== '') {
+            echo '<span class="asset-no-preview">.' . $h(strtoupper($ext)) . '</span>';
+        }
+        echo '</span>' . PHP_EOL;
+        echo '<span class="asset-info"><input type="radio" name="' . $h($name) . '" value="' . $h($value) . '"'
+           . ($checked ? ' checked' : '') . '> <span class="asset-filename dim">' . $caption . '</span></span>' . PHP_EOL;
+        echo '</label>' . PHP_EOL;
+    };
+    foreach ($field_names as $surface => $input_name) {
+        $cur = $current_by_surface[$surface] ?? ['kind' => 'none', 'id' => 0];
+        $cur_kind = (string)($cur['kind'] ?? 'none');
+        $cur_id   = (int)($cur['id'] ?? 0);
+        echo '<label>' . $label_prefix . ' &mdash; ' . $labels[$surface]
+           . ' SURFACE <span class="field-tip" data-tip="' . $h($tip) . '">&#9432;</span></label>' . PHP_EOL;
+        echo '<div class="asset-grid signature-picker">' . PHP_EOL;
+        $card($input_name, '', $cur_kind === 'none', '', '&mdash; NONE &mdash;');
+
+        $warning = '';
+        if ($cur_kind === 'image') {
+            $row = snap_signature_ref_row($pdo, $cur);
+            if ($row !== null) {
+                $card($input_name, (string)$cur_id, true, $row['file'],
+                    'GALLERY IMAGE #' . $cur_id . ' ' . $h($row['name']) . ' (YOUR EARLIER CHOICE)');
+            } else {
+                $card($input_name, (string)$cur_id, true, '', 'GALLERY IMAGE #' . $cur_id . ' &mdash; NOT FOUND');
+                $warning = 'IMAGE #' . $cur_id . ' IS NO LONGER IN THE GALLERY';
+            }
+        }
+        $listed = false;
+        foreach ($assets as $a) {
+            $aid = (int)$a['id'];
+            $is  = ($cur_kind === 'asset' && $aid === $cur_id);
+            if ($is) { $listed = true; }
+            $card($input_name, SNAP_SIGNATURE_ASSET_PREFIX . $aid, $is, (string)$a['asset_path'],
+                $h((string)$a['asset_name']) . ' &middot; SITE GRAPHIC #' . $aid);
+        }
+        if ($cur_kind === 'asset' && !$listed) {
+            $card($input_name, SNAP_SIGNATURE_ASSET_PREFIX . $cur_id, true, '', 'SITE GRAPHIC #' . $cur_id . ' &mdash; NOT FOUND');
+            $warning = 'SITE GRAPHIC #' . $cur_id . ' IS NO LONGER IN THE MEDIA LIBRARY';
+        }
+        echo '</div>' . PHP_EOL;
+        if ($warning !== '') {
+            echo '<span class="dim text-0-75 mt-4 d-block">&#9888; ' . $warning . ' &mdash; ' . $missing_hint . '</span>' . PHP_EOL;
+        }
+    }
+    echo '<span class="dim text-0-75 mt-4 d-block">'
+       . ($assets ? '' : 'There are no site graphics yet. ')
+       . 'To add a signature, upload it in <a href="smack-media.php">MEDIA</a>; it then appears here.</span>' . PHP_EOL;
+}
+
 function snap_signature_default_control(PDO $pdo, array $settings): void {
     $current = [];
     $fields  = [];
     foreach (SNAP_SIGNATURE_DEFAULT_KEYS as $surface => $key) {
-        $current[$surface] = snap_signature_default_for($settings, $surface);
+        $current[$surface] = snap_signature_default_ref_for($settings, $surface);
         $fields[$surface]  = 'settings[' . $key . ']';
     }
-    snap_signature_render_pickers(
+    snap_signature_render_asset_pickers(
         $pdo,
         $current,
         $fields,
         'THIS BLOG&rsquo;S SIGNATURE',
-        'Used by any post set to inherit this blog’s signature. Leave blank for no blog signature; posts that choose their own are unaffected either way.',
+        'Used by any post set to inherit this blog’s signature. Choose NONE for no blog signature; posts that choose their own are unaffected either way.',
         'POSTS INHERITING IT SHOW NO SIGNATURE'
     );
 }
@@ -332,6 +541,21 @@ function snap_user_signature_default_control(PDO $pdo, array $user_row): void {
  * resolves to itself or to nothing, and never to the blog's.
  */
 function snap_signature_resolve(array $post, array $settings, string $surface, array $author_row = []): int {
+    $ref = snap_signature_resolve_ref($post, $settings, $surface, $author_row);
+    return $ref['kind'] === 'image' ? $ref['id'] : 0;
+}
+
+/**
+ * SS-1778: the same resolution as snap_signature_resolve(), returning a
+ * reference, so a blog default chosen from the site graphics library
+ * ("asset:N") reaches the page. snap_signature_resolve() keeps returning a
+ * snap_images id (0 for a site graphic) for callers that only know images.
+ *
+ * @return array{kind: string, id: int}
+ */
+function snap_signature_resolve_ref(array $post, array $settings, string $surface, array $author_row = []): array {
+    $none = ['kind' => 'none', 'id' => 0];
+    $image = static fn(int $id): array => $id > 0 ? ['kind' => 'image', 'id' => $id] : ['kind' => 'none', 'id' => 0];
     $key = 'signature_' . $surface . '_image_id';
     // An unknown surface, or a row from an install that has not taken the two
     // columns yet, falls through to the legacy field below. That is the
@@ -340,17 +564,16 @@ function snap_signature_resolve(array $post, array $settings, string $surface, a
     if (in_array($key, SNAP_SIGNATURE_VARIANT_FIELDS, true) && array_key_exists($key, $post)) {
         $stored = $post[$key];
         if ($stored !== null) {
-            $chosen = (int)$stored;
-            return $chosen > 0 ? $chosen : 0;       // an id, or a deliberate opt-out
+            return $image((int)$stored);            // an id, or a deliberate opt-out
         }
         $author_default = snap_user_signature_default_for($author_row, $surface);
         if ($author_default > 0) {
-            return $author_default;                 // author default for inherit
+            return $image($author_default);         // author default for inherit
         }
-        return snap_signature_default_for($settings, $surface);   // blog inherit
+        return snap_signature_default_ref_for($settings, $surface);   // blog inherit
     }
     $legacy = $post[SNAP_SIGNATURE_LEGACY_FIELD] ?? null;
-    return ($legacy === null) ? 0 : max(0, (int)$legacy);
+    return ($legacy === null) ? $none : $image(max(0, (int)$legacy));
 }
 
 /**

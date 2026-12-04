@@ -569,15 +569,21 @@ function snapsmack_smacktalk_single(PDO $pdo, array $settings, string $base, str
         // one resolves to -- and sending only the chosen one would make the
         // response depend on the skin in a way a caller cannot see.
         $signature_surface = snap_signature_surface($skin_manifest);
-        $signature_ids = [
-            'light' => snap_signature_resolve($signature_row, $settings, 'light', $author_row),
-            'dark'  => snap_signature_resolve($signature_row, $settings, 'dark', $author_row),
+        // SS-1778: resolved as a REFERENCE, because a blog default chosen
+        // from the site graphics library is a snap_assets row ("asset:N"),
+        // not a snap_images id. A gallery image is read exactly as before.
+        $signature_refs = [
+            'light' => snap_signature_resolve_ref($signature_row, $settings, 'light', $author_row),
+            'dark'  => snap_signature_resolve_ref($signature_row, $settings, 'dark', $author_row),
         ];
-        $signature_chosen = $signature_ids[$signature_surface] ?? 0;
-        if ($signature_chosen > 0) {
-            $image = $repository->photographById($signature_chosen);
+        $signature_chosen = $signature_refs[$signature_surface] ?? snap_signature_ref_parse('');   // no reference
+        if ($signature_chosen['kind'] === 'image') {
+            $image = $repository->photographById($signature_chosen['id']);
             if ($image) $signature = ['url' => $base . ltrim((string)$image['img_file'], '/'),
                 'alt' => (string)($image['img_alt'] ?: $image['img_title'])];
+        } elseif ($signature_chosen['kind'] === 'asset') {
+            $graphic = snap_signature_ref_row($pdo, $signature_chosen);
+            if ($graphic) $signature = ['url' => $base . ltrim($graphic['file'], '/'), 'alt' => $graphic['alt']];
         }
     } catch (Throwable $e) { /* optional relationships may not exist on older installs */ }
     $parser = new SnapSmack($pdo, adminPreview: $previewPost !== null);
