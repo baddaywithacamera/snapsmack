@@ -21,6 +21,15 @@
 
 - On web hosts whose Apache lacks the old access-control module, photos no longer fail to load after a fresh install or after restoring a site. They used to fail until the next upload. (SS-1154)
 
+### Admin
+
+- In the **Post Photo Gallery**, **Full Edit** in the side panel opens the full editor for the photo you selected. It used to do nothing for a photo that is not in a post, and to open a different photo for one that is. (SS-1785)
+- On skins that offer it, you can write your own jokes for the TURDPRESS parody login page in the skin settings, one per line. Leave the box empty to keep the built-in jokes. STANLEY gains the box in a later skin version. (SS-1781)
+
+### Releases
+
+- The release builder no longer refuses the core package because of the TURDPRESS logo. Every other image outside the normal image folders is still refused. (SS-1784)
+
 ## 0.7.1015D — opened
 
 ### Writing and posting
