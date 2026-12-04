@@ -322,6 +322,10 @@ try {
             'page' => $_GET['page'] ?? 1,
             'category' => $_GET['category'] ?? 0,
             'album' => $_GET['album'] ?? 0,
+            // SS-1774 family: a featured-posts archive filtered to one month
+            // (STANLEY's Kubrick "Archives" links). Validated as YYYY-MM by
+            // SnapPublicRepository::monthRange(); anything else is ignored.
+            'month' => is_string($_GET['month'] ?? null) ? $_GET['month'] : '',
             // Both spellings, the same way archive.php accepts them: skin
             // search boxes post ?q=, the stats logger uses ?search=.
             'search' => $_GET['q'] ?? $_GET['search'] ?? '',
@@ -435,6 +439,12 @@ try {
                     'footer' => snapsmack_prepare_public_footer($settings, $_active_manifest),
                     'crop_circles' => $_smacktalk_crop_circles,
                     'social_dock' => snapsmack_social_dock_model($_smacktalk_crop_circles, $_active_manifest),
+                    // SS-1774/1775. The sidebar lists a skin asks for with
+                    // "sidebar_widgets". BOTH strict paths supply it: the first
+                    // build added it only to snapsmack_public_presentation(),
+                    // which these arrays do not call, and STANLEY rendered
+                    // without it (Codex, room 12194).
+                    'sidebar' => snapsmack_prepare_public_sidebar($pdo, $settings, is_array($_active_manifest) ? $_active_manifest : [], (string)$active_skin),
                 ]);
                 // The SMACKTALK controller exits here too, so it had the same
                 // silent hole: a converted SMACKTALK site recorded nothing.
@@ -654,6 +664,7 @@ try {
             'slickr_profile' => $active_skin === 'slickr' ? snapsmack_prepare_slickr_profile($pdo, $settings, $_public['navigation'] ?? []) : [],
             'crop_circles' => $_crop_circles,
             'social_dock' => snapsmack_social_dock_model($_crop_circles, $_active_manifest),
+            'sidebar' => snapsmack_prepare_public_sidebar($pdo, $settings, is_array($_active_manifest) ? $_active_manifest : [], (string)$active_skin),
         ]);
 
         // PHOTOGRAM's phone feed uses its historical ?format=json&p=N wire

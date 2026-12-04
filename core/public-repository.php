@@ -627,9 +627,16 @@ final class SnapPublicRepository
      * preload.php ran, moved here unchanged except for the archive-exclusion
      * flag every other archive query here now honours.
      */
-    public function archiveFeaturedPosts(int $categoryId = 0, int $albumId = 0): array {
+    public function archiveFeaturedPosts(int $categoryId = 0, int $albumId = 0, string $month = ''): array {
         $px = $this->postFilter('exclude_from_archive', 'p');
         [$tx, $params] = $this->featuredPostTaxonomyScope($categoryId, $albumId);
+        // Kubrick's "Archives" month links: ?month=YYYY-MM, the post's own date.
+        // A half-open range on the stored value works on MySQL and SQLite alike.
+        $range = self::monthRange($month);
+        if ($range !== null) {
+            $tx .= ' AND p.created_at >= ? AND p.created_at < ?';
+            array_push($params, $range[0], $range[1]);
+        }
         return $this->all(
             "SELECT p.id,p.title,p.slug,p.created_at,p.featured_image_id,
                     i.img_file,i.img_thumb_square,i.img_thumb_aspect,i.img_width,i.img_height
@@ -664,6 +671,32 @@ final class SnapPublicRepository
             array_push($params, $albumId, $albumId);
         }
         return [$sql, $params];
+    }
+
+    /** [first instant, first instant of the next month] for a YYYY-MM, else null. */
+    public static function monthRange(string $month): ?array {
+        if (preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', $month, $m) !== 1) return null;
+        $y = (int)$m[1]; $mo = (int)$m[2];
+        $next = $mo === 12 ? sprintf('%04d-01', $y + 1) : sprintf('%04d-%02d', $y, $mo + 1);
+        return [sprintf('%04d-%02d-01 00:00:00', $y, $mo), $next . '-01 00:00:00'];
+    }
+
+    /**
+     * The months a featured-posts archive can be filtered to, newest first,
+     * each with its post count -- the same posts archiveFeaturedPosts() shows.
+     * SUBSTR on the stored date is the one month extraction both engines share.
+     */
+    public function featuredPostMonths(): array {
+        $px = $this->postFilter('exclude_from_archive', 'p');
+        return $this->all(
+            "SELECT SUBSTR(p.created_at, 1, 7) AS month, COUNT(DISTINCT p.id) AS post_count
+             FROM snap_posts p
+             INNER JOIN snap_images i ON i.id=p.featured_image_id
+             WHERE p.post_type='longform' AND p.status='published' AND i.img_status='published'
+               AND p.created_at <= NOW() AND i.img_date <= NOW(){$px}
+             GROUP BY SUBSTR(p.created_at, 1, 7)
+             ORDER BY month DESC"
+        );
     }
 
     /**

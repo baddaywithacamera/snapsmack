@@ -24,11 +24,13 @@
         "retro-flicker": "STANLEY — THE OTHER SIDE occasionally breaks through",
         "retro-stable": "STANLEY — Stable",
         "other-flicker": "STANLEY 2024 — THE OTHER SIDE occasionally breaks through",
-        "other-stable": "STANLEY 2024 — Stable"
+        "other-stable": "STANLEY 2024 — Stable",
+        "retro-classic": "STANLEY — Classic (plain Kubrick, no extras)"
     },
     "default_variant": "retro-flicker",
     "cover_aspect": "4/3",
     "archive_source": "featured-posts",
+    "sidebar_widgets": "1",
     "features": {
         "supports_wall": false,
         "archive_layouts": [
@@ -201,6 +203,58 @@
             "default": "10",
             "min": "4",
             "max": "40"
+        },
+        "meta_show_rss": {
+            "section": "SIDEBAR META",
+            "type": "select",
+            "label": "Show \"Entries RSS\" in Meta",
+            "default": "1",
+            "options": {
+                "1": "Show",
+                "0": "Hide"
+            }
+        },
+        "meta_link_1_label": {
+            "section": "SIDEBAR META",
+            "type": "text",
+            "label": "Your Meta Link 1: Text",
+            "default": "",
+            "hint": "Leave blank for no link."
+        },
+        "meta_link_1_url": {
+            "section": "SIDEBAR META",
+            "type": "text",
+            "label": "Your Meta Link 1: Address",
+            "default": "",
+            "hint": "A full https:// address, or a path on this site starting with /."
+        },
+        "meta_link_2_label": {
+            "section": "SIDEBAR META",
+            "type": "text",
+            "label": "Your Meta Link 2: Text",
+            "default": "",
+            "hint": "Leave blank for no link."
+        },
+        "meta_link_2_url": {
+            "section": "SIDEBAR META",
+            "type": "text",
+            "label": "Your Meta Link 2: Address",
+            "default": "",
+            "hint": "A full https:// address, or a path on this site starting with /."
+        },
+        "meta_link_3_label": {
+            "section": "SIDEBAR META",
+            "type": "text",
+            "label": "Your Meta Link 3: Text",
+            "default": "",
+            "hint": "Leave blank for no link."
+        },
+        "meta_link_3_url": {
+            "section": "SIDEBAR META",
+            "type": "text",
+            "label": "Your Meta Link 3: Address",
+            "default": "",
+            "hint": "A full https:// address, or a path on this site starting with /."
         }
     }
 }
