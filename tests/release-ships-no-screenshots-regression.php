@@ -59,13 +59,30 @@ rs_test(preg_match('/BUILD REFUSED — screenshot.{0,400}/s', $screl)
 rs_test(str_contains($screl, "'_review/',") && str_contains($screl, "'_continuity/',"),
     'review and continuity roots are excluded');
 rs_test(str_contains($screl, 'sc_is_release_evidence_path($rel)')
-    && str_contains($screl, 'sc_is_release_evidence_path($zrel)'),
+    && str_contains($screl, 'if (sc_release_zip_path_is_evidence($zrel)) {')
+    && str_contains($screl, "require_once __DIR__ . '/sc-release-paths.php';"),
     'review, captures and test evidence are checked during selection and at the ZIP boundary');
-rs_test(str_contains($screl, 'BUILD REFUSED — evidence path')
-    && str_contains($screl, "PATHINFO_EXTENSION)) === 'png'")
-    && str_contains($screl, "!str_starts_with(\$zrel, 'assets/')")
-    && str_contains($screl, "!str_starts_with(\$zrel, 'skins/')"),
-    'unclassified PNGs outside runtime asset rails refuse the build');
+rs_test((bool)preg_match('/if \(sc_release_zip_path_is_evidence\(\$zrel\)\) \{.{0,300}?@unlink\(\$zip_dest\);.{0,120}?BUILD REFUSED — evidence path/s', $screl),
+    'the ZIP-boundary rule refuses the build and deletes the half-written package');
+
+// SS-1784: the rule itself, EXECUTED. sc-release.php cannot be loaded here (it
+// needs the signing key and SMACK CENTRAL's session); its rules live in
+// sc-release-paths.php, which defines and runs nothing on include.
+require_once $root . '/smack-central/sc-release-paths.php';
+$ev = 'sc_release_zip_path_is_evidence';
+rs_test(!$ev('tp-admin/tp-logo.png'), 'the TURDPRESS logo, a named runtime PNG, may ship (SS-1784)');
+rs_test(is_file($root . '/tp-admin/tp-logo.png') && str_contains((string)file_get_contents($root . '/tp-admin/index.php'), 'src="tp-logo.png"'),
+    'and it is a file a shipped page really serves');
+rs_test($ev('tp-admin/other.png') && $ev('tp-admin/tp-logo-v2.png') && $ev('tp-admin/sub/tp-logo.png'),
+    'any OTHER PNG in tp-admin still refuses the build: the allowance is one exact path, not the folder');
+rs_test($ev('TP-ADMIN/tp-logo.png') && $ev('x/tp-admin/tp-logo.png'), 'case and prefix variants of that path are not the path');
+rs_test($ev('opaudits/evidence/027/capture.png') && $ev('core/review.png') && $ev('tools/captures/x.png'),
+    'evidence PNGs elsewhere still refuse the build');
+rs_test($ev('assets/x/evidence/a.png') && $ev('skins/foo/_review/a.png'),
+    'an evidence directory refuses even inside assets/ or skins/');
+rs_test(!$ev('assets/img/logo.png') && !$ev('skins/stanley/september.png') && !$ev('core/x.php'),
+    'runtime rails and non-PNG files are unaffected');
+rs_test(SC_RELEASE_RUNTIME_PNGS === ['tp-admin/tp-logo.png'], 'the runtime-PNG allowance names exactly one path');
 rs_test(substr_count($screl, 'sc_release_zip_comparison($zip_dest,') === 2,
     'both build screens show size and file counts versus the previous release');
 
