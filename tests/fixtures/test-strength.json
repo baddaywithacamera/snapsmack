@@ -3427,6 +3427,13 @@
         "predicates": 10,
         "thresholds": []
     },
+    "stanley-sidebar-taxonomy-regression.php": {
+        "assertions": 26,
+        "predicates": 2,
+        "thresholds": [
+            2
+        ]
+    },
     "static-page-body-class-regression.php": {
         "assertions": 13,
         "predicates": 6,

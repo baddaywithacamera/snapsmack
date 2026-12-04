@@ -163,7 +163,8 @@ function snapsmack_smacktalk_request(PDO $pdo, array $settings, array $request,
             'search_posts' => $searchPosts,
             'tile_layout' => $tileLayout,
             'tiles' => $featuredPosts
-                ? snapsmack_smacktalk_featured_post_tiles($pdo, $base, $tileLayout)
+                ? snapsmack_smacktalk_featured_post_tiles($pdo, $base, $tileLayout,
+                    max(0, (int)($request['category'] ?? 0)), max(0, (int)($request['album'] ?? 0)))
                 : snapsmack_smacktalk_archive_tiles(
                     $pdo, $base, max(0, (int)($request['category'] ?? 0)), max(0, (int)($request['album'] ?? 0)),
                     $archiveSearch
@@ -340,10 +341,11 @@ function snapsmack_smacktalk_archive_tile_layout(array $settings): string
  * 'ratio' is a ready-to-print CSS number, so the layout writes it straight
  * into the generated aspect-ratio without a cast or a calculation of its own.
  */
-function snapsmack_smacktalk_featured_post_tiles(PDO $pdo, string $base, string $layout): array
+function snapsmack_smacktalk_featured_post_tiles(PDO $pdo, string $base, string $layout,
+                                                 int $categoryId = 0, int $albumId = 0): array
 {
     try {
-        $posts = (new SnapPublicRepository($pdo))->archiveFeaturedPosts();
+        $posts = (new SnapPublicRepository($pdo))->archiveFeaturedPosts($categoryId, $albumId);
     } catch (Throwable $e) { return []; }
 
     $tiles = [];

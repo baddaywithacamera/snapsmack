@@ -705,7 +705,44 @@ function snapsmack_public_presentation(PDO $pdo, array $settings, string $active
             ? snapsmack_prepare_slickr_profile($pdo, $settings, $navigation) : [],
         'crop_circles' => $cropCircles,
         'social_dock' => snapsmack_social_dock_model($cropCircles, $manifest),
+        'sidebar_taxonomy' => snapsmack_featured_post_sidebar_taxonomy($pdo, $manifest),
     ];
+}
+
+/**
+ * SS-1774/1775. The sidebar "Categories" and "Albums" lists for a skin whose
+ * archive is a wall of its posts ("archive_source": "featured-posts" --
+ * STANLEY, WRITING WITH IMPACT). Each entry links to the archive filtered to
+ * it, and the list holds only entries that filter has posts for, so no link
+ * lands on an empty archive. Alphabetical, as Kubrick listed them. Other
+ * skins get an empty list and pay no query.
+ */
+function snapsmack_featured_post_sidebar_taxonomy(PDO $pdo, array $manifest): array
+{
+    $out = ['categories' => [], 'albums' => []];
+    if ((string)($manifest['archive_source'] ?? '') !== 'featured-posts') return $out;
+    require_once __DIR__ . '/public-repository.php';
+    require_once __DIR__ . '/skin-render-helpers.php';
+    $param = ['categories' => 'category', 'albums' => 'album'];
+    try {
+        $repository = new SnapPublicRepository($pdo);
+        foreach ($param as $kind => $key) {
+            foreach ($repository->featuredPostTaxonomy($kind) as $row) {
+                $id = (int)($row['id'] ?? 0);
+                $label = trim((string)($row['label'] ?? ''));
+                if ($id <= 0 || $label === '') continue;
+                $out[$kind][] = [
+                    'label' => $label,
+                    'url' => snap_route_url_raw('archive', [$key => $id]),
+                    'count' => (int)($row['post_count'] ?? 0),
+                ];
+            }
+        }
+    } catch (Throwable $e) {
+        // Older installs may lack a map table; the sidebar simply omits the lists.
+        return ['categories' => [], 'albums' => []];
+    }
+    return $out;
 }
 
 /**
