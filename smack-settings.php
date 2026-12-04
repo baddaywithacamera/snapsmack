@@ -816,18 +816,22 @@ include 'core/sidebar.php';
                 </div>
 
                 <div class="lens-input-wrapper">
-                    <label>SHARE PHOTOS AS A PUBLIC TEXTURE CATALOGUE? <span class="field-tip" data-tip="When YES, anyone using SNAP SLAPPER can browse this site's published photographs and add them as texture layers, without an API key. Your image files are already public; this opens the list. Off on every site unless you turn it on.">ⓘ</span></label>
-                    <select name="settings[texture_catalogue_public]">
-                        <option value="0" <?php echo (($settings['texture_catalogue_public'] ?? '0') !== '1') ? 'selected' : ''; ?>>NO — OWNER'S KEY ONLY</option>
-                        <option value="1" <?php echo (($settings['texture_catalogue_public'] ?? '0') === '1') ? 'selected' : ''; ?>>YES — OPEN TO EVERY SNAP SLAPPER USER</option>
-                    </select>
-                </div>
-
-                <div class="lens-input-wrapper">
                     <label>DEFAULT DOWNLOAD MODE <span class="field-tip" data-tip="All Posts saves a step if every image is downloadable. You can still disable downloads per-post.">ⓘ</span></label>
                     <select name="settings[download_default_mode]">
                         <option value="per_post" <?php echo (($settings['download_default_mode'] ?? 'per_post') == 'per_post') ? 'selected' : ''; ?>>PER-POST (ENABLE MANUALLY)</option>
                         <option value="all_posts" <?php echo (($settings['download_default_mode'] ?? 'per_post') == 'all_posts') ? 'selected' : ''; ?>>ALL POSTS (DOWNLOADS ON BY DEFAULT)</option>
+                    </select>
+                </div>
+
+                <div class="lens-input-wrapper">
+                    <?php /* LAST in the box, with short option text. At 768px this grid has two
+                       columns, each as wide as its widest option. Placed between the two existing
+                       controls with a 37-character option, it overflowed Configuration by 50px
+                       (Codex, admin screenshot gate). After them, the first row is unchanged. */ ?>
+                    <label>SHARE PHOTOS AS A PUBLIC TEXTURE CATALOGUE? <span class="field-tip" data-tip="When YES, anyone using SNAP SLAPPER can browse this site's published photographs and add them as texture layers, without an API key. Your image files are already public; this opens the list. Off on every site unless you turn it on.">ⓘ</span></label>
+                    <select name="settings[texture_catalogue_public]">
+                        <option value="0" <?php echo (($settings['texture_catalogue_public'] ?? '0') !== '1') ? 'selected' : ''; ?>>NO — KEY REQUIRED</option>
+                        <option value="1" <?php echo (($settings['texture_catalogue_public'] ?? '0') === '1') ? 'selected' : ''; ?>>YES — OPEN TO EVERYONE</option>
                     </select>
                 </div>
 
