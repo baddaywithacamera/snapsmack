@@ -120,6 +120,19 @@ $check(!str_contains($html, 'value="600"') && !str_contains($html, 'Photo 600') 
     'THE FAULT: the gallery photographs are no longer listed');
 $check(str_contains($html, 'href="smack-media.php"'), 'and it says where to upload a new one');
 $check(!preg_match('/\sstyle="/', $html), 'no static style attributes');
+$check(substr_count($html, 'class="asset-grid signature-picker signature-picker--light"') === 1
+    && substr_count($html, 'class="asset-grid signature-picker signature-picker--dark"') === 1,
+    'each grid is marked with the surface it previews (Codex 12312)');
+$css = str_replace("
+", "
+", (string)file_get_contents($root . '/assets/css/admin-theme-geometry-master.css'));
+$check(str_contains($css, ".signature-picker--light .asset-thumb-wrapper {
+    background-color: #ffffff;
+}")
+    && str_contains($css, ".signature-picker--dark .asset-thumb-wrapper {
+    background-color: #111111;
+}"),
+    'and the stylesheet paints the light grid white and the dark grid near-black, whatever the admin theme');
 
 // --- save, reload, render: a site graphic -----------------------------------
 $save($pdo, 'asset:2');
