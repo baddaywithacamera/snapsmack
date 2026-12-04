@@ -13,7 +13,7 @@ require_once __DIR__ . '/smacktalk-public-controller.php';
 require_once __DIR__ . '/public-runtime.php';
 
 /** Called only after the preview endpoint has enforced the admin session. */
-function snapsmack_admin_content_preview(PDO $pdo, array $settings, array $input): string
+function snapsmack_admin_content_preview(PDO $pdo, array $settings, array $input, ?array $previewMosaic = null): string
 {
     $skin = (string)($settings['active_skin'] ?? '');
     if (!preg_match('/^[a-z0-9][a-z0-9-]{0,63}$/', $skin)) throw new RuntimeException('No valid active skin is configured.');
@@ -23,7 +23,7 @@ function snapsmack_admin_content_preview(PDO $pdo, array $settings, array $input
     $base = defined('BASE_URL') ? BASE_URL : rtrim((string)($settings['site_url'] ?? '/'), '/') . '/';
     $manifest = load_skin_manifest($skin);
     $kind = ($input['preview_kind'] ?? '') === 'post' ? 'post' : 'page';
-    $content = is_string($input['content'] ?? null) ? $input['content'] : '';
+    $content = $previewMosaic !== null ? '[mosaic:0]' : (is_string($input['content'] ?? null) ? $input['content'] : '');
     $title = is_string($input['title'] ?? null) ? $input['title'] : '';
     $assets = snapsmack_merge_registered_assets(snapsmack_skin_declared_assets($manifest), [
         'styles' => ['asset:public:ss-engine-mosaic:css'],
@@ -70,12 +70,12 @@ function snapsmack_admin_content_preview(PDO $pdo, array $settings, array $input
         }
         if (is_string($input['post_date'] ?? null) && $input['post_date'] !== '' && strtotime($input['post_date']) !== false)
             $post['created_at'] = date('Y-m-d H:i:s', strtotime($input['post_date']));
-        $response = snapsmack_smacktalk_single($pdo, $settings, $base, '', $id, $post, $manifest);
+        $response = snapsmack_smacktalk_single($pdo, $settings, $base, '', $id, $post, $manifest, $previewMosaic);
         if (!$response) throw new RuntimeException('Could not build the unsaved post preview.');
         $response['kind'] = 'single'; $response['status'] = 200;
         $response['rendered_content'] = snapsmack_trusted_html((string)$response['rendered_content']);
     } else {
-        $rendered = snap_wrap_bare_paragraphs((new SnapSmack($pdo, adminPreview: true))->parseContent($content));
+        $rendered = snap_wrap_bare_paragraphs((new SnapSmack($pdo, adminPreview: true, previewMosaic: $previewMosaic))->parseContent($content));
         $response = ['status' => 200, 'kind' => 'page', 'page_title' => $title,
             'item' => ['title' => $title, 'content' => snapsmack_trusted_html($rendered)],
             'rendered_content' => snapsmack_trusted_html($rendered), 'comments_enabled' => false];

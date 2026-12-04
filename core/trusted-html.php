@@ -106,7 +106,7 @@ function snapsmack_trusted_html(string $html): SnapTrustedHtml
         // as the Board: its square crop lives on img.thumb. Stripping it made
         // portrait source files expand the entire card despite the square
         // contract in the registered Board stylesheet.
-        'img' => ['src', 'alt', 'title', 'class', 'width', 'height', 'loading', 'data-lightbox-src', 'data-w', 'data-h'],
+        'img' => ['src', 'alt', 'title', 'class', 'width', 'height', 'loading', 'data-lightbox-src', 'data-w', 'data-h', 'data-asset-id'],
     ];
     $document = new DOMDocument('1.0', 'UTF-8');
     $previous = libxml_use_internal_errors(true);
@@ -136,6 +136,10 @@ function snapsmack_trusted_html(string $html): SnapTrustedHtml
                 continue;
             }
             if (!isset($keep[$name])) {
+                $node->removeAttributeNode($attribute);
+                continue;
+            }
+            if ($name === 'data-asset-id' && !preg_match('/^[1-9][0-9]{0,18}$/D', $attribute->nodeValue)) {
                 $node->removeAttributeNode($attribute);
                 continue;
             }

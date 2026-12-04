@@ -272,8 +272,8 @@
         ]
     },
     "asymmetric-mosaic-loads-its-engine-regression.php": {
-        "assertions": 11,
-        "predicates": 12,
+        "assertions": 13,
+        "predicates": 16,
         "thresholds": []
     },
     "audit-reports-never-ship-regression.php": {
@@ -1952,8 +1952,8 @@
         ]
     },
     "mosaic-weighted-render-regression.php": {
-        "assertions": 9,
-        "predicates": 8,
+        "assertions": 12,
+        "predicates": 10,
         "thresholds": [
             8
         ]

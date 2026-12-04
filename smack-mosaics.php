@@ -176,7 +176,7 @@ if ($is_ajax && $_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['action']
         exit;
     }
 
-    if ($_POST['action'] === 'save_mosaic') {
+    if (in_array($_POST['action'], ['save_mosaic', 'preview_mosaic'], true)) {
         $id        = !empty($_POST['mosaic_id']) ? (int)$_POST['mosaic_id'] : 0;
         $title     = trim($_POST['title'] ?? '') ?: 'Untitled Mosaic';
         $asset_ids = json_decode($_POST['asset_ids'] ?? '[]', true);
@@ -189,17 +189,44 @@ if ($is_ajax && $_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['action']
             $emphasis = 'natural';
         }
         $layout    = (string)($_POST['layout'] ?? 'asymmetric');
-        if (!in_array($layout, ['asymmetric', 'columns', 'rows', 'square', 'masonry', 'one-column'], true)) {
+        if (!in_array($layout, ['asymmetric', 'columns', 'rows', 'square', 'masonry', 'one-column',
+            'one-left', 'one-right', 'three-across', 'one-top'], true)) {
             $layout = 'asymmetric';
         }
 
-        if (empty($asset_ids)) {
+        if (!is_array($asset_ids) || !$asset_ids) {
             echo json_encode(['ok' => false, 'error' => 'Select at least one image.']);
             exit;
         }
 
         $json_ids = json_encode(array_values($asset_ids));
         $json_focus = json_encode(is_array($focus) ? $focus : new stdClass());
+
+        if ($_POST['action'] === 'preview_mosaic') {
+            require_once __DIR__ . '/core/parser.php';
+            require_once __DIR__ . '/core/admin-content-preview.php';
+            $mosaic = [];
+            if ($id > 0) {
+                $stmt = $pdo->prepare('SELECT * FROM snap_mosaics WHERE id = ?');
+                $stmt->execute([$id]);
+                $mosaic = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+            }
+            $mosaic = array_replace(['gallery_shuffle' => 0], $mosaic, [
+                'asset_ids' => $json_ids, 'focus_positions' => $json_focus,
+                'gap' => $gap, 'emphasis' => $emphasis, 'layout' => $layout,
+            ]);
+            try {
+                $html = snapsmack_admin_content_preview($pdo, $settings, [
+                    'preview_kind' => 'post', 'title' => $title,
+                    'post_id' => max(0, (int)($_POST['post_id'] ?? 0)),
+                ], $mosaic);
+                echo json_encode(['ok' => true, 'html' => $html]);
+            } catch (Throwable $error) {
+                error_log('Mosaic preview failed: ' . $error->getMessage());
+                echo json_encode(['ok' => false, 'error' => 'The active skin could not render this preview.']);
+            }
+            exit;
+        }
 
         if ($id > 0) {
             $pdo->prepare("UPDATE snap_mosaics SET title = ?, asset_ids = ?, focus_positions = ?, gap = ?, emphasis = ?, layout = ? WHERE id = ?")
@@ -290,7 +317,8 @@ include 'core/sidebar.php';
     $mosaic_emph  = (string)($editing['emphasis'] ?? ($editing ? 'natural' : 'landscape'));
     if (!in_array($mosaic_emph, ['natural', 'balanced', 'landscape', 'portrait'], true)) $mosaic_emph = 'natural';
     $mosaic_layout = (string)($editing['layout'] ?? 'asymmetric');
-    if (!in_array($mosaic_layout, ['asymmetric', 'columns', 'rows', 'square', 'masonry', 'one-column'], true)) $mosaic_layout = 'asymmetric';
+    if (!in_array($mosaic_layout, ['asymmetric', 'columns', 'rows', 'square', 'masonry', 'one-column',
+        'one-left', 'one-right', 'three-across', 'one-top'], true)) $mosaic_layout = 'asymmetric';
     ?>
 
     <div class="header-row header-row--ruled">
@@ -345,7 +373,14 @@ include 'core/sidebar.php';
                                 'rows'       => 'Rows (landscapes lead)',
                                 'square'     => 'Square (even cropped grid)',
                                 'asymmetric' => 'Asymmetric (MOSAIC quilt)',
-                            ] as $_l_val => $_l_label): ?>
+                            ] + array_intersect_key([
+                                'one-left' => 'Saved MOSAIC arrangement',
+                                'one-right' => 'Saved MOSAIC arrangement',
+                                'three-across' => 'Saved MOSAIC arrangement',
+                                'one-top' => 'Saved MOSAIC arrangement',
+                                'masonry' => 'Saved three-column gallery',
+                                'one-column' => 'Saved full-width gallery',
+                            ], [$mosaic_layout => true]) as $_l_val => $_l_label): ?>
                             <option value="<?php echo $_l_val; ?>" <?php echo $mosaic_layout === $_l_val ? 'selected' : ''; ?>><?php echo $_l_label; ?></option>
                             <?php endforeach; ?>
                         </select>
@@ -472,7 +507,8 @@ include 'core/sidebar.php';
     <div class="box mt-20">
         <div class="lens-input-wrapper">
             <label>LIVE PREVIEW</label>
-            <div class="gp-pan-hint" style="font:10px/1.3 monospace;opacity:.55;margin:5px 0 0;">drag a cropped photo to reposition it before saving</div>
+            <div class="mosaic-preview-hint">Drag a tile onto one of the same size to swap. Alt-drag a cropped photo to reposition it.</div>
+            <p id="mosaic-preview-status" class="dim" role="status"></p>
             <div class="mosaic-preview-wrap" id="mosaic-preview-wrap">
                 <div id="mosaic-preview" class="snap-mosaic">
                     <p class="dim" style="text-align:center;padding:20px 0;margin:0;">Add images to see preview.</p>
@@ -481,7 +517,7 @@ include 'core/sidebar.php';
         </div>
     </div>
 
-    <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/ss-engine-mosaic.css">
+    <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/ss-engine-mosaic.css?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>">
     <script src="<?php echo BASE_URL; ?>assets/js/ss-engine-mosaic.js" defer></script>
     <?php /* The preview offers all four layouts, so it needs the same engines and
              chrome the published essay gets. ss-engine-scroll-wall.css is chrome
@@ -492,6 +528,7 @@ include 'core/sidebar.php';
     <script src="<?php echo BASE_URL; ?>assets/js/smack-mosaic-editor.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"
         data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES, 'UTF-8'); ?>"
         data-mosaic-id="<?php echo (int)$mosaic_id; ?>"
+        data-post-id="<?php echo (int)($bucket_post_id ?? 0); ?>"
         data-selected-ids="<?php echo htmlspecialchars(json_encode($mosaic_ids), ENT_QUOTES, 'UTF-8'); ?>"
         data-focus-positions="<?php echo htmlspecialchars(json_encode($mosaic_focus), ENT_QUOTES, 'UTF-8'); ?>"
         defer></script>
