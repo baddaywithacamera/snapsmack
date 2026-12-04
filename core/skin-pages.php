@@ -29,8 +29,10 @@
  *
  * The page is rendered by snapsmack_render_strict_skin_template() with the
  * normal $view; the template owns the whole document. The response carries
- * kind "skin_page" and response.skin_page = {slug, lines}, where lines holds,
- * for every textarea option the skin declares, its trimmed non-empty lines.
+ * kind "skin_page" and response.skin_page = {slug, asset_base, lines}, where
+ * asset_base is the skin's own folder URL (for its CSS and images) and lines
+ * holds, for every textarea option the skin declares, its trimmed non-empty
+ * lines.
  *
  * SNAPSMACK_EOF_HEADER
  *     // ===== SNAPSMACK EOF =====
