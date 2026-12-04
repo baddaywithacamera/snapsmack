@@ -1,0 +1,22 @@
+{
+    "alfred": {
+        "version": "0.7.37",
+        "source_commit": "e1142915f9d6f7775bea552c7d6ba456a17ddcda",
+        "package_sha256": "d9e7330fdf6e7ee4300482fee1a92d49fb6c8a79f4d65836739ce621b8837d30",
+        "files": {
+            "assets/Montserrat-OFL.txt": "861d64229728cd65a98d119612c12769582574d1a092f0b63c8b0fd474e7065f",
+            "assets/Noto-Serif-OFL.txt": "e2e177a32561584d4fc13aaa3cd8e53758a12910f013fe9ca125419111722029",
+            "assets/images/sean-storm-panorama.jpg": "2b5e863bb8023a443404cf3474285fc6361113dc747bc429bd9724ea7bc44aea",
+            "assets/montserrat-v24-latin-500.woff2": "d1fc21927293f00261a8795efadbdfa16d14521479402d72328c00482a6ba6b9",
+            "assets/montserrat-v24-latin-700.woff2": "1efb6b34aee777f657af03fc18ab7ec444bcb7025b175edbd489c3c984035f34",
+            "assets/montserrat-v24-latin-regular.woff2": "59d09721ef5d6a8a6aa8cf8100a1eaa2ef1644bd196fc1a788ad31e16a505734",
+            "assets/noto-serif-latin-italic.woff2": "a1a6ebee6d69b2628ac102f55cb447135643a5401ae92eb77f4e2c6888dfce22",
+            "assets/noto-serif-latin-normal.woff2": "46281456234014ceb2a79bff447245de0f76b8d803be0738972ed374c3206c5b",
+            "layout.php": "303f329941f9a55b1887a41a2aa68662f02aa4ebcb5a56866b774533793e176c",
+            "manifest.json": "06301cdd9971790ebd8f9e0279f5d8bd8e929f6aa2c6888dfe8282f3788805d2",
+            "style.css": "e4230ff3ce57dd6b9c2529e32b6eddf3034c309bbe264fc60696118829f5a21a",
+            "variant-dark.css": "5afc24527c14e6ec957a3f28503deb19c90b8ad525d855d75a2575f1e60aae87",
+            "variant-light.css": "45dac5bdafd4be9ebba4644a49c5952ba8b8f39af729522026c5f9444305bd3f"
+        }
+    }
+}
