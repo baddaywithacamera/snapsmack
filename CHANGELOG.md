@@ -11,6 +11,16 @@
 # SnapSmack Changelog
 ## Unreleased
 
+## 0.7.1016D — opened
+
+### Comments
+
+- Another website can no longer post a comment in a signed-in member's name, or delete one of their comments. Guests comment exactly as before. If you use the page cache, signed-in members are now always given a fresh page rather than a cached one. (SS-1634)
+
+### Installing and restoring
+
+- On web hosts whose Apache lacks the old access-control module, photos no longer fail to load after a fresh install or after restoring a site. They used to fail until the next upload. (SS-1154)
+
 ## 0.7.1015D — opened
 
 ### Writing and posting
