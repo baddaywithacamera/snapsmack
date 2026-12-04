@@ -92,7 +92,12 @@ function snapsmack_public_skin_presentation(string $skin, array $options, array 
     ];
     if ($skin === 'stanley') {
         $variant = $settings['active_skin_variant'] ?? 'retro-flicker';
-        if (!in_array($variant, ['retro-flicker', 'retro-stable', 'other-flicker', 'other-stable'], true)) {
+        // retro-classic (PM room 12195): the plain Kubrick STANLEY -- the retro
+        // look, never crosses, so no glimpse and no favicon swap (the engine
+        // only runs for the two *-flicker variants). It is a variant rather
+        // than a separate switch because the variant already IS the owner's
+        // crossover choice.
+        if (!in_array($variant, ['retro-flicker', 'retro-stable', 'other-flicker', 'other-stable', 'retro-classic'], true)) {
             $variant = 'retro-flicker';
         }
 

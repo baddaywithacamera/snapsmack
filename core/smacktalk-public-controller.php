@@ -76,6 +76,7 @@ function snapsmack_smacktalk_request(PDO $pdo, array $settings, array $request,
                 $query = [];
                 if (!empty($request['category'])) $query['category'] = max(0, (int)$request['category']);
                 if (!empty($request['album'])) $query['album'] = max(0, (int)$request['album']);
+                if (SnapPublicRepository::monthRange((string)($request['month'] ?? '')) !== null) $query['month'] = (string)$request['month'];
                 if (trim((string)($request['search'] ?? '')) !== '') $query['q'] = trim((string)$request['search']);
                 if ($query) $target .= '?' . http_build_query($query);
                 return ['handled' => true, 'redirect' => $target, 'redirect_status' => 301];
@@ -88,6 +89,7 @@ function snapsmack_smacktalk_request(PDO $pdo, array $settings, array $request,
         if ($view === 'archive') {
             if (!empty($request['category'])) $query['category'] = max(0, (int)$request['category']);
             if (!empty($request['album'])) $query['album'] = max(0, (int)$request['album']);
+            if (SnapPublicRepository::monthRange((string)($request['month'] ?? '')) !== null) $query['month'] = (string)$request['month'];
                 if (trim((string)($request['search'] ?? '')) !== '') $query['q'] = trim((string)$request['search']);
         }
         if ($query) $target .= '?' . http_build_query($query);
@@ -163,7 +165,9 @@ function snapsmack_smacktalk_request(PDO $pdo, array $settings, array $request,
             'search_posts' => $searchPosts,
             'tile_layout' => $tileLayout,
             'tiles' => $featuredPosts
-                ? snapsmack_smacktalk_featured_post_tiles($pdo, $base, $tileLayout)
+                ? snapsmack_smacktalk_featured_post_tiles($pdo, $base, $tileLayout,
+                    max(0, (int)($request['category'] ?? 0)), max(0, (int)($request['album'] ?? 0)),
+                    (string)($request['month'] ?? ''))
                 : snapsmack_smacktalk_archive_tiles(
                     $pdo, $base, max(0, (int)($request['category'] ?? 0)), max(0, (int)($request['album'] ?? 0)),
                     $archiveSearch
@@ -340,10 +344,11 @@ function snapsmack_smacktalk_archive_tile_layout(array $settings): string
  * 'ratio' is a ready-to-print CSS number, so the layout writes it straight
  * into the generated aspect-ratio without a cast or a calculation of its own.
  */
-function snapsmack_smacktalk_featured_post_tiles(PDO $pdo, string $base, string $layout): array
+function snapsmack_smacktalk_featured_post_tiles(PDO $pdo, string $base, string $layout,
+                                                 int $categoryId = 0, int $albumId = 0, string $month = ''): array
 {
     try {
-        $posts = (new SnapPublicRepository($pdo))->archiveFeaturedPosts();
+        $posts = (new SnapPublicRepository($pdo))->archiveFeaturedPosts($categoryId, $albumId, $month);
     } catch (Throwable $e) { return []; }
 
     $tiles = [];
