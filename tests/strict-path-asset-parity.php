@@ -245,12 +245,11 @@ $SKIN_DEPENDENT = [
         . 'to be a CMS behaviour it belongs on the strict path like Thomas now '
         . 'is; if it is one skin\'s own, the legacy emitter should stop '
         . 'claiming it. Needs a decision, not a repair.',
-    'assets/js/ss-engine-rows.js' =>
-        'Handle smack-rows, declared by 7 of 30. This one is EXPECTED and is '
-        . 'not a stranding: the rows engine belongs to the SCROLL wall family '
-        . 'and the other skins run a different gallery engine entirely. Listed '
-        . 'so the scan stays quiet about it for a stated reason rather than '
-        . 'because nobody looked.',
+    // assets/js/ss-engine-rows.js was listed here (handle smack-rows,
+    // declared by 7 of 30 skins). SS-1786/1787 (Codex, merged 509f9407) now
+    // loads it on the strict path whenever a post renders a rows mosaic, so it
+    // is reachable without a skin declaring it and the row is retired, as this
+    // test's own "delete these rows" check asks.
 ];
 
 $legacy = sp_legacy_assets($root);
