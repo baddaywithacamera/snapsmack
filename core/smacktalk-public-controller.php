@@ -22,6 +22,10 @@ function snapsmack_smacktalk_request(PDO $pdo, array $settings, array $request,
     $page_slug = trim((string)($request['page_slug'] ?? ''));
     $requested_slug = trim((string)($request['requested_slug'] ?? ''));
     $route_aliases = is_array($request['route_aliases'] ?? null) ? $request['route_aliases'] : [];
+    $isStanley = ($request['skin_slug'] ?? '') === 'stanley';
+    $stanleyCalendar = $isStanley && ($skin_manifest['features']['archive_calendar_supported'] ?? false) === true;
+    $archiveDay = $stanleyCalendar ? (string)($request['archive_day'] ?? '') : '';
+    if (SnapPublicRepository::dayRange($archiveDay) === null) $archiveDay = '';
 
     // OWNER CONTENT WINS HERE TOO. Muse caught this in review and he was
     // right: the canonicalization below asks for the canonical archive slug,
@@ -77,6 +81,7 @@ function snapsmack_smacktalk_request(PDO $pdo, array $settings, array $request,
                 if (!empty($request['category'])) $query['category'] = max(0, (int)$request['category']);
                 if (!empty($request['album'])) $query['album'] = max(0, (int)$request['album']);
                 if (SnapPublicRepository::monthRange((string)($request['month'] ?? '')) !== null) $query['month'] = (string)$request['month'];
+                if ($archiveDay !== '') $query['date'] = $archiveDay;
                 if (trim((string)($request['search'] ?? '')) !== '') $query['q'] = trim((string)$request['search']);
                 if ($query) $target .= '?' . http_build_query($query);
                 return ['handled' => true, 'redirect' => $target, 'redirect_status' => 301];
@@ -90,6 +95,7 @@ function snapsmack_smacktalk_request(PDO $pdo, array $settings, array $request,
             if (!empty($request['category'])) $query['category'] = max(0, (int)$request['category']);
             if (!empty($request['album'])) $query['album'] = max(0, (int)$request['album']);
             if (SnapPublicRepository::monthRange((string)($request['month'] ?? '')) !== null) $query['month'] = (string)$request['month'];
+            if ($archiveDay !== '') $query['date'] = $archiveDay;
                 if (trim((string)($request['search'] ?? '')) !== '') $query['q'] = trim((string)$request['search']);
         }
         if ($query) $target .= '?' . http_build_query($query);
@@ -159,6 +165,15 @@ function snapsmack_smacktalk_request(PDO $pdo, array $settings, array $request,
         $featuredPosts = $archiveSearch === ''
             && (string)($skin_manifest['archive_source'] ?? '') === 'featured-posts';
         $tileLayout = snapsmack_smacktalk_archive_tile_layout($settings);
+        $calendar = [];
+        if ($featuredPosts && $stanleyCalendar) {
+            require_once __DIR__ . '/archive-controls.php';
+            $calendar = snapsmack_archive_controls($settings, $skin_manifest, [], [
+                'smack_archive_calendar' => $request['archive_calendar_cookie'] ?? null,
+            ])['calendar'];
+            $calendar['endpoint'] = rtrim($base, '/') . '/api-calendar.php';
+            $calendar['months'] = (int)($settings['calendar_months'] ?? 1);
+        }
         return ['handled' => true, 'kind' => 'archive',
             'page_title' => $archiveSearch === '' ? 'ARCHIVE' : 'SEARCH',
             'search_term' => $archiveSearch === '' ? null : $archiveSearch,
@@ -167,11 +182,11 @@ function snapsmack_smacktalk_request(PDO $pdo, array $settings, array $request,
             'tiles' => $featuredPosts
                 ? snapsmack_smacktalk_featured_post_tiles($pdo, $base, $tileLayout,
                     max(0, (int)($request['category'] ?? 0)), max(0, (int)($request['album'] ?? 0)),
-                    (string)($request['month'] ?? ''))
+                    (string)($request['month'] ?? ''), $archiveDay)
                 : snapsmack_smacktalk_archive_tiles(
                     $pdo, $base, max(0, (int)($request['category'] ?? 0)), max(0, (int)($request['album'] ?? 0)),
                     $archiveSearch
-                )];
+                )] + ($calendar ? ['archive_calendar' => $calendar] : []);
     }
 
     // Pretty page URLs arrive as a requested path. Resolve an active CMS page
@@ -217,8 +232,14 @@ function snapsmack_smacktalk_request(PDO $pdo, array $settings, array $request,
                 . '?' . http_build_query(['q' => $_rootSearch])];
     }
 
+    $excerptLength = null;
+    if ($isStanley && isset($skin_manifest['options']['stanley_excerpt_length']['default'])) {
+        $default = (int)$skin_manifest['options']['stanley_excerpt_length']['default'];
+        $excerptLength = filter_var($settings['stanley_excerpt_length'] ?? $default,
+            FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: $default;
+    }
     return ['handled' => true, 'kind' => 'feed']
-        + snapsmack_smacktalk_feed($pdo, $settings, $base, max(1, (int)($request['page'] ?? 1)));
+        + snapsmack_smacktalk_feed($pdo, $settings, $base, max(1, (int)($request['page'] ?? 1)), $excerptLength);
 }
 
 function snapsmack_smacktalk_slug_url(string $base, string $slug): string
@@ -345,10 +366,11 @@ function snapsmack_smacktalk_archive_tile_layout(array $settings): string
  * into the generated aspect-ratio without a cast or a calculation of its own.
  */
 function snapsmack_smacktalk_featured_post_tiles(PDO $pdo, string $base, string $layout,
-                                                 int $categoryId = 0, int $albumId = 0, string $month = ''): array
+                                                 int $categoryId = 0, int $albumId = 0, string $month = '',
+                                                 string $day = ''): array
 {
     try {
-        $posts = (new SnapPublicRepository($pdo))->archiveFeaturedPosts($categoryId, $albumId, $month);
+        $posts = (new SnapPublicRepository($pdo))->archiveFeaturedPosts($categoryId, $albumId, $month, $day);
     } catch (Throwable $e) { return []; }
 
     $tiles = [];
@@ -614,7 +636,8 @@ function snapsmack_smacktalk_single(PDO $pdo, array $settings, string $base, str
     ];
 }
 
-function snapsmack_smacktalk_feed(PDO $pdo, array $settings, string $base, int $page): array
+function snapsmack_smacktalk_feed(PDO $pdo, array $settings, string $base, int $page,
+                                 ?int $sentenceExcerptLength = null): array
 {
     $per_page = max(1, min(100, (int)($settings['posts_per_page'] ?? 12)));
     $offset = ($page - 1) * $per_page;
@@ -632,7 +655,9 @@ function snapsmack_smacktalk_feed(PDO $pdo, array $settings, string $base, int $
         $post['created_label'] = !empty($post['created_at']) ? date('M j, Y', strtotime((string)$post['created_at'])) : '';
         $post['excerpt'] = snapsmack_smacktalk_excerpt(
             (string)($post['description'] ?? ''),
-            (string)($post['content'] ?? '')
+            (string)($post['content'] ?? ''),
+            $sentenceExcerptLength ?? 160,
+            $sentenceExcerptLength !== null
         );
         unset($post['content']);
         if ($post['image_url'] !== '') {
@@ -672,18 +697,37 @@ function snapsmack_smacktalk_feed(PDO $pdo, array $settings, string $base, int $
  * Build a plain-text feed excerpt from a post's description or body content,
  * stripping shortcodes and HTML tags for strict skins.
  */
-function snapsmack_smacktalk_excerpt(string $description, string $content, int $max_chars = 160): string {
+function snapsmack_smacktalk_excerpt(string $description, string $content, int $max_chars = 160,
+                                    bool $sentenceBoundary = false): string {
     $source = trim($description) !== '' ? $description : $content;
     if ($source === '') {
         return '';
     }
     $plain = preg_replace('/\[[^\]]+\]/', ' ', $source) ?? $source;
+    if ($sentenceBoundary) {
+        $plain = preg_replace('~</(?:p|div|li|h[1-6])\s*>|<br\s*/?>~i', ' ', $plain) ?? $plain;
+    }
     $plain = html_entity_decode(strip_tags($plain), ENT_QUOTES | ENT_HTML5, 'UTF-8');
     $plain = trim((string)(preg_replace('/\s+/u', ' ', $plain) ?? $plain));
     if ($plain === '' || mb_strlen($plain, 'UTF-8') <= $max_chars) {
         return $plain;
     }
     $slice = mb_substr($plain, 0, $max_chars, 'UTF-8');
+    if ($sentenceBoundary) {
+        preg_match_all('/[.!?…。！？]+[”’»"\)\]]*(?=\s|$)/u', $plain, $ends, PREG_OFFSET_CAPTURE);
+        $target = strlen($slice);
+        $boundary = null;
+        foreach ($ends[0] as [$punctuation, $offset]) {
+            $end = $offset + strlen($punctuation);
+            if ($end > $target) {
+                // If the first sentence exceeds the target, keep it whole.
+                $boundary ??= $end;
+                break;
+            }
+            $boundary = $end;
+        }
+        return $boundary === null ? $plain : substr($plain, 0, $boundary);
+    }
     $lastSpace = mb_strrpos($slice, ' ', 0, 'UTF-8');
     if ($lastSpace !== false && $lastSpace > (int)($max_chars * 0.5)) {
         $slice = mb_substr($slice, 0, $lastSpace, 'UTF-8');

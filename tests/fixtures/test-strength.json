@@ -3475,6 +3475,13 @@
         "predicates": 12,
         "thresholds": []
     },
+    "stanley-calendar-excerpt-regression.php": {
+        "assertions": 12,
+        "predicates": 1,
+        "thresholds": [
+            2
+        ]
+    },
     "stanley-cms-media-slot-regression.php": {
         "assertions": 1,
         "predicates": 0,

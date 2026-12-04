@@ -90,6 +90,16 @@ $month_names = [
 
 $now_local  = date('Y-m-d H:i:s');
 $months_out = [];
+$featuredPosts = ($_GET['source'] ?? '') === 'featured-posts'
+    && ($settings['active_skin'] ?? '') === 'stanley'
+    && ($settings['site_mode'] ?? '') === 'smacktalk'
+    && !empty($settings['archive_calendar_enabled']);
+if ($featuredPosts) {
+    require_once __DIR__ . '/core/public-repository.php';
+    $repository = new SnapPublicRepository($pdo);
+    $categoryId = max(0, (int)($_GET['category'] ?? 0));
+    $albumId = max(0, (int)($_GET['album'] ?? 0));
+}
 
 for ($m = 0; $m < $months_req; $m++) {
     // Work backwards from offset: offset=-2, m=0 → 2 months back; m=1 → 3 months back
@@ -102,6 +112,25 @@ for ($m = 0; $m < $months_req; $m++) {
 
     $year  = (int) date('Y', $ts);
     $month = (int) date('n', $ts);
+
+    if ($featuredPosts) {
+        $days = [];
+        try {
+            $posts = $repository->archiveFeaturedPosts($categoryId, $albumId, sprintf('%04d-%02d', $year, $month));
+            foreach ($posts as $post) {
+                // Use the same cover eligibility as the archive tile renderer.
+                if (empty($post['img_file']) && empty($post['img_thumb_aspect']) && empty($post['img_thumb_square'])) {
+                    continue;
+                }
+                $day = substr((string)$post['created_at'], 0, 10);
+                $days[$day] = ($days[$day] ?? 0) + 1;
+            }
+        } catch (PDOException $e) {
+            $days = [];
+        }
+        $months_out[] = ['year' => $year, 'month' => $month, 'name' => $month_names[$month], 'days' => $days];
+        continue;
+    }
 
     // First and last day of this month
     $month_start = sprintf('%04d-%02d-01 00:00:00', $year, $month);
@@ -138,21 +167,24 @@ for ($m = 0; $m < $months_req; $m++) {
 }
 
 // --- RECENT POSTS ---
-try {
-    $stmt = $pdo->prepare("
-        SELECT img_title, img_slug, DATE(img_date) as post_date
-        FROM snap_images
-        WHERE img_status = 'published'
-          AND img_date <= ?
-        ORDER BY sort_order ASC, id DESC
-        LIMIT ?
-    ");
-    $stmt->bindValue(1, $now_local, PDO::PARAM_STR);
-    $stmt->bindValue(2, $post_count, PDO::PARAM_INT);
-    $stmt->execute();
-    $recent_rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-} catch (PDOException $e) {
-    $recent_rows = [];
+$recent_rows = [];
+if (!$featuredPosts) {
+    try {
+        $stmt = $pdo->prepare("
+            SELECT img_title, img_slug, DATE(img_date) as post_date
+            FROM snap_images
+            WHERE img_status = 'published'
+              AND img_date <= ?
+            ORDER BY sort_order ASC, id DESC
+            LIMIT ?
+        ");
+        $stmt->bindValue(1, $now_local, PDO::PARAM_STR);
+        $stmt->bindValue(2, $post_count, PDO::PARAM_INT);
+        $stmt->execute();
+        $recent_rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        $recent_rows = [];
+    }
 }
 
 $recent_posts = [];

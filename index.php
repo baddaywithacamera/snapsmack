@@ -340,6 +340,9 @@ try {
             'page' => $_GET['page'] ?? 1,
             'category' => $_GET['category'] ?? 0,
             'album' => $_GET['album'] ?? 0,
+            'skin_slug' => $active_skin,
+            'archive_day' => is_string($_GET['date'] ?? null) ? $_GET['date'] : '',
+            'archive_calendar_cookie' => $_COOKIE['smack_archive_calendar'] ?? null,
             // SS-1774 family: a featured-posts archive filtered to one month
             // (STANLEY's Kubrick "Archives" links). Validated as YYYY-MM by
             // SnapPublicRepository::monthRange(); anything else is ignored.

@@ -229,6 +229,74 @@ body.stanley :focus-visible {
     color: var(--stanley-muted);
 }
 
+.stanley-archive-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.stanley-calendar-toggle {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 1px solid var(--stanley-border);
+    background: var(--stanley-page-bg);
+    color: var(--stanley-accent);
+    font: inherit;
+    cursor: pointer;
+}
+
+.stanley-calendar-toggle[aria-pressed="true"] {
+    border-color: var(--stanley-accent);
+    font-weight: bold;
+}
+
+#stanley-sidebar:has(> #stanley-calendar-host) {
+    position: relative;
+}
+
+#stanley-calendar-host {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+#stanley-calendar-host > #smack-cal-panel {
+    --cal-bg: var(--stanley-page-bg);
+    --cal-text: var(--stanley-ink);
+    --cal-text-dim: var(--stanley-muted);
+    --cal-border: var(--stanley-border);
+    --cal-label: var(--stanley-muted);
+    --cal-active: var(--stanley-accent);
+    --cal-hover-bg: color-mix(in srgb, var(--stanley-accent) 10%, transparent);
+    --cal-range-bg: var(--cal-hover-bg);
+    position: absolute;
+    inset: 0;
+    width: auto;
+    max-width: none;
+    visibility: hidden;
+    transform: translateX(100%);
+    transition: transform .32s cubic-bezier(.2, .9, .2, 1), visibility 0s .32s;
+}
+
+#stanley-calendar-host > #smack-cal-panel.smack-cal-panel--open {
+    visibility: visible;
+    transform: translateX(0);
+    transition-delay: 0s;
+    pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #stanley-calendar-host > #smack-cal-panel {
+        transition: none !important;
+    }
+}
+
 /* Feed and posts. */
 .stanley-post-summary {
     margin: 0 0 40px;
