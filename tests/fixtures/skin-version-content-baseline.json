@@ -94,7 +94,7 @@
         },
         "photogram": {
             "version": "2.0.34",
-            "files_sha256": "f3d9cbae9b64049b6cfe2741ec0cd8b291b94debcdbc9560e48765f1ade0602f",
+            "files_sha256": "a548c59bdd2a11139f4157f1f14127daee78c7bb8cc014e1a11ef81ed09a1c6e",
             "manifest_css_sha256": "f8fea9262d24dccf3a5b735dedc37af868114c1187e754f34abd9a5dc0cb701c"
         },
         "rational-geo": {

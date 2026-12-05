@@ -27,8 +27,12 @@
     if (!tag) return;
     var base = tag.getAttribute('data-base-url');
     var mode = tag.getAttribute('data-site-mode');
+    // SS-1635: the session token for public forms (PHOTOGRAM's comment and
+    // like); present only when the page opened a session.
+    var csrf = tag.getAttribute('data-csrf');
     if (base !== null) window.SNAP_BASE_URL = base;
     if (mode !== null) window.SNAP_SITE_MODE = mode;
+    if (csrf !== null) window.SNAP_CSRF = csrf;
 }());
 
 // ===== SNAPSMACK EOF =====
