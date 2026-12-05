@@ -54,7 +54,40 @@ function snapsmack_merge_registered_assets(array $assets, array $required): arra
         'require_styles'=>is_array($required['styles']??null)?$required['styles']:[],
     ]);
     return [
-        'scripts'=>array_values(array_unique(array_merge((array)($assets['scripts']??[]),$component['scripts']))),
+        'scripts'=>snapsmack_lightbox_after_tile_builders(
+            array_values(array_unique(array_merge((array)($assets['scripts']??[]),$component['scripts'])))),
         'styles'=>array_values(array_unique(array_merge((array)($assets['styles']??[]),$component['styles']))),
     ];
+}
+
+/**
+ * SS-1803: the shared lightbox runs AFTER every engine that builds the photos
+ * it wires. All are defer, so they run in list order, and the lightbox scans
+ * for data-lightbox-src once. A skin that declares smack-lightbox in its own
+ * manifest (TELEGRAM) had it collected first; the mosaic engine its post
+ * content needs was appended after, and array_unique kept the earlier
+ * lightbox -- so it scanned before the mosaic tiles existed and a tapped
+ * mosaic photo opened nothing (Codex 13165/13167). Order only: nothing is
+ * added or removed, and a list with no tile builder is returned unchanged.
+ *
+ * @param list<string> $scripts script URLs (possibly versioned with ?v=)
+ * @return list<string>
+ */
+function snapsmack_lightbox_after_tile_builders(array $scripts): array
+{
+    $isLightbox = static fn(string $u): bool => (bool)preg_match('~(^|/)assets/js/ss-engine-lightbox\.js(\?|$)~', $u);
+    $isBuilder = static fn(string $u): bool => (bool)preg_match('~(^|/)assets/js/ss-engine-(mosaic|columns|rows)\.js(\?|$)~', $u);
+    $lastBuilder = -1;
+    foreach ($scripts as $i => $u) if ($isBuilder((string)$u)) $lastBuilder = $i;
+    if ($lastBuilder < 0) return $scripts;
+    $moved = [];
+    $kept = [];
+    foreach ($scripts as $i => $u) {
+        if ($i < $lastBuilder && $isLightbox((string)$u)) { $moved[] = $u; continue; }
+        $kept[] = $u;
+        if ($i === $lastBuilder) foreach ($moved as $m) $kept[] = $m;
+    }
+    // A lightbox found before the last builder is re-inserted right after it.
+    if ($moved !== [] && !in_array($moved[0], $kept, true)) $kept = array_merge($kept, $moved);
+    return array_values($kept);
 }
