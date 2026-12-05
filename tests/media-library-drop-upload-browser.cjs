@@ -66,8 +66,11 @@ const page = `<!doctype html><html><head><meta name="snapsmack-image-limits" con
     assert.equal(accepted, true, 'the drop zone accepts a drag (dragover default prevented)');
 
     // 2. A 24 MP drop: one offer, accepted, ONE upload request carrying a 4000 px file.
+    // The engine reloads the page after a successful upload; a marker on the
+    // old page tells us when that reload has finished (navigating ourselves
+    // would race it).
+    await p.evaluate(() => { window.__beforeUpload = true; });
     await drop(6000, 4000, 'big-drop.jpg');
-    await p.waitForFunction(() => true);
     for (let i = 0; i < 100 && posts.length === 0; i++) await new Promise(r => setTimeout(r, 100));
     assert.equal(dialogs.length, 1, 'the oversized drop gets the scale-down offer');
     assert.equal(posts.length, 1, 'THE FAULT: accepting the offer now sends exactly one upload request (it sent zero)');
@@ -81,7 +84,8 @@ const page = `<!doctype html><html><head><meta name="snapsmack-image-limits" con
     console.log('PASS media library drop: 24 MP photo offered, one upload of the 4000 px file');
 
     // 3. A small drop: no offer, one upload of the original bytes.
-    await p.goto('https://admin.test/smack-media.php');
+    await p.waitForFunction(() => !window.__beforeUpload && document.readyState === 'complete'
+      && !!document.getElementById('file-name-display'), null, { timeout: 15000 });
     const before = posts.length;
     await drop(1200, 800, 'small-drop.jpg');
     for (let i = 0; i < 100 && posts.length === before; i++) await new Promise(r => setTimeout(r, 100));

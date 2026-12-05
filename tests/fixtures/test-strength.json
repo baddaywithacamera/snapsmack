@@ -1768,7 +1768,7 @@
     },
     "media-library-drop-upload-browser.cjs": {
         "assertions": 14,
-        "predicates": 16,
+        "predicates": 17,
         "thresholds": [
             100,
             100
