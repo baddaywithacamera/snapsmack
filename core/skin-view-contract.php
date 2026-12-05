@@ -350,6 +350,11 @@ function snapsmack_build_skin_view(array $response, array $presentation = []): a
         unset($_archiveBase, $_archiveAliases, $_archiveMode, $_archiveOptions, $_archiveWidth, $_opt, $_candidate, $_archiveSelected, $_taxonomy);
     }
 
+    snap_community_dock_block(
+        ($response['community_dock'] ?? null) instanceof SnapTrustedHtml ? $response['community_dock'] : null,
+        true
+    );
+
     // Hand the CMS-rendered community block to the comments component. It
     // travels outside the view because every skin already renders that
     // component in the right place, which makes this a CMS-only change: no

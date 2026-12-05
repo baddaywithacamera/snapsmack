@@ -5,6 +5,7 @@ function snap_route_url(string $kind, array $args = []): string {
     return $kind === 'photo' ? '/photo/' . rawurlencode((string)($args['slug'] ?? '')) : '/';
 }
 function snap_community_block($value = null, bool $set = false) { return null; }
+function snap_community_dock_block($value = null, bool $set = false) { return null; }
 
 require_once __DIR__ . '/../core/skin-view-contract.php';
 

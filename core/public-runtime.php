@@ -251,6 +251,44 @@ function snapsmack_public_paging_urls(array $response): array
     return $response;
 }
 
+/** Restore the existing floating like control on the CMS side of strict skins. */
+function snapsmack_public_community_dock(PDO $pdo, array $settings, array $item): ?SnapTrustedHtml
+{
+    if (empty($item['id'])) return null;
+    $html = (static function (PDO $pdo, array $settings, array $img): string {
+        ob_start();
+        include __DIR__ . '/community-dock.php';
+        return (string)ob_get_clean();
+    })($pdo, $settings, $item);
+    return trim($html) === '' ? null : SnapTrustedHtml::__snapsmackCmsOnly($html);
+}
+
+/**
+ * Does this request get the floating like dock?
+ *
+ * THE SKIN DECLARES IT; THE CONTROLLER KNOWS NO SKIN NAMES. Eleven slugs were
+ * listed inline for this, four lines below the comment in index.php saying the
+ * controller must not guess from a hand-maintained skin-name list -- and one of
+ * the eleven named a skin that does not exist in this repository. The list also
+ * derived a slug from the manifest DISPLAY NAME, so renaming a skin would have
+ * removed its dock silently; 52-card-pickup is already named "52 PICKUP", which
+ * derives 52-pickup.
+ *
+ * A skin now asks for the dock in its own manifest features, exactly as
+ * has_landing is asked for. Declaring nothing means no dock, which is how
+ * PHOTOGRAM keeps its inline like control instead.
+ *
+ * The dock belongs to ONE photograph, so it is offered only on the single-item
+ * kinds. An archive or a landing feed has no single subject to like.
+ */
+function snapsmack_public_wants_community_dock(array $input, string $kind): bool
+{
+    if (!in_array($kind, ['photo', 'post', 'collection'], true)) return false;
+    $manifest = is_array($input['skin_manifest'] ?? null) ? $input['skin_manifest'] : [];
+    $features = is_array($manifest['features'] ?? null) ? $manifest['features'] : [];
+    return !empty($features['has_community_dock']);
+}
+
 function snapsmack_public_runtime(PDO $pdo, array $input, array $settings): array
 {
     // OWNER CONTENT WINS over the reserved word 'archive'. Asked ONCE here,
@@ -265,6 +303,17 @@ function snapsmack_public_runtime(PDO $pdo, array $input, array $settings): arra
     $repository = new SnapPublicRepository($pdo);
     $response = snapsmack_public_controller($repository, $request, $settings);
     $response = snapsmack_public_parse_page_content($pdo, $response);
+    // Restores the dock include removed by 510b001b. The database stays in
+    // core; registered-assets prints the trusted block outside comment panes.
+    // The decision lives in snapsmack_public_wants_community_dock() so a test
+    // can CALL it. Inline, it was unreachable from any test: emptying the whole
+    // skin list left every check passing.
+    if (snapsmack_public_wants_community_dock($input, (string)($response['kind'] ?? ''))) {
+        $response['community_dock'] = snapsmack_public_community_dock(
+            $pdo, $settings, is_array($response['item'] ?? null) ? $response['item'] : []
+        );
+    }
+
     // Comments are one feature with TWO switches: global_comments_enabled in
     // Settings, and community_comments_enabled on the community engine. Only
     // the first was consulted here, so turning the other one off hid the
