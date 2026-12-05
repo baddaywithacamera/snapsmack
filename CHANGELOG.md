@@ -16,6 +16,7 @@
 ### Admin
 
 - **Review Duplicates** in Manage Archive no longer offers two different photos as copies of each other just because they share a title and neither has a capture date. Same-title photos are only called duplicates when they also share a real date. (SS-1624)
+- **Swapping a Media Library image** no longer deletes the old file before checking the new one. A refused or failed swap now keeps the existing image; before, the asset was left with no file at all. (SS-1807)
 
 ### Skins and reading
 
