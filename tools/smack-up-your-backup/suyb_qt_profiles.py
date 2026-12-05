@@ -903,20 +903,20 @@ class HubDiscoveryDialog(_ModalBase):
         if not profiles:
             self._say("No blogs found.", "warn")
             return
-        existing = set(profile_manager.list_profiles())
-        created = skipped = 0
-        for p in profiles:
-            name = p.get("name", "")
-            if name in existing:
-                skipped += 1
-                continue
-            profile_manager.save_profile(p)
-            created += 1
-            existing.add(name)
+        from hub_discovery import save_discovered_profiles
+        summary = save_discovered_profiles(
+            profiles, profile_manager, self.dir_edit.text().strip(),
+        )
+        created = summary["created"]
+        skipped = summary["skipped"]
         self.created_count = created
         msg = f"Done! Created {created} profile(s)."
         if skipped:
-            msg += f" Skipped {skipped} existing."
+            dup_labels = ", ".join(
+                f"{item['name'] or '?'} ({item['site_url']})"
+                for item in summary["skipped_items"]
+            )
+            msg += f" Skipped {skipped} existing: {dup_labels}."
         self._say(msg, "good")
         self._cancel_btn.setText("Close")
         if created > 0:

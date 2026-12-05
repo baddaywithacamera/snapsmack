@@ -217,11 +217,13 @@ def build_profiles_from_spokes(
     gc = global_cloud or {}
 
     # Hub profile first
+    hub_url = hub_info.get("site_url", "").rstrip("/")
     hub_cloud = hub_info.get("cloud_config", {})
     hub_tmpl = profile_manager.new_profile_template()
     hub_tmpl.update({
         "name":                   hub_info.get("site_name", "Hub"),
         "site_url":               hub_info.get("site_url", ""),
+        "discovered_from_hub":    normalize_site_url(hub_url),
         "api_key":                hub_api_key,
         "backup_method":          "cloud",
         "cloud_provider":         gc.get("cloud_provider") or hub_cloud.get("provider") or "google_drive",
@@ -243,6 +245,7 @@ def build_profiles_from_spokes(
         tmpl.update({
             "name":                   name,
             "site_url":               url,
+            "discovered_from_hub":    normalize_site_url(hub_url),
             # 0.7.261: PREFER the least-privilege backup key (valid only on
             # multisite/backup/*). Fall back to the full api_key_local for spokes
             # that have not re-joined since the scoped-key release.
@@ -339,6 +342,119 @@ def resolve_cloud_config(global_cloud: Optional[Dict],
         "source":           source,
         "missing":          missing,
         "ready":            not missing,
+    }
+
+
+def normalize_site_url(url: str) -> str:
+    """Normalise a site URL for duplicate detection (lowercase scheme/host, no trailing slash)."""
+    raw = str(url or "").strip()
+    if not raw:
+        return ""
+    from urllib.parse import urlparse, urlunparse
+    parsed = urlparse(raw)
+    scheme = (parsed.scheme or "https").lower()
+    netloc = (parsed.netloc or "").lower()
+    path = (parsed.path or "").rstrip("/")
+    if not netloc and path:
+        return path.lower()
+    return urlunparse((scheme, netloc, path, "", "", ""))
+
+
+def _unique_profile_name(base_name: str, site_url: str, existing_names: set) -> str:
+    """Return a profile name not present in existing_names (case-insensitive)."""
+    candidate = (base_name or "").strip() or _name_from_url(site_url) or "Blog"
+    if candidate.lower() not in existing_names:
+        return candidate
+    host = _name_from_url(site_url)
+    disambiguated = f"{candidate} ({host})" if host else candidate
+    if disambiguated.lower() not in existing_names:
+        return disambiguated
+    n = 2
+    while f"{disambiguated} #{n}".lower() in existing_names:
+        n += 1
+    return f"{disambiguated} #{n}"
+
+
+def _unique_backup_dir(base_dir: str, profile_name: str, existing_dirs: set) -> str:
+    """Return a backup_dir path not used by any existing profile."""
+    import os
+    parent = os.path.dirname(base_dir) if base_dir else ""
+    stem = _safe_dirname(profile_name)
+    candidate = os.path.join(parent, stem) if parent else (base_dir or "")
+    if not candidate:
+        return ""
+    norm = lambda p: os.path.normcase(os.path.abspath(p))
+    if norm(candidate) not in existing_dirs:
+        return candidate
+    n = 2
+    while norm(f"{candidate}_{n}") in existing_dirs:
+        n += 1
+    return f"{candidate}_{n}"
+
+
+def save_discovered_profiles(
+    profiles: List[Dict],
+    profile_manager_mod,
+    default_backup_dir: str = "",
+) -> Dict:
+    """Save discovered profiles using normalized site_url dedupe and unique names/dirs.
+
+    Returns {'created': int, 'skipped': int, 'names': list[str], 'skipped_items': list[dict]}.
+    """
+    import os
+    existing_names = set()
+    existing_nameless = set()
+    existing_urls = set()
+    existing_dirs = set()
+    for existing_name in profile_manager_mod.list_profiles():
+        existing_names.add(str(existing_name).strip().lower())
+        loaded = profile_manager_mod.load_profile(existing_name) or {}
+        u = normalize_site_url(loaded.get("site_url", ""))
+        if u:
+            existing_urls.add(u)
+        else:
+            existing_nameless.add(str(existing_name).strip().lower())
+        d = str(loaded.get("backup_dir", "") or "").strip()
+        if d:
+            existing_dirs.add(os.path.normcase(os.path.abspath(d)))
+
+    created = skipped = 0
+    created_names = []
+    skipped_items = []
+    for p in profiles:
+        candidate = dict(p)
+        site_url = str(candidate.get("site_url", "") or "").strip()
+        norm_url = normalize_site_url(site_url)
+        orig_name = str(candidate.get("name", "") or "").strip()
+
+        if (norm_url and norm_url in existing_urls) or (orig_name.lower() in existing_nameless):
+            skipped += 1
+            skipped_items.append({"name": orig_name, "site_url": site_url, "reason": "duplicate_url"})
+            continue
+
+        unique_name = _unique_profile_name(orig_name, site_url, existing_names)
+        candidate["name"] = unique_name
+
+        bdir = str(candidate.get("backup_dir", "") or "").strip()
+        if not bdir and default_backup_dir:
+            bdir = os.path.join(default_backup_dir, _safe_dirname(unique_name))
+        if bdir:
+            bdir = _unique_backup_dir(bdir, unique_name, existing_dirs)
+            candidate["backup_dir"] = bdir
+            existing_dirs.add(os.path.normcase(os.path.abspath(bdir)))
+
+        profile_manager_mod.save_profile(candidate)
+        existing_names.add(unique_name.lower())
+        if norm_url:
+            existing_urls.add(norm_url)
+        created += 1
+        created_names.append(unique_name)
+
+    return {
+        "created": created,
+        "skipped": skipped,
+        "names": created_names,
+        "skipped_items": skipped_items,
     }
 
 
