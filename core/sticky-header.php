@@ -15,18 +15,10 @@
  */
 
 
-// Bail if disabled
-if (empty($settings['sticky_header_enabled']) || $settings['sticky_header_enabled'] !== '1') {
-    return;
-}
-
-$_sticky_opacity = max(0, min(100, (int)($settings['sticky_header_opacity'] ?? 12)));
-$_sticky_blur    = max(0, min(30, (int)($settings['sticky_header_blur'] ?? 14)));
+// SS-1028: the variables are built in core/public-config.php, which strict
+// pages share; this classic include prints the same block. Nothing is printed
+// unless the owner switched the sticky header on.
+require_once __DIR__ . '/public-config.php';
+echo snapsmack_sticky_header_vars_style($settings ?? []);
 ?>
-<style>
-:root {
-    --sticky-opacity: <?php echo $_sticky_opacity / 100; ?>;
-    --sticky-blur: <?php echo $_sticky_blur; ?>px;
-}
-</style>
 <?php // ===== SNAPSMACK EOF =====

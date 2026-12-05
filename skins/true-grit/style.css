@@ -1171,14 +1171,19 @@ body.archive-page #browse-grid.cropped-grid .thumb-link {
 }
 
 .archive-search-input::placeholder {
-    color: var(--text-dim);
+    color: var(--text-secondary);
     text-transform: uppercase;
     letter-spacing: 1px;
 }
 
 .archive-search-input:focus {
-    outline: none;
     border-color: var(--accent);
+}
+
+.archive-search-input:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--input-bg, var(--bg-primary));
 }
 
 /* ==========================================================================
