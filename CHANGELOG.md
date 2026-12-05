@@ -11,6 +11,8 @@
 # SnapSmack Changelog
 ## Unreleased
 
+## 0.7.1018D — opened
+
 ## 0.7.1017D — opened
 
 ### Admin
