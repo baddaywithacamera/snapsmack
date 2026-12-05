@@ -15,6 +15,7 @@ import os
 import sys
 
 from PIL import Image
+from PySide6.QtCore import QCoreApplication, QEvent
 from PySide6.QtWidgets import QApplication
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -154,6 +155,8 @@ def test_ss1495_tray_multi_select_insert_mosaic_biggie_and_twiggy(monkeypatch, t
     finally:
         mode.close()
         mode.deleteLater()
+        # processEvents() alone leaves deferred deletes queued without app.exec().
+        QCoreApplication.sendPostedEvents(mode, QEvent.Type.DeferredDelete)
         app.processEvents()
 
 
@@ -226,7 +229,7 @@ def test_ss1495_image_caption_toggle_default_preview_and_publish(monkeypatch, tm
         # Wire blocks -> serializes to TWIGGY shortcode equivalent [img:bucket:1|...|caption=...]
         wired = mode._wire_blocks(canvas.to_blocks())
         twiggy_text = biggie.serialize_blocks(wired)
-        assert "[img:bucket:1|full|center|caption=Sunset over the grain elevator — October]" in twiggy_text
+        assert "[img:bucket:1|full|center|100|caption=Sunset over the grain elevator — October]" in twiggy_text
         # Edited caption also synced back to bucket image metadata
         assert mode._bucket[0].caption == "Sunset over the grain elevator — October"
 
@@ -235,12 +238,13 @@ def test_ss1495_image_caption_toggle_default_preview_and_publish(monkeypatch, tm
         assert len(parsed) == 2
         assert parsed[1]["type"] == "image"
         assert parsed[1]["show_caption"] is True
+        assert biggie.image_width_percent(parsed[1]) == 100
         assert parsed[1]["caption"] == "Sunset over the grain elevator — October"
 
         # Publish resolution turns [img:bucket:1|...|caption=...] into <figure>[img:42|...]<figcaption>...</figcaption></figure>
         poster = SmacktalkPoster("https://example.com", "a" * 64)
         resolved = poster._resolve_bucket_images("Intro paragraph\n\n" + twiggy_text, [42])
-        assert '<figure class="snap-image-figure">[img:42|full|center]<figcaption>Sunset over the grain elevator — October</figcaption></figure>' in resolved
+        assert '<figure class="snap-image-figure">[img:42|full|center|100]<figcaption>Sunset over the grain elevator — October</figcaption></figure>' in resolved
         assert "<p>Intro paragraph</p>" in resolved
     finally:
         mode.close()
