@@ -20,7 +20,7 @@
 ### Skins and reading
 
 - Settings you save now take effect on every skin. On the newer skins, image fade-in speed (including no fade), how far ahead images start loading, which side the archive calendar opens from and how many months it shows, the site mode and the home-screen app setup were saved but ignored. A calendar with no month count saved shows one month, as the admin screen says. (SS-1042, SS-1290)
-- The photo **download button** now brings its own styling on the newer skins instead of relying on a copy inside the skin. This is the first half of restoring the button; the skins that stopped showing it are being put back separately. (SS-1059)
+- The photo **download button** now brings its own styling on the newer skins instead of relying on a copy inside the skin. IMPACT PRINTER and ONYX show the button again on the photo page, in the same place as before the September change. (SS-1059)
 - The **Sticky header** switch in Global Vibe now works on the newer skins too, with its saved transparency and blur. Skins that keep their header in place on purpose still do. (SS-1028)
 
 - In TRUE GRIT, archive search is readable in both palettes and shows a visible outline when focused with the keyboard. (SS-1715)

@@ -655,6 +655,11 @@
             50
         ]
     },
+    "download-button-in-impact-printer-and-onyx-regression.php": {
+        "assertions": 12,
+        "predicates": 2,
+        "thresholds": []
+    },
     "download-button-stylesheet-reaches-strict-skins-regression.php": {
         "assertions": 18,
         "predicates": 5,
