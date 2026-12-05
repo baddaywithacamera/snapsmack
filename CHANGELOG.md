@@ -16,6 +16,7 @@
 ### Skins and reading
 
 - **NEW HORIZON 1.3.48**: a photo you reach with the keyboard now shows a visible outline in the skin's link colour, so you can see where you are before pressing Enter. (SS-1327)
+- **STANLEY 0.3.5**: its help has been trimmed to the skin's design credits, fit and layout notes.
 
 ### Admin
 
