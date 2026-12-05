@@ -321,6 +321,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['img_file'])) {
     $target_path = $full_dir . '/' . $new_file_name;
     $db_path = $rel_dir . '/' . $new_file_name;
 
+    // SS-1151 (PM 13292): the shared admission check before this page stores
+    // the file -- real JPEG/PNG/WebP/GIF content, at most 16 MP. This page's
+    // own allowed types still apply as before.
+    require_once __DIR__ . '/core/image-admit.php';
+    $_solo_admit = snapsmack_image_admit($_FILES['img_file']['tmp_name']);
+    if (empty($_solo_admit['ok'])) {
+        $post_error = $_solo_admit['error'];
+        goto render_form;
+    }
     if (move_uploaded_file($_FILES['img_file']['tmp_name'], $target_path)) {
 
         // --- EXIF METADATA EXTRACTION ---

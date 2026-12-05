@@ -171,6 +171,36 @@ try {
         && $order('core/multisite-api.php', '$img_ext = $img_admit[\'ext\'];', 'file_put_contents($filepath, $img_binary)'));
     $check('Pixelfed media API: admit, then move_uploaded_file',
         $order('pixelfed-api.php', 'snapsmack_image_admit($_FILES[\'file\'][\'tmp_name\'])', "move_uploaded_file(\$_FILES['file']['tmp_name'],\$path)"));
+
+    echo "\nSTAGE 6 — pages that store uploads themselves (PM 13292)\n";
+    // Each pair: the admit call, then THAT page's own store call, in order.
+    // A page that stored first and checked after would fail here.
+    $pages = [
+        ['smack-post-solo.php', '$_solo_admit = snapsmack_image_admit($_FILES[\'img_file\'][\'tmp_name\']);', 'move_uploaded_file($_FILES[\'img_file\'][\'tmp_name\'], $target_path)'],
+        ['smack-edit-carousel.php', 'if (empty(snapsmack_image_admit($tmp_name)[\'ok\'])) continue;', 'if (!move_uploaded_file($tmp_name, $target_path)) continue;'],
+        ['smack-post-gram.php', '$gram_admit = snapsmack_image_admit($tmp_name);', 'if (!move_uploaded_file($tmp_name, $target_path)) {'],
+        ['smack-swap.php', '$swap_admit = snapsmack_image_admit($tmp);', 'getimagesize($tmp)'],
+        ['smack-swap.php', '$swap_admit = snapsmack_image_admit($tmp);', 'move_uploaded_file($tmp, $new_path)'],
+        ['smack-slicer.php', '$slice_admit = snapsmack_image_admit($tmp_name);', 'move_uploaded_file($tmp_name, $src_path)'],
+        ['smack-media.php', '$media_admit = snapsmack_image_admit($_FILES[\'file\'][\'tmp_name\'] ?? \'\');', 'move_uploaded_file($_FILES[\'file\'][\'tmp_name\'], $target_file)'],
+        ['smack-media.php', '$media_admit = snapsmack_image_admit($_FILES[\'file\'][\'tmp_name\'] ?? \'\');', 'move_uploaded_file($_FILES["file"]["tmp_name"], $target_file)'],
+        ['core/flkrfckr-api.php', '$flkr_admit = snapsmack_image_admit($file[\'tmp_name\']);', 'move_uploaded_file($file[\'tmp_name\'], $dest_path)'],
+        ['core/threeacross-api.php', '$uz_admit = snapsmack_image_admit($file[\'tmp_name\']);', 'move_uploaded_file($file[\'tmp_name\'], $dest_path)'],
+        ['core/threeacross-api.php', '$thumb_admit = snapsmack_image_admit($file[\'tmp_name\']);', 'move_uploaded_file($file[\'tmp_name\'], $dest)'],
+        ['core/threeacross-api.php', '$orig_admit = snapsmack_image_admit($_FILES[\'image\'][\'tmp_name\']);', 'move_uploaded_file($_FILES[\'image\'][\'tmp_name\'], $dest_dir'],
+        ['core/smackthemup-api.php', '$stu_admit=snapsmack_image_admit($f[\'tmp_name\']);', 'move_uploaded_file($f[\'tmp_name\'],$dest)'],
+    ];
+    foreach ($pages as [$file, $admit, $store]) {
+        $check("$file: the admit check comes before " . substr($store, 0, 48), $order($file, $admit, $store));
+    }
+    // Every move_uploaded_file in those files is now preceded by an admit
+    // call somewhere above it (counted, so a new unguarded store is caught).
+    foreach (array_unique(array_column($pages, 0)) as $file) {
+        $src = (string)file_get_contents($root . '/' . $file);
+        $stores = substr_count($src, 'move_uploaded_file(');
+        $admits = substr_count($src, 'snapsmack_image_admit(');
+        $check("$file: at least as many admit calls ($admits) as store calls ($stores)", $admits >= $stores && $stores > 0);
+    }
 } finally {
     $cleanup($tmp);
 }

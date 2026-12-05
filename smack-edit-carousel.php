@@ -422,6 +422,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $target_path   = $full_dir . '/' . $new_file_name;
             $db_path       = $rel_dir  . '/' . $new_file_name;
 
+            // SS-1151 (PM 13292): the shared admission check before this page stores
+            // the file -- real JPEG/PNG/WebP/GIF content, at most 16 MP. This page's
+            // own allowed types still apply as before.
+            require_once __DIR__ . '/core/image-admit.php';
+            if (empty(snapsmack_image_admit($tmp_name)['ok'])) continue;
             if (!move_uploaded_file($tmp_name, $target_path)) continue;
 
             // EXIF extraction
