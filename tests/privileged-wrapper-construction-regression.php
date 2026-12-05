@@ -134,6 +134,13 @@ $approved = [
     // IS the feature. Added 19 October 2026, when the measurement showed no
     // comment form on any photo page on nine live sites.
     'core/public-runtime.php|snapsmack_public_community_block|SnapTrustedHtml::factory' => 1,
+    // The floating like control (SS-1182, restoring a3bc72da). It wraps the
+    // output of core/community-dock.php, which prints only integers (post id,
+    // like count), a dock position checked against a fixed list, fixed
+    // strings, BASE_URL and an htmlspecialchars()-escaped sign-in URL --
+    // read line by line on 4 Dec 2026. Wrapped rather than sanitised for the
+    // same reason as the block above: the button IS the feature.
+    'core/public-runtime.php|snapsmack_public_community_dock|SnapTrustedHtml::factory' => 1,
 ];
 ksort($approved);
 $actual = [];
