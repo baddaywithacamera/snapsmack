@@ -251,6 +251,21 @@ function snapsmack_public_paging_urls(array $response): array
     return $response;
 }
 
+/**
+ * SS-1059: a response that carries a prepared download link also requests the
+ * button's stylesheet (asset:public:public-download-overlay), which until now
+ * only the legacy footer linked. A response without a link is returned as is.
+ */
+function snapsmack_public_download_link_assets(array $response): array
+{
+    if (trim((string)($response['item']['download_link']['url'] ?? '')) === '') return $response;
+    $response['required_assets']['styles'] = array_values(array_unique(array_merge(
+        (array)($response['required_assets']['styles'] ?? []),
+        ['asset:public:public-download-overlay']
+    )));
+    return $response;
+}
+
 function snapsmack_public_runtime(PDO $pdo, array $input, array $settings): array
 {
     // OWNER CONTENT WINS over the reserved word 'archive'. Asked ONCE here,
@@ -636,6 +651,13 @@ function snapsmack_public_runtime(PDO $pdo, array $input, array $settings): arra
                 'url' => (string)$download_url,
                 'external' => $target !== '',
             ];
+            // SS-1059: the button's stylesheet was linked only by
+            // core/footer-scripts.php, the legacy path, so on a strict skin the
+            // button had markup and no styling -- TRUE GRIT shows one only
+            // because it copied the CSS into its own sheet (Codex 13105). The
+            // page that gets a link now also gets its stylesheet, through the
+            // registered handle, whichever skin prints the component.
+            $response = snapsmack_public_download_link_assets($response);
         }
     }
 
