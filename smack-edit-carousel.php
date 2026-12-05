@@ -1067,7 +1067,7 @@ include 'core/sidebar.php';
             </div>
 
             <!-- Add-more section (collapsed by default) -->
-            <div id="ce-add-zone" style="display:none; border-top:1px dashed var(--border, #444); padding-top:20px; margin-top:4px;">
+            <div id="ce-add-zone" data-snap-scaledown style="display:none; border-top:1px dashed var(--border, #444); padding-top:20px; margin-top:4px;">
                 <input type="file" id="ce-file-input" accept="image/jpeg,image/png,image/webp" multiple style="display:none;">
                 <div id="ce-drop-zone" class="cp-drop-zone">
                     <div class="cp-drop-icon">⊕</div>

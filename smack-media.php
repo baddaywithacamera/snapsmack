@@ -274,7 +274,7 @@ include 'core/sidebar.php';
             <div class="progress-bar" id="p-bar"></div>
         </div>
 
-        <div class="file-upload-wrapper" id="drop-zone" onclick="document.getElementById('file-input').click()">
+        <div class="file-upload-wrapper" id="drop-zone" data-snap-scaledown onclick="document.getElementById('file-input').click()">
             <div class="file-custom-btn">CHOOSE FILE</div>
             <span id="file-name-display" class="file-name-display">No signal selected... or drag & drop here.</span>
             <input type="file" id="file-input" accept="image/*" class="file-input-hidden">
@@ -365,7 +365,7 @@ include 'core/sidebar.php';
                                    id="swap-input-<?php echo $a['id']; ?>"
                                    accept="image/*"
                                    style="display:none"
-                                   data-asset-id="<?php echo $a['id']; ?>">
+                                   data-asset-id="<?php echo $a['id']; ?>" data-snap-scaledown>
                             <button type="button"
                                     class="action-edit"
                                     onclick="document.getElementById('swap-input-<?php echo $a['id']; ?>').click()">SWAP</button>

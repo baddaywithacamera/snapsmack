@@ -741,7 +741,7 @@ if (($settings['active_skin'] ?? '') === 'instant-camera') {
                 </span>
             </div>
 
-            <div id="gp-drop-zone" class="cp-drop-zone">
+            <div id="gp-drop-zone" class="cp-drop-zone" data-snap-scaledown>
                 <input type="file" id="gp-file-input" accept="image/jpeg,image/png,image/webp"
                        multiple style="display:none;">
                 <div class="cp-drop-icon">⊕</div>
