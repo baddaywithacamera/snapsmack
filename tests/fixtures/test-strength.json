@@ -1588,6 +1588,11 @@
         "predicates": 14,
         "thresholds": []
     },
+    "lightbox-loads-after-mosaic-browser.cjs": {
+        "assertions": 8,
+        "predicates": 8,
+        "thresholds": []
+    },
     "lightbox-click-and-glide-slop-browser.cjs": {
         "assertions": 23,
         "predicates": 11,
