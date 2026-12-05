@@ -1374,6 +1374,12 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
             $rendered = "<p class='dim'>No content signal found for this sector.</p>";
         }
         $html .= '<div class="description">' . $rendered . '</div></div>';
+    } elseif ($name === 'share-meta') {
+        // SS-1069: Open Graph and Twitter card tags for the document head.
+        // The values are prepared by the CMS (core/share-meta.php) and handed
+        // over as view.site.share; a skin's head prints this component.
+        require_once __DIR__ . '/share-meta.php';
+        $html = snapsmack_share_meta_html(is_array($data['share'] ?? null) ? $data['share'] : []);
     } elseif ($name === 'post-cover') {
         // A SMACKTALK post's cover, "ALSO SHOW THIS IMAGE AT THE TOP OF THE
         // POST" (SS-1760). MOVED from the v0.7.772D ALFRED, STANLEY and

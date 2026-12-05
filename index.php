@@ -451,6 +451,7 @@ try {
                     $_active_manifest,
                     $_smacktalk['navigation'] ?? []
                 );
+                require_once __DIR__ . '/core/share-meta.php';
                 $_strict_view = snapsmack_build_skin_view($_smacktalk, [
                     'site_name' => (string)($settings['site_name'] ?? ''),
                     'tagline' => (string)($settings['site_tagline'] ?? ''),
@@ -489,6 +490,9 @@ try {
             'base_style_url' => $_base_style_url,
                     'skin_variant_url' => $_active_skin_variant_url,
                     'skin_custom_style' => snapsmack_skin_custom_style($settings),
+                    // SS-1069: the share tags' values, for both controllers. The skin's head
+                    // prints them with snap_render_component('share-meta').
+                    'share' => snapsmack_share_values($settings, $_smacktalk, (string)BASE_URL, snapsmack_share_canonical_url()),
                     'skin_presentation' => snapsmack_skin_presentation($settings, (string)$active_skin),
                     'archive_layout' => (string)($settings['archive_layout'] ?? 'square'),
                     'owner_custom_code' => snapsmack_owner_custom_code($settings),
@@ -664,6 +668,7 @@ try {
         require_once __DIR__ . '/core/skin-css-recompile.php';
         snapsmack_public_css_refresh_if_stale($pdo, (string)$active_skin, $settings);
         $_crop_circles = snapsmack_prepare_crop_circles($pdo, $settings, $_active_manifest, $_public['navigation'] ?? []);
+        require_once __DIR__ . '/core/share-meta.php';
         $_strict_view = snapsmack_build_skin_view($_public, [
             'site_name' => (string)($settings['site_name'] ?? ''),
             'tagline' => (string)($settings['site_tagline'] ?? ''),
@@ -703,6 +708,9 @@ try {
             'base_style_url' => $_base_style_url,
             'skin_variant_url' => $_active_skin_variant_url,
             'skin_custom_style' => snapsmack_skin_custom_style($settings),
+            // SS-1069: the share tags' values, for both controllers. The skin's head
+            // prints them with snap_render_component('share-meta').
+            'share' => snapsmack_share_values($settings, $_public, (string)BASE_URL, snapsmack_share_canonical_url()),
             'skin_presentation' => snapsmack_skin_presentation($settings, (string)$active_skin),
             // Which of this skin's own options is its main content width.
             // The archive control row caps itself with it; without it the
