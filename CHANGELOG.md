@@ -16,6 +16,7 @@
 ### Admin
 
 - **Review Duplicates** in Manage Archive no longer offers two different photos as copies of each other just because they share a title and neither has a capture date. Same-title photos are only called duplicates when they also share a real date. (SS-1624)
+- **This blog's signature** in Settings is now chosen with **CHOOSE FROM MEDIA LIBRARY**, the same chooser skin images and avatars use, with a **NONE** button to clear it. The old row of tiles, whose slider would not move and which showed a white logo as a blank white box, is gone. Each preview sits on the surface it is for, so a white logo shows on the dark surface. Signatures already chosen are kept. (SS-1797)
 
 ### Skins and reading
 

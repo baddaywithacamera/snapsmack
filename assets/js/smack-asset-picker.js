@@ -67,7 +67,13 @@
                 preview.innerHTML = '<img src="' + baseUrl + selectedAsset.path + '" alt="">';
                 closeAssetPicker();
             } else if (pickerMode === 'field' && pickerTarget) {
-                pickerTarget.value = selectedAsset.path;
+                // SS-1797: a field may store the library reference instead of
+                // the file path (the blog signature keeps "asset:N", so two
+                // graphics that share a path are never confused). Opt-in; every
+                // other caller still receives the path.
+                pickerTarget.value = pickerTarget.dataset.pickerValue === 'asset-ref'
+                    ? 'asset:' + selectedAsset.id
+                    : selectedAsset.path;
                 var fieldPreview = document.getElementById(pickerTarget.dataset.previewTarget || '');
                 if (fieldPreview) {
                     fieldPreview.innerHTML = '<img src="' + baseUrl + selectedAsset.path + '" alt="">';
@@ -138,6 +144,23 @@
         button.addEventListener('click', function () {
             var field = document.getElementById(button.dataset.assetPickerField);
             if (field) openAssetPicker('field', field);
+        });
+    });
+
+    // SS-1797: a field's "none" button clears the value and its preview, as
+    // the skin asset control's own clear button does, without inline script.
+    document.querySelectorAll('[data-asset-picker-clear]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            var field = document.getElementById(button.dataset.assetPickerClear);
+            if (!field) return;
+            field.value = '';
+            var preview = document.getElementById(field.dataset.previewTarget || '');
+            if (preview) {
+                var empty = document.createElement('span');
+                empty.className = 'dim';
+                empty.textContent = button.dataset.emptyLabel || 'NONE';
+                preview.replaceChildren(empty);
+            }
         });
     });
 
