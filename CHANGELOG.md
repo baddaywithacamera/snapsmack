@@ -23,6 +23,7 @@
 - The **Sticky header** switch in Global Vibe now works on the newer skins too, with its saved transparency and blur. Skins that keep their header in place on purpose still do. (SS-1028)
 
 - In 50 SHADES, menu items placed under another item in the Menu Manager now appear. They were left out entirely. (SS-1435)
+- Drop-down menus work properly from the keyboard on every skin that has them. Enter on a menu item now opens its page instead of only opening the drop-down, Space opens and closes the drop-down, and Escape closes it from any item inside it. (SS-1435)
 - In TRUE GRIT, archive search is readable in both palettes and shows a visible outline when focused with the keyboard. (SS-1715)
 - **TELEGRAM 0.1.14** now applies saved appearance settings, including its accent colour and post content width. (SS-1086)
 - **STANLEY 0.3.5** shows the image chosen for a static page, at the size, position and shadow set in the Page Manager, as ALFRED already does. (SS-1745)

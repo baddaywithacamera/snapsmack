@@ -2022,6 +2022,11 @@
         "predicates": 23,
         "thresholds": []
     },
+    "nav-dropdown-keyboard-browser.cjs": {
+        "assertions": 10,
+        "predicates": 8,
+        "thresholds": []
+    },
     "nav-landing-is-archive-regression.php": {
         "assertions": 42,
         "predicates": 15,
