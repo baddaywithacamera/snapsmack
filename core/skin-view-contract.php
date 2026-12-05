@@ -170,6 +170,7 @@ function snapsmack_build_skin_view(array $response, array $presentation = []): a
         ];
     }
     $allowedResponse = ['status', 'kind', 'mode', 'item', 'items', 'post', 'posts', 'tiles', 'rows', 'slider_items', 'photographs',
+        'photo_social', // PM 13369: PHOTOGRAM's photo-page like and comment values (core/photo-social.php)
         'comments', 'navigation', 'results', 'query', 'search_term', 'search_posts', 'slug', 'page', 'total_pages',
         'page_title', 'rendered_content', 'signature', 'previous', 'next', 'categories',
         'albums', 'categories_label', 'albums_label', 'author', 'colophon', 'published_post_count', 'photo_count', 'photo_count_display', 'comment_count', 'comment_count_display', 'like_count', 'like_count_display', 'word_count', 'comments_enabled',
