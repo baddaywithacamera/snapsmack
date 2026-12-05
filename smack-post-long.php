@@ -952,7 +952,7 @@ include 'core/sidebar.php';
 
 <!-- GALLERY IMAGE PICKER MODAL (snap_images / POST images) -->
 <div id="gallery-pick-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:9002;overflow-y:auto;">
-    <div style="background:var(--bg);margin:40px auto;max-width:860px;border-radius:4px;border:1px solid var(--border);padding:20px;">
+    <div class="box gallery-picker-panel">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
             <span id="gallery-pick-title" style="font-size:11px;text-transform:uppercase;letter-spacing:.8px;">INSERT IMAGE FROM GALLERY</span>
             <button type="button" id="gallery-pick-close" style="background:none;border:none;color:var(--dim);font-size:20px;cursor:pointer;line-height:1;">×</button>
