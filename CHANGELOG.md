@@ -16,6 +16,7 @@
 ### Admin
 
 - **Review Duplicates** in Manage Archive no longer offers two different photos as copies of each other just because they share a title and neither has a capture date. Same-title photos are only called duplicates when they also share a real date. (SS-1624)
+- **Troll Control** loads its ban and fingerprint lists on the first visit instead of failing with "CSRF token mismatch" until you click again. Any admin page that loads data as it opens benefits the same way. (SS-1729)
 
 ### Skins and reading
 

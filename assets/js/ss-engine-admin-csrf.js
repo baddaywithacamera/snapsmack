@@ -26,6 +26,11 @@
 (function () {
     'use strict';
 
+    // SS-1729: loaded in the admin head and again from the footer. Wrapping
+    // twice would chain two hooks; once is enough, so a second load is a no-op.
+    if (window.__snapsmackAdminCsrfHooked) return;
+    window.__snapsmackAdminCsrfHooked = true;
+
     function readToken() {
         var el = document.querySelector('meta[name="csrf-token"]');
         return el ? el.getAttribute('content') : '';
