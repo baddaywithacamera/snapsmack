@@ -11,6 +11,12 @@
 # SnapSmack Changelog
 ## Unreleased
 
+## 0.7.1017D — opened
+
+### Admin
+
+- **Updating SnapSmack no longer locks your skin settings.** Every core update deleted the integrity records of skins installed from the Gallery, so Customize refused to save skin settings until you pressed Recover. Updates now leave those records alone. If Customize asks you for Recover after an earlier update, press it once; later updates will not ask again. (SS-1264)
+
 ## 0.7.1016D — opened
 
 ### Admin
