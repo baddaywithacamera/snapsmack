@@ -943,6 +943,37 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
                 . snap_escape_attr($content) . '">';
         }
         $html .= '</head>';
+    } elseif ($name === 'photo-filmstrip') {
+        // SS-1804: the strip of square thumbnails along the bottom of a solo
+        // photo, RESTORED from HIP TO BE SQUARE 1.3.3 (skins/hip-to-be-square/
+        // layout.php at the parent of f6c63fab7, the last pre-strict layout).
+        // That layout ran the query itself; the runtime now prepares the same
+        // rows -- published, dated, sort_order then id, 50 of them -- as
+        // response.filmstrip (snapsmack_filmstrip_for), honouring the owner's
+        // htbs_show_filmstrip switch. This prints them with 1.3.3's markup and
+        // its thumbnail rule: the square thumb, else thumbs/t_<file>, else none.
+        // Named by what it is, so any skin can place it.
+        $items = is_array($data['items'] ?? null) ? $data['items'] : [];
+        $activeId = (int)($data['active_id'] ?? 0);
+        if ($items !== []) {
+            $html = '<div class="htbs-filmstrip">';
+            foreach ($items as $fi) {
+                if (!is_array($fi)) continue;
+                $thumb = trim((string)($fi['img_thumb_square'] ?? ''));
+                if ($thumb === '' && trim((string)($fi['img_file'] ?? '')) !== '') {
+                    $p = pathinfo((string)$fi['img_file']);
+                    $thumb = ltrim(($p['dirname'] ?? '.') . '/thumbs/t_' . ($p['basename'] ?? ''), '/');
+                    if (str_starts_with($thumb, './')) $thumb = substr($thumb, 2);
+                }
+                $title = (string)($fi['img_title'] ?? '');
+                $active = $activeId > 0 && (int)($fi['id'] ?? 0) === $activeId ? ' active' : '';
+                $html .= '<a href="' . snap_escape_url(snap_route_url('photo', ['slug' => $fi['img_slug'] ?? ''])) . '"'
+                    . ' class="htbs-filmstrip-item' . $active . '" title="' . snap_escape_attr($title) . '">'
+                    . '<img src="' . snap_escape_url($thumb) . '" alt="' . snap_escape_attr($title) . '" loading="lazy">'
+                    . '</a>';
+            }
+            $html .= '</div>';
+        }
     } elseif ($name === 'photo-download') {
         // Renders a link the RUNTIME prepared. No database, no token building,
         // no share-link rewriting here: skin-render-helpers-regression forbids

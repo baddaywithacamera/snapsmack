@@ -2153,6 +2153,14 @@
         "predicates": 3,
         "thresholds": []
     },
+    "photo-filmstrip-component-regression.php": {
+        "assertions": 28,
+        "predicates": 6,
+        "thresholds": [
+            3,
+            3
+        ]
+    },
     "photo-description-paragraph-regression.php": {
         "assertions": 21,
         "predicates": 9,
