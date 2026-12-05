@@ -411,7 +411,8 @@ include 'core/sidebar.php';
                 </div>
 
                 <div class="lens-input-wrapper mt-20">
-                    <button type="button" onclick="saveMosaic()" class="master-update-btn">SAVE MOSAIC</button>
+                    <button type="button" id="mosaic-save-btn" onclick="saveMosaic()" class="master-update-btn">SAVE MOSAIC</button>
+                    <p id="mosaic-save-status" class="dim" role="status" aria-live="polite"></p>
                 </div>
                 <?php if ($mosaic_id): ?>
                 <div class="lens-input-wrapper mt-10">
