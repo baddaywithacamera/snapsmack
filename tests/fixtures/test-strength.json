@@ -3656,11 +3656,12 @@
         ]
     },
     "tag-infinite-fallback-link-follows-browser.cjs": {
-        "assertions": 8,
-        "predicates": 4,
+        "assertions": 9,
+        "predicates": 3,
         "thresholds": [
+            2,
             3,
-            120
+            200
         ]
     },
     "tag-infinite-next-url-regression.cjs": {
