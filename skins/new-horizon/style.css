@@ -577,12 +577,37 @@ html:not([data-archive-layout="masonry"]) .nh-wall-sentinel {
     display: none;
 }
 
-#justified-grid {
-    max-width: 95%;
+#justified-grid[data-masonry-layout] {
+    --scroll-border-width: var(--masonry-border-width, 0px);
+    --scroll-border-color: var(--masonry-border-color, #ffffff);
+    width: var(--masonry-width, 95%);
     margin: 40px auto;
     padding: 0;
     box-sizing: border-box;
     flex: 1 0 auto;
+}
+
+#justified-grid.ss-square-wall {
+    display: grid;
+    grid-template-columns: repeat(var(--ss-cols, 4), minmax(0, 1fr));
+    gap: var(--ss-gap, 4px);
+}
+#justified-grid.ss-square-wall .ss-masonry-item {
+    box-sizing: border-box;
+    aspect-ratio: 1 / 1;
+    min-width: 0;
+    margin: 0;
+    border: var(--scroll-border-width) solid var(--scroll-border-color);
+    overflow: hidden;
+}
+#justified-grid.ss-square-wall .ss-masonry-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+#justified-grid.ss-masonry .ss-masonry-item {
+    border: var(--scroll-border-width) solid var(--scroll-border-color);
 }
 
 .square-grid .thumb-container,
