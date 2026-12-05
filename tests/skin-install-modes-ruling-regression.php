@@ -13,8 +13,7 @@
  * read (Codex 13302): SMACKONEOUT = "photoblog", GRAMOFSMACK = "carousel",
  * SMACKTALK = "smacktalk".
  *
- * NOT pinned here, on purpose: RATIONAL GEO and SLICKR (no ruling yet), and
- * TRUE GRIT, whose manifest is held while SS-1812 is open on it.
+ * NOT pinned here, on purpose: RATIONAL GEO and SLICKR (no ruling yet).
  *
  * SNAPSMACK_EOF_HEADER
  *     // ===== SNAPSMACK EOF =====
@@ -30,6 +29,7 @@ $expect = [
     'impact-printer'   => ['photoblog'],
     'scroll'           => ['photoblog'],
     'show-n-tell'      => ['photoblog'],
+    'true-grit'        => ['photoblog'],   // 0.7.35, with the SS-1182 dock opt-in (PM 13331)
     'photogram'        => ['photoblog', 'carousel'],
     'telegram'         => ['smacktalk'],
 ];

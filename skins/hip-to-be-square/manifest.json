@@ -11,6 +11,7 @@
     "description": "It's hip to be square. Photorealistic gallery frames with a bold teal palette, bright yellow and cyan accents, and every image cropped to a perfect square — because sometimes it's cool to be a little unconventional. Fore!",
     "status": "stable",
     "features": {
+        "has_community_dock": true,
         "supports_wall": false,
         "archive_layouts": [
             "square",

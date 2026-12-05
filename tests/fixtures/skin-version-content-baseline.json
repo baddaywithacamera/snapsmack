@@ -148,7 +148,7 @@
             "manifest_css_sha256": "9547d5af99ff0376a2e97a91927336270a48f7e9ea05887e2fc0ca47c73e33d4"
         },
         "true-grit": {
-            "version": "0.7.34",
+            "version": "0.7.35",
             "files_sha256": "d79c29d401eb2f5d0ba25eb2eefa232f6d1bd3b6b98ca9b7f01bccf7ac38069a",
             "manifest_css_sha256": "1a23cbc672ce9923b6011615dd9dd10c68e23a32ac9591ccf915e59fec2067d6"
         },
