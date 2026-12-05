@@ -20,6 +20,8 @@
 ### Skins and reading
 
 - Settings you save now take effect on every skin. On the newer skins, image fade-in speed (including no fade), how far ahead images start loading, which side the archive calendar opens from and how many months it shows, the site mode and the home-screen app setup were saved but ignored. A calendar with no month count saved shows one month, as the admin screen says. (SS-1042, SS-1290)
+- **Solo Image Appearance** settings now take effect. On GALLERIA, HIP TO BE SQUARE, INSTANT CAMERA, SCROLL and SLICKR they saved and reloaded but the photo page kept the skin's defaults; on HIP TO BE SQUARE that also hid the navigation behind a filmstrip that was not there. Settings saved there before this update need saving once more. (SS-1802)
+- Choosing **Libre Baskerville** on GALLERIA or **Playfair Display** on TRUE GRIT now sticks. A repair for an old font mix-up was replacing those two fonts with the default even when you picked them. (SS-1012)
 - The **Sticky header** switch in Global Vibe now works on the newer skins too, with its saved transparency and blur. Skins that keep their header in place on purpose still do. (SS-1028)
 
 - In TRUE GRIT, archive search is readable in both palettes and shows a visible outline when focused with the keyboard. (SS-1715)

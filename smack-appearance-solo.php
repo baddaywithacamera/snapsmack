@@ -56,8 +56,20 @@ if (is_array($manifest)) {
 // --- POST HANDLER ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_solo_appearance'])) {
     if (isset($_POST['settings']) && is_array($_POST['settings'])) {
+        // SS-1802: the skin's own solo controls are SKIN options, so they are
+        // stored the way Smooth Your Skin stores them -- scoped to the skin,
+        // "<skin>__<key>", clamped to the manifest bounds. Stored bare, the
+        // public page could never see them: snapsmack_apply_skin_settings()
+        // restores the manifest default over any bare key that has no scoped
+        // copy, so GALLERIA, HIP TO BE SQUARE, INSTANT CAMERA, SCROLL and SLICKR
+        // saved, reloaded here, and changed nothing (Codex 13112). A font
+        // control's size companion ("<key>_size", or its declared override) is
+        // scoped with it, as smack-skin.php does. The site-wide settings on this
+        // page (EXIF, downloads, drop caps, pull quotes) stay bare, as before.
+        // The decision is core/skin-settings.php snapsmack_solo_appearance_rows().
+        require_once __DIR__ . '/core/skin-settings.php';
         $stmt = $pdo->prepare("INSERT INTO snap_settings (setting_key, setting_val) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_val = ?");
-        foreach ($_POST['settings'] as $k => $v) {
+        foreach (snapsmack_solo_appearance_rows($_POST['settings'], $active_skin, $solo_manifest_opts) as [$k, $v]) {
             $stmt->execute([$k, $v, $v]);
         }
         // Skin option values just landed in snap_settings, but the compiled skin
@@ -75,6 +87,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_solo_appearance'
 
 $page_title = "Solo Image Appearance";
 include 'core/admin-header.php';
+// SS-1802: show the skin controls as the public page will read them -- the
+// skin-scoped values over the manifest defaults -- exactly as smack-skin.php
+// does for Smooth Your Skin. Reading raw bare keys here is what made a save
+// look kept when the page never used it.
+if ($active_skin !== '') {
+    require_once __DIR__ . '/core/skin-settings.php';
+    snapsmack_apply_skin_settings($settings, $active_skin);
+}
 include 'core/sidebar.php';
 ?>
 

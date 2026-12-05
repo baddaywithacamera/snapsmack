@@ -54,6 +54,82 @@ function snapsmack_skin_migrated_value(string $old, array $meta): string
     return (string) $value;
 }
 
+/**
+ * The exact scoped font values a short-lived Skin Admin regression copied from
+ * one skin into the next (30fe8decb). Moved out of
+ * snapsmack_apply_skin_settings() unchanged so the skin save path can see the
+ * same list (SS-1012).
+ *
+ * @return array<string, array<string, string>> skin => [bare key => leaked value]
+ */
+function snapsmack_skin_known_font_leaks(): array
+{
+    return [
+        'galleria' => [
+            'htbs_title_font' => 'Libre Baskerville',
+        ],
+        'true-grit' => [
+            'header_font_family' => 'Playfair Display',
+        ],
+    ];
+}
+
+/**
+ * The settings row Smooth Your Skin writes when the owner saves a skin whose
+ * fonts the leak repair would otherwise mask (SS-1012). Scoped to the skin; its
+ * presence means the scoped font values are the owner's own choice.
+ */
+function snapsmack_skin_font_leak_reviewed_key(string $skin_slug): string
+{
+    return $skin_slug . '__snapsmack_font_leak_reviewed';
+}
+
+/**
+ * SS-1012: does this skin save carry a font the leak repair masks? When it
+ * does, smack-skin.php records snapsmack_skin_font_leak_reviewed_key().
+ *
+ * @param array<string, mixed> $posted the posted skin_opt array
+ */
+function snapsmack_skin_save_reviews_font_leak(string $skin_slug, array $posted): bool
+{
+    $leak = snapsmack_skin_known_font_leaks()[$skin_slug] ?? [];
+    return $leak !== [] && array_intersect_key($leak, $posted) !== [];
+}
+
+/**
+ * SS-1802: the settings rows the Solo Image Appearance form writes. The
+ * active skin's solo controls (and a font control's size companion) are skin
+ * options and are stored scoped, "<skin>__<key>", clamped like Smooth Your
+ * Skin; every other field on the page is a site setting and stays bare.
+ *
+ * @param array<string, mixed>                $posted    $_POST['settings']
+ * @param array<string, array<string, mixed>> $solo_opts manifest options with admin_page 'solo'
+ * @return array<int, array{0: string, 1: mixed}> [setting_key, value]
+ */
+function snapsmack_solo_appearance_rows(array $posted, string $skin_slug, array $solo_opts): array
+{
+    $scoped = [];
+    foreach ($solo_opts as $key => $meta) {
+        $scoped[(string)$key] = true;
+        if (is_array($meta) && empty($meta['no_size_slider'])) {
+            $scoped[(string)($meta['sz_key_override'] ?? ($key . '_size'))] = true;
+        }
+    }
+    if ($scoped !== [] && $skin_slug !== '' && !function_exists('snapsmack_clamp_skin_option')) {
+        require_once __DIR__ . '/skin-presentation.php';
+    }
+    $rows = [];
+    foreach ($posted as $key => $value) {
+        $key = (string)$key;
+        if ($skin_slug !== '' && isset($scoped[$key])) {
+            $rows[] = [$skin_slug . '__' . $key, snapsmack_clamp_skin_option($skin_slug, $key, $value)];
+        } else {
+            $rows[] = [$key, $value];
+        }
+    }
+    return $rows;
+}
+
 function snapsmack_apply_skin_settings(array &$settings, string $skin_slug): void
 {
     // Keys owned exclusively by Global Vibe -- skin-scoped copies must never
@@ -103,15 +179,19 @@ function snapsmack_apply_skin_settings(array &$settings, string $skin_slug): voi
     // key repair.  These are the exact combinations observed on the affected
     // installs; discard only those combinations so every other customization
     // remains authoritative.
-    $known_font_leaks = [
-        'galleria' => [
-            'htbs_title_font' => 'Libre Baskerville',
-        ],
-        'true-grit' => [
-            'header_font_family' => 'Playfair Display',
-        ],
-    ];
-    $leak_profile = $known_font_leaks[$skin_slug] ?? [];
+    //
+    // SS-1012 (Codex 13102): those values are also real fonts an owner can
+    // pick, and the mask could not tell a leftover from a choice, so choosing
+    // Libre Baskerville on GALLERIA or Playfair Display on TRUE GRIT saved and
+    // rendered the default. Smooth Your Skin now records, per skin, that the
+    // owner has saved that skin's fonts since this fix
+    // (snapsmack_skin_font_leak_reviewed_key()). Once recorded, the scoped value
+    // is the owner's own and is never discarded. A site still carrying the
+    // leak and never re-saved keeps the repair exactly as before.
+    $leak_profile = snapsmack_skin_known_font_leaks()[$skin_slug] ?? [];
+    if ($leak_profile && array_key_exists(snapsmack_skin_font_leak_reviewed_key($skin_slug), $settings)) {
+        $leak_profile = [];
+    }
     if ($leak_profile) {
         $matches_profile = true;
         foreach ($leak_profile as $bare_key => $leaked_value) {

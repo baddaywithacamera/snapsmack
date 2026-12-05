@@ -574,6 +574,14 @@ if (isset($_POST['save_skin_settings'])) {
             $pdo->prepare("INSERT INTO snap_settings (setting_key, setting_val) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_val = ?")
                 ->execute([$scoped_key, $s_val, $s_val]);
         }
+        // SS-1012: this save carries the owner's own font choice for a skin the
+        // old leak repair masks, so record that the scoped fonts are now his and
+        // must not be discarded (core/skin-settings.php). Only when a masked
+        // font key was actually in this form.
+        if (snapsmack_skin_save_reviews_font_leak((string)$save_skin, (array)$_POST['skin_opt'])) {
+            $pdo->prepare("INSERT INTO snap_settings (setting_key, setting_val) VALUES (?, '1') ON DUPLICATE KEY UPDATE setting_val = '1'")
+                ->execute([snapsmack_skin_font_leak_reviewed_key((string)$save_skin)]);
+        }
     }
 
     // MOBILE SKIN: the compiler further down (4c) only compiles the ACTIVE
