@@ -3160,6 +3160,9 @@ if ($recovery_mode && $step === 'r4' && $_SERVER['REQUEST_METHOD'] === 'POST' &&
         $img_result = $engine->restoreImages($flat_dir);
         echo "<div class='summary'>";
         echo "Restored: {$img_result['restored']} | Already in place: {$img_result['in_place']} | Missing: {$img_result['missing']}";
+        // SS-1806: refused and blocked files are counted and listed, never silent.
+        if (!empty($img_result['refused'])) echo " | Refused (not an admissible image): " . (int)$img_result['refused'];
+        foreach (($img_result['errors'] ?? []) as $e) echo "<br>" . htmlspecialchars((string)$e);
         echo "</div>";
         flush();
 
@@ -3179,6 +3182,9 @@ if ($recovery_mode && $step === 'r4' && $_SERVER['REQUEST_METHOD'] === 'POST' &&
         $asset_result = $engine->restoreMediaAssets($flat_dir);
         echo "<div class='summary'>";
         echo "Restored: {$asset_result['restored']} | In place: {$asset_result['in_place']} | Missing: {$asset_result['missing']}";
+        // SS-1806: refused and blocked files are counted and listed, never silent.
+        if (!empty($asset_result['refused'])) echo " | Refused (not an admissible image): " . (int)$asset_result['refused'];
+        foreach (($asset_result['errors'] ?? []) as $e) echo "<br>" . htmlspecialchars((string)$e);
         echo "</div>";
         flush();
 
@@ -3187,6 +3193,9 @@ if ($recovery_mode && $step === 'r4' && $_SERVER['REQUEST_METHOD'] === 'POST' &&
         $brand_result = $engine->restoreBranding($flat_dir);
         echo "<div class='summary'>";
         echo "Restored: {$brand_result['restored']} | In place: {$brand_result['in_place']} | Missing: {$brand_result['missing']}";
+        // SS-1806: refused and blocked files are counted and listed, never silent.
+        if (!empty($brand_result['refused'])) echo " | Refused (not an admissible image): " . (int)$brand_result['refused'];
+        foreach (($brand_result['errors'] ?? []) as $e) echo "<br>" . htmlspecialchars((string)$e);
         echo "</div>";
         flush();
 
