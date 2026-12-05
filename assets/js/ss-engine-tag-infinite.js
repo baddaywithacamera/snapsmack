@@ -103,6 +103,19 @@
                         // Carry the fetched batch's own prepared URL for the next
                         // step; undefined for a p=N skin, which then stays on p=N.
                         nextUrl = newSentinel.dataset.nextUrl;
+                        // SS-1300 (Codex 13121): the live sentinel kept page
+                        // two's data-next-url and its "More photographs" link
+                        // while the engine fetched three and four, so the
+                        // visible link pointed backwards. Carry the fetched
+                        // sentinel's own values and link onto the live one.
+                        sentinel.dataset.next = String(nextPg);
+                        if (nextUrl) sentinel.dataset.nextUrl = nextUrl;
+                        else delete sentinel.dataset.nextUrl;
+                        var liveLink = sentinel.querySelector('a[href]');
+                        var freshLink = newSentinel.querySelector('a[href]');
+                        if (liveLink && freshLink) liveLink.setAttribute('href', freshLink.getAttribute('href'));
+                        else if (liveLink) liveLink.remove();
+                        else if (freshLink) sentinel.appendChild(freshLink.cloneNode(true));
                         loading = false;
                         // Recheck even when a short batch leaves it intersecting:
                         // IntersectionObserver only reports threshold changes.
