@@ -13,6 +13,10 @@
 
 ## 0.7.1016D — opened
 
+### Comments
+
+- A comment can only be sent from your own site. Another website can no longer make a reader's browser submit a comment, which put that reader's address on it and let a banned person slip past the ban list. Readers still comment without an account. (SS-1635)
+
 ### Admin
 
 - **Review Duplicates** in Manage Archive no longer offers two different photos as copies of each other just because they share a title and neither has a capture date. Same-title photos are only called duplicates when they also share a real date. (SS-1624)

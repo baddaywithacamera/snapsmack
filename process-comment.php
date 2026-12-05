@@ -36,32 +36,31 @@ if (file_exists($spam_path)) {
     require_once $spam_path;
 }
 
-// --- TOKEN (SS-1635) ---
-// This endpoint verified no token. A comment is anonymous by design, so there
-// is no identity to impersonate and that is NOT the finding. The finding is
-// the ADDRESS: a cross-site submission is made by a READER'S browser, so the
-// ban list is checked against that reader and the stored row carries their
-// address. A banned submitter can route past the ban list through readers who
-// are not banned, and an operator who later bans the address on an offending
-// comment bans an innocent reader.
+// --- WHERE IT CAME FROM (SS-1635) ---
+// A comment is anonymous by design, so there is no identity to impersonate and
+// that is NOT the finding. The finding is the ADDRESS: a cross-site submission
+// is made by a READER'S browser, so the ban list was checked against that
+// reader and the stored row carried their address. A banned submitter could
+// route past the ban list through readers who are not banned, and an operator
+// who later banned that address banned an innocent reader.
 //
-// Everything here still lands in the moderation queue with approval off, so
-// nothing publishes without a human either way.
-// A CHECK WAS PUT HERE AND HAS BEEN TAKEN BACK OUT. It called
-// csrf_ok_public(), and this client -- ss-engine-photogram.js -- sends no
-// token at all, so the check had nothing to compare and waved every request
-// through. It read as protection on every later audit while validating
-// nothing, which is worse than the honest hole: the next person greps for
-// csrf, sees a guard, and stops looking.
+// A TOKEN CANNOT CLOSE THIS FOR GUESTS. csrf_ok_public() compares against the
+// session, and most commenters have none; a token not tied to the reader can be
+// fetched by the other site's server and replayed; tying one to every guest
+// means a session on every public page, which breaks the shared page cache.
+// So the guard is where the request came from, which a reader's browser states
+// and another site cannot forge (snapsmack_request_is_same_origin(), the shared
+// form of the logout check). Approved by the PM, room 12826.
 //
-// WHAT CLOSING IT NEEDS: a token carrier for this client. The like control
-// was closeable because its button is CMS-built (snap_tile_like_html), so the
-// token rides on markup core already owns. This form is not, and this is the
-// public comment path on 25 live sites. SS-1635's first half stays OPEN with
-// that named as the remaining work.
-//
-// THE RATE LIMIT BELOW IS NOT AFFECTED and stays. It needs no token: it
-// counts submissions per address per window and it works.
+// BEFORE THE RATE LIMIT, deliberately: a flood sent through readers' browsers
+// must not use up those readers' own allowance before it is refused.
+require_once __DIR__ . '/core/csrf.php';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !snapsmack_request_is_same_origin()) {
+    http_response_code(403);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['success' => false, 'error' => 'Comments can only be sent from this site.']);
+    exit;
+}
 
 // --- RATE LIMIT (SS-1635, second half) ---
 // A SEPARATE DEFECT IN THE SAME FILE, and it needs no token to fix. This
