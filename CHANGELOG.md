@@ -15,6 +15,7 @@
 
 ### Admin
 
+- **Updating SnapSmack no longer locks your skin settings.** Every core update deleted the integrity records of skins installed from the Gallery, so Customize refused to save skin settings until you pressed Recover. Updates now leave those records alone. If Customize asks you for Recover after an earlier update, press it once; later updates will not ask again. (SS-1264)
 - **Review Duplicates** in Manage Archive no longer offers two different photos as copies of each other just because they share a title and neither has a capture date. Same-title photos are only called duplicates when they also share a real date. (SS-1624)
 
 ### Skins and reading
