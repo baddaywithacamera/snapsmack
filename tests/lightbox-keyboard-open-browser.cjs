@@ -65,6 +65,41 @@ const ok = (cond, what) => { checks++; assert.ok(cond, what); console.log('  PAS
     await page.keyboard.press('Escape');
     await page.waitForTimeout(260);
     ok((await active()) === 'b', 'and focus comes back again');
+
+    // Muse 13403: Enter on a focused LINK fires click on the <a>, which the
+    // image's own click listener never sees, so Enter used to navigate.
+    await page.focus('#link');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(60);
+    ok(await open(), 'Enter on a link around a photograph opens the viewer');
+    ok((await page.evaluate(() => location.hash)) !== '#solo', 'and does not follow the link');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(260);
+    ok((await active()) === 'link', 'focus returns to the link');
+    await page.close();
+
+    // Muse 13403: on a SOLO photo page Space is "previous photograph" in the
+    // document handlers (this engine's and the comms engine's). The key that
+    // opens the viewer must not also reach them. Real comms engine, real
+    // rel="prev" link, as a photoblog solo page renders it.
+    const COMMS = fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'ss-engine-comms.js'), 'utf8');
+    const solo = await browser.newPage();
+    await solo.route('https://solo.test/**', r => r.fulfill({ contentType: 'text/html', body:
+      `<body><div id="infobox"><div class="nav-links"><a rel="prev" href="https://solo.test/prev">Prev</a></div></div>
+       <img id="s" src="${PIXEL}" data-lightbox-src="${PIXEL}#s" alt="Solo" width="200" height="120"></body>` }));
+    await solo.goto('https://solo.test/photo');
+    await solo.addScriptTag({ content: COMMS });
+    await solo.addScriptTag({ content: ENGINE });
+    ok(await solo.evaluate(() => typeof ssSoloPhoto === 'function' && ssSoloPhoto()), 'the fixture is a solo photo page with a previous link');
+    await solo.focus('#s');
+    await solo.keyboard.press(' ');
+    await solo.waitForTimeout(400);
+    ok(solo.url() === 'https://solo.test/photo', 'THE FIX: Space opens the photograph without navigating to the previous one (saw ' + solo.url() + ')');
+    ok(await solo.evaluate(() => { const o = document.getElementById('ss-lightbox-overlay') || document.querySelector('[id*="lightbox"]'); return !!(o && o.style.display === 'flex'); }),
+      'and the viewer is open');
+    await solo.keyboard.press(' ');
+    await solo.waitForTimeout(400);
+    ok(solo.url() === 'https://solo.test/prev', 'once open, Space still moves to the previous photograph, as before (saw ' + solo.url() + ')');
   } finally {
     await browser.close();
   }
