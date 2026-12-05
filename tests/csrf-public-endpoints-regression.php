@@ -118,9 +118,19 @@ $branch = static function (string $src, string $open): string {
 $enabled = $branch($runtime, 'if (snap_tile_like_enabled($settings)) {');
 $check('the enabled branch is found and closes', $enabled !== '');
 $check('the session is started INSIDE it', str_contains($enabled, 'snap_tile_like_session()'));
-$check('and nowhere else, so a site with likes off gets no cookie and no session file',
+// SS-1635 added ONE more place, by the same rule: where the manifest loads
+// smack-photogram (which posts comments and likes) and comments or likes are
+// on. Every session start in the runtime must sit inside one of those two
+// switched branches, so a site with both off still gets no cookie and no file.
+$pgBranch = $branch($runtime, "if (in_array('smack-photogram', \$_tileRequires, true)) {");
+$check('SS-1635: the PHOTOGRAM branch is found and starts the session only behind its comments/likes switch',
+    $pgBranch !== ''
+    && str_contains($pgBranch, "global_comments_enabled")
+    && str_contains($pgBranch, 'snap_tile_like_enabled($settings)')
+    && strpos($pgBranch, 'snap_tile_like_session()') > strpos($pgBranch, 'snap_tile_like_enabled($settings)'));
+$check('and nowhere else, so a site with likes and comments off gets no cookie and no session file',
     substr_count($runtime, 'snap_tile_like_session()')
-    === substr_count($enabled, 'snap_tile_like_session()'));
+    === substr_count($enabled, 'snap_tile_like_session()') + substr_count($pgBranch, 'snap_tile_like_session()'));
 $check('the CMS-built button carries the token', str_contains($ctrl, 'data-csrf="'));
 $check('the engine reads the BUTTON first and the meta tag second',
     strpos($engine, 'dataset.csrf') !== false
@@ -188,7 +198,7 @@ $check('a session with NO token is refused -- the cross-site shape when the cook
 $out = $trip('$_SERVER["HTTP_X_CSRF_TOKEN"] = $token; echo csrf_ok_public() ? "PASS" : "REFUSED";');
 $check('the header carrier works too, for a client that cannot add a field', $out === 'PASS', $out);
 
-echo "\n-- the two comment endpoints: the hole is OPEN and must READ as open --\n";
+echo "\n-- the image comment endpoint: CLOSED by SS-1635, with its carrier --\n";
 // THESE ASSERTIONS ARE INVERTED FROM WHAT THEY SAID, deliberately and in
 // place rather than deleted. They used to read:
 //
@@ -208,10 +218,18 @@ foreach ([
 ] as $file => $why) {
     $src = (string) @file_get_contents($root . '/' . $file);
     $check("{$file} is readable", $src !== '');
-    $check("{$why}: carries NO token guard, because its client sends no token",
-        !str_contains($strip($src), 'csrf_ok_public('));
-    $check("{$why}: and the open state is written down where the guard was",
-        str_contains($src, 'OPEN'));
+    // SS-1635 (PM 13354/13355). These read "carries NO token guard" until a
+    // carrier existed, so that a guard with nothing to compare could not be
+    // put back and certified. The carrier now exists, so the assertions turn
+    // the other way: the STRICT guard is present, the lenient one that passes
+    // a session-less request is not used here, and the client sends the token.
+    $code = $strip($src);
+    $check("{$why}: calls the STRICT guard csrf_ok_public_strict()", str_contains($code, 'csrf_ok_public_strict()'));
+    $check("{$why}: not the lenient csrf_ok_public(), which waves through a request with no session",
+        !str_contains($code, 'csrf_ok_public()'));
+    $pg = (string)@file_get_contents($root . '/assets/js/ss-engine-photogram.js');
+    $check("{$why}: its client (ss-engine-photogram.js) sends csrf_token from window.SNAP_CSRF",
+        str_contains($pg, "params.append('csrf_token', window.SNAP_CSRF)"));
 }
 // SS-1634's endpoint now HAS a carrier and a guard of its own, derived from
 // the member's community cookie, so it is pinned by

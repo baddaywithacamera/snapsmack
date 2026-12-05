@@ -21,6 +21,10 @@
 
 - **SnapSmack's own licence is now named correctly everywhere as the SMACK PUBLIC LICENSE (SPL) 2.5.** The Help page, the README and the OH SNAP and GYSS declarations said 2.4. Audit records that describe the earlier wording are left as they were. (SS-1270)
 
+### Security
+
+- **A comment on a PHOTOGRAM photo page must now come from that page.** The comment form checks a token the page hands out, so another website can no longer make a visitor's browser post a comment under that visitor's address. PHOTOGRAM's like button sends the same token, so a signed-in owner's likes are no longer refused there. A page that carries a token is never stored in the site's own page cache, so one visitor's token is never handed to the next. (SS-1635)
+
 ### Caching
 
 - **Pages now tell caches that a signed-in visit is private.** A page viewed while signed in (or carrying a sign-in or community cookie) is marked private and not to be stored, and every page says its content depends on the visitor's cookie. This stops a cache in front of the site from keeping a signed-in page or handing it to someone else. How long public pages may be cached is not changed here. (SS-1490)

@@ -24,6 +24,12 @@
     function post(url, data, cb) {
         var params = new URLSearchParams();
         for (var k in data) params.append(k, data[k]);
+        // SS-1635: the comment and like endpoints check the session token
+        // (process-comment.php requires it). It arrives on the config
+        // bootstrap tag as window.SNAP_CSRF when the page opened a session.
+        if (typeof window.SNAP_CSRF === 'string' && window.SNAP_CSRF !== '') {
+            params.append('csrf_token', window.SNAP_CSRF);
+        }
         fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
