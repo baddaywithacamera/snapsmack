@@ -1,7 +1,10 @@
 {
   "schema_version": 2,
   "name": "GLIDE",
-  "version": "0.1.36",
+  "version": "0.1.37",
+  "modes": [
+    "photoblog"
+  ],
   "scrolltime_pages": [
     "landing",
     "archive"

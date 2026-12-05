@@ -8,7 +8,7 @@
             "manifest_css_sha256": "482b16aaba5f4fb8e6049ffe7bb68c2a5c5fbd0784241777fd90ce6f66d4069c"
         },
         "52-card-pickup": {
-            "version": "1.4.18",
+            "version": "1.4.19",
             "files_sha256": "dd79cf4501aea7a9903e621487f2315d851bb613b5070a1609b586e4a5b7f542",
             "manifest_css_sha256": "53759ac9939ee3eaf2b45aca9c121d761fd38a74b98c2315e0f7505cfbeac57d"
         },
@@ -23,7 +23,7 @@
             "manifest_css_sha256": "f67477db80f99dfe768ffabd28206817df5b3c62d90a452a6ffc4979795552d3"
         },
         "chaplin": {
-            "version": "0.2.35",
+            "version": "0.2.36",
             "files_sha256": "38aefc9e4fd3c7460c9b72e9fc660531dfcb0f9137978fad896c84d2400ec764",
             "manifest_css_sha256": "2190dc5b444023c881326610eea180b36ba855b894adf87a232d0d1038841df0"
         },
@@ -38,7 +38,7 @@
             "manifest_css_sha256": "85c6797b236bae8cb65b0ebc1272b1f2480c2a7ddab219bfc921c68a8fb7a8be"
         },
         "galleria": {
-            "version": "1.3.27",
+            "version": "1.3.28",
             "files_sha256": "43958869445901016675ca8c9fdc588cd31b6c82fd01ab6615b01e035a188f93",
             "manifest_css_sha256": "82dd12ca562dc273ad9c02d53eb2d180c944ab7ba2833eacbb1bbfd189e89c8c"
         },
@@ -48,7 +48,7 @@
             "manifest_css_sha256": "e3c6f2c2fb571c6ca6442303d6bd25e1d9d93fb1a6753007f2318120d8af4393"
         },
         "glide": {
-            "version": "0.1.36",
+            "version": "0.1.37",
             "files_sha256": "91ff4e19cdddb6787ee70d10d41d144192ccddc200cb4a272d8ed578812f9be3",
             "manifest_css_sha256": "93d33dcf7c3c8e09ce56384c3fdcf7bb150dd56cdad852cfb0d8b219458fb221"
         },
@@ -58,12 +58,12 @@
             "manifest_css_sha256": "cdc3124b68df1ed2adde3b6945b56d54738341ba30014969c06d8e98ea604236"
         },
         "hip-to-be-square": {
-            "version": "1.3.23",
+            "version": "1.3.24",
             "files_sha256": "6633cc56f8963ac8440cbc5de65eefccd61c6aa2e4d3b656344bfe06e731cb39",
             "manifest_css_sha256": "6354f1225e5dfd93ed693b112ede9dcc702980a019f1254df3fabb7c551641a6"
         },
         "impact-printer": {
-            "version": "2.1.31",
+            "version": "2.1.32",
             "files_sha256": "b7cc4188f85d7a3ab17842bb5e51afe54a582dda5f272f3213ec39ee5ac6c8ac",
             "manifest_css_sha256": "d2a0b39e356447d57b3044f24062ba7436f0bad37d375b476fcda5ef7cbacdfb"
         },
@@ -93,7 +93,7 @@
             "manifest_css_sha256": "d037815ba4381789c20187682fe43e93838442fe07473aba7a5e04f8929c51ed"
         },
         "photogram": {
-            "version": "2.0.33",
+            "version": "2.0.34",
             "files_sha256": "e43f2924aa276c428a942819dba9480c60724f72c8292a01a4534649df871c75",
             "manifest_css_sha256": "f8fea9262d24dccf3a5b735dedc37af868114c1187e754f34abd9a5dc0cb701c"
         },
@@ -103,12 +103,12 @@
             "manifest_css_sha256": "a1f5658d8ba757965e60af97702c2fbc6fa516b5fb153e1509967ae0c09a0d0f"
         },
         "scroll": {
-            "version": "0.1.83",
+            "version": "0.1.84",
             "files_sha256": "a4cdf330ae20c4b3daa295b36636cb9c26f003dcf9725083b0062270d7637ae4",
             "manifest_css_sha256": "c39951476d28171ca60f02879d5aa610061c4f44266f5d20a76119da6c49cf35"
         },
         "show-n-tell": {
-            "version": "1.2.15",
+            "version": "1.2.16",
             "files_sha256": "23f67f36a15235a086548c3c2b62dbcfda8d2fb7bd0ffb278daa82ab2aa1b4a0",
             "manifest_css_sha256": "ed224763d773f545f51e8316978fd4f725d4a4057136a31fc0a1d0bba5afc139"
         },

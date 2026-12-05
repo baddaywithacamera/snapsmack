@@ -19,6 +19,7 @@
 
 ### Skins and reading
 
+- **Nine skins now say which install mode they are for: SMACKONEOUT.** 52 PICKUP 1.4.19, CHAPLIN 0.2.36, GALLERIA 1.3.28, GLIDE 0.1.37, HIP TO BE SQUARE 1.3.24, IMPACT PRINTER 2.1.32, SCROLL 0.1.84 and SHOW N TELL 1.2.16 declare it, as Sean ruled earlier; activating one of them on a GRAMOFSMACK site now switches the site to SMACKONEOUT, as any single-mode skin does. **PHOTOGRAM 2.0.34**, the phone skin, declares both SMACKONEOUT and GRAMOFSMACK, because it is the phone default for both. Nothing else in these skins changed. TRUE GRIT follows once its like-button fix is out. (SS-1081)
 - Settings you save now take effect on every skin. On the newer skins, image fade-in speed (including no fade), how far ahead images start loading, which side the archive calendar opens from and how many months it shows, the site mode and the home-screen app setup were saved but ignored. A calendar with no month count saved shows one month, as the admin screen says. (SS-1042, SS-1290)
 - The **Sticky header** switch in Global Vibe now works on the newer skins too, with its saved transparency and blur. Skins that keep their header in place on purpose still do. (SS-1028)
 
