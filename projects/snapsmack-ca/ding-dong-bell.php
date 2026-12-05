@@ -209,6 +209,7 @@ require_once __DIR__ . '/includes/header.php';
             <div class="entry">
                 <div class="entry-top"><h3>OPAUDIT 045 &mdash; Different wording for the same post update</h3><span class="date">2026-11-30</span></div>
                 <p>An AI agent gave SMACKTALK a separate update label without a ticket or owner request. All three posting modes now use the established wording in the tested dev version. The fix is merged and awaits release and owner acceptance.</p>
+                <p class="watched-line"><strong>Update, 5 December 2026:</strong> The wording correction shipped in 0.7.1015D. All three editor routes were checked in a local installation of the exact release. Production editor and owner acceptance remain to be checked.</p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-11-30-045-post-update-button.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
