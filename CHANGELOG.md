@@ -20,6 +20,7 @@
 ### Skins and reading
 
 - Settings you save now take effect on every skin. On the newer skins, image fade-in speed (including no fade), how far ahead images start loading, which side the archive calendar opens from and how many months it shows, the site mode and the home-screen app setup were saved but ignored. A calendar with no month count saved shows one month, as the admin screen says. (SS-1042, SS-1290)
+- The photo count on a SMACKTALK post or page no longer includes **decorative** images (small marks inserted with the decorative option). A page with one photograph and one decorative mark now says 1 photo, not 2. (SS-1356)
 - The **Sticky header** switch in Global Vibe now works on the newer skins too, with its saved transparency and blur. Skins that keep their header in place on purpose still do. (SS-1028)
 
 - In TRUE GRIT, archive search is readable in both palettes and shows a visible outline when focused with the keyboard. (SS-1715)

@@ -596,9 +596,13 @@
         ]
     },
     "decorative-image-is-not-a-photograph.php": {
-        "assertions": 25,
-        "predicates": 26,
-        "thresholds": []
+        "assertions": 32,
+        "predicates": 29,
+        "thresholds": [
+            2,
+            2,
+            3
+        ]
     },
     "default-navigation-regression.php": {
         "assertions": 12,
