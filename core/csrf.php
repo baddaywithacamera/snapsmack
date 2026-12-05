@@ -201,4 +201,22 @@ function csrf_ok_public(): bool
     // a replayed token indistinguishable from none at all.
     return $supplied === '';
 }
+
+/**
+ * SS-1635: the STRICT public check, for an endpoint where a request with no
+ * token must be refused (process-comment.php). Unlike csrf_ok_public() above,
+ * which lets a session-less request through so a cookie-less reader can still
+ * like a photograph, this passes ONLY when a session is open, it holds a
+ * token, and the request carries the same token. A cross-site submission from
+ * a reader who never opened a session here therefore fails -- the case Gemini
+ * found (room 13318). The caller opens the session first.
+ */
+function csrf_ok_public_strict(): bool
+{
+    if (defined('SNAPSMACK_CSRF_EXEMPT') && SNAPSMACK_CSRF_EXEMPT) return true;
+    if (session_status() !== PHP_SESSION_ACTIVE) return false;
+    $expected = (string)($_SESSION['csrf_token'] ?? '');
+    $supplied = (string)($_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+    return $expected !== '' && $supplied !== '' && hash_equals($expected, $supplied);
+}
 // ===== SNAPSMACK EOF =====

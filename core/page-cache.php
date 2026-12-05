@@ -154,7 +154,14 @@ function page_cache_serve_or_start(array $settings): void {
     header('X-SnapSmack-Cache: MISS');
     ob_start(function (string $buffer) use ($file) {
         // Only persist successful, non-empty HTML responses.
+        // NEVER STORE A PAGE DRAWN WITH A SESSION OPEN (SS-1635). Such a page
+        // carries that visitor's session token (the like heart's data-csrf,
+        // and the config tag's data-csrf), so a stored copy would hand one
+        // visitor's token to everyone after -- whose likes and comments would
+        // then be refused, because the token is not theirs. A page with no
+        // session is not personal and caches as before.
         if (strlen($buffer) > 0 && http_response_code() === 200
+            && session_status() !== PHP_SESSION_ACTIVE
             && page_cache_headers_are_html(headers_list())) {
             @file_put_contents($file, $buffer, LOCK_EX);
         }

@@ -85,6 +85,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !community_rate_limit('image_commen
     die('Too many comments from this address. Try again later.');
 }
 
+// --- TOKEN, CLOSED (SS-1635, PM 13354/13355) ---
+// The carrier the note above said was missing now exists: a page that loads
+// the engine posting here opens the shared session (core/public-runtime.php),
+// and the config bootstrap tag every strict page prints carries that
+// session's token (data-csrf, core/public-config.php), which
+// ss-engine-photogram.js sends as csrf_token. So the check can be STRICT: no
+// open session, no token, or a different token is refused, and nothing is
+// stored. A cross-site submission made by a reader's browser no longer reaches
+// the ban list or the moderation queue under that reader's address.
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_once __DIR__ . '/core/csrf.php';
+    require_once __DIR__ . '/core/tile-like-control.php';
+    snap_tile_like_session();   // the shared session bootstrap: resumes the reader's session
+    if (!csrf_ok_public_strict()) {
+        http_response_code(403);
+        header('Content-Type: application/json');
+        die(json_encode(['status' => 'error', 'error' => 'csrf', 'message' => 'Reload the page and try again.']));
+    }
+}
+
 // --- REQUEST HANDLER ---
 // Only process POST submissions. Block direct access.
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
