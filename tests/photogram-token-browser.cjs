@@ -60,6 +60,39 @@ const page = (csrf) => `<!doctype html><html><head>
     assert.equal(r.posts['/process-comment.php'].get('csrf_token'), null, 'and no invented token on the comment');
     assert.equal(r.posts['/process-like.php'].get('csrf_token'), null, 'or the like');
     console.log('PASS without a session token: nothing is invented');
+
+    // PM 13382 (Codex 13380/13381): the comment ICON opens the sheet, and a
+    // comment takes its photo from the sheet itself, so it still works when
+    // likes are off and the heart is absent.
+    const p2 = await browser.newPage();
+    const posts2 = {};
+    await p2.route('https://pg.test/**', r => {
+      const u = new URL(r.request().url());
+      if (u.pathname === '/ss-config-bootstrap.js') return r.fulfill({ contentType: 'application/javascript', body: bootstrap });
+      if (u.pathname === '/ss-engine-photogram.js') return r.fulfill({ contentType: 'application/javascript', body: engine });
+      if (r.request().method() === 'POST') {
+        posts2[u.pathname] = new URLSearchParams(r.request().postData() || '');
+        return r.fulfill({ contentType: 'application/json', body: '{"status":"ok"}' });
+      }
+      return r.fulfill({ contentType: 'text/html', body: `<!doctype html><html><head>
+<script src="/ss-config-bootstrap.js" data-base-url="/" data-site-mode="carousel" data-csrf="tok-xyz"></script>
+</head><body>
+<button id="pg-comment-btn">comment</button>
+<div id="pg-sheet-backdrop"></div><div id="pg-comments-sheet" data-image-id="42"><div id="pg-sheet-body"></div><textarea id="pg-sheet-input"></textarea><button id="pg-sheet-send">send</button></div>
+<script src="/ss-engine-photogram.js"></script></body></html>` });
+    });
+    await p2.goto('https://pg.test/photo2');
+    await p2.click('#pg-comment-btn');
+    const open = await p2.$eval('#pg-comments-sheet', el => el.classList.contains('open'));
+    assert.equal(open, true, 'the comment ICON (#pg-comment-btn) opens the sheet');
+    await p2.fill('#pg-sheet-input', 'No heart here.');
+    await p2.click('#pg-sheet-send');
+    for (let i = 0; i < 50 && !posts2['/process-comment.php']; i++) await p2.waitForTimeout(100);
+    assert.ok(posts2['/process-comment.php'], 'with likes off (no heart) a comment is still posted');
+    assert.equal(posts2['/process-comment.php'].get('img_id'), '42', 'its photo comes from the sheet (data-image-id)');
+    assert.equal(posts2['/process-comment.php'].get('csrf_token'), 'tok-xyz', 'and it carries the token');
+    await p2.close();
+    console.log('PASS comment icon opens the sheet; a comment without a heart takes its photo from the sheet');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
 // ===== SNAPSMACK EOF =====
