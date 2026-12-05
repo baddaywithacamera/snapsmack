@@ -3842,6 +3842,16 @@
         "predicates": 12,
         "thresholds": []
     },
+    "static-page-width-cascade-browser.cjs": {
+        "assertions": 7,
+        "predicates": 6,
+        "thresholds": []
+    },
+    "static-page-width-reaches-strict-skins-regression.php": {
+        "assertions": 22,
+        "predicates": 8,
+        "thresholds": []
+    },
     "static-pages-visible-and-fixable-regression.php": {
         "assertions": 17,
         "predicates": 7,

@@ -11,6 +11,10 @@
 # SnapSmack Changelog
 ## Unreleased
 
+### Skins and reading
+
+- **Static Page Appearance** content width and gutter now reach the newer skins, which saved them and never received them. On 50 SHADES OF NOAH GREY, IMPACT PRINTER, GAME ON, NEW HORIZON and TRUE GRIT the reading column of a static page now follows the saved width. RATIONAL GEO keeps its own fixed reading width. CHAPLIN, GALLERIA and ONYX now receive the values but their own styling does not use them yet. (SS-1121, SS-1739)
+
 ## 0.7.1025D — opened
 
 - Check the active AI window before testing a connection, including the first unsaved key. (SS-1844)
