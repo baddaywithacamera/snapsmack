@@ -30,7 +30,10 @@ $missing = snapsmack_public_parse_request(['route' => 'made-up']);
 if ($missing['route'] !== 'not_found') throw new RuntimeException('Unknown route did not become not_found.');
 $valid = snapsmack_public_parse_request(['route' => 'post', 'slug' => 'hello-world', 'id' => '7', 'page' => '2']);
 if ($valid !== ['route' => 'post', 'slug' => 'hello-world', 'id' => 7, 'page' => 2,
-    'category_id' => 0, 'album_id' => 0, 'query' => '', 'sort' => '']) {
+    'category_id' => 0, 'album_id' => 0,
+    // SS-1290: the archive filter bar's selections, empty lists when none.
+    'filters' => ['cat' => [], 'alb' => [], 'col' => [], 'usr' => []],
+    'query' => '', 'sort' => '']) {
     throw new RuntimeException('Valid request normalization changed unexpectedly.');
 }
 // 'sort' joined the request in 0.7.904D for the collections route. It is

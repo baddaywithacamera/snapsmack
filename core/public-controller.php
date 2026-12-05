@@ -27,6 +27,19 @@ function snapsmack_public_parse_request(array $input): array
         'page' => max(1, min(100000, (int)($input['page'] ?? 1))),
         'category_id' => max(0, (int)($input['category_id'] ?? 0)),
         'album_id' => max(0, (int)($input['album_id'] ?? 0)),
+        // SS-1290: the archive filter bar's selections, each kept as a list of
+        // positive ids under its own key and nothing else.
+        'filters' => (static function ($f): array {
+            $out = ['cat' => [], 'alb' => [], 'col' => [], 'usr' => []];
+            if (!is_array($f)) return $out;
+            foreach (array_keys($out) as $k) {
+                foreach ((array)($f[$k] ?? []) as $id) {
+                    $id = (int)$id;
+                    if ($id > 0 && !in_array($id, $out[$k], true)) $out[$k][] = $id;
+                }
+            }
+            return $out;
+        })($input['filters'] ?? []),
         'query' => $query,
         // Validated here rather than trusted: the collections route is the
         // only consumer, and an unknown value falls back to 'manual' there.
@@ -637,7 +650,9 @@ function snapsmack_public_controller(SnapPublicRepository $repository, array $re
     if ($route === 'archive') {
         $categoryId = max(0, (int)($request['category_id'] ?? 0));
         $albumId = max(0, (int)($request['album_id'] ?? 0));
-        $total = $repository->archivePhotographCount($categoryId, $albumId);
+        // SS-1290: the filter bar's f[] selections (core/archive-filter.php).
+        $filters = is_array($request['filters'] ?? null) ? $request['filters'] : [];
+        $total = $repository->archivePhotographCount($categoryId, $albumId, $filters);
         $album = null;
         if ($albumId > 0) {
             $row = $repository->publicAlbum($albumId);
@@ -654,9 +669,9 @@ function snapsmack_public_controller(SnapPublicRepository $repository, array $re
             }
         }
         return ['status' => 200, 'kind' => 'archive', 'album' => $album,
-            'items' => $repository->archivePhotographs($perPage, $offset, $categoryId, $albumId),
+            'items' => $repository->archivePhotographs($perPage, $offset, $categoryId, $albumId, '', $filters),
             'navigation' => $navigation, 'page' => $page, 'per_page' => $perPage,
-            'taxonomy' => ['category_id' => $categoryId, 'album_id' => $albumId],
+            'taxonomy' => ['category_id' => $categoryId, 'album_id' => $albumId, 'filters' => $filters],
             'total_count' => $total, 'total_pages' => (int)ceil($total / $perPage),
             'has_more' => ($offset + $perPage) < $total,
             'previous_page' => $page > 1 ? $page - 1 : null,
