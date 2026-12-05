@@ -99,6 +99,15 @@
     .ss-scroll-wall[data-wall-ready] .ss-masonry-item {
         animation: ss-wall-fade-in 260ms ease-out;
     }
+    /* A tile that has keyboard focus is visible NOW, whether the wall is
+     * still waiting for the engine or fading in. Tab could otherwise land
+     * on an invisible tile and stay there until the engine or the failsafe
+     * ran, reduced-motion readers included (Codex 12964). */
+    .ss-scroll-wall .ss-masonry-item:focus,
+    .ss-scroll-wall .ss-masonry-item:focus-within {
+        opacity: 1;
+        animation: none;
+    }
 }
 @media (scripting: enabled) and (prefers-reduced-motion: reduce) {
     .ss-scroll-wall[data-wall-ready] .ss-masonry-item { animation: none; }
