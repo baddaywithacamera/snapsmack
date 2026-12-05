@@ -462,7 +462,7 @@ function snapsmack_public_runtime(PDO $pdo, array $input, array $settings): arra
     // page prints (core/public-config.php).
     if (in_array('smack-photogram', $_tileRequires, true)) {
         require_once __DIR__ . '/tile-like-control.php';
-        if ((string)($settings['global_comments_enabled'] ?? '1') === '1' || snap_tile_like_enabled($settings)) {
+        if ((string)($settings['global_comments_enabled'] ?? '1') !== '0' || snap_tile_like_enabled($settings)) {
             snap_tile_like_session();
         }
     }
