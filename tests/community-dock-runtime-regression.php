@@ -62,8 +62,13 @@ dock_cx(substr_count($runtimeSrc, 'function snapsmack_public_wants_community_doc
 dock_cx(substr_count($runtimeSrc, 'snapsmack_public_wants_community_dock($input') === 1,
     'and invoked from exactly one place');
 
-// THE MANIFESTS MUST AGREE WITH THE DECISION. Codex measured a rendered dock on
-// eleven skins; each must declare the flag or its dock is simply gone.
+// THE MANIFESTS. Codex measured a rendered dock on these eleven skins in
+// November. PM ruling 12846 (option a): each skin gains the one-line flag in
+// its OWN next version, Codex's lane, exactly +1 -- no mass republish, and no
+// skin file edited from the core change. So the rule pinned here is: ONLY these
+// eleven may declare it (a twelfth needs its own browser check first), and the
+// ones that have not yet declared it are listed, not failed. When all eleven
+// have shipped the flag, tighten this back to equality.
 $expectedDock = ['50-shades-of-noah-grey', 'chaplin', 'galleria', 'hip-to-be-square',
     'impact-printer', 'new-horizon', 'onyx', 'rational-geo', 'scroll', 'slickr',
     'true-grit'];
@@ -75,8 +80,12 @@ foreach (glob(dirname(__DIR__) . '/skins/*/manifest.json') as $mf) {
     }
 }
 sort($declaringDock);
-dock_cx($declaringDock === $expectedDock,
-    'exactly the eleven verified skins declare it (got: ' . implode(', ', $declaringDock) . ')');
+$unverified = array_values(array_diff($declaringDock, $expectedDock));
+dock_cx($unverified === [],
+    'no skin outside the eleven verified ones declares the dock (got: ' . implode(', ', $unverified) . ')');
+$owed = array_values(array_diff($expectedDock, $declaringDock));
+echo '  note  still to declare it in their next version (PM 12846): '
+    . ($owed === [] ? 'none' : implode(', ', $owed)) . "\n";
 foreach ($expectedDock as $slug) {
     dock_cx(is_file(dirname(__DIR__) . '/skins/' . $slug . '/manifest.json'),
         "$slug is a real installed skin");

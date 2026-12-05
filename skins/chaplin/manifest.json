@@ -7,7 +7,6 @@
   "description": "Silent-film era. Near-black canvas, B&W photo treatment, Art Deco border system with ornament placement, animated film effects. Full-screen intertitle overlay for info and signals.",
   "status": "stable",
   "features": {
-    "has_community_dock": true,
     "canvas_width_option": "chap_photo_max_width",
         "supports_wall": false,
     "archive_layouts": [
