@@ -276,6 +276,15 @@ document.addEventListener('keydown', function(e) {
     // spacebar should control the slider, not navigate between posts.
     var sliderActive = ssSlider();
 
+    // SS-1790: Space on a focused control is that control's own key -- it
+    // presses a button, ticks a checkbox. Swallowing it here made the GLIDE
+    // viewer heart (and every other button) unreachable by Space (Codex
+    // 12941-12942). Space anywhere else keeps the behaviour below.
+    if (e.key === ' ' && e.target.closest
+        && e.target.closest('button, select, summary, [role="button"], [role="checkbox"], [role="switch"], [contenteditable="true"], [contenteditable=""]')) {
+        return;
+    }
+
     // Spacebar must never scroll the page — preventDefault fires regardless
     // of whether SNAP_DATA is populated or a slider is active.
     if (e.key === ' ') e.preventDefault();

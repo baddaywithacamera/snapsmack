@@ -81,8 +81,11 @@
  * A viewer (GLIDE's wall viewer) shows one photograph large; its heart used
  * to sit inside the picture's corner and cover it. Sean wants it where
  * TRUE GRIT's floating like is: the owner's Community Dock corner, clear of
- * the photograph. The offsets mirror assets/css/ss-community.css's
- * .ss-cdock-* corners exactly. Always visible there: it is no longer on a
+ * the photograph. The vertical offsets mirror assets/css/ss-community.css's
+ * .ss-cdock-* corners; the side offset is 16px on every corner (the dock's
+ * own side-corner value), not 30px, because a viewer keeps 64px clear either
+ * side of the photo and a 44px heart at 30px reached 10px into a large
+ * picture at 1024 (Codex 12941). Always visible there: it is no longer on a
  * tile waiting for hover. The doubled class outranks a skin's generic
  * "viewer button" rule (GLIDE centres every button in its viewer). */
 .ss-tile-like.ss-viewer-dock-like {
@@ -95,10 +98,10 @@
     opacity: 1;
     font-size: inherit;
 }
-.ss-tile-like.ss-viewer-dock-bottom-right { bottom: 84px; right: 30px; }
-.ss-tile-like.ss-viewer-dock-bottom-left  { bottom: 84px; left: 30px; }
-.ss-tile-like.ss-viewer-dock-top-right    { top: 84px; right: 30px; }
-.ss-tile-like.ss-viewer-dock-top-left     { top: 84px; left: 30px; }
+.ss-tile-like.ss-viewer-dock-bottom-right { bottom: 84px; right: 16px; }
+.ss-tile-like.ss-viewer-dock-bottom-left  { bottom: 84px; left: 16px; }
+.ss-tile-like.ss-viewer-dock-top-right    { top: 84px; right: 16px; }
+.ss-tile-like.ss-viewer-dock-top-left     { top: 84px; left: 16px; }
 .ss-tile-like.ss-viewer-dock-right-top    { right: 16px; top: 84px; }
 .ss-tile-like.ss-viewer-dock-right-bottom { right: 16px; bottom: 84px; }
 .ss-tile-like.ss-viewer-dock-left-top     { left: 16px; top: 84px; }

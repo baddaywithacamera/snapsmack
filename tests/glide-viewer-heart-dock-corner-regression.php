@@ -78,8 +78,24 @@ $community = $offsets((string)file_get_contents($root . '/assets/css/ss-communit
 unset($community['bottom-right.ss-cdock-conflict']);
 $community = array_filter($community, static fn ($k) => in_array($k, $dockList[1], true), ARRAY_FILTER_USE_KEY);
 $viewer = $offsets((string)file_get_contents($root . '/assets/css/ss-tile-like.css'), 'ss-tile-like.ss-viewer-dock-');
-$check('all eight viewer corners exist and match ss-community.css value for value',
-    count($viewer) === 8 && $viewer === $community);
+$vert = static fn (array $set): array => array_map(static fn ($v) => array_intersect_key($v, ['top' => 1, 'bottom' => 1]), $set);
+$side = static fn (array $set): array => array_map(static fn ($v) => array_intersect_key($v, ['left' => 1, 'right' => 1]), $set);
+$check('all eight viewer corners exist, and their vertical offsets match ss-community.css value for value',
+    count($viewer) === 8 && array_keys($viewer) === array_keys($community) && $vert($viewer) === $vert($community));
+// Codex 12941: at 30px a 44px heart reached 10px into a large photo at 1024,
+// because a viewer keeps 64px clear either side of the picture. 16px + 44px
+// fits inside that margin on every corner.
+$sideOk = true;
+foreach ($side($viewer) as $corner => $vals) {
+    $sideOk = $sideOk && count($vals) === 1 && reset($vals) === '16px';
+}
+$check('every viewer corner sits 16px from the side, so the 44px heart fits in a 64px photo margin (16 + 44 < 64)',
+    $sideOk && 16 + 44 < 64);
+$comms = (string)preg_replace(['~/\*.*?\*/~s', '~^\s*//.*$~m'], '', (string)file_get_contents($root . '/assets/js/ss-engine-comms.js'));
+$guardAt = strpos($comms, "e.target.closest('button, select, summary,");
+$preventAt = strpos($comms, "if (e.key === ' ') e.preventDefault();");
+$check('Space on a focused button is left to the button: the page-wide Space handler returns first (Codex 12942)',
+    $guardAt !== false && $preventAt !== false && $guardAt < $preventAt);
 $tl = (string)file_get_contents($root . '/assets/css/ss-tile-like.css');
 $check('the viewer heart is fixed, 44x44, always visible, and not moved by a skin transform',
     (bool)preg_match('~\.ss-tile-like\.ss-viewer-dock-like\s*\{[^}]*position:\s*fixed;[^}]*width:\s*44px;[^}]*height:\s*44px;[^}]*transform:\s*none;[^}]*opacity:\s*1;~s', $tl));
