@@ -113,8 +113,9 @@ def sync_shared_profiles() -> int:
     except Exception:
         return 0
 
+    import hub_discovery
     os.makedirs(PROFILES_DIR, exist_ok=True)
-    existing_sites, existing_names = set(), set()
+    existing_sites, existing_names, existing_dirs = set(), set(), set()
     for fname in os.listdir(PROFILES_DIR):
         if not fname.endswith(".json"):
             continue
@@ -125,28 +126,34 @@ def sync_shared_profiles() -> int:
             continue
         if isinstance(row, dict):
             existing_names.add(str(row.get("name", "")).strip().lower())
-            existing_sites.add(str(row.get("site_url", "")).strip().rstrip("/").lower())
+            u = hub_discovery.normalize_site_url(row.get("site_url", ""))
+            if u:
+                existing_sites.add(u)
+            d = str(row.get("backup_dir", "") or "").strip()
+            if d:
+                existing_dirs.add(os.path.normcase(os.path.abspath(d)))
 
     added = 0
     for shared_profile in shared:
         site = str(shared_profile.get("site_url", "")).strip()
-        if not site or site.rstrip("/").lower() in existing_sites:
+        norm_site = hub_discovery.normalize_site_url(site)
+        if not norm_site or norm_site in existing_sites:
             continue
         profile = new_profile_template()
-        name = str(shared_profile.get("name", "")).strip() or site
-        if name.lower() in existing_names:
-            try:
-                from urllib.parse import urlparse
-                name = urlparse(site).hostname or site
-            except Exception:
-                name = site
+        raw_name = str(shared_profile.get("name", "")).strip() or site
+        name = hub_discovery._unique_profile_name(raw_name, site, existing_names)
         profile.update({"name": name, "site_url": site})
+        if profile.get("backup_dir"):
+            profile["backup_dir"] = hub_discovery._unique_backup_dir(
+                profile["backup_dir"], name, existing_dirs,
+            )
+            existing_dirs.add(os.path.normcase(os.path.abspath(profile["backup_dir"])))
         try:
             save_profile(profile)
         except Exception:
             continue
         existing_names.add(name.lower())
-        existing_sites.add(site.rstrip("/").lower())
+        existing_sites.add(norm_site)
         added += 1
     return added
 
