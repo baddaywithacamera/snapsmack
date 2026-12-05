@@ -272,8 +272,11 @@ $check('UPLOAD is still offered alongside it',
 // The picker's own contract, so this test fails if the picker stops writing
 // where the markup above expects.
 $picker = (string) file_get_contents($root . '/assets/js/smack-asset-picker.js');
+// SS-1797 added an opt-in "asset:N" value for other fields; a skin image
+// field carries no data-picker-value, so it still receives the path. That is
+// executed, both ways, in tests/asset-picker-field-modes.test.js.
 $check("the picker's field mode writes the chosen path into the input",
-       str_contains($picker, 'pickerTarget.value = selectedAsset.path'));
+       (bool) preg_match("/pickerTarget\.value = pickerTarget\.dataset\.pickerValue === 'asset-ref'\s*\?\s*'asset:' \+ selectedAsset\.id\s*:\s*selectedAsset\.path;/", $picker));
 $check('  and refreshes the element named by data-preview-target',
        str_contains($picker, 'pickerTarget.dataset.previewTarget'));
 $check('the skin settings page loads the picker script',

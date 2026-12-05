@@ -110,19 +110,36 @@ $save = static function (PDO $pdo, string $posted): void {
 $reload = static fn(PDO $pdo): array => $pdo->query('SELECT setting_key, setting_val FROM snap_settings')->fetchAll(PDO::FETCH_KEY_PAIR);
 $sig = static fn(PDO $pdo, string $slug): array => (array)(snapsmack_smacktalk_single($pdo, $reload($pdo), '/', $slug, 0)['signature'] ?? []);
 
-// --- the picker, before anything is saved ----------------------------------
+// --- the control, before anything is saved ---------------------------------
+// SS-1797 (Sean, room 13029): the tile grid became the Media Library chooser
+// the skin image/avatar control uses. One hidden input per surface, a preview,
+// CHOOSE FROM MEDIA LIBRARY and NONE.
 $html = $capture(static fn() => snap_signature_default_control($pdo, $reload($pdo)));
-$check(substr_count($html, 'value="asset:2"') === 2 && substr_count($html, 'value="asset:5"') === 2,
-    'both surfaces list every site graphic as "asset:N"');
-$check(str_contains($html, 'src="media_assets/sig-black.png"') && str_contains($html, 'loading="lazy"'),
-    'each with its thumbnail, loaded lazily');
+$check(str_contains($html, '<input type="hidden" id="signature-default-light" name="settings[signature_default_light_image_id]" value=""')
+    && str_contains($html, '<input type="hidden" id="signature-default-dark" name="settings[signature_default_dark_image_id]" value=""'),
+    'SS-1797: one hidden input per surface, keeping the saved setting keys, empty when nothing is saved');
+$check(substr_count($html, 'data-picker-value="asset-ref"') === 2,
+    'SS-1797: each asks the shared picker for an "asset:N" reference, the value the grid stored');
+$check(str_contains($html, 'data-asset-picker-field="signature-default-light"') && str_contains($html, 'data-asset-picker-field="signature-default-dark"')
+    && substr_count($html, '>CHOOSE FROM MEDIA LIBRARY</button>') === 2,
+    'SS-1797: CHOOSE FROM MEDIA LIBRARY on each surface opens the shared picker');
+$check(str_contains($html, 'data-asset-picker-clear="signature-default-light"') && str_contains($html, 'data-asset-picker-clear="signature-default-dark"'),
+    'SS-1797: and a NONE button on each clears it');
+$check(!str_contains($html, 'type="radio"') && !str_contains($html, 'asset-grid'),
+    'SS-1797 THE FAULT: the tile grid and its scroller are gone');
 $check(!str_contains($html, 'value="600"') && !str_contains($html, 'Photo 600') && !str_contains($html, '<select'),
-    'THE FAULT: the gallery photographs are no longer listed');
+    'the gallery photographs are still not listed');
 $check(str_contains($html, 'href="smack-media.php"'), 'and it says where to upload a new one');
-$check(!preg_match('/\sstyle="/', $html), 'no static style attributes');
-$check(substr_count($html, 'class="asset-grid signature-picker signature-picker--light"') === 1
-    && substr_count($html, 'class="asset-grid signature-picker signature-picker--dark"') === 1,
-    'each grid is marked with the surface it previews (Codex 12312)');
+$check(!preg_match('/\sstyle="/', $html) && !preg_match('/\son[a-z]+="/', $html), 'no static style attributes and no inline script');
+$check(substr_count($html, 'class="signature-picker signature-picker--light mb-8"><div id="signature-default-light-preview" class="asset-thumb-wrapper">') === 1
+    && substr_count($html, 'class="signature-picker signature-picker--dark mb-8"><div id="signature-default-dark-preview" class="asset-thumb-wrapper">') === 1,
+    'each preview sits on the surface it previews, so a white logo shows on DARK (Codex 12312, Sean 13028)');
+$empty_lib = class_exists('Pdo\Sqlite') ? \Pdo\Sqlite::connect('sqlite::memory:') : new PDO('sqlite::memory:');
+$empty_lib->exec("CREATE TABLE snap_assets (id INTEGER PRIMARY KEY, asset_name TEXT, asset_path TEXT, asset_alt TEXT)");
+$empty_lib->exec("CREATE TABLE snap_images (id INTEGER PRIMARY KEY, img_title TEXT, img_file TEXT, img_alt TEXT)");
+$bare = $capture(static fn() => snap_signature_default_control($empty_lib, []));
+$check(!str_contains($bare, 'CHOOSE FROM MEDIA LIBRARY') && str_contains($bare, 'There are no site graphics yet'),
+    'with no graphics in the library there is no button to open an empty picker, just where to upload');
 $css = str_replace("
 ", "
 ", (string)file_get_contents($root . '/assets/css/admin-theme-geometry-master.css'));
@@ -138,8 +155,11 @@ $check(str_contains($css, ".signature-picker--light .asset-thumb-wrapper {
 $save($pdo, 'asset:2');
 $check(($reload($pdo)['signature_default_light_image_id'] ?? null) === 'asset:2', 'SAVE: "asset:2" is stored as sent');
 $html = $capture(static fn() => snap_signature_default_control($pdo, $reload($pdo)));
-$check(substr_count($html, 'value="asset:2" checked') === 1 && substr_count($html, 'checked') === 2,
-    'RELOAD: it comes back selected on the light surface (dark stays NONE)');
+$check(str_contains($html, 'name="settings[signature_default_light_image_id]" value="asset:2"')
+    && str_contains($html, 'name="settings[signature_default_dark_image_id]" value=""')
+    && str_contains($html, '<div id="signature-default-light-preview" class="asset-thumb-wrapper"><img src="media_assets/sig-black.png" alt="Signature">')
+    && str_contains($html, '<div id="signature-default-dark-preview" class="asset-thumb-wrapper"><span class="dim">NONE</span>'),
+    'RELOAD: the light surface comes back holding "asset:2" with its picture (dark stays NONE)');
 $s = $sig($pdo, 'inherits');
 $check(($s['url'] ?? '') === '/media_assets/sig-black.png' && ($s['alt'] ?? '') === 'Signature',
     'RENDER: a post inheriting the blog signature shows the site graphic, not gallery photo #2');
@@ -157,7 +177,7 @@ $check(($sig($pdo, 'inherits')['url'] ?? '') === '/img_uploads/photo-2.jpg',
 // --- a saved choice older than the 500-image window ---------------------------
 $save($pdo, '1');
 $html = $capture(static fn() => snap_signature_default_control($pdo, $reload($pdo)));
-$check(str_contains($html, 'value="1" checked') && str_contains($html, 'Old signature (YOUR EARLIER CHOICE)')
+$check(str_contains($html, 'name="settings[signature_default_light_image_id]" value="1"') && str_contains($html, 'Old signature (YOUR EARLIER CHOICE)')
     && str_contains($html, 'src="img_uploads/old-sig.png"') && !str_contains($html, 'NOT FOUND'),
     'OLDER THAN 500: the blog picker shows the earlier choice by name and picture, selected, not "not found"');
 $check(($sig($pdo, 'inherits')['url'] ?? '') === '/img_uploads/old-sig.png', 'and it renders');
@@ -172,7 +192,7 @@ $check(str_contains($user, 'IMAGE NOT FOUND') && str_contains($user, 'NO LONGER 
 // --- a site graphic that has gone ------------------------------------------
 $save($pdo, 'asset:77');
 $html = $capture(static fn() => snap_signature_default_control($pdo, $reload($pdo)));
-$check(str_contains($html, 'value="asset:77" checked') && str_contains($html, 'NO LONGER IN THE MEDIA LIBRARY'),
+$check(str_contains($html, 'name="settings[signature_default_light_image_id]" value="asset:77"') && str_contains($html, 'NO LONGER IN THE MEDIA LIBRARY'),
     'a deleted site graphic stays selected with a warning, so a re-save does not silently clear it');
 $check(($sig($pdo, 'inherits')['url'] ?? '') === '', 'and renders nothing rather than a broken image');
 

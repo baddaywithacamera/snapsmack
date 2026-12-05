@@ -504,23 +504,25 @@ check(substr_count($control, 'name="settings[signature_default_light_image_id]" 
     'the control renders the LIGHT picker');
 check(substr_count($control, 'name="settings[signature_default_dark_image_id]" value=""') === 1,
     'and the DARK picker');
-check(substr_count($control, '&mdash; NONE &mdash;') === 2, 'each picker offers NONE');
-check(substr_count($control, 'value="" checked') === 2,
-    'with nothing chosen, NONE is the selected option');
+// SS-1797: the tile radios became the Media Library chooser; NONE is now the
+// empty hidden value, shown as NONE in each surface's preview.
+check(substr_count($control, 'class="asset-thumb-wrapper"><span class="dim">NONE</span>') === 2, 'each surface shows NONE');
+check(substr_count($control, 'value="" data-preview-target=') === 2,
+    'with nothing chosen, each surface holds the empty value, which means NONE');
 check(!str_contains($control, 'style="'),
     'NO STATIC STYLE ATTRIBUTES in the generated control');
 
 ob_start();
 snap_signature_default_control($pdo, ['signature_default_light_image_id' => '413']);
 $chosen = (string)ob_get_clean();
-check(str_contains($chosen, 'value="413" checked'), 'a stored choice comes back selected');
+check(str_contains($chosen, 'name="settings[signature_default_light_image_id]" value="413"'), 'a stored choice comes back selected');
 check(substr_count($chosen, 'NOT FOUND') === 0,
     'and is not reported missing when it is there');
 
 ob_start();
 snap_signature_default_control($pdo, ['signature_default_light_image_id' => '9999']);
 $missing = (string)ob_get_clean();
-check(str_contains($missing, 'value="9999" checked'),
+check(str_contains($missing, 'name="settings[signature_default_light_image_id]" value="9999"'),
     'A DELETED IMAGE STAYS SELECTED, so saving the form does not silently drop it');
 check(str_contains($missing, 'NOT FOUND'), 'and it is named as missing in the list');
 check(str_contains($missing, 'NO LONGER IN THE GALLERY'),
