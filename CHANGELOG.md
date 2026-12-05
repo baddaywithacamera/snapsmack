@@ -15,6 +15,7 @@
 
 ### Admin
 
+- **The Skin Packager refuses a skin version that leaves out its lightbox.** If the version you are packaging drops a lightbox the published version has, packaging stops and names what is missing. If the published package itself cannot be read, packaging also stops and names the file, rather than guessing. (SS-1794)
 - **Review Duplicates** in Manage Archive no longer offers two different photos as copies of each other just because they share a title and neither has a capture date. Same-title photos are only called duplicates when they also share a real date. (SS-1624)
 
 ### Skins and reading

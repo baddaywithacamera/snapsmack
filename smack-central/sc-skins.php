@@ -666,6 +666,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
                     continue;
                 }
 
+                // ── THE LIGHTBOX IS NEVER LEFT OUT (SS-1794) ─────────────────
+                // Sean, 4 Dec 2026: "a lightbox is critical functionality that
+                // cannot ever be left out." ALFRED 0.7.37 shipped without the
+                // archive viewer its earlier package had (SS-1166). The
+                // reference is the PUBLISHED package itself, read from the
+                // releases folder; if it cannot be read, refuse rather than
+                // guess (PM 12983). Runs before anything is written.
+                require_once __DIR__ . '/../core/skin-lightbox-contract.php';
+                if (is_string($published_version) && $published_version !== '') {
+                    $published_zip = rtrim(RELEASES_DIR, '/') . '/skins/' . $slug . '-' . $published_version . '.zip';
+                    $published_manifest = null;
+                    $pz = new ZipArchive();
+                    if (is_file($published_zip) && $pz->open($published_zip) === true) {
+                        $raw_manifest = $pz->getFromName($slug . '/manifest.json');
+                        if ($raw_manifest === false) $raw_manifest = $pz->getFromName('manifest.json');
+                        $pz->close();
+                        $decoded = is_string($raw_manifest) ? json_decode($raw_manifest, true) : null;
+                        if (is_array($decoded)) $published_manifest = $decoded;
+                    }
+                    if ($published_manifest === null) {
+                        $build_results[] = ['slug' => $slug, 'ok' => false, 'msg' =>
+                            snapsmack_skin_lightbox_unreadable_problem($slug, $published_version, $published_zip)];
+                        continue;
+                    }
+                    // The candidate's own manifest, read in full: $meta carries
+                    // only the registry fields, not require_scripts.
+                    $candidate_raw = @file_get_contents(rtrim($skin_dir, '/') . '/manifest.json');
+                    $candidate_manifest = is_string($candidate_raw) ? json_decode($candidate_raw, true) : null;
+                    $lightbox_problem = snapsmack_skin_lightbox_problem(
+                        is_array($candidate_manifest) ? $candidate_manifest : [], $published_manifest);
+                    if ($lightbox_problem !== '') {
+                        $build_results[] = ['slug' => $slug, 'ok' => false, 'msg' => $lightbox_problem];
+                        continue;
+                    }
+                }
+
                 $screenshot = trim($_POST['screenshot'][$slug] ?? '');
                 if ($screenshot === '') {
                     $screenshot = $existing_registry['skins'][$slug]['screenshot'] ?? '';

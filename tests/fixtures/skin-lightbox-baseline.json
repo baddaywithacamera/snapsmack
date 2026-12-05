@@ -1,0 +1,204 @@
+{
+    "_note": "SS-1794. Per skin, the lightbox engines its last PUBLISHED version declares. Seeded 2026-12-04 from dev manifests as a floor (no skin may drop below this); Codex replaces each entry with the reading from the registry package (PM 12983). ALFRED is empty here because published 0.7.37 lost smack-alfred-archive; SS-1166 restores it in 0.7.38, and this entry then records it.",
+    "skins": {
+        "50-shades-of-noah-grey": {
+            "version": "1.7.11",
+            "lightbox": [
+                "smack-lightbox"
+            ]
+        },
+        "52-card-pickup": {
+            "version": "1.4.18",
+            "lightbox": [
+                "smack-lightbox"
+            ]
+        },
+        "alfred": {
+            "version": "0.7.37",
+            "lightbox": []
+        },
+        "aurora": {
+            "version": "1.0.61",
+            "lightbox": [
+                "smack-grid-lightbox",
+                "smack-grid-modal",
+                "smack-lightbox"
+            ]
+        },
+        "chaplin": {
+            "version": "0.2.35",
+            "lightbox": [
+                "smack-lightbox"
+            ]
+        },
+        "comrade": {
+            "version": "0.1.0",
+            "lightbox": []
+        },
+        "full-monty": {
+            "version": "0.1.12",
+            "lightbox": []
+        },
+        "galleria": {
+            "version": "1.3.27",
+            "lightbox": [
+                "smack-lightbox"
+            ]
+        },
+        "game-on": {
+            "version": "0.1.43",
+            "lightbox": [
+                "smack-grid-lightbox",
+                "smack-grid-modal"
+            ]
+        },
+        "glide": {
+            "version": "0.1.36",
+            "lightbox": [
+                "smack-glide",
+                "smack-lightbox"
+            ]
+        },
+        "heuristic": {
+            "version": "0.1.21",
+            "lightbox": [
+                "smack-grid-lightbox",
+                "smack-grid-modal",
+                "smack-lightbox"
+            ]
+        },
+        "hip-to-be-square": {
+            "version": "1.3.23",
+            "lightbox": [
+                "smack-lightbox"
+            ]
+        },
+        "impact-printer": {
+            "version": "2.1.31",
+            "lightbox": [
+                "smack-lightbox"
+            ]
+        },
+        "instant-camera": {
+            "version": "1.0.63",
+            "lightbox": [
+                "smack-grid-lightbox",
+                "smack-grid-modal",
+                "smack-lightbox"
+            ]
+        },
+        "jive-turkey": {
+            "version": "0.1.50",
+            "lightbox": [
+                "smack-grid-lightbox",
+                "smack-grid-modal",
+                "smack-lightbox"
+            ]
+        },
+        "new-horizon": {
+            "version": "1.3.46",
+            "lightbox": [
+                "smack-lightbox"
+            ]
+        },
+        "onyx": {
+            "version": "0.1.28",
+            "lightbox": [
+                "smack-lightbox"
+            ]
+        },
+        "parade": {
+            "version": "1.2.58",
+            "lightbox": [
+                "smack-grid-lightbox",
+                "smack-grid-modal",
+                "smack-lightbox"
+            ]
+        },
+        "photogram": {
+            "version": "2.0.33",
+            "lightbox": [
+                "smack-photogram"
+            ]
+        },
+        "rational-geo": {
+            "version": "0.7.47",
+            "lightbox": [
+                "smack-lightbox"
+            ]
+        },
+        "scroll": {
+            "version": "0.1.83",
+            "lightbox": [
+                "smack-grid-lightbox",
+                "smack-lightbox"
+            ]
+        },
+        "show-n-tell": {
+            "version": "1.2.15",
+            "lightbox": [
+                "smack-lightbox"
+            ]
+        },
+        "slickr": {
+            "version": "1.0.51",
+            "lightbox": [
+                "smack-grid-lightbox",
+                "smack-lightbox"
+            ]
+        },
+        "sliders": {
+            "version": "0.1.21",
+            "lightbox": [
+                "smack-glide",
+                "smack-grid-lightbox",
+                "smack-grid-modal",
+                "smack-lightbox"
+            ]
+        },
+        "stanley": {
+            "version": "0.3.5",
+            "lightbox": []
+        },
+        "sudden-impact": {
+            "version": "1.0.28",
+            "lightbox": [
+                "smack-grid-lightbox",
+                "smack-grid-modal",
+                "smack-lightbox"
+            ]
+        },
+        "telegram": {
+            "version": "0.1.14",
+            "lightbox": [
+                "smack-alfred-archive",
+                "smack-lightbox"
+            ]
+        },
+        "the-grid": {
+            "version": "1.3.64",
+            "lightbox": [
+                "smack-grid-lightbox",
+                "smack-grid-modal",
+                "smack-lightbox"
+            ]
+        },
+        "tilez": {
+            "version": "0.2.89",
+            "lightbox": [
+                "smack-alfred-archive",
+                "smack-lightbox"
+            ]
+        },
+        "true-grit": {
+            "version": "0.7.34",
+            "lightbox": [
+                "smack-lightbox"
+            ]
+        },
+        "writing-with-impact": {
+            "version": "0.4.0",
+            "lightbox": []
+        }
+    }
+}
