@@ -293,7 +293,7 @@ $_snap_page_css = [
 if (in_array($_snap_page, ['page', 'blog', 'index'])): ?>
 <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/shortcodes.css?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>">
 <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/columns.css?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>">
-<script src="<?php echo BASE_URL; ?>assets/js/ss-engine-lightbox.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>" defer></script>
+<?php // The lightbox engine is loaded AFTER the mosaic block below (SS-1803). ?>
 <?php endif; ?>
 <?php
 // MOSAIC ([mosaic:ID]) is a POST-BODY shortcode engine (SMACKTALK longform +
@@ -342,6 +342,17 @@ if (in_array($_snap_page, ['page', 'blog'], true)): ?>
 <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/ss-engine-scroll-wall.css?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>">
 <script src="<?php echo BASE_URL; ?>assets/js/ss-engine-columns.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>" defer></script>
 <script src="<?php echo BASE_URL; ?>assets/js/ss-engine-rows.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>" defer></script>
+<?php endif; ?>
+<?php
+// SS-1803 (Codex 13116/13146): the LIGHTBOX loads AFTER the mosaic engines.
+// Both are defer, and deferred scripts run in document order. The lightbox
+// scans for data-lightbox-src once at DOMContentLoaded; the mosaic engine
+// builds its tiles (each carrying data-lightbox-src) in its own init. With
+// the lightbox first -- where it sat since 0.7.320 -- it scanned before the
+// tiles existed, so on TELEGRAM a tapped mosaic photo opened nothing.
+// Moved, not changed: same file, same page gate as before.
+if (in_array($_snap_page, ['page', 'blog', 'index'])): ?>
+<script src="<?php echo BASE_URL; ?>assets/js/ss-engine-lightbox.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>" defer></script>
 <?php endif; ?>
 
 <?php

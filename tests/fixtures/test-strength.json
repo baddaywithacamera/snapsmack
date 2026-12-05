@@ -1609,6 +1609,16 @@
         "predicates": 14,
         "thresholds": []
     },
+    "lightbox-after-tile-builders-strict-regression.php": {
+        "assertions": 26,
+        "predicates": 7,
+        "thresholds": []
+    },
+    "lightbox-loads-after-mosaic-browser.cjs": {
+        "assertions": 8,
+        "predicates": 8,
+        "thresholds": []
+    },
     "lightbox-click-and-glide-slop-browser.cjs": {
         "assertions": 23,
         "predicates": 11,
