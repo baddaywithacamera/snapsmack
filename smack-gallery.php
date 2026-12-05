@@ -523,7 +523,7 @@ include 'core/sidebar.php';
             <div class="progress-bar" id="gal-p-bar"></div>
         </div>
 
-        <div class="file-upload-wrapper" id="gal-drop-zone">
+        <div class="file-upload-wrapper" id="gal-drop-zone" data-snap-scaledown>
             <div class="file-custom-btn">CHOOSE FILE(S)</div>
             <span id="gal-file-name-display" class="file-name-display">No signal selected... or drag &amp; drop here.</span>
             <input type="file" id="gal-file-input" accept="image/*" multiple class="file-input-hidden">
@@ -662,7 +662,7 @@ include 'core/sidebar.php';
                 <button type="button" class="btn-smack" id="qe-save">Save</button>
                 <button type="button" class="btn-smack btn-smack--dim" id="qe-replace">Replace Photo</button>
                 <a id="qe-edit-link" href="#" class="btn-smack btn-smack--dim">Full Edit</a>
-                <input type="file" id="qe-replace-file" accept="image/*" class="file-input-hidden">
+                <input type="file" id="qe-replace-file" accept="image/*" class="file-input-hidden" data-snap-scaledown>
             </div>
         </div>
     </div>

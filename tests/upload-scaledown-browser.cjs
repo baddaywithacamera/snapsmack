@@ -1,9 +1,11 @@
 // SNAPSMACK_EOF_HEADER
 // SS-1151 (Sean, 5 Dec 2026): a photo over 4000 px on the long side (or 16 MP)
 // is offered a scale-down IN THE BROWSER before upload, or left out; JPEG
-// EXIF and ICC are kept with Orientation set to 1. Runs the real engine in
-// Chromium against a page whose own handlers record what they receive, the
-// way the admin upload forms do, through both a file picker and a drop zone.
+// EXIF is kept with Orientation set to 1, and exactly ONE colour profile is
+// left (PM 13211). Runs the real engine in Chromium against a page whose own
+// handlers record what they receive, the way the admin upload forms do,
+// through both a file picker and a drop zone. The engine acts ONLY inside
+// elements marked data-snap-scaledown; branding pickers are never touched.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { chromium } = require('../tools/browser-tests/runtime.cjs');
@@ -22,13 +24,30 @@ function exifApp1() {
   const head = Buffer.from([0xFF, 0xE1, 0, 0]); head.writeUInt16BE(body.length + 2, 2);
   return Buffer.concat([head, body]);
 }
-// A stand-in ICC profile segment with a marker the test can look for.
-function iccApp2() {
-  const body = Buffer.concat([Buffer.from('ICC_PROFILE\0', 'binary'), Buffer.from([1, 1]), Buffer.from('ORIGINAL-PROFILE-'.repeat(30), 'ascii')]);
+// A stand-in ICC profile segment with a marker the test can look for. Its
+// text says which colour space it claims to be.
+function iccApp2(text) {
+  const body = Buffer.concat([Buffer.from('ICC_PROFILE\0', 'binary'), Buffer.from([1, 1]), Buffer.from(text.repeat(30), 'ascii')]);
   const head = Buffer.from([0xFF, 0xE2, 0, 0]); head.writeUInt16BE(body.length + 2, 2);
   return Buffer.concat([head, body]);
 }
-function withExif(jpeg) { return Buffer.concat([jpeg.subarray(0, 2), exifApp1(), iccApp2(), jpeg.subarray(2)]); }
+// The canvas's own export carries its own profile; strip it so the test
+// controls exactly which profile the "camera" original has.
+function stripIcc(buf) {
+  const parts = [buf.subarray(0, 2)];
+  let i = 2;
+  for (; i + 4 < buf.length && buf[i] === 0xFF;) {
+    const m = buf[i + 1], len = buf.readUInt16BE(i + 2);
+    if (m === 0xDA) break;
+    if (!(m === 0xE2 && buf.toString('binary', i + 4, i + 16) === 'ICC_PROFILE\0')) parts.push(buf.subarray(i, i + 2 + len));
+    i += 2 + len;
+  }
+  parts.push(buf.subarray(i));
+  return Buffer.concat(parts);
+}
+const ADOBE = 'ORIGINAL-ADOBE-RGB-PROFILE-';
+const SRGB = 'ORIGINAL-sRGB-IEC61966-2.1-';
+function withExif(jpeg, profile = ADOBE) { const j = stripIcc(jpeg); return Buffer.concat([j.subarray(0, 2), exifApp1(), iccApp2(profile), j.subarray(2)]); }
 function iccSegments(buf) {
   const out = [];
   for (let i = 2; i + 4 < buf.length && buf[i] === 0xFF;) {
@@ -60,9 +79,15 @@ function readExif(buf) {
 
 const page = `<!doctype html><html><head><meta name="snapsmack-image-limits" content='{"maxEdge":4000,"maxPixels":16000000}'>
 <script src="/engine.js"></script></head><body>
-<input type="file" id="pick" accept="image/*" multiple><input type="file" id="logo" name="site_logo_file"><div id="zone" style="width:300px;height:200px">drop</div>
+<input type="file" id="pick" accept="image/*" multiple data-snap-scaledown>
+<div id="zone" data-snap-scaledown style="width:300px;height:200px"><span id="zone-label">drop</span></div>
+<input type="file" id="plain" accept="image/*">
+<input type="file" id="logo" name="site_logo_file" accept="image/*,.svg">
+<input type="file" id="favicon" name="favicon_upload" accept=".ico,.png,.svg">
 <script>
 window.received = [];
+// Chunked: a spread of a multi-megabyte file overflows the argument limit.
+function b64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return btoa(s); }
 async function record(source, files) {
   const out = [];
   for (const f of files) {
@@ -74,7 +99,13 @@ async function record(source, files) {
   window.received.push(out);
 }
 document.getElementById('pick').addEventListener('change', e => record('picker', e.target.files));
-document.getElementById('logo').addEventListener('change', e => window.received.push(Array.from(e.target.files).map(f => ({ source: 'logo', name: f.name, type: f.type, size: f.size }))));
+for (const id of ['plain', 'logo', 'favicon']) {
+  document.getElementById(id).addEventListener('change', async e => {
+    const out = [];
+    for (const f of e.target.files) out.push({ source: id, name: f.name, type: f.type, size: f.size, b64: b64(new Uint8Array(await f.arrayBuffer())) });
+    window.received.push(out);
+  });
+}
 document.getElementById('zone').addEventListener('drop', e => { e.preventDefault(); record('drop', e.dataTransfer.files); });
 </script></body></html>`;
 
@@ -108,7 +139,7 @@ document.getElementById('zone').addEventListener('drop', e => { e.preventDefault
     assert.equal(dialogs.length, 1, 'one offer for the oversized photo');
     assert.match(dialogs[0], /4000 x 6000 \(24\.0 MP\)/, 'the offer names the photo\'s upright size');
     assert.ok(/^[\x00-\x7F]*$/.test(dialogs[0]), 'in plain ASCII, so a server that sends no charset cannot garble it');
-    assert.match(dialogs[0], /camera details \(EXIF\) are kept; colours are saved in the browser's standard colour space \(sRGB\)/, 'and says what a JPEG keeps');
+    assert.match(dialogs[0], /camera details \(EXIF\) are kept; colours are saved in sRGB, with one colour profile/, 'and says what a JPEG keeps');
     assert.equal(Math.max(got.w, got.h), 4000, 'THE RULING: the page receives the photo at 4000 px on the long side');
     assert.equal(got.w, 2667, 'upright and in proportion (2667 x 4000)');
     assert.ok(got.size < big.length, 'smaller than the original');
@@ -116,9 +147,10 @@ document.getElementById('zone').addEventListener('drop', e => { e.preventDefault
     assert.ok(ex && ex.make === 'TESTCAM', 'the original EXIF is carried into the scaled file');
     assert.equal(ex.orientation, 1, 'with Orientation set to 1, because the pixels are already upright');
     const icc = iccSegments(Buffer.from(got.b64, 'base64'));
-    assert.ok(icc.length <= 1, 'at most ONE colour profile in the scaled file (Codex 13209 found two)');
-    assert.ok(!icc.some(p => p.includes('ORIGINAL-PROFILE')), 'and never the original profile, which no longer describes the converted pixels');
-    console.log('PASS picker: 24 MP photo offered, scaled to 2667x4000, EXIF kept, Orientation 1');
+    assert.equal(icc.length, 1, 'exactly ONE colour profile in the scaled file (Codex 13209 found two; PM 13211)');
+    assert.ok(!icc[0].includes('ORIGINAL-ADOBE'), 'an Adobe RGB original: its profile no longer describes the sRGB pixels, so it is dropped');
+    assert.equal(icc[0].slice(36, 40), 'acsp', 'and the one kept is the canvas profile, a real ICC profile (signature acsp)');
+    console.log('PASS picker: 24 MP photo offered, scaled to 2667x4000, EXIF kept, Orientation 1, one profile (canvas sRGB)');
 
     // 2. Picker, cancel: the photo is left out.
     answer = false;
@@ -151,12 +183,32 @@ document.getElementById('zone').addEventListener('drop', e => { e.preventDefault
     assert.equal(await p.evaluate(() => window.received.length), 4, 'the page saw the drop once, not the original as well');
     console.log('PASS drop zone: scaled before the page saw it, once');
 
-    // 5. Not display photos (Codex 13209): SVG and GIF, and the branding picker.
-    const promptsBefore = dialogs.length;
+    // 5. An sRGB original keeps ITS profile, and only that one (PM 13211).
+    const bigSrgb = withExif(await makeJpeg(6000, 4000), SRGB);
+    await p.setInputFiles('#pick', { name: 'srgb.jpg', mimeType: 'image/jpeg', buffer: bigSrgb });
+    await waitFor(5);
+    got = (await p.evaluate(() => window.received[4]))[0];
+    const icc2 = iccSegments(Buffer.from(got.b64, 'base64'));
+    assert.equal(icc2.length, 1, 'an sRGB original: still exactly one profile');
+    assert.ok(icc2[0].includes('ORIGINAL-sRGB'), 'and it is the original\'s own sRGB profile, the canvas\'s dropped');
+    assert.equal(Math.max(got.w, got.h), 4000);
+    console.log('PASS sRGB original: its own profile kept, canvas profile dropped, one in total');
+
+    // 6. A picker with no data-snap-scaledown mark is never touched (opt-in only).
+    let promptsBefore = dialogs.length;
+    await p.setInputFiles('#plain', { name: 'unmarked.jpg', mimeType: 'image/jpeg', buffer: big });
+    await waitFor(6);
+    let r = await p.evaluate(() => window.received[5]);
+    assert.equal(dialogs.length, promptsBefore, 'an unmarked picker gets no offer, even for a 24 MP photo');
+    assert.ok(Buffer.from(r[0].b64, 'base64').equals(big), 'and the page receives the original bytes exactly');
+    console.log('PASS opt-in: an unmarked picker is left alone');
+
+    // 7. Not display photos (Codex 13209): SVG and GIF, and the branding pickers.
+    promptsBefore = dialogs.length;
     const bigSvg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="9000" height="6000"><rect width="9000" height="6000"/></svg>');
     await p.setInputFiles('#pick', { name: 'logo.svg', mimeType: 'image/svg+xml', buffer: bigSvg });
-    await waitFor(5);
-    let r = await p.evaluate(() => window.received[4]);
+    await waitFor(7);
+    r = await p.evaluate(() => window.received[6]);
     assert.equal(dialogs.length, promptsBefore, 'an SVG gets no photo offer');
     assert.equal(r.length, 1, 'and is handed on');
     assert.equal(r[0].type, 'image/svg+xml', 'still an SVG, not turned into JPEG bytes');
@@ -166,11 +218,24 @@ document.getElementById('zone').addEventListener('drop', e => { e.preventDefault
       return Array.from(new Uint8Array(await blob.arrayBuffer()));
     }).then(a => Buffer.from(a));
     await p.setInputFiles('#logo', { name: 'masthead.png', mimeType: 'image/png', buffer: bigPngForLogo });
-    await waitFor(6);
-    r = await p.evaluate(() => window.received[5]);
+    await waitFor(8);
+    r = await p.evaluate(() => window.received[7]);
     assert.equal(dialogs.length, promptsBefore, 'the masthead logo picker gets no photo offer, even for a 6000 px PNG');
-    assert.equal(r[0].size, bigPngForLogo.length, 'and its file is untouched');
-    console.log('PASS scope: SVG and the branding logo picker are left alone');
+    assert.ok(Buffer.from(r[0].b64, 'base64').equals(bigPngForLogo), 'and its file is byte-for-byte untouched');
+    await p.setInputFiles('#logo', { name: 'logo.svg', mimeType: 'image/svg+xml', buffer: bigSvg });
+    await waitFor(9);
+    r = await p.evaluate(() => window.received[8]);
+    assert.ok(Buffer.from(r[0].b64, 'base64').equals(bigSvg) && r[0].type === 'image/svg+xml', 'an SVG logo passes through the logo picker byte-for-byte');
+    await p.setInputFiles('#favicon', { name: 'favicon.svg', mimeType: 'image/svg+xml', buffer: bigSvg });
+    await waitFor(10);
+    r = await p.evaluate(() => window.received[9]);
+    assert.ok(Buffer.from(r[0].b64, 'base64').equals(bigSvg), 'an SVG favicon passes through byte-for-byte');
+    await p.setInputFiles('#favicon', { name: 'favicon.png', mimeType: 'image/png', buffer: bigPngForLogo });
+    await waitFor(11);
+    r = await p.evaluate(() => window.received[10]);
+    assert.equal(dialogs.length, promptsBefore, 'the favicon picker gets no offer, even for a 6000 px PNG');
+    assert.ok(Buffer.from(r[0].b64, 'base64').equals(bigPngForLogo), 'and that favicon PNG passes through byte-for-byte');
+    console.log('PASS scope: SVG, the logo picker and the favicon picker are left alone');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
 // ===== SNAPSMACK EOF =====

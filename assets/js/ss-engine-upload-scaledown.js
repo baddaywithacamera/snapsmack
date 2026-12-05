@@ -5,8 +5,11 @@
  * long side, 16 MP at most; "scale down. it should be checked in the browser
  * before upload and not on the server." "ask if okay to downrez or cancel."
  *
- * On every admin page this runs FIRST for any photo chosen with a file picker
- * or dropped on a drop zone. A photo larger than the limits is offered a
+ * It runs ONLY where a page opts in (PM 13211): a display-photo picker or drop
+ * zone carrying data-snap-scaledown (solo, carousel, gram, gallery, photo
+ * swap, Media Library photo uploads). Branding, logos, favicons and SVGs are
+ * never marked and are never touched. There it runs FIRST, before the page's
+ * own handlers. A photo larger than the limits is offered a
  * scale-down to 4000 px on the long side, or removal; scaled photos are made
  * here, on the uploader's computer, and the page then receives the smaller
  * files exactly as if they had been picked. The server never sees the large
@@ -16,7 +19,13 @@
  * METADATA: a canvas export drops EXIF, and Sean's rule is to keep all EXIF.
  * For a JPEG the original EXIF (APP1) segment is copied into the scaled file,
  * with Orientation set to 1
- * because the browser has already turned the pixels upright. PNG, WebP and
+ * because the browser has already turned the pixels upright.
+ *
+ * COLOUR PROFILE: the scaled file carries exactly ONE ICC profile (PM 13211).
+ * The canvas exports sRGB pixels with its own sRGB profile. If the original's
+ * profile is itself sRGB, the original's is kept and the canvas's dropped; if
+ * the original is anything else (Adobe RGB, Display P3, ...), it no longer
+ * describes the converted pixels, so the canvas's profile is kept instead. PNG, WebP and
  * other formats are scaled in their own format without metadata, and the
  * offer says so.
  *
@@ -48,18 +57,19 @@
 
     var replayed = new WeakSet();
 
-    // DISPLAY PHOTOS ONLY (Codex 13209). JPEG, PNG and WebP photographs. Never
-    // SVG (a vector logo has no pixels to scale, and turning it into JPEG bytes
-    // under a .svg name broke it), never GIF (scaling flattens an animation),
-    // never icons. Branding pickers are skipped by name, and any picker or drop
-    // zone can opt out with data-snap-no-scaledown.
+    // DISPLAY PHOTOS ONLY (Codex 13209, PM 13211). JPEG, PNG and WebP
+    // photographs, and only inside an element marked data-snap-scaledown.
+    // Never SVG (a vector logo has no pixels to scale, and turning it into JPEG
+    // bytes under a .svg name broke it), never GIF (scaling flattens an
+    // animation). The branding names stay refused even if someone marks them.
     var PHOTO_TYPES = { 'image/jpeg': true, 'image/png': true, 'image/webp': true };
     var NOT_PHOTO_INPUTS = { 'favicon_upload': true, 'site_logo_file': true };
     function isImage(file) { return !!file && PHOTO_TYPES[(file.type || '').toLowerCase()] === true; }
-    function optedOut(el) {
+    function optedIn(el) {
         if (!el || !el.closest) return false;
-        if (el.name && NOT_PHOTO_INPUTS[el.name]) return true;
-        return !!el.closest('[data-snap-no-scaledown]');
+        if (el.name && NOT_PHOTO_INPUTS[el.name]) return false;
+        if (el.closest('[data-snap-no-scaledown]')) return false;
+        return !!el.closest('[data-snap-scaledown]');
     }
 
     function decode(file) {
@@ -87,7 +97,8 @@
     }
 
     // --- JPEG metadata carry-over ------------------------------------------------
-    function jpegMetaSegments(bytes) {
+    // Walks the header segments of a JPEG up to the start of scan.
+    function headerSegments(bytes) {
         var out = [];
         if (bytes.length < 4 || bytes[0] !== 0xFF || bytes[1] !== 0xD8) return out;
         var i = 2;
@@ -96,15 +107,43 @@
             if (marker === 0xDA || marker === 0xD9) break;           // start of scan / end
             var len = (bytes[i + 2] << 8) | bytes[i + 3];
             if (len < 2 || i + 2 + len > bytes.length) break;
-            var seg = bytes.slice(i, i + 2 + len);
-            var isExif = marker === 0xE1 && ascii(seg, 4, 6) === 'Exif\0\0';
-            // ICC is NOT carried (Codex 13209): the canvas has already converted
-            // the pixels to its own colour space and writes the matching profile
-            // into the export. The original profile no longer describes them, and
-            // two profiles left readers with none usable.
-            if (isExif) out.push(uprightExif(seg));
+            out.push({ marker: marker, start: i, end: i + 2 + len, seg: bytes.slice(i, i + 2 + len) });
             i += 2 + len;
         }
+        return out;
+    }
+    function isIcc(s) { return s.marker === 0xE2 && ascii(s.seg, 4, 12) === 'ICC_PROFILE\0'; }
+    // An ICC profile names its colour space in its description tag, as ASCII
+    // ('desc') or UTF-16 ('mluc'). sRGB profiles say "sRGB" in either form.
+    function iccIsSrgb(chunks) {
+        var text = '';
+        chunks.forEach(function (c) { text += ascii(c.seg, 18, c.seg.length - 18); });
+        return text.indexOf('sRGB') !== -1 || text.indexOf('s\0R\0G\0B') !== -1;
+    }
+    // What the scaled file carries from the original: EXIF (upright), and the
+    // original ICC profile only when it is sRGB. keepIcc tells the caller to
+    // drop the canvas's own profile so exactly one remains.
+    function jpegMetaSegments(bytes) {
+        var head = headerSegments(bytes);
+        var out = [];
+        head.forEach(function (s) {
+            if (s.marker === 0xE1 && ascii(s.seg, 4, 6) === 'Exif\0\0') out.push(uprightExif(s.seg));
+        });
+        var icc = head.filter(isIcc);
+        var keepIcc = icc.length > 0 && iccIsSrgb(icc);
+        if (keepIcc) icc.forEach(function (s) { out.push(s.seg); });
+        out.keepIcc = keepIcc;
+        return out;
+    }
+    function withoutIcc(bytes) {
+        var drop = headerSegments(bytes).filter(isIcc);
+        if (!drop.length) return bytes;
+        var parts = [], at = 0, total = 0;
+        drop.forEach(function (s) { parts.push(bytes.subarray(at, s.start)); at = s.end; });
+        parts.push(bytes.subarray(at));
+        parts.forEach(function (p) { total += p.length; });
+        var out = new Uint8Array(total), o = 0;
+        parts.forEach(function (p) { out.set(p, o); o += p.length; });
         return out;
     }
     function ascii(b, at, n) {
@@ -134,7 +173,9 @@
         return seg;
     }
     function withMeta(original, scaled, segments) {
-        if (!segments.length || scaled.length < 2) return scaled;
+        if (scaled.length < 2) return scaled;
+        if (segments.keepIcc) scaled = withoutIcc(scaled);
+        if (!segments.length) return scaled;
         var total = 2;
         segments.forEach(function (s) { total += s.length; });
         var out = new Uint8Array(total + scaled.length - 2);
@@ -175,7 +216,7 @@
     function offerText(file, d) {
         var mp = (d.w * d.h / 1e6).toFixed(1);
         var keeps = /jpe?g$/i.test(file.type)
-            ? 'Its camera details (EXIF) are kept; colours are saved in the browser\'s standard colour space (sRGB).'
+            ? 'Its camera details (EXIF) are kept; colours are saved in sRGB, with one colour profile.'
             : 'This format\'s camera details are not carried over.';
         // Plain ASCII on purpose: this file may be served without a charset.
         return '"' + file.name + '" is ' + d.w + ' x ' + d.h + ' (' + mp + ' MP).\n\n'
@@ -214,7 +255,7 @@
     document.addEventListener('change', function (event) {
         var input = event.target;
         if (replayed.has(event) || !input || input.type !== 'file' || !input.files || !input.files.length) return;
-        if (optedOut(input)) return;
+        if (!optedIn(input)) return;
         if (!Array.prototype.some.call(input.files, isImage)) return;
         event.stopImmediatePropagation();
         review(input.files).then(function (kept) {
@@ -229,7 +270,7 @@
     document.addEventListener('drop', function (event) {
         var dt = event.dataTransfer;
         if (replayed.has(event) || !dt || !dt.files || !dt.files.length) return;
-        if (optedOut(event.target)) return;
+        if (!optedIn(event.target)) return;
         if (!Array.prototype.some.call(dt.files, isImage)) return;
         event.preventDefault();
         event.stopImmediatePropagation();

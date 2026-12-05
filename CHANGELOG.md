@@ -16,7 +16,7 @@
 ### Admin
 
 - **Review Duplicates** in Manage Archive no longer offers two different photos as copies of each other just because they share a title and neither has a capture date. Same-title photos are only called duplicates when they also share a real date. (SS-1624)
-- **Uploading a photo larger than 4000 px on the long side** (or over 16 megapixels) now asks whether to scale it down to 4000 px or leave it out, before it is sent. The scaling happens on your computer, so the large file never reaches the site. JPEG photos keep their camera details. Logos, icons, SVG and GIF files are not touched. Full-size originals for download belong on Drive or B2. (SS-1151)
+- **Uploading a photo larger than 4000 px on the long side** (or over 16 megapixels) now asks whether to scale it down to 4000 px or leave it out, before it is sent. The scaling happens on your computer, so the large file never reaches the site. It applies only to the photo upload areas (single post, carousel, GRAMOFSMACK post, gallery, photo swap and the Media Library). JPEG photos keep their camera details and one colour profile: the photo's own if it was sRGB, otherwise sRGB. Logos, favicons, SVG and GIF files are never touched. Full-size originals for download belong on Drive or B2. (SS-1151)
 
 ### Skins and reading
 
