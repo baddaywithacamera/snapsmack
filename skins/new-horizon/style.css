@@ -570,8 +570,14 @@ img.post-image {
 }
 
 /* --- GRID B: Justified (Own ID — ZERO shared selectors with Grid A) --- */
+html[data-archive-layout="masonry"] #browse-grid,
+html[data-archive-layout="masonry"] #nh-sentinel,
+html:not([data-archive-layout="masonry"]) #justified-grid,
+html:not([data-archive-layout="masonry"]) .nh-wall-sentinel {
+    display: none;
+}
+
 #justified-grid {
-    display: block;
     max-width: 95%;
     margin: 40px auto;
     padding: 0;
