@@ -80,9 +80,14 @@ foreach (glob(dirname(__DIR__) . '/skins/*/manifest.json') as $mf) {
     }
 }
 sort($declaringDock);
-$unverified = array_values(array_diff($declaringDock, $expectedDock));
+// APPROVED ADDITIONS, each by name with its ruling. They MAY declare the dock
+// in their own next version; nothing here requires it and core opts no skin in.
+//   glide -- SS-1790, PM 12847: the solo-page heart moves to the shared corner
+//            dock; Codex's lane, with its own browser proof.
+$approvedAdditions = ['glide'];
+$unverified = array_values(array_diff($declaringDock, $expectedDock, $approvedAdditions));
 dock_cx($unverified === [],
-    'no skin outside the eleven verified ones declares the dock (got: ' . implode(', ', $unverified) . ')');
+    'no skin outside the eleven verified ones and the approved additions declares the dock (got: ' . implode(', ', $unverified) . ')');
 $owed = array_values(array_diff($expectedDock, $declaringDock));
 echo '  note  still to declare it in their next version (PM 12846): '
     . ($owed === [] ? 'none' : implode(', ', $owed)) . "\n";
