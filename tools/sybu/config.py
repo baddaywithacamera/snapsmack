@@ -440,7 +440,10 @@ def save(data: dict) -> None:
     # read rather than an instruction.
     api_key_enc = _seal_or_keep('api_key', data.get('api_key', ''))
     cfg['auth'] = {
-        'username': data.get('username', '') if data.get('remember') else '',
+        # SS-1091 (PM 13292, option 2): a save that is not about the sign-in
+        # keeps the stored username; unticking "Remember" still clears it, as
+        # it always has. The same explicit-false rule as the password above.
+        'username': '' if _asked_to_forget else data.get('username', _existing.get('auth', 'username', fallback='')),
         'password': password_enc,
         # Absent means keep, as in COLD SNAP: the password above is kept when
         # 'remember' is omitted, so the flag must not be reset beside it.

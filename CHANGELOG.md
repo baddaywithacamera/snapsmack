@@ -28,7 +28,7 @@
 
 ### Desktop tools — source only; these do not ride the CMS zip
 
-- **SYBU and FLKR FCKR no longer wipe a stored password or API key they cannot read.** With the credential vault locked, saving any unrelated setting used to write empties over the sealed secrets. Both tools now keep what is stored, and report which secrets could not be opened. Clearing still works: in SYBU by turning "remember" off for the password; emptying an API key field no longer erases the stored key. The repair is the one COLD SNAP already has. (SS-1088)
+- **SYBU and FLKR FCKR no longer wipe a stored password or API key they cannot read.** With the credential vault locked, saving any unrelated setting used to write empties over the sealed secrets. Both tools now keep what is stored, and report which secrets could not be opened. Clearing still works: in SYBU by turning "remember" off for the password; emptying an API key field no longer erases the stored key. The repair is the one COLD SNAP already has. SYBU also keeps the saved username when an unrelated setting is saved; unticking "remember" still clears it. (SS-1088, SS-1091)
 
 ## 0.7.1015D — opened
 
