@@ -57,7 +57,7 @@
 
 - **Columns in long posts now lay out side by side.** A [columns] block of images in a long-form post stacked down the page, each image the full width of the post, on ALFRED, COMRADE, STANLEY and WRITING WITH IMPACT. (SS-1793)
 - In TRUE GRIT, archive search is readable in both palettes and shows a visible outline when focused with the keyboard. (SS-1715)
-- **ALFRED 0.7.38**: clicking a photo in the archive opens it in the viewer again. The archive engine that does this had dropped out of the skin; it is restored. (SS-1166)
+- **ALFRED 0.7.38**: clicking a photo in the archive opens it in the viewer again. The archive engine that does this had dropped out of the skin; it is restored. (SS-1166) It also adds an optional border around blog photos, for light or high-key images that would otherwise melt into the page: set its width and colour in Customize; width 0, the default, means no border. (SS-1777)
 - **PHOTOGRAM 2.0.34**: the like and comment buttons on a photo page work again. Since the newer page format, the heart and the comment icon on PHOTOGRAM photo pages did nothing and the comment sheet was missing. The heart, its count, the comment icon and the comment sheet are back as PHOTOGRAM 2.0.18 had them, and each button follows your site's likes and comments switches. (SS-1635)
 - **TELEGRAM 0.1.14** now applies saved appearance settings, including its accent colour and post content width. (SS-1086)
 - **RATIONAL GEO 0.7.48** no longer covers the map behind a photo's Info text with a solid panel; the map shows through again, and Comments keep their panel. (SS-1782)
