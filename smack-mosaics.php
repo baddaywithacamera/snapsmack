@@ -228,6 +228,14 @@ if ($is_ajax && $_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['action']
             exit;
         }
 
+        // SS-1795 (Codex 13023): a retry of a NEW mosaic whose reply was lost
+        // updates the row it already made. See core/mosaic-save-token.php.
+        require_once __DIR__ . '/core/mosaic-save-token.php';
+        $save_token = snapsmack_mosaic_save_token_clean($_POST['save_token'] ?? '');
+        if ($id <= 0) {
+            $id = snapsmack_mosaic_save_token_target($pdo, $_SESSION ?? [], $save_token);
+        }
+
         if ($id > 0) {
             $pdo->prepare("UPDATE snap_mosaics SET title = ?, asset_ids = ?, focus_positions = ?, gap = ?, emphasis = ?, layout = ? WHERE id = ?")
                 ->execute([$title, $json_ids, $json_focus, $gap, $emphasis, $layout, $id]);
@@ -235,6 +243,7 @@ if ($is_ajax && $_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['action']
             $pdo->prepare("INSERT INTO snap_mosaics (title, asset_ids, focus_positions, gap, emphasis, layout) VALUES (?, ?, ?, ?, ?, ?)")
                 ->execute([$title, $json_ids, $json_focus, $gap, $emphasis, $layout]);
             $id = (int)$pdo->lastInsertId();
+            snapsmack_mosaic_save_token_remember($_SESSION, $save_token, $id);
         }
 
         echo json_encode(['ok' => true, 'id' => $id, 'shortcode' => '[mosaic:' . $id . ']']);
