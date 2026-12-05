@@ -43,7 +43,13 @@ function walk(directory, visitor) {
 
 const spl = fs.readFileSync(splPath, 'utf8');
 assert.match(spl, /^\s*SMACK PUBLIC LICENSE \(SPL\)\s*$/m, 'authoritative SPL title missing');
-assert.match(spl, /^\s*Version 2\.4\s*$/m, 'authoritative SPL version is not 2.4');
+// SS-1270 (Sean, 5 Dec 2026: SPL 2.5 is current). The version every
+// declaration must carry is READ from the authoritative file, so a future
+// version cannot leave this gate pinned to the old one, as 2.4 was.
+const splVersionMatch = spl.match(/^\s*Version (\d+\.\d+)\s*$/m);
+assert.ok(splVersionMatch, 'authoritative SPL version line missing');
+const splVersion = splVersionMatch[1];
+assert.equal(splVersion, '2.5', 'authoritative SPL version is not 2.5 (Sean, SS-1270)');
 
 const historicalAuditText = '<p>The former first-party declaration said GPL-3.0.</p>';
 const auditRegressionPath = path.join(root, 'projects/snapsmack-ca/opaudits/032.html');
@@ -80,11 +86,11 @@ assert.deepEqual(claimFailures, [],
   `false first-party GPL claims found: ${claimFailures.join(', ')}`);
 
 const requiredDeclarations = new Map([
-  ['tools/oh-snap/package.json', 'LicenseRef-SPL-2.4'],
-  ['tools/oh-snap/src-tauri/Cargo.toml', 'license = "LicenseRef-SPL-2.4"'],
-  ['tools/gyss/src-tauri/Cargo.toml', 'license = "LicenseRef-SPL-2.4"'],
-  ['tools/oh-snap/src/index.html', 'SMACK PUBLIC LICENSE (SPL) 2.4'],
-  ['tools/linux/oh-snap/web/index.html', 'SMACK PUBLIC LICENSE (SPL) 2.4'],
+  ['tools/oh-snap/package.json', `LicenseRef-SPL-${splVersion}`],
+  ['tools/oh-snap/src-tauri/Cargo.toml', `license = "LicenseRef-SPL-${splVersion}"`],
+  ['tools/gyss/src-tauri/Cargo.toml', `license = "LicenseRef-SPL-${splVersion}"`],
+  ['tools/oh-snap/src/index.html', `SMACK PUBLIC LICENSE (SPL) ${splVersion}`],
+  ['tools/linux/oh-snap/web/index.html', `SMACK PUBLIC LICENSE (SPL) ${splVersion}`],
 ]);
 for (const [relative, expected] of requiredDeclarations) {
   const absolute = path.join(root, relative);
@@ -93,8 +99,8 @@ for (const [relative, expected] of requiredDeclarations) {
 }
 const ohSnapPackage = JSON.parse(fs.readFileSync(path.join(root, 'tools/oh-snap/package.json'), 'utf8'));
 const ohSnapLock = JSON.parse(fs.readFileSync(path.join(root, 'tools/oh-snap/package-lock.json'), 'utf8'));
-assert.equal(ohSnapPackage.license, 'LicenseRef-SPL-2.4');
-assert.equal(ohSnapLock.packages[''].license, 'LicenseRef-SPL-2.4');
+assert.equal(ohSnapPackage.license, `LicenseRef-SPL-${splVersion}`);
+assert.equal(ohSnapLock.packages[''].license, `LicenseRef-SPL-${splVersion}`);
 
 const dependencyFailures = [];
 walk(path.join(root, 'tools'), (absolute, name) => {
