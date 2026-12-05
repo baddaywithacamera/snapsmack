@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "name": "TRUE GRIT",
-    "version": "0.7.34",
+    "version": "0.7.35",
     "version_epoch": 1,
     "scrolltime_pages": ["archive"],
   "author": "Sean McCormick",
@@ -10,6 +10,7 @@
   "status": "stable",
   "demo_url": "https://foundtextures.ca",
   "features": {
+    "has_community_dock": true,
     "supports_wall": true,
     "archive_layouts": [
       "square",
