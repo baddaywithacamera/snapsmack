@@ -1601,11 +1601,16 @@ if ($resource === 'posts' && $sub_action === 'create' && $method === 'POST') {
         ms_err('Could not fetch image from hub: HTTP ' . $fetch_code);
     }
 
-    // Validate the fetched bytes are actually an image before saving
-    $img_info_pre = @getimagesizefromstring($img_binary);
-    if (!$img_info_pre) {
-        ms_err('Fetched content is not a valid image');
+    // Validate the fetched bytes are actually an image before saving.
+    // SS-1805 / SS-1151: the shared admission check (content type, header
+    // size, 16 MP), and the stored extension comes from the content, not
+    // from the img_ext the caller posted.
+    require_once __DIR__ . '/image-admit.php';
+    $img_admit = snapsmack_image_admit_bytes((string)$img_binary);
+    if (empty($img_admit['ok'])) {
+        ms_err('Fetched content refused: ' . $img_admit['error']);
     }
+    $img_ext = $img_admit['ext'];
 
     // Save the image
     $rel_dir  = 'img_uploads/' . date('Y') . '/' . date('m');

@@ -122,9 +122,10 @@ function snapsmack_ensure_image_blurhash(PDO $pdo, array $img): string {
 
     // Guard against OOM: decoded size is width*height*4 bytes regardless of the
     // compressed file size, so skip very large images (getimagesize is cheap and
-    // does not decode). 30 MP ceiling. A skipped image simply gets no blurhash.
-    $dim = @getimagesize($path);
-    if (is_array($dim) && ($dim[0] * $dim[1]) > 30000000) return '';
+    // does not decode). SS-1151: the shared 16 MP ceiling (core/image-admit.php),
+    // which was a private 30 MP here. A skipped image simply gets no blurhash.
+    require_once __DIR__ . '/image-admit.php';
+    if (!snapsmack_image_pixels_ok($path)) return '';
 
     try {
         $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));

@@ -251,6 +251,18 @@ function snap_ingest_image(PDO $pdo, array $settings, array $file, array $opts =
         return ['ok' => false, 'error' => 'Unsupported file type: .' . $file_ext];
     }
 
+    // SS-1805 / SS-1151: look at the BYTES before anything is stored. The
+    // client name above is only the first quick refusal; a file is kept only
+    // if its content is a JPEG, PNG, WebP or GIF that getimagesize agrees
+    // with and that is at most 16 MP. The stored extension comes from the
+    // content, so a PNG named .jpg is stored as .png.
+    require_once __DIR__ . '/image-admit.php';
+    $admit = snapsmack_image_admit($file['tmp_name']);
+    if (empty($admit['ok'])) {
+        return ['ok' => false, 'error' => $admit['error']];
+    }
+    $file_ext = $admit['ext'];
+
     $explicit_title = trim($opts['title'] ?? '');
     $title = $explicit_title;
     if ($title === '') {
