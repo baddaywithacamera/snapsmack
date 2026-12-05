@@ -79,7 +79,18 @@ foreach ($skins as $slug => $options) {
            $sections !== [] && array_unique($sections) === ['CAPTIONS']);
 
     // ── each default is the stylesheet's own value ────────────────────────
-    $check("  has a figcaption rule for the defaults to agree with", $block !== '');
+    // A skin with NO figcaption rule (STANLEY, WRITING WITH IMPACT) has
+    // captions that follow the post text. There is nothing here to compare a
+    // default with, so those defaults were measured in a browser and are
+    // re-measured on every run by caption-defaults-change-nothing-browser.cjs.
+    // What can be proved here: the colour stays out of the CSS at its default,
+    // so a caption keeps following the text colour if the owner changes it.
+    if ($block === '') {
+        $check("  no figcaption rule: the colour is omitted at its default, so it keeps following the text",
+               !empty($options['caption_color']['omit_if_default']));
+        $check("    and alignment follows the post text",
+               (string)($options['caption_align']['default'] ?? '') === 'inherit');
+    } else {
     $check("  size default is the stylesheet's font-size",
            preg_match('/font-size:\s*(\d+)px/', $block, $m) === 1
            && (string)($options['caption_size']['default'] ?? '') === $m[1]);
@@ -101,6 +112,7 @@ foreach ($skins as $slug => $options) {
            preg_match('/text-align/', $block) !== 1);
     $check("    so alignment defaults to following the post text",
            (string)($options['caption_align']['default'] ?? '') === 'inherit');
+    }
 
     // ── at the defaults, the compiler changes nothing ─────────────────────
     $defaults = [];
@@ -141,9 +153,20 @@ foreach ($skins as $slug => $options) {
     $check("  and an untouched control arrives at its default",
            (string)($resolved['caption_style'] ?? '') === (string)($options['caption_style']['default'] ?? ''));
 
-    // ── the line SS-1519 draws ────────────────────────────────────────────
-    $check("  declares no caption FONT yet (SS-1519 first)",
-           !isset($options['caption_font']) && !isset($options['caption_font_family']));
+    // ── the caption FONT, where declared ──────────────────────────────────
+    // SS-1519 (shipped in 0.7.1002D) gave every face its own fallback, which
+    // is what held this back. The default is EMPTY, "Same as the post text",
+    // so a site that never touches it compiles no font rule at all.
+    if (isset($options['caption_font_family'])) {
+        $font = $options['caption_font_family'];
+        $check("  the caption font defaults to the post text (empty)",
+               (string)($font['default'] ?? 'x') === '' && isset($font['options']['']));
+        $plain = trim(strip_tags(snapsmack_declared_skin_style($slug, ['caption_font_family' => ''])));
+        $check("    and at that default compiles nothing", $plain === '');
+        $serif = trim(strip_tags(snapsmack_declared_skin_style($slug, ['caption_font_family' => 'Lora'])));
+        $check("  a chosen serif keeps a serif fallback (the SS-1519 fault stays fixed)",
+               $serif === 'figcaption{font-family:"Lora", serif;}');
+    }
     echo "\n";
 }
 
@@ -156,6 +179,6 @@ echo "Caption controls: PASS — on every skin that declares them, each default\
 echo "is that skin's own stylesheet value, the compiler changes nothing at the\n";
 echo "defaults, every control does something when moved, and all five survive\n";
 echo "the resolve pipeline the render path uses.\n";
-echo "NOT PROVED HERE: the rendered page. The before/after computed styles were\n";
-echo "measured in a browser and are in the commit message.\n";
+echo "THE RENDERED PAGE is laid out and measured by\n";
+echo "caption-defaults-change-nothing-browser.cjs.\n";
 // ===== SNAPSMACK EOF =====

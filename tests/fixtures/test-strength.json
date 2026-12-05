@@ -415,6 +415,13 @@
             3
         ]
     },
+    "caption-defaults-change-nothing-browser.cjs": {
+        "assertions": 12,
+        "predicates": 15,
+        "thresholds": [
+            4
+        ]
+    },
     "chaplin-archive-controls-regression.php": {
         "assertions": 4,
         "predicates": 15,

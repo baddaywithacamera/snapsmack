@@ -37,9 +37,10 @@ declare(strict_types=1);
 // identical, including inside a centred block and under a full-bleed
 // photograph. Those numbers are in the commit message.
 //
-// NOT DECLARED HERE: the caption FONT. It waits on SS-1519, which was the
-// compiler answering sans-serif for every face that was not monospace.
-// Stage 4 holds that line.
+// THE CAPTION FONT came later (SS-1495, after SS-1519 fixed the fallback
+// that held it back). Its default is empty, "Same as the post text", so it
+// adds nothing to the page until it is moved; the shared caption test proves
+// that, and caption-defaults-change-nothing-browser.cjs measures it.
 
 $root = dirname(__DIR__);
 if (!defined('BASE_URL')) define('BASE_URL', '/');
@@ -165,10 +166,20 @@ $check('every caption control is published, so BIGGIE need not guess',
                               'caption_gap', 'caption_align'],
                              array_keys($resolved))) === 5);
 
-// THE LINE SS-1519 DRAWS. A caption font control compiled before that fix
-// would hand every serif a sans-serif fallback, on captions this time.
-$check('no caption FONT control is declared yet (SS-1519 first)',
-       !isset($options['caption_font']) && !isset($options['caption_font_family']));
+// The caption font, once SS-1519 had fixed the fallback: empty by default,
+// so nothing changes on a site that never touches it.
+$check('the caption font defaults to the post text, so it changes nothing until moved',
+       (string)($options['caption_font_family']['default'] ?? 'x') === ''
+       && isset($options['caption_font_family']['options']['']));
+$check('the caption font sits with the other caption controls and styles the caption',
+       ($options['caption_font_family']['section'] ?? '') === 'CAPTIONS'
+       && ($options['caption_font_family']['selector'] ?? '') === 'figcaption'
+       && ($options['caption_font_family']['property'] ?? '') === 'font-family');
+// Caption Size already sets the size. Without no_size_slider the font control
+// would grow a second size slider that compiles a rem size over it.
+$check('the caption font brings no second size slider',
+       array_key_exists('no_size_slider', $options['caption_font_family'] ?? [])
+       && !empty($options['caption_font_family']['no_size_slider']));
 
 echo "\n";
 if ($failures) {
