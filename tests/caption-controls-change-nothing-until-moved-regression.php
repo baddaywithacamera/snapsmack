@@ -94,8 +94,17 @@ foreach ($skins as $slug => $options) {
     $check("  size default is the stylesheet's font-size",
            preg_match('/font-size:\s*(\d+)px/', $block, $m) === 1
            && (string)($options['caption_size']['default'] ?? '') === $m[1]);
-    $check("  gap default is the stylesheet's padding-top",
-           preg_match('/padding-top:\s*(\d+)px/', $block, $m) === 1
+    // The gap is read from the rule the CONTROL targets. TILEZ 0.2.81 set its
+    // post-caption gap in `.entry-content figure > figcaption`, which outranked
+    // a control aimed at plain `figcaption`: the control did nothing for a
+    // release (SS-1495, PM 13645 option a). Its selector now names that rule,
+    // so the default must be that rule's value, not the base rule's.
+    $gapSelector = (string)($options['caption_gap']['selector'] ?? 'figcaption');
+    $gapAt = strpos($css, "\n" . $gapSelector . ' {');
+    $gapBlock = $gapAt === false ? '' : (string)preg_replace('#/\*.*?\*/#s', '',
+        substr($css, $gapAt, (int)strpos($css, '}', $gapAt) - $gapAt));
+    $check("  gap default is the padding-top of the rule the gap control targets ({$gapSelector})",
+           preg_match('/padding-top:\s*(\d+)px/', $gapBlock, $m) === 1
            && (string)($options['caption_gap']['default'] ?? '') === $m[1]);
     $check("  style default is the stylesheet's font-style",
            preg_match('/font-style:\s*([a-z]+)/', $block, $m) === 1

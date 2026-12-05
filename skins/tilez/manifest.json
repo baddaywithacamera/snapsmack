@@ -1633,11 +1633,11 @@
             "section": "CAPTIONS",
             "type": "range",
             "label": "Space Above Caption (px)",
-            "default": "12",
+            "default": "8",
             "min": "0",
             "max": "48",
             "unit": "px",
-            "selector": "figcaption",
+            "selector": ".entry-content figure > figcaption",
             "property": "padding-top",
             "help": "The gap between a photograph and its caption."
         },

@@ -145,7 +145,7 @@
         "tilez": {
             "version": "0.2.90",
             "files_sha256": "90df98e6256d5dc2d39f6accf253d08efc86c6d3d357e38ed792d36ddc205f88",
-            "manifest_css_sha256": "d6bed7f603c1f34f64a59101cfb570b2910e0316f759a122fc7846ab55feee9b"
+            "manifest_css_sha256": "b222d9c81b3fe2a386943e943f42de0fbb281a98977e6b63440c9bfaa105ddf4"
         },
         "true-grit": {
             "version": "0.7.35",
