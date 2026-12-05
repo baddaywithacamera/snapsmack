@@ -1415,6 +1415,16 @@
             3
         ]
     },
+    "image-admit-before-store-regression.php": {
+        "assertions": 36,
+        "predicates": 15,
+        "thresholds": [
+            2,
+            8,
+            8,
+            4000
+        ]
+    },
     "image-author-column-is-declared-and-never-required-regression.php": {
         "assertions": 22,
         "predicates": 23,
@@ -3977,6 +3987,15 @@
         "predicates": 5,
         "thresholds": [
             2
+        ]
+    },
+    "upload-scaledown-browser.cjs": {
+        "assertions": 44,
+        "predicates": 22,
+        "thresholds": [
+            4,
+            4,
+            4
         ]
     },
     "upload-execution-guard-regression.php": {

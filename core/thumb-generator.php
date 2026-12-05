@@ -106,6 +106,9 @@ function snapsmack_generate_thumbs(
     // Load source — support JPEG, PNG, WebP
     $info = @getimagesize($full);
     if (!$info) return false;
+    // SS-1151: never hand GD an image over the 16 MP ceiling (core/image-admit.php).
+    require_once __DIR__ . '/image-admit.php';
+    if (!snapsmack_image_pixels_ok($full)) return false;
 
     switch ($info[2]) {
         case IMAGETYPE_JPEG: $src = @imagecreatefromjpeg($full); break;
@@ -204,6 +207,9 @@ function snapsmack_generate_fedi_bake(
 
     $info = @getimagesize($full);
     if (!$info) return false;
+    // SS-1151: never hand GD an image over the 16 MP ceiling (core/image-admit.php).
+    require_once __DIR__ . '/image-admit.php';
+    if (!snapsmack_image_pixels_ok($full)) return false;
     switch ($info[2]) {
         case IMAGETYPE_JPEG: $src = @imagecreatefromjpeg($full); break;
         case IMAGETYPE_PNG:  $src = @imagecreatefrompng($full);  break;

@@ -96,7 +96,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_FILES['source']['tmp_name'
             $src_rel  = $rel_dir . '/sources/' . $prefix . '-src.' . $ext;
             $src_path = __DIR__ . '/' . $src_rel;
 
-            if (!move_uploaded_file($tmp_name, $src_path)) {
+            // SS-1151 (PM 13292): the shared admission check before this page stores
+            // the file -- real JPEG/PNG/WebP/GIF content, at most 16 MP. This page's
+            // own allowed types still apply as before.
+            require_once __DIR__ . '/core/image-admit.php';
+            $slice_admit = snapsmack_image_admit($tmp_name);
+            if (empty($slice_admit['ok'])) {
+                $msg = 'REFUSED: ' . $slice_admit['error'];
+            } elseif (!move_uploaded_file($tmp_name, $src_path)) {
                 $msg = 'UPLOAD_FAILURE: could not store source image.';
             } else {
                 [$sw, $sh] = getimagesize($src_path);

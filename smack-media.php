@@ -166,6 +166,16 @@ if (isset($_POST['border_id'])) {
 // Replaces an existing asset's file while preserving its ID and all shortcode
 // references ([img:ID|size|align] embeds in pages remain valid automatically).
 if (isset($_POST['swap_id']) && isset($_FILES['file'])) {
+    // SS-1151 (PM 13292): the shared admission check runs first -- real
+    // JPEG/PNG/WebP/GIF content, at most 16 MP -- so a refused file never
+    // reaches the swap and the existing asset is untouched (SS-1807).
+    require_once __DIR__ . '/core/image-admit.php';
+    $media_admit = snapsmack_image_admit($_FILES['file']['tmp_name'] ?? '');
+    if (empty($media_admit['ok'])) {
+        header('HTTP/1.1 422 Unprocessable Entity');
+        echo json_encode(['status' => 'error', 'msg' => $media_admit['error'] . ' The existing file has been kept.']);
+        exit;
+    }
     // SS-1807: check the new file and put it in place BEFORE the old one is
     // removed. This used to delete the old file first, so a refused type or a
     // failed move left the asset with no file. See core/media-asset-swap.php.
@@ -193,6 +203,16 @@ if (isset($_FILES['file'])) {
     $file_name = time() . '_' . uniqid() . '.' . $file_ext;
     $target_file = $target_dir . $file_name;
 
+    // SS-1151 (PM 13292): the shared admission check before this page stores
+    // the file -- real JPEG/PNG/WebP/GIF content, at most 16 MP. This page's
+    // own allowed types still apply as before.
+    require_once __DIR__ . '/core/image-admit.php';
+    $media_admit = snapsmack_image_admit($_FILES['file']['tmp_name'] ?? '');
+    if (empty($media_admit['ok'])) {
+        header('HTTP/1.1 422 Unprocessable Entity');
+        echo json_encode(['status' => 'error', 'msg' => $media_admit['error']]);
+        exit;
+    }
     if (move_uploaded_file($_FILES["file"]["tmp_name"], $target_file)) {
         $asset_checksum = hash_file('sha256', $target_file);
         $stmt = $pdo->prepare("INSERT INTO snap_assets (asset_name, asset_path, asset_checksum) VALUES (?, ?, ?)");
@@ -248,7 +268,7 @@ include 'core/sidebar.php';
             <div class="progress-bar" id="p-bar"></div>
         </div>
 
-        <div class="file-upload-wrapper" id="drop-zone" onclick="document.getElementById('file-input').click()">
+        <div class="file-upload-wrapper" id="drop-zone" data-snap-scaledown onclick="document.getElementById('file-input').click()">
             <div class="file-custom-btn">CHOOSE FILE</div>
             <span id="file-name-display" class="file-name-display">No signal selected... or drag & drop here.</span>
             <input type="file" id="file-input" accept="image/*" class="file-input-hidden">
@@ -339,7 +359,7 @@ include 'core/sidebar.php';
                                    id="swap-input-<?php echo $a['id']; ?>"
                                    accept="image/*"
                                    style="display:none"
-                                   data-asset-id="<?php echo $a['id']; ?>">
+                                   data-asset-id="<?php echo $a['id']; ?>" data-snap-scaledown>
                             <button type="button"
                                     class="action-edit"
                                     onclick="document.getElementById('swap-input-<?php echo $a['id']; ?>').click()">SWAP</button>

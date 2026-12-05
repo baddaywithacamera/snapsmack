@@ -748,6 +748,14 @@ if ($sub === 'upload' && $method === 'POST') {
         $dest_path = $dest_dir . '/' . $filename;
     }
 
+    // SS-1151 (PM 13292): the shared admission check before this page stores
+    // the file -- real JPEG/PNG/WebP/GIF content, at most 16 MP. This page's
+    // own allowed types still apply as before.
+    require_once __DIR__ . '/image-admit.php';
+    $flkr_admit = snapsmack_image_admit($file['tmp_name']);
+    if (empty($flkr_admit['ok'])) {
+        flkrfckr_error(422, $flkr_admit['error']);
+    }
     if (!move_uploaded_file($file['tmp_name'], $dest_path)) {
         flkrfckr_error(500, 'Failed to save uploaded file. Check permissions on img_uploads/.');
     }
@@ -779,10 +787,12 @@ if ($sub === 'upload' && $method === 'POST') {
         $finfo_t = new finfo(FILEINFO_MIME_TYPE);
         $sq_ok = ($tsq['error'] === UPLOAD_ERR_OK)
               && $tsq['size'] > 0 && $tsq['size'] <= 5 * 1024 * 1024
-              && $finfo_t->file($tsq['tmp_name']) === 'image/jpeg';
+              && $finfo_t->file($tsq['tmp_name']) === 'image/jpeg'
+              && !empty(snapsmack_image_admit($tsq['tmp_name'])['ok']);   // SS-1151: refused = server makes the thumb
         $as_ok = ($tas['error'] === UPLOAD_ERR_OK)
               && $tas['size'] > 0 && $tas['size'] <= 5 * 1024 * 1024
-              && $finfo_t->file($tas['tmp_name']) === 'image/jpeg';
+              && $finfo_t->file($tas['tmp_name']) === 'image/jpeg'
+              && !empty(snapsmack_image_admit($tas['tmp_name'])['ok']);   // SS-1151: refused = server makes the thumb
         if ($sq_ok && $as_ok) {
             if (!is_dir($thumb_dir)) {
                 mkdir($thumb_dir, 0755, true);

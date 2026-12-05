@@ -52,7 +52,16 @@ $thumb_dir = $dir . '/thumbs';
 
 // ── SAVE WEB COPY ────────────────────────────────────────────────────────
 $tmp = $_FILES['image']['tmp_name'];
-$src = imagecreatefromstring(file_get_contents($tmp));
+$bytes = (string)file_get_contents($tmp);
+// SS-1151 / SS-1805: content type, header size and the 16 MP ceiling are
+// checked BEFORE GD decodes anything.
+require_once __DIR__ . '/image-admit.php';
+$admit = snapsmack_image_admit_bytes($bytes);
+if (empty($admit['ok'])) {
+    echo json_encode(['ok' => false, 'error' => $admit['error']]);
+    exit;
+}
+$src = imagecreatefromstring($bytes);
 
 if (!$src) {
     echo json_encode(['ok' => false, 'error' => 'Invalid image data']);

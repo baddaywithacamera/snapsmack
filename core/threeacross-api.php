@@ -613,6 +613,14 @@ if ($sub === 'upload' && $method === 'POST') {
         $dest_path = $dest_dir . '/' . $filename;
     }
 
+    // SS-1151 (PM 13292): the shared admission check before this page stores
+    // the file -- real JPEG/PNG/WebP/GIF content, at most 16 MP. This page's
+    // own allowed types still apply as before.
+    require_once __DIR__ . '/image-admit.php';
+    $uz_admit = snapsmack_image_admit($file['tmp_name']);
+    if (empty($uz_admit['ok'])) {
+        uz_error(422, $uz_admit['error']);
+    }
     if (!move_uploaded_file($file['tmp_name'], $dest_path)) {
         uz_error(500, 'Failed to save uploaded file. Check directory permissions on img_uploads/.');
     }
@@ -757,6 +765,14 @@ if ($sub === 'gram/upload' && $method === 'POST') {
             uz_error(400, 'File too large (max 20 MB).');
         }
         $dest = $dest_dir . '/' . $name;
+        // SS-1151 (PM 13292): the shared admission check before this page stores
+        // the file -- real JPEG/PNG/WebP/GIF content, at most 16 MP. This page's
+        // own allowed types still apply as before.
+        require_once __DIR__ . '/image-admit.php';
+        $thumb_admit = snapsmack_image_admit($file['tmp_name']);
+        if (empty($thumb_admit['ok'])) {
+            uz_error(422, $thumb_admit['error']);
+        }
         if (!move_uploaded_file($file['tmp_name'], $dest)) {
             uz_error(500, 'Failed to save ' . $name . '. Check img_uploads/ permissions.');
         }
@@ -794,6 +810,14 @@ if ($sub === 'gram/upload' && $method === 'POST') {
 
     if (file_exists($dest_dir . '/' . $filename)) {
         $filename = date('YmdHis') . '_' . bin2hex(random_bytes(4)) . '.' . $orig_ext;
+    }
+    // SS-1151 (PM 13292): the shared admission check before this page stores
+    // the file -- real JPEG/PNG/WebP/GIF content, at most 16 MP. This page's
+    // own allowed types still apply as before.
+    require_once __DIR__ . '/image-admit.php';
+    $orig_admit = snapsmack_image_admit($_FILES['image']['tmp_name']);
+    if (empty($orig_admit['ok'])) {
+        uz_error(422, $orig_admit['error']);
     }
     if (!move_uploaded_file($_FILES['image']['tmp_name'], $dest_dir . '/' . $filename)) {
         uz_error(500, 'Failed to save the image. Check img_uploads/ permissions.');
