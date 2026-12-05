@@ -1805,9 +1805,21 @@ function updater_set_version(PDO $pdo, string $version_short, string $version_fu
             // Update codename if present, or add it after VERSION_SHORT
             $codename_pattern = '/define\s*\(\s*([\'"])SNAPSMACK_VERSION_CODENAME\1\s*,\s*([\'"])(?:\\\\.|(?!\2).)*\2\s*\)\s*;/s';
             if (preg_match($codename_pattern, $content)) {
-                $content = preg_replace(
-                    $codename_pattern,
-                    "define('SNAPSMACK_VERSION_CODENAME', '{$safe_codename}');",
+                // SS-1127: a constants.php that ALREADY carries two codename
+                // defines (left by the old single-quote-only test) must come out
+                // of the update with ONE. Rewrite the first define, and remove
+                // every later one together with its line ending; replacing all
+                // of them, as this did, left two identical defines and the PHP
+                // "already defined" warning on every page (fatal on PHP 9).
+                $seen = 0;
+                $content = preg_replace_callback(
+                    '/[ \t]*' . substr($codename_pattern, 1, -2) . '[ \t]*(\r\n|\n)?/s',
+                    static function (array $m) use (&$seen, $safe_codename): string {
+                        $seen++;
+                        if ($seen > 1) return '';
+                        $eol = $m[3] ?? '';
+                        return "define('SNAPSMACK_VERSION_CODENAME', '{$safe_codename}');" . $eol;
+                    },
                     $content
                 );
             } elseif ($safe_codename !== '') {
