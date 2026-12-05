@@ -16,6 +16,7 @@
 ### Admin
 
 - **Review Duplicates** in Manage Archive no longer offers two different photos as copies of each other just because they share a title and neither has a capture date. Same-title photos are only called duplicates when they also share a real date. (SS-1624)
+- **SAVE MOSAIC** now says "Saving…", then "Saved ✓" with the time, or why it did not save. The button is disabled while a save is in progress, so pressing it several times no longer creates duplicate copies of a new mosaic. (SS-1795)
 
 ### Skins and reading
 

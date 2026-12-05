@@ -533,21 +533,51 @@
         }
 
         // --- Save ---
+        // SS-1795: SAVE MOSAIC said nothing, so Sean pressed it four or five
+        // times (mosaic #14). No earlier version ever confirmed a save; this
+        // copies the Light Table's save-status pattern (ss-engine-lighttable.js
+        // setSaveStatus: Saving… / Saved ✓ / Error). And while a save is in
+        // flight the button is disabled: on a NEW mosaic a second press before
+        // the first answered sent a second INSERT and made a duplicate mosaic.
+        var saving = false;
+        function setSaveStatus(state, detail) {
+            var status = document.getElementById('mosaic-save-status');
+            var button = document.getElementById('mosaic-save-btn');
+            if (button) button.disabled = state === 'saving';
+            if (!status) return;
+            var map = {
+                saving: 'Saving…',
+                saved:  'Saved ✓' + (detail ? ' ' + detail : ''),
+                error:  'Not saved — ' + (detail || 'try again')
+            };
+            status.textContent = map[state] || '';
+            status.dataset.state = state || '';
+        }
         window.saveMosaic = function () {
+            if (saving) return;
             if (selectedIds.length === 0) { alert('Select at least one image.'); return; }
             var data = mosaicFields();
             var snapshot = JSON.stringify(data);
             data.mosaic_id = mosaicId;
+            saving = true;
+            setSaveStatus('saving');
             ajax('save_mosaic', data, function (resp) {
+                saving = false;
                 if (resp.ok) {
                     savedMosaic = snapshot;
                     mosaicId = resp.id;
                     document.getElementById('mosaic-shortcode').textContent = resp.shortcode;
                     var post = Number(settings.postId);
                     history.replaceState(null, '', 'smack-mosaics.php?edit=' + resp.id + (post > 0 ? '&post=' + post : ''));
+                    var now = new Date();
+                    setSaveStatus('saved', 'at ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0'));
                 } else {
+                    setSaveStatus('error', resp.error || 'unknown error');
                     alert('Error: ' + (resp.error || 'Unknown error'));
                 }
+            }, function () {
+                saving = false;
+                setSaveStatus('error', 'the server did not answer. Try again.');
             });
         };
 
