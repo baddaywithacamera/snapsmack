@@ -3904,9 +3904,10 @@
         ]
     },
     "upload-scaledown-browser.cjs": {
-        "assertions": 20,
-        "predicates": 11,
+        "assertions": 29,
+        "predicates": 16,
         "thresholds": [
+            4,
             4
         ]
     },
