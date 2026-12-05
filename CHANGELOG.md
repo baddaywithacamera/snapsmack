@@ -13,6 +13,10 @@
 
 ## 0.7.1018D — opened
 
+### Skins and reading
+
+- **NEW HORIZON 1.3.48**: a photo you reach with the keyboard now shows a visible outline in the skin's link colour, so you can see where you are before pressing Enter. (SS-1327)
+
 ### Admin
 
 - **Mosaic editor: drag any photo onto any other to swap them.** The preview used to refuse unless both tiles were the same size, which COLD SNAP never did; in a laid-out mosaic the photo now takes the size of the place it moves to, as in COLD SNAP. (SS-1796)
