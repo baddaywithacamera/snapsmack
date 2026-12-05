@@ -38,6 +38,8 @@
 
 - **Uploading a photo larger than 4000 px on the long side** (or over 16 megapixels) now asks whether to scale it down to 4000 px or leave it out, before it is sent. The scaling happens on your computer, so the large file never reaches the site. It applies only to the photo upload areas (single post, carousel, GRAMOFSMACK post, gallery, photo swap and the Media Library). JPEG photos keep their camera details and one colour profile: the photo's own if it was sRGB, otherwise sRGB. Logos, favicons, SVG and GIF files are never touched. Full-size originals for download belong on Drive or B2. Dragging a photo onto the Media Library upload box now uploads it; the box always said drag and drop, but a dropped photo went nowhere. (SS-1151)
 
+- **This blog's signature** in Settings is now chosen with **CHOOSE FROM MEDIA LIBRARY**, the same chooser skin images and avatars use, with a **NONE** button to clear it. The old row of tiles, whose slider would not move and which showed a white logo as a blank white box, is gone. Each preview sits on the surface it is for, so a white logo shows on the dark surface. Signatures already chosen are kept. (SS-1797)
+
 ### Skins and reading
 
 - **The archive filter works again.** Choosing a category, album, collection or photographer in the archive's filter bar now narrows the photographs shown; it had been ignored, so the page reloaded with everything still there. Several choices together narrow it further, as before. (SS-1290)
