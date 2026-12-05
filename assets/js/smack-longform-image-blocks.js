@@ -27,6 +27,10 @@
     var currentBlocks = [];
     var galleryCache = {};
     var libraryCache = {};
+    // SS-1792: a caption the author hid with "Show caption" is kept here, so
+    // ticking it again brings back the same words. Keyed by image, because
+    // the cards are rebuilt 120ms after every edit.
+    var captionDrafts = {};
     var rx = /\[img:\s*(g)?\s*(\d+)(?:\s*\|\s*(small|wall|full))?(?:\s*\|\s*(left|center|right))?(?:\s*\|\s*(\d{1,3})(?:%)?)?(?:\s*\|\s*(decorative))?\s*\]/gi;
 
     function clampWidth(value) {
@@ -150,6 +154,14 @@
 
         blocks.forEach(function (block, index) {
             var image = block.gallery ? galleryCache[block.id] : libraryCache[block.id];
+            // SS-1792: the box shows the caption in the post; failing that,
+            // one the author hid; failing that, the image's stored caption
+            // (Media Library). Only a caption in the post is shown on the page.
+            var captionKey = (block.gallery ? 'g' : '') + block.id;
+            var storedCaption = image && image.img_caption ? String(image.img_caption) : '';
+            var captionShown = String(block.caption || '').trim() !== '';
+            var captionText = captionShown ? block.caption
+                : (captionDrafts[captionKey] !== undefined ? captionDrafts[captionKey] : storedCaption);
             var card = document.createElement('article');
             card.style.cssText = 'position:relative;border:1px solid var(--border);background:var(--card-bg,rgba(255,255,255,.02));padding:12px;border-radius:4px;';
             card.innerHTML =
@@ -170,7 +182,8 @@
                     '<select data-align style="width:100%;"><option value="left"' + (block.align === 'left' ? ' selected' : '') + '>Left</option><option value="center"' + (block.align === 'center' ? ' selected' : '') + '>Centre</option><option value="right"' + (block.align === 'right' ? ' selected' : '') + '>Right</option></select>' +
                 '</div>' +
                 '<div style="margin-top:8px;">' +
-                    '<input data-caption type="text" placeholder="Caption (optional)" value="' + esc(block.caption) + '" style="width:100%;font-size:12px;">' +
+                    '<label class="sib-caption-show"><input data-caption-show type="checkbox"' + (captionShown ? ' checked' : '') + '> Show caption</label>' +
+                    '<input data-caption type="text" placeholder="Caption (optional)" value="' + esc(captionText) + '" style="width:100%;font-size:12px;">' +
                 '</div>';
 
             var range = card.querySelector('[data-width]');
@@ -191,8 +204,33 @@
             card.querySelector('[data-align]').addEventListener('change', function () {
                 replace(block, { align: this.value });
             });
-            card.querySelector('[data-caption]').addEventListener('change', function () {
-                replace(block, { caption: this.value });
+            // SS-1792. Typing a caption shows it, as before. Clearing it removes
+            // it. "Show caption" hides it without losing the words, and ticking
+            // it shows the words in the box (including a pre-filled stored
+            // caption). The text is escaped by renderedBlock(), as before.
+            var captionInput = card.querySelector('[data-caption]');
+            var captionShow = card.querySelector('[data-caption-show]');
+            captionInput.addEventListener('change', function () {
+                var text = String(this.value || '');
+                if (text.trim() === '') {
+                    delete captionDrafts[captionKey];
+                    captionShow.checked = false;
+                    replace(block, { caption: '' });
+                    return;
+                }
+                captionShow.checked = true;
+                replace(block, { caption: text });
+            });
+            captionShow.addEventListener('change', function () {
+                var text = String(captionInput.value || '');
+                if (this.checked) {
+                    if (text.trim() === '') { this.checked = false; return; }
+                    delete captionDrafts[captionKey];
+                    replace(block, { caption: text });
+                } else {
+                    captionDrafts[captionKey] = text;
+                    replace(block, { caption: '' });
+                }
             });
             card.querySelector('[data-remove]').addEventListener('click', function () { remove(block); });
 
