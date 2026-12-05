@@ -2886,6 +2886,11 @@
         "predicates": 18,
         "thresholds": []
     },
+    "share-meta-strict-regression.php": {
+        "assertions": 23,
+        "predicates": 9,
+        "thresholds": []
+    },
     "shipped-assets-never-live-under-a-protected-path-regression.php": {
         "assertions": 7,
         "predicates": 3,
