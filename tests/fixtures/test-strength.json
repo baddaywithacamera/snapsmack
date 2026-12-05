@@ -465,9 +465,12 @@
         ]
     },
     "columns-visible-pane-paging-browser.cjs": {
-        "assertions": 8,
-        "predicates": 8,
+        "assertions": 13,
+        "predicates": 11,
         "thresholds": [
+            2,
+            2,
+            2,
             2,
             2,
             2,

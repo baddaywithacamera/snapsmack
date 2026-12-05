@@ -10,6 +10,12 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 
 const ENGINE = fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'ss-engine-columns.js'), 'utf8');
+// THE NEGATIVE CONTROL (Muse 13474): the same engine with its resolver put back
+// to the pre-fix line -- the first match in page order -- must reproduce the
+// fault on this page, or the fixture is not testing what it claims to.
+const RESOLVER = /var grid = null, grids = document\.querySelectorAll\(('[^']+')\), g;[\s\S]*?if \(!grid\) grid = grids\[0\] \|\| null;/;
+assert.ok(RESOLVER.test(ENGINE), 'the visible-pane resolver is present in the engine (if this fails, the control below cannot be built)');
+const OLD_ENGINE = ENGINE.replace(RESOLVER, (_, sel) => `var grid = document.querySelector(${sel});`);
 
 // layout: 'square' | 'columns' -> the wall is visible; 'thumbs' -> the grid is.
 const page = (n, layout, wallClass) => `<!doctype html><html data-archive-layout="${layout}"><style>
@@ -28,11 +34,11 @@ const ok = (cond, what) => { checks++; assert.ok(cond, what); console.log('  PAS
 (async () => {
   const browser = await chromium.launch({ headless: true });
   try {
-    const run = async (layout, wallClass) => {
+    const run = async (layout, wallClass, engine = ENGINE) => {
       const p = await browser.newPage({ viewport: { width: 1440, height: 700 } });
       await p.route('http://wall.test/**', r => {
         const u = new URL(r.request().url());
-        if (u.pathname === '/engine.js') return r.fulfill({ contentType: 'text/javascript', body: ENGINE });
+        if (u.pathname === '/engine.js') return r.fulfill({ contentType: 'text/javascript', body: engine });
         return r.fulfill({ contentType: 'text/html', body: page(Number(u.searchParams.get('page') || 1), layout, wallClass) });
       });
       await p.goto('http://wall.test/archive', { waitUntil: 'networkidle' });
@@ -48,7 +54,12 @@ const ok = (cond, what) => { checks++; assert.ok(cond, what); console.log('  PAS
       return counts;
     };
 
-    let c = await run('square', 'ss-square-wall');
+    let c = await run('square', 'ss-square-wall', OLD_ENGINE);
+    ok(c.wall === 2 && c.grid === 2, `CONTROL: with the old first-match resolver, Square stops at the first page (2 tiles; saw wall ${c.wall}, grid ${c.grid})`);
+    c = await run('columns', 'ss-masonry', OLD_ENGINE);
+    ok(c.wall === 2, `CONTROL: and so does Columns (2 tiles; saw ${c.wall})`);
+
+    c = await run('square', 'ss-square-wall');
     ok(c.wall === 6, `SQUARE: the visible wall continues through pages 2 and 3 (6 tiles; saw ${c.wall})`);
     ok(c.grid === 2, `and nothing is appended into the hidden thumbnail grid (saw ${c.grid})`);
 
