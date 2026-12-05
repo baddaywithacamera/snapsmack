@@ -118,6 +118,16 @@
         });
     }
 
+    // SS-1811 (PM 13331, option B): a page with no file picker and no fixed
+    // image -- the long-form editor -- says where its photo is by providing
+    // window.snapsmackAiImageUrl(), which returns a same-origin image address
+    // or ''. Before this the long-form page had no source at all and every
+    // fill button answered "Choose an image first".
+    function pageImageUrl() {
+        if (typeof window.snapsmackAiImageUrl !== 'function') return '';
+        try { return String(window.snapsmackAiImageUrl() || ''); } catch (e) { return ''; }
+    }
+
     // The image's file name (new post: the chosen file; edit page: the stored
     // upload). Sent alongside the pixels so a prompt can use "the filename".
     function currentImageName() {
@@ -125,7 +135,7 @@
         var file = fileInput && fileInput.files && fileInput.files[0];
         if (file && file.name) return file.name;
         var vb = document.getElementById('btn-ai-vision');
-        var url = vb && vb.getAttribute('data-image-url');
+        var url = (vb && vb.getAttribute('data-image-url')) || pageImageUrl();
         if (!url) return '';
         try { return decodeURIComponent(url.split('?')[0].split('/').pop() || ''); }
         catch (e) { return url.split('?')[0].split('/').pop() || ''; }
@@ -137,7 +147,7 @@
         var file = fileInput && fileInput.files && fileInput.files[0];
         if (file) return downscaleToDataUrl(file, 600);
         var vb = document.getElementById('btn-ai-vision');
-        var url = vb && vb.getAttribute('data-image-url');
+        var url = (vb && vb.getAttribute('data-image-url')) || pageImageUrl();
         if (url) return downscaleUrlToDataUrl(url, 600);
         return Promise.resolve(null);
     }
