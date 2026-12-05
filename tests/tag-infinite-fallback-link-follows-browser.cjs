@@ -24,29 +24,35 @@ function markup(n) {
   return `<section id="browse-grid" class="tg-grid">${tiles}</section>${sentinel}`;
 }
 
+// DETERMINISTIC SAMPLING. The engine fetches 1200px ahead, so page N+1 can be
+// requested before a test polling "after page N" gets to look. Instead, the
+// request for page N+1 is HELD while the live sentinel is read: at that moment
+// the engine has finished page N and cannot advance further, so the sentinel
+// must already point at page N+1 -- the very page it is asking for.
 async function run(browser, engine) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const fetched = [];
+  const states = [];
+  const read = () => page.evaluate(() => {
+    const s = document.getElementById('tg-sentinel');
+    return s ? { href: s.querySelector('a[href]')?.getAttribute('href') ?? null, url: s.dataset.nextUrl ?? null, next: s.dataset.next } : null;
+  });
   await page.route('https://paging.test/**', async route => {
     const m = new URL(route.request().url()).pathname.match(/\/page\/(\d+)$/);
     const n = m ? Number(m[1]) : 1;
-    if (m) fetched.push(n);
+    if (m) {
+      fetched.push(n);
+      // Page n is being requested, so the fetch of page n-1 is complete (or
+      // this is the first fetch, made from the server-rendered sentinel).
+      if (n > 2) states.push({ after: n - 1, state: await read() });
+    }
     await route.fulfill({ contentType: 'text/html', body: `<!doctype html><style>.tg-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.tg-tile{height:180px}</style><body>${markup(n)}</body>` });
   });
   await page.goto('https://paging.test/archive');
   await page.addScriptTag({ content: engine });
-  const states = [];
-  for (let step = 0; step < 120 && fetched.length < 3; step++) {
-    const before = fetched.length;
+  for (let step = 0; step < 200 && fetched.length < pages - 1; step++) {
     await page.evaluate(() => { document.scrollingElement.scrollTop += 400; });
-    await page.waitForTimeout(40);
-    if (fetched.length > before) {
-      await page.waitForFunction(n => document.querySelectorAll('[data-id]').length >= n, (fetched.length + 1) * per);
-      states.push(await page.evaluate(() => {
-        const s = document.getElementById('tg-sentinel');
-        return s ? { href: s.querySelector('a[href]')?.getAttribute('href') ?? null, url: s.dataset.nextUrl ?? null, next: s.dataset.next } : null;
-      }));
-    }
+    await page.waitForTimeout(30);
   }
   await page.close();
   return { fetched, states };
@@ -56,20 +62,21 @@ async function run(browser, engine) {
   const browser = await chromium.launch({ headless: true });
   try {
     const good = await run(browser, fixed);
-    assert.deepEqual(good.fetched, [2, 3, 4], 'the engine fetched pages 2, 3 and 4 in order');
-    good.states.forEach((s, i) => {
-      const expect = nextUrl(good.fetched[i] + 1);
-      assert.ok(s, 'the sentinel is still on the page after fetch ' + good.fetched[i]);
-      assert.equal(s.href, expect, `after fetching page ${good.fetched[i]} the visible link points at ${expect}`);
-      assert.equal(s.url, expect, `and data-next-url does too`);
-      assert.equal(s.next, String(good.fetched[i] + 1), 'and data-next');
+    assert.deepEqual(good.fetched, [2, 3, 4, 5], 'the engine fetched pages 2 to 5 in order');
+    assert.deepEqual(good.states.map(s => s.after), [2, 3, 4], 'the live sentinel was read after pages 2, 3 and 4');
+    good.states.forEach(({ after, state }) => {
+      const expect = nextUrl(after + 1);
+      assert.ok(state, 'the sentinel is still on the page after fetch ' + after);
+      assert.equal(state.href, expect, `after fetching page ${after} the visible link points at ${expect}`);
+      assert.equal(state.url, expect, `and data-next-url does too`);
+      assert.equal(state.next, String(after + 1), 'and data-next');
     });
-    console.log('PASS fixed engine: link and data-next-url follow pages ' + good.fetched.join(', '));
+    console.log('PASS fixed engine: link and data-next-url follow pages ' + good.states.map(s => s.after + 1).join(', '));
     if (old) {
       const bad = await run(browser, old);
-      assert.ok(bad.states.some(s => s && s.href === nextUrl(2) && bad.fetched.includes(3)),
-        'the engine on dev reproduces the fault: the link stays on page 2 after page 3 was fetched');
-      console.log('PASS dev engine reproduces the stale link (' + bad.states.map(s => s && s.href).join(' | ') + ')');
+      assert.ok(bad.states.some(({ after, state }) => state && after >= 3 && state.href === nextUrl(2)),
+        'the engine on dev reproduces the fault: the link still says page 2 after page 3 was fetched');
+      console.log('PASS dev engine reproduces the stale link (' + bad.states.map(s => s.state && s.state.href).join(' | ') + ')');
     } else {
       console.log('NOTE dev engine not available from git; fault reproduction skipped');
     }
