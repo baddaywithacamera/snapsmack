@@ -16,6 +16,7 @@
 ### Admin
 
 - **Review Duplicates** in Manage Archive no longer offers two different photos as copies of each other just because they share a title and neither has a capture date. Same-title photos are only called duplicates when they also share a real date. (SS-1624)
+- Photo details changed through a desktop-tool key (title, caption, alt text, tags, categories, albums, order and the rest) are now recorded: which key and user made the change, when, and what was there before, as deletions already were. (SS-1070)
 
 ### Skins and reading
 
