@@ -110,4 +110,24 @@ test('NONE clears the signature and shows NONE', () => {
     assert.equal(shown[0].className, 'dim');
 });
 
+// Codex 13038: with an empty Media Library there is no picker grid on the
+// page, and a saved legacy signature could not be cleared.
+test('THE EMPTY-LIBRARY FAULT: with no picker grid, NONE still clears and nothing throws', () => {
+    const field = el('signature-default-light', { value: '1', dataset: { previewTarget: 'signature-default-light-preview' } });
+    const preview = el('signature-default-light-preview');
+    const clear = el('btn-none', { dataset: { assetPickerClear: 'signature-default-light', emptyLabel: 'NONE' } });
+    const els = { 'signature-default-light': field, 'signature-default-light-preview': preview };
+    const document = {
+        getElementById: (id) => els[id] || null,
+        createElement: (tag) => el(tag),
+        addEventListener() {},
+        querySelectorAll: (sel) => (sel === '[data-asset-picker-clear]' ? [clear] : []),
+    };
+    const window = {};
+    assert.doesNotThrow(() => vm.runInContext(src, vm.createContext({ window, document, JSON, console }), { filename: 'smack-asset-picker.js' }));
+    clear.fire('click');
+    assert.equal(field.value, '', 'the saved legacy signature is cleared');
+    assert.equal(preview.children[0].textContent, 'NONE');
+});
+
 // ===== SNAPSMACK EOF =====

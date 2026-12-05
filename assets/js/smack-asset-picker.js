@@ -22,6 +22,29 @@
 
 
 (function () {
+    // SS-1797: a field's "none" button clears the value and its preview, as
+    // the skin asset control's own clear button does, without inline script.
+    // Bound BEFORE the grid is needed: with an empty Media Library there is no
+    // picker on the page, but a saved signature must still be clearable
+    // (Codex 13038).
+    document.querySelectorAll('[data-asset-picker-clear]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            var field = document.getElementById(button.dataset.assetPickerClear);
+            if (!field) return;
+            field.value = '';
+            var preview = document.getElementById(field.dataset.previewTarget || '');
+            if (preview) {
+                var empty = document.createElement('span');
+                empty.className = 'dim';
+                empty.textContent = button.dataset.emptyLabel || 'NONE';
+                preview.replaceChildren(empty);
+            }
+        });
+    });
+
+    // No library on this page: nothing more to wire.
+    if (!document.getElementById('asset-picker-grid')) return;
+
     var assets  = JSON.parse(document.getElementById('asset-picker-grid').dataset.assets);
     var baseUrl = document.getElementById('asset-picker-grid').dataset.baseUrl;
 
@@ -144,23 +167,6 @@
         button.addEventListener('click', function () {
             var field = document.getElementById(button.dataset.assetPickerField);
             if (field) openAssetPicker('field', field);
-        });
-    });
-
-    // SS-1797: a field's "none" button clears the value and its preview, as
-    // the skin asset control's own clear button does, without inline script.
-    document.querySelectorAll('[data-asset-picker-clear]').forEach(function (button) {
-        button.addEventListener('click', function () {
-            var field = document.getElementById(button.dataset.assetPickerClear);
-            if (!field) return;
-            field.value = '';
-            var preview = document.getElementById(field.dataset.previewTarget || '');
-            if (preview) {
-                var empty = document.createElement('span');
-                empty.className = 'dim';
-                empty.textContent = button.dataset.emptyLabel || 'NONE';
-                preview.replaceChildren(empty);
-            }
         });
     });
 

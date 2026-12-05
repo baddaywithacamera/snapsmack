@@ -138,8 +138,22 @@ $empty_lib = class_exists('Pdo\Sqlite') ? \Pdo\Sqlite::connect('sqlite::memory:'
 $empty_lib->exec("CREATE TABLE snap_assets (id INTEGER PRIMARY KEY, asset_name TEXT, asset_path TEXT, asset_alt TEXT)");
 $empty_lib->exec("CREATE TABLE snap_images (id INTEGER PRIMARY KEY, img_title TEXT, img_file TEXT, img_alt TEXT)");
 $bare = $capture(static fn() => snap_signature_default_control($empty_lib, []));
-$check(!str_contains($bare, 'CHOOSE FROM MEDIA LIBRARY') && str_contains($bare, 'There are no site graphics yet'),
-    'with no graphics in the library there is no button to open an empty picker, just where to upload');
+$check(!str_contains($bare, 'CHOOSE FROM MEDIA LIBRARY') && str_contains($bare, 'There are no site graphics yet')
+    && !str_contains($bare, 'data-asset-picker-clear'),
+    'with no graphics and nothing saved there is no button to open an empty picker and nothing to clear, just where to upload');
+// Codex 13038: empty library, legacy gallery signature #1 saved.
+$empty_lib->exec("INSERT INTO snap_images (id, img_title, img_file, img_alt) VALUES (1, 'Old signature', 'img_uploads/old-sig.png', '')");
+$legacy = $capture(static fn() => snap_signature_default_control($empty_lib, ['signature_default_light_image_id' => '1']));
+$check(str_contains($legacy, 'name="settings[signature_default_light_image_id]" value="1"')
+    && str_contains($legacy, 'data-asset-picker-clear="signature-default-light"')
+    && !str_contains($legacy, 'data-asset-picker-clear="signature-default-dark"')
+    && !str_contains($legacy, 'CHOOSE FROM MEDIA LIBRARY'),
+    'THE EMPTY-LIBRARY FAULT: a saved signature keeps NONE with an empty library; the chooser stays hidden');
+$settings_page = (string)file_get_contents($root . '/smack-settings.php');
+$overlay_end = strrpos($settings_page, "<?php endif; ?>\n<?php /* SS-1797: loaded even with an empty library");
+$script_at = strrpos($settings_page, '<script src="assets/js/smack-asset-picker.js');
+$check($overlay_end !== false && $script_at !== false && $script_at > $overlay_end,
+    'smack-settings.php loads the picker script outside the library-only overlay block, so NONE is wired with an empty library');
 $css = str_replace("
 ", "
 ", (string)file_get_contents($root . '/assets/css/admin-theme-geometry-master.css'));

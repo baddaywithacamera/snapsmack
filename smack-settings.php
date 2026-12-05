@@ -1410,7 +1410,10 @@ if (archiveLayout) {
              data-base-url="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES, 'UTF-8'); ?>"></div>
     </div>
 </div>
-<script src="assets/js/smack-asset-picker.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <?php endif; ?>
+<?php /* SS-1797: loaded even with an empty library, so the signature's NONE
+         button still works (Codex 13038). Without the grid the script only
+         wires NONE and stops. */ ?>
+<script src="assets/js/smack-asset-picker.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <?php include 'core/admin-footer.php'; ?>
 <?php // ===== SNAPSMACK EOF =====
