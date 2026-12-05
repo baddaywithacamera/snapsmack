@@ -1746,6 +1746,17 @@
             14
         ]
     },
+    "media-swap-keeps-old-file-until-new-is-in-place-regression.php": {
+        "assertions": 28,
+        "predicates": 5,
+        "thresholds": [
+            200,
+            404,
+            415,
+            500,
+            500
+        ]
+    },
     "media-cache-and-timeline-have-a-ceiling-regression.php": {
         "assertions": 98,
         "predicates": 26,

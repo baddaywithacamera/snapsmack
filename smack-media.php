@@ -166,43 +166,17 @@ if (isset($_POST['border_id'])) {
 // Replaces an existing asset's file while preserving its ID and all shortcode
 // references ([img:ID|size|align] embeds in pages remain valid automatically).
 if (isset($_POST['swap_id']) && isset($_FILES['file'])) {
-    $swap_id = (int)$_POST['swap_id'];
-
-    $stmt = $pdo->prepare("SELECT asset_path FROM snap_assets WHERE id = ?");
-    $stmt->execute([$swap_id]);
-    $old_path = $stmt->fetchColumn();
-
-    if (!$old_path) {
-        header('HTTP/1.1 404 Not Found');
-        echo json_encode(['status' => 'error', 'msg' => 'Asset not found']);
-        exit;
+    // SS-1807: check the new file and put it in place BEFORE the old one is
+    // removed. This used to delete the old file first, so a refused type or a
+    // failed move left the asset with no file. See core/media-asset-swap.php.
+    require_once __DIR__ . '/core/media-asset-swap.php';
+    $swap = snapsmack_media_asset_swap($pdo, (int)$_POST['swap_id'], $_FILES['file'], $target_dir,
+        'snap_media_safe_ext', 'move_uploaded_file');
+    if ($swap['status'] !== 200) {
+        $reason = [404 => 'Not Found', 415 => 'Unsupported Media Type', 500 => 'Internal Server Error'][$swap['status']] ?? 'Error';
+        header('HTTP/1.1 ' . $swap['status'] . ' ' . $reason);
     }
-
-    // Purge the old file from disk.
-    if (file_exists($old_path)) {
-        unlink($old_path);
-    }
-
-    // Store the replacement under a new filename. SECAUDIT 047: extension comes
-    // from the real MIME type, never the client filename.
-    $file_ext = snap_media_safe_ext($_FILES['file']['tmp_name'] ?? '');
-    if ($file_ext === null) {
-        header('HTTP/1.1 415 Unsupported Media Type');
-        echo json_encode(['status' => 'error', 'msg' => 'Only JPEG, PNG, WebP or GIF images are allowed.']);
-        exit;
-    }
-    $file_name  = time() . '_' . uniqid() . '.' . $file_ext;
-    $target_file = $target_dir . $file_name;
-
-    if (move_uploaded_file($_FILES['file']['tmp_name'], $target_file)) {
-        $checksum = hash_file('sha256', $target_file);
-        $pdo->prepare("UPDATE snap_assets SET asset_name = ?, asset_path = ?, asset_checksum = ? WHERE id = ?")
-            ->execute([$_FILES['file']['name'], $target_file, $checksum, $swap_id]);
-        echo json_encode(['status' => 'success']);
-    } else {
-        header('HTTP/1.1 500 Internal Server Error');
-        echo json_encode(['status' => 'error', 'msg' => 'Upload failed']);
-    }
+    echo json_encode($swap['body']);
     exit;
 }
 
