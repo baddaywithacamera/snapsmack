@@ -246,7 +246,19 @@
                 viewerLike.dataset.busy = '0';
                 viewerLike.removeAttribute('tabindex');
                 viewerLike.removeAttribute('aria-hidden');
-                viewer.querySelector('figure').append(viewerLike);
+                // SS-1790: in the owner's Community Dock corner, clear of the
+                // photograph, where TRUE GRIT's floating like sits; not inside
+                // the figure, where it covered the picture. The corner is the
+                // owner's setting (SMACK_CONFIG.communityDock, the same
+                // allowlist and default as core/community-dock.php); the
+                // placement is assets/css/ss-tile-like.css.
+                var dockCorners = ['top-left', 'top-right', 'bottom-left', 'bottom-right',
+                    'left-top', 'left-bottom', 'right-top', 'right-bottom'];
+                var dockCorner = window.SMACK_CONFIG && window.SMACK_CONFIG.communityDock
+                    ? String(window.SMACK_CONFIG.communityDock.position || '') : '';
+                if (dockCorners.indexOf(dockCorner) < 0) dockCorner = 'bottom-right';
+                viewerLike.classList.add('ss-viewer-dock-like', 'ss-viewer-dock-' + dockCorner);
+                viewer.append(viewerLike);
             }
             viewerImage.src = photo.src;
             viewerImage.alt = photo.alt;

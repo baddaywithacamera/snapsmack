@@ -76,4 +76,31 @@
 @media (prefers-reduced-motion: reduce) {
     .ss-tile-like { transition: none; }
 }
+
+/* SS-1790: THE HEART IN A PHOTO VIEWER SITS IN THE COMMUNITY DOCK CORNER.
+ * A viewer (GLIDE's wall viewer) shows one photograph large; its heart used
+ * to sit inside the picture's corner and cover it. Sean wants it where
+ * TRUE GRIT's floating like is: the owner's Community Dock corner, clear of
+ * the photograph. The offsets mirror assets/css/ss-community.css's
+ * .ss-cdock-* corners exactly. Always visible there: it is no longer on a
+ * tile waiting for hover. The doubled class outranks a skin's generic
+ * "viewer button" rule (GLIDE centres every button in its viewer). */
+.ss-tile-like.ss-viewer-dock-like {
+    position: fixed;
+    inset: auto;
+    z-index: 3;
+    width: 44px;
+    height: 44px;
+    transform: none;
+    opacity: 1;
+    font-size: inherit;
+}
+.ss-tile-like.ss-viewer-dock-bottom-right { bottom: 84px; right: 30px; }
+.ss-tile-like.ss-viewer-dock-bottom-left  { bottom: 84px; left: 30px; }
+.ss-tile-like.ss-viewer-dock-top-right    { top: 84px; right: 30px; }
+.ss-tile-like.ss-viewer-dock-top-left     { top: 84px; left: 30px; }
+.ss-tile-like.ss-viewer-dock-right-top    { right: 16px; top: 84px; }
+.ss-tile-like.ss-viewer-dock-right-bottom { right: 16px; bottom: 84px; }
+.ss-tile-like.ss-viewer-dock-left-top     { left: 16px; top: 84px; }
+.ss-tile-like.ss-viewer-dock-left-bottom  { left: 16px; bottom: 84px; }
 /* ===== SNAPSMACK EOF ===== */
