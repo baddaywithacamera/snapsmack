@@ -1222,11 +1222,15 @@
         ]
     },
     "glide-viewer-heart-dock-corner-regression.php": {
-        "assertions": 10,
-        "predicates": 10,
+        "assertions": 12,
+        "predicates": 12,
         "thresholds": [
             8,
-            8
+            8,
+            44,
+            44,
+            64,
+            64
         ]
     },
     "glide-wall-orientation-regression.cjs": {
