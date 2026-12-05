@@ -111,6 +111,15 @@ ob_start();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <?php require_once __DIR__ . '/csrf.php'; csrf_meta_tag(); ?>
+    <?php /* SS-1729: the CSRF hook must wrap fetch/XHR BEFORE any page script
+             runs. Loaded only from admin-footer.php, it came after inline page
+             scripts, so a request sent while the page loaded (Troll Control's
+             first ban and fingerprint lists) went without the token and got
+             "CSRF token mismatch" 403 until the owner clicked again (Codex
+             13133). Synchronous, straight after the token meta it reads. The
+             footer copy stays for pages that print only the footer; the engine
+             ignores a second load. */ ?>
+    <script src="assets/js/ss-engine-admin-csrf.js?v=<?php echo time(); ?>"></script>
     <title><?php echo $page_title ?? 'Admin'; ?> | SnapSmack</title>
 
     <link rel="stylesheet" href="assets/css/admin-theme-geometry-master.css?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>">

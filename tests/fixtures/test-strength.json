@@ -22,6 +22,14 @@
             5
         ]
     },
+    "admin-csrf-hook-before-page-scripts-browser.cjs": {
+        "assertions": 13,
+        "predicates": 11,
+        "thresholds": [
+            2,
+            40
+        ]
+    },
     "admin-css-has-no-duplicated-block-regression.php": {
         "assertions": 2,
         "predicates": 1,
