@@ -241,4 +241,42 @@ def test_an_explicit_remember_false_still_forgets_it(cfg):
     cfg.save(data)
     assert raw_auth(cfg)["password"] == ""
 
+
+# -- SS-1091 (PM 13292, option 2): the saved username ----------------------
+
+def raw_username(cfg_module):
+    parser = configparser.ConfigParser()
+    parser.read(cfg_module._config_path())
+    return parser.get("auth", "username", fallback="")
+
+
+def test_an_unrelated_partial_save_keeps_the_username(cfg):
+    """Codex 13235: save({'win_maximized': True}) erased the username."""
+    assert raw_username(cfg) == "sean"
+    cfg.save({"win_maximized": True})
+    assert raw_username(cfg) == "sean"
+
+
+def test_a_full_unrelated_save_keeps_the_username(cfg, monkeypatch):
+    lock_the_vault(cfg, monkeypatch)
+    data = cfg.load()
+    data["post_as_grams"] = True
+    cfg.save(data)
+    assert raw_username(cfg) == "sean"
+
+
+def test_unticking_remember_still_clears_the_username(cfg):
+    """SYBU's existing behaviour, kept on the PM's ruling."""
+    data = cfg.load()
+    data["remember"] = False
+    cfg.save(data)
+    assert raw_username(cfg) == ""
+
+
+def test_a_new_username_still_lands(cfg):
+    data = cfg.load()
+    data["username"] = "someone-else"
+    cfg.save(data)
+    assert raw_username(cfg) == "someone-else"
+
 # ===== SNAPSMACK EOF =====
