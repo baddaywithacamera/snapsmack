@@ -44,6 +44,8 @@
 
 - **Endless scroll keeps going in the Columns and Square archive views.** On skins that offer both a thumbnail grid and a masonry wall, such as 50 SHADES OF NOAH GREY, the Columns and Square views stopped after the first 24 photos while Rows went on. They now keep loading. (SS-1290)
 - **The archive filter works again.** Choosing a category, album, collection or photographer in the archive's filter bar now narrows the photographs shown; it had been ignored, so the page reloaded with everything still there. Several choices together narrow it further, as before. (SS-1290)
+
+- **You can now switch the archive's Thumbs and Masonry views on or off for your site** (Archive Appearance > Archive views), beside the existing Calendar switch. Both stay on unless you turn one off, so nothing changes until you do. A view you turn off cannot be reached by an old link or a visitor's saved choice, and with one view left visitors see no toggle. (SS-1290)
 - Settings you save now take effect on every skin. On the newer skins, image fade-in speed (including no fade), how far ahead images start loading, which side the archive calendar opens from and how many months it shows, the site mode and the home-screen app setup were saved but ignored. A calendar with no month count saved shows one month, as the admin screen says. (SS-1042, SS-1290)
 - On TELEGRAM, tapping a photo in a mosaic opens the lightbox again. The lightbox was starting before the mosaic had drawn its photos, so it never saw them. (SS-1803)
 

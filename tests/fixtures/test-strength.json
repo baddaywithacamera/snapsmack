@@ -265,6 +265,14 @@
             2
         ]
     },
+    "archive-view-switches-regression.php": {
+        "assertions": 12,
+        "predicates": 3,
+        "thresholds": [
+            2,
+            2
+        ]
+    },
     "asset-picker-field-modes.test.js": {
         "assertions": 18,
         "predicates": 9,

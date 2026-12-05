@@ -51,6 +51,23 @@ function snapsmack_archive_controls(array $settings, array $manifest, array $que
     if (($features['masonry_supported'] ?? true) !== false) $modes[] = 'masonry';
     if (!$modes) $modes = ['thumbs']; // never zero
 
+    // --- WHAT THE OWNER ALLOWS (SS-1290, PM 13382) ----------------------
+    // Sean: "they should both have Thumbs, Masonry, and Calendar. They can
+    // all be turned on or off." Two per-site switches on Archive Appearance,
+    // both ON unless the owner stored '0', so no existing site changes. A view
+    // the owner switched off is removed HERE, before the default, the ?layout=
+    // link and the cookie are resolved, so none of them can reach it. If both
+    // are off, something must still draw: Thumbs where the skin offers it,
+    // otherwise the skin's own only view. The toggle below already hides
+    // itself when one view is left. (Calendar has its own existing switch.)
+    $ownerOff = [];
+    if ((string)($settings['archive_view_thumbs_enabled'] ?? '1') === '0')  $ownerOff[] = 'thumbs';
+    if ((string)($settings['archive_view_masonry_enabled'] ?? '1') === '0') $ownerOff[] = 'masonry';
+    if ($ownerOff) {
+        $kept = array_values(array_diff($modes, $ownerOff));
+        $modes = $kept ?: (in_array('thumbs', $modes, true) ? ['thumbs'] : [$modes[0]]);
+    }
+
     // --- THE OWNER'S DEFAULT --------------------------------------------
     // The manifest's preferred default applies only when the site has NO
     // stored setting, which is archive.php's own `?? $skin_layout_fallback`.
