@@ -196,6 +196,23 @@ function snapsmack_smacktalk_request(PDO $pdo, array $settings, array $request,
         if (!$candidate_from_path || trim((string)($request['post_slug'] ?? '')) !== '' || $post_id > 0) {
             return ['handled' => true, 'kind' => 'not_found', 'page_title' => '404 — Not Found'];
         }
+        // SS-1135: an old archive address that is no page, post or photograph
+        // goes to the canonical archive with a 301, the same answer a menu
+        // alias gets above. The photograph is checked here because the legacy
+        // path below would otherwise be the one to find it, and owner content
+        // wins. Not on a carousel landing page (its own archive), and never
+        // to an /archive the owner's own content occupies.
+        if (snapsmack_public_is_legacy_archive_slug($requested_slug)
+            && (string)($settings['site_mode'] ?? '') !== 'carousel') {
+            $legacyPhoto = null;
+            try { $legacyPhoto = (new SnapPublicRepository($pdo))->photographBySlug($requested_slug); }
+            catch (Throwable $e) { $legacyPhoto = null; }
+            $legacyTarget = snapsmack_public_canonical_slug('archive', $route_aliases, 'archive', $archiveSlugTaken);
+            if ($legacyPhoto === null && !($archiveSlugTaken && $legacyTarget === 'archive')) {
+                return ['handled' => true, 'redirect' => rtrim($base, '/') . '/' . rawurlencode($legacyTarget),
+                    'redirect_status' => 301];
+            }
+        }
         return ['handled' => false];
     }
 

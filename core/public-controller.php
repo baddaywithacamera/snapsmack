@@ -9,6 +9,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/public-repository.php';
+require_once __DIR__ . '/public-route-aliases.php';
 
 /** Turn ambient request input into a small, typed route request. */
 function snapsmack_public_parse_request(array $input): array
@@ -475,6 +476,13 @@ function snapsmack_public_controller(SnapPublicRepository $repository, array $re
             : (snapsmack_photo_response($repository, $item, $navigation)
                 + ['filmstrip' => snapsmack_filmstrip_for($repository, $settings)])));
         $pageItem = $slug !== '' ? $repository->activePageBySlug($slug) : null;
+        // SS-1135: an old archive address that no owner content claims shows
+        // the archive instead of 404ing, as a menu alias does on this path.
+        // A carousel landing page is its own archive and keeps its 404.
+        if ($pageItem === null && snapsmack_public_is_legacy_archive_slug($slug)
+            && (string)($settings['site_mode'] ?? '') !== 'carousel') {
+            return snapsmack_public_controller($repository, ['route' => 'archive', 'slug' => ''] + $request, $settings);
+        }
         return $pageItem === null
             ? ['status' => 404, 'kind' => 'not_found', 'navigation' => $navigation]
             : ['status' => 200, 'kind' => 'page', 'item' => $pageItem, 'navigation' => $navigation];
