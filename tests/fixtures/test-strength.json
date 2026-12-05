@@ -1598,8 +1598,8 @@
         ]
     },
     "lightbox-keyboard-open-browser.cjs": {
-        "assertions": 11,
-        "predicates": 12,
+        "assertions": 18,
+        "predicates": 18,
         "thresholds": []
     },
     "likes-no-hour-cap-regression.php": {
