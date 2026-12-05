@@ -2755,6 +2755,11 @@
         "predicates": 2,
         "thresholds": []
     },
+    "saved-skin-settings-reach-the-page-regression.php": {
+        "assertions": 38,
+        "predicates": 8,
+        "thresholds": []
+    },
     "sc-release-devtags-regression.php": {
         "assertions": 10,
         "predicates": 4,
