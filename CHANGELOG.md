@@ -51,6 +51,7 @@
 - In TRUE GRIT, archive search is readable in both palettes and shows a visible outline when focused with the keyboard. (SS-1715)
 - **ALFRED 0.7.38**: clicking a photo in the archive opens it in the viewer again. The archive engine that does this had dropped out of the skin; it is restored. (SS-1166)
 - **TELEGRAM 0.1.14** now applies saved appearance settings, including its accent colour and post content width. (SS-1086)
+- **RATIONAL GEO 0.7.48** no longer covers the map behind a photo's Info text with a solid panel; the map shows through again, and Comments keep their panel. (SS-1782)
 - **STANLEY 0.3.5** shows the image chosen for a static page, at the size, position and shadow set in the Page Manager, as ALFRED already does. (SS-1745)
 
 ## 0.7.1015D — opened
