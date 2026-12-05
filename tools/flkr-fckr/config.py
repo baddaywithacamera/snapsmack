@@ -138,6 +138,9 @@ def load() -> dict:
         'site_url':         site_url,
         'api_key':          api_key,
         'api_key_unreadable': bool(stored_key and not api_key),
+        # Same list COLD SNAP and SYBU carry (SS-1084/SS-1088), so a caller
+        # can check any tool the same way.
+        'secrets_unreadable': ['api_key'] if (stored_key and not api_key) else [],
         'auth_username':    cfg.get('site', 'auth_username', fallback=''),
         # Username prefilled in the step-up dialog. Convenience only — the
         # password and TOTP code are NEVER stored.

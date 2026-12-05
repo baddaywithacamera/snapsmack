@@ -26,6 +26,10 @@
 - **TELEGRAM 0.1.14** now applies saved appearance settings, including its accent colour and post content width. (SS-1086)
 - **STANLEY 0.3.5** shows the image chosen for a static page, at the size, position and shadow set in the Page Manager, as ALFRED already does. (SS-1745)
 
+### Desktop tools — source only; these do not ride the CMS zip
+
+- **SYBU and FLKR FCKR no longer wipe a stored password or API key they cannot read.** With the credential vault locked, saving any unrelated setting used to write empties over the sealed secrets. Both tools now keep what is stored, and report which secrets could not be opened. Clearing still works: in SYBU by turning "remember" off for the password; emptying an API key field no longer erases the stored key. The repair is the one COLD SNAP already has. (SS-1088)
+
 ## 0.7.1015D — opened
 
 ### Comments
