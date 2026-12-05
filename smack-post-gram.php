@@ -198,6 +198,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_FILES['img_files'])) {
         $target_path   = $full_dir . '/' . $new_file_name;
         $db_path       = $rel_dir  . '/' . $new_file_name;
 
+        // SS-1151 (PM 13292): the shared admission check before this page stores
+        // the file -- real JPEG/PNG/WebP/GIF content, at most 16 MP. This page's
+        // own allowed types still apply as before.
+        require_once __DIR__ . '/core/image-admit.php';
+        $gram_admit = snapsmack_image_admit($tmp_name);
+        if (empty($gram_admit['ok'])) {
+            $errors[] = 'File ' . ($i + 1) . ': ' . $gram_admit['error'];
+            continue;
+        }
         if (!move_uploaded_file($tmp_name, $target_path)) {
             $errors[] = 'File ' . ($i + 1) . ': failed to move uploaded file.';
             continue;

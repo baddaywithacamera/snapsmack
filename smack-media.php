@@ -194,6 +194,16 @@ if (isset($_POST['swap_id']) && isset($_FILES['file'])) {
     $file_name  = time() . '_' . uniqid() . '.' . $file_ext;
     $target_file = $target_dir . $file_name;
 
+    // SS-1151 (PM 13292): the shared admission check before this page stores
+    // the file -- real JPEG/PNG/WebP/GIF content, at most 16 MP. This page's
+    // own allowed types still apply as before.
+    require_once __DIR__ . '/core/image-admit.php';
+    $media_admit = snapsmack_image_admit($_FILES['file']['tmp_name'] ?? '');
+    if (empty($media_admit['ok'])) {
+        header('HTTP/1.1 422 Unprocessable Entity');
+        echo json_encode(['status' => 'error', 'msg' => $media_admit['error']]);
+        exit;
+    }
     if (move_uploaded_file($_FILES['file']['tmp_name'], $target_file)) {
         $checksum = hash_file('sha256', $target_file);
         $pdo->prepare("UPDATE snap_assets SET asset_name = ?, asset_path = ?, asset_checksum = ? WHERE id = ?")
@@ -219,6 +229,16 @@ if (isset($_FILES['file'])) {
     $file_name = time() . '_' . uniqid() . '.' . $file_ext;
     $target_file = $target_dir . $file_name;
 
+    // SS-1151 (PM 13292): the shared admission check before this page stores
+    // the file -- real JPEG/PNG/WebP/GIF content, at most 16 MP. This page's
+    // own allowed types still apply as before.
+    require_once __DIR__ . '/core/image-admit.php';
+    $media_admit = snapsmack_image_admit($_FILES['file']['tmp_name'] ?? '');
+    if (empty($media_admit['ok'])) {
+        header('HTTP/1.1 422 Unprocessable Entity');
+        echo json_encode(['status' => 'error', 'msg' => $media_admit['error']]);
+        exit;
+    }
     if (move_uploaded_file($_FILES["file"]["tmp_name"], $target_file)) {
         $asset_checksum = hash_file('sha256', $target_file);
         $stmt = $pdo->prepare("INSERT INTO snap_assets (asset_name, asset_path, asset_checksum) VALUES (?, ?, ?)");
