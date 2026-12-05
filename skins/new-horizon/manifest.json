@@ -19,7 +19,6 @@
     },
     "default_variant": "dark",
     "features": {
-        "has_community_dock": true,
         "supports_wall": false,
         "masonry_supported": false,
         "archive_layouts": [

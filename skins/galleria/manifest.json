@@ -13,7 +13,6 @@
     },
     "default_variant": "galleria",
     "features": {
-        "has_community_dock": true,
         "supports_wall": false,
         "archive_layouts": [
             "square",
