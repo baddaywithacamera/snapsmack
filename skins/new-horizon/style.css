@@ -209,6 +209,11 @@ img.post-image {
     outline: none !important;
 }
 
+img.post-image[role="button"]:focus-visible {
+    outline: 2px solid var(--text-link) !important;
+    outline-offset: 2px;
+}
+
 /* ==========================================================================
     INFOBOX (FIXED HEIGHT LOCK)
     ========================================================================= */
