@@ -396,19 +396,19 @@ function snap_signature_render_pickers(
 }
 
 /**
- * SS-1778: the blog-default picker, one thumbnail grid per surface, choosing
- * from the site graphics library (snap_assets). Every graphic is listed on the
- * one page: SNAPSMACK never paginates, and images load lazily.
+ * The blog-default signature control, one per surface: a preview of the
+ * current choice, CHOOSE FROM MEDIA LIBRARY and NONE (SS-1797). It chooses
+ * from the site graphics library (snap_assets) and stores "asset:N" (SS-1778).
  *
- * A choice saved before this existed (a bare snap_images id) is shown as its
- * own card, selected, with its picture, so re-saving the page keeps it. A
- * saved reference whose row is gone is shown selected with a warning, so the
- * owner is told rather than having it silently cleared.
+ * A choice saved before SS-1778 (a bare snap_images id) is shown with its
+ * picture and kept in the hidden input, so re-saving the page keeps it. A
+ * saved reference whose row is gone is kept with a warning, so the owner is
+ * told rather than having it silently cleared.
  *
- * Uploading stays where uploads already happen, the MEDIA library: a graphic
- * uploaded there appears here. No second upload path to secure.
+ * Uploading stays where uploads already happen, the MEDIA library. No second
+ * upload path to secure.
  *
- * No static style attributes: the cards reuse the MEDIA library's classes.
+ * No static style attributes: it reuses the MEDIA library's classes.
  *
  * @param array<string, array{kind: string, id: int}> $current_by_surface
  * @param array<string, string>                       $field_names
@@ -421,73 +421,88 @@ function snap_signature_render_asset_pickers(
     string $tip,
     string $missing_hint
 ): void {
+    // SS-1797, Sean's ruling (room 13029): "just let a person pick a file out
+    // of the media library in the same way the avatar works." The tile grid
+    // that stood here (SS-1778) had a scroller that would not move and showed a
+    // white logo as a blank white box. This is now the skin image control's
+    // chooser (smack-skin.php, SS-1528): a hidden input with a preview target
+    // and CHOOSE FROM MEDIA LIBRARY, which opens the shared picker
+    // (assets/js/smack-asset-picker.js) that smack-settings.php already loads
+    // for OG IMAGE OVERRIDE. data-picker-value="asset-ref" makes it store
+    // "asset:N", the same value the grid stored, so nothing saved changes.
+    //
+    // The picker is only on the page when the library has a web image (the
+    // same query smack-settings.php builds it from), so the button follows it.
     try {
-        $assets = $pdo->query('SELECT id, asset_name, asset_path FROM snap_assets ORDER BY id DESC')
-                      ->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        $library_count = (int)$pdo->query(
+            "SELECT COUNT(*) FROM snap_assets WHERE LOWER(asset_path) REGEXP '[.](jpe?g|png|gif|webp|svg|avif)$'"
+        )->fetchColumn();
     } catch (Throwable $e) {
-        $assets = [];
+        // SQLite has no REGEXP without a user function; count by extension.
+        try {
+            $paths = $pdo->query('SELECT asset_path FROM snap_assets')->fetchAll(PDO::FETCH_COLUMN) ?: [];
+        } catch (Throwable $e2) {
+            $paths = [];
+        }
+        $library_count = count(array_filter($paths, static fn($p): bool =>
+            (bool)preg_match('/\.(jpe?g|png|gif|webp|svg|avif)$/', strtolower((string)$p))));
     }
-    $web    = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'avif'];
     $labels = ['light' => 'LIGHT', 'dark' => 'DARK'];
     $h = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES);
-    $card = static function (string $name, string $value, bool $checked, string $file, string $caption) use ($h, $web): void {
-        $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
-        echo '<label class="asset-card signature-choice">' . PHP_EOL;
-        echo '<span class="asset-thumb-wrapper">';
-        if ($file !== '' && in_array($ext, $web, true)) {
-            echo '<img src="' . $h($file) . '" alt="" loading="lazy">';
-        } elseif ($file !== '') {
-            echo '<span class="asset-no-preview">.' . $h(strtoupper($ext)) . '</span>';
-        }
-        echo '</span>' . PHP_EOL;
-        echo '<span class="asset-info"><input type="radio" name="' . $h($name) . '" value="' . $h($value) . '"'
-           . ($checked ? ' checked' : '') . '> <span class="asset-filename dim">' . $caption . '</span></span>' . PHP_EOL;
-        echo '</label>' . PHP_EOL;
-    };
     foreach ($field_names as $surface => $input_name) {
         $cur = $current_by_surface[$surface] ?? ['kind' => 'none', 'id' => 0];
         $cur_kind = (string)($cur['kind'] ?? 'none');
         $cur_id   = (int)($cur['id'] ?? 0);
-        echo '<label>' . $label_prefix . ' &mdash; ' . $labels[$surface]
-           . ' SURFACE <span class="field-tip" data-tip="' . $h($tip) . '">&#9432;</span></label>' . PHP_EOL;
-        // The surface class paints each thumbnail on the surface it is for, so
-        // a black signature is visible on the LIGHT grid (Codex 12312: on the
-        // dark admin theme it was almost invisible). On the DARK grid it stays
-        // hard to see, which is the truth: that surface needs a light version.
-        echo '<div class="asset-grid signature-picker signature-picker--' . $h($surface) . '">' . PHP_EOL;
-        $card($input_name, '', $cur_kind === 'none', '', '&mdash; NONE &mdash;');
+        $value    = snap_signature_ref_string(['kind' => $cur_kind, 'id' => $cur_id]);
+        $input_id = 'signature-default-' . preg_replace('/[^a-z]/', '', (string)$surface);
+        $preview_id = $input_id . '-preview';
 
+        echo '<label for="' . $h($input_id) . '">' . $label_prefix . ' &mdash; ' . $labels[$surface]
+           . ' SURFACE <span class="field-tip" data-tip="' . $h($tip) . '">&#9432;</span></label>' . PHP_EOL;
+        echo '<input type="hidden" id="' . $h($input_id) . '" name="' . $h($input_name) . '" value="' . $h($value) . '"'
+           . ' data-preview-target="' . $h($preview_id) . '" data-picker-value="asset-ref">' . PHP_EOL;
+
+        // The surface class paints the preview on the surface it is for, so a
+        // white logo shows on DARK and a black one on LIGHT (Codex 12312). The
+        // picker replaces the preview's contents with a bare <img>, which the
+        // existing .asset-thumb-wrapper img rule sizes.
+        echo '<div class="signature-picker signature-picker--' . $h($surface) . ' mb-8">'
+           . '<div id="' . $h($preview_id) . '" class="asset-thumb-wrapper">';
         $warning = '';
-        if ($cur_kind === 'image') {
+        if ($cur_kind === 'none') {
+            echo '<span class="dim">NONE</span>';
+        } else {
             $row = snap_signature_ref_row($pdo, $cur);
             if ($row !== null) {
-                $card($input_name, (string)$cur_id, true, $row['file'],
-                    'GALLERY IMAGE #' . $cur_id . ' ' . $h($row['name']) . ' (YOUR EARLIER CHOICE)');
+                echo '<img src="' . $h($row['file']) . '" alt="' . $h($row['alt']) . '">';
+                if ($cur_kind === 'image') {
+                    // Inside the preview, so a new pick replaces it with the rest.
+                    echo '<span class="dim text-0-75">GALLERY IMAGE #' . $cur_id . ' ' . $h($row['name']) . ' (YOUR EARLIER CHOICE)</span>';
+                }
             } else {
-                $card($input_name, (string)$cur_id, true, '', 'GALLERY IMAGE #' . $cur_id . ' &mdash; NOT FOUND');
-                $warning = 'IMAGE #' . $cur_id . ' IS NO LONGER IN THE GALLERY';
+                echo '<span class="dim">' . ($cur_kind === 'image' ? 'GALLERY IMAGE' : 'SITE GRAPHIC') . ' #' . $cur_id . ' &mdash; NOT FOUND</span>';
+                $warning = $cur_kind === 'image'
+                    ? 'IMAGE #' . $cur_id . ' IS NO LONGER IN THE GALLERY'
+                    : 'SITE GRAPHIC #' . $cur_id . ' IS NO LONGER IN THE MEDIA LIBRARY';
             }
         }
-        $listed = false;
-        foreach ($assets as $a) {
-            $aid = (int)$a['id'];
-            $is  = ($cur_kind === 'asset' && $aid === $cur_id);
-            if ($is) { $listed = true; }
-            $card($input_name, SNAP_SIGNATURE_ASSET_PREFIX . $aid, $is, (string)$a['asset_path'],
-                $h((string)$a['asset_name']) . ' &middot; SITE GRAPHIC #' . $aid);
+        echo '</div></div>' . PHP_EOL;
+        // The chooser needs the library; NONE does not. A saved signature
+        // stays clearable with an empty library (Codex 13038).
+        if ($library_count > 0) {
+            echo '<button type="button" class="btn-secondary mb-8" data-asset-picker-field="' . $h($input_id) . '">CHOOSE FROM MEDIA LIBRARY</button> ';
         }
-        if ($cur_kind === 'asset' && !$listed) {
-            $card($input_name, SNAP_SIGNATURE_ASSET_PREFIX . $cur_id, true, '', 'SITE GRAPHIC #' . $cur_id . ' &mdash; NOT FOUND');
-            $warning = 'SITE GRAPHIC #' . $cur_id . ' IS NO LONGER IN THE MEDIA LIBRARY';
+        if ($library_count > 0 || $value !== '') {
+            echo '<button type="button" class="btn-secondary mb-8" data-asset-picker-clear="' . $h($input_id) . '" data-empty-label="NONE">NONE</button>';
         }
-        echo '</div>' . PHP_EOL;
+        echo PHP_EOL;
         if ($warning !== '') {
             echo '<span class="dim text-0-75 mt-4 d-block">&#9888; ' . $warning . ' &mdash; ' . $missing_hint . '</span>' . PHP_EOL;
         }
     }
     echo '<span class="dim text-0-75 mt-4 d-block">'
-       . ($assets ? '' : 'There are no site graphics yet. ')
-       . 'To add a signature, upload it in <a href="smack-media.php">MEDIA</a>; it then appears here.</span>' . PHP_EOL;
+       . ($library_count > 0 ? '' : 'There are no site graphics yet. ')
+       . 'To add a signature, upload it in <a href="smack-media.php">MEDIA</a>; it then appears in the Media Library chooser.</span>' . PHP_EOL;
 }
 
 function snap_signature_default_control(PDO $pdo, array $settings): void {

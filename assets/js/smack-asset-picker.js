@@ -22,6 +22,29 @@
 
 
 (function () {
+    // SS-1797: a field's "none" button clears the value and its preview, as
+    // the skin asset control's own clear button does, without inline script.
+    // Bound BEFORE the grid is needed: with an empty Media Library there is no
+    // picker on the page, but a saved signature must still be clearable
+    // (Codex 13038).
+    document.querySelectorAll('[data-asset-picker-clear]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            var field = document.getElementById(button.dataset.assetPickerClear);
+            if (!field) return;
+            field.value = '';
+            var preview = document.getElementById(field.dataset.previewTarget || '');
+            if (preview) {
+                var empty = document.createElement('span');
+                empty.className = 'dim';
+                empty.textContent = button.dataset.emptyLabel || 'NONE';
+                preview.replaceChildren(empty);
+            }
+        });
+    });
+
+    // No library on this page: nothing more to wire.
+    if (!document.getElementById('asset-picker-grid')) return;
+
     var assets  = JSON.parse(document.getElementById('asset-picker-grid').dataset.assets);
     var baseUrl = document.getElementById('asset-picker-grid').dataset.baseUrl;
 
@@ -67,7 +90,13 @@
                 preview.innerHTML = '<img src="' + baseUrl + selectedAsset.path + '" alt="">';
                 closeAssetPicker();
             } else if (pickerMode === 'field' && pickerTarget) {
-                pickerTarget.value = selectedAsset.path;
+                // SS-1797: a field may store the library reference instead of
+                // the file path (the blog signature keeps "asset:N", so two
+                // graphics that share a path are never confused). Opt-in; every
+                // other caller still receives the path.
+                pickerTarget.value = pickerTarget.dataset.pickerValue === 'asset-ref'
+                    ? 'asset:' + selectedAsset.id
+                    : selectedAsset.path;
                 var fieldPreview = document.getElementById(pickerTarget.dataset.previewTarget || '');
                 if (fieldPreview) {
                     fieldPreview.innerHTML = '<img src="' + baseUrl + selectedAsset.path + '" alt="">';

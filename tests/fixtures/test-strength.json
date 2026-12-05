@@ -265,6 +265,11 @@
             2
         ]
     },
+    "asset-picker-field-modes.test.js": {
+        "assertions": 18,
+        "predicates": 9,
+        "thresholds": []
+    },
     "asset-caption-lightbox-regression.php": {
         "assertions": 15,
         "predicates": 7,
@@ -3058,10 +3063,9 @@
         ]
     },
     "signature-site-graphics-regression.php": {
-        "assertions": 60,
-        "predicates": 30,
+        "assertions": 72,
+        "predicates": 46,
         "thresholds": [
-            2,
             2,
             2,
             601
