@@ -33,6 +33,12 @@ $fixtures = [
     'single quotes' => "define('SNAPSMACK_VERSION_CODENAME', 'OLD');",
     'double quotes (shipping form)' => 'define("SNAPSMACK_VERSION_CODENAME", "OLD");',
     'mixed quotes and spacing' => 'define ( "SNAPSMACK_VERSION_CODENAME" , \'OLD\' );',
+    // SS-1127 acceptance: a site that ALREADY carries two defines (left by the
+    // old single-quote-only test) is repaired by the next update, not left
+    // with the "already defined" warning. Indented and CRLF forms too.
+    'already carries a duplicate' => 'define("SNAPSMACK_VERSION_CODENAME", "OLD");' . "\n" . 'define("SNAPSMACK_VERSION_CODENAME", "OLDER");',
+    'duplicate, mixed quotes, indented' => "define('SNAPSMACK_VERSION_CODENAME', 'OLD');\n    define(\"SNAPSMACK_VERSION_CODENAME\", \"OLDER\");",
+    'duplicate with CRLF line endings' => "define(\"SNAPSMACK_VERSION_CODENAME\", \"OLD\");\r\ndefine(\"SNAPSMACK_VERSION_CODENAME\", \"OLDER\");",
     'no codename yet' => '',
 ];
 try {

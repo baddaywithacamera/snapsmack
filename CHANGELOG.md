@@ -17,6 +17,10 @@
 
 - **Review Duplicates** in Manage Archive no longer offers two different photos as copies of each other just because they share a title and neither has a capture date. Same-title photos are only called duplicates when they also share a real date. (SS-1624)
 
+### Updating
+
+- **A site whose settings file already held the release name twice is repaired by the next update.** An older updater could write a second copy of that line, after which PHP printed an "already defined" warning on every page (and PHP 9 will refuse to run it). The update now keeps exactly one. (SS-1127)
+
 ### Skins and reading
 
 - Settings you save now take effect on every skin. On the newer skins, image fade-in speed (including no fade), how far ahead images start loading, which side the archive calendar opens from and how many months it shows, the site mode and the home-screen app setup were saved but ignored. A calendar with no month count saved shows one month, as the admin screen says. (SS-1042, SS-1290)
