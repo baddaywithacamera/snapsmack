@@ -37,6 +37,8 @@
 - **Photos open from the keyboard.** In long posts and anywhere else a photo opens in the viewer, you can now reach each photo with Tab and open it with Enter or Space. A photo inside a link opens the same way with Enter. Opening a photo with Space on a single-photo page no longer also jumps to the previous photo. Closing the viewer puts you back on the same photo. (SS-1143)
 
 - The **floating like button** is back on photo pages for skins that had one, including TRUE GRIT. It went missing when those skins moved to the newer layout. Each skin asks for it in its own settings file, so it appears once that skin's next version is installed. (SS-1182)
+
+- **Columns in long posts now lay out side by side.** A [columns] block of images in a long-form post stacked down the page, each image the full width of the post, on ALFRED, COMRADE, STANLEY and WRITING WITH IMPACT. (SS-1793)
 - In TRUE GRIT, archive search is readable in both palettes and shows a visible outline when focused with the keyboard. (SS-1715)
 - **TELEGRAM 0.1.14** now applies saved appearance settings, including its accent colour and post content width. (SS-1086)
 - **STANLEY 0.3.5** shows the image chosen for a static page, at the size, position and shadow set in the Page Manager, as ALFRED already does. (SS-1745)

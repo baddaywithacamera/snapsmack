@@ -851,6 +851,16 @@ function snapsmack_assets_required_by_content(array $response): array
     if (strpos($haystack, 'data-lightbox-src') !== false || $hasMosaic) {
         $scripts[] = 'asset:public:ss-engine-lightbox';
     }
+    // SS-1793. A [columns] block renders as <div class="snapsmack-columns
+    // cols-N"> and is laid out ONLY by assets/css/columns.css. Static pages
+    // already carry it (snapsmack_public_parse_page_content, the PIXHELLATED
+    // Cameras page); long-form posts on strict skins did not, so the columns
+    // stacked and each [img:…|100] filled the whole post width -- measured on
+    // Sean's "It started with a rant" (ALFRED, 1015D, Codex 12955-12957).
+    // Matched in the rendered markup or in the raw shortcode.
+    if (preg_match('/class="snapsmack-columns\b/', $haystack) === 1 || stripos($haystack, '[columns') !== false) {
+        $styles[] = 'asset:public:columns';
+    }
     return ['scripts' => $scripts, 'styles' => $styles];
 }
 
