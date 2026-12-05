@@ -13,31 +13,29 @@
 <header class="pg-top-bar"><a class="pg-top-bar-btn pg-back-btn" href="<?php echo snap_route_url('home'); ?>" aria-label="Back">&#x2039;</a><span class="pg-top-bar-title">Post</span><span class="pg-top-bar-btn" aria-hidden="true">&#x2026;</span></header>
 <article class="h-entry"><div class="pg-post-author"><?php if (!empty($view['site']['avatar_url'])): ?><?php if (!empty($view['response']['about_url'])): ?><a class="pg-post-avatar" href="<?php echo snap_escape_url($view['response']['about_url']); ?>" aria-label="About"><?php else: ?><span class="pg-post-avatar"><?php endif; ?><img src="<?php echo snap_escape_url($view['site']['avatar_url']); ?>" alt=""><?php if (!empty($view['response']['about_url'])): ?></a><?php else: ?></span><?php endif; ?><?php else: ?><span class="pg-post-avatar-placeholder"></span><?php endif; ?><div class="pg-post-author-info"><span class="pg-post-author-name p-author"><?php echo snap_escape_html($view['site']['site_name']); ?></span><span class="pg-post-author-sub p-name"><?php echo snap_escape_html($view['response']['item']['img_title'] ?? $view['response']['item']['title'] ?? ''); ?></span></div></div>
 <div class="pg-post-image-wrap"><?php if (!empty($view['response']['item']['img_file']) || !empty($view['response']['item']['featured_image_path'])): ?><?php echo snap_render_html(snap_render_component('image',['url'=>$view['response']['item']['img_file'] ?? $view['response']['item']['featured_image_path'],'alt'=>$view['response']['item']['img_alt'] ?? $view['response']['item']['img_title'] ?? '','class'=>'pg-post-image u-photo'])); ?><?php endif; ?></div>
-<?php if (!empty($view['response']['photo_social']['likes_enabled']) || !empty($view['response']['photo_social']['comments_enabled'])): ?>
-    <div class="pg-action-bar">
-        <?php if (!empty($view['response']['photo_social']['likes_enabled'])): ?>
-            <button class="pg-action-btn pg-like-btn<?php if (!empty($view['response']['photo_social']['liked'])): ?> liked<?php endif; ?>"
-                    id="pg-like-btn" type="button"
-                    data-image-id="<?php echo snap_escape_attr($view['response']['photo_social']['like_target_id'] ?? ''); ?>"
-                    data-liked="<?php if (!empty($view['response']['photo_social']['liked'])): ?>1<?php else: ?>0<?php endif; ?>"
-                    aria-label="<?php echo snap_escape_attr($view['response']['photo_social']['like_label'] ?? 'Like'); ?>">
-                <svg class="pg-heart-outline" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
-                </svg>
-                <svg class="pg-heart-filled" width="26" height="26" viewBox="0 0 24 24" fill="#ED4956" stroke="#ED4956" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
-                </svg>
-            </button>
-        <?php endif; ?>
-        <?php if (!empty($view['response']['photo_social']['comments_enabled'])): ?>
-            <button class="pg-action-btn pg-comment-btn" id="pg-comment-btn" type="button" aria-label="Comment">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                </svg>
-            </button>
-        <?php endif; ?>
-    </div>
-<?php endif; ?>
+<div class="pg-action-bar">
+    <?php if (!empty($view['response']['photo_social']['likes_enabled'])): ?>
+        <button class="pg-action-btn pg-like-btn<?php if (!empty($view['response']['photo_social']['liked'])): ?> liked<?php endif; ?>"
+                id="pg-like-btn" type="button"
+                data-image-id="<?php echo snap_escape_attr($view['response']['photo_social']['like_target_id'] ?? ''); ?>"
+                data-liked="<?php if (!empty($view['response']['photo_social']['liked'])): ?>1<?php else: ?>0<?php endif; ?>"
+                aria-label="<?php echo snap_escape_attr($view['response']['photo_social']['like_label'] ?? 'Like'); ?>">
+            <svg class="pg-heart-outline" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+            <svg class="pg-heart-filled" width="26" height="26" viewBox="0 0 24 24" fill="#ED4956" stroke="#ED4956" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+        </button>
+    <?php endif; ?>
+    <?php if (!empty($view['response']['photo_social']['comments_enabled'])): ?>
+        <button class="pg-action-btn pg-comment-btn" id="pg-comment-btn" type="button" aria-label="Comment">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+        </button>
+    <?php endif; ?>
+</div>
 <?php if (!empty($view['response']['photo_social']['likes_enabled'])): ?>
     <div class="pg-like-count" id="pg-like-count"><?php if (!empty($view['response']['photo_social']['like_count'])): ?><?php echo snap_escape_html($view['response']['photo_social']['like_count_display'] ?? ''); ?><?php endif; ?></div>
 <?php endif; ?>
