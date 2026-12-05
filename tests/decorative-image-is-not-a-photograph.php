@@ -128,6 +128,29 @@ $check('and the word is not swallowed as something else',
 $check('an unknown trailing word does not make an image decorative',
     !str_contains($p->parseContent('[img:7|ornamental]'), 'snap-decorative'));
 
+// THE VISIBLE PHOTO COUNT (Codex 13128). The SMACKTALK page and post builders
+// counted every <img>, so a page with one photograph and one decorative mark
+// said "2 photos" on TILEZ. The count is run on the SAME rendered markup the
+// builders count: the parser output, and the sanitised form of it.
+require_once __DIR__ . '/../core/smacktalk-public-controller.php';
+$page = $p->parseContent("[img:7]\n\n[img:7|small|left|30|decorative]");
+$check('THE COUNT: one photograph and one decorative mark count as ONE photo',
+    snapsmack_smacktalk_photo_count($page) === 1);
+$check('and the same after the public HTML sanitiser',
+    snapsmack_smacktalk_photo_count((string)snapsmack_trusted_html($page)) === 1);
+$check('two ordinary photographs still count as two',
+    snapsmack_smacktalk_photo_count($p->parseContent("[img:7]\n\n[img:24]")) === 2);
+$check('a page of only decorative marks counts zero photos',
+    snapsmack_smacktalk_photo_count($p->parseContent('[img:7|decorative] [img:24|decorative]')) === 0);
+$check('mosaic members still count, as before',
+    snapsmack_smacktalk_photo_count('<div class="snap-mosaic" data-mosaic="[{&quot;id&quot;:1},{&quot;id&quot;:2},{&quot;id&quot;:3}]"></div>') === 3);
+$check('a single-quoted class attribute is recognised too',
+    snapsmack_smacktalk_photo_count("<img src='a.jpg' class='x snap-decorative-img'><img src='b.jpg'>") === 1);
+$ctl = (string)file_get_contents(__DIR__ . '/../core/smacktalk-public-controller.php');
+$check('both builders count through the one function, and neither counts raw <img> tags any more',
+    substr_count($ctl, '$photo_count = snapsmack_smacktalk_photo_count($rendered);') === 2
+    && !str_contains($ctl, "\$photo_count = preg_match_all('/<img\\b/i', \$rendered);"));
+
 echo (count($fails) ? "\nFAIL" : "\nPASS")
    . ": a decorative image is not treated as a photograph (SS-1356)\n";
 exit(count($fails) ? 1 : 0);
