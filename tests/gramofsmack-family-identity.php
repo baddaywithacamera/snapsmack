@@ -92,6 +92,13 @@ foreach (glob("$root/skins/*/manifest.json") as $mf) {
     $skin = basename(dirname($mf));
     $json = json_decode((string)@file_get_contents($mf), true);
     $modes = (array)($json['modes'] ?? $json['site_modes'] ?? []);
+    // A phone-only skin is not a member of the desktop family. PHOTOGRAM is the
+    // mobile default for GRAMOFSMACK and SMACKONEOUT installs (Sean, 5 Dec
+    // 2026, room 13294) and declares both modes for that reason; the phone
+    // skins are handled individually and kept out of desktop rules (AGENTS.md),
+    // so it is not asked to carry the desktop masthead. The same flag the
+    // updater already uses to tell them apart.
+    if (!empty($json['features']['mobile_only'])) continue;
     if (in_array('carousel', $modes, true) && !in_array($skin, $FAMILY, true)) {
         $fail[] = "$skin declares the carousel mode but is not in the GRAMOFSMACK roster "
                 . "in this file. Add it and make its masthead match, or stop declaring carousel.";
