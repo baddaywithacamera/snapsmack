@@ -3950,6 +3950,11 @@
             4
         ]
     },
+    "wall-first-paint-justified-regression.php": {
+        "assertions": 10,
+        "predicates": 12,
+        "thresholds": []
+    },
     "wall-reserved-space-browser.cjs": {
         "assertions": 0,
         "predicates": 6,
