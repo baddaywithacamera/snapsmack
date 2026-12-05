@@ -57,6 +57,14 @@ $check('a 3 s failsafe reveals them if the engine never runs',
 $check('they fade in once the engine has placed them, and simply appear under reduced motion',
     str_contains($code, 'animation: ss-wall-fade-in 260ms ease-out;')
     && (bool)preg_match('~@media \(scripting: enabled\) and \(prefers-reduced-motion: reduce\)\s*\{\s*\.ss-scroll-wall\[data-wall-ready\] \.ss-masonry-item\s*\{\s*animation:\s*none;~', $code));
+$check('a tile with keyboard focus is visible at once, waiting or fading in, with no animation (Codex 12964)',
+    (bool)preg_match('~\.ss-scroll-wall \.ss-masonry-item:focus,\s*\.ss-scroll-wall \.ss-masonry-item:focus-within\s*\{\s*opacity:\s*1;\s*animation:\s*none;\s*\}~', $code));
+// The focus rule must come AFTER the fade rules inside the same block, or the
+// fade's own declarations would win the tie on order.
+$fadeAt = strpos($code, 'animation: ss-wall-fade-in 260ms ease-out;');
+$focusAt = strpos($code, '.ss-masonry-item:focus-within');
+$check('and it is declared after the waiting and fade-in rules, so it wins',
+    $fadeAt !== false && $focusAt !== false && $focusAt > $fadeAt);
 $js = (string)file_get_contents($root . '/assets/js/ss-engine-rows.js');
 $check('the engine still announces itself with data-wall-ready, which every rule above keys on',
     str_contains($js, "grid.setAttribute('data-wall-ready', '1');"));
