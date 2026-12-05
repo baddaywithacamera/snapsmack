@@ -60,6 +60,17 @@ function snapsmack_public_engine_config(array $settings, string $base_url): arra
     // Archive Appearance settings regardless of whether the skin lists
     // smack-calendar in require_scripts. The JS only reads this if it's
     // loaded; no harm if it's not.
+    // SS-1790. The Community Dock corner, so a photo viewer (GLIDE's wall
+    // viewer) can put its heart where the floating like sits instead of on
+    // the photograph. Same setting, allowlist and default as
+    // core/community-dock.php.
+    $dockCorner = (string)($settings['community_dock_position'] ?? 'bottom-right');
+    if (!in_array($dockCorner, ['top-left', 'top-right', 'bottom-left', 'bottom-right',
+            'left-top', 'left-bottom', 'right-top', 'right-bottom'], true)) {
+        $dockCorner = 'bottom-right';
+    }
+    $config['communityDock'] = ['position' => $dockCorner];
+
     $config['calendar'] = [
         'side'      => $settings['calendar_side']       ?? 'right',
         'months'    => (int)($settings['calendar_months']     ?? 1),
