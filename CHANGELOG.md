@@ -24,6 +24,7 @@
 
 - In TRUE GRIT, archive search is readable in both palettes and shows a visible outline when focused with the keyboard. (SS-1715)
 - **TELEGRAM 0.1.14** now applies saved appearance settings, including its accent colour and post content width. (SS-1086)
+- **STANLEY 0.3.5** shows the image chosen for a static page, at the size, position and shadow set in the Page Manager, as ALFRED already does. (SS-1745)
 
 ## 0.7.1015D — opened
 
