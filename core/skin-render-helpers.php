@@ -719,7 +719,9 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
         $html = '<a class="ss-masonry-item" href="' . snap_escape_url($href) . '" title="'
             . snap_escape_attr($item['img_title'] ?? '') . '"'
             . ($tileW > 0 && $tileH > 0
-                ? ' style="aspect-ratio:' . $tileW . '/' . $tileH . '"'
+                // --asp (SS-1046): the same shape as a plain number, so the
+                // parse-time fallback can grow each tile in proportion to it.
+                ? ' style="aspect-ratio:' . $tileW . '/' . $tileH . ';--asp:' . round($tileW / $tileH, 4) . '"'
                 : '')
             . '>';
         if ($thumb !== '') {
