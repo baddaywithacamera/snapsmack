@@ -1666,6 +1666,13 @@
         "predicates": 16,
         "thresholds": []
     },
+    "longform-image-caption-toggle.test.js": {
+        "assertions": 18,
+        "predicates": 9,
+        "thresholds": [
+            8
+        ]
+    },
     "longform-img-button-post-photos.test.js": {
         "assertions": 36,
         "predicates": 9,
