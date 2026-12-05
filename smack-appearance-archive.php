@@ -107,7 +107,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_archive_appearan
         $_POST['settings']['archive_layout'] = $_def;
 
         // Coerce checkboxes to '0'/'1'.
-        foreach (['archive_show_layout_toggle', 'archive_calendar_enabled', 'archive_calendar_default_open', 'masonry_use_thumbs'] as $_k) {
+        foreach (['archive_show_layout_toggle', 'archive_calendar_enabled', 'archive_calendar_default_open', 'masonry_use_thumbs',
+                  'archive_view_thumbs_enabled', 'archive_view_masonry_enabled'] as $_k) {   // SS-1290: per-site views
             $_POST['settings'][$_k] = empty($_POST['settings'][$_k]) ? '0' : '1';
         }
 
@@ -278,6 +279,10 @@ $show_layout_toggle    = isset($settings['archive_show_layout_toggle'])
                           ? !empty($settings['archive_show_layout_toggle'])
                           : true;
 $calendar_enabled      = !empty($settings['archive_calendar_enabled']);
+// SS-1290 (PM 13382): per-site Thumbs and Masonry. ON unless '0' is stored,
+// so a site that never saved this form keeps both views.
+$view_thumbs_on        = (string)($settings['archive_view_thumbs_enabled'] ?? '1') !== '0';
+$view_masonry_on       = (string)($settings['archive_view_masonry_enabled'] ?? '1') !== '0';
 $calendar_default_open = !empty($settings['archive_calendar_default_open']);
 $calendar_months       = max(1, min(6, (int)($settings['calendar_months'] ?? 1)));
 if ($collections_rows !== 2) $collections_rows = 1;
@@ -378,6 +383,22 @@ if (!isset($size_steps[$current_size])) $current_size = 'm';
                         <option value="cropped" <?php echo $thumb_style === 'cropped' ? 'selected' : ''; ?>>NATURAL ASPECT (DEFAULT)</option>
                         <option value="square"  <?php echo $thumb_style === 'square'  ? 'selected' : ''; ?>>SQUARE CROP (1:1)</option>
                     </select>
+                </div>
+
+                <div class="lens-input-wrapper">
+                    <label>ARCHIVE VIEWS</label>
+                    <label class="toggle-row">
+                        <span class="toggle-label">THUMBS</span>
+                        <span class="toggle-desc">Offer the thumbnail grid on this site.</span>
+                        <input type="hidden"   name="settings[archive_view_thumbs_enabled]" value="0">
+                        <input type="checkbox" name="settings[archive_view_thumbs_enabled]" value="1" <?php echo $view_thumbs_on ? 'checked' : ''; ?>>
+                    </label>
+                    <label class="toggle-row">
+                        <span class="toggle-label">MASONRY</span>
+                        <span class="toggle-desc">Offer the masonry wall on this site, on skins that have one. With one view left, visitors see no toggle. If both are off, the grid stays.</span>
+                        <input type="hidden"   name="settings[archive_view_masonry_enabled]" value="0">
+                        <input type="checkbox" name="settings[archive_view_masonry_enabled]" value="1" <?php echo $view_masonry_on ? 'checked' : ''; ?>>
+                    </label>
                 </div>
 
                 <div class="lens-input-wrapper">

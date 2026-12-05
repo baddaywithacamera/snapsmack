@@ -254,6 +254,14 @@
             2
         ]
     },
+    "archive-view-switches-regression.php": {
+        "assertions": 12,
+        "predicates": 3,
+        "thresholds": [
+            2,
+            2
+        ]
+    },
     "asset-caption-lightbox-regression.php": {
         "assertions": 15,
         "predicates": 7,
