@@ -133,6 +133,15 @@ $check(count($cssInPhp) <= $CSS_IN_PHP_BUDGET,
     'CSS declarations are being assembled in PHP (' . count($cssInPhp) . ', budget '
     . $CSS_IN_PHP_BUDGET . '): ' . implode(' | ', array_slice($cssInPhp, 0, 6)));
 
+/** "0.3.3" -> "0.3.4". Null for anything that is not dotted numbers. */
+function agreed_rules_next_patch(string $version): ?string
+{
+    if (!preg_match('/^\d+(\.\d+)*$/', $version)) return null;
+    $parts = explode('.', $version);
+    $parts[count($parts) - 1] = (string)((int)end($parts) + 1);
+    return implode('.', $parts);
+}
+
 /* ── RULE 3 ───────────────────────────────────────────────────────────────
  * A changed skin file must carry a version bump, or it never reaches a site.
  * Skins install BY VERSION. Editing a skin and leaving its version alone
@@ -142,6 +151,7 @@ $lastTag = trim((string)@shell_exec('git -C ' . escapeshellarg($root) . ' descri
 if ($lastTag !== '') {
     require_once __DIR__ . '/fixtures/published-skin-content.inc';
     $published = json_decode((string)file_get_contents(__DIR__ . '/fixtures/published-skin-content.json'), true, flags: JSON_THROW_ON_ERROR);
+    $publishedVersions = json_decode((string)file_get_contents(__DIR__ . '/fixtures/published-skin-versions.json'), true, flags: JSON_THROW_ON_ERROR);
     $changed = (string)@shell_exec('git -C ' . escapeshellarg($root)
         . ' diff --name-only ' . escapeshellarg($lastTag) . ' -- skins/ 2>/dev/null');
     $touched = [];
@@ -171,6 +181,17 @@ if ($lastTag !== '') {
             continue;
         }
         if (in_array('manifest.json', $files, true)) continue;   // version may have moved
+        // PM ruling 13433: a skin renumbered DOWN to the next version after its
+        // last PUBLISHED one still carries a bump. The last tag may already hold
+        // that number unpublished (STANLEY: 1015D said 0.3.4, the registry has
+        // 0.3.3), so "manifest not touched since the tag" is not "no bump". This
+        // applies ONLY to a skin whose published version is recorded in
+        // published-skin-versions.json, and only at exactly published + 1.
+        $pubVersion = $publishedVersions[$slug]['version'] ?? null;
+        if (is_string($pubVersion)
+            && ($manifest['version'] ?? null) === agreed_rules_next_patch($pubVersion)) {
+            continue;
+        }
         $check(false, $slug . ' has changed files since ' . $lastTag . ' ('
             . implode(', ', $files) . ') but its manifest.json was not touched. '
             . 'Skins install by version: without a bump this change reaches no site.');

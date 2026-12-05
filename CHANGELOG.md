@@ -59,7 +59,7 @@
 - **PHOTOGRAM 2.0.34**: the like and comment buttons on a photo page work again. Since the newer page format, the heart and the comment icon on PHOTOGRAM photo pages did nothing and the comment sheet was missing. The heart, its count, the comment icon and the comment sheet are back as PHOTOGRAM 2.0.18 had them, and each button follows your site's likes and comments switches. (SS-1635)
 - **TELEGRAM 0.1.14** now applies saved appearance settings, including its accent colour and post content width. (SS-1086)
 - **RATIONAL GEO 0.7.48** no longer covers the map behind a photo's Info text with a solid panel; the map shows through again, and Comments keep their panel. (SS-1782)
-- **STANLEY 0.3.5** shows the image chosen for a static page, at the size, position and shadow set in the Page Manager, as ALFRED already does. (SS-1745)
+- **STANLEY 0.3.4** also shows the image chosen for a static page, at the size, position and shadow set in the Page Manager, as ALFRED already does. (SS-1745)
 
 ## 0.7.1015D — opened
 
