@@ -34,6 +34,14 @@ if (!$img) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['new_image'])) {
     if ($_FILES['new_image']['error'] === UPLOAD_ERR_OK) {
         $tmp = $_FILES['new_image']['tmp_name'];
+        // SS-1151 (PM 13292): the shared admission check before this page opens
+        // or stores the file -- real JPEG/PNG/WebP/GIF content, at most 16 MP. This page had no
+        // type check at all and decoded whatever it was given.
+        require_once __DIR__ . '/core/image-admit.php';
+        $swap_admit = snapsmack_image_admit($tmp);
+        if (empty($swap_admit['ok'])) {
+            die(htmlspecialchars($swap_admit['error']));
+        }
         $mime = mime_content_type($tmp);
 
         // Collect manual metadata overrides from the interface.
@@ -196,7 +204,7 @@ include 'core/sidebar.php';
                         <div class="file-upload-wrapper">
                             <div class="file-custom-btn">CHOOSE FILE</div>
                             <div class="file-name-display" id="file-name-text">Waiting for input...</div>
-                            <input type="file" name="new_image" id="file-input" required>
+                            <input type="file" name="new_image" id="file-input" required data-snap-scaledown>
                         </div>
                     </div>
                     <div class="lens-input-wrapper">

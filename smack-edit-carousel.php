@@ -422,6 +422,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $target_path   = $full_dir . '/' . $new_file_name;
             $db_path       = $rel_dir  . '/' . $new_file_name;
 
+            // SS-1151 (PM 13292): the shared admission check before this page stores
+            // the file -- real JPEG/PNG/WebP/GIF content, at most 16 MP. This page's
+            // own allowed types still apply as before.
+            require_once __DIR__ . '/core/image-admit.php';
+            if (empty(snapsmack_image_admit($tmp_name)['ok'])) continue;
             if (!move_uploaded_file($tmp_name, $target_path)) continue;
 
             // EXIF extraction
@@ -1067,7 +1072,7 @@ include 'core/sidebar.php';
             </div>
 
             <!-- Add-more section (collapsed by default) -->
-            <div id="ce-add-zone" style="display:none; border-top:1px dashed var(--border, #444); padding-top:20px; margin-top:4px;">
+            <div id="ce-add-zone" data-snap-scaledown style="display:none; border-top:1px dashed var(--border, #444); padding-top:20px; margin-top:4px;">
                 <input type="file" id="ce-file-input" accept="image/jpeg,image/png,image/webp" multiple style="display:none;">
                 <div id="ce-drop-zone" class="cp-drop-zone">
                     <div class="cp-drop-icon">⊕</div>

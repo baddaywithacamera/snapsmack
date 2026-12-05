@@ -70,6 +70,8 @@ if ($resource === 'upload' && $method === 'POST') {
     if (!preg_match('/\.jpe?g$/',$name)) $name.='.jpg';
     $name=date('YmdHis').'-'.bin2hex(random_bytes(4)).'-'.substr($name,-100);
     $dest=$dir.'/'.$name;
+    // SS-1151 (PM 13292): the shared admission check before the file is stored.
+    require_once __DIR__.'/image-admit.php';$stu_admit=snapsmack_image_admit($f['tmp_name']);if(empty($stu_admit['ok']))stu_error($stu_admit['error'],422);
     if (!move_uploaded_file($f['tmp_name'],$dest)) stu_error('The photograph could not be saved.',500);
     stu_reply(['ok'=>true,'path'=>'img_uploads/'.$ym.'/'.$name]);
 }

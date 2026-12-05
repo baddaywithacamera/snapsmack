@@ -446,6 +446,7 @@ class SnapSmackRecovery {
         $in_place = 0;
         $missing  = 0;
         $blocked  = 0;
+        $refused  = 0;   // SS-1806: real path, but not an admissible image
         $errors   = [];
 
         $images = $this->pdo->query("SELECT id, img_file FROM snap_images ORDER BY id")->fetchAll();
@@ -489,6 +490,18 @@ class SnapSmackRecovery {
                         }
                     }
 
+                    // SS-1806: a restored photo passes the same admission check
+                    // as an upload (content type, header size, 16 MP) BEFORE it
+                    // is copied. A refused file is listed with its reason and
+                    // the run carries on.
+                    $admit = $this->admitImage($flat_file);
+                    if (empty($admit['ok'])) {
+                        $refused++;
+                        $errors[] = "Refused {$basename}: " . $admit['error'];
+                        $this->streamProgress('REFUSED: ' . htmlspecialchars($basename) . ' (' . $admit['error'] . ')', 'error');
+                        continue;
+                    }
+
                     // Copy file to correct location (copy, not move — preserve source)
                     if (copy($flat_file, $abs_path)) {
                         $restored++;
@@ -507,7 +520,7 @@ class SnapSmackRecovery {
         // 'blocked' IS REPORTED, not swallowed. A restore that refused to write
         // something must say so: a silent refusal looks identical to a file
         // that was never in the kit, and the owner needs to know the difference.
-        return compact('restored', 'in_place', 'missing', 'blocked', 'errors');
+        return compact('restored', 'in_place', 'missing', 'blocked', 'refused', 'errors');
     }
 
     // =================================================================
@@ -582,7 +595,9 @@ class SnapSmackRecovery {
                 }
                 list($w, $h) = $dimensions;
 
-                $mime = mime_content_type($file);
+                // getimagesize() already read the type from the header; the
+                // fileinfo function is not on every host (SS-1806).
+                $mime = (string)($dimensions['mime'] ?? '');
                 $src = $this->loadImage($file, $mime);
                 if (!$src) {
                     $errors[] = "Unsupported format: " . basename($file);
@@ -666,12 +681,14 @@ class SnapSmackRecovery {
         $in_place = 0;
         $missing  = 0;
         $blocked  = 0;
+        $refused  = 0;   // SS-1806: real path, but not an admissible image
+        $errors   = [];
 
         try {
             $assets = $this->pdo->query("SELECT id, asset_path FROM snap_assets ORDER BY id")->fetchAll();
         } catch (PDOException $e) {
             $this->streamProgress("snap_assets table not found — skipping media assets.", 'warn');
-            return compact('restored', 'in_place', 'missing', 'blocked');
+            return compact('restored', 'in_place', 'missing', 'blocked', 'refused', 'errors');
         }
 
         foreach ($assets as $asset) {
@@ -696,6 +713,14 @@ class SnapSmackRecovery {
             if ($flatDir) {
                 $flat_file = rtrim($flatDir, '/') . '/' . basename($asset['asset_path']);
                 if (file_exists($flat_file)) {
+                    // SS-1806: same admission check as a Media Library upload.
+                    $admit = $this->admitImage($flat_file);
+                    if (empty($admit['ok'])) {
+                        $refused++;
+                        $errors[] = 'Refused ' . basename($asset['asset_path']) . ': ' . $admit['error'];
+                        $this->streamProgress('REFUSED ASSET: ' . htmlspecialchars(basename($asset['asset_path'])) . ' (' . $admit['error'] . ')', 'error');
+                        continue;
+                    }
                     $target_dir = dirname($abs_path);
                     if (!is_dir($target_dir)) { @mkdir($target_dir, 0755, true); }
                     if (copy($flat_file, $abs_path)) {
@@ -725,7 +750,7 @@ class SnapSmackRecovery {
             }
         }
 
-        return compact('restored', 'in_place', 'missing', 'blocked');
+        return compact('restored', 'in_place', 'missing', 'blocked', 'refused', 'errors');
     }
 
     // =================================================================
@@ -738,10 +763,13 @@ class SnapSmackRecovery {
      * @return array{restored: int, in_place: int, missing: int}
      */
     public function restoreBranding(?string $flatDir = null): array {
+        require_once __DIR__ . '/image-admit.php';
         $restored = 0;
         $in_place = 0;
         $missing  = 0;
         $blocked  = 0;
+        $refused  = 0;   // SS-1806: real path, but not an admissible image
+        $errors   = [];
 
         $keys = ['header_logo_url', 'favicon_url', 'site_logo'];
 
@@ -774,9 +802,22 @@ class SnapSmackRecovery {
             if ($flatDir) {
                 $flat_file = rtrim($flatDir, '/') . '/' . basename($rel_path);
                 if (file_exists($flat_file)) {
+                    // SS-1806: exactly what Global Vibe would accept for this
+                    // setting today, no wider and no narrower. An SVG is
+                    // restored as its sanitised text, never copied raw.
+                    $admit = snapsmack_branding_admit($flat_file, $key);
+                    if (empty($admit['ok'])) {
+                        $refused++;
+                        $errors[] = "Refused branding {$key}: " . $admit['error'];
+                        $this->streamProgress("REFUSED BRANDING: {$key} (" . $admit['error'] . ')', 'error');
+                        continue;
+                    }
                     $target_dir = dirname($abs_path);
                     if (!is_dir($target_dir)) { @mkdir($target_dir, 0755, true); }
-                    if (copy($flat_file, $abs_path)) {
+                    $written = $admit['svg'] !== null
+                        ? (@file_put_contents($abs_path, $admit['svg'], LOCK_EX) !== false)
+                        : copy($flat_file, $abs_path);
+                    if ($written) {
                         $restored++;
                         $this->streamProgress("RESTORED BRANDING: {$key} → " . basename($rel_path), 'ok');
                         continue;
@@ -788,7 +829,7 @@ class SnapSmackRecovery {
             $this->streamProgress("MISSING BRANDING: {$key} → " . htmlspecialchars($rel_path), 'warn');
         }
 
-        return compact('restored', 'in_place', 'missing', 'blocked');
+        return compact('restored', 'in_place', 'missing', 'blocked', 'refused', 'errors');
     }
 
     // =================================================================
@@ -1063,6 +1104,18 @@ class SnapSmackRecovery {
             if (!is_dir($targetDir)) {
                 if (!@mkdir($targetDir, 0755, true)) {
                     $result['errors'][] = "Cannot create directory: {$targetDir}";
+                    continue;
+                }
+            }
+
+            // SS-1806: a photo or media file in a kit passes the upload
+            // admission check before it is copied, as an upload would.
+            if (str_starts_with($relTarget, 'img_uploads/') || str_starts_with($relTarget, 'media_assets/')
+                || in_array(strtolower(pathinfo($relTarget, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)) {
+                $admit = $this->admitImage($sourcePath);
+                if (empty($admit['ok'])) {
+                    $result['errors'][] = "Refused {$restoreTo}: " . $admit['error'];
+                    $this->streamProgress('REFUSED: ' . htmlspecialchars($restoreTo) . ' (' . $admit['error'] . ')', 'warn');
                     continue;
                 }
             }
@@ -1384,7 +1437,19 @@ class SnapSmackRecovery {
     // HELPERS
     // =================================================================
 
+    /** SS-1806: the shared upload admission check, for files about to be restored. */
+    private function admitImage(string $path): array {
+        require_once __DIR__ . '/image-admit.php';
+        return snapsmack_image_admit($path);
+    }
+
     private function loadImage(string $path, string $mime) {
+        // SS-1151: never hand GD an image over the 16 MP ceiling.
+        require_once __DIR__ . '/image-admit.php';
+        if (!snapsmack_image_pixels_ok($path)) return false;
+        // A host without GD reports "Unsupported format" for the file rather
+        // than dying on an undefined function part-way through a restore.
+        if (!function_exists('imagecreatefromjpeg')) return false;
         return match($mime) {
             'image/jpeg' => @imagecreatefromjpeg($path),
             'image/png'  => @imagecreatefrompng($path),

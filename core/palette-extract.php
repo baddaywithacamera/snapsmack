@@ -36,6 +36,12 @@ function snapsmack_extract_palette(string $image_path, int $count = 5): array {
         return [];
     }
 
+    // SS-1151: never hand GD an image over the 16 MP ceiling (core/image-admit.php).
+    require_once __DIR__ . '/image-admit.php';
+    if (!snapsmack_image_pixels_ok($image_path)) {
+        return [];
+    }
+
     // Load image based on file type
     $mime_type = mime_content_type($image_path);
     $image = null;

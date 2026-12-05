@@ -79,6 +79,12 @@ if (!function_exists('trigram_slice_image')) {
         }
         [$w, $h] = $info;
         $mime = $info['mime'] ?? '';
+        // SS-1151: never hand GD an image over the 16 MP ceiling (core/image-admit.php).
+        require_once __DIR__ . '/image-admit.php';
+        $too_big = null;
+        if (!snapsmack_image_pixels_ok($src_path, $too_big)) {
+            return ['ok' => false, 'error' => $too_big];
+        }
 
         switch ($mime) {
             case 'image/jpeg':
