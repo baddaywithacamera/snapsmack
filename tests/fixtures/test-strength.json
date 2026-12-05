@@ -1326,6 +1326,16 @@
         "predicates": 9,
         "thresholds": []
     },
+    "gyss-metadata-edits-are-audited-regression.php": {
+        "assertions": 28,
+        "predicates": 12,
+        "thresholds": [
+            2,
+            5,
+            7,
+            40
+        ]
+    },
     "gyss-media-url-regression.php": {
         "assertions": 3,
         "predicates": 4,

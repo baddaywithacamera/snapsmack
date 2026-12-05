@@ -1078,6 +1078,23 @@ CREATE TABLE IF NOT EXISTS `snap_gyss_delete_audit` (
   KEY `idx_gyss_delete_when` (`deleted_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- SS-1070: GYSS scoped-key metadata edits -- who changed which photograph, and
+-- what it was before. Also created on first use by core/gyss-metadata-audit.php.
+CREATE TABLE IF NOT EXISTS `snap_gyss_metadata_audit` (
+  `id`          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `batch_id`    CHAR(32) NOT NULL,
+  `key_id`      INT UNSIGNED NOT NULL,
+  `user_id`     INT UNSIGNED NOT NULL,
+  `image_id`    INT UNSIGNED NOT NULL,
+  `before_json` MEDIUMTEXT NOT NULL,
+  `after_json`  MEDIUMTEXT NOT NULL,
+  `changed_at`  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_gyss_meta_image` (`image_id`),
+  KEY `idx_gyss_meta_when` (`changed_at`),
+  KEY `idx_gyss_meta_batch` (`batch_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 
 -- ─── BUCKETS ──────────────────────────────────────────────────────────────────
 -- A post's working set of Gallery photos: "these are the photos I am writing
