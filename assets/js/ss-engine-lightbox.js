@@ -154,8 +154,13 @@ function _lbBuildOverlay() {
     document.body.appendChild(_lbOverlay);
 }
 
+// SS-1143: whoever opened the viewer gets focus back when it closes, so a
+// keyboard reader returns to the photograph instead of the top of the page.
+var _lbOpener = null;
+
 function _lbOpen(index) {
     if (!_lbOverlay) _lbBuildOverlay();
+    if (!_lbIsOpen()) _lbOpener = document.activeElement;
     _lbCurrent = index;
     _lbBigImg.setAttribute('src', _lbItems[_lbCurrent].src);
     _lbUpdateArrows();
@@ -176,6 +181,11 @@ function _lbClose() {
         _lbBigImg.setAttribute('src', '');
     }, 180);
     if (window.smackdown) window.smackdown.closeLightbox = null;
+    var opener = _lbOpener;
+    _lbOpener = null;
+    if (opener && opener !== document.body && document.contains(opener) && opener.focus) {
+        opener.focus({ preventScroll: true });
+    }
 }
 
 function _lbIsOpen() {
@@ -211,6 +221,49 @@ function _lbWire(el, src) {
         e.preventDefault();
         _lbOpen(idx);
     }, { passive: false });
+    // SS-1143: THE KEYBOARD COULD NOT REACH A PHOTOGRAPH. A bare image is not
+    // focusable, so on TILEZ's long-form post 51 bound photographs had no Tab
+    // stop and Enter or Space opened nothing (Codex 12979). A photograph inside
+    // a link is already reachable, so only an image with no focusable
+    // ancestor becomes a button here.
+    //
+    // Muse 13403: the key that OPENS the viewer must stop here. Without
+    // stopPropagation the same Space bubbled to the document handlers below
+    // (and the comms engine's), which treat Space as "previous photograph" on
+    // a solo page, so the viewer opened and the page navigated away at once.
+    //
+    // And Enter on a focused LINK fires click on the <a>, not on the image
+    // inside it, so the click handler above never saw it and Enter navigated.
+    // A keyboard click (detail 0) on the link that wraps this photograph opens
+    // the viewer, exactly as a plain mouse click on the photograph does.
+    var wrap = el.closest && el.closest('a[href]');
+    if (wrap && !wrap.dataset._ssLbKeyWired) {
+        wrap.dataset._ssLbKeyWired = '1';
+        wrap.addEventListener('click', function (e) {
+            if (e.target !== wrap || e.detail !== 0) return;
+            if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            _lbOpen(idx);
+        });
+    }
+    if (!(el.closest && el.closest('a[href], button, [tabindex]'))) {
+        el.setAttribute('tabindex', '0');
+        el.setAttribute('role', 'button');
+        if (!el.getAttribute('aria-label')) {
+            var name = el.getAttribute('alt') || el.getAttribute('data-caption') || '';
+            el.setAttribute('aria-label', name ? 'Open photograph: ' + name : 'Open photograph');
+        }
+        el.addEventListener('keydown', function (e) {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            // Already open (set synchronously by _lbOpen): the photograph
+            // keeps focus behind the viewer, and the key belongs to the
+            // viewer's own navigation below, as it always did.
+            if (window.smackdown && window.smackdown.closeLightbox === _lbClose) return;
+            e.preventDefault();
+            e.stopPropagation();
+            _lbOpen(idx);
+        });
+    }
 }
 
 function _lbScan(root) {

@@ -34,6 +34,7 @@
 - On TELEGRAM, tapping a photo in a mosaic opens the lightbox again. The lightbox was starting before the mosaic had drawn its photos, so it never saw them. (SS-1803)
 - The **Sticky header** switch in Global Vibe now works on the newer skins too, with its saved transparency and blur. Skins that keep their header in place on purpose still do. (SS-1028)
 
+- **Photos open from the keyboard.** In long posts and anywhere else a photo opens in the viewer, you can now reach each photo with Tab and open it with Enter or Space. A photo inside a link opens the same way with Enter. Opening a photo with Space on a single-photo page no longer also jumps to the previous photo. Closing the viewer puts you back on the same photo. (SS-1143)
 - In TRUE GRIT, archive search is readable in both palettes and shows a visible outline when focused with the keyboard. (SS-1715)
 - **TELEGRAM 0.1.14** now applies saved appearance settings, including its accent colour and post content width. (SS-1086)
 - **STANLEY 0.3.5** shows the image chosen for a static page, at the size, position and shadow set in the Page Manager, as ALFRED already does. (SS-1745)
