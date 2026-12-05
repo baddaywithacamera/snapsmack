@@ -1583,6 +1583,20 @@
         "predicates": 12,
         "thresholds": []
     },
+    "legacy-archive-addresses-never-404-regression.php": {
+        "assertions": 34,
+        "predicates": 2,
+        "thresholds": [
+            2,
+            100,
+            200,
+            200,
+            301,
+            404,
+            404,
+            600
+        ]
+    },
     "legacy-archive-redirect-loop-regression.php": {
         "assertions": 66,
         "predicates": 14,

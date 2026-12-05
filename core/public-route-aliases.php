@@ -45,6 +45,24 @@ function snapsmack_public_redirect_resolved_slash(?string $location): void
 }
 
 /**
+ * SS-1135. Is this one of the archive's OLD public addresses?
+ *
+ * /archive-view (the slug of the CMS's default label "Archive View") and
+ * /images (the old conventional path) were the archive's addresses before
+ * /archive became canonical. Sean's ruling: an old address must never 404.
+ * They are aliases only while the MENU carries a typed archive item, so on a
+ * site whose menu links straight to /archive, or has no archive item, both
+ * vanished and 404'd (measured on foundtextures.ca, 4 Dec 2026, Codex 12918).
+ *
+ * The controllers use this as a LAST RESORT, after owner content has had its
+ * chance: a page or photograph the owner slugged 'images' still wins.
+ */
+function snapsmack_public_is_legacy_archive_slug(string $slug): bool
+{
+    return in_array(strtolower($slug), ['archive-view', 'images'], true);
+}
+
+/**
  * Return the bounded public aliases declared by the configured navigation.
  * Keys are public path segments; values are internal controller views.
  */

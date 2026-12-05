@@ -13,6 +13,10 @@
 
 ## 0.7.1016D — opened
 
+### Addresses
+
+- The archive's old addresses, **/archive-view** and **/images**, now always lead to the archive. On sites whose menu links straight to /archive, or has no archive item, they showed "not found". A page or photo of your own at either address still comes first. (SS-1135)
+
 ### Admin
 
 - **Review Duplicates** in Manage Archive no longer offers two different photos as copies of each other just because they share a title and neither has a capture date. Same-title photos are only called duplicates when they also share a real date. (SS-1624)
