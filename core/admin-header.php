@@ -111,6 +111,13 @@ ob_start();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <?php require_once __DIR__ . '/csrf.php'; csrf_meta_tag(); ?>
+    <?php /* SS-1151: display photos are offered a scale-down to 4000 px on the
+             long side IN THE BROWSER, before upload (Sean, 5 Dec). Loaded in the
+             head so its capture listeners run before any page's own upload
+             handler; the limits come from the one place the server reads too. */
+          require_once __DIR__ . '/image-limits.php'; ?>
+    <meta name="snapsmack-image-limits" content="<?php echo htmlspecialchars(snapsmack_image_limits_json(), ENT_QUOTES); ?>">
+    <script src="assets/js/ss-engine-upload-scaledown.js?v=<?php echo time(); ?>"></script>
     <title><?php echo $page_title ?? 'Admin'; ?> | SnapSmack</title>
 
     <link rel="stylesheet" href="assets/css/admin-theme-geometry-master.css?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>">

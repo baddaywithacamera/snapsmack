@@ -558,6 +558,23 @@
             "purpose": "Admin CSRF AJAX Hook Reads the per-session CSRF token from the <meta name=\"csrf-token\"> tag emitted by core/admin-header.php and auto-attaches it as an X-CSRF-Token header to every POST request mad..."
         },
         {
+            "file": "assets/js/ss-engine-upload-scaledown.js",
+            "owner": "cms",
+            "scope": "admin",
+            "registry_handle": "asset:admin:ss-engine-upload-scaledown",
+            "legacy_handle": null,
+            "callers": [
+                "core/admin-header.php"
+            ],
+            "security_signals": [],
+            "security_review": null,
+            "enable": "loaded by core/admin-header.php on every admin page",
+            "family": "Admin engines",
+            "vendor": false,
+            "requires": [],
+            "purpose": "Upload scale-down (SS-1151) Offers a scale-down to 4000 px on the long side, in the browser, for any photo over the display limits chosen or dropped on an admin page, before upload; keeps JPEG EXIF and ICC. No network requests of its own."
+        },
+        {
             "file": "assets/js/ss-engine-admin-ui.js",
             "owner": "cms",
             "scope": "public",

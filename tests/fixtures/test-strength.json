@@ -3903,6 +3903,13 @@
             2
         ]
     },
+    "upload-scaledown-browser.cjs": {
+        "assertions": 20,
+        "predicates": 11,
+        "thresholds": [
+            4
+        ]
+    },
     "upload-execution-guard-regression.php": {
         "assertions": 7,
         "predicates": 3,
