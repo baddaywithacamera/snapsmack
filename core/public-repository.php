@@ -817,7 +817,54 @@ final class SnapPublicRepository
         return is_array($row) ? $row : null;
     }
 
-    public function archivePhotographs(int $limit, int $offset = 0, int $categoryId = 0, int $albumId = 0, string $search = ''): array {
+    /**
+     * SS-1290: archive.php's multi-select filter clauses, MOVED (archive.php
+     * around line 385). AND logic: every selected category, album and
+     * collection must be satisfied; photographers are OR within themselves.
+     * $filters is snapsmack_archive_filter_tokens()' shape.
+     */
+    private ?bool $hasImageUserId = null;
+    private function archiveFilterScope(array $filters, array &$params): string {
+        $scope = '';
+        foreach ((array)($filters['cat'] ?? []) as $cid) {
+            $scope .= ' AND EXISTS (SELECT 1 FROM snap_image_cat_map _cm WHERE _cm.image_id = i.id AND _cm.cat_id = ?)';
+            $params[] = (int)$cid;
+        }
+        foreach ((array)($filters['alb'] ?? []) as $aid) {
+            $scope .= ' AND EXISTS (SELECT 1 FROM snap_image_album_map _am WHERE _am.image_id = i.id AND _am.album_id = ?)';
+            $params[] = (int)$aid;
+        }
+        // Collection: a direct post member, OR in an album or category that is
+        // a member of the collection.
+        foreach ((array)($filters['col'] ?? []) as $colid) {
+            $scope .= " AND EXISTS (
+                SELECT 1 FROM snap_collection_items _ci
+                WHERE _ci.collection_id = ?
+                AND (
+                    (_ci.item_type = 'post'     AND i.post_id IS NOT NULL AND _ci.item_id = i.post_id)
+                    OR (_ci.item_type = 'album'    AND EXISTS (SELECT 1 FROM snap_image_album_map _am2 WHERE _am2.image_id = i.id AND _am2.album_id = _ci.item_id))
+                    OR (_ci.item_type = 'category' AND EXISTS (SELECT 1 FROM snap_image_cat_map _cm2   WHERE _cm2.image_id = i.id AND _cm2.cat_id   = _ci.item_id))
+                )
+            )";
+            $params[] = (int)$colid;
+        }
+        // Photographer: skipped silently where snap_images has no user_id, as
+        // archive.php does.
+        $authors = array_values(array_filter(array_map('intval', (array)($filters['usr'] ?? [])), static fn($v) => $v > 0));
+        if ($authors) {
+            if ($this->hasImageUserId === null) {
+                try { $this->pdo->query("SELECT user_id FROM snap_images WHERE img_status='published' AND img_date <= NOW() AND 1=0"); $this->hasImageUserId = true; }
+                catch (Throwable $e) { $this->hasImageUserId = false; }
+            }
+            if ($this->hasImageUserId) {
+                $scope .= ' AND i.user_id IN (' . implode(',', array_fill(0, count($authors), '?')) . ')';
+                foreach ($authors as $uid) $params[] = $uid;
+            }
+        }
+        return $scope;
+    }
+
+    public function archivePhotographs(int $limit, int $offset = 0, int $categoryId = 0, int $albumId = 0, string $search = '', array $filters = []): array {
         $ix = $this->imageFilter('exclude_from_archive', 'i');
         $scope = '';
         $params = [];
@@ -861,6 +908,7 @@ final class SnapPublicRepository
                 $params[] = $like;                  // category name
             }
         }
+        $scope .= $this->archiveFilterScope($filters, $params);   // SS-1290
         $params[] = max(1, min(5000, $limit));
         $params[] = max(0, $offset);
         $posted = $this->postedDateSelect('i.');
@@ -908,7 +956,7 @@ final class SnapPublicRepository
         );
     }
 
-    public function archivePhotographCount(int $categoryId = 0, int $albumId = 0): int {
+    public function archivePhotographCount(int $categoryId = 0, int $albumId = 0, array $filters = []): int {
         $ix = $this->imageFilter('exclude_from_archive', 'i');
         $scope = '';
         $params = [];
@@ -920,6 +968,7 @@ final class SnapPublicRepository
             $scope .= ' AND EXISTS (SELECT 1 FROM snap_image_album_map am WHERE am.image_id=i.id AND am.album_id=?)';
             $params[] = $albumId;
         }
+        $scope .= $this->archiveFilterScope($filters, $params);   // SS-1290
         $stmt = $this->pdo->prepare(
             "SELECT COUNT(i.id) FROM snap_images i
              WHERE i.img_status='published' AND i.img_date <= NOW(){$ix}

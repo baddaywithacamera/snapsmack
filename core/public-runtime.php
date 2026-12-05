@@ -83,7 +83,7 @@ function snapsmack_public_runtime_request(array $input): array
     // sort a visitor picked never reached the controller that honours it.
     if (in_array($view, $routes, true)) return ['route' => $view, 'slug' => $input['slug'] ?? '', 'id' => $input['id'] ?? 0,
         'page' => $input['page'] ?? 1, 'category_id' => $input['category_id'] ?? 0,
-        'album_id' => $input['album_id'] ?? 0, 'sort' => $input['sort'] ?? '',
+        'album_id' => $input['album_id'] ?? 0, 'filters' => $input['filters'] ?? [], 'sort' => $input['sort'] ?? '',
         'fragment' => $input['fragment'] ?? false];
     $slug = trim((string)($input['slug'] ?? ''));
     $aliases = is_array($input['route_aliases'] ?? null) ? $input['route_aliases'] : [];
@@ -112,12 +112,12 @@ function snapsmack_public_runtime_request(array $input): array
     if ($slug !== '' && in_array(strtolower($slug), $routes, true)
         && !(strtolower($slug) === 'archive' && !empty($input['owner_slug_taken']))) {
         return ['route' => strtolower($slug), 'page' => $input['page'] ?? 1,
-            'category_id' => $input['category_id'] ?? 0, 'album_id' => $input['album_id'] ?? 0,
+            'category_id' => $input['category_id'] ?? 0, 'album_id' => $input['album_id'] ?? 0, 'filters' => $input['filters'] ?? [],
             'sort' => $input['sort'] ?? '', 'fragment' => $input['fragment'] ?? false];
     }
     if ($slug !== '' && isset($aliases[$slug]) && in_array($aliases[$slug], $routes, true)) {
         return ['route' => $aliases[$slug], 'page' => $input['page'] ?? 1,
-            'category_id' => $input['category_id'] ?? 0, 'album_id' => $input['album_id'] ?? 0,
+            'category_id' => $input['category_id'] ?? 0, 'album_id' => $input['album_id'] ?? 0, 'filters' => $input['filters'] ?? [],
             'fragment' => $input['fragment'] ?? false];
     }
     if ($slug !== '') return ['route' => 'resolve', 'slug' => $slug, 'fragment' => $input['fragment'] ?? false];
