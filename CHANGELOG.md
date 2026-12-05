@@ -18,6 +18,7 @@
 - **The AI fill buttons in the long-form editor read the post's own photo.** They said "Choose an image first" even on a post with a cover, a bucket or pictures in its text. They now use the chosen cover, else the first bucket photo, else the first image in the post. (SS-1811)
 - **Review Duplicates** in Manage Archive no longer offers two different photos as copies of each other just because they share a title and neither has a capture date. Same-title photos are only called duplicates when they also share a real date. (SS-1624)
 - Photo details changed through a desktop-tool key (title, caption, alt text, tags, categories, albums, order and the rest) are now recorded: which key and user made the change, when, and what was there before, as deletions already were. (SS-1070)
+- The photo picker dialog in the long-form post editor now has a solid background, so the editor behind it no longer shows through. (SS-1799)
 - **Swapping a Media Library image** no longer deletes the old file before checking the new one. A refused or failed swap now keeps the existing image; before, the asset was left with no file at all. (SS-1807)
 
 ### Licence
@@ -41,6 +42,7 @@
 
 - **Columns in long posts now lay out side by side.** A [columns] block of images in a long-form post stacked down the page, each image the full width of the post, on ALFRED, COMRADE, STANLEY and WRITING WITH IMPACT. (SS-1793)
 - In TRUE GRIT, archive search is readable in both palettes and shows a visible outline when focused with the keyboard. (SS-1715)
+- **ALFRED 0.7.38**: clicking a photo in the archive opens it in the viewer again. The archive engine that does this had dropped out of the skin; it is restored. (SS-1166)
 - **TELEGRAM 0.1.14** now applies saved appearance settings, including its accent colour and post content width. (SS-1086)
 - **STANLEY 0.3.5** shows the image chosen for a static page, at the size, position and shadow set in the Page Manager, as ALFRED already does. (SS-1745)
 
