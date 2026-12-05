@@ -50,6 +50,8 @@
 
 - **This blog's signature** in Settings is now chosen with **CHOOSE FROM MEDIA LIBRARY**, the same chooser skin images and avatars use, with a **NONE** button to clear it. The old row of tiles, whose slider would not move and which showed a white logo as a blank white box, is gone. Each preview sits on the surface it is for, so a white logo shows on the dark surface. Signatures already chosen are kept. (SS-1797)
 
+- **SAVE MOSAIC** now says "Saving…", then "Saved ✓" with the time, or why it did not save. The button is disabled while a save is in progress, so pressing it several times no longer creates duplicate copies of a new mosaic. If the save reached the server but the reply was lost, the page says the save is not confirmed, and pressing again updates the same mosaic instead of making a copy. (SS-1795)
+
 ### Skins and reading
 
 - **Endless scroll keeps going in the Columns and Square archive views.** On skins that offer both a thumbnail grid and a masonry wall, such as 50 SHADES OF NOAH GREY, the Columns and Square views stopped after the first 24 photos while Rows went on. They now keep loading. (SS-1290)
