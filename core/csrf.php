@@ -183,6 +183,58 @@ function csrf_rotate(): void
  *              function never prints or exits, because these endpoints speak
  *              JSON and a die() with HTML in it breaks their clients.
  */
+/**
+ * SS-1635. Did this request come from one of this site's own pages?
+ *
+ * For a public endpoint a GUEST can use, where no session exists to carry a
+ * token: the browser states where a request came from, and another site
+ * cannot forge that for a reader's browser. The same signal already guards
+ * logout (core/auth-smack.php, logout.php); this is the shared form of it,
+ * with one stricter rule: a cross-site top-level form post is refused too.
+ *
+ *   1. Sec-Fetch-Site sent: only 'same-origin' (and 'none', a request the
+ *      reader typed) pass; 'cross-site' and 'same-site' are refused.
+ *   2. Otherwise Origin, then Referer: its host (and port) must be this
+ *      site's own, from BASE_URL or the request's Host header. An opaque
+ *      Origin ('null') is refused.
+ *   3. None of the three sent: allowed. Modern browsers always send at least
+ *      one on a cross-site POST, so such a client is making its own request,
+ *      not being used through a reader's browser (PM ruling, room 12826).
+ */
+function snapsmack_request_is_same_origin(?array $server = null, ?string $base_url = null): bool
+{
+    $server = $server ?? $_SERVER;
+    $site = strtolower(trim((string)($server['HTTP_SEC_FETCH_SITE'] ?? '')));
+    if ($site !== '') {
+        return $site === 'same-origin' || $site === 'none';
+    }
+
+    $hostport = static function (string $url): string {
+        $parts = parse_url($url);
+        if (!is_array($parts) || empty($parts['host'])) return '';
+        $scheme = strtolower((string)($parts['scheme'] ?? 'http'));
+        $port = (int)($parts['port'] ?? ($scheme === 'https' ? 443 : 80));
+        return strtolower((string)$parts['host']) . ':' . $port;
+    };
+    $own = [];
+    $base = $base_url ?? (defined('BASE_URL') ? (string)BASE_URL : '');
+    if ($base !== '' && ($hp = $hostport($base)) !== '') $own[$hp] = true;
+    $host = trim((string)($server['HTTP_HOST'] ?? ''));
+    if ($host !== '') {
+        $https = !empty($server['HTTPS']) && strtolower((string)$server['HTTPS']) !== 'off';
+        if (($hp = $hostport(($https ? 'https://' : 'http://') . $host)) !== '') $own[$hp] = true;
+    }
+
+    foreach (['HTTP_ORIGIN', 'HTTP_REFERER'] as $header) {
+        $value = trim((string)($server[$header] ?? ''));
+        if ($value === '') continue;
+        if (strtolower($value) === 'null') return false;
+        $hp = $hostport($value);
+        return $hp !== '' && isset($own[$hp]);
+    }
+    return true;
+}
+
 function csrf_ok_public(): bool
 {
     if (defined('SNAPSMACK_CSRF_EXEMPT') && SNAPSMACK_CSRF_EXEMPT) return true;

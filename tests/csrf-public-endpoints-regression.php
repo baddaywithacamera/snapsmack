@@ -210,8 +210,14 @@ foreach ([
     $check("{$file} is readable", $src !== '');
     $check("{$why}: carries NO token guard, because its client sends no token",
         !str_contains($strip($src), 'csrf_ok_public('));
-    $check("{$why}: and the open state is written down where the guard was",
-        str_contains($src, 'OPEN'));
+    // SS-1635 CLOSED (PM 12826): a token cannot cover guests, so the guard is
+    // where the request came from. tests/comment-same-origin-regression.php
+    // executes it; this pins that the endpoint uses it, before its rate limit.
+    $code = $strip($src);
+    $guardAt = strpos($code, '!snapsmack_request_is_same_origin()');
+    $limitAt = strpos($code, "community_rate_limit('image_comments')");
+    $check("{$why}: refuses a request that did not come from this site, before the rate limit",
+        $guardAt !== false && $limitAt !== false && $guardAt < $limitAt);
 }
 // SS-1634's endpoint now HAS a carrier and a guard of its own, derived from
 // the member's community cookie, so it is pinned by

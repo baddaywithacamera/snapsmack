@@ -559,7 +559,7 @@
     },
     "csrf-public-endpoints-regression.php": {
         "assertions": 39,
-        "predicates": 26,
+        "predicates": 27,
         "thresholds": [
             32
         ]
@@ -4026,5 +4026,10 @@
             2,
             3
         ]
+    },
+    "comment-same-origin-regression.php": {
+        "assertions": 33,
+        "predicates": 7,
+        "thresholds": []
     }
 }
