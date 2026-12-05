@@ -20,6 +20,7 @@
 ### Skins and reading
 
 - Settings you save now take effect on every skin. On the newer skins, image fade-in speed (including no fade), how far ahead images start loading, which side the archive calendar opens from and how many months it shows, the site mode and the home-screen app setup were saved but ignored. A calendar with no month count saved shows one month, as the admin screen says. (SS-1042, SS-1290)
+- **Static Page Appearance** content width and gutter are now sent to the newer skins, which never received them. On GAME ON and TRUE GRIT the reading column now follows the saved width. RATIONAL GEO keeps its own fixed reading width. Some skins still hold their column with their own styling and do not change yet. (SS-1121)
 - The **Sticky header** switch in Global Vibe now works on the newer skins too, with its saved transparency and blur. Skins that keep their header in place on purpose still do. (SS-1028)
 
 - In TRUE GRIT, archive search is readable in both palettes and shows a visible outline when focused with the keyboard. (SS-1715)
