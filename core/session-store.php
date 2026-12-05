@@ -43,7 +43,33 @@
  * @return bool true when the private store is in use; false when the
  *              directory is unusable and PHP's default store stays in effect.
  */
+/**
+ * SS-1490: add "Cookie" to the response's Vary header, once. A response that
+ * depends on who is signed in must tell every cache between the site and the
+ * browser that the cookie matters, or an edge cache can hand a signed-in owner
+ * the anonymous copy of a page (or the reverse). Keeps any Vary value already
+ * set (the GYSS API sets Vary: Origin) and never repeats Cookie.
+ */
+function snapsmack_vary_on_cookie(): void {
+    if (headers_sent()) return;
+    $values = [];
+    foreach (headers_list() as $h) {
+        if (stripos($h, 'vary:') === 0) {
+            foreach (explode(',', substr($h, 5)) as $v) {
+                $v = trim($v);
+                if ($v !== '') $values[strtolower($v)] = $v;
+            }
+        }
+    }
+    if (isset($values['cookie']) || isset($values['*'])) return;
+    $values['cookie'] = 'Cookie';
+    header('Vary: ' . implode(', ', $values), true);
+}
+
 function snap_use_private_session_store(): bool {
+    // SS-1490: anything that opens a session answers per visitor. PHP already
+    // sends Cache-Control: no-store when the session starts; Vary was missing.
+    snapsmack_vary_on_cookie();
     if (session_status() !== PHP_SESSION_NONE) {
         // Already running. Report whether it is our store rather than guessing.
         return rtrim((string)session_save_path(), '/\\')

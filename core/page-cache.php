@@ -48,6 +48,43 @@ function page_cache_file(array $settings = []): string {
         . ($settings['site_mode'] ?? '') . '|' . ($settings['fediverse_enabled'] ?? '0')) . '.html';
 }
 
+/**
+ * True when this request carries a signed-in or session identity: the PHP
+ * session cookie, a live login, or a community member's own cookie. One
+ * definition, used by the page cache below and by the response headers.
+ */
+function page_cache_request_is_personal(): bool {
+    // Any session cookie present → treat as a possible logged-in admin.
+    if (!empty($_COOKIE[session_name()])) return true;
+    // Belt-and-suspenders: a live session with a login.
+    if (!empty($_SESSION['user_login'])) return true;
+    // A signed-in community member is a logged-in visitor too, authenticated
+    // by its own cookie rather than the PHP session. Their page carries
+    // per-member state (signed-in comment form, their like, and since SS-1634
+    // their request token).
+    if (!empty($_COOKIE['ss_community_token'])) return true;
+    return false;
+}
+
+/**
+ * SS-1490 part 1: the cache headers every public page sends, whether or not
+ * the site's own page cache is switched on. A personal request (signed in, or
+ * carrying a session) is marked private and never stored, so no edge cache can
+ * keep a signed-in page or serve one to someone else; every page varies on
+ * Cookie, so a cache that honours Vary never gives a signed-in owner the
+ * anonymous copy. Anonymous pages get no new lifetime here: how long public
+ * pages may be cached is the per-site setting the ticket's part 2 adds, and is
+ * not decided yet.
+ */
+function snapsmack_public_cache_headers(): void {
+    if (headers_sent()) return;
+    require_once __DIR__ . '/session-store.php';
+    snapsmack_vary_on_cookie();
+    if (page_cache_request_is_personal()) {
+        header('Cache-Control: private, no-store', true);
+    }
+}
+
 /** Is this request eligible to be served from / written to cache? */
 function page_cache_eligible(array $settings): bool {
     if (($settings['cache_enabled'] ?? '0') !== '1') return false;
@@ -64,15 +101,9 @@ function page_cache_eligible(array $settings): bool {
     // cacheable photo pages — we therefore test REQUEST_URI for a literal '?'
     // (absent on rewritten pretty URLs, present on ?layout=/?category=/?id= etc.).
     if (strpos($_SERVER['REQUEST_URI'] ?? '/', '?') !== false) return false;
-    // Any session cookie present → treat as a possible logged-in admin; bypass.
-    if (!empty($_COOKIE[session_name()])) return false;
-    // Belt-and-suspenders: a live session with a login also bypasses.
-    if (!empty($_SESSION['user_login'])) return false;
-    // A signed-in community member is a logged-in visitor too, authenticated
-    // by its own cookie rather than the PHP session. Their page carries
-    // per-member state (signed-in comment form, their like, and since SS-1634
-    // their request token), so it must never be stored or served from cache.
-    if (!empty($_COOKIE['ss_community_token'])) return false;
+    // A signed-in or session-bearing request is never stored or served from
+    // cache (same three tests as before, now shared with the headers).
+    if (page_cache_request_is_personal()) return false;
     return true;
 }
 
@@ -97,6 +128,8 @@ function page_cache_headers_are_html(array $headers): bool {
  * the rendered page is written to cache on completion. No-op when ineligible.
  */
 function page_cache_serve_or_start(array $settings): void {
+    // Every public page calls this, cache on or off, so the headers go here.
+    snapsmack_public_cache_headers();
     if (!page_cache_eligible($settings)) return;
 
     $ttl  = (int)($settings['cache_ttl'] ?? 300);

@@ -21,6 +21,10 @@
 
 - **SnapSmack's own licence is now named correctly everywhere as the SMACK PUBLIC LICENSE (SPL) 2.5.** The Help page, the README and the OH SNAP and GYSS declarations said 2.4. Audit records that describe the earlier wording are left as they were. (SS-1270)
 
+### Caching
+
+- **Pages now tell caches that a signed-in visit is private.** A page viewed while signed in (or carrying a sign-in or community cookie) is marked private and not to be stored, and every page says its content depends on the visitor's cookie. This stops a cache in front of the site from keeping a signed-in page or handing it to someone else. How long public pages may be cached is not changed here. (SS-1490)
+
 ### Skins and reading
 
 - Settings you save now take effect on every skin. On the newer skins, image fade-in speed (including no fade), how far ahead images start loading, which side the archive calendar opens from and how many months it shows, the site mode and the home-screen app setup were saved but ignored. A calendar with no month count saved shows one month, as the admin screen says. (SS-1042, SS-1290)
