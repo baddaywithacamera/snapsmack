@@ -1030,6 +1030,12 @@ if ($resource === 'enrich-one' && $method === 'POST') {
     // DDL commits an active MySQL transaction even when the column exists.
     // Finish the compatibility migration before opening the metadata write.
     $pdo->exec("ALTER TABLE snap_images ADD COLUMN IF NOT EXISTS img_color_mode VARCHAR(10) NOT NULL DEFAULT ''");
+    // SS-1070: attribute the edit and keep what was there. The table is made
+    // here, before the transaction, for the same DDL reason as the line above.
+    require_once __DIR__ . '/gyss-metadata-audit.php';
+    gy_metadata_audit_ensure($pdo);
+    $audit_batch = gy_metadata_audit_batch_id();
+    $audit_before = gy_metadata_snapshot($pdo, $id);
     $pdo->beginTransaction();
     try {
         $title = (string)$image['img_title'];
@@ -1148,6 +1154,8 @@ if ($resource === 'enrich-one' && $method === 'POST') {
             "INSERT INTO snap_settings (setting_key, setting_val) VALUES ('ai_post_enrichment_prompt', ?)
              ON DUPLICATE KEY UPDATE setting_val = VALUES(setting_val)"
         )->execute([$prompt]);
+        gy_metadata_audit_record($pdo, $audit_batch, (int)$api_key_row['id'], (int)($api_key_row['user_id'] ?? 0),
+            $id, $audit_before, gy_metadata_snapshot($pdo, $id));
         $pdo->commit();
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
@@ -1202,8 +1210,31 @@ if ($resource === 'batch-update' && $method === 'POST') {
 
     $has_modified = gy_has_column($pdo, 'snap_images', 'modified_at');
     $modified_select = $has_modified ? 'i2.modified_at' : 'NULL AS modified_at';
+    // SS-1070: one audit row per photograph this request actually changed.
+    // A photograph's edit can end early at several `continue`s AFTER some of
+    // it was written (a bad category, a failed membership), so the before-
+    // snapshot is held as pending and flushed at the next photograph and once
+    // after the loop: every exit is covered, and a partial write is recorded
+    // exactly as it landed. Best-effort: an audit failure never fails the edit.
+    require_once __DIR__ . '/gyss-metadata-audit.php';
+    $audit_batch = gy_metadata_audit_batch_id();
+    $audit_key = (int)$api_key_row['id'];
+    $audit_user = (int)($api_key_row['user_id'] ?? 0);
+    $audit_pending = null;
+    try { gy_metadata_audit_ensure($pdo); } catch (Throwable $e) { $audit_batch = ''; }
+    $audit_flush = static function () use (&$audit_pending, $pdo, &$audit_batch, $audit_key, $audit_user): void {
+        if ($audit_pending === null || $audit_batch === '') { $audit_pending = null; return; }
+        [$aid, $abefore] = $audit_pending;
+        $audit_pending = null;
+        try { gy_metadata_audit_record($pdo, $audit_batch, $audit_key, $audit_user, $aid, $abefore, gy_metadata_snapshot($pdo, $aid)); }
+        catch (Throwable $e) { /* never fail the edit over its audit row */ }
+    };
     foreach ($updates as $upd) {
+        $audit_flush();
         $id = isset($upd['id']) ? (int)$upd['id'] : 0;
+        if ($id > 0 && $audit_batch !== '') {
+            try { $audit_pending = [$id, gy_metadata_snapshot($pdo, $id)]; } catch (Throwable $e) { $audit_pending = null; }
+        }
         if ($id <= 0) {
             $failed[] = ['id' => $id, 'error' => 'Invalid or missing id'];
             continue;
@@ -1408,6 +1439,7 @@ if ($resource === 'batch-update' && $method === 'POST') {
         if (isset($upd['sort_order'])) $sort_touched = true;
         $applied++;
     }
+    $audit_flush();   // SS-1070: the last photograph of the batch
 
     // ── 438 / GYSS ordering fix: re-stamp the fediverse dates after a reorder ──
     // A GYSS push only rewrites snap_images.sort_order — that reorders the ON-SITE
