@@ -20,7 +20,8 @@ $archivePane = snap_archive_pane($view);
 <body class="50-shades-of-noah-grey-v2 <?php echo snap_escape_attr($bodyClass); ?>"><div id="page-wrapper"><main id="scroll-stage" class="public-content">
 <header id="fsog-header" class="site-header fsog-header" data-sticky-header><div class="fsog-header-inside">
 <div class="logo-area"><a href="<?php echo snap_route_url('home'); ?>"><h1 class="site-title-text"><?php echo snap_escape_html($view['site']['site_name']); ?></h1></a></div>
-<?php echo snap_render_html(snap_render_component('navigation', ['items' => $view['response']['navigation'] ?? []])); ?>
+<?php /* SS-1435: the flat 'navigation' component prints no children, so a Menu Manager child never appeared. Same wrapper it printed, filled by the tree renderer twelve skins use; the skin already styles .nav-has-children and .nav-submenu. */ ?>
+<nav class="navigation" aria-label="Primary"><ul class="nav-menu"><?php echo snap_render_html(snap_render_component('navigation-tree', ['items' => $view['response']['navigation'] ?? []])); ?></ul></nav>
 </div></header>
 
 <?php if (in_array(($view['response']['kind'] ?? ''), ['photo', 'post', 'collection'], true)): ?>

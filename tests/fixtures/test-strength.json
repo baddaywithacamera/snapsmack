@@ -4,6 +4,11 @@
         "predicates": 11,
         "thresholds": []
     },
+    "50-shades-menu-children-regression.php": {
+        "assertions": 8,
+        "predicates": 10,
+        "thresholds": []
+    },
     "actor-delete-retracts-every-relayed-post-regression.php": {
         "assertions": 12,
         "predicates": 6,
