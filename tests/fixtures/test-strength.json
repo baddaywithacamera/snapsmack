@@ -1845,6 +1845,14 @@
             15728640
         ]
     },
+    "media-library-drop-upload-browser.cjs": {
+        "assertions": 14,
+        "predicates": 17,
+        "thresholds": [
+            100,
+            100
+        ]
+    },
     "medium-thumb-column-and-size-regression.php": {
         "assertions": 12,
         "predicates": 7,
