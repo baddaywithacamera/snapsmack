@@ -182,7 +182,7 @@ try {
         ['smack-swap.php', '$swap_admit = snapsmack_image_admit($tmp);', 'getimagesize($tmp)'],
         ['smack-swap.php', '$swap_admit = snapsmack_image_admit($tmp);', 'move_uploaded_file($tmp, $new_path)'],
         ['smack-slicer.php', '$slice_admit = snapsmack_image_admit($tmp_name);', 'move_uploaded_file($tmp_name, $src_path)'],
-        ['smack-media.php', '$media_admit = snapsmack_image_admit($_FILES[\'file\'][\'tmp_name\'] ?? \'\');', 'move_uploaded_file($_FILES[\'file\'][\'tmp_name\'], $target_file)'],
+        ['smack-media.php', '$media_admit = snapsmack_image_admit($_FILES[\'file\'][\'tmp_name\'] ?? \'\');', '$swap = snapsmack_media_asset_swap($pdo'],
         ['smack-media.php', '$media_admit = snapsmack_image_admit($_FILES[\'file\'][\'tmp_name\'] ?? \'\');', 'move_uploaded_file($_FILES["file"]["tmp_name"], $target_file)'],
         ['core/flkrfckr-api.php', '$flkr_admit = snapsmack_image_admit($file[\'tmp_name\']);', 'move_uploaded_file($file[\'tmp_name\'], $dest_path)'],
         ['core/threeacross-api.php', '$uz_admit = snapsmack_image_admit($file[\'tmp_name\']);', 'move_uploaded_file($file[\'tmp_name\'], $dest_path)'],
