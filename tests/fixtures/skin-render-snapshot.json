@@ -1689,7 +1689,7 @@
         "links": 4,
         "headings": 0,
         "words": 12,
-        "text_sha256": "d4b8c6d999e6845a427877f17d37588284d7647e700d1cc18b480c300f1cd5c0"
+        "text_sha256": "85e8755b7e3dca2f021ff1bd96aacf0b847d4cb724ad7eef2e73cf2b7f61ca87"
     },
     "photogram/post": {
         "images": [],
@@ -1701,7 +1701,7 @@
         "links": 4,
         "headings": 0,
         "words": 9,
-        "text_sha256": "a12f768e589b0cdeb88f6819e9bbb054842eebdde15d310e03f10c2d7d13141e"
+        "text_sha256": "2557280858b20a9ae869d72173afa6f1a76c71ef1764eaf0a8ab0a428661f73c"
     },
     "photogram/post-mixed": {
         "images": [
@@ -1715,7 +1715,7 @@
         "links": 4,
         "headings": 0,
         "words": 28,
-        "text_sha256": "9cbaa1b2613056c25f1afb69177055438df6242493cf2b511b9015f15dae4974"
+        "text_sha256": "2a1d014de2571699dada0026caadccb3b2ffd7be845ee3b15bb4632547136c0b"
     },
     "rational-geo/archive": {
         "images": [

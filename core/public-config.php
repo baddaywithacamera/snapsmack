@@ -77,9 +77,18 @@ function snapsmack_public_engine_config(array $settings, string $base_url): arra
  */
 function snapsmack_public_bootstrap_tags(array $settings, string $base_url, string $version): string
 {
+    // SS-1635: the session token for public forms that are not CMS-built
+    // markup (PHOTOGRAM's comment and like). Only when a session is already
+    // open -- this never starts one -- so a page that opened none carries none.
+    $csrf = '';
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        require_once __DIR__ . '/csrf.php';
+        $csrf = (string)csrf_token();
+    }
     return '<script src="' . $base_url . 'assets/js/ss-config-bootstrap.js?v=' . $version . '"'
         . ' data-base-url="' . htmlspecialchars($base_url, ENT_QUOTES) . '"'
-        . ' data-site-mode="' . htmlspecialchars((string)($settings['site_mode'] ?? 'photoblog'), ENT_QUOTES) . '"></script>' . "\n"
+        . ' data-site-mode="' . htmlspecialchars((string)($settings['site_mode'] ?? 'photoblog'), ENT_QUOTES) . '"'
+        . ($csrf !== '' ? ' data-csrf="' . htmlspecialchars($csrf, ENT_QUOTES) . '"' : '') . '></script>' . "\n"
         . '<script src="' . $base_url . 'assets/js/smack-pwa.js?v=' . $version . '" defer></script>' . "\n";
 }
 

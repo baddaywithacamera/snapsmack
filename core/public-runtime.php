@@ -514,6 +514,29 @@ function snapsmack_public_runtime(PDO $pdo, array $input, array $settings): arra
     // core/asset-registry.php, so there is one switch rather than two.
     $_tileRequires = is_array($input['skin_manifest']['require_scripts'] ?? null)
         ? $input['skin_manifest']['require_scripts'] : [];
+
+    // SS-1635 (PM 13354/13355). The guest comment and the like that the
+    // smack-photogram engine posts (process-comment.php, process-like.php)
+    // must carry the session token, the same one the tile heart carries
+    // (SS-1385). So the session starts here, by the same opt-in rule: only
+    // when the active skin's manifest loads that engine, and only when
+    // comments or likes are actually on. The cost Sean accepted for likes,
+    // keyed by function; a skin that does not load the engine pays nothing.
+    // The token reaches the engine on the config bootstrap tag every strict
+    // page prints (core/public-config.php).
+    if (in_array('smack-photogram', $_tileRequires, true)) {
+        require_once __DIR__ . '/tile-like-control.php';
+        if ((string)($settings['global_comments_enabled'] ?? '1') !== '0' || snap_tile_like_enabled($settings)) {
+            snap_tile_like_session();
+        }
+        // PM 13369: the photo page's like and comment values the PHOTOGRAM
+        // 2.0.18 layout computed inline, prepared here because a strict
+        // layout may not compute (core/photo-social.php).
+        if (($response['kind'] ?? '') === 'photo' && is_array($response['item'] ?? null)) {
+            require_once __DIR__ . '/photo-social.php';
+            $response['photo_social'] = snapsmack_photo_page_social($pdo, $settings, $response);
+        }
+    }
     if (in_array('smack-tile-like', $_tileRequires, true)
             && (!empty($response['items']) || !empty($response['rows']))) {
         require_once __DIR__ . '/tile-like-control.php';

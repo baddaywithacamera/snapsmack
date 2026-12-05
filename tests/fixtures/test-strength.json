@@ -471,6 +471,13 @@
             4
         ]
     },
+    "comment-token-strict-regression.php": {
+        "assertions": 17,
+        "predicates": 12,
+        "thresholds": [
+            50
+        ]
+    },
     "community-block-reaches-skins-regression.php": {
         "assertions": 27,
         "predicates": 11,
@@ -581,8 +588,8 @@
         "thresholds": []
     },
     "csrf-public-endpoints-regression.php": {
-        "assertions": 39,
-        "predicates": 26,
+        "assertions": 41,
+        "predicates": 33,
         "thresholds": [
             32
         ]
@@ -2314,6 +2321,26 @@
         "assertions": 1,
         "predicates": 0,
         "thresholds": []
+    },
+    "photo-social-values-regression.php": {
+        "assertions": 18,
+        "predicates": 1,
+        "thresholds": [
+            2,
+            3,
+            7,
+            12,
+            12
+        ]
+    },
+    "photogram-token-browser.cjs": {
+        "assertions": 17,
+        "predicates": 7,
+        "thresholds": [
+            2,
+            50,
+            50
+        ]
     },
     "php-runtime-floor-regression.php": {
         "assertions": 3,
