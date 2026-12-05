@@ -594,6 +594,34 @@ figcaption {
     margin-inline: 24px 0;
     padding: 0;
 }
+/* Keep the frame outside the photograph's zoom and hover transforms. */
+.alfred-v2 .smacktalk-post:not(.static-page) {
+    --alfred-effective-photo-border-width: var(--post-photo-border-width, var(--alfred-photo-border-width, 0px));
+    --alfred-effective-photo-border-color: var(--post-photo-border-color, var(--alfred-photo-border-color, #222222));
+}
+
+.alfred-v2 .smacktalk-post:not(.static-page) :where(
+    figure.featured-media,
+    .post-content .snap-inline-frame:not(.snap-decorative) .ip-ascii-frame-inner,
+    .snap-mosaic-wall.ss-square-wall .ss-masonry-item
+) {
+    position: relative;
+}
+
+.alfred-v2 .smacktalk-post:not(.static-page) :where(
+    figure.featured-media,
+    .post-content .snap-inline-frame:not(.snap-decorative) .ip-ascii-frame-inner,
+    .post-content .snap-mosaic .mosaic-item,
+    .post-content .snap-mosaic-wall .ss-masonry-item
+)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    border: var(--alfred-effective-photo-border-width) solid var(--alfred-effective-photo-border-color);
+}
+
 .alfred-v2 .post-signature--closing img {
     width: min(340px, 72%);
     height: auto;
