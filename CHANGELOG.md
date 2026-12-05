@@ -24,6 +24,8 @@
 ### Admin
 
 - **The AI fill buttons in the long-form editor read the post's own photo.** They said "Choose an image first" even on a post with a cover, a bucket or pictures in its text. They now use the chosen cover, else the first bucket photo, else the first image in the post. (SS-1811)
+
+- **Image captions in long posts.** Each image in the long-form editor's IMAGE BLOCKS panel now has a **Show caption** switch, and the caption box offers the caption you saved for that image in the Media Library. Turning the switch off hides the caption without losing the words. Typing a caption still shows it straight away. (SS-1792)
 - **Review Duplicates** in Manage Archive no longer offers two different photos as copies of each other just because they share a title and neither has a capture date. Same-title photos are only called duplicates when they also share a real date. (SS-1624)
 - Photo details changed through a desktop-tool key (title, caption, alt text, tags, categories, albums, order and the rest) are now recorded: which key and user made the change, when, and what was there before, as deletions already were. (SS-1070)
 - The photo picker dialog in the long-form post editor now has a solid background, so the editor behind it no longer shows through. (SS-1799)
