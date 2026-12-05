@@ -568,6 +568,8 @@ button {
 .pg-like-btn.liked svg.pg-heart-filled { color: #ED4956; }
 
 /* Like count line */
+.pg-like-count:empty { display: none; }
+
 .pg-like-count {
     padding: 0 12px 4px;
     font-size: 14px;

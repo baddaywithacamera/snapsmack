@@ -13,7 +13,59 @@
 <header class="pg-top-bar"><a class="pg-top-bar-btn pg-back-btn" href="<?php echo snap_route_url('home'); ?>" aria-label="Back">&#x2039;</a><span class="pg-top-bar-title">Post</span><span class="pg-top-bar-btn" aria-hidden="true">&#x2026;</span></header>
 <article class="h-entry"><div class="pg-post-author"><?php if (!empty($view['site']['avatar_url'])): ?><?php if (!empty($view['response']['about_url'])): ?><a class="pg-post-avatar" href="<?php echo snap_escape_url($view['response']['about_url']); ?>" aria-label="About"><?php else: ?><span class="pg-post-avatar"><?php endif; ?><img src="<?php echo snap_escape_url($view['site']['avatar_url']); ?>" alt=""><?php if (!empty($view['response']['about_url'])): ?></a><?php else: ?></span><?php endif; ?><?php else: ?><span class="pg-post-avatar-placeholder"></span><?php endif; ?><div class="pg-post-author-info"><span class="pg-post-author-name p-author"><?php echo snap_escape_html($view['site']['site_name']); ?></span><span class="pg-post-author-sub p-name"><?php echo snap_escape_html($view['response']['item']['img_title'] ?? $view['response']['item']['title'] ?? ''); ?></span></div></div>
 <div class="pg-post-image-wrap"><?php if (!empty($view['response']['item']['img_file']) || !empty($view['response']['item']['featured_image_path'])): ?><?php echo snap_render_html(snap_render_component('image',['url'=>$view['response']['item']['img_file'] ?? $view['response']['item']['featured_image_path'],'alt'=>$view['response']['item']['img_alt'] ?? $view['response']['item']['img_title'] ?? '','class'=>'pg-post-image u-photo'])); ?><?php endif; ?></div>
-<div class="pg-action-bar"><button class="pg-action-btn pg-like-btn" type="button" aria-label="Like">&#x2661;</button><button class="pg-action-btn pg-comment-btn" type="button" aria-label="Comment">&#x25A1;</button></div><?php if (!empty($view['response']['item']['like_count'])): ?><div class="pg-like-count"><?php echo snap_escape_html($view['response']['item']['like_count']); ?> likes</div><?php endif; ?><div class="pg-caption e-content"><span class="pg-caption-username"><?php echo snap_escape_html($view['site']['site_name']); ?></span> <?php echo snap_render_html($view['response']['item']['content'] ?? $view['response']['item']['description'] ?? $view['response']['item']['img_description'] ?? ''); ?></div><?php if (!empty($view['response']['item']['img_date'])): ?><time class="pg-post-time dt-published" datetime="<?php echo snap_escape_attr($view['response']['item']['img_date']); ?>"><?php echo snap_escape_html($view['response']['item']['date_display'] ?? $view['response']['item']['img_date']); ?></time><?php endif; ?></article>
+<?php if (!empty($view['response']['photo_social']['likes_enabled']) || !empty($view['response']['photo_social']['comments_enabled'])): ?>
+    <div class="pg-action-bar">
+        <?php if (!empty($view['response']['photo_social']['likes_enabled'])): ?>
+            <button class="pg-action-btn pg-like-btn<?php if (!empty($view['response']['photo_social']['liked'])): ?> liked<?php endif; ?>"
+                    id="pg-like-btn" type="button"
+                    data-image-id="<?php echo snap_escape_attr($view['response']['photo_social']['like_target_id'] ?? ''); ?>"
+                    data-liked="<?php if (!empty($view['response']['photo_social']['liked'])): ?>1<?php else: ?>0<?php endif; ?>"
+                    aria-label="<?php echo snap_escape_attr($view['response']['photo_social']['like_label'] ?? 'Like'); ?>">
+                <svg class="pg-heart-outline" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                </svg>
+                <svg class="pg-heart-filled" width="26" height="26" viewBox="0 0 24 24" fill="#ED4956" stroke="#ED4956" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                </svg>
+            </button>
+        <?php endif; ?>
+        <?php if (!empty($view['response']['photo_social']['comments_enabled'])): ?>
+            <button class="pg-action-btn pg-comment-btn" id="pg-comment-btn" type="button" aria-label="Comment">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                </svg>
+            </button>
+        <?php endif; ?>
+    </div>
+<?php endif; ?>
+<?php if (!empty($view['response']['photo_social']['likes_enabled'])): ?>
+    <div class="pg-like-count" id="pg-like-count"><?php if (!empty($view['response']['photo_social']['like_count'])): ?><?php echo snap_escape_html($view['response']['photo_social']['like_count_display'] ?? ''); ?><?php endif; ?></div>
+<?php endif; ?>
+<div class="pg-caption e-content"><span class="pg-caption-username"><?php echo snap_escape_html($view['site']['site_name']); ?></span> <?php echo snap_render_html($view['response']['item']['content'] ?? $view['response']['item']['description'] ?? $view['response']['item']['img_description'] ?? ''); ?></div>
+<?php if (!empty($view['response']['photo_social']['comments_enabled'])): ?>
+    <button class="pg-view-comments" id="pg-open-comments" type="button"
+            aria-label="<?php echo snap_escape_attr($view['response']['photo_social']['comments_aria_label'] ?? 'Open comments'); ?>"><?php echo snap_escape_html($view['response']['photo_social']['comments_label'] ?? ''); ?></button>
+<?php endif; ?>
+<?php if (!empty($view['response']['item']['img_date'])): ?><time class="pg-post-time dt-published" datetime="<?php echo snap_escape_attr($view['response']['item']['img_date']); ?>"><?php echo snap_escape_html($view['response']['item']['date_display'] ?? $view['response']['item']['img_date']); ?></time><?php endif; ?></article>
+<?php if (!empty($view['response']['photo_social']['comments_enabled'])): ?>
+    <div id="pg-sheet-backdrop"></div>
+    <div id="pg-comments-sheet" role="dialog" aria-modal="true" aria-label="Comments"
+         data-image-id="<?php echo snap_escape_attr($view['response']['item']['id'] ?? ''); ?>">
+        <div class="pg-sheet-handle" id="pg-sheet-handle"></div>
+        <div class="pg-sheet-header">
+            <span class="pg-sheet-title">Comments</span>
+            <button class="pg-sheet-close" id="pg-sheet-close" type="button" aria-label="Close comments">&times;</button>
+        </div>
+        <div class="pg-sheet-body" id="pg-sheet-body">
+            <?php echo snap_render_html($view['response']['community'] ?? ''); ?>
+        </div>
+        <div class="pg-sheet-input-row">
+            <input type="text" class="pg-sheet-input" id="pg-sheet-input"
+                   placeholder="Add a comment…" maxlength="500" autocomplete="off">
+            <button class="pg-sheet-send" id="pg-sheet-send" type="button" aria-label="Post comment">Post</button>
+        </div>
+    </div>
+<?php endif; ?>
 <?php elseif (($view['response']['kind'] ?? '') === 'page'): ?><main class="pg-page-content"><h1 class="pg-page-title"><?php echo snap_escape_html($view['response']['item']['title'] ?? ''); ?></h1><?php echo snap_render_html(snap_render_component('page-hero', ['item' => $view['response']['item'] ?? []])); ?><div class="pg-page-body static-content"><?php echo snap_render_html($view['response']['item']['content'] ?? ''); ?></div></main>
 <?php elseif (($view['response']['kind'] ?? '') === 'search'): ?><main class="pg-search-wrap"><h1 class="pg-section-label"><?php echo snap_escape_html($view['response']['page_title'] ?? 'Search'); ?></h1><?php foreach (($view['response']['results'] ?? []) as $group): ?><?php foreach ($group as $item): ?><a class="pg-search-meta" href="<?php echo snap_escape_url($item['url'] ?? '#'); ?>"><?php echo snap_escape_html($item['img_title'] ?? $item['title'] ?? ''); ?></a><?php endforeach; ?><?php endforeach; ?></main>
 <?php else: ?><main class="pg-grid-empty"><h1>Not found</h1></main><?php endif; ?>
@@ -37,4 +89,4 @@
     </a><?php endif; ?>
 </nav>
 <?php if (($view['response']['kind'] ?? '') === 'landing'): ?><?php echo snap_render_html(snap_render_component('scroll-time', $view)); ?><?php endif; ?><?php echo snap_render_html(snap_render_component('registered-assets',['assets'=>$view['site']['registered_assets'] ?? []])); ?><?php echo snap_render_html($view['site']['owner_custom_code'] ?? ''); ?></body></html>
-
+<?php // ===== SNAPSMACK EOF ===== ?>
