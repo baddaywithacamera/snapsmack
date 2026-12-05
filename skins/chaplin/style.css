@@ -1209,10 +1209,20 @@ body.archive-page #scroll-stage {
   cursor: pointer;
 }
 
+#infobox .archive-search-input::placeholder {
+  color: var(--chap-ink-dim);
+  opacity: 1;
+}
+
 #infobox select:focus,
 #infobox .archive-search-input:focus {
   outline: none;
   border-color: var(--chap-ink-muted);
+}
+
+#infobox .archive-search-input:focus-visible {
+  outline: 2px solid var(--chap-ink);
+  outline-offset: 2px;
 }
 
 /* ============================================================================
@@ -1254,7 +1264,6 @@ body.static-transmission #scroll-stage {
 .static-page-title,
 .blogroll-page-title {
   font-family: var(--chap-page-title-font, var(--chap-heading-font));
-  font-size: calc(var(--chap-page-title-size, 12) * 0.1rem);
   font-weight: 700;
   letter-spacing: 0.25em;
   text-transform: uppercase;
@@ -1264,12 +1273,15 @@ body.static-transmission #scroll-stage {
   border-bottom: 1px solid var(--chap-border);
 }
 
+body.chaplin-v2 :is(.static-page-title, .blogroll-page-title) {
+  font-size: calc(clamp(1.8rem, 4vw, 2.6rem) * var(--chap-page-title-size, 12) / 12);
+}
+
 /* Blogroll is a sibling page, not a child of .static-content. Give its
    heading the same reading lane; leave the wider peer-card canvas intact. */
 .blogroll-page-title {
   max-width: 772px;
   width: calc(100% - 48px);
-  font-size: clamp(1.8rem, 4vw, 2.6rem);
   line-height: 1.15;
   margin: 48px auto 28px;
   padding: 0 0 20px;
