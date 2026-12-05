@@ -11,7 +11,7 @@
         "default": "layout.php"
     },
     "name": "ALFRED",
-    "version": "0.7.38",
+    "version": "0.7.39",
     "version_epoch": 1,
     "author": "Sean McCormick",
     "author_email": "sean@baddaywithacamera.ca",
@@ -57,6 +57,26 @@
     "community_likes": "0",
     "community_reactions": "0",
     "options": {
+        "post_photo_border_width": {
+            "section": "POST IMAGES",
+            "type": "range",
+            "label": "Photo Border Width (px)",
+            "hint": "Set to 0 to turn off borders on post covers, photographs and mosaic tiles.",
+            "default": "0",
+            "min": "0",
+            "max": "12",
+            "unit": "px",
+            "selector": ":root",
+            "property": "--alfred-photo-border-width"
+        },
+        "post_photo_border_color": {
+            "section": "POST IMAGES",
+            "type": "color",
+            "label": "Photo Border Colour",
+            "default": "#222222",
+            "selector": ":root",
+            "property": "--alfred-photo-border-color"
+        },
         "header_image": {
             "section": "HEADER",
             "type": "image",
