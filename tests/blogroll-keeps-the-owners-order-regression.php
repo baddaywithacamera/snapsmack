@@ -229,8 +229,15 @@ $branch = (static function (string $src): string {
 bo($branch !== '', 'the blogroll branch of the controller was found');
 bo($branch !== '' && !preg_match('/\b(sort|usort|uasort|ksort|asort|array_reverse)\s*\(/i', $branch),
    'it re-orders nothing, so the order the query produced is the order the page shows');
-bo($branch !== '' && str_contains($branch, '$groups[$category][] ='),
-   'each peer is appended to its category in the order it arrived');
+// SS-1800 moved the grouping into core/blogroll-groups.php, which both
+// controllers call. Its one sort orders the GROUPS (peers A to Z, the owner's
+// fleet last) by key; the links inside a group keep the order they arrived in.
+$shared = (string)@file_get_contents($root . '/core/blogroll-groups.php');
+$sharedCode = (string)preg_replace('~/\*.*?\*/|//[^\n]*~s', '', $shared);
+preg_match_all('/\b(sort|usort|uasort|ksort|asort|uksort|array_reverse)\s*\(([^,)]*)/i', $sharedCode, $sorts, PREG_SET_ORDER);
+$onlyGroupKeySort = count($sorts) === 1 && strtolower($sorts[0][1]) === 'uksort' && trim($sorts[0][2]) === '$groups';
+bo(str_contains($branch, 'snapsmack_blogroll_groups(') && str_contains($sharedCode, '$groups[$category][] =') && $onlyGroupKeySort,
+   'each peer is appended to its category in the order it arrived; the shared function sorts only the group keys');
 
 echo "\n  {$pass} passed, {$fail} failed\n";
 if ($fail > 0) {
