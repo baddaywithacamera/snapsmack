@@ -459,7 +459,7 @@
         "thresholds": []
     },
     "community-dock-runtime-regression.php": {
-        "assertions": 18,
+        "assertions": 30,
         "predicates": 7,
         "thresholds": []
     },

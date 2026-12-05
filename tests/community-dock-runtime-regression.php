@@ -22,7 +22,7 @@ if (str_contains((string)snap_render_component('registered-assets',['assets'=>[]
 // function, and this CALLS it.
 // ---------------------------------------------------------------------------
 $dockFails = 0;
-function dock_cx(bool $cond, string $what): void {
+function dock_check(bool $cond, string $what): void {
     global $dockFails;
     if ($cond) { echo "  ok    $what\n"; } else { $dockFails++; echo "  FAIL  $what\n"; }
 }
@@ -30,22 +30,22 @@ function dock_cx(bool $cond, string $what): void {
 $declares    = ['skin_manifest' => ['features' => ['has_community_dock' => true]]];
 $declaresNot = ['skin_manifest' => ['features' => ['has_landing' => true]]];
 
-dock_cx(snapsmack_public_wants_community_dock($declares, 'photo') === true,
+dock_check(snapsmack_public_wants_community_dock($declares, 'photo') === true,
     'a skin that declares the dock gets it on a photograph');
-dock_cx(snapsmack_public_wants_community_dock($declaresNot, 'photo') === false,
+dock_check(snapsmack_public_wants_community_dock($declaresNot, 'photo') === false,
     'a skin that declares none gets none -- PHOTOGRAM keeps its inline control');
-dock_cx(snapsmack_public_wants_community_dock([], 'photo') === false,
+dock_check(snapsmack_public_wants_community_dock([], 'photo') === false,
     'no manifest at all gets none rather than erroring');
-dock_cx(snapsmack_public_wants_community_dock(['skin_manifest' => 'not-an-array'], 'photo') === false,
+dock_check(snapsmack_public_wants_community_dock(['skin_manifest' => 'not-an-array'], 'photo') === false,
     'a manifest of the wrong type gets none rather than erroring');
 
 // The kind filter, equally unreachable before.
 foreach (['photo', 'post', 'collection'] as $kind) {
-    dock_cx(snapsmack_public_wants_community_dock($declares, $kind) === true,
+    dock_check(snapsmack_public_wants_community_dock($declares, $kind) === true,
         "the single-subject kind '$kind' gets a dock");
 }
 foreach (['archive', 'hashtag', 'landing', 'page', 'search', 'albums', 'not_found'] as $kind) {
-    dock_cx(snapsmack_public_wants_community_dock($declares, $kind) === false,
+    dock_check(snapsmack_public_wants_community_dock($declares, $kind) === false,
         "the multi-subject kind '$kind' does not -- no single photograph to like");
 }
 
@@ -53,13 +53,13 @@ foreach (['archive', 'hashtag', 'landing', 'page', 'search', 'albums', 'not_foun
 // and compared it to directory slugs, so renaming a skin would have removed its
 // dock in silence. Nothing here reads a name.
 $runtimeSrc = (string)file_get_contents(dirname(__DIR__) . '/core/public-runtime.php');
-dock_cx(!str_contains($runtimeSrc, 'a-grey-reckoning'),
+dock_check(!str_contains($runtimeSrc, 'a-grey-reckoning'),
     'the controller no longer names a skin absent from this repository');
 // Counted as declaration and invocation separately, not as a bare name count:
 // a comment mentioning the function would otherwise satisfy the check.
-dock_cx(substr_count($runtimeSrc, 'function snapsmack_public_wants_community_dock(') === 1,
+dock_check(substr_count($runtimeSrc, 'function snapsmack_public_wants_community_dock(') === 1,
     'the decision is defined exactly once');
-dock_cx(substr_count($runtimeSrc, 'snapsmack_public_wants_community_dock($input') === 1,
+dock_check(substr_count($runtimeSrc, 'snapsmack_public_wants_community_dock($input') === 1,
     'and invoked from exactly one place');
 
 // THE MANIFESTS. Codex measured a rendered dock on these eleven skins in
@@ -86,13 +86,13 @@ sort($declaringDock);
 //            dock; Codex's lane, with its own browser proof.
 $approvedAdditions = ['glide'];
 $unverified = array_values(array_diff($declaringDock, $expectedDock, $approvedAdditions));
-dock_cx($unverified === [],
+dock_check($unverified === [],
     'no skin outside the eleven verified ones and the approved additions declares the dock (got: ' . implode(', ', $unverified) . ')');
 $owed = array_values(array_diff($expectedDock, $declaringDock));
 echo '  note  still to declare it in their next version (PM 12846): '
     . ($owed === [] ? 'none' : implode(', ', $owed)) . "\n";
 foreach ($expectedDock as $slug) {
-    dock_cx(is_file(dirname(__DIR__) . '/skins/' . $slug . '/manifest.json'),
+    dock_check(is_file(dirname(__DIR__) . '/skins/' . $slug . '/manifest.json'),
         "$slug is a real installed skin");
 }
 
