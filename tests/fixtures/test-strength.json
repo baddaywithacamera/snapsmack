@@ -4193,6 +4193,25 @@
         "predicates": 3,
         "thresholds": []
     },
+    "mosaic-lost-save-reply-no-duplicate-regression.php": {
+        "assertions": 29,
+        "predicates": 4,
+        "thresholds": [
+            2,
+            2,
+            4,
+            4,
+            50,
+            60
+        ]
+    },
+    "mosaic-save-confirms-and-ignores-repeat-presses.test.js": {
+        "assertions": 33,
+        "predicates": 9,
+        "thresholds": [
+            5
+        ]
+    },
     "skin-pages-regression.php": {
         "assertions": 27,
         "predicates": 13,
