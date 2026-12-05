@@ -618,6 +618,9 @@ try {
             'page' => $_GET['c'] ?? ($_GET['page'] ?? ($_GET['p'] ?? 1)),
             'category_id' => $_GET['category'] ?? ($_GET['cat'] ?? 0),
             'album_id' => $_GET['album'] ?? 0,
+            // SS-1290: the archive filter bar's ?f[]=cat:N / alb:N / col:N /
+            // usr:N selections, parsed exactly as archive.php parsed them.
+            'filters' => (require_once __DIR__ . '/core/archive-filter.php') ? snapsmack_archive_filter_tokens($_GET) : [],
             'sort' => $_GET['sort'] ?? '',
             'fragment' => !empty($_GET['modal']),
             'route_aliases' => $skin_view['route_aliases'] ?? [],

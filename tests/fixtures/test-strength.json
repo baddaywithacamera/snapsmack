@@ -166,6 +166,17 @@
         "predicates": 33,
         "thresholds": []
     },
+    "archive-filter-strict-regression.php": {
+        "assertions": 12,
+        "predicates": 1,
+        "thresholds": [
+            2,
+            3,
+            11,
+            11,
+            11
+        ]
+    },
     "archive-frame-overlay-visible-browser.cjs": {
         "assertions": 8,
         "predicates": 7,
