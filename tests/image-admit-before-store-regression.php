@@ -160,6 +160,10 @@ try {
     $check('snap_ingest_image: admit, then the extension from the content, then move_uploaded_file',
         $order('core/image-ingest.php', '$admit = snapsmack_image_admit($file[\'tmp_name\']);', '$file_ext = $admit[\'ext\'];')
         && $order('core/image-ingest.php', '$file_ext = $admit[\'ext\'];', 'move_uploaded_file($file[\'tmp_name\'], $target_path)'));
+    $check('snap_ingest_image marks an admission refusal as refused, not a failure',
+        str_contains((string)file_get_contents($root . '/core/image-ingest.php'), 'return [\'ok\' => false, \'error\' => $admit[\'error\'], \'refused\' => true];'));
+    $check('the SMACKPRESS media API answers a refused image with 422, not 500 (Codex 13228)',
+        str_contains((string)file_get_contents($root . '/core/smackpress-api.php'), 'smackpress_error(!empty($ingest[\'refused\']) ? 422 : 500,'));
     $check('photo editor save: admit the bytes, then imagecreatefromstring',
         $order('core/photo-editor-save.php', 'snapsmack_image_admit_bytes($bytes)', 'imagecreatefromstring($bytes)'));
     $check('multisite transfer: admit the fetched bytes and take their extension, then write',

@@ -1383,8 +1383,8 @@
         ]
     },
     "image-admit-before-store-regression.php": {
-        "assertions": 32,
-        "predicates": 11,
+        "assertions": 34,
+        "predicates": 13,
         "thresholds": [
             2,
             8,
