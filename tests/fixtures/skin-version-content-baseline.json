@@ -13,9 +13,9 @@
             "manifest_css_sha256": "53759ac9939ee3eaf2b45aca9c121d761fd38a74b98c2315e0f7505cfbeac57d"
         },
         "alfred": {
-            "version": "0.7.38",
+            "version": "0.7.39",
             "files_sha256": "899c6ca2ee78bbe2efa7101cc146700c550df09ce9cc128f12e4ebdcda9b5302",
-            "manifest_css_sha256": "6ab4892467bf6dd5d02cfbeb6927ea3689b75645fa19886c85ce86682766613f"
+            "manifest_css_sha256": "a489fe436e864a1ca0aae93f6e4f7aa694358b00b82e89087e2f0ac42f7d4bf5"
         },
         "aurora": {
             "version": "1.0.61",
@@ -123,9 +123,9 @@
             "manifest_css_sha256": "649ec65c436bd7740d3f1301089d767ba3de976fff4e680d652d7a5d22579267"
         },
         "stanley": {
-            "version": "0.3.5",
+            "version": "0.3.6",
             "files_sha256": "4cf4e420c9f221ab5938881345d6a435309ca4d38ed1d2cb7a8b1c3982538738",
-            "manifest_css_sha256": "9081bcfa27f1d1c194fd7ce80746cf53d79b79b0b5217f29d6b462c48ee55b93"
+            "manifest_css_sha256": "8c5b162df8b79ac013188868b6167673887432924413545277c40433348317fa"
         },
         "sudden-impact": {
             "version": "1.0.28",
@@ -143,9 +143,9 @@
             "manifest_css_sha256": "eab3f387f9f5546c00035c537a1bb0049f1003da547e89505cdde320f23fb01e"
         },
         "tilez": {
-            "version": "0.2.89",
+            "version": "0.2.90",
             "files_sha256": "90df98e6256d5dc2d39f6accf253d08efc86c6d3d357e38ed792d36ddc205f88",
-            "manifest_css_sha256": "9547d5af99ff0376a2e97a91927336270a48f7e9ea05887e2fc0ca47c73e33d4"
+            "manifest_css_sha256": "d6bed7f603c1f34f64a59101cfb570b2910e0316f759a122fc7846ab55feee9b"
         },
         "true-grit": {
             "version": "0.7.35",
@@ -153,9 +153,9 @@
             "manifest_css_sha256": "1a23cbc672ce9923b6011615dd9dd10c68e23a32ac9591ccf915e59fec2067d6"
         },
         "writing-with-impact": {
-            "version": "0.4.0",
+            "version": "0.4.1",
             "files_sha256": "a83090dcd919baa367afeed885e4165aacd9a84dba69ac621733e5d4dcdc4995",
-            "manifest_css_sha256": "ce91daf5061b87718c273563b86f71d32392d3cf46177058a00c09e189b8ccc9"
+            "manifest_css_sha256": "966a3100730364273022b64a94a5672722c5b9b1379f651e24c8ee772065b828"
         }
     }
 }
