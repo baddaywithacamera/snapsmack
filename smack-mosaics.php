@@ -507,7 +507,7 @@ include 'core/sidebar.php';
     <div class="box mt-20">
         <div class="lens-input-wrapper">
             <label>LIVE PREVIEW</label>
-            <div class="mosaic-preview-hint">Drag a tile onto one of the same size to swap. Alt-drag a cropped photo to reposition it.</div>
+            <div class="mosaic-preview-hint">Drag a tile onto another to swap them. Alt-drag a cropped photo to reposition it.</div>
             <p id="mosaic-preview-status" class="dim" role="status"></p>
             <div class="mosaic-preview-wrap" id="mosaic-preview-wrap">
                 <div id="mosaic-preview" class="snap-mosaic">

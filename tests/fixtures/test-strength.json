@@ -2051,6 +2051,17 @@
             200
         ]
     },
+    "mosaic-preview-swaps-any-two-tiles-browser.cjs": {
+        "assertions": 11,
+        "predicates": 18,
+        "thresholds": [
+            2,
+            2,
+            2,
+            2,
+            3
+        ]
+    },
     "mosaic-read-and-update-contract-regression.php": {
         "assertions": 67,
         "predicates": 19,
