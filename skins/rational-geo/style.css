@@ -429,12 +429,18 @@ small,
    first viewport is fixed above; opening this panel therefore grows the outer
    scroll stage instead of covering or shrinking the photograph. */
 .rg-single > #footer {
+  background: transparent;
   position: static;
   flex: 0 0 auto;
   max-height: none;
   overflow-x: hidden;
   overflow-y: visible;
   box-shadow: none;
+}
+
+/* The comments pane keeps the footer surface while Info reveals the map. */
+.rg-single > #footer > #pane-comments {
+  background: var(--rg-bg-secondary);
 }
 
 /* The shared footer engine supplies plain panes. Give the RATIONAL GEO info
