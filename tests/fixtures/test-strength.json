@@ -3104,6 +3104,16 @@
             5
         ]
     },
+    "skin-provenance-survives-disk-baseline-regression.php": {
+        "assertions": 36,
+        "predicates": 8,
+        "thresholds": [
+            2,
+            2,
+            100,
+            600
+        ]
+    },
     "skin-registry-default-fallback-regression.php": {
         "assertions": 34,
         "predicates": 16,
