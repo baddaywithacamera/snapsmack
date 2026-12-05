@@ -464,6 +464,20 @@
             4
         ]
     },
+    "columns-visible-pane-paging-browser.cjs": {
+        "assertions": 8,
+        "predicates": 8,
+        "thresholds": [
+            2,
+            2,
+            2,
+            3,
+            6,
+            6,
+            6,
+            6
+        ]
+    },
     "community-block-reaches-skins-regression.php": {
         "assertions": 27,
         "predicates": 11,

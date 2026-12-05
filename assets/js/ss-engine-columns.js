@@ -268,7 +268,17 @@
         var sentinel = document.querySelector('.scroll-wall-sentinel');
         // Square mode uses native CSS Grid for geometry but shares this bounded
         // paging transport with Columns. It needs no JS relayout after append.
-        var grid = document.querySelector('.ss-masonry, .ss-square-wall, #browse-grid.archive-grid');
+        // SS-1290 (Codex 13436/13447/13449): querySelector returns the FIRST
+        // match in page order, and 50 SHADES and NEW HORIZON print the hidden
+        // #browse-grid before their visible wall. The visibility check below
+        // then gave up, so Columns and Square stopped at 24 while Rows (its own
+        // engine) went on. Take the first VISIBLE match instead; when the first
+        // match is visible, or none is, the result is exactly what it was.
+        var grid = null, grids = document.querySelectorAll('.ss-masonry, .ss-square-wall, #browse-grid.archive-grid'), g;
+        for (g = 0; g < grids.length; g++) {
+            if (grids[g].offsetParent !== null || getComputedStyle(grids[g]).position === 'fixed') { grid = grids[g]; break; }
+        }
+        if (!grid) grid = grids[0] || null;
         if (!sentinel || !grid) return;
         // ONLY THE VISIBLE PANE PAGES.
         // CHAPLIN and 50 SHADES render BOTH an archive grid and a scroll wall
