@@ -13,6 +13,12 @@
 
 ## 0.7.1018D — opened
 
+### Admin
+
+- **Mosaic editor: drag any photo onto any other to swap them.** The preview used to refuse unless both tiles were the same size, which COLD SNAP never did; in a laid-out mosaic the photo now takes the size of the place it moves to, as in COLD SNAP. (SS-1796)
+- **Image captions in long posts.** Each image in the long-form editor's IMAGE BLOCKS panel now has a **Show caption** switch, and the caption box offers the caption you saved for that image in the Media Library. Turning the switch off hides the caption without losing the words. Typing a caption still shows it straight away. (SS-1792)
+- **SAVE MOSAIC** now says "Saving…", then "Saved ✓" with the time, or why it did not save. The button is disabled while a save is in progress, so pressing it several times no longer creates duplicate copies of a new mosaic. If the save reached the server but the reply was lost, the page says the save is not confirmed, and pressing again updates the same mosaic instead of making a copy. (SS-1795)
+
 ## 0.7.1017D — opened
 
 ### Admin
@@ -23,10 +29,8 @@
 
 ### Admin
 
-- **Mosaic editor: drag any photo onto any other to swap them.** The preview used to refuse unless both tiles were the same size, which COLD SNAP never did; in a laid-out mosaic the photo now takes the size of the place it moves to, as in COLD SNAP. (SS-1796)
 - **The AI fill buttons in the long-form editor read the post's own photo.** They said "Choose an image first" even on a post with a cover, a bucket or pictures in its text. They now use the chosen cover, else the first bucket photo, else the first image in the post. (SS-1811)
 
-- **Image captions in long posts.** Each image in the long-form editor's IMAGE BLOCKS panel now has a **Show caption** switch, and the caption box offers the caption you saved for that image in the Media Library. Turning the switch off hides the caption without losing the words. Typing a caption still shows it straight away. (SS-1792)
 - **Review Duplicates** in Manage Archive no longer offers two different photos as copies of each other just because they share a title and neither has a capture date. Same-title photos are only called duplicates when they also share a real date. (SS-1624)
 - Photo details changed through a desktop-tool key (title, caption, alt text, tags, categories, albums, order and the rest) are now recorded: which key and user made the change, when, and what was there before, as deletions already were. (SS-1070)
 - The photo picker dialog in the long-form post editor now has a solid background, so the editor behind it no longer shows through. (SS-1799)
@@ -50,8 +54,6 @@
 - **Uploading a photo larger than 4000 px on the long side** (or over 16 megapixels) now asks whether to scale it down to 4000 px or leave it out, before it is sent. The scaling happens on your computer, so the large file never reaches the site. It applies only to the photo upload areas (single post, carousel, GRAMOFSMACK post, gallery, photo swap and the Media Library). JPEG photos keep their camera details and one colour profile: the photo's own if it was sRGB, otherwise sRGB. Logos, favicons, SVG and GIF files are never touched. Full-size originals for download belong on Drive or B2. Dragging a photo onto the Media Library upload box now uploads it; the box always said drag and drop, but a dropped photo went nowhere. (SS-1151)
 
 - **This blog's signature** in Settings is now chosen with **CHOOSE FROM MEDIA LIBRARY**, the same chooser skin images and avatars use, with a **NONE** button to clear it. The old row of tiles, whose slider would not move and which showed a white logo as a blank white box, is gone. Each preview sits on the surface it is for, so a white logo shows on the dark surface. Signatures already chosen are kept. (SS-1797)
-
-- **SAVE MOSAIC** now says "Saving…", then "Saved ✓" with the time, or why it did not save. The button is disabled while a save is in progress, so pressing it several times no longer creates duplicate copies of a new mosaic. If the save reached the server but the reply was lost, the page says the save is not confirmed, and pressing again updates the same mosaic instead of making a copy. (SS-1795)
 
 ### Skins and reading
 
