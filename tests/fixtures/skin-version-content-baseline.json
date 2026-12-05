@@ -14,8 +14,8 @@
         },
         "alfred": {
             "version": "0.7.38",
-            "files_sha256": "5f2118fc753612b73944697f615d4324750f09b214e0f9bd576b5826a6c5f0f8",
-            "manifest_css_sha256": "f468a5ecd88eb36426dd3ff8065984b9bb503697e8d7d9baa2613229525439b7"
+            "files_sha256": "899c6ca2ee78bbe2efa7101cc146700c550df09ce9cc128f12e4ebdcda9b5302",
+            "manifest_css_sha256": "6ab4892467bf6dd5d02cfbeb6927ea3689b75645fa19886c85ce86682766613f"
         },
         "aurora": {
             "version": "1.0.61",
