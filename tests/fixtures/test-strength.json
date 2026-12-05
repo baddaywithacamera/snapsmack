@@ -476,6 +476,23 @@
             4
         ]
     },
+    "columns-visible-pane-paging-browser.cjs": {
+        "assertions": 13,
+        "predicates": 11,
+        "thresholds": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            3,
+            6,
+            6,
+            6,
+            6
+        ]
+    },
     "comment-token-strict-regression.php": {
         "assertions": 17,
         "predicates": 12,
