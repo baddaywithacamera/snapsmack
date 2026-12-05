@@ -465,6 +465,13 @@ function snapsmack_public_runtime(PDO $pdo, array $input, array $settings): arra
         if ((string)($settings['global_comments_enabled'] ?? '1') !== '0' || snap_tile_like_enabled($settings)) {
             snap_tile_like_session();
         }
+        // PM 13369: the photo page's like and comment values the PHOTOGRAM
+        // 2.0.18 layout computed inline, prepared here because a strict
+        // layout may not compute (core/photo-social.php).
+        if (($response['kind'] ?? '') === 'photo' && is_array($response['item'] ?? null)) {
+            require_once __DIR__ . '/photo-social.php';
+            $response['photo_social'] = snapsmack_photo_page_social($pdo, $settings, $response);
+        }
     }
     if (in_array('smack-tile-like', $_tileRequires, true)
             && (!empty($response['items']) || !empty($response['rows']))) {
