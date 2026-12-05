@@ -458,6 +458,11 @@
         "predicates": 11,
         "thresholds": []
     },
+    "community-dock-runtime-regression.php": {
+        "assertions": 18,
+        "predicates": 7,
+        "thresholds": []
+    },
     "community-nav-section-regression.php": {
         "assertions": 12,
         "predicates": 0,
