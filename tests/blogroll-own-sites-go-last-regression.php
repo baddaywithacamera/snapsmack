@@ -97,10 +97,19 @@ $rows = [
     ['Zine A', 'Zines'],
 ];
 
-echo "WITH NO OWNER CATEGORY NAMED, NOTHING MOVES -- TODAY'S BEHAVIOUR EXACTLY\n";
-$before = bl_labels($rows, []);
-bl($before === ['Antiques', 'My Blogs', 'Zines'],
-   'groups stay alphabetical by category (' . implode(', ', $before) . ')');
+echo "WITH NO OWNER CATEGORY NAMED: JULY'S NAMES GO LAST, ANY OTHER NAME STAYS PUT\n";
+// SS-1800, Sean 5 Dec: "alphabetical is fine for blogroll but the fleet blogs
+// should go at the bottom ... don't be greedy." July's names ('my blogs',
+// 'my sites', 'the network') go last with NO setting, as blogroll.php did; a
+// custom-named group still needs the setting. These checks replaced
+// November's "with no setting, nothing moves", which is what kept MY BLOGS in
+// the middle on every site a hub had not taught.
+$july = bl_labels($rows, []);
+bl($july === ['Antiques', 'Zines', 'My Blogs'],
+   'SS-1800: with no setting, a group named MY BLOGS still goes last (' . implode(', ', $july) . ')');
+$before = bl_labels([['Ant A', 'Antiques'], ['Mine A', 'Sean Dot Pictures'], ['Zine A', 'Zines']], []);
+bl($before === ['Antiques', 'Sean Dot Pictures', 'Zines'],
+   'with no setting, a custom-named owner group is not guessed at; groups stay alphabetical (' . implode(', ', $before) . ')');
 bl($before !== [], 'and there were groups to order, so this check is not vacuous');
 
 echo "\nWITH THE OWNER'S CATEGORY NAMED, HIS OWN SITES GO LAST\n";
@@ -143,7 +152,7 @@ bl(array_key_exists('is_own', $groups[0] ?? []),
    'is_own is present on a group that is not his');
 bl(($flags['My Blogs'] ?? null) === true, 'his group is flagged true');
 bl(($flags['Antiques'] ?? null) === false, 'and another group is flagged false, not absent');
-$plain = snapsmack_public_controller(bl_repo($rows), ['route' => 'blogroll'], []);
+$plain = snapsmack_public_controller(bl_repo($renamed), ['route' => 'blogroll'], []);
 foreach ($plain['blogroll_groups'] ?? [] as $g) {
     if (($g['is_own'] ?? null) !== false) { bl(false, 'with no setting every group is false'); break; }
 }
@@ -160,7 +169,7 @@ bl(is_array($mine) && ($mine['items'][0]['name'] ?? '') === 'Mine A',
 echo "\nMUTATION PROOF: WITHOUT THE MOVE, HIS GROUP IS IN THE MIDDLE\n";
 // The alphabetical result IS the pre-change behaviour, so if the move were
 // removed the first ordering check would pass and the second would fail.
-bl($before === ['Antiques', 'My Blogs', 'Zines'] && $after !== $before,
+bl($before === ['Antiques', 'Sean Dot Pictures', 'Zines'] && $followed !== $before,
    'the two orders differ, so the move is doing the work and not the alphabet');
 
 echo "\nTHE HUB SENDS THE MARK, FROM BOTH PUSH PATHS -- SOURCE CHECK\n";

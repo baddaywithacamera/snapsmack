@@ -307,13 +307,20 @@
             2
         ]
     },
+    "blogroll-fleet-last-both-controllers-regression.php": {
+        "assertions": 20,
+        "predicates": 4,
+        "thresholds": [
+            2
+        ]
+    },
     "blogroll-keeps-the-owners-order-regression.php": {
         "assertions": 24,
-        "predicates": 18,
+        "predicates": 20,
         "thresholds": []
     },
     "blogroll-own-sites-go-last-regression.php": {
-        "assertions": 28,
+        "assertions": 29,
         "predicates": 12,
         "thresholds": [
             2,

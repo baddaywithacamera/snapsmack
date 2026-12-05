@@ -128,7 +128,7 @@ function snapsmack_smacktalk_request(PDO $pdo, array $settings, array $request,
             return ['handled' => true, 'redirect' => $base];
         }
         return ['handled' => true, 'kind' => 'blogroll', 'page_title' => 'BLOGROLL']
-            + snapsmack_smacktalk_blogroll($pdo);
+            + snapsmack_smacktalk_blogroll($pdo, $settings);
     }
 
     if ($view === 'diary') {
@@ -263,37 +263,17 @@ function snapsmack_smacktalk_page(PDO $pdo, string $slug, ?array $page = null): 
     ];
 }
 
-function snapsmack_smacktalk_blogroll(PDO $pdo): array
+function snapsmack_smacktalk_blogroll(PDO $pdo, array $settings = []): array
 {
+    // SS-1800: this builder grouped the blogroll with no order at all, so on
+    // STANLEY and ALFRED the owner's own section stayed wherever its name fell
+    // alphabetically. It now uses the one shared function: peers A to Z, the
+    // owner's own fleet last.
     try {
         $rows = (new SnapPublicRepository($pdo))->blogrollPeers();
     } catch (Throwable $e) { $rows = []; }
-
-    $groups = [];
-    $seen = [];
-    foreach ($rows as $row) {
-        $url = trim((string)($row['peer_url'] ?? ''));
-        if (!filter_var($url, FILTER_VALIDATE_URL) || !preg_match('#^https?://#i', $url)) continue;
-        $key = strtolower(rtrim($url, '/'));
-        if (isset($seen[$key])) continue;
-        $seen[$key] = true;
-
-        $category = trim((string)($row['cat_name'] ?? ''));
-        $category = preg_replace('/^Hub:\s*/i', '', $category);
-        if ($category === '' || preg_match('/^[a-z0-9.-]+\.[a-z]{2,}(?::\d+)?$/i', $category)) {
-            $category = 'THE NETWORK';
-        }
-        if (!isset($groups[$category])) $groups[$category] = [];
-        $groups[$category][] = [
-            'name' => trim((string)($row['peer_name'] ?? '')) ?: $url,
-            'url' => $url,
-            'description' => trim((string)($row['peer_desc'] ?? '')),
-        ];
-    }
-
-    $bounded = [];
-    foreach ($groups as $label => $items) $bounded[] = ['label' => $label, 'items' => $items];
-    return ['blogroll_groups' => $bounded];
+    require_once __DIR__ . '/blogroll-groups.php';
+    return ['blogroll_groups' => snapsmack_blogroll_groups($rows, $settings)];
 }
 
 function snapsmack_smacktalk_archive_tiles(PDO $pdo, string $base, int $categoryId = 0, int $albumId = 0, string $search = ''): array
