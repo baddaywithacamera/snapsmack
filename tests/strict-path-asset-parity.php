@@ -206,9 +206,6 @@ function sp_strict_blob(string $root): string {
  * is reachable or proving it should go, not editing a list.
  */
 $STRANDED = [
-    'assets/css/public-download-overlay.css' =>
-        'SS-1059. The download button has markup on the strict path and its '
-        . 'stylesheet only on the legacy one, so the control renders unstyled.',
     'assets/js/ss-config-bootstrap.js' =>
         'SS-1042, one of the two public config globals. Strict pages get no '
         . 'bootstrapped config object.',
@@ -323,9 +320,11 @@ echo "\nThe lists only shrink\n";
 // 6, DOWN from 9. The consent engine, its stylesheet and the F1 help engine
 // were repaired on 29 October after the owner found both missing himself, so
 // they leave this list. It only shrinks, and this is it shrinking.
-sp_test(count($STRANDED) <= 6,
-    'the stranded set is no larger than it was after the help/consent repair (now '
-    . count($STRANDED) . ', was 6)');
+// 5, DOWN from 6 (SS-1059): the download button's stylesheet is now requested
+// by the runtime whenever it prepares a download link.
+sp_test(count($STRANDED) <= 5,
+    'the stranded set is no larger than it was after the download-button repair (now '
+    . count($STRANDED) . ', was 5)');
 // 4, corrected upward from 1 for the same reason as the stranded ceiling: the
 // detector was wrong, not the product. Three of these were invisible while the
 // container-key fault was handing every catalogued asset a name that matched
