@@ -80,7 +80,9 @@ if (!empty($_GET['ajax']) && isset($_GET['ids'])) {
     if ($ids) {
         $ids = array_slice($ids, 0, 100);
         $ph  = implode(',', array_fill(0, count($ids), '?'));
-        $stmt = $pdo->prepare("SELECT id, asset_name AS img_title, asset_path AS img_file FROM snap_assets WHERE id IN ({$ph})");
+        // SS-1792: asset_caption rides along so the long-form editor can offer
+        // the owner's own caption (SS-1216) when he captions an inline image.
+        $stmt = $pdo->prepare("SELECT id, asset_name AS img_title, asset_path AS img_file, asset_caption AS img_caption FROM snap_assets WHERE id IN ({$ph})");
         $stmt->execute($ids);
         $found = [];
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
