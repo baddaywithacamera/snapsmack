@@ -122,14 +122,36 @@ test('a refused save says so and the button works again', () => {
     assert.equal(saves().length, 2, 'can retry');
 });
 
-test('a network failure says so and the button works again', () => {
+test('a lost reply says the save is not confirmed, not that it failed, and the button works again', () => {
     const { window, elements, saves } = boot(7, [1, 3]);
     window.saveMosaic();
     saves()[0].fail();
-    assert.match(elements['mosaic-save-status'].textContent, /Not saved/);
+    assert.match(elements['mosaic-save-status'].textContent, /not confirmed/);
+    assert.doesNotMatch(elements['mosaic-save-status'].textContent, /Not saved/);
     assert.equal(elements['mosaic-save-btn'].disabled, false);
     window.saveMosaic();
     assert.equal(saves().length, 2, 'can retry');
+});
+
+// Codex 13023: the database committed a NEW mosaic, the reply was lost, and
+// the retry sent id 0 again, making a second row. The retry must carry the
+// same save_token so the server can recognise it.
+test('THE LOST-REPLY FAULT: a new mosaic retry carries the same save token', () => {
+    const { window, saves } = boot(0, [1, 3]);
+    window.saveMosaic();
+    const first = new URLSearchParams(saves()[0].body);
+    assert.match(first.get('save_token') || '', /^[A-Za-z0-9]{32}$/);
+    saves()[0].fail();
+    window.saveMosaic();
+    const second = new URLSearchParams(saves()[1].body);
+    assert.equal(second.get('mosaic_id'), '0');
+    assert.equal(second.get('save_token'), first.get('save_token'), 'same token on retry');
+});
+
+test('an existing mosaic sends no save token; its id already makes a retry an update', () => {
+    const { window, saves } = boot(7, [1, 3]);
+    window.saveMosaic();
+    assert.equal(new URLSearchParams(saves()[0].body).get('save_token'), null);
 });
 
 // ===== SNAPSMACK EOF =====
