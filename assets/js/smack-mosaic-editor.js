@@ -440,6 +440,25 @@
             return selectedIds.indexOf(Number(tile.querySelector('img').dataset.assetId));
         }
 
+        // SS-1796: DRAG ONE PREVIEW TILE ONTO ANOTHER SWAPS THEM, WHATEVER THEIR
+        // SIZES. Copied from COLD SNAP, the desktop mosaic tool Sean arranges
+        // with: swap_rows (tools/coldsnap/coldsnap_qt/mode_take.py:2317) swaps
+        // the two positions and nothing else, and its preview's drop handler
+        // (mode_take.py:338-343) emits the swap for ANY two tiles. This editor
+        // used to refuse tiles of different sizes ("Choose a tile of the same
+        // size to swap"), a rule COLD SNAP never had; it is the limit Sean hit
+        // on mosaic #14. In a template layout the photo takes the size of the
+        // slot it moves into, exactly as in COLD SNAP's preview.
+        window.swapPreviewTiles = function (first, second) {
+            if (first === second || first < 0 || second < 0) return;
+            if (first >= selectedIds.length || second >= selectedIds.length) return;
+            var held = selectedIds[first];
+            selectedIds[first] = selectedIds[second];
+            selectedIds[second] = held;
+            renderSelected();
+            updatePreview();
+        };
+
         function bindPreviewEdits(container) {
             var sourceTile = null;
             container.addEventListener('pointerdown', function (event) {
@@ -451,20 +470,7 @@
                 var target = previewTile(event);
                 sourceTile = null;
                 if (!source || !target || source === target || !container.contains(source)) return;
-                var first = selectedIndex(source);
-                var second = selectedIndex(target);
-                if (first < 0 || second < 0 || first === second) return;
-                var a = source.getBoundingClientRect();
-                var b = target.getBoundingClientRect();
-                // COLD SNAP groups measured tiles within two CSS pixels on each
-                // axis and swaps the two indices, leaving other indices alone.
-                if (Math.abs(a.width - b.width) > 2 || Math.abs(a.height - b.height) > 2) {
-                    document.getElementById('mosaic-preview-status').textContent = 'Choose a tile of the same size to swap.';
-                    return;
-                }
-                [selectedIds[first], selectedIds[second]] = [selectedIds[second], selectedIds[first]];
-                renderSelected();
-                updatePreview();
+                window.swapPreviewTiles(selectedIndex(source), selectedIndex(target));
             });
             container.addEventListener('click', function (event) {
                 event.preventDefault();

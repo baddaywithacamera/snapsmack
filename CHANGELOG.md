@@ -23,6 +23,7 @@
 
 ### Admin
 
+- **Mosaic editor: drag any photo onto any other to swap them.** The preview used to refuse unless both tiles were the same size, which COLD SNAP never did; in a laid-out mosaic the photo now takes the size of the place it moves to, as in COLD SNAP. (SS-1796)
 - **The AI fill buttons in the long-form editor read the post's own photo.** They said "Choose an image first" even on a post with a cover, a bucket or pictures in its text. They now use the chosen cover, else the first bucket photo, else the first image in the post. (SS-1811)
 
 - **Image captions in long posts.** Each image in the long-form editor's IMAGE BLOCKS panel now has a **Show caption** switch, and the caption box offers the caption you saved for that image in the Media Library. Turning the switch off hides the caption without losing the words. Typing a caption still shows it straight away. (SS-1792)
