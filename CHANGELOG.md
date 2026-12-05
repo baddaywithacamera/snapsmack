@@ -41,6 +41,8 @@
 - On TELEGRAM, tapping a photo in a mosaic opens the lightbox again. The lightbox was starting before the mosaic had drawn its photos, so it never saw them. (SS-1803)
 
 - **Blogroll:** other people's blogs come first, A to Z, and your own fleet (MY BLOGS, MY SITES, THE NETWORK, or the name set for your own sites) always comes last, on every skin. Featuring your own sites is incidental to promoting your peers. It had stopped working on the newer skins and had never worked on STANLEY or ALFRED. (SS-1800)
+
+- The photo **download button** now brings its own styling on the newer skins instead of relying on a copy inside the skin. IMPACT PRINTER and ONYX show the button again on the photo page, in the same place as before the September change. (SS-1059)
 - The **Sticky header** switch in Global Vibe now works on the newer skins too, with its saved transparency and blur. Skins that keep their header in place on purpose still do. (SS-1028)
 
 - **Photos open from the keyboard.** In long posts and anywhere else a photo opens in the viewer, you can now reach each photo with Tab and open it with Enter or Space. A photo inside a link opens the same way with Enter. Opening a photo with Space on a single-photo page no longer also jumps to the previous photo. Closing the viewer puts you back on the same photo. (SS-1143)
