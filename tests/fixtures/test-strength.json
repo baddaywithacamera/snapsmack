@@ -1639,6 +1639,11 @@
         "predicates": 11,
         "thresholds": []
     },
+    "longform-columns-load-their-stylesheet-regression.php": {
+        "assertions": 8,
+        "predicates": 6,
+        "thresholds": []
+    },
     "longform-cover-bucket-picker-regression.php": {
         "assertions": 1,
         "predicates": 6,
