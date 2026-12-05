@@ -466,4 +466,25 @@ document.getElementById('mosaic-modal').addEventListener('click', function (e) {
     load('');
 }());
 
+// SS-1811 (PM 13331, option B): the photo the AI fill buttons read on this
+// page. The long-form editor has no file picker, so ss-engine-ai-enrichment.js
+// found nothing and answered "Choose an image first" on a post that had a
+// cover, a bucket and pictures in its body. In order: the chosen cover, else
+// the first bucket photo, else the first image block in the body -- each read
+// from what the editor already shows, so unsaved picks count too.
+window.snapsmackAiImageUrl = function () {
+    var coverId = document.getElementById('long-cover-image-id');
+    if (coverId && String(coverId.value || '').trim() !== '') {
+        var full = document.getElementById('lc-cover-img');
+        if (full && full.getAttribute('src')) return full.src;
+        var shown = document.querySelector('#long-cover-preview img');
+        if (shown && shown.getAttribute('src')) return shown.src;
+    }
+    var bucket = document.querySelector('#bucket-selected img');
+    if (bucket && bucket.getAttribute('src')) return bucket.src;
+    var body = document.querySelector('#long-image-block-list img');
+    if (body && body.getAttribute('src')) return body.src;
+    return '';
+};
+
 // ===== SNAPSMACK EOF =====
