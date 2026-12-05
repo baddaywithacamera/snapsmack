@@ -37,6 +37,38 @@ if (fileInput) {
     });
 }
 
+// Drop zone (SS-1151, Codex 13226). The box has always said "drag & drop
+// here", but nothing on this page handled a drop, so a dropped photo went
+// nowhere. This is the Gallery's drop handler (ss-engine-gallery.js),
+// copied and pointed at this page's single-file uploader. The upload
+// scale-down engine runs first on a marked zone and hands this the files.
+const dropZone = document.getElementById('drop-zone');
+if (dropZone) {
+    ['dragenter', 'dragover'].forEach(function (evt) {
+        dropZone.addEventListener(evt, function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dropZone.classList.add('drag-over');
+        });
+    });
+    ['dragleave', 'drop'].forEach(function (evt) {
+        dropZone.addEventListener(evt, function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            dropZone.classList.remove('drag-over');
+        });
+    });
+    dropZone.addEventListener('drop', function (e) {
+        // One file, as the picker takes one: uploadFile() reloads the page
+        // when it finishes, so a second upload would be cut off.
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files[0]) {
+            nameDisplay.innerText = files[0].name;
+            uploadFile(files[0]);
+        }
+    });
+}
+
 /**
  * AJAX upload with progress bar.
  */
