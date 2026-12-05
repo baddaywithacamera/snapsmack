@@ -99,7 +99,7 @@
         },
         "rational-geo": {
             "version": "0.7.48",
-            "files_sha256": "226f51d069f73e35eacc1a77233fc4c38f1d7c385bb0f1a42447587c3b35bc5a",
+            "files_sha256": "0ff434bcfbdd5ddae7233ad57dabcb9544446753c51ab5c7e8627c5e72969a66",
             "manifest_css_sha256": "a1f5658d8ba757965e60af97702c2fbc6fa516b5fb153e1509967ae0c09a0d0f"
         },
         "scroll": {
