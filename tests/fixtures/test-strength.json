@@ -1700,6 +1700,11 @@
         "predicates": 1,
         "thresholds": []
     },
+    "longform-enrichment-image-browser.cjs": {
+        "assertions": 18,
+        "predicates": 12,
+        "thresholds": []
+    },
     "longform-image-blocks-quick-rewrite.test.js": {
         "assertions": 23,
         "predicates": 4,
