@@ -487,10 +487,15 @@ function snap_signature_render_asset_pickers(
             }
         }
         echo '</div></div>' . PHP_EOL;
+        // The chooser needs the library; NONE does not. A saved signature
+        // stays clearable with an empty library (Codex 13038).
         if ($library_count > 0) {
             echo '<button type="button" class="btn-secondary mb-8" data-asset-picker-field="' . $h($input_id) . '">CHOOSE FROM MEDIA LIBRARY</button> ';
-            echo '<button type="button" class="btn-secondary mb-8" data-asset-picker-clear="' . $h($input_id) . '" data-empty-label="NONE">NONE</button>' . PHP_EOL;
         }
+        if ($library_count > 0 || $value !== '') {
+            echo '<button type="button" class="btn-secondary mb-8" data-asset-picker-clear="' . $h($input_id) . '" data-empty-label="NONE">NONE</button>';
+        }
+        echo PHP_EOL;
         if ($warning !== '') {
             echo '<span class="dim text-0-75 mt-4 d-block">&#9888; ' . $warning . ' &mdash; ' . $missing_hint . '</span>' . PHP_EOL;
         }
