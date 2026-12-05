@@ -451,6 +451,21 @@ function snapsmack_skin_presentation(array $settings, string $skinSlug): array
     // tests/privileged-wrapper-construction-regression.php: a new privileged
     // wrap here would have had to be approved into that list for no reason
     // other than my not having looked for the helper first.
+    // Static Page Appearance width and gutter (SS-1121). Strict skins never
+    // include core/meta.php, the only place these were printed, so they saved
+    // and never reached the page. Same values as meta.php, from the same
+    // function. Printed on `html`, not `:root`: this block comes AFTER the
+    // skin stylesheet, and a skin that fixes its own value on :root (RATIONAL
+    // GEO's 1040px) keeps it, because :root outranks html whatever the order.
+    // Every skin that only reads the variable inherits the owner's value.
+    require_once __DIR__ . '/static-layout-vars.php';
+    $staticLayout = '';
+    foreach (snapsmack_static_layout_vars($settings) as $name => $value) {
+        $staticLayout .= $name . ':' . $value . ';';
+    }
+    if ($staticLayout !== '') {
+        snapsmack_presentation_style($presentation, 'snapsmack-layout-vars', [], 'html{' . $staticLayout . '}');
+    }
     // OH SNAP's pushed variables (SS-1461). After the skin's own blocks so the
     // owner's design wins, before the gutter so the gutter rule above still holds.
     $ohsnapVars = snapsmack_ohsnap_override_vars($settings, $skinSlug);

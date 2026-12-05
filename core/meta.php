@@ -504,15 +504,18 @@ if (in_array(($active_skin ?? ''), $_mobile_renderers, true) && isset($pdo)) {
 }
 ?>
 
-<?php if (!empty($settings['static_content_width']) || isset($settings['static_content_gutter'])): ?>
+<?php
+// SS-1121: the rules moved to core/static-layout-vars.php so strict skins get
+// the same values; this prints the same block it always has.
+require_once __DIR__ . '/static-layout-vars.php';
+$_static_layout_vars = snapsmack_static_layout_vars($settings);
+?>
+<?php if ($_static_layout_vars !== []): ?>
 <style id="snapsmack-layout-vars">
 :root {
-<?php if (!empty($settings['static_content_width'])): ?>
-    --static-content-width: <?php echo (int)$settings['static_content_width']; ?>px;
-<?php endif; ?>
-<?php if (isset($settings['static_content_gutter'])): ?>
-    --static-content-gutter: <?php echo (int)$settings['static_content_gutter']; ?>px;
-<?php endif; ?>
+<?php foreach ($_static_layout_vars as $_slv_name => $_slv_value): ?>
+    <?php echo $_slv_name; ?>: <?php echo $_slv_value; ?>;
+<?php endforeach; ?>
 }
 </style>
 <?php endif; ?>
