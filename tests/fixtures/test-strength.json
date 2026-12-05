@@ -3011,6 +3011,13 @@
             2
         ]
     },
+    "skin-lightbox-never-dropped-regression.php": {
+        "assertions": 13,
+        "predicates": 12,
+        "thresholds": [
+            20
+        ]
+    },
     "skin-min-images-regression.php": {
         "assertions": 17,
         "predicates": 9,
