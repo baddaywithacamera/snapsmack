@@ -205,6 +205,10 @@
         sheet    = document.getElementById('pg-comments-sheet');
         backdrop = document.getElementById('pg-sheet-backdrop');
         var openBtn  = document.getElementById('pg-open-comments');
+        // PHOTOGRAM 2.0.18 had a comment ICON (#pg-comment-btn) beside the
+        // heart as well as the "View all / Add a comment" text; both open the
+        // sheet (Codex 13381, PM 13382).
+        var iconBtn  = document.getElementById('pg-comment-btn');
         var closeBtn = document.getElementById('pg-sheet-close');
         var handle   = document.getElementById('pg-sheet-handle');
         var body     = document.getElementById('pg-sheet-body');
@@ -212,6 +216,7 @@
         if (!sheet || !backdrop) return;
 
         if (openBtn)  openBtn.addEventListener('click', openSheet);
+        if (iconBtn)  iconBtn.addEventListener('click', openSheet);
         if (closeBtn) closeBtn.addEventListener('click', closeSheet);
         backdrop.addEventListener('click', closeSheet);
 
@@ -306,8 +311,14 @@
             }
 
             // Fallback: direct POST
+            // The photo the comment belongs to. The sheet carries it itself
+            // (data-image-id on #pg-comments-sheet), so a comment still has a
+            // photo when likes are switched off and the heart is absent
+            // (Codex 13380, PM 13382). Older packages carried it only on the
+            // heart, so that stays as the fallback.
+            var sheetEl = document.getElementById('pg-comments-sheet');
             var likeBtn = document.getElementById('pg-like-btn');
-            var imgId   = likeBtn ? likeBtn.dataset.imageId : '';
+            var imgId   = (sheetEl && sheetEl.dataset.imageId) || (likeBtn ? likeBtn.dataset.imageId : '');
             if (!imgId) return;
 
             post('process-comment.php', { img_id: imgId, comment_text: text }, function (data) {

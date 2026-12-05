@@ -2235,10 +2235,11 @@
         ]
     },
     "photogram-token-browser.cjs": {
-        "assertions": 12,
-        "predicates": 4,
+        "assertions": 17,
+        "predicates": 7,
         "thresholds": [
             2,
+            50,
             50
         ]
     },
