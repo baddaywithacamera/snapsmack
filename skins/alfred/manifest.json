@@ -11,7 +11,7 @@
         "default": "layout.php"
     },
     "name": "ALFRED",
-    "version": "0.7.37",
+    "version": "0.7.38",
     "version_epoch": 1,
     "author": "Sean McCormick",
     "author_email": "sean@baddaywithacamera.ca",
@@ -40,6 +40,7 @@
     "require_scripts": [
         "smack-tag-infinite",
         "smack-alfred-nav",
+        "smack-alfred-archive",
         "smack-footer",
         "smack-community",
         "smack-mosaic",
