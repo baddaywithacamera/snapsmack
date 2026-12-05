@@ -466,7 +466,10 @@ if (in_array($sub, ['media/upload', 'media'], true) && $method === 'POST') {
     }
     $ingest = snap_ingest_image($pdo, $settings, $_FILES['file'], $upload_opts);
     if (empty($ingest['ok'])) {
-        smackpress_error(500, $ingest['error'] ?? 'Image ingest failed.');
+        // SS-1151 (Codex 13228): a file the admission check refused is the
+        // caller's to fix, so 422 like every other refused input here; only
+        // a real server-side failure is 500.
+        smackpress_error(!empty($ingest['refused']) ? 422 : 500, $ingest['error'] ?? 'Image ingest failed.');
     }
     $image_id = (int) $ingest['id'];
     if ($blogger_flogger) {

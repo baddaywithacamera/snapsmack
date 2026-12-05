@@ -248,7 +248,7 @@ function snap_ingest_image(PDO $pdo, array $settings, array $file, array $opts =
     $file_ext  = strtolower(pathinfo($orig_name, PATHINFO_EXTENSION));
     $allowed   = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
     if (!in_array($file_ext, $allowed, true)) {
-        return ['ok' => false, 'error' => 'Unsupported file type: .' . $file_ext];
+        return ['ok' => false, 'error' => 'Unsupported file type: .' . $file_ext, 'refused' => true];
     }
 
     // SS-1805 / SS-1151: look at the BYTES before anything is stored. The
@@ -259,7 +259,9 @@ function snap_ingest_image(PDO $pdo, array $settings, array $file, array $opts =
     require_once __DIR__ . '/image-admit.php';
     $admit = snapsmack_image_admit($file['tmp_name']);
     if (empty($admit['ok'])) {
-        return ['ok' => false, 'error' => $admit['error']];
+        // 'refused': the file was turned away on purpose, not a server fault,
+        // so an API caller can answer 422 rather than 500 (Codex 13228).
+        return ['ok' => false, 'error' => $admit['error'], 'refused' => true];
     }
     $file_ext = $admit['ext'];
 
