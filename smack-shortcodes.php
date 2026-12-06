@@ -40,6 +40,12 @@ $parser = new SnapSmack($pdo);
 // Each entry: [syntax, description, sample content to pass through parseContent()]
 $shortcodes = [
 
+    // --- IMAGES ---
+    [
+        'syntax'  => '[img:g42|full|center|75|r90]',
+        'desc'    => 'Rotate an image block with <strong>Rotate left</strong> or <strong>Rotate right</strong> in the long-form editor. The optional final value <code>r90</code>, <code>r180</code>, or <code>r270</code> records clockwise rotation. The editor creates the display and thumbnail copies for that placement and keeps the source image. An unprefixed ID refers to an image in the Library or Gallery.',
+    ],
+
     // --- PROSE ---
     [
         'syntax'  => '[lede]text[/lede]',
@@ -186,9 +192,11 @@ include 'core/sidebar.php';
             <button class="shortcode-copy" data-copy="<?php echo htmlspecialchars($sc['syntax']); ?>">Copy</button>
         </div>
         <div class="shortcode-desc"><?php echo $sc['desc']; ?></div>
+        <?php if (isset($sc['sample'])): ?>
         <div class="shortcode-preview">
             <?php echo $parser->parseContent($sc['sample']); ?>
         </div>
+        <?php endif; ?>
     </div>
     <?php endforeach; ?>
 </div>
