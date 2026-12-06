@@ -385,6 +385,15 @@ function snapsmack_skin_presentation(array $settings, string $skinSlug): array
     if ($skinSlug === 'chaplin') {
         $presentation += snapsmack_chaplin_presentation($presentation['options']);
     }
+    // The justified (masonry) row settings, bounded, for any page component
+    // that draws the 'justified-grid' component. Defaults are v0.7.600D
+    // GALLERIA's (archive-layout.php read these three from $settings with
+    // exactly these fallbacks). Skin-neutral: core does not name a skin here.
+    $presentation['justified'] = [
+        'row_height' => snapsmack_skin_int($settings, 'justified_row_height', 180, 80, 600),
+        'gap' => snapsmack_skin_int($settings, 'justified_gap', 4, 0, 40),
+        'ref_width' => snapsmack_skin_int($settings, 'main_canvas_width', 1280, 320, 3000),
+    ];
     if ($skinSlug === '52-card-pickup') {
         $presentation['mayhem'] = [
             'api_url' => '?ajax=mayhem',
