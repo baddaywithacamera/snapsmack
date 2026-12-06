@@ -174,6 +174,13 @@ function snap_route_url_raw(string $route, array $parameters = []): string {
         if (!is_scalar($value)) unset($allowed[$key]);
         else $allowed[$key] = (string)$value;
     }
+    if ($route === 'archive') {
+        $filters = array_filter((array)($parameters['f'] ?? []), static fn($token): bool =>
+            is_string($token) && preg_match('/^(cat|alb|col|usr):[1-9][0-9]*$/D', $token) === 1);
+        if ($filters) $allowed['f'] = array_values($filters);
+        $layout = $parameters['layout'] ?? '';
+        if (in_array($layout, ['thumbs', 'masonry'], true)) $allowed['layout'] = $layout;
+    }
     $base = defined('BASE_URL') ? rtrim((string)BASE_URL, '/') . '/' : '/';
     if (($route === 'page' || $route === 'post' || $route === 'photo') && !empty($allowed['slug'])) {
         return snap_validate_url($base . rawurlencode($allowed['slug']));
