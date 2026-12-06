@@ -19,6 +19,7 @@
 require_once __DIR__ . '/sc-auth.php';
 require_once __DIR__ . '/sc-version.php';
 require_once __DIR__ . '/sc-copy-reason.php';   // SS-1820: say why a copy failed
+require_once __DIR__ . '/sc-update-fetch.php';  // SS-1820: fetch only what is installed
 
 // SC_VERSION is immutable for the lifetime of this PHP request. A successful
 // self-update rewrites sc-version.php, so keep a request-local display value
@@ -193,32 +194,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'pull'
     $tmp_dir = sys_get_temp_dir() . '/sc_update_' . bin2hex(random_bytes(8)) . '/';
 
     try {
-        // 1. Download repo zip ────────────────────────────────────────────────
+        // 1. Fetch the release ─────────────────────────────────────────────
         $headers = ['User-Agent: SnapSmack-SC/1.0'];
         if (defined('SNAPSMACK_GITHUB_TOKEN') && SNAPSMACK_GITHUB_TOKEN) {
             $headers[] = 'Authorization: token ' . SNAPSMACK_GITHUB_TOKEN;
         }
-        // Stream to disk — the archive is ~220MB and buffering it in memory fatals
-        // a shared host's memory_limit. See sc_download_to_file().
-        if (!sc_download_to_file($zip_url, $tmp_zip, $headers) || filesize($tmp_zip) < 1000) {
-            @unlink($tmp_zip);
-            throw new RuntimeException('Failed to download repo zip from GitHub (~220MB — a shared host may be timing out or low on memory/disk).');
-        }
-        $result_log[] = ['ok', "Downloaded {$latest_tag} zip (" . round(filesize($tmp_zip) / 1024) . ' KB)'];
-
-        // 2. Extract ──────────────────────────────────────────────────────────
         mkdir($tmp_dir, 0755, true);
-        $zip = new ZipArchive();
-        if ($zip->open($tmp_zip) !== true) {
-            throw new RuntimeException('Could not open zip archive.');
+        // SS-1820 (PM 13703): only the files this update installs, about a
+        // third of the whole archive, into the layout the archive gave.
+        $fetched = sc_update_fetch_release($repo, (string)$latest_tag_sha, $tmp_dir, 'sc_github_get',
+            static fn(string $url, string $dest): bool => sc_download_to_file($url, $dest, $headers));
+        if ($fetched['ok']) {
+            $wrapper = $tmp_dir;
+            $result_log[] = ['ok', "Fetched {$latest_tag}: {$fetched['files']} files ("
+                . round($fetched['bytes'] / 1024) . ' KB), only what this update installs'];
+        } else {
+            // The whole archive still works; say why it is being used.
+            $result_log[] = ['warn', 'Could not fetch only the needed files (' . $fetched['msg']
+                . ') — downloading the whole release archive instead'];
+            // Stream to disk — the archive is ~440MB and buffering it in memory
+            // fatals a shared host's memory_limit. See sc_download_to_file().
+            if (!sc_download_to_file($zip_url, $tmp_zip, $headers) || filesize($tmp_zip) < 1000) {
+                @unlink($tmp_zip);
+                throw new RuntimeException('Failed to download repo zip from GitHub (~440MB — a shared host may be timing out or low on memory/disk).');
+            }
+            $result_log[] = ['ok', "Downloaded {$latest_tag} zip (" . round(filesize($tmp_zip) / 1024) . ' KB)'];
+            $archive_dir = $tmp_dir . 'archive/';
+            mkdir($archive_dir, 0755, true);
+            $zip = new ZipArchive();
+            if ($zip->open($tmp_zip) !== true) {
+                throw new RuntimeException('Could not open zip archive.');
+            }
+            $zip->extractTo($archive_dir);
+            $zip->close();
+            $result_log[] = ['ok', 'Extracted archive'];
+            // Find wrapper prefix (e.g. snapsmack-master/)
+            $entries = array_diff(scandir($archive_dir), ['.', '..']);
+            $wrapper = count($entries) === 1 ? $archive_dir . reset($entries) . '/' : $archive_dir;
         }
-        $zip->extractTo($tmp_dir);
-        $zip->close();
-        $result_log[] = ['ok', 'Extracted archive'];
-
-        // Find wrapper prefix (e.g. snapsmack-master/)
-        $entries = array_diff(scandir($tmp_dir), ['.', '..']);
-        $wrapper = count($entries) === 1 ? $tmp_dir . reset($entries) . '/' : $tmp_dir;
         $sc_src  = $wrapper . 'smack-central/';
 
         if (!is_dir($sc_src)) {
