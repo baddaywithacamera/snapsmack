@@ -1351,6 +1351,7 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
                 . snap_escape_attr(defined('SNAPSMACK_GRID_IMAGE_SIZES')
                     ? SNAPSMACK_GRID_IMAGE_SIZES : '100vw') . '"' : '')
             . ($lightboxSource !== '' ? ' data-lightbox-src="' . snap_escape_url($lightboxSource) . '"' : '')
+            . (($data['attributes']['data-pg-lightbox'] ?? false) === true ? ' data-pg-lightbox draggable="false"' : '')
             . ($width !== false && $width > 0 ? ' data-w="' . $width . '"' : '')
             . ($height !== false && $height > 0 ? ' data-h="' . $height . '"' : '')
             . ' loading="lazy">';

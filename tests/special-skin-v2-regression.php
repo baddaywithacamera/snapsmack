@@ -23,7 +23,7 @@ foreach(['photogram','onyx'] as $skin){
   if(str_contains($html,'site-header')||str_contains($html,'archive-grid'))throw new RuntimeException('PHOTOGRAM regressed to the generic public skeleton.');
   $photoView=snapsmack_build_skin_view(['status'=>200,'kind'=>'photo','item'=>['img_title'=>'Photo','img_file'=>'/media/photo.jpg','img_description'=>snapsmack_trusted_html('<p>Caption</p>')],'navigation'=>[]],['site_name'=>'Example','avatar_url'=>'/media/avatar.jpg','language'=>'en','direction'=>'ltr','skin_style_url'=>'/skins/photogram/style.css']);
   ob_start();$photoOk=snapsmack_render_strict_skin_template($dir,'layout.php',$photoView);$photoHtml=(string)ob_get_clean();
-  foreach(['pg-top-bar','pg-post-author','pg-post-image-wrap','pg-action-bar','pg-caption'] as $hook)if(!$photoOk||!str_contains($photoHtml,$hook))throw new RuntimeException("PHOTOGRAM photo route lost its {$hook} presentation structure.");
+  foreach(['pg-top-bar','pg-post-author','pg-post-image-wrap','data-pg-lightbox','pg-action-bar','pg-caption'] as $hook)if(!$photoOk||!str_contains($photoHtml,$hook))throw new RuntimeException("PHOTOGRAM photo route lost its {$hook} presentation structure.");
  }
 }
 $instantCompanion=snapsmack_skin_presentation([
