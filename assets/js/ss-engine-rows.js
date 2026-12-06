@@ -248,6 +248,8 @@
         var sentinel = document.querySelector('.scroll-wall-sentinel');
         var grid = document.querySelector('.ss-scroll-wall');
         if (!grid) return;
+        // NEW HORIZON keeps both panes mounted and may open Rows after Thumbs.
+        var separateWall = sentinel && sentinel.classList.contains('nh-wall-sentinel');
         // ONLY THE VISIBLE PANE PAGES.
         // CHAPLIN and 50 SHADES render BOTH an archive grid and a scroll wall
         // and let the stylesheet show one, so a bare querySelector finds the
@@ -256,7 +258,7 @@
         // thumbnail grid's own next page was appended into a pane nobody could
         // see. Measured on acolourlesslife.ca at 0.7.957D: 24 of 40 photographs
         // on screen, sentinel present, data-has-more 1, nothing ever arriving.
-        if (grid.offsetParent === null && getComputedStyle(grid).position !== 'fixed') return;
+        if (!separateWall && grid.offsetParent === null && getComputedStyle(grid).position !== 'fixed') return;
         // Older installed SLICKR packages predate the search sentinel. The
         // controller is paged, so the shared engine supplies the marker at
         // runtime instead of replacing an owner's protected skin package.
@@ -331,6 +333,7 @@
         }
 
         function loadNext() {
+            if (separateWall && grid.offsetParent === null) return;
             if (!released) { pending = true; return; }
             if (loading || exhausted()) return;
             loading = true;
