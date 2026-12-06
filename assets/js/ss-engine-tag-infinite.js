@@ -52,6 +52,7 @@
                  : (justified ? document.getElementById('justified-grid')
                               : document.querySelector('.' + P + '-grid'));
         if (!grid) return;
+        var separateThumbs = P === 'nh' && document.getElementById('justified-grid');
         var itemSel = itemSelAttr ? itemSelAttr
                     : (justified ? '#justified-grid > .justified-row'
                                  : '.' + P + '-grid .' + P + '-tile');
@@ -71,6 +72,7 @@
 
         var obs = new IntersectionObserver(function (entries) {
             if (!entries[0].isIntersecting || loading) return;
+            if (separateThumbs && grid.offsetParent === null) return;
             loading = true;
 
             var url = nextUrl

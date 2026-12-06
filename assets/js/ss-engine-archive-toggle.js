@@ -52,6 +52,11 @@
     function applyLayout(layout, pushHistory) {
         if (layout !== 'thumbs' && layout !== 'masonry') return;
 
+        // NEW HORIZON already rendered both archive panes. Keep their nodes
+        // and cursors attached to the engines that advance them.
+        var keepPanes = document.querySelector('#browse-grid.nh-grid.archive-grid')
+                     && document.getElementById('justified-grid');
+
         // Update active button visual.
         var btns = document.querySelectorAll('.archive-layout-toggle [data-layout]');
         btns.forEach(function (b) {
@@ -73,9 +78,11 @@
             try {
                 var url = new URL(window.location.href);
                 url.searchParams.set('layout', layout);
-                ['q', 'cat', 'album', 'date', 'from', 'to'].forEach(function (k) {
-                    url.searchParams.delete(k);
-                });
+                if (!keepPanes) {
+                    ['q', 'cat', 'album', 'date', 'from', 'to'].forEach(function (k) {
+                        url.searchParams.delete(k);
+                    });
+                }
                 history.pushState({ smackLayout: layout }, '', url.toString());
             } catch (e) {}
         }
@@ -91,7 +98,7 @@
         // Reload the grid by fetching fresh HTML server-side.
         // This is the "true visual swap" path: lightweight enough since the
         // archive grid is the only thing changing.
-        fetchAndReplaceGrid(layout);
+        if (!keepPanes) fetchAndReplaceGrid(layout);
     }
 
     // Fetch the new layout's HTML, extract the grid container, swap it in.
