@@ -365,7 +365,7 @@ include 'core/sidebar.php';
                             <button type="button"
                                     class="action-edit"
                                     onclick="document.getElementById('swap-input-<?php echo $a['id']; ?>').click()">SWAP</button>
-                            <a href="?delete=<?php echo $a['id']; ?>&t=<?php echo urlencode(csrf_token()); ?>" class="action-delete-link" onclick="return confirm('Purge asset #<?php echo $a['id']; ?>? Any [img:<?php echo $a['id']; ?>] shortcodes will break.')">PURGE</a>
+                            <a href="?delete=<?php echo $a['id']; ?>&t=<?php echo urlencode(csrf_token()); ?>" class="action-delete-link" onclick="return confirm('Purge asset #<?php echo $a['id']; ?>? Any [img:<?php echo $a['id']; ?>] smackcodes will break.')">PURGE</a>
                         </div>
                     </div>
                 </div>

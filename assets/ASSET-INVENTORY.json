@@ -278,6 +278,31 @@
             "purpose": "Select, arrange and preview photographs in the mosaic editor."
         },
         {
+            "file": "assets/js/smack-mosaics-list.js",
+            "owner": "cms",
+            "scope": "admin",
+            "registry_handle": "asset:admin:smack-mosaics-list",
+            "legacy_handle": null,
+            "callers": [
+                "smack-mosaics.php"
+            ],
+            "security_signals": [
+                "network"
+            ],
+            "security_review": {
+                "signals": [
+                    "network"
+                ],
+                "reviewer": "SS-1824",
+                "review": "Moved unchanged from an inline script in smack-mosaics.php (SS-1824). One same-origin XMLHttpRequest POST to smack-mosaics.php (action=delete_mosaic) after the owner confirms; admin page only, CSRF handled by ss-engine-admin-csrf.js as before. No HTML sink, no remote URL."
+            },
+            "enable": "loaded by the CMS where needed",
+            "family": "Admin & tool scripts (smack-*) \u2014 the CMS back office",
+            "vendor": false,
+            "requires": [],
+            "purpose": "Delete a mosaic from the Mosaics list (smack-mosaics.php)."
+        },
+        {
             "file": "assets/js/smack-passphrase.js",
             "owner": "cms",
             "scope": "admin",
@@ -438,6 +463,23 @@
             "vendor": false,
             "requires": [],
             "purpose": "SMACK CENTRAL \u2014 Forum JS Shared utilities for sc-forum.php: emoji insertion, the role-change guard, and inline install name editing."
+        },
+        {
+            "file": "assets/js/smack-shortcodes-copy.js",
+            "owner": "cms",
+            "scope": "admin",
+            "registry_handle": "asset:admin:smack-shortcodes-copy",
+            "legacy_handle": null,
+            "callers": [
+                "smack-shortcodes.php"
+            ],
+            "security_signals": [],
+            "security_review": null,
+            "enable": "loaded by the CMS where needed",
+            "family": "Admin & tool scripts (smack-*) \u2014 the CMS back office",
+            "vendor": false,
+            "requires": [],
+            "purpose": "Copy buttons on the Smackcodes reference page (smack-shortcodes.php)."
         },
         {
             "file": "assets/js/smack-skin-gallery-modal.js",
