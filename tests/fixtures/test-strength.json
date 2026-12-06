@@ -1998,6 +1998,15 @@
             12
         ]
     },
+    "mosaic-editor-saves-sizes-and-mirrors-regression.php": {
+        "assertions": 45,
+        "predicates": 12,
+        "thresholds": [
+            2,
+            100,
+            600
+        ]
+    },
     "mosaic-feed-next-page-regression.php": {
         "assertions": 2,
         "predicates": 3,
@@ -2063,6 +2072,19 @@
             5,
             100,
             200
+        ]
+    },
+    "mosaic-preview-resizes-tiles-browser.cjs": {
+        "assertions": 20,
+        "predicates": 32,
+        "thresholds": [
+            2,
+            2,
+            2,
+            4,
+            4,
+            4,
+            4
         ]
     },
     "mosaic-preview-swaps-any-two-tiles-browser.cjs": {

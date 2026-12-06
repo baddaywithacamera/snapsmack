@@ -395,6 +395,70 @@ function smackpress_mosaic_validate(array $body, PDO $pdo, callable $refuse, ?ar
 }
 
 /**
+ * The tile sizes and mirrored sections the CMS mosaic editor sent, checked.
+ *
+ * SS-1796 piece 7. COLD SNAP has always saved a size weight per photo and the
+ * mirrored sections; the browser editor (smack-mosaics.php) never could, so a
+ * mosaic arranged on the desktop could not be re-arranged in the browser. This
+ * runs what the editor sent through smackpress_mosaic_validate(), the rules
+ * the desktop's route uses, so the browser cannot store a value the desktop
+ * could not.
+ *
+ * Returns null when the request sent neither field (an editor script cached
+ * from before this change): the caller then leaves the stored values alone,
+ * as every save did until now. Otherwise ['error' => message] or the two
+ * column values, stored the way the desktop's route stores them: an object
+ * keyed by image ID, a list of ID lists, and NULL when there are none.
+ *
+ * @return null|array{error:string}|array{mosaic_weights:?string,mosaic_mirrors:?string}
+ */
+function snapsmack_mosaic_editor_arrangement(PDO $pdo, array $post, array $asset_ids, string $layout, int $id): ?array {
+    if (!array_key_exists('mosaic_weights', $post) && !array_key_exists('mosaic_mirrors', $post)) return null;
+    $stored_shuffle = 0;
+    if ($id > 0) {
+        $stmt = $pdo->prepare('SELECT * FROM snap_mosaics WHERE id = ?');
+        $stmt->execute([$id]);
+        $stored_shuffle = (int)(($stmt->fetch(PDO::FETCH_ASSOC) ?: [])['gallery_shuffle'] ?? 0);
+    }
+    $weights_in = json_decode((string)($post['mosaic_weights'] ?? '{}'), true);
+    $mirrors_in = json_decode((string)($post['mosaic_mirrors'] ?? '[]'), true);
+    $refused = null;
+    $def = smackpress_mosaic_validate([
+        'asset_ids'       => array_values($asset_ids),
+        'layout'          => $layout,
+        'gallery_shuffle' => $stored_shuffle,
+        'mosaic_weights'  => is_array($weights_in) ? $weights_in : null,
+        'mosaic_mirrors'  => is_array($mirrors_in) ? $mirrors_in : null,
+    ], $pdo, function (int $code, string $message) use (&$refused): void {
+        $refused ??= $message;
+    });
+    if ($refused === null && $def['weights'] && !smackpress_mosaic_weights_available($pdo)) {
+        $refused = 'Update the site schema before saving resized mosaic tiles.';
+    }
+    if ($refused === null && $def['mirrors'] && !smackpress_mosaic_mirrors_available($pdo)) {
+        $refused = 'Update the site schema before saving mirrored mosaic blocks.';
+    }
+    if ($refused !== null) return ['error' => $refused];
+    return [
+        'mosaic_weights' => $def['weights'] ? json_encode((object)$def['weights']) : null,
+        'mosaic_mirrors' => $def['mirrors'] ? json_encode($def['mirrors']) : null,
+    ];
+}
+
+/**
+ * Store what snapsmack_mosaic_editor_arrangement() returned on row $id, only
+ * in a column this install has. (The check above already refused a non-empty
+ * value for a column it lacks, so skipping one only ever skips a NULL.)
+ */
+function snapsmack_mosaic_editor_store_arrangement(PDO $pdo, int $id, array $arrangement): void {
+    foreach (['mosaic_weights' => 'smackpress_mosaic_weights_available',
+              'mosaic_mirrors' => 'smackpress_mosaic_mirrors_available'] as $col => $has) {
+        if (!array_key_exists($col, $arrangement) || !$has($pdo)) continue;
+        $pdo->prepare("UPDATE snap_mosaics SET {$col} = ? WHERE id = ?")->execute([$arrangement[$col], $id]);
+    }
+}
+
+/**
  * The rows the longform MOSAIC picker lists, each with its own photos.
  *
  * SS-1762. The picker showed a title and a shortcode only, so two mosaics with

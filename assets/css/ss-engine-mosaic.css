@@ -125,4 +125,20 @@
     background: rgba(0, 0, 0, .75);
     cursor: pointer;
 }
+/* SS-1796: Make larger / Make smaller, the same round button as remove. */
+#mosaic-preview .mosaic-preview-size {
+    position: absolute;
+    top: 4px;
+    z-index: 1;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, .65);
+    border-radius: 50%;
+    color: #fff;
+    background: rgba(0, 0, 0, .75);
+    cursor: pointer;
+}
+#mosaic-preview .mosaic-preview-size--larger { left: 4px; }
+#mosaic-preview .mosaic-preview-size--smaller { left: 36px; }
 /* ===== SNAPSMACK EOF ===== */
