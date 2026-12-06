@@ -139,10 +139,13 @@
         ]
     },
     "archive-cascade-engine-regression.cjs": {
-        "assertions": 16,
-        "predicates": 13,
+        "assertions": 18,
+        "predicates": 15,
         "thresholds": [
-            2
+            2,
+            100,
+            300,
+            1200
         ]
     },
     "archive-collision-canonical-regression.php": {
