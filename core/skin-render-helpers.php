@@ -762,7 +762,8 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
                         . (int)round($img['_aspect'] * 100) . '; flex-basis: 0; aspect-ratio: '
                         . round($img['_aspect'], 4) . ';">';
                     $html .= (string)snap_render_component('image', [
-                        'url' => (string)($img['img_file'] ?? ''),
+                        'url' => (string)($img['archive_masonry_url'] ?? $img['img_file'] ?? ''),
+                        'original_only' => !empty($img['archive_masonry_original']),
                         'alt' => $img['img_alt'] ?? $img['img_title'] ?? '',
                     ]);
                     $html .= '</a>';
@@ -779,8 +780,10 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
         // scroll is identical to one rendered in the page -- the two cannot
         // drift apart, and a fix to either reaches both.
         $item = is_array($data['item'] ?? null) ? $data['item'] : [];
-        $thumb = (string)($item['img_thumb_aspect'] ?? '') !== ''
-            ? (string)$item['img_thumb_aspect'] : (string)($item['img_file'] ?? '');
+        $thumb = (string)($item['archive_masonry_url'] ?? '');
+        if ($thumb === '') {
+            $thumb = (string)($item['img_thumb_aspect'] ?? '') ?: (string)($item['img_file'] ?? '');
+        }
         $href = (string)($item['url'] ?? '');
         if ($href === '') $href = snap_route_url('photo', ['slug' => $item['img_slug'] ?? '']);
         // RESERVE THE BOX BEFORE ANY SCRIPT RUNS. The dimensions are already
@@ -804,6 +807,7 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
         if ($thumb !== '') {
             $html .= (string)snap_render_component('image', [
                 'url' => $thumb,
+                'original_only' => !empty($item['archive_masonry_original']),
                 'alt' => $item['img_alt'] ?? $item['img_title'] ?? '',
                 // SAY NOTHING RATHER THAN SAY 3:2. These two attributes used
                 // to fall back to 3 and 2, which is not a safe default: it is
@@ -1339,7 +1343,7 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
         // runtime prepares a map keyed by this same url, and a photograph with
         // no m_ derivative is absent from it, so this is '' and the tag is
         // exactly what it was before. COMPUTES NOTHING: it looks up a string.
-        $srcset = function_exists('snap_image_srcset')
+        $srcset = empty($data['original_only']) && function_exists('snap_image_srcset')
             ? snap_image_srcset((string)($data['url'] ?? '')) : '';
         $html = '<img' . ($class !== '' ? ' class="' . snap_escape_attr($class) . '"' : '') . ' src="' . snap_escape_url($data['url'] ?? '') . '" alt="'
             . snap_escape_attr($data['alt'] ?? '') . '"'
