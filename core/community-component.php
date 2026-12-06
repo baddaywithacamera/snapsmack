@@ -35,8 +35,10 @@
  */
 
 
-// --- GUARD: Don't run if community system is globally off ---
-if (($settings['community_enabled'] ?? '1') !== '1') {
+// Respect the existing photograph contract and the default-on post switches.
+$is_longform = !empty($longform_target);
+$community_enabled = (string)($settings['community_enabled'] ?? '1');
+if ($is_longform ? $community_enabled === '0' : $community_enabled !== '1') {
     return;
 }
 
@@ -55,14 +57,13 @@ if (!snap_community_ready()) return;
 // The skin can place the control; the owner decides whether likes are on.
 // $skin_manifest is loaded by the declarative core loader before layout.php runs.
 $manifest_data = $skin_manifest ?? [];
-$is_longform = !empty($longform_target);
 
 $show_comments  = (string)($manifest_data['community_comments']  ?? $settings['community_comments_enabled']  ?? '1') === '1';
 $show_likes     = (string)($settings['community_likes_enabled'] ?? '1') !== '0';
 
 if ($is_longform) {
     $show_comments = (($settings['global_comments_enabled'] ?? '1') !== '0')
-        && (($settings['community_comments_enabled'] ?? '1') === '1');
+        && (($settings['community_comments_enabled'] ?? '1') !== '0');
     $show_likes = snap_tile_like_enabled($settings);
 }
 

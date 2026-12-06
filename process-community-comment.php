@@ -70,8 +70,13 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $settings = $pdo->query("SELECT setting_key, setting_val FROM snap_settings")
                 ->fetchAll(PDO::FETCH_KEY_PAIR);
 
-if (($settings['community_enabled'] ?? '1') !== '1' ||
-    ($settings['community_comments_enabled'] ?? '1') !== '1') {
+$is_post = array_key_exists('target_type', $_POST);
+$community_enabled = (string)($settings['community_enabled'] ?? '1');
+$comments_enabled = (string)($settings['community_comments_enabled'] ?? '1');
+$comments_disabled = $is_post
+    ? ($community_enabled === '0' || $comments_enabled === '0')
+    : ($community_enabled !== '1' || $comments_enabled !== '1');
+if ($comments_disabled) {
     http_response_code(403);
     echo json_encode(['error' => 'comments_disabled']);
     exit;
@@ -91,7 +96,6 @@ if (!community_csrf_ok($user)) {
 
 $action_type = trim($_POST['action'] ?? 'submit');
 
-$is_post = array_key_exists('target_type', $_POST);
 $comment_table = $is_post ? 'snap_post_comments' : 'snap_community_comments';
 if ($is_post && ($settings['global_comments_enabled'] ?? '1') === '0') {
     http_response_code(403);
