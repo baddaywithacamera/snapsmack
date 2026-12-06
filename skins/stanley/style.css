@@ -250,6 +250,11 @@ body.stanley:not(.stanley-other-side-active) #browse-grid.stanley-posts > .stanl
     body.stanley:not(.stanley-other-side-active) #stanley-page.has-sidebar:has(.stanley-post-summary:first-child > .summary-thumb) #stanley-sidebar {
         padding-top: calc(var(--stanley-post-title-top) - 5px);
     }
+
+    body.stanley:not(.stanley-other-side-active) #stanley-page.has-sidebar:has(.stanley-post-summary:first-child > .summary-thumb) #stanley-sidebar .stanley-search-form {
+        position: relative;
+        inset-block-start: 5px;
+    }
 }
 
 .summary-thumb img,
@@ -293,7 +298,34 @@ body.stanley:not(.stanley-other-side-active) #browse-grid.stanley-posts > .stanl
     font-size: 13px;
 }
 
-body.stanley .post-meta {
+/* Kubrick's Posted in paragraph, as used in its narrow-column feed. */
+body.stanley:not(.stanley-other-side-active) .post-meta {
+    margin: 1em 0;
+    padding-top: 5px;
+    color: #777;
+    font: normal 12px/normal "Lucida Grande", Verdana, Arial, Sans-Serif;
+    text-align: center;
+}
+
+body.stanley:not(.stanley-other-side-active) .post-meta a {
+    color: #06c;
+    text-decoration: none;
+}
+
+body.stanley:not(.stanley-other-side-active) .post-meta a:hover {
+    color: #147;
+    text-decoration: underline;
+}
+
+body.stanley:not(.stanley-other-side-active) .post-meta .sep {
+    font-weight: bold;
+}
+
+body.stanley:not(.stanley-other-side-active) .post-meta a[href$="#comments"]::after {
+    content: " »";
+}
+
+body.stanley.stanley-other-side-active .post-meta {
     margin: 12px 0 0;
     color: var(--stanley-muted);
     font: 12px/1.5 Arial, Helvetica, sans-serif;
