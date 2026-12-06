@@ -20,6 +20,7 @@
     var SNAP_WIDTH_STOPS = null;
 
     var base = panel.getAttribute('data-base') || '';
+    var rotationEnabled = panel.getAttribute('data-rotation-enabled') === '1';
     var timer = null;
     // SS-1626: the block objects the visible cards hold. The card list only
     // refreshes 120ms after an edit, so remove() renumbers these in place;
@@ -31,7 +32,7 @@
     // ticking it again brings back the same words. Keyed by image, because
     // the cards are rebuilt 120ms after every edit.
     var captionDrafts = {};
-    var rx = /\[img:\s*(g)?\s*(\d+)(?:\s*\|\s*(small|wall|full))?(?:\s*\|\s*(left|center|right))?(?:\s*\|\s*(\d{1,3})(?:%)?)?(?:\s*\|\s*(decorative))?\s*\]/gi;
+    var rx = /\[img:\s*(g)?\s*(\d+)(?:\s*\|\s*(small|wall|full))?(?:\s*\|\s*(left|center|right))?(?:\s*\|\s*(\d{1,3})(?:%)?)?(?:\s*\|\s*(decorative))?(?:\s*\|\s*r(90|180|270))?\s*\]/gi;
 
     function clampWidth(value) {
         return Math.max(20, Math.min(100, Math.round(value)));
@@ -93,14 +94,15 @@
                 size: match[3] || 'full',
                 align: match[4] || 'center',
                 width: match[5] ? clampWidth(parseInt(match[5], 10)) : 100,
-                decorative: !!match[6]
+                decorative: !!match[6],
+                rotation: Number(match[7] || 0)
             });
         }
         return blocks;
     }
 
     function shortcode(block) {
-        return '[img:' + (block.gallery ? 'g' : '') + block.id + '|' + block.size + '|' + block.align + '|' + block.width + (block.decorative ? '|decorative' : '') + ']';
+        return '[img:' + (block.gallery ? 'g' : '') + block.id + '|' + block.size + '|' + block.align + '|' + block.width + (block.decorative ? '|decorative' : '') + (block.rotation ? '|r' + block.rotation : '') + ']';
     }
 
     function renderedBlock(block) {
@@ -140,9 +142,48 @@
         ta.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
-    function imageUrl(image) {
+    function imageUrl(image, rotation) {
         var path = image && (image.img_thumb_aspect || image.img_thumb_square || image.img_file);
+        if (rotation && image && image.img_file) {
+            var source = String(image.img_file).replace(/\\/g, '/').replace(/^\/+/, '');
+            var split = source.lastIndexOf('/');
+            path = 'img_uploads/longform-rotations/r' + rotation + '/'
+                + source.slice(0, split + 1) + 'thumbs/a_' + source.slice(split + 1);
+        }
         return path ? base + String(path).replace(/^\//, '') : '';
+    }
+
+    function rotate(block, delta, controls, status) {
+        var at = currentBounds(block);
+        if (!at) return;
+        var angle = (at.rotation + delta + 360) % 360;
+        function apply() {
+            var live = currentBounds(block);
+            if (!live || live.rotation !== at.rotation) return;
+            live.rotation = angle;
+            // Replace only the token, preserving any figure caption markup.
+            ta.value = ta.value.slice(0, live.start) + shortcode(live) + ta.value.slice(live.end);
+            ta.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        if (!angle) { apply(); return; }
+
+        controls.forEach(function (button) { button.disabled = true; });
+        status.textContent = 'Rotating…';
+        var data = new URLSearchParams({
+            action: 'rotate_image_block', image_id: String(at.id),
+            gallery: at.gallery ? '1' : '0', angle: String(angle)
+        });
+        fetch('smack-post-long.php', { method: 'POST', body: data })
+            .then(function (response) { return response.json(); })
+            .then(function (result) {
+                if (!result.ok) throw new Error(result.error || 'Could not rotate this image.');
+                status.textContent = '';
+                apply();
+            })
+            .catch(function (error) { status.textContent = error.message; })
+            .finally(function () {
+                controls.forEach(function (button) { button.disabled = false; });
+            });
     }
 
     function render() {
@@ -162,6 +203,7 @@
             var captionShown = String(block.caption || '').trim() !== '';
             var captionText = captionShown ? block.caption
                 : (captionDrafts[captionKey] !== undefined ? captionDrafts[captionKey] : storedCaption);
+            var previewPath = imageUrl(image, block.rotation);
             var card = document.createElement('article');
             card.style.cssText = 'position:relative;border:1px solid var(--border);background:var(--card-bg,rgba(255,255,255,.02));padding:12px;border-radius:4px;';
             card.innerHTML =
@@ -171,7 +213,7 @@
                 '</div>' +
                 '<div data-stage style="position:relative;width:100%;min-height:90px;background:var(--input-bg,#111);overflow:hidden;">' +
                     '<div data-visual style="position:relative;width:' + block.width + '%;max-width:100%;margin:' + (block.align === 'left' ? '0 auto 0 0' : block.align === 'right' ? '0 0 0 auto' : '0 auto') + ';">' +
-                        (imageUrl(image) ? '<img src="' + esc(imageUrl(image)) + '" alt="" style="display:block;width:100%;height:auto;max-height:260px;object-fit:contain;background:#111;">' : '<div style="height:110px;display:grid;place-items:center;color:var(--dim,#888);font-size:11px;">IMAGE #' + block.id + '</div>') +
+                        (previewPath ? '<img src="' + esc(previewPath) + '" alt="" style="display:block;width:100%;height:auto;max-height:260px;object-fit:contain;background:#111;">' : '<div style="height:110px;display:grid;place-items:center;color:var(--dim,#888);font-size:11px;">IMAGE #' + block.id + '</div>') +
                         // SS-1625: keep the full 16px handle inside overflow:hidden [data-stage] at 100% width.
                         '<button type="button" data-handle title="Drag to resize" style="position:absolute;right:0;top:0;width:16px;height:100%;border:0;border-radius:3px;background:var(--accent,#64d94f);opacity:.88;cursor:ew-resize;touch-action:none;"></button>' +
                     '</div>' +
@@ -181,11 +223,26 @@
                     '<output data-output style="font-size:12px;text-align:right;">' + block.width + '%</output>' +
                     '<select data-align style="width:100%;"><option value="left"' + (block.align === 'left' ? ' selected' : '') + '>Left</option><option value="center"' + (block.align === 'center' ? ' selected' : '') + '>Centre</option><option value="right"' + (block.align === 'right' ? ' selected' : '') + '>Right</option></select>' +
                 '</div>' +
+                (rotationEnabled && image && image.img_file
+                    ? '<div><button type="button" class="btn-smack-ghost btn-sm" data-rotate="-90">Rotate left</button> ' +
+                        '<button type="button" class="btn-smack-ghost btn-sm" data-rotate="90">Rotate right</button> ' +
+                        '<span data-rotate-status role="status"></span></div>' : '') +
                 '<div style="margin-top:8px;">' +
                     '<label class="sib-caption-show"><input data-caption-show type="checkbox"' + (captionShown ? ' checked' : '') + '> Show caption</label>' +
                     '<input data-caption type="text" placeholder="Caption (optional)" value="' + esc(captionText) + '" style="width:100%;font-size:12px;">' +
                 '</div>';
 
+            var rotateControls = Array.from(card.querySelectorAll('[data-rotate]'));
+            rotateControls.forEach(function (button) {
+                button.addEventListener('click', function () {
+                    rotate(block, Number(button.getAttribute('data-rotate')), rotateControls,
+                        card.querySelector('[data-rotate-status]'));
+                });
+            });
+            var previewImage = card.querySelector('[data-visual] img');
+            if (previewImage && block.rotation) {
+                previewImage.addEventListener('error', function () { this.src = imageUrl(image, 0); }, { once: true });
+            }
             var range = card.querySelector('[data-width]');
             var output = card.querySelector('[data-output]');
             var visual = card.querySelector('[data-visual]');

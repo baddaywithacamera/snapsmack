@@ -216,6 +216,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
     exit;
 }
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'rotate_image_block') {
+    header('Content-Type: application/json');
+    // auth-smack.php has already authenticated and validated CSRF for this POST.
+    require_once __DIR__ . '/core/longform-image-rotation.php';
+    $path = snapsmack_write_longform_rotation($pdo, __DIR__, (int)($_POST['image_id'] ?? 0),
+        ($_POST['gallery'] ?? '') === '1', (int)($_POST['angle'] ?? 0));
+    if ($path === '') http_response_code(422);
+    echo json_encode($path !== '' ? ['ok' => true, 'path' => $path]
+        : ['ok' => false, 'error' => 'This image could not be rotated. The original is unchanged.']);
+    exit;
+}
+
 // --- AJAX: list mosaics for insert picker ---
 if (!empty($_GET['ajax']) && $_GET['ajax'] === 'mosaics') {
     header('Content-Type: application/json');
@@ -567,7 +579,7 @@ include 'core/sidebar.php';
                 <textarea name="alt_post_body" id="alt-post-body" rows="10" placeholder="Same formatting as the post itself: blank lines become paragraphs, smackcodes work."><?php echo htmlspecialchars(smack_reverse_autop_long((string)($xo_post_alt[$xo_post_key . '.b']['text'] ?? ''))); ?></textarea>
             </fieldset>
             <?php endif; ?>
-            <section id="long-image-blocks" data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES); ?>" style="margin-top:18px;display:none;">
+            <section id="long-image-blocks" data-rotation-enabled="1" data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES); ?>" style="margin-top:18px;display:none;">
                 <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px;">
                     <strong style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;">Image blocks</strong>
                     <span class="dim" style="font-size:11px;">Drag a block edge or use its width slider. Text stays in the smackcode editor.</span>
