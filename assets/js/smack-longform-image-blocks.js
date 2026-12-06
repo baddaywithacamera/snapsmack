@@ -160,9 +160,16 @@
         function apply() {
             var live = currentBounds(block);
             if (!live || live.rotation !== at.rotation) return;
-            live.rotation = angle;
-            // Replace only the token, preserving any figure caption markup.
-            ta.value = ta.value.slice(0, live.start) + shortcode(live) + ta.value.slice(live.end);
+            var cover = document.getElementById('long-cover-image-id');
+            var placements = live.gallery && !live.decorative && cover && Number(cover.value) === live.id
+                ? parse().filter(function (item) { return item.gallery && !item.decorative && item.id === live.id; })
+                : [live];
+            // Work from the last token backwards to preserve the other offsets.
+            for (var index = placements.length - 1; index >= 0; index--) {
+                var placement = placements[index];
+                placement.rotation = angle;
+                ta.value = ta.value.slice(0, placement.start) + shortcode(placement) + ta.value.slice(placement.end);
+            }
             ta.dispatchEvent(new Event('input', { bubbles: true }));
         }
         if (!angle) { apply(); return; }

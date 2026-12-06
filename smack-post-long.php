@@ -470,6 +470,12 @@ if ($edit_post && !empty($edit_post['featured_image_id'])) {
     $fis = $pdo->prepare("SELECT id, img_title AS name, img_file, img_thumb_square, img_width, img_height, img_orientation FROM snap_images WHERE id = ?");
     $fis->execute([$edit_post['featured_image_id']]);
     $featured_image_data = $fis->fetch(PDO::FETCH_ASSOC) ?: null;
+    if ($featured_image_data !== null) {
+        require_once __DIR__ . '/core/longform-image-rotation.php';
+        $rendition = snapsmack_longform_cover_rendition((string)($edit_post['content'] ?? ''),
+            (int)$featured_image_data['id'], (string)$featured_image_data['img_file'], __DIR__);
+        if ($rendition !== null) $featured_image_data = array_replace($featured_image_data, $rendition);
+    }
 }
 
 $all_assets = $pdo->query("SELECT id, asset_name, asset_path FROM snap_assets ORDER BY created_at DESC")->fetchAll();

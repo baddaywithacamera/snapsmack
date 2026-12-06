@@ -11,6 +11,8 @@ require_once __DIR__ . '/image-exif-orientation.php';
 require_once __DIR__ . '/image-admit.php';
 require_once __DIR__ . '/thumb-generator.php';
 
+const SNAPSMACK_LONGFORM_IMAGE_PATTERN = '/\[img:\s*(g)?\s*(\d+)(?:\s*\|\s*(small|wall|full))?(?:\s*\|\s*(left|center|right))?(?:\s*\|\s*(\d{1,3})(?:%)?)?(?:\s*\|\s*(decorative))?(?:\s*\|\s*r(90|180|270))?\s*\]/i';
+
 /** A block rotation is a separate public derivative, never a new Gallery record. */
 function snapsmack_longform_rotated_path(string $source, int $angle): string
 {
@@ -18,6 +20,41 @@ function snapsmack_longform_rotated_path(string $source, int $angle): string
     if (!in_array($angle, [90, 180, 270], true)
         || !preg_match('~^(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_.-]+\.(?:jpe?g|png|webp)$~iD', $source)) return '';
     return 'img_uploads/longform-rotations/r' . $angle . '/' . $source;
+}
+
+
+/** Resolve the Gallery cover's rotation from its saved placements in this post. */
+function snapsmack_longform_cover_rendition(string $content, int $coverId, string $source, string $root): ?array
+{
+    if ($coverId <= 0 || $source === '' || stripos($content, '[img:') === false) return null;
+
+    preg_match_all(SNAPSMACK_LONGFORM_IMAGE_PATTERN, $content, $matches, PREG_SET_ORDER);
+    $angles = [];
+    foreach ($matches as $match) {
+        // Only explicit Gallery IDs can refer to the selected cover. A plain ID
+        // can resolve to an unrelated Media Library asset with the same ID.
+        if ($match[1] === '' || (int)$match[2] !== $coverId || !empty($match[6])) continue;
+        $angles[(int)($match[7] ?? 0)] = true;
+    }
+    // Older posts may deliberately use several different crops of one photo.
+    if (count($angles) !== 1 || isset($angles[0])) return null;
+
+    $path = snapsmack_longform_rotated_path($source, array_key_first($angles));
+    if ($path === '' || !is_file($root . '/' . $path)) return null;
+    $size = @getimagesize($root . '/' . $path);
+    if ($size === false) return null;
+    $prefix = dirname($path) . '/thumbs/';
+    $name = basename($path);
+    $aspect = $prefix . 'a_' . $name;
+    $square = $prefix . 't_' . $name;
+    return [
+        'img_file' => $path,
+        'img_width' => $size[0],
+        'img_height' => $size[1],
+        'img_thumb_aspect' => is_file($root . '/' . $aspect) ? $aspect : $path,
+        'img_thumb_square' => is_file($root . '/' . $square) ? $square : '',
+        'img_orientation' => $size[0] === $size[1] ? 2 : ($size[0] < $size[1] ? 1 : 0),
+    ];
 }
 
 function snapsmack_write_longform_rotation(PDO $pdo, string $root, int $id, bool $gallery, int $angle): string
@@ -43,7 +80,12 @@ function snapsmack_write_longform_rotation(PDO $pdo, string $root, int $id, bool
     $preview = dirname($display) . '/thumbs/a_' . basename($display);
     $sourceTime = filemtime($sourcePath);
     $fresh = static fn(string $file): bool => is_file($file) && filemtime($file) >= $sourceTime;
-    if ($fresh($display) && $fresh($preview)) return $variant;
+    $square = dirname($preview) . '/t_' . basename($display);
+    if ($fresh($display) && $fresh($preview)) {
+        if ($gallery && !$fresh($square)
+            && (snapsmack_generate_thumbs($variant, $rootPath) === false || !$fresh($square))) return '';
+        return $variant;
+    }
 
     $type = (@getimagesize($sourcePath)[2] ?? null);
     // Use the actual header and require it to match the extension written into
@@ -102,6 +144,10 @@ function snapsmack_write_longform_rotation(PDO $pdo, string $root, int $id, bool
             if (is_file($temp)) @unlink($temp);
         }
     }
+    // Free the decoded display buffers before the shared generator decodes it.
+    unset($rendition, $image, $small, $rotated);
+    if ($gallery && !$fresh($square)
+        && (snapsmack_generate_thumbs($variant, $rootPath) === false || !$fresh($square))) return '';
     return $variant;
 }
 // ===== SNAPSMACK EOF =====

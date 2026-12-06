@@ -379,6 +379,10 @@ function snapsmack_smacktalk_single(PDO $pdo, array $settings, string $base, str
         $post = $previewPost ?? ($slug !== '' ? $repository->postBySlug($slug, 'longform') : $repository->postById($id, 'longform'));
         if ($post && !empty($post['featured_image_id'])) {
             $post['featured_image_path'] = $repository->photographPathById((int)$post['featured_image_id']);
+            require_once __DIR__ . '/longform-image-rotation.php';
+            $rendition = snapsmack_longform_cover_rendition((string)($post['content'] ?? ''),
+                (int)$post['featured_image_id'], (string)$post['featured_image_path'], dirname(__DIR__));
+            if ($rendition !== null) $post['featured_image_path'] = $rendition['img_file'];
         }
     } catch (Throwable $e) { return null; }
     if (!$post) return null;

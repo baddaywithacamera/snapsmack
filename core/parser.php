@@ -1014,12 +1014,13 @@ class SnapSmack {
     }
 
     private function parseImages($content) {
+        require_once __DIR__ . '/longform-image-rotation.php';
         return preg_replace_callback(
             // SS-1356 adds an optional trailing |decorative. Each earlier part
             // is independently optional, so [img:5|decorative] matches with the
             // size, align and width groups empty, and
             // [img:5|small|left|30|decorative] matches with all of them.
-            '/\[img:\s*(g)?\s*(\d+)(?:\s*\|\s*(small|wall|full))?(?:\s*\|\s*(left|center|right))?(?:\s*\|\s*(\d{1,3})(?:%)?)?(?:\s*\|\s*(decorative))?(?:\s*\|\s*r(90|180|270))?\s*\]/i',
+            SNAPSMACK_LONGFORM_IMAGE_PATTERN,
             function ($matches) {
                 $gallery = !empty($matches[1]);   // optional 'g' prefix ([img:gID]) forces Gallery
                 $id      = $matches[2];
@@ -1088,8 +1089,8 @@ class SnapSmack {
                 // Determine base URL from environment or config
                 $base     = defined('BASE_URL') ? BASE_URL : (rtrim($this->config['site_url'] ?? '/', '/') . '/');
                 $raw_path = ltrim($asset['path'], '/');
+                $hasRotation = false;
                 if (!empty($matches[7])) {
-                    require_once __DIR__ . '/longform-image-rotation.php';
                     $rotated_path = snapsmack_longform_rotated_path($raw_path, (int)$matches[7]);
                     $rotated_file = dirname(__DIR__) . '/' . $rotated_path;
                     if ($rotated_path !== '' && is_file($rotated_file)) {
@@ -1099,6 +1100,7 @@ class SnapSmack {
                         $asset['thumb_square'] = '';
                         $asset['thumb_aspect'] = dirname($rotated_path) . '/thumbs/a_' . basename($rotated_path);
                         $raw_path = $rotated_path;
+                        $hasRotation = true;
                     }
                 }
 
@@ -1144,7 +1146,7 @@ class SnapSmack {
                 // An opted-in public post may use WALL's display file for a
                 // full-size placement. Keep its layout, title and original
                 // lightbox source, and fall back if the derivative is missing.
-                $preferPostDerivative = $this->preferPostPhotoDerivative && !$decorative
+                $preferPostDerivative = $this->preferPostPhotoDerivative && !$decorative && !$hasRotation
                     && ($size === '' || strcasecmp($size, 'full') === 0);
                 if ($size === 'small') {
                     $final_path = $this->first_existing_image([
