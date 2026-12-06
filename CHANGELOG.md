@@ -23,6 +23,7 @@
 - **STANLEY 0.3.6: one footer, nothing printed twice.** STANLEY 0.3.4 printed its own "proudly powered by" and "Entries (RSS)" lines above the site footer, which already carried POWERED BY and RSS. The footer is now two centred lines in the Kubrick manner: the copyright and "<site> is proudly powered by SNAPSMACK", then "Entries (RSS)." with the email and theme. Every footer setting still applies. SnapSmack has no comments feed, so none is listed.
 - **STANLEY 0.3.6: post details under each post.** Each post, in the list and on its own page, shows "Posted in <category> in <album> | N Comments", in the Kubrick manner. Category and album link to their archives and the count links to the comments. Anything a post does not have is left out.
 - **Caption font on ALFRED 0.7.39 and TILEZ 0.2.90.** The CAPTIONS section gains a Caption Font choice. It starts at "Same as the post text", so nothing changes until you pick one. (SS-1495)
+- **ALFRED 0.7.39 spacing.** A caption under an image in a [columns] block now sits at the Space Above Caption setting (Customize > CAPTIONS) and nothing more; an extra 24px had been added under the image. The post text starts 10px further below the cover image (26px), and the closing signature sits 20px further below the last paragraph. (SS-1793)
 
 ## 0.7.1018D — opened
 
