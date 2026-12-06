@@ -40,6 +40,8 @@
     var MAX_TOTAL_MS = 700;    // cap: items past this reveal together, so a big
                                // grid never crawls down the page
     var SAFETY_MS = MAX_TOTAL_MS + 900;   // everything is visible by now, always
+    var READY_WAIT_MS = 1200;
+    var READY_CHECK_MS = 40;
     var DURATION = '0.45s';
     var RISE = '10px';
 
@@ -69,7 +71,10 @@
     }
 
     function gridItems() {
-        var grid = document.querySelector('.archive-grid, #justified-grid');
+        var grids = document.querySelectorAll('.archive-grid, #justified-grid');
+        var grid = Array.prototype.find.call(grids, function (candidate) {
+            return candidate.getClientRects().length > 0;
+        });
         if (!grid) { return []; }
         // One entry per tile: the thumb link / masonry item, not its inner <img>.
         var nodes = grid.querySelectorAll(
@@ -87,6 +92,11 @@
     function reveal(el) {
         if (el.dataset._ssCascadeShown) { return; }
         el.dataset._ssCascadeShown = '1';
+        if (!motionAllowed()) {
+            el.style.removeProperty('opacity');
+            el.style.removeProperty('transform');
+            return;
+        }
         // Add the transition now, against the already-painted hidden state, so the
         // tile fades + rises IN.
         el.style.transition = 'opacity ' + DURATION + ' ease-out, transform ' + DURATION + ' ease-out';
@@ -123,12 +133,33 @@
         var items = gridItems();
         if (items.length < 2) { return; }           // nothing worth cascading
 
-        // Hide now (instant, inline), then let layout settle one frame before
-        // measuring positions and starting the wave.
+        // Only wait for the initial viewport. Thumbnails farther down may be
+        // lazy-loaded and would otherwise hold the visible grid indefinitely.
+        var pending = items.filter(function (item) {
+            var rect = item.getBoundingClientRect();
+            return rect.bottom > 0 && rect.top < window.innerHeight;
+        }).map(function (item) {
+            return item.querySelector('img');
+        }).filter(Boolean);
+
         items.forEach(hide);
-        var go = function () { run(items); };
-        if (window.requestAnimationFrame) { window.requestAnimationFrame(go); }
-        else { window.setTimeout(go, 16); }
+        var deadline = performance.now() + READY_WAIT_MS;
+        function waitForThumbnails() {
+            var allowed = motionAllowed();
+            if (!allowed || performance.now() >= deadline) {
+                items.forEach(function (item) {
+                    item.style.removeProperty('opacity');
+                    item.style.removeProperty('transform');
+                });
+            } else if (pending.every(function (img) { return img.complete; })) {
+                run(items);
+            } else {
+                window.setTimeout(waitForThumbnails, READY_CHECK_MS);
+            }
+        }
+        // Leave a frame for the hidden state to paint before a cached wave.
+        if (window.requestAnimationFrame) { window.requestAnimationFrame(waitForThumbnails); }
+        else { window.setTimeout(waitForThumbnails, 16); }
     }
 
     if (document.readyState === 'loading') {
