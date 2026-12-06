@@ -478,6 +478,10 @@ body.alfred-v2.archive-page #scroll-stage {
     margin: auto;
     padding-block-end: 90px;
 }
+
+.alfred-v2 .smacktalk-post > .post-inner > .featured-media:has(+ .post-content) {
+    margin-block-end: 26px;
+}
 .alfred-v2 .post-content {
     --alfred-paragraph-gap: 23px;
     color: var(--alfred-text);
@@ -529,6 +533,11 @@ body.alfred-v2.archive-page #scroll-stage {
 .alfred-v2 .post-content :where(p, li) a {
     text-decoration: underline;
 }
+
+.alfred-v2 .post-content .snapsmack-col > .snap-image-figure > .snap-inline-frame:has(+ figcaption) {
+    margin-block-end: 0;
+}
+
 figcaption {
     color: #666;
     font-size: 14px;
@@ -620,6 +629,10 @@ figcaption {
     z-index: 1;
     pointer-events: none;
     border: var(--alfred-effective-photo-border-width) solid var(--alfred-effective-photo-border-color);
+}
+
+.alfred-v2 .post-signature--closing {
+    padding-block-start: 20px;
 }
 
 .alfred-v2 .post-signature--closing img {
