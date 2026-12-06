@@ -59,5 +59,9 @@
   "take-your-shit-with-you": {
     "version": "0.2.0",
     "version_file": "take-your-shit-with-you/main.py"
+  },
+  "protect-the-package": {
+    "version": "0.1.0",
+    "version_file": "protect-the-package/_version.py"
   }
 }
