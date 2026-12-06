@@ -19,6 +19,7 @@
 - **Skin Packager says which release it is packaging.** The skin list and the results now show the source commit and the SnapSmack release it belongs to, such as 0.7.1017D. (SS-1819)
 - **Skin Packager refusals each say their own reason.** "Not newer than the published version" and "a package for this version already exists in the releases folder" are now separate messages. Before, both showed as "already published or older", which named the wrong reason for STANLEY 0.3.5. (SS-1798)
 - **SMACK CENTRAL update says why a file could not be copied.** The update screen now gives the reason (for example, the file is not writable by the web server, with its mode, owner and free disk space). A SMACK CENTRAL file that fails to copy is listed as not installed instead of being counted. (SS-1820)
+- **SMACK CENTRAL update downloads about a third as much.** It now fetches only the files it installs (SMACK CENTRAL, the trusted skin files, the snapsmack.ca website and the forum), about 162 MB, instead of the whole repository archive, about 440 MB. If that list cannot be fetched it falls back to the whole archive and says so. (SS-1820)
 
 ## 0.7.1019D — opened
 
