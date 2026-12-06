@@ -297,6 +297,13 @@ if ($target_skin) snapsmack_apply_skin_settings($settings, $target_skin);
 // $target_skin is null when no skin dirs exist at all — render with no manifest
 // rather than fataling the whole page (the foundtextures 500).
 $manifest = $target_skin !== null ? load_skin_manifest($target_skin) : [];
+$archive_columns_default = null;
+foreach ($manifest['options'] ?? [] as $option) {
+    if (!empty($option['archive_appearance_fallback'])) {
+        $archive_columns_default = $pdo->query("SELECT setting_val FROM snap_settings WHERE setting_key = 'browse_cols'")->fetchColumn();
+        break;
+    }
+}
 $skin_asset_picker_needed = false;
 $skin_picker_assets = [];
 // 'image' is in here as well as 'asset' because of SS-1528 item 1: an image
@@ -571,6 +578,13 @@ if (isset($_POST['save_skin_settings'])) {
             // keys pass through unchanged. SECAUDIT 061 / Codex save-path repair.
             $s_val = snapsmack_clamp_skin_option((string)$save_skin, (string)$s_key, $s_val);
             $scoped_key = $save_skin . '__' . $s_key;
+            // An untouched inherited slider does not create a skin override.
+            $inherited_columns = $_POST['inherited_archive_columns'][$s_key] ?? null;
+            if (!empty($_pick_opts[$s_key]['archive_appearance_fallback'])
+                && is_string($inherited_columns)
+                && (string)$s_val === $inherited_columns) {
+                continue;
+            }
             $pdo->prepare("INSERT INTO snap_settings (setting_key, setting_val) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_val = ?")
                 ->execute([$scoped_key, $s_val, $s_val]);
         }
@@ -1400,6 +1414,15 @@ if (!empty($google_families)) {
                         $o   = $item['meta'];
                         if ($o['type'] === 'spacer') { echo '<div class="lens-input-wrapper"></div>'; continue; }
                         $val = ($settings[$k] ?? '') !== '' ? $settings[$k] : ($o['default'] ?? '');
+                        $inherits_archive_columns = false;
+                        if (!empty($o['archive_appearance_fallback'])) {
+                            $scoped_key = $target_skin . '__' . $k;
+                            $legacy_key = $target_skin . '__' . ($o['migrated_from'] ?? $k);
+                            $inherits_archive_columns = !isset($settings[$scoped_key]) && !isset($settings[$legacy_key]);
+                            if ($inherits_archive_columns) {
+                                $val = (string)snapsmack_clamp_skin_option($target_skin, $k, $archive_columns_default !== false ? $archive_columns_default : $o['default']);
+                            }
+                        }
                         // Context-sensitive controls: a manifest 'show_when' =>
                         // ['<other_key>' => '<value>'] hides this wrapper unless that
                         // control currently equals the value (toggled live by the
@@ -1461,6 +1484,9 @@ if (!empty($google_families)) {
                             <?php elseif ($o['type'] === 'range'):
                                 $display_unit = strtoupper($o['unit'] ?? 'px');
                             ?>
+                                <?php if ($inherits_archive_columns): ?>
+                                    <input type="hidden" name="inherited_archive_columns[<?php echo htmlspecialchars($k); ?>]" value="<?php echo htmlspecialchars($val); ?>">
+                                <?php endif; ?>
                                 <div class="range-wrapper">
                                     <input type="range" name="skin_opt[<?php echo $k; ?>]"
                                         min="<?php echo $o['min']; ?>" max="<?php echo $o['max']; ?>"
