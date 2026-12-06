@@ -621,7 +621,7 @@ final class SnapPublicRepository
             $rendition = $this->longformCoverRendition($post, 'featured_image_path');
             if ($rendition === null) continue;
             $post['featured_image_path'] = $rendition['img_file'];
-            $post['featured_thumb'] = $rendition['img_thumb_aspect'];
+            $post['featured_thumb'] = $rendition['img_file'];
             $post['featured_width'] = $rendition['img_width'];
             $post['featured_height'] = $rendition['img_height'];
         }
@@ -664,7 +664,10 @@ final class SnapPublicRepository
         );
         foreach ($posts as &$post) {
             $rendition = $this->longformCoverRendition($post, 'img_file');
-            if ($rendition !== null) $post = array_replace($post, $rendition);
+            if ($rendition !== null) {
+                $post = array_replace($post, $rendition);
+                $post['cover_is_rotated'] = true;
+            }
             unset($post['content']);
         }
         unset($post);

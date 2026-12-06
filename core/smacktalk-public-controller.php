@@ -336,7 +336,9 @@ function snapsmack_smacktalk_featured_post_tiles(PDO $pdo, string $base, string 
 
     $tiles = [];
     foreach ($posts as $post) {
-        if ($layout === 'square' && !empty($post['img_thumb_square'])) {
+        if (!empty($post['cover_is_rotated'])) {
+            $thumb = ltrim((string)$post['img_file'], '/');
+        } elseif ($layout === 'square' && !empty($post['img_thumb_square'])) {
             $thumb = ltrim((string)$post['img_thumb_square'], '/');
         } elseif (!empty($post['img_thumb_aspect'])) {
             $thumb = ltrim((string)$post['img_thumb_aspect'], '/');
