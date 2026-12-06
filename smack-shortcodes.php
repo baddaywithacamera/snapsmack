@@ -20,13 +20,13 @@ require_once 'core/parser.php';
 // --- CAROUSEL GUARD ---
 // Shortcodes not available on GRAMOFSMACK installs.
 if (($settings['site_mode'] ?? 'photoblog') === 'carousel') {
-    $page_title = "Shortcodes";
+    $page_title = "Smackcodes";
     include 'core/admin-header.php';
     include 'core/sidebar.php';
     ?>
     <div class="main">
         <h2>SMACKCODES</h2>
-        <div class="msg">> Shortcodes are not available on GRAMOFSMACK installs.</div>
+        <div class="msg">> Smackcodes are not available on GRAMOFSMACK installs.</div>
     </div>
     <?php
     include 'core/admin-footer.php';
@@ -193,25 +193,7 @@ include 'core/sidebar.php';
     <?php endforeach; ?>
 </div>
 
-<script>
-document.querySelectorAll('.shortcode-copy').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-        var text = btn.dataset.copy;
-        navigator.clipboard.writeText(text).then(function() {
-            var orig = btn.textContent;
-            btn.textContent = 'Copied!';
-            btn.classList.add('copied');
-            setTimeout(function() {
-                btn.textContent = orig;
-                btn.classList.remove('copied');
-            }, 1800);
-        }).catch(function() {
-            // Clipboard API unavailable — show the text to copy manually
-            prompt('Copy this shortcode:', text);
-        });
-    });
-});
-</script>
+<script src="assets/js/smack-shortcodes-copy.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 
 <?php include 'core/admin-footer.php'; ?>
 <?php // ===== SNAPSMACK EOF =====

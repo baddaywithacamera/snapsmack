@@ -11,6 +11,10 @@
 # SnapSmack Changelog
 ## Unreleased
 
+### Admin
+
+- **SMACKCODES, not shortcodes.** Everywhere the admin showed the word "shortcode" it now says "smackcode": the INSERT SMACKCODE menu and button, the image button tooltip, the editor notes, the Mosaics page, the Media Library, the Smackcodes page and the help. The codes you type and the posts you have already written are unchanged. SHOW N TELL 1.2.17 says it in its own description and help. (SS-1824)
+
 ## 0.7.1019D — opened
 
 ### Hub

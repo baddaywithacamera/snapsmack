@@ -263,7 +263,7 @@ include 'core/sidebar.php';
                     <label>PULL QUOTES <span class="field-tip" data-tip="Manual mode: wrap text in [pullquote]…[/pullquote] to pull it out. Auto mode pulls the first sentence of every post.">ⓘ</span></label>
                     <select name="settings[pull_quotes_enabled]">
                         <option value="0" <?php echo (($settings['pull_quotes_enabled'] ?? '0') == '0') ? 'selected' : ''; ?>>DISABLED</option>
-                        <option value="manual" <?php echo (($settings['pull_quotes_enabled'] ?? '0') == 'manual') ? 'selected' : ''; ?>>MANUAL (USE [pullquote] SHORTCODE)</option>
+                        <option value="manual" <?php echo (($settings['pull_quotes_enabled'] ?? '0') == 'manual') ? 'selected' : ''; ?>>MANUAL (USE [pullquote] SMACKCODE)</option>
                         <option value="auto" <?php echo (($settings['pull_quotes_enabled'] ?? '0') == 'auto') ? 'selected' : ''; ?>>AUTO-PULL FIRST SENTENCE</option>
                     </select>
                 </div>

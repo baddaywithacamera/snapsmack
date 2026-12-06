@@ -525,8 +525,8 @@ include 'core/sidebar.php';
                     <button type="button" class="sc-btn" data-action="ul" title="Bullet List">UL</button>
                     <button type="button" class="sc-btn" data-action="ol" title="Numbered List">OL</button>
                     <span class="sc-sep"></span>
-                    <select class="sc-shortcode-select" title="Insert data shortcode">
-                        <option value="">— INSERT SHORTCODE —</option>
+                    <select class="sc-shortcode-select" title="Insert data smackcode">
+                        <option value="">— INSERT SMACKCODE —</option>
                         <option value="[post_count]">Post Count</option>
                         <option value="[site_name]">Site Name</option>
                         <option value="[site_url]">Site URL</option>
@@ -542,7 +542,7 @@ include 'core/sidebar.php';
                     </select>
                 </div>
                 <div class="sc-row">
-                    <button type="button" class="sc-btn" data-action="img" title="Insert Image Shortcode">IMG</button>
+                    <button type="button" class="sc-btn" data-action="img" title="Insert Image Smackcode">IMG</button>
                     <button type="button" class="sc-btn" data-action="col2" title="2-Column Layout">COL 2</button>
                     <button type="button" class="sc-btn" data-action="col3" title="3-Column Layout">COL 3</button>
                     <button type="button" class="sc-btn" data-action="dropcap" title="Dropcap">DROP</button>
@@ -556,7 +556,7 @@ include 'core/sidebar.php';
             </div>
             <textarea data-post-prose id="long-content" name="content" rows="28"
                       style="width:100%;box-sizing:border-box;font-family:monospace;font-size:13px;"
-                      placeholder="Write something worth saying. Blank lines become paragraph breaks. Embed image shortcodes and MOSAIC panels inline."><?php echo htmlspecialchars($edit_content ?? ($edit_post['content'] ?? '')); ?></textarea>
+                      placeholder="Write something worth saying. Blank lines become paragraph breaks. Embed image smackcodes and MOSAIC panels inline."><?php echo htmlspecialchars($edit_content ?? ($edit_post['content'] ?? '')); ?></textarea>
             <?php if (!empty($xo_editor_enabled)): ?>
             <fieldset class="other-side-fields" id="other-side-fields">
                 <legend>THE OTHER SIDE</legend>
@@ -564,13 +564,13 @@ include 'core/sidebar.php';
                 <label for="alt-post-title">OTHER TITLE</label>
                 <input type="text" name="alt_post_title" id="alt-post-title" value="<?php echo htmlspecialchars((string)($xo_post_alt[$xo_post_key . '.t']['text'] ?? '')); ?>">
                 <label for="alt-post-body">OTHER TEXT</label>
-                <textarea name="alt_post_body" id="alt-post-body" rows="10" placeholder="Same formatting as the post itself: blank lines become paragraphs, shortcodes work."><?php echo htmlspecialchars(smack_reverse_autop_long((string)($xo_post_alt[$xo_post_key . '.b']['text'] ?? ''))); ?></textarea>
+                <textarea name="alt_post_body" id="alt-post-body" rows="10" placeholder="Same formatting as the post itself: blank lines become paragraphs, smackcodes work."><?php echo htmlspecialchars(smack_reverse_autop_long((string)($xo_post_alt[$xo_post_key . '.b']['text'] ?? ''))); ?></textarea>
             </fieldset>
             <?php endif; ?>
             <section id="long-image-blocks" data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES); ?>" style="margin-top:18px;display:none;">
                 <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px;">
                     <strong style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;">Image blocks</strong>
-                    <span class="dim" style="font-size:11px;">Drag a block edge or use its width slider. Text stays in the shortcode editor.</span>
+                    <span class="dim" style="font-size:11px;">Drag a block edge or use its width slider. Text stays in the smackcode editor.</span>
                 </div>
                 <div id="long-image-block-list" style="display:grid;gap:12px;"></div>
             </section>
@@ -1011,7 +1011,7 @@ include 'core/sidebar.php';
                 <option value="left">Left</option>
                 <option value="right">Right</option>
             </select>
-            <button type="button" id="asset-sc-insert" class="btn-secondary">INSERT SHORTCODE</button>
+            <button type="button" id="asset-sc-insert" class="btn-secondary">INSERT SMACKCODE</button>
         </div>
     </div>
 </div>
