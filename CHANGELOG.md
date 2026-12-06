@@ -11,6 +11,8 @@
 # SnapSmack Changelog
 ## Unreleased
 
+## 0.7.1019D — opened
+
 ## 0.7.1018D — opened
 
 ### Skins and reading
