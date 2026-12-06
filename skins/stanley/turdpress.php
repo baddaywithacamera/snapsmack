@@ -14,7 +14,7 @@
         <a href="https://snapsmack.ca" title="Powered by TURDPRESS"><img src="<?php echo snap_escape_url($view['response']['skin_page']['asset_base']); ?>tp-logo.png" alt="" width="84" height="84"><span>TURDPRESS</span></a>
     </h1>
     <p class="tp-error" id="tp-error" role="alert" data-ss-next-item-out="turdpress-jokes" hidden></p>
-    <ol hidden data-ss-next-item-list="turdpress-jokes">
+    <ol hidden data-ss-next-item-list="turdpress-jokes" data-ss-next-item-random>
         <?php if (!empty($view['response']['skin_page']['lines']['tp_jokes'])): ?>
         <?php foreach ($view['response']['skin_page']['lines']['tp_jokes'] as $joke): ?>
         <li><?php echo snap_escape_html($joke); ?></li>
@@ -47,11 +47,11 @@
     <div class="tp-box">
         <p class="tp-field">
             <label for="tp-user">Username or Email Address</label>
-            <input type="text" id="tp-user" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <input type="text" id="tp-user" data-ss-next-item-enter="turdpress-jokes" autocomplete="off" autocapitalize="off" spellcheck="false">
         </p>
         <p class="tp-field">
             <label for="tp-pass">Password</label>
-            <input type="password" id="tp-pass" autocomplete="off">
+            <input type="password" id="tp-pass" data-ss-next-item-enter="turdpress-jokes" autocomplete="off">
         </p>
         <p class="tp-row">
             <label class="tp-remember"><input type="checkbox" id="tp-remember"> Remember Me</label>
