@@ -63,8 +63,8 @@
             "manifest_css_sha256": "6354f1225e5dfd93ed693b112ede9dcc702980a019f1254df3fabb7c551641a6"
         },
         "impact-printer": {
-            "version": "2.1.31",
-            "files_sha256": "b7cc4188f85d7a3ab17842bb5e51afe54a582dda5f272f3213ec39ee5ac6c8ac",
+            "version": "2.1.32",
+            "files_sha256": "839b12363ba6134526e710dbadc48b44ef272194a41cbaca0239b3198dbb9d01",
             "manifest_css_sha256": "d2a0b39e356447d57b3044f24062ba7436f0bad37d375b476fcda5ef7cbacdfb"
         },
         "instant-camera": {

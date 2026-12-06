@@ -20,6 +20,12 @@
    ========================================================================= */
 
 :root {
+    /* Neutral defaults for styles that omit a paper variant. */
+    --bg-primary: #ededed;
+    --border: #c8c8c8;
+    --text-primary: #262626;
+    --text-secondary: #545454;
+
     /* Floating gallery wall */
     --wall-bg: #000000;
 }
