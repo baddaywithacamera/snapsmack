@@ -67,7 +67,12 @@ class SnapSmack {
     private $pdo;
     private $config = [];
 
-    public function __construct($pdo, private bool $adminPreview = false, private ?array $previewMosaic = null) {
+    public function __construct(
+        $pdo,
+        private bool $adminPreview = false,
+        private ?array $previewMosaic = null,
+        private bool $preferPostPhotoDerivative = false
+    ) {
         $this->pdo = $pdo;
         $this->loadConfig();
     }
@@ -1121,11 +1126,11 @@ class SnapSmack {
                 // the aspect one, which is the wrong shape but is a real image
                 // rather than a hole. (Muse caught this comment describing the
                 // wall order as aspect-square-original, which it is not.)
-                // FULL IS ALWAYS THE ORIGINAL. The first version of this sent
-                // every size through the fallback, and because the aspect thumb
-                // existed, |full started serving a thumbnail -- quietly degrading
-                // the one size whose entire job is to be the real photograph.
-                // The test caught it. Only the derivative sizes fall back.
+                // An opted-in public post may use WALL's display file for a
+                // full-size placement. Keep its layout, title and original
+                // lightbox source, and fall back if the derivative is missing.
+                $preferPostDerivative = $this->preferPostPhotoDerivative && !$decorative
+                    && ($size === '' || strcasecmp($size, 'full') === 0);
                 if ($size === 'small') {
                     $final_path = $this->first_existing_image([
                         $folder . 'thumbs/t_' . $filename,
@@ -1133,7 +1138,7 @@ class SnapSmack {
                         ltrim((string)($asset['thumb_aspect'] ?? ''), '/'),
                         $raw_path,
                     ], $raw_path);
-                } elseif ($size === 'wall') {
+                } elseif ($size === 'wall' || $preferPostDerivative) {
                     $final_path = $this->first_existing_image([
                         ltrim((string)($asset['thumb_aspect'] ?? ''), '/'),
                         $folder . 'thumbs/a_' . $filename,

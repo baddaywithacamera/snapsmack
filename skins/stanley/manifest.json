@@ -18,7 +18,7 @@
         }
     },
     "name": "STANLEY",
-    "version": "0.3.6",
+    "version": "0.3.7",
     "version_epoch": 1,
     "author": "Sean McCormick",
     "author_email": "sean@baddaywithacamera.ca",
@@ -40,6 +40,7 @@
     "sidebar_widgets": "1",
     "crossover": true,
     "features": {
+        "prefer_display_size_post_images": true,
         "supports_wall": false,
         "archive_layouts": [
             "square",
