@@ -44,7 +44,8 @@ function page_cache_file(array $settings = []): string {
     $viewport = function_exists('snapsmack_is_mobile') && snapsmack_is_mobile()
         ? 'mobile'
         : 'desktop';
-    return page_cache_dir() . '/' . sha1('html-v2|' . $host . '|' . $uri . '|' . $viewport . '|'
+    $key_version = ($settings['site_mode'] ?? '') === 'smacktalk' ? 'html-v3|' : 'html-v2|';
+    return page_cache_dir() . '/' . sha1($key_version . $host . '|' . $uri . '|' . $viewport . '|'
         . ($settings['site_mode'] ?? '') . '|' . ($settings['fediverse_enabled'] ?? '0')) . '.html';
 }
 
@@ -116,8 +117,12 @@ function page_cache_eligible(array $settings): bool {
  */
 function page_cache_headers_are_html(array $headers): bool {
     foreach ($headers as $h) {
-        if (stripos($h, 'content-type:') === 0) {
-            return stripos($h, 'text/html') !== false;
+        if (stripos($h, 'cache-control:') === 0
+            && preg_match('/\b(?:private|no-store)\b/i', substr($h, strlen('cache-control:')))) {
+            return false;
+        }
+        if (stripos($h, 'content-type:') === 0 && stripos($h, 'text/html') === false) {
+            return false;
         }
     }
     return true;

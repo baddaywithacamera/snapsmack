@@ -55,9 +55,16 @@ if (!snap_community_ready()) return;
 // The skin can place the control; the owner decides whether likes are on.
 // $skin_manifest is loaded by the declarative core loader before layout.php runs.
 $manifest_data = $skin_manifest ?? [];
+$is_longform = !empty($longform_target);
 
 $show_comments  = (string)($manifest_data['community_comments']  ?? $settings['community_comments_enabled']  ?? '1') === '1';
 $show_likes     = (string)($settings['community_likes_enabled'] ?? '1') !== '0';
+
+if ($is_longform) {
+    $show_comments = (($settings['global_comments_enabled'] ?? '1') !== '0')
+        && (($settings['community_comments_enabled'] ?? '1') === '1');
+    $show_likes = snap_tile_like_enabled($settings);
+}
 
 // If the calling skin handles likes inline (e.g. Photogram), suppress them here.
 if (!empty($pg_suppress_likes)) {
@@ -73,7 +80,7 @@ if (!$show_comments && !$show_likes) {
 // Respect the existing allow_comments flag on the image record.
 // If comments are disabled for this post, hide the community block entirely.
 $post_comments_on = (($img['allow_comments'] ?? '1') == '1');
-if (!$post_comments_on) {
+if (!$post_comments_on && !$is_longform) {
     return;
 }
 
@@ -93,7 +100,7 @@ $community_user = community_current_user();
 // comments/likes WRITE (via data-post-id in the markup), so they always agree — flip the flag off and
 // everything reverts to image-keyed with no data change (the image-keyed rows are the reversible
 // fallback). TRANSITIONAL: remove this flag once the whole fleet is post-keyed.
-$comments_post_keyed = (($settings['comments_post_keyed'] ?? '0') === '1') && !empty($img['post_id']);
+$comments_post_keyed = !$is_longform && (($settings['comments_post_keyed'] ?? '0') === '1') && !empty($img['post_id']);
 $post_id             = $comments_post_keyed ? (int)$img['post_id'] : (int)$img['id'];
 $image_id            = (int)$img['id'];   // always the image itself — for AP image-target like folding
 $auth_url       = '/community-auth.php?action=login&redirect=' . urlencode($_SERVER['REQUEST_URI'] ?? '/');
@@ -101,7 +108,21 @@ $auth_url       = '/community-auth.php?action=login&redirect=' . urlencode($_SER
 // --- LIKE COUNT AND STATE ---
 $like_count   = 0;
 $user_liked   = false;
-if ($show_likes) {
+if ($show_likes && $is_longform) {
+    require_once __DIR__ . '/like-identity.php';
+    [$user_id, $guest_hash] = snap_like_identity($pdo);
+    $likes = $pdo->prepare("SELECT COUNT(*) AS total,
+                                   MAX(user_id = ? OR guest_hash = ?) AS liked
+                              FROM snap_post_likes WHERE post_id = ?");
+    $likes->execute([$user_id, $guest_hash, $post_id]);
+    $like_state = $likes->fetch(PDO::FETCH_ASSOC);
+    $like_count = (int)$like_state['total'];
+    if (($settings['fediverse_enabled'] ?? '0') === '1') {
+        require_once __DIR__ . '/fediverse.php';
+        $like_count = sv_combined_like_count($pdo, 'post', $post_id, $like_count);
+    }
+    $user_liked = (bool)$like_state['liked'];
+} elseif ($show_likes) {
     $lc_stmt = $pdo->prepare("SELECT COUNT(*) FROM snap_likes WHERE post_id = ?");
     $lc_stmt->execute([$post_id]);
     $like_count = (int)$lc_stmt->fetchColumn();
@@ -137,16 +158,17 @@ if ($show_likes) {
 // --- COMMUNITY COMMENTS ---
 // LEFT JOIN so guest comments (user_id IS NULL) are included alongside account comments.
 $community_comments = [];
+$comment_table = $is_longform ? 'snap_post_comments' : 'snap_community_comments';
 if ($show_comments) {
     // Check whether the edited_at column exists yet (added in 0.7.4b).
     // If it doesn't, omit it so sites that haven't run the migration don't
     // blow up with a fatal PDOException.
-    $_cc_cols = $pdo->query("SHOW COLUMNS FROM snap_community_comments LIKE 'edited_at'")->fetchColumn();
+    $_cc_cols = $is_longform || $pdo->query("SHOW COLUMNS FROM snap_community_comments LIKE 'edited_at'")->fetchColumn();
     $_edited_col = $_cc_cols ? 'cc.edited_at' : 'NULL AS edited_at';
 
     // Same defensive check for guest_url (added in 0.7.189 — sites that haven't
     // run migrate-comment-url.sql would blow up with a fatal PDOException otherwise).
-    $_url_col = $pdo->query("SHOW COLUMNS FROM snap_community_comments LIKE 'guest_url'")->fetchColumn()
+    $_url_col = ($is_longform || $pdo->query("SHOW COLUMNS FROM snap_community_comments LIKE 'guest_url'")->fetchColumn())
                 ? 'cc.guest_url' : 'NULL AS guest_url';
 
     $cc_stmt = $pdo->prepare("
@@ -154,7 +176,7 @@ if ($show_comments) {
                cu.username, cu.display_name, cu.avatar_url,
                cc.guest_name, cc.guest_email, {$_url_col},
                CASE WHEN cc.user_id IS NULL THEN 1 ELSE 0 END AS is_guest
-        FROM snap_community_comments cc
+        FROM {$comment_table} cc
         LEFT JOIN snap_community_users cu ON cu.id = cc.user_id
         WHERE cc.post_id = ? AND cc.status = 'visible'
         ORDER BY cc.created_at ASC
@@ -178,13 +200,16 @@ if ($show_comments) {
             $fc_ids = array_map('intval', $fi->fetchAll(PDO::FETCH_COLUMN)) ?: [$image_id];
         }
         $fc_in   = implode(',', array_map('intval', $fc_ids));
-        $fc_rows = $pdo->query(
+        $fc_target = $is_longform ? 'post_id = ? AND img_id IS NULL' : "img_id IN ($fc_in)";
+        $fc_stmt = $pdo->prepare(
             "SELECT id, comment_author, comment_url, ap_actor_url, comment_text, comment_date
                FROM snap_comments
-              WHERE img_id IN ($fc_in) AND is_approved = 1 AND is_spam = 0
+              WHERE {$fc_target} AND is_approved = 1 AND is_spam = 0
                 AND ap_source = 'fediverse'
               ORDER BY comment_date ASC"
-        )->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        );
+        $fc_stmt->execute($is_longform ? [$post_id] : []);
+        $fc_rows = $fc_stmt->fetchAll(PDO::FETCH_ASSOC);
         foreach ($fc_rows as $fr) {
             $community_comments[] = [
                 'id'           => 0,   // not a community row: no edit/delete affordances
@@ -219,6 +244,10 @@ if (empty($GLOBALS['snapsmack_engine_css_emitted']['assets/css/ss-community.css'
 
 <div class="ss-community"
      data-post-id="<?php echo $post_id; ?>"
+     <?php if ($is_longform): ?>
+     data-target-type="post"
+     data-like-csrf="<?php echo htmlspecialchars($show_likes ? snap_tile_like_token() : '', ENT_QUOTES); ?>"
+     <?php endif; ?>
      data-auth-url="<?php echo htmlspecialchars($auth_url); ?>"
      data-logged-in="<?php echo $community_user ? '1' : '0'; ?>"
      data-csrf="<?php echo $community_user ? htmlspecialchars(community_csrf_token()) : ''; ?>"
@@ -248,6 +277,10 @@ if (empty($GLOBALS['snapsmack_engine_css_emitted']['assets/css/ss-community.css'
           // COMMENT THREAD
           // ============================================================ ?>
     <?php if ($show_comments): ?>
+    <?php if ($is_longform): ?>
+    <details id="comments" class="ss-post-comments">
+        <summary><span class="ss-comment-count"><?php echo count($community_comments); ?></span> Comments</summary>
+    <?php endif; ?>
     <div class="ss-comments">
 
         <?php if (!empty($community_comments)): ?>
@@ -297,7 +330,9 @@ if (empty($GLOBALS['snapsmack_engine_css_emitted']['assets/css/ss-community.css'
         <p class="ss-comments-empty">No comments yet. Be the first.</p>
         <?php endif; ?>
 
-        <?php if ($community_user): ?>
+        <?php if (!$post_comments_on): ?>
+        <p class="ss-comments-empty">Comments are closed.</p>
+        <?php elseif ($community_user): ?>
         <!-- Logged-in account form — shown in all modes when user is authenticated -->
         <form class="ss-comment-form" data-post-id="<?php echo $post_id; ?>">
             <div class="ss-comment-input-row">
@@ -360,6 +395,7 @@ if (empty($GLOBALS['snapsmack_engine_css_emitted']['assets/css/ss-community.css'
         <?php endif; ?>
 
     </div>
+    <?php if ($is_longform): ?></details><?php endif; ?>
     <?php endif; // show_comments ?>
 
 </div><!-- /.ss-community -->
