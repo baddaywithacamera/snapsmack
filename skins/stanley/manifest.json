@@ -41,6 +41,7 @@
     "crossover": true,
     "features": {
         "prefer_display_size_post_images": true,
+        "feed_excerpt_words": 100,
         "supports_wall": false,
         "archive_layouts": [
             "square",
