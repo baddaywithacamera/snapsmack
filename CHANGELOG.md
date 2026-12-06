@@ -16,7 +16,9 @@
 - Preserve inherited archive columns when saving unrelated skin settings. (SS-1295)
 - Start the NEW HORIZON archive reveal after visible thumbnails are ready. (SS-1370)
 - Keep lightbox activation out of the closing fade and open linked images with Space. (SS-1815)
-- **PHOTOGRAM 2.0.35.** Open the photograph viewer by tapping the image or pressing Enter or Space. (SS-1143)
+- **PHOTOGRAM 2.0.35.** Restore photo tap to open the viewer. Enter and Space also open it, and Escape closes it and returns focus to the photograph. (SS-1143)
+- Keep Diary continuation and RSS links on their public routes. Missing posts return HTTP 404. (SS-1839, SS-1840)
+- Preserve the visible orientation of processed JPEGs and support per-placement photo rotation without changing the original. (SS-1841)
 
 ## 0.7.1022D — opened
 
