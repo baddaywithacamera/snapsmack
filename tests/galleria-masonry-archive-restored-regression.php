@@ -51,10 +51,10 @@ $photo = static function (int $id, int $w, int $h): array {
     ];
 };
 
-$render = static function (array $items, string $pane, array $settings = []) use ($root): string {
+$render = static function (array $items, string $pane, array $settings = [], array $more = []) use ($root): string {
     $response = ['status' => 200, 'kind' => 'archive', 'items' => $items,
                  'navigation' => [], 'archive_controls' => '',
-                 'archive_layout_active' => $pane];
+                 'archive_layout_active' => $pane] + $more;
     $view = snapsmack_build_skin_view($response, [
         'site_name' => 'Example', 'tagline' => 'T', 'language' => 'en',
         'direction' => 'ltr', 'skin_slug' => 'galleria',
@@ -127,6 +127,31 @@ $check('no justified grid in the thumbs pane', !str_contains($t, 'id="justified-
 echo "\nEMPTY ARCHIVE\n";
 $e = $render([], 'masonry');
 $check('600D\'s empty message', str_contains($e, 'NO TRANSMISSIONS RECORDED IN THIS SECTOR.'));
+
+echo "\nENDLESS SCROLL, BOTH PANES (Codex 13808: 36 photos stayed at 24)\n";
+$more = ['next_page' => 2, 'next_url' => '/archive?category=7&page=2'];
+$mp = $render($items, 'masonry', [], $more);
+$check('masonry prints #justified-sentinel for ss-engine-tag-infinite',
+       preg_match('#<div id="justified-sentinel" class="ss-feed-sentinel" data-feed data-next="2" data-base="[^"]*" data-next-url="/archive\?category=7&amp;page=2">#', $mp) === 1);
+$check('the sentinel sits after the grid, so appended rows land above it',
+       ($g = strpos($mp, 'id="justified-grid"')) !== false && ($q = strpos($mp, 'id="justified-sentinel"')) !== false && $g < $q);
+$tp = $render($items, 'thumbs', [], $more);
+$check('the framed grid prints #htbs-sentinel naming its grid and items',
+       str_contains($tp, 'id="htbs-sentinel"')
+       && str_contains($tp, 'data-grid-selector="#browse-grid"')
+       && str_contains($tp, 'data-item-selector="#browse-grid > .htbs-archive-item"'));
+$check('the next-page link keeps the filter (core-prepared next_url)',
+       str_contains($tp, 'href="/archive?category=7&amp;page=2"'));
+$check('no sentinel on the last page (masonry)', !str_contains($m, 'justified-sentinel'));
+$check('no sentinel on the last page (framed)', !str_contains($t, 'htbs-sentinel'));
+$gm = json_decode((string)file_get_contents($root . '/skins/galleria/manifest.json'), true);
+$check('GALLERIA loads the engine that reads the sentinel (smack-tag-infinite)',
+       in_array('smack-tag-infinite', (array)($gm['require_scripts'] ?? []), true));
+$engine = (string)file_get_contents($root . '/assets/js/ss-engine-tag-infinite.js');
+$check('the engine appends whole justified rows for the justified-sentinel',
+       str_contains($engine, "'#justified-grid > .justified-row'"));
+$check('the engine honours data-item-selector for a non-prefix grid',
+       str_contains($engine, 'sentinel.dataset.itemSelector'));
 
 echo "\nCONTROL: the component before this fix had no masonry branch\n";
 $before = @shell_exec('git -C ' . escapeshellarg($root) . ' show 40b1e5bcd:core/galleria-page-component.php 2>' . (DIRECTORY_SEPARATOR === '\\' ? 'NUL' : '/dev/null'));

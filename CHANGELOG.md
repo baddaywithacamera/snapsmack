@@ -15,7 +15,7 @@
 
 ### Skins and reading
 
-- **GALLERIA: the Masonry archive layout works again.** Choosing Masonry for the archive showed the framed grid instead, and the two Masonry Border settings drew nothing, since the 28 September conversion. Masonry again lays photographs out in rows of matching height without frames, as it did up to 0.7.600D, and the border width and colour show on each photograph. Square and cropped archives are unchanged.
+- **GALLERIA 1.3.28: the Masonry archive layout works again, and the archive scrolls endlessly.** Choosing Masonry for the archive showed the framed grid instead, and the two Masonry Border settings drew nothing, since the 28 September conversion. Masonry again lays photographs out in rows of matching height without frames, as it did up to 0.7.600D, and the border width and colour show on each photograph. Both the masonry and the framed archive stopped after the first 24 photographs; both now keep loading as you scroll. Square and cropped archives look as they did.
 
 ## 0.7.1019D — opened
 
