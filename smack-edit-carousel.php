@@ -822,7 +822,7 @@ include 'core/sidebar.php';
                         <section id="long-image-blocks" data-target="desc" data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES); ?>" style="margin-top:18px;display:none;">
                             <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px;">
                                 <strong style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;">Image blocks</strong>
-                                <span class="dim" style="font-size:11px;">Drag a block edge or use its width slider. Text stays in the shortcode editor.</span>
+                                <span class="dim" style="font-size:11px;">Drag a block edge or use its width slider. Text stays in the smackcode editor.</span>
                             </div>
                             <div id="long-image-block-list" style="display:grid;gap:12px;"></div>
                         </section>

@@ -2279,6 +2279,11 @@
             40
         ]
     },
+    "owner-sees-smackcodes-not-shortcodes-regression.php": {
+        "assertions": 8,
+        "predicates": 13,
+        "thresholds": []
+    },
     "page-cache-federation-bypass-regression.php": {
         "assertions": 14,
         "predicates": 1,

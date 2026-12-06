@@ -21,6 +21,10 @@
 - **SMACK CENTRAL update says why a file could not be copied.** The update screen now gives the reason (for example, the file is not writable by the web server, with its mode, owner and free disk space). A SMACK CENTRAL file that fails to copy is listed as not installed instead of being counted. (SS-1820)
 - **SMACK CENTRAL update downloads about a third as much.** It now fetches only the files it installs (SMACK CENTRAL, the trusted skin files, the snapsmack.ca website and the forum), about 162 MB, instead of the whole repository archive, about 440 MB. If that list cannot be fetched it falls back to the whole archive and says so. (SS-1820)
 
+### Admin
+
+- **SMACKCODES, not shortcodes.** Everywhere the admin showed the word "shortcode" it now says "smackcode": the INSERT SMACKCODE menu and button, the image button tooltip, the editor notes, the Mosaics page, the Media Library, the Smackcodes page and the help. The codes you type and the posts you have already written are unchanged. SHOW N TELL 1.2.17 says it in its own description and help. (SS-1824)
+
 ## 0.7.1019D — opened
 
 ### Hub
