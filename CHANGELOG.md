@@ -11,6 +11,12 @@
 # SnapSmack Changelog
 ## Unreleased
 
+## 0.7.1023D — opened
+
+- Preserve inherited archive columns when saving unrelated skin settings. (SS-1295)
+- Start the NEW HORIZON archive reveal after visible thumbnails are ready. (SS-1370)
+- Keep lightbox activation out of the closing fade and open linked images with Space. (SS-1815)
+
 ## 0.7.1022D — opened
 
 - **Likes and comments on long-form posts.** The bottom of each post shows its likes and comment count. Open the comment thread by clicking the count. Post likes and comments are stored separately from photograph interactions. (SS-1837)
