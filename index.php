@@ -385,6 +385,12 @@ try {
             'requested_slug' => $requested_slug ?? '',
             'route_aliases' => $skin_view['route_aliases'] ?? [],
         ], is_array($_active_manifest) ? $_active_manifest : []);
+        // TILEZ has no standalone-photo template. Send unresolved slugs to
+        // its existing SMACKTALK 404 before the legacy photo shell can open.
+        if ($active_skin === 'tilez' && $requested_slug !== null && $requested_slug !== ''
+            && empty($_smacktalk['handled'])) {
+            $_smacktalk = ['handled' => true, 'kind' => 'not_found', 'page_title' => '404 — Not Found'];
+        }
         if (!empty($_smacktalk['handled'])) {
             if (!empty($_smacktalk['redirect'])) {
                 header('Location: ' . $_smacktalk['redirect'], true, (int)($_smacktalk['redirect_status'] ?? 302));
