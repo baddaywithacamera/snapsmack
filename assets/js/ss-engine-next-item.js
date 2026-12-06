@@ -16,7 +16,9 @@
  * box is un-hidden on the first click. A role="alert" box is announced again
  * on every change, and the button is a real button, so Enter and Space
  * advance it as often as they are pressed. Every button with the same name
- * shares one position in the list.
+ * shares one position in the list. A list can opt into a random starting line
+ * with data-ss-next-item-random. An input marked data-ss-next-item-enter="NAME"
+ * advances that same list on Enter, without reading the input.
  *
  * WHY IT IS IN CORE. Skins may not ship JavaScript. Sean's ruling (4 Dec
  * 2026) keeps a skin's features in the skin, so this knows no skin and no
@@ -46,24 +48,41 @@
         return lines;
     }
 
-    var position = Object.create(null);
+    var advanceByName = Object.create(null);
+
+    function bindList(name) {
+        var list = byName('data-ss-next-item-list', name)[0];
+        var lines = linesOf(list);
+        var box = byName('data-ss-next-item-out', name)[0];
+        if (!box || lines.length === 0) return;
+
+        var position = list.getAttribute('data-ss-next-item-random') !== null
+            ? Math.floor(Math.random() * lines.length) : 0;
+        function advance() {
+            box.textContent = lines[position];
+            box.hidden = false;
+            position = (position + 1) % lines.length;
+        }
+
+        var inputs = byName('data-ss-next-item-enter', name);
+        for (var i = 0; i < inputs.length; i++) {
+            inputs[i].addEventListener('keydown', function (event) {
+                if (event.key !== 'Enter' || event.isComposing || event.repeat) return;
+                event.preventDefault();
+                advance();
+            });
+        }
+        return advance;
+    }
 
     function init() {
         var buttons = document.querySelectorAll('[data-ss-next-item]');
         for (var i = 0; i < buttons.length; i++) {
-            (function (button) {
-                var name = button.getAttribute('data-ss-next-item') || '';
-                if (name === '') return;
-                var lines = linesOf(byName('data-ss-next-item-list', name)[0]);
-                var box = byName('data-ss-next-item-out', name)[0];
-                if (!box || lines.length === 0) return;
-                if (!(name in position)) position[name] = 0;
-                button.addEventListener('click', function () {
-                    box.textContent = lines[position[name] % lines.length];
-                    box.hidden = false;
-                    position[name] += 1;
-                });
-            })(buttons[i]);
+            var button = buttons[i];
+            var name = button.getAttribute('data-ss-next-item') || '';
+            if (name === '') continue;
+            if (!(name in advanceByName)) advanceByName[name] = bindList(name);
+            if (advanceByName[name]) button.addEventListener('click', advanceByName[name]);
         }
     }
 

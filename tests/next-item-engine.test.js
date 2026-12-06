@@ -45,7 +45,7 @@ function el(attrs, kids) {
 }
 const li = (text) => Object.assign(el({}), { textContent: text });
 
-function page(nodes) {
+function page(nodes, random = Math.random) {
     const all = nodes;
     const requests = [];
     const doc = {
@@ -59,6 +59,7 @@ function page(nodes) {
     };
     const sandbox = {
         document: doc,
+        Math: Object.assign(Object.create(Math), { random }),
         fetch() { requests.push('fetch'); },
         XMLHttpRequest: function () { requests.push('xhr'); },
         navigator: { sendBeacon() { requests.push('beacon'); } },
@@ -114,6 +115,45 @@ test('a button with no list or no box does nothing and does not throw', () => {
     assert.equal((lonely.listeners.click || []).length, 0);
     assert.equal((emptyButton.listeners.click || []).length, 0);
     assert.equal(emptyBox.hidden, true);
+});
+
+test('opted-in inputs and buttons share one rotation from a random starting line', () => {
+    const button = el({ 'data-ss-next-item': 'jokes' });
+    const otherButton = el({ 'data-ss-next-item': 'jokes' });
+    const user = el({ 'data-ss-next-item-enter': 'jokes' });
+    const password = el({ 'data-ss-next-item-enter': 'jokes' });
+    const box = el({ 'data-ss-next-item-out': 'jokes' });
+    const list = el({
+        'data-ss-next-item-list': 'jokes',
+        'data-ss-next-item-random': '',
+    }, [li('first'), li('second'), li('third')]);
+    const nodes = [button, otherButton, user, password, box, list];
+    for (const field of [user, password]) {
+        Object.defineProperty(field, 'value', {
+            get() { assert.fail('the engine read a parody input'); },
+        });
+    }
+    let prevented = 0;
+    const key = (field, event) => field.listeners.keydown.forEach(listener => listener({
+        ...event,
+        preventDefault() { prevented += 1; },
+    }));
+
+    const { requests } = page(nodes, () => 0.5);
+    key(user, { key: 'A' });
+    key(user, { key: 'Enter', isComposing: true });
+    key(user, { key: 'Enter', repeat: true });
+    assert.equal(box.hidden, true);
+    key(user, { key: 'Enter' });
+    assert.equal(box.textContent, 'second');
+    key(password, { key: 'Enter' });
+    assert.equal(box.textContent, 'third');
+    button.click();
+    assert.equal(box.textContent, 'first');
+    otherButton.click();
+    assert.equal(box.textContent, 'second');
+    assert.equal(prevented, 2);
+    assert.deepEqual(requests, []);
 });
 
 // ===== SNAPSMACK EOF =====
