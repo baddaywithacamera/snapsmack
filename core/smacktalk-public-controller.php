@@ -86,6 +86,9 @@ function snapsmack_smacktalk_request(PDO $pdo, array $settings, array $request,
     } elseif (!$canonicalArchiveRequest && $view !== '' && $requested_slug === '' && in_array($view, $route_aliases, true)) {
         $target = snapsmack_public_route_url($base, $route_aliases, $view, $view);
         $query = [];
+        if ($view === 'diary' && (int)($request['page'] ?? 1) > 1) {
+            $query['page'] = (int)$request['page'];
+        }
         if ($view === 'archive') {
             if (!empty($request['category'])) $query['category'] = max(0, (int)$request['category']);
             if (!empty($request['album'])) $query['album'] = max(0, (int)$request['album']);
