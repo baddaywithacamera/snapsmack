@@ -11,6 +11,10 @@
 # SnapSmack Changelog
 ## Unreleased
 
+### Internal
+
+- **Asset inventory: the mosaic editor stylesheet is reviewed.** Its one hidden-element rule (the off-screen frame the mosaic editor measures with) is now recorded as reviewed, so the asset inventory tool runs again. (SS-1822)
+
 ## 0.7.1019D — opened
 
 ### Hub
