@@ -13,6 +13,11 @@
 
 ## 0.7.1019D — opened
 
+### Skins and reading
+
+- **Caption controls on STANLEY 0.3.6 and WRITING WITH IMPACT 0.4.1.** Both skins now have a CAPTIONS section in Customize: colour, size, italic or upright, space above, and alignment, as ALFRED and TILEZ already had. Left as they are, captions look exactly as they did, following the post text. (SS-1495)
+- **Caption font on ALFRED 0.7.39 and TILEZ 0.2.90.** The CAPTIONS section gains a Caption Font choice. It starts at "Same as the post text", so nothing changes until you pick one. (SS-1495)
+
 ## 0.7.1018D — opened
 
 ### Skins and reading
