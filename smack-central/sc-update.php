@@ -18,6 +18,7 @@
 
 require_once __DIR__ . '/sc-auth.php';
 require_once __DIR__ . '/sc-version.php';
+require_once __DIR__ . '/sc-copy-reason.php';   // SS-1820: say why a copy failed
 
 // SC_VERSION is immutable for the lifetime of this PHP request. A successful
 // self-update rewrites sc-version.php, so keep a request-local display value
@@ -237,8 +238,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'pull'
                 && !@mkdir(dirname($forum_renderer_dest), 0755, true)) {
                 throw new RuntimeException("Could not create directory for {$forum_renderer}");
             }
-            if (!copy($forum_renderer_src, $forum_renderer_dest)) {
-                throw new RuntimeException("Could not deploy {$forum_renderer}");
+            $forum_renderer_why = sc_copy_or_reason($forum_renderer_src, $forum_renderer_dest);
+            if ($forum_renderer_why !== '') {
+                throw new RuntimeException("Could not deploy {$forum_renderer} ({$forum_renderer_why})");
             }
             $result_log[] = ['ok', 'Missing shared forum renderer deployed'];
         }
@@ -270,7 +272,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'pull'
                 continue;
             }
 
-            copy($item->getPathname(), $dest);
+            // SS-1820: this copy was never checked, so a file that failed
+            // to copy was still counted as installed. Each failure is now
+            // reported with its reason, and not counted.
+            $copy_why = sc_copy_or_reason($item->getPathname(), $dest);
+            if ($copy_why !== '') {
+                $result_log[] = ['err', "smack-central/{$rel} NOT installed ({$copy_why})"];
+                continue;
+            }
             $copied++;
         }
         $result_log[] = ['ok', "smack-central/: {$copied} files installed" . ($skipped ? ", {$skipped} protected skipped" : '')];
@@ -308,8 +317,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'pull'
             if (!is_dir(dirname($authority_dst)) && !@mkdir(dirname($authority_dst), 0755, true)) {
                 throw new RuntimeException("Could not create trusted authority directory for {$authority_rel}");
             }
-            if (!copy($authority_src, $authority_dst)) {
-                throw new RuntimeException("Could not deploy trusted skin authority file: {$authority_rel}");
+            $authority_why = sc_copy_or_reason($authority_src, $authority_dst);
+            if ($authority_why !== '') {
+                throw new RuntimeException("Could not deploy trusted skin authority file: {$authority_rel} ({$authority_why})");
             }
         }
         $result_log[] = ['ok', 'Trusted skin authority deployed (policy + inventories)'];

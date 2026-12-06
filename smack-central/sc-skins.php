@@ -157,11 +157,22 @@ function sc_skin_source_is_commit(string $source): bool {
     return preg_match('/^[a-f0-9]{40}$/D', $source) === 1;
 }
 
-function sc_skin_record_source(string $directory, string $commit, string|false $raw): bool {
+/**
+ * The SnapSmack release a commit belongs to, read from its core/constants.php,
+ * or '' if it cannot be read. SS-1819: the packager showed only a commit ID,
+ * so a skin from 1018D was packaged while 1017D's skins were being shipped.
+ */
+function sc_skin_release_of(string|false $constants): string {
+    return is_string($constants)
+        && preg_match("/define\(\s*'SNAPSMACK_VERSION_SHORT'\s*,\s*'([0-9][0-9A-Za-z.]*)'/", $constants, $m) === 1
+        ? $m[1] : '';
+}
+
+function sc_skin_record_source(string $directory, string $commit, string|false $raw, string $release = ''): bool {
     $baseline = is_string($raw) ? json_decode($raw, true) : null;
     if (!is_array($baseline) || ($baseline['schema_version'] ?? null) !== 2
         || !is_array($baseline['skins'] ?? null) || !$baseline['skins']) return false;
-    $record = json_encode(['commit' => $commit, 'skins' => $baseline['skins']], JSON_THROW_ON_ERROR);
+    $record = json_encode(['commit' => $commit, 'release' => $release, 'skins' => $baseline['skins']], JSON_THROW_ON_ERROR);
     return file_put_contents($directory . 'source.json', $record, LOCK_EX) === strlen($record);
 }
 
@@ -243,10 +254,11 @@ function sc_extract_skins(string $ref): array {
     }
 
     $baseline = $src->getFromName($prefix . 'tests/fixtures/skin-version-content-baseline.json');
+    $release  = sc_skin_release_of($src->getFromName($prefix . 'core/constants.php'));
     $src->close();
     @unlink($tmp_zip);
 
-    if (!sc_skin_record_source($tmp_dir, $ref, $baseline)) {
+    if (!sc_skin_record_source($tmp_dir, $ref, $baseline, $release)) {
         sc_rrmdir($tmp_dir);
         return ['ok' => false, 'msg' => 'The reviewed commit has no readable skin version baseline.'];
     }
@@ -332,7 +344,12 @@ function sc_extract_one_skin(string $ref, string $slug): array {
     );
     $encoded = is_array($baseline_entry) ? ($baseline_entry['content'] ?? '') : '';
     $baseline = is_string($encoded) ? base64_decode($encoded, true) : false;
-    if (!sc_skin_record_source($tmp_dir, $ref, $baseline)) {
+    $constants_entry = sc_github_get(
+        'repos/' . SNAPSMACK_GITHUB_REPO . '/contents/core/constants.php?ref=' . rawurlencode($ref)
+    );
+    $constants_raw = is_array($constants_entry) ? ($constants_entry['content'] ?? '') : '';
+    $release = sc_skin_release_of(is_string($constants_raw) ? base64_decode($constants_raw, true) : false);
+    if (!sc_skin_record_source($tmp_dir, $ref, $baseline, $release)) {
         sc_rrmdir($tmp_dir);
         return ['ok' => false, 'msg' => 'The reviewed commit has no readable skin version baseline.'];
     }
@@ -449,6 +466,7 @@ $build_errors  = [];
 $fetch_error  = '';
 $published_zips = [];
 $previous_zips = [];
+$source_release = '';   // SS-1819: the release the source commit belongs to
 
 // ── Delete skin from registry (no preflight required) ─────────────────────
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_skin'])) {
@@ -527,6 +545,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
             $tmp_dir    = $result['tmp_dir'];
             $tmp_key    = $result['tmp_key'];
             $repo_skins = sc_read_manifests($tmp_dir . 'skins/');
+            $fetched_source = json_decode((string)@file_get_contents($tmp_dir . 'source.json'), true);
+            $source_release = is_array($fetched_source) ? (string)($fetched_source['release'] ?? '') : '';
             $phase = empty($repo_skins) ? 'select_ref' : 'select_skins';
             if (empty($repo_skins)) {
                 $fetch_error = 'No valid skins found in skins/ for ref: ' . htmlspecialchars($ref);
@@ -577,6 +597,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
             goto render;
         }
         $repo_skins = sc_read_manifests($tmp_dir . 'skins/');
+        $source_release = (string)($source['release'] ?? '');
         $selected   = (array)($_POST['skins'] ?? []);
 
         if (empty($selected)) {
@@ -658,11 +679,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
                     ? snap_release_version_with_epoch($published_entry) : null;
                 $not_newer = $published_cmp !== null
                     && !snap_compare_release_versions($candidate_cmp, $published_cmp, '>');
-                if (is_file($zip_path) || $not_newer) {
+                // SS-1798: these were ONE message, so STANLEY 0.3.5 -- newer than
+                // the published 0.3.3 -- was told it was "already published or
+                // older" when the real reason was a zip of that version already
+                // on disk. Each reason now says itself.
+                if ($not_newer) {
                     $build_results[] = ['slug' => $slug, 'ok' => false, 'msg' =>
-                        'This version is already published or older ('
-                        . $candidate_cmp . ' vs published ' . (string)$published_cmp
-                        . '). Use a new skin version.'];
+                        'Version ' . $candidate_cmp . ' is not newer than the published ' . (string)$published_cmp
+                        . '. Use a new skin version.'];
+                    continue;
+                }
+                if (is_file($zip_path)) {
+                    $build_results[] = ['slug' => $slug, 'ok' => false, 'msg' =>
+                        'A package for version ' . $candidate_cmp . ' already exists in the releases folder ('
+                        . $zip_name . '), though the registry lists '
+                        . ($published_cmp !== null ? (string)$published_cmp : 'no version') . '. '
+                        . 'Nothing was overwritten. Removing that file is the owner\'s decision.'];
+                    continue;
+                }
+                // SS-1819: one step at a time. NEW HORIZON went 1.3.46 -> 1.3.48.
+                $step_problem = snap_skin_publish_step_problem($meta, is_array($published_entry) ? $published_entry : null);
+                if ($step_problem !== '') {
+                    $build_results[] = ['slug' => $slug, 'ok' => false, 'msg' => 'Refused: ' . $step_problem];
                     continue;
                 }
 
@@ -982,7 +1020,10 @@ include __DIR__ . '/sc-layout-top.php';
             Available Skins
             <span class="sc-dim" style="font-weight:400; font-size:0.85rem;">
                 — <?php echo count($repo_skins); ?> found in
-                <code><?php echo htmlspecialchars($ref); ?></code>
+                <code><?php echo htmlspecialchars($ref); ?></code>,
+                <?php echo $source_release !== ''
+                    ? 'SnapSmack ' . htmlspecialchars($source_release)
+                    : 'release not identified'; ?>
             </span>
         </h2>
         <p class="sc-dim" style="margin-bottom:20px; font-size:0.875rem;">
@@ -1096,6 +1137,10 @@ include __DIR__ . '/sc-layout-top.php';
 
     <div class="sc-card">
         <h2 class="sc-card-title">Build Results</h2>
+        <?php if ($ref !== ''): ?>
+            <p class="sc-dim">Packaged from commit <code><?php echo htmlspecialchars($ref); ?></code>,
+                <?php echo $source_release !== '' ? 'SnapSmack ' . htmlspecialchars($source_release) : 'release not identified'; ?>.</p>
+        <?php endif; ?>
 
         <?php foreach ($build_errors as $err): ?>
             <div class="sc-alert sc-alert--error"><?php echo htmlspecialchars($err); ?></div>
