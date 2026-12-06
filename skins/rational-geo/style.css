@@ -981,6 +981,31 @@ body[data-frame="none"]   { --rg-hero-colour: transparent; }
   display: block;
 }
 
+.rg-search-page {
+  margin-top: calc(var(--rg-page-hero-top-margin) + var(--rg-page-hero-frame-inset));
+}
+
+.rg-search-page .archive-search-status {
+  margin: 0 0 var(--space-lg);
+  padding: 0 var(--space-xl);
+}
+
+.rg-search-page #justified-grid {
+  margin-top: 0;
+}
+
+.rg-search-page #justified-grid:empty {
+  display: none;
+}
+
+.rg-search-posts {
+  max-width: var(--rg-canvas-width, 1400px);
+  box-sizing: border-box;
+  margin: 0 auto var(--space-xl);
+  padding-inline: var(--space-xl);
+  list-style: none;
+}
+
 #justified-grid .justified-item,
 #justified-grid .ss-masonry-item {
   display: block;
