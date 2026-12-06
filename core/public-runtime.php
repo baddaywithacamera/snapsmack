@@ -14,6 +14,19 @@ require_once __DIR__ . '/archive-controls.php';
 require_once __DIR__ . '/consent-runtime.php';
 require_once __DIR__ . '/thomas-uid.php';
 
+/**
+ * The handles every archive page loads whatever its skin declares (see the
+ * archive branch below for why each is there). One list, so
+ * tests/archive-presentation-contract-regression.php resolves the stylesheets
+ * an archive really receives from the same place the runtime does: before,
+ * it read only the manifest and reported page-archive.css missing on skins
+ * that receive it here (Codex, room 13808, measured on GALLERIA).
+ */
+function snapsmack_archive_runtime_scripts(): array
+{
+    return ['smack-archive-toggle', 'smack-archive-cascade'];
+}
+
 /** Expand CMS-owned static-page shortcodes before the presentation-only skin sees them. */
 function snapsmack_public_parse_page_content(PDO $pdo, array $response): array
 {
@@ -614,7 +627,7 @@ function snapsmack_public_runtime(PDO $pdo, array $input, array $settings): arra
             // it self-gates to the phase-one skin (NEW HORIZON) by body class
             // and is fail-safe off, so loading it fleet-wide changes nothing on
             // any other skin until its gate is widened.
-            ['smack-archive-toggle', 'smack-archive-cascade']
+            snapsmack_archive_runtime_scripts()
         )));
         if (!empty($_archiveControls['calendar']['enabled'])) {
             $response['required_assets']['scripts'] = array_values(array_unique(array_merge(
