@@ -118,6 +118,7 @@ ROSTER = [
     ("INSTANT REPLAY",      "test-blog restore",    [os.path.join(_R, "instantreplay", "instantreplay.exe")]),
     ("KEYS PLEASE",         "API key manager & audit", [os.path.join(_R, "keysplease", "keysplease.exe")]),
     ("DRIVE BY",            "backup inventory & pruning", [os.path.join(_R, "driveby", "driveby.exe")]),
+    ("PROTECT THE PACKAGE", "release packager",     [os.path.join(_R, "protect-the-package", "ptp.exe")]),
 ]
 
 MIGRATION_ROSTER = [
@@ -172,6 +173,7 @@ TOOL_ICON_FILES = {
     "UNZUCKER": "unzucker-simple.ico",
     "FLKR FCKR": "flkr-fckr-simple.ico",
     "DRIVE BY": "driveby-simple.ico",
+    "PROTECT THE PACKAGE": "ptp-simple.ico",
 }
 
 TOOL_IMAGE_FILES = {

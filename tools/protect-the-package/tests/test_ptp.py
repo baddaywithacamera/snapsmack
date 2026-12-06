@@ -1,0 +1,209 @@
+# SNAPSMACK_EOF_HEADER
+#     # ===== SNAPSMACK EOF =====
+# Last non-empty line of this file MUST match the line above.
+# Missing or different = truncated/corrupted. Restore before saving.
+"""Unit and parity tests for PROTECT THE PACKAGE (PTP) — SS-1523."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import sys
+import tempfile
+import unittest
+import zipfile
+
+from nacl.signing import SigningKey
+
+_TOOL_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if _TOOL_DIR not in sys.path:
+    sys.path.insert(0, _TOOL_DIR)
+
+from ptp_keyring import EphemeralTestKeyring, default_keyring
+from ptp_packager import (
+    build_release_from_git,
+    build_skin_package_stub,
+    package_release_from_source_zip,
+    sc_is_release_evidence_path,
+    sc_release_zip_path_is_evidence,
+    stamp_package_version,
+)
+from ptp_signing import (
+    Ed25519Backend,
+    MultiAlgorithmSigner,
+    SignerSlot,
+)
+
+
+def _make_source_zip(path: str, files: dict[str, bytes], prefix: str = "snapsmack/") -> None:
+    with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for rel, data in files.items():
+            zf.writestr(prefix + rel, data)
+
+
+class TestProtectThePackage(unittest.TestCase):
+    def test_exclusions_force_includes_and_smackback_manifest(self) -> None:
+        sample_files = {
+            "index.php": b"<?php\necho 'hi';\n// ===== SNAPSMACK EOF =====\n",
+            "core/constants.php": (
+                b"<?php\n"
+                b"define('SNAPSMACK_VERSION', '0.7.1023D');\n"
+                b"define('SNAPSMACK_VERSION_SHORT', '0.7.1023D');\n"
+                b"// ===== SNAPSMACK EOF =====\n"
+            ),
+            "core/htaccess-template": b"Deny from all\n",
+            "protected_paths.json": b'["core/db.php"]',
+            "assets/ASSET-INVENTORY.json": b"{}",
+            "database/schema/snapsmack_canonical.sql": b"CREATE TABLE t (id INT);",
+            "setup.php": b"<?php // setup\n",
+            "fedup.php": b"<?php // fedup\n",
+            "assets/js/app.min.js": b"console.log(1);",
+            # Must be excluded:
+            "skins/50-shades/manifest.json": b"{}",
+            "tools/hub/main.py": b"print(1)",
+            "smack-central/sc-release.php": b"<?php",
+            "tests/foo.php": b"<?php",
+            "opaudits/report.pdf": b"%PDF",
+            "assets/screenshot-demo.png": b"\x89PNG\r\n\x1a\n",
+            "secret-key.json": b"{}",
+            "README.md": b"# readme",
+            "docs/note.md": b"doc",
+        }
+
+        with tempfile.TemporaryDirectory() as tmp:
+            src_zip = os.path.join(tmp, "src.zip")
+            out_zip = os.path.join(tmp, "out.zip")
+            _make_source_zip(src_zip, sample_files)
+
+            res = package_release_from_source_zip(
+                src_zip, out_zip, "v0.7.1023D", distribution="blog"
+            )
+            self.assertTrue(res.ok, res.message)
+            self.assertEqual(len(res.checksum_sha256), 64)
+
+            with zipfile.ZipFile(out_zip, "r") as zf:
+                names = set(zf.namelist())
+                self.assertIn("index.php", names)
+                self.assertIn("core/constants.php", names)
+                self.assertIn("core/htaccess-template", names)
+                self.assertIn("protected_paths.json", names)
+                self.assertIn("assets/ASSET-INVENTORY.json", names)
+                self.assertIn("database/schema/snapsmack_canonical.sql", names)
+                self.assertIn("setup.php", names)
+                self.assertIn("smackback-manifest.json", names)
+
+                # Excluded items must not ship
+                self.assertNotIn("fedup.php", names)
+                self.assertNotIn("skins/50-shades/manifest.json", names)
+                self.assertNotIn("tools/hub/main.py", names)
+                self.assertNotIn("smack-central/sc-release.php", names)
+                self.assertNotIn("tests/foo.php", names)
+                self.assertNotIn("opaudits/report.pdf", names)
+                self.assertNotIn("assets/screenshot-demo.png", names)
+                self.assertNotIn("secret-key.json", names)
+                self.assertNotIn("README.md", names)
+                self.assertNotIn("docs/note.md", names)
+
+                manifest = json.loads(zf.read("smackback-manifest.json").decode("utf-8"))
+                self.assertEqual(manifest["smackback_version"], 1)
+                self.assertEqual(manifest["package_version"], "v0.7.1023D")
+                self.assertIn("index.php", manifest["files"])
+                self.assertIn("core/constants.php", manifest["files"])
+                self.assertNotIn("setup.php", manifest["files"])
+                self.assertNotIn("assets/js/app.min.js", manifest["files"])
+                self.assertEqual(
+                    manifest["files"]["index.php"]["eof_signature"],
+                    "// ===== SNAPSMACK EOF =====",
+                )
+
+            ok, msg = stamp_package_version(out_zip, "0.7.1024D", "0.7.1024D (abc1234)")
+            self.assertTrue(ok, msg)
+            with zipfile.ZipFile(out_zip, "r") as zf:
+                const_bytes = zf.read("core/constants.php")
+                self.assertIn(b"0.7.1024D (abc1234)", const_bytes)
+                manifest = json.loads(zf.read("smackback-manifest.json").decode("utf-8"))
+                self.assertEqual(
+                    manifest["files"]["core/constants.php"]["hash"],
+                    hashlib.sha256(const_bytes).hexdigest(),
+                )
+
+    def test_tripwire_refuses_evidence_png_outside_assets(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            src_zip = os.path.join(tmp, "src.zip")
+            out_zip = os.path.join(tmp, "out.zip")
+            _make_source_zip(src_zip, {"core/random-evidence.png": b"\x89PNG"})
+            res = package_release_from_source_zip(src_zip, out_zip, "v0.7.1023D")
+            self.assertFalse(res.ok)
+            self.assertIn("BUILD REFUSED", res.message)
+            self.assertFalse(os.path.exists(out_zip))
+
+    def test_evidence_helpers(self) -> None:
+        self.assertTrue(sc_is_release_evidence_path("foo/bar-captures/a.txt"))
+        self.assertTrue(sc_release_zip_path_is_evidence("core/foo.png"))
+        self.assertFalse(sc_release_zip_path_is_evidence("assets/img/logo.png"))
+
+    def test_throwaway_ed25519_signing_and_pq_slot(self) -> None:
+        # Throwaway key generated in temp context and discarded after test
+        with tempfile.TemporaryDirectory() as tmp:
+            sk = SigningKey.generate()
+            sk_hex = bytes(sk).hex()
+            pk_hex = bytes(sk.verify_key).hex()
+
+            keyring = EphemeralTestKeyring()
+            keyring.set_secret("throwaway-test", sk_hex)
+            loaded = keyring.get_secret("throwaway-test")
+            self.assertEqual(loaded, sk_hex)
+
+            ed = Ed25519Backend()
+            digest = hashlib.sha256(b"dummy-zip-bytes").hexdigest()
+            sig_hex = ed.sign_legacy_checksum_hex(digest, loaded)
+            self.assertTrue(ed.verify_legacy_checksum_hex(digest, sig_hex, pk_hex))
+            self.assertFalse(ed.verify_legacy_checksum_hex("0" * 64, sig_hex, pk_hex))
+
+            signer = MultiAlgorithmSigner()
+            self.assertIn("ed25519", signer.registered_algorithms())
+            self.assertIn("ml-dsa-65", signer.registered_algorithms())
+            self.assertIn("slh-dsa-sha2-192s", signer.registered_algorithms())
+            self.assertFalse(signer.get_backend("ml-dsa-65").available())
+            with self.assertRaises(NotImplementedError):
+                signer.get_backend("ml-dsa-65").sign(b"msg", b"key")
+
+            payload = {"artifact_type": "core", "version": "0.7.1023D", "checksum_sha256": digest}
+            env = signer.sign_v2_manifest(
+                payload,
+                [SignerSlot(key_id="throwaway-test", backend=ed, secret_key=bytes.fromhex(loaded))],
+            )
+            ok, msg = signer.verify_v2_manifest(env, {"throwaway-test": ("ed25519", bytes.fromhex(pk_hex))})
+            self.assertTrue(ok, msg)
+
+            keyring.delete_secret("throwaway-test")
+            self.assertIsNone(keyring.get_secret("throwaway-test"))
+            self.assertTrue(os.path.isdir(tmp))
+
+    def test_git_archive_build_from_tagged_release(self) -> None:
+        repo_root = os.path.abspath(os.path.join(_TOOL_DIR, "..", ".."))
+        with tempfile.TemporaryDirectory() as tmp:
+            out_zip = os.path.join(tmp, "snapsmack-v0.7.1023D.zip")
+            res = build_release_from_git(repo_root, "v0.7.1023D", out_zip, distribution="blog")
+            self.assertTrue(res.ok, res.message)
+            self.assertGreater(res.included_count, 500)
+            self.assertGreater(res.monitored_count, 400)
+            with zipfile.ZipFile(out_zip, "r") as zf:
+                names = set(zf.namelist())
+                self.assertIn("smackback-manifest.json", names)
+                self.assertIn("core/updater.php", names)
+                self.assertNotIn("fedup.php", names)
+                self.assertNotIn("smack-central/sc-release.php", names)
+                self.assertNotIn("tools/hub/main.py", names)
+
+    def test_skin_stub_and_platform_keyring_surface(self) -> None:
+        with self.assertRaises(NotImplementedError):
+            build_skin_package_stub("50-shades-of-noah-grey")
+        kr = default_keyring()
+        self.assertEqual(kr.available(), os.name == "nt")
+
+
+if __name__ == "__main__":
+    unittest.main()
+# ===== SNAPSMACK EOF =====
