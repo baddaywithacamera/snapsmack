@@ -120,6 +120,46 @@ foreach (['smack-edit.php', 'smack-swap.php', 'smack-edit-carousel.php'] as $edi
     exif_test($ok, "{$editor} rebuilds img_exif from the form — GPS will be discarded on save");
 }
 
+// Bake the stored transform once. Re-injecting the old tag would tell browsers
+// to rotate the main image a second time, although its derivatives are upright.
+if (function_exists('imagecreatetruecolor') && function_exists('exif_read_data')) {
+    foreach (['II' => ['v', 'V'], 'MM' => ['n', 'N']] as $order => [$short, $long]) {
+        for ($orientation = 1; $orientation <= 8; $orientation++) {
+            $entry = pack($short, 0x0112) . pack($short, 3) . pack($long, 1)
+                . pack($short, $orientation) . "\x00\x00";
+            $payload = "Exif\x00\x00" . $order . pack($short, 42) . pack($long, 8)
+                . pack($short, 1) . $entry . pack($long, 0);
+            $segment = "\xFF\xE1" . pack('n', strlen($payload) + 2) . $payload;
+            $segment = snap_exif_write_copyright($segment, 'Fixture author', 'Fixture copyright');
+            $original = tempnam(sys_get_temp_dir(), 'snap-exif-source-');
+            $display = tempnam(sys_get_temp_dir(), 'snap-exif-display-');
+            try {
+                $src = imagecreatetruecolor(48, 24);
+                imagejpeg($src, $original, 95);
+                snap_exif_inject($original, $segment);
+                $checksum = hash_file('sha256', $original);
+                $baked = imagecreatefromjpeg($original);
+                $changed = snapsmack_apply_jpeg_orientation($baked, $original);
+                exif_test($changed === ($orientation !== 1), "$order orientation $orientation did not normalize");
+                exif_test(imagesx($baked) === ($orientation >= 5 ? 24 : 48)
+                    && imagesy($baked) === ($orientation >= 5 ? 48 : 24), "$order stage $orientation has the wrong dimensions");
+                imagejpeg($baked, $display, 95);
+                $normalized = $changed ? snapsmack_clear_baked_exif_orientation($segment) : $segment;
+                exif_test(is_string($normalized) && strlen($normalized) === strlen($segment), "$order APP1 record was lost");
+                if (is_string($normalized)) snap_exif_inject($display, $normalized);
+                $display_meta = exif_read_data($display, 'IFD0');
+                exif_test(($display_meta['Orientation'] ?? null) === 1, "$order output orientation $orientation would re-rotate in a browser");
+                exif_test(($display_meta['Artist'] ?? null) === 'Fixture author'
+                    && ($display_meta['Copyright'] ?? null) === 'Fixture copyright', "$order output lost EXIF authorship");
+                exif_test(hash_file('sha256', $original) === $checksum, 'source image was mutated');
+            } finally {
+                unlink($original);
+                unlink($display);
+            }
+        }
+    }
+}
+
 if ($failures) {
     fwrite(STDERR, "FAIL\n- " . implode("\n- ", $failures) . "\n");
     exit(1);

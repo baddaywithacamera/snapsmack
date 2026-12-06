@@ -19,6 +19,7 @@
  */
 
 require_once __DIR__ . '/palette-extract.php';
+require_once __DIR__ . '/image-exif-orientation.php';
 
 /**
  * Extract the raw EXIF APP1 segment bytes from a JPEG file.
@@ -390,16 +391,10 @@ function snap_ingest_image(PDO $pdo, array $settings, array $file, array $opts =
 
     if ($src) {
         // --- EXIF ORIENTATION CORRECTION ---
-        $exif_orientation = 1;
-        if ($mime == 'image/jpeg' && function_exists('exif_read_data')) {
-            $exif_orient = @exif_read_data($target_path, 'IFD0');
-            if ($exif_orient !== false) {
-                $exif_orientation = $exif_orient['Orientation'] ?? $exif_orient['orientation'] ?? 1;
-            }
+        $rotated = $mime === 'image/jpeg' && snapsmack_apply_jpeg_orientation($src, $target_path);
+        if ($rotated && $preserved_exif !== null) {
+            $preserved_exif = snapsmack_clear_baked_exif_orientation($preserved_exif);
         }
-        if ($exif_orientation == 3)      { $src = imagerotate($src, 180, 0); }
-        elseif ($exif_orientation == 6)  { $src = imagerotate($src, -90, 0); }
-        elseif ($exif_orientation == 8)  { $src = imagerotate($src, 90, 0); }
 
         $orig_w = imagesx($src);
         $orig_h = imagesy($src);
