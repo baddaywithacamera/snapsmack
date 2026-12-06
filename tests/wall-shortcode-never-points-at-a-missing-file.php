@@ -45,7 +45,7 @@ $check = static function (string $what, bool $ok) use (&$fails): void {
 };
 
 /** A parser whose asset lookup returns our fixture row. */
-function ss1316_parser(string $path, array $extra = []): SnapSmack {
+function ss1316_parser(string $path, array $extra = [], bool $preferPostPhotoDerivative = false): SnapSmack {
     $row = array_merge(['path' => $path, 'name' => 'Test', 'alt' => 'Test',
                         'width' => 10, 'height' => 10], $extra);
     $pdo = new class($row) extends PDO {
@@ -68,7 +68,7 @@ function ss1316_parser(string $path, array $extra = []): SnapSmack {
             };
         }
     };
-    return new SnapSmack($pdo);
+    return new SnapSmack($pdo, preferPostPhotoDerivative: $preferPostPhotoDerivative);
 }
 
 $src = static function (string $html): string {
@@ -117,6 +117,26 @@ ss1316_put($dir . '/thumbs/a_photo.jpg', $made);
 $html = ss1316_parser($rel . '/photo.jpg',
     ['thumb_aspect' => $rel . '/thumbs/a_photo.jpg'])->parseContent('[img:1|full]');
 $check('full renders the ORIGINAL even though a thumbnail is available',
+    str_ends_with($src($html), $rel . '/photo.jpg'));
+
+// The STANLEY post opts into the existing wall derivative without changing
+// the published width, layout class, or the full-size lightbox target.
+$parser = ss1316_parser($rel . '/photo.jpg', preferPostPhotoDerivative: true);
+$html = $parser->parseContent('[img:g1|full|center|75]');
+$check('public post uses the on-disk aspect derivative for a full placement',
+    str_ends_with($src($html), $rel . '/thumbs/a_photo.jpg'));
+$check('lightbox still opens the original',
+    preg_match('~data-lightbox-src="[^"]*/photo\.jpg"~', $html) === 1
+    && !str_contains($html, 'data-lightbox-src="' . $src($html) . '"'));
+$check('the full-placement class and chosen width survive',
+    str_contains($html, 'asset-full align-center') && str_contains($html, '--snap-image-width:75%'));
+$html = $parser->parseContent('[img:g1|full|decorative]');
+$check('a decorative image remains at the original source with no lightbox',
+    str_ends_with($src($html), $rel . '/photo.jpg') && !str_contains($html, 'data-lightbox-src'));
+unlink($dir . '/thumbs/a_photo.jpg');
+array_pop($made);
+$html = $parser->parseContent('[img:g1|full|center|75]');
+$check('an opted-in post falls back to the original when it has no derivative',
     str_ends_with($src($html), $rel . '/photo.jpg'));
 
 // --- nothing in the tree still builds the imaginary path --------------------
