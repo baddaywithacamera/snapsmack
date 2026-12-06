@@ -590,8 +590,74 @@ function snapsmack_smacktalk_single(PDO $pdo, array $settings, string $base, str
         'colophon' => $colophon, 'photo_count' => $photo_count,
         'published_post_count' => $repository->publishedPostCount('longform'),
         'word_count' => count($words[0]), 'comments_enabled' => !empty($post['allow_comments']),
+        'post_meta' => snapsmack_smacktalk_post_meta($pdo, [['id' => $post['id'] ?? 0,
+            'url' => snapsmack_smacktalk_slug_url($base, (string)($post['slug'] ?? ''))]])[(int)($post['id'] ?? 0)] ?? [],
         'comments' => $repository->approvedComments(null, (int)$post['id']),
     ];
+}
+
+/**
+ * The "Posted in <category> in <album> | N Comments" line under each post, as
+ * data. Sean's ruling for STANLEY (PM 13719): Kubrick's post metadata, centred
+ * under each excerpt and post; category and album link to their archives, the
+ * comment count links to the post's comments. Any part a post does not have is
+ * left out. Batched: one query per relationship for a whole page of posts.
+ *
+ * The counts follow approvedComments(): approved and not spam. The comment
+ * part appears only where the post allows comments, as the single post's
+ * comments_enabled already decides.
+ *
+ * @param list<array{id:int|string,url?:string}> $posts
+ * @return array<int,array{categories:list<array{label:string,url:string}>,albums:list<array{label:string,url:string}>,
+ *               comments_enabled:bool,comment_count:int,comments_label:string,comments_url:string}>
+ */
+function snapsmack_smacktalk_post_meta(PDO $pdo, array $posts): array
+{
+    $urls = [];
+    foreach ($posts as $post) {
+        $id = (int)($post['id'] ?? 0);
+        if ($id > 0) $urls[$id] = (string)($post['url'] ?? '');
+    }
+    if ($urls === []) return [];
+    $ids = array_keys($urls);
+    $marks = implode(',', array_fill(0, count($ids), '?'));
+    $meta = [];
+    foreach ($ids as $id) {
+        $meta[$id] = ['categories' => [], 'albums' => [], 'comments_enabled' => false, 'comment_count' => 0,
+                      'comments_label' => '', 'comments_url' => $urls[$id] . '#comments'];
+    }
+    $rows = static function (string $sql) use ($pdo, $ids): array {
+        try {
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute($ids);
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (Throwable $e) {
+            return [];   // optional map tables may not exist on older installs
+        }
+    };
+    foreach ($rows("SELECT m.post_id, c.id, c.cat_name AS label FROM snap_post_cat_map m
+                    JOIN snap_categories c ON c.id=m.cat_id WHERE m.post_id IN ({$marks}) ORDER BY c.cat_name, c.id") as $r) {
+        $meta[(int)$r['post_id']]['categories'][] = ['label' => (string)$r['label'],
+            'url' => snap_route_url_raw('archive', ['category' => (int)$r['id']])];
+    }
+    foreach ($rows("SELECT m.post_id, a.id, a.album_name AS label FROM snap_post_album_map m
+                    JOIN snap_albums a ON a.id=m.album_id WHERE m.post_id IN ({$marks}) ORDER BY a.album_name, a.id") as $r) {
+        $meta[(int)$r['post_id']]['albums'][] = ['label' => (string)$r['label'],
+            'url' => snap_route_url_raw('archive', ['album' => (int)$r['id']])];
+    }
+    foreach ($rows("SELECT id, allow_comments FROM snap_posts WHERE id IN ({$marks})") as $r) {
+        $meta[(int)$r['id']]['comments_enabled'] = !empty($r['allow_comments']);
+    }
+    foreach ($rows("SELECT post_id, COUNT(*) AS n FROM snap_comments
+                    WHERE post_id IN ({$marks}) AND is_approved=1 AND is_spam=0 GROUP BY post_id") as $r) {
+        $meta[(int)$r['post_id']]['comment_count'] = (int)$r['n'];
+    }
+    foreach ($meta as &$m) {
+        $n = $m['comment_count'];
+        $m['comments_label'] = $n === 0 ? 'No Comments' : ($n === 1 ? '1 Comment' : $n . ' Comments');
+    }
+    unset($m);
+    return $meta;
 }
 
 function snapsmack_smacktalk_feed(PDO $pdo, array $settings, string $base, int $page): array
@@ -640,6 +706,11 @@ function snapsmack_smacktalk_feed(PDO $pdo, array $settings, string $base, int $
                 $post['height'] = 1;
             }
         }
+    }
+    unset($post);
+    $postMeta = snapsmack_smacktalk_post_meta($pdo, $posts);
+    foreach ($posts as &$post) {
+        $post['meta'] = $postMeta[(int)($post['id'] ?? 0)] ?? [];
     }
     unset($post);
     $totalPages = (int)ceil($total / $per_page);
