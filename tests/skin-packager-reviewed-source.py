@@ -49,9 +49,11 @@ def verify(root):
         ).splitlines()
         if include_baseline:
             paths.append(baseline)
+        paths.append("core/constants.php")   # SS-1819: the release the commit belongs to
         with ZipFile(archive, "w") as z:
             for name in paths:
-                z.writestr(f"snapsmack-{target}/{name}", git_bytes(target if name == baseline else ref, name))
+                z.writestr(f"snapsmack-{target}/{name}",
+                           git_bytes(target if name in (baseline, "core/constants.php") else ref, name))
 
 
     runner = root / "request.php"
@@ -140,10 +142,41 @@ def verify(root):
         assert json.loads(z.read("smackback-manifest.json"))["source_commit"] == target
         assert z.read("alfred/style.css") == git_bytes(target, "skins/alfred/style.css")
     print("Reviewed files and SHA are present in the registry and package.")
+    assert "Packaged from commit <code>" + target + "</code>" in result and "SnapSmack 0.7.1003D" in result
+    print("SS-1819: the results name the commit and the release it belongs to (0.7.1003D).")
     previous = published.read_bytes()
-    assert "This version is already published or older" in package(fetch(single=True))
+    again = package(fetch(single=True))
+    assert "is not newer than the published 1.0.29" in again, again
     assert published.read_bytes() == previous
-    print("Both fetch paths are pinned. Duplicate version refused and package bytes preserved.")
+    print("Both fetch paths are pinned. Duplicate version refused as not newer, package bytes preserved.")
+
+    # ── SS-1798 and SS-1819: each refusal says its own reason ──
+    def set_registry(version):
+        data = json.loads(registry.read_text())
+        data["skins"]["alfred"]["version"] = version
+        registry.write_text(json.dumps(data))
+
+    # A zip of the candidate's version already on disk while the registry is lower.
+    set_registry("1.0.28")
+    out = package(fetch())
+    assert "already exists in the releases folder (alfred-1.0.29.zip)" in out and "registry lists 1.0.28" in out, out
+    assert published.read_bytes() == previous and json.loads(registry.read_text())["skins"]["alfred"]["version"] == "1.0.28"
+    print("SS-1798: an existing zip is named as the reason, and nothing is overwritten or registered.")
+
+    # A skip: the registry is two behind. Set the zip aside so only the step decides.
+    held = root / "held.zip"
+    published.rename(held)
+    set_registry("1.0.27")
+    out = package(fetch())
+    assert "is not the next version after the published 1.0.27" in out and "the next is 1.0.28" in out, out
+    assert not published.exists() and json.loads(registry.read_text())["skins"]["alfred"]["version"] == "1.0.27"
+    print("SS-1819: 1.0.29 over a published 1.0.27 is refused as a skip, naming 1.0.28; nothing published.")
+
+    # The exact next version is allowed.
+    set_registry("1.0.28")
+    out = package(fetch())
+    assert published.is_file() and json.loads(registry.read_text())["skins"]["alfred"]["version"] == "1.0.29", out
+    print("SS-1819: the exact next version, 1.0.29 over 1.0.28, publishes.")
 
 
 if __name__ == "__main__":

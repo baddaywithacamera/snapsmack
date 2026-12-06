@@ -13,6 +13,13 @@
 
 ## 0.7.1020D — opened
 
+### SMACK CENTRAL
+
+- **Skin Packager publishes a skin one version at a time.** A skin can no longer jump a number: NEW HORIZON 1.3.48 over a published 1.3.46 is now refused, and the message names 1.3.47 as the next. Skins already published at 1.x or 2.x, and epoch re-baselines, are unaffected. (SS-1819)
+- **Skin Packager says which release it is packaging.** The skin list and the results now show the source commit and the SnapSmack release it belongs to, such as 0.7.1017D. (SS-1819)
+- **Skin Packager refusals each say their own reason.** "Not newer than the published version" and "a package for this version already exists in the releases folder" are now separate messages. Before, both showed as "already published or older", which named the wrong reason for STANLEY 0.3.5. (SS-1798)
+- **SMACK CENTRAL update says why a file could not be copied.** The update screen now gives the reason (for example, the file is not writable by the web server, with its mode, owner and free disk space). A SMACK CENTRAL file that fails to copy is listed as not installed instead of being counted. (SS-1820)
+
 ## 0.7.1019D — opened
 
 ### Hub
