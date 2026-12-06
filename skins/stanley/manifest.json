@@ -18,11 +18,11 @@
         }
     },
     "name": "STANLEY",
-    "version": "0.3.7",
+    "version": "0.3.8",
     "version_epoch": 1,
     "author": "Sean McCormick",
     "author_email": "sean@baddaywithacamera.ca",
-    "description": "Two eras of Kubrick-inspired blogging in one SMACKTALK skin: Michael Heilemann's original Kubrick and Rough Pixels' contemporary KUBRICK 2024 reinterpretation. Choose retro STANLEY or modern STANLEY 2024, keep either stable, or let it occasionally glimpse its counterpart across THE OTHER SIDE.",
+    "description": "A long-form photography skin inspired by two generations of Kubrick. A broad masthead, a readable post column and a compact sidebar give photographs and essays room to share the page. Inspired by Kubrick by Michael Heilemann.",
     "status": "stable",
     "modes": [
         "smacktalk"
