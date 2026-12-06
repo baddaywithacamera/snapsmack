@@ -385,9 +385,9 @@ try {
             'requested_slug' => $requested_slug ?? '',
             'route_aliases' => $skin_view['route_aliases'] ?? [],
         ], is_array($_active_manifest) ? $_active_manifest : []);
-        // TILEZ has no standalone-photo template. Send unresolved slugs to
-        // its existing SMACKTALK 404 before the legacy photo shell can open.
-        if ($active_skin === 'tilez' && $requested_slug !== null && $requested_slug !== ''
+        // A SMACKTALK skin without a photo template can only serve essays and pages
+        // here. Render its 404 before the legacy photo shell opens a second document.
+        if (empty($_active_manifest['templates']['photo']) && $requested_slug !== null && $requested_slug !== ''
             && empty($_smacktalk['handled'])) {
             $_smacktalk = ['handled' => true, 'kind' => 'not_found', 'page_title' => '404 — Not Found'];
         }
@@ -428,25 +428,24 @@ try {
                 }
                 // SS-986D: THE SMACKTALK FRONT FEED PAGES LIKE THE STRICT LANDING.
                 //
-                // The smacktalk controller never goes through snapsmack_public_runtime(),
-                // so its feed carried page/next_page but no prepared next_url -- the one
-                // the shared infinite-scroll engine fetches verbatim. A skin falling back
-                // to the engine's ?p=N construction would miss, because this router reads
-                // ?page=, not ?p=. Core prepares the link here, where snap_route_url_raw()
-                // is loaded (above) and the request context is known.
-                //
-                // THE FRONT FEED IS THE 'home' ROUTE (the empty path). DIARY is also
-                // kind 'feed' but lives at its own slug, which this build does not resolve
-                // to a paged path, so DIARY is left without a prepared url rather than
-                // given a wrong one -- absent is safe, wrong strands posts on a filter.
-                if (($_smacktalk['kind'] ?? '') === 'feed' && empty($_smacktalk['is_diary'])) {
+                // Both SMACKTALK feeds use the shared pager and read ?page.
+                // Diary continuation must keep the owner's Diary route instead of switching to Home.
+                if (($_smacktalk['kind'] ?? '') === 'feed') {
+                    $_feedBase = snap_route_url_raw('home');
+                    if (!empty($_smacktalk['is_diary'])) {
+                        $_feedAliases = $skin_view['route_aliases'] ?? [];
+                        $_feedBase = in_array('diary', $_feedAliases, true)
+                            ? snapsmack_public_route_url(BASE_URL, $_feedAliases, 'diary', 'diary')
+                            : $_feedBase . '?view=diary';
+                    }
+                    $_feedQuery = str_contains($_feedBase, '?') ? '&page=' : '?page=';
                     $_feedPage = max(1, (int)($_smacktalk['page'] ?? 1));
                     $_feedNext = (int)($_smacktalk['next_page'] ?? 0);
                     $_smacktalk['next_url'] = $_feedNext > $_feedPage
-                        ? snap_same_origin_path(snap_route_url_raw('home', ['page' => $_feedNext]))
+                        ? snap_same_origin_path($_feedBase . $_feedQuery . $_feedNext)
                         : null;
                     $_smacktalk['previous_url'] = $_feedPage > 1
-                        ? snap_same_origin_path(snap_route_url_raw('home', $_feedPage > 2 ? ['page' => $_feedPage - 1] : []))
+                        ? snap_same_origin_path($_feedBase . ($_feedPage > 2 ? $_feedQuery . ($_feedPage - 1) : ''))
                         : null;
                 }
                 // A STRICT SKIN NEVER LOADS core/meta.php, so the stale-option-CSS repair

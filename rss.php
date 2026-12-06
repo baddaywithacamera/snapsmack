@@ -30,6 +30,9 @@ $settings = $settings_stmt->fetchAll(PDO::FETCH_KEY_PAIR);
 $site_name = $settings['site_name'] ?? 'ISWA.CA';
 $site_url  = rtrim($settings['site_url'] ?? 'https://example.com/', '/') . '/';
 $site_desc = $settings['site_description'] ?? '3D Anaglyph Photography';
+$manifest = load_skin_manifest($settings['active_skin'] ?? null);
+$photo_links_use_media = ($manifest['cms_controller'] ?? '') === 'smacktalk'
+    && empty($manifest['templates']['photo']);
 
 // Build one RSS row per published item.  Longform imports upload every body,
 // cover, and signature image into snap_images; treating that media table as the
@@ -41,7 +44,7 @@ $rss_stream_sql = "
            COALESCE(NULLIF(p.title,''), i.img_title) AS item_title,
            i.img_file AS item_file,
            COALESCE(NULLIF(p.description,''), i.img_description, '') AS item_description,
-           p.created_at AS item_date
+           p.created_at AS item_date, 0 AS item_is_photo
       FROM snap_posts p
       JOIN snap_images i ON i.id=p.featured_image_id
      WHERE p.post_type='longform' AND p.status='published' AND p.created_at<=?{$rss_feed_filter}
@@ -51,7 +54,7 @@ $rss_stream_sql = "
            COALESCE(NULLIF(p.title,''), i.img_title) AS item_title,
            i.img_file AS item_file,
            COALESCE(NULLIF(p.description,''), i.img_description, '') AS item_description,
-           p.created_at AS item_date
+           p.created_at AS item_date, 1 AS item_is_photo
       FROM snap_posts p
       JOIN snap_post_images pi ON pi.post_id=p.id AND pi.is_cover=1
       JOIN snap_images i ON i.id=pi.image_id
@@ -60,7 +63,7 @@ $rss_stream_sql = "
     UNION ALL
     SELECT i.img_slug AS item_slug, i.img_title AS item_title,
            i.img_file AS item_file, COALESCE(i.img_description,'') AS item_description,
-           i.img_date AS item_date
+           i.img_date AS item_date, 1 AS item_is_photo
       FROM snap_images i
      WHERE i.img_status='published' AND i.img_date<=? AND i.post_id IS NULL
        AND NOT EXISTS (SELECT 1 FROM snap_posts p
@@ -91,7 +94,8 @@ try {
     // cannot contain longform supporting media.
     $now_local = date('Y-m-d H:i:s');
     $feed_stmt = $pdo->prepare("SELECT img_slug AS item_slug,img_title AS item_title,
-        img_file AS item_file,COALESCE(img_description,'') AS item_description,img_date AS item_date
+        img_file AS item_file,COALESCE(img_description,'') AS item_description,img_date AS item_date,
+        1 AS item_is_photo
         FROM snap_images WHERE img_status='published' AND img_date<=?
         ORDER BY sort_order ASC,id DESC LIMIT 20");
     $feed_stmt->execute([$now_local]);
@@ -119,13 +123,19 @@ echo '<?xml version="1.0" encoding="UTF-8" ?>';
     foreach ($rss_rows as $row) {
         $item_link = $site_url . ltrim($row['item_slug'], '/');
         $img_url   = $site_url . ltrim($row['item_file'], '/');
+        // These SMACKTALK archives open photographs at their media URLs.
+        // Keep the existing identifier so readers do not treat every image as new.
+        $link_uses_media = $photo_links_use_media && (int)$row['item_is_photo'] === 1;
+        $guid = htmlspecialchars($item_link, ENT_QUOTES | ENT_XML1, 'UTF-8');
+        $item_link = htmlspecialchars($link_uses_media ? $img_url : $item_link, ENT_QUOTES | ENT_XML1, 'UTF-8');
+        $guid_is_permalink = $link_uses_media ? 'false' : 'true';
         $pub_date  = date(DATE_RSS, strtotime($row['item_date']));
 
         // Output individual items. Image HTML is wrapped in CDATA to prevent XML parsing errors.
         echo "<item>\n";
         echo "    <title>" . htmlspecialchars($row['item_title']) . "</title>\n";
         echo "    <link>" . $item_link . "</link>\n";
-        echo "    <guid isPermaLink=\"true\">" . $item_link . "</guid>\n";
+        echo "    <guid isPermaLink=\"{$guid_is_permalink}\">" . $guid . "</guid>\n";
         echo "    <pubDate>" . $pub_date . "</pubDate>\n";
         echo "    <description><![CDATA[<img src=\"{$img_url}\" alt=\"" . htmlspecialchars($row['item_title'], ENT_QUOTES, 'UTF-8') . "\" /><br />" . ($row['item_description'] ?? '') . "]]></description>\n";
         echo "</item>\n";
