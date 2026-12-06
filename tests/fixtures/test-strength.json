@@ -2670,6 +2670,17 @@
             2
         ]
     },
+    "push-it-select-all-blogs-browser.cjs": {
+        "assertions": 14,
+        "predicates": 12,
+        "thresholds": [
+            3,
+            27,
+            28,
+            28,
+            28
+        ]
+    },
     "rational-geo-archive-shares-the-header-lane-regression.php": {
         "assertions": 17,
         "predicates": 24,

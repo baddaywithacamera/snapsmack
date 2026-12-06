@@ -457,7 +457,8 @@ include 'core/sidebar.php';
             <section class="box">
                 <h3>Choose blogs</h3>
                 <table class="data-table dir-table">
-                    <thead><tr><th scope="col">Blog</th><th scope="col">Send</th></tr></thead>
+                    <thead><tr><th scope="col">Blog</th><th scope="col"><label class="push-select-all">Send
+                        <input type="checkbox" id="push-spokes-all" aria-label="Send to every blog in this list"></label></th></tr></thead>
                     <tbody>
                         <?php foreach ($spokes as $spoke): ?>
                         <tr>
@@ -486,5 +487,27 @@ include 'core/sidebar.php';
     <?php endif; ?>
 </div>
 
+<script>
+// Select all / none for CHOOSE BLOGS (Sean, PM 13730): one tick sends to every
+// blog listed. Copied from the batch select on smack-manage.php: the header box
+// sets every row, and shows part-ticked when only some rows are ticked.
+(function () {
+    var all = document.getElementById('push-spokes-all');
+    if (!all) return;
+    var rows = function () { return document.querySelectorAll('input[name="spoke_ids[]"]'); };
+    function sync() {
+        var boxes = rows(), ticked = 0;
+        boxes.forEach(function (cb) { if (cb.checked) ticked++; });
+        all.checked = boxes.length > 0 && ticked === boxes.length;
+        all.indeterminate = ticked > 0 && ticked < boxes.length;
+    }
+    all.addEventListener('change', function () {
+        rows().forEach(function (cb) { cb.checked = all.checked; });
+        sync();
+    });
+    rows().forEach(function (cb) { cb.addEventListener('change', sync); });
+    sync();
+})();
+</script>
 <?php include 'core/admin-footer.php'; ?>
 <?php // ===== SNAPSMACK EOF =====
