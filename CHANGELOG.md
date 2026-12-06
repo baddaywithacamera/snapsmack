@@ -11,6 +11,11 @@
 # SnapSmack Changelog
 ## Unreleased
 
+## 0.7.1022D — opened
+
+- **Likes and comments on long-form posts.** The bottom of each post shows its likes and comment count. Open the comment thread by clicking the count. Post likes and comments are stored separately from photograph interactions. (SS-1837)
+- **TILEZ missing pages.** Missing posts and unsupported standalone photo URLs return the skin's complete 404 page. (SS-1838)
+
 ## 0.7.1021D — opened
 
 - **NEW HORIZON archive.** Thumbs and Masonry each load the next page once. Switching layouts keeps loaded photos and preserves the active filters. (SS-1836)
