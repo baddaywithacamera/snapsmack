@@ -67,6 +67,20 @@ document.addEventListener('DOMContentLoaded', () => {
         // SS-1634: a signed-in member's request token, printed by core on this
         // block. Empty for a guest, who needs none. Sent with both comment actions.
         const csrfToken   = root.dataset.csrf || '';
+        const target      = root.dataset.targetType === 'post' ? { target_type: 'post' } : {};
+        const publicLikeToken = root.dataset.likeCsrf;
+        const commentDetails = root.querySelector('.ss-post-comments');
+        const commentCount = root.querySelector('.ss-comment-count');
+        if (commentDetails) {
+            const openLinkedComments = () => {
+                if (location.hash === '#comments') commentDetails.open = true;
+            };
+            openLinkedComments();
+            window.addEventListener('hashchange', openLinkedComments);
+        }
+        const setCommentCount = (value) => {
+            if (commentCount && Number.isInteger(value)) commentCount.textContent = value;
+        };
 
         // --- Like button ---
         const likeBtn   = root.querySelector('.ss-like-btn');
@@ -89,7 +103,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 likeBtn.setAttribute('aria-pressed', String(nowLiked));
                 likeBtn.setAttribute('aria-label', (nowLiked ? 'Unlike' : 'Like') + ' this post');
 
-                post('/process-like.php', { post_id: postId })
+                const likePayload = { post_id: postId, ...target };
+                if (publicLikeToken) likePayload.csrf_token = publicLikeToken;
+                post('/process-like.php', likePayload)
                     .then(data => {
                         if (data.error) {
                             likeBtn.dataset.liked = wasLiked ? '1' : '0';
@@ -118,7 +134,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const commentArea      = root.querySelector('.ss-comment-textarea');
         const cancelBtn        = root.querySelector('.ss-comment-cancel');
         const statusEl         = root.querySelector('.ss-comment-status');
-        const thread           = root.querySelector('.ss-comment-thread');
+        let thread             = root.querySelector('.ss-comment-thread');
         const guestNameInput   = commentForm ? commentForm.querySelector('.ss-guest-name')  : null;
         const guestEmailInput  = commentForm ? commentForm.querySelector('.ss-guest-email') : null;
 
@@ -166,7 +182,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (submitBtn) submitBtn.disabled = true;
                 setStatus('Posting...');
 
-                const payload = { post_id: postId, comment_text: text };
+                const payload = { post_id: postId, comment_text: text, ...target };
                 if (guestNameInput)  payload.guest_name  = guestNameInput.value.trim();
                 if (guestEmailInput) payload.guest_email = guestEmailInput.value.trim();
                 if (window.__ssFpHash) payload.fp_hash   = window.__ssFpHash;
@@ -187,6 +203,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         setStatus(msgs[data.error] || 'Something went wrong. Try again.');
                     } else {
                         appendComment(data);
+                        setCommentCount(data.count);
                         commentArea.value = '';
                         commentArea.style.height = '';
                         commentArea.rows = 1;
@@ -212,7 +229,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 threadEl.className = 'ss-comment-thread';
                 threadEl.setAttribute('aria-label', 'Comments');
                 const commentsSection = root.querySelector('.ss-comments');
-                if (commentsSection) commentsSection.insertBefore(threadEl, commentsSection.firstChild);
+                if (commentsSection) {
+                    commentsSection.insertBefore(threadEl, commentsSection.firstChild);
+                    thread = threadEl;
+                    if (target.target_type) commentsSection.querySelector('.ss-comments-empty')?.remove();
+                }
             }
 
             const isGuest = !!data.is_guest;
@@ -257,12 +278,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 const commentId = btn.dataset.commentId;
                 if (!confirm('Delete this comment?')) return;
                 const delPayload = { action: 'delete', comment_id: commentId };
+                if (target.target_type) Object.assign(delPayload, target, { post_id: postId });
                 if (csrfToken) delPayload.csrf_token = csrfToken;
                 post('/process-community-comment.php', delPayload)
                     .then(data => {
                         if (data.deleted) {
                             const node = root.querySelector(`.ss-comment[data-comment-id="${commentId}"]`);
-                            if (node) node.remove();
+                            if (node) {
+                                node.remove();
+                                setCommentCount(data.count);
+                            }
                         }
                     });
             });

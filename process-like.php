@@ -9,7 +9,8 @@
  * Returns JSON: { liked: bool, count: int } or { error: string }.
  *
  * POST params:
- *   post_id  (int, required)
+ *   post_id     (int, required)
+ *   target_type ("post" for an explicit long-form target, otherwise omitted)
  */
 
 /**
@@ -95,6 +96,57 @@ if (($settings['community_enabled'] ?? '1') === '0' ||
     ($settings['community_likes_enabled'] ?? '1') === '0') {
     http_response_code(403);
     echo json_encode(['error' => 'likes_disabled']);
+    exit;
+}
+
+// Explicit long-form requests have their own ID namespace and storage.
+if (array_key_exists('target_type', $_POST)) {
+    if ($_POST['target_type'] !== 'post') {
+        http_response_code(400);
+        echo json_encode(['error' => 'invalid_target_type']);
+        exit;
+    }
+    $post_id = filter_var($_POST['post_id'] ?? null, FILTER_VALIDATE_INT, [
+        'options' => ['min_range' => 1, 'max_range' => 2147483647],
+    ]);
+    if ($post_id === false) {
+        http_response_code(400);
+        echo json_encode(['error' => 'invalid_post_id']);
+        exit;
+    }
+
+    require_once __DIR__ . '/core/like-identity.php';
+    [$user_id, $guest_hash] = snap_like_identity($pdo);
+    // Lock the parent through the toggle so each request observes committed state.
+    $pdo->beginTransaction();
+    $post = $pdo->prepare("SELECT id FROM snap_posts WHERE id = ? AND post_type = 'longform'
+                           AND status = 'published' AND created_at <= NOW() FOR UPDATE");
+    $post->execute([$post_id]);
+    if (!$post->fetchColumn()) {
+        $pdo->rollBack();
+        http_response_code(404);
+        echo json_encode(['error' => 'post_not_found']);
+        exit;
+    }
+
+    $remove = $pdo->prepare("DELETE FROM snap_post_likes
+                             WHERE post_id = ? AND (user_id = ? OR guest_hash = ?)");
+    $remove->execute([$post_id, $user_id, $guest_hash]);
+    $liked = $remove->rowCount() === 0;
+    if ($liked) {
+        $pdo->prepare("INSERT INTO snap_post_likes (post_id, user_id, guest_hash) VALUES (?, ?, ?)")
+            ->execute([$post_id, $user_id, $guest_hash]);
+    }
+
+    $count_stmt = $pdo->prepare("SELECT COUNT(*) FROM snap_post_likes WHERE post_id = ?");
+    $count_stmt->execute([$post_id]);
+    $count = (int)$count_stmt->fetchColumn();
+    $pdo->commit();
+    if (($settings['fediverse_enabled'] ?? '0') === '1') {
+        require_once __DIR__ . '/core/fediverse.php';
+        $count = sv_combined_like_count($pdo, 'post', $post_id, $count);
+    }
+    echo json_encode(['liked' => $liked, 'count' => $count]);
     exit;
 }
 

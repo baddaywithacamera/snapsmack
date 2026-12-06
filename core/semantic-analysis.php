@@ -24,10 +24,14 @@
  * @param string $comment_text
  * @return bool
  */
-function store_comment_text(PDO $pdo, int $comment_id, string $fingerprint_hash, string $comment_text): bool {
+function store_comment_text(PDO $pdo, int $comment_id, string $fingerprint_hash, string $comment_text, bool $is_post = false): bool {
 	$tokens = tokenize($comment_text);
 	$vector = compute_tfidf($tokens);
 	$vector_json = json_encode($vector);
+    if ($is_post) {
+        return $pdo->prepare("UPDATE snap_post_comments SET tfidf_vector = ? WHERE id = ?")
+            ->execute([$vector_json, $comment_id]);
+    }
 
 	$stmt = $pdo->prepare("INSERT INTO snap_comments_semantic (comment_id, fingerprint_hash, comment_text, tfidf_vector) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE comment_text = ?, tfidf_vector = ?");
 	return $stmt->execute([$comment_id, $fingerprint_hash, $comment_text, $vector_json, $comment_text, $vector_json]);
@@ -90,25 +94,25 @@ function compute_tfidf(array $tokens): array {
  * @return array Array of ['fingerprint' => hash, 'similarity' => score, 'comment_count' => n]
  */
 function find_similar_fingerprints(PDO $pdo, string $fingerprint_hash, float $threshold = 0.55): array {
-	// Get the average TF-IDF vector for this fingerprint
-	$stmt = $pdo->prepare("SELECT GROUP_CONCAT(tfidf_vector) as vectors FROM snap_comments_semantic WHERE fingerprint_hash = ? LIMIT 100");
-	$stmt->execute([$fingerprint_hash]);
-	$row = $stmt->fetch(PDO::FETCH_ASSOC);
-
-	if (!$row || !$row['vectors']) {
-		return [];
-	}
-
-	// Average the vectors
-	$vectors = explode(',', $row['vectors']);
-	$avg_vector = average_vectors($vectors);
-
+    $source = 'snap_comments_semantic';
+    try {
+        $pdo->query("SELECT tfidf_vector FROM snap_post_comments LIMIT 0");
+        $source = "(SELECT fingerprint_hash, tfidf_vector FROM snap_comments_semantic
+                    UNION ALL
+                    SELECT fp_hash, tfidf_vector FROM snap_post_comments
+                    WHERE fp_hash IS NOT NULL AND tfidf_vector IS NOT NULL) AS comment_vectors";
+    } catch (PDOException $e) {
+        // The old site schema has only photo comment vectors.
+    }
+    $vectors = $pdo->prepare("SELECT tfidf_vector FROM {$source} WHERE fingerprint_hash = ? LIMIT 100");
+    $vectors->execute([$fingerprint_hash]);
+    $avg_vector = average_vectors($vectors->fetchAll(PDO::FETCH_COLUMN));
 	if (empty($avg_vector)) {
 		return [];
 	}
 
 	// Get all other fingerprints with comment count
-	$stmt = $pdo->prepare("SELECT fingerprint_hash, COUNT(*) as cnt FROM snap_comments_semantic WHERE fingerprint_hash != ? GROUP BY fingerprint_hash ORDER BY cnt DESC LIMIT 50");
+	$stmt = $pdo->prepare("SELECT fingerprint_hash, COUNT(*) as cnt FROM {$source} WHERE fingerprint_hash != ? GROUP BY fingerprint_hash ORDER BY cnt DESC LIMIT 50");
 	$stmt->execute([$fingerprint_hash]);
 	$results = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -118,26 +122,18 @@ function find_similar_fingerprints(PDO $pdo, string $fingerprint_hash, float $th
 		$other_hash = $row['fingerprint_hash'];
 
 		// Get average vector for this fingerprint
-		$stmt2 = $pdo->prepare("SELECT GROUP_CONCAT(tfidf_vector) as vectors FROM snap_comments_semantic WHERE fingerprint_hash = ? LIMIT 100");
-		$stmt2->execute([$other_hash]);
-		$row2 = $stmt2->fetch(PDO::FETCH_ASSOC);
-
-		if ($row2 && $row2['vectors']) {
-			$vectors2 = explode(',', $row2['vectors']);
-			$other_vector = average_vectors($vectors2);
-
-			if (!empty($other_vector)) {
-				$similarity = cosine_similarity($avg_vector, $other_vector);
-
-				if ($similarity >= $threshold) {
-					$similar[] = [
-						'fingerprint' => $other_hash,
-						'similarity' => round($similarity, 2),
-						'comment_count' => $row['cnt']
-					];
-				}
-			}
-		}
+        $vectors->execute([$other_hash]);
+        $other_vector = average_vectors($vectors->fetchAll(PDO::FETCH_COLUMN));
+        if (!empty($other_vector)) {
+            $similarity = cosine_similarity($avg_vector, $other_vector);
+            if ($similarity >= $threshold) {
+                $similar[] = [
+                    'fingerprint' => $other_hash,
+                    'similarity' => $similarity,
+                    'comment_count' => $row['cnt'],
+                ];
+            }
+        }
 	}
 
 	// Sort by similarity descending

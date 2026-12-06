@@ -29,9 +29,7 @@
         <?php if (!empty($view['response']['colophon'])): ?>
             <aside class="telegram-colophon"><?php echo snap_escape_html($view['response']['colophon']); ?></aside>
         <?php endif; ?>
-        <?php if (!empty($view['response']['comments_enabled'])): ?>
-            <?php echo snap_render_html(snap_render_component('comments', ['items' => $view['response']['comments']])); ?>
-        <?php endif; ?>
+        <?php echo snap_render_html($view['response']['community'] ?? ''); ?>
     </article>
 <?php elseif (($view['response']['kind'] ?? '') === 'feed'): ?>
     <section class="telegram-feed">

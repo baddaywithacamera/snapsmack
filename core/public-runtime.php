@@ -157,14 +157,14 @@ function snapsmack_public_runtime_request(array $input): array
  * are, and handed to the comments component through snap_community_block().
  * The component file itself is untouched.
  */
-function snapsmack_public_community_block(PDO $pdo, array $settings, array $item, array $skin_manifest): ?SnapTrustedHtml
+function snapsmack_public_community_block(PDO $pdo, array $settings, array $item, array $skin_manifest, bool $longform_target = false): ?SnapTrustedHtml
 {
     if (empty($item['id'])) return null;
-    $html = (static function (PDO $pdo, array $settings, array $img, array $skin_manifest): string {
+    $html = (static function (PDO $pdo, array $settings, array $img, array $skin_manifest, bool $longform_target): string {
         ob_start();
         include __DIR__ . '/community-component.php';
         return (string)ob_get_clean();
-    })($pdo, $settings, $item, $skin_manifest);
+    })($pdo, $settings, $item, $skin_manifest, $longform_target);
     return trim($html) === '' ? null : SnapTrustedHtml::__snapsmackCmsOnly($html);
 }
 

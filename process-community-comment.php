@@ -91,6 +91,43 @@ if (!community_csrf_ok($user)) {
 
 $action_type = trim($_POST['action'] ?? 'submit');
 
+$is_post = array_key_exists('target_type', $_POST);
+$comment_table = $is_post ? 'snap_post_comments' : 'snap_community_comments';
+if ($is_post && ($settings['global_comments_enabled'] ?? '1') === '0') {
+    http_response_code(403);
+    echo json_encode(['error' => 'comments_disabled']);
+    exit;
+}
+$post_id = null;
+if ($is_post) {
+    if ($_POST['target_type'] !== 'post') {
+        http_response_code(400);
+        echo json_encode(['error' => 'invalid_target_type']);
+        exit;
+    }
+    $post_id = filter_var($_POST['post_id'] ?? null, FILTER_VALIDATE_INT, [
+        'options' => ['min_range' => 1, 'max_range' => 2147483647],
+    ]);
+    if ($post_id === false) {
+        http_response_code(400);
+        echo json_encode(['error' => 'invalid_post_id']);
+        exit;
+    }
+}
+
+$post_comment_count = static function (int $adjustment = 0) use ($pdo, $is_post, $post_id): array {
+    if (!$is_post) {
+        return [];
+    }
+    $count = $pdo->prepare(
+        "SELECT (SELECT COUNT(*) FROM snap_post_comments WHERE post_id = ? AND status = 'visible')
+              + (SELECT COUNT(*) FROM snap_comments WHERE post_id = ? AND img_id IS NULL
+                  AND is_approved = 1 AND is_spam = 0 AND ap_source = 'fediverse')"
+    );
+    $count->execute([$post_id, $post_id]);
+    return ['count' => (int)$count->fetchColumn() + $adjustment];
+};
+
 // ============================================================================
 // DELETE — always requires an authenticated account user
 // ============================================================================
@@ -109,8 +146,12 @@ if ($action_type === 'delete') {
     }
 
     // Verify ownership — only the account author can delete; guest comments are not deletable via UI
-    $owner = $pdo->prepare("SELECT user_id FROM snap_community_comments WHERE id = ? LIMIT 1");
-    $owner->execute([$comment_id]);
+    $owner = $is_post
+        ? $pdo->prepare("SELECT c.user_id FROM snap_post_comments c JOIN snap_posts p ON p.id = c.post_id
+                         WHERE c.id = ? AND c.post_id = ? AND p.post_type = 'longform'
+                         AND p.status = 'published' AND p.created_at <= NOW() LIMIT 1")
+        : $pdo->prepare("SELECT user_id FROM snap_community_comments WHERE id = ? LIMIT 1");
+    $owner->execute($is_post ? [$comment_id, $post_id] : [$comment_id]);
     $owner_id = $owner->fetchColumn();
 
     if ($owner_id === false) {
@@ -127,10 +168,10 @@ if ($action_type === 'delete') {
     }
 
     // Soft-delete: preserve comment IDs and prevent thread gaps in the UI
-    $pdo->prepare("UPDATE snap_community_comments SET status = 'deleted' WHERE id = ?")
+    $pdo->prepare("UPDATE {$comment_table} SET status = 'deleted' WHERE id = ?")
         ->execute([$comment_id]);
 
-    echo json_encode(['deleted' => true, 'comment_id' => $comment_id]);
+    echo json_encode(['deleted' => true, 'comment_id' => $comment_id] + $post_comment_count());
     exit;
 }
 
@@ -146,7 +187,7 @@ if ($comment_identity === 'registered' && !$user) {
 }
 
 // --- INPUT ---
-$post_id      = (int)($_POST['post_id'] ?? 0);
+$post_id      ??= (int)($_POST['post_id'] ?? 0);
 $comment_text = trim($_POST['comment_text'] ?? '');
 
 if ($post_id < 1) {
@@ -202,15 +243,24 @@ if (!$is_guest && $user && !$user['email_verified']) {
 // it is either a snap_images.id (image-keyed, legacy) OR a snap_posts.id (post-keyed). Accept
 // whichever it matches, check allow_comments there, and store it as-is so it lines up with how the
 // display reads. (The form always sends the same key the display used, so this just validates it.)
-$post_stmt = $pdo->prepare("SELECT id, allow_comments FROM snap_images WHERE id = ? LIMIT 1");
-$post_stmt->execute([$post_id]);
-$post_row = $post_stmt->fetch();
-$key_is_image = (bool)$post_row;
-
-if (!$post_row) {
-    $post_stmt = $pdo->prepare("SELECT id, allow_comments FROM snap_posts WHERE id = ? LIMIT 1");
+$key_is_image = false;
+if ($is_post) {
+    $post_stmt = $pdo->prepare("SELECT id, allow_comments FROM snap_posts WHERE id = ?
+                              AND post_type = 'longform' AND status = 'published'
+                              AND created_at <= NOW() LIMIT 1");
     $post_stmt->execute([$post_id]);
     $post_row = $post_stmt->fetch();
+} else {
+    $post_stmt = $pdo->prepare("SELECT id, allow_comments FROM snap_images WHERE id = ? LIMIT 1");
+    $post_stmt->execute([$post_id]);
+    $post_row = $post_stmt->fetch();
+    $key_is_image = (bool)$post_row;
+
+    if (!$post_row) {
+        $post_stmt = $pdo->prepare("SELECT id, allow_comments FROM snap_posts WHERE id = ? LIMIT 1");
+        $post_stmt->execute([$post_id]);
+        $post_row = $post_stmt->fetch();
+    }
 }
 
 if (!$post_row) {
@@ -248,7 +298,7 @@ if ($keyword_result['matched'] && $keyword_result['severity'] === 'reject') {
         'comment_text' => $comment_text,
         'created_at'   => date('Y-m-d H:i:s'),
         'date_label'   => date('Y-m-d'),
-    ]);
+    ] + $post_comment_count(1));
     exit;
 }
 
@@ -273,7 +323,7 @@ if (is_banned($pdo, $fp_hash, $_SERVER['REMOTE_ADDR'] ?? '', $check_email)) {
         'comment_text' => $comment_text,
         'created_at'   => date('Y-m-d H:i:s'),
         'date_label'   => date('Y-m-d'),
-    ]);
+    ] + $post_comment_count(1));
     exit;
 }
 
@@ -282,12 +332,12 @@ $ip = $_SERVER['REMOTE_ADDR'] ?? null;
 
 if ($is_guest) {
     $pdo->prepare("
-        INSERT INTO snap_community_comments (post_id, user_id, comment_text, guest_name, guest_email, ip, fp_hash)
+        INSERT INTO {$comment_table} (post_id, user_id, comment_text, guest_name, guest_email, ip, fp_hash)
         VALUES (?, NULL, ?, ?, ?, ?, ?)
     ")->execute([$post_id, $comment_text, $guest_name, $guest_email, $ip, $fp_hash ?: null]);
 } else {
     $pdo->prepare("
-        INSERT INTO snap_community_comments (post_id, user_id, comment_text, ip, fp_hash)
+        INSERT INTO {$comment_table} (post_id, user_id, comment_text, ip, fp_hash)
         VALUES (?, ?, ?, ?, ?)
     ")->execute([$post_id, (int)$user['id'], $comment_text, $ip, $fp_hash ?: null]);
 }
@@ -309,7 +359,9 @@ if ($comment_id > 0 && ($settings['fediverse_enabled'] ?? '0') === '1'
         // post-keyed = the post's first image (longform without images: post_id only).
         $fed_img  = null;
         $fed_post = null;
-        if ($key_is_image) {
+        if ($is_post) {
+            $fed_post = $post_id;
+        } elseif ($key_is_image) {
             $fed_img = (int)$post_id;
         } else {
             $fed_post = (int)$post_id;
@@ -337,7 +389,7 @@ if ($comment_id > 0 && ($settings['fediverse_enabled'] ?? '0') === '1'
 // --- SEMANTIC ANALYSIS STORAGE ---
 // Store comment text and TF-IDF vector for semantic duplicate detection
 if ($comment_id && $fp_hash) {
-    store_comment_text($pdo, $comment_id, $fp_hash, $comment_text);
+    store_comment_text($pdo, $comment_id, $fp_hash, $comment_text, $is_post);
 }
 
 if ($is_guest) {
@@ -351,7 +403,7 @@ if ($is_guest) {
         'comment_text' => $comment_text,
         'created_at'   => $created_at,
         'date_label'   => date('Y-m-d', strtotime($created_at)),
-    ]);
+    ] + $post_comment_count());
 } else {
     echo json_encode([
         'comment_id'   => $comment_id,
@@ -363,6 +415,6 @@ if ($is_guest) {
         'comment_text' => $comment_text,
         'created_at'   => $created_at,
         'date_label'   => date('Y-m-d', strtotime($created_at)),
-    ]);
+    ] + $post_comment_count());
 }
 // ===== SNAPSMACK EOF =====

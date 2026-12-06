@@ -29,6 +29,9 @@ $global_comments_active = (($s_rows['global_comments_enabled'] ?? '1') == '1');
 // 'community' = snap_community_comments (account/guest, visible/hidden)
 // 'bans'      = snap_ban_list management
 $system = $_GET['system'] ?? 'legacy';
+$is_post = $system === 'post';
+$is_community = $is_post || $system === 'community';
+$community_table = $is_post ? 'snap_post_comments' : 'snap_community_comments';
 
 // --- MODERATION ACTIONS ---
 if (isset($_GET['action']) && isset($_GET['id'])) {
@@ -38,8 +41,8 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
     // ── Ban actions (work regardless of system tab) ───────────────────────────
     if ($_GET['action'] === 'ban_fp' || $_GET['action'] === 'ban_ip') {
         // Fetch the comment to get its fingerprint / IP
-        $tbl   = ($system === 'community') ? 'snap_community_comments' : 'snap_comments';
-        $ip_col = ($system === 'community') ? 'ip' : 'comment_ip';
+        $tbl   = $is_community ? $community_table : 'snap_comments';
+        $ip_col = $is_community ? 'ip' : 'comment_ip';
         $row = $pdo->prepare("SELECT fp_hash, $ip_col AS ip FROM $tbl WHERE id = ? LIMIT 1");
         $row->execute([$id]);
         $cmt = $row->fetch(PDO::FETCH_ASSOC);
@@ -64,15 +67,15 @@ if (isset($_GET['action']) && isset($_GET['id'])) {
     }
 
     // ── Standard comment actions ──────────────────────────────────────────────
-    elseif ($system === 'community') {
+    elseif ($is_community) {
         if ($_GET['action'] === 'hide') {
-            $pdo->prepare("UPDATE snap_community_comments SET status = 'hidden' WHERE id = ?")->execute([$id]);
+            $pdo->prepare("UPDATE {$community_table} SET status = 'hidden' WHERE id = ?")->execute([$id]);
             $msg = "Comment hidden.";
         } elseif ($_GET['action'] === 'restore') {
-            $pdo->prepare("UPDATE snap_community_comments SET status = 'visible' WHERE id = ?")->execute([$id]);
+            $pdo->prepare("UPDATE {$community_table} SET status = 'visible' WHERE id = ?")->execute([$id]);
             $msg = "Comment restored.";
         } elseif ($_GET['action'] === 'delete') {
-            $pdo->prepare("UPDATE snap_community_comments SET status = 'deleted' WHERE id = ?")->execute([$id]);
+            $pdo->prepare("UPDATE {$community_table} SET status = 'deleted' WHERE id = ?")->execute([$id]);
             $msg = "Comment deleted.";
         }
     } else {
@@ -177,7 +180,7 @@ if ($system === 'bans') {
 }
 
 // --- SEARCH AND PAGINATION ---
-$view_mode = $_GET['view'] ?? ($system === 'community' ? 'visible' : 'pending');
+$view_mode = $_GET['view'] ?? ($is_community ? 'visible' : 'pending');
 $search    = trim($_GET['s'] ?? '');
 $per_page  = 20;
 $page      = isset($_GET['p']) ? (int)$_GET['p'] : 1;
@@ -186,8 +189,8 @@ $offset    = ($page - 1) * $per_page;
 // ── Community counts (for nav tabs) ──────────────────────────────────────────
 // Guarded: snap_community_comments only exists after the community migration.
 try {
-    $cc_visible_count = $pdo->query("SELECT COUNT(*) FROM snap_community_comments WHERE status = 'visible'")->fetchColumn();
-    $cc_hidden_count  = $pdo->query("SELECT COUNT(*) FROM snap_community_comments WHERE status = 'hidden'")->fetchColumn();
+    $cc_visible_count = $pdo->query("SELECT COUNT(*) FROM {$community_table} WHERE status = 'visible'")->fetchColumn();
+    $cc_hidden_count  = $pdo->query("SELECT COUNT(*) FROM {$community_table} WHERE status = 'hidden'")->fetchColumn();
 } catch (Exception $e) {
     $cc_visible_count = 0;
     $cc_hidden_count  = 0;
@@ -209,7 +212,7 @@ $comments      = [];
 $total_records = 0;
 $total_pages   = 1;
 
-if ($system === 'community') {
+if ($is_community) {
 
     // Build search clause against community fields
     $search_clause = $search
@@ -220,7 +223,7 @@ if ($system === 'community') {
 
     $count_sql = "
         SELECT COUNT(*)
-        FROM snap_community_comments cc
+        FROM {$community_table} cc
         LEFT JOIN snap_community_users u ON cc.user_id = u.id
         WHERE cc.status = :status" . $search_clause;
 
@@ -237,6 +240,12 @@ if ($system === 'community') {
     $total_records = (int)$count_stmt->fetchColumn();
     $total_pages   = max(1, ceil($total_records / $per_page));
 
+    $source_columns = $is_post
+        ? 'p.title AS img_title, NULL AS img_file, p.allow_comments AS post_comments_active, cc.fp_hash'
+        : 'i.img_title, i.img_file, i.allow_comments AS post_comments_active';
+    $source_join = $is_post
+        ? 'LEFT JOIN snap_posts p ON cc.post_id = p.id'
+        : 'LEFT JOIN snap_images i ON cc.post_id = i.id';
     $data_sql = "
         SELECT cc.id,
                cc.post_id,
@@ -249,12 +258,10 @@ if ($system === 'community') {
                cc.created_at,
                u.username,
                u.email        AS user_email,
-               i.img_title,
-               i.img_file,
-               i.allow_comments AS post_comments_active
-        FROM snap_community_comments cc
-        LEFT JOIN snap_community_users u  ON cc.user_id = u.id
-        LEFT JOIN snap_images          i  ON cc.post_id = i.id
+               {$source_columns}
+        FROM {$community_table} cc
+        LEFT JOIN snap_community_users u ON cc.user_id = u.id
+        {$source_join}
         WHERE cc.status = :status" . $search_clause . "
         ORDER BY cc.created_at DESC
         LIMIT :lim OFFSET :off";
@@ -342,7 +349,7 @@ if ($system === 'community') {
 }
 
 // ── Section heading ───────────────────────────────────────────────────────────
-if ($system === 'community') {
+if ($is_community) {
     $section_heading = ($view_mode === 'hidden') ? 'HIDDEN SIGNALS' : 'LIVE SIGNALS';
 } else {
     $section_heading = ($view_mode === 'live') ? 'LIVE SIGNALS' : 'AWAITING AUTHORIZATION';
@@ -372,14 +379,15 @@ include 'core/sidebar.php';
         </form>
 
         <div class="signal-nav-group">
-            <?php if ($system === 'community'): ?>
-                <a href="?system=community&view=visible" class="btn-clear <?php echo $view_mode === 'visible' ? 'active' : ''; ?>">VISIBLE (<?php echo $cc_visible_count; ?>)</a>
-                <a href="?system=community&view=hidden"  class="btn-clear <?php echo $view_mode === 'hidden'  ? 'active' : ''; ?>">HIDDEN (<?php echo $cc_hidden_count; ?>)</a>
+            <?php if ($is_community): ?>
+                <a href="?system=<?php echo $is_post ? 'post' : 'community'; ?>&view=visible" class="btn-clear <?php echo $view_mode === 'visible' ? 'active' : ''; ?>">VISIBLE (<?php echo $cc_visible_count; ?>)</a>
+                <a href="?system=<?php echo $is_post ? 'post' : 'community'; ?>&view=hidden"  class="btn-clear <?php echo $view_mode === 'hidden'  ? 'active' : ''; ?>">HIDDEN (<?php echo $cc_hidden_count; ?>)</a>
             <?php else: ?>
                 <a href="?system=legacy&view=pending" class="btn-clear <?php echo $view_mode === 'pending' ? 'active' : ''; ?>">INCOMING (<?php echo $leg_pending_count; ?>)</a>
                 <a href="?system=legacy&view=live"    class="btn-clear <?php echo $view_mode === 'live'    ? 'active' : ''; ?>">BROADCASTING (<?php echo $leg_live_count; ?>)</a>
             <?php endif; ?>
             <span class="sep">|</span>
+            <a href="?system=post" class="btn-clear <?php echo $is_post ? 'active' : ''; ?>">POST COMMENTS</a>
             <a href="?system=community" class="btn-clear <?php echo $system === 'community' ? 'active' : ''; ?>">COMMUNITY</a>
             <a href="?system=legacy"    class="btn-clear <?php echo $system === 'legacy'    ? 'active' : ''; ?>">LEGACY</a>
             <a href="?system=bans"      class="btn-clear <?php echo $system === 'bans'      ? 'active' : ''; ?>">BAN LIST (<?php echo count($ban_rows); ?>)</a>
@@ -479,7 +487,7 @@ include 'core/sidebar.php';
                                           . '&s='      . urlencode($search)
                                           . '&p='      . $page
                                           . '&t='      . urlencode(csrf_token()); // SECAUDIT 047
-                                    if ($system === 'community') {
+                                    if ($is_community) {
                                         if ($view_mode === 'visible') {
                                             echo '<a href="' . $base . '&action=hide"    class="action-hide">HIDE</a>';
                                         } else {
