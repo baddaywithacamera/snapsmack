@@ -1019,7 +1019,7 @@ class SnapSmack {
             // is independently optional, so [img:5|decorative] matches with the
             // size, align and width groups empty, and
             // [img:5|small|left|30|decorative] matches with all of them.
-            '/\[img:\s*(g)?\s*(\d+)(?:\s*\|\s*(small|wall|full))?(?:\s*\|\s*(left|center|right))?(?:\s*\|\s*(\d{1,3})(?:%)?)?(?:\s*\|\s*(decorative))?\s*\]/i',
+            '/\[img:\s*(g)?\s*(\d+)(?:\s*\|\s*(small|wall|full))?(?:\s*\|\s*(left|center|right))?(?:\s*\|\s*(\d{1,3})(?:%)?)?(?:\s*\|\s*(decorative))?(?:\s*\|\s*r(90|180|270))?\s*\]/i',
             function ($matches) {
                 $gallery = !empty($matches[1]);   // optional 'g' prefix ([img:gID]) forces Gallery
                 $id      = $matches[2];
@@ -1088,6 +1088,19 @@ class SnapSmack {
                 // Determine base URL from environment or config
                 $base     = defined('BASE_URL') ? BASE_URL : (rtrim($this->config['site_url'] ?? '/', '/') . '/');
                 $raw_path = ltrim($asset['path'], '/');
+                if (!empty($matches[7])) {
+                    require_once __DIR__ . '/longform-image-rotation.php';
+                    $rotated_path = snapsmack_longform_rotated_path($raw_path, (int)$matches[7]);
+                    $rotated_file = dirname(__DIR__) . '/' . $rotated_path;
+                    if ($rotated_path !== '' && is_file($rotated_file)) {
+                        $rotated_size = @getimagesize($rotated_file) ?: [];
+                        $asset['width'] = $rotated_size[0] ?? 0;
+                        $asset['height'] = $rotated_size[1] ?? 0;
+                        $asset['thumb_square'] = '';
+                        $asset['thumb_aspect'] = dirname($rotated_path) . '/thumbs/a_' . basename($rotated_path);
+                        $raw_path = $rotated_path;
+                    }
+                }
 
                 // --- PATH RESOLUTION ---
                 $filename = basename($raw_path);
