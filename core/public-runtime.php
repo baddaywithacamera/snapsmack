@@ -196,7 +196,7 @@ function snapsmack_public_community_block(PDO $pdo, array $settings, array $item
  * only way to test it would have been to read the source and believe it, and I
  * have spent today finding out what that is worth.
  */
-function snapsmack_public_paging_urls(array $response): array
+function snapsmack_public_paging_urls(array $response, string $archiveLayout = ''): array
 {
     // snap_route_url lives in skin-render-helpers.php. This file does not
     // require it and I will not depend on index.php having loaded it first: an
@@ -214,6 +214,15 @@ function snapsmack_public_paging_urls(array $response): array
         $album = (int)($response['taxonomy']['album_id'] ?? 0);
         if ($cat > 0)   $state['category'] = $cat;
         if ($album > 0) $state['album'] = $album;
+        $filters = $response['taxonomy']['filters'] ?? [];
+        foreach (['cat', 'alb', 'col', 'usr'] as $type) {
+            foreach ($filters[$type] ?? [] as $id) {
+                $state['f'][] = $type . ':' . $id;
+            }
+        }
+        if (in_array($archiveLayout, ['thumbs', 'masonry'], true)) {
+            $state['layout'] = $archiveLayout;
+        }
     } elseif ($kind === 'search') {
         // 'q' is what the router reads -- index.php:431 is
         // $_GET['q'] -> runtime 'query'. Emitting the internal name produced a
@@ -379,7 +388,7 @@ function snapsmack_public_runtime(PDO $pdo, array $input, array $settings): arra
     // previous page for search is derived here instead, from the page number,
     // which is the same arithmetic archive and hashtag already do for
     // themselves.
-    $response = snapsmack_public_paging_urls($response);
+    $response = snapsmack_public_paging_urls($response, (string)($input['archive_layout_choice'] ?? ''));
 
     // AND THE SAME QUESTION, PER TILE, FOR AN ARCHIVE.
     //
