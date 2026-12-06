@@ -3995,8 +3995,16 @@
                 "scroll",
                 "tilez"
             ],
-            "security_signals": [],
-            "security_review": null,
+            "security_signals": [
+                "concealment"
+            ],
+            "security_review": {
+                "signals": [
+                    "concealment"
+                ],
+                "reviewer": "SS-1822",
+                "review": "Reviewed the one concealment rule: .mosaic-preview-measure sets visibility:hidden on the off-screen frame the CMS mosaic editor uses to measure the post column of the active skin (902be757, SS-1786). That frame is admin-only, sandboxed without scripts, aria-hidden and out of the tab order, and is removed after measuring; it hides nothing a reader should see. CSS is not used as an authorization boundary."
+            },
             "requires": [],
             "purpose": "Mosaic Engine CSS Styles for [mosaic:ID] shortcode renders (public-facing) and the admin builder live preview in smack-mosaics.php."
         },
