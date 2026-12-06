@@ -412,7 +412,7 @@ include 'core/sidebar.php';
                         </select>
                     </div>
                     <div class="lens-input-wrapper mosaic-shortcode-field">
-                        <label>SHORTCODE</label>
+                        <label>SMACKCODE</label>
                         <div class="read-only-display">
                             <code id="mosaic-shortcode" onclick="navigator.clipboard.writeText(this.textContent)" title="Click to copy"><?php echo $mosaic_id ? '[mosaic:' . $mosaic_id . ']' : '(save first)'; ?></code>
                         </div>
@@ -551,7 +551,7 @@ include 'core/sidebar.php';
     </div>
 
     <form method="get" action="smack-mosaics.php" class="box">
-        <label for="mosaic-search">FIND A MOSAIC — ID, SHORTCODE OR TITLE</label>
+        <label for="mosaic-search">FIND A MOSAIC — ID, SMACKCODE OR TITLE</label>
         <input type="search" id="mosaic-search" name="q" maxlength="200" class="w-100"
                value="<?php echo htmlspecialchars($mosaic_search, ENT_QUOTES, 'UTF-8'); ?>"
                placeholder="489, [mosaic:489], or part of a title">
@@ -565,7 +565,7 @@ include 'core/sidebar.php';
     <?php if (empty($mosaics)): ?>
         <div class="box">
             <?php if ($mosaic_search !== ''): ?>
-            <p class="dim empty-notice">No mosaics match your search. Try an ID, a shortcode such as <code>[mosaic:489]</code>, or part of the title.</p>
+            <p class="dim empty-notice">No mosaics match your search. Try an ID, a smackcode such as <code>[mosaic:489]</code>, or part of the title.</p>
             <?php else: ?>
             <p class="dim empty-notice">No mosaics yet. Create one to embed tiled image panels in your posts and pages via <code>[mosaic:ID]</code>.</p>
             <?php endif; ?>
@@ -597,17 +597,7 @@ include 'core/sidebar.php';
             <?php endforeach; ?>
         </div>
 
-        <script>
-        function deleteMosaic(id) {
-            if (!confirm('Delete mosaic #' + id + '? Any [mosaic:' + id + '] shortcodes will stop rendering.')) return;
-            var xhr = new XMLHttpRequest();
-            xhr.open('POST', 'smack-mosaics.php', true);
-            xhr.setRequestHeader('Content-Type',     'application/x-www-form-urlencoded');
-            xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
-            xhr.onload = function () { location.reload(); };
-            xhr.send('action=delete_mosaic&mosaic_id=' + id);
-        }
-        </script>
+        <script src="assets/js/smack-mosaics-list.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
     <?php endif; ?>
 
 <?php endif; ?>

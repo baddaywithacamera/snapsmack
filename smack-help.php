@@ -100,7 +100,7 @@ shutter speed, ISO, focal length, flash) and populates the fields for you.</p>
 <h4>Title &amp; Description</h4>
 <p>The title appears in the gallery, archive, and single-image views. The description
 supports rich formatting via the toolbar (see <em>Formatting Toolbar</em> topic) and
-shortcodes for images, columns, and dropcaps.</p>
+smackcodes for images, columns, and dropcaps.</p>
 
 <h4>Categories &amp; Albums</h4>
 <p>Assign the transmission to one or more categories and albums using the multi-select
@@ -278,7 +278,7 @@ Jetpack justified gallery for WordPress.</p>
 
 <h4>Building a Mosaic</h4>
 <p>In the Mosaics admin page, give the mosaic a title, choose images from the gallery,
-set the gap (0–20px), pick a LAYOUT, and save. Each saved mosaic gets a shortcode like
+set the gap (0–20px), pick a LAYOUT, and save. Each saved mosaic gets a smackcode like
 <code>[mosaic:3]</code>.</p>
 
 <h4>Layouts</h4>
@@ -309,11 +309,11 @@ photos currently on screen.</p>
 
 <h4>Inserting Into a Post</h4>
 <p>In the SMACKTALK longform editor, click the MOSAIC button in the toolbar to open the mosaic
-picker. Click a mosaic to insert its shortcode at the cursor position. The mosaic renders
+picker. Click a mosaic to insert its smackcode at the cursor position. The mosaic renders
 at the full column width when the post is viewed.</p>
 
 <h4>Multiple Panels Per Post</h4>
-<p>Any number of MOSAIC shortcodes can appear in a single post, interspersed with writing.
+<p>Any number of MOSAIC smackcodes can appear in a single post, interspersed with writing.
 Each is an independent panel.</p>
 HTML
 ];
@@ -325,7 +325,7 @@ $help_topics['longform-post'] = [
     'content'  => <<<'HTML'
 <h3>SMACKTALK — Longform Posts</h3>
 <p>Longform posts are the SMACKTALK post type — writing at equal billing with photography.
-They use the full shortcode toolbar and support embedded MOSAIC panels inline.</p>
+They use the full smackcode toolbar and support embedded MOSAIC panels inline.</p>
 
 <h4>Structure</h4>
 <p>A typical SMACKTALK post has a hero image, an opening section of writing, one or more
@@ -334,7 +334,7 @@ length or the number of embedded panels.</p>
 
 <h4>Hero Image</h4>
 <p>Select a hero image from the media library. This image is used as the post thumbnail
-in archive and collection views. It is separate from the images embedded via shortcodes
+in archive and collection views. It is separate from the images embedded via smackcodes
 in the body.</p>
 
 <h4>The Bucket</h4>
@@ -361,8 +361,8 @@ post-to-container mapping.</p>
 
 <h4>Toolbar</h4>
 <p>The full formatting toolbar is available: Bold, Italic, Underline, Link, H2, H3,
-Blockquote, HR, lists, columns, dropcap, spacer, image shortcodes, and the MOSAIC insert
-button. Shortcode insertion is the same as on static pages and post descriptions.</p>
+Blockquote, HR, lists, columns, dropcap, spacer, image smackcodes, and the MOSAIC insert
+button. Smackcode insertion is the same as on static pages and post descriptions.</p>
 HTML
 ];
 
@@ -379,20 +379,20 @@ uploaded here are stored in the <code>media_assets/</code> directory.</p>
 <h4>Uploading</h4>
 <p>Drag files onto the upload area or click to browse. Any file type is accepted.</p>
 
-<h4>Shortcode Generation</h4>
-<p>Each uploaded asset gets an ID number. The media library page shows the shortcode
+<h4>Smackcode Generation</h4>
+<p>Each uploaded asset gets an ID number. The media library page shows the smackcode
 for each asset, which you can copy and paste into any transmission description or
 static page:</p>
 <pre>[img:42|full|center]</pre>
-<p>See the <em>Formatting Toolbar</em> topic for details on image shortcode syntax.</p>
+<p>See the <em>Formatting Toolbar</em> topic for details on image smackcode syntax.</p>
 
 <h4>Swapping Assets</h4>
 <p>Click the <strong>SWAP</strong> button on any asset card to replace the file on disk
-with a new upload. The asset's ID is preserved, so any <code>[img:ID|...]</code> shortcodes
+with a new upload. The asset's ID is preserved, so any <code>[img:ID|...]</code> smackcodes
 already embedded in pages or descriptions continue to work without editing.</p>
 
 <h4>Deleting Assets</h4>
-<p>Deleting an asset removes the file from disk and the database record. Any shortcodes
+<p>Deleting an asset removes the file from disk and the database record. Any smackcodes
 referencing the deleted asset will render as empty space on the public site.</p>
 HTML
 ];
@@ -694,7 +694,7 @@ that needs to run site-wide. The scripts load after all CSS so they don't block 
 
 [key:youtube-subscribe]
 &lt;div class="g-ytsubscribe" data-channelid="UC..."&gt;&lt;/div&gt;</pre>
-<p>Then place them on any static page with the <code>[embed:mailerlite]</code> shortcode.
+<p>Then place them on any static page with the <code>[embed:mailerlite]</code> smackcode.
 You can define as many keys as you need.</p>
 
 <h4>Typical Setup</h4>
@@ -794,12 +794,12 @@ HTML
 
 $help_topics['formatting-toolbar'] = [
     'section'  => 'Content Creation',
-    'title'    => 'Shortcode Toolbar',
+    'title'    => 'Smackcode Toolbar',
     'icon'     => '&#x2630;',
     'content'  => <<<'HTML'
-<h3>Shortcode Toolbar</h3>
-<p>The shortcode toolbar appears above the content textarea on New Post, Edit, and
-Static Pages. Each button inserts tags or shortcodes at the cursor position. If you
+<h3>Smackcode Toolbar</h3>
+<p>The smackcode toolbar appears above the content textarea on New Post, Edit, and
+Static Pages. Each button inserts tags or smackcodes at the cursor position. If you
 select text first, wrapping tags (bold, italic, link, headings, blockquote, dropcap)
 will wrap your selection.</p>
 
@@ -824,35 +824,35 @@ will wrap your selection.</p>
 <ul>
     <li><strong>IMG</strong> — Prompts for an image ID, size (full/wall/small), and
     alignment (center/left/right), then inserts the <code>[img:ID|size|align]</code>
-    shortcode. Get image IDs from the Media Library page.</li>
+    smackcode. Get image IDs from the Media Library page.</li>
     <li><strong>COL 2 / COL 3</strong> — Inserts a multi-column layout block with
     placeholder content. Edit the text between <code>[col]</code> markers. See the
-    <em>Shortcodes</em> topic for full syntax.</li>
-    <li><strong>DROP</strong> — Wraps the selection in a dropcap shortcode for
+    <em>Smackcodes</em> topic for full syntax.</li>
+    <li><strong>DROP</strong> — Wraps the selection in a dropcap smackcode for
     decorative first-letter display.</li>
 </ul>
 
-<h4>Data Shortcodes</h4>
-<p>The <strong>&lsaquo;SC&rsaquo;</strong> button opens a dropdown of data shortcodes — dynamic
+<h4>Data Smackcodes</h4>
+<p>The <strong>&lsaquo;SC&rsaquo;</strong> button opens a dropdown of data smackcodes — dynamic
 values like post count, current year, years-since calculations, and embed codes.
-Click any item to insert it at the cursor. See the <em>Shortcodes</em> topic for the
+Click any item to insert it at the cursor. See the <em>Smackcodes</em> topic for the
 full list.</p>
 
 <h4>Preview</h4>
 <p>The <strong>PREVIEW</strong> button (far right of the toolbar) opens a new browser tab
 showing your content rendered through the active skin, exactly as it will appear on
-the public site. All shortcodes are processed — images, columns, and dropcaps will
+the public site. All smackcodes are processed — images, columns, and dropcaps will
 display in their final form. The preview is read-only and marked "NOT PUBLISHED".</p>
 HTML
 ];
 
 $help_topics['shortcodes'] = [
     'section'  => 'Content Creation',
-    'title'    => 'Shortcodes',
+    'title'    => 'Smackcodes',
     'icon'     => '&#x2039;&#x203A;',
     'content'  => <<<'HTML'
-<h3>Shortcode Reference</h3>
-<p>Shortcodes are special tags you can type in any description or static page content.
+<h3>Smackcode Reference</h3>
+<p>Smackcodes are special tags you can type in any description or static page content.
 They are processed by the parser and converted to HTML when the page is displayed.</p>
 
 <h4>Image Insertion</h4>
@@ -871,7 +871,7 @@ They are processed by the parser and converted to HTML when the page is displaye
 [img:7|wall|right]</pre>
 <p>Inline images open a full-screen lightbox viewer when clicked or tapped. The lightbox
 always shows the full-size original file, regardless of the size variant specified in
-the shortcode.</p>
+the smackcode.</p>
 <p>In the IMPACT PRINTER skin, archive thumbnails always display the ASCII box border
 (no picker — it's hardcoded for consistency). Hero and inline page images each have
 independent style and weight controls under
@@ -895,13 +895,13 @@ inside columns. The layout collapses to a single column on mobile screens.</p>
 by the active skin's dropcap setting (configurable in Smooth Your Skin). Three styles
 are available: None, Simple Bold, and Tactical Block.</p>
 
-<h4>Spacer Shortcode</h4>
+<h4>Spacer Smackcode</h4>
 <pre>[spacer:20]</pre>
 <p>Adds explicit vertical spacing (1–100px) within your content. Specify the pixel height
 as a number between the colons.</p>
 
 
-<h4>Data Shortcodes</h4>
+<h4>Data Smackcodes</h4>
 <p>Dynamic values pulled from the database or server at render time. Use the
 <strong>&lsaquo;SC&rsaquo;</strong> dropdown on the static page toolbar to insert these.</p>
 <ul>
@@ -930,7 +930,7 @@ as a number between the colons.</p>
     <li><code>[latest_image]</code> — displays the most recent published image with lightbox.</li>
 </ul>
 
-<h4>Embed Shortcode</h4>
+<h4>Embed Smackcode</h4>
 <pre>[embed:mailerlite]</pre>
 <p>Inserts a named HTML snippet defined in <strong>Pimp Your Ride &rarr; Smack Your Scripts Up!</strong>.
 Use this for newsletter forms, subscribe buttons, chat widgets, or any third-party embed
@@ -2532,7 +2532,7 @@ transmission timeline. Static pages have their own URL based on a slug (e.g.,
 <code>yoursite.com/page.php?slug=about</code>).</p>
 
 <h4>Creating a Page</h4>
-<p>Set a title, write content (with full shortcode and formatting toolbar support),
+<p>Set a title, write content (with full smackcode and formatting toolbar support),
 and assign a menu order if you want the page in the navigation.</p>
 
 <h4>Featured Image</h4>
@@ -2545,9 +2545,9 @@ controls appear:</p>
     <li><strong>Image Shadow</strong> — adds a subtle drop shadow under the hero image.</li>
 </ul>
 
-<h4>Data Shortcodes</h4>
-<p>The content toolbar includes a shortcode picker (— INSERT SHORTCODE —) for inserting
-live site data into your page text. Available shortcodes:</p>
+<h4>Data Smackcodes</h4>
+<p>The content toolbar includes a smackcode picker (— INSERT SMACKCODE —) for inserting
+live site data into your page text. Available smackcodes:</p>
 <ul>
     <li><code>[post_count]</code> — total number of published posts</li>
     <li><code>[site_name]</code>, <code>[site_url]</code> — site identity values from settings</li>
@@ -3450,7 +3450,7 @@ migrated until you press the button.</p>
     <li>To bring images across, click <strong>Create mosaic from gallery</strong>. SMACKPRESS
     downloads the post's WordPress images, ingests them into your SnapSmack <em>Gallery</em>
     (the same place post images live natively), builds a mosaic, and drops a
-    <code>[mosaic:ID]</code> shortcode into your draft. Move that shortcode to wherever you
+    <code>[mosaic:ID]</code> smackcode into your draft. Move that smackcode to wherever you
     want the images to sit in the piece.</li>
     <li>Press <strong>&rarr; SnapSmack</strong>. The post is created as a SMACKTALK longform
     <strong>draft</strong> &mdash; nothing goes public automatically. The Navigator marks it

@@ -747,7 +747,7 @@ $inventory = [
             'has_settings' => false,
         ],
         'smack-mosaic' => [
-            'label'        => 'Mosaic Engine (Tiled image panels via [mosaic:ID] shortcode)',
+            'label'        => 'Mosaic Engine (Tiled image panels via [mosaic:ID] smackcode)',
             'path'         => 'assets/js/ss-engine-mosaic.js',
             'css'          => 'assets/css/ss-engine-mosaic.css',
             'has_settings' => false,

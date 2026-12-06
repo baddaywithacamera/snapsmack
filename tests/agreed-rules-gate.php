@@ -362,7 +362,6 @@ $JS_IN_PHP_ALLOWLIST = [
     // smack-lt-gram.php -- 1 block(s), 503 lines
     'smack-lt-gram.php#d7fe6016d3cc15d9' => 'SS-1041 (503 lines, was line 762)',
     // smack-mosaics.php -- 1 block(s), 9 lines
-    'smack-mosaics.php#b3c8589fdd90507c' => 'SS-1041 (9 lines, was line 1028)',
     // smack-fingerprints.php -- 1 block(s), 399 lines
     'smack-fingerprints.php#2f2e8144e77fe197' => 'SS-1041 (399 lines, was line 424)',
     // smack-collections.php -- 1 block(s), 223 lines
@@ -402,7 +401,6 @@ $JS_IN_PHP_ALLOWLIST = [
     'smack-back.php#b435db3e212e1bdc' => 'SS-1041 (11 lines, was line 828)',
     'smack-back.php#da9ba71b46603980' => 'SS-1041 (9 lines, was line 841)',
     // smack-shortcodes.php -- 1 block(s), 17 lines
-    'smack-shortcodes.php#71e419fdde3d6ef5' => 'SS-1041 (17 lines, was line 184)',
     // smack-edit-carousel.php -- 1 block(s), 16 lines
     'smack-edit-carousel.php#e84e68403798cacb' => 'SS-1041 (16 lines, was line 1136)',
     // smack-edit.php -- 2 block(s), 15 lines
