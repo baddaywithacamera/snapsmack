@@ -11,6 +11,10 @@
 # SnapSmack Changelog
 ## Unreleased
 
+### Hub
+
+- **Push It: select every blog at once.** The Send column of CHOOSE BLOGS now has a box that ticks or clears every blog, and shows part-ticked when only some are chosen. (SS-1821)
+
 ## 0.7.1019D — opened
 
 ### Skins and reading
