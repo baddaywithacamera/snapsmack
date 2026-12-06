@@ -16,6 +16,7 @@
 - **Likes and comments on long-form posts.** The bottom of each post shows its likes and comment count. Open the comment thread by clicking the count. Post likes and comments are stored separately from photograph interactions. (SS-1837)
 - **TILEZ missing pages.** Missing posts and unsupported standalone photo URLs return the skin's complete 404 page. (SS-1838)
 - **Archive masonry image size.** The saved choice of medium thumbnails or original files now applies to strict photo archives, including images loaded while scrolling. ONYX keeps the selected archive layout on load. (SS-1013)
+- **ALFRED archive titles.** Always Visible shows photo titles without hovering. (SS-1166)
 
 ## 0.7.1021D — opened
 

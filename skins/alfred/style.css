@@ -412,7 +412,8 @@ body.alfred-v2.archive-page #scroll-stage {
     overflow-wrap: anywhere;
     opacity: 0;
 }
-.alfred-v2 :is(.alfred-archive-tile:hover, .alfred-archive-tile:focus-visible) .alfred-tile-title {
+.alfred-v2 :is(.alfred-archive-tile:hover, .alfred-archive-tile:focus-visible) .alfred-tile-title,
+.alfred-v2 .alfred-show-titles .alfred-tile-title {
     opacity: 1;
 }
 .alfred-v2 .alfred-archive-empty {
