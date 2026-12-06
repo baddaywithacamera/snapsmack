@@ -64,6 +64,7 @@ $root = dirname(__DIR__);
 require_once $root . '/core/trusted-html.php';
 require_once $root . '/core/skin-render-helpers.php';
 require_once $root . '/core/asset-registry.php';
+require_once $root . '/core/public-runtime.php';
 
 // Skin templates refuse to run unless the renderer declares itself, so a
 // stray request can never execute one directly (53ab8218). The harness is a
@@ -123,6 +124,13 @@ foreach (range(1, 6) as $n) {
 function apc_resolved_stylesheets(string $root, string $skin, array $manifest): array
 {
     $paths = ['assets/css/public-base.css', 'skins/' . $skin . '/style.css'];
+    // The archive route adds its own handles on top of the manifest
+    // (core/public-runtime.php). Resolve those too, through the runtime's own
+    // list, or a skin that gets page-archive.css there reads as missing it.
+    $manifest['require_scripts'] = array_values(array_unique(array_merge(
+        is_array($manifest['require_scripts'] ?? null) ? $manifest['require_scripts'] : [],
+        snapsmack_archive_runtime_scripts()
+    )));
     $declared = snapsmack_skin_declared_assets($manifest);
     foreach (($declared['styles'] ?? []) as $url) {
         $path = parse_url((string)$url, PHP_URL_PATH) ?: (string)$url;
