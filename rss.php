@@ -44,7 +44,7 @@ $rss_stream_sql = "
            COALESCE(NULLIF(p.title,''), i.img_title) AS item_title,
            i.img_file AS item_file,
            COALESCE(NULLIF(p.description,''), i.img_description, '') AS item_description,
-           p.created_at AS item_date, 0 AS item_is_photo
+           p.created_at AS item_date, 0 AS item_is_photo, p.featured_image_id, p.content
       FROM snap_posts p
       JOIN snap_images i ON i.id=p.featured_image_id
      WHERE p.post_type='longform' AND p.status='published' AND p.created_at<=?{$rss_feed_filter}
@@ -54,7 +54,7 @@ $rss_stream_sql = "
            COALESCE(NULLIF(p.title,''), i.img_title) AS item_title,
            i.img_file AS item_file,
            COALESCE(NULLIF(p.description,''), i.img_description, '') AS item_description,
-           p.created_at AS item_date, 1 AS item_is_photo
+           p.created_at AS item_date, 1 AS item_is_photo, NULL AS featured_image_id, NULL AS content
       FROM snap_posts p
       JOIN snap_post_images pi ON pi.post_id=p.id AND pi.is_cover=1
       JOIN snap_images i ON i.id=pi.image_id
@@ -63,7 +63,7 @@ $rss_stream_sql = "
     UNION ALL
     SELECT i.img_slug AS item_slug, i.img_title AS item_title,
            i.img_file AS item_file, COALESCE(i.img_description,'') AS item_description,
-           i.img_date AS item_date, 1 AS item_is_photo
+           i.img_date AS item_date, 1 AS item_is_photo, NULL AS featured_image_id, NULL AS content
       FROM snap_images i
      WHERE i.img_status='published' AND i.img_date<=? AND i.post_id IS NULL
        AND NOT EXISTS (SELECT 1 FROM snap_posts p
@@ -122,7 +122,14 @@ echo '<?xml version="1.0" encoding="UTF-8" ?>';
     // --- FEED ITEMS ---
     foreach ($rss_rows as $row) {
         $item_link = $site_url . ltrim($row['item_slug'], '/');
-        $img_url   = $site_url . ltrim($row['item_file'], '/');
+        $image_file = (string)$row['item_file'];
+        if (!empty($row['featured_image_id']) && !empty($row['content'])) {
+            require_once __DIR__ . '/core/longform-image-rotation.php';
+            $rendition = snapsmack_longform_cover_rendition((string)$row['content'],
+                (int)$row['featured_image_id'], $image_file, __DIR__);
+            if ($rendition !== null) $image_file = $rendition['img_file'];
+        }
+        $img_url   = $site_url . ltrim($image_file, '/');
         // These SMACKTALK archives open photographs at their media URLs.
         // Keep the existing identifier so readers do not treat every image as new.
         $link_uses_media = $photo_links_use_media && (int)$row['item_is_photo'] === 1;

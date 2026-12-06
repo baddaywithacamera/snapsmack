@@ -141,7 +141,7 @@ function snapsmack_generate_thumbs(
     imagecopyresampled($sq_img, $src, 0, 0, $crop_x, $crop_y, $sq_size, $sq_size, $crop_dim, $crop_dim);
     $sq_rel = $thumb_dir_rel . '/t_' . $base;
     imagejpeg($sq_img, rtrim($base_dir, '/') . '/' . $sq_rel, 85);
-    imagedestroy($sq_img);
+    unset($sq_img);
 
     // ── Aspect thumbnail (a_) ─────────────────────────────────────────────
     if ($w <= $asp_max && $h <= $asp_max) {
@@ -159,9 +159,9 @@ function snapsmack_generate_thumbs(
     imagecopyresampled($asp_img, $src, 0, 0, 0, 0, $asp_w, $asp_h, $w, $h);
     $asp_rel = $thumb_dir_rel . '/a_' . $base;
     imagejpeg($asp_img, rtrim($base_dir, '/') . '/' . $asp_rel, 85);
-    imagedestroy($asp_img);
+    unset($asp_img);
 
-    imagedestroy($src);
+    unset($src);
 
     return [
         'sq_path'  => $sq_rel,

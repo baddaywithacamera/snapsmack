@@ -607,7 +607,7 @@ final class SnapPublicRepository
 
     public function longformLanding(int $limit, int $offset = 0): array {
         $px = $this->postFilter('exclude_from_archive', 'p');
-        return $this->all(
+        $posts = $this->all(
             "SELECT p.id,p.title,p.slug,p.description,p.content,p.created_at,p.updated_at,p.featured_image_id,
                     i.img_file AS featured_image_path,i.img_thumb_aspect AS featured_thumb,
                     i.img_width AS featured_width,i.img_height AS featured_height
@@ -617,6 +617,22 @@ final class SnapPublicRepository
              ORDER BY p.created_at DESC, p.id DESC LIMIT ? OFFSET ?",
             [max(1, min(100, $limit)), max(0, $offset)]
         );
+        foreach ($posts as &$post) {
+            $rendition = $this->longformCoverRendition($post, 'featured_image_path');
+            if ($rendition === null) continue;
+            $post['featured_image_path'] = $rendition['img_file'];
+            $post['featured_thumb'] = $rendition['img_thumb_aspect'];
+            $post['featured_width'] = $rendition['img_width'];
+            $post['featured_height'] = $rendition['img_height'];
+        }
+        unset($post);
+        return $posts;
+    }
+
+    private function longformCoverRendition(array $post, string $sourceKey): ?array {
+        require_once __DIR__ . '/longform-image-rotation.php';
+        return snapsmack_longform_cover_rendition((string)($post['content'] ?? ''),
+            (int)($post['featured_image_id'] ?? 0), (string)($post[$sourceKey] ?? ''), dirname(__DIR__));
     }
 
     /**
@@ -637,8 +653,8 @@ final class SnapPublicRepository
             $tx .= ' AND p.created_at >= ? AND p.created_at < ?';
             array_push($params, $range[0], $range[1]);
         }
-        return $this->all(
-            "SELECT p.id,p.title,p.slug,p.created_at,p.featured_image_id,
+        $posts = $this->all(
+            "SELECT p.id,p.title,p.slug,p.created_at,p.featured_image_id,p.content,
                     i.img_file,i.img_thumb_square,i.img_thumb_aspect,i.img_width,i.img_height
              FROM snap_posts p
              INNER JOIN snap_images i ON i.id=p.featured_image_id
@@ -646,6 +662,13 @@ final class SnapPublicRepository
                AND p.created_at <= NOW() AND i.img_date <= NOW(){$px}{$tx}
              ORDER BY p.id DESC", $params
         );
+        foreach ($posts as &$post) {
+            $rendition = $this->longformCoverRendition($post, 'img_file');
+            if ($rendition !== null) $post = array_replace($post, $rendition);
+            unset($post['content']);
+        }
+        unset($post);
+        return $posts;
     }
 
     /**
