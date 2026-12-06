@@ -3468,6 +3468,14 @@
         "predicates": 1,
         "thresholds": []
     },
+    "smack-central-update-fetches-only-what-it-installs-regression.php": {
+        "assertions": 32,
+        "predicates": 18,
+        "thresholds": [
+            5,
+            1000
+        ]
+    },
     "smack-central-update-says-why-a-copy-failed-regression.php": {
         "assertions": 28,
         "predicates": 13,
