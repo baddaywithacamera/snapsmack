@@ -3312,6 +3312,11 @@
             600
         ]
     },
+    "skin-publish-one-step-at-a-time-regression.php": {
+        "assertions": 28,
+        "predicates": 7,
+        "thresholds": []
+    },
     "skin-registry-default-fallback-regression.php": {
         "assertions": 34,
         "predicates": 16,
@@ -3461,6 +3466,11 @@
     "smack-central-authority-deploy-regression.php": {
         "assertions": 1,
         "predicates": 1,
+        "thresholds": []
+    },
+    "smack-central-update-says-why-a-copy-failed-regression.php": {
+        "assertions": 28,
+        "predicates": 13,
         "thresholds": []
     },
     "smackback-alert-all-admins-regression.php": {
