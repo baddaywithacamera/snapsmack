@@ -3,7 +3,7 @@
 // its Send header (Sean, PM 13730: "need select all on right"). About 28 blogs
 // had to be ticked one by one.
 //
-// Runs the page's REAL script, read out of smack-push-it.php, in Chromium over
+// Runs the page's REAL script, assets/js/smack-push-it-select-all.js, in Chromium over
 // a table with the page's own ids and field names (checked against the page
 // source below). Real clicks and a real Space key press.
 const assert = require('node:assert/strict');
@@ -13,8 +13,11 @@ const { chromium } = require('../tools/browser-tests/runtime.cjs');
 
 const root = path.resolve(__dirname, '..');
 const PAGE = fs.readFileSync(path.join(root, 'smack-push-it.php'), 'utf8');
-const m = PAGE.match(/<script>\s*\/\/ Select all \/ none for CHOOSE BLOGS[\s\S]*?<\/script>/);
-assert.ok(m, 'smack-push-it.php carries the select-all script');
+const SCRIPT = fs.readFileSync(path.join(root, 'assets', 'js', 'smack-push-it-select-all.js'), 'utf8');
+assert.ok(/<script src="assets\/js\/smack-push-it-select-all\.js[^"]*"/.test(PAGE), 'smack-push-it.php loads the select-all script');
+// Its inventory entry declares no security signals; hold it to that.
+assert.ok(SCRIPT.match(/fetch\(|XMLHttpRequest|innerHTML|eval\(/) === null, 'the script makes no request and writes no markup');
+const m = ['<script>' + SCRIPT + '</script>'];
 assert.ok(PAGE.includes('id="push-spokes-all"') && PAGE.includes('name="spoke_ids[]"'),
   'the page has the header box and the per-blog Send boxes this fixture copies');
 const BEFORE = require('node:child_process').execFileSync('git', ['show', 'v0.7.1018D:smack-push-it.php'], { cwd: root, encoding: 'utf8' });
