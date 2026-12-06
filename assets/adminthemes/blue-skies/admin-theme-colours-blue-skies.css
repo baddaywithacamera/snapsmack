@@ -480,7 +480,7 @@ input[type="range"]::-webkit-slider-thumb {
 }
 .asset-thumb-wrapper {
     border-bottom-color: #d6eaf8;
-    background-color: #ffffff;
+    background-color: #808080;
 }
 .asset-shortcode-row .shortcode-display {
     border-color: #3498db;

@@ -11,6 +11,10 @@
 # SnapSmack Changelog
 ## Unreleased
 
+### Admin
+
+- **Media Library: mid-grey behind every image.** The image area of each GLOBAL ASSET GALLERY tile is now mid-grey on every admin theme, so black and white transparent images (such as a signature) are both visible. It used to follow the theme, from black to white. (SS-1825)
+
 ## 0.7.1019D — opened
 
 ### Hub
