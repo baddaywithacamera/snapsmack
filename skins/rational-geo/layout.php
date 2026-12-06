@@ -6,7 +6,30 @@
 <?php if (!empty($view['site']['skin_presentation']['rational']['show_description'])): ?><div class="rg-drawer-inner rg-description description entry-content e-content static-transmission"><?php echo snap_render_html($view['response']['item']['content'] ?? $view['response']['item']['description'] ?? $view['response']['item']['img_description'] ?? ''); ?></div><?php endif; ?>
 <?php if (!empty($view['response']['item']['img_date']) || !empty($view['response']['item']['created_at'])): ?><time class="rg-photo-date dt-published" datetime="<?php echo snap_escape_attr($view['response']['item']['img_date'] ?? $view['response']['item']['created_at']); ?>"><?php echo snap_escape_html($view['response']['item']['date_display'] ?? $view['response']['item']['img_date'] ?? $view['response']['item']['created_at']); ?></time><?php endif; ?>
 <?php if (!empty($view['response']['item']['tags'])): ?><div class="rg-tags"><?php foreach ($view['response']['item']['tags'] as $tag): ?><a class="rg-tag" href="<?php echo snap_escape_url($tag['url'] ?? snap_route_url('hashtag',['slug'=>$tag['slug'] ?? ''])); ?>">#<?php echo snap_escape_html($tag['slug'] ?? $tag['name'] ?? ''); ?></a><?php endforeach; ?></div><?php endif; ?><?php if (!empty($view['response']['item']['exif'])): ?><div class="rg-exif-section meta"><div class="meta-header">TECHNICAL SPECIFICATIONS</div><table class="rg-exif-table exif-table"><?php foreach ($view['response']['item']['exif'] as $label=>$value): ?><tr><td class="exif-label"><?php echo snap_escape_html($label); ?></td><td class="exif-value"><?php echo snap_escape_html($value); ?></td></tr><?php endforeach; ?></table></div><?php endif; ?></section><?php if (!empty($view['site']['skin_presentation']['rational']['show_signals'])): ?><section id="pane-comments" class="footer-pane"><div class="rg-drawer-inner"><?php echo snap_render_html(snap_render_component('comments',['items'=>$view['response']['comments'] ?? []])); ?></div></section><?php endif; ?></div></article>
-<?php elseif (($view['response']['kind'] ?? '') === 'search'): ?><section class="rg-search-page search-results"><h1 class="static-page-title"><?php echo snap_escape_html($view['response']['page_title'] ?? 'Search'); ?></h1><?php foreach (($view['response']['results'] ?? []) as $group): ?><?php foreach ($group as $item): ?><article><h2><?php echo snap_escape_html($item['img_title'] ?? $item['title'] ?? ''); ?></h2></article><?php endforeach; ?><?php endforeach; ?></section>
-<?php else: ?><section id="justified-grid" class="scroll-wall ss-masonry h-feed" data-masonry-layout="columns"><?php foreach (($view['response']['items'] ?? []) as $item): ?><?php echo snap_render_html(snap_render_component('wall-tile', ['item' => $item])); ?><?php endforeach; ?></section><?php if (!empty($view['response']['next_page'])): ?><div class="scroll-wall-sentinel" data-next="<?php echo snap_escape_attr($view['response']['next_page']); ?>" data-has-more="1" aria-hidden="true"></div><?php endif; ?><?php endif; ?></main>
+<?php else: ?>
+<?php if (($view['response']['kind'] ?? '') === 'search'): ?>
+<section class="rg-search-page search-results">
+    <h1 class="archive-search-status">Search results for “<?php echo snap_escape_html($view['response']['query'] ?? ''); ?>” <a href="<?php echo snap_route_url('archive'); ?>">[ Clear ]</a></h1>
+    <?php if (empty($view['response']['results']['photographs']) && empty($view['response']['results']['posts'])): ?>
+        <p class="archive-search-status">No results found.</p>
+    <?php endif; ?>
+<?php endif; ?>
+<section id="justified-grid" class="scroll-wall ss-masonry h-feed" data-masonry-layout="columns">
+    <?php foreach ((($view['response']['kind'] ?? '') === 'search' ? ($view['response']['results']['photographs'] ?? []) : ($view['response']['items'] ?? [])) as $item): ?>
+        <?php echo snap_render_html(snap_render_component('wall-tile', ['item' => $item])); ?>
+    <?php endforeach; ?>
+</section>
+<?php if (!empty($view['response']['next_page'])): ?><div class="scroll-wall-sentinel" data-next="<?php echo snap_escape_attr($view['response']['next_page']); ?>" data-has-more="1" aria-hidden="true"></div><?php endif; ?>
+<?php if (($view['response']['kind'] ?? '') === 'search'): ?>
+    <?php if (!empty($view['response']['results']['posts'])): ?>
+        <ul class="rg-search-posts">
+            <?php foreach ($view['response']['results']['posts'] as $item): ?>
+                <li><a href="<?php echo snap_route_url('post', ['slug' => $item['slug'] ?? '']); ?>"><?php echo snap_escape_html($item['title'] ?? ''); ?></a></li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+</section>
+<?php endif; ?>
+<?php endif; ?></main>
 <footer id="system-footer" class="site-footer rg-footer<?php if (!empty($view['site']['footer']['lowercase'])): ?> footer-lowercase<?php endif; ?>"><div class="inside"><?php echo snap_render_html(snap_render_component('footer', ['footer' => $view['site']['footer'] ?? []])); ?></div></footer><?php echo snap_render_html(snap_render_component('registered-assets',['assets'=>$view['site']['registered_assets'] ?? []])); ?><?php echo snap_render_html($view['site']['owner_custom_code'] ?? ''); ?></body></html>
 <?php // ===== SNAPSMACK EOF =====

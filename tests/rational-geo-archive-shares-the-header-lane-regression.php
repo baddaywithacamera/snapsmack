@@ -137,6 +137,30 @@ $check('  (the CMS does compute one, which is why this is worth pinning)',
            (array)(snapsmack_build_skin_view(['kind' => 'archive', 'status' => 200], [])['site']['body_class'] ?? []), true)
        || str_contains((string)file_get_contents($root . '/core/skin-view-contract.php'), "bodyClasses[] = 'archive-page'"));
 
+$search = $view;
+$search['response']['kind'] = 'search';
+$search['response']['query'] = 'water';
+$search['response']['next_page'] = 2;
+$search['response']['results'] = [
+    'photographs' => [['img_slug' => 'water-photo', 'img_title' => 'Water photograph', 'img_file' => '/water.jpg']],
+    'posts' => [['slug' => 'water-post', 'title' => 'Water post']],
+];
+ob_start();
+$ok = snapsmack_render_strict_skin_template($root . '/skins/rational-geo', 'layout.php', $search);
+$html = (string)ob_get_clean();
+$check('search reuses the archive wall, with a linked thumbnail and continuation',
+    $ok && substr_count($html, 'ss-masonry-item') === 1 && str_contains($html, 'href="/water-photo"')
+    && str_contains($html, 'src="/water.jpg"') && str_contains($html, 'data-next="2"'));
+$check('a matching post is a link rather than an isolated title',
+    str_contains($html, 'href="/water-post"'));
+$search['response']['results'] = [];
+ob_start();
+snapsmack_render_strict_skin_template($root . '/skins/rational-geo', 'layout.php', $search);
+$html = (string)ob_get_clean();
+$check('an empty search has a visible explanation and a way back to the archive',
+    str_contains($html, 'No results found.') && str_contains($html, '[ Clear ]')
+    && !str_contains($html, 'ss-masonry-item'));
+
 // ─────────────────────────────────────────────────────────────────────────────
 echo "\nSTAGE 3 — THE DEAD MASONRY RULES ARE GONE AND STAY GONE\n";
 // ─────────────────────────────────────────────────────────────────────────────
