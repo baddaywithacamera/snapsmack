@@ -279,6 +279,12 @@
             if (grids[g].offsetParent !== null || getComputedStyle(grids[g]).position === 'fixed') { grid = grids[g]; break; }
         }
         if (!grid) grid = grids[0] || null;
+        // NEW HORIZON has a separate feed sentinel for Thumbs. Its wall
+        // sentinel belongs to Columns/Square only, never to the thumbnail grid.
+        var separateWall = sentinel && sentinel.classList.contains('nh-wall-sentinel');
+        if (separateWall) {
+            grid = document.querySelector('#justified-grid.ss-masonry, #justified-grid.ss-square-wall');
+        }
         if (!sentinel || !grid) return;
         // ONLY THE VISIBLE PANE PAGES.
         // CHAPLIN and 50 SHADES render BOTH an archive grid and a scroll wall
@@ -288,7 +294,7 @@
         // thumbnail grid's own next page was appended into a pane nobody could
         // see. Measured on acolourlesslife.ca at 0.7.957D: 24 of 40 photographs
         // on screen, sentinel present, data-has-more 1, nothing ever arriving.
-        if (grid.offsetParent === null && getComputedStyle(grid).position !== 'fixed') return;
+        if (!separateWall && grid.offsetParent === null && getComputedStyle(grid).position !== 'fixed') return;
 
         var loading = false, fails = 0, MAX_FAILS = 4;
 
@@ -360,6 +366,7 @@
         function stop() { sentinel.setAttribute('data-has-more', '0'); if (io) io.disconnect(); }
 
         function loadNext() {
+            if (separateWall && grid.offsetParent === null) return;
             if (!released) { pending = true; return; }
             if (loading || exhausted()) return;
             loading = true;
