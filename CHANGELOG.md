@@ -11,6 +11,10 @@
 # SnapSmack Changelog
 ## Unreleased
 
+## 0.7.1024D — opened
+
+- Keep a rotated post cover upright at full display resolution across the homepage, archive, feed, and post. The original upload stays intact. (SS-1841)
+
 ## 0.7.1023D — opened
 
 - Preserve inherited archive columns when saving unrelated skin settings. (SS-1295)
