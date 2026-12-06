@@ -13,6 +13,8 @@
 
 ## 0.7.1021D — opened
 
+- **NEW HORIZON archive.** Thumbs and Masonry each load the next page once. Switching layouts keeps loaded photos and preserves the active filters. (SS-1836)
+
 ## 0.7.1020D — opened
 
 ### SMACK CENTRAL
