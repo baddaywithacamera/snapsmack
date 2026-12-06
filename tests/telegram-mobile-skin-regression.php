@@ -119,9 +119,21 @@ tg_check($tg_missing['ok']
     && $tg_missing['warnings'] === []
     && strpos($tg_missing['html'], $tg_marker) === false,
     'TELEGRAM survives a response with no rendered_content, without warning');
-tg_check(strpos($layout, "snap_render_component('comments'") !== false
-    && strpos($index, "=== 'not_found'") !== false,
-    'TELEGRAM renders moderated CMS comments and the CMS owns error status');
+$tg_post = ['status' => 200, 'kind' => 'single', 'navigation' => [], 'post' => ['id' => 1, 'title' => 'Story']];
+$tg_thread = '<div class="ss-community" data-target-type="post" data-post-id="1">'
+    . '<details id="comments" class="ss-post-comments"><summary>1 Comment</summary>'
+    . '<p>Moderated comment</p></details></div>';
+$tg_community = $tg_render($tg_post + ['community' => SnapTrustedHtml::__snapsmackCmsOnly($tg_thread)]);
+$tg_untrusted = $tg_render($tg_post + ['community' => '<script>untrustedComment()</script>']);
+tg_check($tg_community['ok'] && $tg_community['warnings'] === []
+    && str_contains($tg_community['html'], $tg_thread),
+    'TELEGRAM renders the prepared moderated post thread');
+tg_check($tg_untrusted['ok'] && $tg_untrusted['warnings'] === []
+    && !str_contains($tg_untrusted['html'], '<script>untrustedComment()</script>')
+    && str_contains($tg_untrusted['html'], '&lt;script&gt;untrustedComment()&lt;/script&gt;'),
+    'TELEGRAM escapes a community response without the trusted HTML type');
+tg_check(strpos($index, "=== 'not_found'") !== false,
+    'The CMS owns the TELEGRAM error status');
 tg_check(strpos($layout, "snap_render_component('navigation-tree'") !== false
     && strpos($layout, 'class="main-menu"') !== false
     && strpos($layout, 'class="mobile-navigation"') !== false

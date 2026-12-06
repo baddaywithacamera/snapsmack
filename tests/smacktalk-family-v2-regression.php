@@ -9,7 +9,12 @@ $root = dirname(__DIR__);
 $skins = ['alfred', 'stanley', 'writing-with-impact', 'tilez', 'telegram'];
 $base = ['page_title' => 'Test', 'navigation' => [['label' => 'Home', 'url' => '/']], 'status' => 200];
 $cases = [
-    'single' => $base + ['kind' => 'single', 'post' => ['title' => 'Story', 'created_at' => '2026-09-28', 'featured_image_path' => '/media/cover.jpg'], 'rendered_content' => snapsmack_trusted_html('<p>CMS content</p>'), 'signature' => ['url' => '/media/signature.png', 'alt' => 'Signature'], 'photo_count' => 3, 'word_count' => 250, 'categories' => ['Diary'], 'albums' => ['Ray'], 'categories_label' => 'Diary', 'albums_label' => 'Ray', 'author' => 'Sean', 'colophon' => 'Notes', 'previous' => ['title' => 'Earlier', 'slug' => 'earlier', 'url' => '/?post=earlier'], 'next' => ['title' => 'Later', 'slug' => 'later', 'url' => '/?post=later'], 'comments_enabled' => true, 'comments' => [['comment_author' => '<Reader>', 'comment_text' => '<script>no</script>']]],
+    'single' => $base + ['kind' => 'single', 'post' => ['title' => 'Story', 'created_at' => '2026-09-28', 'featured_image_path' => '/media/cover.jpg'], 'rendered_content' => snapsmack_trusted_html('<p>CMS content</p>'), 'signature' => ['url' => '/media/signature.png', 'alt' => 'Signature'], 'photo_count' => 3, 'word_count' => 250, 'categories' => ['Diary'], 'albums' => ['Ray'], 'categories_label' => 'Diary', 'albums_label' => 'Ray', 'author' => 'Sean', 'colophon' => 'Notes', 'previous' => ['title' => 'Earlier', 'slug' => 'earlier', 'url' => '/?post=earlier'], 'next' => ['title' => 'Later', 'slug' => 'later', 'url' => '/?post=later'], 'community' => SnapTrustedHtml::__snapsmackCmsOnly(
+            '<div class="ss-community" data-target-type="post" data-post-id="1">'
+            . '<details id="comments" class="ss-post-comments"><summary>1 Comment</summary>'
+            . '<p>&lt;Reader&gt; &lt;script&gt;no&lt;/script&gt;</p></details></div>'
+        )],
+    'untrusted_community' => $base + ['kind' => 'single', 'community' => '<script>no</script>'],
     'feed' => $base + ['kind' => 'feed', 'show_titles' => true, 'posts' => [['title' => 'Story', 'slug' => 'story', 'url' => '/?post=story', 'image_url' => '/media/cover.jpg', 'width' => 1600, 'height' => 1200, 'created_label' => 'Sep 28, 2026']]],
     'archive' => $base + ['kind' => 'archive', 'tiles' => [['full' => '/media/full.jpg', 'thumb' => '/media/thumb.jpg', 'title' => 'Photo']]],
     'not_found' => $base + ['kind' => 'not_found'],
@@ -38,7 +43,12 @@ foreach ($skins as $skin) {
         $html = (string)ob_get_clean();
         if (!$ok || !str_contains($html, '<!doctype html>')) throw new RuntimeException("{$skin}/{$kind} did not render.");
         if (stripos($html, '<script>no</script>') !== false) throw new RuntimeException("{$skin}/{$kind} emitted untrusted HTML.");
-        if ($kind === 'single' && (!str_contains($html, 'CMS content') || !str_contains($html, 'snap-comments'))) throw new RuntimeException("{$skin} lost CMS content or comments.");
+        if ($kind === 'untrusted_community' && !str_contains($html, '&lt;script&gt;no&lt;/script&gt;')) {
+            throw new RuntimeException('The strict layout failed to escape a plain community response.');
+        }
+        if ($kind === 'single' && (!str_contains($html, 'CMS content') || !str_contains($html, 'data-target-type="post"')
+            || !str_contains($html, 'id="comments" class="ss-post-comments"')
+            || !str_contains($html, '&lt;Reader&gt; &lt;script&gt;no&lt;/script&gt;'))) throw new RuntimeException("{$skin} lost CMS content or comments.");
         if ($skin === 'tilez' && $kind === 'feed' && (!str_contains($html, 'ss-masonry-item') || !str_contains($html, 'post-overlay'))) {
             throw new RuntimeException('TILEZ feed items no longer satisfy the shared columns-engine markup contract.');
         }
@@ -111,3 +121,4 @@ foreach (['stanley' => 'stanley-sidebar', 'writing-with-impact' => 'wwi-sidebar'
     }
 }
 echo "SMACKTALK schema-v2 family regression passed.\n";
+// ===== SNAPSMACK EOF =====

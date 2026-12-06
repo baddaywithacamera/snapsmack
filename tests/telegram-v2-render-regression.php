@@ -12,9 +12,14 @@ $cases = [
         'kind' => 'single',
         'post' => ['title' => 'Story', 'created_at' => '2026-09-28', 'featured_image_path' => '/media/cover.jpg'],
         'rendered_content' => snapsmack_trusted_html('<div class="snap-mosaic" data-mosaic="[]"><p>Hello</p></div>'),
-        'colophon' => 'Notes', 'comments_enabled' => true,
-        'comments' => [['comment_author' => '<Reader>', 'comment_text' => '<script>no</script>']],
+        'colophon' => 'Notes',
+        'community' => SnapTrustedHtml::__snapsmackCmsOnly(
+            '<div class="ss-community" data-target-type="post" data-post-id="1">'
+            . '<details id="comments" class="ss-post-comments"><summary>1 Comment</summary>'
+            . '<p>&lt;Reader&gt; &lt;script&gt;no&lt;/script&gt;</p></details></div>'
+        ),
     ],
+    'untrusted_community' => $base + ['kind' => 'single', 'community' => '<script>no</script>'],
     'feed' => $base + ['kind' => 'feed', 'posts' => [['title' => 'Story', 'slug' => 'story', 'url' => '/?post=story', 'image_url' => '/media/cover.jpg']]],
     'archive' => $base + ['kind' => 'archive', 'tiles' => [['full' => '/media/full.jpg', 'thumb' => '/media/thumb.jpg', 'title' => 'Photo']]],
     'not_found' => $base + ['kind' => 'not_found'],
@@ -31,7 +36,12 @@ try {
         $html = (string)ob_get_clean();
         if (!$ok || !str_contains($html, '<!doctype html>')) throw new RuntimeException("{$kind} did not render.");
         if (stripos($html, '<script>no</script>') !== false) throw new RuntimeException("{$kind} emitted untrusted comment HTML.");
-        if ($kind === 'single' && (!str_contains($html, 'snap-mosaic') || !str_contains($html, 'snap-comments'))) {
+        if ($kind === 'untrusted_community' && !str_contains($html, '&lt;script&gt;no&lt;/script&gt;')) {
+            throw new RuntimeException('The strict layout failed to escape a plain community response.');
+        }
+        if ($kind === 'single' && (!str_contains($html, 'snap-mosaic') || !str_contains($html, 'data-target-type="post"')
+            || !str_contains($html, 'id="comments" class="ss-post-comments"')
+            || !str_contains($html, '&lt;Reader&gt; &lt;script&gt;no&lt;/script&gt;'))) {
             throw new RuntimeException('Single view lost mosaic or moderated comments.');
         }
     }
@@ -39,3 +49,4 @@ try {
     restore_error_handler();
 }
 echo "TELEGRAM schema-v2 route rendering regression passed.\n";
+// ===== SNAPSMACK EOF =====
