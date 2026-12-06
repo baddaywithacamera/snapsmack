@@ -13,6 +13,10 @@
 
 ## 0.7.1019D — opened
 
+### Hub
+
+- **Push It: select every blog at once.** The Send column of CHOOSE BLOGS now has a box that ticks or clears every blog, and shows part-ticked when only some are chosen. (SS-1821)
+
 ### Skins and reading
 
 - **Caption controls on STANLEY 0.3.6 and WRITING WITH IMPACT 0.4.1.** Both skins now have a CAPTIONS section in Customize: colour, size, italic or upright, space above, and alignment, as ALFRED and TILEZ already had. Left as they are, captions look exactly as they did, following the post text. (SS-1495)

@@ -457,7 +457,8 @@ include 'core/sidebar.php';
             <section class="box">
                 <h3>Choose blogs</h3>
                 <table class="data-table dir-table">
-                    <thead><tr><th scope="col">Blog</th><th scope="col">Send</th></tr></thead>
+                    <thead><tr><th scope="col">Blog</th><th scope="col"><label class="push-select-all">Send
+                        <input type="checkbox" id="push-spokes-all" aria-label="Send to every blog in this list"></label></th></tr></thead>
                     <tbody>
                         <?php foreach ($spokes as $spoke): ?>
                         <tr>
@@ -486,5 +487,6 @@ include 'core/sidebar.php';
     <?php endif; ?>
 </div>
 
+<script src="assets/js/smack-push-it-select-all.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>" defer></script>
 <?php include 'core/admin-footer.php'; ?>
 <?php // ===== SNAPSMACK EOF =====
