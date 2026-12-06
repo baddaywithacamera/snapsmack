@@ -218,7 +218,7 @@ function snapsmack_smacktalk_request(PDO $pdo, array $settings, array $request,
     }
 
     return ['handled' => true, 'kind' => 'feed']
-        + snapsmack_smacktalk_feed($pdo, $settings, $base, max(1, (int)($request['page'] ?? 1)));
+        + snapsmack_smacktalk_feed($pdo, $settings, $base, max(1, (int)($request['page'] ?? 1)), $skin_manifest);
 }
 
 function snapsmack_smacktalk_slug_url(string $base, string $slug): string
@@ -666,10 +666,12 @@ function snapsmack_smacktalk_post_meta(PDO $pdo, array $posts): array
     return $meta;
 }
 
-function snapsmack_smacktalk_feed(PDO $pdo, array $settings, string $base, int $page): array
+function snapsmack_smacktalk_feed(PDO $pdo, array $settings, string $base, int $page,
+                                   array $skin_manifest = []): array
 {
     $per_page = max(1, min(100, (int)($settings['posts_per_page'] ?? 12)));
     $offset = ($page - 1) * $per_page;
+    $excerptWords = $skin_manifest['features']['feed_excerpt_words'] ?? 0;
     try {
         $repository = new SnapPublicRepository($pdo);
         $total = $repository->publishedPostCount('longform');
@@ -684,7 +686,8 @@ function snapsmack_smacktalk_feed(PDO $pdo, array $settings, string $base, int $
         $post['created_label'] = !empty($post['created_at']) ? date('M j, Y', strtotime((string)$post['created_at'])) : '';
         $post['excerpt'] = snapsmack_smacktalk_excerpt(
             (string)($post['description'] ?? ''),
-            (string)($post['content'] ?? '')
+            (string)($post['content'] ?? ''),
+            max_words: is_int($excerptWords) ? $excerptWords : 0
         );
         unset($post['content']);
         if ($post['image_url'] !== '') {
@@ -729,7 +732,7 @@ function snapsmack_smacktalk_feed(PDO $pdo, array $settings, string $base, int $
  * Build a plain-text feed excerpt from a post's description or body content,
  * stripping shortcodes and HTML tags for strict skins.
  */
-function snapsmack_smacktalk_excerpt(string $description, string $content, int $max_chars = 160): string {
+function snapsmack_smacktalk_excerpt(string $description, string $content, int $max_chars = 160, int $max_words = 0): string {
     $source = trim($description) !== '' ? $description : $content;
     if ($source === '') {
         return '';
@@ -737,6 +740,14 @@ function snapsmack_smacktalk_excerpt(string $description, string $content, int $
     $plain = preg_replace('/\[[^\]]+\]/', ' ', $source) ?? $source;
     $plain = html_entity_decode(strip_tags($plain), ENT_QUOTES | ENT_HTML5, 'UTF-8');
     $plain = trim((string)(preg_replace('/\s+/u', ' ', $plain) ?? $plain));
+    if ($max_words > 0) {
+        $words = explode(' ', $plain);
+        if (count($words) <= $max_words) {
+            return $plain;
+        }
+        $slice = implode(' ', array_slice($words, 0, $max_words));
+        return rtrim($slice, " \t\n\r\0\x0B.,;:") . "\xE2\x80\xA6";
+    }
     if ($plain === '' || mb_strlen($plain, 'UTF-8') <= $max_chars) {
         return $plain;
     }

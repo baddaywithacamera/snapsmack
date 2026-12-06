@@ -37,6 +37,8 @@
 
 - **RATIONAL GEO 0.7.49 search shows linked photographs again.** The results use the archive layout and keep the search while loading later photographs. (SS-1828)
 
+- **STANLEY 0.3.7.** Posts use existing display-size images and keep originals for the lightbox. The retro home search aligns with the first photograph, the post metadata uses Kubrick styling, and the home feed shows up to 100 words per excerpt. (SS-1817, SS-1831, SS-1832, SS-1833)
+
 ### Internal
 
 - **Asset inventory: the mosaic editor stylesheet is reviewed.** Its one hidden-element rule (the off-screen frame the mosaic editor measures with) is now recorded as reviewed, so the asset inventory tool runs again. (SS-1822)
