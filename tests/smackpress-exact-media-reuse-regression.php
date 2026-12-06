@@ -8,7 +8,7 @@ $root = dirname(__DIR__);
 $fixture = sys_get_temp_dir() . '/snapsmack-exact-media-' . bin2hex(random_bytes(6));
 mkdir($fixture . '/core', 0700, true);
 mkdir($fixture . '/img_uploads', 0700);
-foreach (['image-ingest.php', 'palette-extract.php'] as $file) {
+foreach (['image-ingest.php', 'image-exif-orientation.php', 'palette-extract.php'] as $file) {
     copy($root . '/core/' . $file, $fixture . '/core/' . $file);
 }
 require $fixture . '/core/image-ingest.php';
