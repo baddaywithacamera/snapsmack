@@ -606,6 +606,22 @@ function snapsmack_public_runtime(PDO $pdo, array $input, array $settings): arra
         }
     }
 
+    // Only photo archives have the owner's wall image-size setting. The
+    // thumbnail pane reads its own URL from the same row.
+    $masonry_size = (string)($settings['masonry_use_thumbs'] ?? '');
+    if (($response['kind'] ?? '') === 'archive' && in_array($masonry_size, ['0', '1'], true)
+        && is_array($response['items'] ?? null)) {
+        foreach ($response['items'] as &$archive_photo) {
+            $original = (string)($archive_photo['img_file'] ?? '');
+            $medium = (string)($archive_photo['img_thumb_aspect'] ?? '');
+            $url = $masonry_size === '0' ? ($original ?: $medium) : ($medium ?: $original);
+            if ($url !== '') {
+                $archive_photo['archive_masonry_url'] = $url;
+                $archive_photo['archive_masonry_original'] = $masonry_size === '0' && $original !== '';
+            }
+        }
+        unset($archive_photo);
+    }
     // no repackage, no per-site skin update, exactly as the community block
     // and the shortcode stylesheets are delivered.
     if (in_array(($response['kind'] ?? ''), ['archive', 'hashtag'], true)) {
