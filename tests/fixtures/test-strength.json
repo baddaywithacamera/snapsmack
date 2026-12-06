@@ -2098,6 +2098,14 @@
             3
         ]
     },
+    "mosaic-preview-tile-menu-browser.cjs": {
+        "assertions": 12,
+        "predicates": 26,
+        "thresholds": [
+            4,
+            4
+        ]
+    },
     "mosaic-read-and-update-contract-regression.php": {
         "assertions": 67,
         "predicates": 19,

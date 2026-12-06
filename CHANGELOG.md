@@ -21,6 +21,7 @@
 ### Admin
 
 - **Mosaic editor: make a photo larger or smaller.** Each tile in the preview now has + and − buttons (Make larger, Make smaller), stepping through the same four sizes as COLD SNAP. SAVE MOSAIC now keeps tile sizes and mirrored sections, so a mosaic arranged in COLD SNAP keeps them when you edit it in the browser. (SS-1796)
+- **Mosaic editor: right-click a photo for COLD SNAP's commands.** Move this image earlier, Move this image later, Make larger, Make smaller and Exclude this image, with COLD SNAP's own labels. Moving trades places with the neighbouring photo. (SS-1796)
 
 ## 0.7.1018D — opened
 
