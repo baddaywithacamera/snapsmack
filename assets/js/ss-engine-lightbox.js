@@ -157,8 +157,10 @@ function _lbBuildOverlay() {
 // SS-1143: whoever opened the viewer gets focus back when it closes, so a
 // keyboard reader returns to the photograph instead of the top of the page.
 var _lbOpener = null;
+var _lbClosing = false;
 
 function _lbOpen(index) {
+    if (_lbClosing) return;
     if (!_lbOverlay) _lbBuildOverlay();
     if (!_lbIsOpen()) _lbOpener = document.activeElement;
     _lbCurrent = index;
@@ -167,18 +169,22 @@ function _lbOpen(index) {
     _lbSetCaption();
     _lbOverlay.style.display = 'flex';
     requestAnimationFrame(function () {
-        requestAnimationFrame(function () { _lbOverlay.style.opacity = '1'; });
+        requestAnimationFrame(function () {
+            if (!_lbClosing && _lbOverlay.style.display !== 'none') _lbOverlay.style.opacity = '1';
+        });
     });
     window.smackdown = window.smackdown || {};
     window.smackdown.closeLightbox = _lbClose;
 }
 
 function _lbClose() {
-    if (!_lbOverlay) return;
+    if (!_lbOverlay || _lbClosing) return;
+    _lbClosing = true;
     _lbOverlay.style.opacity = '0';
     setTimeout(function () {
         _lbOverlay.style.display = 'none';
         _lbBigImg.setAttribute('src', '');
+        _lbClosing = false;
     }, 180);
     if (window.smackdown) window.smackdown.closeLightbox = null;
     var opener = _lbOpener;
@@ -239,6 +245,14 @@ function _lbWire(el, src) {
     var wrap = el.closest && el.closest('a[href]');
     if (wrap && !wrap.dataset._ssLbKeyWired) {
         wrap.dataset._ssLbKeyWired = '1';
+        wrap.addEventListener('keydown', function (e) {
+            if (e.target !== wrap || e.key !== ' ') return;
+            if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+            if (window.smackdown && window.smackdown.closeLightbox === _lbClose) return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (!e.repeat) _lbOpen(idx);
+        });
         wrap.addEventListener('click', function (e) {
             if (e.target !== wrap || e.detail !== 0) return;
             if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
@@ -298,10 +312,8 @@ document.addEventListener('snapsmack:modal:opened', function (e) {
 
 // --- KEYBOARD (bound once) ---
 document.addEventListener('keydown', function (e) {
-    // The solo viewer owns navigation from the moment it opens, even during
-    // the two animation frames before its opacity changes.
-    var openingSolo = _lbSoloPhoto() && window.smackdown?.closeLightbox === _lbClose;
-    if (!_lbIsOpen() && !openingSolo) return;
+    // Accept Escape from the first frame of opening, before opacity changes.
+    if (!_lbIsOpen() && window.smackdown?.closeLightbox !== _lbClose) return;
     if (e.key === 'Escape') { _lbClose(); }
     else if (_lbSoloPhoto() && ['ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
         e.preventDefault();
