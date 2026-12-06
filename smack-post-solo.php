@@ -41,6 +41,7 @@ if (!defined('SNAP_API_AUTH')) {
     $GLOBALS['SNAPSMACK_APP_COMPOSER'] = true;
 }
 require_once 'core/palette-extract.php';
+require_once 'core/image-exif-orientation.php';
 require_once 'core/snap-tags.php';
 require_once 'core/ai-provider.php';
 require_once 'core/alt-text.php';
@@ -400,18 +401,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['img_file'])) {
             // --- EXIF ORIENTATION CORRECTION ---
             // GD drops EXIF rotation on save. Rotate the in-memory copy so thumbnails are
             // upright; the file itself is only re-baked when we already have to encode.
-            $exif_orientation = 1;
-            if ($mime == 'image/jpeg' && function_exists('exif_read_data')) {
-                $exif_orient = @exif_read_data($target_path, 'IFD0');
-                if ($exif_orient !== false) {
-                    $exif_orientation = $exif_orient['Orientation'] ?? $exif_orient['orientation'] ?? 1;
-                }
+            $rotated = $mime === 'image/jpeg' && snapsmack_apply_jpeg_orientation($src, $target_path);
+            if ($rotated && $preserved_exif !== null) {
+                $preserved_exif = snapsmack_clear_baked_exif_orientation($preserved_exif);
             }
-
-            $rotated = false;
-            if ($exif_orientation == 3)     { $src = imagerotate($src, 180, 0); $rotated = true; }
-            elseif ($exif_orientation == 6) { $src = imagerotate($src, -90, 0); $rotated = true; }
-            elseif ($exif_orientation == 8) { $src = imagerotate($src, 90, 0);  $rotated = true; }
 
             // Dimensions after any rotation.
             $orig_w = imagesx($src);
