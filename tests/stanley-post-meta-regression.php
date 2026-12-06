@@ -101,12 +101,16 @@ $check('and the line comes after the excerpt',
     $feed->query("//article[1]//div[contains(@class,'summary-excerpt')]/following::p[contains(@class,'post-meta')]")->length >= 1);
 
 $single = $render(['kind' => 'single', 'post' => ['id' => 1, 'title' => 'One'], 'rendered_content' => '<p>Body.</p>',
-    'post_meta' => $meta[1], 'comments_enabled' => true, 'comments' => []]);
+    'post_meta' => $meta[1], 'community' => SnapTrustedHtml::__snapsmackCmsOnly(
+        '<div class="ss-community" data-target-type="post" data-post-id="1">'
+        . '<details id="comments" class="ss-post-comments"><summary>3 Comments</summary></details></div>'
+    )]);
 $check('a single post prints the line after its text, through the view contract',
     trim((string)$single->query("//article//p[contains(@class,'post-meta')]")->item(0)?->textContent) === 'Posted in Found, Rants in Halifax | 3 Comments'
     && $single->query("//div[contains(@class,'post-content')]/following::p[contains(@class,'post-meta')]")->length === 1);
 $check('and the comments sit under id="comments", so "3 Comments" lands on them',
-    $single->query("//section[@id='comments']")->length === 1);
+    $single->query("//details[@id='comments' and @class='ss-post-comments']")->length === 1
+    && $single->query("//a[@href='/p/one#comments' and normalize-space(.)='3 Comments']")->length === 1);
 
 echo "\n";
 if ($fails) {
