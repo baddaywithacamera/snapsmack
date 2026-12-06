@@ -24,6 +24,7 @@
 ### Admin
 
 - **SMACKCODES, not shortcodes.** Everywhere the admin showed the word "shortcode" it now says "smackcode": the INSERT SMACKCODE menu and button, the image button tooltip, the editor notes, the Mosaics page, the Media Library, the Smackcodes page and the help. The codes you type and the posts you have already written are unchanged. SHOW N TELL 1.2.17 says it in its own description and help. (SS-1824)
+- **Media Library: mid-grey behind every image.** The image area of each GLOBAL ASSET GALLERY tile is now mid-grey on every admin theme, so black and white transparent images (such as a signature) are both visible. It used to follow the theme, from black to white. (SS-1825)
 
 ## 0.7.1019D — opened
 
