@@ -44,6 +44,10 @@
 - **Caption font on ALFRED 0.7.39 and TILEZ 0.2.90.** The CAPTIONS section gains a Caption Font choice. It starts at "Same as the post text", so nothing changes until you pick one. (SS-1495)
 - **ALFRED 0.7.39 spacing.** A caption under an image in a [columns] block now sits at the Space Above Caption setting (Customize > CAPTIONS) and nothing more; an extra 24px had been added under the image. The post text starts 10px further below the cover image (26px), and the closing signature sits 20px further below the last paragraph. (SS-1793)
 
+### Admin
+
+- **Mosaic editor: make a photo larger or smaller.** Each tile in the preview now has + and − buttons (Make larger, Make smaller), stepping through the same four sizes as COLD SNAP. SAVE MOSAIC now keeps tile sizes and mirrored sections, so a mosaic arranged in COLD SNAP keeps them when you edit it in the browser. (SS-1796)
+
 ## 0.7.1018D — opened
 
 ### Skins and reading
