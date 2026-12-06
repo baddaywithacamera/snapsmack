@@ -330,6 +330,13 @@ function snapsmack_normalize_manifest_options(mixed $options, string $slug): arr
             if (!is_string($field) || !in_array($field, $fields, true)) continue;
             if (snapsmack_manifest_data_is_safe($value)) $item[$field] = $value;
         }
+        if ($type === 'range' && ($descriptor['archive_appearance_fallback'] ?? false) === true) {
+            $item['archive_appearance_fallback'] = true;
+            $migrated_from = $descriptor['migrated_from'] ?? null;
+            if (is_string($migrated_from) && preg_match('/^[a-zA-Z0-9_-]{1,96}$/', $migrated_from)) {
+                $item['migrated_from'] = $migrated_from;
+            }
+        }
         $item['type'] = $type;
         $normalized[$key] = $item;
     }
