@@ -35,6 +35,8 @@
 
 - **GALLERIA 1.3.28: the Masonry archive layout works again, and the archive scrolls endlessly.** Choosing Masonry for the archive showed the framed grid instead, and the two Masonry Border settings drew nothing, since the 28 September conversion. Masonry again lays photographs out in rows of matching height without frames, as it did up to 0.7.600D, and the border width and colour show on each photograph. Both the masonry and the framed archive stopped after the first 24 photographs; both now keep loading as you scroll. Square and cropped archives look as they did.
 
+- **RATIONAL GEO 0.7.49 search shows linked photographs again.** The results use the archive layout and keep the search while loading later photographs. (SS-1828)
+
 ### Internal
 
 - **Asset inventory: the mosaic editor stylesheet is reviewed.** Its one hidden-element rule (the off-screen frame the mosaic editor measures with) is now recorded as reviewed, so the asset inventory tool runs again. (SS-1822)
