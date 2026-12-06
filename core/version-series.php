@@ -153,6 +153,48 @@ function snap_version_parts(string $version): ?array
     return [(int)$m[1], (int)$m[2], (int)$m[3], strtoupper($m[4] ?? '')];
 }
 
+/**
+ * Why a skin candidate is not the published skin's NEXT version, or ''.
+ *
+ * SS-1819. The web Skin Packager refused only a version that was not newer, so
+ * on 5 December it published NEW HORIZON 1.3.48 over a registry holding
+ * 1.3.46, and 1.3.47 was never published. A published skin moves one step at
+ * a time, as snap_version_step_problem() below already says for the CLI.
+ *
+ * NARROWER THAN snap_version_step_problem() ON PURPOSE. That rule also refuses
+ * anything at 0.8 or above, and PHOTOGRAM 2.0.34, SLICKR 1.0.52, SHOW N TELL
+ * 1.2.16 and NEW HORIZON 1.3.48 are all published there today. Whether those
+ * may keep publishing is Sean's decision, not this gate's, so this checks only
+ * the step: with the SAME epoch and the SAME major.minor as the published
+ * entry, the patch must be exactly one more and the build letter unchanged. A
+ * change of epoch or series is a re-baseline; the epoch comparison already
+ * decides whether it is newer, and this rule leaves it alone.
+ *
+ * Nothing published yet means any version is a valid first.
+ */
+function snap_skin_publish_step_problem(array $candidate, ?array $published): string
+{
+    if ($published === null || trim((string)($published['version'] ?? '')) === '') {
+        return '';
+    }
+    $next = snap_version_parts((string)($candidate['version'] ?? ''));
+    $last = snap_version_parts((string)$published['version']);
+    if ($next === null || $last === null) {
+        return '';                       // not this rule's to judge; the other checks run
+    }
+    if ((int)($candidate['version_epoch'] ?? 0) !== (int)($published['version_epoch'] ?? 0)
+        || $next[0] !== $last[0] || $next[1] !== $last[1]) {
+        return '';                       // a re-baseline: the epoch comparison decides it
+    }
+    if ($next[2] === $last[2] + 1 && $next[3] === $last[3]) {
+        return '';
+    }
+    $expected = $last[0] . '.' . $last[1] . '.' . ($last[2] + 1) . $last[3];
+    return 'version ' . trim((string)$candidate['version']) . ' is not the next version after the published '
+        . trim((string)$published['version']) . '. A skin is published one step at a time, so the next is '
+        . $expected . '. Package that version first, from the commit of the release that carries it.';
+}
+
 /** The build letter of a version ('D' for a dev release), or '' if it has none. */
 function snap_version_build_letter(string $version): string
 {
