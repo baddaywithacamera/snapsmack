@@ -29,6 +29,10 @@
 - **Mosaic editor: make a photo larger or smaller.** Each tile in the preview now has + and − buttons (Make larger, Make smaller), stepping through the same four sizes as COLD SNAP. SAVE MOSAIC now keeps tile sizes and mirrored sections, so a mosaic arranged in COLD SNAP keeps them when you edit it in the browser. (SS-1796)
 - **Mosaic editor: right-click a photo for COLD SNAP's commands.** Move this image earlier, Move this image later, Make larger, Make smaller and Exclude this image, with COLD SNAP's own labels. Moving trades places with the neighbouring photo. (SS-1796)
 
+### Skins and reading
+
+- **Links set to open in a new tab now do.** Published post links keep their saved new-tab setting with opener protection. (SS-1829)
+
 ### Internal
 
 - **Asset inventory: the mosaic editor stylesheet is reviewed.** Its one hidden-element rule (the off-screen frame the mosaic editor measures with) is now recorded as reviewed, so the asset inventory tool runs again. (SS-1822)

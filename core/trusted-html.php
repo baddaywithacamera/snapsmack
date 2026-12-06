@@ -106,7 +106,7 @@ function snapsmack_trusted_html(string $html): SnapTrustedHtml
         // is CSS, which div, span, section, figure and figcaption are already
         // trusted with. href and src stay URL-validated below exactly as before.
         'nav' => ['class', 'aria-label'],
-        'a' => ['href', 'title', 'class'],
+        'a' => ['href', 'title', 'class', 'target', 'rel'],
         // This attribute is emitted by the CMS shortcode parser, then consumed
         // by the shared SMACKTALK lightbox engine. It remains URL-validated
         // below just like src and href.
@@ -198,7 +198,22 @@ function snapsmack_trusted_html(string $html): SnapTrustedHtml
             $type = strtolower(trim((string)$node->getAttribute('type')));
             if (!in_array($type, ['submit', 'button'], true)) $node->setAttribute('type', 'submit');
         }
-        if ($tag === 'a' && $node->hasAttribute('href')) $node->setAttribute('rel', 'noopener noreferrer');
+        if ($tag === 'a') {
+            if (!$node->hasAttribute('href')) {
+                $node->removeAttribute('target');
+                $node->removeAttribute('rel');
+            } else {
+                // Keep only the new-tab keyword and generate the relationship
+                // ourselves. Saved rel may opt out of following, not isolation.
+                if (strcasecmp(trim($node->getAttribute('target')), '_blank') === 0) {
+                    $node->setAttribute('target', '_blank');
+                } else {
+                    $node->removeAttribute('target');
+                }
+                $nofollow = preg_match('/(?:^|[\x09-\x0D ])nofollow(?:$|[\x09-\x0D ])/i', $node->getAttribute('rel'));
+                $node->setAttribute('rel', 'noopener noreferrer' . ($nofollow === 1 ? ' nofollow' : ''));
+            }
+        }
         if ($tag === 'img') $node->setAttribute('loading', 'lazy');
     }
     $output = '';

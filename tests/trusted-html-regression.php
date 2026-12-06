@@ -20,6 +20,25 @@ foreach (['<script', 'onclick', 'onerror', 'javascript:', 'style='] as $unsafe) 
 foreach (['<p>', '<strong>world</strong>', 'src="/media/x.jpg"', 'data-lightbox-src="https://example.test/media/full.jpg"'] as $safe) {
     if (!str_contains($html, $safe)) throw new RuntimeException("Trusted HTML lost safe markup: {$safe}");
 }
+$links = (string)snapsmack_trusted_html(
+    '<a href="/read" target="_blank" rel="noopener nofollow">New tab</a>'
+    . '<a href="/read" target="_BLANK" rel="opener">Still isolated</a>'
+    . '<a href="/read" target="existing-frame">Same tab</a>'
+    . '<a href="/read">Unchanged</a>'
+    . '<a href="//example.test/read" target="_blank" rel="opener">No destination</a>'
+);
+foreach ([
+    '<a href="/read" target="_blank" rel="noopener noreferrer nofollow">New tab</a>',
+    '<a href="/read" target="_blank" rel="noopener noreferrer">Still isolated</a>',
+    '<a href="/read" rel="noopener noreferrer">Same tab</a>',
+    '<a href="/read" rel="noopener noreferrer">Unchanged</a>',
+    '<a>No destination</a>',
+] as $expected) {
+    if (!str_contains($links, $expected)) {
+        throw new RuntimeException("Trusted HTML link attributes differ from {$expected}: {$links}");
+    }
+}
+
 $styledParagraph = (string)snapsmack_trusted_html(
     '<p class="pfd-wordmark">PHOTOFRI<span class="pfd-dot">.</span>DAY</p>'
     . '<p class="pfd-tagline">The Federated Weekly Photo Challenge</p>'
