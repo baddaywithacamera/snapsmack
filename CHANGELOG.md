@@ -16,6 +16,7 @@
 - Preserve inherited archive columns when saving unrelated skin settings. (SS-1295)
 - Start the NEW HORIZON archive reveal after visible thumbnails are ready. (SS-1370)
 - Keep lightbox activation out of the closing fade and open linked images with Space. (SS-1815)
+- **PHOTOGRAM 2.0.35.** Open the photograph viewer by tapping the image or pressing Enter or Space. (SS-1143)
 
 ## 0.7.1022D — opened
 

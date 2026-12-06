@@ -47,6 +47,8 @@
     //  feedback), or tap the backdrop. No shared desktop engine dependency.
     // ══════════════════════════════════════════════════════════════════════
     var lbOverlay  = null;
+    var lbTrigger  = null;
+    var lbClosing  = false;
     var lbStartY   = 0;
     var lbDragging = false;
 
@@ -54,8 +56,16 @@
         var images = document.querySelectorAll('[data-pg-lightbox]');
         images.forEach(function (img) {
             img.style.cursor = 'zoom-in';
+            img.tabIndex = 0;
+            img.setAttribute('role', 'button');
+            img.setAttribute('aria-label', img.alt.trim() || 'Open photograph');
+            img.addEventListener('keydown', function (e) {
+                if ((e.key !== 'Enter' && e.key !== ' ') || e.repeat || e.defaultPrevented) return;
+                e.preventDefault();
+                e.stopPropagation();
+                openLightbox(img, false);
+            });
 
-            var lbTouched = false;
             var touchX = 0;
             var touchY = 0;
             img.addEventListener('touchstart', function (e) {
@@ -70,22 +80,24 @@
                     return; // A carousel swipe or page scroll is not a tap.
                 }
                 e.preventDefault();
-                lbTouched = true;
-                openLightbox(img.currentSrc || img.src);
+                openLightbox(img);
             }, { passive: false });
 
             img.addEventListener('click', function () {
-                if (lbTouched) { lbTouched = false; return; }
-                openLightbox(img.currentSrc || img.src);
+                openLightbox(img);
             });
         });
     }
 
-    function openLightbox(src) {
+    function openLightbox(trigger, fullscreen = true) {
         if (lbOverlay) return;
 
         var overlay = document.createElement('div');
         overlay.id = 'pg-lightbox';
+        overlay.tabIndex = -1;
+        overlay.setAttribute('role', 'dialog');
+        overlay.setAttribute('aria-modal', 'true');
+        overlay.setAttribute('aria-label', 'Photograph viewer');
         overlay.style.cssText = [
             'position:fixed',
             'top:0',
@@ -106,7 +118,8 @@
         ].join(';');
 
         var pic = document.createElement('img');
-        pic.src = src;
+        pic.src = trigger.currentSrc || trigger.src;
+        pic.alt = trigger.alt;
         pic.style.cssText = [
             'max-width:100vw',
             'max-height:100dvh',  /* Dynamic viewport height for mobile */
@@ -121,16 +134,24 @@
         document.body.style.overflow = 'hidden';
 
         // On mobile, try to request fullscreen to hide browser chrome
-        if (overlay.requestFullscreen && window.innerWidth <= 480) {
+        if (fullscreen && overlay.requestFullscreen && window.innerWidth <= 480) {
             overlay.requestFullscreen().catch(function () {
                 // Fullscreen denied or not supported — fallback to fixed positioning
             });
         }
         lbOverlay = overlay;
+        lbTrigger = trigger;
+        overlay.addEventListener('keydown', function (e) {
+            if (e.key !== 'Escape' && e.key !== 'Tab') return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (e.key === 'Escape') closeLightbox();
+        });
+        overlay.focus({ preventScroll: true });
 
         requestAnimationFrame(function () {
             requestAnimationFrame(function () {
-                overlay.style.opacity = '1';
+                if (!lbClosing) overlay.style.opacity = '1';
             });
         });
 
@@ -174,9 +195,9 @@
     }
 
     function closeLightbox() {
-        if (!lbOverlay) return;
+        if (!lbOverlay || lbClosing) return;
+        lbClosing = true;
         var el = lbOverlay;
-        lbOverlay = null;
         el.style.transition = 'opacity 0.15s ease';
         el.style.opacity    = '0';
 
@@ -188,6 +209,11 @@
         setTimeout(function () {
             if (el.parentNode) el.parentNode.removeChild(el);
             document.body.style.overflow = '';
+            if (lbTrigger.isConnected) lbTrigger.focus({ preventScroll: true });
+            lbOverlay = null;
+            lbTrigger = null;
+            lbClosing = false;
+            if (window.smackdown.closeLightbox === closeLightbox) delete window.smackdown.closeLightbox;
         }, 150);
     }
 
