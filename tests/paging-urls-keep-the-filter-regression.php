@@ -41,8 +41,8 @@ function cx(bool $ok, string $what): void {
  * cannot return it cannot test for it. array_key_exists answers presence,
  * direct access answers value, and ?? has no business in either.
  */
-function urls(array $response): array {
-    $out = snapsmack_public_paging_urls($response);
+function urls(array $response, string $archiveLayout = ''): array {
+    $out = snapsmack_public_paging_urls($response, $archiveLayout);
     return [
         array_key_exists('previous_url', $out) ? $out['previous_url'] : 'ABSENT',
         array_key_exists('next_url', $out) ? $out['next_url'] : 'ABSENT',
@@ -67,6 +67,18 @@ echo "\nSO DOES A CATEGORY, AND BOTH TOGETHER\n";
                  'taxonomy' => ['category_id' => 3, 'album_id' => 9]]);
 cx(str_contains((string)$n, 'category=3') && str_contains((string)$n, 'album=9'),
    "next keeps category AND album together ({$n})");
+
+echo "\nTHE FILTER BAR AND VISITOR LAYOUT SURVIVE PAGING\n";
+$filters = ['cat' => [7, 9], 'alb' => [4], 'col' => [6], 'usr' => [12]];
+[$p, $n] = urls(['kind' => 'archive', 'page' => 2, 'previous_page' => 1, 'next_page' => 3,
+                 'taxonomy' => ['category_id' => 3, 'filters' => $filters]], 'masonry');
+require_once __DIR__ . '/../core/archive-filter.php';
+foreach ([$p, $n] as $url) {
+    parse_str((string)parse_url((string)$url, PHP_URL_QUERY), $query);
+    cx(snapsmack_archive_filter_tokens($query) === $filters, "all selected filters survive ({$url})");
+    cx(($query['category'] ?? null) === '3', 'the scalar category survives alongside the filter bar');
+    cx(($query['layout'] ?? null) === 'masonry', 'the visitor stays in the selected pane');
+}
 
 echo "\nPAGE ONE IS THE ROUTE WITH NO PAGE NUMBER\n";
 // A ?page=1 link works and still looks like a mistake. The filter must stay.
