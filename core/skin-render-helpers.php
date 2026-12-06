@@ -1604,11 +1604,38 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
             $html .= '<p class="dim">The network is currently offline. No peers found.</p>';
         }
         $html .= '</div>';
+    } elseif ($name === 'post-meta') {
+        // "Posted in <category> in <album> | N Comments", centred under a post
+        // in the classic blog manner (Sean, PM 13719). The data is
+        // snapsmack_smacktalk_post_meta(); any part a post lacks is left out,
+        // and with nothing to say nothing is printed.
+        $meta = is_array($data['meta'] ?? null) ? $data['meta'] : [];
+        $links = static function ($items): string {
+            $out = [];
+            foreach ((array)$items as $item) {
+                if (!is_array($item) || trim((string)($item['label'] ?? '')) === '') continue;
+                $out[] = '<a href="' . snap_escape_url($item['url'] ?? '') . '">' . snap_escape_html($item['label']) . '</a>';
+            }
+            return implode(', ', $out);
+        };
+        $cats = $links($meta['categories'] ?? []);
+        $albums = $links($meta['albums'] ?? []);
+        $parts = [];
+        if ($cats !== '' || $albums !== '') {
+            $parts[] = 'Posted in ' . ($cats !== '' ? $cats . ($albums !== '' ? ' in ' . $albums : '') : $albums);
+        }
+        if (!empty($meta['comments_enabled']) && trim((string)($meta['comments_label'] ?? '')) !== '') {
+            $parts[] = '<a href="' . snap_escape_url($meta['comments_url'] ?? '') . '">'
+                . snap_escape_html($meta['comments_label']) . '</a>';
+        }
+        $html = $parts ? '<p class="post-meta">' . implode(' <span class="sep">|</span> ', $parts) . '</p>' : '';
     } elseif ($name === 'footer') {
         $footer = is_array($data['footer'] ?? null) ? $data['footer'] : [];
         $parts = [];
+        $partSlots = [];   // which footer setting each part came from, for the credit-lines arrangement
         foreach (($footer['slots'] ?? []) as $slot) {
             if (!is_array($slot)) continue;
+            $before = count($parts);
             switch ((string)($slot['kind'] ?? '')) {
                 case 'copyright':
                     $parts[] = '&copy; ' . snap_escape_html($slot['year'] ?? '') . ' <a class="p-name u-url footer-link" href="' . snap_route_url('home') . '">' . snap_escape_html($slot['site_name'] ?? '') . '</a>';
@@ -1657,6 +1684,11 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
                     break;
                 case 'text': $parts[] = snap_escape_html($slot['text'] ?? ''); break;
             }
+            if (count($parts) > $before) {
+                $partSlots[] = ['slot' => (string)($slot['slot'] ?? ''), 'kind' => (string)($slot['kind'] ?? ''),
+                    'html' => $parts[count($parts) - 1], 'version' => (string)($slot['version'] ?? ''),
+                    'url' => (string)($slot['url'] ?? '')];
+            }
         }
         // The hidden h-card core/footer.php published. It is how a fediverse or
         // IndieWeb reader learns whose site this is, and every strict skin lost
@@ -1671,7 +1703,44 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
             if ($note !== '') $card .= '<data class="p-note" value="' . snap_escape_attr($note) . '"></data>';
             $card .= '</span>';
         }
-        $html = $card . '<div class="footer-metadata-bar"><p>' . implode(' <span class="sep">|</span> ', $parts) . '</p></div>';
+        if ((string)($data['arrangement'] ?? '') === 'credit-lines') {
+            // THE CREDIT LINES: the same footer, set as two centred lines in
+            // the manner of a classic blog footer, so a skin that wants that
+            // look does not print the footer twice (STANLEY 0.3.4 did: its
+            // own "proudly powered by" and "Entries (RSS)" lines sat above
+            // this footer's POWERED BY and RSS. Sean's ruling, PM 13719/13720).
+            // Built from the SAME slots, so every footer setting still works
+            // -- copyright holder, each slot on, off or custom, the privacy
+            // link -- and from the same per-slot markup above, so the email
+            // treatment and the h-card are identical.
+            //   line 1: copyright · {site} is proudly powered by SNAPSMACK {version}
+            //   line 2: Entries (RSS). · EMAIL · THEME · privacy
+            $site = trim((string)($footer['site_name'] ?? ''));
+            $line1 = $line2 = [];
+            foreach ($partSlots as $p) {
+                if ($p['slot'] === 'copyright') {
+                    $line1[] = $p['html'];
+                } elseif ($p['slot'] === 'powered') {
+                    $line1[] = $p['kind'] === 'powered'
+                        ? snap_escape_html($site) . ' is proudly powered by <a class="footer-link" href="https://snapsmack.ca" target="_blank" rel="nofollow noopener">SNAPSMACK</a>'
+                          . ($p['version'] !== '' ? ' ' . snap_escape_html($p['version']) : '')
+                        : $p['html'];
+                } elseif ($p['slot'] === 'rss') {
+                    // First on its line, as the classic footer has it. SnapSmack
+                    // has no comments feed, so none is named (PM 13720).
+                    array_unshift($line2, '<a class="footer-link" href="' . snap_escape_url($p['url']) . '">Entries (RSS)</a>.');
+                } else {
+                    $line2[] = $p['html'];
+                }
+            }
+            $lines = array_values(array_filter([implode(' &middot; ', $line1), implode(' &middot; ', $line2)],
+                static fn(string $line): bool => $line !== ''));
+            // footer-metadata-bar kept: it marks the real shared footer, which
+            // the every-skin regression requires on every page.
+            $html = $card . '<div class="footer-metadata-bar footer-credit"><p>' . implode('<br>', $lines) . '</p></div>';
+        } else {
+            $html = $card . '<div class="footer-metadata-bar"><p>' . implode(' <span class="sep">|</span> ', $parts) . '</p></div>';
+        }
     }
     return SnapTrustedHtml::__snapsmackCmsOnly($html);
 }

@@ -173,7 +173,7 @@ function snapsmack_build_skin_view(array $response, array $presentation = []): a
         'photo_social', // PM 13369: PHOTOGRAM's photo-page like and comment values (core/photo-social.php)
         'comments', 'navigation', 'results', 'query', 'search_term', 'search_posts', 'slug', 'page', 'total_pages',
         'page_title', 'rendered_content', 'signature', 'previous', 'next', 'categories',
-        'albums', 'categories_label', 'albums_label', 'author', 'colophon', 'published_post_count', 'photo_count', 'photo_count_display', 'comment_count', 'comment_count_display', 'like_count', 'like_count_display', 'word_count', 'comments_enabled',
+        'albums', 'categories_label', 'albums_label', 'author', 'colophon', 'published_post_count', 'photo_count', 'photo_count_display', 'comment_count', 'comment_count_display', 'like_count', 'like_count_display', 'word_count', 'comments_enabled', 'post_meta',
         'show_titles', 'blogroll_groups', 'taxonomy', 'groups', 'puzzle_items', 'fragment', 'autoopen',
         // SS-1788: a skin page's own data (core/skin-pages.php).
         'skin_page',

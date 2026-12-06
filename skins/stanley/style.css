@@ -293,6 +293,13 @@ body.stanley:not(.stanley-other-side-active) #browse-grid.stanley-posts > .stanl
     font-size: 13px;
 }
 
+body.stanley .post-meta {
+    margin: 12px 0 0;
+    color: var(--stanley-muted);
+    font: 12px/1.5 Arial, Helvetica, sans-serif;
+    text-align: center;
+}
+
 .post-container {
     margin: 0;
 }

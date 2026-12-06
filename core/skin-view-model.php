@@ -515,6 +515,9 @@ function snapsmack_prepare_skin_navigation(PDO $pdo, array $settings, array $man
 /** Build the bounded, display-only footer model used by strict skins. */
 function snapsmack_prepare_public_footer(array $settings, array $manifest): array
 {
+    // Each slot says which footer setting it came from ('slot'), so an
+    // arrangement other than the one line can place a custom text where its
+    // setting belongs. The one-line footer ignores it. (STANLEY merged footer, PM 13719)
     $slots = [];
     $custom = static function (string $key) use ($settings): string {
         return trim((string)($settings[$key] ?? ''));
@@ -527,30 +530,30 @@ function snapsmack_prepare_public_footer(array $settings, array $manifest): arra
     if ($mode('footer_slot_copyright') === 'on') {
         $holder = $custom('footer_copyright_holder');
         $slots[] = $holder === ''
-            ? ['kind' => 'copyright', 'year' => date('Y'), 'site_name' => $site]
-            : ['kind' => 'text', 'text' => '© ' . date('Y') . ' ' . $holder];
+            ? ['kind' => 'copyright', 'slot' => 'copyright', 'year' => date('Y'), 'site_name' => $site]
+            : ['kind' => 'text', 'slot' => 'copyright', 'text' => '© ' . date('Y') . ' ' . $holder];
     } elseif ($mode('footer_slot_copyright') === 'custom' && ($text = $custom('footer_slot_copyright_custom')) !== '') {
-        $slots[] = ['kind' => 'text', 'text' => strtr($text, ['{year}' => date('Y'), '{site_name}' => $site])];
+        $slots[] = ['kind' => 'text', 'slot' => 'copyright', 'text' => strtr($text, ['{year}' => date('Y'), '{site_name}' => $site])];
     }
     if ($mode('footer_slot_email') === 'on' && ($email = trim((string)($settings['site_email'] ?? ''))) !== '') {
-        $slots[] = ['kind' => 'email', 'email' => $email];
+        $slots[] = ['kind' => 'email', 'slot' => 'email', 'email' => $email];
     } elseif ($mode('footer_slot_email') === 'custom' && ($text = $custom('footer_slot_email_custom')) !== '') {
-        $slots[] = ['kind' => 'text', 'text' => $text];
+        $slots[] = ['kind' => 'text', 'slot' => 'email', 'text' => $text];
     }
     if ($mode('footer_slot_theme') === 'on') {
-        $slots[] = ['kind' => 'theme', 'name' => mb_strtoupper((string)($manifest['name'] ?? $settings['active_skin'] ?? ''), 'UTF-8')];
+        $slots[] = ['kind' => 'theme', 'slot' => 'theme', 'name' => mb_strtoupper((string)($manifest['name'] ?? $settings['active_skin'] ?? ''), 'UTF-8')];
     } elseif ($mode('footer_slot_theme') === 'custom' && ($text = $custom('footer_slot_theme_custom')) !== '') {
-        $slots[] = ['kind' => 'text', 'text' => $text];
+        $slots[] = ['kind' => 'text', 'slot' => 'theme', 'text' => $text];
     }
     if ($mode('footer_slot_powered') === 'on') {
-        $slots[] = ['kind' => 'powered', 'version' => defined('SNAPSMACK_VERSION') ? SNAPSMACK_VERSION : ''];
+        $slots[] = ['kind' => 'powered', 'slot' => 'powered', 'version' => defined('SNAPSMACK_VERSION') ? SNAPSMACK_VERSION : ''];
     } elseif ($mode('footer_slot_powered') === 'custom' && ($text = $custom('footer_slot_powered_custom')) !== '') {
-        $slots[] = ['kind' => 'text', 'text' => $text];
+        $slots[] = ['kind' => 'text', 'slot' => 'powered', 'text' => $text];
     }
     if (($settings['privacy_policy_enabled'] ?? '0') === '1') {
-        $slots[] = ['kind' => 'link', 'label' => (string)($settings['privacy_policy_title'] ?? 'Privacy Policy'), 'url' => (defined('BASE_URL') ? BASE_URL : '/') . 'privacy-policy.php'];
+        $slots[] = ['kind' => 'link', 'slot' => 'privacy', 'label' => (string)($settings['privacy_policy_title'] ?? 'Privacy Policy'), 'url' => (defined('BASE_URL') ? BASE_URL : '/') . 'privacy-policy.php'];
     }
-    $slots[] = ['kind' => 'link', 'label' => 'RSS', 'url' => (defined('BASE_URL') ? BASE_URL : '/') . 'rss'];
+    $slots[] = ['kind' => 'link', 'slot' => 'rss', 'label' => 'RSS', 'url' => (defined('BASE_URL') ? BASE_URL : '/') . 'rss'];
     // The h-card identity core/footer.php published. Strict skins lost it with
     // the rest of the footer, and it is what fediverse and IndieWeb readers
     // parse to learn who a site belongs to.
