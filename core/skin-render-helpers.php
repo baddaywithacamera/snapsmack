@@ -694,6 +694,78 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
         // the correct answer rather than an empty button.
         $item = is_array($data['item'] ?? null) ? $data['item'] : [];
         $html = (string)($item['tile_like'] ?? '');
+    } elseif ($name === 'justified-grid') {
+        // Justified (masonry) rows: photographs of mixed shape packed into
+        // rows of one height, each row filling the width, no frames.
+        //
+        // MOVED, not rewritten, from v0.7.600D skins/galleria/archive-layout.php
+        // (its masonry branch: "Frames can't coexist with variable-width
+        // justified rows so this branch bypasses the frame markup entirely and
+        // uses the standard justified engine"). The row packer, the last-row
+        // aspect sum, the class names and the generated custom properties are
+        // that file's, unchanged in arithmetic. It is a component so a strict
+        // page template stays free of style attributes: the values here are
+        // generated from each photograph's own shape, as wall-tile's are.
+        // Differences from 600D, and only these: reads come from $data, not
+        // $settings / $images / BASE_URL; it packs the page the CMS prepared
+        // (so endless scroll keeps working); output goes through the strict
+        // escaping helpers.
+        //
+        // The shared rule #justified-grid .justified-item in
+        // assets/css/page-archive.css draws the Masonry Border controls.
+        $items = is_array($data['items'] ?? null) ? $data['items'] : [];
+        $rowH = (int)($data['row_height'] ?? 180); if ($rowH <= 0) $rowH = 180;
+        $gap  = (int)($data['gap'] ?? 4);          if ($gap < 0) $gap = 4;
+        $refW = (int)($data['ref_width'] ?? 1280); if ($refW <= 0) $refW = 1280;
+        $rows = []; $row = []; $rowW = 0;
+        foreach ($items as $img) {
+            if (!is_array($img)) continue;
+            $iw = (int)($img['img_width'] ?? 400);
+            $ih = (int)($img['img_height'] ?? 400);
+            if ($ih <= 0) $ih = 400;
+            if ($iw <= 0) $iw = 400;
+            $img['_aspect'] = $iw / $ih;
+            $scaledW = round($img['_aspect'] * $rowH);
+            $row[] = $img;
+            $rowW += $scaledW + $gap;
+            if ($rowW - $gap >= $refW) {
+                $rows[] = ['images' => $row, 'full' => true];
+                $row = []; $rowW = 0;
+            }
+        }
+        if ($row !== []) $rows[] = ['images' => $row, 'full' => false];
+        $lastFullArSum = 0;
+        for ($i = count($rows) - 1; $i >= 0; $i--) {
+            if ($rows[$i]['full']) {
+                foreach ($rows[$i]['images'] as $rowImg) $lastFullArSum += $rowImg['_aspect'];
+                break;
+            }
+        }
+        if ($lastFullArSum <= 0) $lastFullArSum = $refW / $rowH;
+        $html = '<div id="justified-grid" class="h-feed archive-grid" style="--justified-gap: ' . $gap
+            . 'px; --justified-row-height: ' . $rowH . 'px; --last-row-ar-sum: ' . round($lastFullArSum, 4) . ';">';
+        if ($items !== []) {
+            foreach ($rows as $rowData) {
+                $html .= '<div class="justified-row' . (!$rowData['full'] ? ' justified-row-last' : '') . '">';
+                foreach ($rowData['images'] as $img) {
+                    $href = (string)($img['url'] ?? '');
+                    if ($href === '') $href = snap_route_url('photo', ['slug' => $img['img_slug'] ?? '']);
+                    $html .= '<a href="' . snap_escape_url($href) . '" class="justified-item" title="'
+                        . snap_escape_attr($img['img_title'] ?? '') . '" style="flex-grow: '
+                        . (int)round($img['_aspect'] * 100) . '; flex-basis: 0; aspect-ratio: '
+                        . round($img['_aspect'], 4) . ';">';
+                    $html .= (string)snap_render_component('image', [
+                        'url' => (string)($img['img_file'] ?? ''),
+                        'alt' => $img['img_alt'] ?? $img['img_title'] ?? '',
+                    ]);
+                    $html .= '</a>';
+                }
+                $html .= '</div>';
+            }
+        } else {
+            $html .= '<div class="empty-sector-msg">' . snap_escape_html((string)($data['empty_message'] ?? '')) . '</div>';
+        }
+        $html .= '</div>';
     } elseif ($name === 'wall-tile') {
         // One photograph in a wall. The page renderer and the endless-scroll
         // JSON endpoint both build their tiles here, so a tile fetched on
