@@ -66,14 +66,16 @@ require_once __DIR__ . '/alt-text.php';
 class SnapSmack {
     private $pdo;
     private $config = [];
+    private bool $preferPostPhotoDerivative = false;
 
     public function __construct(
         $pdo,
         private bool $adminPreview = false,
         private ?array $previewMosaic = null,
-        private bool $preferPostPhotoDerivative = false
+        bool $preferPostPhotoDerivative = false
     ) {
         $this->pdo = $pdo;
+        $this->preferPostPhotoDerivative = $preferPostPhotoDerivative;
         $this->loadConfig();
     }
 
