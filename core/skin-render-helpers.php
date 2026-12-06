@@ -1735,7 +1735,9 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
             }
             $lines = array_values(array_filter([implode(' &middot; ', $line1), implode(' &middot; ', $line2)],
                 static fn(string $line): bool => $line !== ''));
-            $html = $card . '<div class="footer-credit"><p>' . implode('<br>', $lines) . '</p></div>';
+            // footer-metadata-bar kept: it marks the real shared footer, which
+            // the every-skin regression requires on every page.
+            $html = $card . '<div class="footer-metadata-bar footer-credit"><p>' . implode('<br>', $lines) . '</p></div>';
         } else {
             $html = $card . '<div class="footer-metadata-bar"><p>' . implode(' <span class="sep">|</span> ', $parts) . '</p></div>';
         }

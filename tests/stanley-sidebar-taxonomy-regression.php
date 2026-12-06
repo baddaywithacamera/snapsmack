@@ -271,7 +271,7 @@ $footerFor = static function (array $extra) use ($render, $full, $manifest): DOM
 };
 $fw = $footerFor([]);
 $footerHtml = (string)$fw->document->saveHTML($fw->query("//footer[@id='stanley-footer']")->item(0));
-$lines = array_map('trim', explode('<br>', (string)preg_replace('#^.*?<div class="footer-credit"><p>(.*?)</p>.*$#s', '$1', $footerHtml)));
+$lines = array_map('trim', explode('<br>', (string)preg_replace('#^.*?<div class="footer-metadata-bar footer-credit"><p>(.*?)</p>.*$#s', '$1', $footerHtml)));
 $plain = static fn(string $h): string => trim(html_entity_decode(strip_tags($h), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 $check('footer line 1: the copyright holder, then "{site} is proudly powered by SNAPSMACK", linked',
     count($lines) === 2
@@ -286,7 +286,8 @@ $check('THE FAULT: nothing is printed twice -- one "powered by", one RSS link, o
     && $fw->query("//footer[@id='stanley-footer']//a[contains(@href,'rss')]")->length === 1
     && substr_count($plain($footerHtml), '©') === 1
     && $fw->query("//p[contains(@class,'stanley-powered') or contains(@class,'stanley-feeds')]")->length === 0
-    && $fw->query("//footer[@id='stanley-footer']//div[contains(@class,'footer-metadata-bar')]")->length === 0);
+    && $fw->query("//footer[@id='stanley-footer']//span[contains(@class,'sep')]")->length === 0
+    && $fw->query("//footer[@id='stanley-footer']//div[contains(@class,'footer-metadata-bar')]")->length === 1);
 $check('the h-card identity that fediverse and IndieWeb readers parse is kept',
     $fw->query("//footer[@id='stanley-footer']//span[contains(@class,'h-card')]/data[contains(@class,'p-name')][@value='Fixture']")->length === 1);
 $fwOff = $footerFor(['footer_slot_powered' => 'off', 'footer_slot_theme' => 'custom', 'footer_slot_theme_custom' => 'Kubrick, after Michael Heilemann',
