@@ -28,7 +28,7 @@ function ok(cond, msg) { if (cond) { console.log('ok: ' + msg); } else { fails++
 function makeEl(rect, cls) {
     return {
         className: cls || 'thumb-link',
-        style: {},
+        style: { removeProperty: function (key) { delete this[key]; } },
         dataset: {},
         getBoundingClientRect: function () { return rect; },
     };
@@ -45,21 +45,24 @@ function run(opts) {
         { id: 'D', top: 100, left: 100 },
         { id: 'B', top: 0, left: 100 },
     ];
+    let now = 0;
     const els = itemDefs.map(function (d) {
-        const el = makeEl({ top: d.top, left: d.left });
+        const el = makeEl({ top: d.top, left: d.left, bottom: d.top + 80 });
+        const thumbnail = { get complete() { return now >= (opts.readyAt ?? 0); } };
+        el.querySelector = () => thumbnail;
         el._id = d.id;
         return el;
     });
-    const grid = { querySelectorAll: function () { return els; } };
+    const grid = { getClientRects: () => [{}], querySelectorAll: () => els };
 
     const timers = [];
     const rafs = [];
     const htmlClasses = [];
     const bodyClass = [opts.archive ? 'archive-page' : '', opts.skin || ''].join(' ');
 
-    const win = {};
+    const win = { innerHeight: 768 };
     win.matchMedia = function () { return { matches: !!opts.reduced }; };
-    win.setTimeout = function (fn, delay) { timers.push({ fn: fn, delay: delay }); return timers.length; };
+    win.setTimeout = function (fn, delay) { timers.push({ fn: fn, delay: now + delay, ran: false }); return timers.length; };
     win.requestAnimationFrame = function (fn) { rafs.push(fn); };
     if (opts.ssMotionAllowed !== undefined) { win.ssMotion = { allowed: opts.ssMotionAllowed }; }
 
@@ -67,26 +70,38 @@ function run(opts) {
         readyState: 'complete',
         body: { className: bodyClass },
         documentElement: { classList: { add: function (c) { htmlClasses.push(c); } } },
-        querySelector: function () { return (opts.hasGrid === false) ? null : grid; },
+        querySelectorAll: () => opts.hasGrid === false ? [] : [grid],
         addEventListener: function () {},
     };
 
-    const sandbox = { window: win, document: doc };
+    const sandbox = { window: win, document: doc, performance: { now: () => now } };
     sandbox.window.document = doc;
     vm.runInNewContext(SRC, sandbox);
 
     // Flush the rAF (start -> hide -> rAF(run)), then the timers in delay order,
     // recording which tile is revealed at each step (opacity flips to '1').
     const revealOrder = [];
+    let firstRevealAt = null;
     function recordReveals() {
         els.forEach(function (el) {
-            if (el.style.opacity === '1' && !el._recorded) { el._recorded = true; revealOrder.push(el._id); }
+            if (el.style.opacity === '1' && !el._recorded) {
+                firstRevealAt ??= now;
+                el._recorded = true;
+                revealOrder.push(el._id);
+            }
         });
     }
     rafs.forEach(function (fn) { fn(); });
-    timers.slice().sort(function (a, b) { return a.delay - b.delay; }).forEach(function (t) { t.fn(); recordReveals(); });
+    for (let step = 0; step < 100; step++) {
+        const next = timers.filter(timer => !timer.ran).sort((a, b) => a.delay - b.delay)[0];
+        if (!next) break;
+        now = next.delay;
+        next.ran = true;
+        next.fn();
+        recordReveals();
+    }
 
-    return { els: els, htmlClasses: htmlClasses, revealOrder: revealOrder, timers: timers };
+    return { els, htmlClasses, revealOrder, timers, firstRevealAt };
 }
 
 // ---- FAIL-SAFE: not eligible => tiles never touched ----
@@ -126,6 +141,13 @@ ok(untouched(run({ items: [{ id: 'A', top: 0, left: 0 }] })), 'single tile: noth
     last.fn();
     ok(r.els.every(function (el) { return el.style.opacity === '1'; }), 'safety net alone reveals every tile');
 })();
+
+const delayed = run({ readyAt: 300 });
+ok(delayed.firstRevealAt >= 300 && delayed.revealOrder.join('') === 'ABCD',
+    'waits for visible thumbnails, then keeps row-major order');
+const timeout = run({ readyAt: Infinity });
+ok(untouched(timeout) && timeout.firstRevealAt === null && Math.max(...timeout.timers.map(timer => timer.delay)) <= 1200,
+    'a stalled thumbnail releases the grid without animation by the deadline');
 
 if (fails) { console.error('\n' + fails + ' assertion(s) FAILED'); process.exit(1); }
 console.log('\narchive cascade engine: all checks passed');
