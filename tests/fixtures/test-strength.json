@@ -3702,10 +3702,18 @@
         "predicates": 10,
         "thresholds": []
     },
-    "stanley-sidebar-taxonomy-regression.php": {
-        "assertions": 67,
-        "predicates": 18,
+    "stanley-post-meta-regression.php": {
+        "assertions": 13,
+        "predicates": 3,
         "thresholds": [
+            2
+        ]
+    },
+    "stanley-sidebar-taxonomy-regression.php": {
+        "assertions": 69,
+        "predicates": 24,
+        "thresholds": [
+            2,
             2,
             2,
             3,

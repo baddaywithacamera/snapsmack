@@ -257,18 +257,45 @@ $check('Blogroll prints five linked titles and "see the rest"',
 $check('Meta prints its links, without counts',
     $text($w, "//nav[h2='Meta']/ul/li[1]") === 'Entries RSS' && $w->query("//nav[h2='Meta']//a[@href='https://flickr.com/x']")->length === 1);
 
-// --- the Kubrick footer lines, above the existing footer items --------------------
-$footerText = trim(preg_replace('/\s+/', ' ', (string)$w->query("//footer[@id='stanley-footer']")->item(0)?->textContent));
-$check('footer line 1: "{site name} is proudly powered by SNAPSMACK", linked to snapsmack.ca',
-    $text($w, "//footer[@id='stanley-footer']//p[contains(@class,'stanley-powered')]") === 'Fixture is proudly powered by SNAPSMACK'
-    && $w->query("//p[contains(@class,'stanley-powered')]/a[@href='https://snapsmack.ca'][.='SNAPSMACK']")->length === 1);
-$check('footer line 2: "Entries (RSS)." only -- SNAPSMACK has no comments feed, so none is faked',
-    $w->query("//p[contains(@class,'stanley-feeds')]/a[@href='/rss'][.='Entries (RSS)']")->length === 1
-    && !str_contains($footerText, 'Comments (RSS)'));
-$check('the two lines come first, then the existing footer, which is kept (reordered, not deleted)',
-    $w->query("//div[@id='footer']/*[1][contains(@class,'stanley-powered')]")->length === 1
-    && $w->query("//div[@id='footer']/*[2][contains(@class,'stanley-feeds')]")->length === 1
-    && str_contains($footerText, '© 2026 Fixture'));
+// --- ONE merged footer, nothing printed twice (Sean, PM 13719/13720) ---------------
+// 0.3.4 printed its own "proudly powered by" and "Entries (RSS)" lines ABOVE the
+// shared footer, whose line already carried POWERED BY and RSS, so both showed
+// twice on someshitifound. Now the shared footer, from the real footer settings,
+// is set as Kubrick's two lines. The footer data below is
+// snapsmack_prepare_public_footer()'s, not a hand-built array.
+$footerFor = static function (array $extra) use ($render, $full, $manifest): DOMXPath {
+    $settings = $extra + ['site_name' => 'Fixture', 'footer_copyright_holder' => 'Sean D. McCormick',
+        'site_email' => 'owner@example.test', 'active_skin' => 'stanley'];
+    return $render(['tagline' => 't', 'site_description' => '', 'sidebar' => $full,
+        'footer' => snapsmack_prepare_public_footer($settings, $manifest('stanley'))]);
+};
+$fw = $footerFor([]);
+$footerHtml = (string)$fw->document->saveHTML($fw->query("//footer[@id='stanley-footer']")->item(0));
+$lines = array_map('trim', explode('<br>', (string)preg_replace('#^.*?<div class="footer-credit"><p>(.*?)</p>.*$#s', '$1', $footerHtml)));
+$plain = static fn(string $h): string => trim(html_entity_decode(strip_tags($h), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+$check('footer line 1: the copyright holder, then "{site} is proudly powered by SNAPSMACK", linked',
+    count($lines) === 2
+    && preg_match('/^© \d{4} Sean D\. McCormick · Fixture is proudly powered by SNAPSMACK/u', $plain($lines[0])) === 1
+    && $fw->query("//footer[@id='stanley-footer']//a[@href='https://snapsmack.ca'][.='SNAPSMACK']")->length === 1);
+$check('footer line 2: "Entries (RSS)." then EMAIL and THEME -- no comments feed exists, so none is named',
+    preg_match('/^Entries \(RSS\)\. · EMAIL: .+ · THEME: STANLEY$/u', $plain($lines[1] ?? '')) === 1
+    && $fw->query("//footer[@id='stanley-footer']//a[@href='/rss'][.='Entries (RSS)']")->length === 1
+    && !str_contains($footerHtml, 'Comments (RSS)'));
+$check('THE FAULT: nothing is printed twice -- one "powered by", one RSS link, one copyright',
+    substr_count(strtolower($plain($footerHtml)), 'powered by') === 1
+    && $fw->query("//footer[@id='stanley-footer']//a[contains(@href,'rss')]")->length === 1
+    && substr_count($plain($footerHtml), '©') === 1
+    && $fw->query("//p[contains(@class,'stanley-powered') or contains(@class,'stanley-feeds')]")->length === 0
+    && $fw->query("//footer[@id='stanley-footer']//div[contains(@class,'footer-metadata-bar')]")->length === 0);
+$check('the h-card identity that fediverse and IndieWeb readers parse is kept',
+    $fw->query("//footer[@id='stanley-footer']//span[contains(@class,'h-card')]/data[contains(@class,'p-name')][@value='Fixture']")->length === 1);
+$fwOff = $footerFor(['footer_slot_powered' => 'off', 'footer_slot_theme' => 'custom', 'footer_slot_theme_custom' => 'Kubrick, after Michael Heilemann',
+                     'privacy_policy_enabled' => '1', 'privacy_policy_title' => 'Privacy']);
+$offText = $plain((string)$fwOff->document->saveHTML($fwOff->query("//footer[@id='stanley-footer']")->item(0)));
+$check('the footer settings still work: powered-by off removes it, a custom theme text and the privacy link appear',
+    !str_contains(strtolower($offText), 'powered by')
+    && str_contains($offText, 'Kubrick, after Michael Heilemann') && !str_contains($offText, 'THEME: STANLEY')
+    && $fwOff->query("//footer[@id='stanley-footer']//a[.='Privacy']")->length === 1);
 
 // --- TURDPRESS: the Meta "Log in" target ------------------------------------------
 // SS-1788 (Sean, 4 Dec 2026: a skin's features ship in the skin, not core).
