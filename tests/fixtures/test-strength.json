@@ -2245,6 +2245,16 @@
         "predicates": 23,
         "thresholds": []
     },
+    "new-horizon-archive-paging-browser.cjs": {
+        "assertions": 15,
+        "predicates": 4,
+        "thresholds": [
+            3,
+            3,
+            6,
+            10
+        ]
+    },
     "new-horizon-variant-regression.php": {
         "assertions": 2,
         "predicates": 3,
