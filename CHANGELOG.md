@@ -17,6 +17,7 @@
 - **TILEZ missing pages.** Missing posts and unsupported standalone photo URLs return the skin's complete 404 page. (SS-1838)
 - **Archive masonry image size.** The saved choice of medium thumbnails or original files now applies to strict photo archives, including images loaded while scrolling. ONYX keeps the selected archive layout on load. (SS-1013)
 - **ALFRED archive titles.** Always Visible shows photo titles without hovering. (SS-1166)
+- **IMPACT PRINTER 2.1.32.** The scrollbar stays visible in neutral grey when no paper variant is selected. (SS-1670)
 
 ## 0.7.1021D — opened
 
