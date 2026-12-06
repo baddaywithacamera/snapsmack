@@ -527,7 +527,75 @@
             updatePreview();
         };
 
+        // SS-1796 piece 3: MOVE THIS IMAGE EARLIER / LATER, copied from COLD
+        // SNAP's move_preview_row (mode_take.py:2326): the photo trades places
+        // with its neighbour in the order, one step, never past either end.
+        window.movePreviewTile = function (index, delta) {
+            var target = index + (Number(delta) > 0 ? 1 : -1);
+            if (index < 0 || index >= selectedIds.length || target < 0 || target >= selectedIds.length) return;
+            var held = selectedIds[index];
+            selectedIds[index] = selectedIds[target];
+            selectedIds[target] = held;
+            renderSelected();
+            updatePreview();
+        };
+
+        // The right-click menu on a preview tile: COLD SNAP's own commands and
+        // labels, each enabled under COLD SNAP's own condition
+        // (canvas.py add_mosaic_photo_actions). Only the commands this editor
+        // has so far are listed.
+        var tileMenu = null;
+        function closeTileMenu() {
+            if (tileMenu) { tileMenu.remove(); tileMenu = null; }
+        }
+        function openTileMenu(event, index) {
+            closeTileMenu();
+            var count = selectedIds.length;
+            tileMenu = document.createElement('div');
+            tileMenu.className = 'mosaic-tile-menu';
+            tileMenu.setAttribute('role', 'menu');
+            [
+                ['Move this image earlier', index > 0, function () { window.movePreviewTile(index, -1); }],
+                ['Move this image later', index < count - 1, function () { window.movePreviewTile(index, 1); }],
+                ['Make larger', count > 1, function () { window.resizePreviewTile(index, 1); }],
+                ['Make smaller', count > 1, function () { window.resizePreviewTile(index, -1); }],
+                ['Exclude this image', count > 1, function () { window.removeAsset(index); }]
+            ].forEach(function (spec) {
+                var item = document.createElement('button');
+                item.type = 'button';
+                item.setAttribute('role', 'menuitem');
+                item.textContent = spec[0];
+                item.disabled = !spec[1];
+                item.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    closeTileMenu();
+                    spec[2]();
+                });
+                tileMenu.appendChild(item);
+            });
+            document.body.appendChild(tileMenu);
+            tileMenu.style.left = Math.min(event.pageX, window.scrollX + window.innerWidth - tileMenu.offsetWidth - 8) + 'px';
+            tileMenu.style.top = event.pageY + 'px';
+            var first = tileMenu.querySelector('button:not([disabled])');
+            if (first) first.focus();
+        }
+        document.addEventListener('pointerdown', function (event) {
+            if (tileMenu && !tileMenu.contains(event.target)) closeTileMenu();
+        });
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') closeTileMenu();
+        });
+
         function bindPreviewEdits(container) {
+            container.addEventListener('contextmenu', function (event) {
+                var tile = previewTile(event);
+                if (!tile) return;
+                var index = selectedIndex(tile);
+                if (index === -1) return;
+                event.preventDefault();
+                openTileMenu(event, index);
+            });
             var sourceTile = null;
             container.addEventListener('pointerdown', function (event) {
                 sourceTile = event.button === 0 && !event.altKey && !event.target.closest('button')
