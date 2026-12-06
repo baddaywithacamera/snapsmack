@@ -1874,4 +1874,38 @@ CREATE TABLE IF NOT EXISTS `snap_alternates` (
   UNIQUE KEY `uq_alternate` (`entity_type`, `entity_key`, `field`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Long-form interactions use snap_posts IDs, independently of photograph IDs.
+CREATE TABLE IF NOT EXISTS `snap_post_comments` (
+  `id`           int unsigned NOT NULL AUTO_INCREMENT,
+  `post_id`      int          NOT NULL,
+  `user_id`      int unsigned NULL DEFAULT NULL,
+  `guest_name`   varchar(100) COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL,
+  `guest_email`  varchar(200) COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL,
+  `guest_url`    varchar(500) COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL,
+  `comment_text` text         COLLATE utf8mb4_unicode_ci NOT NULL,
+  `status`       enum('visible','hidden','deleted') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'visible',
+  `ip`           varchar(45)  COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL,
+  `fp_hash`      varchar(64)  COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL COMMENT 'SHA-256 browser fingerprint',
+  `tfidf_vector` text COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at`   datetime     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `edited_at`    datetime     DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_post_status` (`post_id`, `status`),
+  KEY `idx_fp_hash` (`fp_hash`),
+  CONSTRAINT `fk_post_comments_post` FOREIGN KEY (`post_id`) REFERENCES `snap_posts` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `snap_post_likes` (
+  `id`         int unsigned NOT NULL AUTO_INCREMENT,
+  `post_id`    int          NOT NULL,
+  `user_id`    int unsigned DEFAULT NULL,
+  `guest_hash` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_post_user` (`post_id`, `user_id`),
+  UNIQUE KEY `uq_post_guest` (`post_id`, `guest_hash`),
+  KEY `idx_user_id` (`user_id`),
+  CONSTRAINT `fk_post_likes_post` FOREIGN KEY (`post_id`) REFERENCES `snap_posts` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ===== SNAPSMACK EOF =====

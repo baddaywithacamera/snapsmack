@@ -45,10 +45,13 @@ if (isset($_POST['action']) && $_POST['action'] === 'export') {
         echo "-- SnapSmack Backup Service\n-- Type: " . strtoupper($type) . "\n-- Version: " . SNAPSMACK_VERSION . "\n-- Date: " . date('Y-m-d H:i:s') . "\n\n";
         flush();
 
+        echo "SET FOREIGN_KEY_CHECKS=0;\n\n";
+
         // Discover all tables dynamically — no hardcoded list that goes stale.
         $tables = $pdo->query("SHOW TABLES")->fetchAll(PDO::FETCH_COLUMN);
         sort($tables);
 
+        $buffered_query = class_exists(\Pdo\Mysql::class) ? \Pdo\Mysql::ATTR_USE_BUFFERED_QUERY : PDO::MYSQL_ATTR_USE_BUFFERED_QUERY;
         foreach ($tables as $table) {
             try {
                 $res = $pdo->query("SHOW CREATE TABLE `{$table}`")->fetch(PDO::FETCH_ASSOC);
@@ -66,7 +69,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'export') {
                 // Unbuffered result set: rows are pulled one at a time from the server
                 // rather than fetchAll()'d into a PHP array. Must be fully consumed
                 // before the next query on this connection, which the loop does.
-                $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
+                $pdo->setAttribute($buffered_query, false);
                 $stmt = $pdo->query("SELECT * FROM `{$table}`");
                 $n = 0;
                 foreach ($stmt as $row) {
@@ -76,11 +79,12 @@ if (isset($_POST['action']) && $_POST['action'] === 'export') {
                     if ((++$n % 1000) === 0) { flush(); }   // push to client, keep the output buffer from growing
                 }
                 $stmt->closeCursor();
-                $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, true);
+                $pdo->setAttribute($buffered_query, true);
                 echo "\n";
                 flush();
             }
         }
+        echo "SET FOREIGN_KEY_CHECKS=1;\n";
         exit;
     }
 

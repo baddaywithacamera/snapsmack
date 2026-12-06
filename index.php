@@ -407,7 +407,16 @@ try {
                     snapsmack_assets_required_by_content($_smacktalk)
                 );
                 $_smacktalk['navigation'] = $skin_view['navigation'] ?? [];
-                if (in_array('smack-tile-like', (array)($_active_manifest['require_scripts'] ?? []), true)) {
+                if (($_smacktalk['kind'] ?? '') === 'single' && empty($_smacktalk['preview'])) {
+                    require_once __DIR__ . '/core/tile-like-control.php';
+                    if (snap_tile_like_enabled($settings)) {
+                        snap_tile_like_session();
+                    }
+                    header('Cache-Control: private, no-store', true);
+                    $_smacktalk['community'] = snapsmack_public_community_block(
+                        $pdo, $settings, $_smacktalk['post'], $_active_manifest, true
+                    );
+                } elseif (in_array('smack-tile-like', (array)($_active_manifest['require_scripts'] ?? []), true)) {
                     require_once __DIR__ . '/core/tile-like-control.php';
                     $_smacktalk = snap_smacktalk_tile_likes($pdo, $settings, $_smacktalk);
                 }
