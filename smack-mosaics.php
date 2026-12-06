@@ -202,6 +202,17 @@ if ($is_ajax && $_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['action']
         $json_ids = json_encode(array_values($asset_ids));
         $json_focus = json_encode(is_array($focus) ? $focus : new stdClass());
 
+        // SS-1796 piece 7: TILE SIZES AND MIRRORED SECTIONS, which COLD SNAP has
+        // always saved and this editor never could. Checked by the validator
+        // the desktop's route uses; see core/mosaic-contract.php. null means
+        // the request did not send them, and the stored values stay as they are.
+        require_once __DIR__ . '/core/mosaic-contract.php';
+        $arrangement = snapsmack_mosaic_editor_arrangement($pdo, $_POST, $asset_ids, $layout, $id);
+        if (isset($arrangement['error'])) {
+            echo json_encode(['ok' => false, 'error' => $arrangement['error']]);
+            exit;
+        }
+
         if ($_POST['action'] === 'preview_mosaic') {
             require_once __DIR__ . '/core/parser.php';
             require_once __DIR__ . '/core/admin-content-preview.php';
@@ -214,7 +225,7 @@ if ($is_ajax && $_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['action']
             $mosaic = array_replace(['gallery_shuffle' => 0], $mosaic, [
                 'asset_ids' => $json_ids, 'focus_positions' => $json_focus,
                 'gap' => $gap, 'emphasis' => $emphasis, 'layout' => $layout,
-            ]);
+            ], $arrangement ?? []);
             try {
                 $html = snapsmack_admin_content_preview($pdo, $settings, [
                     'preview_kind' => 'post', 'title' => $title,
@@ -245,6 +256,8 @@ if ($is_ajax && $_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['action']
             $id = (int)$pdo->lastInsertId();
             snapsmack_mosaic_save_token_remember($_SESSION, $save_token, $id);
         }
+
+        if ($arrangement !== null) snapsmack_mosaic_editor_store_arrangement($pdo, $id, $arrangement);
 
         echo json_encode(['ok' => true, 'id' => $id, 'shortcode' => '[mosaic:' . $id . ']']);
         exit;
@@ -517,7 +530,7 @@ include 'core/sidebar.php';
     <div class="box mt-20">
         <div class="lens-input-wrapper">
             <label>LIVE PREVIEW</label>
-            <div class="mosaic-preview-hint">Drag a tile onto another to swap them. Alt-drag a cropped photo to reposition it.</div>
+            <div class="mosaic-preview-hint">Drag a tile onto another to swap them. + and − on a tile make it larger or smaller. Alt-drag a cropped photo to reposition it.</div>
             <p id="mosaic-preview-status" class="dim" role="status"></p>
             <div class="mosaic-preview-wrap" id="mosaic-preview-wrap">
                 <div id="mosaic-preview" class="snap-mosaic">
@@ -541,6 +554,8 @@ include 'core/sidebar.php';
         data-post-id="<?php echo (int)($bucket_post_id ?? 0); ?>"
         data-selected-ids="<?php echo htmlspecialchars(json_encode($mosaic_ids), ENT_QUOTES, 'UTF-8'); ?>"
         data-focus-positions="<?php echo htmlspecialchars(json_encode($mosaic_focus), ENT_QUOTES, 'UTF-8'); ?>"
+        data-mosaic-weights="<?php echo htmlspecialchars(json_encode((object)($editing ? (json_decode((string)($editing['mosaic_weights'] ?? ''), true) ?: []) : [])), ENT_QUOTES, 'UTF-8'); ?>"
+        data-mosaic-mirrors="<?php echo htmlspecialchars(json_encode(array_values($editing ? (json_decode((string)($editing['mosaic_mirrors'] ?? ''), true) ?: []) : [])), ENT_QUOTES, 'UTF-8'); ?>"
         defer></script>
 
 <?php else: ?>

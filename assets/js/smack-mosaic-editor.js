@@ -8,6 +8,18 @@
         var mosaicId      = Number(settings.mosaicId);
         var selectedIds   = JSON.parse(settings.selectedIds).map(Number);
         var focusPositions = JSON.parse(settings.focusPositions);
+        // SS-1796: COLD SNAP arranges with a size weight per photo and with
+        // mirrored sections, not only the order (mode_take.py weights_by_idx and
+        // mirrored_groups). Kept here the same way: weights by image ID (-1, 1
+        // or 2; no entry is the normal size), mirrors as lists of image IDs.
+        var mosaicWeights = {};
+        var storedWeights = JSON.parse(settings.mosaicWeights || '{}') || {};
+        Object.keys(storedWeights).forEach(function (id) {
+            var w = Number(storedWeights[id]);
+            if (w === -1 || w === 1 || w === 2) mosaicWeights[String(Number(id))] = w;
+        });
+        var mirroredGroups = (JSON.parse(settings.mosaicMirrors || '[]') || []).filter(Array.isArray)
+            .map(function (group) { return group.map(Number); });
         var allAssets     = {};   // id → {id, asset_name, asset_path}
         var pickerOrder   = [];   // ids in the order the server returned them
         var lastPickIndex = null; // anchor for shift-click range selection
@@ -312,15 +324,44 @@
             return document.getElementById('mosaic-layout').value;
         }
 
+        // The weights of the photos still in the mosaic, keyed by image ID.
+        function currentWeights() {
+            var out = {};
+            selectedIds.forEach(function (id) {
+                var w = mosaicWeights[String(id)];
+                if (w === -1 || w === 1 || w === 2) out[String(id)] = w;
+            });
+            return out;
+        }
+
+        // The mirrored groups that are still a contiguous run of the current
+        // order, as COLD SNAP's mirror_positions (mode_take.py:2144) sends
+        // them; a group broken up by a swap is not sent. The site refuses
+        // mirrors on a plain columns, rows, square, masonry or one-column
+        // layout without sized tiles (core/mosaic-contract.php), so none are
+        // sent there.
+        function currentMirrors(weights) {
+            var plain = ['columns', 'rows', 'square', 'masonry', 'one-column'].indexOf(currentLayout()) !== -1;
+            if (plain && !Object.keys(weights).length) return [];
+            return mirroredGroups.filter(function (group) {
+                var start = selectedIds.indexOf(group[0]);
+                if (start === -1 || group.length < 2) return false;
+                return group.every(function (id, i) { return selectedIds[start + i] === id; });
+            });
+        }
+
         function mosaicFields() {
             var gap = parseInt(document.getElementById('mosaic-gap').value, 10);
+            var weights = currentWeights();
             return {
                 title: document.getElementById('mosaic-title').value.trim() || 'Untitled Mosaic',
                 asset_ids: JSON.stringify(selectedIds),
                 focus_positions: JSON.stringify(focusPositions),
                 gap: Number.isFinite(gap) ? Math.max(0, Math.min(20, gap)) : 4,
                 emphasis: document.getElementById('mosaic-emphasis').value,
-                layout: currentLayout()
+                layout: currentLayout(),
+                mosaic_weights: JSON.stringify(weights),
+                mosaic_mirrors: JSON.stringify(currentMirrors(weights))
             };
         }
 
@@ -429,6 +470,20 @@
                 remove.setAttribute('aria-label', 'Remove photo from mosaic');
                 remove.textContent = '×';
                 tile.appendChild(remove);
+                // COLD SNAP's own labels, as buttons so nothing depends on a
+                // precise drag (design 13010).
+                if (selectedIds.length > 1) {
+                    [['1', 'Make larger', '+'], ['-1', 'Make smaller', '−']].forEach(function (spec) {
+                        var size = document.createElement('button');
+                        size.type = 'button';
+                        size.className = 'mosaic-preview-size mosaic-preview-size--' + (spec[0] === '1' ? 'larger' : 'smaller');
+                        size.dataset.step = spec[0];
+                        size.setAttribute('aria-label', spec[1]);
+                        size.title = spec[1];
+                        size.textContent = spec[2];
+                        tile.appendChild(size);
+                    });
+                }
             });
         }
 
@@ -459,6 +514,19 @@
             updatePreview();
         };
 
+        // SS-1796 piece 2: MAKE LARGER / MAKE SMALLER, copied from COLD SNAP's
+        // resize_preview_row (mode_take.py:2365): one step up or down through
+        // -1, normal, 1, 2, clamped at both ends; offered whenever the mosaic
+        // has more than one photo (canvas.py add_mosaic_photo_actions).
+        window.resizePreviewTile = function (index, direction) {
+            if (index < 0 || index >= selectedIds.length || selectedIds.length < 2) return;
+            var id = String(selectedIds[index]);
+            var next = Math.max(-1, Math.min(2, (mosaicWeights[id] || 0) + (Number(direction) > 0 ? 1 : -1)));
+            if (next === 0) delete mosaicWeights[id];
+            else mosaicWeights[id] = next;
+            updatePreview();
+        };
+
         function bindPreviewEdits(container) {
             var sourceTile = null;
             container.addEventListener('pointerdown', function (event) {
@@ -474,6 +542,11 @@
             });
             container.addEventListener('click', function (event) {
                 event.preventDefault();
+                var size = event.target.closest('.mosaic-preview-size');
+                if (size) {
+                    window.resizePreviewTile(selectedIndex(previewTile(event)), Number(size.dataset.step));
+                    return;
+                }
                 if (!event.target.closest('.mosaic-preview-remove')) return;
                 var index = selectedIndex(previewTile(event));
                 if (index !== -1) window.removeAsset(index);
