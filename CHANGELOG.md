@@ -11,6 +11,10 @@
 # SnapSmack Changelog
 ## Unreleased
 
+## 0.7.1028D — opened
+
+- Make the default Other Side rewrite remove profanity and preserve links, photos and smackcodes. Custom prompts are retained.
+
 ## 0.7.1027D — opened
 
 - Add a public search response for keyless texture lookup in SNAP SLAPPER.
