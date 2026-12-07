@@ -10,8 +10,8 @@
  * Missing or different = truncated/corrupted. Restore before saving.
  */
 
-$page_title       = 'OI MATE! — Contact | Free photoblog software';
-$page_description = 'Get in touch with Sean McCormick about SnapSmack.';
+$page_title       = 'OI MATE! Contact | Free photoblog software';
+$page_description = 'Get in touch with Sean McCormick about SNAPSMACK.';
 $page_og_url      = 'https://snapsmack.ca/oi.php';
 $nav_active       = 'oi';
 $page_css = <<<'CSS'
@@ -66,7 +66,7 @@ include __DIR__ . '/includes/header.php';
     <div class="page-header">
         <div class="wrap">
             <h1>OI MATE!</h1>
-            <p class="lede">Get in touch with Sean about SnapSmack</p>
+            <p class="lede">Get in touch with Sean about SNAPSMACK</p>
         </div>
     </div>
 
@@ -75,11 +75,11 @@ include __DIR__ . '/includes/header.php';
             <div class="content">
                 <h2>Let's Chat</h2>
                 <img src="<?php echo htmlspecialchars(ss_site_image_url('img/sean-paddleboard.jpg')); ?>" alt="Sean on a paddleboard" style="width: 100%; display: block; margin-bottom: 1.5em;" width="1950" height="1300" loading="lazy">
-                <p>Got questions about SnapSmack? Just want to say hello? Reach out using any of the methods below.</p>
+                <p>Got questions about SNAPSMACK? Just want to say hello? Reach out using any of the methods below.</p>
 
                 <div class="contact-card">
                     <h3>Sean McCormick</h3>
-                    <div class="title">SnapSmack Creator</div>
+                    <div class="title">SNAPSMACK Creator</div>
 
                     <div class="contact-info">
                         <label>Email</label>

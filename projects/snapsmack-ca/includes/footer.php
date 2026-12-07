@@ -95,8 +95,8 @@
 <aside class="site-discovery" aria-labelledby="site-discovery-title">
     <div class="wrap">
         <p class="site-discovery-kicker">Keep exploring</p>
-        <h2 id="site-discovery-title">Find your way into SnapSmack.</h2>
-        <nav class="footer-discovery" aria-label="Explore SnapSmack">
+        <h2 id="site-discovery-title">Find your way into SNAPSMACK.</h2>
+        <nav class="footer-discovery" aria-label="Explore SNAPSMACK">
             <a href="instagram-alternative.php"><strong>Leave Instagram</strong><span>Keep the feed. Lose the landlord.</span></a>
             <a href="flickr-alternative.php"><strong>Move beyond Flickr</strong><span>Your archive, under your domain.</span></a>
             <a href="self-hosted-photography.php"><strong>Host it yourself</strong><span>Own the files, database, and future.</span></a>

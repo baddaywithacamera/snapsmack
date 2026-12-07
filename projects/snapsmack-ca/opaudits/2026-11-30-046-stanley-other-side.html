@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- SNAPSMACK_EOF_HEADER: preserve the final SNAPSMACK EOF comment. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OPAUDIT 046 · STANLEY behaviour lost during the presentation migration</title>
+<link rel="stylesheet" href="_report.css">
+</head>
+<body>
+<p class="doc-kicker">SnapSmack Operability Audit</p>
+<h1>OPAUDIT 046 · STANLEY behaviour lost during the presentation migration</h1>
+<p>November 30, 2026</p>
+<h2>What the owner found</h2>
+<p>On 30 November Sean reported that an established STANLEY behaviour had stopped working. He had asked for a skin conversion and had not requested its removal.</p>
+<p>On September 28, 2026 local time (September 29 UTC), an AI agent used commit 300fbff7 to convert ALFRED, STANLEY, TILEZ and WRITING WITH IMPACT to the strict presentation runtime. It removed the executable skin headers and moved the four layouts to a common SMACKTALK renderer. The conversion dropped the markup and styles that the behaviour depended on.</p>
+<h2>What broke</h2>
+<p>The common layout omitted the original skin hooks. The associated assets were still in the source tree, but the rendered page no longer connected them.</p>
+<h2>Release and reach</h2>
+<p>300fbff7 and the shipping e83e82a8 have the same STANLEY patch ID. 0.7.772D still carries the old header and meta, while the publicly tagged 0.7.773D (September 29, 82c37bc, STANLEY manifest 1.1.1) ships the strict layout with both files removed. The loss was present for 62 days between that release date and the November 30 verified repair candidate. Release and live deployment of the repair are pending, so this is the time to a verified source fix. Later releases restored some STANLEY structure, including the page wrapper, sidebar states, header media and title, while the behaviour was still absent in 0.7.991D. A read-only inventory found no STANLEY setting on 31 checked production databases. An installation outside that inventory and individual historical site update dates were not checked. <a href="https://github.com/baddaywithacamera/snapsmack/releases/tag/v0.7.773D">First public release tag</a>.</p>
+<h2>What the four skins lost</h2>
+<p>These compare the old header/meta to the rendered contract at 300fbff7. They describe the historical conversion, including pieces that later work restored.</p>
+<ul>
+<li>ALFRED — header 125–137 and 177–239 lost .navigation/.section-inner/.main-menu, the nested menu item hook .menu-item-has-children, the nav toggle and three bar spans, mobile menu and drawer classes, separately placed header image, .header, .custom-logo-link/.blog-logo/.custom-logo, and .blog-title/.blog-description. Generic title/tagline replaced their roles. The explicit Font Awesome and fonts.css links disappeared (meta 28–29).</li>
+<li>STANLEY lost the sidebar and page wrappers, banner and hero markup, site identity and the behaviour described above. Later releases restored some of the structure.</li>
+<li>TILEZ — header 46–111 lost .header/.section-inner and data-sticky-header=false, .custom-logo-link/.blog-logo/.custom-logo, .blog-title/.blog-description, .navigation/.main-menu, .tilez-icon-nav with Home/About/Blogroll, .tilez-nav-search details and .tilez-nav-search-panel with the search input ID/label/placeholder, mobile .nav-toggle with initial expanded state, its bars, the .mobile-navigation/.mobile-menu, and the separately placed header image. Font Awesome and fonts.css disappeared (meta 28–29). Generic primary navigation remained.</li>
+<li>WRITING WITH IMPACT — header 21, 78, 102–119 lost .has-children, #wwi-page with paper-plain/paper-greenbar and sidebar-state classes, #wwi-header, .wwi-header-image, .wwi-logo-link/.wwi-logo, .wwi-title/.wwi-tagline and #wwi-wrapper/#wwi-content. Meta selected the Tiny5 and DotMatrix font family allowlist before invoking the common head, which this new layout did not invoke. It had no separate skin-meta stylesheet link besides the shared path.</li>
+<li>All four still loaded their main stylesheet. The direct core/meta path providing SEO/head assets and generated customization CSS was absent in the first strict layout. The shared component added a generic site header and flat nav. Later restores and today’s behavior require separate checks. No additional skin was changed during this inventory.</li>
+</ul>
+<h2>Why it passed</h2>
+<p>AI reviewers checked the schema, escaping, and HTML for four routes. They did not exercise this established behaviour, and no regression test covered it.</p>
+<h2>Guard evidence</h2>
+<p>The candidate restored the behaviour in a local Chromium test at 1920, 1440 and 1024 pixels. ALFRED has rendered header parity and behavior tests, including header media, footer and menu-related coverage. TILEZ has rendered decorative-image checks and source/contract checks for post and search; these do not exercise the entire old icon/search/drawer and font path together. WRITING WITH IMPACT has rendered print-control/spacing checks and separate paper-option and font-declaration checks; it has no verified full old-header-to-new-header parity gate. RATIONAL GEO was outside this four-skin commit. Its tray incidents can inform the same behavioral test requirement without attributing them to this commit.</p>
+<h2>Not yet done</h2>
+<p>STANLEY 1.1.12 is awaiting review and is unreleased. The local browser proof is not yet a release gate. On 30 November we checked ALFRED, TILEZ and WRITING WITH IMPACT and found the old features restored or replaced, with two checks still open: TILEZ’s menu button no longer declares itself collapsed on load, and we have yet to compare the fonts that ALFRED and TILEZ actually load with the pre-conversion versions.</p>
+</body>
+</html>
+<!-- ===== SNAPSMACK EOF ===== -->

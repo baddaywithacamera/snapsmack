@@ -10,8 +10,8 @@
  * Missing or different = truncated/corrupted. Restore before saving.
  */
 
-$page_title       = 'BUGGER! — Emergency Help | Free photoblog software';
-$page_description = 'Emergency updates and critical fixes for SnapSmack. Check here if your site is down.';
+$page_title       = 'BUGGER! Emergency Help | Free photoblog software';
+$page_description = 'Emergency updates and critical fixes for SNAPSMACK. Check here if your site is down.';
 $page_og_url      = 'https://snapsmack.ca/bugger.php';
 $nav_active       = 'bugger';
 $page_css = <<<'CSS'
@@ -84,7 +84,7 @@ include __DIR__ . '/includes/header.php';
         <div class="wrap">
             <div class="content">
                 <div class="alert">
-                    <strong>Alpha status.</strong> SnapSmack is in active development. The core platform runs live sites without drama. The items below are known rough edges — tracked, being worked on, not forgotten.
+                    <strong>Alpha status.</strong> SNAPSMACK is in active development. The core platform runs live sites without drama. The items below are known rough edges — tracked, being worked on, not forgotten.
                 </div>
 
                 <div class="key-block">

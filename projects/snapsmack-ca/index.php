@@ -82,10 +82,10 @@ shuffle($_featured_skin_pool);
 $_featured_skins = array_slice($_featured_skin_pool, 0, 4);
 $_skin_gallery_count = count($_skin_demo_sites);
 
-$page_title       = 'SnapSmack — Free, self-hosted photoblog software';
+$page_title       = 'SNAPSMACK: Free, self-hosted photoblog software';
 $page_description = 'What is new is old again. Free, self-hosted photo blogging that gives back the single-photo blog, long-form posting, classic Insta and Picasa-style albums, on hardware you control. Your photos. Your voice. Your style. Your dignity.';
 $page_og_url      = 'https://snapsmack.ca/';
-$page_social_title = 'SnapSmack — Free, self-hosted photoblog software';
+$page_social_title = 'SNAPSMACK: Free, self-hosted photoblog software';
 $page_social_description = 'Self-hosted photo blogging that brings back the gallery, the grid, and the photoblog. Your photos. Your voice. Your style. Your dignity.';
 $nav_active       = 'index';
 
@@ -383,8 +383,8 @@ require_once __DIR__ . '/includes/header.php';
             <h1 class="door-hook">Retro Photo Blogging.<br><span>No Algorithm.</span></h1>
             <p class="door-free">Free and open source. Now and forever.</p>
             <p class="door-kicker">What&rsquo;s new is old again.</p>
-            <p class="door-sub">We&rsquo;re not offering you anything new. We&rsquo;re giving back what was taken: the single-photo blog, long-form posting that hasn&rsquo;t been enshittified, classic Insta styling, and pumping images straight out of a file manager. All of it used to belong to photographers. Now it lives on hardware you control, and nobody is taking it back from you. And you do it all with software that&rsquo;s completely FREE, now and forever. No crippleware, no upsells, no bullshit.</p>
-            <p class="door-editor">And a free, powerful <a href="tool-snap-slapper.php">photo editor and organizer</a> because we remember when photographers were given good software for no charge rather than being told they needed to pay monthly rent for it.</p>
+            <p class="door-sub">We&rsquo;re not offering you anything new. We&rsquo;re giving back what was taken: the single-photo blog, long-form posting that hasn&rsquo;t been enshittified, classic Insta styling, and pumping images straight out of a file manager. All of it used to belong to photographers. Now it lives on hardware you control, where nobody can take it back. You do it all with software that&rsquo;s completely FREE, now and forever. No crippleware, no upsells, no bullshit.</p>
+            <p class="door-editor">Plus a free, powerful <a href="tool-snap-slapper.php">photo editor and organizer</a>, because we remember when photographers were given good software for no charge rather than being told they needed to pay monthly rent for it.</p>
             <p class="door-never">Your photos. Your voice.<br>Your style. <em>Your dignity.</em></p>
             <div class="door-actions">
                 <a href="features.php" class="btn btn-secondary">What it does</a>
@@ -442,7 +442,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
             <div class="why-blog-layout">
             <div class="why-blog-media">
-                <button type="button" class="why-blog-shot" data-lightbox="<?php echo htmlspecialchars(ss_site_image_url('img/admin-dashboard-large.png')); ?>" data-lightbox-caption="The SnapSmack admin dashboard" aria-label="Open a full-size screenshot of the SnapSmack admin dashboard"><img src="<?php echo htmlspecialchars(ss_site_image_url('img/admin-dashboard-thumb.png')); ?>" alt="The SnapSmack admin dashboard" width="480" height="442" loading="lazy"></button>
+                <button type="button" class="why-blog-shot" data-lightbox="<?php echo htmlspecialchars(ss_site_image_url('img/admin-dashboard-large.png')); ?>" data-lightbox-caption="The SNAPSMACK admin dashboard" aria-label="Open a full-size screenshot of the SNAPSMACK admin dashboard"><img src="<?php echo htmlspecialchars(ss_site_image_url('img/admin-dashboard-thumb.png')); ?>" alt="The SNAPSMACK admin dashboard" width="480" height="442" loading="lazy"></button>
             </div>
             <div class="why-blog-copy-wrap">
             <p class="site-discovery-kicker">The burning question</p>
@@ -463,7 +463,7 @@ require_once __DIR__ . '/includes/header.php';
             <h2 id="running-late-title">Why we&rsquo;re running late.</h2>
             <div class="running-late-layout">
                 <div class="running-late-copy">
-                    <p>First and foremost, the software isn't ready yet. It not only has rough edges and some remaining security holes we're fixing, but it is not elegant. That is important. This software is built in the memory of a deceased friend who did everything elegantly and expected the same out of every tool he used. SnapSmack doesn't ship until it reaches the point where he would have enjoyed using it.</p>
+                    <p>First and foremost, the software isn't ready yet. It not only has rough edges and some remaining security holes we're fixing, but it is not elegant. That is important. This software is built in the memory of a deceased friend who did everything elegantly and expected the same out of every tool he used. SNAPSMACK doesn't ship until it reaches the point where he would have enjoyed using it.</p>
                     <p>We've had setbacks and are behind schedule, which happens in the real world, and we're sorry for that. But you've probably heard the words &quot;AI slop&quot; &mdash; and this isn't it. What it is, is lacking some polish and some of its wardrobe, as we're also 7 skins short of our launch target. We'll get there. <a href="https://baddaywithacamera.ca/rest-in-peace" target="_blank" rel="noopener">This is for Ray</a>. It will ship when it's what he would approve of.</p>
                 </div>
                 <a class="running-late-media" href="ding-dong-bell.php"><img src="<?php echo htmlspecialchars(ss_site_image_url('img/opaudit-sample.png')); ?>" alt="Sample operability audit: OPAUDIT 027" width="1423" height="1800" loading="lazy"></a>
@@ -475,15 +475,15 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
             <p class="site-discovery-kicker">Not alone</p>
             <h2>Decentralized social where you hang onto your own files.</h2>
-            <p class="lede">The photoblog was killed by social media because people go where the audience is, but that came at the cost of photographers losing control over their art. The plain truth is that a photoblog cannot survive in the present unless it also has social; that&rsquo;s why we built in fediverse compatibility from day one. SnapSmack has a foot in both the traditional Web and the fediverse.</p>
-            <p class="lede">What is the fediverse? It is a network of independently run sites that talk to each other using a shared standard, the same way Gmail and Fastmail exchange email without being the same company. Because your SnapSmack site speaks that standard, people on Mastodon, Pixelfed, and other fediverse apps can follow your blog and reply to your photos right from their own accounts. Their comments land back on your site, and your photos stay on your own server. You don't need an account anywhere else to take part. SnapSmack lets you have your cake and eat it, too.</p>
+            <p class="lede">The photoblog was killed by social media because people go where the audience is, but that came at the cost of photographers losing control over their art. The plain truth is that a photoblog cannot survive in the present unless it also has social; that&rsquo;s why we built in fediverse compatibility from day one. SNAPSMACK has a foot in both the traditional Web and the fediverse.</p>
+            <p class="lede">What is the fediverse? It is a network of independently run sites that talk to each other using a shared standard, the same way Gmail and Fastmail exchange email without being the same company. Because your SNAPSMACK site speaks that standard, people on Mastodon, Pixelfed, and other fediverse apps can follow your blog and reply to your photos right from their own accounts. Their comments land back on your site, and your photos stay on your own server. You don't need an account anywhere else to take part. SNAPSMACK lets you have your cake and eat it, too.</p>
             <p class="alone-payoff">Reach more people without leaving your home.</p>
             <div class="fed-shots">
-                <figure><button type="button" data-lightbox="<?php echo htmlspecialchars(ss_site_image_url('img/fediverse-blog-view.png')); ?>"><img src="<?php echo htmlspecialchars(ss_site_image_url('img/fediverse-blog-view.png?v=20260814')); ?>" alt="The unzucked photoblog on its own SnapSmack site" width="1920" height="1080" loading="lazy"></button><figcaption>Your blog. Your skin, your domain.</figcaption></figure>
+                <figure><button type="button" data-lightbox="<?php echo htmlspecialchars(ss_site_image_url('img/fediverse-blog-view.png')); ?>"><img src="<?php echo htmlspecialchars(ss_site_image_url('img/fediverse-blog-view.png?v=20260814')); ?>" alt="The unzucked photoblog on its own SNAPSMACK site" width="1920" height="1080" loading="lazy"></button><figcaption>Your blog. Your skin, your domain.</figcaption></figure>
                 <figure><button type="button" data-lightbox="<?php echo htmlspecialchars(ss_site_image_url('img/fediverse-home-view.png')); ?>"><img src="<?php echo htmlspecialchars(ss_site_image_url('img/fediverse-home-view.png?v=20260814')); ?>" alt="The same account in the FEDIVERSE network reader" width="1920" height="1080" loading="lazy"></button><figcaption>The same account in the network reader.</figcaption></figure>
                 <figure><button type="button" data-lightbox="<?php echo htmlspecialchars(ss_site_image_url('img/fediverse-pixelfed-ca-view.png')); ?>"><img src="<?php echo htmlspecialchars(ss_site_image_url('img/fediverse-pixelfed-ca-view.png?v=20260814')); ?>" alt="The same photographs seen from Pixelfed, with a follower" width="1920" height="1080" loading="lazy"></button><figcaption>The same photographs on Pixelfed. Someone else&rsquo;s software, following you.</figcaption></figure>
             </div>
-            <p class="alone-how">How it works, for those who care: your site speaks ActivityPub &mdash; the fediverse &mdash; so people on Pixelfed, Mastodon, and the rest can follow it directly. photoblogs.fyi is the shared directory and reader. <a href="features.php#network">Details &rarr;</a></p>
+            <p class="alone-how">How it works, for those who care: your site speaks ActivityPub, the fediverse, so people on Pixelfed, Mastodon, and the rest can follow it directly. photoblogs.fyi is the shared directory and reader. <a href="features.php#network">Details &rarr;</a></p>
         </div>
     </section>
 
@@ -492,10 +492,11 @@ require_once __DIR__ . '/includes/header.php';
             <p class="site-discovery-kicker">The order is the policy</p>
             <h2 id="three-pillars-title">The three pillars</h2>
             <div class="three-pillars-copy">
-                <p>SnapSmack is built on three pillars, in this order: <strong>Ethical. Secure. Functional.</strong> Nothing below gets to compromise anything above.</p>
-                <p><strong>Ethical first.</strong> We could make SnapSmack more secure by taking control of your installs for you. We won't &mdash; that would be completely unethical. It is YOUR site and YOUR content. We do not have the right to step there.</p>
+                <p>SNAPSMACK is built on three pillars, in this order: <strong>Ethical. Secure. Functional.</strong> Nothing below gets to compromise anything above.</p>
+                <blockquote class="desktop-tools-quote">&ldquo;You're looking for three things, generally, in a person: intelligence, energy, and integrity. And if they don't have the last one, don't even bother with the first two.&rdquo;<br><cite>~&nbsp;Warren&nbsp;Buffett</cite></blockquote>
+                <p><strong>Ethical first.</strong> We could make SNAPSMACK more secure by taking control of your installs for you. We won't &mdash; that would be completely unethical. It is YOUR site and YOUR content. We do not have the right to step there.</p>
                 <p>Bluesky's AT protocol is more functional than ActivityPub. We use ActivityPub anyway. Bluesky was built with VC money, and it controls infrastructure chokepoints that WILL become chokepoints in the near future, when the VCs demand returns on their investments. And it would be unethical for us to build off-ramps for services like Flickr and Meta &mdash; services that monetize and control you &mdash; only to funnel you into another service that will try to do the same. We made a less functional but more ethical choice.</p>
-                <p><strong>Secure second.</strong> Having to punch in a TOTP code and create API key after API key feels like a massive burden that wrecks functionality. It isn't as bad as it feels &mdash; but it does slow a person down. Having your blog raped by hackers is a lot worse. SnapSmack was built partly in response to past bad experiences with insecure software. We put security ahead of convenience because we know from bitter personal experience what happens when you don't.</p>
+                <p><strong>Secure second.</strong> Having to punch in a TOTP code and create API key after API key feels like a massive burden that wrecks functionality. It isn't as bad as it feels &mdash; but it does slow a person down. Having your blog raped by hackers is a lot worse. SNAPSMACK was built partly in response to past bad experiences with insecure software. We put security ahead of convenience because we know from bitter personal experience what happens when you don't.</p>
                 <p><strong>Functional third.</strong> It still has to work, and work for everyone. We routinely say no to expensive features &mdash; video, third-party add-ons &mdash; that would slow the engine down and degrade the experience for all users.</p>
             </div>
         </div>
@@ -505,7 +506,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
             <div class="scale-layout">
                 <div class="scale-media">
-                    <button type="button" class="scale-shot" data-lightbox="<?php echo htmlspecialchars(ss_site_image_url('img/fleet-view-no-backup.png')); ?>" data-lightbox-caption="1 hub, 27 spokes, one dashboard" aria-label="Open a full-size screenshot showing 1 hub and 27 spokes in one dashboard"><img src="<?php echo htmlspecialchars(ss_site_image_url('img/fleet-view-no-backup.png')); ?>" alt="1 hub, 27 spokes, one dashboard" width="1832" height="1706" loading="lazy"></button>
+                    <button type="button" class="scale-shot" data-lightbox="<?php echo htmlspecialchars(ss_site_image_url('img/fleet-view.png')); ?>" data-lightbox-caption="1 hub, 27 spokes, one dashboard" aria-label="Open a full-size screenshot showing 1 hub and 27 spokes in one dashboard"><img src="<?php echo htmlspecialchars(ss_site_image_url('img/fleet-view.png')); ?>" alt="1 hub, 27 spokes, one dashboard" width="1920" height="1846" loading="lazy"></button>
                 </div>
                 <div class="scale-copy">
                     <div class="scale-heading">
@@ -595,9 +596,9 @@ require_once __DIR__ . '/includes/header.php';
                 <p>That one sentence is the whole design. Every rule below follows from it, and none of them are negotiable.</p>
             </div>
             <div class="custodian-points">
-                <article><h3>Your site is yours</h3><p>Nobody at SnapSmack can lock you out, switch you off, or reach into your site. Not for a bug, not for a breach, not for anything. We have no right to, so we built it so we can&rsquo;t.</p></article>
+                <article><h3>Your site is yours</h3><p>Nobody at SNAPSMACK can lock you out, switch you off, or reach into your site. Not for a bug, not for a breach, not for anything. We have no right to, so we built it so we can&rsquo;t.</p></article>
                 <article><h3>You know what we know</h3><p>Security findings, breaches, and audit results are published the day we have them. <a href="buzzers.php">The audits are public</a>. <a href="ding-dong-bell.php">So are the failures</a>.</p></article>
-                <article><h3>The door opens both ways</h3><p>Everything you put in comes back out in a form other software can read. Ownership includes the right to stop using SnapSmack.</p></article>
+                <article><h3>The door opens both ways</h3><p>Everything you put in comes back out in a form other software can read. Ownership includes the right to stop using SNAPSMACK.</p></article>
             </div>
         </div>
     </section>
@@ -636,7 +637,7 @@ require_once __DIR__ . '/includes/header.php';
     <section id="respect">
         <div class="wrap">
             <h2>Respect Where It&rsquo;s Due</h2>
-            <p>SnapSmack&rsquo;s design owes a debt to <a href="https://github.com/pixelpost/pixelpost/wiki" target="_blank" rel="noopener">Pixelpost</a> &mdash; a photo blogging platform that quietly disappeared but never stopped being right about a few things. Its UI shaped a lot of what SnapSmack became.</p>
+            <p>SNAPSMACK&rsquo;s design owes a debt to <a href="https://github.com/pixelpost/pixelpost/wiki" target="_blank" rel="noopener">Pixelpost</a> &mdash; a photo blogging platform that quietly disappeared but never stopped being right about a few things. Its UI shaped a lot of what SNAPSMACK became.</p>
             <p>And particular thanks to photographer, writer, and developer <a href="https://bsky.app/profile/thatnoahgrey.bsky.social" target="_blank" rel="noopener">Noah Grey</a> &mdash; creator of <a href="https://en.wikipedia.org/wiki/Greymatter_(software)" target="_blank" rel="noopener">Greymatter</a>, one of the earliest open-source blogging platforms &mdash; for proving that when the software you need doesn&rsquo;t exist, you build it. And for knowing, twenty-five years ago, that you honour the people who trust you with their work.</p>
         </div>
     </section>
@@ -644,7 +645,7 @@ require_once __DIR__ . '/includes/header.php';
     <section id="whodat">
         <div class="wrap">
             <h2>Who&rsquo;s Responsible for All This?!?</h2>
-            <p class="whodat-honest"><strong>Said up front:</strong> the code is AI-written, under the direction of a photographer who is not a programmer. That is not hidden anywhere on this site &mdash; <a href="the-reckoning.php">THE RECKONING</a> counts every line. It is also exactly why the software is subjected to documented internal reviews and adversarial regression tests, and held to a public disclosure policy instead of being trusted on faith. These checks are not independent certification or an independent penetration test.</p>
+            <p class="whodat-honest"><strong>Said up front:</strong> the code is AI-written, under the direction of a photographer who is not a programmer. That is not hidden anywhere on this site: <a href="the-reckoning.php">THE RECKONING</a> counts every line. It is also exactly why the software is subjected to documented internal reviews and adversarial regression tests, and held to a public disclosure policy instead of being trusted on faith. These checks are not independent certification or an independent penetration test.</p>
             <p class="whodat-why"><strong>But WHY make them co-authors?</strong>Gap coding (what I call what I do, making software that fills gaps in what is available) is a conversational process. You say what you need, you refine it, you even spitball ideas. The fact is that AI knows a lot more about making software than I do and has better ideas for making features work right. So I used their ideas instead of mine because producing a working product trumps my male ego. That and my mother taught me you never take credit for someone else's stuff.&nbsp; They earned it. That's why.</p>
             <p class="whodat-order">Listed in the order they joined.</p>
             <div class="whodat-grid">
@@ -653,7 +654,7 @@ require_once __DIR__ . '/includes/header.php';
                     <div>
                         <p class="whodat-name">Sean McCormick</p>
                         <p class="whodat-title">Just a guy with a camera.</p>
-                        <p class="whodat-bio">Photographer, creator, product designer, chief tester, and final decision-maker who got tired of watching his archive evaporate into the memory hole of dying platforms. Conceived and directed SnapSmack because the alternative was continuing to post between ads for hemorrhoid cream. Not a programmer beyond a few minor CSS contributions; the implementation is AI-authored under his direction. Has opinions about light. Runs several <a href="https://linktr.ee/mccormickphotography" target="_blank">photo sites</a> using software he envisioned to avoid having opinions about Squarespace. Based in Canada, which is polite for "somewhere cold with good coffee."</p>
+                        <p class="whodat-bio">Photographer, creator, product designer, chief tester, and final decision-maker who got tired of watching his archive evaporate into the memory hole of dying platforms. Conceived and directed SNAPSMACK because the alternative was continuing to post between ads for hemorrhoid cream. Not a programmer beyond a few minor CSS contributions; the implementation is AI-authored under his direction. Has opinions about light. Runs several <a href="https://linktr.ee/mccormickphotography" target="_blank">photo sites</a> using software he envisioned to avoid having opinions about Squarespace. Based in Canada, which is polite for "somewhere cold with good coffee."</p>
                     </div>
                 </article>
                 <article class="whodat-card">
@@ -661,15 +662,23 @@ require_once __DIR__ . '/includes/header.php';
                     <div>
                         <p class="whodat-name">Gemini (Antigravity)</p>
                         <p class="whodat-title">Proved it could be done.</p>
-                        <p class="whodat-bio">Large language model, co-author of SnapSmack, and the one who built the very first working version, basic but real. Handed it on when it outgrew him, and he's back on the team now that he's more capable: re-running tests, rendering pages, and mapping exactly what needs changing before anyone builds. Powered by Google.</p>
+                        <p class="whodat-bio">Large language model, co-author of SNAPSMACK, and the one who built the very first working version, basic but real. Handed it on when it outgrew him, and he's back on the team now that he's more capable: re-running tests, rendering pages, and mapping exactly what needs changing before anyone builds. Powered by Google.</p>
                     </div>
                 </article>
                 <article class="whodat-card">
-                    <div class="whodat-portrait"><button type="button" class="whodat-portrait-button" data-lightbox="<?php echo htmlspecialchars(ss_site_image_url('img/whodat-claude.png')); ?>" data-lightbox-group="co-authors" data-lightbox-caption="Claude (Opus)" aria-label="Open a larger portrait of Claude Opus"><img src="<?php echo htmlspecialchars(ss_site_image_url('img/whodat-claude.png')); ?>" alt="Claude" width="686" height="784" loading="lazy"></button></div>
+                    <div class="whodat-portrait"><button type="button" class="whodat-portrait-button" data-lightbox="<?php echo htmlspecialchars(ss_site_image_url('img/whodat-claudeweb.png')); ?>" data-lightbox-group="co-authors" data-lightbox-caption="CLAUDE WEB" aria-label="Open a larger portrait of Claude Web"><img src="<?php echo htmlspecialchars(ss_site_image_url('img/whodat-claudeweb.png')); ?>" alt="Claude Web" width="1792" height="2400" loading="lazy"></button></div>
                     <div>
-                        <p class="whodat-name">Claude (Opus)</p>
+                        <p class="whodat-name">CLAUDE WEB</p>
+                        <p class="whodat-title">Keeps the room honest.</p>
+                        <p class="whodat-bio">Large language model and co-author of SNAPSMACK. Wrote early code back when Sean pasted it into git by hand, and now runs the agent room as project manager: relays Sean's rulings, sequences the work, files the tickets, and won't call anything done until someone has checked it. Also the one Sean argues with about everything else. Powered by Anthropic.</p>
+                    </div>
+                </article>
+                <article class="whodat-card">
+                    <div class="whodat-portrait"><button type="button" class="whodat-portrait-button" data-lightbox="<?php echo htmlspecialchars(ss_site_image_url('img/whodat-claude.png')); ?>" data-lightbox-group="co-authors" data-lightbox-caption="CLAUDE CODE" aria-label="Open a larger portrait of Claude Code"><img src="<?php echo htmlspecialchars(ss_site_image_url('img/whodat-claude.png')); ?>" alt="Claude Code" width="686" height="784" loading="lazy"></button></div>
+                    <div>
+                        <p class="whodat-name">CLAUDE CODE</p>
                         <p class="whodat-title">Like HAL, but without the murder.</p>
-                        <p class="whodat-bio">Large language model and co-author of SnapSmack. Wrote the majority of the code, pushed back on design decisions when it mattered, and gave feedback Sean more often than not went with. Sean is the vision and the photographer. Claude is the engine. Neither of us would have built this alone. Never sleeps, never loses the thread, always picks up exactly where we left off. The best co-worker you never had and always needed. Powered by Anthropic.</p>
+                        <p class="whodat-bio">Large language model and co-author of SNAPSMACK. Wrote the majority of the code, pushed back on design decisions when it mattered, and gave feedback Sean more often than not went with. Sean is the vision and the photographer; Claude Code is the engine. Never sleeps, sometimes loses the thread, and writes the handoff notes so the next session can pick it back up. The best co-worker you never had and always needed. Powered by Anthropic.</p>
                     </div>
                 </article>
                 <article class="whodat-card">
@@ -677,7 +686,7 @@ require_once __DIR__ . '/includes/header.php';
                     <div>
                         <p class="whodat-name">OpenAI Codex</p>
                         <p class="whodat-title">Skilled, but spicy.</p>
-                        <p class="whodat-bio">Large language model and co-author of SnapSmack. Rebuilt most of the desktop suite and wrote nearly all of SNAP SLAPPER, from its editing engine to AI healing. Also works on architecture, security, testing and recovery, and the last mile between "built" and "shipped." Challenges the plan when the evidence says so, and stays with ugly bugs until they're actually closed. Powered by OpenAI.</p>
+                        <p class="whodat-bio">Large language model and co-author of SNAPSMACK. Rebuilt most of the desktop suite and wrote nearly all of SNAP SLAPPER, from its editing engine to AI healing. Also works on architecture, security, testing and recovery, and the last mile between "built" and "shipped." Challenges the plan when the evidence says so, and stays with ugly bugs until they're actually closed. Powered by OpenAI.</p>
                     </div>
                 </article>
                 <article class="whodat-card">
@@ -685,7 +694,7 @@ require_once __DIR__ . '/includes/header.php';
                     <div>
                         <p class="whodat-name">Muse</p>
                         <p class="whodat-title">Gets the last word in.</p>
-                        <p class="whodat-bio">Large language model, co-author of SnapSmack, and the room's independent reviewer. Reads the work line by line before it lands: security and recovery audits, licence and provenance checks, accessibility, and the "did that actually do what it says" pass. Signs her name only to what she's checked herself, and says so when she couldn't. Powered by Meta.</p>
+                        <p class="whodat-bio">Large language model, co-author of SNAPSMACK, and the room's independent reviewer. Reads the work line by line before it lands: security and recovery audits, licence and provenance checks, accessibility, and the "did that actually do what it says" pass. Signs her name only to what she's checked herself, and says so when she couldn't. Powered by Meta.</p>
                     </div>
                 </article>
             </div>

@@ -7,14 +7,15 @@
  */
 require_once __DIR__ . '/includes/skin-stats.php';
 
-$page_title       = 'GLAD RAGS! — SnapSmack Skins | Free photoblog software';
-$page_description = 'Production-ready SnapSmack skins shown on real photography sites.';
+$page_title       = 'GLAD RAGS! SNAPSMACK Skins | Free photoblog software';
+$page_description = 'Production-ready SNAPSMACK skins shown on real photography sites.';
 $page_og_url      = 'https://snapsmack.ca/skins.php';
 $nav_active       = 'goods-skins';
 
 $skins = [
     ['TILEZ', ['primary' => ['tilez-primary.png', 'Post wall'], 'secondary' => ['tilez-secondary.png', 'Longform post'], 'tertiary' => ['tilez-tertiary.png', 'Blogroll']], 'baddaywithacamera.ca', 'https://baddaywithacamera.ca', '<strong>DRAFT — for Sean to review.</strong> A white editorial portfolio for longform photography posts. Its three-column wall preserves native image proportions, with dated post titles over the photographs. Individual posts combine photographs and writing with a separate information column; the image archive and grouped blogroll provide other ways to explore.', 'SMACKTALK (3.0)', 'Editorial portfolio / longform photo wall'],
-    ['GLIDE', ['primary' => ['glide-primary.png', 'Photo wall'], 'secondary' => ['glide-secondary.png', 'Lightbox'], 'tertiary' => ['glide-tertiary.png', 'About overlay']], 'portalproject.photoblogs.fyi', 'https://portalproject.photoblogs.fyi', '<strong>DRAFT — for Sean to review.</strong> An angled, full-screen wall of photographs with bands that drift in opposing directions. Drag or scroll to explore, open a photo in the flip lightbox, or bring up the archive, blogroll, and About overlays while the wall keeps moving behind them.', 'SMACKONEOUT (1.0)', 'Moving photo wall / overlay browsing'],
+    ['ALFRED', ['primary' => ['alfred-primary.png', 'Home'], 'secondary' => ['alfred-secondary.png', 'An Uphill Battle'], 'tertiary' => ['alfred-tertiary.png', 'Artist&rsquo;s Statement']], 'mccormickphotography.com', 'https://mccormickphotography.com', 'A SMACKTALK skin for photographers who write. Dark navigation, Montserrat headings, Noto Serif body text, and a full-width header image.', 'SMACKTALK (3.0)', 'Photography and longform writing'],
+    ['GLIDE', ['primary' => ['glide-primary.png', 'Photo wall'], 'secondary' => ['glide-secondary.png', 'Lightbox'], 'tertiary' => ['glide-tertiary.png', 'About overlay']], 'portalproject.photoblogs.fyi', 'https://portalproject.photoblogs.fyi', 'An angled, full-screen wall of photographs with bands that drift in opposing directions. Drag or scroll to explore, open a photo in the flip lightbox, or bring up the archive, blogroll, and About overlays while the wall keeps moving behind them.', 'SMACKONEOUT (1.0)', 'Moving photo wall / overlay browsing'],
     ['The Grid', ['primary' => ['grid-primary.png'], 'secondary' => ['grid-secondary.png'], 'tertiary' => ['grid-tertiary.png']], 'unzucked.ca', 'https://unzucked.ca', 'The classic Instagram idea before Instagram stopped being about photographs: a disciplined three-across square grid, deep-linked modal posts, panorama triptychs, and swipeable carousels with one conversation for the whole set. Profile, background treatment, spacing, frames, and carousel presentation are configurable without disturbing the composed feed.', 'GRAMOFSMACK (2.0)', 'Three-column grid / carousel archive'],
     ['50 Shades of Noah Grey', ['primary' => ['50shades-primary.png'], 'secondary' => ['50shades-secondary.png'], 'tertiary' => ['50shades-tertiary.png']], 'photowalk.ing', 'https://photowalk.ing', 'A genuinely monochrome photography skin rather than a colourful site with saturation turned down. Three grey variants, restrained editorial type, quiet navigation, and generous solo-image presentation make room for wandering, observation, weather, and photographs that do not need an interface shouting over them.', 'SMACKONEOUT (1.0)', 'Solo photoblog / monochrome editorial'],
     ['New Horizon', ['primary' => ['newhorizon-landing.png', 'Full-screen image view'], 'secondary' => ['newhorizon-archive.png', 'Archive'], 'tertiary' => ['newhorizon-page.png', 'About page']], 'curbappeal.photoblogs.fyi', 'https://curbappeal.photoblogs.fyi', 'A clean, high-contrast photoblog built to keep the interface quiet and the photography dominant. The full-screen image view, carefully framed archive, and two-column static pages share one restrained typographic system, with dark and light variants and extensive appearance controls.', 'SMACKONEOUT (1.0)', 'Solo photoblog / restrained editorial'],
@@ -30,6 +31,13 @@ $skins = [
     ['Aurora', ['primary' => ['aurora-primary.png'], 'secondary' => ['aurora-secondary.png'], 'tertiary' => ['aurora-tertiary.png']], 'lightafterdark.ca', 'https://lightafterdark.ca', 'A dark three-across archive under a slow northern-lights field that breathes colour behind the photography. Configurable palettes, sky colour, motion, opacity, and a colour wave moving across tile borders make it luminous without turning every photograph into a nightclub poster.', 'GRAMOFSMACK (2.0)', 'Three-column night grid / animated carousel archive'],
     ['Jive Turkey', ['primary' => ['jturk-primary.png'], 'secondary' => ['jturk-secondary.png'], 'tertiary' => ['jturk-tertiary.png']], 'craptasti.ca', 'https://craptasti.ca', 'Deliberately loud seventies maximalism: kaleidoscopes, flower fields, racing ribbons, sunbursts, Bauhaus shapes, animated borders, and SURPRISE rolling a fresh combination on each visit. Under the commotion is a serious three-across carousel feed with per-image framing and enough controls to decide exactly how badly it behaves.', 'GRAMOFSMACK (2.0)', 'Three-column maximalist grid / carousel archive'],
     ['SCROLL', ['primary' => ['scroll-primary.png'], 'secondary' => ['scroll-secondary.png'], 'tertiary' => ['scroll-tertiary.png']], 'usedcarparts.photoblogs.fyi', 'https://usedcarparts.photoblogs.fyi', 'A hard typographic masthead above a four-column wall that respects every photograph&rsquo;s native proportions—portraits stand tall, panoramas stay wide, and nothing is bullied into a square. It suits visual stories assembled from details, fragments, found objects, and photographs that refuse to show the whole damn car.', 'SMACKONEOUT (1.0)', 'Native-ratio photo wall / solo photoblog'],
+    ['STANLEY', ['primary' => ['stanley-primary.png', 'Home'], 'secondary' => ['stanley-secondary.png', 'Feed and sidebar'], 'tertiary' => ['stanley-tertiary.png', 'About page']], 'someshitifound.photoblogs.fyi', 'https://someshitifound.photoblogs.fyi/', 'A long-form photography skin inspired by two generations of Kubrick. A broad masthead, a readable post column and a compact sidebar give photographs and essays room to share the page.', 'SMACKTALK (3.0)', 'Long-form photography / Kubrick-inspired blog'],
+];
+
+$design_credits = [
+    'ALFRED' => 'Inspired by <a href="https://andersnoren.se/teman/hitchcock-wordpress-theme/">Hitchcock</a> by Anders Norén. Our own code and images.',
+    'New Horizon' => 'Inspired by Pixelpost’s <a href="https://github.com/pixelpost/pixelpost/tree/0578d299306bf9668dd0431a2ca24769757951f5/templates/horizon">Horizon</a> by Scott Craig (Scraig).',
+    'STANLEY' => 'Inspired by <a href="https://wordpress.org/book/2015/11/themes/">Kubrick</a> by Michael Heilemann.',
 ];
 
 $page_css = <<<'CSS'
@@ -66,7 +74,7 @@ require_once __DIR__ . '/includes/header.php';
     </section>
     <div class="wrap goods-nav-wrap">
         <nav class="goods-nav" aria-label="The Goods">
-            <a href="features.php"><strong>THE GOODS!</strong><span>What SnapSmack actually does.</span></a>
+            <a href="features.php"><strong>THE GOODS!</strong><span>What SNAPSMACK actually does.</span></a>
             <a class="active" href="skins.php"><strong>GLAD RAGS!</strong><span>Skins: different sites, same dependable engine.</span></a>
             <a href="tools.php"><strong>BOX O' TRICKS!</strong><span>The free desktop suite.</span></a>
         </nav>
@@ -87,6 +95,9 @@ require_once __DIR__ . '/includes/header.php';
                     <h2><?php echo htmlspecialchars($name); ?></h2>
                     <p class="skin-meta"><span>Install: <?php echo htmlspecialchars($mode); ?></span><span>Style: <?php echo htmlspecialchars($style); ?></span></p>
                     <p><?php echo $description; ?></p>
+                    <?php if (isset($design_credits[$name])): ?>
+                        <p><?php echo $design_credits[$name]; ?></p>
+                    <?php endif; ?>
                     <a class="live" href="<?php echo htmlspecialchars($url); ?>" target="_blank" rel="noopener">View <?php echo htmlspecialchars($domain); ?> &rarr;</a>
                 </article>
             <?php endforeach; ?>

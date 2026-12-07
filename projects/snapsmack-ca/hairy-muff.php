@@ -10,7 +10,7 @@
  * Missing or different = truncated/corrupted. Restore before saving.
  */
 
-$page_title       = 'HAIRY MUFF! — Ethics & Licence | Free photoblog software';
+$page_title       = 'HAIRY MUFF! Ethics & Licence | Free photoblog software';
 $page_description = 'How SNAPSMACK thinks about AI, code, training data, and why everything we build stays free forever. Fair\'s fair, innit?';
 $page_og_url      = 'https://snapsmack.ca/hairy-muff.php';
 $nav_active       = 'hairy-muff';
@@ -120,6 +120,7 @@ include __DIR__ . '/includes/header.php';
             <p>Also, Thomas the bear must stay in the code forever. Non-negotiable.</p>
             <p>Hairy muff.</p>
 
+            <p><small>SNAPSMACK: Going where no photographer has gone before, boldly and with false confidence.</small></p>
             <p class="updated">Last updated: August 2026</p>
 
         </div>

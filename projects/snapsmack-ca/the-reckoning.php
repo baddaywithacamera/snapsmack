@@ -7,7 +7,7 @@
  *     // ===== SNAPSMACK EOF =====
  */
 
-$page_title       = 'THE RECKONING! — By the Numbers | Free photoblog software';
+$page_title       = 'THE RECKONING! By the Numbers | Free photoblog software';
 $page_description = 'The measured scale of SNAPSMACK, its security process, and what software of this scope would cost under conventional pre-AI development.';
 $page_og_url      = 'https://snapsmack.ca/the-reckoning.php';
 $nav_active       = 'reckoning';
@@ -67,15 +67,15 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
             <h2>The codebase</h2>
             <div class="reckoning-copy">
-                <p>These figures describe the Git-tracked source at commit <code>eb2ca35a</code>, counted on November 18, 2026. CLOC 2.10 separates code, comments, and blank lines and removes duplicate files. The count includes the CMS, desktop applications, tests, and developer tooling; it is not the size of a downloaded CMS installation. Dependency, build, distribution, and licence directories, minified assets, the third-party fjGallery assets, and untracked work are excluded from the line count.</p>
+                <p>These figures describe the Git-tracked source at commit <code>70cf525b</code>, counted on November 30, 2026. CLOC 2.10 separates code, comments, and blank lines and removes duplicate files. The count includes the CMS, desktop applications, tests, and developer tooling; it is not the size of a downloaded CMS installation. Dependency, build, distribution, and licence directories, minified assets, the third-party fjGallery assets, and untracked work are excluded from the line count.</p>
             </div>
             <div class="number-grid">
-                <div class="number-card"><strong>3,283</strong><span>Tracked files</span></div>
-                <div class="number-card"><strong>238,630</strong><span>PHP, JavaScript, and CSS source lines</span></div>
-                <div class="number-card"><strong>371,998</strong><span>Expanded implementation source including Python, SQL, Rust, and scripts</span></div>
-                <div class="number-card"><strong>619</strong><span>Python files for desktop applications and tooling</span></div>
-                <div class="number-card"><strong>31</strong><span>Skin directories in development &mdash; not 31 finished releases</span></div>
-                <div class="number-card"><strong>66</strong><span>Published numbered security audits, with 3 more held until their fixes ship</span></div>
+                <div class="number-card"><strong>3,868</strong><span>Tracked files</span></div>
+                <div class="number-card"><strong>257,692</strong><span>PHP, JavaScript, and CSS source lines</span></div>
+                <div class="number-card"><strong>418,625</strong><span>Expanded implementation source including Python, SQL, Rust, and scripts</span></div>
+                <div class="number-card"><strong>762</strong><span>Python files for desktop applications and tooling</span></div>
+                <div class="number-card"><strong>32</strong><span>Skin directories in development &mdash; not 32 finished releases</span></div>
+                <div class="number-card"><strong>68</strong><span>Published numbered security audits. Two further audits are reserved and will be published once their fixes are released and confirmed.</span></div>
             </div>
         </div>
     </section>
@@ -89,7 +89,7 @@ require_once __DIR__ . '/includes/header.php';
             </div>
             <div class="reckoning-copy">
                 <p>This is a replacement-cost estimate, not a sale price or company valuation. It covers product planning, core and desktop development, design, federation and infrastructure, security engineering, QA, compatibility testing, documentation, release engineering, project management, contingency, and vendor overhead.</p>
-                <p>The November 18 planning model allows approximately <strong>42,420&ndash;74,040 delivery hours</strong>: about 21&ndash;37 person-years at 2,000 hours per year. The public October 6 estimate allowed 31,000&ndash;53,000 hours and CAD $5.3&ndash;13 million. This revision applies the same method to the expanded CMS, desktop suite, presentation families, federation, fleet operations, security, operational review, and delivery work.</p>
+                <p>The November 18 planning model allows approximately <strong>42,420&ndash;74,040 delivery hours</strong>: about 21&ndash;37 person-years at 2,000 hours per year. The public October 6 estimate allowed 31,000&ndash;53,000 hours and CAD $5.3&ndash;13 million. The November 18 model applies the same method to the expanded CMS, desktop suite, presentation families, federation, fleet operations, security, operational review, and delivery work.</p>
                 <table class="reckoning-cost-table">
                     <caption>Conventional replacement effort: planning allowances, not recorded hours</caption>
                     <thead><tr><th scope="col">Workstream</th><th scope="col">Hours</th></tr></thead>
@@ -128,7 +128,7 @@ require_once __DIR__ . '/includes/header.php';
             <div class="reckoning-copy">
                 <p>Security engineering is included in the replacement-cost estimate. SNAPSMACK uses layered controls covering authentication, authorization, abuse prevention, signed distribution, integrity monitoring, breach containment, recovery, and federation.</p>
                 <p>The published audits document material findings, incomplete fixes, accepted trade-offs, and scheduled work, not merely successful checks. These are internal AI-assisted reviews rather than certification or independent penetration testing. Broader adversarial testing is planned before version 1.0.</p>
-                <p>The record also includes <strong>35 operational audits</strong>: incident investigations, root-cause analysis, and repair records. That practice is common in companies that run production systems and unusual for a solo project.</p>
+                <p>The record also includes <strong>45 operational audits</strong>: incident investigations, root-cause analysis, and repair records. That practice is common in companies that run production systems and unusual for a solo project.</p>
                 <p><a href="features.php#why-built-this-way"><strong>Read why SNAPSMACK is built this way &rarr;</strong></a> &nbsp; <a href="buzzers.php"><strong>Read the closed security audits &rarr;</strong></a></p>
             </div>
         </div>
@@ -143,7 +143,7 @@ require_once __DIR__ . '/includes/header.php';
                 <p>The source count is not a readiness score: unfinished skins, open defects, and repairs remain work to do. The useful conclusion is not that one person replaced a team in every sense. AI changed which parts of software production required scarce specialist labour. Human responsibility for goals, judgment, verification, and consequences remained.</p>
                 <p><strong>Or, put less politely: Sean accidentally founded a small software company without the inconvenience of employees, funding, or adult supervision.</strong></p>
             </div>
-            <p class="method-note"><strong>Counting note:</strong> CLOC classified 494,768 code/content lines, 91,237 comment lines, and 68,397 blank lines across the included recognized file types: 654,402 physical lines. Its broad code/content category includes documentation and configuration. The 371,998 implementation headline includes PHP, JavaScript, CSS, Python, SQL, Rust, shell, batch, and PowerShell; it excludes documentation, HTML, configuration, and data formats. The tracked-file and Python-file totals come from Git before CLOC exclusions and deduplication. Counts measure repository scale, not quality or effort. The security-audit figure counts published numbered audits, not the three held audits or supporting documents.</p>
+            <p class="method-note"><strong>Counting note:</strong> CLOC classified 561,918 code/content lines, 106,560 comment lines, and 74,860 blank lines across the included recognized file types: 743,338 physical lines. Its broad code/content category includes documentation and configuration. The 418,625 implementation headline includes PHP, JavaScript, CSS, Python, SQL, Rust, shell, batch, and PowerShell; it excludes documentation, HTML, configuration, and data formats. The tracked-file and Python-file totals come from Git before CLOC exclusions and deduplication. Counts measure repository scale, not quality or effort. The security-audit figure counts published numbered audits, not reserved audit numbers or supporting documents.</p>
         </div>
     </section>
 </main>
