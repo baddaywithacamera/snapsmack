@@ -82,6 +82,8 @@ def build_dual_manifests(
     legacy_sig_hex = ed.sign(meta.checksum_sha256.lower().encode("ascii"), ed25519_secret_key).hex()
 
     legacy_manifest = {
+        "status": "TEST DRAFT — NOT FOR PRODUCTION RELEASE",
+        "test_draft": True,
         "distribution": meta.distribution,
         "track": meta.track,
         "version": meta.version,
@@ -124,6 +126,8 @@ def build_dual_manifests(
     }
 
     v2_envelope = s.sign_v2_manifest(v2_payload, slots)
+    v2_envelope["status"] = "TEST DRAFT — NOT FOR PRODUCTION RELEASE"
+    v2_envelope["test_draft"] = True
     return legacy_manifest, v2_envelope
 
 

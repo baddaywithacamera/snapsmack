@@ -35,14 +35,69 @@ function b64u_decode(string $s): string {
     return $raw;
 }
 
-function jcs_canonical(array $obj): string {
-    ksort($obj, SORT_STRING);
-    foreach ($obj as $k => $v) {
-        if (is_array($v)) {
-            $obj[$k] = array_is_list($v) ? $v : json_decode(jcs_canonical($v), true);
+function jcs_escape_string(string $s): string {
+    $out = '"';
+    $len = strlen($s);
+    for ($i = 0; $i < $len; $i++) {
+        $ch = $s[$i];
+        $b = ord($ch);
+        if ($ch === '"') {
+            $out .= '\\"';
+        } elseif ($ch === '\\') {
+            $out .= '\\\\';
+        } elseif ($b === 0x08) {
+            $out .= '\\b';
+        } elseif ($b === 0x0C) {
+            $out .= '\\f';
+        } elseif ($b === 0x0A) {
+            $out .= '\\n';
+        } elseif ($b === 0x0D) {
+            $out .= '\\r';
+        } elseif ($b === 0x09) {
+            $out .= '\\t';
+        } elseif ($b < 0x20) {
+            $out .= sprintf('\\u%04x', $b);
+        } else {
+            $out .= $ch;
         }
     }
-    return json_encode($obj, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    return $out . '"';
+}
+
+function jcs_canonical(mixed $val): string {
+    if ($val === null) return 'null';
+    if (is_bool($val)) return $val ? 'true' : 'false';
+    if (is_int($val)) return (string)$val;
+    if (is_float($val)) {
+        if (!is_finite($val)) throw new RuntimeException('Non-finite float');
+        if ($val == 0.0) return '0';
+        $s = json_encode($val, JSON_THROW_ON_ERROR);
+        if (str_contains($s, 'e') || str_contains($s, 'E')) {
+            $s = strtolower($s);
+            $s = preg_replace('/\.0+(e[+-]\d+)$/', '$1', $s);
+            $s = preg_replace('/(\.\d*?)0+(e[+-]\d+)$/', '$1$2', $s);
+        }
+        return $s;
+    }
+    if (is_string($val)) return jcs_escape_string($val);
+    if (is_array($val)) {
+        if ($val === [] || array_is_list($val)) {
+            $parts = array_map('jcs_canonical', $val);
+            return '[' . implode(',', $parts) . ']';
+        }
+        $keys = array_keys($val);
+        usort($keys, static function (string $a, string $b): int {
+            $ua = mb_convert_encoding($a, 'UTF-16BE', 'UTF-8');
+            $ub = mb_convert_encoding($b, 'UTF-16BE', 'UTF-8');
+            return strcmp($ua, $ub);
+        });
+        $pairs = [];
+        foreach ($keys as $k) {
+            $pairs[] = jcs_escape_string((string)$k) . ':' . jcs_canonical($val[$k]);
+        }
+        return '{' . implode(',', $pairs) . '}';
+    }
+    throw new RuntimeException('Unsupported type for JCS');
 }
 
 function adrs_new(): string {
@@ -177,11 +232,11 @@ function xmss_pk_from_sig(int $idx, string $sig_xmss, string $msg, string $pk_se
     return $node0;
 }
 
-function slh_verify_192s(string $msg, string $sig, string $pk): bool {
-    if (strlen($pk) !== 2 * SLH_N || strlen($sig) !== (1 + SLH_K * (1 + SLH_A) + SLH_H + SLH_D * SLH_LEN) * SLH_N) {
+function slh_verify_192s(string $msg, string $sig, string $pk, string $ctx = ''): bool {
+    if (strlen($pk) !== 2 * SLH_N || strlen($sig) !== (1 + SLH_K * (1 + SLH_A) + SLH_H + SLH_D * SLH_LEN) * SLH_N || strlen($ctx) > 255) {
         return false;
     }
-    $m_prime = "\x00\x00" . $msg;
+    $m_prime = "\x00" . chr(strlen($ctx)) . $ctx . $msg;
     $pk_seed = substr($pk, 0, SLH_N);
     $pk_root = substr($pk, SLH_N, SLH_N);
     $r = substr($sig, 0, SLH_N);
@@ -249,6 +304,65 @@ function slh_verify_192s(string $msg, string $sig, string $pk): bool {
         $node = xmss_pk_from_sig($idx_leaf, substr($sig_ht, $j * $xmss_len, $xmss_len), $node, $pk_seed, $ht_adrs);
     }
     return hash_equals($pk_root, $node);
+}
+
+if (($argv[1] ?? '') === '--kat') {
+    $kat = json_decode((string)file_get_contents($argv[2]), true, 512, JSON_THROW_ON_ERROR);
+    $passed = 0;
+    foreach ($kat['sigVer'] as $c) {
+        $p = $c['prompt'];
+        $e = $c['expected'];
+        $msg = hex2bin($p['message']);
+        $ctx = isset($p['context']) && $p['context'] !== '' ? hex2bin($p['context']) : '';
+        $pk  = hex2bin($p['pk']);
+        $sig = hex2bin($p['signature']);
+        $ok  = slh_verify_192s($msg, $sig, $pk, $ctx);
+        if ($ok !== (bool)$e['testPassed']) {
+            fwrite(STDERR, "KAT sigVer mismatch tcId {$c['tcId']}\n");
+            exit(1);
+        }
+        $passed++;
+    }
+    foreach ($kat['sigGen'] as $c) {
+        $p = $c['prompt'];
+        $e = $c['expected'];
+        $msg = hex2bin($p['message']);
+        $ctx = isset($p['context']) && $p['context'] !== '' ? hex2bin($p['context']) : '';
+        $pk  = hex2bin($e['pk']);
+        $sig = hex2bin($e['signature']);
+        if (!slh_verify_192s($msg, $sig, $pk, $ctx)) {
+            fwrite(STDERR, "KAT sigGen verify failed tcId {$c['tcId']}\n");
+            exit(1);
+        }
+        // Negative tests: 1-bit flip in message, signature, and public key must all REJECT
+        $bad_msg = $msg;
+        $bad_msg[0] = chr(ord($bad_msg[0]) ^ 1);
+        if (slh_verify_192s($bad_msg, $sig, $pk, $ctx)) {
+            fwrite(STDERR, "Negative msg bit-flip was not rejected\n");
+            exit(1);
+        }
+        $bad_sig = $sig;
+        $bad_sig[100] = chr(ord($bad_sig[100]) ^ 1);
+        if (slh_verify_192s($msg, $bad_sig, $pk, $ctx)) {
+            fwrite(STDERR, "Negative sig bit-flip was not rejected\n");
+            exit(1);
+        }
+        $bad_pk = $pk;
+        $bad_pk[0] = chr(ord($bad_pk[0]) ^ 1);
+        if (slh_verify_192s($msg, $sig, $bad_pk, $ctx)) {
+            fwrite(STDERR, "Negative pk bit-flip was not rejected\n");
+            exit(1);
+        }
+        $passed++;
+    }
+    echo "KAT_PHP_PASS:{$passed}\n";
+    exit(0);
+}
+
+if (($argv[1] ?? '') === '--jcs') {
+    $obj = json_decode((string)file_get_contents($argv[2]), true, 512, JSON_THROW_ON_ERROR);
+    echo jcs_canonical($obj);
+    exit(0);
 }
 
 $env = json_decode((string)file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR);
