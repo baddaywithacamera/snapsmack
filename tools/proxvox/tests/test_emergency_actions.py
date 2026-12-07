@@ -72,7 +72,7 @@ def test_runner_uses_exact_file_and_rechecks_authority(installed, authorization,
     authorization["audit"].side_effect = lambda event, _: events.append(event) or True
 
     def execute(argv, **kwargs):
-        assert events == ["session", "nonce", "emergency-action-intent", "session"]
+        assert events == ["session", "nonce", "emergency-action-intent", "session", "session"]
         assert argv == [str(installed)]
         assert kwargs["timeout"] == 15
         assert "shell" not in kwargs

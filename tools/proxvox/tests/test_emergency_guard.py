@@ -72,6 +72,13 @@ def test_both_the_session_and_receipt_must_be_fresh(authorization):
         guard.verify_intent(receipt, **dict(arguments, now=arguments["now"] + timedelta(seconds=61)))
 
 
+@pytest.mark.parametrize("bad_expiry", [None, "not an expiry", True, float("inf"), float("nan")])
+def test_invalid_session_expiry_is_a_clear_refusal(authorization, bad_expiry):
+    receipt, arguments = authorization
+    with pytest.raises(guard.EmergencyRefused, match="authorization has expired"):
+        guard.verify_intent(receipt, **dict(arguments, expires_at=bad_expiry))
+
+
 def test_a_receipt_with_edited_audit_content_fails_verification(authorization):
     receipt, arguments = authorization
     receipt["event"]["operation"] = "Edited after the Windows journal signed"

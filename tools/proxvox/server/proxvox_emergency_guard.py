@@ -7,6 +7,7 @@
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
+import math
 from pathlib import Path
 
 
@@ -23,14 +24,25 @@ def disable_emergency_access():
     ENABLE_FLAG.unlink(missing_ok=True)
 
 
+def require_emergency_enabled():
+    if not ENABLE_FLAG.is_file() or ENABLE_FLAG.is_symlink():
+        raise EmergencyRefused("The owner has not enabled emergency access.")
+
+
+def authorization_remaining(expires_at, now):
+    if (type(expires_at) not in (int, float)
+            or (type(expires_at) is float and not math.isfinite(expires_at))
+            or now >= expires_at):
+        raise EmergencyRefused("The host write authorization has expired.")
+    return expires_at - now
+
+
 def verify_intent(receipt, *, request_id, session, operation_sha256, target,
                   expires_at, verify_signature, now=None):
     """Bind an already attested writer session and exact request to its journal."""
-    if not ENABLE_FLAG.is_file() or ENABLE_FLAG.is_symlink():
-        raise EmergencyRefused("The owner has not enabled emergency access.")
+    require_emergency_enabled()
     now = now or datetime.now(timezone.utc)
-    if now.timestamp() >= expires_at:
-        raise EmergencyRefused("The host write authorization has expired.")
+    authorization_remaining(expires_at, now.timestamp())
     try:
         event = receipt["event"]
         signature = bytes.fromhex(receipt["signature"])

@@ -806,6 +806,7 @@ WRITE_SESSION_SECONDS = 24 * 60 * 60
 MAINTENANCE_LOCKS = "/run/proxvox/maintenance"
 ATTESTED_MAINTENANCE = {"preview-maintenance", "issue-maintenance-nonce", "run-maintenance"}
 ATTESTED_DATABASE = {"preview-db-update", "issue-db-update-nonce", "run-db-update"}
+ATTESTED_RECOVERY = {"prepare-recovery-action", "run-recovery-action"}
 SITE_CONFIG_MAX_BYTES = 65536
 
 
@@ -1530,6 +1531,45 @@ def _attested_fleet(op, user, request):
         os.close(fd)
 
 
+def _attested_recovery(op, user, request):
+    from proxvox_emergency_actions import read_action, run_authorized_action, verify_audit_signature
+    from proxvox_emergency_guard import EmergencyRefused, require_emergency_enabled
+
+    expected = {"session", "action"}
+    if op == "run-recovery-action":
+        expected |= {"request_id", "receipt"}
+    if request.keys() != expected:
+        raise Refused("Invalid recovery action request fields.")
+    session = request["session"]
+    expires = _check_write_session(user, session)
+
+    def operation_key(target, operation_sha256):
+        fields = ["recovery-action", user, _write_session_path(session), target, operation_sha256]
+        return hashlib.sha256(json.dumps(fields, separators=(",", ":")).encode("utf-8")).hexdigest()
+
+    try:
+        require_emergency_enabled()
+        action = read_action(request["action"])
+        if op == "prepare-recovery-action":
+            nonce = _issue_write_nonce(operation_key(action.target, action.operation_sha256), expires)
+            return {"request_id": nonce, "action": action.name, "target": action.target,
+                    "operation_sha256": action.operation_sha256}
+
+        def consume(active_session, nonce, target, operation_sha256):
+            _check_write_session(user, active_session)
+            _consume_write_nonce(nonce, operation_key(target, operation_sha256))
+
+        exit_status = run_authorized_action(
+            action, request_id=request["request_id"], session=session, receipt=request["receipt"],
+            verify_signature=verify_audit_signature, check_session=lambda active: _check_write_session(user, active),
+            consume_nonce=consume, audit=lambda event, detail: _audit(event, detail, durable=True),
+        )
+        return {"request_id": request["request_id"], "action": action.name, "target": action.target,
+                "operation_sha256": action.operation_sha256, "exit_status": exit_status}
+    except EmergencyRefused as error:
+        raise Refused(str(error)) from None
+
+
 def _audit_command(command):
     """The command line with any grant blob removed.
 
@@ -1542,7 +1582,7 @@ def _audit_command(command):
         args = shlex.split(str(command or ""), posix=True)
     except ValueError:
         return "(unparsable command)"
-    if args and (args[0] in ATTESTED_MAINTENANCE | ATTESTED_DATABASE | FLEET_OPERATIONS or args[0] in {
+    if args and (args[0] in ATTESTED_MAINTENANCE | ATTESTED_DATABASE | ATTESTED_RECOVERY | FLEET_OPERATIONS or args[0] in {
         "authorize-write-session", "check-write-session", "revoke-write-session"
     }):
         return args[0]
@@ -1652,6 +1692,11 @@ def dispatch(command):
         if args[1] not in OWNER_USERS:
             raise Refused("The account cannot authorize a host writer session.")
         return _attested_database(op, args[1], _read_session_request(64 * 1024))
+
+    if op in ATTESTED_RECOVERY and len(args) == 2:
+        if args[1] not in OWNER_USERS:
+            raise Refused("The account cannot authorize a recovery action.")
+        return _attested_recovery(op, args[1], _read_session_request())
 
     if op in FLEET_OPERATIONS and len(args) == 2:
         if args[1] not in OWNER_USERS:

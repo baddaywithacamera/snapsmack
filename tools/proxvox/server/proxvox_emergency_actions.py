@@ -11,12 +11,19 @@ from pathlib import Path
 import re
 import stat
 import subprocess
+from tempfile import TemporaryDirectory
+import time
 
-from proxvox_emergency_guard import EmergencyRefused, verify_intent
+from proxvox_emergency_guard import (
+    EmergencyRefused, authorization_remaining, require_emergency_enabled, verify_intent,
+)
 
 
 ACTION_DIR = Path("/usr/local/libexec/proxvox-recovery")
 ACTION_REGISTRY = Path("/etc/proxvox/recovery-actions.json")
+AUDIT_PUBLIC_KEY = Path("/etc/proxvox/emergency-audit.ed25519.pub")
+_OPENSSL = "/usr/bin/openssl"
+_ED25519_SPKI = bytes.fromhex("302a300506032b6570032100")
 
 
 @dataclass(frozen=True)
@@ -38,6 +45,35 @@ def _check_owner_path(path, kind):
     if (info.st_uid != 0 or info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)
             or not kind(info.st_mode)):
         raise EmergencyRefused("The recovery action or its registry is not owner-controlled.")
+
+
+def verify_audit_signature(payload, signature):
+    """Use the explicit host-owner key pin. The requester supplies no key."""
+    try:
+        for directory in AUDIT_PUBLIC_KEY.parents:
+            _check_owner_path(directory, stat.S_ISDIR)
+        _check_owner_path(AUDIT_PUBLIC_KEY, stat.S_ISREG)
+        with AUDIT_PUBLIC_KEY.open("rb") as pin:
+            public_key = pin.read(33)
+        if len(public_key) != 32 or len(signature) != 64:
+            return False
+        with TemporaryDirectory(prefix="proxvox-audit-") as directory:
+            root = Path(directory)
+            key = root / "key.der"
+            data = root / "payload"
+            sig = root / "signature"
+            key.write_bytes(_ED25519_SPKI + public_key)
+            data.write_bytes(payload)
+            sig.write_bytes(signature)
+            result = subprocess.run(
+                [_OPENSSL, "pkeyutl", "-verify", "-pubin", "-keyform", "DER",
+                 "-inkey", str(key), "-rawin", "-in", str(data), "-sigfile", str(sig)],
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                timeout=4, check=False,
+            )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return result.returncode == 0
 
 
 def read_action(name):
@@ -76,7 +112,7 @@ def run_authorized_action(action, *, request_id, session, receipt, verify_signat
     if read_action(action.name) != action:
         raise EmergencyRefused("The owner changed the recovery action while it awaited authorization.")
     operation = action.operation_sha256
-    detail = dict(request_id=request_id, target=action.target, operation_sha256=operation)
+    detail = dict(request_id=request_id, action=action.name, target=action.target, operation_sha256=operation)
 
     def recheck():
         verify_intent(receipt, request_id=request_id, session=session, operation_sha256=operation,
@@ -88,11 +124,15 @@ def run_authorized_action(action, *, request_id, session, receipt, verify_signat
     if not audit("emergency-action-intent", detail):
         raise EmergencyRefused("The local audit could not record the recovery action.")
     recheck()
+    if read_action(action.name) != action:
+        raise EmergencyRefused("The owner changed the recovery action while it awaited authorization.")
+    available = authorization_remaining(check_session(session), time.time())
+    require_emergency_enabled()
     try:
         result = subprocess.run(
             [str(action.filename)], cwd="/", env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C"},
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-            timeout=action.timeout, check=False,
+            timeout=min(action.timeout, available), check=False,
         )
     except (OSError, subprocess.TimeoutExpired):
         audit("emergency-action-result", dict(detail, outcome="unconfirmed"))
