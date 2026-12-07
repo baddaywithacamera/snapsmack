@@ -397,10 +397,11 @@ def build_release_from_git(
     include_files: Optional[Iterable[str]] = None,
     stamp_version: Optional[tuple[str, str]] = None,
 ) -> BuildResult:
-    """Export git_ref to a temp archive and run the exact sc-release packaging pipeline."""
+    """Resolve git_ref to its exact commit SHA, export it, and run sc-release packaging."""
+    commit_sha = resolve_git_commit(repo_path, git_ref)
     with tempfile.TemporaryDirectory(prefix="ptp_src_") as tmp_dir:
         src_zip = os.path.join(tmp_dir, "src.zip")
-        export_git_archive_zip(repo_path, git_ref, src_zip)
+        export_git_archive_zip(repo_path, commit_sha, src_zip)
         res = package_release_from_source_zip(
             src_zip,
             zip_dest,

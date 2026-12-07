@@ -16,9 +16,10 @@ from __future__ import annotations
 
 import base64
 import json
+import math
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from nacl.exceptions import BadSignatureError
 from nacl.signing import SigningKey, VerifyKey
@@ -38,18 +39,120 @@ def b64u_decode(text: str) -> bytes:
     return base64.urlsafe_b64decode(text + pad)
 
 
-def canonicalize_jcs(obj: dict) -> bytes:
-    """
-    Deterministic UTF-8 JSON canonicalization (RFC 8785 subset for release payloads).
-    Rejects non-finite floats and sorts object keys lexicographically with no whitespace.
-    """
-    return json.dumps(
-        obj,
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=False,
-        allow_nan=False,
-    ).encode("utf-8")
+def _jcs_escape_string(s: str) -> str:
+    out = ['"']
+    for ch in s:
+        code = ord(ch)
+        if ch == '"':
+            out.append('\\"')
+        elif ch == "\\":
+            out.append("\\\\")
+        elif code == 0x08:
+            out.append("\\b")
+        elif code == 0x0C:
+            out.append("\\f")
+        elif code == 0x0A:
+            out.append("\\n")
+        elif code == 0x0D:
+            out.append("\\r")
+        elif code == 0x09:
+            out.append("\\t")
+        elif code < 0x20:
+            out.append(f"\\u{code:04x}")
+        else:
+            out.append(ch)
+    out.append('"')
+    return "".join(out)
+
+
+def _jcs_format_number(val: int | float) -> str:
+    """ECMA-262 / RFC 8785 §3.2.2.3 number serialization."""
+    if isinstance(val, bool):
+        raise TypeError("bool is not a JSON number")
+    if isinstance(val, int):
+        return str(val)
+    if not math.isfinite(val):
+        raise ValueError("Non-finite float is not allowed in RFC 8785 JCS")
+    if val == 0.0:
+        return "0"
+    neg = val < 0
+    av = -val if neg else val
+    # Use Python's shortest round-trip representation, then apply ES6 exponent thresholds
+    s = repr(av)
+    if "e" in s or "E" in s:
+        mant, exp_s = s.lower().split("e")
+        exp = int(exp_s)
+        digits = mant.replace(".", "")
+        if len(digits) > 1 and digits.endswith("0"):
+            digits = digits.rstrip("0") or "0"
+        dot_pos = mant.find(".")
+        k = len(digits)
+        n = (dot_pos if dot_pos != -1 else len(mant)) + exp
+    else:
+        if "." in s:
+            int_p, frac_p = s.split(".")
+            if int_p == "0":
+                stripped = frac_p.lstrip("0")
+                leading_zeros = len(frac_p) - len(stripped)
+                digits = stripped.rstrip("0")
+                k = len(digits)
+                n = -leading_zeros
+            else:
+                digits = (int_p + frac_p).rstrip("0")
+                k = len(digits)
+                n = len(int_p)
+        else:
+            digits = s.rstrip("0")
+            k = len(digits)
+            n = len(s)
+
+    if k <= n <= 21:
+        body = digits + ("0" * (n - k))
+    elif 0 < n <= 21:
+        body = digits[:n] + "." + digits[n:]
+    elif -6 < n <= 0:
+        body = "0." + ("0" * (-n)) + digits
+    elif k == 1:
+        sign_e = "+" if (n - 1) >= 0 else "-"
+        body = f"{digits}e{sign_e}{abs(n - 1)}"
+    else:
+        sign_e = "+" if (n - 1) >= 0 else "-"
+        body = f"{digits[0]}.{digits[1:]}e{sign_e}{abs(n - 1)}"
+    return ("-" + body) if neg else body
+
+
+def _jcs_serialize(val: Any) -> str:
+    if val is None:
+        return "null"
+    if isinstance(val, bool):
+        return "true" if val else "false"
+    if isinstance(val, (int, float)):
+        return _jcs_format_number(val)
+    if isinstance(val, str):
+        return _jcs_escape_string(val)
+    if isinstance(val, list):
+        return "[" + ",".join(_jcs_serialize(item) for item in val) + "]"
+    if isinstance(val, dict):
+        items = sorted(val.items(), key=lambda kv: kv[0].encode("utf-16-be"))
+        return "{" + ",".join(f"{_jcs_escape_string(k)}:{_jcs_serialize(v)}" for k, v in items) + "}"
+    raise TypeError(f"Unsupported type for RFC 8785 JCS: {type(val).__name__}")
+
+
+def parse_json_no_dups(raw: str | bytes) -> Any:
+    """Parse JSON while rejecting duplicate object keys before JCS canonicalization."""
+    def _no_dups(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        out: dict[str, Any] = {}
+        for k, v in pairs:
+            if k in out:
+                raise ValueError(f"Duplicate JSON key: {k!r}")
+            out[k] = v
+        return out
+    return json.loads(raw, object_pairs_hook=_no_dups)
+
+
+def canonicalize_jcs(obj: Any) -> bytes:
+    """Full RFC 8785 JSON Canonicalization Scheme (JCS) UTF-8 output."""
+    return _jcs_serialize(obj).encode("utf-8")
 
 
 def build_v2_signing_input(payload: dict) -> bytes:

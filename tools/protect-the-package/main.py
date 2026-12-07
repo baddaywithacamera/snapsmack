@@ -138,7 +138,7 @@ class ProtectThePackageWindow(QMainWindow):
         sig_box = QGroupBox("Signing & OS Keyring (Read-Only Lookup)")
         sig_form = QFormLayout(sig_box)
 
-        self.sign_chk = QCheckBox("Sign built package locally using OS keyring")
+        self.sign_chk = QCheckBox("Sign built package locally using OS keyring (writes TEST DRAFT sidecars)")
         self.sign_chk.setChecked(False)
         sig_form.addRow(self.sign_chk)
 
@@ -292,7 +292,7 @@ class ProtectThePackageWindow(QMainWindow):
                 )
                 legacy_path, v2_path = write_dual_manifests(zip_path, legacy_m, v2_env)
                 mode_str = "Ed25519 + SLH-DSA-SHA2-192s" if pq_secret_hex else "Ed25519 only (no PQ key in keyring)"
-                self._log(f"SIGNED locally ({mode_str}) → {legacy_path} & {v2_path}")
+                self._log(f"SIGNED locally TEST DRAFT ({mode_str}) → {legacy_path} & {v2_path}")
             except Exception as exc:
                 self._log(f"SIGNING FAILED: {exc}")
 

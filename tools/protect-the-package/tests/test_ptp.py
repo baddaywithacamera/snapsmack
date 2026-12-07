@@ -36,6 +36,8 @@ from ptp_signing import (
     Ed25519Backend,
     MultiAlgorithmSigner,
     SignerSlot,
+    canonicalize_jcs,
+    parse_json_no_dups,
 )
 from ptp_slh_dsa import PK_BYTES, SIG_BYTES, SK_BYTES, keygen_from_seeds, slh_sign, slh_verify
 
@@ -228,7 +230,11 @@ class TestProtectThePackage(unittest.TestCase):
             pq_secret_key=slh_sk,
             signer=signer,
         )
-        # Legacy updater.php compatibility
+        # Legacy updater.php compatibility + TEST DRAFT label
+        self.assertTrue(legacy_m["test_draft"])
+        self.assertIn("TEST DRAFT", legacy_m["status"])
+        self.assertTrue(v2_env["test_draft"])
+        self.assertIn("TEST DRAFT", v2_env["status"])
         self.assertEqual(legacy_m["checksum_sha256"], digest)
         self.assertTrue(
             Ed25519Backend().verify_legacy_checksum_hex(digest, legacy_m["signature"], ed_pk_hex)
@@ -254,6 +260,99 @@ class TestProtectThePackage(unittest.TestCase):
             )
             self.assertEqual(proc.returncode, 0, proc.stderr or proc.stdout)
             self.assertEqual(proc.stdout.strip(), "VERIFIED:ed25519+slh-dsa-sha2-192s")
+
+    def test_nist_fips205_acvp_vectors_python_and_php(self) -> None:
+        vec_path = os.path.join(
+            os.path.dirname(__file__), "vectors", "fips205_slh_dsa_sha2_192s.json"
+        )
+        with open(vec_path, "r", encoding="utf-8") as fh:
+            kat = json.load(fh)
+
+        for c in kat["keyGen"]:
+            p, e = c["prompt"], c["expected"]
+            sk, pk = keygen_from_seeds(
+                bytes.fromhex(p["skSeed"]),
+                bytes.fromhex(p["skPrf"]),
+                bytes.fromhex(p["pkSeed"]),
+            )
+            self.assertEqual(sk.hex().upper(), e["sk"].upper())
+            self.assertEqual(pk.hex().upper(), e["pk"].upper())
+
+        for c in kat["sigGen"]:
+            p, e = c["prompt"], c["expected"]
+            msg = bytes.fromhex(p["message"])
+            ctx = bytes.fromhex(p.get("context", ""))
+            sk = bytes.fromhex(p["sk"])
+            pk = bytes.fromhex(e["pk"])
+            add_rand = bytes.fromhex(p["additionalRandomness"]) if "additionalRandomness" in p else None
+            sig = slh_sign(msg, sk, ctx=ctx, add_rand=add_rand)
+            self.assertEqual(sig.hex().upper(), e["signature"].upper())
+            self.assertTrue(slh_verify(msg, sig, pk, ctx=ctx))
+
+            # Negative tests: 1-bit flip in message, signature, and public key all REJECT
+            bad_msg = bytearray(msg)
+            bad_msg[0] ^= 1
+            self.assertFalse(slh_verify(bytes(bad_msg), sig, pk, ctx=ctx))
+
+            bad_sig = bytearray(sig)
+            bad_sig[100] ^= 1
+            self.assertFalse(slh_verify(msg, bytes(bad_sig), pk, ctx=ctx))
+
+            bad_pk = bytearray(pk)
+            bad_pk[0] ^= 1
+            self.assertFalse(slh_verify(msg, sig, bytes(bad_pk), ctx=ctx))
+
+        for c in kat["sigVer"]:
+            p, e = c["prompt"], c["expected"]
+            msg = bytes.fromhex(p["message"])
+            ctx = bytes.fromhex(p.get("context", ""))
+            pk = bytes.fromhex(p["pk"])
+            sig = bytes.fromhex(p["signature"])
+            self.assertEqual(slh_verify(msg, sig, pk, ctx=ctx), bool(e["testPassed"]))
+
+        # Verify all ACVP sigVer + sigGen + negative bit-flips in pure PHP
+        php_verifier = os.path.join(os.path.dirname(__file__), "verify_v2_slh_dsa.php")
+        proc = subprocess.run(
+            ["php", php_verifier, "--kat", vec_path],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr or proc.stdout)
+        self.assertEqual(proc.stdout.strip(), "KAT_PHP_PASS:8")
+
+    def test_rfc8785_jcs_vectors_python_and_php(self) -> None:
+        # RFC 8785 canonicalization vectors (UTF-16BE key sort, ES6 numbers, control escapes)
+        vectors = [
+            (
+                {"\ufffd": 1, "\U0001f600": 2, "b": 3, "a": 4},
+                '{"a":4,"b":3,"\U0001f600":2,"\ufffd":1}',
+            ),
+            (
+                {"negzero": -0.0, "int": 42, "one": 1.0, "sci": 1e21, "small": 1e-7, "flag": True, "nil": None},
+                '{"flag":true,"int":42,"negzero":0,"nil":null,"one":1,"sci":1e+21,"small":1e-7}',
+            ),
+            (
+                {"ctrl": "\b\f\n\r\t\x01\"\\", "arr": [1, "x", {"z": 0, "a": 1}]},
+                '{"arr":[1,"x",{"a":1,"z":0}],"ctrl":"\\b\\f\\n\\r\\t\\u0001\\"\\\\"}',
+            ),
+        ]
+        php_verifier = os.path.join(os.path.dirname(__file__), "verify_v2_slh_dsa.php")
+        for obj, expected in vectors:
+            py_jcs = canonicalize_jcs(obj).decode("utf-8")
+            self.assertEqual(py_jcs, expected)
+
+            with tempfile.TemporaryDirectory() as tmp:
+                jpath = os.path.join(tmp, "vec.json")
+                with open(jpath, "w", encoding="utf-8") as fh:
+                    json.dump(obj, fh, ensure_ascii=False)
+                proc = subprocess.run(
+                    ["php", php_verifier, "--jcs", jpath],
+                    capture_output=True, text=True, encoding="utf-8", check=False,
+                )
+                self.assertEqual(proc.returncode, 0, proc.stderr or proc.stdout)
+                self.assertEqual(proc.stdout, expected)
+
+        with self.assertRaises(ValueError):
+            parse_json_no_dups('{"a": 1, "a": 2}')
 
     def test_git_archive_build_from_tagged_release(self) -> None:
         repo_root = os.path.abspath(os.path.join(_TOOL_DIR, "..", ".."))
