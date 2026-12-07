@@ -11,9 +11,13 @@
 # SnapSmack Changelog
 ## Unreleased
 
-### Skins and reading
+## 0.7.1026D — opened
 
-- **Static Page Appearance** content width and gutter now reach the newer skins, which saved them and never received them. On 50 SHADES OF NOAH GREY, IMPACT PRINTER, GAME ON, NEW HORIZON and TRUE GRIT the reading column of a static page now follows the saved width. RATIONAL GEO keeps its own fixed reading width. CHAPLIN, GALLERIA and ONYX now receive the values but their own styling does not use them yet. (SS-1121, SS-1739)
+- STANLEY admin improvements.
+- Use Gemini 3.8 Flash by default in Settings, fleet pushes and enrichment.
+- Restore PHOTOGRAM carousel and About presentation. (SS-1843)
+- Restore Search, Filter and Calendar to the RATIONAL GEO masonry archive.
+- Deliver saved static page width and gutter to strict layouts. Connect those controls in GALLERIA, CHAPLIN and ONYX. (SS-1121, SS-1739)
 
 ## 0.7.1025D — opened
 
