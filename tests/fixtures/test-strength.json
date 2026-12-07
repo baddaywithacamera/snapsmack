@@ -2703,6 +2703,13 @@
         "predicates": 17,
         "thresholds": []
     },
+    "public-search-json-regression.php": {
+        "assertions": 4,
+        "predicates": 2,
+        "thresholds": [
+            2
+        ]
+    },
     "public-repository-legacy-post-schema-regression.php": {
         "assertions": 4,
         "predicates": 8,
