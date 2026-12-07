@@ -11,6 +11,10 @@
 # SnapSmack Changelog
 ## Unreleased
 
+## 0.7.1027D — opened
+
+- Add a public search response for keyless texture lookup in SNAP SLAPPER.
+
 ## 0.7.1026D — opened
 
 - Use Gemini 3.8 Flash by default in Settings, fleet pushes and enrichment.
