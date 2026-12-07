@@ -13,7 +13,6 @@
 
 ## 0.7.1026D — opened
 
-- STANLEY admin improvements.
 - Use Gemini 3.8 Flash by default in Settings, fleet pushes and enrichment.
 - Restore PHOTOGRAM carousel and About presentation. (SS-1843)
 - Restore Search, Filter and Calendar to the RATIONAL GEO masonry archive.
