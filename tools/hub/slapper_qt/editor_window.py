@@ -2089,7 +2089,7 @@ class EditorWindow(QMainWindow):
         self.paint_on_photo.toggled.connect(self._toggle_canvas_mask_paint)
         bl.addWidget(self.paint_on_photo)
         self.show_mask_wash = QCheckBox("Show the red mask while painting")
-        self.show_mask_wash.setChecked(True)
+        self.show_mask_wash.setChecked(False)
         self.show_mask_wash.setToolTip(
             "Without this the only feedback is the layer's own effect, which "
             "can be too subtle to see while you work.")
@@ -2099,7 +2099,7 @@ class EditorWindow(QMainWindow):
         preview_label.setObjectName("TargetLabel")
         preview_label.setWordWrap(True)
         bl.addWidget(preview_label)
-        self.mask_brush = MaskBrushCanvas()
+        self.mask_brush = MaskBrushCanvas(show_mask=True)
         self.mask_brush.mask_changed.connect(self._store_brush_mask)
         bl.addWidget(self.mask_brush, 0, Qt.AlignHCenter)
         paint_row = QHBoxLayout()

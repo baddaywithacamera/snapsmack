@@ -44,8 +44,8 @@ def pil_to_qimage_l(pil, size):
 def red_wash(mask, tint_white=False, alpha=110):
     """A translucent red QImage over the masked area, or None if nothing is.
 
-    One definition, used by the small rail preview and by the full photograph,
-    so "red" means the same thing in both places. ``tint_white`` picks which end
+    The full photograph and photo-based brush previews use this wash.
+    ``tint_white`` picks which end
     of the mask is the painted one: Generative Fill and AI Heal paint WHITE to
     mark what a model may rebuild, while a layer mask paints BLACK to hide part
     of a layer -- so on a layer mask, red is the hidden area.
@@ -71,7 +71,7 @@ class MaskBrushCanvas(QWidget):
 
     mask_changed = Signal()   # emitted when a stroke finishes
 
-    def __init__(self, parent=None, *, box_size=(BOX_W, BOX_H), tint_white=False):
+    def __init__(self, parent=None, *, box_size=(BOX_W, BOX_H), tint_white=False, show_mask=False):
         super().__init__(parent)
         self.setObjectName("MaskBrushCanvas")
         self._photo = None        # QPixmap scaled to the display box
@@ -86,6 +86,7 @@ class MaskBrushCanvas(QWidget):
         self._hover = None
         self._box_size = tuple(box_size)
         self._tint_white = bool(tint_white)
+        self._show_mask = show_mask
         self.setMinimumSize(QSize(120, 90))
         self.setMaximumHeight(self._box_size[1])
         self.setMouseTracking(True)
@@ -210,12 +211,7 @@ class MaskBrushCanvas(QWidget):
 
     # --- display ------------------------------------------------------------
     def _tint_overlay(self):
-        """A translucent red wash over the painted area, or None.
-
-        The mask is a selection, not the picture. ``red_wash`` above holds the
-        one definition of which end is painted; the full-photograph canvas uses
-        the same function so the colour means the same thing in both places.
-        """
+        """A translucent red wash for the photo preview, or None."""
         if self._mask is None:
             return None
         return red_wash(qimage_l_to_pil(self._mask), self._tint_white)
@@ -232,10 +228,13 @@ class MaskBrushCanvas(QWidget):
         # for None and then drew only the mask, so Generative Fill -- whose
         # mask starts empty -- showed a solid black box, and the layer mask
         # brush showed a solid white one. The widget has never shown a photo.
-        painter.drawPixmap(0, 0, self._photo)
-        overlay = self._tint_overlay()
-        if overlay is not None:
-            painter.drawImage(0, 0, overlay)
+        if self._show_mask:
+            painter.drawImage(0, 0, self._mask)
+        else:
+            painter.drawPixmap(0, 0, self._photo)
+            overlay = self._tint_overlay()
+            if overlay is not None:
+                painter.drawImage(0, 0, overlay)
         # brush cursor
         if self._hover is not None:
             painter.setPen(QPen(QColor(57, 255, 20), 1))
