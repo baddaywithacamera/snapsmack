@@ -77,8 +77,8 @@ $_skin_has_masthead = !empty($_sidebar_manifest['features']['masthead_cover'])
 $_section_map = [
     'good-shit'  => ['smack-admin.php','smack-post-solo.php','smack-post-long.php','smack-manage.php','smack-edit.php','smack-lighttable.php','smack-lt-gram.php','smack-slicer.php','smack-cats.php','smack-albums.php','smack-collections.php','smack-mosaics.php','smack-media.php','smack-gallery.php','smack-comments.php','smack-fediverse.php','smack-blogroll.php','smack-pages.php','smack-shortcodes.php','smack-privacy.php','smack-tools.php'],
     'fediverse'  => ['smack-pixelfed.php','smack-dms.php','smack-fediverse-portal.php','smack-relay-status.php','smack-sv-followers.php','smack-sv-tools.php','smack-sv-delivery-log.php','smack-photochallenge.php'],
-    'pimp'       => ['smack-globalvibe.php','smack-masthead.php','smack-skin.php','smack-menu.php','smack-other-side.php','smack-social-dock.php','smack-css.php','smack-scripts.php','smack-appearance-archive.php','smack-appearance-solo.php','smack-appearance-static.php'],
-    'boring'     => ['smack-settings.php','smack-users.php','smack-profile.php','smack-community-settings.php','smack-community-users.php','smack-maintenance.php','smack-cron.php','smack-fingerprints.php','smack-backup.php','smack-disaster.php','smack-break-glass.php','smack-ftp.php','smack-2fa.php','smack-verify.php','smack-update.php','smack-schema.php','smack-stats.php','smack-api-keys.php','smack-back.php','smack-multisite.php','smack-multisite-breaches.php','smack-directory.php','smack-multisite-comments.php','smack-multisite-posts.php','smack-multisite-backup.php','smack-multisite-stats.php','smack-multisite-crosspost.php','smack-multisite-blogroll.php','smack-multisite-settings.php','smack-push-it.php'],
+    'pimp'       => ['smack-globalvibe.php','smack-masthead.php','smack-skin.php','smack-menu.php','smack-social-dock.php','smack-css.php','smack-scripts.php','smack-appearance-archive.php','smack-appearance-solo.php','smack-appearance-static.php'],
+    'boring'     => ['smack-settings.php','smack-other-side.php','smack-users.php','smack-profile.php','smack-community-settings.php','smack-community-users.php','smack-maintenance.php','smack-cron.php','smack-fingerprints.php','smack-backup.php','smack-disaster.php','smack-break-glass.php','smack-ftp.php','smack-2fa.php','smack-verify.php','smack-update.php','smack-schema.php','smack-stats.php','smack-api-keys.php','smack-back.php','smack-multisite.php','smack-multisite-breaches.php','smack-directory.php','smack-multisite-comments.php','smack-multisite-posts.php','smack-multisite-backup.php','smack-multisite-stats.php','smack-multisite-crosspost.php','smack-multisite-blogroll.php','smack-multisite-settings.php','smack-push-it.php'],
     'help'       => ['smack-help.php','smack-forum.php'],
 ];
 $_active_section = 'good-shit'; // default
@@ -260,11 +260,6 @@ foreach ($_section_map as $sec => $_sec_pages) {
                     <li class="<?php echo ($current_page == 'smack-menu.php') ? 'active' : ''; ?>">
                         <a href="smack-menu.php">Menu Manager</a>
                     </li>
-                    <?php if ($_sidebar_crossover): ?>
-                    <li class="<?php echo ($current_page == 'smack-other-side.php') ? 'active' : ''; ?>">
-                        <a href="smack-other-side.php">The Other Side</a>
-                    </li>
-                    <?php endif; ?>
                     <?php /* Pimpotron nav removed 2026-06-18 — KIOSK engine retired (secaudit 026). */ ?>
                     <?php if ($_ui_pimpmobile): ?>
                     <li class="<?php echo ($current_page == 'smack-social-dock.php') ? 'active' : ''; ?>">
@@ -300,6 +295,11 @@ foreach ($_section_map as $sec => $_sec_pages) {
                     <li class="<?php echo ($current_page == 'smack-settings.php') ? 'active' : ''; ?>">
                         <a href="smack-settings.php">Configuration</a>
                     </li>
+                    <?php if ($_sidebar_crossover && smack_is_admin()): ?>
+                    <li class="<?php echo ($current_page == 'smack-other-side.php') ? 'active' : ''; ?>">
+                        <a href="smack-other-side.php">Other Side Config</a>
+                    </li>
+                    <?php endif; ?>
                     <li class="<?php echo ($current_page == 'smack-update.php') ? 'active' : ''; ?>">
                         <a href="smack-update.php">System Updates</a>
                     </li>

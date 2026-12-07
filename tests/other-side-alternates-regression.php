@@ -44,13 +44,18 @@ $now = static fn(): string => gmdate('Y-m-d H:i:s');
 method_exists($pdo, 'createFunction') ? $pdo->createFunction('NOW', $now, 0) : $pdo->sqliteCreateFunction('NOW', $now, 0);
 $pdo->exec('CREATE TABLE snap_alternates (id INTEGER PRIMARY KEY, entity_type TEXT, entity_key TEXT, field TEXT, alt_text TEXT,
     source TEXT, updated_at TEXT, UNIQUE (entity_type, entity_key, field))');
-$pdo->exec('CREATE TABLE snap_posts (id INTEGER PRIMARY KEY, status TEXT, created_at TEXT)');
+$regexp = static fn(string $pattern, ?string $value): int => (int)preg_match('~' . $pattern . '~i', $value ?? '');
+method_exists($pdo, 'createFunction') ? $pdo->createFunction('regexp', $regexp, 2) : $pdo->sqliteCreateFunction('regexp', $regexp, 2);
+$pdo->exec('CREATE TABLE snap_posts (id INTEGER PRIMARY KEY, status TEXT, created_at TEXT, content TEXT)');
+$pdo->exec('CREATE TABLE snap_assets (id INTEGER PRIMARY KEY)');
 $pdo->exec('CREATE TABLE snap_images (id INTEGER PRIMARY KEY, img_status TEXT, img_date TEXT)');
-$pdo->exec('CREATE TABLE snap_pages (id INTEGER PRIMARY KEY, is_active INTEGER)');
+$pdo->exec('CREATE TABLE snap_pages (id INTEGER PRIMARY KEY, is_active INTEGER, content TEXT)');
 foreach (['snap_categories', 'snap_albums', 'snap_collections'] as $t) $pdo->exec("CREATE TABLE {$t} (id INTEGER PRIMARY KEY)");
-$pdo->exec("INSERT INTO snap_posts VALUES (1,'published','2020-01-01 00:00:00'),(2,'draft','2020-01-01 00:00:00'),(3,'published','2999-01-01 00:00:00')");
+$pdo->exec("INSERT INTO snap_posts VALUES (1,'published','2020-01-01 00:00:00','[img:5|full]'),
+    (2,'draft','2020-01-01 00:00:00','[img:6]'),(3,'published','2999-01-01 00:00:00','[img:8]')");
+$pdo->exec('INSERT INTO snap_assets VALUES (5),(6),(7),(8),(9),(10)');
 $pdo->exec("INSERT INTO snap_images VALUES (5,'published','2020-01-01 00:00:00'),(6,'draft','2020-01-01 00:00:00')");
-$pdo->exec('INSERT INTO snap_pages VALUES (7,1),(8,0)');
+$pdo->exec("INSERT INTO snap_pages VALUES (7,1,'[img:07]'),(8,0,'[img:9]')");
 $pdo->exec('INSERT INTO snap_categories VALUES (3)');
 $settings = ['nav_menu_json' => json_encode([['id' => 'home', 'label' => 'HOME'], ['id' => 'more', 'children' => [['id' => 'page_about', 'label' => 'ABOUT']]]])];
 
@@ -65,6 +70,15 @@ foreach ([['post', '2', 'title', 'draft'], ['post', '3', 'title', 'scheduled'], 
           ['menu', 'page_about', 'label', 'menu'], ['menu', 'removed_item', 'label', 'gone'], ['site', '0', 'tagline', 'site']] as [$t, $k, $f, $v]) {
     snapsmack_alternate_set($pdo, $t, $k, $f, "Alt {$v} <i>x</i>");
 }
+
+foreach ([5, 6, 7, 8, 9, 10] as $id) {
+    snapsmack_alternate_set($pdo, 'asset', (string)$id, 'caption', 'Library ' . $id);
+}
+snapsmack_alternate_set($pdo, 'page', '7', 'content', '[img:10]');
+$captions = snapsmack_alternates_resolve($pdo, ['x5.c', 'x6.c', 'x7.c', 'x8.c', 'x9.c', 'x10.c', 'i5.c'], $settings, static fn($text) => $text);
+$check('Library captions are separate from Gallery and require a public post or page reference',
+    array_keys($captions) === ['x5.c', 'x7.c', 'x10.c', 'i5.c']
+    && $captions['x5.c']['text'] === 'Library 5' && $captions['i5.c']['text'] === 'Alt pub x');
 
 // --- what the endpoint hands out --------------------------------------------------------
 $rendered = [];
@@ -115,10 +129,10 @@ foreach ($deletes as $file => $calls) {
 }
 
 // --- THE EXCLUSION, BY CONSTRUCTION ------------------------------------------------------
-// The public endpoint, the schema, and (ticket D) the two authenticated admin
-// pages where the owner writes alternates. Nothing else reads or writes them.
+// The public endpoint, the schema and the authenticated owner editors.
+// Other surfaces must not read or write alternate text.
 $readers = ['core/alternates.php', 'crossover.php', 'database/schema/snapsmack_canonical.sql',
-            'smack-other-side.php', 'smack-post-long.php'];
+            'smack-other-side.php', 'smack-post-long.php', 'smack-media.php', 'smack-pages.php'];
 $offenders = [];
 $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS));
 foreach ($it as $file) {

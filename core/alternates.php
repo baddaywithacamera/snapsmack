@@ -32,6 +32,7 @@ function snapsmack_alternate_types(): array
         's' => ['site',       ['t' => 'title', 'g' => 'tagline', 'd' => 'description']],
         'p' => ['post',       ['t' => 'title', 'b' => 'content']],
         'i' => ['image',      ['c' => 'caption']],
+        'x' => ['asset',      ['c' => 'caption']],
         'c' => ['category',   ['n' => 'name']],
         'a' => ['album',      ['n' => 'name']],
         'l' => ['collection', ['n' => 'name']],
@@ -49,7 +50,7 @@ function snapsmack_alternate_is_body(string $field): bool
 /** "p12.t" => ['post', '12', 'title'], or null for anything malformed. */
 function snapsmack_alternate_ref_parse(string $ref): ?array
 {
-    if (strlen($ref) > 80 || preg_match('/^([spicalgm])([a-z0-9_-]{1,64})\.([a-z])$/', $ref, $m) !== 1) return null;
+    if (strlen($ref) > 80 || preg_match('/^([spicalgmx])([a-z0-9_-]{1,64})\.([a-z])$/', $ref, $m) !== 1) return null;
     $types = snapsmack_alternate_types();
     [$type, $fields] = $types[$m[1]];
     if (!isset($fields[$m[3]])) return null;
@@ -148,6 +149,25 @@ function snapsmack_alternate_visible(PDO $pdo, string $type, string $key, array 
         'album'      => 'SELECT 1 FROM snap_albums WHERE id = ?',
         'collection' => 'SELECT 1 FROM snap_collections WHERE id = ?',
     ];
+    if ($type === 'asset') {
+        $pattern = '\[img:0*' . (int)$key . '([|]|\])';
+        try {
+            $stmt = $pdo->prepare("SELECT 1 FROM snap_assets WHERE id = ? AND (
+                EXISTS (SELECT 1 FROM snap_posts WHERE status = 'published' AND created_at <= NOW() AND content REGEXP ?)
+                OR EXISTS (SELECT 1 FROM snap_pages WHERE is_active = 1 AND content REGEXP ?)
+                OR EXISTS (SELECT 1 FROM snap_alternates AS a JOIN snap_posts AS p
+                    ON a.entity_type = 'post' AND a.entity_key = p.id
+                    WHERE a.field = 'content' AND a.alt_text REGEXP ?
+                    AND p.status = 'published' AND p.created_at <= NOW())
+                OR EXISTS (SELECT 1 FROM snap_alternates AS a JOIN snap_pages AS g
+                    ON a.entity_type = 'page' AND a.entity_key = g.id
+                    WHERE a.field = 'content' AND a.alt_text REGEXP ? AND g.is_active = 1))");
+            $stmt->execute([(int)$key, $pattern, $pattern, $pattern, $pattern]);
+            return (bool)$stmt->fetchColumn();
+        } catch (Throwable $e) {
+            return false;
+        }
+    }
     if ($type === 'site') return true;
     if ($type === 'menu') return isset(snapsmack_alternate_menu_ids($settings)[$key]);
     if (!isset($sql[$type])) return false;
@@ -179,9 +199,6 @@ function snapsmack_alternates_resolve(PDO $pdo, array $refs, array $settings, ca
     $stmt = $pdo->prepare('SELECT alt_text FROM snap_alternates WHERE entity_type = ? AND entity_key = ? AND field = ?');
     $visible = [];
     foreach ($wanted as $ref => [$type, $key, $field]) {
-        $vkey = $type . ':' . $key;
-        if (!isset($visible[$vkey])) $visible[$vkey] = snapsmack_alternate_visible($pdo, $type, $key, $settings);
-        if (!$visible[$vkey]) continue;
         try {
             $stmt->execute([$type, $key, $field]);
             $text = $stmt->fetchColumn();
@@ -189,6 +206,9 @@ function snapsmack_alternates_resolve(PDO $pdo, array $refs, array $settings, ca
             return [];
         }
         if (!is_string($text) || trim($text) === '') continue;
+        $vkey = $type . ':' . $key;
+        if (!isset($visible[$vkey])) $visible[$vkey] = snapsmack_alternate_visible($pdo, $type, $key, $settings);
+        if (!$visible[$vkey]) continue;
         $out[$ref] = snapsmack_alternate_is_body($field)
             ? ['html' => (string)$renderBody($text)]
             : ['text' => trim(html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5))];
@@ -276,6 +296,18 @@ function snapsmack_crossover_active_manifest(array $settings, string $root): arr
 function snapsmack_crossover_enabled(array $manifest): bool
 {
     return ($manifest['crossover'] ?? false) === true;
+}
+
+/** The public switch is independent of the owner's ability to edit alternates. */
+function snapsmack_crossover_public_manifest(array $manifest, array $settings): array
+{
+    if (($settings['crossover_disabled'] ?? '0') !== '1' || !snapsmack_crossover_enabled($manifest)) return $manifest;
+    $manifest['crossover'] = false;
+    foreach (['require_scripts', 'require_styles'] as $key) {
+        $manifest[$key] = array_values(array_diff($manifest[$key] ?? [],
+            ['smack-crossover', 'smack-other-side', 'smack-crossover:css', 'smack-other-side:css']));
+    }
+    return $manifest;
 }
 
 // --- ticket B: the page hooks ----------------------------------------------------

@@ -85,6 +85,9 @@ function smack_reverse_autop($text) {
 
 // --- FORM SUBMISSION HANDLER ---
 // Saves new pages or updates existing ones.
+require_once __DIR__ . '/core/alternates.php';
+$xo_page_enabled = smack_is_admin()
+    && snapsmack_crossover_enabled(snapsmack_crossover_active_manifest($settings ?? $pdo->query('SELECT setting_key, setting_val FROM snap_settings')->fetchAll(PDO::FETCH_KEY_PAIR), __DIR__));
 if (isset($_POST['save_page'])) {
     $id = $_POST['page_id'] ?: null;
     $title = $_POST['title'];
@@ -126,6 +129,10 @@ if (isset($_POST['save_page'])) {
                 // rather than inheriting an answer from the table.
                 $stmt = $pdo->prepare("INSERT INTO snap_pages (title, slug, content, image_asset, image_size, image_align, image_shadow, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, 1)");
                 $stmt->execute([$title, $slug, $content, $asset, $image_size, $image_align, $image_shadow]);
+            }
+            if ($xo_page_enabled && is_string($_POST['alt_page_title'] ?? null)) {
+                $ref = snapsmack_alternate_ref('page', (string)($id ?: $pdo->lastInsertId()), 'title');
+                if ($ref !== '') snapsmack_alternates_save_form($pdo, [$ref => $_POST['alt_page_title']]);
             }
             $msg = "Static transmission synchronized. HTML hidden in interface.";
         } catch (PDOException $e) {
@@ -175,6 +182,15 @@ if (isset($_GET['edit'])) {
     }
 }
 
+$xo_page_title = '';
+if ($xo_page_enabled && $edit_page) {
+    $xo_ref = snapsmack_alternate_ref('page', (string)$edit_page['id'], 'title');
+    $xo_page_title = (string)(snapsmack_alternates_all($pdo)[$xo_ref]['text'] ?? '');
+}
+if ($xo_page_enabled && is_string($_POST['alt_page_title'] ?? null)) {
+    $xo_page_title = $_POST['alt_page_title'];
+}
+
 // Load all pages ordered by menu position.
 $pages = $pdo->query("SELECT * FROM snap_pages ORDER BY menu_order ASC, title ASC")->fetchAll();
 
@@ -198,6 +214,12 @@ include 'core/sidebar.php';
 
             <label>Title</label>
             <input type="text" name="title" value="<?php echo htmlspecialchars($edit_page['title'] ?? ''); ?>" required>
+
+            <?php if ($xo_page_enabled): ?>
+                <label for="other-side-page-title">Other Side Title</label>
+                <input type="text" name="alt_page_title" id="other-side-page-title" maxlength="255"
+                       value="<?php echo htmlspecialchars($xo_page_title, ENT_QUOTES); ?>">
+            <?php endif; ?>
 
             <label>Slug (URL Hook)</label>
             <input type="text" name="slug" value="<?php echo htmlspecialchars($edit_page['slug'] ?? ''); ?>" required>

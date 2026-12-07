@@ -114,7 +114,7 @@ function snapsmack_trusted_html(string $html): SnapTrustedHtml
         // as the Board: its square crop lives on img.thumb. Stripping it made
         // portrait source files expand the entire card despite the square
         // contract in the registered Board stylesheet.
-        'img' => ['src', 'alt', 'title', 'class', 'width', 'height', 'loading', 'data-lightbox-src', 'data-w', 'data-h', 'data-asset-id'],
+        'img' => ['src', 'alt', 'title', 'class', 'width', 'height', 'loading', 'data-lightbox-src', 'data-w', 'data-h', 'data-asset-id', 'data-caption-ref', 'data-caption'],
     ];
     $document = new DOMDocument('1.0', 'UTF-8');
     $previous = libxml_use_internal_errors(true);
@@ -134,6 +134,9 @@ function snapsmack_trusted_html(string $html): SnapTrustedHtml
             continue;
         }
         $keep = array_flip($allowed[$tag]);
+        if ($tag === 'img' && !preg_match('/^x[1-9][0-9]{0,9}\.c$/D', $node->getAttribute('data-caption-ref'))) {
+            unset($keep['data-caption-ref'], $keep['data-caption']);
+        }
         foreach (iterator_to_array($node->attributes ?? []) as $attribute) {
             $name = strtolower($attribute->nodeName);
             // The image parser emits a bounded percentage for inline frames.
