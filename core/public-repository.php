@@ -1041,7 +1041,7 @@ final class SnapPublicRepository
         );
     }
 
-    public function search(string $term, int $limit = 50, int $offset = 0): array {
+    public function search(string $term, int $limit = 50, int $offset = 0, bool $structured = false): array {
         $ix = $this->imageFilter('exclude_from_search', 'i');
         $px = $this->postFilter('exclude_from_search', '');
         $like = '%' . $term . '%';
@@ -1054,6 +1054,17 @@ final class SnapPublicRepository
         $limit = max(1, min(100, $limit));
         $offset = max(0, $offset);
         $med = $this->mediumThumbSelect('i.');
+        $metadata = '';
+        if ($structured) {
+            $download = $this->imagesColumnSelectable('download_url') ? ', i.download_url' : '';
+            $licence = $this->imagesColumnSelectable('img_license') ? ', i.img_license' : '';
+            $metadata = ", CASE
+                WHEN EXISTS (SELECT 1 FROM snap_image_tags rit JOIN snap_tags rt ON rt.id=rit.tag_id
+                             WHERE rit.image_id=i.id AND rt.slug='unclearrights') THEN 'unclear'
+                WHEN EXISTS (SELECT 1 FROM snap_image_tags rit JOIN snap_tags rt ON rt.id=rit.tag_id
+                             WHERE rit.image_id=i.id AND rt.slug='certifiedrights') THEN 'clear'
+                ELSE 'unknown' END AS rights_status{$download}{$licence}";
+        }
         return [
             'photographs' => $this->all(
                 // img_width and img_height are NOT optional here. A wall tile
@@ -1062,7 +1073,7 @@ final class SnapPublicRepository
                 // came back on their side. Every other tile query in this file
                 // already selects them; this one did not. (SS-1029, SS-1030.)
                 "SELECT DISTINCT i.id,i.img_title,i.img_slug,i.img_description,i.img_alt,i.img_date,
-                        i.img_file,i.img_thumb_square,i.img_thumb_aspect{$med},i.img_width,i.img_height
+                        i.img_file,i.img_thumb_square,i.img_thumb_aspect{$med},i.img_width,i.img_height{$metadata}
                  FROM snap_images i
                  LEFT JOIN snap_image_tags it ON it.image_id=i.id
                  LEFT JOIN snap_tags t ON t.id=it.tag_id
