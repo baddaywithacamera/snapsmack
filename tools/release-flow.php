@@ -53,47 +53,78 @@ function rf_branch(): string {
     return rf_git(['branch', '--show-current']);
 }
 
-/**
- * Remote feature branches whose tip is already contained in the release line.
- *
- * HEAD is included because push-dev checks the local dev commit before it is
- * pushed. The two remote release refs cover a fresh checkout and stable-only
- * branches. A branch reported here is safe to delete with `git push Github
- * --delete <name>`; anything absent from this list still needs an explicit
- * keep/merge/abandon decision.
- */
-function rf_merged_remote_branches(): array {
+/** Standing exceptions are never retired by the release gate. */
+function rf_kept_release_branches(): array {
+    return ['dev', 'master', 'history', 'codex/proxvox-transaction-console', 'gemini/scroll-badday-dock'];
+}
+
+/** The additional live branches that PM explicitly exempted from the backlog count. */
+function rf_live_branch_allowance(): array {
+    return ['codex/ss1843-photogram-carousel', 'codex/ss1844-ai-connection-window',
+        'codex/other-side-config', 'gemini/ss1523-protect-the-package'];
+}
+
+/** GitHub's current branch names and tips, independent of the local fetch configuration. */
+function rf_remote_heads(): array {
+    $heads = [];
+    foreach (preg_split('/\R/', rf_git(['ls-remote', '--heads', 'Github'])) ?: [] as $row) {
+        if ($row === '') continue;
+        if (!preg_match('~^([a-f0-9]{40,64})\s+refs/heads/(.+)$~D', $row, $match)) {
+            rf_fail('could not read the remote branch inventory');
+        }
+        $heads[$match[2]] = $match[1];
+    }
+    ksort($heads, SORT_STRING);
+    return $heads;
+}
+
+/** Remote topics already integrated, including cherry-picks onto published dev. */
+function rf_merged_remote_branches(?array $heads = null): array {
     $merged = [];
+    $kept = rf_kept_release_branches();
     foreach (['HEAD', 'refs/remotes/Github/dev', 'refs/remotes/Github/master'] as $base) {
-        // Use branch --merged rather than for-each-ref's percent-format here:
-        // PHP's Windows command shell consumes percent expressions before Git
-        // sees them, which can turn the format into a literal false branch.
+        // PHP's Windows command shell consumes percent expressions in Git format strings.
         $out = rf_git(['branch', '--remotes', '--merged=' . $base]);
         foreach (preg_split('/\R/', $out) ?: [] as $branch) {
             $branch = trim($branch);
-            if (str_contains($branch, ' -> ')) continue;
-            if ($branch === '' || $branch === 'Github' || $branch === 'Github/HEAD'
-                || $branch === 'Github/dev' || $branch === 'Github/master') {
-                continue;
-            }
+            if (!str_starts_with($branch, 'Github/') || str_contains($branch, ' -> ')) continue;
+            $name = substr($branch, strlen('Github/'));
+            if (in_array($name, $kept, true) || ($heads !== null && !isset($heads[$name]))) continue;
             $merged[$branch] = true;
         }
+    }
+    foreach ($heads ?? [] as $name => $tip) {
+        $branch = 'Github/' . $name;
+        if (in_array($name, $kept, true) || isset($merged[$branch])) continue;
+        $dev = $heads['dev'] ?? '';
+        if ($dev === '') rf_fail('remote dev is missing from the branch inventory');
+        // git cherry omits merge commits. Keep a topic with any unmerged
+        // integration commit for human review even if its ordinary patches match.
+        if (rf_git(['rev-list', '--merges', $dev . '..' . $tip]) !== '') continue;
+        if (preg_match('/^\+/m', rf_git(['cherry', $dev, $tip])) === 0) $merged[$branch] = true;
     }
     $branches = array_keys($merged);
     sort($branches, SORT_STRING);
     return $branches;
 }
 
-function rf_require_no_merged_remote_branches(): void {
-    // This is a release gate, not housekeeping advice. If the remote cannot be
-    // refreshed, we cannot prove the branch list is clean and must stop.
+function rf_require_no_merged_remote_branches(?int $topic_limit = null): void {
+    $heads = rf_remote_heads();
+    if ($topic_limit !== null) {
+        $topics = array_diff(array_keys($heads), rf_kept_release_branches(), rf_live_branch_allowance());
+        if (count($topics) > $topic_limit) {
+            rf_fail(count($topics) . " remote topic branches exceed the tag-dev limit of {$topic_limit}:\n      "
+                . implode("\n      ", $topics));
+        }
+    }
+    // This is a release gate. A failed fetch or unavailable tip fails it closed.
     rf_git(['fetch', 'Github', '--prune']);
-    $merged = rf_merged_remote_branches();
+    $merged = rf_merged_remote_branches($heads);
     if ($merged === []) return;
-    rf_fail("remote branches already merged into this release line remain:\n      "
+    rf_fail("remote branches already integrated into this release line remain:\n      "
         . implode("\n      ", $merged)
-        . "\n  Delete each verified merged branch before completing the release. "
-        . 'The agent that merges a branch deletes it in the same step.');
+        . "\n  Archive each tip with a verified annotated tag, then delete the branch with a lease."
+        . ' The agent who merges a branch does both in the same step.');
 }
 
 /**
@@ -771,7 +802,7 @@ if ($command === 'tag-dev') {
     }
     rf_require_dev();
     rf_require_clean();
-    rf_require_no_merged_remote_branches();
+    rf_require_no_merged_remote_branches(12);
     $version = rf_version($version_arg);
     $dev_version = $version . 'D';
     if (rf_source_version() !== $dev_version) {
