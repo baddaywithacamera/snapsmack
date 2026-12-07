@@ -338,7 +338,8 @@ function snapsmack_public_runtime(PDO $pdo, array $input, array $settings): arra
     $input['owner_slug_taken'] = snapsmack_public_archive_slug_taken($pdo);
     $request = snapsmack_public_parse_request(snapsmack_public_runtime_request($input));
     $repository = new SnapPublicRepository($pdo);
-    $response = snapsmack_public_controller($repository, $request, $settings);
+    $photoPostCarousel = ($input['skin_manifest']['features']['photo_post_carousel'] ?? false) === true;
+    $response = snapsmack_public_controller($repository, $request, $settings, $photoPostCarousel);
     $response = snapsmack_public_parse_page_content($pdo, $response);
     // Restores the dock include removed by 510b001b. The database stays in
     // core; registered-assets prints the trusted block outside comment panes.

@@ -1243,7 +1243,7 @@ body.static-transmission #scroll-stage {
   position: relative;
 }
 
-.static-content {
+body.chaplin-v2 .static-content {
   max-width: var(--static-content-width, 720px);
   margin: 60px auto 80px auto;
   padding: 0 var(--static-content-gutter, 40px);

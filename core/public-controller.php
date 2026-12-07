@@ -467,7 +467,7 @@ function snapsmack_filmstrip_for(SnapPublicRepository $repository, array $settin
         : [];
 }
 
-function snapsmack_public_controller(SnapPublicRepository $repository, array $request, array $settings = []): array
+function snapsmack_public_controller(SnapPublicRepository $repository, array $request, array $settings = [], bool $photoPostCarousel = false): array
 {
     $route = (string)($request['route'] ?? 'not_found');
     $slug = (string)($request['slug'] ?? '');
@@ -493,7 +493,7 @@ function snapsmack_public_controller(SnapPublicRepository $repository, array $re
     if ($route === 'resolve') {
         $item = $slug !== '' ? $repository->photographBySlug($slug) : null;
         $gridModalSkins = ['the-grid', 'aurora', 'sudden-impact', 'parade', 'jive-turkey', 'heuristic', 'sliders'];
-        if ($item !== null && $skin === 'photogram') {
+        if ($item !== null && $photoPostCarousel) {
             return snapsmack_photogram_photo_response($repository, $item, $navigation)
                 + ['filmstrip' => snapsmack_filmstrip_for($repository, $settings)];
         }
@@ -649,7 +649,7 @@ function snapsmack_public_controller(SnapPublicRepository $repository, array $re
         if ($item === null) return ['status' => 404, 'kind' => 'not_found', 'navigation' => $navigation];
         $gridModalSkins = ['the-grid', 'aurora', 'sudden-impact', 'parade', 'jive-turkey', 'heuristic', 'sliders'];
         $filmstrip = snapsmack_filmstrip_for($repository, $settings);
-        if ($skin === 'photogram') {
+        if ($photoPostCarousel) {
             return snapsmack_photogram_photo_response($repository, snapsmack_game_on_focus_item($item), $navigation)
                 + ['filmstrip' => $filmstrip];
         }
