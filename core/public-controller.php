@@ -723,7 +723,31 @@ function snapsmack_public_controller(SnapPublicRepository $repository, array $re
     if ($route === 'search') {
         $query = trim((string)($request['query'] ?? ''));
         $results = $query === '' ? ['photographs' => [], 'posts' => []]
-            : $repository->search($query, $perPage, $offset);
+            : $repository->search($query, $perPage, $offset, !empty($request['search_json']));
+        if (!empty($request['search_json'])) {
+            require_once __DIR__ . '/api-input-safety.php';
+            $downloadsEnabled = ($settings['global_downloads_enabled'] ?? '0') === '1';
+            $photos = array_map(static function (array $row) use ($downloadsEnabled): array {
+                $file = snap_validate_url($row['img_file']);
+                $thumb = snap_validate_url($row['img_thumb_aspect'] ?: $row['img_thumb_square']);
+                return [
+                    'id' => (int)$row['id'],
+                    'title' => (string)$row['img_title'],
+                    'description' => (string)$row['img_description'],
+                    'full_url' => $file,
+                    'thumb_url' => $thumb ?: $file,
+                    'source_page_url' => snap_route_url_raw('photo', ['slug' => $row['img_slug']]),
+                    'rights_status' => $row['rights_status'],
+                    'licence' => (string)($row['img_license'] ?? ''),
+                    'highres_download_url' => $downloadsEnabled
+                        ? (snap_api_safe_link((string)($row['download_url'] ?? '')) ?? '') : '',
+                ];
+            }, $results['photographs']);
+            return ['status' => 200, 'kind' => 'search', 'search_json' => [
+                'photos' => $photos,
+                'next_page' => count($photos) === $perPage ? $page + 1 : null,
+            ]];
+        }
         if ($skin === 'slickr') {
             $results['photographs'] = snapsmack_grid_frame_items(
                 $results['photographs'] ?? [], $settings, $skin

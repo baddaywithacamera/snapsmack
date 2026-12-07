@@ -623,6 +623,7 @@ try {
         $_public = snapsmack_public_runtime($pdo, [
             'view' => $_GET['view'] ?? '', 'query' => $_GET['q'] ?? '',
             'tag' => $_GET['tag'] ?? '',
+            'search_json' => ($_GET['format'] ?? '') === 'json' && empty($_GET['pg']),
             // Preserve the original GramOfSmack image links. Older installs and
             // shared links use ?s=<image-slug>; it is a route alias, not a
             // separate rendering path, so it must enter the strict controller.
@@ -657,6 +658,11 @@ try {
         ], $_public_settings);
         if (($_public['status'] ?? 500) === 200) {
             snapsmack_public_redirect_resolved_slash($slash_location);
+        }
+        if (isset($_public['search_json'])) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode($_public['search_json'], JSON_INVALID_UTF8_SUBSTITUTE);
+            exit;
         }
         if (!empty($_GET['viewer_comments'])
             && in_array($_public['kind'] ?? '', ['photo', 'post'], true)) {
