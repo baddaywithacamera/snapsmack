@@ -1,4 +1,4 @@
-"""Fail-closed prune executor with dry-run, provider auth checks, fresh TOTP, and durable audit."""
+"""Fail-closed prune executor: only SUYB-marked backups (SS-1758), dry-run, provider auth checks, fresh TOTP, durable audit."""
 
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional
@@ -35,6 +35,7 @@ def execute_prune_plan(
     stepup_verifier: Optional[Callable[[str], object]] = None,
     log_path: Optional[str] = None,
     dry_run: bool = False,
+    marks_path: Optional[str] = None,
 ) -> PruneExecutionResult:
     """Execute a PrunePlan safely.
 
@@ -58,6 +59,30 @@ def execute_prune_plan(
             failed=0,
             bytes_recovered=0,
             message="Nothing to prune.",
+        )
+
+    # 0. SS-1758: DRIVE BY deletes ONLY what the owner marked in SMACK UP YOUR
+    # BACKUP (Sean, room 11723 / 14521). Any unmarked item refuses the whole
+    # batch, before vault, provider, TOTP or audit work. Fails closed if the
+    # marks cannot be read at all.
+    try:
+        import snap_backup_marks
+    except Exception:  # noqa: BLE001
+        snap_backup_marks = None
+    if snap_backup_marks is None:
+        unmarked = list(items)
+    else:
+        unmarked = [r for r in items
+                    if not snap_backup_marks.is_marked(r.provider, r.remote_id, marks_path)]
+    if unmarked:
+        msg = (f"{len(unmarked)} of {len(items)} backup(s) were not marked for deletion in "
+               "SMACK UP YOUR BACKUP. DRIVE BY only deletes backups you marked there; "
+               "nothing was changed.")
+        return PruneExecutionResult(
+            ok=False, dry_run=dry_run, batch_id=batch_id,
+            attempted=0, succeeded=0, failed=len(items), bytes_recovered=0,
+            errors=[msg] + [f"Not marked: {r.filename}" for r in unmarked[:20]],
+            message=msg,
         )
 
     if dry_run:
@@ -170,6 +195,11 @@ def execute_prune_plan(
                 errors.append(f"{rec.filename} trashed, but result audit write failed: {log_exc}")
             succeeded += 1
             recovered += max(0, int(rec.size_bytes or 0))
+            # The mark has done its job; withdraw it so it can't be reused.
+            try:
+                snap_backup_marks.remove_mark(rec.provider, rec.remote_id, marks_path)
+            except Exception as mark_exc:  # noqa: BLE001
+                errors.append(f"{rec.filename} trashed, but its mark could not be cleared: {mark_exc}")
         except Exception as exc:  # noqa: BLE001
             failed += 1
             err = f"{rec.filename}: {exc}"

@@ -2168,7 +2168,7 @@ class BackupManagerTab(tk.Frame):
         self._status.pack(side="left")
 
         self._del_btn = tk.Button(
-            foot, text="🗑  Delete selected", bg=BG_CARD, fg=FG_DIM,
+            foot, text="⚑  Mark for deletion", bg=BG_CARD, fg=FG_DIM,
             relief="flat", font=FONT_HEAD, padx=12, pady=6, cursor="hand2",
             state="disabled", command=self._on_delete,
         )
@@ -2536,22 +2536,44 @@ class BackupManagerTab(tk.Frame):
         sel = self._selected_backups()
         if not sel:
             return
-        cloud = self._current_cloud()
-        if not cloud:
-            messagebox.showerror(
-                "No cloud", "No cloud source available to delete from.")
+        # SS-1758 (Sean, room 11723 / 14521): SUYB never deletes a backup. It
+        # only MARKS one; DRIVE BY deletes marked backups, at the machine, with
+        # a fresh authenticator code.
+        try:
+            import snap_backup_marks
+        except Exception:  # noqa: BLE001
+            messagebox.showerror("Marking is unavailable",
+                                 "SUYB could not load its marking module, so nothing was marked.")
             return
-
-        total = sum(b.get("size_bytes", 0) for b in sel)
         names = "\n".join("  • " + b.get("name", "") for b in sel[:15])
         if len(sel) > 15:
             names += f"\n  … and {len(sel) - 15} more"
-        messagebox.showinfo(
-            "Write-only in the cloud",
-            "SUYB is write-only in the cloud and does not delete cloud backups.\n"
-            "Use DRIVE BY to inspect and prune cloud backups.",
-        )
-        return
+        if not messagebox.askyesno(
+                "Mark for deletion",
+                f"Mark {len(sel)} backup(s) for deletion?\n\n{names}\n\n"
+                "SUYB never deletes a backup. Marking only records that you want these gone. "
+                "To delete them, open DRIVE BY on this computer and confirm with your "
+                "authenticator code. Until then they stay exactly as they are."):
+            return
+        src = self._selected_source()
+        profile = self._app.current_profile() or {}
+        if src.get("kind") == "b2":
+            provider = "b2"
+        else:
+            provider = (profile.get("cloud_provider")
+                        or self._app.global_cloud_config().get("cloud_provider") or "google_drive")
+        marked = 0
+        for b in sel:
+            try:
+                snap_backup_marks.add_mark(provider, b.get("id", ""), b.get("name", ""),
+                                           int(b.get("size_bytes", 0) or 0),
+                                           str(profile.get("name", "") or ""))
+                marked += 1
+            except Exception:  # noqa: BLE001
+                pass
+        self._status.configure(
+            text=f"Marked {marked} backup(s) for deletion. Nothing was deleted: "
+                 "DRIVE BY deletes marked backups after your authenticator code.")
 
 
 # ---------------------------------------------------------------------------
@@ -4739,7 +4761,7 @@ The line under the table always shows how many backups are on screen and their t
 
 Restore selected: pick ONE backup and press ⤓ Restore selected (or double-click it). For a Google Drive / Box backup this jumps to the Restore tab with that backup already chosen; just press START RESTORE there. For a Backblaze backup it first downloads the ZIP to your computer (you choose where) and then loads it into the Restore tab as a local file — because the Restore tab restores from Google Drive/Box or a local ZIP, not directly from Backblaze. Restoring never deletes anything — it uploads files back to your server.
 
-Delete selected: disabled under SUYB's write-only cloud policy. SUYB does not delete cloud backups; use DRIVE BY to inspect and prune cloud backups.
+Mark for deletion: SUYB never deletes a backup. Tick the backups you want gone and press Mark for deletion; SUYB only records that you want them deleted. To actually delete them, open DRIVE BY on this computer: it offers only the backups you marked, and each delete needs your authenticator code. Deleted backups go to Drive Trash or are hidden in Backblaze first, so they can still be recovered for a while.
 """),
     ("Audit tab", """
 Audit performs a three-way comparison between:

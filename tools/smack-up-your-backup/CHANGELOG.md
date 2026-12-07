@@ -19,6 +19,10 @@ Historical entries used a `0.7.9x` letter-suffix scheme. That scheme is retired.
 
 ---
 
+## 0.7.57 — 2026-12-07
+
+- **Mark for deletion (SS-1758).** SUYB still never deletes a backup. The Manage page can now mark backups for deletion, and unmark them; DRIVE BY deletes only marked backups, on this computer, after your authenticator code.
+
 ## 0.7.56 — 2026-12-07
 
 - **Sites and software settings only, never your originals (Sean, 7 Dec 2026).** SLAP HAPPY no longer backs up photographs or .slapper projects (a .slapper carries a full copy of the original photo). The Photographs and Editable projects boxes are gone; Edit recipes (.slaprecipe files) replaces them. The SNAP SLAPPER catalogue keeps its databases, settings and the shared vault but never a photo, RAW, video or project file, wherever it sits in the folder. SLAP HAPPY shows how many files and how much it will back up before you press PUNCH IT.
