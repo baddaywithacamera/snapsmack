@@ -1,75 +1,74 @@
-"""Found Textures prefers GYSS and has a public-catalogue SYBU fallback."""
+"""Found Textures uses public search with no Hub profile or credential."""
 
 # SNAPSMACK_EOF_HEADER
 #     # ===== SNAPSMACK EOF =====
 # Last non-empty line of this file MUST match the line above.
 # Missing or different = truncated/corrupted. Restore before saving.
 
+from pathlib import Path
+import shutil
+import socket
+import subprocess
+import sys
+import time
 import unittest
+import urllib.error
+import urllib.request
 from unittest.mock import patch
 
 import found_textures
 
 
-class FoundTexturesCredentialTests(unittest.TestCase):
-    def test_resolve_profile_uses_gyss_connection(self):
-        profiles = type("Profiles", (), {"list_profiles": staticmethod(lambda: [{
-            "site_url": "https://foundtextures.ca/",
-            "api_key": "sybu-publishing-key", "extras": {},
-        }])})
-        connections = type("Connections", (), {"resolve": staticmethod(
-            lambda site, kind: {"site_url": site, "api_key": "gyss-read-key"}
-            if kind == "gyss" else None)})
-        with patch.object(found_textures, "snap_profiles", profiles), \
-                patch.object(found_textures, "snap_connections", connections):
-            self.assertEqual(found_textures.resolve_profile(),
-                             ("https://foundtextures.ca", "gyss-read-key"))
-
-    def test_resolve_profile_falls_back_to_sybu_for_public_catalogue(self):
-        profiles = type("Profiles", (), {"list_profiles": staticmethod(lambda: [{
-            "site_url": "https://foundtextures.ca",
-            "api_key": "sybu-publishing-key", "extras": {},
-        }])})
-        connections = type("Connections", (), {"resolve": staticmethod(
-            lambda _site, _kind: None)})
-        with patch.object(found_textures, "snap_profiles", profiles), \
-                patch.object(found_textures, "snap_connections", connections), \
-                patch.object(found_textures, "snap_discovery", None):
-            self.assertEqual(found_textures.resolve_profile(),
-                             ("https://foundtextures.ca", "sybu-publishing-key"))
-
-    def test_full_hub_credential_is_never_handed_to_the_catalogue(self):
-        """api_key_local mints a GYSS key; it is never the key we browse with.
-
-        This test used to expect resolve_profile() to return the "full" hub
-        credential from extras.api_key_local when discovery was unavailable.
-        It never passed: it was written in 5cf1bd38, the same commit that made
-        the narrow SYBU key the fallback, and no run of it reached that
-        assertion. Asserting the old expectation would have handed the full
-        hub credential to the texture browser, which is the opposite of what
-        SECAUDIT 058 closed. The least-privilege key is the right answer, so
-        that is what is pinned here.
-        """
-        profile = {"site_url": "https://foundtextures.ca", "api_key": "sybu",
-                   "extras": {"api_key_local": "full"}}
-        profiles = type("Profiles", (), {
-            "list_profiles": staticmethod(lambda: [profile]),
-        })
-        connections = type("Connections", (), {
-            "resolve": staticmethod(lambda _site, _kind: None)})
-        with patch.object(found_textures, "snap_profiles", profiles), \
-                patch.object(found_textures, "snap_connections", connections), \
-                patch.object(found_textures, "snap_discovery", None):
-            site, key = found_textures.resolve_profile()
-        self.assertEqual((site, key), ("https://foundtextures.ca", "sybu"))
-        self.assertNotEqual(key, "full")
-
-
+@unittest.skipUnless(shutil.which("php"), "PHP is required for the public search fixture")
+class FoundTexturesPublicSearchTests(unittest.TestCase):
+    def test_real_public_search_needs_no_profile_or_key(self):
+        root = Path(__file__).resolve().parents[3]
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        site = f"http://127.0.0.1:{port}"
+        fixture = root / "tests" / "public-search-json-regression.php"
+        process = subprocess.Popen(
+            ["php", "-S", f"127.0.0.1:{port}", str(fixture)],
+            cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        try:
+            for _ in range(50):
+                try:
+                    with socket.create_connection(("127.0.0.1", port), timeout=0.2):
+                        break
+                except OSError:
+                    time.sleep(0.1)
+            else:
+                self.fail("Public search fixture did not start")
+            with patch.dict(sys.modules, snap_profiles=None, snap_connections=None,
+                            snap_discovery=None), patch.object(found_textures, "PUBLIC_SITE", site):
+                self.assertEqual(found_textures.catalogue_source(), (site, ""))
+                textures, more = found_textures.search_catalog(site, "rust", rights="clear")
+                self.assertEqual([item["id"] for item in textures], [1])
+                self.assertFalse(more)
+                self.assertEqual(textures[0]["full_url"], site + "/img_uploads/rust.jpg")
+                self.assertEqual(textures[0]["licence"], "CC0")
+                first, more = found_textures.search_catalog(site, "rust", per_page=1)
+                self.assertEqual([item["id"] for item in first], [2])
+                self.assertTrue(more)
+                second, more = found_textures.search_catalog(site, "rust", page=2, per_page=1)
+                self.assertEqual([item["id"] for item in second], [1])
+                self.assertFalse(more)
+            authorized = urllib.request.Request(
+                found_textures.search_url(site, "rust", 1),
+                headers={"Authorization": "Bearer forbidden-test-value"},
+            )
+            with self.assertRaises(urllib.error.HTTPError) as error:
+                urllib.request.urlopen(authorized, timeout=2)
+            self.assertEqual(error.exception.code, 400)
+        finally:
+            process.terminate()
+            process.wait(timeout=5)
 
 
 class FoundTexturesMediaFetchTests(unittest.TestCase):
-    """SECAUDIT 058 A — the site key goes to the catalogue API only, never to
-    a media URL (thumb / full image / Google Drive high-res link)."""
+    """SECAUDIT 058 A — legacy media callers cannot send a site key."""
 
     def _capture_requests(self):
         calls = []
@@ -119,27 +118,6 @@ class FoundTexturesMediaFetchTests(unittest.TestCase):
     def test_fetch_bytes_refuses_non_web_schemes(self):
         with self.assertRaises(ValueError):
             found_textures.fetch_bytes("file:///etc/passwd", None)
-
-    def test_search_sends_key_only_over_https_and_never_follows_redirects(self):
-        fake, calls = self._capture_requests()
-        with patch.object(found_textures, "requests", fake):
-            found_textures.search("https://foundtextures.ca", "gyss-key", "wood")
-        self.assertEqual(calls[0][1]["headers"]["Authorization"], "Bearer gyss-key")
-        self.assertFalse(calls[0][1]["allow_redirects"])
-        with patch.object(found_textures, "requests", fake), \
-                self.assertRaises(ValueError):
-            found_textures.search("http://foundtextures.ca", "gyss-key", "wood")
-
-    def test_search_refuses_redirect_response(self):
-        class _Redirect:
-            status_code = 302
-            headers = {"Location": "https://evil.example/"}
-            def raise_for_status(self):
-                pass
-        fake = type("Requests", (), {"get": staticmethod(lambda url, **kw: _Redirect())})
-        with patch.object(found_textures, "requests", fake), \
-                self.assertRaises(ValueError):
-            found_textures.search("https://foundtextures.ca", "gyss-key", "wood")
 
 
 if __name__ == "__main__":

@@ -1,11 +1,8 @@
 """Found Textures browser dialog for the Qt editor.
 
-Search foundtextures.ca, see a thumbnail grid (thumbnails fetched on a thread
-pool with the Hub key), pick a fit + blend, and add a texture as a layer. The
-network calls go through ``found_textures``; all compositing is local.
+Search foundtextures.ca, choose a texture, and add it as a layer with the
+selected fit and blend. The public search and thumbnails load on worker threads.
 """
-
-import os
 
 from PySide6.QtCore import Qt, QObject, QRunnable, QThreadPool, Signal, QSize, QTimer
 from PySide6.QtGui import QImage, QPixmap, QIcon
@@ -47,10 +44,9 @@ class _ThumbSignals(QObject):
 
 
 class _ThumbTask(QRunnable):
-    def __init__(self, url, key, signals):
+    def __init__(self, url, signals):
         super().__init__()
         self.url = url
-        self.key = key
         self.signals = signals
 
     def run(self):
@@ -58,7 +54,7 @@ class _ThumbTask(QRunnable):
             if snap_imgsafe is None:
                 _log.warning("thumb refused — snap_imgsafe unavailable: %s", self.url)
                 return
-            data = found_textures.fetch_bytes(self.url, self.key)
+            data = found_textures.fetch_bytes(self.url)
             fmt = snap_imgsafe.check_bytes(data)   # raises UnsafeImageError on junk
             image = QImage.fromData(data, fmt)     # only the detected decoder runs
             if not image.isNull():
@@ -68,16 +64,15 @@ class _ThumbTask(QRunnable):
 
 
 class _SearchSignals(QObject):
-    ready = Signal(int, object, int)
+    ready = Signal(int, object, bool)
     failed = Signal(int, str)
 
 
 class _SearchTask(QRunnable):
-    def __init__(self, generation, site, key, query, rights, page, signals):
+    def __init__(self, generation, site, query, rights, page, signals):
         super().__init__()
         self.generation = generation
         self.site = site
-        self.key = key
         self.query = query
         self.rights = rights
         self.page = page
@@ -85,21 +80,20 @@ class _SearchTask(QRunnable):
 
     def run(self):
         try:
-            textures, total = found_textures.search_catalog(
-                self.site, self.key, query=self.query, rights=self.rights,
+            textures, has_more = found_textures.search_catalog(
+                self.site, query=self.query, rights=self.rights,
                 page=self.page)
-            self.signals.ready.emit(self.generation, textures, total)
+            self.signals.ready.emit(self.generation, textures, has_more)
         except Exception as error:  # noqa: BLE001
             _log.exception("Found Textures search failed")
             self.signals.failed.emit(self.generation, str(error))
 
 
 class TexturesDialog(QDialog):
-    def __init__(self, host, site_url, api_key):
+    def __init__(self, host, site_url):
         super().__init__(host)
         self.host = host
         self.site_url = site_url
-        self.api_key = api_key
         self._items = {}                     # thumb_url -> QListWidgetItem
         self._textures = {}                  # thumb_url -> texture dict
         self._pool = QThreadPool.globalInstance()
@@ -110,7 +104,7 @@ class TexturesDialog(QDialog):
         self._search_signals.failed.connect(self._search_failed)
         self._generation = 0
         self._page = 1
-        self._total = 0
+        self._has_more = False
         self._per_page = 40
 
         self.setWindowTitle("Found Textures")
@@ -209,7 +203,7 @@ class TexturesDialog(QDialog):
             self.run_search()
 
     def next_page(self):
-        if self._page * self._per_page < self._total:
+        if self._has_more:
             self._page += 1
             self.run_search()
 
@@ -221,10 +215,13 @@ class TexturesDialog(QDialog):
         self.previous.setEnabled(False)
         self.next.setEnabled(False)
         self._generation += 1
+        query = self.search.text().strip()
+        if not query:
+            self.status.setText("Enter a search term")
+            return
         self._pool.start(_SearchTask(
-            self._generation, self.site_url, self.api_key,
-            self.search.text().strip(), self.rights.currentData(), self._page,
-            self._search_signals))
+            self._generation, self.site_url, query, self.rights.currentData(),
+            self._page, self._search_signals))
 
     def _search_failed(self, generation, message):
         if generation != self._generation:
@@ -232,15 +229,15 @@ class TexturesDialog(QDialog):
         QMessageBox.critical(self, "Search failed", message)
         self.status.setText("")
 
-    def _show_results(self, generation, textures, total):
+    def _show_results(self, generation, textures, has_more):
         if generation != self._generation:
             return
-        self._total = total
+        self._has_more = has_more
         first = (self._page - 1) * self._per_page + 1 if textures else 0
         last = first + len(textures) - 1 if textures else 0
-        self.status.setText(f"{first}–{last} of {total}")
+        self.status.setText(f"{first}–{last}" if textures else "No matches")
         self.previous.setEnabled(self._page > 1)
-        self.next.setEnabled(self._page * self._per_page < total)
+        self.next.setEnabled(has_more)
         for texture in textures:
             thumb = texture.get("thumb_url")
             if not thumb:
@@ -258,7 +255,7 @@ class TexturesDialog(QDialog):
             self.grid.addItem(item)
             self._items[thumb] = item
             self._textures[thumb] = texture
-            self._pool.start(_ThumbTask(thumb, self.api_key, self._signals))
+            self._pool.start(_ThumbTask(thumb, self._signals))
 
     def _on_thumb(self, url, image):
         item = self._items.get(url)
@@ -285,7 +282,7 @@ class TexturesDialog(QDialog):
             if answer != QMessageBox.Yes:
                 return
         try:
-            path = found_textures.download(texture, self.api_key)
+            path = found_textures.download(texture)
         except Exception as error:  # noqa: BLE001
             _log.exception("Found Textures download failed")
             QMessageBox.critical(self, "Download failed", str(error))

@@ -3698,17 +3698,16 @@ class EditorWindow(QMainWindow):
                 return False
             try:
                 import found_textures
-                resolved = found_textures.resolve_profile() or ("", "")
                 texture_id = str(ref.get("key", "")).partition(":")[2]
                 texture = {
                     "id": texture_id, "title": name,
-                    "source_site": resolved[0] or "https://foundtextures.ca",
+                    "source_site": found_textures.PUBLIC_SITE,
                     "source_page_url": ref.get("source_url", ""),
                     "highres_download_url": ref.get("restore_url", ""),
                     "full_url": ref.get("restore_url", ""),
                     "rights_status": ref.get("license_status", "unknown"),
                 }
-                local = found_textures.download(texture, resolved[1])
+                local = found_textures.download(texture)
                 layer["path"] = local
                 layer["asset_ref"] = texture_assets.register(
                     layer.get("texture") or found_textures.provenance(texture), local)
@@ -3746,23 +3745,8 @@ class EditorWindow(QMainWindow):
         except Exception as error:  # noqa: BLE001
             self._error("Textures unavailable", str(error))
             return
-        resolved = found_textures.resolve_profile()
-        if not resolved or not resolved[0]:
-            self._error(
-                "No Found Textures site",
-                "No Found Textures site is set up in The Hub. Add the "
-                "foundtextures.ca site (with its API key) in The Hub first.")
-            return
-        site, key = resolved
-        if not key:
-            self._error(
-                "Found Textures needs discovery",
-                "The Found Textures site is present, but it could not issue its "
-                "read-only catalogue key. SNAP SLAPPER tried to repair discovery "
-                "automatically. If this remains, update Found Textures on the "
-                "server, run SNAP HQ discovery once, then open Textures again.")
-            return
-        TexturesDialog(self, site, key).show()
+        site, _key = found_textures.catalogue_source()
+        TexturesDialog(self, site).show()
 
     def add_texture_layer(self, path, provenance, *, fit="cover",
                           blend="normal", opacity=1.0):
