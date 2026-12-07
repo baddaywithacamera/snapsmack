@@ -1854,6 +1854,14 @@ body.static-transmission #scroll-stage {
     flex-direction: column;
 }
 
+body.static-transmission #scroll-stage > .static-content {
+    width: 100%;
+    max-width: var(--static-content-width, 720px);
+    margin: 0 auto;
+    padding: 60px var(--static-content-gutter, 40px) 80px;
+    box-sizing: border-box;
+}
+
 /* Page title — big, airy, gallery-catalog feel */
 .static-page-title,
 .blogroll-page-title {

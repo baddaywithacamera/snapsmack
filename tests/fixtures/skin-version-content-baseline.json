@@ -23,8 +23,8 @@
             "manifest_css_sha256": "f67477db80f99dfe768ffabd28206817df5b3c62d90a452a6ffc4979795552d3"
         },
         "chaplin": {
-            "version": "0.2.35",
-            "files_sha256": "38aefc9e4fd3c7460c9b72e9fc660531dfcb0f9137978fad896c84d2400ec764",
+            "version": "0.2.36",
+            "files_sha256": "a4868e3ad8da8d19c681f00287b7487dcb5e8ace024ef117acde559255455e0b",
             "manifest_css_sha256": "2190dc5b444023c881326610eea180b36ba855b894adf87a232d0d1038841df0"
         },
         "comrade": {
@@ -38,8 +38,8 @@
             "manifest_css_sha256": "85c6797b236bae8cb65b0ebc1272b1f2480c2a7ddab219bfc921c68a8fb7a8be"
         },
         "galleria": {
-            "version": "1.3.28",
-            "files_sha256": "43958869445901016675ca8c9fdc588cd31b6c82fd01ab6615b01e035a188f93",
+            "version": "1.3.29",
+            "files_sha256": "ce5942ef2786c8e03852498269f29ac9b8d64fbc411a201aaa0964645f4a7a5a",
             "manifest_css_sha256": "82dd12ca562dc273ad9c02d53eb2d180c944ab7ba2833eacbb1bbfd189e89c8c"
         },
         "game-on": {
@@ -83,8 +83,8 @@
             "manifest_css_sha256": "8115a330b3651845ceef7b1c8dfb3d19a4f7de8cb81dea5c486863dc50873d9a"
         },
         "onyx": {
-            "version": "0.1.28",
-            "files_sha256": "90626e6e3f2ed1b3daafbb32cf08c017cc71a426d8f2e57043c2fccf7f963a32",
+            "version": "0.1.29",
+            "files_sha256": "5f341215da50e7f30713b0dcdbfcd0a521be1140fed980714ab4d71a819ae859",
             "manifest_css_sha256": "d140a8d1a2446bb436bf161c5223d8a1e02ba36b7607318565a7d1a9acaa09b7"
         },
         "parade": {
@@ -98,8 +98,8 @@
             "manifest_css_sha256": "f8fea9262d24dccf3a5b735dedc37af868114c1187e754f34abd9a5dc0cb701c"
         },
         "rational-geo": {
-            "version": "0.7.49",
-            "files_sha256": "c8f1bbac327bc83b3eb1e008dca34efddd7ca815a0118c5caf77164f5bc51ff1",
+            "version": "0.7.50",
+            "files_sha256": "88fd2b5dc85960ec56414b6c68d2beea5b46d03e34559ca17fbf954af1d849ad",
             "manifest_css_sha256": "a1f5658d8ba757965e60af97702c2fbc6fa516b5fb153e1509967ae0c09a0d0f"
         },
         "scroll": {
