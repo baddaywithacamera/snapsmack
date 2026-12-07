@@ -46,7 +46,7 @@ function el(ref, html) {
 
 function boot(opts) {
     const o = Object.assign({ variant: 'retro-flicker', test: '0', reduced: false, src: 'https://site.example/assets/js/ss-engine-crossover.js?v=1',
-        refs: [], fetchResult: {}, fetchFails: false }, opts);
+        refs: [], captions: [], fetchResult: {}, fetchFails: false }, opts);
     let now = 0;
     const timers = [];
     const fetches = [];
@@ -59,7 +59,8 @@ function boot(opts) {
         currentScript: { src: o.src }, body,
         head: { querySelector: () => null, querySelectorAll: () => [], append: (n) => created.push(n) },
         querySelector: (s) => (s === '#stanley-page[data-stanley-variant]' ? page : null),
-        querySelectorAll: (s) => (s === '[data-ref]' ? o.refs : []),
+        querySelectorAll: (s) => (s === '[data-ref]' ? o.refs : s === 'img[data-caption-ref]' ? o.captions : []),
+        dispatchEvent: (event) => (listeners[event.type] || []).forEach((handler) => handler(event)),
         addEventListener: (t, f) => { (listeners[t] = listeners[t] || []).push(f); },
         createElement: (tag) => {
             const n = { tagName: tag, className: '', children: [], attrs: {}, append: (...c) => n.children.push(...c),
@@ -76,7 +77,8 @@ function boot(opts) {
         clearTimeout: (id) => { const t = timers.find((x) => x.id === id); if (t) t.cancelled = true; },
         SnapFavicon: { swap: () => { favicon.swaps++; return () => { favicon.restores++; }; } },
     };
-    const sandbox = { document: doc, window: win, URL, Set, Map, Promise, Object, Array, Math, Date: { now: () => now },
+    const sandbox = { document: doc, window: win, URL, Set, Map, Promise, Object, Array, Math,
+        Event: class { constructor(type) { this.type = type; } }, Date: { now: () => now },
         fetch: (url) => { fetches.push(String(url)); return o.fetchFails ? Promise.reject(new Error('down'))
             : Promise.resolve({ ok: true, json: () => Promise.resolve(o.fetchResult) }); } };
     vm.runInNewContext(SRC, sandbox);
@@ -111,15 +113,19 @@ function boot(opts) {
     const missing = el('s0.g', 'Tagline stays');
     const bad = el('p12.t" onclick="x', 'bad');
     const empty = el('', 'no ref');
-    const e = boot({ refs: [title, bodyEl, name, missing, bad, empty],
-        fetchResult: { 'p12.t': { text: 'Other title' }, 'p12.b': { html: '<p>Other <b>body</b></p>' }, 'c3.n': { text: 'Oranges', html: '<i>no</i>' } } });
+    const caption = { attrs: { 'data-caption-ref': 'x5.c', 'data-caption': 'Original caption' },
+        getAttribute(key) { return this.attrs[key] ?? null; },
+        setAttribute(key, value) { this.attrs[key] = value; },
+        removeAttribute(key) { delete this.attrs[key]; } };
+    const e = boot({ refs: [title, bodyEl, name, missing, bad, empty], captions: [caption],
+        fetchResult: { 'p12.t': { text: 'Other title' }, 'p12.b': { html: '<p>Other <b>body</b></p>' }, 'c3.n': { text: 'Oranges', html: '<i>no</i>' }, 'x5.c': { text: 'Other caption' } } });
     ok(e.fetches.length === 0, 'nothing is fetched at page load');
     ok(!!e.box && e.box.className === 'ss-crossover-box', 'the crossover box exists on a flicker variant');
     await e.type('fauxlivia');
     ok(e.fetches.length === 1, 'FAUXLIVIA (any case) fetches AT ONCE');
     const sent = decodeURIComponent((e.fetches[0].split('r=')[1] || '').replace(/\+/g, ' '));
     ok(e.fetches[0].startsWith('https://site.example/crossover.php?'), 'the endpoint comes from the engine\'s own URL');
-    ok(sent === 'p12.t,p12.b,c3.n,s0.g', 'every well-formed reference is sent once; malformed and empty ones never are');
+    ok(sent === 'p12.t,p12.b,c3.n,s0.g,x5.c', 'every well-formed reference is sent once; malformed and empty ones never are');
     await e.advance(9000);
     ok(title.textContent === 'Original title' && !e.page.classList.contains('stanley-other-side-active'), 'nothing crosses before ten seconds');
     await e.advance(1500);
@@ -127,12 +133,14 @@ function boot(opts) {
     ok(title.textContent === 'Other title', 'a title becomes its alternate');
     ok(bodyEl.innerHTML === '<p>Other <b>body</b></p>', 'a BODY reference takes its alternate as HTML');
     ok(name.innerHTML === 'Oranges', 'a name takes its alternate as TEXT even if html was offered');
+    ok(caption.getAttribute('data-caption') === 'Other caption', 'a Library caption changes as text');
     ok(missing.textContent === 'Tagline stays', 'a reference with no alternate keeps its original');
     ok(e.favicon.swaps === 1, 'the favicon swaps while crossed');
     await e.advance(60 * 60 * 1000);
     ok(e.page.classList.contains('stanley-other-side-active') && title.textContent === 'Other title', 'it stays crossed (the glimpse never fires while crossed)');
     await e.type('OLIVIA');
     ok(title.innerHTML === 'Original title' && bodyEl.innerHTML === '<p>Original body</p>' && name.innerHTML === 'Apples', 'OLIVIA restores every original exactly');
+    ok(caption.getAttribute('data-caption') === 'Original caption', 'crossing back restores the Library caption');
     ok(!e.page.classList.contains('stanley-other-side-active') && e.favicon.restores === 1, 'and the class and the favicon');
 
     // --- OLIVIA during the ten-second wait calls the crossover off (Muse 12274) ------

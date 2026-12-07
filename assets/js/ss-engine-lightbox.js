@@ -38,6 +38,9 @@ window._ssLightboxLoaded = true;
 
 // --- module state (shared across the initial scan + modal re-scans) ---
 var _lbItems = [];
+var _lbItemIndexes = new Map();
+var _lbWired = new WeakSet();
+var _lbWiredLinks = new WeakSet();
 var _lbOverlay = null, _lbBigImg = null, _lbPrev = null, _lbNext = null, _lbCaption = null;
 var _lbCurrent = 0;
 var _lbOpacity = (window.SMACK_CONFIG && window.SMACK_CONFIG.lightbox && window.SMACK_CONFIG.lightbox.opacity)
@@ -81,7 +84,7 @@ function _lbUpdateArrows() {
 
 function _lbSetCaption() {
     if (!_lbCaption) return;
-    var cap = (_lbItems[_lbCurrent] && _lbItems[_lbCurrent].caption) || '';
+    var cap = _lbItems[_lbCurrent]?.element.getAttribute('data-caption') || '';
     _lbCaption.textContent = cap;
     _lbCaption.style.display = cap ? 'block' : 'none';
 }
@@ -160,7 +163,7 @@ var _lbOpener = null;
 var _lbClosing = false;
 
 function _lbOpen(index) {
-    if (_lbClosing) return;
+    if (_lbClosing || !_lbItems[index]) return;
     if (!_lbOverlay) _lbBuildOverlay();
     if (!_lbIsOpen()) _lbOpener = document.activeElement;
     _lbCurrent = index;
@@ -198,12 +201,14 @@ function _lbIsOpen() {
     return _lbOverlay && _lbOverlay.style.display !== 'none' && _lbOverlay.style.opacity !== '0';
 }
 
-// Idempotent: an element is wired at most once (dataset guard).
+// List membership is rebuilt after a content swap. Each live element is wired once.
 function _lbWire(el, src) {
-    if (!src || el.dataset._ssLbWired) return;
+    if (!src || _lbItemIndexes.has(el)) return;
+    _lbItemIndexes.set(el, _lbItems.length);
+    _lbItems.push({ src: src, element: el });
+    if (_lbWired.has(el)) return;
+    _lbWired.add(el);
     el.dataset._ssLbWired = '1';
-    var idx = _lbItems.length;
-    _lbItems.push({ src: src, caption: (el.getAttribute('data-caption') || '') });
     el.style.cursor = 'zoom-in';
     el.addEventListener('click', function (e) {
         if (e.target.closest && e.target.closest('a, button') && e.target !== el) return;
@@ -220,12 +225,12 @@ function _lbWire(el, src) {
             && !e.shiftKey && !e.altKey;
         if (!plain) return;
         if (el.closest && el.closest('a')) e.preventDefault();
-        _lbOpen(idx);
+        _lbOpen(_lbItemIndexes.get(el));
     });
     el.addEventListener('touchend', function (e) {
         if (e.target.closest && e.target.closest('a, button') && e.target !== el) return;
         e.preventDefault();
-        _lbOpen(idx);
+        _lbOpen(_lbItemIndexes.get(el));
     }, { passive: false });
     // SS-1143: THE KEYBOARD COULD NOT REACH A PHOTOGRAPH. A bare image is not
     // focusable, so on TILEZ's long-form post 51 bound photographs had no Tab
@@ -243,7 +248,8 @@ function _lbWire(el, src) {
     // A keyboard click (detail 0) on the link that wraps this photograph opens
     // the viewer, exactly as a plain mouse click on the photograph does.
     var wrap = el.closest && el.closest('a[href]');
-    if (wrap && !wrap.dataset._ssLbKeyWired) {
+    if (wrap && !_lbWiredLinks.has(wrap)) {
+        _lbWiredLinks.add(wrap);
         wrap.dataset._ssLbKeyWired = '1';
         wrap.addEventListener('keydown', function (e) {
             if (e.target !== wrap || e.key !== ' ') return;
@@ -251,13 +257,13 @@ function _lbWire(el, src) {
             if (window.smackdown && window.smackdown.closeLightbox === _lbClose) return;
             e.preventDefault();
             e.stopPropagation();
-            if (!e.repeat) _lbOpen(idx);
+            if (!e.repeat) _lbOpen(_lbItemIndexes.get(el));
         });
         wrap.addEventListener('click', function (e) {
             if (e.target !== wrap || e.detail !== 0) return;
             if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
             e.preventDefault();
-            _lbOpen(idx);
+            _lbOpen(_lbItemIndexes.get(el));
         });
     }
     if (!(el.closest && el.closest('a[href], button, [tabindex]'))) {
@@ -275,7 +281,7 @@ function _lbWire(el, src) {
             if (window.smackdown && window.smackdown.closeLightbox === _lbClose) return;
             e.preventDefault();
             e.stopPropagation();
-            _lbOpen(idx);
+            _lbOpen(_lbItemIndexes.get(el));
         });
     }
 }
@@ -306,8 +312,17 @@ function _ssLightboxInit() {
 document.addEventListener('snapsmack:modal:opened', function (e) {
     var root = (e && e.target && e.target.querySelectorAll) ? e.target : document;
     _lbItems = [];
+    _lbItemIndexes.clear();
     _lbCurrent = 0;
     _lbScan(root);
+});
+
+document.addEventListener('snapsmack:crossover:updated', function () {
+    if (_lbIsOpen()) _lbClose();
+    _lbItems = [];
+    _lbItemIndexes.clear();
+    _lbCurrent = 0;
+    _lbScan(document);
 });
 
 // --- KEYBOARD (bound once) ---
