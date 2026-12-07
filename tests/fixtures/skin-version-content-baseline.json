@@ -24,7 +24,7 @@
         },
         "chaplin": {
             "version": "0.2.36",
-            "files_sha256": "a4868e3ad8da8d19c681f00287b7487dcb5e8ace024ef117acde559255455e0b",
+            "files_sha256": "24f532fb6db64b499ce9dce47e812786f0dcbbed58d0a81d618a030d883e0ace",
             "manifest_css_sha256": "2190dc5b444023c881326610eea180b36ba855b894adf87a232d0d1038841df0"
         },
         "comrade": {
@@ -84,7 +84,7 @@
         },
         "onyx": {
             "version": "0.1.29",
-            "files_sha256": "5f341215da50e7f30713b0dcdbfcd0a521be1140fed980714ab4d71a819ae859",
+            "files_sha256": "5b611cce3950c81a728fc0ea190c1024497c3c27fb58e7268437a290692fdc06",
             "manifest_css_sha256": "d140a8d1a2446bb436bf161c5223d8a1e02ba36b7607318565a7d1a9acaa09b7"
         },
         "parade": {

@@ -220,7 +220,7 @@ img { max-width: 100%; height: auto; }
    STATIC PAGES — how it works / whut the whut / join the party
    =========================================================================== */
 
-.static-content {
+body.onyx-v2 .static-content {
     position: relative;
     z-index: 1;
     flex: 1;

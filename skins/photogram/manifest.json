@@ -22,6 +22,7 @@
         ],
         "instagram_mode": true,
         "carousel": true,
+        "photo_post_carousel": true,
         "community": [
             "likes",
             "comments"
