@@ -46,6 +46,7 @@ from PySide6.QtWidgets import (
 )
 
 from _version import BUILD_VERSION
+from ptp_dual_output import DualReleaseMetadata, build_dual_manifests, write_dual_manifests
 from ptp_keyring import default_keyring
 from ptp_packager import (
     build_release_from_git,
@@ -53,9 +54,7 @@ from ptp_packager import (
     resolve_git_commit,
 )
 from ptp_signing import (
-    Ed25519Backend,
     MultiAlgorithmSigner,
-    SignerSlot,
 )
 
 try:
@@ -149,10 +148,20 @@ class ProtectThePackageWindow(QMainWindow):
         check_key_btn.clicked.connect(self._check_keyring)
         key_row.addWidget(self.key_id_edit)
         key_row.addWidget(check_key_btn)
-        sig_form.addRow("Key ID:", key_row)
+        sig_form.addRow("Ed25519 Key ID:", key_row)
+
+        pq_row = QHBoxLayout()
+        self.pq_key_id_edit = QLineEdit("release-slh-dsa-192s")
+        check_pq_btn = QPushButton("Check PQ Key")
+        check_pq_btn.clicked.connect(self._check_pq_keyring)
+        pq_row.addWidget(self.pq_key_id_edit)
+        pq_row.addWidget(check_pq_btn)
+        sig_form.addRow("SLH-DSA Key ID:", pq_row)
 
         algs = ", ".join(self._signer.registered_algorithms())
-        self.alg_label = QLabel(f"Registered slots: {algs} (Ed25519 active; PQ reserved for SS-1842)")
+        self.alg_label = QLabel(
+            f"Registered slots: {algs} (Ed25519 + SLH-DSA-SHA2-192s active; ML-DSA-65 reserved)"
+        )
         self.alg_label.setWordWrap(True)
         sig_form.addRow("Algorithms:", self.alg_label)
 
@@ -208,6 +217,15 @@ class ProtectThePackageWindow(QMainWindow):
         status = "FOUND in OS keyring" if present else "NOT FOUND in OS keyring"
         self._log(f"Keyring check for '{key_id}': {status}.")
 
+    def _check_pq_keyring(self) -> None:
+        pq_id = self.pq_key_id_edit.text().strip()
+        if not self._keyring.available():
+            self._log("OS keyring backend is not available on this host.")
+            return
+        present = self._keyring.get_secret(pq_id) is not None
+        status = "FOUND in OS keyring" if present else "NOT FOUND in OS keyring"
+        self._log(f"PQ keyring check for '{pq_id}': {status}.")
+
     def _build_package(self) -> None:
         repo = self.repo_edit.text().strip()
         ref = self.ref_combo.currentText().strip()
@@ -253,26 +271,28 @@ class ProtectThePackageWindow(QMainWindow):
             if not secret_hex:
                 self._log(f"SIGNING SKIPPED: key_id '{key_id}' not found in OS keyring.")
                 return
+            pq_key_id = self.pq_key_id_edit.text().strip()
+            pq_secret_hex = self._keyring.get_secret(pq_key_id) if pq_key_id else None
             try:
-                ed = Ed25519Backend()
-                legacy_sig = ed.sign_legacy_checksum_hex(res.checksum_sha256, secret_hex.strip())
-                v2_env = self._signer.sign_v2_manifest(
-                    {
-                        "artifact_type": "core",
-                        "distribution": dist,
-                        "version": stamp or ref,
-                        "commit": commit_sha,
-                        "size_bytes": res.size_bytes,
-                        "checksum_sha256": res.checksum_sha256,
-                    },
-                    [SignerSlot(key_id=key_id, backend=ed, secret_key=bytes.fromhex(secret_hex.strip()))],
+                meta = DualReleaseMetadata(
+                    version=stamp or ref,
+                    version_full=f"{stamp} ({commit_sha[:7]})" if stamp else ref,
+                    commit=commit_sha,
+                    checksum_sha256=res.checksum_sha256,
+                    download_size=res.size_bytes,
+                    distribution=dist,
                 )
-                sig_out = zip_path + ".ptp-manifest.json"
-                Path(sig_out).write_text(
-                    json.dumps({"legacy_signature": legacy_sig, "v2_envelope": v2_env}, indent=2),
-                    encoding="utf-8",
+                legacy_m, v2_env = build_dual_manifests(
+                    meta,
+                    ed25519_key_id=key_id,
+                    ed25519_secret_key=bytes.fromhex(secret_hex.strip()),
+                    pq_key_id=pq_key_id if pq_secret_hex else None,
+                    pq_secret_key=bytes.fromhex(pq_secret_hex.strip()) if pq_secret_hex else None,
+                    signer=self._signer,
                 )
-                self._log(f"SIGNED locally (Ed25519) → {sig_out}")
+                legacy_path, v2_path = write_dual_manifests(zip_path, legacy_m, v2_env)
+                mode_str = "Ed25519 + SLH-DSA-SHA2-192s" if pq_secret_hex else "Ed25519 only (no PQ key in keyring)"
+                self._log(f"SIGNED locally ({mode_str}) → {legacy_path} & {v2_path}")
             except Exception as exc:
                 self._log(f"SIGNING FAILED: {exc}")
 
