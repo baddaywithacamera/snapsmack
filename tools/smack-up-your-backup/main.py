@@ -37,7 +37,6 @@ from audit_engine import AuditEngine, AuditReport
 from backup_engine import BackupEngine
 from cloud_sync_engine import CloudSyncEngine
 from coverage_engine import (CoverageEngine, CoverageReport,
-                             DedupeEngine, DedupeResult,
                              COVERED, OVER_BACKED, NEVER_BACKED)
 from restore_engine import RestoreEngine
 from report_writer import write_txt, write_html
@@ -2606,13 +2605,8 @@ class AuditTab(tk.Frame):
         )
         self._cov_btn.pack(side="left", padx=(8, 0))
 
-        self._dedup_btn = tk.Button(
-            ctrl, text="✂  CLEAN UP DUPES",
-            bg=BG_CARD, fg=FG_DIM, font=FONT_HEAD, relief="flat",
-            padx=16, pady=6, cursor="hand2", command=self._run_dedupe,
-            state="disabled",
-        )
-        self._dedup_btn.pack(side="left", padx=(8, 0))
+        # No CLEAN UP DUPES: Sean, 7 Dec 2026 (SS-1758 gap 3), old backups
+        # are never rewritten. Both checks on this tab only read.
 
         tk.Button(ctrl, text="Save .txt", bg=BG_CARD, fg=FG_MAIN,
                   relief="flat", font=FONT_BODY, padx=10, pady=6,
@@ -2744,11 +2738,6 @@ class AuditTab(tk.Frame):
         self._cov_btn.configure(state="normal")
         self._prog_bar.set(1.0)
         self._status_lbl.configure(text="Coverage check complete.", fg=FG_OK)
-        # Enable dedupe button only when there's something to clean
-        if report.count(OVER_BACKED) > 0:
-            self._dedup_btn.configure(state="normal", fg=FG_WARN)
-        else:
-            self._dedup_btn.configure(state="disabled", fg=FG_DIM)
         self._render_coverage_report(report)
 
     def _render_coverage_report(self, report: CoverageReport) -> None:
@@ -2802,106 +2791,6 @@ class AuditTab(tk.Frame):
         if not nb_entries and not ob_entries:
             line("\n  ✓  All manifest files are covered exactly once.", "ok")
 
-        t.configure(state="disabled")
-
-    # ------------------------------------------------------------------
-    # Deduplification
-    # ------------------------------------------------------------------
-
-    def _run_dedupe(self):
-        if not self._coverage_report or self._coverage_report.count(OVER_BACKED) == 0:
-            messagebox.showinfo("Nothing to do", "Run a coverage check first.")
-            return
-
-        n_files = self._coverage_report.count(OVER_BACKED)
-        # Count how many ZIPs will be rewritten
-        from collections import Counter
-        affected_zips: set = set()
-        for e in self._coverage_report.by_status(OVER_BACKED):
-            for z in sorted(e.zip_names)[:-1]:   # all but the newest
-                affected_zips.add(z)
-
-        confirmed = messagebox.askyesno(
-            "Clean up duplicate backup entries?",
-            f"Found {n_files} file(s) stored in more than one ZIP.\n\n"
-            f"This will rewrite {len(affected_zips)} ZIP(s), removing "
-            f"the extra copies and keeping each file only in its newest ZIP.\n\n"
-            f"The ZIPs are rewritten in-place — this cannot be undone.\n\n"
-            "Proceed?",
-        )
-        if not confirmed:
-            return
-
-        self._run_btn.configure(state="disabled")
-        self._cov_btn.configure(state="disabled")
-        self._dedup_btn.configure(state="disabled")
-        self._prog_bar.reset()
-        self._clear_results()
-
-        engine = DedupeEngine(
-            report      = self._coverage_report,
-            on_progress = lambda s, m, p: self._app.queue_msg(("dedupe_progress", m, p)),
-            on_log      = lambda m: self._app.queue_msg(("dedupe_log", m)),
-        )
-        t = threading.Thread(
-            target=lambda: self._app.queue_msg(("dedupe_done", engine.run())),
-            daemon=True,
-        )
-        t.start()
-
-    def on_dedupe_progress(self, msg: str, pct: float) -> None:
-        self._prog_bar.set(pct)
-        self._status_lbl.configure(text=msg, fg=FG_WARN if pct < 1.0 else FG_OK)
-
-    def on_dedupe_done(self, result: DedupeResult) -> None:
-        self._run_btn.configure(state="normal")
-        self._cov_btn.configure(state="normal")
-        # Dedupe button stays disabled — coverage data is now stale
-        self._dedup_btn.configure(state="disabled", fg=FG_DIM)
-        self._coverage_report = None   # force re-scan before next dedupe
-        self._prog_bar.set(1.0)
-        self._status_lbl.configure(text="Cleanup complete — run Coverage Check again to verify.", fg=FG_OK)
-        self._render_dedupe_result(result)
-
-    def _render_dedupe_result(self, result: DedupeResult) -> None:
-        self._clear_results()
-        t = self._results
-        t.configure(state="normal")
-
-        def line(text, tag=""):
-            t.insert("end", text + "\n", tag)
-
-        line("CLEANUP REPORT", "heading")
-        line(f"{result.backup_dir}  ·  {result.run_date}", "dim")
-        line("")
-
-        if not result.zips_modified:
-            line("  Nothing was changed.", "dim")
-            t.configure(state="disabled")
-            return
-
-        saved_kb = result.total_saved // 1024
-        line(f"  Removed {result.total_removed} duplicate entries "
-             f"across {len(result.zips_modified)} ZIP(s).", "ok")
-        line(f"  Approximate space recovered: {saved_kb:,} KB", "ok")
-        line("")
-
-        for zr in result.zips_modified:
-            if zr.ok:
-                line(f"  ✓  {zr.zip_name}", "ok")
-                line(f"       {zr.entries_before} entries → {zr.entries_after}  "
-                     f"(removed {zr.entries_removed},  saved {zr.bytes_saved // 1024:,} KB)", "dim")
-            else:
-                line(f"  ✗  {zr.zip_name}", "err")
-                line(f"       {zr.error}", "err")
-
-        if result.errors:
-            line(f"\n── ERRORS ({len(result.errors)}) ──", "heading")
-            for err in result.errors:
-                line(f"  {err}", "err")
-
-        line("")
-        line("  Run Coverage Check again to confirm all files are now covered exactly once.", "dim")
         t.configure(state="disabled")
 
     def _find_latest_kit(self, backup_dir: str, blog_name: str) -> Optional[str]:
@@ -6703,12 +6592,6 @@ class App(tk.Tk):
                 elif kind == "coverage_done":
                     self._tab_audit.on_coverage_done(msg[1])
 
-                elif kind == "dedupe_progress":
-                    self._tab_audit.on_dedupe_progress(msg[1], msg[2])
-                elif kind == "dedupe_log":
-                    pass   # Dedupe log goes to results pane via on_dedupe_done
-                elif kind == "dedupe_done":
-                    self._tab_audit.on_dedupe_done(msg[1])
 
                 elif kind == "sync_progress":
                     self._tab_cloud_sync.on_progress(msg[1])
