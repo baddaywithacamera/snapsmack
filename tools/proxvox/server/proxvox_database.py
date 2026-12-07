@@ -6,6 +6,7 @@
 
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import datetime
 import hashlib
 import json
 import os
@@ -472,6 +473,19 @@ def _batch_snapshot(cursor, batch):
     return tables
 
 
+def _batch_readback_matches(stored, supplied):
+    if isinstance(stored, datetime) and isinstance(supplied, str):
+        # PyMySQL decodes DATETIME/TIMESTAMP, but the request carries SQL text.
+        # Compare the exact date, time and fractional seconds, without rounding.
+        if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?", supplied):
+            return False
+        try:
+            return stored == datetime.fromisoformat(supplied)
+        except ValueError:
+            return False
+    return stored == supplied
+
+
 def _batch_write_rows(cursor, batch, tables):
     insert_ids = {}
     schema = _identifier(batch.database)
@@ -499,7 +513,9 @@ def _batch_write_rows(cursor, batch, tables):
         # Compare row values before commit, in the same transaction and locks.
         columns = ", ".join(map(_identifier, values))
         cursor.execute(f"SELECT {columns} FROM {subject} WHERE {_identifier(primary)}=%s", (key,))
-        if cursor.fetchone() != tuple(values.values()):
+        row = cursor.fetchone()
+        if row is None or not all(_batch_readback_matches(stored, supplied)
+                                  for stored, supplied in zip(row, values.values(), strict=True)):
             raise UnsafeDatabaseUpdate("The database change did not match its readback.")
     return insert_ids
 
