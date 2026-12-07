@@ -5,6 +5,7 @@
 """
 
 from contextlib import closing
+from datetime import datetime
 import hashlib
 import json
 import os
@@ -146,6 +147,29 @@ def test_backed_up_batch_rolls_back_and_preserves_generated_insert_references(da
         assert cursor.fetchone() == ("before 'quoted'", b"\x00\xff", "2001-01-01 00:00:00")
         cursor.execute("SELECT title FROM fixture.mosaics")
         assert cursor.fetchall() == (("existing",),)
+
+
+def test_batch_datetime_readback_preserves_precision_and_rolls_back_on_loss(database, tmp_path):
+    connection, _, _ = database
+    with connection.cursor() as cursor:
+        cursor.execute("CREATE TABLE fixture.times (id INT PRIMARY KEY, published DATETIME(3) NULL) ENGINE=InnoDB")
+    connection.commit()
+
+    def insert(id_, timestamp):
+        return {"operation": "insert", "table": "times", "values": {"id": id_, "published": timestamp}}
+
+    def apply(changes):
+        batch = DatabaseBatch("fixture", changes)
+        preview = run_database_batch(connection, batch)
+        return run_database_batch(connection, batch, preview["expected"], tmp_path,
+                                  attest=lambda: None, record_intent=lambda _: None)
+
+    assert apply([insert(1, "2026-12-07 19:48:25.123"), insert(2, None)])["verified"]
+    with pytest.raises(UnsafeDatabaseUpdate, match="did not match its readback"):
+        apply([insert(3, "2026-12-07 19:48:25"), insert(4, "2026-12-07 19:48:25.123456")])
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT id, published FROM fixture.times ORDER BY id")
+        assert cursor.fetchall() == ((1, datetime(2026, 12, 7, 19, 48, 25, 123000)), (2, None))
 
 
 def test_locked_row_backup_audit_rollback_and_restore(database, tmp_path):
