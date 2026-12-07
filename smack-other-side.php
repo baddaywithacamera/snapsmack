@@ -94,7 +94,11 @@ include 'core/sidebar.php';
                 <?php foreach (['s0.t' => ['BLOG TITLE', 'site_name'], 's0.g' => ['TAGLINE', 'site_tagline'], 's0.d' => ['ABOUT', 'site_description']] as $ref => [$label, $key]): ?>
                     <label for="alt-<?php echo htmlspecialchars($ref); ?>"><?php echo htmlspecialchars($label); ?></label>
                     <p class="dim"><?php echo htmlspecialchars((string)($xo_settings[$key] ?? '')); ?></p>
-                    <textarea name="alt[<?php echo htmlspecialchars($ref); ?>]" id="alt-<?php echo htmlspecialchars($ref); ?>" rows="2"><?php echo htmlspecialchars($xo_val($ref)); ?></textarea>
+                    <?php if ($key === 'site_description'): ?>
+                        <textarea name="alt[<?php echo htmlspecialchars($ref); ?>]" id="alt-<?php echo htmlspecialchars($ref); ?>" rows="3"><?php echo htmlspecialchars($xo_val($ref)); ?></textarea>
+                    <?php else: ?>
+                        <input type="text" name="alt[<?php echo htmlspecialchars($ref); ?>]" id="alt-<?php echo htmlspecialchars($ref); ?>" value="<?php echo htmlspecialchars($xo_val($ref)); ?>">
+                    <?php endif; ?>
                 <?php endforeach; ?>
             </div>
 
