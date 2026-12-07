@@ -70,7 +70,7 @@
 <?php endif; ?>
 <?php elseif (($view['response']['kind'] ?? '') === 'page'): ?>
 <main class="pg-page-content">
-<article class="h-entry single-image-page">
+<article class="h-entry">
 <h1 class="p-name photo-title-footer pg-page-title"><?php echo snap_escape_html($view['response']['item']['img_title'] ?? $view['response']['item']['title'] ?? $view['response']['item']['name'] ?? ''); ?></h1>
 <?php if (!empty($view['response']['item']['img_date']) || !empty($view['response']['item']['created_at'])): ?><time class="dt-published" datetime="<?php echo snap_escape_attr($view['response']['item']['img_date'] ?? $view['response']['item']['created_at']); ?>"><?php echo snap_escape_html($view['response']['item']['img_date'] ?? $view['response']['item']['created_at']); ?></time><?php endif; ?>
 <?php if (!empty($view['site']['owner_name'])): ?><span class="p-author h-card"><span class="p-name"><?php echo snap_escape_html($view['site']['owner_name']); ?></span></span><?php endif; ?>
