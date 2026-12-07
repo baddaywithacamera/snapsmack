@@ -12,7 +12,7 @@ import re
 import stat
 import subprocess
 
-from proxvox_emergency_guard import EmergencyRefused
+from proxvox_emergency_guard import EmergencyRefused, verify_intent
 
 
 ACTION_DIR = Path("/usr/local/libexec/proxvox-recovery")
@@ -22,13 +22,14 @@ ACTION_REGISTRY = Path("/etc/proxvox/recovery-actions.json")
 @dataclass(frozen=True)
 class RecoveryAction:
     name: str
+    target: str
     filename: Path
     sha256: str
     timeout: int
 
     @property
     def operation_sha256(self):
-        data = [self.name, str(self.filename), self.sha256, self.timeout]
+        data = [self.name, self.target, str(self.filename), self.sha256, self.timeout]
         return sha256(json.dumps(data, separators=(",", ":")).encode("ascii")).hexdigest()
 
 
@@ -52,8 +53,10 @@ def read_action(name):
         with ACTION_REGISTRY.open(encoding="utf-8") as registry:
             entry = json.load(registry)[name]
         digest = entry["sha256"]
+        target = entry["target"]
         timeout = entry["timeout_seconds"]
         if (not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest)
+                or not isinstance(target, str) or not re.fullmatch(r"host|[1-9][0-9]{0,9}", target)
                 or type(timeout) is not int or not 1 <= timeout <= 120):
             raise EmergencyRefused("Invalid owner recovery action definition.")
         with path.open("rb") as action_file:
@@ -64,13 +67,26 @@ def read_action(name):
             raise EmergencyRefused("The recovery action differs from the owner-pinned file.")
     except (OSError, ValueError, TypeError, KeyError):
         raise EmergencyRefused("No usable owner-pinned recovery action exists.") from None
-    return RecoveryAction(name, path, digest, timeout)
+    return RecoveryAction(name, target, path, digest, timeout)
 
 
-def run_authorized_action(action, recheck):
-    """Invoke the reviewed file with no client arguments or shell interpolation."""
+def run_authorized_action(action, *, request_id, session, receipt, verify_signature,
+                          check_session, consume_nonce, audit):
+    """Run the pinned file after the live session, signed intent and nonce pass."""
     if read_action(action.name) != action:
         raise EmergencyRefused("The owner changed the recovery action while it awaited authorization.")
+    operation = action.operation_sha256
+    detail = dict(request_id=request_id, target=action.target, operation_sha256=operation)
+
+    def recheck():
+        verify_intent(receipt, request_id=request_id, session=session, operation_sha256=operation,
+                      target=action.target, expires_at=check_session(session),
+                      verify_signature=verify_signature)
+
+    recheck()
+    consume_nonce(session, request_id, action.target, operation)
+    if not audit("emergency-action-intent", detail):
+        raise EmergencyRefused("The local audit could not record the recovery action.")
     recheck()
     try:
         result = subprocess.run(
@@ -79,7 +95,10 @@ def run_authorized_action(action, recheck):
             timeout=action.timeout, check=False,
         )
     except (OSError, subprocess.TimeoutExpired):
+        audit("emergency-action-result", dict(detail, outcome="unconfirmed"))
         raise EmergencyRefused("The recovery action could not complete. Check the host before retrying.") from None
+    if not audit("emergency-action-result", dict(detail, exit_status=result.returncode)):
+        raise EmergencyRefused("The recovery action ran, but its outcome could not be audited. Check the host before retrying.")
     return result.returncode
 
 # ===== SNAPSMACK EOF =====
