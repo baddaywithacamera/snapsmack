@@ -58,4 +58,14 @@ def test_incomplete_record_blocks_reopening(tmp_path):
     with pytest.raises(ValueError, match="chain is incomplete"):
         emergency_audit.EmergencyAudit(path, key)
 
+
+def test_tampered_signature_blocks_reopening(tmp_path):
+    path = tmp_path / "emergency.jsonl"
+    key = Ed25519PrivateKey.generate()
+    receipt = _intent(emergency_audit.EmergencyAudit(path, key))
+    receipt["signature"] = "00" * 64
+    path.write_bytes(emergency_audit._canonical(receipt) + b"\n")
+    with pytest.raises(ValueError, match="signature is invalid"):
+        emergency_audit.EmergencyAudit(path, key)
+
 # ===== SNAPSMACK EOF =====

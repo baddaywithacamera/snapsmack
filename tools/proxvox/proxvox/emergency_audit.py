@@ -11,6 +11,7 @@ import os
 import re
 from threading import Lock
 
+from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 
@@ -35,7 +36,10 @@ class EmergencyAudit:
                     event = item["event"]
                     if not line.endswith(b"\n") or event["previous_sha256"] != self._tail:
                         raise ValueError("The emergency audit chain is incomplete.")
-                    verifier.verify(bytes.fromhex(item["signature"]), _canonical(event))
+                    try:
+                        verifier.verify(bytes.fromhex(item["signature"]), _canonical(event))
+                    except InvalidSignature:
+                        raise ValueError("The emergency audit signature is invalid.") from None
                     self._tail = sha256(_canonical(item)).hexdigest()
 
     def record_intent(self, *, request_id, session_sha256, operation_sha256, target, redacted_operation):
