@@ -12,8 +12,24 @@ import zipfile
 from datetime import datetime, timezone
 
 
-COMPONENTS = ("suyb_settings", "settings", "catalog", "photos", "projects")
-PROJECT_EXTENSIONS = {".slapper", ".slaprecipe"}
+# SCOPE (Sean, 7 Dec 2026, room 14521/14522/14538): SUYB backs up sites and
+# software settings, never originals. "Your originals are your headache."
+#   - The photos component is gone: it copied every image under SNAP SLAPPER's
+#     library folders, which are the owner's originals.
+#   - "projects" became "recipes": a .slapper project embeds the untouched
+#     original photo byte for byte (measured, room 14537), so it is out like
+#     any original. A .slaprecipe holds edit settings only and stays.
+COMPONENTS = ("suyb_settings", "settings", "catalog", "recipes")
+RECIPE_EXTENSIONS = {".slaprecipe"}
+# Saved choices from before the scope change still name the old components.
+# "projects" now means recipes; "photos" no longer exists and is dropped.
+LEGACY_COMPONENTS = {"projects": "recipes"}
+
+
+def normalise_components(components) -> tuple:
+    """Map saved component names onto the current set, dropping retired ones."""
+    wanted = {LEGACY_COMPONENTS.get(c, c) for c in (components or ())}
+    return tuple(c for c in COMPONENTS if c in wanted)
 SECRET_WORDS = ("password", "passwd", "secret", "token", "api_key", "key_id",
                 "app_key", "credential", "private_key")
 
@@ -88,7 +104,7 @@ def _walk(root: str):
 
 
 def selected_files(contract: dict, components) -> list[dict]:
-    selected = set(components) & set(COMPONENTS)
+    selected = set(normalise_components(components))
     records, seen = [], set()
 
     def add(component, root, path, prefix, predicate=None):
@@ -108,23 +124,15 @@ def selected_files(contract: dict, components) -> list[dict]:
             lambda p: "thumbnail_cache" not in p.split(os.sep))
     if "catalog" in selected:
         add("catalog", contract["catalog_dir"], contract["catalog_dir"], "catalog")
-    photo_roots = list(contract["image_roots"])
-    saved_roots = [root for root in contract.get("saved_roots", []) if root not in photo_roots]
-    for index, root in enumerate(photo_roots, 1):
-        prefix = f"photos/root-{index:03d}"
-        if "photos" in selected:
-            add("photos", root, root, prefix,
-                lambda p: os.path.splitext(p)[1].lower() not in PROJECT_EXTENSIONS)
-        if "projects" in selected:
-            add("projects", root, root, f"projects/root-{index:03d}",
-                lambda p: os.path.splitext(p)[1].lower() in PROJECT_EXTENSIONS)
-    for index, root in enumerate(saved_roots, 1):
-        if "photos" in selected:
-            add("photos", root, root, f"saved-images/root-{index:03d}",
-                lambda p: os.path.splitext(p)[1].lower() not in PROJECT_EXTENSIONS)
-        if "projects" in selected:
-            add("projects", root, root, f"saved-projects/root-{index:03d}",
-                lambda p: os.path.splitext(p)[1].lower() in PROJECT_EXTENSIONS)
+    # Recipes only. The library and saved-image folders are walked for
+    # .slaprecipe files and nothing else: no photograph, no .slapper project.
+    if "recipes" in selected:
+        recipe_roots = list(contract["image_roots"])
+        recipe_roots += [root for root in contract.get("saved_roots", [])
+                         if root not in recipe_roots]
+        for index, root in enumerate(recipe_roots, 1):
+            add("recipes", root, root, f"recipes/root-{index:03d}",
+                lambda p: os.path.splitext(p)[1].lower() in RECIPE_EXTENSIONS)
     return sorted(records, key=lambda row: row["archive"].lower())
 
 
@@ -176,7 +184,7 @@ def create_backup(home: str, output_dir: str, mode="incremental", components=COM
     """Create a self-describing full or incremental ZIP. State advances atomically."""
     if mode not in {"full", "incremental"}:
         raise ValueError("mode must be 'full' or 'incremental'")
-    chosen = tuple(c for c in COMPONENTS if c in set(components))
+    chosen = normalise_components(components)
     if not chosen:
         raise ValueError("Pick at least one SNAP SLAPPER component.")
     contract = discover_contract(home)

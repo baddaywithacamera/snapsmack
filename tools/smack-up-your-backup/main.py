@@ -3002,7 +3002,7 @@ class SlapHappyTab(tk.Frame):
         wrap.pack(fill="both", expand=True, padx=24, pady=20)
         tk.Label(wrap, text="SLAP HAPPY", bg=BG_DEEP, fg=ACCENT,
                  font=("Segoe UI Black", 21, "bold")).pack(anchor="w")
-        tk.Label(wrap, text="Back up SNAP SLAPPER's brain, photographs, and editable work.",
+        tk.Label(wrap, text="Back up SNAP SLAPPER's settings, catalog and edit recipes. Photos and .slapper projects are never included: your originals are yours to back up.",
                  bg=BG_DEEP, fg=FG_MAIN, font=FONT_HEAD).pack(anchor="w", pady=(2, 18))
         paths = tk.Frame(wrap, bg=BG_MID, padx=16, pady=14,
                          highlightbackground=BORDER, highlightthickness=1)
@@ -3020,7 +3020,7 @@ class SlapHappyTab(tk.Frame):
         self._parts = {}
         labels = [("suyb_settings", "SUYB settings"),
                   ("settings", "SLAPPER settings"), ("catalog", "Catalog + cache"),
-                  ("photos", "Photographs"), ("projects", "Editable projects")]
+                  ("recipes", "Edit recipes")]
         for column, (key, label) in enumerate(labels):
             var = tk.BooleanVar(value=True)
             self._parts[key] = var
@@ -3068,9 +3068,9 @@ class SlapHappyTab(tk.Frame):
         roots = contract["image_roots"]
         saved = contract.get("saved_roots", [])
         self._paths_var.set(f"Settings: {contract['config_dir']}\nCatalog: {contract['catalog_dir']}\n"
-                            f"Original locations: {len(roots)} chosen by photographer" +
+                            f"Recipe search locations: {len(roots)} chosen by photographer (only .slaprecipe files are taken)" +
                             ("\n" + "\n".join(f"  • {path}" for path in roots) if roots else "") +
-                            f"\nSaved image/project locations: {len(saved)} chosen by photographer" +
+                            f"\nMore recipe search locations: {len(saved)} chosen by photographer" +
                             ("\n" + "\n".join(f"  • {path}" for path in saved) if saved else ""))
         self._destinations = {"Local folder": None}
         for name in profile_manager.list_profiles():

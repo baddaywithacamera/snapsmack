@@ -1,8 +1,9 @@
 """SMACK UP YOUR BACKUP — SLAP HAPPY page (Qt).
 
 Qt rebuild of the Tk SlapHappyTab (main.py): backs up SNAP SLAPPER's settings,
-catalog, photographs and editable projects (plus SUYB's own settings, minus
-passwords) into a dated ZIP, either kept in a local folder or uploaded to a
+catalog and edit recipes (plus SUYB's own settings, minus passwords). Never
+photographs or .slapper projects (Sean, 7 Dec 2026: sites and software
+settings only, never originals) into a dated ZIP, either kept in a local folder or uploaded to a
 site's cloud destination. The engine is slap_happy.py, unchanged; this page
 calls it exactly as the Tk tab did, on a worker thread.
 
@@ -29,8 +30,7 @@ LOCAL = "Local folder"
 PARTS = (("suyb_settings", "SUYB settings"),
          ("settings", "SLAPPER settings"),
          ("catalog", "Catalog + cache"),
-         ("photos", "Photographs"),
-         ("projects", "Editable projects"))
+         ("recipes", "Edit recipes"))
 MODES = (("Only what changed since last time (incremental)", "incremental"),
          ("Everything (full)", "full"))
 TARGET_HEIGHT = 40
@@ -72,10 +72,10 @@ class SlapHappyPage(QWidget):
         self._thread = None
         self._destinations = {LOCAL: None}
         layout = make_page(self, "SLAP HAPPY",
-                           "Back up SNAP SLAPPER's brain, photographs, and editable work.")
+                           "Back up SNAP SLAPPER's settings, catalog and edit recipes. Photos and .slapper projects are never included: your originals are yours to back up.")
 
         handoff, hl = card("SNAP SLAPPER handoff",
-                           "Where SNAP SLAPPER says its settings, catalog and photos live.")
+                           "Where SNAP SLAPPER says its settings, catalog and recipes live.")
         self._paths = label("Open this page to look for SNAP SLAPPER.", "Muted")
         hl.addWidget(self._paths)
         layout.addWidget(handoff)
@@ -136,7 +136,7 @@ class SlapHappyPage(QWidget):
         saved = contract.get("saved_roots", [])
         self._paths.setText(
             f"Settings: {contract['config_dir']}\nCatalog: {contract['catalog_dir']}\n"
-            f"Original locations: {len(roots)} chosen by photographer"
+            f"Recipe search locations: {len(roots)} chosen by photographer (only .slaprecipe files are taken)"
             + ("\n" + "\n".join(f"  • {path}" for path in roots) if roots else "")
             + f"\nSaved image/project locations: {len(saved)} chosen by photographer"
             + ("\n" + "\n".join(f"  • {path}" for path in saved) if saved else ""))
@@ -248,10 +248,14 @@ def help_topics():
         ("SLAP HAPPY page", (
             "SLAP HAPPY backs up SNAP SLAPPER on this computer into one dated ZIP file.\n\n"
             "SNAP SLAPPER handoff shows where SNAP SLAPPER keeps its settings and catalog, "
-            "and which photo folders you chose in SNAP SLAPPER.\n\n"
+            "and which folders are searched for edit recipes.\n\n"
             "What gets saved — tick any of: SUYB settings (your site list and preferences, "
             "with every password and key removed), SLAPPER settings, Catalog + cache, "
-            "Photographs, Editable projects (.slapper and .slaprecipe files).\n\n"
+            "Edit recipes (.slaprecipe files).\n\n"
+            "What is never saved: your photographs and your .slapper projects. A .slapper "
+            "project carries a full copy of the original photo inside it, so it counts as "
+            "an original. Your originals are yours to back up with your own photo "
+            "backup.\n\n"
             "Backup type — \"Only what changed\" packs just the files that are new or "
             "changed since the last SLAP HAPPY backup to the same destination, and lists "
             "files deleted since then. \"Everything\" packs every file.\n\n"
