@@ -19,6 +19,11 @@ Historical entries used a `0.7.9x` letter-suffix scheme. That scheme is retired.
 
 ---
 
+## 0.7.56 — 2026-12-07
+
+- **Sites and software settings only, never your originals (Sean, 7 Dec 2026).** SLAP HAPPY no longer backs up photographs or .slapper projects (a .slapper carries a full copy of the original photo). The Photographs and Editable projects boxes are gone; Edit recipes (.slaprecipe files) replaces them. The SNAP SLAPPER catalogue keeps its databases, settings and the shared vault but never a photo, RAW, video or project file, wherever it sits in the folder. SLAP HAPPY shows how many files and how much it will back up before you press PUNCH IT.
+- **Cloud Sync copies SNAPSMACK backups only.** It makes a second copy of your site backups and SLAP HAPPY packages in another cloud and leaves every other file alone. A job pointed at a folder with no backups stops and says so.
+
 ## 0.7.55 — 2026-11-20
 
 - **Resumable backup jobs, incomplete-job cockpit banner, close-during-backup
