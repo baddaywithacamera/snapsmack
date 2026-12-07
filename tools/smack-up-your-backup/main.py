@@ -3024,9 +3024,15 @@ class SlapHappyTab(tk.Frame):
         for column, (key, label) in enumerate(labels):
             var = tk.BooleanVar(value=True)
             self._parts[key] = var
+            var.trace_add("write", lambda *_: self._update_estimate())
             tk.Checkbutton(controls, text=label, variable=var, bg=BG_MID, fg=FG_MAIN,
                            selectcolor=BG_INPUT, activebackground=BG_MID,
                            font=FONT_BODY).grid(row=1, column=column, sticky="w", padx=(0, 18), pady=(8, 12))
+        # PM 14553: before each run, show the total it will back up.
+        self._estimate_var = tk.StringVar(value="")
+        self._contract = None
+        tk.Label(controls, textvariable=self._estimate_var, bg=BG_MID, fg=FG_DIM,
+                 font=FONT_SMALL).grid(row=4, column=0, columnspan=4, sticky="w", pady=(10, 0))
         self._mode = tk.StringVar(value="incremental")
         tk.Label(controls, text="Backup type", bg=BG_MID, fg=FG_DIM,
                  font=FONT_BODY).grid(row=2, column=0, sticky="w")
@@ -3072,6 +3078,8 @@ class SlapHappyTab(tk.Frame):
                             ("\n" + "\n".join(f"  • {path}" for path in roots) if roots else "") +
                             f"\nMore recipe search locations: {len(saved)} chosen by photographer" +
                             ("\n" + "\n".join(f"  • {path}" for path in saved) if saved else ""))
+        self._contract = contract
+        self._update_estimate()
         self._destinations = {"Local folder": None}
         for name in profile_manager.list_profiles():
             profile = profile_manager.load_profile(name)
@@ -3089,6 +3097,19 @@ class SlapHappyTab(tk.Frame):
         self._destination_box.configure(values=values)
         if self._destination.get() not in self._destinations:
             self._destination.set(values[0])
+
+    def _update_estimate(self):
+        if getattr(self, "_contract", None) is None:
+            return
+        chosen = [key for key, var in self._parts.items() if var.get()]
+        if not chosen:
+            self._estimate_var.set("Nothing ticked: this backup would hold nothing.")
+            return
+        found = slap_happy.estimate(self._contract, chosen)
+        self._estimate_var.set(
+            f"This backup will hold {found['files']} file(s), "
+            f"{slap_happy.human_size(found['bytes'])}. "
+            "Photos and projects are never included.")
 
     def _browse(self):
         folder = _dlg_dir(self, title="Choose SLAP HAPPY staging folder")

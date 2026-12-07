@@ -26,6 +26,34 @@ RECIPE_EXTENSIONS = {".slaprecipe"}
 LEGACY_COMPONENTS = {"projects": "recipes"}
 
 
+# NEVER IN A SLAP HAPPY PACKAGE, in any component, anywhere in any tree
+# (PM 14553 on room 14551). SNAP SLAPPER's "catalogue" folder is the whole of
+# shared_library: on Sean's machine 23 GB, about 26,000 photos (site photo
+# folders, edits, AI fills) beside the catalogue databases and app data. Like
+# a Lightroom catalogue, SUYB keeps the database and settings, never pixels.
+# One list, by extension, so a new folder of photos can't slip in by name.
+NEVER_EXTENSIONS = frozenset({
+    # photographs and layered images
+    ".jpg", ".jpeg", ".jpe", ".jfif", ".png", ".webp", ".gif", ".bmp", ".tif",
+    ".tiff", ".heic", ".heif", ".avif", ".jxl", ".psd", ".psb", ".exr", ".hdr",
+    # camera RAW
+    ".dng", ".cr2", ".cr3", ".crw", ".nef", ".nrw", ".arw", ".srf", ".sr2",
+    ".orf", ".raf", ".rw2", ".rwl", ".pef", ".ptx", ".srw", ".x3f", ".3fr",
+    ".fff", ".iiq", ".mos", ".mef", ".mrw", ".erf", ".kdc", ".dcr", ".k25",
+    ".raw",
+    # video
+    ".mp4", ".mov", ".avi", ".mkv", ".m4v", ".mts", ".m2ts", ".wmv", ".webm",
+    ".3gp", ".mpg", ".mpeg",
+    # SNAP SLAPPER projects and autosaves: both embed the original photo
+    ".slapper", ".slapper-recovery",
+})
+
+
+def is_never_backed_up(path: str) -> bool:
+    """True for any photo, RAW, video or SNAP SLAPPER project file."""
+    return os.path.splitext(path)[1].lower() in NEVER_EXTENSIONS
+
+
 def normalise_components(components) -> tuple:
     """Map saved component names onto the current set, dropping retired ones."""
     wanted = {LEGACY_COMPONENTS.get(c, c) for c in (components or ())}
@@ -109,6 +137,8 @@ def selected_files(contract: dict, components) -> list[dict]:
 
     def add(component, root, path, prefix, predicate=None):
         for source in _walk(root) or ():
+            if is_never_backed_up(source):
+                continue
             if predicate and not predicate(source):
                 continue
             identity = os.path.normcase(os.path.realpath(source))
@@ -134,6 +164,27 @@ def selected_files(contract: dict, components) -> list[dict]:
             add("recipes", root, root, f"recipes/root-{index:03d}",
                 lambda p: os.path.splitext(p)[1].lower() in RECIPE_EXTENSIONS)
     return sorted(records, key=lambda row: row["archive"].lower())
+
+
+def estimate(contract: dict, components) -> dict:
+    """What a full package would hold, before a run, so the owner sees it."""
+    files = selected_files(contract, components)
+    total = 0
+    for record in files:
+        try:
+            total += os.path.getsize(record["source"])
+        except OSError:
+            pass
+    return {"files": len(files), "bytes": total}
+
+
+def human_size(count: int) -> str:
+    size = float(count)
+    for unit in ("bytes", "KB", "MB", "GB"):
+        if size < 1024 or unit == "GB":
+            return f"{int(size)} bytes" if unit == "bytes" else f"{size:.1f} {unit}"
+        size /= 1024
+    return f"{size:.1f} GB"
 
 
 def _fingerprint(path: str) -> dict:
