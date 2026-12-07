@@ -825,7 +825,9 @@ body.archive-page #scroll-stage {
     overflow-x: hidden;
 }
 
-
+body.static-transmission .static-content {
+    padding-inline: var(--static-content-gutter, 24px);
+}
 
 /* -- THE ABOUT PAGE: THE PORTRAIT BESIDE THE WORDS -------------------------
    The same fault NEW HORIZON had, found while checking whether that repair

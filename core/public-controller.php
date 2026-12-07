@@ -148,9 +148,10 @@ function snapsmack_photo_response(SnapPublicRepository $repository, array $item,
 }
 
 /** Restore the historically ordered PHOTOGRAM carousel on both photo routes. */
-function snapsmack_photogram_photo_response(SnapPublicRepository $repository, array $item, array $navigation): array
+function snapsmack_photogram_photo_response(SnapPublicRepository $repository, array $item, array $navigation, array $filmstrip): array
 {
-    $response = snapsmack_photo_response($repository, $item, $navigation);
+    $response = snapsmack_photo_response($repository, $item, $navigation)
+        + ['filmstrip' => $filmstrip];
     $postId = (int)($item['post_id'] ?? 0);
     if ($postId > 0 && $repository->postById($postId) !== null) {
         $photographs = $repository->photographsForPost($postId);
@@ -494,8 +495,9 @@ function snapsmack_public_controller(SnapPublicRepository $repository, array $re
         $item = $slug !== '' ? $repository->photographBySlug($slug) : null;
         $gridModalSkins = ['the-grid', 'aurora', 'sudden-impact', 'parade', 'jive-turkey', 'heuristic', 'sliders'];
         if ($item !== null && $photoPostCarousel) {
-            return snapsmack_photogram_photo_response($repository, $item, $navigation)
-                + ['filmstrip' => snapsmack_filmstrip_for($repository, $settings)];
+            return snapsmack_photogram_photo_response(
+                $repository, $item, $navigation, snapsmack_filmstrip_for($repository, $settings)
+            );
         }
         if ($item !== null) return $skin === 'game-on'
             ? snapsmack_game_on_photo_response($repository, $item, $settings, $navigation, $perPage, $fragment)
@@ -650,8 +652,9 @@ function snapsmack_public_controller(SnapPublicRepository $repository, array $re
         $gridModalSkins = ['the-grid', 'aurora', 'sudden-impact', 'parade', 'jive-turkey', 'heuristic', 'sliders'];
         $filmstrip = snapsmack_filmstrip_for($repository, $settings);
         if ($photoPostCarousel) {
-            return snapsmack_photogram_photo_response($repository, snapsmack_game_on_focus_item($item), $navigation)
-                + ['filmstrip' => $filmstrip];
+            return snapsmack_photogram_photo_response(
+                $repository, snapsmack_game_on_focus_item($item), $navigation, $filmstrip
+            );
         }
         return $skin === 'game-on'
             ? snapsmack_game_on_photo_response($repository, $item, $settings, $navigation, $perPage, $fragment)
