@@ -531,6 +531,59 @@ final class SnapPublicRepository
         );
     }
 
+    /**
+     * Bounded random sample of published non-trigram posts older than $cutoffMonths
+     * for the GRAMOFSMACK Feed Rollback engine (SS-1846).
+     */
+    public function rollbackCandidates(int $cutoffMonths, array $excludeSlugs = [], int $limit = 12): array {
+        $months = max(1, min(120, $cutoffMonths));
+        $limit = max(1, min(24, $limit));
+        $cutoffDt = (new DateTimeImmutable('now', new DateTimeZone('UTC')))
+            ->modify("-{$months} months")
+            ->format('Y-m-d H:i:s');
+
+        $cleanExcludes = [];
+        foreach ($excludeSlugs as $s) {
+            $s = trim((string)$s);
+            if ($s !== '' && preg_match('/^[a-zA-Z0-9_-]{1,190}$/', $s) === 1) {
+                $cleanExcludes[] = $s;
+            }
+            if (count($cleanExcludes) >= 120) break;
+        }
+        $cleanExcludes = array_values(array_unique($cleanExcludes));
+
+        $driver = (string)$this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+        $nowExpr = $driver === 'sqlite' ? "datetime('now')" : 'NOW()';
+        $randExpr = $driver === 'sqlite' ? 'RANDOM()' : 'RAND()';
+        $px = $this->postFilter('exclude_from_archive', 'p');
+
+        $params = [$cutoffDt];
+        $exclSql = '';
+        if ($cleanExcludes) {
+            $placeholders = implode(',', array_fill(0, count($cleanExcludes), '?'));
+            $exclSql = " AND p.slug NOT IN ({$placeholders}) AND i.img_slug NOT IN ({$placeholders})";
+            $params = array_merge($params, $cleanExcludes, $cleanExcludes);
+        }
+        $params[] = $limit;
+
+        return $this->all(
+            "SELECT p.id AS post_id, p.title, p.slug AS post_slug,
+                    i.id AS img_id, i.img_slug, i.img_title, i.img_alt,
+                    i.img_file, i.img_thumb_square, i.img_thumb_aspect,
+                    (SELECT COUNT(*) FROM snap_post_images spi
+                     WHERE spi.post_id=p.id AND spi.sort_position>=0) AS image_count
+             FROM snap_posts p
+             JOIN snap_post_images pi ON pi.post_id=p.id AND pi.is_cover=1
+             JOIN snap_images i ON i.id=pi.image_id
+             WHERE p.status='published' AND p.created_at <= ?{$px}
+               AND p.trigram_id IS NULL
+               AND i.img_status='published' AND i.img_date <= {$nowExpr}{$exclSql}
+             ORDER BY {$randExpr}
+             LIMIT ?",
+            $params
+        );
+    }
+
     public function publicAssetsByIds(array $ids): array {
         $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn(int $id): bool => $id > 0)));
         if (!$ids) return [];

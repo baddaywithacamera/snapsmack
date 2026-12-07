@@ -8,6 +8,10 @@
         {
             "title": "Sliders",
             "body": "<p>SLIDERS keeps the normal GRAMOFSMACK three-across grid, carousels and post pages. Behind them, GLIDE moves a second wall made from your published photographs.</p>\n<h3>Opacity Layer</h3>\n<p>This is the main readability control. Raise it to quiet the moving wall; lower it to let the background photographs speak. Its colour is configurable independently.</p>\n<h3>Normal Tiles</h3>\n<p>Foreground tiles are square and use the normal generated square thumbnails. SLIDERS deliberately has no customizable print or tile aspect.</p>\n<h3>Motion</h3>\n<p>Flow orientation, fine angle, blur and travel sensitivity affect only the background. Visitors who request reduced motion receive a stationary wall.</p>"
+        },
+        {
+            "title": "Feed Rollback",
+            "body": "Feed Rollback is off by default. When enabled in Skin Admin under FEED ROLLBACK, three visible tiles occasionally tumble like slot reels to surface three random photographs older than your chosen age cutoff (default 2 months, configurable from 1 to 120 months), hold them for 30 seconds so visitors can click through, and reel the original photographs back into place. The cycle repeats every 5 minutes while the visitor remains on the feed, skips automatically if fewer than three qualifying older photographs exist, pauses when the browser tab is hidden, and honours reduced-motion and motion-warning settings."
         }
     ]
 }

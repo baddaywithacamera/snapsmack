@@ -1,8 +1,10 @@
 {
     "schema_version": 2,
     "name": "SUDDEN IMPACT",
-    "version": "1.0.28",
-    "scrolltime_pages": ["landing"],
+    "version": "1.0.29",
+    "scrolltime_pages": [
+        "landing"
+    ],
     "author": "Sean McCormick",
     "support": "sean@baddaywithacamera.ca",
     "description": "Instagram in dot matrix. The Grid's 3-column carousel feed rendered as a 1985 Okidata 192 thermal printout — DotMatrix type throughout, dithered halftone photos on plain continuous-feed paper, dashed dot-matrix double-rule nav and footer. An abomination, on purpose. GramOfSmack mode.",
@@ -42,7 +44,8 @@
         "smack-tag-infinite",
         "smack-image-fade-load",
         "smack-lightbox",
-        "smack-gram-search"
+        "smack-gram-search",
+        "smack-feed-rollback"
     ],
     "community_comments": true,
     "community_likes": true,
@@ -906,6 +909,26 @@
             "unit": "px",
             "selector": ":root",
             "property": "--grid-gutter"
+        },
+        "rollback_enabled": {
+            "section": "FEED ROLLBACK",
+            "type": "select",
+            "label": "Feed Rollback (Slot-Reel Surfacer)",
+            "default": "0",
+            "options": {
+                "0": "Off (Default)",
+                "1": "On"
+            },
+            "hint": "Periodically tumbles three grid tiles like slot reels to surface older archive photographs for 30 seconds, then reels the originals back. Repeats every 5 minutes. Counts as motion and honours reduced-motion preferences."
+        },
+        "rollback_cutoff_months": {
+            "section": "FEED ROLLBACK",
+            "type": "range",
+            "label": "Rollback Age Cutoff (Months)",
+            "default": "2",
+            "min": "1",
+            "max": "120",
+            "hint": "Minimum age in months (1 to 120) before a published photograph can appear in a Rollback spin."
         }
     },
     "security_policy": 2,

@@ -1,8 +1,10 @@
 {
     "schema_version": 2,
     "name": "PARADE",
-    "version": "1.2.58",
-    "scrolltime_pages": ["landing"],
+    "version": "1.2.59",
+    "scrolltime_pages": [
+        "landing"
+    ],
     "author": "Sean McCormick",
     "support": "sean@baddaywithacamera.ca",
     "description": "High-key desktop skin — AURORA's daylight twin. A classic 3-across square grid over a full-screen waving identity flag with animated flag-coloured tile borders. A real show of support, built so the photos are still why you came.",
@@ -50,7 +52,8 @@
         "smack-progressive-reveal",
         "smack-tag-infinite",
         "smack-gram-search",
-        "smack-thomas"
+        "smack-thomas",
+        "smack-feed-rollback"
     ],
     "community_comments": true,
     "community_likes": true,
@@ -1445,6 +1448,26 @@
             "label": "Dock Magnifier Colour",
             "default": "#1a1a1a",
             "hint": "Colour of the magnifying-glass icon. PHP-handled → --gsd-glass-color."
+        },
+        "rollback_enabled": {
+            "section": "FEED ROLLBACK",
+            "type": "select",
+            "label": "Feed Rollback (Slot-Reel Surfacer)",
+            "default": "0",
+            "options": {
+                "0": "Off (Default)",
+                "1": "On"
+            },
+            "hint": "Periodically tumbles three grid tiles like slot reels to surface older archive photographs for 30 seconds, then reels the originals back. Repeats every 5 minutes. Counts as motion and honours reduced-motion preferences."
+        },
+        "rollback_cutoff_months": {
+            "section": "FEED ROLLBACK",
+            "type": "range",
+            "label": "Rollback Age Cutoff (Months)",
+            "default": "2",
+            "min": "1",
+            "max": "120",
+            "hint": "Minimum age in months (1 to 120) before a published photograph can appear in a Rollback spin."
         }
     },
     "security_policy": 2,

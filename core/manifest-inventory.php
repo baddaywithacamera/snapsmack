@@ -1085,6 +1085,12 @@ $inventory = [
             'css'          => 'assets/css/ss-engine-gram-search.css',
             'has_settings' => false,
         ],
+        'smack-feed-rollback' => [
+            'label'        => 'Feed Rollback Engine (slot-reel older photo surfacer; gated on rollback_enabled)',
+            'path'         => 'assets/js/ss-engine-feed-rollback.js',
+            'css'          => 'assets/css/ss-engine-feed-rollback.css',
+            'has_settings' => true,
+        ],
     ]
 ];
 
