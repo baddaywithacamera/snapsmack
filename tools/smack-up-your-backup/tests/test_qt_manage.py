@@ -18,6 +18,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
+SHARED = os.path.abspath(os.path.join(HERE, "..", "_shared"))
+if SHARED not in sys.path:
+    sys.path.insert(0, SHARED)
 
 import pytest
 from PySide6.QtCore import QObject, Qt, Signal
@@ -295,22 +298,57 @@ def _answer_boxes(monkeypatch, confirm):
     return seen
 
 
-def test_delete_cancel_deletes_nothing(page, client, monkeypatch):
+# SS-1758 (Sean, room 11723 / 14521): SUYB never deletes. The Danger button
+# now only MARKS backups for DRIVE BY, which deletes them after a fresh
+# authenticator code. Marks go to a scratch file here, never the real one.
+
+@pytest.fixture
+def marks(monkeypatch, tmp_path):
+    path = str(tmp_path / "delete_marks.json")
+    monkeypatch.setattr(manage.snap_backup_marks, "default_marks_path", lambda: path)
+    return path
+
+
+def test_mark_button_says_mark_not_delete(page):
+    assert page.delete_btn.text() == "Mark for deletion…"
+    assert "Delete" not in page.delete_btn.text()
+
+
+def test_mark_cancel_marks_and_deletes_nothing(page, client, monkeypatch, marks):
     loaded(page)
     tick(page, {"1", "3"})
-    seen = _answer_boxes(monkeypatch, confirm=False)
+    monkeypatch.setattr(QMessageBox, "question", staticmethod(lambda *a, **k: QMessageBox.No))
     page.delete_btn.click()
     assert client.deleted == []
-    assert seen and "Write-only" in seen[0][0]
+    assert manage.snap_backup_marks.list_marks(marks) == []
 
 
-def test_delete_confirm_deletes_exactly_the_ticked(page, client, monkeypatch):
+def test_mark_confirm_marks_exactly_the_ticked_and_deletes_nothing(page, client, monkeypatch, marks):
     loaded(page)
     tick(page, {"1", "3"})
-    _answer_boxes(monkeypatch, confirm=True)
+    asked = []
+    monkeypatch.setattr(QMessageBox, "question",
+                        staticmethod(lambda *a, **k: asked.append(a[2]) or QMessageBox.Yes))
     page.delete_btn.click()
     assert client.deleted == []
     assert len(page._all) == 4
+    got = {(m["provider"], m["remote_id"]) for m in manage.snap_backup_marks.list_marks(marks)}
+    assert got == {("google_drive", "1"), ("google_drive", "3")}
+    assert "never deletes" in asked[0] and "DRIVE BY" in asked[0]
+    assert "Nothing was deleted" in page.status_lbl.text()
+
+
+def test_unmark_withdraws_marks(page, client, monkeypatch, marks):
+    loaded(page)
+    tick(page, {"1", "3"})
+    monkeypatch.setattr(QMessageBox, "question", staticmethod(lambda *a, **k: QMessageBox.Yes))
+    page.delete_btn.click()
+    tick(page, {"3"})
+    for item, b in page._rows:
+        item.setCheckState(manage.COL_TICK, Qt.Checked if b["id"] == "3" else Qt.Unchecked)
+    page.unmark_btn.click()
+    got = {m["remote_id"] for m in manage.snap_backup_marks.list_marks(marks)}
+    assert got == {"1"}
 
 
 # -- download -------------------------------------------------------------------------
