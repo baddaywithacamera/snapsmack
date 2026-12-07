@@ -73,10 +73,6 @@ from coverage_engine import CoverageEngine, OVER_BACKED
 _jobs = {}
 _jobs_lock = threading.Lock()
 
-# Last coverage report per profile, kept in memory so a follow-up de-dupe run
-# has the object to work from (mirrors the tkinter tab holding _coverage_report).
-_last_coverage = {}
-
 
 def _new_job():
     jid = uuid.uuid4().hex[:12]
@@ -754,7 +750,7 @@ def start_restore(profile_name, source, zip_path="", file_id="", kit_path="", me
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Audit / Coverage / De-dupe
+# Audit / Coverage (both read-only; there is no de-dupe, SS-1758 gap 3)
 # ─────────────────────────────────────────────────────────────────────────────
 def _find_latest_kit(backup_dir, blog_name):
     """Newest recovery-kit .tar.gz in a backup dir (AuditTab._find_latest_kit)."""
@@ -836,7 +832,6 @@ def start_coverage(profile_name):
     def _run():
         try:
             report = engine.run()
-            _last_coverage[profile_name] = report   # keep for a follow-up de-dupe
             _finish(jid, result=_serialise(report))
         except Exception as e:
             _log(jid, "\u2717 %s" % e)

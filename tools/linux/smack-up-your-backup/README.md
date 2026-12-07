@@ -18,7 +18,7 @@ tkinter here.
 - `suyb_core.py` (in the tool root, one level up) — the orchestration glue
   factored out of the tkinter `main.py`: it builds the real engines
   (`BackupEngine`, `RestoreEngine`, `AuditEngine`, `CoverageEngine`,
-  `DedupeEngine`, `CloudSyncEngine`, `HubDiscovery`, `cloud_client`), runs the
+  `CloudSyncEngine`, `HubDiscovery`, `cloud_client`), runs the
   long ones on background threads, and reports progress through a small job
   registry the web page polls. The tkinter `App` could call the same functions.
 - `web/` — `index.html` (the window), `app.js` (calls `blink.call`, renders the
@@ -60,7 +60,7 @@ Every button/menu/field in `main.py` maps to a web control + `blink.call`:
 | HubDiscoveryDialog | `hubDialog()` → `get_hub_creds`, `discover_hub` (threaded job) |
 | Backup tab: Differential/Full, Include settings, START, BACKUP ALL, Cancel, resume-checkpoint prompt, failure abort/continue | `renderBackup()` → `precheck_backup`, `check_resume`, `clear_resume`, `start_backup`, `start_backup_all`, `cancel_job`, `resolve_ask` |
 | Restore tab: local ZIP / cloud / recovery-kit sources, cloud browser, START, Cancel | `renderRestore()` → `list_cloud_backups`, `start_restore` |
-| Audit tab: Server Audit, Coverage, De-dupe, results, kit auto-find | `renderAudit()` → `find_latest_kit`, `start_audit`, `start_coverage`, `start_dedupe` |
+| Audit tab: Server Audit, Coverage, results, kit auto-find (read-only; De-dupe removed 7 Dec 2026, SS-1758) | `renderAudit()` → `find_latest_kit`, `start_audit`, `start_coverage` |
 | Scheduler tab: per-blog enable/frequency/day/time (auto-save), Run Now, global OS schedule | `renderScheduler()` → `list_schedules`, `save_schedule_field`, `start_backup` (run now), `global_schedule_state`, `set_global_schedule` |
 | Cloud Sync tab: job selector, New/Edit/Delete, RUN SYNC, Cancel, B2 test | `renderCloudSync()` + `syncJobDialog()` → `list_sync_jobs`, `get_sync_job`, `new_sync_job_template`, `save_sync_job`, `delete_sync_job`, `test_b2`, `start_sync` |
 | Settings tab: Global Cloud Config + Validate/Authenticate/Save, pacing, Discover from Hub, Pull cloud config, Credential Library, Credential Encryption panel, AI install, Export/Import | `renderSettings()` → `get_settings`, `save_settings`, `validate_cloud_key`, `authenticate_oauth`, `pull_cloud_config`, `list/add/remove/rename_cred`, `enc_status/enable/change/disable/toggle_machine_key`, `ai_status`, `install_ai`, `export_settings`, `import_settings` |
