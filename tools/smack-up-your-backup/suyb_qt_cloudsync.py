@@ -425,7 +425,8 @@ class CloudSyncPage(QWidget):
 
     def _build(self):
         layout = make_page(self, "Cloud Sync",
-                           "Copy files from one cloud to another, sending only what changed. "
+                           "Make a second copy of your SNAPSMACK backups in another cloud, sending "
+                           "only what changed. It copies backups only, never photos or other files. "
                            "Every copy is checked on arrival.")
         jobs, jl = card("Sync job")
         row = QHBoxLayout()
