@@ -16,6 +16,7 @@
 
 require_once 'core/auth-smack.php';
 require_once 'core/ste-client.php';
+require_once __DIR__ . '/core/ai-provider.php';
 require_once 'core/client-ip.php';
 require_once 'core/pocket-album-share-control.php';
 require_once 'core/signature-contract.php';   // this blog's default signature
@@ -999,19 +1000,14 @@ include 'core/sidebar.php';
                     <label class="mt-10">GEMINI MODEL</label>
                     <select name="settings[ai_gemini_model]">
                         <?php
-                        $gem_model  = $settings['ai_gemini_model'] ?? 'gemini-3.5-flash';
-                        $gem_models = [
-                            'gemini-3.5-flash'       => 'Gemini 3.5 Flash — recommended (fast, cost-effective)',
-                            'gemini-3.1-pro-preview' => 'Gemini 3.1 Pro (preview) — maximum analytical depth',
-                            'gemini-3.1-flash-lite'  => 'Gemini 3.1 Flash-Lite — ultra-low latency, big batches',
-                        ];
-                        foreach ($gem_models as $mv => $ml):
+                        $gem_model = snap_ai_gemini_model($settings['ai_gemini_model'] ?? '');
+                        foreach (snap_ai_gemini_models() as $mv => $ml):
                             $msel = $gem_model === $mv ? 'selected' : '';
                         ?>
                         <option value="<?php echo $mv; ?>" <?php echo $msel; ?>><?php echo htmlspecialchars($ml); ?></option>
                         <?php endforeach; ?>
                     </select>
-                    <span class="field-hint">3.5 Flash is recommended. Pro = deepest analysis; Flash-Lite = fastest for big batches.</span>
+                    <span class="field-hint">Flash-Lite is available for high-volume work.</span>
                 </div>
                 <div class="lens-input-wrapper ai-key-field" data-provider="openai" <?php echo ($ai_provider !== 'openai') ? 'style="display:none;"' : ''; ?>>
                     <label>OPENAI API KEY</label>
