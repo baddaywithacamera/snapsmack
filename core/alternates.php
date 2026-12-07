@@ -286,8 +286,9 @@ function snapsmack_post_alternates_save(PDO $pdo, int $postId, array $request, c
 function snapsmack_crossover_rewrite_prompt(array $settings): string
 {
     $prompt = trim((string)($settings['crossover_rewrite_prompt'] ?? ''));
-    return $prompt !== '' ? $prompt
-        : "Rewrite this post's title and text as the polished Other Side version: proper capitalization, punctuation, apostrophes and grammar, same meaning and tone otherwise. Keep every link, photo and smackcode exactly as is.";
+    $former_default = "Rewrite this post's title and text as the polished Other Side version: proper capitalization, punctuation, apostrophes and grammar, same meaning and tone otherwise. Keep every link, photo and smackcode exactly as is.";
+    return $prompt !== '' && $prompt !== $former_default ? $prompt
+        : "Rewrite this post's title and text as the clean Other Side version. Remove all profanity and crude language, replacing it with clean wording that keeps the same meaning, humour and tone. Fix capitalization, punctuation, apostrophes and grammar. Keep every link, photo, smackcode, name and URL exactly as is.";
 }
 
 /** The active skin's manifest, for the admin's crossover gate. */
