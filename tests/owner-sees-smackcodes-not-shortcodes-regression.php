@@ -34,7 +34,7 @@ echo "SS-1824: owners see SMACKCODES\n\n";
 $labels = [
     'smack-post-long.php' => ['— INSERT SMACKCODE —', '>INSERT SMACKCODE</button>', 'title="Insert Image Smackcode"',
                               'title="Insert data smackcode"', 'Text stays in the smackcode editor.',
-                              'Embed image smackcodes and MOSAIC panels inline.', 'blank lines become paragraphs, smackcodes work.'],
+                              'Embed image smackcodes and MOSAIC panels inline.'],
     'smack-pages.php'     => ['— INSERT SMACKCODE —', '>INSERT SMACKCODE</button>', 'title="Insert Image Smackcode"',
                               'title="Insert data smackcode"', '<label>Content (Smackcodes and plain text only)</label>'],
     'smack-edit.php'      => ['title="Insert Image Smackcode"', 'Text stays in the smackcode editor.'],
