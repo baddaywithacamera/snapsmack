@@ -9,6 +9,8 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import secrets
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -20,6 +22,7 @@ _TOOL_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if _TOOL_DIR not in sys.path:
     sys.path.insert(0, _TOOL_DIR)
 
+from ptp_dual_output import DualReleaseMetadata, build_dual_manifests, write_dual_manifests
 from ptp_keyring import EphemeralTestKeyring, default_keyring
 from ptp_packager import (
     build_release_from_git,
@@ -34,6 +37,7 @@ from ptp_signing import (
     MultiAlgorithmSigner,
     SignerSlot,
 )
+from ptp_slh_dsa import PK_BYTES, SIG_BYTES, SK_BYTES, keygen_from_seeds, slh_sign, slh_verify
 
 
 def _make_source_zip(path: str, files: dict[str, bytes], prefix: str = "snapsmack/") -> None:
@@ -180,6 +184,76 @@ class TestProtectThePackage(unittest.TestCase):
             keyring.delete_secret("throwaway-test")
             self.assertIsNone(keyring.get_secret("throwaway-test"))
             self.assertTrue(os.path.isdir(tmp))
+
+    def test_hybrid_slh_dsa_dual_output_and_php_verify(self) -> None:
+        # Throwaway Ed25519 + SLH-DSA-SHA2-192s keys generated in temp context only
+        ed_sk = SigningKey.generate()
+        ed_sk_bytes = bytes(ed_sk)
+        ed_pk_hex = bytes(ed_sk.verify_key).hex()
+
+        slh_sk, slh_pk = keygen_from_seeds(
+            secrets.token_bytes(24),
+            secrets.token_bytes(24),
+            secrets.token_bytes(24),
+        )
+        self.assertEqual(len(slh_sk), SK_BYTES)
+        self.assertEqual(len(slh_pk), PK_BYTES)
+
+        # Direct SLH-DSA round-trip + tamper rejection
+        msg = b"snapsmack-test-payload"
+        sig = slh_sign(msg, slh_sk)
+        self.assertEqual(len(sig), SIG_BYTES)
+        self.assertTrue(slh_verify(msg, sig, slh_pk))
+        self.assertFalse(slh_verify(msg + b"!", sig, slh_pk))
+
+        digest = hashlib.sha256(b"dummy-hybrid-zip").hexdigest()
+        meta = DualReleaseMetadata(
+            version="0.7.1025D",
+            version_full="0.7.1025D (4027a71)",
+            commit="4027a711a425b80de135a15a9e7d3fa5fb36d4f8",
+            checksum_sha256=digest,
+            download_size=123456,
+            distribution="blog",
+            track="dev",
+            sequence=1025,
+        )
+        signer = MultiAlgorithmSigner()
+        self.assertTrue(signer.get_backend("slh-dsa-sha2-192s").available())
+
+        legacy_m, v2_env = build_dual_manifests(
+            meta,
+            ed25519_key_id="throwaway-ed",
+            ed25519_secret_key=ed_sk_bytes,
+            pq_key_id="throwaway-slh",
+            pq_secret_key=slh_sk,
+            signer=signer,
+        )
+        # Legacy updater.php compatibility
+        self.assertEqual(legacy_m["checksum_sha256"], digest)
+        self.assertTrue(
+            Ed25519Backend().verify_legacy_checksum_hex(digest, legacy_m["signature"], ed_pk_hex)
+        )
+        # V2 Python verification
+        ok, vmsg = signer.verify_v2_manifest(
+            v2_env,
+            {
+                "throwaway-ed": ("ed25519", bytes.fromhex(ed_pk_hex)),
+                "throwaway-slh": ("slh-dsa-sha2-192s", slh_pk),
+            },
+        )
+        self.assertTrue(ok, vmsg)
+
+        # Cross-language PHP verification (pure PHP SHA-256/SHA-512 + ext-sodium)
+        with tempfile.TemporaryDirectory() as tmp:
+            zip_stub = os.path.join(tmp, "snapsmack-0.7.1025D.zip")
+            _, v2_path = write_dual_manifests(zip_stub, legacy_m, v2_env)
+            php_verifier = os.path.join(os.path.dirname(__file__), "verify_v2_slh_dsa.php")
+            proc = subprocess.run(
+                ["php", php_verifier, v2_path, ed_pk_hex, slh_pk.hex()],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr or proc.stdout)
+            self.assertEqual(proc.stdout.strip(), "VERIFIED:ed25519+slh-dsa-sha2-192s")
 
     def test_git_archive_build_from_tagged_release(self) -> None:
         repo_root = os.path.abspath(os.path.join(_TOOL_DIR, "..", ".."))

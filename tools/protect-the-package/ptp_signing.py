@@ -23,6 +23,8 @@ from typing import Dict, List, Optional
 from nacl.exceptions import BadSignatureError
 from nacl.signing import SigningKey, VerifyKey
 
+from ptp_slh_dsa import slh_sign, slh_verify
+
 
 V2_DOMAIN_PREFIX = b"SNAPSMACK-RELEASE-V2\n"
 
@@ -114,6 +116,21 @@ class Ed25519Backend(SigningBackend):
             return False
 
 
+class SlhDsaSha2192sBackend(SigningBackend):
+    """Pure-Python FIPS 205 SLH-DSA-SHA2-192s (Category 3 stateless hash-based)."""
+
+    algorithm_id = "slh-dsa-sha2-192s"
+
+    def available(self) -> bool:
+        return True
+
+    def sign(self, message: bytes, secret_key: bytes) -> bytes:
+        return slh_sign(message, secret_key)
+
+    def verify(self, message: bytes, signature: bytes, public_key: bytes) -> bool:
+        return slh_verify(message, signature, public_key)
+
+
 class ReservedPostQuantumBackend(SigningBackend):
     """
     Reserved slot for the SS-1842 post-quantum half (ML-DSA-65 or SLH-DSA-SHA2-192s).
@@ -150,8 +167,8 @@ class MultiAlgorithmSigner:
     def __init__(self) -> None:
         self._backends: Dict[str, SigningBackend] = {
             "ed25519": Ed25519Backend(),
+            "slh-dsa-sha2-192s": SlhDsaSha2192sBackend(),
             "ml-dsa-65": ReservedPostQuantumBackend("ml-dsa-65"),
-            "slh-dsa-sha2-192s": ReservedPostQuantumBackend("slh-dsa-sha2-192s"),
         }
 
     def register_backend(self, backend: SigningBackend) -> None:
