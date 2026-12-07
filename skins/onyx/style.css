@@ -225,9 +225,9 @@ img { max-width: 100%; height: auto; }
     z-index: 1;
     flex: 1;
     width: 100%;
-    max-width: var(--pfd-canvas-width);
+    max-width: var(--static-content-width, var(--pfd-canvas-width));
     margin: 0 auto;
-    padding: 48px var(--pfd-gutter) 60px;
+    padding: 48px var(--static-content-gutter, var(--pfd-gutter)) 60px;
 }
 
 .static-page-title {
