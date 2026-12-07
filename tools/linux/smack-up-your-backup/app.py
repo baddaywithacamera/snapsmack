@@ -179,7 +179,7 @@ def start_restore(profile_name, source, zip_path="", file_id="", kit_path="", me
     return {"job_id": core.start_restore(profile_name, source, zip_path, file_id, kit_path, media_dir)}
 
 
-# ── audit / coverage / de-dupe ───────────────────────────────────────────────
+# ── audit / coverage (start_dedupe only refuses now) ───────────────────────────────────────────────
 @app.api
 def find_latest_kit(profile_name):
     return core.find_latest_kit(profile_name)
