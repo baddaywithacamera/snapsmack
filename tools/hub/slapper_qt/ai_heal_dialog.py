@@ -8,7 +8,7 @@ from PIL import Image
 from PySide6.QtCore import QObject, QTimer, Signal, Qt
 from PySide6.QtWidgets import (
     QComboBox, QDialog, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
-    QProgressBar, QPushButton, QSlider, QVBoxLayout,
+    QProgressBar, QPushButton, QSlider, QVBoxLayout, QWidget,
 )
 
 import gemini_image_edit
@@ -113,6 +113,24 @@ class AIHealDialog(QDialog):
             self.install.clicked.connect(self._install_local)
             provider_row.addWidget(self.install); layout.addLayout(provider_row)
 
+        self.model_controls = QWidget()
+        model_row = QHBoxLayout(self.model_controls)
+        model_row.setContentsMargins(0, 0, 0, 0)
+        model_label = QLabel("Gemini model")
+        model_row.addWidget(model_label)
+        self.model = QComboBox()
+        model_label.setBuddy(self.model)
+        self.model.addItem("Nano Banana 2.1", gemini_image_edit.DEFAULT_IMAGE_MODEL)
+        self.model.addItem("Gemini 3 Pro Image", "gemini-3-pro-image")
+        self.model.addItem("Gemini 3.1 Flash Image (legacy)", "gemini-3.1-flash-image")
+        saved_model = snap_creds.get("gemini_image_model", gemini_image_edit.DEFAULT_IMAGE_MODEL)
+        if self.model.findData(saved_model) < 0:
+            self.model.addItem(saved_model, saved_model)
+        self.model.setCurrentIndex(self.model.findData(saved_model))
+        self.model.currentIndexChanged.connect(self._remember_model)
+        model_row.addWidget(self.model, 1)
+        layout.addWidget(self.model_controls)
+
         actions = QHBoxLayout(); actions.addStretch(1)
         cancel = QPushButton("CANCEL"); cancel.clicked.connect(self.reject); actions.addWidget(cancel)
         self.go = QPushButton("GENERATE SELECTED AREA" if self.is_fill else
@@ -133,6 +151,7 @@ class AIHealDialog(QDialog):
 
     def _provider_changed(self):
         local = self.provider is not None and self.provider.currentData() == "local"
+        self.model_controls.setVisible(not local)
         self.install.setVisible(local and not local_fill.installed())
         self.go.setEnabled(not local or local_fill.installed())
         if local:
@@ -142,6 +161,14 @@ class AIHealDialog(QDialog):
                 "Local model is not installed. Installation is large and separate.")
         else:
             self.status.setText("Ready — Gemini requires an API key and sends a working copy.")
+
+    def _remember_model(self):
+        try:
+            snap_creds.set("gemini_image_model", self.model.currentData())
+        except (OSError, RuntimeError):
+            QMessageBox.warning(
+                self, "Gemini model could not be saved",
+                "The selected model will be used until you close this dialog.")
 
     def _install_local(self):
         answer = QMessageBox.question(
@@ -184,7 +211,7 @@ class AIHealDialog(QDialog):
                 "an API charge. Continue?"):
             return
         key = snap_creds.get("gemini_api_key", "")
-        model = snap_creds.get("gemini_image_model", "gemini-3.1-flash-image")
+        model = self.model.currentData()
         self._begin_run(provider)
 
         def work():

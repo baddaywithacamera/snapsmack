@@ -9,6 +9,7 @@ from PIL import Image, ImageChops, ImageFilter, ImageOps, ImageStat
 
 
 ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+DEFAULT_IMAGE_MODEL = "gemini-nano-banana-2.1"
 MAX_RESPONSE_BYTES = 64 * 1024 * 1024
 MAX_INLINE_IMAGE_BYTES = 32 * 1024 * 1024
 MAX_GENERATED_PIXELS = 16_000_000
@@ -350,7 +351,7 @@ def _instruction_for(operation, prompt):
     return instruction
 
 
-def heal_tile(tile, tile_mask, prompt, api_key, model="gemini-3.1-flash-image",
+def heal_tile(tile, tile_mask, prompt, api_key, model=DEFAULT_IMAGE_MODEL,
               timeout=300, operation="heal", work_target=WORK_RESOLUTION):
     """One model round trip on a prepared tile, returned at the TILE's own size.
 
@@ -411,7 +412,7 @@ def heal_tile(tile, tile_mask, prompt, api_key, model="gemini-3.1-flash-image",
     raise RuntimeError("Gemini returned no edited image.")
 
 
-def heal(image, mask, prompt, api_key, model="gemini-3.1-flash-image", timeout=300,
+def heal(image, mask, prompt, api_key, model=DEFAULT_IMAGE_MODEL, timeout=300,
          operation="heal", return_instruction=False):
     """Return Gemini's edited full frame. The caller owns local mask enforcement."""
     image = image.convert("RGB")
@@ -428,7 +429,7 @@ def heal(image, mask, prompt, api_key, model="gemini-3.1-flash-image", timeout=3
     return (repaired, instruction) if return_instruction else repaired
 
 
-def fill(image, mask, prompt, api_key, model="gemini-3.1-flash-image", timeout=300):
+def fill(image, mask, prompt, api_key, model=DEFAULT_IMAGE_MODEL, timeout=300):
     """Generate requested content inside a locally enforced selection."""
     return heal(image, mask, prompt, api_key, model=model, timeout=timeout,
                 operation="fill")
