@@ -41,8 +41,8 @@ $page_css = ($page_css ?? '') . <<<'CSS'
 .tool-shot { margin: 0; border: 1px solid var(--border); background: var(--black); }
 .tool-shot img { display: block; width: 100%; }
 .tool-shot figcaption { padding: 10px 14px; color: #aaa; background: var(--black); font: .7rem/1.4 'Courier New', monospace; }
-.tool-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1px; margin: 0 0 40px; background: var(--border); border: 1px solid var(--border); }
-.tool-fact { padding: 16px 18px; background: var(--white); }
+.tool-facts { display: flex; flex-wrap: wrap; gap: 1px; margin: 0 0 40px; background: var(--border); border: 1px solid var(--border); }
+.tool-fact { box-sizing: border-box; flex: 1 1 180px; min-width: 0; padding: 16px 18px; background: var(--white); }
 .tool-fact .label { display: block; color: var(--mid-grey); font: 700 .64rem/1.2 'Courier New', monospace; letter-spacing: .08em; text-transform: uppercase; }
 .tool-fact .value { display: block; margin-top: 4px; color: var(--black); font: 900 .95rem/1.3 Arial Black, Arial, sans-serif; }
 .tool-next { padding: 48px 0 72px; border-top: 8px solid var(--black); background: var(--light-grey); }

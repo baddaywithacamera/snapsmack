@@ -19,7 +19,7 @@
  */
 
 $faq_pages = [
-    'faq-why' => ['Why SnapSmack', 'Why it exists, where it came from, why it swears, and what the catch is.'],
+    'faq-why' => ['Why SNAPSMACK', 'Why it exists, where it came from, why it swears, and what the catch is.'],
     'faq-running' => ['Running it', 'How techie you need to be, what it needs, what it runs on, and why the phone is second fiddle.'],
     'faq-content' => ['Your content', 'Lock-in (none), what you can bring, and who this is for.'],
     'faq-tools' => ['Desktop tools', 'The free Windows and Linux suite: which tool does what, where your files go, and what it never does.'],
@@ -95,7 +95,7 @@ require_once __DIR__ . '/header.php';
                 <a href="<?php echo $slug; ?>.php"<?php echo $slug === $faq_slug ? ' class="active"' : ''; ?>><strong><?php echo $title; ?></strong><span><?php echo $lede; ?></span></a>
 <?php endforeach; ?>
             </div>
-            <p class="updated">Written by Sean McCormick with Claude. The code is AI — said up front, here and in the repo.</p>
+            <p class="updated">Written by Sean McCormick with Claude. The code is AI, said up front, here and in the repo.</p>
         </div>
     </section>
 </main>

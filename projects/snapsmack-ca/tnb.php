@@ -10,8 +10,8 @@
  * Missing or different = truncated/corrupted. Restore before saving.
  */
 
-$page_title       = 'TWIG N BERRIES! — Privacy | Free photoblog software';
-$page_description = 'What SnapSmack knows about you and your site, and what it does with that.';
+$page_title       = 'TWIG N BERRIES! Privacy | Free photoblog software';
+$page_description = 'What SNAPSMACK knows about you and your site, and what it does with that.';
 $page_og_url      = 'https://snapsmack.ca/tnb.php';
 $nav_active       = 'tnb';
 $page_css = <<<'PAGECSS'
@@ -64,7 +64,7 @@ include __DIR__ . '/includes/header.php';
     <div class="page-header">
         <div class="wrap">
             <h1>TWIG N BERRIES</h1>
-            <p class="lede">Let's talk about your privates. Er, privacy. Yeah. Here's what SnapSmack and its creator knows about you and your site, and what it does with that. No legalese. No tricks. Just a straight account of how this works.</p>
+            <p class="lede">Let's talk about your privates. Er, privacy. Yeah. Here's what SNAPSMACK and its creator knows about you and your site, and what it does with that. No legalese. No tricks. Just a straight account of how this works.</p>
         </div>
     </div>
 
@@ -72,15 +72,15 @@ include __DIR__ . '/includes/header.php';
         <div class="page-body">
 
             <h2>The short version</h2>
-            <p>SnapSmack is software you install on your own server. Your blog, your posts, your visitors — that data lives on your machine and nowhere else. The SnapSmack project does not collect it, see it, or have any access to it.</p>
-            <p>Opt-in features — the spam protection network and the community forum — are the only ones that identify your site to us by name. SnapSmack does send two automatic pings: a version check when your installation looks for updates (so we can count installs and track which versions need support), and a counter ping when someone discovers the Thomas the Bear Easter egg. Both use pseudonymous hashed IDs. We get a count — not a name, not a URL, nothing that identifies you. Nothing is installed on your system by us. Nothing identifies you to us unless you choose to connect.</p>
+            <p>SNAPSMACK is software you install on your own server. Your blog, your posts, your visitors — that data lives on your machine and nowhere else. The SNAPSMACK project does not collect it, see it, or have any access to it.</p>
+            <p>Opt-in features — the spam protection network and the community forum — are the only ones that identify your site to us by name. SNAPSMACK does send two automatic pings: a version check when your installation looks for updates (so we can count installs and track which versions need support), and a counter ping when someone discovers the Thomas the Bear Easter egg. Both use pseudonymous hashed IDs. We get a count — not a name, not a URL, nothing that identifies you. Nothing is installed on your system by us. Nothing identifies you to us unless you choose to connect.</p>
 
             <h2>Your blog and your visitors</h2>
-            <p>SnapSmack is self-hosted software. When someone visits your blog, comments on a post, or sends you a message through your site, that data goes to your server — not ours. We have no access to your posts, your images, your visitors, or your comment data.</p>
-            <p>What your blog collects from visitors, and what you do with that data, is your responsibility. You should have your own privacy policy if your site collects personal information from visitors. SnapSmack's administration panel includes a privacy policy field for exactly this reason.</p>
+            <p>SNAPSMACK is self-hosted software. When someone visits your blog, comments on a post, or sends you a message through your site, that data goes to your server — not ours. We have no access to your posts, your images, your visitors, or your comment data.</p>
+            <p>What your blog collects from visitors, and what you do with that data, is your responsibility. You should have your own privacy policy if your site collects personal information from visitors. SNAPSMACK's administration panel includes a privacy policy field for exactly this reason.</p>
 
             <h2>When you opt into SMACK UP (spam protection)</h2>
-            <p>SMACK UP is SnapSmack's voluntary spam protection network. Sites that join share information about bad actors — trolls and spammers — so the whole network can benefit. Here is exactly what gets shared and what does not.</p>
+            <p>SMACK UP is SNAPSMACK's voluntary spam protection network. Sites that join share information about bad actors — trolls and spammers — so the whole network can benefit. Here is exactly what gets shared and what does not.</p>
 
             <p><strong>What is transmitted to the central server:</strong></p>
             <ul>
@@ -106,13 +106,13 @@ include __DIR__ . '/includes/header.php';
             <p>SMACK UP also includes GOBSMACKED, a feature that analyses writing style to detect ban evasion. <a href="#gobsmacked">Read more below</a>.</p>
 
             <h2 id="gobsmacked">GOBSMACKED — writing fingerprinting (Tier 3 protection)</h2>
-            <p>GOBSMACKED is an additional layer of spam protection built on top of SMACK UP. It exists for a specific reason: the developer of SnapSmack was personally cyberstalked by a troll for several years — one who evaded bans by rotating IP addresses, using disposable email accounts, and clearing browser fingerprints. GOBSMACKED is built to detect that kind of evasion, so that no one using SnapSmack has to go through the same thing.</p>
+            <p>GOBSMACKED is an additional layer of spam protection built on top of SMACK UP. It exists for a specific reason: the developer of SNAPSMACK was personally cyberstalked by a troll for several years — one who evaded bans by rotating IP addresses, using disposable email accounts, and clearing browser fingerprints. GOBSMACKED is built to detect that kind of evasion, so that no one using SNAPSMACK has to go through the same thing.</p>
 
             <p>The plain version: if you're a bad actor, we take your fingerprints and save them — we just don't write your name on them. We don't need to. You'll leave more, and we'll match them up.</p>
 
             <p>Here is how it works and what it means for your blog's visitors.</p>
 
-            <p><strong>What it does:</strong> When a commenter is banned on a SnapSmack blog that has SMACK UP enabled, the blog software analyses that commenter's previous comments and extracts a writing style fingerprint — a set of 25 numbers describing things like how often they use certain common words, their punctuation habits, average sentence length, and similar stylistic patterns. This is the same approach used in academic authorship analysis. The 25 numbers are then transmitted to Smack Central alongside the ban report.</p>
+            <p><strong>What it does:</strong> When a commenter is banned on a SNAPSMACK blog that has SMACK UP enabled, the blog software analyses that commenter's previous comments and extracts a writing style fingerprint — a set of 25 numbers describing things like how often they use certain common words, their punctuation habits, average sentence length, and similar stylistic patterns. This is the same approach used in academic authorship analysis. The 25 numbers are then transmitted to Smack Central alongside the ban report.</p>
 
             <p><strong>What is not transmitted:</strong> The actual text of the comments never leaves your server. Only the 25 numeric values are sent. Smack Central has no record of what anyone wrote — only an abstract description of how they write.</p>
 
@@ -125,7 +125,7 @@ include __DIR__ . '/includes/header.php';
             </div>
 
             <h2>When you opt into Network Alert</h2>
-            <p>Network Alert is SnapSmack's coordinated breach warning system. If Smack Central detects a file-integrity breach affecting multiple installations simultaneously — suggesting a coordinated attack rather than an isolated incident — it broadcasts a YELLOW alert to all opted-in sites. Participation is entirely voluntary. You can receive alerts without sending anything.</p>
+            <p>Network Alert is SNAPSMACK's coordinated breach warning system. If Smack Central detects a file-integrity breach affecting multiple installations simultaneously — suggesting a coordinated attack rather than an isolated incident — it broadcasts a YELLOW alert to all opted-in sites. Participation is entirely voluntary. You can receive alerts without sending anything.</p>
 
             <p><strong>Receiving alerts (polling):</strong> If you opt in to receive, your site periodically checks snapsmack.ca for the current alert level. This is a one-way read — your site asks, Smack Central responds, nothing is transmitted about your site in the process.</p>
 
@@ -147,16 +147,16 @@ include __DIR__ . '/includes/header.php';
             <p>To opt out of push notifications, turn off the toggle and save. Your site will send a deletion request to Smack Central on every admin page load until Smack Central confirms removal. You can verify removal by contacting <a href="mailto:privacy@snapsmack.ca">privacy@snapsmack.ca</a>.</p>
 
             <h2>When you opt into the community forum</h2>
-            <p>The SnapSmack community forum is a place for site owners to talk to each other. When you connect your site to the forum:</p>
+            <p>The SNAPSMACK community forum is a place for site owners to talk to each other. When you connect your site to the forum:</p>
             <ul>
                 <li>Your site's URL and the display name you choose are visible to all forum participants. This is intentional — the forum is a community of site owners, and participants can see who they are talking to.</li>
                 <li>Posts and replies you make in the forum are visible to all participants.</li>
-                <li>Your SnapSmack version is shown on your posts so other participants can see whether a support issue is version-related.</li>
+                <li>Your SNAPSMACK version is shown on your posts so other participants can see whether a support issue is version-related.</li>
             </ul>
             <p>You can disconnect your site from the forum at any time. When you do, or if you request it, your posts are <strong>anonymized</strong> rather than deleted — your display name, site URL, and identifying information are stripped, but the discussion thread stays intact so the support history remains useful to others. If a post contains a screenshot with sensitive site information visible, moderators can swap it for a pixelated version on request, or remove it entirely if it adds nothing to the discussion.</p>
 
             <h2>Version checks and install counting</h2>
-            <p>When your SnapSmack installation checks for updates, it sends a brief ping to snapsmack.ca. This is how we count active installs and understand what versions are in the wild — useful for knowing how much support a given version might need. Here is what that ping contains:</p>
+            <p>When your SNAPSMACK installation checks for updates, it sends a brief ping to snapsmack.ca. This is how we count active installs and understand what versions are in the wild — useful for knowing how much support a given version might need. Here is what that ping contains:</p>
             <ul>
                 <li>A pseudonymous ID derived from your site's URL using a one-way hash. The original URL cannot be recovered from it.</li>
                 <li>Your installed version and update track.</li>
@@ -165,9 +165,9 @@ include __DIR__ . '/includes/header.php';
             <p>No site name, no traffic data, no content. If your install is a spoke in a multisite network, it skips the ping entirely — your hub's count already includes you.</p>
 
             <h2>Thomas the Bear (the Easter egg)</h2>
-            <p>SnapSmack contains a hidden Easter egg called Thomas the Bear, a tribute to Noah Grey. When a visitor to your site discovers it, a single silent ping is sent to snapsmack.ca. Here is exactly what that ping contains:</p>
+            <p>SNAPSMACK contains a hidden Easter egg called Thomas the Bear, a tribute to Noah Grey. When a visitor to your site discovers it, a single silent ping is sent to snapsmack.ca. Here is exactly what that ping contains:</p>
             <ul>
-                <li>A pseudonymous random ID generated when SnapSmack is installed, stored in your site's database. It is not derived from your site's URL or any identifying information and cannot be linked back to you or your site.</li>
+                <li>A pseudonymous random ID generated when SNAPSMACK is installed, stored in your site's database. It is not derived from your site's URL or any identifying information and cannot be linked back to you or your site.</li>
                 <li>Which part of the Easter egg was triggered (the bears, or the Noah Grey dedication modal).</li>
                 <li>Whether this is the first time the Easter egg has been found in the visitor's current browser session.</li>
             </ul>
@@ -178,7 +178,7 @@ include __DIR__ . '/includes/header.php';
             <p>There are no cookies on this site other than any your browser sets on its own.</p>
 
             <h2>Who runs this</h2>
-            <p>SnapSmack was created and is directed by Sean McCormick, with implementation produced by credited AI co-authors under his direction. If you've read this far you've probably noticed that he's a right nutter, but he hopes that he's an honest one. He's also mostly harmless unless you're a jelly-filled doughnut. If that's the case, you should run (roll?) for your life. The Smack Central network server and the community forum are operated by Sean McCormick (mirror universe version). If you have questions about your data, want to request removal of your site's record, or just want to know something this policy does not cover, get in touch.</p>
+            <p>SNAPSMACK was created and is directed by Sean McCormick, with implementation produced by credited AI co-authors under his direction. If you've read this far you've probably noticed that he's a right nutter, but he hopes that he's an honest one. He's also mostly harmless unless you're a jelly-filled doughnut. If that's the case, you should run (roll?) for your life. The Smack Central network server and the community forum are operated by Sean McCormick (mirror universe version). If you have questions about your data, want to request removal of your site's record, or just want to know something this policy does not cover, get in touch.</p>
             <p>Contact: <span id="contact-privacy"></span></p>
             <script>
             (function(){

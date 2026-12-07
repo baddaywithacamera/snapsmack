@@ -150,14 +150,14 @@ if ($_canonical_url === 'https://snapsmack.ca/') {
 
 <!-- Open Graph -->
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="SnapSmack">
+<meta property="og:site_name" content="SNAPSMACK">
 <meta property="og:url" content="<?php echo htmlspecialchars($_canonical_url); ?>">
 <meta property="og:title" content="<?php echo htmlspecialchars($_social_title); ?>">
 <meta property="og:description" content="<?php echo htmlspecialchars($_social_description); ?>">
 <meta property="og:image" content="<?php echo htmlspecialchars($_social_image); ?>">
 <meta property="og:image:width" content="1024">
 <meta property="og:image:height" content="1024">
-<meta property="og:image:alt" content="SnapSmack logo">
+<meta property="og:image:alt" content="SNAPSMACK logo">
 
 <!-- Twitter / X -->
 <meta name="twitter:card" content="summary_large_image">
@@ -184,7 +184,7 @@ echo json_encode($_schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 <!-- MINI HEADER -->
 <div id="mini-header">
     <div class="mini-inner">
-        <a href="index.php" class="mini-logo"><img src="<?php echo htmlspecialchars(ss_site_image_url('img/logo.png')); ?>" alt="SnapSmack" width="1024" height="1024"></a>
+        <a href="index.php" class="mini-logo"><img src="<?php echo htmlspecialchars(ss_site_image_url('img/logo.png')); ?>" alt="SNAPSMACK" width="1024" height="1024"></a>
         <input type="checkbox" id="ss-nav-mini" class="nav-toggle" aria-hidden="true">
         <label for="ss-nav-mini" class="nav-burger" role="button" aria-label="Toggle menu"></label>
         <nav>
@@ -197,7 +197,7 @@ echo json_encode($_schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 <header id="site-header">
     <div class="header-inner">
         <a href="index.php" class="logo-lockup">
-            <img src="<?php echo htmlspecialchars(ss_site_image_url('img/logo.png')); ?>" alt="SnapSmack" width="1024" height="1024">
+            <img src="<?php echo htmlspecialchars(ss_site_image_url('img/logo.png')); ?>" alt="SNAPSMACK" width="1024" height="1024">
             <div class="logo-text">
                 <div class="snap"><em>Snap</em><strong>Smack</strong></div>
                 <div class="tagline">PHOTO <em>BLOGGING</em> IS BACK, BITCHEZ</div>

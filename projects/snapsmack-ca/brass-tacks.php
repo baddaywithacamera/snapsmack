@@ -16,7 +16,7 @@
  */
 
 $faq_pages = [
-    'faq-why' => ['Why SnapSmack', 'Why it exists, where it came from, why it swears, and what the catch is.'],
+    'faq-why' => ['Why SNAPSMACK', 'Why it exists, where it came from, why it swears, and what the catch is.'],
     'faq-running' => ['Running it', 'How techie you need to be, what it needs, what it runs on, and why the phone is second fiddle.'],
     'faq-content' => ['Your content', 'Lock-in (none), what you can bring, and who this is for.'],
     'faq-tools' => ['Desktop tools', 'The free Windows and Linux suite: which tool does what, where your files go, and what it never does.'],
@@ -47,8 +47,8 @@ foreach ($faq_sections as &$section) {
 }
 unset($section);
 
-$page_title       = 'BRASS TACKS! — SnapSmack FAQ | Free photoblog software';
-$page_description = 'The SnapSmack FAQ. The facts, no fluff — where it came from, what it costs (nothing), the desktop tools, the fediverse, security, and why it is built the way it is.';
+$page_title       = 'BRASS TACKS! SNAPSMACK FAQ | Free photoblog software';
+$page_description = 'The SNAPSMACK FAQ. The facts, no fluff, where it came from, what it costs (nothing), the desktop tools, the fediverse, security, and why it is built the way it is.';
 $page_og_url      = 'https://snapsmack.ca/brass-tacks.php';
 $nav_active       = 'brass-tacks';
 
@@ -88,16 +88,16 @@ require_once __DIR__ . '/includes/header.php';
     <div class="page-header">
         <div class="wrap">
             <h1>BRASS TACKS!</h1>
-            <p class="lede">The SnapSmack FAQ. The facts, no fluff.</p>
+            <p class="lede">The SNAPSMACK FAQ. The facts, no fluff.</p>
         </div>
     </div>
 
     <section>
         <div class="wrap">
             <div class="intro-body">
-                <p>This is the honest version of every question worth asking about SnapSmack — where it came from, what it costs, who built it, and why it's put together the way it is.</p>
+                <p>This is the honest version of every question worth asking about SNAPSMACK, where it came from, what it costs, who built it, and why it's put together the way it is.</p>
                 <div class="slang">
-                    <p><strong>"Brass tacks"?</strong> As in <em>get down to brass tacks</em> — get down to the facts, the real stuff, the part that actually matters. In Cockney rhyming slang, brass tacks = facts. (Purists will tell you the phrase is older than the rhyme. They're not wrong. The facts are still what this page is.)</p>
+                    <p><strong>"Brass tacks"?</strong> As in <em>get down to brass tacks</em>: get down to the facts, the real stuff, the part that actually matters. In Cockney rhyming slang, brass tacks = facts. (Purists will tell you the phrase is older than the rhyme. They're not wrong. The facts are still what this page is.)</p>
                 </div>
             </div>
             <nav class="faq-jumps" aria-label="Jump to an FAQ section">
@@ -123,7 +123,7 @@ require_once __DIR__ . '/includes/header.php';
 
     <section class="faq-signoff">
         <div class="wrap">
-            <p class="updated">Written by Sean McCormick with Claude. The code is AI — said up front, here and in the repo.</p>
+            <p class="updated">Written by Sean McCormick with Claude. The code is AI, said up front, here and in the repo.</p>
         </div>
     </section>
 </main>

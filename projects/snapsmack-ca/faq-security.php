@@ -5,34 +5,34 @@
  * SNAPSMACK_EOF_HEADER
  *     // ===== SNAPSMACK EOF =====
  */
-$page_title       = 'BRASS TACKS! — Security | Free photoblog software';
-$page_description = 'SnapSmack FAQ, security: Is it secure, what SMACKBACK is, why you keep re-authenticating, and what happens if you get hacked.';
+$page_title       = 'BRASS TACKS! Security | Free photoblog software';
+$page_description = 'SNAPSMACK FAQ, security: Is it secure, what SMACKBACK is, why you keep re-authenticating, and what happens if you get hacked.';
 $page_og_url      = 'https://snapsmack.ca/faq-security.php';
 $faq_slug    = 'faq-security';
 $faq_section = 'Security';
 $faq_lede    = 'Is it secure, what SMACKBACK is, why you keep re-authenticating, and what happens if you get hacked.';
 $faq_qas = <<<'HTML'
             <div class="qa" id="q-secure">
-                <h3>Is SnapSmack secure?</h3>
+                <h3>Is SNAPSMACK secure?</h3>
                 <p>As secure as Claude, Codex, Muse and I could make it. But perfectly secure? No. Assume there are holes. Every software package has holes they've found and aren't telling you about, and worse ones nobody has found yet. Practice good file and backup hygiene, rotate passwords and API keys regularly, and keep them safe. Anyone who tells you their platform is bulletproof is lying.</p>
                 <p>Hobbyist software or not, I have a duty of care to everyone who uses it: to make it as secure as possible, to protect it from breach and tampering, and to protect your data from loss. Upholding that matters to me. The receipts are public: <a href="buzzers.php">BUZZERS!</a> lists every audit we've run, open and closed.</p>
             </div>
 
             <div class="qa" id="q-smackback">
                 <h3>What is SMACKBACK?</h3>
-                <p>SMACKBACK is a file tamper and file system intrusion monitor. It's like an immune system for your CMS. It can trigger a response on your blog to alert you to it being screwed with. If enough of the network of blogs gets screwed with and notifies the main hub, the upstream version of SMACKBACK pushes out a Yellow Alert to all SnapSmack site operators to let them know a coordinated attack is possibly underway. That means backup, change passwords, rotate API keys — the works. We'd rather tell you in real time that you're getting hax0red than give you a lame apology two weeks after your work is destroyed.</p>
+                <p>SMACKBACK is a file tamper and file system intrusion monitor. It's like an immune system for your CMS. It can trigger a response on your blog to alert you to it being screwed with. If enough of the network of blogs gets screwed with and notifies the main hub, the upstream version of SMACKBACK pushes out a Yellow Alert to all SNAPSMACK site operators to let them know a coordinated attack is possibly underway. That means backup, change passwords, rotate API keys — the works. We'd rather tell you in real time that you're getting hax0red than give you a lame apology two weeks after your work is destroyed.</p>
             </div>
 
             <div class="qa" id="q-why-security">
-                <h3>Why does SnapSmack care so much about security?</h3>
+                <h3>Why does SNAPSMACK care so much about security?</h3>
                 <p>I've been trolled and catfished personally online and it sucked. I'm not dumb and neither was the troll who made my life hell. The answer to that is a troll control system that isn't dumb either. I'm also a senior insurance broker with a solid understanding of cyber liability and how often companies get hacked. Spoiler: anyone can get hacked and probably will. You can slow it down and make it hard enough that the hackers go after softer targets.</p>
             </div>
 
             <div class="qa" id="q-reauth">
                 <h3>Why does it feel like I have to reauthenticate every time I do something?</h3>
-                <p>SnapSmack forces authentication on any action with a large blast radius — pushing from hubs to spokes, turning off security features, using a companion app that can aim a data hose at your shared host, and similar high-consequence operations. These are exactly the actions bad actors go after. We've put extra friction there on purpose. Sorry not sorry.</p>
+                <p>SNAPSMACK forces authentication on any action with a large blast radius — pushing from hubs to spokes, turning off security features, using a companion app that can aim a data hose at your shared host, and similar high-consequence operations. These are exactly the actions bad actors go after. We've put extra friction there on purpose. Sorry not sorry.</p>
                 <p>Here's what the complaint usually gets wrong: it's not every ten minutes, and it's not everything. Posting, editing, browsing your own library — no gate, ever. The gate's on the short list of actions that can actually torch you. And when you do trip one, a single auth gets you a window to work in, not a nag on every click. The friction's smaller and a hell of a lot more targeted than it feels at 11pm when you just want to push one thing.</p>
-                <p>There's an irony worth naming. We're not going to tell you SnapSmack is hackproof — that's BS, and anyone who says it about their platform is lying. We can get hacked. And the day that happens, the same people riding our tits two weeks before about having to type a password and whip out their phone for TOTP every ten minutes will be loudly asking why we didn't make it harder.</p>
+                <p>There's an irony worth naming. We're not going to tell you SNAPSMACK is hackproof — that's BS, and anyone who says it about their platform is lying. We can get hacked. And the day that happens, the same people riding our tits two weeks before about having to type a password and whip out their phone for TOTP every ten minutes will be loudly asking why we didn't make it harder.</p>
                 <p>We made it harder. You're welcome.</p>
             </div>
 
