@@ -433,7 +433,7 @@ final class SnapPublicRepository
     public function photographsForPost(int $postId): array {
         return $this->all(
             "SELECT i.id,i.img_title,i.img_slug,i.img_description,i.img_alt,i.img_date,i.img_file,
-                    i.img_width,i.img_height,i.img_thumb_square,i.img_thumb_aspect,i.img_display_options,
+                    i.img_width,i.img_height,i.img_orientation,i.img_thumb_square,i.img_thumb_aspect,i.img_display_options,
                     pi.sort_position,pi.is_cover,pi.img_size_pct,pi.img_border_px,pi.img_border_color,
                     pi.img_bg_color,pi.img_shadow,pi.img_focus_x,pi.img_focus_y,pi.img_zoom
              FROM snap_post_images pi JOIN snap_images i ON i.id=pi.image_id

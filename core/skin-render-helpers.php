@@ -615,6 +615,19 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
                 . '<input type="search" name="q" class="gsd-input" placeholder="' . snap_escape_attr($dock['placeholder'] ?? 'Search or #tag…') . '" autocomplete="off" aria-label="Search photos or tags" tabindex="-1">'
                 . '</form></div>';
         }
+    } elseif ($name === 'photogram-carousel') {
+        $html = '<div class="pg-carousel-wrap">'
+            . '<div id="pg-carousel" class="ss-slider" data-slider-mode="carousel" data-auto-init data-loop="false"'
+            . ' data-community-id="' . snap_escape_attr($data['community_id']) . '"><div class="slider-track">';
+        foreach ($data['photographs'] as $photograph) {
+            $url = BASE_URL . ltrim($photograph['img_file'], '/');
+            $orientation = (int)($photograph['img_orientation'] ?? 0);
+            $class = $orientation === 1 ? 'pg-orient-portrait' : 'pg-orient-landscape';
+            $html .= '<div class="slider-slide ' . $class . '" data-image-id="' . (int)$photograph['id'] . '">'
+                . '<img src="' . snap_escape_url($url) . '" alt="' . snap_escape_attr($photograph['img_title']) . '"'
+                . ' class="pg-post-image" data-pg-lightbox draggable="false" loading="lazy"></div>';
+        }
+        $html .= '</div></div></div>';
     } elseif ($name === 'photogram-grid-cell') {
         $item = is_array($data['item'] ?? null) ? $data['item'] : [];
         $url = (string)($item['url'] ?? '');
