@@ -41,8 +41,8 @@
     const alternateBody = document.getElementById('alt-post-body');
     const csrf = document.querySelector('#long-post-form input[name="csrf_token"]');
     generate.addEventListener('click', async () => {
-        if (!prompt.value.trim() || (!title.value.trim() && !body.value.trim())) {
-            result.textContent = 'Enter a rewrite prompt and some original post text.';
+        if (!title.value.trim() && !body.value.trim()) {
+            result.textContent = 'This post has no title or text yet.';
             return;
         }
         const original = [title.value, body.value, alternateTitle.value, alternateBody.value];
