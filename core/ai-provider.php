@@ -173,8 +173,10 @@ function snap_ai_days_left(): int {
 
 /** Full usability gate — replaces snap_ai_configured() at every AI CALL site so
  *  the grace applies everywhere at once. */
-function snap_ai_active(): bool {
-    return snap_ai_configured() && snap_ai_grace_active();
+function snap_ai_active(bool $has_unsaved_connection = false): bool {
+    // A connection test can validate a provider and key before saving them.
+    $configured = $has_unsaved_connection ? snap_ai_cost_accepted() : snap_ai_configured();
+    return $configured && snap_ai_grace_active();
 }
 
 /** 'unconfigured' | 'expired' | 'active' — lets callers give the RIGHT message. */
