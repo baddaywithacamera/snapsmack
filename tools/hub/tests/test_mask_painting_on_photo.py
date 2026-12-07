@@ -80,16 +80,31 @@ def test_painting_shows_a_red_wash_and_a_brush_ring_on_the_photograph(tmp_path):
     window = _opened_window(tmp_path)
     try:
         _with_mask_layer(window)
-        # Nothing hidden yet, so there is nothing to wash.
-        assert window.view._mask_overlay is None
+        assert not window.show_mask_wash.isChecked()
         window._paint_canvas_mask(0.5, 0.5, True)
         APP.processEvents()
+        assert window.view._mask_overlay is None
+        window.show_mask_wash.setChecked(True)
         overlay = window.view._mask_overlay
         assert overlay is not None and not overlay.isNull()
         assert (overlay.width(), overlay.height()) == window._canvas_mask.size
         # Turning the wash off is allowed; losing it silently was the bug.
         window.show_mask_wash.setChecked(False)
         assert window.view._mask_overlay is None
+    finally:
+        window.close()
+
+
+def test_the_rail_renders_the_black_and_white_mask(tmp_path):
+    window = _opened_window(tmp_path)
+    try:
+        _with_mask_layer(window)
+        mask = Image.new("L", (120, 90), 255)
+        mask.paste(0, (0, 0, 60, 90))
+        window.mask_brush.load(Image.new("RGB", mask.size, (210, 0, 50)), mask)
+        preview = window.mask_brush.grab().toImage()
+        assert preview.pixelColor(15, 45).getRgb() == (0, 0, 0, 255)
+        assert preview.pixelColor(105, 45).getRgb() == (255, 255, 255, 255)
     finally:
         window.close()
 
