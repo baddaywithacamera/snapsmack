@@ -3,9 +3,9 @@
     "purpose": "One published skin version must mean exactly one set of files. A site installs a skin BY VERSION, so if two different file-states ship under one number, the sites that took the first are frozen on it and no CMS release can move them. That is what left photowalk.ing running the 0.7.850D 50 SHADES layout while reporting the same 1.5.2 as the repaired one. Change any skin file and change its version in the same commit, then regenerate this file.",
     "skins": {
         "50-shades-of-noah-grey": {
-            "version": "1.7.11",
-            "files_sha256": "1559c7b3f22fe5bac0f76e74a37963dace08f8ebe68041cfcffc3f29ae383899",
-            "manifest_css_sha256": "482b16aaba5f4fb8e6049ffe7bb68c2a5c5fbd0784241777fd90ce6f66d4069c"
+            "version": "1.7.12",
+            "files_sha256": "2b1af3f5c63c739c19c272da6dd5b2d2ef857cd85cde96658f84fd91eada51ae",
+            "manifest_css_sha256": "995c71457828e8d68d933eb199a80fe0f37b30ed0775070cf77b82b3c318fb06"
         },
         "52-card-pickup": {
             "version": "1.4.18",
@@ -63,8 +63,8 @@
             "manifest_css_sha256": "6354f1225e5dfd93ed693b112ede9dcc702980a019f1254df3fabb7c551641a6"
         },
         "impact-printer": {
-            "version": "2.1.32",
-            "files_sha256": "839b12363ba6134526e710dbadc48b44ef272194a41cbaca0239b3198dbb9d01",
+            "version": "2.1.33",
+            "files_sha256": "7e8b40e883350091d926b2e71016a673b456ca4ee0a09761fe29454aba2b7637",
             "manifest_css_sha256": "d2a0b39e356447d57b3044f24062ba7436f0bad37d375b476fcda5ef7cbacdfb"
         },
         "instant-camera": {

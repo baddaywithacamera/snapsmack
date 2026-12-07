@@ -774,9 +774,9 @@ body.archive-page #system-footer {
    !important beats the compiled CSS blob which sets background on this
    selector directly and loads after style.css. */
 .static-content {
-    max-width: var(--static-content-width, 1100px) !important;
+    max-width: var(--static-content-width, var(--fsog-static-page-width, 1100px)) !important;
     margin: 40px auto 40px auto !important;
-    padding: 72px 40px 96px !important;
+    padding: 72px var(--static-content-gutter, 40px) 96px !important;
     box-sizing: border-box;
     /* No surface of its own. The static pages are the same grey as the
        landing page and the archive -- one background, edge to edge, and the
