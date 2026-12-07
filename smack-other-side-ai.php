@@ -33,9 +33,15 @@ $title = $_POST['title'] ?? null;
 $body = $_POST['body'] ?? null;
 $prompt = $_POST['prompt'] ?? null;
 if (!is_string($title) || !is_string($body) || !is_string($prompt)
-    || mb_strlen($title) > 255 || strlen($body) > 24000 || mb_strlen($prompt) > 2000
-    || trim($prompt) === '' || (trim($title) === '' && trim($body) === '')) {
-    other_side_ai_error(422, 'Enter a rewrite prompt and post text within the editor limits.');
+    || mb_strlen($title) > 255 || strlen($body) > 24000 || mb_strlen($prompt) > 2000) {
+    other_side_ai_error(422, 'The post or rewrite prompt exceeds the editor limits or has an invalid format.');
+}
+if (trim($title) === '' && trim($body) === '') {
+    other_side_ai_error(422, 'This post has no title or text yet.');
+}
+$prompt = trim($prompt);
+if ($prompt === '') {
+    $prompt = snapsmack_crossover_rewrite_prompt($settings);
 }
 
 // Preserve the original URLs, editorial markup and shortcodes as opaque tokens.
@@ -55,7 +61,7 @@ if ($original_title === null || $original_body === null) {
     other_side_ai_error(422, 'Post text must use valid UTF-8.');
 }
 
-$input = json_encode(['prompt' => trim($prompt), 'title' => $original_title, 'body' => $original_body],
+$input = json_encode(['prompt' => $prompt, 'title' => $original_title, 'body' => $original_body],
     JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
 $result = snap_ai_complete(
     'Rewrite the title and body as the editor requested in prompt. Return a JSON object with two string fields, title and body. '

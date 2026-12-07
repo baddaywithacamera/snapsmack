@@ -282,6 +282,14 @@ function snapsmack_post_alternates_save(PDO $pdo, int $postId, array $request, c
     return $input ? snapsmack_alternates_save_form($pdo, $input) : 0;
 }
 
+/** The site prompt, or the default for a new site or a cleared prompt. */
+function snapsmack_crossover_rewrite_prompt(array $settings): string
+{
+    $prompt = trim((string)($settings['crossover_rewrite_prompt'] ?? ''));
+    return $prompt !== '' ? $prompt
+        : "Rewrite this post's title and text as the polished Other Side version: proper capitalization, punctuation, apostrophes and grammar, same meaning and tone otherwise. Keep every link, photo and smackcode exactly as is.";
+}
+
 /** The active skin's manifest, for the admin's crossover gate. */
 function snapsmack_crossover_active_manifest(array $settings, string $root): array
 {

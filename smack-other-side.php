@@ -31,9 +31,14 @@ if ($xo_enabled && $_SERVER['REQUEST_METHOD'] === 'POST') {
     }, ARRAY_FILTER_USE_KEY);
     $xo_saved = snapsmack_alternates_save_form($pdo, $xo_input);
     $xo_settings['crossover_disabled'] = isset($_POST['crossover_enabled']) ? '0' : '1';
-    $pdo->prepare("INSERT INTO snap_settings (setting_key, setting_val) VALUES ('crossover_disabled', ?)
-                   ON DUPLICATE KEY UPDATE setting_val = VALUES(setting_val)")
-        ->execute([$xo_settings['crossover_disabled']]);
+    $save_setting = $pdo->prepare("INSERT INTO snap_settings (setting_key, setting_val) VALUES (?, ?)
+                                  ON DUPLICATE KEY UPDATE setting_val = VALUES(setting_val)");
+    $save_setting->execute(['crossover_disabled', $xo_settings['crossover_disabled']]);
+    $rewrite_prompt = $_POST['crossover_rewrite_prompt'] ?? null;
+    if (is_string($rewrite_prompt)) {
+        $xo_settings['crossover_rewrite_prompt'] = mb_substr(trim($rewrite_prompt), 0, 2000);
+        $save_setting->execute(['crossover_rewrite_prompt', $xo_settings['crossover_rewrite_prompt']]);
+    }
     require_once __DIR__ . '/core/page-cache.php';
     page_cache_purge_all();
 }
@@ -100,6 +105,8 @@ include 'core/sidebar.php';
                         <input type="text" name="alt[<?php echo htmlspecialchars($ref); ?>]" id="alt-<?php echo htmlspecialchars($ref); ?>" value="<?php echo htmlspecialchars($xo_val($ref)); ?>">
                     <?php endif; ?>
                 <?php endforeach; ?>
+                <label for="crossover-rewrite-prompt">AI REWRITE PROMPT</label>
+                <textarea id="crossover-rewrite-prompt" name="crossover_rewrite_prompt" rows="3" maxlength="2000"><?php echo htmlspecialchars(snapsmack_crossover_rewrite_prompt($xo_settings)); ?></textarea>
             </div>
 
             <?php foreach ($xo_lists as $heading => [$type, $rows]): ?>

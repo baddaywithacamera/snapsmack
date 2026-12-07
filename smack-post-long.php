@@ -609,9 +609,9 @@ include 'core/sidebar.php';
                     <label for="alt-post-body">ALTERNATE TEXT</label>
                     <textarea name="alt_post_body" id="alt-post-body" rows="10"><?php echo htmlspecialchars($xo_body); ?></textarea>
                     <label for="other-side-prompt">REWRITE PROMPT</label>
-                    <textarea id="other-side-prompt" rows="2" maxlength="2000"<?php echo $xo_ai_ready ? '' : ' disabled'; ?>></textarea>
+                    <textarea id="other-side-prompt" rows="2" maxlength="2000"<?php echo $xo_ai_ready ? '' : ' disabled'; ?>><?php echo htmlspecialchars(snapsmack_crossover_rewrite_prompt($settings)); ?></textarea>
                     <button type="button" class="btn-smack" id="other-side-generate"<?php echo $xo_ai_ready ? '' : ' disabled'; ?>>GENERATE DRAFT</button>
-                    <p class="dim" id="other-side-result" role="status"><?php echo $xo_ai_ready ? '' : 'Enable Gemini in Settings to generate a draft.'; ?></p>
+                    <p class="dim" id="other-side-result" role="status"><?php echo $xo_ai_ready ? 'Generate Draft uses the current title and text from the Post tab.' : 'Enable Gemini in Settings to generate a draft.'; ?></p>
                 </div>
             <?php endif; ?>
         </div>
