@@ -384,11 +384,10 @@ async function onStartRestore() {
 function renderAudit() {
   const card = el("div", { class: "card" },
     el("h2", {}, "Audit & Coverage"),
-    el("div", { class: "sub" }, "Server audit compares the manifest, the FTP filesystem, and the database. Coverage scans your local backup ZIPs; de-dupe rewrites over-backed ZIPs."),
+    el("div", { class: "sub" }, "Server audit compares the manifest, the FTP filesystem, and the database. Coverage scans your local backup ZIPs. Both only read; SUYB never rewrites a backup."),
     el("div", { class: "row" },
       el("button", { id: "au-run", onclick: onAudit }, "Run Server Audit"),
-      el("button", { class: "ghost", id: "au-cov", onclick: onCoverage }, "Run Coverage Check"),
-      el("button", { class: "ghost", id: "au-dedup", disabled: "", onclick: onDedupe }, "Clean Duplicates")),
+      el("button", { class: "ghost", id: "au-cov", onclick: onCoverage }, "Run Coverage Check")),
     progressBlock("au"));
   const results = el("div", { class: "card" }, el("div", { class: "sub" }, "Results"), el("pre", { class: "result", id: "au-result" }, "—"));
   setMain(card, results);
@@ -418,24 +417,10 @@ async function onCoverage() {
       onDone: (rep) => {
         auditBusy(false); setProgress("au", "Coverage complete.", 1);
         $("#au-result").textContent = renderCoverageReport(rep);
-        $("#au-dedup").disabled = !((rep.summary || {}).over_backed > 0);
       },
       onError: (m) => { auditBusy(false); $("#au-result").textContent = "✗ " + m; },
     });
   } catch (e) { auditBusy(false); alert(e.message); }
-}
-async function onDedupe() {
-  if (!confirm("Rewrite over-backed ZIPs in place, keeping each file only in its newest ZIP? This cannot be undone.")) return;
-  $("#au-dedup").disabled = true; $("#au-result").textContent = "";
-  try {
-    const r = await api("start_dedupe", ACTIVE_PROFILE);
-    startJob(r.job_id, {
-      onProgress: (s, p) => setProgress("au", s, p),
-      onLog: (m) => log(m),
-      onDone: (res) => { setProgress("au", "De-dupe complete.", 1); $("#au-result").textContent = `Removed ${res.total_removed} duplicate entries, saved ${fmtBytes(res.total_saved)}.\n\n` + (res.zips_modified || []).map((z) => `${z.zip_name}: -${z.entries_removed} entries, -${fmtBytes(z.bytes_saved)}${z.ok ? "" : " (ERROR: " + z.error + ")"}`).join("\n"); },
-      onError: (m) => { $("#au-result").textContent = "✗ " + m; },
-    });
-  } catch (e) { alert(e.message); }
 }
 function renderAuditReport(r) {
   const s = r.summary || {};
