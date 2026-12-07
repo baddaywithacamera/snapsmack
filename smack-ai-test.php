@@ -31,7 +31,20 @@ $post_api_key  = trim($_POST['api_key']  ?? '');
 
 $valid_providers = ['claude', 'gemini', 'openai', 'deepseek', 'kimi'];
 
-if ($post_provider && in_array($post_provider, $valid_providers, true) && $post_api_key !== '') {
+$has_form_credentials = in_array($post_provider, $valid_providers, true) && $post_api_key !== '';
+
+if (!snap_ai_active($has_form_credentials)) {
+    $error = 'No provider or API key configured. Save your settings first.';
+    if (!snap_ai_cost_accepted()) {
+        $error = 'AI is disabled until you accept responsibility for AI provider costs in Settings → AI.';
+    } elseif ($has_form_credentials || snap_ai_configured()) {
+        $error = snap_ai_expired_message();
+    }
+    echo json_encode(['ok' => false, 'error' => $error]);
+    exit;
+}
+
+if ($has_form_credentials) {
     // Test with the form values directly — no save required
     $result = match ($post_provider) {
         'claude' => _snap_ai_claude($post_api_key, 'You are a connection test. Respond with exactly: OK', 'Connection test — reply with OK only.', 16),
@@ -44,10 +57,6 @@ if ($post_provider && in_array($post_provider, $valid_providers, true) && $post_
     $label = $provider_labels[$post_provider] ?? $post_provider;
 } else {
     // Fall back to DB-saved values
-    if (!snap_ai_configured()) {
-        echo json_encode(['ok' => false, 'error' => 'No provider or API key configured. Save your settings first.']);
-        exit;
-    }
     $result = snap_ai_complete(
         'You are a connection test. Respond with exactly: OK',
         'Connection test — reply with OK only.',
