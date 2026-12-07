@@ -11,6 +11,12 @@
 # SnapSmack Changelog
 ## Unreleased
 
+## 0.7.1025D — opened
+
+- Check the active AI window before testing a connection, including the first unsaved key. (SS-1844)
+- Guard development tagging against remote branch backlog and work already cherry-picked into dev. (SS-1392)
+- STANLEY admin improvements.
+
 ## 0.7.1024D — opened
 
 - Keep a rotated post cover upright at full display resolution across the homepage, archive, feed, and post. The original upload stays intact. (SS-1841)
