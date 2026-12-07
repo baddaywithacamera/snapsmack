@@ -86,9 +86,15 @@ class SlapHappyPage(QWidget):
         for key, text in PARTS:
             box = QCheckBox(text); box.setChecked(True); box.setMinimumHeight(TARGET_HEIGHT)
             self._parts[key] = box
+            box.toggled.connect(self._update_estimate)
             parts_row.addWidget(box)
         parts_row.addStretch(1)
         wl.addLayout(parts_row)
+        # PM 14553: before each run, show the total it will back up, so the
+        # drop from leaving photos out is visible to the owner.
+        self._estimate = label("", "Muted")
+        wl.addWidget(self._estimate)
+        self._contract = None
         grid = QGridLayout(); grid.setHorizontalSpacing(14); grid.setVerticalSpacing(8)
         grid.addWidget(label("Backup type", "Muted"), 0, 0)
         self._mode = QComboBox(); self._mode.setMinimumHeight(TARGET_HEIGHT)
@@ -128,6 +134,19 @@ class SlapHappyPage(QWidget):
         layout.addWidget(self._progress)
         layout.addStretch(1)
 
+    def _update_estimate(self, *_):
+        if self._contract is None:
+            return
+        chosen = [key for key, box in self._parts.items() if box.isChecked()]
+        if not chosen:
+            self._estimate.setText("Nothing ticked: this backup would hold nothing.")
+            return
+        found = slap_happy.estimate(self._contract, chosen)
+        self._estimate.setText(
+            f"This backup will hold {found['files']} file(s), "
+            f"{slap_happy.human_size(found['bytes'])}. "
+            "Photos and projects are never included.")
+
     # ── Page contract ────────────────────────────────────────────────────
     def refresh(self):
         home = snapsmack_home()
@@ -140,6 +159,8 @@ class SlapHappyPage(QWidget):
             + ("\n" + "\n".join(f"  • {path}" for path in roots) if roots else "")
             + f"\nSaved image/project locations: {len(saved)} chosen by photographer"
             + ("\n" + "\n".join(f"  • {path}" for path in saved) if saved else ""))
+        self._contract = contract
+        self._update_estimate()
         global_cloud = self._global_cloud()
         destinations = {LOCAL: None}
         for name in profile_manager.list_profiles():
