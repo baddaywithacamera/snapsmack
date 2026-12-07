@@ -181,7 +181,8 @@ class TestProtectThePackage(unittest.TestCase):
                 [SignerSlot(key_id="throwaway-test", backend=ed, secret_key=bytes.fromhex(loaded))],
             )
             ok, msg = signer.verify_v2_manifest(env, {"throwaway-test": ("ed25519", bytes.fromhex(pk_hex))})
-            self.assertTrue(ok, msg)
+            self.assertFalse(ok)
+            self.assertIn("requires both", msg)
 
             keyring.delete_secret("throwaway-test")
             self.assertIsNone(keyring.get_secret("throwaway-test"))
@@ -240,13 +241,11 @@ class TestProtectThePackage(unittest.TestCase):
             Ed25519Backend().verify_legacy_checksum_hex(digest, legacy_m["signature"], ed_pk_hex)
         )
         # V2 Python verification
-        ok, vmsg = signer.verify_v2_manifest(
-            v2_env,
-            {
-                "throwaway-ed": ("ed25519", bytes.fromhex(ed_pk_hex)),
-                "throwaway-slh": ("slh-dsa-sha2-192s", slh_pk),
-            },
-        )
+        pubkeys = {
+            "throwaway-ed": ("ed25519", bytes.fromhex(ed_pk_hex)),
+            "throwaway-slh": ("slh-dsa-sha2-192s", slh_pk),
+        }
+        ok, vmsg = signer.verify_v2_manifest(v2_env, pubkeys)
         self.assertTrue(ok, vmsg)
 
         # Cross-language PHP verification (pure PHP SHA-256/SHA-512 + ext-sodium)
@@ -260,6 +259,20 @@ class TestProtectThePackage(unittest.TestCase):
             )
             self.assertEqual(proc.returncode, 0, proc.stderr or proc.stdout)
             self.assertEqual(proc.stdout.strip(), "VERIFIED:ed25519+slh-dsa-sha2-192s")
+
+            for signature in v2_env["signatures"]:
+                with self.subTest(only_algorithm=signature["alg"]):
+                    incomplete = {**v2_env, "signatures": [signature]}
+                    ok, reason = signer.verify_v2_manifest(incomplete, pubkeys)
+                    self.assertFalse(ok)
+                    self.assertIn("requires both", reason)
+                    _, partial_path = write_dual_manifests(zip_stub, legacy_m, incomplete)
+                    proc = subprocess.run(
+                        ["php", php_verifier, partial_path, ed_pk_hex, slh_pk.hex()],
+                        capture_output=True, text=True, check=False,
+                    )
+                    self.assertEqual(proc.returncode, 1, proc.stdout or proc.stderr)
+                    self.assertIn("requires both", proc.stderr)
 
     def test_nist_fips205_acvp_vectors_python_and_php(self) -> None:
         vec_path = os.path.join(

@@ -310,6 +310,7 @@ class MultiAlgorithmSigner:
         if not isinstance(sigs, list) or not sigs:
             return False, "Missing signatures array."
         signing_input = build_v2_signing_input(envelope["payload"])
+        verified_algorithms = set()
         for entry in sigs:
             alg = entry.get("alg", "")
             key_id = entry.get("key_id", "")
@@ -324,5 +325,8 @@ class MultiAlgorithmSigner:
                 return False, f"Backend '{alg}' not available."
             if not backend.verify(signing_input, b64u_decode(sig_b64), pubkey):
                 return False, f"Invalid signature for key_id '{key_id}' ({alg})."
-        return True, "All V2 signatures verified."
+            verified_algorithms.add(alg)
+        if not {Ed25519Backend.algorithm_id, SlhDsaSha2192sBackend.algorithm_id} <= verified_algorithms:
+            return False, "V2 requires both Ed25519 and SLH-DSA signatures."
+        return True, "Both V2 signatures verified."
 # ===== SNAPSMACK EOF =====

@@ -390,5 +390,9 @@ foreach ($env['signatures'] as $s) {
         exit(1);
     }
 }
+if (!in_array('ed25519', $checked, true) || !in_array('slh-dsa-sha2-192s', $checked, true)) {
+    fwrite(STDERR, "V2 requires both Ed25519 and SLH-DSA signatures.\n");
+    exit(1);
+}
 echo "VERIFIED:" . implode('+', $checked) . "\n";
 // ===== SNAPSMACK EOF =====
