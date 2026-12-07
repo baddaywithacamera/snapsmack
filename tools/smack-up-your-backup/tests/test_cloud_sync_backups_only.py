@@ -27,7 +27,11 @@ def test_only_files_suyb_writes_count_as_backups():
     yes = ["photowalk-ing_backup_2026-12-07_08-00-00.zip",
            "SLAP-HAPPY-full-20261207T080000Z.zip",
            "SLAP-HAPPY-incremental-20261207T080000Z.zip",
-           "Photo-Walk-cloud-state.json"]
+           "Photo-Walk-cloud-state.json",
+           # Case doesn't matter (Muse 14564): hand-renamed backups still count.
+           "PHOTOWALK-ING_BACKUP_2026-12-07_08-00-00.ZIP",
+           "slap-happy-full-20261207T080000Z.zip",
+           "Photo-Walk-CLOUD-STATE.JSON"]
     no = ["IMG_0001.jpg", "frame.CR3", "high-res-texture.tif", "notes.txt",
           "holiday.zip", "backup.zip", "edit.slapper", "something_backup_.txt",
           "cloud-state.json.bak", ""]

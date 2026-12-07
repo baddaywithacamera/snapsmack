@@ -45,11 +45,12 @@ NOT_BACKUPS_MESSAGE = (
 def is_snapsmack_backup_file(name: str) -> bool:
     """True only for files SUYB writes: site backups, SLAP HAPPY packages and
     the cloud state index. Photos, documents and any other file are False."""
-    base = os.path.basename(str(name or ""))
-    lower = base.lower()
-    if lower.endswith(".zip") and "_backup_" in base:
+    # Matched lowercased (Muse 14564): a backup renamed by hand in capitals
+    # (SITE_BACKUP_...ZIP) is still a backup.
+    lower = os.path.basename(str(name or "")).lower()
+    if lower.endswith(".zip") and "_backup_" in lower:
         return True
-    if lower.endswith(".zip") and base.startswith("SLAP-HAPPY-"):
+    if lower.endswith(".zip") and lower.startswith("slap-happy-"):
         return True
     return lower.endswith("-cloud-state.json")
 
