@@ -60,6 +60,7 @@ def home(tmp_path, monkeypatch):
     (catalog / "index.json").write_text('{"photos":1}', encoding="utf-8")
     (photos / "one.jpg").write_bytes(b"photo-one")
     (photos / "edit.slapper").write_text('{"format":1}', encoding="utf-8")
+    (photos / "edit.slaprecipe").write_text('{"recipe":1}', encoding="utf-8")
     (config / "backup_contract.json").write_text(json.dumps({
         "format": 1, "settings_dir": str(config), "catalog_dir": str(catalog),
         "image_roots": [str(photos)], "saved_roots": []}), encoding="utf-8")
@@ -100,14 +101,14 @@ def fake_engine(monkeypatch):
 def test_refresh_shows_handoff_and_local_destination(home):
     page = make_page(); page.refresh()
     text = page._paths.text()
-    assert "Original locations: 1 chosen by photographer" in text
+    assert "Recipe search locations: 1 chosen by photographer" in text
     assert "my photos" in text
     assert [page._destination.itemText(i) for i in range(page._destination.count())] == [LOCAL]
 
 
 def test_punch_it_local_passes_chosen_inputs(home, fake_engine, tmp_path):
     page = make_page(); page.refresh()
-    page._parts["photos"].setChecked(False)
+    page._parts["recipes"].setChecked(False)
     page._mode.setCurrentIndex(page._mode.findData("full"))
     out = str(tmp_path / "out")
     page._folder.setText(out)
@@ -116,7 +117,7 @@ def test_punch_it_local_passes_chosen_inputs(home, fake_engine, tmp_path):
     assert pump(lambda: not page._running)
     assert fake_engine["create"] == [{
         "home": os.path.abspath(str(home)), "output_dir": out, "mode": "full",
-        "components": ["suyb_settings", "settings", "catalog", "projects"],
+        "components": ["suyb_settings", "settings", "catalog"],
         "destination_key": LOCAL, "commit": True}]
     assert fake_engine["threads"] == [False]            # ran on a worker thread
     assert fake_engine["commit"] == []                   # local commits inside create_backup
@@ -186,7 +187,7 @@ def test_nothing_ticked_or_no_folder_never_calls_engine(home, fake_engine):
         box.setChecked(False)
     page._run_btn.click()
     assert page.told[-1][1] == "Pick something"
-    page._parts["photos"].setChecked(True)
+    page._parts["recipes"].setChecked(True)
     page._folder.setText("   ")
     page._run_btn.click()
     assert page.told[-1][1] == "Pick a folder"
@@ -205,7 +206,12 @@ def test_real_engine_writes_a_zip(home, tmp_path):
     with zipfile.ZipFile(path) as package:
         names = package.namelist()
     assert "SLAP-HAPPY-MANIFEST.json" in names
-    assert any(name.endswith("one.jpg") for name in names)
-    assert any(name.endswith("edit.slapper") for name in names)
+    # Sean, 7 Dec 2026: never originals. The photo and the .slapper project
+    # (which embeds the original) stay out; the recipe goes in.
+    assert not any(name.endswith("one.jpg") for name in names)
+    assert not any(name.endswith("edit.slapper") for name in names)
+    assert any(name.endswith("edit.slaprecipe") for name in names)
+    assert "settings/settings.json" in names
+    assert not any("photos/" in name or "projects/" in name for name in names)
 
 # ===== SNAPSMACK EOF =====
