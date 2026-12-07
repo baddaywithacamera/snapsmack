@@ -72,17 +72,18 @@ $check('off-crossover it shows no fields at all', (int)strpos($screen, '<?php if
     && preg_match('~<\?php if \(!\$xo_enabled\): \?>(?:(?!<form).)*?<\?php else: \?>~s', $screen) === 1);
 $check('no pagination and no static style attributes', !str_contains($screen, '?p=') && !preg_match('~\sstyle="~', $screen));
 $editor = $strip('smack-post-long.php');
-$check('the post editor shows the box only on a crossover skin', str_contains($editor, '<?php if (!empty($xo_editor_enabled)): ?>')
-    && str_contains($editor, '$xo_editor_enabled = snapsmack_crossover_enabled(snapsmack_crossover_active_manifest('));
+$check('the post editor shows the Other Side tab only to an owner on a crossover skin',
+    preg_match('~\$xo_editor_enabled = smack_is_admin\(\)\s*&& snapsmack_crossover_enabled\(snapsmack_crossover_active_manifest\(~', $editor) === 1
+    && preg_match('~<\?php if \(\$xo_editor_enabled\): \?>\s*<div[^>]+id="other-side-editor-tabs"~', $editor) === 1
+    && str_contains($editor, 'id="other-side-post-tab" aria-selected="false" aria-controls="other-side-post-panel"'));
 $check('both save paths (update and new post) store the box through the post\'s own converter',
     substr_count($editor, "snapsmack_post_alternates_save(\$pdo, (int)\$post_id, \$_POST, 'smack_autop_long');") === 1
     && substr_count($editor, "snapsmack_post_alternates_save(\$pdo, (int)\$new_id, \$_POST, 'smack_autop_long');") === 1);
 $check('and show it back through the matching reverse converter', str_contains($editor, 'smack_reverse_autop_long((string)($xo_post_alt[$xo_post_key . \'.b\']'));
 $sidebar = $strip('core/sidebar.php');
-$check('the sidebar lists the screen only for a crossover skin',
-    preg_match('~<\?php if \(\$_sidebar_crossover\): \?>\s*<li class="[^
-]*
-\s*<a href="smack-other-side\.php">~', $sidebar) === 1
+$check('the Boring Ass Stuff section lists the config only to an owner on a crossover skin',
+    preg_match('~data-section="boring"(?:(?!data-section=).)*?<\?php if \(\$_sidebar_crossover && smack_is_admin\(\)\): \?>\s*<li[^\n]*\n\s*<a href="smack-other-side\.php">Other Side Config</a>~s', $sidebar) === 1
+    && substr_count($sidebar, '<a href="smack-other-side.php">') === 1
     && str_contains($sidebar, "\$_sidebar_crossover = (\$_sidebar_manifest['crossover'] ?? false) === true;"));
 
 echo "\n";
