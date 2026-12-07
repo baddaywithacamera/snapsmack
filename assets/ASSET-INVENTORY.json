@@ -133,7 +133,8 @@
                 "smack-post-long.php",
                 "smack-settings.php",
                 "smack-skin.php",
-                "core/asset-security-reviews.php"
+                "core/asset-security-reviews.php",
+                "core/signature-contract.php"
             ],
             "security_signals": [
                 "html-sink"
@@ -284,7 +285,8 @@
             "registry_handle": "asset:admin:smack-mosaics-list",
             "legacy_handle": null,
             "callers": [
-                "smack-mosaics.php"
+                "smack-mosaics.php",
+                "core/asset-security-reviews.php"
             ],
             "security_signals": [
                 "network"
@@ -411,7 +413,8 @@
             "callers": [
                 "offline.php",
                 "core/admin-footer.php",
-                "core/meta.php"
+                "core/meta.php",
+                "core/public-config.php"
             ],
             "security_signals": [],
             "security_review": null,
@@ -557,7 +560,7 @@
             "registry_handle": "asset:public:ss-config-bootstrap",
             "legacy_handle": null,
             "callers": [
-                "core/meta.php",
+                "core/public-config.php",
                 "tools/_build/render-engine-fixtures.php"
             ],
             "security_signals": [],
@@ -615,23 +618,6 @@
             "vendor": false,
             "requires": [],
             "purpose": "Admin CSRF AJAX Hook Reads the per-session CSRF token from the <meta name=\"csrf-token\"> tag emitted by core/admin-header.php and auto-attaches it as an X-CSRF-Token header to every POST request mad..."
-        },
-        {
-            "file": "assets/js/ss-engine-upload-scaledown.js",
-            "owner": "cms",
-            "scope": "admin",
-            "registry_handle": "asset:admin:ss-engine-upload-scaledown",
-            "legacy_handle": null,
-            "callers": [
-                "core/admin-header.php"
-            ],
-            "security_signals": [],
-            "security_review": null,
-            "enable": "loaded by core/admin-header.php on every admin page",
-            "family": "Admin engines",
-            "vendor": false,
-            "requires": [],
-            "purpose": "Upload scale-down (SS-1151) Offers a scale-down to 4000 px on the long side, in the browser, for any photo over the display limits chosen or dropped on an admin page, before upload; keeps JPEG EXIF and ICC. No network requests of its own."
         },
         {
             "file": "assets/js/ss-engine-admin-ui.js",
@@ -732,8 +718,10 @@
             "registry_handle": "asset:public:ss-engine-alfred-archive",
             "legacy_handle": "smack-alfred-archive",
             "callers": [
+                "skins/alfred/manifest.json",
                 "skins/telegram/manifest.json",
                 "skins/tilez/manifest.json",
+                "alfred",
                 "telegram",
                 "tilez"
             ],
@@ -815,8 +803,10 @@
             "legacy_handle": "smack-archive-grid-switch",
             "callers": [
                 "skins/50-shades-of-noah-grey/manifest.json",
+                "skins/new-horizon/manifest.json",
                 "skins/onyx/manifest.json",
                 "50-shades-of-noah-grey",
+                "new-horizon",
                 "onyx"
             ],
             "security_signals": [],
@@ -1048,6 +1038,7 @@
                 "skins/50-shades-of-noah-grey/manifest.json",
                 "skins/chaplin/manifest.json",
                 "skins/impact-printer/manifest.json",
+                "skins/new-horizon/manifest.json",
                 "skins/onyx/manifest.json",
                 "skins/rational-geo/manifest.json",
                 "skins/scroll/manifest.json",
@@ -1057,6 +1048,7 @@
                 "50-shades-of-noah-grey",
                 "chaplin",
                 "impact-printer",
+                "new-horizon",
                 "onyx",
                 "rational-geo",
                 "scroll",
@@ -1090,6 +1082,7 @@
                 "core/consent-runtime.php",
                 "core/footer-scripts.php",
                 "core/meta.php",
+                "core/public-config.php",
                 "core/public-runtime.php",
                 "tools/_build/render-engine-fixtures.php",
                 "50-shades-of-noah-grey",
@@ -1203,7 +1196,7 @@
             "registry_handle": "asset:public:ss-engine-config",
             "legacy_handle": null,
             "callers": [
-                "core/meta.php"
+                "core/public-config.php"
             ],
             "security_signals": [],
             "security_review": null,
@@ -1394,6 +1387,40 @@
             "vendor": false,
             "requires": [],
             "purpose": "FEDIVERSE admin page engine One job: live-preview the fediverse address as the handle is typed."
+        },
+        {
+            "file": "assets/js/ss-engine-feed-rollback.js",
+            "owner": "cms",
+            "scope": "public",
+            "registry_handle": "asset:public:ss-engine-feed-rollback",
+            "legacy_handle": "smack-feed-rollback",
+            "callers": [
+                "core/asset-security-reviews.php",
+                "aurora",
+                "game-on",
+                "heuristic",
+                "instant-camera",
+                "jive-turkey",
+                "parade",
+                "sliders",
+                "sudden-impact",
+                "the-grid"
+            ],
+            "security_signals": [
+                "network"
+            ],
+            "security_review": {
+                "signals": [
+                    "network"
+                ],
+                "reviewer": "SS-1846",
+                "review": "Same-origin GET to ?format=json&pg=rollback only when rollback_enabled is 1 and motion is allowed; updates tile img/anchor attributes and creates fixed img/div reel nodes without innerHTML sinks."
+            },
+            "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
+            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "vendor": false,
+            "requires": [],
+            "purpose": "Feed Rollback Engine (SS-1846) Enable: skin manifest require_scripts (\"smack-feed-rollback\") + rollback_enabled = \"1\" Family: gramofsmack Purpose: Periodically tumbles three eligible visible feed t..."
         },
         {
             "file": "assets/js/ss-engine-film.js",
@@ -1948,6 +1975,7 @@
             "registry_handle": "asset:public:ss-engine-lazyload",
             "legacy_handle": "smack-lazyload",
             "callers": [
+                "core/public-config.php",
                 "skins/glide/manifest.json",
                 "skins/rational-geo/manifest.json",
                 "skins/scroll/manifest.json",
@@ -2275,7 +2303,8 @@
             "registry_handle": "asset:public:ss-engine-next-item",
             "legacy_handle": "smack-next-item",
             "callers": [
-                "core/skin-pages.php"
+                "core/skin-pages.php",
+                "skins/stanley/manifest.json"
             ],
             "security_signals": [],
             "security_review": null,
@@ -2429,6 +2458,7 @@
                 "process-comment.php",
                 "core/asset-security-reviews.php",
                 "core/consent-runtime.php",
+                "core/public-runtime.php",
                 "skins/photogram/manifest.json",
                 "photogram"
             ],
@@ -2541,10 +2571,12 @@
                 "core/50-shades-page-component.php",
                 "core/asset-security-reviews.php",
                 "core/meta.php",
+                "core/public-runtime.php",
                 "core/skin-render-helpers.php",
                 "skins/50-shades-of-noah-grey/manifest.json",
                 "skins/chaplin/manifest.json",
                 "skins/impact-printer/manifest.json",
+                "skins/new-horizon/manifest.json",
                 "skins/scroll/manifest.json",
                 "skins/slickr/manifest.json",
                 "skins/telegram/manifest.json",
@@ -2552,6 +2584,7 @@
                 "50-shades-of-noah-grey",
                 "chaplin",
                 "impact-printer",
+                "new-horizon",
                 "scroll",
                 "slickr",
                 "telegram",
@@ -2753,7 +2786,7 @@
             "registry_handle": "asset:public:ss-engine-sticky-header",
             "legacy_handle": null,
             "callers": [
-                "core/footer-scripts.php",
+                "core/public-config.php",
                 "core/sticky-header.php"
             ],
             "security_signals": [],
@@ -2772,10 +2805,12 @@
             "legacy_handle": "smack-tag-infinite",
             "callers": [
                 "core/asset-security-reviews.php",
+                "core/galleria-page-component.php",
                 "core/skin-render-helpers.php",
                 "skins/alfred/manifest.json",
                 "skins/aurora/manifest.json",
                 "skins/comrade/manifest.json",
+                "skins/galleria/manifest.json",
                 "skins/game-on/manifest.json",
                 "skins/glide/manifest.json",
                 "skins/heuristic/manifest.json",
@@ -2793,6 +2828,7 @@
                 "alfred",
                 "aurora",
                 "comrade",
+                "galleria",
                 "game-on",
                 "glide",
                 "heuristic",
@@ -2920,6 +2956,23 @@
             "vendor": false,
             "requires": [],
             "purpose": "Update Manager Modal XHR-driven update modal."
+        },
+        {
+            "file": "assets/js/ss-engine-upload-scaledown.js",
+            "owner": "cms",
+            "scope": "admin",
+            "registry_handle": "asset:admin:ss-engine-upload-scaledown",
+            "legacy_handle": null,
+            "callers": [
+                "core/admin-header.php"
+            ],
+            "security_signals": [],
+            "security_review": null,
+            "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
+            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "vendor": false,
+            "requires": [],
+            "purpose": "Upload scale-down (SS-1151) Sean, 5 December 2026: uploads to SNAPSMACK are for display, 4000 px on the long side, 16 MP at most; \"scale down."
         },
         {
             "file": "assets/js/ss-engine-wall.js",
@@ -3407,6 +3460,7 @@
                 "core/meta.php",
                 "core/public-runtime.php",
                 "core/skin-presentation.php",
+                "core/skin-render-helpers.php",
                 "skins/impact-printer/manifest.json",
                 "skins/true-grit/manifest.json",
                 "tools/_build/render-geometry-fixtures.php",
@@ -3561,7 +3615,8 @@
             "registry_handle": "asset:public:public-download-overlay",
             "legacy_handle": null,
             "callers": [
-                "core/footer-scripts.php"
+                "core/footer-scripts.php",
+                "core/public-runtime.php"
             ],
             "security_signals": [],
             "security_review": null,
@@ -3769,7 +3824,7 @@
                 "smack-help.php",
                 "core/archive-controls.php",
                 "core/asset-security-reviews.php",
-                "core/meta.php",
+                "core/public-config.php",
                 "core/public-runtime.php",
                 "skins/50-shades-of-noah-grey/manifest.json",
                 "skins/new-horizon/manifest.json",
@@ -3880,6 +3935,7 @@
             "registry_handle": "asset:public:ss-engine-crossover",
             "legacy_handle": "smack-crossover:css",
             "callers": [
+                "core/alternates.php",
                 "skins/stanley/manifest.json",
                 "stanley"
             ],
@@ -3912,6 +3968,37 @@
             },
             "requires": [],
             "purpose": "Featured Image Picker Engine Styles Shared modal picker used by smack-albums.php and smack-collections.php (and any future page that needs to pick a post as a \"featured image\")."
+        },
+        {
+            "file": "assets/css/ss-engine-feed-rollback.css",
+            "owner": "cms",
+            "scope": "public",
+            "registry_handle": "asset:public:ss-engine-feed-rollback",
+            "legacy_handle": "smack-feed-rollback:css",
+            "callers": [
+                "skins/aurora/manifest.json",
+                "skins/game-on/manifest.json",
+                "skins/heuristic/manifest.json",
+                "skins/instant-camera/manifest.json",
+                "skins/jive-turkey/manifest.json",
+                "skins/parade/manifest.json",
+                "skins/sliders/manifest.json",
+                "skins/sudden-impact/manifest.json",
+                "skins/the-grid/manifest.json",
+                "aurora",
+                "game-on",
+                "heuristic",
+                "instant-camera",
+                "jive-turkey",
+                "parade",
+                "sliders",
+                "sudden-impact",
+                "the-grid"
+            ],
+            "security_signals": [],
+            "security_review": null,
+            "requires": [],
+            "purpose": "Feed Rollback Styles Purpose: Visual slot-reel tumble and staggered settle styles for the GRAMOFSMACK Feed Rollback engine (ss-engine-feed-rollback.js)."
         },
         {
             "file": "assets/css/ss-engine-gallery.css",
@@ -4052,6 +4139,7 @@
                 "eatmeclaude.php",
                 "smack-mosaics.php",
                 "core/admin-content-preview.php",
+                "core/asset-security-reviews.php",
                 "core/meta.php",
                 "core/public-runtime.php",
                 "skins/alfred/manifest.json",
@@ -4101,9 +4189,11 @@
             "callers": [
                 "smack-mosaics.php",
                 "core/meta.php",
+                "core/public-runtime.php",
                 "50-shades-of-noah-grey",
                 "chaplin",
                 "impact-printer",
+                "new-horizon",
                 "scroll",
                 "slickr",
                 "telegram",
@@ -4190,7 +4280,7 @@
             "legacy_handle": null,
             "callers": [
                 "core/asset-security-reviews.php",
-                "core/footer-scripts.php"
+                "core/public-config.php"
             ],
             "security_signals": [
                 "concealment"

@@ -1,8 +1,10 @@
 {
     "schema_version": 2,
     "name": "JIVE TURKEY",
-    "version": "0.1.50",
-    "scrolltime_pages": ["landing"],
+    "version": "0.1.51",
+    "scrolltime_pages": [
+        "landing"
+    ],
     "author": "Sean McCormick",
     "support": "sean@baddaywithacamera.ca",
     "description": "Deliberately loud 70s GRAMOFSMACK skin. A 3-across square grid over an animated flat-graphic background — kaleidoscope, flower field, racing-stripe ribbons, sunburst daisy, Bauhaus shuffle — that never sits still, with SURPRISE rolling a fresh look every visit and a colour border cycling across the tiles. Maximalist on purpose; the photos still win.",
@@ -49,7 +51,8 @@
         "smack-jive-border",
         "smack-progressive-reveal",
         "smack-tag-infinite",
-        "smack-gram-search"
+        "smack-gram-search",
+        "smack-feed-rollback"
     ],
     "community_comments": true,
     "community_likes": true,
@@ -1332,6 +1335,26 @@
             "step": "5",
             "unit": "%",
             "hint": "Centre = none. Drag left to darken the background, right to lighten it."
+        },
+        "rollback_enabled": {
+            "section": "FEED ROLLBACK",
+            "type": "select",
+            "label": "Feed Rollback (Slot-Reel Surfacer)",
+            "default": "0",
+            "options": {
+                "0": "Off (Default)",
+                "1": "On"
+            },
+            "hint": "Periodically tumbles three grid tiles like slot reels to surface older archive photographs for 30 seconds, then reels the originals back. Repeats every 5 minutes. Counts as motion and honours reduced-motion preferences."
+        },
+        "rollback_cutoff_months": {
+            "section": "FEED ROLLBACK",
+            "type": "range",
+            "label": "Rollback Age Cutoff (Months)",
+            "default": "2",
+            "min": "1",
+            "max": "120",
+            "hint": "Minimum age in months (1 to 120) before a published photograph can appear in a Rollback spin."
         }
     },
     "security_policy": 2,

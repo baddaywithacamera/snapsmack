@@ -1,8 +1,10 @@
 {
     "schema_version": 2,
     "name": "GAME ON",
-    "version": "0.1.43",
-    "scrolltime_pages": ["landing"],
+    "version": "0.1.44",
+    "scrolltime_pages": [
+        "landing"
+    ],
     "requires_snapsmack": "0.7.680D",
     "author": "Sean McCormick",
     "support": "sean@baddaywithacamera.ca",
@@ -47,7 +49,8 @@
         "smack-image-fade-load",
         "smack-gram-search",
         "smack-game-on",
-        "smack-thomas"
+        "smack-thomas",
+        "smack-feed-rollback"
     ],
     "community_comments": true,
     "community_likes": true,
@@ -1159,6 +1162,26 @@
             "unit": "px",
             "selector": ":root",
             "property": "--grid-gutter"
+        },
+        "rollback_enabled": {
+            "section": "FEED ROLLBACK",
+            "type": "select",
+            "label": "Feed Rollback (Slot-Reel Surfacer)",
+            "default": "0",
+            "options": {
+                "0": "Off (Default)",
+                "1": "On"
+            },
+            "hint": "Periodically tumbles three grid tiles like slot reels to surface older archive photographs for 30 seconds, then reels the originals back. Repeats every 5 minutes. Counts as motion and honours reduced-motion preferences."
+        },
+        "rollback_cutoff_months": {
+            "section": "FEED ROLLBACK",
+            "type": "range",
+            "label": "Rollback Age Cutoff (Months)",
+            "default": "2",
+            "min": "1",
+            "max": "120",
+            "hint": "Minimum age in months (1 to 120) before a published photograph can appear in a Rollback spin."
         }
     },
     "security_policy": 2,
