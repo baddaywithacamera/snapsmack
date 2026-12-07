@@ -37,6 +37,10 @@ from PySide6.QtWidgets import (
 
 import cloud_client
 import sync_manager
+try:
+    import snap_backup_marks  # SS-1758: SUYB marks; DRIVE BY deletes
+except Exception:  # noqa: BLE001
+    snap_backup_marks = None
 from suyb_qt_common import Relay, card, label, make_page, run_in_thread, set_status
 
 
@@ -345,7 +349,13 @@ class ManagePage(QWidget):
         self.download_btn.clicked.connect(self._on_download)
         row.addWidget(self.download_btn)
         row.addStretch(1)
-        self.delete_btn = QPushButton("Delete selected…"); self.delete_btn.setObjectName("Danger")
+        # SS-1758 (Sean, room 11723 / 14521): SUYB never deletes a backup. It
+        # only marks one; DRIVE BY deletes marked backups, at the machine, with
+        # a fresh TOTP code. delete_btn keeps its name so nothing else breaks.
+        self.unmark_btn = QPushButton("Unmark selected")
+        self.unmark_btn.clicked.connect(self._on_unmark)
+        row.addWidget(self.unmark_btn)
+        self.delete_btn = QPushButton("Mark for deletion…"); self.delete_btn.setObjectName("Danger")
         self.delete_btn.clicked.connect(self._on_delete)
         row.addWidget(self.delete_btn)
         col.addLayout(row)
@@ -558,6 +568,7 @@ class ManagePage(QWidget):
         self.restore_btn.setEnabled(idle and len(sel) == 1)
         self.download_btn.setEnabled(idle and bool(sel))
         self.delete_btn.setEnabled(idle and bool(sel))
+        self.unmark_btn.setEnabled(idle and bool(sel))
         if sel:
             size = sum(int(b.get("size_bytes", 0) or 0) for b in sel)
             self.selected_lbl.setText(f"{len(sel)} ticked • {human_size(size)}")
@@ -714,14 +725,57 @@ class ManagePage(QWidget):
 
     # -- delete --------------------------------------------------------------
 
+    def _mark_provider(self):
+        """The provider name a mark is filed under, as DRIVE BY spells it."""
+        source = self.selected_source()
+        if source.get("kind") == "b2":
+            return "b2"
+        profile = self.window.current_profile or {}
+        return (profile.get("cloud_provider")
+                or (self.window.global_cloud() or {}).get("cloud_provider") or "google_drive")
+
     def _on_delete(self):
-        QMessageBox.information(
-            self,
-            "Write-only in the cloud",
-            "SUYB is write-only in the cloud and does not delete cloud backups.\n"
-            "Use DRIVE BY to inspect and prune cloud backups.",
-        )
-        return
+        """Mark the ticked backups for deletion. Deletes nothing."""
+        sel = self.selected_backups()
+        if not sel or self._busy:
+            return
+        if snap_backup_marks is None:
+            QMessageBox.warning(self, "Marking is unavailable",
+                                "SUYB could not load its marking module, so nothing was marked.")
+            return
+        names = "\n".join(f"• {b.get('name', '')}" for b in sel[:12])
+        more = f"\n…and {len(sel) - 12} more" if len(sel) > 12 else ""
+        answer = QMessageBox.question(
+            self, "Mark for deletion",
+            f"Mark {len(sel)} backup(s) for deletion?\n\n{names}{more}\n\n"
+            "SUYB never deletes a backup. Marking only records that you want these gone. "
+            "To delete them, open DRIVE BY on this computer and confirm with your "
+            "authenticator code. Until then they stay exactly as they are, and you can "
+            "unmark them here.")
+        if answer != QMessageBox.Yes:
+            return
+        provider = self._mark_provider()
+        site = str((self.window.current_profile or {}).get("name", "") or "")
+        marked = 0
+        for b in sel:
+            try:
+                snap_backup_marks.add_mark(provider, b.get("id", ""), b.get("name", ""),
+                                           int(b.get("size_bytes", 0) or 0), site)
+                marked += 1
+            except Exception:  # noqa: BLE001
+                pass
+        set_status(self.status_lbl,
+                   f"Marked {marked} backup(s) for deletion. Nothing was deleted: "
+                   "DRIVE BY deletes marked backups after your authenticator code.", "warn")
+
+    def _on_unmark(self):
+        sel = self.selected_backups()
+        if not sel or self._busy or snap_backup_marks is None:
+            return
+        provider = self._mark_provider()
+        removed = sum(1 for b in sel
+                      if snap_backup_marks.remove_mark(provider, b.get("id", "")))
+        set_status(self.status_lbl, f"Unmarked {removed} backup(s).", "good")
 
 
 # ---------------------------------------------------------------------------
@@ -870,7 +924,7 @@ Restore selected: tick ONE backup and press Restore selected. For a Google Drive
 
 Download selected: tick one or more backups, press Download selected and pick a folder. Each backup is saved there under its own name. If a file with that name is already there you are asked before it is replaced. A download that fails part-way leaves no half-finished ZIP behind.
 
-Delete selected: disabled under SUYB's write-only cloud policy. SUYB does not delete cloud backups; use DRIVE BY to inspect and prune cloud backups.
+Mark for deletion: SUYB never deletes a backup. Tick the backups you want gone and press Mark for deletion; SUYB only records that you want them deleted. To actually delete them, open DRIVE BY on this computer: it offers only the backups you marked, and each delete needs your authenticator code. Deleted backups go to Drive Trash or are hidden in Backblaze first, so they can still be recovered for a while. Unmark selected withdraws a mark.
 """),
     ("Browse cloud (choosing a backup to restore)", """
 Browse cloud on the Restore page opens a list of the backup ZIPs in your backup cloud (Google Drive or Box), newest first, with each one's size and date. Click one and press Select (or double-click it). Cancel closes the list without changing anything.

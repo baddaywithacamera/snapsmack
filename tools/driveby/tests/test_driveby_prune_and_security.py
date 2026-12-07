@@ -10,6 +10,15 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "_shared")))
+
+import snap_backup_marks  # SS-1758: DRIVE BY deletes only what SUYB marked
+
+
+def _mark_all(records, marks_path):
+    for rec in records:
+        snap_backup_marks.add_mark(rec.provider, rec.remote_id, rec.filename,
+                                   rec.size_bytes, rec.blog, path=marks_path)
 
 from driveby_core.auth_state import (
     CRED_DRIVE_REVOKE_PENDING,
@@ -85,9 +94,12 @@ def test_unlinked_drive_fails_closed_even_with_typed_confirm_and_totp(tmp_path):
     drive = FakeDriveProvider(authenticated=True)
     log_file = str(tmp_path / "deletions.jsonl")
 
-    win = MainWindow(providers=[drive], log_path=log_file, cred_store=empty_store)
+    marks = str(tmp_path / "marks.json")
+    win = MainWindow(providers=[drive], log_path=log_file, cred_store=empty_store, marks_path=marks)
     win.setAttribute(Qt.WA_DontShowOnScreen, True)
+    _mark_all(win._all_records, marks)
     win.mode_toggle_btn.setChecked(True)
+    win.preview_prune()
     app.processEvents()
 
     assert len(win._plan.prune) > 0
@@ -113,8 +125,10 @@ def test_fresh_totp_required_every_delete_and_cannot_be_reused(tmp_path):
         log_path=log_file,
         cred_store=store,
         stepup_verifier=lambda code: (code in {"111111", "222222"}, "Invalid TOTP"),
+        marks_path=str(tmp_path / "marks.json"),
     )
     win.setAttribute(Qt.WA_DontShowOnScreen, True)
+    _mark_all(win._all_records, str(tmp_path / "marks.json"))
     win.mode_toggle_btn.setChecked(True)
     win.keep_n_spin.setValue(3)
     win.keep_monthly_cb.setChecked(False)
@@ -326,9 +340,11 @@ def test_dry_run_and_audit_preflight_intent_and_partial_failure(tmp_path):
 
     prov = _PartialFailDrive()
     log_file = str(tmp_path / "audit.jsonl")
+    marks = str(tmp_path / "marks.json")
+    _mark_all(plan.prune, marks)
 
     # 1. Dry-run proves zero provider mutations and zero audit writes
-    dry_res = execute_prune_plan(plan, {"google_drive": prov}, cred_store=store, log_path=log_file, dry_run=True)
+    dry_res = execute_prune_plan(plan, {"google_drive": prov}, cred_store=store, log_path=log_file, dry_run=True, marks_path=marks)
     assert dry_res.ok is True
     assert dry_res.dry_run is True
     assert dry_res.attempted == 2
@@ -341,7 +357,7 @@ def test_dry_run_and_audit_preflight_intent_and_partial_failure(tmp_path):
     fail_res = execute_prune_plan(
         plan, {"google_drive": prov}, cred_store=store, totp_code="246810",
         stepup_verifier=lambda code: (code == "246810", "ok"),
-        log_path=bad_log_path, dry_run=False
+        log_path=bad_log_path, dry_run=False, marks_path=marks
     )
     assert fail_res.ok is False
     assert "not writable" in fail_res.message.lower()
@@ -351,7 +367,7 @@ def test_dry_run_and_audit_preflight_intent_and_partial_failure(tmp_path):
     live_res = execute_prune_plan(
         plan, {"google_drive": prov}, cred_store=store, totp_code="246810",
         stepup_verifier=lambda code: (code == "246810", "ok"),
-        log_path=log_file, dry_run=False
+        log_path=log_file, dry_run=False, marks_path=marks
     )
     assert live_res.ok is False
     assert live_res.succeeded == 1
@@ -388,11 +404,15 @@ def test_missing_stepup_verifier_fails_closed(tmp_path):
     store = _linked_store()
     drive = FakeDriveProvider(authenticated=True)
     plan = build_prune_plan(drive.list_backups(), KeepRule(keep_last_n=1, keep_one_per_month=False))
+    marks = str(tmp_path / "marks.json")
+    _mark_all(plan.prune, marks)
     res = execute_prune_plan(
         plan, {"google_drive": drive}, cred_store=store, totp_code="123456",
         stepup_verifier=None, log_path=str(tmp_path / "audit.jsonl"), dry_run=False,
+        marks_path=marks,
     )
     assert res.ok is False
+    assert "not configured" in res.message.lower()
     assert drive.trashed_ids == []
 
 
