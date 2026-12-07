@@ -123,8 +123,8 @@
             "manifest_css_sha256": "649ec65c436bd7740d3f1301089d767ba3de976fff4e680d652d7a5d22579267"
         },
         "stanley": {
-            "version": "0.3.8",
-            "files_sha256": "586ee3b3c4d7812ee12fa7824285c183bee78eb9a483d08db4ce1937f3d1c5f8",
+            "version": "0.7.9",
+            "files_sha256": "55fa14e0bb87cfe88cc66d8ec49a51c662a0e73efa19b40227bc5be3b055b88a",
             "manifest_css_sha256": "8c5b162df8b79ac013188868b6167673887432924413545277c40433348317fa"
         },
         "sudden-impact": {
