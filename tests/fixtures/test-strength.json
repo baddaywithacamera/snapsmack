@@ -4358,5 +4358,15 @@
             2,
             3
         ]
+    },
+    "ai-connection-window-regression.php": {
+        "assertions": 3,
+        "predicates": 2,
+        "thresholds": []
+    },
+    "release-flow-remote-branches-regression.php": {
+        "assertions": 13,
+        "predicates": 8,
+        "thresholds": [13]
     }
 }
