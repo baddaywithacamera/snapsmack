@@ -1303,8 +1303,8 @@
                     "html-sink",
                     "network"
                 ],
-                "reviewer": "Claude Code (author; independent review requested in room)",
-                "review": "NETWORK: fetch, one request per batch of 200 references, only after a visitor types FAUXLIVIA in the Shift+Ctrl+F box, never at page load: GET to this site own crossover.php, built from the engine own script URL (../../crossover.php), credentials omitted, references limited to the strict format /^[spicalgm][a-z0-9_-]{1,64}\\.[a-z]$/ and sent 200 at a time. Normal public CSP restricts connections to same-origin. HTML-SINK: innerHTML is written in two places only. (1) The saved originals are written back on OLIVIA: the page own markup, read from the same element earlier. (2) An alternate is written as HTML only for a BODY reference (ending .b) and only when the server returned it in the html field: crossover.php renders that body through the same content pipeline as the normal post or page body (SnapSmack::parseContent and snap_wrap_bare_paragraphs), for entities that are publicly visible now (core/alternates.php). Every other alternate (titles, names, labels, captions, site fields) is set with textContent, and the server strips tags from those as well. No eval, no dynamic code, no remote URL. The box is built with createElement and fixed properties."
+                "reviewer": "Codex (author review; Muse requested)",
+                "review": "Only same-origin crossover requests after the visitor triggers the switch, in batches of up to 200 references. The endpoint checks the active manifest, owner switch and public visibility. Only body fields receive server-rendered HTML. Original markup comes from the page itself. Library captions update a plain data-caption attribute consumed through textContent by the lightbox. They never update image URLs or alt text."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
             "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
@@ -1977,6 +1977,7 @@
             "legacy_handle": "smack-lightbox",
             "callers": [
                 "core/admin-content-preview.php",
+                "core/asset-registry.php",
                 "core/asset-sync.php",
                 "core/meta.php",
                 "core/parser.php",
@@ -2964,6 +2965,32 @@
             "vendor": false,
             "requires": [],
             "purpose": "Installer form helpers Was three inline scripts in install.php: the SHOW/HIDE password toggle, the password-match check, and the gate that keeps the Log In link dead until the Break-Glass Card has ..."
+        },
+        {
+            "file": "assets/js/ss-other-side-editor.js",
+            "owner": "cms",
+            "scope": "public",
+            "registry_handle": "asset:public:ss-other-side-editor",
+            "legacy_handle": null,
+            "callers": [
+                "smack-post-long.php",
+                "core/asset-security-reviews.php"
+            ],
+            "security_signals": [
+                "network"
+            ],
+            "security_review": {
+                "signals": [
+                    "network"
+                ],
+                "reviewer": "Codex (author review; Muse requested)",
+                "review": "Explicit owner click sends the typed prompt and current post text to the same-origin authenticated endpoint with CSRF protection. Server checks admin role, manifest and active Gemini before generating. The browser uses response values as editor text and never receives the key."
+            },
+            "enable": "loaded by the CMS where needed",
+            "family": "Shared front-end helpers (ss-*)",
+            "vendor": false,
+            "requires": [],
+            "purpose": "Switches the post editor text tabs and requests an alternate draft on an explicit owner click."
         },
         {
             "file": "assets/js/ss-pixel-theme.js",

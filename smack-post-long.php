@@ -24,6 +24,9 @@ if (!isset($settings)) {
     $settings = $pdo->query("SELECT setting_key, setting_val FROM snap_settings")->fetchAll(PDO::FETCH_KEY_PAIR);
 }
 snapsmack_require_app_mode($settings, 'smacktalk');
+require_once __DIR__ . '/core/alternates.php';
+$xo_editor_enabled = smack_is_admin()
+    && snapsmack_crossover_enabled(snapsmack_crossover_active_manifest($settings, __DIR__));
 $GLOBALS['SNAPSMACK_APP_COMPOSER'] = true;
 if (!defined('BASE_URL')) {
     define('BASE_URL', rtrim($settings['site_url'] ?? '/', '/') . '/');
@@ -383,8 +386,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_long'])) {
         }
         snap_sync_tags($pdo, $post_id, $title . ' ' . $manual_tags);
         // 1015D THE OTHER SIDE: the box's fields exist only on a crossover skin.
-        require_once __DIR__ . '/core/alternates.php';
-        snapsmack_post_alternates_save($pdo, (int)$post_id, $_POST, 'smack_autop_long');
+        if ($xo_editor_enabled) {
+            snapsmack_post_alternates_save($pdo, (int)$post_id, $_POST, 'smack_autop_long');
+        }
         $save_bucket_with_post($post_id);
         require_once __DIR__ . '/core/page-cache.php';
         page_cache_purge_all();
@@ -414,8 +418,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_long'])) {
             $pdo->prepare("INSERT IGNORE INTO snap_post_album_map (post_id, album_id) VALUES (?, ?)")->execute([$new_id, (int)$aid]);
         }
         snap_sync_tags($pdo, $new_id, $title . ' ' . $manual_tags);
-        require_once __DIR__ . '/core/alternates.php';
-        snapsmack_post_alternates_save($pdo, (int)$new_id, $_POST, 'smack_autop_long');
+        if ($xo_editor_enabled) {
+            snapsmack_post_alternates_save($pdo, (int)$new_id, $_POST, 'smack_autop_long');
+        }
         $save_bucket_with_post($new_id);
         require_once __DIR__ . '/core/page-cache.php';
         page_cache_purge_all();
@@ -430,12 +435,17 @@ $edit_post    = null;
 $edit_cats    = [];
 $edit_albums  = [];
 $edit_content = '';
-// 1015D THE OTHER SIDE: the alternate title/body box, only on a crossover skin
-// (Sean, room 12199: invisible everywhere else).
-require_once __DIR__ . '/core/alternates.php';
-$xo_editor_enabled = snapsmack_crossover_enabled(snapsmack_crossover_active_manifest(is_array($settings ?? null) ? $settings : [], __DIR__));
 $xo_post_alt = ($xo_editor_enabled && isset($_GET['edit'])) ? snapsmack_alternates_all($pdo) : [];
 $xo_post_key = isset($_GET['edit']) ? 'p' . (int)$_GET['edit'] : '';
+$xo_ai_ready = false;
+if ($xo_editor_enabled) {
+    require_once __DIR__ . '/core/ai-provider.php';
+    $xo_ai_ready = snap_ai_provider() === 'gemini' && snap_ai_active();
+}
+$xo_title = is_string($_POST['alt_post_title'] ?? null) ? $_POST['alt_post_title']
+    : (string)($xo_post_alt[$xo_post_key . '.t']['text'] ?? '');
+$xo_body = is_string($_POST['alt_post_body'] ?? null) ? $_POST['alt_post_body']
+    : smack_reverse_autop_long((string)($xo_post_alt[$xo_post_key . '.b']['text'] ?? ''));
 if (isset($_GET['edit'])) {
     $ep_id = (int)$_GET['edit'];
     $stmt = $pdo->prepare("SELECT * FROM snap_posts WHERE id = ? AND post_type = 'longform'");
@@ -501,6 +511,7 @@ include 'core/sidebar.php';
     <?php endif; ?>
 
     <form method="POST" id="long-post-form">
+        <?php csrf_field(); ?>
         <input type="hidden" name="save_long" value="1">
         <input type="hidden" name="post_id" value="<?php echo $edit_post ? (int)$edit_post['id'] : ''; ?>">
 
@@ -528,6 +539,13 @@ include 'core/sidebar.php';
 
         <!-- MAIN EDITOR AREA -->
         <div class="box" style="border-radius:0;border-top:none;border-bottom:none;">
+            <?php if ($xo_editor_enabled): ?>
+                <div class="tab-selector" id="other-side-editor-tabs" role="tablist" aria-label="Post text">
+                    <button type="button" class="btn-smack active" role="tab" id="original-post-tab" aria-selected="true" aria-controls="original-post-panel">POST</button>
+                    <button type="button" class="btn-smack" role="tab" id="other-side-post-tab" aria-selected="false" aria-controls="other-side-post-panel" tabindex="-1">OTHER SIDE</button>
+                </div>
+                <div id="original-post-panel" role="tabpanel" aria-labelledby="original-post-tab">
+            <?php endif; ?>
             <div class="sc-toolbar" data-target="long-content">
                 <div class="sc-row">
                     <button type="button" class="sc-btn" data-action="bold" title="Bold (Ctrl+B)">B</button>
@@ -575,16 +593,6 @@ include 'core/sidebar.php';
             <textarea data-post-prose id="long-content" name="content" rows="28"
                       style="width:100%;box-sizing:border-box;font-family:monospace;font-size:13px;"
                       placeholder="Write something worth saying. Blank lines become paragraph breaks. Embed image smackcodes and MOSAIC panels inline."><?php echo htmlspecialchars($edit_content ?? ($edit_post['content'] ?? '')); ?></textarea>
-            <?php if (!empty($xo_editor_enabled)): ?>
-            <fieldset class="other-side-fields" id="other-side-fields">
-                <legend>THE OTHER SIDE</legend>
-                <p class="dim">Shown only to a visitor who has crossed over. Leave blank to keep the original.</p>
-                <label for="alt-post-title">OTHER TITLE</label>
-                <input type="text" name="alt_post_title" id="alt-post-title" value="<?php echo htmlspecialchars((string)($xo_post_alt[$xo_post_key . '.t']['text'] ?? '')); ?>">
-                <label for="alt-post-body">OTHER TEXT</label>
-                <textarea name="alt_post_body" id="alt-post-body" rows="10" placeholder="Same formatting as the post itself: blank lines become paragraphs, smackcodes work."><?php echo htmlspecialchars(smack_reverse_autop_long((string)($xo_post_alt[$xo_post_key . '.b']['text'] ?? ''))); ?></textarea>
-            </fieldset>
-            <?php endif; ?>
             <section id="long-image-blocks" data-rotation-enabled="1" data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES); ?>" style="margin-top:18px;display:none;">
                 <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px;">
                     <strong style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;">Image blocks</strong>
@@ -592,6 +600,20 @@ include 'core/sidebar.php';
                 </div>
                 <div id="long-image-block-list" style="display:grid;gap:12px;"></div>
             </section>
+            <?php if ($xo_editor_enabled): ?>
+                </div>
+                <div id="other-side-post-panel" role="tabpanel" aria-labelledby="other-side-post-tab">
+                    <p class="dim">Visitors who cross over see these alternates. Leave a field blank to keep the original.</p>
+                    <label for="alt-post-title">ALTERNATE TITLE</label>
+                    <input type="text" name="alt_post_title" id="alt-post-title" maxlength="255" value="<?php echo htmlspecialchars($xo_title); ?>">
+                    <label for="alt-post-body">ALTERNATE TEXT</label>
+                    <textarea name="alt_post_body" id="alt-post-body" rows="10"><?php echo htmlspecialchars($xo_body); ?></textarea>
+                    <label for="other-side-prompt">REWRITE PROMPT</label>
+                    <textarea id="other-side-prompt" rows="2" maxlength="2000"<?php echo $xo_ai_ready ? '' : ' disabled'; ?>></textarea>
+                    <button type="button" class="btn-smack" id="other-side-generate"<?php echo $xo_ai_ready ? '' : ' disabled'; ?>>GENERATE DRAFT</button>
+                    <p class="dim" id="other-side-result" role="status"><?php echo $xo_ai_ready ? '' : 'Enable Gemini in Settings to generate a draft.'; ?></p>
+                </div>
+            <?php endif; ?>
         </div>
 
         <?php /* ── BUCKET ──────────────────────────────────────────────────────
@@ -947,6 +969,9 @@ include 'core/sidebar.php';
 
 <link rel="stylesheet" href="assets/css/ss-engine-ai-enrichment.css?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>">
 <script src="assets/js/ss-engine-ai-enrichment.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
+<?php if ($xo_editor_enabled): ?>
+<script src="assets/js/ss-other-side-editor.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>" defer></script>
+<?php endif; ?>
 <?php include 'core/admin-footer.php'; ?>
 
 <!-- MOSAIC INSERT MODAL -->

@@ -1015,13 +1015,18 @@ class SnapSmack {
 
     private function parseImages($content) {
         require_once __DIR__ . '/longform-image-rotation.php';
+        require_once __DIR__ . '/alternates.php';
+        $caption_crossover = false;
+        if (str_contains($content, '[img:') && ($this->config['crossover_disabled'] ?? '0') !== '1') {
+            $caption_crossover = snapsmack_crossover_enabled(snapsmack_crossover_active_manifest($this->config, dirname(__DIR__)));
+        }
         return preg_replace_callback(
             // SS-1356 adds an optional trailing |decorative. Each earlier part
             // is independently optional, so [img:5|decorative] matches with the
             // size, align and width groups empty, and
             // [img:5|small|left|30|decorative] matches with all of them.
             SNAPSMACK_LONGFORM_IMAGE_PATTERN,
-            function ($matches) {
+            function ($matches) use ($caption_crossover) {
                 $gallery = !empty($matches[1]);   // optional 'g' prefix ([img:gID]) forces Gallery
                 $id      = $matches[2];
                 $size    = $matches[3] ?? 'full';
@@ -1039,6 +1044,7 @@ class SnapSmack {
                 $decorative = isset($matches[6]) && $matches[6] !== '';
 
                 $asset = false;
+                $library_asset = false;
 
                 if ($gallery) {
                     // --- GALLERY-FORCED LOOKUP (snap_images only) ---
@@ -1066,6 +1072,8 @@ class SnapSmack {
                         $stmt->execute([$id]);
                         $asset = $stmt->fetch();
                     }
+
+                    $library_asset = (bool)$asset;
 
                     // --- FALLBACK TO SNAP_IMAGES (PRIORITY 2) ---
                     // snap_images has no border columns; defaults leave it borderless.
@@ -1178,6 +1186,11 @@ class SnapSmack {
                 // surrounding page or post title.
                 $caption      = trim((string)($asset['caption'] ?? ''));
                 $caption_attr = $caption !== '' ? sprintf(' data-caption="%s"', htmlspecialchars($caption, ENT_QUOTES)) : '';
+
+                if ($caption_crossover && $library_asset) {
+                    $caption_ref = snapsmack_alternate_ref('asset', (string)(int)$id, 'caption');
+                    if ($caption_ref !== '') $caption_attr .= ' data-caption-ref="' . $caption_ref . '"';
+                }
 
                 if ($decorative) {
                     // NO data-lightbox-src AT ALL. assets/js/ss-engine-lightbox.js

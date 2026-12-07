@@ -35,7 +35,8 @@ $_xo_skin = preg_replace('/[^a-z0-9_-]/', '', strtolower((string)($_xo_settings[
 $_xo_manifest = $_xo_skin !== '' ? snapsmack_load_manifest(__DIR__ . '/skins/' . $_xo_skin . '/manifest.json') : [];
 $_xo_method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 
-if (!snapsmack_crossover_enabled(is_array($_xo_manifest) ? $_xo_manifest : []) || !in_array($_xo_method, ['GET', 'HEAD'], true)) {
+$_xo_manifest = snapsmack_crossover_public_manifest(is_array($_xo_manifest) ? $_xo_manifest : [], $_xo_settings);
+if (!snapsmack_crossover_enabled($_xo_manifest) || !in_array($_xo_method, ['GET', 'HEAD'], true)) {
     // Not a crossover site: answer exactly as any missing page does.
     $_GET = ['name' => 'crossover'];
     $_POST = [];
@@ -47,12 +48,21 @@ require_once __DIR__ . '/core/parser.php';
 require_once __DIR__ . '/core/trusted-html.php';
 $_xo_parser = new SnapSmack($pdo);
 $_xo_refs = array_filter(array_map('trim', explode(',', substr((string)($_GET['r'] ?? ''), 0, 16000))));
-$_xo_out = snapsmack_alternates_resolve($pdo, $_xo_refs, $_xo_settings,
-    static fn(string $body): string => snap_wrap_bare_paragraphs($_xo_parser->parseContent($body)));
+$_xo_render = static fn(string $body): string => snap_wrap_bare_paragraphs($_xo_parser->parseContent($body));
+$_xo_out = snapsmack_alternates_resolve($pdo, $_xo_refs, $_xo_settings, $_xo_render);
+
+// A replacement body may introduce Library photos absent from the original page.
+$_xo_caption_refs = [];
+foreach ($_xo_out as $_xo_entry) {
+    if (!isset($_xo_entry['html'])) continue;
+    preg_match_all('/ data-caption-ref="(x[1-9][0-9]{0,9}\.c)"/', $_xo_entry['html'], $_xo_matches);
+    foreach ($_xo_matches[1] as $_xo_ref) $_xo_caption_refs[$_xo_ref] = true;
+}
+$_xo_out += snapsmack_alternates_resolve($pdo, array_keys($_xo_caption_refs), $_xo_settings, $_xo_render);
 
 header('Content-Type: application/json; charset=utf-8');
 header('X-Robots-Tag: noindex, nofollow');
-header('Cache-Control: public, max-age=60');
+header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 echo json_encode((object)$_xo_out, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 // ===== SNAPSMACK EOF =====

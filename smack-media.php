@@ -16,6 +16,10 @@
 
 require_once 'core/auth-smack.php';
 require_once 'core/alt-text.php';
+require_once 'core/alternates.php';
+
+$xo_media_enabled = smack_is_admin()
+    && snapsmack_crossover_enabled(snapsmack_crossover_active_manifest($settings ?? $pdo->query('SELECT setting_key, setting_val FROM snap_settings')->fetchAll(PDO::FETCH_KEY_PAIR), __DIR__));
 
 // Ensure media storage directory exists.
 $target_dir = "media_assets/";
@@ -129,6 +133,25 @@ if (isset($_POST['alt_id'])) {
 // lightbox sets it via textContent, so tags are stripped here as defence in depth.
 if (isset($_POST['caption_id'])) {
     $caption_id  = (int)$_POST['caption_id'];
+    if (array_key_exists('alt_asset_caption', $_POST)) {
+        header('Content-Type: application/json');
+        if (!$xo_media_enabled || !is_string($_POST['alt_asset_caption'])) {
+            http_response_code(403);
+            echo json_encode(['status' => 'error']);
+            exit;
+        }
+        $asset_exists = $pdo->prepare('SELECT 1 FROM snap_assets WHERE id = ?');
+        $asset_exists->execute([$caption_id]);
+        if (!$asset_exists->fetchColumn()) {
+            http_response_code(404);
+            echo json_encode(['status' => 'error']);
+            exit;
+        }
+        $caption = mb_substr(trim(strip_tags($_POST['alt_asset_caption'])), 0, 500);
+        $ok = snapsmack_alternate_set($pdo, 'asset', (string)$caption_id, 'caption', $caption);
+        echo json_encode(['status' => $ok ? 'success' : 'error']);
+        exit;
+    }
     $caption_val = trim(strip_tags((string)($_POST['asset_caption'] ?? '')));
     $caption_val = function_exists('mb_substr') ? mb_substr($caption_val, 0, 500) : substr($caption_val, 0, 500);
     $ok = $pdo->prepare("UPDATE snap_assets SET asset_caption = ? WHERE id = ?")
@@ -241,6 +264,7 @@ if (isset($_GET['delete'])) {
 
     $stmt = $pdo->prepare("DELETE FROM snap_assets WHERE id = ?");
     $stmt->execute([$_GET['delete']]);
+    snapsmack_alternates_forget($pdo, 'asset', (int)$_GET['delete']);
 
     header("Location: smack-media.php");
     exit;
@@ -248,6 +272,7 @@ if (isset($_GET['delete'])) {
 
 // Load all assets ordered by creation date.
 $assets = $pdo->query("SELECT * FROM snap_assets ORDER BY created_at DESC")->fetchAll();
+$xo_captions = $xo_media_enabled ? snapsmack_alternates_all($pdo) : [];
 $page_title = "Media Library";
 
 // Formats browsers can actually render as <img>.
@@ -355,6 +380,17 @@ include 'core/sidebar.php';
                             </label>
                             <span class="caption-saved-note"></span>
                         </div>
+
+                        <?php if ($xo_media_enabled): ?>
+                            <div class="asset-caption-control mt-6">
+                                <label class="border-label">OTHER SIDE CAPTION
+                                    <input type="text" class="asset-caption-input" maxlength="500"
+                                           value="<?php echo htmlspecialchars((string)($xo_captions['x' . (int)$a['id'] . '.c']['text'] ?? ''), ENT_QUOTES); ?>"
+                                           data-asset-id="<?php echo (int)$a['id']; ?>" data-alternate-caption="1">
+                                </label>
+                                <span class="caption-saved-note" role="status"></span>
+                            </div>
+                        <?php endif; ?>
 
                         <div class="asset-actions">
                             <input type="file"
