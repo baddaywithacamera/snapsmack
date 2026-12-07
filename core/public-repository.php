@@ -1054,17 +1054,7 @@ final class SnapPublicRepository
         $limit = max(1, min(100, $limit));
         $offset = max(0, $offset);
         $med = $this->mediumThumbSelect('i.');
-        $metadata = '';
-        if ($structured) {
-            $download = $this->imagesColumnSelectable('download_url') ? ', i.download_url' : '';
-            $licence = $this->imagesColumnSelectable('img_license') ? ', i.img_license' : '';
-            $metadata = ", CASE
-                WHEN EXISTS (SELECT 1 FROM snap_image_tags rit JOIN snap_tags rt ON rt.id=rit.tag_id
-                             WHERE rit.image_id=i.id AND rt.slug='unclearrights') THEN 'unclear'
-                WHEN EXISTS (SELECT 1 FROM snap_image_tags rit JOIN snap_tags rt ON rt.id=rit.tag_id
-                             WHERE rit.image_id=i.id AND rt.slug='certifiedrights') THEN 'clear'
-                ELSE 'unknown' END AS rights_status{$download}{$licence}";
-        }
+        $metadata = $structured ? $this->searchPhotoMetadataSelect() : '';
         return [
             'photographs' => $this->all(
                 // img_width and img_height are NOT optional here. A wall tile
@@ -1095,6 +1085,18 @@ final class SnapPublicRepository
                 [$like, $like, $like, $limit, $offset]
             ),
         ];
+    }
+
+    /** Include rights and optional download metadata in the structured search. */
+    private function searchPhotoMetadataSelect(): string {
+        $download = $this->imagesColumnSelectable('download_url') ? ', i.download_url' : '';
+        $licence = $this->imagesColumnSelectable('img_license') ? ', i.img_license' : '';
+        return ", CASE
+            WHEN EXISTS (SELECT 1 FROM snap_image_tags rit JOIN snap_tags rt ON rt.id=rit.tag_id
+                         WHERE rit.image_id=i.id AND rt.slug='unclearrights') THEN 'unclear'
+            WHEN EXISTS (SELECT 1 FROM snap_image_tags rit JOIN snap_tags rt ON rt.id=rit.tag_id
+                         WHERE rit.image_id=i.id AND rt.slug='certifiedrights') THEN 'clear'
+            ELSE 'unknown' END AS rights_status{$download}{$licence}";
     }
 
     public function hashtagPhotographs(string $slug, int $limit, int $offset = 0): array {
