@@ -13,6 +13,7 @@
  */
 
 require_once 'core/auth-smack.php';
+require_once __DIR__ . '/core/ai-provider.php';
 $settings = $pdo->query("SELECT setting_key, setting_val FROM snap_settings")->fetchAll(PDO::FETCH_KEY_PAIR);
 
 // --- HUB GUARD ---
@@ -168,6 +169,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $csrf_valid && !$footer_action && $
         $pairs = [];
         foreach ($keys as $k) {
             if (isset($settings[$k])) $pairs[$k] = $settings[$k];
+        }
+        if ($action === 'push_ai') {
+            $pairs['ai_gemini_model'] = snap_ai_gemini_model($settings['ai_gemini_model'] ?? '');
         }
         if (empty($pairs)) continue;
         $results = [];

@@ -67,18 +67,31 @@ function snap_ai_api_key(): string {
     return $row ? secret_decrypt(trim($row['setting_val'])) : '';
 }
 
-function snap_ai_gemini_model(): string {
-    // Selectable in Settings → AI. Validated against the known model ids; any
-    // other / unset value falls back to the recommended default.
-    global $pdo;
-    $allowed = ['gemini-3.5-flash', 'gemini-3.1-pro-preview', 'gemini-3.1-flash-lite'];
-    try {
-        $row = $pdo->query("SELECT setting_val FROM snap_settings WHERE setting_key = 'ai_gemini_model' LIMIT 1")->fetch();
-        $m   = $row ? trim($row['setting_val']) : '';
-    } catch (Throwable $e) {
-        $m = '';
+const SNAPSMACK_GEMINI_DEFAULT_MODEL = 'gemini-3.8-flash';
+
+function snap_ai_gemini_models(): array {
+    return [
+        SNAPSMACK_GEMINI_DEFAULT_MODEL => 'Gemini 3.8 Flash (default)',
+        'gemini-3.6-flash'             => 'Gemini 3.6 Flash',
+        'gemini-3.5-flash-lite'        => 'Gemini 3.5 Flash-Lite',
+        'gemini-4-hydrogen'            => 'Gemini 4 Hydrogen',
+        'gemini-3.1-pro-preview'       => 'Gemini 3.1 Pro (preview)',
+        'gemini-3.1-flash-lite'        => 'Gemini 3.1 Flash-Lite',
+    ];
+}
+
+function snap_ai_gemini_model(?string $model = null): string {
+    if ($model === null) {
+        global $pdo;
+        try {
+            $row = $pdo->query("SELECT setting_val FROM snap_settings WHERE setting_key = 'ai_gemini_model' LIMIT 1")->fetch();
+            $model = (string)($row['setting_val'] ?? '');
+        } catch (Throwable $e) {
+            $model = '';
+        }
     }
-    return in_array($m, $allowed, true) ? $m : 'gemini-3.5-flash';
+    $model = trim($model);
+    return isset(snap_ai_gemini_models()[$model]) ? $model : SNAPSMACK_GEMINI_DEFAULT_MODEL;
 }
 
 function snap_ai_openai_model(): string {
@@ -253,9 +266,6 @@ function _snap_ai_claude(string $key, string $system, string $user, int $max_tok
 }
 
 function _snap_ai_gemini(string $key, string $system, string $user, int $max_tokens): array {
-    // Model is selectable in Settings → AI (default gemini-3.5-flash). The old
-    // 'gemini-3-flash-preview' was a non-existent id and returned "Empty
-    // response from Gemini" on every call.
     $model   = snap_ai_gemini_model();
     $url     = 'https://generativelanguage.googleapis.com/v1beta/models/' . $model . ':generateContent?key=' . urlencode($key);
     $payload = json_encode([
@@ -272,18 +282,19 @@ function _snap_ai_gemini(string $key, string $system, string $user, int $max_tok
 }
 
 /**
- * Build Gemini generationConfig. On the 3.x "thinking" models a small
- * maxOutputTokens is consumed entirely by internal reasoning tokens, so the
- * candidate comes back with NO text part → "Empty response from Gemini" (the
- * regression the connection test hit at max_tokens=16). For short utility calls
- * (spell-check, AI-assist, connection test) we disable thinking so the whole
- * budget goes to visible output — cheaper and faster too. The 'pro' model can
- * reject a zero budget, so we leave its thinking alone and only give it room.
+ * Keep the Flash and Hydrogen utility calls on the lowest supported thinking
+ * level so reasoning leaves room for the requested text. Preserve Pro's
+ * provider default for users who explicitly selected that model.
  */
 function _snap_ai_gemini_gencfg(string $model, int $max_tokens): array {
     $cfg = ['maxOutputTokens' => $max_tokens];
-    if (strpos($model, 'pro') === false) {
-        $cfg['thinkingConfig'] = ['thinkingBudget' => 0];
+    $level = match ($model) {
+        'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite' => 'minimal',
+        'gemini-3.1-pro-preview' => null,
+        default => 'low',
+    };
+    if ($level !== null) {
+        $cfg['thinkingConfig'] = ['thinkingLevel' => $level];
     }
     return $cfg;
 }
@@ -292,7 +303,7 @@ function _snap_ai_gemini_gencfg(string $model, int $max_tokens): array {
 function _snap_ai_gemini_empty_reason(?array $data): string {
     $fr = $data['candidates'][0]['finishReason'] ?? '';
     if ($fr === 'MAX_TOKENS') {
-        return 'Gemini hit the output-token limit before returning text (thinking budget exhausted it). Raise max tokens or disable thinking.';
+        return 'Gemini hit the output-token limit before returning text (thinking budget exhausted it). Raise the output token limit.';
     }
     if ($fr === 'SAFETY' || $fr === 'PROHIBITED_CONTENT') {
         return 'Gemini blocked the response (' . $fr . ').';

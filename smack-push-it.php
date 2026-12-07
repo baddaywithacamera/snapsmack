@@ -16,6 +16,7 @@
 
 
 require_once 'core/auth-smack.php';
+require_once __DIR__ . '/core/ai-provider.php';
 
 if (!isset($settings)) {
     $settings = $pdo->query("SELECT setting_key, setting_val FROM snap_settings")
@@ -181,6 +182,9 @@ if (in_array($step, ['preview', 'confirm'], true)) {
             $effective_settings = array_replace($settings, $hub_changes);
             foreach ($groups as $group) {
                 $payloads[$group] = array_intersect_key($effective_settings, array_flip($push_group_keys[$group]));
+                if ($group === 'ai') {
+                    $payloads[$group]['ai_gemini_model'] = snap_ai_gemini_model($effective_settings['ai_gemini_model'] ?? '');
+                }
             }
         }
 
