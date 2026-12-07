@@ -62,6 +62,16 @@ $check('the admin gate reads the ACTIVE skin\'s manifest', snapsmack_crossover_e
     && !snapsmack_crossover_enabled(snapsmack_crossover_active_manifest(['active_skin' => 'alfred'], $root))
     && snapsmack_crossover_active_manifest(['active_skin' => '../etc'], $root) === []);
 
+$old_default = "Rewrite this post's title and text as the polished Other Side version: proper capitalization, punctuation, apostrophes and grammar, same meaning and tone otherwise. Keep every link, photo and smackcode exactly as is.";
+$clean_default = "Rewrite this post's title and text as the clean Other Side version. Remove all profanity and crude language, replacing it with clean wording that keeps the same meaning, humour and tone. Fix capitalization, punctuation, apostrophes and grammar. Keep every link, photo, smackcode, name and URL exactly as is.";
+$check('new, cleared, and saved former-default prompts use the new clean rewrite prompt',
+    snapsmack_crossover_rewrite_prompt([]) === $clean_default
+    && snapsmack_crossover_rewrite_prompt(['crossover_rewrite_prompt' => '  ']) === $clean_default
+    && snapsmack_crossover_rewrite_prompt(['crossover_rewrite_prompt' => $old_default]) === $clean_default);
+$owner_prompt = $old_default . ' Keep the regional slang.';
+$check('an edited prompt preserves the custom wording',
+    snapsmack_crossover_rewrite_prompt(['crossover_rewrite_prompt' => $owner_prompt]) === $owner_prompt);
+
 // --- the pages, from source -------------------------------------------------------
 $strip = static fn(string $f): string => (string)preg_replace('~/\*.*?\*/~s', '', (string)file_get_contents($root . '/' . $f));
 $screen = $strip('smack-other-side.php');
