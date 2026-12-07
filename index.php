@@ -291,6 +291,10 @@ try {
     // request parsing, data access, redirects and status; the skin receives a
     // bounded view model and renders markup only.
     $_active_manifest = load_skin_manifest($active_skin);
+    if (($settings['crossover_disabled'] ?? '0') === '1') {
+        require_once __DIR__ . '/core/alternates.php';
+        $_active_manifest = snapsmack_crossover_public_manifest($_active_manifest, $settings);
+    }
     $_active_skin_version = preg_replace('/[^A-Za-z0-9._-]/', '', (string)($_active_manifest['version'] ?? ''));
     if ($_active_skin_version === '') $_active_skin_version = defined('SNAPSMACK_VERSION_SHORT') ? SNAPSMACK_VERSION_SHORT : '1';
     // assets/css/public-base.css reaches the skins as bounded data, the same

@@ -234,16 +234,17 @@ document.querySelectorAll('.asset-alt-input').forEach(function (input) {
  */
 function saveCaption(input) {
     const card = input.closest('.asset-card');
-    const note = card ? card.querySelector('.caption-saved-note') : null;
+    const note = card ? input.closest('.asset-caption-control').querySelector('.caption-saved-note') : null;
     const formData = new FormData();
     formData.append('caption_id', input.dataset.assetId);
-    formData.append('asset_caption', input.value);
+    formData.append(input.dataset.alternateCaption ? 'alt_asset_caption' : 'asset_caption', input.value);
 
     const xhr = new XMLHttpRequest();
     xhr.open('POST', 'smack-media.php', true);
+    xhr.responseType = 'json';
     xhr.onload = function () {
         if (note) {
-            note.textContent = (xhr.status === 200) ? 'saved' : 'error';
+            note.textContent = (xhr.status === 200 && xhr.response?.status === 'success') ? 'saved' : 'error';
             setTimeout(() => { note.textContent = ''; }, 1200);
         }
     };

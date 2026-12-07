@@ -115,9 +115,10 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
     }
 
     // --- THE CROSSOVER ---------------------------------------------------------
-    const refPattern = /^[spicalgm][a-z0-9_-]{1,64}\.[a-z]$/;
+    const refPattern = /^[spicalgmx][a-z0-9_-]{1,64}\.[a-z]$/;
     const preloadMs = 10 * 1000;
     const originals = new Map();
+    const originalCaptions = new Map();
     let restoreCrossFavicon = function () {};
     // Bumped by OLIVIA so a crossover still waiting out its ten seconds is
     // called off rather than landing after the visitor changed their mind.
@@ -128,6 +129,10 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
         document.querySelectorAll('[data-ref]').forEach(function (el) {
             const ref = el.getAttribute('data-ref') || '';
             if (refPattern.test(ref)) seen.add(ref);
+        });
+        document.querySelectorAll('img[data-caption-ref]').forEach(function (el) {
+            const ref = el.getAttribute('data-caption-ref') || '';
+            if (/^x[1-9][0-9]{0,9}\.c$/.test(ref)) seen.add(ref);
         });
         return Array.from(seen);
     }
@@ -161,6 +166,13 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
             if (/\.b$/.test(ref) && typeof entry.html === 'string') el.innerHTML = entry.html;
             else if (typeof entry.text === 'string') el.textContent = entry.text;
         });
+        document.querySelectorAll('img[data-caption-ref]').forEach(function (el) {
+            const entry = alternates[el.getAttribute('data-caption-ref')];
+            if (!entry || typeof entry.text !== 'string') return;
+            if (!originalCaptions.has(el)) originalCaptions.set(el, el.getAttribute('data-caption'));
+            el.setAttribute('data-caption', entry.text);
+        });
+        document.dispatchEvent(new Event('snapsmack:crossover:updated'));
     }
 
     function crossOver() {
@@ -201,6 +213,12 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
         if (!crossed) return;
         originals.forEach(function (html, el) { el.innerHTML = html; });
         originals.clear();
+        originalCaptions.forEach(function (caption, el) {
+            if (caption === null) el.removeAttribute('data-caption');
+            else el.setAttribute('data-caption', caption);
+        });
+        originalCaptions.clear();
+        document.dispatchEvent(new Event('snapsmack:crossover:updated'));
         setOtherSide(baseIsOther);
         restoreCrossFavicon();
         restoreCrossFavicon = function () {};
