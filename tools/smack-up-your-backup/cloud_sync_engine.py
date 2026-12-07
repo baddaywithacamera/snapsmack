@@ -27,6 +27,33 @@ import threading
 import time
 from typing import Callable, Optional
 
+# SCOPE (Sean, room 11751; restated 7 Dec 2026, room 14521): Cloud Sync
+# mirrors SNAPSMACK backups to a second cloud, and nothing else. It is not a
+# general file-sync tool. A job copies only files SUYB itself writes:
+#   <site>_backup_<timestamp>.zip   site backups (same test as
+#                                   cloud_manifest.list_available_backups)
+#   SLAP-HAPPY-<mode>-<stamp>.zip   SNAP SLAPPER settings/catalogue backups
+#   <site>-cloud-state.json         the cloud state index SUYB keeps beside them
+# Anything else in the source folder is left where it is and counted. A job
+# whose source holds no SNAPSMACK backups stops and says why.
+NOT_BACKUPS_MESSAGE = (
+    "Cloud Sync mirrors SNAPSMACK backups only. This source folder holds no "
+    "SNAPSMACK backups, so nothing was copied. Point the job at the folder SUYB "
+    "writes its backups to.")
+
+
+def is_snapsmack_backup_file(name: str) -> bool:
+    """True only for files SUYB writes: site backups, SLAP HAPPY packages and
+    the cloud state index. Photos, documents and any other file are False."""
+    base = os.path.basename(str(name or ""))
+    lower = base.lower()
+    if lower.endswith(".zip") and "_backup_" in base:
+        return True
+    if lower.endswith(".zip") and base.startswith("SLAP-HAPPY-"):
+        return True
+    return lower.endswith("-cloud-state.json")
+
+
 FAILURE_PROMPT_THRESHOLD = 5
 MAX_RETRIES              = 3
 RETRY_DELAY_SECS         = 5
@@ -220,6 +247,18 @@ class CloudSyncEngine:
             self._log("Source folder is empty — nothing to sync.")
             result["ok"] = True
             return
+
+        # ── SNAPSMACK backups only ─────────────────────────────────────
+        not_backups = [f for f in src_files if not is_snapsmack_backup_file(f.get("name", ""))]
+        src_files = [f for f in src_files if is_snapsmack_backup_file(f.get("name", ""))]
+        result["files_not_backups"] = len(not_backups)
+        if not src_files:
+            result["error"] = NOT_BACKUPS_MESSAGE
+            self._log(f"✗ {NOT_BACKUPS_MESSAGE}")
+            return
+        if not_backups:
+            self._log(f"⚠ Left {len(not_backups)} file(s) in the source alone: they are not "
+                      "SNAPSMACK backups. Cloud Sync mirrors SNAPSMACK backups only.")
 
         # Build src_map keyed by filename. When duplicates exist (same name,
         # multiple Drive entries), keep the most recently modified version.

@@ -5048,9 +5048,13 @@ class CloudSyncTab(tk.Frame):
     # ------------------------------------------------------------------
 
     def _build(self):
+        # Sean, room 11751 / 14521: Cloud Sync mirrors SNAPSMACK backups only.
+        tk.Label(self, text="Cloud Sync makes a second copy of your SNAPSMACK backups in another cloud. It copies backups only, never photos or other files.",
+                 bg=BG_DEEP, fg=FG_DIM, font=FONT_BODY, anchor="w", justify="left",
+                 wraplength=900).pack(fill="x", padx=16, pady=(16, 0))
         # ── Job selector row ────────────────────────────────────────────
         sel_row = tk.Frame(self, bg=BG_MID, padx=16, pady=10)
-        sel_row.pack(fill="x", padx=16, pady=(16, 4))
+        sel_row.pack(fill="x", padx=16, pady=(8, 4))
 
         tk.Label(sel_row, text="Sync Job:", bg=BG_MID, fg=FG_DIM,
                  font=FONT_BODY).pack(side="left")

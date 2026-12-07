@@ -9,42 +9,50 @@
 -->
 
 
-# SPEC: Cloud-to-Cloud Sync (Google Drive → OneDrive)
+# SPEC: Cloud Sync, a second copy of SNAPSMACK backups
 
 **Version target:** 0.2.6  
 **Status:** Awaiting approval
 
 ---
 
-## Problem
+## Scope: SNAPSMACK backups only
 
-High-res source files for foundtextures.ca live exclusively on Google Drive.
-They have no FTP/server copy to back up via the existing backup pipeline.
-A second copy on OneDrive provides redundancy with no manual effort.
+Rewritten 7 Dec 2026 to Sean's ruling (room 11751, restated in room 14521):
+**Cloud Sync mirrors SNAPSMACK backups to a second cloud, and nothing else.**
+It is not a general file-sync tool, and it never copies photographs, originals
+or any other file the owner keeps in a cloud folder. Originals are the owner's
+own responsibility ("your originals are your headache").
+
+A job copies only files SUYB itself writes:
+
+| File | What it is |
+|------|------------|
+| `<site>_backup_<timestamp>.zip` | a site backup (the same test `cloud_manifest.list_available_backups` uses) |
+| `SLAP-HAPPY-<mode>-<stamp>.zip` | a SNAP SLAPPER settings/catalogue backup |
+| `<site>-cloud-state.json` | the cloud state index SUYB keeps beside the backups |
+
+Any other file in the source folder is left where it is, and the log says how
+many were skipped. A job whose source folder holds no SNAPSMACK backups stops
+with: *"Cloud Sync mirrors SNAPSMACK backups only. This source folder holds no
+SNAPSMACK backups, so nothing was copied. Point the job at the folder SUYB
+writes its backups to."* The rule is `is_snapsmack_backup_file()` in
+`cloud_sync_engine.py`, tested in `tests/test_cloud_sync_backups_only.py`.
 
 ---
 
 ## What this adds
 
-A **"Cloud Sync" tab** in SUYB that runs an independent sync job:
-- Source: a Google Drive folder (user's own files, not app-created)
-- Destination: an OneDrive folder
-- Transfer: file-by-file, no ZIP — files land on OneDrive individually and are browsable
-- Differential: skip files already on OneDrive with matching name + size
+A **"Cloud Sync" tab** in SUYB that runs an independent mirror job:
+- Source: the cloud folder SUYB writes its backup ZIPs to
+- Destination: a second cloud folder or bucket
+- Transfer: file-by-file, no re-zip, so each backup lands individually and is browsable
+- Differential: skip backups already at the destination with matching name + size
 - Progress UI: same pattern as the Backup tab (progress bar, stats row, log)
 
-Cloud Sync jobs are **not** blog backup profiles. They are stored separately
-as sync configs (JSON, one per named job).
-
----
-
-## Scope
-
-**In:** Google Drive source → OneDrive destination, differential file sync,
-interactive auth for both services, per-job config, cancel mid-run.
-
-**Out:** folder recursion (flat folder only, v0.2.6), bidirectional sync,
-scheduling (can be added later), other cloud pairs.
+Cloud Sync jobs are stored separately from site backup profiles, as sync
+configs (JSON, one per named job), but they only ever carry those profiles'
+backups.
 
 ---
 
@@ -107,13 +115,13 @@ Stored in `C:\SmackUpYourBackup\sync_jobs\{name}.json`:
 
 ```json
 {
-  "name": "foundtextures high-res",
+  "name": "site backups to second cloud",
   "source_provider": "google_drive",
   "source_credentials_file": "C:\\...\\oauth_client.json",
   "source_folder_id": "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs",
   "dest_provider": "onedrive",
   "dest_credentials_file": "C:\\...\\ms_app.json",
-  "dest_folder_id": "root:/FoundTexturesBackup:"
+  "dest_folder_id": "root:/SnapsmackBackupMirror:"
 }
 ```
 
@@ -169,13 +177,13 @@ Layout (matches Backup tab structure):
 ```
 [ Job: [dropdown ▼] ]  [New]  [Edit]  [Delete]
 
-Source:  Google Drive — foundtextures high-res   [✓ Authenticated]
-Dest:    OneDrive — FoundTexturesBackup           [✓ Authenticated]
+Source:  Google Drive — SUYB backups              [✓ Authenticated]
+Dest:    OneDrive — SnapsmackBackupMirror         [✓ Authenticated]
 
 [████████████░░░░░░░░░░░░]  47%
 
 Files: 312 / 664 synced  |  Skipped: 89       Bytes: 1.2 GB / 2.6 GB
-       Current: DSC_4821.jpg                   Elapsed: 00:12:44  ETA: 00:14:20
+       Current: photowalk-ing_backup_2026-12-07.zip                   Elapsed: 00:12:44  ETA: 00:14:20
 
 [log text widget]
 
