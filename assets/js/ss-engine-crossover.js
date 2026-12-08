@@ -56,6 +56,7 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
     const minimumDelay = 25 * 60 * 1000;
     const delayRange = 10 * 60 * 1000;
     let timer = null;
+    let currentIsOther = baseIsOther;
     let crossing = false;
     let crossed = false;
 
@@ -68,6 +69,7 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
     }
 
     function setOtherSide(active) {
+        currentIsOther = active;
         page.classList.toggle('stanley-other-side-active', active);
         body.classList.toggle('stanley-other-side-active', active);
     }
@@ -91,16 +93,17 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
         }
 
         crossing = true;
+        const startingSide = currentIsOther;
         const restoreFavicon = showObserverFavicon();
         page.classList.add('stanley-reality-tear');
         body.classList.add('stanley-reality-tear');
 
         window.setTimeout(function () {
-            setOtherSide(!baseIsOther);
+            setOtherSide(!startingSide);
         }, 120);
 
         window.setTimeout(function () {
-            setOtherSide(baseIsOther);
+            setOtherSide(startingSide);
             page.classList.add('stanley-reality-snap');
             body.classList.add('stanley-reality-snap');
         }, 980);
@@ -160,6 +163,12 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
             const ref = el.getAttribute('data-ref') || '';
             const entry = alternates[ref];
             if (!entry || typeof entry !== 'object') return;
+            if (el.getAttribute('data-ref-display') === 'excerpt') {
+                if (typeof entry.excerpt !== 'string' || entry.excerpt === '') return;
+                if (!originals.has(el)) originals.set(el, el.innerHTML);
+                el.textContent = entry.excerpt;
+                return;
+            }
             if (!originals.has(el)) originals.set(el, el.innerHTML);
             // Only a BODY reference may carry markup (rendered by the server's
             // own content pipeline); every other field is set as plain text.
@@ -189,7 +198,7 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
                     page.classList.add('stanley-reality-tear');
                     body.classList.add('stanley-reality-tear');
                 }
-                setOtherSide(!baseIsOther);
+                setOtherSide(true);
                 applyAlternates(alternates);
                 restoreCrossFavicon = showObserverFavicon();
                 window.setTimeout(function () {
@@ -207,10 +216,14 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
             // OLIVIA during the ten-second wait: call the crossover off.
             crossToken++;
             crossing = false;
+            setOtherSide(false);
             schedule();
             return;
         }
-        if (!crossed) return;
+        if (!crossed) {
+            setOtherSide(false);
+            return;
+        }
         originals.forEach(function (html, el) { el.innerHTML = html; });
         originals.clear();
         originalCaptions.forEach(function (caption, el) {
@@ -219,7 +232,7 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
         });
         originalCaptions.clear();
         document.dispatchEvent(new Event('snapsmack:crossover:updated'));
-        setOtherSide(baseIsOther);
+        setOtherSide(false);
         restoreCrossFavicon();
         restoreCrossFavicon = function () {};
         crossed = false;

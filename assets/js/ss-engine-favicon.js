@@ -30,7 +30,6 @@
         if (!url) return function () {};
         const originalIcons = Array.from(document.head.querySelectorAll(faviconSelector));
         const implicitReady = implicitFavicon && implicitFavicon.complete && implicitFavicon.naturalWidth > 0;
-        if (!originalIcons.length && !implicitReady) return function () {};
         const originalRelationships = originalIcons.map(function (icon) {
             const relationship = icon.getAttribute('rel');
             icon.removeAttribute('rel');
@@ -44,7 +43,7 @@
         document.head.append(observer);
 
         return function () {
-            if (!originalIcons.length) {
+            if (!originalIcons.length && implicitReady) {
                 // Browsers retain the last icon when the link disappears.
                 observer.removeAttribute('sizes');
                 observer.removeAttribute('type');
