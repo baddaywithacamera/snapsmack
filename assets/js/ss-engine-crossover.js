@@ -129,8 +129,8 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
 
     function pageRefs() {
         const seen = new Set();
-        document.querySelectorAll('[data-ref]').forEach(function (el) {
-            const ref = el.getAttribute('data-ref') || '';
+        document.querySelectorAll('[data-ref], [data-excerpt-ref]').forEach(function (el) {
+            const ref = el.getAttribute('data-ref') || el.getAttribute('data-excerpt-ref') || '';
             if (refPattern.test(ref)) seen.add(ref);
         });
         document.querySelectorAll('img[data-caption-ref]').forEach(function (el) {
@@ -159,11 +159,11 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
     }
 
     function applyAlternates(alternates) {
-        document.querySelectorAll('[data-ref]').forEach(function (el) {
-            const ref = el.getAttribute('data-ref') || '';
+        document.querySelectorAll('[data-ref], [data-excerpt-ref]').forEach(function (el) {
+            const ref = el.getAttribute('data-ref') || el.getAttribute('data-excerpt-ref') || '';
             const entry = alternates[ref];
             if (!entry || typeof entry !== 'object') return;
-            if (el.getAttribute('data-ref-display') === 'excerpt') {
+            if (el.getAttribute('data-excerpt-ref')) {
                 if (typeof entry.excerpt !== 'string' || entry.excerpt === '') return;
                 if (!originals.has(el)) originals.set(el, el.innerHTML);
                 el.textContent = entry.excerpt;

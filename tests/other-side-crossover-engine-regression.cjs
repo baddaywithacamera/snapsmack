@@ -38,7 +38,7 @@ function classList() {
 }
 function el(ref, html, display = null) {
     let inner = html;
-    return { ref, getAttribute: (n) => (n === 'data-ref' ? ref : n === 'data-ref-display' ? display : null),
+    return { ref, getAttribute: (n) => (n === (display === 'excerpt' ? 'data-excerpt-ref' : 'data-ref') ? ref : null),
         get innerHTML() { return inner; }, set innerHTML(v) { inner = String(v); },
         get textContent() { return inner.replace(/<[^>]*>/g, ''); },
         set textContent(v) { inner = String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); } };
@@ -59,7 +59,7 @@ function boot(opts) {
         currentScript: { src: o.src }, body,
         head: { querySelector: () => null, querySelectorAll: () => [], append: (n) => created.push(n) },
         querySelector: (s) => (s === '#stanley-page[data-stanley-variant]' ? page : null),
-        querySelectorAll: (s) => (s === '[data-ref]' ? o.refs : s === 'img[data-caption-ref]' ? o.captions : []),
+        querySelectorAll: (s) => (s === '[data-ref], [data-excerpt-ref]' ? o.refs : s === 'img[data-caption-ref]' ? o.captions : []),
         dispatchEvent: (event) => (listeners[event.type] || []).forEach((handler) => handler(event)),
         addEventListener: (t, f) => { (listeners[t] = listeners[t] || []).push(f); },
         createElement: (tag) => {
