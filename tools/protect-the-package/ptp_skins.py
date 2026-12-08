@@ -40,6 +40,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import tarfile
@@ -106,6 +107,73 @@ def _export(repo: str, ref: str, dest: Path, paths: list[str]) -> None:
         tar.extractall(dest)
 
 
+#: Where a release's gate note lives, and the dev refs tried in order.
+RELEASE_GATES_REF = "release-gates"
+DEV_REFS = ("refs/remotes/Github/dev", "refs/remotes/origin/dev", "refs/heads/dev")
+
+
+def verify_authority(repo: str, tag: str, dev_ref: Optional[str] = None,
+                     notes_ref: str = RELEASE_GATES_REF) -> str:
+    """Why `tag` may not serve as the authority, or '' if it may.
+
+    PM room 15228/15236: PHP runs only from a tree that passes the release
+    inspector's checks 3 and 5. Here, from the laptop's local clone (no
+    network), that means: the name is a real TAG (not a branch or a bare
+    commit); it is a version tag whose own core/constants.php declares that
+    version, so the tag points at its release commit; that commit is on dev;
+    and it carries a release-gate note. Anything less and nothing from the
+    authority tree is executed.
+    """
+    if subprocess.run(["git", "-C", repo, "rev-parse", "--verify", "--quiet", f"refs/tags/{tag}"],
+                      capture_output=True).returncode != 0:
+        return f"'{tag}' is not a tag in this clone"
+    commit = _git(repo, "rev-parse", f"{tag}^{{commit}}")
+    if not (tag.startswith("v") and tag.endswith("D")):
+        return f"'{tag}' is not a development release tag (v<version>D)"
+    constants = subprocess.run(["git", "-C", repo, "show", f"{commit}:core/constants.php"],
+                               capture_output=True, text=True).stdout
+    declared = re.search(r"define\(\s*'SNAPSMACK_VERSION_SHORT'\s*,\s*'([0-9][0-9A-Za-z.]*)'", constants)
+    if not declared or "v" + declared.group(1) != tag:
+        return (f"tag {tag} points at {commit[:12]}, whose core/constants.php declares "
+                f"{declared.group(1) if declared else 'no version'}: it is not that release's commit")
+    dev = dev_ref
+    if dev is None:
+        for ref in DEV_REFS:
+            if subprocess.run(["git", "-C", repo, "rev-parse", "--verify", "--quiet", ref],
+                              capture_output=True).returncode == 0:
+                dev = ref
+                break
+    if dev is None:
+        return "no dev branch in this clone to check the release against"
+    if subprocess.run(["git", "-C", repo, "merge-base", "--is-ancestor", commit, dev],
+                      capture_output=True).returncode != 0:
+        return f"tag {tag} ({commit[:12]}) is not on {dev}"
+    note = subprocess.run(["git", "-C", repo, "notes", f"--ref={notes_ref}", "show", commit],
+                          capture_output=True, text=True)
+    if note.returncode != 0 or not note.stdout.strip():
+        return f"tag {tag} ({commit[:12]}) has no release-gate note in refs/notes/{notes_ref}"
+    return ""
+
+
+def _run_gate(php: str, config: Path) -> dict:
+    """Run the authority's PHP. The only place PHP is executed; tests spy on it.
+
+    Only AUTHORITY code runs: ptp_skin_gate.php loads the authority tree's core
+    and its sc-skins.php block. The candidate's skin files are read as text and
+    token-scanned by the authority's policy, never included, and its
+    core/constants.php is matched with a regular expression, never executed.
+    """
+    proc = subprocess.run([php, str(GATE), str(config)], capture_output=True, text=True)
+    try:
+        report = json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        raise RuntimeError("the skin gate did not answer: "
+                           + (proc.stdout + proc.stderr).strip()[:800]) from None
+    if not report.get("ok"):
+        raise RuntimeError("the skin gate refused to run: " + str(report.get("error")))
+    return report
+
+
 def default_authority_tag(repo: str, candidate: str) -> str:
     """The newest development release tag that is an ancestor of the candidate."""
     tags = _git(repo, "tag", "--merged", candidate, "--list", "v*D", "--sort=-v:refname")
@@ -120,12 +188,17 @@ def package_skins(*, repo: str, candidate: str, slugs: list[str], registry_path:
                   out_dir: str, secret_key: bytes, public_key: bytes,
                   authority_tag: Optional[str] = None,
                   releases_url: str = "https://snapsmack.ca/releases",
-                  php: str = "php", log: Callable[[str], None] = lambda _m: None) -> SkinRun:
+                  php: str = "php", log: Callable[[str], None] = lambda _m: None,
+                  dev_ref: Optional[str] = None, notes_ref: str = RELEASE_GATES_REF) -> SkinRun:
     """Build, check and sign the named skins. Raises on a setup fault; a skin
     that fails a rule is a result with ok=False, never an exception."""
     commit = _git(repo, "rev-parse", f"{candidate}^{{commit}}")
     tag = authority_tag or default_authority_tag(repo, commit)
-    _git(repo, "rev-parse", f"{tag}^{{commit}}")          # the tag must exist
+    problem = verify_authority(repo, tag, dev_ref=dev_ref, notes_ref=notes_ref)
+    if problem:
+        # BEFORE anything is exported or executed: an unverified authority
+        # never gets to run its PHP.
+        raise RuntimeError(f"the authority release is not verified, nothing was built: {problem}")
     ed = Ed25519Backend()
     probe = b"PTP skin key probe"
     if not ed.verify(probe, ed.sign(probe, secret_key), public_key):
@@ -163,14 +236,7 @@ def package_skins(*, repo: str, candidate: str, slugs: list[str], registry_path:
             "registry": str(Path(registry_path).resolve()), "out_dir": str(out.resolve()),
             "releases_url": releases_url, "slugs": list(slugs),
         }), encoding="utf-8")
-        proc = subprocess.run([php, str(GATE), str(config)], capture_output=True, text=True)
-        try:
-            report = json.loads(proc.stdout)
-        except json.JSONDecodeError:
-            raise RuntimeError("the skin gate did not answer: "
-                               + (proc.stdout + proc.stderr).strip()[:800]) from None
-        if not report.get("ok"):
-            raise RuntimeError("the skin gate refused to run: " + str(report.get("error")))
+        report = _run_gate(php, config)
 
     results = []
     fragment = {}
