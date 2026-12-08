@@ -282,6 +282,13 @@ body.stanley:not(.stanley-other-side-active) #browse-grid.stanley-posts > .stanl
     border: 0;
 }
 
+/* Home page image = full (Sean, 2026-12-08): a tall portrait shrinks to fit
+   three quarters of the screen, keeping its shape and never cropped. The home
+   feed only; single post pages and the square thumbnail are unaffected. */
+.summary-thumb-full img {
+    max-height: 75vh;
+}
+
 .summary-title,
 .post-title {
     margin: var(--stanley-post-title-top) 0 0;

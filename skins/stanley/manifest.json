@@ -18,7 +18,7 @@
         }
     },
     "name": "STANLEY",
-    "version": "0.7.12",
+    "version": "0.7.13",
     "version_epoch": 1,
     "author": "Sean McCormick",
     "author_email": "sean@baddaywithacamera.ca",
@@ -42,6 +42,7 @@
     "features": {
         "prefer_display_size_post_images": true,
         "feed_excerpt_words": 100,
+        "feed_image_option": "home_page_image",
         "supports_wall": false,
         "archive_layouts": [
             "square",
@@ -195,6 +196,17 @@
                 "0": "No (single column)"
             },
             "help": "The right-hand sidebar with recent posts and pages, as in the original."
+        },
+        "home_page_image": {
+            "section": "LAYOUT",
+            "type": "select",
+            "label": "Home page image",
+            "default": "square",
+            "options": {
+                "square": "Square thumbnail (click through for the full photo)",
+                "full": "Full image (up to 75% of the screen height)"
+            },
+            "help": "What each post shows on the home page. Square shows the 400 px square thumbnail as a preview; full shows the whole photograph, shrunk to fit if it is taller than three quarters of the screen. Single post pages always show the full photograph."
         },
         "post_content_width": {
             "section": "LAYOUT",
