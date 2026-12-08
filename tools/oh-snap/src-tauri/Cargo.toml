@@ -1,6 +1,6 @@
 [package]
 name = "oh-snap"
-version = "0.3.4"
+version = "0.3.5"
 edition = "2021"
 description = "Oh Snap! — SnapSmack skin designer"
 license = "LicenseRef-SPL-2.5"
