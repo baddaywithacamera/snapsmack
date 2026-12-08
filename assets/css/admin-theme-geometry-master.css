@@ -2362,6 +2362,16 @@ input[type="range"]:active::-webkit-slider-thumb {
     flex-wrap: wrap;
     align-items: center;
 }
+.device-actions .form-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+/* Outlined like .action-warning: no browser button fill behind the
+   theme's action-edit / action-delete colours. */
+.device-actions button {
+    background: none;
+}
 input[type="text"].device-rename-input {
     width: 140px;
     height: 32px;
