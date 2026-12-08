@@ -187,7 +187,8 @@ function snapsmack_alternate_visible(PDO $pdo, string $type, string $key, array 
  * whose entity is not publicly visible, are simply absent -- the page keeps
  * its original there.
  */
-function snapsmack_alternates_resolve(PDO $pdo, array $refs, array $settings, callable $renderBody, int $limit = 200): array
+function snapsmack_alternates_resolve(PDO $pdo, array $refs, array $settings, callable $renderBody,
+                                     int $limit = 200, ?callable $renderExcerpt = null): array
 {
     $wanted = [];
     foreach (array_slice(array_values(array_unique($refs)), 0, $limit) as $ref) {
@@ -212,6 +213,9 @@ function snapsmack_alternates_resolve(PDO $pdo, array $refs, array $settings, ca
         $out[$ref] = snapsmack_alternate_is_body($field)
             ? ['html' => (string)$renderBody($text)]
             : ['text' => trim(html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5))];
+        if ($renderExcerpt !== null && $type === 'post' && snapsmack_alternate_is_body($field)) {
+            $out[$ref]['excerpt'] = (string)$renderExcerpt($text);
+        }
     }
     return $out;
 }

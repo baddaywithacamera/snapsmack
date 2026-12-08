@@ -36,9 +36,9 @@ function classList() {
     return { add: (...c) => c.forEach((x) => set.add(x)), remove: (...c) => c.forEach((x) => set.delete(x)),
         toggle: (c, on) => { if (on) set.add(c); else set.delete(c); }, contains: (c) => set.has(c) };
 }
-function el(ref, html) {
+function el(ref, html, display = null) {
     let inner = html;
-    return { ref, getAttribute: (n) => (n === 'data-ref' ? ref : null),
+    return { ref, getAttribute: (n) => (n === (display === 'excerpt' ? 'data-excerpt-ref' : 'data-ref') ? ref : null),
         get innerHTML() { return inner; }, set innerHTML(v) { inner = String(v); },
         get textContent() { return inner.replace(/<[^>]*>/g, ''); },
         set textContent(v) { inner = String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); } };
@@ -59,7 +59,7 @@ function boot(opts) {
         currentScript: { src: o.src }, body,
         head: { querySelector: () => null, querySelectorAll: () => [], append: (n) => created.push(n) },
         querySelector: (s) => (s === '#stanley-page[data-stanley-variant]' ? page : null),
-        querySelectorAll: (s) => (s === '[data-ref]' ? o.refs : s === 'img[data-caption-ref]' ? o.captions : []),
+        querySelectorAll: (s) => (s === '[data-ref], [data-excerpt-ref]' ? o.refs : s === 'img[data-caption-ref]' ? o.captions : []),
         dispatchEvent: (event) => (listeners[event.type] || []).forEach((handler) => handler(event)),
         addEventListener: (t, f) => { (listeners[t] = listeners[t] || []).push(f); },
         createElement: (tag) => {
@@ -109,6 +109,7 @@ function boot(opts) {
     // --- FAUXLIVIA / OLIVIA on a flicker variant ------------------------------
     const title = el('p12.t', 'Original title');
     const bodyEl = el('p12.b', '<p>Original body</p>');
+    const excerpt = el('p12.b', 'Original excerpt', 'excerpt');
     const name = el('c3.n', 'Apples');
     const missing = el('s0.g', 'Tagline stays');
     const bad = el('p12.t" onclick="x', 'bad');
@@ -117,8 +118,8 @@ function boot(opts) {
         getAttribute(key) { return this.attrs[key] ?? null; },
         setAttribute(key, value) { this.attrs[key] = value; },
         removeAttribute(key) { delete this.attrs[key]; } };
-    const e = boot({ refs: [title, bodyEl, name, missing, bad, empty], captions: [caption],
-        fetchResult: { 'p12.t': { text: 'Other title' }, 'p12.b': { html: '<p>Other <b>body</b></p>' }, 'c3.n': { text: 'Oranges', html: '<i>no</i>' }, 'x5.c': { text: 'Other caption' } } });
+    const e = boot({ refs: [title, bodyEl, excerpt, name, missing, bad, empty], captions: [caption],
+        fetchResult: { 'p12.t': { text: 'Other title' }, 'p12.b': { html: '<p>Other <b>body</b></p>', excerpt: 'Other excerpt <literal>' }, 'c3.n': { text: 'Oranges', html: '<i>no</i>' }, 'x5.c': { text: 'Other caption' } } });
     ok(e.fetches.length === 0, 'nothing is fetched at page load');
     ok(!!e.box && e.box.className === 'ss-crossover-box', 'the crossover box exists on a flicker variant');
     await e.type('fauxlivia');
@@ -132,6 +133,7 @@ function boot(opts) {
     ok(e.page.classList.contains('stanley-other-side-active') && e.body.classList.contains('stanley-other-side-active'), 'about ten seconds in, the page crosses');
     ok(title.textContent === 'Other title', 'a title becomes its alternate');
     ok(bodyEl.innerHTML === '<p>Other <b>body</b></p>', 'a BODY reference takes its alternate as HTML');
+    ok(excerpt.innerHTML === 'Other excerpt &lt;literal&gt;', 'a feed excerpt uses plain alternate excerpt text');
     ok(name.innerHTML === 'Oranges', 'a name takes its alternate as TEXT even if html was offered');
     ok(caption.getAttribute('data-caption') === 'Other caption', 'a Library caption changes as text');
     ok(missing.textContent === 'Tagline stays', 'a reference with no alternate keeps its original');
@@ -139,7 +141,7 @@ function boot(opts) {
     await e.advance(60 * 60 * 1000);
     ok(e.page.classList.contains('stanley-other-side-active') && title.textContent === 'Other title', 'it stays crossed (the glimpse never fires while crossed)');
     await e.type('OLIVIA');
-    ok(title.innerHTML === 'Original title' && bodyEl.innerHTML === '<p>Original body</p>' && name.innerHTML === 'Apples', 'OLIVIA restores every original exactly');
+    ok(title.innerHTML === 'Original title' && bodyEl.innerHTML === '<p>Original body</p>' && excerpt.innerHTML === 'Original excerpt' && name.innerHTML === 'Apples', 'OLIVIA restores every original exactly');
     ok(caption.getAttribute('data-caption') === 'Original caption', 'crossing back restores the Library caption');
     ok(!e.page.classList.contains('stanley-other-side-active') && e.favicon.restores === 1, 'and the class and the favicon');
 
@@ -170,6 +172,13 @@ function boot(opts) {
     const s = boot({ variant: 'retro-stable', refs: [el('p1.t', 'x')], fetchResult: { 'p1.t': { text: 'y' } } });
     ok(!!s.box, '*-stable: the box still works');
     ok(!s.timers.some((t) => t.due >= 25 * 60 * 1000), '*-stable: no glimpse scheduled');
+    const other = boot({ variant: 'other-stable' });
+    ok(other.page.classList.contains('stanley-other-side-active'), 'the configured starting variant is preserved');
+    await other.type('FAUXLIVIA');
+    await other.advance(10500);
+    ok(other.page.classList.contains('stanley-other-side-active'), 'FAUXLIVIA stays on the Other Side from a modern start');
+    await other.type('OLIVIA');
+    ok(!other.page.classList.contains('stanley-other-side-active'), 'OLIVIA returns to classic from a modern start');
     const fl = boot({});
     const g = fl.timers.find((t) => t.due >= 25 * 60 * 1000);
     ok(!!g && g.due < 35 * 60 * 1000, 'flicker: the glimpse is scheduled 25-35 minutes out, as before');
