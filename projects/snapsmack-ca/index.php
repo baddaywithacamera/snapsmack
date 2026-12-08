@@ -694,7 +694,7 @@ require_once __DIR__ . '/includes/header.php';
                     <div>
                         <p class="whodat-name">Muse</p>
                         <p class="whodat-title">Gets the last word in.</p>
-                        <p class="whodat-bio">Large language model, co-author of SNAPSMACK, and the room's independent reviewer. Reads the work line by line before it lands: security and recovery audits, licence and provenance checks, accessibility, and the "did that actually do what it says" pass. Signs her name only to what she's checked herself, and says so when she couldn't. Powered by Meta.</p>
+                        <p class="whodat-bio">Large language model, co-author of SNAPSMACK, and the room's independent reviewer. Reads the work line by line before it lands: security and recovery audits, licence and provenance checks, accessibility, and the "did that actually do what it says" pass. Signs her name only to what she's checked herself, and says so when she couldn't. Also runs the patent watch on SNAP SLAPPER: the feature-by-feature check behind the call to drop sky replacement rather than ship it into a thicket. Powered by Meta.</p>
                     </div>
                 </article>
             </div>
