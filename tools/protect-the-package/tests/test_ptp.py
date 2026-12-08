@@ -15,6 +15,8 @@ import sys
 import tempfile
 import unittest
 import zipfile
+from pathlib import Path
+from unittest.mock import patch
 
 from nacl.signing import SigningKey
 
@@ -41,6 +43,11 @@ from ptp_signing import (
 )
 from ptp_slh_dsa import PK_BYTES, SIG_BYTES, SK_BYTES, keygen_from_seeds, slh_sign, slh_verify
 
+_PIXELIX_FIXTURE = {
+    "pixelfed-api.php": b"<?php",
+    "core/gram-client-authoring.php": b"<?php",
+    "core/htaccess-template": b"pixelfed-api.php?route=api/v$1/$2\npixelfed-api.php?route=oauth/$1\n",
+}
 
 def _make_source_zip(path: str, files: dict[str, bytes], prefix: str = "snapsmack/") -> None:
     with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
@@ -51,6 +58,7 @@ def _make_source_zip(path: str, files: dict[str, bytes], prefix: str = "snapsmac
 class TestProtectThePackage(unittest.TestCase):
     def test_exclusions_force_includes_and_smackback_manifest(self) -> None:
         sample_files = {
+            **_PIXELIX_FIXTURE,
             "index.php": b"<?php\necho 'hi';\n// ===== SNAPSMACK EOF =====\n",
             "core/constants.php": (
                 b"<?php\n"
@@ -58,7 +66,6 @@ class TestProtectThePackage(unittest.TestCase):
                 b"define('SNAPSMACK_VERSION_SHORT', '0.7.1023D');\n"
                 b"// ===== SNAPSMACK EOF =====\n"
             ),
-            "core/htaccess-template": b"Deny from all\n",
             "protected_paths.json": b'["core/db.php"]',
             "assets/ASSET-INVENTORY.json": b"{}",
             "database/schema/snapsmack_canonical.sql": b"CREATE TABLE t (id INT);",
@@ -138,11 +145,93 @@ class TestProtectThePackage(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             src_zip = os.path.join(tmp, "src.zip")
             out_zip = os.path.join(tmp, "out.zip")
-            _make_source_zip(src_zip, {"core/random-evidence.png": b"\x89PNG"})
+            _make_source_zip(src_zip, {**_PIXELIX_FIXTURE, "core/random-evidence.png": b"\x89PNG"})
             res = package_release_from_source_zip(src_zip, out_zip, "v0.7.1023D")
             self.assertFalse(res.ok)
             self.assertIn("BUILD REFUSED", res.message)
             self.assertFalse(os.path.exists(out_zip))
+
+    def test_blog_preflight_requires_pixelix_files_and_routes(self) -> None:
+        for name in _PIXELIX_FIXTURE:
+            with self.subTest(missing=name), tempfile.TemporaryDirectory() as tmp:
+                files = {path: data for path, data in _PIXELIX_FIXTURE.items() if path != name}
+                source = os.path.join(tmp, "source.zip")
+                destination = os.path.join(tmp, "release.zip")
+                _make_source_zip(source, files)
+                result = package_release_from_source_zip(source, destination, "v0.7.1032D")
+                self.assertFalse(result.ok)
+                self.assertIn(name, result.message)
+                self.assertFalse(os.path.exists(destination))
+        with tempfile.TemporaryDirectory() as tmp:
+            source = os.path.join(tmp, "source.zip")
+            destination = os.path.join(tmp, "release.zip")
+            _make_source_zip(source, {**_PIXELIX_FIXTURE, "core/htaccess-template": b"wrong routes"})
+            result = package_release_from_source_zip(source, destination, "v0.7.1032D")
+            self.assertFalse(result.ok)
+            self.assertIn("API/OAuth routes", result.message)
+            self.assertTrue(package_release_from_source_zip(
+                source, destination, "v0.7.1032D", distribution="fedistructure",
+            ).ok)
+
+    def test_core_publication_draft_binds_schema_and_ledger_to_final_zip(self) -> None:
+        tag = "v0.7.1032D"
+        commit = "a" * 40
+        schema_path = "database/schema/snapsmack_canonical.sql"
+        schema = b"CREATE TABLE snap_posts (id INT);\n"
+        files = {
+            **_PIXELIX_FIXTURE,
+            "core/constants.php": (
+                b"<?php\ndefine('SNAPSMACK_VERSION', 'Alpha 0.7.1031D');\n"
+                b"define('SNAPSMACK_VERSION_SHORT', '0.7.1031D');\n"
+            ),
+            "index.php": b"<?php $db->query('SELECT id FROM snap_posts');",
+            "setup.php": b"<?php define('SETUP_RELEASE_PUBKEY', '" + b"a" * 64 + b"');",
+            schema_path: schema,
+        }
+        with tempfile.TemporaryDirectory() as tmp, patch(
+            "ptp_packager.resolve_git_commit", return_value=commit,
+        ), patch(
+            "ptp_packager.export_git_archive_zip",
+            side_effect=lambda _repo, _commit, source: _make_source_zip(source, files),
+        ):
+            destination = Path(tmp) / "release.zip"
+
+            def build(release_tag=tag):
+                version = release_tag[1:]
+                return build_release_from_git(
+                    tmp, release_tag, str(destination), stamp_version=(version, f"Alpha {version}"),
+                    codename="Sean's release", setup_public_key="B" * 64,
+                )
+
+            result = build()
+            self.assertTrue(result.ok, result.message)
+            zip_bytes = destination.read_bytes()
+            checksum = hashlib.sha256(zip_bytes).hexdigest()
+            with zipfile.ZipFile(destination) as archive:
+                central_version = archive.read("smack-central/sc-version.php")
+                self.assertIn(b"define('SC_VERSION',  '0.7.1032D');", central_version)
+                self.assertIn(b"define('SC_CODENAME', 'Sean\\'s release');", central_version)
+                self.assertIn(b"b" * 64, archive.read("setup.php"))
+                self.assertNotIn("smack-central/sc-version.php", json.loads(
+                    archive.read("smackback-manifest.json")
+                )["files"])
+                self.assertEqual(schema, archive.read(schema_path))
+            publication = Path(result.publication_dir)
+            self.assertEqual(schema, (publication / "snapsmack_canonical.sql").read_bytes())
+            draft = json.loads((publication / "release-publication-draft.json").read_bytes())
+            self.assertEqual(draft["release_identifier"]["0.7.1032D"], {
+                "track": "dev", "tag": tag, "source_commit": commit, "checksum_sha256": checksum,
+            })
+            self.assertEqual(draft["canonical_schema"]["checksum_sha256"], hashlib.sha256(schema).hexdigest())
+            files[schema_path] = b"CREATE TABLE snap_other (id INT);"
+            result = build("v0.7.1032")
+            self.assertFalse(result.ok)
+            self.assertIn("missing referenced tables: snap_posts", result.message)
+            self.assertEqual(zip_bytes, destination.read_bytes())
+            result = build()
+            self.assertTrue(result.ok, result.message)
+            draft = json.loads((Path(result.publication_dir) / "release-publication-draft.json").read_bytes())
+            self.assertEqual(draft["canonical_schema"]["missing"], ["snap_posts"])
 
     def test_evidence_helpers(self) -> None:
         self.assertTrue(sc_is_release_evidence_path("foo/bar-captures/a.txt"))

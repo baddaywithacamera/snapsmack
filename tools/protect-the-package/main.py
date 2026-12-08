@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -51,7 +52,6 @@ from ptp_keyring import default_keyring
 from ptp_packager import (
     build_release_from_git,
     list_git_tags,
-    resolve_git_commit,
 )
 from ptp_signing import (
     MultiAlgorithmSigner,
@@ -121,8 +121,13 @@ class ProtectThePackageWindow(QMainWindow):
         src_form.addRow("Distribution:", self.dist_combo)
 
         self.version_edit = QLineEdit()
-        self.version_edit.setPlaceholderText("Optional stamp (e.g. 0.7.1023D)")
+        self.version_edit.setPlaceholderText("Defaults to the release tag")
         src_form.addRow("Stamp Version:", self.version_edit)
+        self.version_full_edit = QLineEdit()
+        self.version_full_edit.setPlaceholderText("Defaults to Alpha and the version")
+        src_form.addRow("Version Full:", self.version_full_edit)
+        self.codename_edit = QLineEdit()
+        src_form.addRow("Codename:", self.codename_edit)
 
         out_row = QHBoxLayout()
         self.out_edit = QLineEdit(_DEFAULT_OUT)
@@ -232,38 +237,44 @@ class ProtectThePackageWindow(QMainWindow):
         dist = self.dist_combo.currentText()
         out_dir = self.out_edit.text().strip()
         stamp = self.version_edit.text().strip()
+        version_full = self.version_full_edit.text().strip()
+        codename = self.codename_edit.text().strip()
 
         if not os.path.isdir(repo) or not ref or not out_dir:
             QMessageBox.warning(self, APP_TITLE, "Repository, Git ref, and Output Dir are required.")
             return
 
-        try:
-            commit_sha = resolve_git_commit(repo, ref)
-        except Exception as exc:
-            self._log(f"ERROR: {exc}")
+        if not stamp and re.fullmatch(r"v\d+\.\d+\.\d+D?", ref):
+            stamp = ref[1:]
+        if version_full and not stamp:
+            QMessageBox.warning(self, APP_TITLE, "Provide a version when overriding Version Full.")
             return
-
-        safe_ref = "".join(c if c.isalnum() or c in "._-" else "-" for c in ref)
+        file_version = stamp or ref
+        safe_version = "".join(c if c.isalnum() or c in "._-" else "-" for c in file_version)
         prefix = "snapsmack-fedistructure-" if dist == "fedistructure" else "snapsmack-"
-        zip_path = os.path.join(out_dir, f"{prefix}{safe_ref}.zip")
-        stamp_tuple = (stamp, f"{stamp} ({commit_sha[:7]})") if stamp else None
+        zip_path = os.path.join(out_dir, f"{prefix}{safe_version}.zip")
+        version_full = version_full or (f"Alpha {stamp}" if stamp else ref)
+        stamp_tuple = (stamp, version_full) if stamp else None
 
-        self._log(f"Building {dist} package from {ref} ({commit_sha[:9]}) → {zip_path}")
+        self._log(f"Building {dist} package from {ref} → {zip_path}")
         res = build_release_from_git(
             repo,
             ref,
             zip_path,
             distribution=dist,
             stamp_version=stamp_tuple,
+            codename=codename,
         )
         if not res.ok:
             self._log(f"BUILD FAILED: {res.message}")
             return
 
         self._log(
-            f"OK: {res.message} | size={res.size_bytes} B | "
+            f"OK: {res.message} | source={res.source_commit[:9]} | size={res.size_bytes} B | "
             f"monitored={res.monitored_count} | sha256={res.checksum_sha256}"
         )
+        if res.publication_dir:
+            self._log(f"UNSIGNED publication draft → {res.publication_dir}")
 
         if self.sign_chk.isChecked():
             key_id = self.key_id_edit.text().strip()
@@ -276,11 +287,13 @@ class ProtectThePackageWindow(QMainWindow):
             try:
                 meta = DualReleaseMetadata(
                     version=stamp or ref,
-                    version_full=f"{stamp} ({commit_sha[:7]})" if stamp else ref,
-                    commit=commit_sha,
+                    version_full=version_full,
+                    commit=res.source_commit,
                     checksum_sha256=res.checksum_sha256,
                     download_size=res.size_bytes,
                     distribution=dist,
+                    track="dev" if stamp.upper().endswith("D") else "stable",
+                    codename=codename,
                 )
                 legacy_m, v2_env = build_dual_manifests(
                     meta,

@@ -91,6 +91,20 @@ _EVIDENCE_PATH_RE = re.compile(
     re.IGNORECASE,
 )
 _SCREENSHOT_EXT_RE = re.compile(r"\.(png|jpe?g|gif|webp|bmp|avif)$")
+_CANONICAL_SCHEMA = "database/schema/snapsmack_canonical.sql"
+_PIXELIX_FILES = ("pixelfed-api.php", "core/gram-client-authoring.php", "core/htaccess-template")
+_PIXELIX_ROUTES = (b"pixelfed-api.php?route=api/v$1/$2", b"pixelfed-api.php?route=oauth/$1")
+_SCHEMA_TABLE_RE = re.compile(
+    rb'CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[\x60"]?(snap_[a-z_]+)', re.I
+)
+_TABLE_REFERENCE_RE = re.compile(
+    rb'\b(?:FROM|JOIN|INTO|UPDATE|ALTER\s+TABLE|TRUNCATE(?:\s+TABLE)?|'
+    rb'CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?|DROP\s+TABLE(?:\s+IF\s+EXISTS)?)'
+    rb'\s+[\x60"]?(snap_[a-z_]+)', re.I
+)
+_SETUP_KEY_RE = re.compile(
+    rb"define\s*\(\s*'SETUP_RELEASE_PUBKEY'\s*,\s*'[0-9a-fA-F]{64}'\s*\)"
+)
 _VERSION_RE = re.compile(r"define\('SNAPSMACK_VERSION',\s*'[^']+'\)")
 _VERSION_SHORT_RE = re.compile(r"define\('SNAPSMACK_VERSION_SHORT',\s*'[^']+'\)")
 
@@ -140,6 +154,8 @@ class BuildResult:
     included_count: int = 0
     skipped_count: int = 0
     monitored_count: int = 0
+    source_commit: str = ""
+    publication_dir: Optional[str] = None
 
 
 def export_git_archive_zip(repo_path: str, git_ref: str, dest_zip: str, prefix: str = "snapsmack/") -> None:
@@ -222,6 +238,15 @@ def package_release_from_source_zip(
         with zipfile.ZipFile(src_zip_path, "r") as src, zipfile.ZipFile(
             zip_dest, "w", compression=zipfile.ZIP_DEFLATED
         ) as dst:
+            if distribution == "blog":
+                names = set(src.namelist())
+                for path in _PIXELIX_FILES:
+                    if prefix + path not in names:
+                        raise ValueError(f"Tagged source is missing required Pixelix runtime file: {path}")
+                routes = src.read(prefix + "core/htaccess-template")
+                if any(route not in routes for route in _PIXELIX_ROUTES):
+                    raise ValueError("Tagged htaccess template is missing required Pixelix API/OAuth routes.")
+
             for info in src.infolist():
                 name = info.filename
                 rel = name[len(prefix):] if (prefix and name.startswith(prefix)) else name
@@ -338,13 +363,22 @@ def package_release_from_source_zip(
     )
 
 
-def stamp_package_version(zip_path: str, version: str, version_full: str) -> tuple[bool, str]:
+def stamp_package_version(
+    zip_path: str,
+    version: str,
+    version_full: str,
+    *,
+    codename: Optional[str] = None,
+    setup_public_key: Optional[str] = None,
+) -> tuple[bool, str]:
     """
     Port of sc_stamp_package_version() from smack-central/sc-release.php.
 
     Updates core/constants.php SNAPSMACK_VERSION / SNAPSMACK_VERSION_SHORT and
     synchronizes smackback-manifest.json with the exact modified bytes.
     """
+    if setup_public_key is not None and re.fullmatch(r"[0-9a-fA-F]{64}", setup_public_key) is None:
+        return False, "Setup public key must contain 64 hexadecimal characters."
     if not os.path.isfile(zip_path):
         return False, "Package zip not found for version stamping."
 
@@ -355,7 +389,8 @@ def stamp_package_version(zip_path: str, version: str, version_full: str) -> tup
         except KeyError:
             return False, "Package version inputs or SMACKBACK manifest are missing."
         entries = [(info, zin.read(info)) for info in zin.infolist()
-                   if info.filename not in ("core/constants.php", "smackback-manifest.json")]
+                   if info.filename not in ("core/constants.php", "smackback-manifest.json")
+                   and (codename is None or info.filename != "smack-central/sc-version.php")]
 
     constants_text = constants_bytes.decode("utf-8")
     manifest = json.loads(manifest_bytes.decode("utf-8"))
@@ -363,11 +398,11 @@ def stamp_package_version(zip_path: str, version: str, version_full: str) -> tup
         return False, "SMACKBACK manifest is malformed."
 
     stamped_text = _VERSION_RE.sub(
-        f"define('SNAPSMACK_VERSION', '{_addslashes_php(version_full)}')",
+        lambda _: f"define('SNAPSMACK_VERSION', '{_addslashes_php(version_full)}')",
         constants_text,
     )
     stamped_text = _VERSION_SHORT_RE.sub(
-        f"define('SNAPSMACK_VERSION_SHORT', '{_addslashes_php(version)}')",
+        lambda _: f"define('SNAPSMACK_VERSION_SHORT', '{_addslashes_php(version)}')",
         stamped_text,
     )
     stamped_bytes = stamped_text.encode("utf-8")
@@ -381,11 +416,70 @@ def stamp_package_version(zip_path: str, version: str, version_full: str) -> tup
     tmp_path = zip_path + ".stamp.tmp"
     with zipfile.ZipFile(tmp_path, "w", compression=zipfile.ZIP_DEFLATED) as zout:
         for info, data in entries:
+            if info.filename == "setup.php" and setup_public_key is not None:
+                public_key = setup_public_key.lower()
+                data = _SETUP_KEY_RE.sub(f"define('SETUP_RELEASE_PUBKEY', '{public_key}')".encode("ascii"), data)
             zout.writestr(info, data)
         zout.writestr("core/constants.php", stamped_bytes)
         zout.writestr("smackback-manifest.json", json.dumps(manifest, indent=4))
+        if codename is not None:
+            zout.writestr("smack-central/sc-version.php", (
+                "<?php\n/**\n * SMACK CENTRAL - Version constants\n *\n"
+                " * Auto-patched at build time by sc-release.php.\n"
+                " *\n * SNAPSMACK_EOF_HEADER\n"
+                " *     // ===== SNAPSMACK EOF =====\n */\n\n"
+                f"define('SC_VERSION',  '{_addslashes_php(version)}');\n"
+                f"define('SC_CODENAME', '{_addslashes_php(codename)}');\n"
+                "// ===== SNAPSMACK EOF =====\n"
+            ).encode("utf-8"))
     os.replace(tmp_path, zip_path)
     return True, f"Package stamped {version}"
+
+
+def _publication_files(zip_path: Path, tag: str, version: str, result: BuildResult) -> tuple[bytes, dict]:
+    """Prepare unsigned publication inputs from the final core ZIP."""
+    with zipfile.ZipFile(zip_path) as archive:
+        try:
+            schema = archive.read(_CANONICAL_SCHEMA)
+        except KeyError as exc:
+            raise ValueError("Canonical schema is missing from the core ZIP.") from exc
+        schema_tables = {name.lower() for name in _SCHEMA_TABLE_RE.findall(schema)}
+        if not schema_tables:
+            raise ValueError("Canonical schema contains no SnapSmack table definitions.")
+        referenced_tables = set()
+        for entry in archive.namelist():
+            if entry.endswith(".php") and not any(
+                directory in entry for directory in ("smack-central/", "vendor/", "node_modules/")
+            ):
+                referenced_tables.update(
+                    name.lower() for name in _TABLE_REFERENCE_RE.findall(archive.read(entry))
+                )
+
+    track = "dev" if version.upper().endswith("D") else "stable"
+    missing = [name.decode("ascii") for name in sorted(referenced_tables - schema_tables)]
+    # Central blocks stable builds on this audit and permits dev builds.
+    if missing and track == "stable":
+        raise ValueError(f"Canonical schema is missing referenced tables: {', '.join(missing)}")
+
+    return schema, {
+        "status": "unsigned-draft",
+        "release_identifier": {
+            version: {
+                "track": track,
+                "tag": tag,
+                "source_commit": result.source_commit,
+                "checksum_sha256": result.checksum_sha256,
+            },
+        },
+        "download_size": result.size_bytes,
+        "canonical_schema": {
+            "filename": "snapsmack_canonical.sql",
+            "checksum_sha256": hashlib.sha256(schema).hexdigest(),
+            "schema_count": len(schema_tables),
+            "ref_count": len(referenced_tables),
+            "missing": missing,
+        },
+    }
 
 
 def build_release_from_git(
@@ -396,30 +490,63 @@ def build_release_from_git(
     distribution: str = "blog",
     include_files: Optional[Iterable[str]] = None,
     stamp_version: Optional[tuple[str, str]] = None,
+    codename: str = "",
+    setup_public_key: Optional[str] = None,
 ) -> BuildResult:
-    """Resolve git_ref to its exact commit SHA, export it, and run sc-release packaging."""
-    commit_sha = resolve_git_commit(repo_path, git_ref)
-    with tempfile.TemporaryDirectory(prefix="ptp_src_") as tmp_dir:
-        src_zip = os.path.join(tmp_dir, "src.zip")
-        export_git_archive_zip(repo_path, commit_sha, src_zip)
-        res = package_release_from_source_zip(
-            src_zip,
-            zip_dest,
-            git_ref,
-            distribution=distribution,
-            include_files=include_files,
-        )
-        if not res.ok:
-            return res
-        if stamp_version is not None:
-            ok, msg = stamp_package_version(zip_dest, stamp_version[0], stamp_version[1])
-            if not ok:
-                if os.path.exists(zip_dest):
-                    os.unlink(zip_dest)
-                return BuildResult(ok=False, message=msg)
-            res.checksum_sha256 = sha256_file(zip_dest)
-            res.size_bytes = os.path.getsize(zip_dest)
-        return res
+    """Build from one resolved commit and stage publication inputs before exposing the ZIP."""
+    output = Path(zip_dest).absolute()
+    try:
+        files = tuple(include_files) if include_files is not None else ()
+        commit_sha = resolve_git_commit(repo_path, git_ref)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="ptp_build_", dir=output.parent) as tmp_dir:
+            staged = Path(tmp_dir)
+            src_zip = staged / "source.zip"
+            package = staged / "release.zip"
+            export_git_archive_zip(repo_path, commit_sha, str(src_zip))
+            result = package_release_from_source_zip(
+                str(src_zip), str(package), git_ref,
+                distribution=distribution, include_files=files,
+            )
+            if not result.ok:
+                return result
+            result.source_commit = commit_sha
+
+            if stamp_version is not None:
+                version, version_full = stamp_version
+                ok, message = stamp_package_version(
+                    str(package), version, version_full,
+                    codename=codename if distribution == "blog" else None,
+                    setup_public_key=setup_public_key if distribution == "blog" else None,
+                )
+                if not ok:
+                    return BuildResult(ok=False, message=message)
+                result.checksum_sha256 = sha256_file(str(package))
+                result.size_bytes = package.stat().st_size
+
+                if distribution == "blog" and not files:
+                    schema, metadata = _publication_files(package, git_ref, version, result)
+                    publication = staged / "publication"
+                    publication.mkdir()
+                    (publication / "snapsmack_canonical.sql").write_bytes(schema)
+                    (publication / "release-publication-draft.json").write_text(
+                        json.dumps(metadata, indent=4) + "\n", encoding="utf-8"
+                    )
+                    # A prior build's sidecars must never be mistaken for this ZIP's.
+                    destination = output.with_name(f"{output.name}.{result.checksum_sha256}.publication")
+                    try:
+                        publication.rename(destination)
+                    except OSError:
+                        for artifact in publication.iterdir():
+                            if artifact.read_bytes() != (destination / artifact.name).read_bytes():
+                                raise ValueError(f"Publication draft is inconsistent: {destination}") from None
+                    result.publication_dir = str(destination)
+
+            os.replace(package, output)
+            result.zip_path = zip_dest
+            return result
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError, zipfile.BadZipFile) as exc:
+        return BuildResult(ok=False, message=str(exc))
 
 
 def sha256_file(path: str) -> str:
