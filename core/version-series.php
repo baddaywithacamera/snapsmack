@@ -173,9 +173,9 @@ function snap_version_parts(string $version): ?array
  * a time, as snap_version_step_problem() below already says for the CLI.
  *
  * NARROWER THAN snap_version_step_problem() ON PURPOSE. That rule also refuses
- * anything at 0.8 or above, and PHOTOGRAM 2.0.34, SLICKR 1.0.52, SHOW N TELL
- * 1.2.16 and NEW HORIZON 1.3.48 are all published there today. Whether those
- * may keep publishing is Sean's decision, not this gate's, so this checks only
+ * anything at 1.0 or above (the series gate, which the web packager now runs
+ * separately before this one -- 1033D, PM room 15233; it said 0.8 until
+ * then). This rule stays out of the series question, so this checks only
  * the step: with the SAME epoch and the SAME major.minor as the published
  * entry, the patch must be exactly one more and the build letter unchanged. A
  * change of epoch or series is a re-baseline; the epoch comparison already
