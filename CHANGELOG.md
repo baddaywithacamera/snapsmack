@@ -15,6 +15,8 @@
 
 - Align API Keys form fields and use the standard device action buttons. (SS-1860)
 - Restore the site’s default home-page image size and use the rotated cover for square thumbnails when available.
+- Clear the September favicon when returning to the classic side on sites without a favicon. (SS-1854)
+- Record the admin inline-style count and require at least 50 fewer per development release starting with 1033D.
 - Package STANLEY 0.7.13 only after publishing 1032D and running Smack Central Update.
 
 ## 0.7.1031D — opened
