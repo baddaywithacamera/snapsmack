@@ -26,6 +26,7 @@ return [
     'assets/js/ss-engine-carousel-edit.js' => ['signals' => ['html-sink'], 'reviewer' => 'SECAUDIT-059', 'review' => 'Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution.'],
     'assets/js/ss-engine-carousel-view.js' => ['signals' => ['html-sink'], 'reviewer' => 'SECAUDIT-059', 'review' => 'Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution.'],
     'assets/js/ss-engine-columns.js' => ['signals' => ['network'], 'reviewer' => 'SECAUDIT-059', 'review' => 'Reviewed same-origin public pagination requests; normal public CSP restricts connections to same-origin.'],
+    'assets/js/ss-engine-feed-rollback.js' => ['signals' => ['network'], 'reviewer' => 'SS-1846', 'review' => 'Same-origin GET to ?format=json&pg=rollback only when rollback_enabled is 1 and motion is allowed; updates tile img/anchor attributes and creates fixed img/div reel nodes without innerHTML sinks.'],
     'assets/js/ss-engine-masonry.js' => ['signals' => ['network'], 'reviewer' => 'SECAUDIT-059', 'review' => 'Reviewed same-origin public pagination requests; normal public CSP restricts connections to same-origin.'],
     // 1015D THE OTHER SIDE. Renamed from ss-engine-other-side.js (which raised
     // no signal); the glimpse code moved unchanged, the crossover is new.

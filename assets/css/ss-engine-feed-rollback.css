@@ -1,0 +1,46 @@
+/**
+ * SNAPSMACK - Feed Rollback Styles
+ *
+ * Purpose: Visual slot-reel tumble and staggered settle styles for the
+ * GRAMOFSMACK Feed Rollback engine (ss-engine-feed-rollback.js).
+ *
+ * SNAPSMACK_EOF_HEADER
+ *     /* ===== SNAPSMACK EOF ===== */
+ * Last non-empty line of this file MUST match the line above.
+ * Missing or different = truncated/corrupted. Restore before saving.
+ */
+
+.ss-rollback-reel-host {
+    position: relative !important;
+    overflow: hidden !important;
+}
+
+.ss-rollback-reel-strip {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    pointer-events: none;
+    z-index: 4;
+    will-change: transform;
+    transform: translateY(0%);
+}
+
+.ss-rollback-reel-strip--rolling {
+    transition: transform 640ms cubic-bezier(0.18, 0.88, 0.28, 1.04);
+}
+
+.ss-rollback-reel-frame {
+    flex: 0 0 100%;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ss-rollback-reel-strip--rolling {
+        transition: none !important;
+    }
+}
+/* ===== SNAPSMACK EOF ===== */

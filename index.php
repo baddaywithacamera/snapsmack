@@ -816,6 +816,44 @@ try {
             exit;
         }
 
+        // ── Feed Rollback random older-photo candidates (SS-1846) ─────────
+        if (($_GET['format'] ?? '') === 'json' && ($_GET['pg'] ?? '') === 'rollback') {
+            header('Content-Type: application/json; charset=utf-8');
+            header('Cache-Control: no-store');
+            header('X-Content-Type-Options: nosniff');
+            if (($settings['rollback_enabled'] ?? '0') !== '1') {
+                echo json_encode(['enabled' => false, 'items' => []]);
+                exit;
+            }
+            $_rb_cutoff = isset($_GET['cutoff']) && is_numeric($_GET['cutoff'])
+                ? max(1, min(120, (int)$_GET['cutoff']))
+                : max(1, min(120, (int)($settings['rollback_cutoff_months'] ?? 2)));
+            $_rb_excl = array_filter(explode(',', (string)($_GET['exclude'] ?? '')));
+            $_rb_repo = new SnapPublicRepository($pdo);
+            $_rb_rows = $_rb_repo->rollbackCandidates($_rb_cutoff, $_rb_excl, 12);
+            $_rb_items = [];
+            foreach ($_rb_rows as $_rb_r) {
+                $_rb_thumb_rel = (string)($_rb_r['img_thumb_aspect'] ?: $_rb_r['img_thumb_square'] ?: $_rb_r['img_file']);
+                if ($_rb_thumb_rel === '') continue;
+                $_rb_slug = (string)($_rb_r['img_slug'] ?: $_rb_r['post_slug']);
+                $_rb_title = (string)($_rb_r['img_title'] ?: $_rb_r['title']);
+                $_rb_items[] = [
+                    'slug'        => $_rb_slug,
+                    'url'         => snap_route_url('photo', ['slug' => $_rb_slug]),
+                    'thumb'       => BASE_URL . ltrim($_rb_thumb_rel, '/'),
+                    'title'       => $_rb_title,
+                    'alt'         => (string)($_rb_r['img_alt'] ?: $_rb_title),
+                    'is_carousel' => ((int)($_rb_r['image_count'] ?? 1)) > 1,
+                    'image_count' => (int)($_rb_r['image_count'] ?? 1),
+                ];
+            }
+            echo json_encode([
+                'enabled' => true,
+                'items'   => $_rb_items,
+            ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
         // COUNT THE VISIT. Every snapsmack_log_hit() call in this file sits
         // BELOW the strict branch, and the strict branch exits -- so from the
         // day a site was converted it recorded no views at all. Its traffic
