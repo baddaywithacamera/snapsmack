@@ -18,9 +18,9 @@
  * 1015D): every 25-35 minutes on a *-flicker variant, swap at 120 ms, back
  * at 980 ms, visual only (room 12200 default 2), never under reduced motion.
  *
- * THE CROSSOVER (rooms 11615, 11981, 12206): Shift+Ctrl+F opens a box.
- * FAUXLIVIA starts fetching the page's alternates at once and crosses about
- * ten seconds later, so nothing visibly loads; it stays crossed until OLIVIA
+ * THE CROSSOVER (rooms 11615, 12206, 14862): Shift+Ctrl+F opens a box.
+ * FAUXLIVIA starts fetching the page's alternates at once and crosses two seconds later or
+ * once the alternates are ready, whichever is later; it stays crossed until OLIVIA
  * or the visitor leaves the page (each page starts normal). A reference with
  * no alternate keeps its original. If the fetch fails, it crosses visually.
  * Nothing is fetched at page load, and the page itself holds only keys.
@@ -119,11 +119,11 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
 
     // --- THE CROSSOVER ---------------------------------------------------------
     const refPattern = /^[spicalgmx][a-z0-9_-]{1,64}\.[a-z]$/;
-    const preloadMs = 10 * 1000;
+    const preloadMs = 2 * 1000;
     const originals = new Map();
     const originalCaptions = new Map();
     let restoreCrossFavicon = function () {};
-    // Bumped by OLIVIA so a crossover still waiting out its ten seconds is
+    // Bumped by OLIVIA so a crossover still waiting out the preload window is
     // called off rather than landing after the visitor changed their mind.
     let crossToken = 0;
 
@@ -213,7 +213,7 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
 
     function crossBack() {
         if (crossing && !crossed) {
-            // OLIVIA during the ten-second wait: call the crossover off.
+            // OLIVIA during the preload window: call the crossover off.
             crossToken++;
             crossing = false;
             setOtherSide(false);
