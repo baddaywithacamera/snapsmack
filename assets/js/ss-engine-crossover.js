@@ -123,6 +123,8 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
     const originals = new Map();
     const originalCaptions = new Map();
     let restoreCrossFavicon = function () {};
+    let manualSnapTimer = null;
+    let manualClearTimer = null;
     // Bumped by OLIVIA so a crossover still waiting out the preload window is
     // called off rather than landing after the visitor changed their mind.
     let crossToken = 0;
@@ -184,6 +186,33 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
         document.dispatchEvent(new Event('snapsmack:crossover:updated'));
     }
 
+    function playManualBoundary() {
+        if (reducedMotion) return;
+
+        window.clearTimeout(manualSnapTimer);
+        window.clearTimeout(manualClearTimer);
+        page.classList.remove('stanley-reality-snap');
+        body.classList.remove('stanley-reality-snap');
+        page.classList.add('stanley-reality-manual', 'stanley-reality-tear');
+        body.classList.add('stanley-reality-manual', 'stanley-reality-tear');
+
+        manualSnapTimer = window.setTimeout(function () {
+            page.classList.remove('stanley-reality-tear');
+            body.classList.remove('stanley-reality-tear');
+            page.classList.add('stanley-reality-snap');
+            body.classList.add('stanley-reality-snap');
+        }, 120);
+        manualClearTimer = window.setTimeout(function () {
+            page.classList.remove('stanley-reality-snap', 'stanley-reality-manual');
+            body.classList.remove('stanley-reality-snap', 'stanley-reality-manual');
+        }, 300);
+    }
+
+    function returnToClassic() {
+        if (currentIsOther) playManualBoundary();
+        setOtherSide(false);
+    }
+
     function crossOver() {
         if (crossed || crossing) return;
         crossing = true;
@@ -194,17 +223,10 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
             if (token !== crossToken) return;
             window.setTimeout(function () {
                 if (token !== crossToken) return;
-                if (!reducedMotion) {
-                    page.classList.add('stanley-reality-tear');
-                    body.classList.add('stanley-reality-tear');
-                }
+                playManualBoundary();
                 setOtherSide(true);
                 applyAlternates(alternates);
                 restoreCrossFavicon = showObserverFavicon();
-                window.setTimeout(function () {
-                    page.classList.remove('stanley-reality-tear');
-                    body.classList.remove('stanley-reality-tear');
-                }, 980);
                 crossing = false;
                 crossed = true;
             }, Math.max(0, preloadMs - (Date.now() - started)));
@@ -216,12 +238,12 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
             // OLIVIA during the preload window: call the crossover off.
             crossToken++;
             crossing = false;
-            setOtherSide(false);
+            returnToClassic();
             schedule();
             return;
         }
         if (!crossed) {
-            setOtherSide(false);
+            returnToClassic();
             return;
         }
         originals.forEach(function (html, el) { el.innerHTML = html; });
@@ -232,7 +254,7 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
         });
         originalCaptions.clear();
         document.dispatchEvent(new Event('snapsmack:crossover:updated'));
-        setOtherSide(false);
+        returnToClassic();
         restoreCrossFavicon();
         restoreCrossFavicon = function () {};
         crossed = false;

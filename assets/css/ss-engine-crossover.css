@@ -26,4 +26,32 @@
     font: inherit;
     letter-spacing: .08em;
 }
+/* One visible tear and one settling frame on each manual boundary. */
+@media (prefers-reduced-motion: no-preference) {
+    body.stanley.stanley-reality-manual.stanley-reality-tear #stanley-page {
+        filter: contrast(1.26) saturate(.58);
+        transform: translateX(-10px);
+    }
+
+    body.stanley.stanley-reality-manual.stanley-reality-tear #stanley-page::before {
+        content: none;
+    }
+
+    body.stanley.stanley-reality-manual.stanley-reality-tear::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 2147483000;
+        pointer-events: none;
+        background: linear-gradient(to bottom,
+            transparent 45%, rgba(9, 26, 39, .64) 45%, rgba(9, 26, 39, .64) 49%,
+            rgba(180, 230, 247, .8) 49%, rgba(180, 230, 247, .8) 50%, transparent 50%);
+        mix-blend-mode: normal;
+    }
+
+    body.stanley.stanley-reality-manual.stanley-reality-snap #stanley-page {
+        transform: translateX(6px);
+    }
+}
+
 /* ===== SNAPSMACK EOF ===== */
