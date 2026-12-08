@@ -12,7 +12,9 @@
  * 75vh rule are checked on the files that ship. Cases: square chosen with a
  * square thumbnail; square chosen without one (falls back to today's image,
  * uncapped); full chosen; no owner choice (the manifest default, square); a
- * skin that declares no option (unchanged full image).
+ * skin that declares no option, and the diary (today's image, mode 'original',
+ * uncapped); a rotated cover (its rendition's rotated square, or the rotated
+ * image when there is none).
  *
  * Run: php -d extension=pdo_sqlite tests/stanley-home-page-image-regression.php
  */
