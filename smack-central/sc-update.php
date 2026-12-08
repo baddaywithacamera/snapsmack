@@ -318,6 +318,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'pull'
         $authority_files = [
             'core/skin-security-policy.php',
             'core/manifest-inventory.php',
+            'core/version-series.php', // Keep the Skin Packager version gate in sync.
             'assets/ASSET-INVENTORY.json',
         ];
         $authority_root = dirname(__DIR__);
