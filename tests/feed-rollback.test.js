@@ -34,7 +34,7 @@ function makeFakeTimers() {
     };
 }
 
-function makeFakeTile(slug, className = 'tg-tile', trigramId = '') {
+function makeFakeTile(slug, className = 'tg-tile', trigramId = '', rect = { top: 100, bottom: 300 }) {
     const imgAttrs = { src: `/img/${slug}.jpg`, alt: `Title ${slug}` };
     const aAttrs = { href: `/photo/${slug}`, title: `Title ${slug}` };
     const children = [];
@@ -62,6 +62,8 @@ function makeFakeTile(slug, className = 'tg-tile', trigramId = '') {
         className,
         classList: { contains: (c) => className.split(/\s+/).includes(c) },
         getAttribute: (k) => (k === 'data-trigram-id' ? trigramId : null),
+        getBoundingClientRect: () => ({ top: rect.top, bottom: rect.bottom }),
+        _rect: rect,
         querySelector: (sel) => (sel === 'a' ? anchor : sel === 'img' ? img : null),
         _anchor: anchor,
         _img: img
@@ -248,5 +250,112 @@ test('rolls in 3 older photos, holds 30s, chunks originals back, and repeats eve
     // 5-minute (300,000 ms) repeat fires next cycle
     await timers.advanceBy(300000);
     assert.equal(fetchCount, 2);
+    ctrl.destroy();
+});
+
+test('destroy() cancels in-flight reel timers so mid-reel teardown does not mutate tiles', async () => {
+    const timers = makeFakeTimers();
+    const win = {
+        setTimeout: timers.setTimeout,
+        clearTimeout: timers.clearTimeout,
+        matchMedia: () => ({ matches: false })
+    };
+    const tiles = [makeFakeTile('v1'), makeFakeTile('v2'), makeFakeTile('v3')];
+    const ctrl = rollback.createController({
+        window: win,
+        document: makeFakeDoc(tiles, false),
+        config: { enabled: true, cutoffMonths: 2, endpoint: '/?format=json&pg=rollback' },
+        fetchCandidates: async () => ({
+            items: [
+                { slug: 'o1', url: '/photo/o1', thumb: '/img/o1.jpg', title: 'O1' },
+                { slug: 'o2', url: '/photo/o2', thumb: '/img/o2.jpg', title: 'O2' },
+                { slug: 'o3', url: '/photo/o3', thumb: '/img/o3.jpg', title: 'O3' }
+            ]
+        })
+    });
+    ctrl.start();
+    // Advance mid-reel (after reel 1 starts at 5000ms, before 640ms settle at 5640ms)
+    await timers.advanceBy(5200);
+    ctrl.destroy();
+    await timers.advanceBy(5000);
+    assert.deepEqual(tiles.map((t) => t._img.getAttribute('src')), ['/img/v1.jpg', '/img/v2.jpg', '/img/v3.jpg']);
+});
+
+test('offscreenMode animate (Option A default) plays roll-back animation even when scrolled off-screen', async () => {
+    const timers = makeFakeTimers();
+    const winListeners = {};
+    const win = {
+        innerHeight: 900,
+        setTimeout: timers.setTimeout,
+        clearTimeout: timers.clearTimeout,
+        matchMedia: () => ({ matches: false }),
+        addEventListener: (ev, fn) => { (winListeners[ev] ||= []).push(fn); },
+        removeEventListener: (ev, fn) => {
+            if (winListeners[ev]) winListeners[ev] = winListeners[ev].filter((f) => f !== fn);
+        }
+    };
+    const tiles = [makeFakeTile('v1'), makeFakeTile('v2'), makeFakeTile('v3')];
+    const doc = makeFakeDoc(tiles, false);
+    const ctrl = rollback.createController({
+        window: win,
+        document: doc,
+        config: { enabled: true, cutoffMonths: 2, offscreenMode: 'animate', endpoint: '/?format=json&pg=rollback' },
+        fetchCandidates: async () => ({
+            items: [
+                { slug: 'o1', url: '/photo/o1', thumb: '/img/o1.jpg', title: 'O1' },
+                { slug: 'o2', url: '/photo/o2', thumb: '/img/o2.jpg', title: 'O2' },
+                { slug: 'o3', url: '/photo/o3', thumb: '/img/o3.jpg', title: 'O3' }
+            ]
+        })
+    });
+    ctrl.start();
+    await timers.advanceBy(6500);
+    // Scroll all 3 tiles off-screen during hold
+    for (const t of tiles) { t._rect.top = -400; t._rect.bottom = -100; }
+    // At +10s into hold, Option A still holds older photos until 30s hold expires
+    await timers.advanceBy(10000);
+    assert.deepEqual(tiles.map((t) => t._img.getAttribute('src')).sort(), ['/img/o1.jpg', '/img/o2.jpg', '/img/o3.jpg']);
+    // After remaining hold + roll-back animation, originals return
+    await timers.advanceBy(22000);
+    assert.deepEqual(tiles.map((t) => t._img.getAttribute('src')), ['/img/v1.jpg', '/img/v2.jpg', '/img/v3.jpg']);
+    ctrl.destroy();
+});
+
+test('offscreenMode silent (Option B) restores originals immediately when scrolled off-screen during hold', async () => {
+    const timers = makeFakeTimers();
+    const winListeners = {};
+    const win = {
+        innerHeight: 900,
+        setTimeout: timers.setTimeout,
+        clearTimeout: timers.clearTimeout,
+        matchMedia: () => ({ matches: false }),
+        addEventListener: (ev, fn) => { (winListeners[ev] ||= []).push(fn); },
+        removeEventListener: (ev, fn) => {
+            if (winListeners[ev]) winListeners[ev] = winListeners[ev].filter((f) => f !== fn);
+        }
+    };
+    const tiles = [makeFakeTile('v1'), makeFakeTile('v2'), makeFakeTile('v3')];
+    const doc = makeFakeDoc(tiles, false);
+    const ctrl = rollback.createController({
+        window: win,
+        document: doc,
+        config: { enabled: true, cutoffMonths: 2, offscreenMode: 'silent', endpoint: '/?format=json&pg=rollback' },
+        fetchCandidates: async () => ({
+            items: [
+                { slug: 'o1', url: '/photo/o1', thumb: '/img/o1.jpg', title: 'O1' },
+                { slug: 'o2', url: '/photo/o2', thumb: '/img/o2.jpg', title: 'O2' },
+                { slug: 'o3', url: '/photo/o3', thumb: '/img/o3.jpg', title: 'O3' }
+            ]
+        })
+    });
+    ctrl.start();
+    await timers.advanceBy(6500);
+    assert.deepEqual(tiles.map((t) => t._img.getAttribute('src')).sort(), ['/img/o1.jpg', '/img/o2.jpg', '/img/o3.jpg']);
+
+    // Scroll all 3 tiles off-screen and dispatch scroll — silently restores immediately without waiting 30s
+    for (const t of tiles) { t._rect.top = -400; t._rect.bottom = -100; }
+    for (const fn of (winListeners.scroll || [])) fn();
+    assert.deepEqual(tiles.map((t) => t._img.getAttribute('src')), ['/img/v1.jpg', '/img/v2.jpg', '/img/v3.jpg']);
+    assert.equal(tiles.every((t) => t._anchor.children.length === 0), true);
     ctrl.destroy();
 });

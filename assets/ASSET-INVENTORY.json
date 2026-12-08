@@ -91,7 +91,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "loaded by the CMS where needed",
-            "family": "Admin & tool scripts (smack-*) \u2014 the CMS back office",
+            "family": "Admin & tool scripts (smack-*) — the CMS back office",
             "vendor": false,
             "requires": [],
             "purpose": "2FA setup page JS Handles the \"Copy All Codes\" button on the recovery codes section of smack-2fa.php."
@@ -117,7 +117,7 @@
                 "review": "Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution."
             },
             "enable": "loaded by the CMS where needed",
-            "family": "Admin & tool scripts (smack-*) \u2014 the CMS back office",
+            "family": "Admin & tool scripts (smack-*) — the CMS back office",
             "vendor": false,
             "requires": [],
             "purpose": "SMACK THAT APP UP composer client behaviour."
@@ -133,8 +133,7 @@
                 "smack-post-long.php",
                 "smack-settings.php",
                 "smack-skin.php",
-                "core/asset-security-reviews.php",
-                "core/signature-contract.php"
+                "core/asset-security-reviews.php"
             ],
             "security_signals": [
                 "html-sink"
@@ -147,7 +146,7 @@
                 "review": "Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution."
             },
             "enable": "loaded by the CMS where needed",
-            "family": "Admin & tool scripts (smack-*) \u2014 the CMS back office",
+            "family": "Admin & tool scripts (smack-*) — the CMS back office",
             "vendor": false,
             "requires": [],
             "purpose": "Asset Picker Visual media library picker shared between the static-page hero field (smack-pages.php) and the shortcode toolbar image button."
@@ -164,7 +163,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "loaded by the CMS where needed",
-            "family": "Admin & tool scripts (smack-*) \u2014 the CMS back office",
+            "family": "Admin & tool scripts (smack-*) — the CMS back office",
             "vendor": false,
             "requires": [],
             "purpose": "Show the custom field for the selected footer slot mode."
@@ -181,7 +180,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "loaded by the CMS where needed",
-            "family": "Admin & tool scripts (smack-*) \u2014 the CMS back office",
+            "family": "Admin & tool scripts (smack-*) — the CMS back office",
             "vendor": false,
             "requires": [],
             "purpose": "Login page tab switcher Handles the tab strip on login.php and smack-2fa-verify.php."
@@ -209,7 +208,7 @@
                 "review": "Reviewed authenticated CMS/admin calls; admin CSP restricts connections to same-origin. Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution."
             },
             "enable": "loaded by the CMS where needed",
-            "family": "Admin & tool scripts (smack-*) \u2014 the CMS back office",
+            "family": "Admin & tool scripts (smack-*) — the CMS back office",
             "vendor": false,
             "requires": [],
             "purpose": "Longform Gallery pickers Drives two controls on smack-post-long.php, both sourcing POST images from the Media Gallery (snap_images) via the smack-gallery.php?ajax=1 endpoint: 1."
@@ -241,7 +240,7 @@
                 "review": "Reviewed authenticated CMS/admin calls; admin CSP restricts connections to same-origin. Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution."
             },
             "enable": "loaded by the CMS where needed",
-            "family": "Admin & tool scripts (smack-*) \u2014 the CMS back office",
+            "family": "Admin & tool scripts (smack-*) — the CMS back office",
             "vendor": false,
             "requires": [],
             "purpose": "Visual controls for inline image shortcodes in the longform editor."
@@ -269,7 +268,7 @@
                 "review": "The editor calls the same-origin authenticated mosaic admin endpoint. Generated preview markup uses numeric positions and dimensions and escapes interpolated filenames, titles and attribute values."
             },
             "enable": "loaded by the CMS where needed",
-            "family": "Admin & tool scripts (smack-*) \u2014 the CMS back office",
+            "family": "Admin & tool scripts (smack-*) — the CMS back office",
             "vendor": false,
             "requires": [
                 "ss-engine-mosaic.js",
@@ -285,8 +284,7 @@
             "registry_handle": "asset:admin:smack-mosaics-list",
             "legacy_handle": null,
             "callers": [
-                "smack-mosaics.php",
-                "core/asset-security-reviews.php"
+                "smack-mosaics.php"
             ],
             "security_signals": [
                 "network"
@@ -299,7 +297,7 @@
                 "review": "Moved unchanged from an inline script in smack-mosaics.php (SS-1824). One same-origin XMLHttpRequest POST to smack-mosaics.php (action=delete_mosaic) after the owner confirms; admin page only, CSRF handled by ss-engine-admin-csrf.js as before. No HTML sink, no remote URL."
             },
             "enable": "loaded by the CMS where needed",
-            "family": "Admin & tool scripts (smack-*) \u2014 the CMS back office",
+            "family": "Admin & tool scripts (smack-*) — the CMS back office",
             "vendor": false,
             "requires": [],
             "purpose": "Delete a mosaic from the Mosaics list (smack-mosaics.php)."
@@ -316,7 +314,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "loaded by the CMS where needed",
-            "family": "Admin & tool scripts (smack-*) \u2014 the CMS back office",
+            "family": "Admin & tool scripts (smack-*) — the CMS back office",
             "vendor": false,
             "requires": [],
             "purpose": "Passphrase Generator Generates memorable 6-word passphrases."
@@ -344,7 +342,7 @@
                 "review": "MOVED, not new: the 333-line inline script from smack-post-long.php (agreed-rules row #9f449e2a, SS-1041), byte for byte except its four PHP echoes, which now arrive as data-* attributes on the script tag (post id via (int) cast and parseInt, a 1/0 slug flag, BASE_URL via htmlspecialchars). NETWORK: XMLHttpRequest to same-origin admin endpoints only (smack-post-long.php ajax=bucket and save_bucket, the mosaic list); unchanged by the move. HTML-SINK, 7 innerHTML writes, all present before the move: five are literal markup or numeric ids (the mosaic link post id is an integer); the bucket strip and grid interpolate BASE plus the stored image path and the image name, the name through the file own esc(). PRE-EXISTING AND NOT CHANGED BY THIS MOVE, recorded so it is not mistaken for new: the mosaic list writes m.title into innerHTML unescaped and uses inline onclick/onmouseover handlers. The title is the admin own mosaic title from a same-origin admin endpoint. Room 11628/11630 additions add no sink: data-drag-id carries a numeric id, the dragstart handler writes text/plain to the drag, and ssLongformBucketIds returns a copy of an integer array. Room 11656 adds ssLongformBucketAdd: it takes an integer id plus a name and thumbnail path from the same-origin Gallery picker and hands them to the existing bucket strip, where the name goes through esc() and the path is prefixed with BASE exactly as for a bucket loaded from the server; it adds no new sink."
             },
             "enable": "loaded by the CMS where needed",
-            "family": "Admin & tool scripts (smack-*) \u2014 the CMS back office",
+            "family": "Admin & tool scripts (smack-*) — the CMS back office",
             "vendor": false,
             "requires": [],
             "purpose": "Longform post editor (smack-post-long.php) Slug auto-generation, the mosaic insert modal, and the post's BUCKET panel."
@@ -365,7 +363,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "loaded by the CMS where needed",
-            "family": "Admin & tool scripts (smack-*) \u2014 the CMS back office",
+            "family": "Admin & tool scripts (smack-*) — the CMS back office",
             "vendor": false,
             "requires": [],
             "purpose": "Starts a paragraph on Enter in CMS post prose fields."
@@ -382,7 +380,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "loaded by the CMS where needed",
-            "family": "Admin & tool scripts (smack-*) \u2014 the CMS back office",
+            "family": "Admin & tool scripts (smack-*) — the CMS back office",
             "vendor": false,
             "requires": [],
             "purpose": "Schedule a Prompt (admin helper) Two small conveniences on the PHOTO CHALLENGE admin's SCHEDULE A PROMPT panel: 1."
@@ -399,7 +397,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "loaded by the CMS where needed",
-            "family": "Admin & tool scripts (smack-*) \u2014 the CMS back office",
+            "family": "Admin & tool scripts (smack-*) — the CMS back office",
             "vendor": false,
             "requires": [],
             "purpose": "Select all / none for the hub Push It page's CHOOSE BLOGS list."
@@ -413,13 +411,12 @@
             "callers": [
                 "offline.php",
                 "core/admin-footer.php",
-                "core/meta.php",
-                "core/public-config.php"
+                "core/meta.php"
             ],
             "security_signals": [],
             "security_review": null,
             "enable": "loaded by the CMS where needed",
-            "family": "Admin & tool scripts (smack-*) \u2014 the CMS back office",
+            "family": "Admin & tool scripts (smack-*) — the CMS back office",
             "vendor": false,
             "requires": [],
             "purpose": "SMACK THAT APP UP service-worker registration."
@@ -462,10 +459,10 @@
             "security_signals": [],
             "security_review": null,
             "enable": "loaded by the CMS where needed",
-            "family": "Admin & tool scripts (smack-*) \u2014 the CMS back office",
+            "family": "Admin & tool scripts (smack-*) — the CMS back office",
             "vendor": false,
             "requires": [],
-            "purpose": "SMACK CENTRAL \u2014 Forum JS Shared utilities for sc-forum.php: emoji insertion, the role-change guard, and inline install name editing."
+            "purpose": "SMACK CENTRAL — Forum JS Shared utilities for sc-forum.php: emoji insertion, the role-change guard, and inline install name editing."
         },
         {
             "file": "assets/js/smack-shortcodes-copy.js",
@@ -479,7 +476,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "loaded by the CMS where needed",
-            "family": "Admin & tool scripts (smack-*) \u2014 the CMS back office",
+            "family": "Admin & tool scripts (smack-*) — the CMS back office",
             "vendor": false,
             "requires": [],
             "purpose": "Copy buttons on the Smackcodes reference page (smack-shortcodes.php)."
@@ -505,7 +502,7 @@
                 "review": "Reviewed extraction from the authenticated Skin Gallery. The inert JSON transfer hex-escapes tags. Inputs remain the existing local and configured registry skin metadata. The modal HTML sinks are unchanged by this move."
             },
             "enable": "loaded by the CMS where needed",
-            "family": "Admin & tool scripts (smack-*) \u2014 the CMS back office",
+            "family": "Admin & tool scripts (smack-*) — the CMS back office",
             "vendor": false,
             "requires": [],
             "purpose": "Skin gallery details and screenshot lightbox on the authenticated admin page."
@@ -560,7 +557,7 @@
             "registry_handle": "asset:public:ss-config-bootstrap",
             "legacy_handle": null,
             "callers": [
-                "core/public-config.php",
+                "core/meta.php",
                 "tools/_build/render-engine-fixtures.php"
             ],
             "security_signals": [],
@@ -584,7 +581,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [
                 "ss-engine-organized-mayhem.js"
@@ -614,7 +611,7 @@
                 "review": "Reviewed authenticated CMS/admin calls; admin CSP restricts connections to same-origin."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Admin CSRF AJAX Hook Reads the per-session CSRF token from the <meta name=\"csrf-token\"> tag emitted by core/admin-header.php and auto-attaches it as an X-CSRF-Token header to every POST request mad..."
@@ -646,7 +643,7 @@
                 "review": "Reviewed authenticated CMS/admin calls; admin CSP restricts connections to same-origin."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Admin UI Engine Handles admin-side interface: custom multiselect dropdowns, label management, registry filtering, file upload handling, EXIF preflight, and form submission."
@@ -678,7 +675,7 @@
                 "review": "Reviewed authenticated CMS/admin calls; admin CSP restricts connections to same-origin. Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "AI metadata enrichment (single-pull model) ONE AI call per image fills every field."
@@ -706,7 +703,7 @@
                 "review": "Reviewed authenticated CMS/admin calls; admin CSP restricts connections to same-origin. Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "AI Writing Assistant Engine Powers the SP/GR and AI ASSIST buttons in the post editor."
@@ -718,17 +715,15 @@
             "registry_handle": "asset:public:ss-engine-alfred-archive",
             "legacy_handle": "smack-alfred-archive",
             "callers": [
-                "skins/alfred/manifest.json",
                 "skins/telegram/manifest.json",
                 "skins/tilez/manifest.json",
-                "alfred",
                 "telegram",
                 "tilez"
             ],
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "ALFRED archive gallery lightbox engine Powers the ALFRED (SMACKTALK) ARCHIVE view: a grid of individual published photographs (snap_images) that open in a full-screen lightbox navigable across the ..."
@@ -752,7 +747,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Alfred skin mobile navigation toggle v1.0.0 Wires the .nav-toggle hamburger button to show/hide .mobile-navigation."
@@ -769,7 +764,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Archive Cascade Reveal Engine On an archive / hashtag page, the grid of photographs reveals in a quick ordered wave -- top-to-bottom, left-to-right -- instead of appearing all at once, so a freshly..."
@@ -790,7 +785,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Archive Filter Engine Unified taxonomy filter panel for the public archive page."
@@ -803,16 +798,14 @@
             "legacy_handle": "smack-archive-grid-switch",
             "callers": [
                 "skins/50-shades-of-noah-grey/manifest.json",
-                "skins/new-horizon/manifest.json",
                 "skins/onyx/manifest.json",
                 "50-shades-of-noah-grey",
-                "new-horizon",
                 "onyx"
             ],
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Archive Grid Switch (responder) Shows/hides the two archive grids (#browse-grid = thumbnails, #justified-grid = masonry) in response to the [T]/[M] toggle."
@@ -848,7 +841,7 @@
                 "review": "Reviewed CMS-facing calls; normal public CSP restricts connections to same-origin."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Archive Layout Toggle Engine (0.7.79) Intercepts clicks on the [Thumbs] and [Masonry] segmented buttons in the archive header so they switch layouts in-place (no full-page reload, no visible blip),..."
@@ -875,7 +868,7 @@
                 "review": "Reviewed CMS-facing calls; normal public CSP restricts connections to same-origin."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "AURORA Background Curtains (Layer 1) Canvas-rendered northern-lights curtains, ported from the canonical prototype (_spec/aurora-prototype.html)."
@@ -895,7 +888,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Grid-family Tile Border Wave (Layer 2, shared engine) Conic-gradient ring border, ported from _spec/aurora-prototype.html."
@@ -930,7 +923,7 @@
                 "review": "Reviewed CMS-facing calls; normal public CSP restricts connections to same-origin. Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Archive Calendar Engine Archive-integrated sliding calendar panel."
@@ -956,7 +949,7 @@
                 "review": "Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "SnapSmack Carousel Edit Engine Manages the image strip UI on smack-edit-carousel.php."
@@ -999,7 +992,7 @@
                 "review": "Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Carousel View Controller Initialises SnapSlider on the single-post carousel view and updates the EXIF panel when slides change."
@@ -1017,7 +1010,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Chaplin Overlay Controller + Film Engine Init Loaded via manifest (smack-chaplin-overlay)."
@@ -1038,7 +1031,6 @@
                 "skins/50-shades-of-noah-grey/manifest.json",
                 "skins/chaplin/manifest.json",
                 "skins/impact-printer/manifest.json",
-                "skins/new-horizon/manifest.json",
                 "skins/onyx/manifest.json",
                 "skins/rational-geo/manifest.json",
                 "skins/scroll/manifest.json",
@@ -1048,7 +1040,6 @@
                 "50-shades-of-noah-grey",
                 "chaplin",
                 "impact-printer",
-                "new-horizon",
                 "onyx",
                 "rational-geo",
                 "scroll",
@@ -1066,7 +1057,7 @@
                 "review": "Reviewed same-origin public pagination requests; normal public CSP restricts connections to same-origin."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "SS-COLUMNS: fixed-column photo wall."
@@ -1082,7 +1073,6 @@
                 "core/consent-runtime.php",
                 "core/footer-scripts.php",
                 "core/meta.php",
-                "core/public-config.php",
                 "core/public-runtime.php",
                 "tools/_build/render-engine-fixtures.php",
                 "50-shades-of-noah-grey",
@@ -1121,7 +1111,7 @@
                 "review": "Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Hotkey Engine Keyboard navigation and shortcuts."
@@ -1182,12 +1172,12 @@
                 "review": "Reviewed CMS-facing calls; normal public CSP restricts connections to same-origin. Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [
                 "ss-community.css"
             ],
-            "purpose": "Community Engine Handles all client-side behaviour for the community system: - Like button toggle (AJAX, optimistic UI) \u2014 both inline bar and floating dock - Reaction picker open/close and reacti..."
+            "purpose": "Community Engine Handles all client-side behaviour for the community system: - Like button toggle (AJAX, optimistic UI) — both inline bar and floating dock - Reaction picker open/close and reacti..."
         },
         {
             "file": "assets/js/ss-engine-config.js",
@@ -1196,12 +1186,12 @@
             "registry_handle": "asset:public:ss-engine-config",
             "legacy_handle": null,
             "callers": [
-                "core/public-config.php"
+                "core/meta.php"
             ],
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Public engine configuration loader."
@@ -1222,7 +1212,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Storage Consent Engine Manages user consent for browser storage (localStorage, sessionStorage) under EU ePrivacy Directive / GDPR."
@@ -1251,7 +1241,7 @@
                 "review": "Reviewed CMS-facing calls; normal public CSP restricts connections to same-origin."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Contact Form Engine Progressive enhancement for the [snapsmack_contact] shortcode form."
@@ -1271,7 +1261,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Countdown Engine A tiny, dependency-free live countdown."
@@ -1300,7 +1290,7 @@
                 "review": "Only same-origin crossover requests after the visitor triggers the switch, in batches of up to 200 references. The endpoint checks the active manifest, owner switch and public visibility. Only body fields receive server-rendered HTML. Original markup comes from the page itself. Library captions update a plain data-caption attribute consumed through textContent by the lightbox. They never update image URLs or alt text."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "THE OTHER SIDE crossover engine Purpose: crosses a dual-reality skin over to its other side -- the random sub-second glimpse, and the FAUXLIVIA crossover that also swaps the page's words for their ..."
@@ -1317,7 +1307,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Cross-Post Engine Form validation and image picker interaction for the multisite cross-post page."
@@ -1335,7 +1325,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Favicon engine Purpose: swap the page's favicon for another image and put the original back."
@@ -1365,7 +1355,7 @@
                 "review": "Reviewed authenticated CMS/admin calls; admin CSP restricts connections to same-origin. Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Featured Image Picker Engine Shared modal picker used by smack-albums.php and smack-collections.php."
@@ -1383,7 +1373,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "FEDIVERSE admin page engine One job: live-preview the fediverse address as the handle is typed."
@@ -1417,7 +1407,7 @@
                 "review": "Same-origin GET to ?format=json&pg=rollback only when rollback_enabled is 1 and motion is allowed; updates tile img/anchor attributes and creates fixed img/div reel nodes without innerHTML sinks."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Feed Rollback Engine (SS-1846) Enable: skin manifest require_scripts (\"smack-feed-rollback\") + rollback_enabled = \"1\" Family: gramofsmack Purpose: Periodically tumbles three eligible visible feed t..."
@@ -1435,7 +1425,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Chaplin Film Engine Silent-era effects that live BEHIND or ON the image frame, never on top: 1."
@@ -1452,7 +1442,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Browser Fingerprint Engine Passively collects browser signals and derives a stable 64-character SHA-256 fingerprint."
@@ -1470,7 +1460,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Flag Wave Engine Full-viewport waving-flag background."
@@ -1487,7 +1477,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Font Preview Engine Handles live font previews on the skin admin panel."
@@ -1541,7 +1531,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Footer Controller Manages animated footer panes: info, comments, and help."
@@ -1559,7 +1549,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "FULL MONTY adaptive atmosphere."
@@ -1587,7 +1577,7 @@
                 "review": "Reviewed authenticated CMS/admin calls; admin CSP restricts connections to same-origin. Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Media Gallery Engine AJAX-driven image grid with lazy loading, search, filtering, bulk operations, rubber-band selection, and quick-edit panel."
@@ -1615,7 +1605,7 @@
                 "review": "Reviewed CMS-facing calls; normal public CSP restricts connections to same-origin. Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "GAME ON sliding-puzzle engine"
@@ -1646,7 +1636,7 @@
                 "review": "HTML-SINK: five innerHTML writes (:17, :45, :161, :389, :446), every one a CONSTANT STRING with no interpolation of any kind -- chrome for the fullscreen button, the panel shell, the viewer shell, the search form and the about link. Nothing from the page, the URL or the network reaches any of them. NETWORK: two fetches (:81, :181), both passing mode same-origin, which makes a cross-origin response unreadable whatever the URL. Every caller origin-checks first as well: the pagination click path tests link.origin !== location.origin (:153), the search path tests url.origin (:429), and the About link is only built when aboutUrl.origin matches (:439). Responses are parsed with DOMParser into a DETACHED document, never executed, and script/iframe/object/embed nodes are removed before the fragment is inserted with replaceChildren (:87-88, :186-187). What it fetches is this CMS own rendered pages. The layering is the right way round: the origin test is the policy, same-origin mode is the enforcement, and the node strip is the containment."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "GLIDE Engine. A kinetic photo wall whose rows drag and slide along a chosen axis (horizontal, vertical or diagonal), with pointer-drag plus momentum, and it honours prefers-reduced-motion."
@@ -1674,7 +1664,7 @@
                 "review": "Reviewed authenticated CMS/admin calls; admin CSP restricts connections to same-origin. Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "GramOfSmack Post Composer engine Drop zone, large live-preview strip (each 1:1 tile renders as it will publish), drag-reorder, per-image styling, XHR upload."
@@ -1701,7 +1691,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Floating Search Dock engine Drives the bottom-left magnifier dock (core/gram-search-dock.php): - Desktop: CSS :hover expands the box; clicking the magnifier with text submits, clicking empty focuse..."
@@ -1739,7 +1729,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Grid-family avatar lightbox (shared engine) Prefix-derived from the skin's #<prefix>-modal-overlay (always rendered in skin-footer alongside the lightbox)."
@@ -1784,7 +1774,7 @@
                 "review": "Reviewed CMS-facing calls; normal public CSP restricts connections to same-origin. Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Grid-family Post Modal (shared engine) Prefix-derived from #<prefix>-modal-overlay."
@@ -1810,10 +1800,10 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
-            "purpose": "Grid-family Sticky Nav (shared engine) Prefix-derived: works for any Grid-family skin (au-, tg-, \u2026) with no fork."
+            "purpose": "Grid-family Sticky Nav (shared engine) Prefix-derived: works for any Grid-family skin (au-, tg-, …) with no fork."
         },
         {
             "file": "assets/js/ss-engine-heuristic.js",
@@ -1828,7 +1818,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "HEURISTIC logic memory centre and infomatic engine One background canvas, one temporary overlay at a time."
@@ -1896,7 +1886,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Image Fade Load Engine Gracefully fades in images as they load, preventing layout jumps and font resets on pages where image dimensions aren't predetermined."
@@ -1914,7 +1904,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "JIVE TURKEY tile-border engine (Layer 2): INSIDE COLOUR RING, WIDTH-PULSE"
@@ -1941,7 +1931,7 @@
                 "review": "Reviewed CMS-facing calls; normal public CSP restricts connections to same-origin."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "JIVE TURKEY background engine (Layer 1) The 70s background for the GRAMOFSMACK JIVE TURKEY skin."
@@ -1963,7 +1953,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Justified Grid Engine Wrapper for fjGallery (Flickr's justified gallery library)."
@@ -1975,7 +1965,6 @@
             "registry_handle": "asset:public:ss-engine-lazyload",
             "legacy_handle": "smack-lazyload",
             "callers": [
-                "core/public-config.php",
                 "skins/glide/manifest.json",
                 "skins/rational-geo/manifest.json",
                 "skins/scroll/manifest.json",
@@ -1992,7 +1981,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Lazy Loading Engine Progressive image loading via IntersectionObserver."
@@ -2062,7 +2051,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Lightbox Engine (navigable gallery) Full-screen image viewer with fade-in overlay and PREV/NEXT navigation across every lightboxable image in scope."
@@ -2090,7 +2079,7 @@
                 "review": "Reviewed authenticated CMS/admin calls; admin CSP restricts connections to same-origin. Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Light Table Engine () Handles desktop detection, left-rail slide-in, accordion expand/collapse, fjGallery grid, multi-select, drag-and-drop, drop handlers, visual feedback, membership badges, colle..."
@@ -2107,7 +2096,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Longform cover pan/zoom cropper Drives the COVER FRAMING widget on smack-post-long.php."
@@ -2133,7 +2122,7 @@
                 "review": "Reviewed same-origin public pagination requests; normal public CSP restricts connections to same-origin."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Asymmetric Masonry Wall."
@@ -2150,7 +2139,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Masthead cover position / zoom editor Drives the Slickr masthead cover editor in smack-masthead.php: drag the cover to pan (object-position), slide to zoom (transform scale), live WYSIWYG."
@@ -2176,7 +2165,7 @@
                 "review": "Reviewed authenticated CMS/admin calls; admin CSP restricts connections to same-origin."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Media Library engine Drives smack-media.php: AJAX upload + progress, asset swap, shortcode builder/copy, and the per-asset global BORDER controls (width 0-10px + hex colour)."
@@ -2202,7 +2191,7 @@
                 "review": "Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "SnapSmack admin drag-and-drop menu builder."
@@ -2229,7 +2218,7 @@
                 "review": "Reviewed CMS-facing calls; normal public CSP restricts connections to same-origin."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Incremental MOSAIC block feed."
@@ -2255,7 +2244,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Mosaic Layout Engine Renders inline image mosaics from [mosaic:ID] shortcodes."
@@ -2273,7 +2262,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "SnapSmack public navigation dropdown engine."
@@ -2291,7 +2280,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Shared keyboard disclosure for URL-less public navigation folders."
@@ -2303,13 +2292,12 @@
             "registry_handle": "asset:public:ss-engine-next-item",
             "legacy_handle": "smack-next-item",
             "callers": [
-                "core/skin-pages.php",
-                "skins/stanley/manifest.json"
+                "core/skin-pages.php"
             ],
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "NEXT ITEM (SS-1788) Each click of a button shows the next line of a list in a box, looping in order."
@@ -2342,7 +2330,7 @@
                 "review": "Reviewed CMS-facing calls; normal public CSP restricts connections to same-origin."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Organized Mayhem Tabletop Background FX Engine (spec: _spec/organized-mayhem-spec-v0.1.docx)."
@@ -2367,7 +2355,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Center Overlay Controller Shared overlay engine for skins that use the HTBS-style center-expand info/comments panel (Galleria, Hip to be Square)."
@@ -2384,10 +2372,10 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
-            "purpose": "Page HTML Import (admin editor helper) Loads a local .html file straight into the page-content textarea, entirely client-side (FileReader \u2014 nothing is uploaded, no server round-trip, no stored file)."
+            "purpose": "Page HTML Import (admin editor helper) Loads a local .html file straight into the page-content textarea, entirely client-side (FileReader — nothing is uploaded, no server round-trip, no stored file)."
         },
         {
             "file": "assets/js/ss-engine-photo-editor.js",
@@ -2414,7 +2402,7 @@
                 "review": "Reviewed authenticated CMS/admin calls; admin CSP restricts connections to same-origin. Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Photo Editor Engine Canvas-based non-destructive image editor launched from smack-edit.php."
@@ -2443,7 +2431,7 @@
                 "review": "Reviewed CMS-facing calls; normal public CSP restricts connections to same-origin. Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Photogram Feed Engine Infinite-scroll for the Photogram landing feed grid."
@@ -2458,7 +2446,6 @@
                 "process-comment.php",
                 "core/asset-security-reviews.php",
                 "core/consent-runtime.php",
-                "core/public-runtime.php",
                 "skins/photogram/manifest.json",
                 "photogram"
             ],
@@ -2475,7 +2462,7 @@
                 "review": "Reviewed CMS-facing calls; normal public CSP restricts connections to same-origin. Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Photogram Engine Handles all Photogram-specific interactions: - Lightbox: tap to open, swipe-down or tap backdrop to dismiss - Comments bottom sheet (open, close, drag-to-dismiss) - Like button tog..."
@@ -2520,7 +2507,7 @@
                 "review": "Reviewed CMS-facing calls; normal public CSP restricts connections to same-origin."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Progressive Reveal (shared \"grow-as-you-scroll\" engine) One engine for both photo-stream layouts."
@@ -2538,7 +2525,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Public help modal (0.7.80) F1 (or click the footer \"?\" link) opens a modal listing exactly the keyboard shortcuts and controls available on the current page."
@@ -2555,7 +2542,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "SMACKTHEMUP public sharing helpers."
@@ -2571,12 +2558,10 @@
                 "core/50-shades-page-component.php",
                 "core/asset-security-reviews.php",
                 "core/meta.php",
-                "core/public-runtime.php",
                 "core/skin-render-helpers.php",
                 "skins/50-shades-of-noah-grey/manifest.json",
                 "skins/chaplin/manifest.json",
                 "skins/impact-printer/manifest.json",
-                "skins/new-horizon/manifest.json",
                 "skins/scroll/manifest.json",
                 "skins/slickr/manifest.json",
                 "skins/telegram/manifest.json",
@@ -2584,7 +2569,6 @@
                 "50-shades-of-noah-grey",
                 "chaplin",
                 "impact-printer",
-                "new-horizon",
                 "scroll",
                 "slickr",
                 "telegram",
@@ -2603,7 +2587,7 @@
                 "review": "Reviewed CMS-facing calls; normal public CSP restricts connections to same-origin. Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "SS-ROWS: justified-row photo wall."
@@ -2620,10 +2604,10 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
-            "purpose": "Scan Align Posting-interface tool (spec: _spec/instant-camera-spec-v0.2.docx \u00a74)."
+            "purpose": "Scan Align Posting-interface tool (spec: _spec/instant-camera-spec-v0.2.docx §4)."
         },
         {
             "file": "assets/js/ss-engine-scan-upload.js",
@@ -2648,7 +2632,7 @@
                 "review": "Reviewed authenticated CMS/admin calls; admin CSP restricts connections to same-origin. Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Instant Camera scan-upload UX"
@@ -2674,10 +2658,10 @@
                 "review": "Reviewed CMS-facing calls; normal public CSP restricts connections to same-origin."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
-            "purpose": "Scroll Time engine () Measures ENGAGED active dwell time on GRAMOFSMACK landing feeds and SMACKONEOUT archive pages \u2014 the read for visitors who browse tiles without clicking through."
+            "purpose": "Scroll Time engine () Measures ENGAGED active dwell time on GRAMOFSMACK landing feeds and SMACKONEOUT archive pages — the read for visitors who browse tiles without clicking through."
         },
         {
             "file": "assets/js/ss-engine-sidebar.js",
@@ -2691,7 +2675,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Sidebar Accordion Engine Pure accordion behaviour for the admin sidebar navigation."
@@ -2719,7 +2703,7 @@
                 "review": "Reviewed authenticated CMS/admin calls; admin CSP restricts connections to same-origin. Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Panorama Slicer engine Drives smack-slicer.php: mode selector (Triptych / Cover Slices), source drop, orientation toggle, draggable cut bars, live canvas previews (mirroring the GD slicer's centre-..."
@@ -2757,7 +2741,7 @@
                 "review": "Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "SnapSmack Gallery Slider Engine A lightweight, dependency-free horizontal gallery slider component."
@@ -2774,7 +2758,7 @@
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Social Profile Dock Engine 1."
@@ -2786,13 +2770,13 @@
             "registry_handle": "asset:public:ss-engine-sticky-header",
             "legacy_handle": null,
             "callers": [
-                "core/public-config.php",
+                "core/footer-scripts.php",
                 "core/sticky-header.php"
             ],
             "security_signals": [],
             "security_review": null,
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Sticky Header Engine Auto-detects the site header and pins it to the top on scroll."
@@ -2805,12 +2789,10 @@
             "legacy_handle": "smack-tag-infinite",
             "callers": [
                 "core/asset-security-reviews.php",
-                "core/galleria-page-component.php",
                 "core/skin-render-helpers.php",
                 "skins/alfred/manifest.json",
                 "skins/aurora/manifest.json",
                 "skins/comrade/manifest.json",
-                "skins/galleria/manifest.json",
                 "skins/game-on/manifest.json",
                 "skins/glide/manifest.json",
                 "skins/heuristic/manifest.json",
@@ -2828,7 +2810,6 @@
                 "alfred",
                 "aurora",
                 "comrade",
-                "galleria",
                 "game-on",
                 "glide",
                 "heuristic",
@@ -2857,7 +2838,7 @@
                 "review": "Reviewed CMS-facing calls; normal public CSP restricts connections to same-origin. Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Hashtag Infinite Scroll (shared engine) Lazily appends the next page of tag results as the reader nears the bottom of a hashtag page."
@@ -2894,7 +2875,7 @@
                 "review": "REMOTE-URL, and this is the one that matters: the engine sends an OUTBOUND REQUEST OFF-SITE from every public page. new Image().src to https://snapsmack.ca/releases/thomas-ping.php (:52-54), carrying a 32-hex uid, a type flag and a first-session flag. It counts how often the hidden bear is found. The uid comes from core/thomas-uid.php and is a random per-install value, never the site URL or name, and the regex at :44-45 strips it to 32 hex characters before use, so nothing else can ride in it. No page content, no visitor identifier and no site identity leave the browser. It is an img GET, which the public CSP img-src allows. ACCEPTED, with the point recorded plainly: this is telemetry to the vendor from every reader page on the fleet, it is the only asset in the library that ISSUES an off-site request, and whether a photoblog phones home at all is an owner decision rather than a code one. Four other assets carry the remote-url signal without making a request -- fjGallery, shortcode-toolbar, smack-qr and ss-pixel -- where the match is a licence or header citation, a placeholder, or a data: URI; each is reviewed separately as making no remote request. The distinction is deliberate: the signal finds candidate strings, the review decides which of them actually reach the network, and only this one does. HTML-SINK: three innerHTML writes. Two are entirely literal markup (:138 the dedication panel, :191 the caption). The third (:95) interpolates baseUrl, derived from this engine own script src via scripts[i].src.replace (:87-90) -- a same-origin URL the document already loaded, not page content and not user input; anybody able to set that src already has script execution. ALSO READ, no signal raised: sessionStorage ss_thomas (:48-49) holds the literal string 1 and nothing else, marking whether this session already found the bear so a repeat is not double-counted. No identifier, no user content, wrapped in try/catch."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Thomas the Bear Engine Easter egg: Ctrl+Shift+Y spawns dancing bears on the page."
@@ -2924,7 +2905,7 @@
                 "review": "Reviewed the single call: a root-relative same-origin POST to /process-like.php carrying only an integer id, which is the endpoint and spelling the community dock already uses. IT ALSO SENDS A CSRF TOKEN WHEN THE PAGE CARRIES ONE, AND THAT BUYS NOTHING TODAY: process-like.php does not validate a token (the dock posts without one either). Saying the request carries a token, with no note that nothing checks it, reads as a protection that does not exist -- Muse flagged exactly that wording. The gap is pre-existing and is filed as SS-1385; this engine adds no new hole, because it is the same endpoint, the same table and the same rate limit. No DOM construction at all -- the engine toggles classes and ARIA attributes on markup the CMS rendered, so there is no html sink. Public CSP restricts connections to same-origin."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "TILE LIKE (SS-1323) A heart inside a photograph's tile."
@@ -2952,7 +2933,7 @@
                 "review": "Reviewed authenticated CMS/admin calls; admin CSP restricts connections to same-origin. Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Update Manager Modal XHR-driven update modal."
@@ -2968,11 +2949,11 @@
             ],
             "security_signals": [],
             "security_review": null,
-            "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "enable": "loaded by core/admin-header.php on every admin page",
+            "family": "Admin engines",
             "vendor": false,
             "requires": [],
-            "purpose": "Upload scale-down (SS-1151) Sean, 5 December 2026: uploads to SNAPSMACK are for display, 4000 px on the long side, 16 MP at most; \"scale down."
+            "purpose": "Upload scale-down (SS-1151) Offers a scale-down to 4000 px on the long side, in the browser, for any photo over the display limits chosen or dropped on an admin page, before upload; keeps JPEG EXIF and ICC. No network requests of its own."
         },
         {
             "file": "assets/js/ss-engine-wall.js",
@@ -2997,7 +2978,7 @@
                 "review": "Reviewed CMS-facing calls; normal public CSP restricts connections to same-origin. Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution."
             },
             "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "family": "Skin engines (ss-engine-*) — public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
             "purpose": "Wall Engine Physics-driven horizontal gallery wall."
@@ -3091,7 +3072,7 @@
             "family": "Shared front-end helpers (ss-*)",
             "vendor": false,
             "requires": [],
-            "purpose": "SNAPSMACK \u2014 FEDIVERSE : Standalone Pixelfed-compatible client () ORIGINAL code."
+            "purpose": "SNAPSMACK — FEDIVERSE : Standalone Pixelfed-compatible client () ORIGINAL code."
         },
         {
             "file": "assets/js/ss-pixelfed-client.js",
@@ -3426,7 +3407,7 @@
                 "review": "Reviewed presentation-state visibility rules only; CSS is not used as an authorization boundary."
             },
             "requires": [],
-            "purpose": "SNAPSMACK \u2014 Multi-Column Layout Shortcode: [columns=N] ..."
+            "purpose": "SNAPSMACK — Multi-Column Layout Shortcode: [columns=N] ..."
         },
         {
             "file": "assets/css/fjGallery.css",
@@ -3460,7 +3441,6 @@
                 "core/meta.php",
                 "core/public-runtime.php",
                 "core/skin-presentation.php",
-                "core/skin-render-helpers.php",
                 "skins/impact-printer/manifest.json",
                 "skins/true-grit/manifest.json",
                 "tools/_build/render-geometry-fixtures.php",
@@ -3615,8 +3595,7 @@
             "registry_handle": "asset:public:public-download-overlay",
             "legacy_handle": null,
             "callers": [
-                "core/footer-scripts.php",
-                "core/public-runtime.php"
+                "core/footer-scripts.php"
             ],
             "security_signals": [],
             "security_review": null,
@@ -3784,7 +3763,7 @@
             "security_signals": [],
             "security_review": null,
             "requires": [],
-            "purpose": "SNAPSMACK ===== \u2014 52 PICKUP interaction layer base styles."
+            "purpose": "SNAPSMACK ===== — 52 PICKUP interaction layer base styles."
         },
         {
             "file": "assets/css/ss-engine-ai-enrichment.css",
@@ -3824,7 +3803,7 @@
                 "smack-help.php",
                 "core/archive-controls.php",
                 "core/asset-security-reviews.php",
-                "core/public-config.php",
+                "core/meta.php",
                 "core/public-runtime.php",
                 "skins/50-shades-of-noah-grey/manifest.json",
                 "skins/new-horizon/manifest.json",
@@ -3935,7 +3914,6 @@
             "registry_handle": "asset:public:ss-engine-crossover",
             "legacy_handle": "smack-crossover:css",
             "callers": [
-                "core/alternates.php",
                 "skins/stanley/manifest.json",
                 "stanley"
             ],
@@ -4036,7 +4014,7 @@
                 "review": "Reviewed presentation-state visibility rules only; CSS is not used as an authorization boundary."
             },
             "requires": [],
-            "purpose": "GAME ON engine styles \u2014 the living fifteen-puzzle field, the playable modal, and the scoreboard."
+            "purpose": "GAME ON engine styles — the living fifteen-puzzle field, the playable modal, and the scoreboard."
         },
         {
             "file": "assets/css/ss-engine-glitch.css",
@@ -4139,7 +4117,6 @@
                 "eatmeclaude.php",
                 "smack-mosaics.php",
                 "core/admin-content-preview.php",
-                "core/asset-security-reviews.php",
                 "core/meta.php",
                 "core/public-runtime.php",
                 "skins/alfred/manifest.json",
@@ -4189,11 +4166,9 @@
             "callers": [
                 "smack-mosaics.php",
                 "core/meta.php",
-                "core/public-runtime.php",
                 "50-shades-of-noah-grey",
                 "chaplin",
                 "impact-printer",
-                "new-horizon",
                 "scroll",
                 "slickr",
                 "telegram",
@@ -4280,7 +4255,7 @@
             "legacy_handle": null,
             "callers": [
                 "core/asset-security-reviews.php",
-                "core/public-config.php"
+                "core/footer-scripts.php"
             ],
             "security_signals": [
                 "concealment"
@@ -4347,7 +4322,7 @@
             "security_signals": [],
             "security_review": null,
             "requires": [],
-            "purpose": "FRAME TOKENS \u2014 the GRAMOFSMACK per-photograph frame, without CSS in PHP -------------------------------------------------------------------------- The owner picks a photograph's inset, border thi..."
+            "purpose": "FRAME TOKENS — the GRAMOFSMACK per-photograph frame, without CSS in PHP -------------------------------------------------------------------------- The owner picks a photograph's inset, border thi..."
         },
         {
             "file": "assets/css/ss-gram-pwa-composer.css",
@@ -4393,7 +4368,7 @@
                 "review": "Reviewed presentation-state visibility rules only; CSS is not used as an authorization boundary."
             },
             "requires": [],
-            "purpose": "SNAPSMACK \u2014 FEDIVERSE : Standalone Pixelfed-compatible client () ORIGINAL code."
+            "purpose": "SNAPSMACK — FEDIVERSE : Standalone Pixelfed-compatible client () ORIGINAL code."
         },
         {
             "file": "assets/css/ss-pixelfed-client.css",
