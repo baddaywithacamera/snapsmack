@@ -3246,8 +3246,8 @@
         ]
     },
     "site-mode-guard-regression.php": {
-        "assertions": 25,
-        "predicates": 29,
+        "assertions": 26,
+        "predicates": 30,
         "thresholds": [
             2
         ]
