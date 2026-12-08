@@ -31,7 +31,7 @@ $check = static function (bool $ok, string $label): void {
 };
 
 try {
-    foreach (['tools/release-flow.php', 'tools/_build/release-demo-parity.php', 'tools/_build/release-admin-pixels.php'] as $path) {
+    foreach (['tools/release-flow.php', 'tools/_build/release-demo-parity.php', 'tools/_build/release-admin-pixels.php', 'tools/_build/admin-inline-styles.php'] as $path) {
         copy($source . '/' . $path, $work . '/' . $path);
     }
     file_put_contents($work . '/core/constants.php', "<?php define('SNAPSMACK_VERSION_SHORT', '0.0.1D');\n");

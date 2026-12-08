@@ -30,6 +30,17 @@
             150000
         ]
     },
+    "admin-inline-style-quota-regression.php": {
+        "assertions": 53,
+        "predicates": 14,
+        "thresholds": [
+            2,
+            2,
+            2,
+            75,
+            75
+        ]
+    },
     "admin-taxonomy-labels-regression.php": {
         "assertions": 2,
         "predicates": 7,
