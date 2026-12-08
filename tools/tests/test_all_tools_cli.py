@@ -20,7 +20,7 @@ LAUNCHERS = [
     ("unzucker", TOOLS_DIR / "unzucker" / "main.py"),
     ("flkr-fckr", TOOLS_DIR / "flkr-fckr" / "flkrfckr_launcher.py"),
     ("fed-up", TOOLS_DIR / "fed-up" / "app.py"),
-    ("smack-your-mouth", TOOLS_DIR / "smack-your-mouth" / "main.py"),
+    ("smack-your-mouth", TOOLS_DIR / "smack-your-mouth" / "qt_main.py"),
     ("cronometer", TOOLS_DIR / "cronometer" / "cronometer.py"),
     ("instantreplay", TOOLS_DIR / "instantreplay" / "instantreplay_qt_launcher.py"),
     ("keysplease", TOOLS_DIR / "keysplease" / "keysplease_qt_launcher.py"),
@@ -132,7 +132,7 @@ def test_real_engine_commands_execute(tmp_path):
     assert rc == 0 and res["data"]["raw_post_count"] == 0
 
     # 6. SMACK YOUR MOUTH sessions
-    rc, res = _run_cli(TOOLS_DIR / "smack-your-mouth" / "main.py", ["sessions"], env)
+    rc, res = _run_cli(TOOLS_DIR / "smack-your-mouth" / "qt_main.py", ["sessions"], env)
     assert rc == 0 and "sessions" in res["data"]
 
     # 7. CRONOMETER sites
