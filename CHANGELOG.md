@@ -11,6 +11,14 @@
 # SnapSmack Changelog
 ## Unreleased
 
+## 0.7.1031D — opened
+
+- Keep Other Side draft generation working when Gemini wraps its JSON in a code fence or explanatory text.
+- Keep Skin Admin asset previews at the same size after choosing an image from the Media Library.
+- Add the optional ROLLBACK feed effect to nine GRAMOFSMACK skins, with a choice of how off-screen tiles return.
+- Let SHOTS FIRED schedule published SMACKTALK posts.
+- Include the Qt updates for SMACK YOUR MOUTH and SHOTS FIRED.
+
 ## 0.7.1030D — opened
 
 - Show the STANLEY crossover transition on both manual crossings, into the Other Side and back.
