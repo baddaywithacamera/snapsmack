@@ -1,5 +1,10 @@
 <!-- SNAPSMACK_EOF_HEADER: preserve final EOF marker. -->
 
+# OH SNAP 0.3.5
+
+- Fill the full window width and grow the Saved Profiles list vertically when the window is resized or maximized.
+- Uppercase SNAPSMACK in the Site URL and API Key field hints (SPL 2.5 footer already updated on dev).
+
 # OH SNAP 0.3.4
 
 - Match the SNAP HQ desktop suite: black-and-lime controls in place of gold, a desktop-width start screen split into Start designing and Connect to a site panels, and the SNAP HQ launcher icon for the window and executable (SS-1764).
