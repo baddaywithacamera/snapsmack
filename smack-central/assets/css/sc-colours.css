@@ -60,4 +60,12 @@
     --sc-success:   #39FF14;
     --sc-success-bg: rgba(57,255,20,.10);
 }
+
+/* Release Packager */
+.sc-main .sc-release-log-summary { color: var(--sc-text-dim); }
+.sc-main .sc-release-tag-requirement { color: #e6a817; }
+.sc-main .sc-release-stable-track { color: var(--sc-text-dim); }
+.sc-main .sc-release-database-badge { color: var(--sc-warn); }
+.sc-main .sc-release-dev-track { color: var(--sc-warn); }
+.sc-main .sc-release-rotation-placeholder { opacity: 0.4; }
 /* ===== SNAPSMACK EOF ===== */
