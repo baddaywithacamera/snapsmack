@@ -1,7 +1,9 @@
 {
     "schema_version": 2,
     "name": "PARADE",
-    "version": "1.2.59",
+    "version": "0.9.0",
+    "version_epoch": 1,
+    "rebaselined_from": "1.2.59",
     "scrolltime_pages": [
         "landing"
     ],

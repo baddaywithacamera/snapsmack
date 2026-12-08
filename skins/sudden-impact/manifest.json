@@ -1,7 +1,9 @@
 {
     "schema_version": 2,
     "name": "SUDDEN IMPACT",
-    "version": "1.0.29",
+    "version": "0.3.0",
+    "version_epoch": 1,
+    "rebaselined_from": "1.0.29",
     "scrolltime_pages": [
         "landing"
     ],

@@ -3,12 +3,12 @@
     "purpose": "One published skin version must mean exactly one set of files. A site installs a skin BY VERSION, so if two different file-states ship under one number, the sites that took the first are frozen on it and no CMS release can move them. That is what left photowalk.ing running the 0.7.850D 50 SHADES layout while reporting the same 1.5.2 as the repaired one. Change any skin file and change its version in the same commit, then regenerate this file.",
     "skins": {
         "50-shades-of-noah-grey": {
-            "version": "1.7.12",
+            "version": "0.9.0",
             "files_sha256": "2b1af3f5c63c739c19c272da6dd5b2d2ef857cd85cde96658f84fd91eada51ae",
             "manifest_css_sha256": "995c71457828e8d68d933eb199a80fe0f37b30ed0775070cf77b82b3c318fb06"
         },
         "52-card-pickup": {
-            "version": "1.4.18",
+            "version": "0.3.0",
             "files_sha256": "dd79cf4501aea7a9903e621487f2315d851bb613b5070a1609b586e4a5b7f542",
             "manifest_css_sha256": "53759ac9939ee3eaf2b45aca9c121d761fd38a74b98c2315e0f7505cfbeac57d"
         },
@@ -18,7 +18,7 @@
             "manifest_css_sha256": "a489fe436e864a1ca0aae93f6e4f7aa694358b00b82e89087e2f0ac42f7d4bf5"
         },
         "aurora": {
-            "version": "1.0.62",
+            "version": "0.9.0",
             "files_sha256": "b3741268339131c6b08f1c2eb48041e4bee250caf6329f63848e7281a4a04863",
             "manifest_css_sha256": "2d733a2c6caaec6f3de4ab3b8a714c4262f2505a934e76807d2bbab49e1e76c2"
         },
@@ -38,7 +38,7 @@
             "manifest_css_sha256": "85c6797b236bae8cb65b0ebc1272b1f2480c2a7ddab219bfc921c68a8fb7a8be"
         },
         "galleria": {
-            "version": "1.3.29",
+            "version": "0.9.0",
             "files_sha256": "ce5942ef2786c8e03852498269f29ac9b8d64fbc411a201aaa0964645f4a7a5a",
             "manifest_css_sha256": "82dd12ca562dc273ad9c02d53eb2d180c944ab7ba2833eacbb1bbfd189e89c8c"
         },
@@ -63,12 +63,12 @@
             "manifest_css_sha256": "6354f1225e5dfd93ed693b112ede9dcc702980a019f1254df3fabb7c551641a6"
         },
         "impact-printer": {
-            "version": "2.1.33",
+            "version": "0.9.0",
             "files_sha256": "7e8b40e883350091d926b2e71016a673b456ca4ee0a09761fe29454aba2b7637",
             "manifest_css_sha256": "d2a0b39e356447d57b3044f24062ba7436f0bad37d375b476fcda5ef7cbacdfb"
         },
         "instant-camera": {
-            "version": "1.0.64",
+            "version": "0.9.0",
             "files_sha256": "795cf10989c82b33636f314e9b1868be66f7912f53127f5ec05adbcca11520a3",
             "manifest_css_sha256": "e28c1845d0730ebc3b4afc46accc7eecc8d923ef9d0b05c7d1b2e32a848c5932"
         },
@@ -78,7 +78,7 @@
             "manifest_css_sha256": "4c4812372826badb0e74bb900f7d6658581ed279e41abfef7a3f164f73a8e329"
         },
         "new-horizon": {
-            "version": "1.3.48",
+            "version": "0.9.0",
             "files_sha256": "fb4ffb7945d8688a920efe4c84c561c505b4da37a09250cb6d6de9ee2b5c150a",
             "manifest_css_sha256": "8115a330b3651845ceef7b1c8dfb3d19a4f7de8cb81dea5c486863dc50873d9a"
         },
@@ -88,7 +88,7 @@
             "manifest_css_sha256": "d140a8d1a2446bb436bf161c5223d8a1e02ba36b7607318565a7d1a9acaa09b7"
         },
         "parade": {
-            "version": "1.2.59",
+            "version": "0.9.0",
             "files_sha256": "ea6c617f05c723af02aaa025021bec5b5469e7e48fbe0619cfe91e1b5bb7b244",
             "manifest_css_sha256": "7f64db486bcd44c02be21e34863495cf96392b034484d80563a63d8ac125ec2d"
         },
@@ -108,12 +108,12 @@
             "manifest_css_sha256": "c39951476d28171ca60f02879d5aa610061c4f44266f5d20a76119da6c49cf35"
         },
         "show-n-tell": {
-            "version": "1.2.17",
+            "version": "0.3.0",
             "files_sha256": "d2d6e4274386ae88e84d63119caf5f5c91265eda5e8e2a055f4dad05a1c062e6",
             "manifest_css_sha256": "ed224763d773f545f51e8316978fd4f725d4a4057136a31fc0a1d0bba5afc139"
         },
         "slickr": {
-            "version": "1.0.52",
+            "version": "0.9.0",
             "files_sha256": "edaad915a42dc111a7070d63eabbcd9b7852d6be21d0977e89c020f6e260f6d3",
             "manifest_css_sha256": "00f4c68332312cba078d32b419a366b7bec518ec322a17748e5c1884bc7245df"
         },
@@ -128,7 +128,7 @@
             "manifest_css_sha256": "35447a6063bf722f77cb0549d18fb9f52e4ac366599ef2ab54d7ecf0e8deccf0"
         },
         "sudden-impact": {
-            "version": "1.0.29",
+            "version": "0.3.0",
             "files_sha256": "6eb44bae8b4bad90c9dba15a5424c8050b48317746bccc66f05e2ad672e7a9b4",
             "manifest_css_sha256": "44777d581156176e70577e79654272212125b591d6e0b3638f5eda419448b774"
         },
@@ -138,7 +138,7 @@
             "manifest_css_sha256": "355acaa76a8b27c202de6090980326edcf78f2ddc2af94a00498378dae67d7db"
         },
         "the-grid": {
-            "version": "1.3.65",
+            "version": "0.9.0",
             "files_sha256": "025e62361dabede7b137a750cbedd3323388917a5b07df468d0ef2d11a187818",
             "manifest_css_sha256": "41641202478e045f1b0d07af8de887c11ca1747fb631a936e991caf6faacfcae"
         },
