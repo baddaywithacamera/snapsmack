@@ -11,6 +11,11 @@
 # SnapSmack Changelog
 ## Unreleased
 
+## 0.7.1029D — opened
+
+- Show the reason when Gemini cannot generate an alternate draft.
+- Keep longform listing excerpts and individual posts in step when alternate content is active.
+
 ## 0.7.1028D — opened
 
 - Make the default Other Side rewrite remove profanity and preserve links, photos and smackcodes. Custom prompts are retained.
