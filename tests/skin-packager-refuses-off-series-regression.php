@@ -6,7 +6,7 @@ declare(strict_types=1);
  *     // ===== SNAPSMACK EOF =====
  * Last non-empty line of this file MUST match the line above.
  *
- * The Skin Packager must refuse a version at 0.8 or above, and must refuse a
+ * The Skin Packager must refuse a version at 1.0 or above, and must refuse a
  * re-baselined skin that does not carry its epoch.
  *
  * HOW TO RECONCILE THE NUMBERS, WHICH IS MORE USE THAN THE NUMBERS. (Muse had
@@ -75,27 +75,14 @@ $pack = static function (string $slug) use ($root, $out): array {
 };
 
 // ---------------------------------------------------------------------------
-// A real off-series skin must be refused, by name, with the version to use.
+// An off-series skin must be refused, by name, with the version shape to use.
+// This used IMPACT PRINTER from the tree until 1033D re-baselined it to 0.9.0
+// (PM room 15217), so the off-series case now lives on the fixture below,
+// where no renumbering can take it away.
 // ---------------------------------------------------------------------------
-$manifest = json_decode((string)file_get_contents($root . '/skins/impact-printer/manifest.json'), true);
-$impactVersion = (string)($manifest['version'] ?? '');
-$check('IMPACT PRINTER is still off-series in the tree (' . $impactVersion . ')',
-    snap_version_series_problem($impactVersion) !== '');
-
-[$code, $output] = $pack('impact-printer');
-$check('the packager REFUSES an off-series skin', str_contains($output, 'BLOCK impact-printer'));
-$check('it packaged nothing', str_contains($output, 'Packaged 0 skin(s)'));
-$check('it says the version is at 0.8 or above', str_contains($output, '0.8 or above'));
-$check('it names Sean as the only person who changes that',
-    stripos($output, 'Sean is the only person') !== false);
-$check('it names the exact version to set instead',
-    str_contains($output, '"version": "' . snap_version_rebaseline($impactVersion) . '"'));
-$check('it names the epoch to set', str_contains($output, '"version_epoch": 1'));
-$check('no package was written for it',
-    glob($out . '/impact-printer-*.zip') === []);
 
 // ---------------------------------------------------------------------------
-// A skin already under 0.8 still packages, exactly as it did before.
+// A skin already under 1.0 still packages, exactly as it did before.
 // ---------------------------------------------------------------------------
 [$code, $output] = $pack('tilez');
 $check('an in-series skin still packages', str_contains($output, 'PACK  tilez'));
@@ -149,6 +136,21 @@ $fixtureManifest = static function (array $extra) use ($fixtureDir, $fixtureSlug
 };
 
 try {
+    // OFF-SERIES: 2.1.30 is at 1.0 or above, so it is refused by name, with
+    // the shape of the version to use instead.
+    $fixtureManifest(['version' => '2.1.30']);
+    [$code, $output] = $pack($fixtureSlug);
+    $check('the packager REFUSES an off-series skin', str_contains($output, 'BLOCK ' . $fixtureSlug));
+    $check('it packaged nothing', str_contains($output, 'Packaged 0 skin(s)'));
+    $check('it says the version is at 1.0 or above', str_contains($output, '1.0 or above'));
+    $check('it names Sean as the only person who changes that',
+        stripos($output, 'Sean is the only person') !== false);
+    $check('it names the exact version to set instead',
+        str_contains($output, '"version": "' . snap_version_rebaseline('2.1.30') . '"'));
+    $check('it names the epoch to set', str_contains($output, '"version_epoch": 1'));
+    $check('no package was written for it',
+        glob($out . '/' . $fixtureSlug . '-2.1.30.zip') === []);
+
     // Re-baselined, epoch missing: refused, because without the epoch no site
     // holding 2.1.30 would ever take 0.7.31.
     $fixtureManifest(['version' => '0.7.31', 'rebaselined_from' => '2.1.30']);
@@ -192,7 +194,7 @@ try {
         str_contains($output, "'nonsense'"));
     $check('an unreadable value is reported as unreadable',
         str_contains($output, 'cannot be read as a version'));
-    $check('and NOT as already under 0.8', !str_contains($output, 'already under 0.8'));
+    $check('and NOT as already under 1.0', !str_contains($output, 'already under 1.0'));
     $check('it exits non-zero', $code !== 0);
     $check('and writes no package', glob($out . '/' . $fixtureSlug . '-*.zip') === []);
 
@@ -201,7 +203,7 @@ try {
     $fixtureManifest(['version' => '0.7.31', 'rebaselined_from' => '0.7.31', 'version_epoch' => 1]);
     [$code, $output] = $pack($fixtureSlug);
     $check('an IN-SERIES rebaselined_from is refused for the right reason',
-        str_contains($output, 'already under 0.8'));
+        str_contains($output, 'already under 1.0'));
     $check('and not reported as unreadable',
         !str_contains($output, 'cannot be read as a version'));
 
@@ -217,6 +219,16 @@ try {
     [$code, $output] = $pack($fixtureSlug);
     $check('an epoch does not allow an off-series target',
         $code !== 0 && str_contains($output, 'BLOCK ' . $fixtureSlug));
+
+    // Last, because $fixtureManifest merges into the fixture as it stands, so an
+    // epoch set here would leak into the no-epoch case above.
+    // SEAN'S 1 DEC RUBRIC: 0.9 is "done for his own use" and is publishable;
+    // the 27 Nov gate refused it. 0.8 likewise.
+    foreach (['0.9.0', '0.8.4'] as $scored) {
+        $fixtureManifest(['version' => $scored, 'rebaselined_from' => '1.3.65', 'version_epoch' => 1]);
+        [$code, $output] = $pack($fixtureSlug);
+        $check('a skin Sean scored ' . $scored . ' packages', $code === 0 && str_contains($output, 'v' . $scored . ' epoch 1'));
+    }
 } finally {
     $removeFixture($fixtureDir);
 }

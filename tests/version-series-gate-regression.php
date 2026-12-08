@@ -71,11 +71,16 @@ $check('the helper reads an alternate key',
 // RULE 1: THE SERIES.
 // ---------------------------------------------------------------------------
 $check('0.7.31 is in series', snap_version_series_problem('0.7.31') === '');
-foreach (['0.8.0', '0.9.1', '1.0.0', '1.3.64', '2.1.30', '2.0.33'] as $out) {
+foreach (['1.0.0', '1.3.64', '2.1.30', '2.0.33'] as $out) {
     $check('refuses ' . $out, snap_version_series_problem($out) !== '');
 }
+// Sean's 1 Dec rubric (PM room 15217): the minor is a maturity score up to 0.9,
+// and only 1.0 waits for SNAPSMACK to leave alpha. 0.8 and 0.9 are publishable.
+foreach (['0.8.0', '0.9.0', '0.9.1', '0.3.0'] as $scored) {
+    $check('accepts the scored version ' . $scored, snap_version_series_problem($scored) === '');
+}
 $check('the refusal says what the limit is and who owns it',
-    str_contains(snap_version_series_problem('2.1.30'), '0.8')
+    str_contains(snap_version_series_problem('2.1.30'), '1.0')
     && stripos(snap_version_series_problem('2.1.30'), 'Sean') !== false);
 // The skins Sean named as keeping their numbers must be accepted as they are.
 foreach (['0.2.79' => 'TILEZ', '0.1.36' => 'GLIDE', '0.1.82' => 'SCROLL',
@@ -103,7 +108,7 @@ $check('the refusal names the number that IS allowed',
 $check('the first publish of a package is accepted',
     snap_version_step_problem('0.7.1', '') === '');
 $check('an off-series version is refused whatever the step',
-    snap_version_step_problem('0.8.31', '0.7.30') !== '');
+    snap_version_step_problem('1.0.31', '0.7.30') !== '');
 
 // The re-baseline case: the last published is off-series.
 $check('after 2.1.30 the only allowed version is 0.7.31',

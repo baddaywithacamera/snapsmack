@@ -3396,6 +3396,11 @@
             31
         ]
     },
+    "skin-packager-web-refuses-1x-regression.php": {
+        "assertions": 24,
+        "predicates": 9,
+        "thresholds": []
+    },
     "skin-parity-ledger-regression.php": {
         "assertions": 7,
         "predicates": 1,
