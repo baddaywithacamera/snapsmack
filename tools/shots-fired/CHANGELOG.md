@@ -7,6 +7,13 @@ Missing or different = truncated/corrupted. Restore before saving.
 
 # SHOTS FIRED — Changelog
 
+## 0.1.1 — 2026-12-07
+
+### Changed
+- Port the Windows agenda and reschedule controls to Qt.
+- Show and reschedule future-dated SMACKTALK essays on updated sites.
+- Explain when a site does not support scheduling.
+
 ## 0.1.0 — 2026-08-14
 
 ### Added

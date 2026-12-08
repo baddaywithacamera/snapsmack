@@ -6,7 +6,7 @@
 SHOTS FIRED — version bumper.
 
 Called by build.bat before each build (unless `build.bat norev`). Increments the
-third component of BUILD_VERSION in main.py and drops a dated CHANGELOG stub so
+third component of BUILD_VERSION in shots_version.py and drops a dated CHANGELOG stub so
 the changelog's latest entry keeps matching BUILD_VERSION. Prints the new version.
 
 Pure stdlib. Safe to run by hand; idempotent on the CHANGELOG (won't double-add).
@@ -19,7 +19,7 @@ import re
 import sys
 
 HERE      = pathlib.Path(__file__).resolve().parent
-MAIN      = HERE / "main.py"
+MAIN      = HERE / "shots_version.py"
 CHANGELOG = HERE / "CHANGELOG.md"
 
 
@@ -34,7 +34,7 @@ def read_version() -> "tuple[str, str]":
     text = MAIN.read_text(encoding="utf-8")
     m = re.search(r'BUILD_VERSION\s*=\s*"([^"]+)"', text)
     if not m:
-        _fail("BUILD_VERSION not found in main.py.")
+        _fail("BUILD_VERSION not found in shots_version.py.")
     return m.group(1), text
 
 

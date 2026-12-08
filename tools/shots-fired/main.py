@@ -26,7 +26,7 @@ shows "no scheduling API yet" while the rest of the fleet still loads.
 """
 
 
-BUILD_VERSION = "0.1.0"
+from shots_version import BUILD_VERSION
 
 # ---------------------------------------------------------------------------
 # Debug log — redirect stdout/stderr to a log file before any other import so
@@ -248,7 +248,7 @@ class App(tk.Tk):
                          args=(site, post, new_dt), daemon=True).start()
 
     def _reschedule_worker(self, site, post: ScheduledPost, new_dt):
-        res = reschedule(site, post.snap_id, new_dt)
+        res = reschedule(site, post.snap_id, new_dt, kind=post.kind)
         self.after(0, lambda: self._apply_reschedule(res, post, new_dt))
 
     def _apply_reschedule(self, res, post: ScheduledPost, new_dt):

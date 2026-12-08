@@ -63,7 +63,9 @@ def _site_scope(site_url):
 # it parallel to the existing smack-audit.php (action=list / action=update_title),
 # which is the pattern the spec says to copy.
 _ROUTE_FILE = "smack-schedule.php"
-_UA = "ShotsFired/0.1.0"
+from shots_version import BUILD_VERSION
+
+_UA = f"ShotsFired/{BUILD_VERSION}"
 _TIMEOUT = (10, 30)   # (connect, read)
 
 
@@ -71,6 +73,7 @@ class ApiStatus(Enum):
     OK = "ok"                    # the route answered
     NOT_DEPLOYED = "not_deployed"  # 404 — the MUST-ADD route isn't on this spoke yet
     UNAUTHORIZED = "unauthorized"  # 401/403 — key missing / wrong scope
+    UNSUPPORTED = "unsupported"
     ERROR = "error"              # network / non-JSON / server error
 
 
@@ -87,6 +90,7 @@ class ScheduledPost:
     img_file: str = ""
     post_id: Optional[int] = None
     raw: dict = field(default_factory=dict)
+    kind: str = "image"
 
 
 @dataclass
@@ -147,9 +151,24 @@ def _classify(resp) -> ApiStatus:
         return ApiStatus.NOT_DEPLOYED
     if resp.status_code in (401, 403):
         return ApiStatus.UNAUTHORIZED
+    if resp.status_code == 409:
+        return ApiStatus.UNSUPPORTED
     if resp.status_code != 200:
         return ApiStatus.ERROR
     return ApiStatus.OK
+
+
+def _mode_message(resp) -> str:
+    try:
+        data = resp.json()
+    except ValueError:
+        data = {}
+    if isinstance(data, dict) and isinstance(data.get("site_mode"), str):
+        mode = data["site_mode"]
+        if mode == "smacktalk":
+            return "This SMACKTALK site needs the SnapSmack update that enables long-form scheduling."
+        return f"Scheduling is unavailable for sites of type {mode}."
+    return "The site rejected this post type. Refresh the schedule and try again."
 
 
 # ---------------------------------------------------------------------------
@@ -184,6 +203,8 @@ def list_scheduled(site, lookahead_days: int = 60) -> ListResult:
         return ListResult(status, message="scheduling API not deployed on this site")
     if status is ApiStatus.UNAUTHORIZED:
         return ListResult(status, message="API key rejected")
+    if status is ApiStatus.UNSUPPORTED:
+        return ListResult(status, message=_mode_message(resp))
     if status is ApiStatus.ERROR:
         return ListResult(status, message=f"HTTP {resp.status_code}")
 
@@ -212,6 +233,7 @@ def list_scheduled(site, lookahead_days: int = 60) -> ListResult:
             img_file=(row.get("img_file") or "").strip(),
             post_id=(int(row["post_id"]) if row.get("post_id") else None),
             raw=row,
+            kind="longform" if row.get("kind") == "longform" else "image",
         ))
     posts.sort(key=lambda p: p.img_date)
     return ListResult(ApiStatus.OK, posts=posts)
@@ -221,7 +243,7 @@ def list_scheduled(site, lookahead_days: int = 60) -> ListResult:
 # (b) RESCHEDULE — set img_date
 # ---------------------------------------------------------------------------
 
-def reschedule(site, snap_id: int, new_dt: datetime.datetime) -> RescheduleResult:
+def reschedule(site, snap_id: int, new_dt: datetime.datetime, *, kind: str = "image") -> RescheduleResult:
     """POST a new img_date for one post. `site` is a fleet.Site.
 
     Calls  POST {site}/smack-schedule.php?action=set_date
@@ -233,7 +255,7 @@ def reschedule(site, snap_id: int, new_dt: datetime.datetime) -> RescheduleResul
     if not getattr(site, "has_key", False):
         return RescheduleResult(ApiStatus.UNAUTHORIZED, "no API key for this site")
 
-    form = {"action": "set_date", "snap_id": str(int(snap_id)), "img_date": fmt_dt(new_dt)}
+    form = {"action": "set_date", "snap_id": str(int(snap_id)), "img_date": fmt_dt(new_dt), "kind": kind}
     try:
         resp = requests.post(_endpoint(site.url), data=form,
                              headers=_headers(site.api_key, site.url), timeout=_TIMEOUT)
@@ -252,6 +274,8 @@ def reschedule(site, snap_id: int, new_dt: datetime.datetime) -> RescheduleResul
                                 err or "scheduling API not deployed on this site")
     if status is ApiStatus.UNAUTHORIZED:
         return RescheduleResult(status, "API key rejected")
+    if status is ApiStatus.UNSUPPORTED:
+        return RescheduleResult(status, _mode_message(resp))
     if status is ApiStatus.ERROR:
         return RescheduleResult(status, f"HTTP {resp.status_code}")
 

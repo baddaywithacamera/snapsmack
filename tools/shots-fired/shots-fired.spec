@@ -13,7 +13,7 @@ _py_files   = glob.glob(os.path.join(_src, '*.py'))
 _local_data = [(f, '.') for f in _py_files]
 _local_mods = [os.path.splitext(os.path.basename(f))[0]
                for f in _py_files
-               if os.path.basename(f) != 'main.py']
+               if os.path.basename(f) not in {'main.py', 'ui.py', 'agenda.py', 'qt_main.py'}]
 
 # --- ALSO bundle the shared modules (tools/_shared/*.py) that this tool imports
 #     by bare name (snap_home, snap_profiles). Copy flat ('.') AND force the
@@ -25,7 +25,7 @@ _shared_data  = [(f, '.') for f in _shared_files]
 _shared_mods  = [os.path.splitext(os.path.basename(f))[0] for f in _shared_files]
 
 a = Analysis(
-    ['main.py'],
+    ['qt_main.py'],
     pathex=[_src, _shared_dir],
     binaries=[],
     # Bundle an assets/ folder only if this tool actually has one (SHOTS FIRED
@@ -35,7 +35,7 @@ a = Analysis(
         if os.path.isdir(os.path.join(_src, 'assets')) else []),
     hiddenimports=_local_mods + _shared_mods + [
         # UI
-        'tkinter', 'tkinter.ttk', 'tkinter.messagebox',
+        'PySide6.QtCore', 'PySide6.QtGui', 'PySide6.QtWidgets',
         # Network
         'requests',
         # Concurrency
@@ -45,7 +45,7 @@ a = Analysis(
     hooksconfig={},
     runtime_hooks=[],
     excludes=[
-        'torch', 'torchvision', 'torchaudio', 'tensorflow', 'keras',
+        'tkinter', '_tkinter', 'torch', 'torchvision', 'torchaudio', 'tensorflow', 'keras',
         'scipy', 'sklearn', 'skimage', 'matplotlib', 'matplotlib.pyplot',
         'transformers', 'tokenizers', 'huggingface_hub', 'timm', 'numba',
         'llvmlite', 'pandas', 'numpy.distutils', 'altair', 'streamlit',
@@ -62,7 +62,7 @@ from pathlib import Path as _desktop_path
 from runpy import run_path as _desktop_run_path
 
 _desktop_metadata = _desktop_run_path(str(_desktop_path(SPECPATH).parent / '_build' / 'desktop_version.py'))
-_desktop_version = _desktop_metadata['read_python_version'](_desktop_path(SPECPATH) / 'main.py', 'BUILD_VERSION')
+_desktop_version = _desktop_metadata['read_python_version'](_desktop_path(SPECPATH) / 'shots_version.py', 'BUILD_VERSION')
 
 exe = EXE(
     pyz,
@@ -82,6 +82,7 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
+    icon=os.path.join(_src, '..', 'hub', 'icons', 'shotsfired.ico'),
 )
 
 _desktop_metadata['write_sidecar'](exe.name, _desktop_version)
