@@ -170,6 +170,8 @@ if ($_canonical_url === 'https://snapsmack.ca/') {
 echo json_encode($_schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 ?></script>
 
+<script defer src="assets/js/ss-engine-next-item.js?v=<?php echo filemtime(__DIR__ . '/../assets/js/ss-engine-next-item.js'); ?>"></script>
+
 <!-- Site styles — extracted from this header to /assets/css/snapsmack-ca.css.
      filemtime cache-bust auto-busts on every change; no manual ?v bump. -->
 <link rel="stylesheet" href="assets/css/snapsmack-ca.css?v=<?php echo @filemtime(__DIR__ . '/../assets/css/snapsmack-ca.css'); ?>">
@@ -200,7 +202,17 @@ echo json_encode($_schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
             <img src="<?php echo htmlspecialchars(ss_site_image_url('img/logo.png')); ?>" alt="SNAPSMACK" width="1024" height="1024">
             <div class="logo-text">
                 <div class="snap"><em>Snap</em><strong>Smack</strong></div>
-                <div class="tagline">PHOTO <em>BLOGGING</em> IS BACK, BITCHEZ</div>
+                <?php
+                // Add future taglines here. The first is the non-JavaScript fallback.
+                $_site_taglines = [
+                    'Photo blogging is back, bitchez.',
+                    'Be formal. Be freaky. Be yourself.',
+                    'Share your look. In your voice.',
+                    "Be the you Zuck said you couldn't.",
+                    'No gates. No filters. All you.',
+                ];
+                ?>
+                <div class="tagline" data-ss-next-item-on-load="<?php echo htmlspecialchars(json_encode($_site_taglines), ENT_QUOTES, 'UTF-8'); ?>"><?php echo str_replace('blogging', '<em>blogging</em>', htmlspecialchars($_site_taglines[0], ENT_QUOTES, 'UTF-8')); ?></div>
             </div>
         </a>
         <div class="header-right">
