@@ -5,7 +5,7 @@
  * Pins:
  *   - nothing is fetched at page load; the page holds keys only;
  *   - Shift+Ctrl+F opens the box; FAUXLIVIA fetches AT ONCE and crosses about
- *     ten seconds later (room 11981), not before;
+ *     two seconds later (room 14862), not before;
  *   - crossed: the other-side class is on, titles/names become their
  *     alternates as TEXT, a body becomes HTML only for a body reference, a
  *     reference with no alternate keeps its original, the favicon swaps;
@@ -127,10 +127,10 @@ function boot(opts) {
     const sent = decodeURIComponent((e.fetches[0].split('r=')[1] || '').replace(/\+/g, ' '));
     ok(e.fetches[0].startsWith('https://site.example/crossover.php?'), 'the endpoint comes from the engine\'s own URL');
     ok(sent === 'p12.t,p12.b,c3.n,s0.g,x5.c', 'every well-formed reference is sent once; malformed and empty ones never are');
-    await e.advance(9000);
-    ok(title.textContent === 'Original title' && !e.page.classList.contains('stanley-other-side-active'), 'nothing crosses before ten seconds');
-    await e.advance(1500);
-    ok(e.page.classList.contains('stanley-other-side-active') && e.body.classList.contains('stanley-other-side-active'), 'about ten seconds in, the page crosses');
+    await e.advance(1999);
+    ok(title.textContent === 'Original title' && !e.page.classList.contains('stanley-other-side-active'), 'nothing crosses before two seconds');
+    await e.advance(1);
+    ok(e.page.classList.contains('stanley-other-side-active') && e.body.classList.contains('stanley-other-side-active'), 'at two seconds, the page crosses');
     ok(title.textContent === 'Other title', 'a title becomes its alternate');
     ok(bodyEl.innerHTML === '<p>Other <b>body</b></p>', 'a BODY reference takes its alternate as HTML');
     ok(excerpt.innerHTML === 'Other excerpt &lt;literal&gt;', 'a feed excerpt uses plain alternate excerpt text');
@@ -145,24 +145,24 @@ function boot(opts) {
     ok(caption.getAttribute('data-caption') === 'Original caption', 'crossing back restores the Library caption');
     ok(!e.page.classList.contains('stanley-other-side-active') && e.favicon.restores === 1, 'and the class and the favicon');
 
-    // --- OLIVIA during the ten-second wait calls the crossover off (Muse 12274) ------
+    // --- OLIVIA during the preload window calls the crossover off (Muse 12274) ------
     const w1 = el('p5.t', 'Stay');
     const w = boot({ refs: [w1], fetchResult: { 'p5.t': { text: 'Gone' } } });
     await w.type('FAUXLIVIA');
-    await w.advance(3000);
+    await w.advance(1000);
     await w.type('OLIVIA');
     await w.advance(20000);
     ok(!w.page.classList.contains('stanley-other-side-active') && w1.textContent === 'Stay' && w.favicon.swaps === 0,
         'OLIVIA typed during the wait calls the crossover off: nothing crosses later');
     await w.type('FAUXLIVIA');
-    await w.advance(10500);
+    await w.advance(2050);
     ok(w.page.classList.contains('stanley-other-side-active') && w1.textContent === 'Gone', 'and FAUXLIVIA works again afterwards');
 
     // --- a failed fetch ------------------------------------------------------------
     const t2 = el('p1.t', 'Keep');
     const f = boot({ refs: [t2], fetchFails: true });
     await f.type('FAUXLIVIA');
-    await f.advance(10500);
+    await f.advance(2050);
     ok(f.page.classList.contains('stanley-other-side-active') && t2.textContent === 'Keep', 'a failed fetch still crosses visually and changes no words');
 
     // --- variants -------------------------------------------------------------------
@@ -175,7 +175,7 @@ function boot(opts) {
     const other = boot({ variant: 'other-stable' });
     ok(other.page.classList.contains('stanley-other-side-active'), 'the configured starting variant is preserved');
     await other.type('FAUXLIVIA');
-    await other.advance(10500);
+    await other.advance(2050);
     ok(other.page.classList.contains('stanley-other-side-active'), 'FAUXLIVIA stays on the Other Side from a modern start');
     await other.type('OLIVIA');
     ok(!other.page.classList.contains('stanley-other-side-active'), 'OLIVIA returns to classic from a modern start');
