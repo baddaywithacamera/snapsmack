@@ -2319,6 +2319,11 @@
             35
         ]
     },
+    "other-side-draft-diagnostics-regression.php": {
+        "assertions": 1,
+        "predicates": 0,
+        "thresholds": []
+    },
     "other-side-page-hooks-regression.php": {
         "assertions": 38,
         "predicates": 26,
