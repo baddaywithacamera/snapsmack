@@ -78,6 +78,20 @@ try {
            && is_file($r['dest'] . '/projects/forum-server/forum-schema.sql'),
         'files land in the layout sc-update.php reads ($wrapper . path)');
     $check(str_starts_with($urls[0] ?? '', $prefix), 'every download is pinned to the release commit');
+    $r = $run(['tree' => $tree], static function (string $url, string $file) use ($root): bool {
+        if (str_ends_with($url, '/core/version-series.php')) {
+            return copy($root . '/core/version-series.php', $file);
+        }
+        return file_put_contents($file, 'x') !== false;
+    });
+    $versionSeries = $r['dest'] . '/core/version-series.php';
+    if (is_file($versionSeries)) {
+        require_once $versionSeries;
+    }
+    $check($r['ok'] && function_exists('snap_skin_publish_step_problem')
+        && snap_skin_publish_step_problem(['version' => '0.7.13'], ['version' => '0.7.12']) === ''
+        && snap_skin_publish_step_problem(['version' => '0.7.14'], ['version' => '0.7.12']) !== '',
+        'the release download supplies the Skin Packager version gate and preserves one-step publishing');
 
     $check(!$run(['tree' => $tree, 'truncated' => true])['ok'], 'a truncated file list is refused, not half-installed');
     $check(!$run(['tree' => array_merge($tree, [['path' => 'smack-central/../../etc/x', 'type' => 'blob']])])['ok'],
@@ -101,8 +115,9 @@ try {
 // Every release path sc-update.php reads must be on the list.
 $page = (string)file_get_contents($root . '/smack-central/sc-update.php');
 preg_match_all('/\$wrapper \. \'([^\']+)\'/', $page, $m);
-$used = array_merge($m[1], ['core/forum-post-body.php'],          // read via $wrapper . $forum_renderer
-    ['core/skin-security-policy.php', 'core/manifest-inventory.php', 'assets/ASSET-INVENTORY.json']); // via $authority_rel
+preg_match('/\$authority_files = \[(.*?)\];/s', $page, $authority);
+preg_match_all("/'([^']+)'/", $authority[1] ?? '', $authorityPaths);
+$used = array_merge($m[1], ['core/forum-post-body.php'], $authorityPaths[1]);
 $missing = array_values(array_filter(array_unique($used), static function (string $p): bool {
     foreach (SC_UPDATE_RELEASE_PATHS as $want) {
         if (str_ends_with($want, '/') ? str_starts_with($p, $want) : $p === $want) return false;
@@ -111,8 +126,9 @@ $missing = array_values(array_filter(array_unique($used), static function (strin
 }));
 $check(count($m[1]) >= 5 && $missing === [], 'every path sc-update.php reads from the release is fetched', implode(', ', $missing));
 $check(str_contains($page, "\$forum_renderer = 'core/forum-post-body.php';")
-       && str_contains($page, "'core/manifest-inventory.php',"),
-    'the two paths read through variables are still the ones listed above');
+       && in_array('core/manifest-inventory.php', $authorityPaths[1], true)
+       && in_array('core/version-series.php', $authorityPaths[1], true),
+    'the updater deploys the fetched version gate alongside the other authority files');
 
 $check(str_contains($page, "require_once __DIR__ . '/sc-update-fetch.php';")
        && str_contains($page, 'sc_update_fetch_release($repo, (string)$latest_tag_sha, $tmp_dir')
