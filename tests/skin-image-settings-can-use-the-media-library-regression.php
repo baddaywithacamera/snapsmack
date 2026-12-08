@@ -290,6 +290,16 @@ $css = (string) file_get_contents($root . '/assets/css/admin-theme-geometry-mast
 $check('  and that class styles the CHILD img, which is what the picker injects',
        str_contains($css, '.skin-image-preview img'));
 
+$check('the asset preview target keeps its own rectangular wrapper class',
+       str_contains($skin_src, 'id="<?php echo htmlspecialchars($asset_preview_id); ?>" class="skin-asset-preview mb-8"'));
+$check('a saved asset preview has no inline size to lose when the picker replaces it',
+       (bool) preg_match('~<img src="<\?php echo htmlspecialchars\(\$asset_preview_url\); \?>" alt="">~', $skin_src));
+preg_match('~\.skin-asset-preview img\s*\{([^}]+)\}~', $css, $asset_preview_rule);
+$asset_preview_css = preg_replace('/\s+/', '', $asset_preview_rule[1] ?? '');
+$check('the wrapper bounds both saved and newly picked asset previews to the rectangular crop',
+       str_contains($asset_preview_css, 'width:100%;max-width:240px;height:110px;')
+       && str_contains($asset_preview_css, 'object-fit:cover;border-radius:4px;display:block;'));
+
 // ─────────────────────────────────────────────────────────────────────────────
 echo "\n";
 if ($failures) {
