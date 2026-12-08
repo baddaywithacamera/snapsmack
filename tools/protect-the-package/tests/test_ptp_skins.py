@@ -29,6 +29,7 @@ sys.path.insert(0, str(PTP))
 
 from nacl.signing import SigningKey, VerifyKey  # noqa: E402
 
+import ptp_skins  # noqa: E402
 from ptp_skins import package_skins  # noqa: E402
 
 SKIN = "tilez"
@@ -58,12 +59,21 @@ class SkinFixture:
                      self.repo / "tools" / "_build" / "generate-skin-version-baseline.php")
         shutil.copytree(REPO / "skins" / SKIN, self.repo / "skins" / SKIN)
         (self.repo / "tests" / "fixtures").mkdir(parents=True)
-        run(["git", "init", "-q"], self.repo)
+        # The authority release declares the version its tag names, as a real
+        # release commit does (verify_authority checks it).
+        constants = self.repo / "core" / "constants.php"
+        text = constants.read_text(encoding="utf-8")
+        import re
+        constants.write_text(re.sub(r"(define\(\s*'SNAPSMACK_VERSION_SHORT'\s*,\s*')[^']*'",
+                                    r"\g<1>0.7.1000D'", text, count=1), encoding="utf-8")
+        run(["git", "init", "-q", "-b", "dev"], self.repo)
         run(["git", "config", "user.email", "t@example.invalid"], self.repo)
         run(["git", "config", "user.name", "t"], self.repo)
         run(["git", "config", "core.autocrlf", "false"], self.repo)
         self.commit("authority release")
         run(["git", "tag", "v0.7.1000D"], self.repo)
+        run(["git", "notes", "--ref=release-gates", "add", "-m", '{"tier":"dev","security":"pass"}', "HEAD"],
+            self.repo)
         self.registry = self.tmp / "registry.json"
 
     @property
@@ -95,11 +105,12 @@ class SkinFixture:
         major, minor, patch = version.split(".")
         return f"{major}.{minor}.{int(patch) - back}"
 
-    def package(self, candidate: str, key: SigningKey, public: bytes = b"", out_name: str = "out"):
+    def package(self, candidate: str, key: SigningKey, public: bytes = b"", out_name: str = "out",
+                authority: str = "v0.7.1000D"):
         return package_skins(repo=str(self.repo), candidate=candidate, slugs=[SKIN],
                              registry_path=str(self.registry), out_dir=str(self.tmp / out_name),
                              secret_key=bytes(key), public_key=public or bytes(key.verify_key),
-                             authority_tag="v0.7.1000D", releases_url="https://releases.invalid")
+                             authority_tag=authority, releases_url="https://releases.invalid")
 
     def close(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
@@ -211,6 +222,74 @@ class PtpSkinsTests(unittest.TestCase):
             self.fx.package("HEAD", self.key, public=other)
         self.assertFalse((self.fx.tmp / "out" / "skins").exists()
                          and list((self.fx.tmp / "out" / "skins").glob("*.zip")))
+
+
+class AuthorityVerificationTests(unittest.TestCase):
+    """PM room 15236: no PHP runs from an authority that fails checks 3 and 5."""
+
+    def setUp(self):
+        self.fx = SkinFixture()
+        self.key = SigningKey.generate()
+        self.fx.publish_registry(self.fx.previous(self.fx.version()))
+        self.gate_calls = 0
+        self._real_gate = ptp_skins._run_gate
+
+        def spy(*args, **kwargs):
+            self.gate_calls += 1
+            return self._real_gate(*args, **kwargs)
+
+        ptp_skins._run_gate = spy
+
+    def tearDown(self):
+        ptp_skins._run_gate = self._real_gate
+        self.fx.close()
+
+    def refused(self, authority: str, why: str):
+        with self.assertRaisesRegex(RuntimeError, "authority release is not verified.*" + why):
+            self.fx.package("HEAD", self.key, authority=authority)
+        self.assertEqual(self.gate_calls, 0, "no authority PHP may run before it is verified")
+
+    def test_the_verified_authority_runs_the_gate(self):
+        (row,) = self.fx.package("HEAD", self.key).results
+        self.assertTrue(row.ok, row.message)
+        self.assertEqual(self.gate_calls, 1)
+
+    def test_a_branch_name_is_not_an_authority(self):
+        self.refused("dev", "is not a tag")
+
+    def test_a_tag_not_on_dev_is_refused(self):
+        run(["git", "checkout", "-q", "-b", "side"], self.fx.repo)
+        (self.fx.repo / "side.txt").write_text("x", encoding="utf-8")
+        run(["git", "add", "-A"], self.fx.repo)
+        run(["git", "commit", "-q", "-m", "side"], self.fx.repo)
+        run(["git", "tag", "v0.7.1000D", "-f"], self.fx.repo)
+        run(["git", "notes", "--ref=release-gates", "add", "-f", "-m", "{}", "HEAD"], self.fx.repo)
+        run(["git", "checkout", "-q", "dev"], self.fx.repo)
+        self.refused("v0.7.1000D", "is not on")
+
+    def test_a_tag_without_a_release_gate_note_is_refused(self):
+        run(["git", "notes", "--ref=release-gates", "remove", "v0.7.1000D"], self.fx.repo)
+        self.refused("v0.7.1000D", "no release-gate note")
+
+    def test_a_tag_on_some_other_release_commit_is_refused(self):
+        run(["git", "tag", "v0.7.1001D", "v0.7.1000D"], self.fx.repo)
+        self.refused("v0.7.1001D", "not that release's commit")
+
+    def test_candidate_php_is_never_executed(self):
+        marker = (self.fx.tmp / "EXECUTED").as_posix()
+        layout = self.fx.repo / "skins" / SKIN / "layout.php"
+        layout.write_text(layout.read_text(encoding="utf-8")
+                          + f"\n<?php file_put_contents('{marker}', 'layout ran'); ?>\n", encoding="utf-8")
+        constants = self.fx.repo / "core" / "constants.php"
+        constants.write_text(constants.read_text(encoding="utf-8").replace(
+            "<?php", f"<?php file_put_contents('{marker}', 'constants ran');", 1), encoding="utf-8")
+        version = self.fx.version()
+        self.fx.commit("candidate with side effects")
+        self.fx.publish_registry(self.fx.previous(version))
+        (row,) = self.fx.package("HEAD", self.key).results
+        self.assertFalse(row.ok)                       # the layout call is blocked, as it should be
+        self.assertFalse(Path(marker).exists(), "candidate PHP was executed")
+        self.assertEqual(self.gate_calls, 1)
 
 
 if __name__ == "__main__":
