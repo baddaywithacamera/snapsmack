@@ -29,6 +29,20 @@ def run_request(session, request, read_sql):
         return client.preview_db_update(request["plan"])
     if operation == "run_db_update":
         return client.run_db_update(request["plan"], request["expected"])
+    if operation in ("preview_maintenance", "run_maintenance"):
+        # Owner/group, mode and systemd unit actions (SS-1615, Sean 26 Nov:
+        # full access while an attested session is live; PM room 15176 B1).
+        # The host writer already enforces the rest and this adds nothing to
+        # it: numeric UID:GID with --no-dereference, an octal mode, or a
+        # restart/reload/status of one unit; symlinks refused; the preview's
+        # "before" state hashed into "expected", so a run is refused if the
+        # target changed since the preview; one nonce per run; the intent
+        # audited durably before the command and the result after it.
+        target, action = request["target"], request["action"]
+        subject, value = request["subject"], request.get("value")
+        if operation == "preview_maintenance":
+            return client.preview_maintenance(target, action, subject, value)
+        return client.run_maintenance(target, action, subject, request["expected"], value)
     if operation == "read_file":
         target = request["target"]
         data = reader.read_file(request["path"], vmid=None if target == "host" else target)

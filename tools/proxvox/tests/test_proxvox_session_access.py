@@ -67,6 +67,28 @@ def test_same_user_pipe_moves_requests_without_credentials(monkeypatch):
     assert [item.args for item in handler.call_args_list] == [(request,), (request,)]
 
 
+def test_owner_changes_go_through_the_host_writers_preview_and_run():
+    client, reader, writer = Mock(), Mock(), Mock()
+    client.is_authorized.return_value = True
+    client.preview_maintenance.return_value = {"before": "2049:77:0:33:644:81a4", "expected": "e" * 64}
+    session = (client, reader, writer)
+    preview = run_request(session, {"operation": "preview_maintenance", "target": "101",
+                                    "action": "chown", "subject": "/var/www/site/core/x.php",
+                                    "value": "33:33"}, Mock())
+    assert preview["expected"] == "e" * 64
+    client.preview_maintenance.assert_called_once_with("101", "chown", "/var/www/site/core/x.php", "33:33")
+    run_request(session, {"operation": "run_maintenance", "target": "101", "action": "chown",
+                          "subject": "/var/www/site/core/x.php", "value": "33:33",
+                          "expected": preview["expected"]}, Mock())
+    client.run_maintenance.assert_called_once_with("101", "chown", "/var/www/site/core/x.php",
+                                                   "e" * 64, "33:33")
+    client.is_authorized.return_value = False
+    with pytest.raises(Refused, match="active PROX VOX"):
+        run_request(session, {"operation": "run_maintenance", "target": "101", "action": "chown",
+                              "subject": "/x", "value": "0:0", "expected": "e" * 64}, Mock())
+    assert client.run_maintenance.call_count == 1
+
+
 def test_a_metadata_only_read_returns_the_metadata():
     client, reader, writer = Mock(), Mock(), Mock()
     client.is_authorized.return_value = True
