@@ -58,8 +58,8 @@ def test_console_waits_for_handshake_and_a_real_completion(monkeypatch):
 @pytest.mark.parametrize("chunks, reason", [
     ([b"Debian GNU/Linux\r\nfedi-sites log", b"in: "], "separate system login"),
     ([b"Password: "], "separate system login"),
-    ([b"root@pve:~# "], "outside the authorized non-root identity"),
-    ([b"other@pve:~$ "], "outside the authorized non-root identity"),
+    ([b"other@pve:~$ "], "unexpected account"),
+    ([b"www-data@ct101:/var/www# "], "unexpected account"),
     ([b"proxvox@pve:~$ \r\n", b"pve login: "], "separate system login"),
 ])
 def test_console_does_not_send_commands_to_login_or_another_shell(chunks, reason):
@@ -77,6 +77,56 @@ def test_console_explains_a_missing_prompt_without_sending_the_command():
     with pytest.raises(Refused, match="did not show the authorized shell prompt"):
         container_console.PVEConsole(ws, username="proxvox@pve").run("pwd")
     ws.send_binary.assert_not_called()
+
+
+def _completing(ws, *, quiet_timeouts=0, exit_code=0):
+    """Feed a run(): optional silent timeouts, then the command's completion."""
+    websocket = pytest.importorskip("websocket")
+
+    def replies():
+        for _ in range(quiet_timeouts):
+            yield websocket.WebSocketTimeoutException()
+        kind, count, payload = ws.send_binary.call_args_list[0].args[0].split(b":", 2)
+        marker = re.search("__PROXVOX_DONE_[a-f0-9]+__", payload.decode("utf-8"))[0]
+        yield b"\r\nok\r\n" + marker.encode() + b":%d\r\n" % exit_code
+
+    def recv():
+        item = next(gen)
+        if isinstance(item, Exception):
+            raise item
+        return item
+
+    gen = replies()
+    ws.recv.side_effect = recv
+
+
+def test_a_root_container_shell_is_allowed_after_its_prompt():
+    """Sean's 28 Nov ruling: a general shell in any container. Containers open as root."""
+    ws = Mock()
+    console = container_console.PVEConsole(ws, username="proxvox@pve", prefix=b"root@fedi-sites:~# ")
+    _completing(ws)
+    assert "ok" in console.run("id -u")
+    kind, count, payload = ws.send_binary.call_args_list[0].args[0].split(b":", 2)
+    assert kind == b"0" and b"id -u" in payload
+
+
+def test_a_quiet_command_gets_keepalives_instead_of_failing():
+    """A command silent past the socket timeout used to fail at 15 seconds."""
+    ws = Mock()
+    console = container_console.PVEConsole(ws, username="proxvox@pve", prefix=b"proxvox@pve:~$ ")
+    _completing(ws, quiet_timeouts=3)
+    assert "ok" in console.run("sleep 70")
+    assert [c.args[0] for c in ws.send_binary.call_args_list[1:]] == [b"2", b"2", b"2"]
+
+
+def test_a_command_past_its_own_limit_is_abandoned(monkeypatch):
+    ws = Mock()
+    console = container_console.PVEConsole(ws, username="proxvox@pve", prefix=b"proxvox@pve:~$ ")
+    _completing(ws, quiet_timeouts=100)
+    clock = iter(range(0, 10_000, 30))
+    monkeypatch.setattr(container_console.time, "monotonic", lambda: next(clock))
+    with pytest.raises(RuntimeError, match="did not finish within 90 seconds"):
+        console.run("sleep 999", timeout=90)
 
 
 def test_console_refuses_a_closed_transport_before_completion():

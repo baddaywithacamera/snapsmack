@@ -498,6 +498,10 @@ def run_form(signals, pending=None):
     form.columnconfigure(1, weight=1)
     status = tk.StringVar(value="Checking the installed host files…")
     remaining = tk.StringVar(value="No active session")
+    # The local channel agents use. It used to be able to die while the
+    # window stayed open, with nothing on screen; its state is shown now.
+    channel_state = tk.StringVar(value="")
+    channel = None
     host_ready = False
     publication_ready = False
     fleet_ready = False
@@ -549,6 +553,15 @@ def run_form(signals, pending=None):
     def poll():
         nonlocal host_ready, publication_ready, fleet_ready, running
         nonlocal publication_complete, fleet_complete, repair_complete, writer_complete, selected_action, session
+        info = channel.status() if channel is not None else None
+        if isinstance(info, dict):
+            if not info["alive"]:
+                channel_state.set("Local agent channel STOPPED. Close and reopen this window.")
+            elif info["restarts"]:
+                channel_state.set("Local agent channel restarted %d time(s); last error %s."
+                                  % (info["restarts"], info["last_error"]))
+            else:
+                channel_state.set("Local agent channel open.")
         while not events.empty():
             item = events.get()
             if isinstance(item, tuple) and item[0] == "ready":
@@ -760,9 +773,10 @@ def run_form(signals, pending=None):
         pending_buttons[action] = action_button
     ttk.Label(panel, textvariable=remaining).pack(anchor="w", pady=(10, 0))
     ttk.Label(panel, textvariable=status, wraplength=585).pack(anchor="w", pady=12)
+    ttk.Label(panel, textvariable=channel_state, wraplength=585).pack(anchor="w")
     window.protocol("WM_DELETE_WINDOW", lambda: status.set("Please wait for the authorized operation to finish.")
                     if running else use_session(end=True, close=True))
-    start_local_listener(access_session)
+    channel = start_local_listener(access_session)
     threading.Thread(target=check_host, daemon=True).start()
     poll()
     window.mainloop()
