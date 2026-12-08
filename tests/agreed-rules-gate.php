@@ -109,6 +109,26 @@ $check($inline >= $INLINE_STYLE_BUDGET,
     'inline style attributes dropped to ' . $inline . ' -- lower $INLINE_STYLE_BUDGET to '
     . $inline . ' so the ratchet holds the ground that was just taken');
 
+/* ── RULE 1b ──────────────────────────────────────────────────────────────
+ * The ADMIN carries static inline styles too, and nothing counted them: 1,274
+ * at 1020D, still 1,273 at 1031D (PM room 15105, Sean 2026-12-08). The same
+ * two-way ratchet as RULE 1, over the admin pages. The counting rule lives in
+ * tools/_build/admin-inline-styles.php so release-flow measures the same
+ * thing when it holds each release from 0.7.1033D to at least 50 fewer. */
+require_once $root . '/tools/_build/admin-inline-styles.php';
+$ADMIN_INLINE_STYLE_BUDGET = 1276;  // measured 2026-12-08 on dev 4ea32d4d + SS-1860; may only go down
+[$adminInline, $adminPer] = admin_inline_style_count_dir($root);
+$adminTop = [];
+foreach (array_slice($adminPer, 0, 6, true) as $rel => $n) $adminTop[] = $rel . ' (' . $n . ')';
+$check($adminInline <= $ADMIN_INLINE_STYLE_BUDGET,
+    'STATIC inline style attributes in admin pages rose to ' . $adminInline . ', budget is '
+    . $ADMIN_INLINE_STYLE_BUDGET . '. New admin markup takes classes; geometry belongs in '
+    . 'assets/css/admin-theme-geometry-master.css, colour in the theme files. Largest: '
+    . implode(', ', $adminTop));
+$check($adminInline >= $ADMIN_INLINE_STYLE_BUDGET,
+    'admin inline style attributes dropped to ' . $adminInline . ' -- lower $ADMIN_INLINE_STYLE_BUDGET to '
+    . $adminInline . ' so the ratchet holds the ground that was just taken');
+
 /* ── RULE 2 ───────────────────────────────────────────────────────────────
  * CSS is not assembled in PHP. core/public-skin-presentation.php built
  * 'border:...;outline:Npx solid #ffcc00' as a string and the skin printed it
@@ -475,9 +495,9 @@ $check($jsStale === [],
     . implode(' | ', array_slice($jsStale, 0, 6)));
 
 
-printf("agreed rules: %d inline styles (budget %d), %d CSS-in-PHP (budget %d), %d inline JS blocks left on the allowlist (limit 0 for any new one), %d data blocks exempt, version %s.
+printf("agreed rules: %d inline styles (budget %d), %d admin inline styles (budget %d), %d CSS-in-PHP (budget %d), %d inline JS blocks left on the allowlist (limit 0 for any new one), %d data blocks exempt, version %s.
 ",
-    $inline, $INLINE_STYLE_BUDGET, count($cssInPhp), $CSS_IN_PHP_BUDGET,
+    $inline, $INLINE_STYLE_BUDGET, $adminInline, $ADMIN_INLINE_STYLE_BUDGET, count($cssInPhp), $CSS_IN_PHP_BUDGET,
     count($JS_IN_PHP_ALLOWLIST), $jsDataBlocks, $declared);
 
 if ($failures) {
