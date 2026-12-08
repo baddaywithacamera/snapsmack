@@ -229,6 +229,16 @@ body.stanley:not(.stanley-other-side-active) #stanley-header {
     color: var(--stanley-muted);
 }
 
+/* Sean, 2026-12-08: the Pages list carries no ». Every other sidebar list
+   keeps its arrow. The Other Side nav already clears it (other-side.css). */
+#stanley-sidebar .stanley-pages li {
+    padding-left: 0;
+}
+
+#stanley-sidebar .stanley-pages li::before {
+    content: none;
+}
+
 #stanley-sidebar p {
     margin: 5px 0 8px;
     color: var(--stanley-muted);
