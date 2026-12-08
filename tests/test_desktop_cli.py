@@ -61,7 +61,7 @@ class DesktopCLI(unittest.TestCase):
 
     def test_all_python_launchers_dispatch_without_gui(self):
         entries = ["hub/run_slapper_qt.py", "gyss/gyss_qt.py", "sybu/sybu_launcher.py",
-                   "coldsnap/coldsnap_qt_launcher.py", "shots-fired/main.py",
+                   "coldsnap/coldsnap_qt_launcher.py", "shots-fired/qt_main.py",
                    "smack-up-your-backup/suyb_launcher.py", "smackpress/smackpress_qt_launcher.py"]
         for entry in entries:
             with self.subTest(entry=entry):
