@@ -54,8 +54,14 @@
                 headers: { 'X-Requested-With': 'XMLHttpRequest' },
                 body: new URLSearchParams({ csrf_token: csrf.value, prompt: prompt.value, title: original[0], body: original[1] })
             });
-            const draft = await response.json();
+            const draft = await response.json().catch(() => null);
+            if (!draft) throw new Error(response.ok
+                ? 'The site returned an invalid draft response.'
+                : `The site did not return a draft (HTTP ${response.status}).`);
             if (!response.ok) throw new Error(draft.error || 'Could not generate a draft.');
+            if (typeof draft.title !== 'string' || typeof draft.body !== 'string') {
+                throw new Error('The site returned an invalid draft response.');
+            }
             if (original.some((value, index) => value !== [title, body, alternateTitle, alternateBody][index].value)) {
                 result.textContent = 'The editor changed while Gemini was working. Generate again to use the current text.';
                 return;
@@ -64,7 +70,7 @@
             alternateBody.value = draft.body;
             result.textContent = 'Draft ready. Review it before saving the post.';
         } catch (error) {
-            result.textContent = error instanceof SyntaxError ? 'Could not generate a draft. Reload and try again.' : error.message;
+            result.textContent = error.message;
         } finally {
             generate.disabled = false;
         }
