@@ -142,4 +142,25 @@ credentials above keep working without this setup.
    submit one file at a time, and read back the new hash and public page
    before proceeding. Revoke when the batch is finished.
 
+### Database batches
+
+The existing database preview and apply operations accept a `changes` list
+for related inserts and updates to one site database. Each update identifies
+one primary key and can also name existing values that must match. An insert
+can name its generated ID for use in later values, such as a mosaic reference
+in a portfolio page. The caller supplies data values and column names.
+
+Preview returns a fingerprint of the plan and the current tables. Apply
+checks it again and saves the schema and rows of each affected table in one
+verified, root-owned backup before changing any row. It verifies each write
+before committing the transaction. Keep the backup as evidence and rehearse
+any restoration in a separate database first. MariaDB can leave gaps in
+auto-increment IDs when an insert rolls back.
+
+The `upgrade-writer` command replaces the pinned writer and database companion
+together, with rollback copies. Existing host session records stay in place.
+The console transport runs in the authorization window and uses
+`websocket-client`. A window already running the old transport keeps using
+that code until it is restarted.
+
 <!-- ===== SNAPSMACK EOF ===== -->
