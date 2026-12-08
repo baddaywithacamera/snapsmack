@@ -20,6 +20,8 @@ PUBLIC keys only: nothing here can sign, and nothing writes a key.
     4. PROVENANCE  the ZIP is byte-identical to a rebuild of that commit made
                    by the commit's own sc_build_release_zip (ptp_rebuild_core.php).
                    The only tolerated difference is the manifest's generated_at.
+                   The rebuild executes that commit's builder code, so it runs
+                   only after checks 3 and 5 prove the commit is the reviewed one.
     5. REVIEW      source_commit is reachable from GitHub dev and has a
                    refs/notes/release-gates note on GitHub.
     6. TRIPWIRES   reported, not blocking: new outbound hosts, newly added
@@ -28,6 +30,9 @@ PUBLIC keys only: nothing here can sign, and nothing writes a key.
 
 A check that could not be carried out is NOT CHECKED, and NOT CHECKED blocks
 exactly as FAIL does. The inspector never guesses a pass.
+
+Network: it READS GitHub (fetch, ls-remote) and, unless --published is given,
+the channel's public manifest at snapsmack.ca/releases/. It uploads nothing.
 """
 from __future__ import annotations
 
@@ -436,17 +441,29 @@ class Inspector:
         commit = str(rel.legacy.get("source_commit", ""))
         if re.fullmatch(r"[0-9a-f]{40}", commit):
             self._prepare(commit)
-        checks = (self.check_signatures, self.check_hash, self.check_version,
-                  self.check_provenance, self.check_review_trail, self.check_tripwires)
-        results = []
-        for check in checks:
+        numbered = ((1, "Signatures", self.check_signatures), (2, "Hash", self.check_hash),
+                    (3, "Version", self.check_version), (5, "Review trail", self.check_review_trail),
+                    (6, "Tripwires", self.check_tripwires))
+        by_number: Dict[int, CheckResult] = {}
+        for n, name, check in numbered:
             try:
-                results.append(check(rel))
+                by_number[n] = check(rel)
             except Exception as exc:   # an inspector error is never a pass
-                n = len(results) + 1
-                results.append(CheckResult(n, check.__name__.replace("check_", "").replace("_", " ").title(),
-                                           NOT_CHECKED, [f"The check could not run: {exc}"], blocking=n != 6))
-        return results
+                by_number[n] = CheckResult(n, name, NOT_CHECKED, [f"The check could not run: {exc}"], blocking=n != 6)
+        # The provenance rebuild RUNS the inspected commit's own builder code
+        # (Muse 15059). Only run it once that commit is proven to be the
+        # reviewed one: on GitHub dev with its release-gate note, and the
+        # release tag pointing at it. Otherwise nothing from it is executed.
+        if by_number[3].status == PASS and by_number[5].status == PASS:
+            try:
+                by_number[4] = self.check_provenance(rel)
+            except Exception as exc:
+                by_number[4] = CheckResult(4, "Provenance", NOT_CHECKED, [f"The check could not run: {exc}"])
+        else:
+            by_number[4] = CheckResult(4, "Provenance", NOT_CHECKED, [
+                "Not rebuilt: the rebuild runs the commit's own builder code, so it only runs once the commit "
+                "is proven reviewed (check 3 tag and check 5 review trail must PASS first)."])
+        return [by_number[n] for n in sorted(by_number)]
 
 
 def allowed(results: List[CheckResult]) -> bool:

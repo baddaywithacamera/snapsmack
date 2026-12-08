@@ -296,6 +296,24 @@ class HashVersionProvenanceTrail(InspectorFixture):
         self.assertEqual(by[4].status, pi.NOT_CHECKED)
         self.assertFalse(pi.allowed(results))
 
+    def test_an_unreviewed_commit_is_never_rebuilt(self):
+        # The rebuild runs the commit's own builder code (Muse 15059): it must not run for a commit
+        # that is not proven reviewed, and provenance then blocks as NOT CHECKED.
+        ran = []
+
+        def spy(*args):
+            ran.append(args)
+            raise AssertionError("the builder of an unreviewed commit was executed")
+        legacy = copy.deepcopy(self.legacy)
+        legacy["source_commit"] = self.side_commit
+        insp = pi.Inspector(self.clone, published_latest=self.published, rebuild=spy)
+        results = insp.inspect(pi.Release(self.zip_path, legacy, None))
+        by = {r.number: r for r in results}
+        self.assertEqual(ran, [])
+        self.assertEqual(by[4].status, pi.NOT_CHECKED)
+        self.assertFalse(pi.allowed(results))
+        self.assertEqual([r.number for r in results], [1, 2, 3, 4, 5, 6])
+
     def test_a_commit_off_dev_without_a_gate_note_fails_review(self):
         legacy = copy.deepcopy(self.legacy)
         legacy["source_commit"] = self.side_commit
@@ -344,7 +362,7 @@ class Helpers(unittest.TestCase):
 
     def test_the_inspector_cannot_sign(self):
         src = open(os.path.join(_TOOL_DIR, "ptp_inspector.py"), encoding="utf-8").read()
-        for needle in ("SigningKey", "slh_sign", ".sign(", "ptp_keyring", "set_secret"):
+        for needle in ("SigningKey", "slh_sign", ".sign(", "keyring", "set_secret", "secret_key"):
             self.assertNotIn(needle, src, f"ptp_inspector.py must hold public keys only: found {needle}")
 
 
