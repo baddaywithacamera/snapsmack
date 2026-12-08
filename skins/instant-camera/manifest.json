@@ -1,8 +1,10 @@
 {
     "schema_version": 2,
     "name": "INSTANT CAMERA",
-    "version": "1.0.63",
-    "scrolltime_pages": ["landing"],
+    "version": "1.0.64",
+    "scrolltime_pages": [
+        "landing"
+    ],
     "min_images": 200,
     "author": "Sean McCormick",
     "support": "sean@baddaywithacamera.ca",
@@ -45,7 +47,8 @@
         "smack-image-fade-load",
         "smack-lightbox",
         "smack-gram-search",
-        "asset:public:ss-engine-nav-dropdown"
+        "asset:public:ss-engine-nav-dropdown",
+        "smack-feed-rollback"
     ],
     "community_comments": true,
     "community_likes": true,
@@ -1323,6 +1326,37 @@
             "label": "Dock Magnifier Colour",
             "default": "#262626",
             "hint": "Colour of the magnifying-glass icon. PHP-handled → --gsd-glass-color."
+        },
+        "rollback_enabled": {
+            "section": "FEED ROLLBACK",
+            "type": "select",
+            "label": "Feed Rollback (Slot-Reel Surfacer)",
+            "default": "0",
+            "options": {
+                "0": "Off (Default)",
+                "1": "On"
+            },
+            "hint": "Periodically tumbles three grid tiles like slot reels to surface older archive photographs for 30 seconds, then reels the originals back. Repeats every 5 minutes. Counts as motion and honours reduced-motion preferences."
+        },
+        "rollback_cutoff_months": {
+            "section": "FEED ROLLBACK",
+            "type": "range",
+            "label": "Rollback Age Cutoff (Months)",
+            "default": "2",
+            "min": "1",
+            "max": "120",
+            "hint": "Minimum age in months (1 to 120) before a published photograph can appear in a Rollback spin."
+        },
+        "rollback_offscreen_mode": {
+            "section": "FEED ROLLBACK",
+            "type": "select",
+            "label": "Off-Screen Restore Behaviour",
+            "default": "animate",
+            "options": {
+                "animate": "Play roll-back animation (Default)",
+                "silent": "Silently restore when off-screen"
+            },
+            "hint": "Choose whether rolled tiles play the slot-reel animation back to the originals even if scrolled off-screen (default), or restore silently once out of view."
         }
     },
     "security_policy": 2,

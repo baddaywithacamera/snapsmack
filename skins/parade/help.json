@@ -60,6 +60,10 @@
         {
             "title": "Got Zuck Fucked?",
             "body": "If Instagram pulled the rug out from under your photography and you want your grid back, the Import Tool can restore your feed from an Instagram data export. Go to Admin > Import > Instagram to get started. Your photos, your grid, your rules — under whatever flag you fly."
+        },
+        {
+            "title": "Feed Rollback",
+            "body": "Feed Rollback is off by default. When enabled in Skin Admin under FEED ROLLBACK, three visible tiles occasionally tumble like slot reels to surface three random photographs older than your chosen age cutoff (default 2 months, configurable from 1 to 120 months), hold them for 30 seconds so visitors can click through, and restore the original photographs. Off-Screen Restore Behaviour defaults to playing the roll-back animation even when scrolled out of view, or you can switch it to silently restore the originals once they leave the screen. The cycle repeats every 5 minutes while the visitor remains on the feed, skips automatically if fewer than three qualifying older photographs exist, pauses when the browser tab is hidden, and honours reduced-motion and motion-warning settings."
         }
     ]
 }
