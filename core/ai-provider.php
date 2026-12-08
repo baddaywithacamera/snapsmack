@@ -219,7 +219,12 @@ function snap_ai_expired_message(): string {
  * @param int    $max_tokens  Max tokens in the response (default 1024)
  * @return array{ok: bool, text: string, error: string}
  */
-function snap_ai_complete(string $system, string $user, int $max_tokens = 1024): array {
+function snap_ai_complete(
+    string $system,
+    string $user,
+    int $max_tokens = 1024,
+    ?array $gemini_response_schema = null
+): array {
     $provider = snap_ai_provider();
     $api_key  = snap_ai_api_key();
 
@@ -232,7 +237,7 @@ function snap_ai_complete(string $system, string $user, int $max_tokens = 1024):
 
     return match ($provider) {
         'claude'   => _snap_ai_claude($api_key, $system, $user, $max_tokens),
-        'gemini'   => _snap_ai_gemini($api_key, $system, $user, $max_tokens),
+        'gemini'   => _snap_ai_gemini($api_key, $system, $user, $max_tokens, $gemini_response_schema),
         'openai'   => _snap_ai_openai($api_key, $system, $user, $max_tokens),
         'deepseek' => _snap_ai_deepseek($api_key, $system, $user, $max_tokens),
         'kimi'     => _snap_ai_kimi($api_key, $system, $user, $max_tokens),
@@ -265,13 +270,19 @@ function _snap_ai_claude(string $key, string $system, string $user, int $max_tok
     return ['ok' => true, 'text' => $text, 'error' => ''];
 }
 
-function _snap_ai_gemini(string $key, string $system, string $user, int $max_tokens): array {
+function _snap_ai_gemini(
+    string $key,
+    string $system,
+    string $user,
+    int $max_tokens,
+    ?array $response_schema = null
+): array {
     $model   = snap_ai_gemini_model();
     $url     = 'https://generativelanguage.googleapis.com/v1beta/models/' . $model . ':generateContent?key=' . urlencode($key);
     $payload = json_encode([
         'system_instruction' => ['parts' => [['text' => $system]]],
         'contents'           => [['parts' => [['text' => $user]]]],
-        'generationConfig'   => _snap_ai_gemini_gencfg($model, $max_tokens),
+        'generationConfig'   => _snap_ai_gemini_gencfg($model, $max_tokens, $response_schema),
     ]);
     $response = _snap_ai_post($url, $payload, ['content-type: application/json']);
     $data = json_decode($response['body'], true);
@@ -314,7 +325,7 @@ function _snap_ai_gemini_diagnostics(mixed $data, int $httpStatus): array {
  * level so reasoning leaves room for the requested text. Preserve Pro's
  * provider default for users who explicitly selected that model.
  */
-function _snap_ai_gemini_gencfg(string $model, int $max_tokens): array {
+function _snap_ai_gemini_gencfg(string $model, int $max_tokens, ?array $response_schema = null): array {
     $cfg = ['maxOutputTokens' => $max_tokens];
     $level = match ($model) {
         'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite' => 'minimal',
@@ -323,6 +334,10 @@ function _snap_ai_gemini_gencfg(string $model, int $max_tokens): array {
     };
     if ($level !== null) {
         $cfg['thinkingConfig'] = ['thinkingLevel' => $level];
+    }
+    if ($response_schema !== null) {
+        $cfg['responseMimeType'] = 'application/json';
+        $cfg['responseSchema'] = $response_schema;
     }
     return $cfg;
 }

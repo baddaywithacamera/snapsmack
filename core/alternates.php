@@ -305,6 +305,48 @@ function snapsmack_crossover_active_manifest(array $settings, string $root): arr
     return is_array($m) ? $m : [];
 }
 
+/**
+ * Decode a Gemini draft, allowing a Markdown fence or surrounding prose.
+ * Keep the JSON parser responsible for escapes and field types.
+ */
+function snapsmack_crossover_decode_draft(string $text): ?array
+{
+    $is_draft = static fn(mixed $value): bool =>
+        is_array($value) && is_string($value['title'] ?? null) && is_string($value['body'] ?? null);
+
+    $draft = json_decode(trim($text), true);
+    if (json_last_error() === JSON_ERROR_NONE) {
+        return $is_draft($draft) ? $draft : null;
+    }
+
+    // Treat balanced containers as a unit, so a draft inside an array cannot
+    // be mistaken for the requested top-level object. JSON validation follows.
+    $container_pattern = <<<'PATTERN'
+~
+    (?<container> \{ (?&elements) \} | \[ (?&elements) \] )
+    (?(DEFINE)
+        (?<elements> (?: [^{}\[\]"]++ | "(?:[^"\\]++|\\.)*+" | (?&container) )*+ )
+    )
+~sx
+PATTERN;
+    if (preg_match_all($container_pattern, $text, $objects) === false) {
+        return null;
+    }
+
+    $draft = null;
+    foreach ($objects[0] as $object) {
+        $decoded = json_decode($object, true);
+        if (!$is_draft($decoded)) {
+            continue;
+        }
+        if ($draft !== null) {
+            return null;
+        }
+        $draft = $decoded;
+    }
+    return $draft;
+}
+
 /** Does this skin's manifest declare THE OTHER SIDE crossover? */
 function snapsmack_crossover_enabled(array $manifest): bool
 {
