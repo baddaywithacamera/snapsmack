@@ -102,19 +102,27 @@ $result = snap_ai_complete(
     . 'Keep every __SS_ token exactly once, in the same field and order. Do not add URLs, markup or shortcodes. '
     . 'Return only the JSON object.',
     $input,
-    4096
+    4096,
+    gemini_response_schema: [
+        'type' => 'OBJECT',
+        'properties' => [
+            'title' => ['type' => 'STRING'],
+            'body' => ['type' => 'STRING'],
+        ],
+        'required' => ['title', 'body'],
+    ]
 );
 $diagnostics = $result['gemini'] ?? [];
-if (!$result['ok']) {
+if (!$result['ok'] || ($diagnostics['finish_reason'] ?? '') === 'MAX_TOKENS') {
     other_side_ai_draft_failure('provider', $diagnostics);
 }
 
-$draft = json_decode(trim($result['text']), true);
-$draft_title = $draft['title'] ?? null;
-$draft_body = $draft['body'] ?? null;
-if (!is_string($draft_title) || !is_string($draft_body)) {
+$draft = snapsmack_crossover_decode_draft($result['text']);
+if ($draft === null) {
     other_side_ai_draft_failure('malformed', $diagnostics);
 }
+$draft_title = $draft['title'];
+$draft_body = $draft['body'];
 $token_pattern = '~' . preg_quote($token_prefix, '~') . '\d+__~';
 foreach ([[$original_title, $draft_title], [$original_body, $draft_body]] as [$original, $rewritten]) {
     preg_match_all($token_pattern, $original, $expected);
