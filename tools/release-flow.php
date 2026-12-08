@@ -16,6 +16,7 @@ $root = dirname(__DIR__);
 chdir($root);
 require_once __DIR__ . '/_build/release-demo-parity.php';
 require_once __DIR__ . '/_build/release-admin-pixels.php';   // SS-1780 admin screenshot gate
+require_once __DIR__ . '/_build/admin-inline-styles.php';   // PM 15105 admin inline-style quota
 
 function rf_fail(string $message): never {
     fwrite(STDERR, "REFUSED: {$message}\n");
@@ -517,6 +518,28 @@ function rf_dev_admin_scope(string $head): array {
     return rf_admin_pixel_scope(preg_split('/\R/', $changed) ?: []);
 }
 
+/**
+ * PM room 15105 (Sean, 2026-12-08): every development release from 0.7.1033D
+ * carries at least 50 static admin inline styles moved into the admin master
+ * CSS. Both counts are read from git -- this commit and the previous
+ * development tag as it was tagged -- with the counting rule shared with
+ * tests/agreed-rules-gate.php, so the gate and this check cannot disagree
+ * about what a static style is.
+ */
+function rf_require_admin_style_quota(string $dev_version, string $head): void {
+    [$baseline] = rf_dev_skin_scope($head);
+    $previous_tag = '';
+    foreach (preg_split('/\R/', rf_git(['tag', '--points-at', $baseline, '--list', 'v*D'])) ?: [] as $tag) {
+        if (preg_match('/^v[0-9]+\.[0-9]+\.[0-9]+D$/', $tag)) { $previous_tag = $tag; break; }
+    }
+    $git = static fn(array $args): string => rf_git($args);
+    [$now] = admin_inline_style_count_commit($git, $head);
+    [$previous] = admin_inline_style_count_commit($git, $baseline);
+    $problem = admin_inline_style_quota_problem($dev_version, $now, $previous, $previous_tag !== '' ? $previous_tag : $baseline);
+    if ($problem !== '') rf_fail($problem);
+    echo "admin inline styles: {$now} (previous development tag {$previous})\n";
+}
+
 function rf_dev_gate_problem(string $head, mixed $gate): string {
     if (!is_array($gate)) return 'D-build gate must be an object';
     $required = [
@@ -817,6 +840,7 @@ if ($command === 'tag-dev') {
     if (rf_remote_tag_target($tag) !== '') rf_fail("tag {$tag} already exists ON ORIGIN and is immutable; use the next version");
     rf_require_next_dev_version($version);
     rf_require_packaged_tag_alignment($version);
+    rf_require_admin_style_quota($dev_version, rf_git(['rev-parse', 'HEAD']));
     rf_require_release_gate(null, 'dev');
     rf_tests();
     rf_git(['tag', $tag]);
