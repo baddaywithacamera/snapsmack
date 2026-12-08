@@ -1634,10 +1634,9 @@ if (!empty($google_families)) {
                                        name="skin_opt[<?php echo htmlspecialchars($k); ?>]"
                                        value="<?php echo htmlspecialchars($val); ?>"
                                        data-preview-target="<?php echo htmlspecialchars($asset_preview_id); ?>">
-                                <div id="<?php echo htmlspecialchars($asset_preview_id); ?>" class="mb-8">
+                                <div id="<?php echo htmlspecialchars($asset_preview_id); ?>" class="skin-asset-preview mb-8">
                                     <?php if ($asset_preview_url): ?>
-                                    <img src="<?php echo htmlspecialchars($asset_preview_url); ?>" alt=""
-                                         style="width:100%;max-width:240px;height:110px;object-fit:cover;border-radius:4px;display:block;">
+                                    <img src="<?php echo htmlspecialchars($asset_preview_url); ?>" alt="">
                                     <?php else: ?>
                                     <span class="dim">AN IMAGE WILL BE CHOSEN FROM YOUR LIBRARY ON FIRST USE.</span>
                                     <?php endif; ?>
