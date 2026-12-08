@@ -1005,6 +1005,21 @@
         "predicates": 0,
         "thresholds": []
     },
+    "feed-rollback-regression.php": {
+        "assertions": 24,
+        "predicates": 4,
+        "thresholds": [
+            120
+        ]
+    },
+    "feed-rollback.test.js": {
+        "assertions": 30,
+        "predicates": 14,
+        "thresholds": [
+            8,
+            8
+        ]
+    },
     "fifty-shades-masthead-font-regression.php": {
         "assertions": 10,
         "predicates": 18,
