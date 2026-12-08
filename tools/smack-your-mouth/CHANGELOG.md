@@ -7,6 +7,10 @@ Offline fleet comment moderation + replies. The inbound twin of COLD SNAP.
 
 ## 0.1.1 — 2026-08-18
 
+### Changed
+- Read the hub-to-spoke key saved by SNAP HQ, label the one-off key field, and explain the pull and sync steps in Help.
+- Default replies to the site's own display name, while keeping custom reply names.
+
 ### Added
 - **Sync now confirms before it commits (Parkinson's-forgiving, ARCH-03).**
   Applying decisions used to push everything — including permanent deletes —

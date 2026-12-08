@@ -99,12 +99,13 @@ def load() -> dict:
     cfg = configparser.ConfigParser()
     cfg.read(_config_path())
 
+    reply_author = cfg.get("moderation", "reply_author", fallback="").strip()
     data = {
         # Optional single-site connection (for a one-off site not in the fleet).
         "url":          cfg.get("site", "url", fallback=""),
         "api_key":      _b64_load(cfg.get("auth", "api_key", fallback="")),
         # Display name used as the author of admin replies.
-        "reply_author": cfg.get("moderation", "reply_author", fallback="SnapSmack"),
+        "reply_author": reply_author if reply_author != "SnapSmack" else "",
         # UI prefs.
         "last_session": cfg.get("ui", "last_session", fallback=""),
         "win_geometry": cfg.get("ui", "win_geometry", fallback=""),
@@ -140,7 +141,7 @@ def save(data: dict) -> None:
 
     if not cfg.has_section("moderation"):
         cfg.add_section("moderation")
-    cfg.set("moderation", "reply_author", data.get("reply_author", "SnapSmack"))
+    cfg.set("moderation", "reply_author", data.get("reply_author", ""))
 
     if not cfg.has_section("ui"):
         cfg.add_section("ui")
