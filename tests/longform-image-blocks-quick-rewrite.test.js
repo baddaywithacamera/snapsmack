@@ -50,6 +50,12 @@ function fakeElement(tag) {
             if (!this._parts[sel]) this._parts[sel] = fakeElement('part');
             return this._parts[sel];
         },
+        querySelectorAll(selector) {
+            // This fixture leaves rotation disabled, so the card has no rotate buttons.
+            assert.equal(selector, '[data-rotate]');
+            assert.doesNotMatch(this.innerHTML, /\bdata-rotate=/);
+            return [];
+        },
         getBoundingClientRect() { return { left: 0, right: 100, width: 100 }; },
         setPointerCapture() {},
         removeEventListener() {},
