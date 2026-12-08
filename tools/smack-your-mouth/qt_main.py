@@ -1,11 +1,52 @@
 """Native Qt window for the shared SMACK YOUR MOUTH moderation controller."""
 
+import os
 from pathlib import Path
 import sys
 from threading import Thread
 
+# Desktop CLI (Protocol 1) runs before the GUI or log capture, exactly as the
+# Tk main.py did. Moved here verbatim when qt_main.py became the exe entry, so
+# the packaged executable still answers --cli.
+if "--cli" in sys.argv:
+    _base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+    for _p in (_base, os.path.abspath(os.path.join(_base, "..", "_shared"))):
+        if _p not in sys.path:
+            sys.path.insert(0, _p)
+    import app_cli as _desktop_cli
+    raise SystemExit(_desktop_cli.main(sys.argv[sys.argv.index("--cli") + 1:]))
+
 if not getattr(sys, "frozen", False):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "_shared"))
+
+
+def _setup_log(version) -> str:
+    """Open the SMACK YOUR MOUTH debug log. Moved from the Tk main.py: prefers
+    the shared C:\\snapsmack\\logs\\smackmouth_debug_<ts>.log and falls back to
+    a next-to-exe file when the shared home isn't reachable. Returns the path."""
+    if getattr(sys, "frozen", False):
+        base = os.path.dirname(sys.executable)
+    else:
+        base = os.path.dirname(os.path.abspath(__file__))
+    log_path = os.path.join(base, "smackmouth-debug.log")
+    try:
+        import snap_home
+        log_path = snap_home.log_path("smackmouth", "debug")
+    except Exception:
+        pass
+    try:
+        _lf = open(log_path, "a", encoding="utf-8", buffering=1)
+        import datetime
+        _lf.write(f"\n{'='*60}\n"
+                  f"  SMACK YOUR MOUTH {version}  —  "
+                  f"{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
+                  f"{'='*60}\n")
+        sys.stdout = _lf
+        sys.stderr = _lf
+    except Exception:
+        pass
+    return log_path
+
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
@@ -60,7 +101,7 @@ class MouthWindow(QMainWindow):
         self.layout.addLayout(connection)
 
         actions = QHBoxLayout()
-        self.button(actions, "REFRESH FLEET", lambda: self.render(core.refresh_fleet()["note"]))
+        self.button(actions, "REFRESH FLEET", self.refresh_fleet)
         self.button(actions, "PROBE FLEET", lambda: self.run(core.probe_fleet, "Probing fleet…"))
         self.button(actions, "PULL ALL PENDING", lambda: self.run(core.pull_all, "Pulling pending comments…"))
         self.button(actions, "PULL THIS SITE", self.pull_one)
@@ -112,6 +153,12 @@ class MouthWindow(QMainWindow):
         button.clicked.connect(lambda checked=False: handler())
         layout.addWidget(button)
         return button
+
+    def refresh_fleet(self):
+        # render() repaints the reply box from the saved item, so keep what
+        # the owner has typed first, as every other action does.
+        self.store_reply()
+        self.render(self.core.refresh_fleet()["note"])
 
     def save_author(self):
         author = self.author.text().strip()
@@ -252,6 +299,7 @@ class MouthWindow(QMainWindow):
 
 
 def main():
+    _setup_log(BUILD_VERSION)
     import snap_single_instance
     if not snap_single_instance.acquire("smack-your-mouth", "SMACK YOUR MOUTH"):
         return 0
