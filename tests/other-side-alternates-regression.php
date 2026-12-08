@@ -88,6 +88,12 @@ $got = snapsmack_alternates_resolve($pdo, $all, $settings, $render);
 $check('a published post\'s alternates come back', ($got['p1.t']['text'] ?? '') === 'The Other Title');
 $check('a body comes back rendered by the content pipeline, as HTML', ($got['p1.b']['html'] ?? '') === '[rendered]<p>Owner <b>body</b></p>'
     && $rendered === ['<p>Owner <b>body</b></p>']);
+$withExcerpt = snapsmack_alternates_resolve($pdo, ['p1.b', 'p1.t', 'p2.b'], $settings, $render,
+    renderExcerpt: static fn(string $body): string => strip_tags($body));
+$check('a public post can provide a plain excerpt alongside its rendered full body',
+    ($withExcerpt['p1.b']['excerpt'] ?? '') === 'Owner body'
+    && !isset($withExcerpt['p1.t']['excerpt'], $withExcerpt['p2.b']));
+
 $check('names, labels and captions come back as plain text (tags stripped)', ($got['c3.n']['text'] ?? '') === 'Alt cat x');
 $check('a DRAFT post\'s alternate never leaves the server', !isset($got['p2.t']));
 $check('a SCHEDULED post\'s alternate never leaves the server', !isset($got['p3.t']));

@@ -46,10 +46,13 @@ if (!snapsmack_crossover_enabled($_xo_manifest) || !in_array($_xo_method, ['GET'
 
 require_once __DIR__ . '/core/parser.php';
 require_once __DIR__ . '/core/trusted-html.php';
+require_once __DIR__ . '/core/smacktalk-public-controller.php';
 $_xo_parser = new SnapSmack($pdo);
 $_xo_refs = array_filter(array_map('trim', explode(',', substr((string)($_GET['r'] ?? ''), 0, 16000))));
 $_xo_render = static fn(string $body): string => snap_wrap_bare_paragraphs($_xo_parser->parseContent($body));
-$_xo_out = snapsmack_alternates_resolve($pdo, $_xo_refs, $_xo_settings, $_xo_render);
+$_xo_excerpt_words = (int)($_xo_manifest['features']['feed_excerpt_words'] ?? 0);
+$_xo_excerpt = static fn(string $body): string => snapsmack_smacktalk_excerpt('', $body, max_words: $_xo_excerpt_words);
+$_xo_out = snapsmack_alternates_resolve($pdo, $_xo_refs, $_xo_settings, $_xo_render, renderExcerpt: $_xo_excerpt);
 
 // A replacement body may introduce Library photos absent from the original page.
 $_xo_caption_refs = [];
