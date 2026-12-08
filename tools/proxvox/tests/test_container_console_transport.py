@@ -11,6 +11,7 @@ from unittest.mock import Mock, call
 import pytest
 
 from proxvox import container_console
+from proxvox.broker import Refused
 
 
 def test_console_waits_for_handshake_and_a_real_completion(monkeypatch):
@@ -37,6 +38,9 @@ def test_console_waits_for_handshake_and_a_real_completion(monkeypatch):
     assert connect.call_args.kwargs["subprotocols"] == ["binary"]
 
     def reply_to_command():
+        yield b"proxvox@pve:"
+        assert ws.send_binary.call_count == 2
+        yield b"~\x1b[32m$\x1b[0m "
         kind, count, payload = ws.send_binary.call_args.args[0].split(b":", 2)
         assert kind == b"0" and int(count) == len(payload)
         command = payload.decode("utf-8")
@@ -48,14 +52,38 @@ def test_console_waits_for_handshake_and_a_real_completion(monkeypatch):
     ws.recv.side_effect = iter(reply_to_command())
     transcript = console.run("printf 'é'")
     assert "shell ready" in transcript and "\r\nworked\r\n" in transcript
-    assert ws.recv.call_count == 5
+    assert ws.recv.call_count == 7
+
+
+@pytest.mark.parametrize("chunks, reason", [
+    ([b"Debian GNU/Linux\r\nfedi-sites log", b"in: "], "separate system login"),
+    ([b"Password: "], "separate system login"),
+    ([b"root@pve:~# "], "outside the authorized non-root identity"),
+    ([b"other@pve:~$ "], "outside the authorized non-root identity"),
+    ([b"proxvox@pve:~$ \r\n", b"pve login: "], "separate system login"),
+])
+def test_console_does_not_send_commands_to_login_or_another_shell(chunks, reason):
+    ws = Mock()
+    ws.recv.side_effect = chunks
+    with pytest.raises(Refused, match=reason):
+        container_console.PVEConsole(ws, username="proxvox@pve").run("pwd")
+    ws.send_binary.assert_not_called()
+
+
+def test_console_explains_a_missing_prompt_without_sending_the_command():
+    websocket = pytest.importorskip("websocket")
+    ws = Mock()
+    ws.recv.side_effect = [b"Terminal banner\r\n", websocket.WebSocketTimeoutException()]
+    with pytest.raises(Refused, match="did not show the authorized shell prompt"):
+        container_console.PVEConsole(ws, username="proxvox@pve").run("pwd")
+    ws.send_binary.assert_not_called()
 
 
 def test_console_refuses_a_closed_transport_before_completion():
     ws = Mock()
     ws.recv.return_value = b""
     with pytest.raises(RuntimeError, match="closed before"):
-        container_console.PVEConsole(ws).run("id -u")
+        container_console.PVEConsole(ws, username="proxvox@pve", prefix=b"proxvox@pve:~$ ").run("id -u")
 
 
 # ===== SNAPSMACK EOF =====
