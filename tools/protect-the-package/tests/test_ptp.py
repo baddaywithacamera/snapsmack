@@ -184,7 +184,7 @@ class TestProtectThePackage(unittest.TestCase):
                 b"<?php\ndefine('SNAPSMACK_VERSION', 'Alpha 0.7.1031D');\n"
                 b"define('SNAPSMACK_VERSION_SHORT', '0.7.1031D');\n"
             ),
-            "index.php": b"<?php $db->query('SELECT id FROM snap_posts');",
+            "index.php": b"<?php $db->prepare('DELETE FROM snap_posts WHERE id = ?');",
             "setup.php": b"<?php define('SETUP_RELEASE_PUBKEY', '" + b"a" * 64 + b"');",
             schema_path: schema,
         }
