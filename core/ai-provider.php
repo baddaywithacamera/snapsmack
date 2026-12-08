@@ -274,11 +274,39 @@ function _snap_ai_gemini(string $key, string $system, string $user, int $max_tok
         'generationConfig'   => _snap_ai_gemini_gencfg($model, $max_tokens),
     ]);
     $response = _snap_ai_post($url, $payload, ['content-type: application/json']);
-    if (!$response['ok']) return $response;
     $data = json_decode($response['body'], true);
+    if (!is_array($data)) $data = null;
+    $diagnostics = ['gemini' => _snap_ai_gemini_diagnostics($data, (int)($response['http_status'] ?? 0))];
+    if (!$response['ok']) return $response + $diagnostics;
     $text = $data['candidates'][0]['content']['parts'][0]['text'] ?? '';
-    if ($text === '') return ['ok' => false, 'text' => '', 'error' => _snap_ai_gemini_empty_reason($data)];
-    return ['ok' => true, 'text' => $text, 'error' => ''];
+    if (!is_string($text) || $text === '') return ['ok' => false, 'text' => '', 'error' => _snap_ai_gemini_empty_reason($data)] + $diagnostics;
+    return ['ok' => true, 'text' => $text, 'error' => ''] + $diagnostics;
+}
+
+/** Only bounded provider fields may be recorded by the editor endpoint. */
+function _snap_ai_gemini_diagnostics(mixed $data, int $httpStatus): array {
+    $known = static fn(mixed $value, array $allowed): string =>
+        in_array($value, $allowed, true) ? $value : '';
+    $safety = ['SAFETY', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII', 'IMAGE_SAFETY'];
+    $status = $known($data['error']['status'] ?? null, [
+        'INVALID_ARGUMENT', 'UNAUTHENTICATED', 'PERMISSION_DENIED', 'RESOURCE_EXHAUSTED',
+        'NOT_FOUND', 'INTERNAL', 'UNAVAILABLE', 'DEADLINE_EXCEEDED',
+    ]);
+    $details = $data['error']['details'] ?? [];
+    foreach (is_array($details) ? $details : [] as $detail) {
+        if (($detail['reason'] ?? null) === 'API_KEY_INVALID') {
+            $status = 'API_KEY_INVALID';
+            break;
+        }
+    }
+    return [
+        'http_status' => $httpStatus >= 100 && $httpStatus <= 599 ? $httpStatus : 0,
+        'provider_status' => $status,
+        'finish_reason' => $known($data['candidates'][0]['finishReason'] ?? null,
+            array_merge($safety, ['STOP', 'MAX_TOKENS', 'RECITATION', 'OTHER'])),
+        'block_reason' => $known($data['promptFeedback']['blockReason'] ?? null,
+            array_merge($safety, ['OTHER'])),
+    ];
 }
 
 /**
@@ -527,8 +555,8 @@ function _snap_ai_post(string $url, string $payload, array $headers): array {
         $msg = json_decode($body, true)['error']['message']
             ?? json_decode($body, true)['error']['errors'][0]['message']
             ?? "HTTP {$code}";
-        return ['ok' => false, 'text' => '', 'body' => $body, 'error' => $msg];
+        return ['ok' => false, 'text' => '', 'body' => $body, 'error' => $msg, 'http_status' => $code];
     }
-    return ['ok' => true, 'text' => '', 'body' => $body, 'error' => ''];
+    return ['ok' => true, 'text' => '', 'body' => $body, 'error' => '', 'http_status' => $code];
 }
 // ===== SNAPSMACK EOF =====
