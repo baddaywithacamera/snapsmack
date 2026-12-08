@@ -610,6 +610,7 @@ final class SnapPublicRepository
         $posts = $this->all(
             "SELECT p.id,p.title,p.slug,p.description,p.content,p.created_at,p.updated_at,p.featured_image_id,
                     i.img_file AS featured_image_path,i.img_thumb_aspect AS featured_thumb,
+                    i.img_thumb_square AS featured_thumb_square,
                     i.img_width AS featured_width,i.img_height AS featured_height
              FROM snap_posts p LEFT JOIN snap_images i ON i.id=p.featured_image_id
                AND i.img_status='published' AND i.img_date <= NOW()
@@ -622,6 +623,10 @@ final class SnapPublicRepository
             if ($rendition === null) continue;
             $post['featured_image_path'] = $rendition['img_file'];
             $post['featured_thumb'] = $rendition['img_file'];
+            // The stored square derivative is of the unrotated source, so it
+            // would show the cover the wrong way round. Take the rendition's own
+            // square thumbnail ('' when it has none, and the feed falls back).
+            $post['featured_thumb_square'] = (string)($rendition['img_thumb_square'] ?? '');
             $post['featured_width'] = $rendition['img_width'];
             $post['featured_height'] = $rendition['img_height'];
         }
