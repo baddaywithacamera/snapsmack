@@ -165,6 +165,22 @@ record, so the tag and pre-push checks fail closed if the proof is absent.
 - After promotion, build from the BORING panel using the plain tag.
 - Publishing a Git tag does not update sites. Updating a manifest does.
 
+### Skins that require a new asset handle
+
+Before handing off a core release, check the changes to
+`core/manifest-inventory.php`, `assets/ASSET-INVENTORY.json`, and the skin
+manifests. If a skin requires a handle added by the release, list each affected
+skin in the release notes and say to update Smack Central before packaging them.
+
+Publish the core release, run **Smack Central Update**, then package the listed
+skins. The Skin Packager validates handles against Smack Central's installed
+inventory. Selecting the new Git ref in the Skin Packager leaves that inventory
+at its installed version.
+
+For 0.7.1031D, update Smack Central before packaging AURORA, GAME ON, HEURISTIC,
+INSTANT CAMERA, JIVE TURKEY, PARADE, SLIDERS, SUDDEN IMPACT, and THE GRID. Their
+manifests require `smack-feed-rollback`, introduced in that core release.
+
 ## Recovery from an accidental stable push
 
 If the stable manifest was not published, preserve the commit on `dev`, revert
