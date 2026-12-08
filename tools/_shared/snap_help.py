@@ -243,8 +243,9 @@ TOOL_HELP_TOPICS: dict[str, List[Topic]] = {
     ],
     "smack-your-mouth": [
         ("What SMACK YOUR MOUTH does", "Pulls your sites' comments in, so you can moderate and reply with no connection, then syncs your decisions back when you are online again."),
-        ("First run", "Connect a site, pull the comments in, then work through the queue offline."),
-        ("Main actions", "Approve, delete, or mark a comment as spam, and write replies. Press SYNC to send your decisions back."),
+        ("Pull comments", "For your HQ fleet, press PULL ALL PENDING. For a one-off site, enter its URL and hub-to-spoke key, then press PULL THIS SITE."),
+        ("Which key?", "The CMS creates the hub-to-spoke key when a site connects to its hub in Multisite Management. HQ supplies that key for connected fleet profiles."),
+        ("Moderate and reply", "Approve, delete, or mark a comment as spam. Choose SAVE REPLY to queue a reply. Leave REPLY AS blank to use each site's own reply name. Press SYNC DECISIONS + REPLIES when you're online."),
         ("Where your data lives", "The queue lives on your computer while you work. A decision only counts as done once the site confirms it."),
     ],
     "cronometer": [
