@@ -107,6 +107,12 @@ m_ok(count($single_mode) <= 1,
 //                   WRITE surface, so the remaining control is the scoped
 //                   sybu Bearer key, not the mode.
 //
+// Sean's decision in PM 14859 adds smack-schedule.php to list and reschedule
+// published SMACKTALK long-form posts. A POST with kind=longform may update
+// snap_posts.created_at on one published long-form row. Image-kind writes
+// are refused. The scoped SYBU Bearer key is still required. See
+// shots-fired-schedule-endpoint-regression.php for the executed write contract.
+//
 // So this is recorded, not generalised. Any further endpoint that adds
 // smacktalk fails the last check below and has to say why in the ticket.
 $mode_lists = [];
@@ -139,15 +145,19 @@ $guard_src = file_get_contents(__DIR__ . '/../core/api-auth.php');
 m_ok(str_contains($guard_src, 'http_response_code(409)'),
      'api-auth.php no longer answers 409 on a mode mismatch — the fauxlaroid.fyi lockout guard is gone');
 
+$schedule_src = file_get_contents(__DIR__ . '/../smack-schedule.php');
+m_ok(str_contains($schedule_src, "if ((\$_POST['kind'] ?? 'image') !== \$kind)"),
+     'smack-schedule.php must refuse writes whose kind does not match the site mode');
+
 $smacktalk_endpoints = [];
 foreach ($mode_lists as $name => $modes) {
     if (in_array('smacktalk', $modes, true)) $smacktalk_endpoints[] = $name;
 }
 sort($smacktalk_endpoints);
-m_ok($smacktalk_endpoints === ['sybu-data.php', 'sybu-images.php'],
+m_ok($smacktalk_endpoints === ['smack-schedule.php', 'sybu-data.php', 'sybu-images.php'],
      'the set of endpoints a longform site can be worked on through changed to ('
      . implode(', ', $smacktalk_endpoints)
-     . ') — only those two were decided, so a new one needs its own say-so and its own reason');
+     . ') — only those three were decided, so a new one needs its own say-so and its own reason');
 
 if ($failures) {
     fwrite(STDERR, "FAIL\n- " . implode("\n- ", $failures) . "\n");
