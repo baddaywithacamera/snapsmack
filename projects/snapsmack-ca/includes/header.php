@@ -210,6 +210,7 @@ echo json_encode($_schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
                     'Share your look. In your voice.',
                     "Be the you Zuck said you couldn't.",
                     'No gates. No filters. All you.',
+                    'From one photographer to all photographers.',
                 ];
                 ?>
                 <div class="tagline" data-ss-next-item-on-load="<?php echo htmlspecialchars(json_encode($_site_taglines), ENT_QUOTES, 'UTF-8'); ?>"><?php echo str_replace('blogging', '<em>blogging</em>', htmlspecialchars($_site_taglines[0], ENT_QUOTES, 'UTF-8')); ?></div>
