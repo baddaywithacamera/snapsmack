@@ -5,8 +5,9 @@
  *
  * GET /crossover.php?r=p12.t,c3.n,...  ->  {"p12.t": {"text": "..."}, ...}
  *
- * ss-engine-crossover.js asks for this when a visitor types FAUXLIVIA, about
- * ten seconds before the page crosses (room 11981), never at page load. It
+ * ss-engine-crossover.js asks for this when a visitor types FAUXLIVIA, never
+ * at page load. The page crosses after two seconds or when these alternates
+ * arrive, whichever is later (room 14862). This endpoint
  * answers only:
  *   - when the active skin's manifest declares "crossover": true -- on any
  *     other skin this address is an ordinary missing page, like any other;
