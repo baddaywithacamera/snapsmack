@@ -19,8 +19,8 @@ if /I "%~1"=="norev" (
     )
 )
 
-REM ── Read BUILD_VERSION from main.py ────────────────────────────────────────
-for /f "tokens=3 delims= " %%V in ('findstr /C:"BUILD_VERSION = " main.py') do set RAW_VER=%%V
+REM ── Read BUILD_VERSION from shots_version.py ────────────────────────────────────────
+for /f "tokens=3 delims= " %%V in ('findstr /C:"BUILD_VERSION = " shots_version.py') do set RAW_VER=%%V
 set BUILD_VER=%RAW_VER:"=%
 set EXE_NAME=shots-fired.exe
 echo Build version: %BUILD_VER%

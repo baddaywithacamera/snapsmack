@@ -4,12 +4,12 @@
  *
  * JSON API consumed by SHOTS FIRED (the fleet-wide scheduled-post board).
  * Scheduling already works via the display date-gate: a post with a FUTURE
- * img_date is stored published-but-hidden and appears the moment its date
+ * publish date is stored published-but-hidden and appears the moment its date
  * arrives. This endpoint only SURFACES that queue and lets the tool restamp a
- * post's img_date. It creates nothing and deletes nothing.
+ * post's publish date. It creates nothing and deletes nothing.
  *
- * GET  ?action=list      — upcoming scheduled posts (published AND img_date > now)
- * POST ?action=set_date  — reschedule one post: set img_date (snap_id, img_date)
+ * GET  ?action=list      — upcoming scheduled posts (published and future-dated)
+ * POST ?action=set_date  — reschedule one post (snap_id, img_date, optional kind)
  */
 
 /**
@@ -23,16 +23,29 @@
 // SYBU-scoped key — scheduling is post management, the same tool family (and the
 // same key SHOTS FIRED inherits from THE HUB's Discover) as the audit endpoint.
 //
-// SYBU WRITE SCOPE — LOCKED: the ONLY write this endpoint performs is
-// action=set_date -> UPDATE snap_images.img_date for a single PUBLISHED row
-// (snap_id, img_date). No other field, row-set, or table is reachable, and it
-// can neither publish, unpublish, nor delete. Do not add write actions without
-// re-confirming the tool's scope (mirrors smack-audit.php's locked scope).
+// SYBU write scope: one publication-date field on one published record.
+// Image modes retain snap_images.img_date. SMACKTALK uses the publication gate
+// in snap_posts.created_at and requires an explicitly long-form client row.
 $GLOBALS['SNAP_API_KEY_TYPES']    = ['sybu'];
-$GLOBALS['SNAP_API_REQUIRE_MODE'] = ['photoblog', 'carousel'];
+$GLOBALS['SNAP_API_REQUIRE_MODE'] = ['photoblog', 'carousel', 'smacktalk'];
 require_once 'core/api-auth.php';
 
 header('Content-Type: application/json; charset=utf-8');
+
+$mode = $pdo->query("SELECT setting_val FROM snap_settings WHERE setting_key='site_mode' LIMIT 1")->fetchColumn() ?: 'photoblog';
+if (!in_array($mode, $GLOBALS['SNAP_API_REQUIRE_MODE'], true)) {
+    http_response_code(409);
+    echo json_encode(['ok' => false, 'site_mode' => $mode, 'error' => 'This site type does not support scheduling.']);
+    exit;
+}
+
+$longform = $mode === 'smacktalk';
+$kind = $longform ? 'longform' : 'image';
+[$table, $dateColumn, $published, $fields] = $longform
+    ? ['snap_posts', 'created_at', "status = 'published' AND post_type = 'longform'",
+       "title AS img_title, status AS img_status, '' AS img_file, '' AS img_thumb_square, id AS post_id"]
+    : ['snap_images', 'img_date', "img_status = 'published'",
+       'img_title, img_status, img_file, img_thumb_square, post_id'];
 
 $action = $_GET['action'] ?? $_POST['action'] ?? '';
 
@@ -57,30 +70,24 @@ switch ($action) {
         }
         $upper = '';
         if ($to !== '' && strtotime($to) !== false) {
-            $upper    = ' AND img_date <= ?';
+            $upper    = " AND $dateColumn <= ?";
             $params[] = date('Y-m-d H:i:s', strtotime($to));
         }
 
         $stmt = $pdo->prepare("
-            SELECT
-                id AS snap_id,
-                img_title,
-                img_date,
-                img_status,
-                img_file,
-                img_thumb_square,
-                post_id
-            FROM   snap_images
-            WHERE  img_status = 'published'
-              AND  img_date > $lower
+            SELECT id AS snap_id, $dateColumn AS img_date, $fields
+            FROM $table
+            WHERE $published
+              AND $dateColumn > $lower
               $upper
-            ORDER  BY img_date ASC
+            ORDER BY $dateColumn ASC
             LIMIT  " . $limit . "
         ");
         $stmt->execute($params);
         $posts = $stmt->fetchAll(PDO::FETCH_ASSOC);
         foreach ($posts as &$p) {
             $p['snap_id'] = (int) $p['snap_id'];
+            $p['kind'] = $kind;
             $p['post_id'] = $p['post_id'] !== null ? (int) $p['post_id'] : null;
         }
         unset($p);
@@ -90,6 +97,17 @@ switch ($action) {
 
     // ── Reschedule one post ─────────────────────────────────────────────────────
     case 'set_date':
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+            http_response_code(405);
+            header('Allow: POST');
+            echo json_encode(['ok' => false, 'error' => 'Use POST to change the scheduled date.']);
+            break;
+        }
+        if (($_POST['kind'] ?? 'image') !== $kind) {
+            http_response_code(409);
+            echo json_encode(['ok' => false, 'error' => 'This post type no longer matches the site. Refresh the schedule and try again.']);
+            break;
+        }
         $snap_id  = (int) ($_POST['snap_id'] ?? 0);
         $img_date = trim($_POST['img_date'] ?? '');
 
@@ -104,17 +122,17 @@ switch ($action) {
         $img_date = date('Y-m-d H:i:s', $ts);   // normalise
 
         $stmt = $pdo->prepare("
-            UPDATE snap_images
-            SET    img_date  = ?
-            WHERE  id        = ?
-              AND  img_status = 'published'
+            UPDATE $table
+            SET $dateColumn = ?
+            WHERE id = ?
+              AND $published
         ");
         $stmt->execute([$img_date, $snap_id]);
 
         // Note: MySQL reports 0 affected rows when the new date equals the old one;
         // treat "row exists but unchanged" as success rather than a false 404.
         if ($stmt->rowCount() === 0) {
-            $exists = $pdo->prepare("SELECT 1 FROM snap_images WHERE id = ? AND img_status = 'published'");
+            $exists = $pdo->prepare("SELECT 1 FROM $table WHERE id = ? AND $published");
             $exists->execute([$snap_id]);
             if (!$exists->fetchColumn()) {
                 http_response_code(404);
@@ -124,7 +142,7 @@ switch ($action) {
             }
         }
 
-        echo json_encode(['ok' => true, 'snap_id' => $snap_id, 'img_date' => $img_date]);
+        echo json_encode(['ok' => true, 'snap_id' => $snap_id, 'img_date' => $img_date, 'kind' => $kind]);
         break;
 
     // ── Unknown ─────────────────────────────────────────────────────────────────
