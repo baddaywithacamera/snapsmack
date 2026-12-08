@@ -11,6 +11,10 @@
 # SnapSmack Changelog
 ## Unreleased
 
+## 0.7.1030D — opened
+
+- Show the STANLEY crossover transition on both manual crossings, into the Other Side and back.
+
 ## 0.7.1029D — opened
 
 - Show the reason when Gemini cannot generate an alternate draft.
