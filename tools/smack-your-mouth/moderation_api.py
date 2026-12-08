@@ -64,7 +64,7 @@ def _site_scope(site_url):
     return snap_site_scope.header(site_url) if snap_site_scope else {}
 
 
-_UA = "SmackYourMouth/0.1.1"
+_UA = "SmackYourMouth/0.1.2"
 
 
 def _resp_msg(r, default: str) -> str:
