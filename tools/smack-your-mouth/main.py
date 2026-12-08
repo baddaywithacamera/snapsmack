@@ -22,7 +22,7 @@ queue with per-comment moderate + reply controls, and a SYNC button. The engine
 # Missing or different = truncated/corrupted. Restore before saving.
 
 
-BUILD_VERSION = "0.1.1"
+BUILD_VERSION = "0.1.2"
 
 # ---------------------------------------------------------------------------
 # Debug log — redirect stdout/stderr to the shared log before any other import,
@@ -113,7 +113,7 @@ class App(tk.Tk):
         self._config = cfg_module.load()
         self._url_var       = tk.StringVar(value=self._config.get("url", ""))
         self._api_key_var   = tk.StringVar(value=self._config.get("api_key", ""))
-        self._author_var    = tk.StringVar(value=self._config.get("reply_author", "SnapSmack"))
+        self._author_var    = tk.StringVar(value=self._config.get("reply_author", ""))
         self._session_var   = tk.StringVar()
         self._status_var    = tk.StringVar(value="Ready.")
 
@@ -219,6 +219,8 @@ class App(tk.Tk):
         tk.Entry(arow, textvariable=self._url_var, bg=ui.BG_MID, fg=ui.FG_MAIN,
                  insertbackground=ui.ACCENT, relief="flat", font=ui.FONT_UI,
                  width=24).pack(side="left")
+        tk.Label(arow, text="  HUB-TO-SPOKE KEY", bg=ui.BG_CARD, fg=ui.FG_DIM,
+                 font=ui.FONT_SMALL).pack(side="left", padx=(8, 6))
         tk.Entry(arow, textvariable=self._api_key_var, bg=ui.BG_MID, fg=ui.FG_MAIN,
                  insertbackground=ui.ACCENT, relief="flat", font=ui.FONT_UI,
                  width=18, show="•").pack(side="left", padx=(6, 0))
@@ -335,7 +337,7 @@ class App(tk.Tk):
     def _persist_last_session(self):
         try:
             self._config["last_session"] = self._session.session_id
-            self._config["reply_author"] = self._author_var.get().strip() or "SnapSmack"
+            self._config["reply_author"] = self._author_var.get().strip()
             cfg_module.save(self._config)
         except Exception:
             pass
@@ -585,7 +587,7 @@ class App(tk.Tk):
         if not w:
             return
         item.set_reply(w["reply"].get("1.0", "end-1c").strip())
-        item.reply_author = self._author_var.get().strip() or "SnapSmack"
+        item.reply_author = self._author_var.get().strip()
         self._session.save_item(item)
         self._refresh_row(item)
         self._refresh_session_picker()
@@ -656,7 +658,7 @@ class App(tk.Tk):
         for it in todo:
             by_site.setdefault(it.site_key, []).append(it)
 
-        author = self._author_var.get().strip() or "SnapSmack"
+        author = self._author_var.get().strip()
 
         def work():
             ok = fail = 0
@@ -716,7 +718,7 @@ class App(tk.Tk):
             item = self._session.load_item(item_id)
             if item and text != (item.reply_text or "").strip():
                 item.set_reply(text)
-                item.reply_author = self._author_var.get().strip() or "SnapSmack"
+                item.reply_author = self._author_var.get().strip()
                 self._session.save_item(item)
 
     # ------------------------------------------------------------------

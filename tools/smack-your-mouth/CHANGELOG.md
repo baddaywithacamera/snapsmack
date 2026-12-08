@@ -5,7 +5,17 @@
 
 Offline fleet comment moderation + replies. The inbound twin of COLD SNAP.
 
+## 0.1.2 — 2026-12-07
+
+### Changed
+- Port the Windows moderation window to Qt using the existing offline moderation engine.
+- Use the site's reply author when the author field is blank and stamp new batch manifests with the current version.
+
 ## 0.1.1 — 2026-08-18
+
+### Changed
+- Read the hub-to-spoke key saved by SNAP HQ, label the one-off key field, and explain the pull and sync steps in Help.
+- Default replies to the site's own display name, while keeping custom reply names.
 
 ### Added
 - **Sync now confirms before it commits (Parkinson's-forgiving, ARCH-03).**

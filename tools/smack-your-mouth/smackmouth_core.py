@@ -1,7 +1,7 @@
 """
 SMACK YOUR MOUTH — smackmouth_core.py
 GUI-free controller factored out of main.py (the tkinter shell) so BOTH the
-Windows tkinter window and the Linux Chrome/Blink window drive the same logic.
+Windows Qt window and the Linux Chrome/Blink window drive the same logic.
 
 Nothing here talks to a widget. Every method returns plain JSON-serialisable
 data (dicts / lists) or raises on failure, so it can sit behind tkinter buttons
@@ -20,7 +20,7 @@ from typing import Dict, List, Optional
 
 import config as cfg_module
 
-BUILD_VERSION = "0.1.1"  # keep in step with main.py's shell version
+BUILD_VERSION = "0.1.2"  # keep in step with main.py's shell version
 
 # The engine + transport + fleet are guarded so a missing optional dep (requests,
 # a shared module) can never stop the shell from launching — it just reports why.
@@ -46,7 +46,7 @@ class MouthCore:
 
     def __init__(self):
         self.config = cfg_module.load()
-        self.reply_author = self.config.get("reply_author", "SnapSmack") or "SnapSmack"
+        self.reply_author = self.config.get("reply_author", "")
         self.one_off_url = self.config.get("url", "")
         self.one_off_key = self.config.get("api_key", "")
 
@@ -106,7 +106,7 @@ class MouthCore:
         try:
             if self.session:
                 self.config["last_session"] = self.session.session_id
-            self.config["reply_author"] = self.reply_author or "SnapSmack"
+            self.config["reply_author"] = self.reply_author
             cfg_module.save(self.config)
         except Exception:
             pass
@@ -116,7 +116,7 @@ class MouthCore:
     # ------------------------------------------------------------------
 
     def set_author(self, author: str) -> dict:
-        self.reply_author = (author or "").strip() or "SnapSmack"
+        self.reply_author = (author or "").strip()
         try:
             self.config["reply_author"] = self.reply_author
             cfg_module.save(self.config)
@@ -206,7 +206,7 @@ class MouthCore:
         url = (url or "").strip()
         key = (key or "").strip()
         if not url or not key:
-            raise RuntimeError("Both the one-off SITE URL and API KEY are required.")
+            raise RuntimeError("Both the one-off SITE URL and HUB-TO-SPOKE KEY are required.")
         if not self.session:
             self.new_session()
         # Persist the one-off connection for next time.
@@ -287,7 +287,7 @@ class MouthCore:
         item = self._load_item(item_id)
         item.set_reply((reply_text or "").strip())
         if author is not None:
-            self.reply_author = (author or "").strip() or "SnapSmack"
+            self.reply_author = (author or "").strip()
         item.reply_author = self.reply_author
         self.session.save_item(item)
         return self._item_payload(item)
@@ -345,7 +345,7 @@ class MouthCore:
         by_site: Dict[str, List] = {}
         for it in todo:
             by_site.setdefault(it.site_key, []).append(it)
-        author = self.reply_author or "SnapSmack"
+        author = self.reply_author
 
         ok = fail = 0
         for site_key, items in by_site.items():
@@ -354,7 +354,7 @@ class MouthCore:
             key = entry.api_key if entry else ""
             if not key:
                 # Fall back to the one-off connection if it matches.
-                if self.one_off_key and self.one_off_url:
+                if self.one_off_key and self.one_off_url.rstrip("/") == url.rstrip("/"):
                     key = self.one_off_key
             if not key:
                 for it in items:
