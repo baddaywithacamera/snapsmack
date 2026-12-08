@@ -969,6 +969,82 @@ class ProxVoxP3Tests(unittest.TestCase):
         self.assertIn("write_renew_failed", actions)
         self.assertNotIn("write_renewed", actions)
 
+    def _drop_renewals(self, wc, times):
+        """Make the next `times` renewal requests get no answer at all."""
+        import urllib.error
+        real = wc._opener
+        state = {"left": times}
+
+        def opener(request, *args, **kwargs):
+            if request.full_url.endswith("/access/ticket") and state["left"] > 0:
+                state["left"] -= 1
+                raise urllib.error.URLError("connection reset")
+            return real(request, *args, **kwargs)
+
+        wc._opener = opener
+        return state
+
+    def test_a_dropped_renewal_is_retried_while_the_ticket_lives(self):
+        """One network blip at renewal time no longer ends the 24-hour window."""
+        timers = []
+        wc = self._client(ticket_ttl=7200, expiry_timer_factory=self._timer_factory(timers),
+                          window_seconds=86400, renew_margin=300)
+        wc.authorize("proxvox@pve", "good-pass", "123456")
+        window_at_authorise = wc._window_ends_at
+        self._drop_renewals(wc, 1)
+        self.clock.advance(6900)
+
+        timers[0].fire()                 # the renewal: no answer
+        self.assertTrue(wc.is_authorized())
+        self.assertEqual(timers[-1].seconds, 30)
+        self.clock.advance(30)
+        timers[-1].fire()                 # the retry: answered
+
+        self.assertTrue(wc.is_authorized())
+        self.assertEqual(wc._ticket, self.server.renewed_ticket_value)
+        self.assertEqual(wc._window_ends_at, window_at_authorise)
+        actions = [row["action"] for row in self.audit.records()]
+        self.assertIn("write_renew_retry", actions)
+        self.assertIn("write_renewed", actions)
+        self.assertNotIn("write_renew_failed", actions)
+
+    def test_a_renewal_that_never_answers_still_fails_closed(self):
+        """Retries stop before the ticket dies; the session then ends."""
+        timers = []
+        wc = self._client(ticket_ttl=7200, expiry_timer_factory=self._timer_factory(timers),
+                          window_seconds=86400, renew_margin=300)
+        wc.authorize("proxvox@pve", "good-pass", "123456")
+        self._drop_renewals(wc, 1000)
+        self.clock.advance(6900)
+
+        timers[0].fire()
+        retries = 0
+        while wc.is_authorized():
+            retries += 1
+            self.assertLess(retries, 20, "retries must stop before the ticket expires")
+            self.clock.advance(30)
+            timers[-1].fire()
+
+        self.assertEqual(wc._ticket, "")
+        actions = [row["action"] for row in self.audit.records()]
+        self.assertIn("write_renew_retry", actions)
+        self.assertIn("write_renew_failed", actions)
+        self.assertNotIn("write_renewed", actions)
+
+    def test_a_refused_renewal_is_not_retried(self):
+        """Proxmox answering 401 ends the session at once, with no retry timer."""
+        timers = []
+        wc = self._client(ticket_ttl=7200, expiry_timer_factory=self._timer_factory(timers),
+                          window_seconds=86400, renew_margin=300)
+        wc.authorize("proxvox@pve", "good-pass", "123456")
+        self.server.renew_401_mode = True
+        before = len(timers)
+        timers[0].fire()
+        self.assertFalse(wc.is_authorized())
+        self.assertEqual(len(timers), before)
+        actions = [row["action"] for row in self.audit.records()]
+        self.assertNotIn("write_renew_retry", actions)
+
     def test_revoke_beats_a_later_renewal(self):
         """After a manual revoke, a timer that fires must not revive anything."""
         timers = []

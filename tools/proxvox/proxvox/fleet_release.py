@@ -8,7 +8,7 @@ import time
 
 from .broker import Refused
 
-VERSION = "0.7.1009D"
+VERSION = "0.7.1012D"
 POLL_SECONDS = 5
 MAX_MISSED_POLLS = 3
 
