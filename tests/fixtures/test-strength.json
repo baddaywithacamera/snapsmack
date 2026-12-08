@@ -3844,6 +3844,11 @@
         "predicates": 10,
         "thresholds": []
     },
+    "stanley-home-page-image-regression.php": {
+        "assertions": 40,
+        "predicates": 5,
+        "thresholds": []
+    },
     "stanley-post-meta-regression.php": {
         "assertions": 13,
         "predicates": 3,
