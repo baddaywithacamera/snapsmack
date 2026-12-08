@@ -111,6 +111,11 @@ body.stanley :focus-visible {
     text-align: center;
 }
 
+/* Kubrick's header has no outline around its inset blue artwork. */
+body.stanley:not(.stanley-other-side-active) #stanley-header {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25);
+}
+
 #stanley-header .site-logo {
     display: none;
 }
