@@ -16,7 +16,7 @@ _py_files   = glob.glob(os.path.join(_src, '*.py'))
 _local_data = [(f, '.') for f in _py_files]
 _local_mods = [os.path.splitext(os.path.basename(f))[0]
                for f in _py_files
-               if os.path.basename(f) != 'main.py']
+               if os.path.basename(f) not in {'main.py', 'ui.py', 'qt_main.py'}]
 
 # --- ALSO bundle shared modules (tools/_shared/*.py) that the tool imports by
 #     bare name (snap_home / snap_profiles / snap_creds / snap_vault / snap_paths).
@@ -29,7 +29,7 @@ _shared_data  = [(f, '.') for f in _shared_files]
 _shared_mods  = [os.path.splitext(os.path.basename(f))[0] for f in _shared_files]
 
 a = Analysis(
-    ['main.py'],
+    ['qt_main.py'],
     pathex=[_src, _shared_dir],
     binaries=[],
     # Bundle an assets/ folder only if this tool actually has one (an
@@ -39,10 +39,7 @@ a = Analysis(
         if os.path.isdir(os.path.join(_src, 'assets')) else []),
     hiddenimports=_local_mods + _shared_mods + [
         # UI
-        'tkinter', 'tkinter.ttk', 'tkinter.filedialog',
-        'tkinter.messagebox', 'tkinter.simpledialog',
-        # Imaging (optional per-comment source thumbnail)
-        'PIL', 'PIL.Image', 'PIL.ImageTk',
+        'PySide6.QtCore', 'PySide6.QtGui', 'PySide6.QtWidgets',
         # Network
         'requests',
     ],
@@ -50,7 +47,7 @@ a = Analysis(
     hooksconfig={},
     runtime_hooks=[],
     excludes=[
-        'torch', 'torchvision', 'torchaudio', 'tensorflow', 'keras',
+        'tkinter', '_tkinter', 'torch', 'torchvision', 'torchaudio', 'tensorflow', 'keras',
         'scipy', 'sklearn', 'skimage', 'matplotlib', 'matplotlib.pyplot',
         'transformers', 'tokenizers', 'huggingface_hub', 'timm', 'numba',
         'llvmlite', 'pandas', 'numpy.distutils', 'altair', 'streamlit',
@@ -87,6 +84,7 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
+    icon=os.path.join(_src, '..', 'hub', 'icons', 'smackmouth.ico'),
 )
 
 _desktop_metadata['write_sidecar'](exe.name, _desktop_version)

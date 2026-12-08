@@ -46,7 +46,7 @@ from typing import Callable, Dict, List, Optional
 # ---------------------------------------------------------------------------
 
 SCHEMA_VERSION = 1           # moderation-item JSON structure version
-BUILD_VERSION  = "0.1.0"     # SMACK YOUR MOUTH engine build
+BUILD_VERSION  = "0.1.2"     # SMACK YOUR MOUTH engine build
 EXPORT_MANIFEST_VERSION = 1  # thumb-drive export folder format
 
 # Moderation verbs — each maps to a concrete server-side action.
