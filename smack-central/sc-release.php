@@ -2033,8 +2033,8 @@ require __DIR__ . '/sc-layout-top.php';
     <span class="sc-release-result__val"><?php echo htmlspecialchars($build_result['signature']); ?></span>
   </div>
   <?php if (!empty($build_result['log'])): ?>
-  <details style="margin-top:12px;">
-    <summary style="cursor:pointer; font-size:var(--sc-size-label); text-transform:uppercase; letter-spacing:.8px; color:var(--sc-text-dim);">Build Log</summary>
+  <details class="sc-release-details-spacing">
+    <summary class="sc-release-log-summary">Build Log</summary>
     <div class="sc-build-log"><?php echo htmlspecialchars(implode("\n", $build_result['log'])); ?></div>
   </details>
   <?php endif; ?>
@@ -2069,8 +2069,8 @@ require __DIR__ . '/sc-layout-top.php';
     <span class="sc-release-result__val"><?php echo htmlspecialchars($dev_build_result['checksum']); ?></span>
   </div>
   <?php if (!empty($dev_build_result['log'])): ?>
-  <details style="margin-top:12px;">
-    <summary style="cursor:pointer; font-size:var(--sc-size-label); text-transform:uppercase; letter-spacing:.8px; color:var(--sc-text-dim);">Build Log</summary>
+  <details class="sc-release-details-spacing">
+    <summary class="sc-release-log-summary">Build Log</summary>
     <div class="sc-build-log"><?php echo htmlspecialchars(implode("\n", $dev_build_result['log'])); ?></div>
   </details>
   <?php endif; ?>
@@ -2084,7 +2084,7 @@ require __DIR__ . '/sc-layout-top.php';
     <div class="sc-box">
       <div class="sc-box-header">
         <span class="sc-box-title">Build New Release</span>
-        <span class="sc-dim" style="font-size:var(--sc-size-label);">
+        <span class="sc-dim sc-release-label-size">
           <?php echo htmlspecialchars(SNAPSMACK_GITHUB_REPO); ?>
         </span>
       </div>
@@ -2133,7 +2133,7 @@ require __DIR__ . '/sc-layout-top.php';
             </select>
           </div>
 
-          <div class="sc-grid-2" style="gap:12px;">
+          <div class="sc-grid-2 sc-release-form-grid">
             <div class="sc-field">
               <label>Version</label>
               <input type="text" name="version" id="version-input"
@@ -2146,24 +2146,24 @@ require __DIR__ . '/sc-layout-top.php';
                      placeholder="Alpha 0.8" value="Alpha <?php echo htmlspecialchars($default_version); ?>">
             </div>
             <div class="sc-field">
-              <label>Codename <span class="sc-dim" style="font-weight:400;text-transform:none;">(optional)</span></label>
+              <label>Codename <span class="sc-dim sc-release-optional-label">(optional)</span></label>
               <input type="text" name="codename" id="codename-input" placeholder="e.g. Lawn Chair">
             </div>
           </div>
 
-          <div class="sc-grid-2" style="gap:12px;">
+          <div class="sc-grid-2 sc-release-form-grid">
             <div class="sc-field">
               <label>Release Date</label>
               <input type="date" name="released" value="<?php echo date('Y-m-d'); ?>">
             </div>
-            <div style="display:flex; gap:12px;">
-              <div class="sc-field" style="flex:1;">
+            <div class="sc-release-requirements">
+              <div class="sc-field sc-release-requirement-field">
                 <label>Min PHP</label>
-                <input type="text" name="requires_php" value="8.3" style="width:100%;">
+                <input type="text" name="requires_php" value="8.3" class="sc-release-full-width">
               </div>
-              <div class="sc-field" style="flex:1;">
+              <div class="sc-field sc-release-requirement-field">
                 <label>Min MySQL</label>
-                <input type="text" name="requires_mysql" value="5.7" style="width:100%;">
+                <input type="text" name="requires_mysql" value="5.7" class="sc-release-full-width">
               </div>
             </div>
           </div>
@@ -2172,22 +2172,22 @@ require __DIR__ . '/sc-layout-top.php';
             <input type="checkbox" name="schema_changes" id="schema_changes" value="1">
             <label for="schema_changes">Schema changes in this release</label>
           </div>
-          <p class="sc-hint" style="margin-top:-8px; margin-bottom:12px;">
+          <p class="sc-hint sc-release-form-hint">
             Auto-detected if any <code>migrations/</code> file is in the diff — override here if needed.
           </p>
 
           <div class="sc-field">
             <label>
               Changelog
-              <span id="changelog-status" style="font-weight:400; font-size:var(--sc-size-label); margin-left:8px;"></span>
+              <span id="changelog-status" class="sc-release-changelog-status"></span>
             </label>
             <textarea name="changelog" id="changelog-textarea" rows="8"
                       placeholder="One changelog entry per line. Plain text — will be presented to admins in the update notification."
-                      style="font-family:var(--sc-font-mono); font-size:0.78rem;"></textarea>
+                      class="sc-release-changelog-input"></textarea>
             <span class="sc-hint">Auto-populated from CHANGELOG.md when a tag is selected. Edit freely — one item per line, no bullets or markdown.</span>
           </div>
 
-          <div class="sc-btn-row" style="justify-content:flex-end; margin-top:8px;">
+          <div class="sc-btn-row sc-release-submit-row">
             <button type="submit" class="sc-btn sc-btn--primary"
                     onclick="return confirm('Package and publish release from tag: ' + document.getElementById('tag-select').value + '?');">
               BUILD &amp; PUBLISH
@@ -2204,7 +2204,7 @@ require __DIR__ . '/sc-layout-top.php';
       <div class="sc-box-header" style="background:rgba(230,168,23,0.06);">
         <span class="sc-box-title">Dev Build</span>
         <span style="font-size:0.7rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:#e6a817; margin-left:8px;">BITCHIN' TRACK</span>
-        <span class="sc-dim" style="font-size:var(--sc-size-label); margin-left:auto;">writes latest-dev.json only</span>
+        <span class="sc-dim sc-release-track-note">writes latest-dev.json only</span>
       </div>
       <div class="sc-box-body">
 
@@ -2225,7 +2225,7 @@ require __DIR__ . '/sc-layout-top.php';
         <?php elseif (empty($dev_tags)): ?>
         <div class="sc-alert sc-alert--warn">
           No D-suffix tags found (e.g. <code>v0.7.184D</code>). Tag the dev branch and push:<br>
-          <code style="display:block;margin-top:6px;">git tag v0.7.184D &amp;&amp; git push Github v0.7.184D</code>
+          <code class="sc-release-tag-command">git tag v0.7.184D &amp;&amp; git push Github v0.7.184D</code>
         </div>
 
         <?php else: ?>
@@ -2233,7 +2233,7 @@ require __DIR__ . '/sc-layout-top.php';
           <input type="hidden" name="action" value="build_dev">
 
           <div class="sc-field">
-            <label>Git Tag <span style="color:#e6a817; font-size:0.7rem; margin-left:4px;">D-suffix only</span></label>
+            <label>Git Tag <span class="sc-release-tag-requirement">D-suffix only</span></label>
             <select name="tag" class="sc-select" id="dev-tag-select">
               <?php foreach ($dev_tags as $t): ?>
               <?php $dv = preg_replace('/D$/i', '', ltrim(preg_replace('/^v/i', '', $t), '')); ?>
@@ -2246,7 +2246,7 @@ require __DIR__ . '/sc-layout-top.php';
             </select>
           </div>
 
-          <div class="sc-grid-2" style="gap:12px;">
+          <div class="sc-grid-2 sc-release-form-grid">
             <div class="sc-field">
               <label>Version</label>
               <input type="text" name="version" id="dev-version-input"
@@ -2260,19 +2260,19 @@ require __DIR__ . '/sc-layout-top.php';
             </div>
           </div>
 
-          <div class="sc-grid-2" style="gap:12px;">
+          <div class="sc-grid-2 sc-release-form-grid">
             <div class="sc-field">
               <label>Release Date</label>
               <input type="date" name="released" value="<?php echo date('Y-m-d'); ?>">
             </div>
-            <div style="display:flex; gap:12px;">
-              <div class="sc-field" style="flex:1;">
+            <div class="sc-release-requirements">
+              <div class="sc-field sc-release-requirement-field">
                 <label>Min PHP</label>
-                <input type="text" name="requires_php" value="8.3" style="width:100%;">
+                <input type="text" name="requires_php" value="8.3" class="sc-release-full-width">
               </div>
-              <div class="sc-field" style="flex:1;">
+              <div class="sc-field sc-release-requirement-field">
                 <label>Min MySQL</label>
-                <input type="text" name="requires_mysql" value="5.7" style="width:100%;">
+                <input type="text" name="requires_mysql" value="5.7" class="sc-release-full-width">
               </div>
             </div>
           </div>
@@ -2280,14 +2280,14 @@ require __DIR__ . '/sc-layout-top.php';
           <div class="sc-field">
             <label>
               Changelog
-              <span id="dev-changelog-status" style="font-weight:400; font-size:var(--sc-size-label); margin-left:8px;"></span>
+              <span id="dev-changelog-status" class="sc-release-changelog-status"></span>
             </label>
             <textarea name="changelog" id="dev-changelog-textarea" rows="5"
                       placeholder="One entry per line. Auto-populated from CHANGELOG.md if a matching entry exists."
-                      style="font-family:var(--sc-font-mono); font-size:0.78rem;"></textarea>
+                      class="sc-release-changelog-input"></textarea>
           </div>
 
-          <div class="sc-btn-row" style="justify-content:flex-end; margin-top:8px;">
+          <div class="sc-btn-row sc-release-submit-row">
             <button type="submit" class="sc-btn" style="background:#806000; color:#fff;"
                     onclick="return confirm('Package dev build from tag: ' + document.getElementById('dev-tag-select').value + '?\n\nThis writes latest-dev.json only — latest.json is unchanged.');">
               BUILD DEV &amp; PUBLISH
@@ -2306,8 +2306,8 @@ require __DIR__ . '/sc-layout-top.php';
     <div class="sc-box">
       <div class="sc-box-header">
         <span class="sc-box-title">Release History</span>
-        <div style="display:flex;align-items:center;gap:12px;">
-          <span style="font-size:var(--sc-size-label);color:var(--sc-text-dim);text-transform:uppercase;letter-spacing:.5px;">BORING TRACK</span>
+        <div class="sc-release-history-heading">
+          <span class="sc-release-stable-track">BORING TRACK</span>
           <?php if (!empty($releases)): ?>
           <form method="post" onsubmit="return confirm('Delete every older stable package and history row? The newest stable release will be kept. Git tags and the permanent identifier ledger will not be changed.');">
             <input type="hidden" name="action" value="delete_older_versions">
@@ -2343,12 +2343,12 @@ require __DIR__ . '/sc-layout-top.php';
                 <?php echo htmlspecialchars($rel['version_full']); ?>
               </a>
               <?php if ($rel['schema_changes']): ?>
-                <span style="font-size:0.65rem; color:var(--sc-warn); margin-left:4px; text-transform:uppercase; letter-spacing:.5px;">DB</span>
+                <span class="sc-release-database-badge">DB</span>
               <?php endif; ?>
             </td>
-            <td class="sc-dim sc-mono" style="font-size:0.72rem;"><?php echo htmlspecialchars($rel['git_tag']); ?></td>
+            <td class="sc-dim sc-mono sc-release-tag-cell"><?php echo htmlspecialchars($rel['git_tag']); ?></td>
             <td class="sc-dim"><?php echo htmlspecialchars($rel['released_at']); ?></td>
-            <td class="sc-dim" style="white-space:nowrap;">
+            <td class="sc-dim sc-release-date-cell">
               <?php echo $rel['download_size'] ? number_format($rel['download_size'] / 1024, 0) . ' KB' : '—'; ?>
             </td>
             <td>
@@ -2367,11 +2367,11 @@ require __DIR__ . '/sc-layout-top.php';
     </div>
 
     <!-- ── Dev Build History ────────────────────────────────────────────── -->
-    <div class="sc-box" style="margin-top:20px;">
+    <div class="sc-box sc-release-section-spacing">
       <div class="sc-box-header">
         <span class="sc-box-title">Dev Build History</span>
-        <div style="display:flex;align-items:center;gap:12px;">
-          <span style="font-size:var(--sc-size-label);color:var(--sc-warn);text-transform:uppercase;letter-spacing:.5px;">BITCHIN' track</span>
+        <div class="sc-release-history-heading">
+          <span class="sc-release-dev-track">BITCHIN' track</span>
           <?php if (!empty($dev_builds)): ?>
           <form method="post" onsubmit="return confirm('Delete every older development package and history row? The newest development release will be kept. Git tags and the permanent identifier ledger will not be changed.');">
             <input type="hidden" name="action" value="delete_older_versions">
@@ -2404,11 +2404,11 @@ require __DIR__ . '/sc-layout-top.php';
                 <?php echo htmlspecialchars($b['version_full']); ?>
               </a>
             </td>
-            <td class="sc-dim sc-mono" style="font-size:0.72rem;"><?php echo htmlspecialchars($b['git_tag']); ?></td>
-            <td class="sc-dim" style="white-space:nowrap;">
+            <td class="sc-dim sc-mono sc-release-tag-cell"><?php echo htmlspecialchars($b['git_tag']); ?></td>
+            <td class="sc-dim sc-release-date-cell">
               <?php echo $b['download_size'] ? number_format($b['download_size'] / 1024, 0) . ' KB' : '—'; ?>
             </td>
-            <td class="sc-dim" style="white-space:nowrap;"><?php echo htmlspecialchars(substr($b['built_at'], 0, 16)); ?></td>
+            <td class="sc-dim sc-release-date-cell"><?php echo htmlspecialchars(substr($b['built_at'], 0, 16)); ?></td>
             <td>
               <form method="post" onsubmit="return confirm('Delete <?php echo htmlspecialchars($b['version_full']); ?>? This removes the zip and DB record.')">
                 <input type="hidden" name="action" value="delete_dev_build">
@@ -2436,24 +2436,24 @@ require __DIR__ . '/sc-layout-top.php';
         <a href="<?php echo rtrim(RELEASES_URL, '/'); ?>/latest.json" target="_blank" class="sc-btn sc-btn--sm">View Live</a>
       </div>
       <div class="sc-box-body">
-        <div class="sc-code-block" style="max-height:280px; overflow-y:auto;"><?php echo htmlspecialchars($json_preview); ?></div>
+        <div class="sc-code-block sc-release-manifest-preview"><?php echo htmlspecialchars($json_preview); ?></div>
       </div>
     </div>
     <?php endif; ?>
 
     <!-- ── Signing key info ──────────────────────────────────────────────── -->
-    <div class="sc-box" style="margin-top:20px;">
+    <div class="sc-box sc-release-section-spacing">
       <div class="sc-box-header">
         <span class="sc-box-title">Signing Key</span>
-        <span class="sc-dim" style="font-size:var(--sc-size-label);">Ed25519</span>
+        <span class="sc-dim sc-release-label-size">Ed25519</span>
       </div>
       <div class="sc-box-body">
         <?php if ($sc_derived_pubkey): ?>
-        <p class="sc-dim" style="margin-bottom:10px;font-size:var(--sc-size-label);">
+        <p class="sc-dim sc-release-key-description">
           Public key for <code>core/release-pubkey.php</code> on all installs.
           Copy this value into <code>define('SNAPSMACK_RELEASE_PUBKEY', '…')</code>.
         </p>
-        <div class="sc-code-block" style="word-break:break-all;user-select:all;cursor:text;"><?php echo htmlspecialchars($sc_derived_pubkey); ?></div>
+        <div class="sc-code-block sc-release-public-key"><?php echo htmlspecialchars($sc_derived_pubkey); ?></div>
         <?php else: ?>
         <p class="sc-dim">Public key unavailable — check SMACK_RELEASE_PRIVKEY in sc-config.php.</p>
         <?php endif; ?>
@@ -2464,7 +2464,7 @@ require __DIR__ . '/sc-layout-top.php';
     <div class="sc-box" style="margin-top:20px;border-color:#c66;">
       <div class="sc-box-header">
         <span class="sc-box-title">Key Rotation</span>
-        <span class="sc-dim" style="font-size:var(--sc-size-label);">Root-key-signed</span>
+        <span class="sc-dim sc-release-label-size">Root-key-signed</span>
       </div>
       <div class="sc-box-body">
 
@@ -2475,52 +2475,52 @@ require __DIR__ . '/sc-layout-top.php';
         <div style="color:#f44;margin-bottom:14px;">&#9888; <?php echo htmlspecialchars($rot_error); ?></div>
         <?php endif; ?>
 
-        <p class="sc-dim" style="margin-bottom:14px;">
+        <p class="sc-dim sc-release-rotation-description">
           Use this when you need to rotate the release signing key. Installs that encounter
           a signature mismatch will fetch this file, verify it against the hardcoded root key,
           and automatically accept the new release key without manual intervention.
         </p>
 
-        <p class="sc-dim" style="margin-bottom:6px;font-size:var(--sc-size-label);">STEP 1 — Fill in the new pubkey and an optional reason, then copy the blob below.</p>
+        <p class="sc-dim sc-release-rotation-step">STEP 1 — Fill in the new pubkey and an optional reason, then copy the blob below.</p>
         <form method="POST" id="rotation-form">
           <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_release_csrf); ?>">
           <input type="hidden" name="rotation_issued_at" id="rot-issued-at" value="">
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+          <div class="sc-release-rotation-fields">
             <div>
               <label class="sc-label">New pubkey (64 hex)</label>
               <input type="text" name="rotation_new_pubkey" id="rot-new-pub"
                      value="<?php echo htmlspecialchars($sc_derived_pubkey); ?>"
-                     style="width:100%;font-family:monospace;font-size:0.78rem;"
+                     class="sc-release-rotation-input"
                      maxlength="64" autocomplete="off" spellcheck="false">
             </div>
             <div>
               <label class="sc-label">Old pubkey (64 hex)</label>
               <input type="text" name="rotation_old_pubkey" id="rot-old-pub"
                      placeholder="previous public key"
-                     style="width:100%;font-family:monospace;font-size:0.78rem;"
+                     class="sc-release-rotation-input"
                      maxlength="64" autocomplete="off" spellcheck="false">
             </div>
           </div>
-          <div style="margin-bottom:10px;">
+          <div class="sc-release-rotation-field">
             <label class="sc-label">Reason (optional)</label>
             <input type="text" name="rotation_reason" id="rot-reason"
                    placeholder="e.g. Key compromise, routine rotation"
-                   style="width:100%;">
+                   class="sc-release-full-width">
           </div>
 
           <label class="sc-label">Blob to sign (copy this, sign offline with root private key)</label>
-          <div class="sc-code-block" id="rot-blob-preview" style="word-break:break-all;user-select:all;cursor:text;margin-bottom:10px;font-size:0.78rem;min-height:3em;">
-            <em style="opacity:0.4;">Fill in new pubkey above to generate blob.</em>
+          <div class="sc-code-block sc-release-rotation-preview" id="rot-blob-preview">
+            <em class="sc-release-rotation-placeholder">Fill in new pubkey above to generate blob.</em>
           </div>
 
-          <p class="sc-dim" style="margin-bottom:6px;font-size:var(--sc-size-label);">STEP 2 — On your local machine, run (requires PHP + sodium):</p>
-          <div class="sc-code-block" style="font-size:0.75rem;word-break:break-all;margin-bottom:10px;">
+          <p class="sc-dim sc-release-rotation-step">STEP 2 — On your local machine, run (requires PHP + sodium):</p>
+          <div class="sc-code-block sc-release-rotation-command">
             php -r "$blob = file_get_contents('rotation.json'); echo sodium_bin2hex(sodium_crypto_sign_detached($blob, sodium_hex2bin('YOUR_ROOT_PRIVKEY')));"
           </div>
-          <p class="sc-dim" style="margin-bottom:6px;font-size:var(--sc-size-label);">STEP 3 — Paste the resulting hex signature here and publish.</p>
+          <p class="sc-dim sc-release-rotation-step">STEP 3 — Paste the resulting hex signature here and publish.</p>
           <input type="text" name="rotation_sig" id="rot-sig"
                  placeholder="128-char hex Ed25519 signature from root key"
-                 style="width:100%;font-family:monospace;font-size:0.78rem;margin-bottom:10px;"
+                 class="sc-release-rotation-signature"
                  maxlength="128" autocomplete="off" spellcheck="false">
 
           <button type="submit" name="publish_rotation" value="1" class="sc-btn"
@@ -2536,14 +2536,14 @@ require __DIR__ . '/sc-layout-top.php';
             $rot_live = json_decode(file_get_contents($rot_json_path), true);
         ?>
         <hr style="margin:18px 0;border-color:var(--sc-border);">
-        <p class="sc-dim" style="font-size:var(--sc-size-label);">ACTIVE ROTATION FILE</p>
+        <p class="sc-dim sc-release-label-size">ACTIVE ROTATION FILE</p>
         <table style="font-size:0.8rem;margin-top:8px;border-collapse:collapse;">
           <tr><td style="opacity:0.5;padding:2px 12px 2px 0;">Issued</td><td style="font-family:monospace;"><?php echo htmlspecialchars($rot_live['issued_at'] ?? ''); ?></td></tr>
           <tr><td style="opacity:0.5;padding:2px 12px 2px 0;">Reason</td><td><?php echo htmlspecialchars($rot_live['reason'] ?? '—'); ?></td></tr>
           <tr><td style="opacity:0.5;padding:2px 12px 2px 0;">New key</td><td style="font-family:monospace;word-break:break-all;color:#0f0;"><?php echo htmlspecialchars($rot_live['new_pubkey'] ?? ''); ?></td></tr>
           <tr><td style="opacity:0.5;padding:2px 12px 2px 0;">Old key</td><td style="font-family:monospace;word-break:break-all;opacity:0.5;"><?php echo htmlspecialchars($rot_live['old_pubkey'] ?? ''); ?></td></tr>
         </table>
-        <form method="POST" style="margin-top:12px;">
+        <form method="POST" class="sc-release-details-spacing">
           <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_release_csrf); ?>">
           <button type="submit" name="delete_rotation" value="1" class="sc-btn sc-btn--sm"
                   style="background:#600;font-size:0.7rem;"
