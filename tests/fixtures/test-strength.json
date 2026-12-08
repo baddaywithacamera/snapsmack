@@ -3174,6 +3174,22 @@
         "predicates": 1,
         "thresholds": []
     },
+    "shots-fired-schedule-endpoint-regression.php": {
+        "assertions": 38,
+        "predicates": 1,
+        "thresholds": [
+            2,
+            200,
+            200,
+            200,
+            200,
+            404,
+            404,
+            405,
+            409,
+            409
+        ]
+    },
     "show-n-tell-parity-regression.php": {
         "assertions": 3,
         "predicates": 3,

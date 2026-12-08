@@ -5,12 +5,23 @@ from pathlib import Path
 import sys
 from threading import Thread
 
+# Headless automation must run before the desktop event loop or log capture.
+# Moved verbatim from the Tk main.py when qt_main.py became the exe entry, so
+# the packaged executable still answers --cli.
+import os as _cli_os, sys as _cli_sys
+if "--cli" in _cli_sys.argv:
+    _cli_sys.path.insert(0, _cli_os.path.abspath(_cli_os.path.join(_cli_os.path.dirname(__file__), "..", "_shared")))
+    import app_cli as _desktop_cli
+    raise SystemExit(_desktop_cli.main(_cli_sys.argv[_cli_sys.argv.index("--cli") + 1:]))
+
 if not getattr(sys, "frozen", False):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "_shared"))
 
+import os
+
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
-    QApplication, QComboBox, QDateTimeEdit, QDialog, QDialogButtonBox,
+    QApplication, QComboBox, QDateTimeEdit, QDialog,
     QHBoxLayout, QLabel, QMainWindow, QMessageBox, QPlainTextEdit,
     QPushButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
@@ -148,12 +159,26 @@ class ShotsWindow(QMainWindow):
         when.setDisplayFormat("yyyy-MM-dd HH:mm")
         when.setAccessibleName("New publication date and time")
         body.addWidget(when)
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
-        buttons.button(QDialogButtonBox.StandardButton.Save).setText("MOVE POST")
-        buttons.button(QDialogButtonBox.StandardButton.Cancel).setDefault(True)
-        buttons.accepted.connect(dialog.accept)
-        buttons.rejected.connect(dialog.reject)
-        body.addWidget(buttons)
+        # The Tk agenda's layout (agenda.py), kept for Parkinson's: CANCEL on
+        # the left, a large MOVE POST on the right, set apart so a mis-click
+        # cannot confirm when the operator meant to cancel. CANCEL is the
+        # default, so Enter never moves a post.
+        buttons = QHBoxLayout()
+        cancel = QPushButton("CANCEL")
+        move = QPushButton("MOVE POST")
+        move.setObjectName("primaryMove")
+        move.setMinimumSize(180, 44)
+        move.setAutoDefault(False)
+        cancel.setAutoDefault(True)
+        cancel.setDefault(True)
+        cancel.clicked.connect(dialog.reject)
+        move.clicked.connect(dialog.accept)
+        buttons.addWidget(cancel)
+        buttons.addStretch(1)
+        buttons.addWidget(move)
+        body.addLayout(buttons)
+        dialog.setMinimumWidth(460)
+        cancel.setFocus()
         if dialog.exec() == QDialog.DialogCode.Accepted:
             new_date = when.dateTime().toPython().replace(tzinfo=None)
             self.run(lambda: reschedule(site, post.snap_id, new_date, kind=post.kind),
@@ -196,10 +221,39 @@ class ShotsWindow(QMainWindow):
             super().closeEvent(event)
 
 
+def _setup_log(version) -> str:
+    """Open the SHOTS FIRED debug log. Moved from the Tk main.py: prefers the
+    shared C:\\snapsmack\\logs\\shots-fired_debug_<ts>.log and falls back to a
+    next-to-exe file when the shared home isn't reachable. Returns the path."""
+    if getattr(sys, 'frozen', False):
+        base = os.path.dirname(sys.executable)
+    else:
+        base = os.path.dirname(os.path.abspath(__file__))
+    log_path = os.path.join(base, 'shots-fired-debug.log')
+    try:
+        import snap_home
+        log_path = snap_home.log_path('shots-fired', 'debug')
+    except Exception:
+        pass  # shared home unreachable — keep the next-to-exe path
+    try:
+        _lf = open(log_path, 'a', encoding='utf-8', buffering=1)
+        import datetime
+        _lf.write(f"\n{'='*60}\n"
+                  f"  SHOTS FIRED {version}  —  "
+                  f"{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
+                  f"{'='*60}\n")
+        sys.stdout = _lf
+        sys.stderr = _lf
+    except Exception:
+        pass  # if we can't open the log, don't crash — just run silently
+    return log_path
+
+
 def main():
     from snap_single_instance import acquire
     from shots_version import BUILD_VERSION
 
+    _setup_log(BUILD_VERSION)
     if not acquire("shots-fired", "SHOTS FIRED"):
         return 0
     app = QApplication(sys.argv)
@@ -213,6 +267,7 @@ def main():
         QPushButton:hover, QTreeWidget::item:selected { border-color: #39e518; }
         QTreeWidget::item:selected { background: #265122; }
         QPushButton:disabled { color: #657463; }
+        QPushButton#primaryMove { border-color: #39e518; font-weight: bold; }
     """)
     window = ShotsWindow(BUILD_VERSION)
     window.show()
