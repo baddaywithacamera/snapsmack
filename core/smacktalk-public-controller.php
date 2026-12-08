@@ -684,8 +684,10 @@ function snapsmack_smacktalk_feed(PDO $pdo, array $settings, string $base, int $
     // A skin may let the owner choose the feed image: it names one of its own
     // select options in features.feed_image_option, whose value is 'square'
     // (the stored 400 px square derivative) or 'full'. A skin that declares
-    // nothing keeps the full image, so no other skin changes.
-    $feedImageMode = 'full';
+    // nothing, and a call with no manifest (the diary), keep today's image in
+    // mode 'original': the 75vh cap belongs to the owner's 'full' choice on the
+    // home feed only (Sean, room 14981; Muse 14992).
+    $feedImageMode = 'original';
     $feedImageOption = (string)($skin_manifest['features']['feed_image_option'] ?? '');
     if ($feedImageOption !== '' && is_array($skin_manifest['options'][$feedImageOption] ?? null)) {
         $feedImageValue = (string)($settings[$feedImageOption]
@@ -715,10 +717,11 @@ function snapsmack_smacktalk_feed(PDO $pdo, array $settings, string $base, int $
         $squarePath = (string)($post['featured_thumb_square'] ?? '');
         $useSquare = $feedImageMode === 'square' && $post['image_url'] !== '' && $squarePath !== '';
         $post['feed_image_url'] = $useSquare ? $base . ltrim($squarePath, '/') : $post['image_url'];
-        // 'square' and 'full' are the owner's two choices; 'original' is the
-        // square choice falling back to today's image, which takes no 75vh cap.
+        // 'square' and 'full' are the owner's two choices. 'original' is
+        // today's image with no 75vh cap: a square choice falling back, a skin
+        // that offers no choice, or the diary.
         $post['feed_image_mode'] = $useSquare ? 'square'
-            : ($feedImageMode === 'square' ? 'original' : 'full');
+            : ($feedImageMode === 'full' ? 'full' : 'original');
         if ($post['image_url'] !== '') {
             $path = dirname(__DIR__) . '/' . ltrim((string)$post['featured_image_path'], '/');
             $size = @getimagesize($path);

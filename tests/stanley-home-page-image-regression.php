@@ -97,14 +97,53 @@ homeimg_check(($posts[10]['feed_image_url'] ?? '') === $base . 'img_uploads/2026
 $posts = $byId(snapsmack_smacktalk_feed(homeimg_db(), [], $base, 1, $manifest));
 homeimg_check(($posts[10]['feed_image_mode'] ?? '') === 'square', 'default: an unset site does not get square');
 
-// 5. A skin that declares no option keeps the full image exactly as before.
+// 5. A skin that declares no option keeps its image exactly as before, uncapped.
 $posts = $byId(snapsmack_smacktalk_feed(homeimg_db(), ['home_page_image' => 'square'], $base, 1, ['features' => []]));
 homeimg_check(($posts[10]['feed_image_url'] ?? '') === ($posts[10]['image_url'] ?? '-')
-    && ($posts[10]['feed_image_mode'] ?? '') === 'full', 'a skin without the option had its feed image changed');
+    && ($posts[10]['feed_image_mode'] ?? '') === 'original', 'a skin without the option had its feed image changed');
 
-// 6. The diary view passes no manifest and is unchanged.
-$posts = $byId(snapsmack_smacktalk_feed(homeimg_db(), ['home_page_image' => 'square'], $base, 1));
-homeimg_check(($posts[10]['feed_image_mode'] ?? '') === 'full', 'the diary feed was changed');
+// 6. The diary view passes no manifest: unchanged, and no 75vh cap (the cap is
+//    the owner's full choice on the home feed only; Muse 14992).
+$posts = $byId(snapsmack_smacktalk_feed(homeimg_db(), ['home_page_image' => 'full'], $base, 1));
+homeimg_check(($posts[10]['feed_image_url'] ?? '') === ($posts[10]['image_url'] ?? '-')
+    && ($posts[10]['feed_image_mode'] ?? '') === 'original', 'the diary feed was changed or capped');
+
+// 7. A rotated cover uses its rendition's own rotated square thumbnail, never
+//    the unrotated stored one. Real files under the git-ignored img_uploads/.
+$tag = 'hi-test-' . bin2hex(random_bytes(4));
+$source = "img_uploads/{$tag}/rot.png";
+$rotated = "img_uploads/longform-rotations/r90/{$source}";
+$rotSquare = dirname($rotated) . '/thumbs/t_rot.png';
+$png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAACCAIAAAAW4yFwAAAAEElEQVR4nGP4z8DAxMDAAAANDQEDZ6vmZgAAAABJRU5ErkJggg==');
+foreach ([$rotated, $rotSquare] as $file) {
+    @mkdir(dirname($root . '/' . $file), 0777, true);
+    file_put_contents($root . '/' . $file, $png);
+}
+$pdo = homeimg_db();
+$pdo->exec("INSERT INTO snap_images VALUES (3,'{$source}','2026-01-01 00:00:00','published',1,2,
+    'img_uploads/{$tag}/thumbs/t_rot.png','img_uploads/{$tag}/thumbs/a_rot.png')");
+$pdo->exec("INSERT INTO snap_posts (id,title,slug,description,content,created_at,featured_image_id) VALUES
+    (12,'Rotated','rotated','d','[img:g3|r90]','2026-12-03 09:00:00',3)");
+$posts = $byId(snapsmack_smacktalk_feed($pdo, ['home_page_image' => 'square'], $base, 1, $manifest));
+homeimg_check(($posts[12]['feed_image_url'] ?? '') === $base . $rotSquare
+    && ($posts[12]['feed_image_mode'] ?? '') === 'square',
+    'a rotated cover did not use its rendition\'s rotated square thumbnail: ' . ($posts[12]['feed_image_url'] ?? 'none'));
+@unlink($root . '/' . $rotSquare);
+$pdo2 = homeimg_db();
+$pdo2->exec("INSERT INTO snap_images VALUES (3,'{$source}','2026-01-01 00:00:00','published',1,2,
+    'img_uploads/{$tag}/thumbs/t_rot.png','img_uploads/{$tag}/thumbs/a_rot.png')");
+$pdo2->exec("INSERT INTO snap_posts (id,title,slug,description,content,created_at,featured_image_id) VALUES
+    (12,'Rotated','rotated','d','[img:g3|r90]','2026-12-03 09:00:00',3)");
+$posts = $byId(snapsmack_smacktalk_feed($pdo2, ['home_page_image' => 'square'], $base, 1, $manifest));
+homeimg_check(($posts[12]['feed_image_url'] ?? '') === $base . $rotated
+    && ($posts[12]['feed_image_mode'] ?? '') === 'original',
+    'a rotated cover with no rotated square must fall back to the rotated image, not the unrotated square');
+@unlink($root . '/' . $rotated);
+foreach ([dirname($rotSquare), dirname($rotated), "img_uploads/longform-rotations/r90/img_uploads/{$tag}",
+          'img_uploads/longform-rotations/r90/img_uploads', 'img_uploads/longform-rotations/r90',
+          'img_uploads/longform-rotations', 'img_uploads'] as $dir) {
+    @rmdir($root . '/' . $dir);   // only removes what is now empty
+}
 
 // The shipped layout prints the mode as a class and the CSS caps only full.
 $layout = (string)file_get_contents($root . '/skins/stanley/layout.php');
