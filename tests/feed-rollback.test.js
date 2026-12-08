@@ -276,7 +276,13 @@ test('destroy() cancels in-flight reel timers so mid-reel teardown does not muta
     ctrl.start();
     // Advance mid-reel (after reel 1 starts at 5000ms, before 640ms settle at 5640ms)
     await timers.advanceBy(5200);
+    const hasStrip = (tile) => tile._anchor.children.some((c) => c.className && c.className.includes('ss-rollback-reel-strip'));
+    assert.equal(tiles.some(hasStrip), true);
     ctrl.destroy();
+    for (const tile of tiles) {
+        assert.equal(hasStrip(tile), false);
+        assert.equal(tile._anchor.classList._set.has('ss-rollback-reel-host'), false);
+    }
     await timers.advanceBy(5000);
     assert.deepEqual(tiles.map((t) => t._img.getAttribute('src')), ['/img/v1.jpg', '/img/v2.jpg', '/img/v3.jpg']);
 });

@@ -170,7 +170,7 @@
         if (!anchor || !doc || typeof doc.createElement !== 'function') {
             applyTileData(tile, toData);
             if (onSettled) onSettled();
-            return;
+            return null;
         }
         anchor.classList.add('ss-rollback-reel-host');
         var strip = doc.createElement('div');
@@ -192,14 +192,20 @@
         var shiftPct = -100 * (frames.length - 1);
         strip.style.transform = 'translateY(' + shiftPct + '%)';
 
-        scheduleFn(function () {
-            applyTileData(tile, toData);
+        function cleanupStrip() {
             if (strip.parentNode === anchor) {
                 anchor.removeChild(strip);
             }
             anchor.classList.remove('ss-rollback-reel-host');
+        }
+
+        scheduleFn(function () {
+            applyTileData(tile, toData);
+            cleanupStrip();
             if (onSettled) onSettled();
         }, durationMs);
+
+        return cleanupStrip;
     }
 
     function createController(opts) {
@@ -223,6 +229,7 @@
         var pendingVisibilityRetry = false;
         var cycleTimer = null;
         var activeTimers = [];
+        var activeStripCleanups = [];
         var activeHoldCheck = null;
 
         function trackTimer(fn, ms) {
@@ -265,12 +272,16 @@
                             intermediatePool[(idx + 1) % intermediatePool.length],
                             intermediatePool[(idx + 2) % intermediatePool.length]
                         ];
-                        animateReelTile(doc, trackTimer, orig.tile, orig.thumb, dest, extras, rollDurationMs, function () {
+                        var cleanup = animateReelTile(doc, trackTimer, orig.tile, orig.thumb, dest, extras, rollDurationMs, function () {
+                            activeStripCleanups = activeStripCleanups.filter(function (fn) { return fn !== cleanup; });
                             settledCount += 1;
                             if (settledCount === targets.length && onAllDone) {
                                 onAllDone();
                             }
                         });
+                        if (cleanup) {
+                            activeStripCleanups.push(cleanup);
+                        }
                     }, idx * staggerMs);
                 })(i);
             }
@@ -411,6 +422,10 @@
             destroyed = true;
             active = false;
             clearAllTimers();
+            for (var i = 0; i < activeStripCleanups.length; i++) {
+                activeStripCleanups[i]();
+            }
+            activeStripCleanups = [];
             if (activeHoldCheck && win && typeof win.removeEventListener === 'function') {
                 win.removeEventListener('scroll', activeHoldCheck);
             }
