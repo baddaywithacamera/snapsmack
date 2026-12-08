@@ -24,6 +24,7 @@ const SC_UPDATE_RELEASE_PATHS = [
     'tools/skin-scan.php',
     'core/skin-security-policy.php',
     'core/manifest-inventory.php',
+    'core/version-series.php',
     'assets/ASSET-INVENTORY.json',
     'projects/snapsmack-ca/',
     'projects/forum-server/api/forum/',
