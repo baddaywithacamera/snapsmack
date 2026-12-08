@@ -67,11 +67,21 @@ set -eu
 # RE-PIN AGAIN WHEN THE WRITER CHANGES. The original note warned that a
 # topic-branch commit stops being fetchable if the branch is deleted; a dev
 # commit does not have that problem, which is why this is pinned to dev.
-WRITER_COMMIT=e3c18a06fdecacc0f802ea4cd8b218fe230f3c55
+#
+# CORRECTION (PROX VOX integration, PM room 15176). The 0f619021/f527711a
+# paragraph above describes an earlier pin, not this one: 7d292d is the writer
+# as committed at e3c18a06f. WRITER_COMMIT now names fa4abd868, which carries
+# the same writer blob (7d292d) AND the reviewed database helper f30fb09b
+# (SS-1852, Muse 14748) that the launcher already pins and the host already
+# runs. At e3c18a06f the helper was a9f68c, so this script pinned a file the
+# launcher refused (SS-1859). Measured with `git cat-file blob`, the bytes raw
+# serves: fa4abd868 writer 7d292d..., database f30fb09b.... The commit is in
+# dev through the integration merge, so it stays fetchable.
+WRITER_COMMIT=fa4abd868069b1ff4a7c10a8d06d4ca9832d8aac
 WRITER_SHA256=7d292d0b3ac1f65b0f435a0d89eaedc8259a14445689435f9a36ffc3e86af412
 WRITER_URL="https://raw.githubusercontent.com/baddaywithacamera/snapsmack/${WRITER_COMMIT}/tools/proxvox/server/proxvox_writer.py"
 WRITER_PATH=/usr/local/sbin/proxvox-writer
-DB_SHA256=a9f68c6dc645b5fc70fd28192b2674ddf60d553809662286c02740fab94d5796
+DB_SHA256=f30fb09b01eb573d138606c87b161cb4b56a5143b9e92a43c7d99f596e9e57af
 DB_URL="https://raw.githubusercontent.com/baddaywithacamera/snapsmack/${WRITER_COMMIT}/tools/proxvox/server/proxvox_database.py"
 DB_PATH=/usr/local/sbin/proxvox_database.py
 CONNECTOR_PATH=/usr/local/sbin/proxvox-pymysql.whl
