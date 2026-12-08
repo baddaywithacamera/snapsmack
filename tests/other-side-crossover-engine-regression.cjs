@@ -145,6 +145,26 @@ function boot(opts) {
     ok(caption.getAttribute('data-caption') === 'Original caption', 'crossing back restores the Library caption');
     ok(!e.page.classList.contains('stanley-other-side-active') && e.favicon.restores === 1, 'and the class and the favicon');
 
+    // --- manual boundaries, including a return before the entry effect settles ---
+    const manual = boot({ variant: 'retro-stable' });
+    const hasPhase = (phase) => [manual.page, manual.body].every((element) =>
+        element.classList.contains('stanley-reality-' + phase));
+    await manual.type('FAUXLIVIA');
+    await manual.advance(2000);
+    ok(hasPhase('manual') && hasPhase('tear') && !hasPhase('snap'),
+        'manual entry renders the tear with the existing two-second boundary');
+    await manual.advance(120);
+    ok(!hasPhase('tear') && hasPhase('snap'), 'manual entry uses one settling frame');
+    await manual.type('OLIVIA');
+    ok(hasPhase('tear') && !hasPhase('snap'), 'manual return starts its own tear immediately');
+    await manual.advance(120);
+    ok(hasPhase('snap'), 'manual return uses the same settling frame');
+    await manual.advance(60);
+    ok(hasPhase('snap'), 'the old entry timer cannot end the return effect early');
+    await manual.advance(120);
+    ok(!hasPhase('manual') && !hasPhase('snap') && !hasPhase('tear'),
+        'manual effect leaves no classes behind when complete');
+
     // --- OLIVIA during the preload window calls the crossover off (Muse 12274) ------
     const w1 = el('p5.t', 'Stay');
     const w = boot({ refs: [w1], fetchResult: { 'p5.t': { text: 'Gone' } } });
@@ -184,6 +204,17 @@ function boot(opts) {
     ok(!!g && g.due < 35 * 60 * 1000, 'flicker: the glimpse is scheduled 25-35 minutes out, as before');
     const rm = boot({ reduced: true });
     ok(!rm.timers.some((t) => t.due >= 25 * 60 * 1000) && !!rm.box, 'reduced motion: no glimpse, but the crossover box still works');
+
+    await rm.type('FAUXLIVIA');
+    await rm.advance(2000);
+    ok(rm.body.classList.contains('stanley-other-side-active') &&
+        !rm.body.classList.contains('stanley-reality-manual') &&
+        !rm.body.classList.contains('stanley-reality-tear'),
+        'reduced motion still crosses and omits the manual effect');
+    await rm.type('OLIVIA');
+    ok(!rm.body.classList.contains('stanley-other-side-active') &&
+        !rm.body.classList.contains('stanley-reality-manual'),
+        'reduced motion still returns and omits the manual effect');
 
     // --- subfolder install ----------------------------------------------------------------
     const sub = boot({ src: 'https://site.example/blog/assets/js/ss-engine-crossover.js', refs: [el('s0.t', 'x')] });
