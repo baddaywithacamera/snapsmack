@@ -67,7 +67,7 @@ PACKAGE = (
     ("proxvox-pymysql.whl", "proxvox-pymysql.whl",
      "e169bed906168fffd0088925f45b3df024c2775c6fd128da0df773d47c458840", ("-",)),
     ("proxvox_database.py", "proxvox_database.py",
-     "a9f68c6dc645b5fc70fd28192b2674ddf60d553809662286c02740fab94d5796", ("-", "e04c639235c578cdd3767d21bb20b4208b865bc7f062fd438c84f204fd8702ff")),
+     "f30fb09b01eb573d138606c87b161cb4b56a5143b9e92a43c7d99f596e9e57af", ("-", "e04c639235c578cdd3767d21bb20b4208b865bc7f062fd438c84f204fd8702ff")),
     ("proxvox_writer.py", "proxvox-writer",
      STABLE_SESSION_WRITER, UPGRADABLE_WRITERS),
 )
