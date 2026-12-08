@@ -34,7 +34,10 @@ $cfgOff = snapsmack_public_engine_config(['rollback_enabled' => '0'], 'https://e
 $check(!isset($cfgOff['rollback']), 'rollback omitted from SMACK_CONFIG when disabled');
 
 $cfgOn = snapsmack_public_engine_config(['rollback_enabled' => '1', 'rollback_cutoff_months' => '120'], 'https://example.test/');
-$check(($cfgOn['rollback']['enabled'] ?? false) === true && ($cfgOn['rollback']['cutoffMonths'] ?? 0) === 120, 'rollback emitted with clamped cutoffMonths=120');
+$check(($cfgOn['rollback']['enabled'] ?? false) === true && ($cfgOn['rollback']['cutoffMonths'] ?? 0) === 120 && ($cfgOn['rollback']['offscreenMode'] ?? '') === 'animate', 'rollback emitted with clamped cutoffMonths=120 and default offscreenMode=animate');
+
+$cfgSilent = snapsmack_public_engine_config(['rollback_enabled' => '1', 'rollback_offscreen_mode' => 'silent'], 'https://example.test/');
+$check(($cfgSilent['rollback']['offscreenMode'] ?? '') === 'silent', 'rollback emits offscreenMode=silent when configured');
 
 // 2. Bounded SQLite repository query
 $pdo = new PDO('sqlite::memory:');
@@ -106,6 +109,7 @@ foreach ($targetSkins as $slug) {
     $check(in_array('smack-feed-rollback', $m['require_scripts'] ?? [], true), "{$slug} requires smack-feed-rollback");
     $check(($m['options']['rollback_enabled']['default'] ?? null) === '0', "{$slug} rollback_enabled defaults to 0");
     $check(($m['options']['rollback_cutoff_months']['min'] ?? '') === '1' && ($m['options']['rollback_cutoff_months']['max'] ?? '') === '120' && ($m['options']['rollback_cutoff_months']['default'] ?? '') === '2', "{$slug} rollback_cutoff_months range 1..120 default 2");
+    $check(($m['options']['rollback_offscreen_mode']['default'] ?? null) === 'animate' && isset($m['options']['rollback_offscreen_mode']['options']['silent']), "{$slug} rollback_offscreen_mode defaults to animate with silent option");
     $hasHelp = false;
     foreach (($h['topics'] ?? []) as $t) {
         if (($t['title'] ?? '') === 'Feed Rollback') $hasHelp = true;

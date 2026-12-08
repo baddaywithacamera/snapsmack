@@ -1182,6 +1182,17 @@
             "min": "1",
             "max": "120",
             "hint": "Minimum age in months (1 to 120) before a published photograph can appear in a Rollback spin."
+        },
+        "rollback_offscreen_mode": {
+            "section": "FEED ROLLBACK",
+            "type": "select",
+            "label": "Off-Screen Restore Behaviour",
+            "default": "animate",
+            "options": {
+                "animate": "Play roll-back animation (Default)",
+                "silent": "Silently restore when off-screen"
+            },
+            "hint": "Choose whether rolled tiles play the slot-reel animation back to the originals even if scrolled off-screen (default), or restore silently once out of view."
         }
     },
     "security_policy": 2,

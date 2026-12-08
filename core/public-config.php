@@ -69,10 +69,15 @@ function snapsmack_public_engine_config(array $settings, string $base_url): arra
 
     if (($settings['rollback_enabled'] ?? '0') === '1') {
         $cutoff = (int)($settings['rollback_cutoff_months'] ?? 2);
+        $offscreen = (string)($settings['rollback_offscreen_mode'] ?? 'animate');
+        if (!in_array($offscreen, ['animate', 'silent'], true)) {
+            $offscreen = 'animate';
+        }
         $config['rollback'] = [
-            'enabled'      => true,
-            'cutoffMonths' => max(1, min(120, $cutoff)),
-            'endpoint'     => $base_url . '?format=json&pg=rollback',
+            'enabled'       => true,
+            'cutoffMonths'  => max(1, min(120, $cutoff)),
+            'offscreenMode' => $offscreen,
+            'endpoint'      => $base_url . '?format=json&pg=rollback',
         ];
     }
 

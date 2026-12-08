@@ -25,7 +25,8 @@
         repeatIntervalMs: 300000, // 5 minutes
         staggerMs: 280,
         rollDurationMs: 640,
-        cutoffMonths: 2
+        cutoffMonths: 2,
+        offscreenMode: 'animate'
     };
 
     function isReducedMotion(win) {
@@ -149,7 +150,22 @@
         }
     }
 
-    function animateReelTile(doc, win, tile, fromThumb, toData, intermediateThumbs, durationMs, onSettled) {
+    function areAllTilesOffscreen(win, snapshots) {
+        if (!win || !snapshots || !snapshots.length) return false;
+        var vh = Number(win.innerHeight || 0);
+        if (!(vh > 0)) return false;
+        for (var i = 0; i < snapshots.length; i++) {
+            var tile = snapshots[i].tile;
+            if (!tile || typeof tile.getBoundingClientRect !== 'function') return false;
+            var rect = tile.getBoundingClientRect();
+            if (rect.bottom > 0 && rect.top < vh) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    function animateReelTile(doc, scheduleFn, tile, fromThumb, toData, intermediateThumbs, durationMs, onSettled) {
         var anchor = tile.querySelector('a');
         if (!anchor || !doc || typeof doc.createElement !== 'function') {
             applyTileData(tile, toData);
@@ -176,7 +192,7 @@
         var shiftPct = -100 * (frames.length - 1);
         strip.style.transform = 'translateY(' + shiftPct + '%)';
 
-        win.setTimeout(function () {
+        scheduleFn(function () {
             applyTileData(tile, toData);
             if (strip.parentNode === anchor) {
                 anchor.removeChild(strip);
@@ -200,12 +216,14 @@
         var staggerMs = Number(cfg.staggerMs || DEFAULTS.staggerMs);
         var rollDurationMs = Number(cfg.rollDurationMs || DEFAULTS.rollDurationMs);
         var cutoffMonths = Math.max(1, Math.min(120, Number(cfg.cutoffMonths || DEFAULTS.cutoffMonths)));
+        var offscreenMode = (cfg.offscreenMode === 'silent') ? 'silent' : 'animate';
 
         var destroyed = false;
         var active = false;
         var pendingVisibilityRetry = false;
         var cycleTimer = null;
         var activeTimers = [];
+        var activeHoldCheck = null;
 
         function trackTimer(fn, ms) {
             var id = win.setTimeout(function () {
@@ -247,7 +265,7 @@
                             intermediatePool[(idx + 1) % intermediatePool.length],
                             intermediatePool[(idx + 2) % intermediatePool.length]
                         ];
-                        animateReelTile(doc, win, orig.tile, orig.thumb, dest, extras, rollDurationMs, function () {
+                        animateReelTile(doc, trackTimer, orig.tile, orig.thumb, dest, extras, rollDurationMs, function () {
                             settledCount += 1;
                             if (settledCount === targets.length && onAllDone) {
                                 onAllDone();
@@ -306,8 +324,48 @@
 
                     // Phase 1: Roll in 3 older photos (chunk-chunk-chunk)
                     runReelSequence(snapshots, candidates, spinPool, function () {
-                        // Phase 2: Hold 30 seconds, then reel originals back in
+                        if (destroyed) return;
+                        var restored = false;
+
+                        function restoreSilently() {
+                            if (restored || destroyed) return;
+                            restored = true;
+                            detachHoldScroll();
+                            for (var k = 0; k < snapshots.length; k++) {
+                                applyTileData(snapshots[k].tile, snapshots[k]);
+                            }
+                            active = false;
+                            scheduleNext(repeatIntervalMs);
+                        }
+
+                        function detachHoldScroll() {
+                            if (activeHoldCheck && win && typeof win.removeEventListener === 'function') {
+                                win.removeEventListener('scroll', activeHoldCheck);
+                            }
+                            activeHoldCheck = null;
+                        }
+
+                        if (offscreenMode === 'silent') {
+                            activeHoldCheck = function () {
+                                if (!restored && !destroyed && areAllTilesOffscreen(win, snapshots)) {
+                                    clearAllTimers();
+                                    restoreSilently();
+                                }
+                            };
+                            if (win && typeof win.addEventListener === 'function') {
+                                win.addEventListener('scroll', activeHoldCheck, { passive: true });
+                            }
+                        }
+
+                        // Phase 2: Hold 30 seconds, then restore
                         trackTimer(function () {
+                            if (restored || destroyed) return;
+                            detachHoldScroll();
+                            if (offscreenMode === 'silent' && areAllTilesOffscreen(win, snapshots)) {
+                                restoreSilently();
+                                return;
+                            }
+                            restored = true;
                             var restoreList = snapshots.map(function (s) {
                                 return {
                                     url: s.url,
@@ -351,7 +409,12 @@
 
         function destroy() {
             destroyed = true;
+            active = false;
             clearAllTimers();
+            if (activeHoldCheck && win && typeof win.removeEventListener === 'function') {
+                win.removeEventListener('scroll', activeHoldCheck);
+            }
+            activeHoldCheck = null;
             if (doc && typeof doc.removeEventListener === 'function') {
                 doc.removeEventListener('visibilitychange', onVisibilityChange);
             }
