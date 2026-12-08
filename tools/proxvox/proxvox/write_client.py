@@ -26,6 +26,11 @@ import urllib.parse
 import urllib.request
 
 from . import host_guard
+
+#: A renewal that got no answer is tried again this often, while the current
+#: ticket still has more than RENEW_RETRY_FLOOR seconds left after the wait.
+RENEW_RETRY_SECONDS = 30
+RENEW_RETRY_FLOOR = 5
 from .broker import Refused, _path_refusal
 from .secrets import blocked_command_reason, redact_command
 from .tls_pin import CertificatePinError, pinned_https_opener
@@ -440,7 +445,32 @@ class WriteClient:
             with self._opener(request, timeout=timeout) as response:
                 body = response.read().decode("utf-8", "replace")
                 status = getattr(response, "status", 200)
-        except Exception as err:            # transport, HTTP, or pinning
+        except urllib.error.HTTPError as err:   # Proxmox answered and refused
+            self.audit.record("write_renew_failed", {
+                "username": user,
+                "why": type(err).__name__,
+                "status": err.code,
+            })
+            self._clear_session()
+            return False
+        except (urllib.error.URLError, OSError) as err:   # no answer at all
+            # A NETWORK BLIP IS NOT A REFUSAL. Renewal starts renew_margin
+            # (300 s) before the ticket dies, and that margin is time the
+            # current ticket is still valid. One dropped connection at that
+            # moment used to clear the whole 24-hour session and close every
+            # console. Retry while the ticket still has time; once it would
+            # not, fail closed exactly as before. A refusal from Proxmox (an
+            # HTTPError above) and a malformed answer below still end it at
+            # once, and nothing here extends the ticket or the window.
+            if self._schedule_renew_retry(user, err):
+                return False
+            self.audit.record("write_renew_failed", {
+                "username": user,
+                "why": type(err).__name__,
+            })
+            self._clear_session()
+            return False
+        except Exception as err:            # pinning or anything unexpected
             self.audit.record("write_renew_failed", {
                 "username": user,
                 "why": type(err).__name__,
@@ -496,6 +526,32 @@ class WriteClient:
             "expires_at": min(now + self._renew_ttl, window_ends_at),
             "window_ends_at": window_ends_at,
         })
+        return True
+
+    def _schedule_renew_retry(self, user: str, err) -> bool:
+        """Try the renewal again later if the current ticket outlives the wait."""
+        now = float(self._clock())
+        with self._session_lock:
+            if not self._ticket or now + RENEW_RETRY_SECONDS >= self._expires_at - RENEW_RETRY_FLOOR:
+                return False
+            generation = self._expiry_generation
+
+            def wake():
+                with self._session_lock:
+                    if generation != self._expiry_generation or not self._ticket:
+                        return
+                self._renew(user)
+
+            timer = self._expiry_timer_factory(RENEW_RETRY_SECONDS, wake)
+            if hasattr(timer, "daemon"):
+                timer.daemon = True
+            self._expiry_timer = timer
+        self.audit.record("write_renew_retry", {
+            "username": user,
+            "why": type(err).__name__,
+            "retry_in": RENEW_RETRY_SECONDS,
+        })
+        timer.start()
         return True
 
     # ── P5: manual revoke ────────────────────────────────────────────────
@@ -784,7 +840,7 @@ class WriteClient:
         console = connector(
             base_url=self.base_url, node=node_name, vmid=guest,
             port=int(data["port"]), vncticket=str(data["ticket"]),
-            pve_ticket=self._ticket,
+            pve_ticket=self._ticket, username=str(data.get("user") or self._username),
             certificate_sha256=self._certificate_sha256, timeout=timeout,
         )
         self._container_consoles.append(console)
@@ -826,7 +882,7 @@ class WriteClient:
         console = connector(
             base_url=self.base_url, node=node_name, vmid=0,
             port=int(data["port"]), vncticket=str(data["ticket"]),
-            pve_ticket=self._ticket,
+            pve_ticket=self._ticket, username=str(data.get("user") or self._username),
             certificate_sha256=self._certificate_sha256, timeout=timeout,
             # host=True IS THE WHOLE FIX. Without it the shared connector
             # builds /nodes/{node}/lxc/0/vncwebsocket -- a console on LXC

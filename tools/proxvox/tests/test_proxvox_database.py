@@ -5,6 +5,7 @@
 """
 
 from contextlib import closing
+from datetime import datetime
 import hashlib
 import json
 import os
@@ -20,7 +21,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "server"))
 from proxvox_database import (
 
-    RowUpdate, UnsafeDatabaseUpdate, apply_row_update, connect_site_database, read_row_fingerprint,
+    DatabaseBatch, RowUpdate, UnsafeDatabaseUpdate, apply_row_update, connect_site_database,
+    read_row_fingerprint, run_database_batch,
 )
 
 
@@ -76,6 +78,98 @@ def database(tmp_path):
     finally:
         server.terminate()
         server.wait(timeout=15)
+
+
+def test_backed_up_batch_rolls_back_and_preserves_generated_insert_references(database, tmp_path):
+    connection, _, _ = database
+    pymysql = pytest.importorskip("pymysql")
+    backup = tmp_path / "table-backup"
+    backup.mkdir(mode=0o700)
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "ALTER TABLE fixture.pages ADD updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP "
+            "ON UPDATE CURRENT_TIMESTAMP"
+        )
+        cursor.execute("UPDATE fixture.pages SET updated_at='2001-01-01 00:00:00'")
+        cursor.execute(
+            "CREATE TABLE fixture.mosaics (id INT PRIMARY KEY AUTO_INCREMENT, "
+            "title VARCHAR(80) NOT NULL UNIQUE) ENGINE=InnoDB"
+        )
+        cursor.execute("INSERT INTO fixture.mosaics (title) VALUES ('existing')")
+    connection.commit()
+    changes = [
+        {"operation": "insert", "table": "mosaics", "values": {"title": "new"}, "save_id": "mosaic"},
+        {"operation": "update", "table": "pages", "key": 4,
+         "values": {"content": {"insert_id": "mosaic", "before": "[mosaic:", "after": "]"}}},
+    ]
+    invalid = DatabaseBatch("fixture", changes + [
+        {"operation": "insert", "table": "mosaics", "values": {"title": "existing"}},
+    ])
+    audits = []
+
+    def record(detail):
+        assert hashlib.sha256(Path(detail["backup_path"]).read_bytes()).hexdigest() == detail["backup_sha256"]
+        audits.append(detail)
+
+    with pytest.raises(pymysql.IntegrityError) as failed:
+        run_database_batch(connection, invalid, run_database_batch(connection, invalid)["expected"],
+                           backup, attest=lambda: None, record_intent=record)
+    assert failed.value.args[0] == 1062
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT content, CAST(updated_at AS CHAR) FROM fixture.pages WHERE id=4")
+        assert cursor.fetchone() == ("before 'quoted'", "2001-01-01 00:00:00")
+        cursor.execute("SELECT title FROM fixture.mosaics")
+        assert cursor.fetchall() == (("existing",),)
+    connection.rollback()
+    batch = DatabaseBatch("fixture", changes)
+    preview = run_database_batch(connection, batch)
+    assert preview["tables"] == ["mosaics", "pages"]
+    with pytest.raises(UnsafeDatabaseUpdate, match="changed since preview"):
+        run_database_batch(connection, batch, "0" * 64, backup,
+                           attest=lambda: None, record_intent=record)
+    result = run_database_batch(connection, batch, preview["expected"], backup,
+                                attest=lambda: None, record_intent=record)
+    assert result["verified"] and len(audits) == 2
+    saved = json.loads(Path(result["backup_path"]).read_bytes())
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT content, CAST(updated_at AS CHAR) FROM fixture.pages WHERE id=4")
+        content, timestamp = cursor.fetchone()
+        assert content == f"[mosaic:{result['insert_ids']['mosaic']}]"
+        assert timestamp > "2001-01-01 00:00:00"
+        # Prove the saved DDL and rows are executable and restore the timestamp and binary value.
+        cursor.execute("USE fixture")
+        for name, data in saved["tables"].items():
+            cursor.execute(f"RENAME TABLE `{name}` TO `{name}_modified`")
+            cursor.execute(data["schema"])
+            for statement in data["snapshot_inserts"]:
+                cursor.execute(statement)
+        cursor.execute("SELECT content,raw_data,CAST(updated_at AS CHAR) FROM fixture.pages WHERE id=4")
+        assert cursor.fetchone() == ("before 'quoted'", b"\x00\xff", "2001-01-01 00:00:00")
+        cursor.execute("SELECT title FROM fixture.mosaics")
+        assert cursor.fetchall() == (("existing",),)
+
+
+def test_batch_datetime_readback_preserves_precision_and_rolls_back_on_loss(database, tmp_path):
+    connection, _, _ = database
+    with connection.cursor() as cursor:
+        cursor.execute("CREATE TABLE fixture.times (id INT PRIMARY KEY, published DATETIME(3) NULL) ENGINE=InnoDB")
+    connection.commit()
+
+    def insert(id_, timestamp):
+        return {"operation": "insert", "table": "times", "values": {"id": id_, "published": timestamp}}
+
+    def apply(changes):
+        batch = DatabaseBatch("fixture", changes)
+        preview = run_database_batch(connection, batch)
+        return run_database_batch(connection, batch, preview["expected"], tmp_path,
+                                  attest=lambda: None, record_intent=lambda _: None)
+
+    assert apply([insert(1, "2026-12-07 19:48:25.123"), insert(2, None)])["verified"]
+    with pytest.raises(UnsafeDatabaseUpdate, match="did not match its readback"):
+        apply([insert(3, "2026-12-07 19:48:25"), insert(4, "2026-12-07 19:48:25.123456")])
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT id, published FROM fixture.times ORDER BY id")
+        assert cursor.fetchall() == ((1, datetime(2026, 12, 7, 19, 48, 25, 123000)), (2, None))
 
 
 def test_locked_row_backup_audit_rollback_and_restore(database, tmp_path):
@@ -213,7 +307,7 @@ def test_forced_command_connects_with_site_login_and_rejects_nonce_drift(databas
     _, port, password = database
     writer = _load()
     user = "root@pam"
-    ticket = "PVE:root@pam:fixture"
+    session_id = "4" * 64
     active = True
     backup = tmp_path / "row-backups"
     log = tmp_path / "writer.jsonl"
@@ -234,7 +328,7 @@ $pass = '{password}';
         return connect_site_database(content, db, container=container, connect=connect_fixture)
 
     def session(account, supplied):
-        if not active or (account, supplied) != (user, ticket):
+        if not active or (account, supplied) != (user, session_id):
             raise writer.Refused("Inactive fixture session")
         return time.time() + 120
 
@@ -245,12 +339,12 @@ $pass = '{password}';
     monkeypatch.setattr(writer, "BACKUP_DIR", str(backup))
     monkeypatch.setattr(writer, "AUDIT_LOG", str(log))
     monkeypatch.setattr(writer, "WRITE_NONCES", str(tmp_path / "nonces"))
-    plan = {"ticket": ticket, "target": "host", "config_path": "/var/www/fixture/core/db.php",
+    plan = {"session": session_id, "target": "host", "config_path": "/var/www/fixture/core/db.php",
             "database": "fixture", "table": "pages", "key_column": "id", "key": 4,
             "column": "content", "value": "updated by the site connector"}
 
     def call(action, **extras):
-        monkeypatch.setattr(writer, "_read_session_request", lambda: dict(plan, **extras))
+        monkeypatch.setattr(writer, "_read_session_request", lambda maximum: dict(plan, **extras))
         return writer.dispatch(f"{action} {user}")
 
     before = call("preview-db-update")["expected"]
@@ -268,7 +362,18 @@ $pass = '{password}';
         call("run-db-update", expected=before, nonce=nonce)
     audit = log.read_text()
     assert "database-update-intent" in audit and "database-update-result" in audit
-    assert all(secret not in audit for secret in (password, ticket, nonce, plan["value"]))
+    assert all(secret not in audit for secret in (password, session_id, nonce, plan["value"]))
+
+    plan = {"session": session_id, "target": "host", "config_path": "/var/www/fixture/core/db.php",
+            "database": "fixture", "changes": [
+                {"operation": "update", "table": "pages", "key": 4,
+                 "values": {"content": "updated by the backed-up batch"}},
+            ]}
+    preview = call("preview-db-update")["expected"]
+    token = call("issue-db-update-nonce", expected=preview)["write_nonce"]
+    change = call("run-db-update", expected=preview, nonce=token)
+    assert change["verified"] and Path(change["backup_path"]).is_file()
+    assert "updated by the backed-up batch" not in log.read_text()
 
 
 def test_container_database_namespace_restored_when_connection_fails(monkeypatch):

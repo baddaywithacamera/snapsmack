@@ -87,6 +87,12 @@ def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
             assert buttons["Restore updater on 23 sites"].disabled
             buttons["Preview The Artist"].press()
             self.poll()
+            signals.selections.return_value = iter([approved])
+            self.poll()
+            pending_run.assert_not_called()
+            buttons[operation.label].press()
+            self.poll()
+            assert buttons[operation.label].disabled
             signals.selections.return_value = iter(["publish"])
             self.poll()
             publish.assert_not_called()
@@ -107,6 +113,10 @@ def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
                 assert variables[3].get() == "The PROX VOX session expired."
 
     signals = SimpleNamespace(selections=Mock(return_value=()))
+    operation = SimpleNamespace(label="Repair reviewed FAQ")
+    approved = "pending-" + "a" * 64
+    pending_run = Mock()
+    monkeypatch.setenv("PROXVOX_SITE_CHECKOUT", "fixture-checkout")
     client, reader, writer = Mock(), Mock(), Mock()
     client.seconds_remaining.return_value = 18000
     writer.scope.return_value = {"owner_users": ["proxvox@pve"]}
@@ -133,13 +143,16 @@ def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
         "preview_artist": preview,
         "publication_plan": plan,
         "publish_pages": publish,
+        "run_pending_file": pending_run,
+        "start_local_listener": Mock(),
         "fleet_writer_package": Mock(return_value=b"writer"),
         "fleet_sites": repair_flow.install,
         "fleet_file_repair": repair_flow,
     }.items():
         monkeypatch.setitem(run_form.__globals__, name, replacement)
-    run_form(signals)
+    run_form(signals, {approved: operation})
 
+    pending_run.assert_called_once_with(operation, "fixture-checkout", reader, writer, client)
     client.authorize.assert_called_once_with("proxvox@pve", "fixture", "000000", timeout=25)
     assert [item[0] for item in repair_flow.mock_calls] == ["install", "package", "preflight", "restore"]
     assert repair_flow.install.call_args.args == (reader, writer, client)
@@ -163,7 +176,7 @@ def test_duplicate_launcher_reopens_the_shared_window_without_another_login(monk
     main = runpy.run_path(str(source / "authorize_database_tools.pyw"))["main"]
     signals = Mock(already_open=True)
     activate, run_form = Mock(), Mock()
-    monkeypatch.setitem(main.__globals__, "LauncherSignals", lambda: signals)
+    monkeypatch.setitem(main.__globals__, "LauncherSignals", lambda **_: signals)
     monkeypatch.setitem(main.__globals__, "run_form", run_form)
     monkeypatch.setitem(main.__globals__, "activate_existing_form", activate)
     main(["--select", "publish"])
@@ -203,6 +216,171 @@ def test_windows_launchers_signal_the_existing_process(monkeypatch):
         assert list(primary.selections()) == []
     finally:
         primary.close()
+
+
+def test_a_pending_action_is_named_by_its_digest_and_nothing_else():
+    """SS-1656. The id becomes part of a kernel object's name.
+
+    The objects live in this user's own namespace behind a DACL granting only
+    this user, so this is not the last line of defence -- but a name assembled
+    from an arbitrary string is how a backslash in the wrong place stops being
+    theoretical, and an operation id is a digest already.
+    """
+    from proxvox.launcher_signals import (
+        PENDING_PREFIX, pending_action, pending_operation_id,
+    )
+
+    good = "a" * 64
+    assert pending_action(good) == PENDING_PREFIX + good
+    assert pending_operation_id(pending_action(good)) == good
+    # It is NOT one of the fixed four, and does not claim to be.
+    assert pending_operation_id("restore-updater") is None
+    assert pending_operation_id("") is None
+    assert pending_operation_id(None) is None
+
+    for bad in ("", None, "short", "A" * 64, "g" * 64, "a" * 63, "a" * 65,
+                " " + "a" * 63, "a" * 63 + "\\", "../" + "a" * 61,
+                "Local\\\\x", "a" * 32 + "/" + "a" * 31):
+        with pytest.raises(ValueError):
+            pending_action(bad)
+        # And a name built from one is not mistaken for a valid pending action.
+        assert pending_operation_id(PENDING_PREFIX + str(bad)) is None
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows launcher IPC")
+def test_a_separately_approved_operation_can_be_selected_in_the_SHARED_form(monkeypatch):
+    """SS-1656, and this is the ticket's actual complaint.
+
+    ACTIONS was a fixed tuple of four, so a separately approved regular-file
+    restore -- the FAQ repair -- had no name, could not be selected, and
+    needed a DEDICATED authorization form built for it. A second launcher for
+    one file.
+
+    RUN ACROSS TWO REAL PROCESSES, like the test above it, because the whole
+    point is that the already-open form receives the selection. A single
+    process setting and reading its own event would prove nothing about that.
+    """
+    source = Path(__file__).resolve().parents[1]
+    monkeypatch.syspath_prepend(str(source))
+    pytest.importorskip("win32event")
+    import win32security
+    from proxvox.launcher_signals import LauncherSignals, pending_action
+
+    operation = "7" * 64
+    name = pending_action(operation)
+    instance = "test-" + uuid.uuid4().hex
+    monkeypatch.setattr(win32security, "ConvertSidToStringSid", lambda _: instance)
+    primary = LauncherSignals(pending=[operation])
+    try:
+        assert not primary.already_open
+        # The fixed four are still all there -- this adds, it does not replace.
+        assert primary.actions[:4] == (
+            "preview", "publish", "signed-release", "restore-updater")
+        assert name in primary.actions
+
+        result = subprocess.run(
+            [sys.executable, "-c",
+             "from proxvox.launcher_signals import LauncherSignals, pending_action\n"
+             "import win32security\n"
+             f"win32security.ConvertSidToStringSid = lambda _: {instance!r}\n"
+             f"signals = LauncherSignals(pending=[{operation!r}])\n"
+             "assert signals.already_open\n"
+             f"signals.select(pending_action({operation!r}))\n"
+             "signals.close()"],
+            cwd=source, capture_output=True, text=True,
+            creationflags=subprocess.CREATE_NO_WINDOW, timeout=10,
+        )
+        assert result.returncode == 0, result.stderr
+        # THE OPEN FORM SEES IT. Without this the operator gets a second
+        # launcher, which is the defect.
+        assert list(primary.selections()) == [name]
+        # Auto-reset: drained once and not again.
+        assert list(primary.selections()) == []
+    finally:
+        primary.close()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows launcher IPC")
+def test_the_fixed_four_still_work_and_an_unknown_action_is_refused(monkeypatch):
+    """A form that gained pending operations must not have lost its buttons."""
+    source = Path(__file__).resolve().parents[1]
+    monkeypatch.syspath_prepend(str(source))
+    pytest.importorskip("win32event")
+    import win32security
+    from proxvox.launcher_signals import ACTIONS, LauncherSignals, pending_action
+
+    instance = "test-" + uuid.uuid4().hex
+    monkeypatch.setattr(win32security, "ConvertSidToStringSid", lambda _: instance)
+    signals = LauncherSignals(pending=["b" * 64])
+    try:
+        for action in ACTIONS:
+            signals.select(action)
+        assert sorted(signals.selections()) == sorted(ACTIONS)
+
+        # An id this instance does not carry is REFUSED, with a message that
+        # says what it does carry. It used to be a bare KeyError out of the
+        # dict, which is a fine programming slip and a poor diagnostic once an
+        # operation can be approved in one process and selected in another.
+        with pytest.raises(KeyError) as caught:
+            signals.select(pending_action("c" * 64))
+        assert "preview" in str(caught.value)
+        with pytest.raises(KeyError):
+            signals.select("publish-everything")
+    finally:
+        signals.close()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows launcher IPC")
+def test_a_repeated_pending_id_does_not_become_two_entries(monkeypatch):
+    """CreateEvent on an existing name returns a handle to the SAME event.
+
+    So a duplicated id would have given two dict entries pointing at one
+    kernel object, and draining either would have drained the other -- a
+    selection that vanishes depending on which key was read first.
+    """
+    source = Path(__file__).resolve().parents[1]
+    monkeypatch.syspath_prepend(str(source))
+    pytest.importorskip("win32event")
+    import win32security
+    from proxvox.launcher_signals import ACTIONS, LauncherSignals, pending_action
+
+    instance = "test-" + uuid.uuid4().hex
+    monkeypatch.setattr(win32security, "ConvertSidToStringSid", lambda _: instance)
+    repeated = "d" * 64
+    signals = LauncherSignals(pending=[repeated, repeated, repeated])
+    try:
+        assert len(signals.actions) == len(ACTIONS) + 1
+        assert signals.actions.count(pending_action(repeated)) == 1
+        signals.select(pending_action(repeated))
+        assert list(signals.selections()) == [pending_action(repeated)]
+    finally:
+        signals.close()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows launcher IPC")
+def test_a_bad_pending_id_builds_no_kernel_objects_at_all(monkeypatch):
+    """Validated BEFORE anything is created, not as each one is created.
+
+    A bad id half way down the list would otherwise leave the earlier events
+    made and the object half built, and close() is only reached from the
+    constructor's own except.
+    """
+    source = Path(__file__).resolve().parents[1]
+    monkeypatch.syspath_prepend(str(source))
+    pytest.importorskip("win32event")
+    import win32event
+    import win32security
+    from proxvox.launcher_signals import LauncherSignals
+
+    instance = "test-" + uuid.uuid4().hex
+    monkeypatch.setattr(win32security, "ConvertSidToStringSid", lambda _: instance)
+    created = []
+    real = win32event.CreateEvent
+    monkeypatch.setattr(win32event, "CreateEvent",
+                        lambda *a: (created.append(a[-1]), real(*a))[1])
+    with pytest.raises(ValueError):
+        LauncherSignals(pending=["e" * 64, "not-a-digest"])
+    assert created == [], created
 
 
 # ===== SNAPSMACK EOF =====
