@@ -21,6 +21,13 @@ _COLOR_ESCAPE = re.compile(rb"\x1b\[[0-9;]*m")
 _LOGIN_PROMPT = re.compile(rb"(?:^|[ \t])(?:login|password):[ \t]*$", re.IGNORECASE)
 _SHELL_PROMPT = re.compile(rb"([a-zA-Z0-9_.-]+)@[a-zA-Z0-9_.-]+:[^\r\n]*?([$#])[ \t]*$")
 
+#: How long one command may run with no output before it is abandoned, and
+#: how often a keepalive goes to the terminal proxy while it waits. The
+#: socket timeout used to double as the command limit, so any command quiet
+#: for 15 seconds failed.
+COMMAND_TIMEOUT = 600
+KEEPALIVE_SECONDS = 25
+
 
 class PVEConsole:
     def __init__(self, websocket, *, username, timeout=15, prefix=b"", maximum_output: int = 1_048_576):
@@ -48,8 +55,16 @@ class PVEConsole:
                 prompt = _SHELL_PROMPT.fullmatch(line)
                 if prompt:
                     user, marker = prompt.groups()
-                    if user != self._shell_user or user == b"root" or marker != b"$":
-                        raise Refused("Proxmox opened a shell outside the authorized non-root identity. No command was sent.")
+                    # ROOT IS ALLOWED. Sean's 28 Nov ruling (write_client.py
+                    # open_host_console) authorizes "a general shell in any
+                    # container AND ON THE HOST" during an attested session,
+                    # and a Proxmox container console opens as root. Refusing
+                    # root, as 951dc14cf did, made every container shell fail
+                    # before a command (PM room 15176). What stays: a confirmed
+                    # shell prompt before any byte is sent, and only the
+                    # session's own user or root, never some other account.
+                    if user not in (self._shell_user, b"root"):
+                        raise Refused("Proxmox opened a shell for an unexpected account. No command was sent.")
                     return output
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
@@ -64,15 +79,28 @@ class PVEConsole:
         finally:
             self._websocket.settimeout(self._timeout)
 
-    def run(self, command: str) -> str:
+    def run(self, command: str, timeout: int = COMMAND_TIMEOUT) -> str:
+        from websocket import WebSocketTimeoutException
+
         output = self._wait_for_shell()
         marker = "__PROXVOX_DONE_%s__" % uuid.uuid4().hex
         wrapped = "%s\nprintf '\\n%s:%%s\\n' $?\n" % (command, marker)
         payload = wrapped.encode("utf-8")
         self._websocket.send_binary(("0:%d:" % len(payload)).encode("ascii") + payload)
         completion = re.compile(rb"(?:^|\n)" + marker.encode("ascii") + rb":([0-9]+)\r?\n")
+        deadline = time.monotonic() + timeout
         while True:
-            chunk = self._websocket.recv()
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise RuntimeError("Container command did not finish within %d seconds." % timeout)
+            self._websocket.settimeout(min(KEEPALIVE_SECONDS, remaining))
+            try:
+                chunk = self._websocket.recv()
+            except (TimeoutError, WebSocketTimeoutException):
+                # Quiet is not finished. "2" is the terminal proxy's keepalive
+                # message, the one its own browser client sends.
+                self._websocket.send_binary(b"2")
+                continue
             if not chunk:
                 raise RuntimeError("Proxmox console closed before the command finished.")
             output.extend(chunk if isinstance(chunk, bytes) else chunk.encode("utf-8"))

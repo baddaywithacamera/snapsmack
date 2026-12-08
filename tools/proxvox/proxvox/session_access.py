@@ -32,6 +32,11 @@ def run_request(session, request, read_sql):
     if operation == "read_file":
         target = request["target"]
         data = reader.read_file(request["path"], vmid=None if target == "host" else target)
+        if isinstance(data, dict):
+            # The reader returns metadata and a SHA-256, never the bytes, for
+            # paths whose contents it does not release (root_read.read_file).
+            # Encoding that dict as base64 raised a bare TypeError.
+            return {"metadata": data}
         return {"base64": base64.b64encode(data).decode("ascii")}
     if operation == "write_file":
         target, path = request["target"], request["path"]
@@ -76,18 +81,63 @@ def _encode(value):
     return data
 
 
+class Listener:
+    """What the window can show about its local channel."""
+
+    def __init__(self):
+        self.alive = True
+        self.restarts = 0
+        self.last_error = ""
+
+    def status(self):
+        return {"alive": self.alive, "restarts": self.restarts, "last_error": self.last_error}
+
+
+# A client that gives up and closes its handle before the server reaches
+# ConnectNamedPipe leaves the instance in ERROR_NO_DATA (232). That used to
+# end the listener thread and close the pipe while the window stayed open, so
+# every later request reported "could not reach the window" with nothing on
+# screen to say why. Such errors now reset the instance; anything else
+# recreates it. The thread does not exit while the window runs.
+_RESET_ERRORS = (232,)        # ERROR_NO_DATA: the client already left
+_CONNECTED = 535              # ERROR_PIPE_CONNECTED: the client got there first
+
+
 def start_local_listener(handler):
     """Start the owner-only listener without exporting live credentials."""
+    import time
+
     import pywintypes
     import win32file
     import win32pipe
 
     name, security = _windows_endpoint()
-    pipe = win32pipe.CreateNamedPipe(
-        name, win32pipe.PIPE_ACCESS_DUPLEX | 0x00080000,  # FILE_FLAG_FIRST_PIPE_INSTANCE
-        win32pipe.PIPE_TYPE_MESSAGE | win32pipe.PIPE_READMODE_MESSAGE | 0x8,  # reject remote clients
-        1, 65536, 65536, 1000, security,
-    )
+    listener = Listener()
+
+    def create():
+        return win32pipe.CreateNamedPipe(
+            name, win32pipe.PIPE_ACCESS_DUPLEX | 0x00080000,  # FILE_FLAG_FIRST_PIPE_INSTANCE
+            win32pipe.PIPE_TYPE_MESSAGE | win32pipe.PIPE_READMODE_MESSAGE | 0x8,  # reject remote clients
+            1, 65536, 65536, 1000, security,
+        )
+
+    pipe = create()
+
+    def recreate(error):
+        nonlocal pipe
+        listener.last_error = "%s (%s)" % (type(error).__name__, getattr(error, "winerror", ""))
+        listener.restarts += 1
+        try:
+            pipe.Close()
+        except pywintypes.error:
+            pass
+        while True:
+            try:
+                pipe = create()
+                return
+            except pywintypes.error as again:
+                listener.last_error = "could not recreate the channel (%s)" % again.winerror
+                time.sleep(1)
 
     def serve():
         try:
@@ -95,8 +145,15 @@ def start_local_listener(handler):
                 try:
                     win32pipe.ConnectNamedPipe(pipe, None)
                 except pywintypes.error as error:
-                    if error.winerror != 535:  # already connected
-                        raise
+                    if error.winerror in _RESET_ERRORS:
+                        try:
+                            win32pipe.DisconnectNamedPipe(pipe)
+                        except pywintypes.error:
+                            pass
+                        continue
+                    if error.winerror != _CONNECTED:
+                        recreate(error)
+                        continue
                 try:
                     status, data = win32file.ReadFile(pipe, MAX_MESSAGE)
                     if status:
@@ -121,17 +178,33 @@ def start_local_listener(handler):
                     except pywintypes.error:
                         pass
         finally:
+            listener.alive = False
             pipe.Close()
 
     threading.Thread(target=serve, daemon=True).start()
+    return listener
 
 
-def call(request):
+# One channel instance serves one request at a time, so a caller arriving
+# during a long write waits its turn instead of failing after two seconds
+# with the same message as a closed window.
+WAIT_MS = 60000
+
+
+def call(request, wait_ms=WAIT_MS):
+    import pywintypes
     import win32file
     import win32pipe
 
     name, _ = _windows_endpoint()
-    win32pipe.WaitNamedPipe(name, 2000)
+    try:
+        win32pipe.WaitNamedPipe(name, wait_ms)
+    except pywintypes.error as error:
+        if error.winerror == 2:      # ERROR_FILE_NOT_FOUND
+            raise Refused("No PROX VOX window is open on this account. Ask the owner to open and authorize it.") from None
+        if error.winerror == 121:    # ERROR_SEM_TIMEOUT
+            raise Refused("The PROX VOX window is busy with another request. Try again when it finishes.") from None
+        raise
     handle = win32file.CreateFile(name, win32file.GENERIC_READ | win32file.GENERIC_WRITE,
                                   0, None, win32file.OPEN_EXISTING, IDENTIFY_ONLY, None)
     try:
@@ -150,6 +223,8 @@ if __name__ == "__main__":
 
     try:
         reply = call(json.load(sys.stdin))
+    except Refused as error:
+        reply = {"ok": False, "error": str(error)}
     except Exception as error:
         reply = {"ok": False, "error": "Could not reach the local PROX VOX window: " + type(error).__name__}
     print(json.dumps(reply))
