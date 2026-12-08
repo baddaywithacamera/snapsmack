@@ -11,6 +11,12 @@
 # SnapSmack Changelog
 ## Unreleased
 
+## 0.7.1032D — opened
+
+- Align API Keys form fields and use the standard device action buttons. (SS-1860)
+- Restore the site’s default home-page image size and use the rotated cover for square thumbnails when available.
+- Package STANLEY 0.7.13 only after publishing 1032D and running Smack Central Update.
+
 ## 0.7.1031D — opened
 
 - Keep Other Side draft generation working when Gemini wraps its JSON in a code fence or explanatory text.
