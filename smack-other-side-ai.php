@@ -17,6 +17,40 @@ function other_side_ai_error(int $status, string $message): never
     exit;
 }
 
+/** A failed dependency response that intermediaries can pass through as JSON. */
+function other_side_ai_draft_failure(string $reason, array $diagnostics): never
+{
+    $status = (int)($diagnostics['http_status'] ?? 0);
+    $provider = $diagnostics['provider_status'] ?? '';
+    $finish = $diagnostics['finish_reason'] ?? '';
+    $block = $diagnostics['block_reason'] ?? '';
+    $message = match (true) {
+        $block !== '' || in_array($finish, ['SAFETY', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII', 'IMAGE_SAFETY'], true)
+            => 'Gemini blocked this draft under its content rules.',
+        $finish === 'MAX_TOKENS' => 'Gemini reached its output limit before finishing the draft.',
+        $status === 429 || $provider === 'RESOURCE_EXHAUSTED'
+            => 'Gemini reached a rate or quota limit. Wait a minute and try again.',
+        in_array($status, [401, 403], true) || $provider === 'API_KEY_INVALID'
+            => 'Gemini rejected the site API key or its permissions. Check Settings → AI.',
+        $reason === 'malformed' => 'Gemini returned a draft in an invalid format.',
+        $reason === 'markers_changed' => 'Gemini changed a smackcode, link, or formatting marker.',
+        $reason === 'draft_length' => 'Gemini returned an empty or oversized draft.',
+        $status >= 400 => "Gemini request failed (HTTP {$status}).",
+        $status === 200 => 'Gemini returned no draft text.',
+        default => 'SnapSmack could not get a response from Gemini. Check Settings → AI.',
+    };
+    // Do not include the provider's free-form message, request URL, or input.
+    error_log('Other Side draft failed: ' . json_encode([
+        'reason' => $reason,
+        'provider_http_status' => $status,
+        'provider_status' => $provider,
+        'finish_reason' => $finish,
+        'block_reason' => $block,
+        'message' => $message,
+    ], JSON_UNESCAPED_UNICODE));
+    other_side_ai_error(424, $message);
+}
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Allow: POST');
     other_side_ai_error(405, 'Use the Generate Draft button in the post editor.');
@@ -70,29 +104,30 @@ $result = snap_ai_complete(
     $input,
     4096
 );
+$diagnostics = $result['gemini'] ?? [];
 if (!$result['ok']) {
-    other_side_ai_error(502, 'Gemini could not generate a draft. Check the provider status and try again.');
+    other_side_ai_draft_failure('provider', $diagnostics);
 }
 
 $draft = json_decode(trim($result['text']), true);
 $draft_title = $draft['title'] ?? null;
 $draft_body = $draft['body'] ?? null;
 if (!is_string($draft_title) || !is_string($draft_body)) {
-    other_side_ai_error(502, 'Gemini returned an invalid draft. Try again.');
+    other_side_ai_draft_failure('malformed', $diagnostics);
 }
 $token_pattern = '~' . preg_quote($token_prefix, '~') . '\d+__~';
 foreach ([[$original_title, $draft_title], [$original_body, $draft_body]] as [$original, $rewritten]) {
     preg_match_all($token_pattern, $original, $expected);
     preg_match_all($token_pattern, $rewritten, $received);
     if ($expected[0] !== $received[0] || preg_match($protected_pattern, $rewritten) !== 0) {
-        other_side_ai_error(502, 'Gemini changed a link or formatting marker. Try again.');
+        other_side_ai_draft_failure('markers_changed', $diagnostics);
     }
 }
 $draft_title = trim(strtr($draft_title, $tokens));
 $draft_body = trim(strtr($draft_body, $tokens));
 if (mb_strlen($draft_title) > 255 || strlen($draft_body) > 24000
     || (trim($title) !== '' && $draft_title === '') || (trim($body) !== '' && $draft_body === '')) {
-    other_side_ai_error(502, 'Gemini returned a draft outside the allowed length. Try again.');
+    other_side_ai_draft_failure('draft_length', $diagnostics);
 }
 echo json_encode(['title' => $draft_title, 'body' => $draft_body], JSON_UNESCAPED_UNICODE);
 // ===== SNAPSMACK EOF =====
