@@ -213,6 +213,8 @@ if ($python === null) {
     // the approved baselines by hash. Stand-in baselines (15 PNG names plus
     // environment.json) let the throwaway repository answer that check too.
     copy($root . '/tools/_build/release-admin-pixels.php', $tmp . '/tools/_build/release-admin-pixels.php');
+    // PM 15105: tag-dev also counts static admin inline styles.
+    copy($root . '/tools/_build/admin-inline-styles.php', $tmp . '/tools/_build/admin-inline-styles.php');
     mkdir($tmp . '/tools/browser-tests/baselines/admin', 0775, true);
     for ($i = 1; $i <= 15; $i++) {
         file_put_contents($tmp . "/tools/browser-tests/baselines/admin/shot-{$i}.png", "fixture {$i}");
