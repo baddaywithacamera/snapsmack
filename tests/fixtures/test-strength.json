@@ -3814,7 +3814,7 @@
         "thresholds": []
     },
     "stanley-home-page-image-regression.php": {
-        "assertions": 36,
+        "assertions": 40,
         "predicates": 5,
         "thresholds": []
     },
