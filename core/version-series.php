@@ -43,6 +43,17 @@ declare(strict_types=1);
  *
  * NOTHING HERE REPUBLISHES ANYTHING. These are rules and a table; the
  * packager, updater and installer call them.
+ *
+ * SUPERSEDED IN ONE RESPECT (PM room 15217, 2026-12-08). Sean's 1 Dec SemVer
+ * rubric (SS-1512) is the later, more specific ruling: the MINOR is a
+ * maturity score -- 0.1-0.2 loads, 0.3-0.5 its feature works, 0.6-0.8
+ * feature-complete with parity, 0.9 done for his own use -- and 1.0 is reached
+ * by nothing until SNAPSMACK leaves alpha. So the series rule below is now
+ * UNDER 1.0 (major 0), not under 0.8: a skin Sean scored 0.9 is publishable.
+ * The 27 Nov text above is kept as the record of how the gate began. The
+ * web Skin Packager (sc-skins.php) now calls this gate too; until 1033D only
+ * the command-line packager did, which is how five skins shipped at 1.x on
+ * 8 Dec.
  */
 
 // --- VERSION COMPARISON ---
@@ -226,12 +237,15 @@ function snap_version_series_problem(string $version): string
     // TELEGRAM 0.1.11 are correct as they stand. Demanding 0.7 would have
     // forced a re-baseline he explicitly said not to do. The invariant is his
     // one condition: everything stays under 1.0, and nothing at 0.8 or above.
-    if ($major !== 0 || $minor >= 8) {
-        return "version '" . trim($version) . "' is at 0.8 or above. SnapSmack is in alpha: "
-            . 'nothing is published at 0.8, 0.9 or 1.x, and "stable" and "beta" are status '
-            . 'labels rather than version numbers. Sean is the only person who changes that; '
-            . "re-baseline with snap_version_rebaseline() instead of publishing '"
-            . trim($version) . "'.";
+    // UNDER 1.0 since 2026-12-08 (see the header): Sean's 1 Dec rubric scores
+    // skins up to 0.9, and only 1.0 is held back until SNAPSMACK leaves alpha.
+    if ($major !== 0) {
+        return "version '" . trim($version) . "' is at 1.0 or above. SNAPSMACK is in alpha: "
+            . 'nothing is published at 1.0 or higher, and "stable" and "beta" are status '
+            . 'labels rather than version numbers. The minor is the maturity score Sean gave '
+            . 'the skin (0.1-0.9); Sean is the only person who changes the series. Re-baseline '
+            . "to the scored minor with version_epoch " . SNAP_VERSION_EPOCH
+            . " instead of publishing '" . trim($version) . "'.";
     }
     return '';
 }
@@ -271,7 +285,7 @@ function snap_version_step_problem(string $version, string $last_published): str
                 . 'numbers, optionally with a build letter, such as 0.7.1007D.';
         }
         if ($version !== $expected) {
-            return "the last published version was '{$last_published}', which is at 0.8 or above, "
+            return "the last published version was '{$last_published}', which is at 1.0 or above, "
                 . "so the only version that may follow it is '" . (string)$expected . "' "
                 . '(its patch plus one, on ' . SNAP_VERSION_SERIES . '), and that release carries '
                 . 'version_epoch ' . SNAP_VERSION_EPOCH . ' so sites holding the old number '
@@ -314,8 +328,8 @@ function snap_version_rebaseline(string $version): ?string
         return null;
     }
     [$major, $minor, $patch] = $parts;
-    if ($major === 0 && $minor < 8) {
-        return null;   // already under 0.8: Sean's rule is that it keeps its number
+    if ($major === 0) {
+        return null;   // already under 1.0: in series, it keeps its number
     }
     // The build letter survives the move: 1.2.3D re-baselines to 0.7.4D.
     return SNAP_VERSION_SERIES . '.' . ($patch + 1) . (string)($parts[3] ?? '');

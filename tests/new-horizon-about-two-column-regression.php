@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once dirname(__DIR__) . '/core/version-series.php';  // Epoch-aware since the 1033D re-baseline (PM room 15217): 1:0.9.0 is newer than 2.1.33.
 
 /**
  * NEW HORIZON's About page puts the portrait BESIDE the words.
@@ -270,7 +271,7 @@ $version  = is_array($manifest) ? (string) ($manifest['version'] ?? '') : '';
 nh('the NEW HORIZON manifest carries a version', $version !== '');
 nh(
     'it is past 1.3.36, the version that shipped the single column',
-    $version !== '' && version_compare($version, '1.3.36', '>')
+    $version !== '' && snap_compare_release_versions(snap_release_version_with_epoch($manifest), '1.3.36', '>')
 );
 
 if ($fails) {

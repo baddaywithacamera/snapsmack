@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once dirname(__DIR__) . '/core/version-series.php';  // Epoch-aware since the 1033D re-baseline (PM room 15217): 1:0.9.0 is newer than 2.1.33.
 
 require_once dirname(__DIR__) . '/core/skin-presentation.php';
 require_once dirname(__DIR__) . '/core/trusted-html.php';
@@ -19,7 +20,7 @@ $inventory = include $root . '/core/manifest-inventory.php';
 // skin release fail this test, so the cheap way out was to change the
 // files and leave the version alone — which is exactly how sites ended
 // up frozen on an old package under a current-looking version number.
-if (version_compare((string)($manifest['version'] ?? '0'), '1.5.4', '<')) {
+if (snap_compare_release_versions(snap_release_version_with_epoch($manifest), '1.5.4', '<')) {
     throw new RuntimeException('50 SHADES OF NOAH GREY release must stay at or above 1.5.4.');
 }
 if (!isset($inventory['local_fonts']['Merriweather'])

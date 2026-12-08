@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once dirname(__DIR__) . '/core/version-series.php';  // Epoch-aware since the 1033D re-baseline (PM room 15217): 1:0.9.0 is newer than 2.1.33.
 
 $root = dirname(__DIR__);
 $layout = (string)file_get_contents($root . '/skins/slickr/layout.php');
@@ -10,7 +11,7 @@ $manifest = json_decode((string)file_get_contents($root . '/skins/slickr/manifes
 // skin release fail this test, so the cheap way out was to change the
 // files and leave the version alone — which is exactly how sites ended
 // up frozen on an old package under a current-looking version number.
-if (version_compare((string)($manifest['version'] ?? '0'), '1.0.32', '<')) throw new RuntimeException('SLICKR solo repair must stay at or above 1.0.32.');
+if (snap_compare_release_versions(snap_release_version_with_epoch($manifest), '1.0.32', '<')) throw new RuntimeException('SLICKR solo repair must stay at or above 1.0.32.');
 $fit = $manifest['options']['solo_small_photos']['options'] ?? [];
 foreach (['fill','native'] as $mode) {
     $rule = (string)($fit[$mode]['css'] ?? '');

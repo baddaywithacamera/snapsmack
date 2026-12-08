@@ -325,10 +325,10 @@ foreach ($slugs as $slug) {
             continue;
         }
         if (snap_version_series_problem($from) === '') {
-            // Readable, and already under 0.8: nothing was re-baselined, so
+            // Readable, and already under 1.0: nothing was re-baselined, so
             // the claim is wrong rather than unreadable, and the message says
             // which of the two it is.
-            echo "  BLOCK {$slug} — rebaselined_from is '{$from}', which is already under 0.8, "
+            echo "  BLOCK {$slug} — rebaselined_from is '{$from}', which is already under 1.0, "
                . "so nothing was re-baselined and no epoch is needed" . PHP_EOL;
             $errors++;
             continue;

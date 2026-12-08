@@ -665,6 +665,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
                 $published_version = is_array($published_entry)
                     ? ($published_entry['version'] ?? null) : null;
 
+                // ── THE SERIES: NOTHING AT 1.0 OR ABOVE WHILE IN ALPHA ──────
+                //
+                // Only the command-line packager called this, so on 8 Dec this
+                // page published aurora 1.0.62, instant-camera 1.0.64, parade
+                // 1.2.59, sudden-impact 1.0.29 and the-grid 1.3.65 against
+                // Sean's 1 Dec ruling (PM room 15212). Checked first, before the
+                // step rule, so an off-series version is refused for that reason
+                // and named, not waved through as a valid +1.
+                $series_problem = snap_version_series_problem((string)$version);
+                if ($series_problem !== '') {
+                    $build_results[] = ['slug' => $slug, 'ok' => false, 'msg' => 'Refused: ' . $series_problem];
+                    continue;
+                }
+
                 // ── THE EPOCH DECIDES THIS COMPARISON ────────────────────────
                 //
                 // A raw version_compare refuses ALFRED 0.7.31 against a registry

@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once dirname(__DIR__) . '/core/version-series.php';  // Epoch-aware since the 1033D re-baseline (PM room 15217): 1:0.9.0 is newer than 2.1.33.
 
 $root = dirname(__DIR__);
 $component = (string)file_get_contents($root . '/core/galleria-page-component.php');
@@ -30,7 +31,7 @@ if (preg_match('/\.htbs-slider-landing\s*\{[^}]*(?:height:\s*100d?vh|padding-top
 // At least 1.3.15, not exactly: an equality check here means every later
 // GALLERIA package breaks this test, which says nothing about the landing
 // flow it exists to guard. What matters is that the fix shipped.
-if (version_compare((string)($manifest['version'] ?? '0'), '1.3.15', '<')) {
+if (snap_compare_release_versions(snap_release_version_with_epoch($manifest), '1.3.15', '<')) {
     throw new RuntimeException('GALLERIA package version is behind 1.3.15, which carried this fix.');
 }
 if (preg_match('/<style\b|\bstyle\s*=/i', $component)) {

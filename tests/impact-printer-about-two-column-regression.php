@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once dirname(__DIR__) . '/core/version-series.php';  // Epoch-aware since the 1033D re-baseline (PM room 15217): 1:0.9.0 is newer than 2.1.33.
 
 /**
  * IMPACT PRINTER's About page puts the portrait BESIDE the words.
@@ -288,7 +289,7 @@ $version  = is_array($manifest) ? (string) ($manifest['version'] ?? '') : '';
 ip('the IMPACT PRINTER manifest carries a version', $version !== '');
 ip(
     'it is past 2.1.25, the version that shipped the single column',
-    $version !== '' && version_compare($version, '2.1.25', '>')
+    $version !== '' && snap_compare_release_versions(snap_release_version_with_epoch($manifest), '2.1.25', '>')
 );
 
 if ($fails) {
