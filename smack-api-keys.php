@@ -350,9 +350,9 @@ include 'core/sidebar.php';
         <form method="post" action="smack-api-keys.php">
             <input type="hidden" name="action" value="generate_device_activation">
             <div class="reauth-row">
-                <div class="lens-input-wrapper"><label>DEVICE LABEL</label><input name="device_label" placeholder="E.G. OFFICE DESKTOP"></div>
+                <div class="lens-input-wrapper"><label>DEVICE LABEL</label><input type="text" name="device_label" placeholder="E.G. OFFICE DESKTOP"></div>
                 <div class="lens-input-wrapper"><label>PASSWORD</label><input type="password" name="reauth_password" autocomplete="off"></div>
-                <div class="lens-input-wrapper"><label>2FA CODE (IF ENABLED)</label><input name="reauth_totp" inputmode="numeric" autocomplete="off" class="input-code"></div>
+                <div class="lens-input-wrapper"><label>2FA CODE (IF ENABLED)</label><input type="text" name="reauth_totp" inputmode="numeric" autocomplete="off"></div>
             </div>
             <button type="submit" class="master-update-btn">MAKE ONE-USE DEVICE KEY</button>
         </form>
@@ -373,11 +373,11 @@ include 'core/sidebar.php';
                         EXPIRES <?php echo htmlspecialchars($device['expires_at']); ?> &middot; GRACE TO <?php echo htmlspecialchars($device['grace_ends_at']); ?>
                     </div>
                 </div></div>
-                <div class="item-actions" style="flex-wrap:wrap;">
-                    <form method="post" action="smack-api-keys.php" class="form-inline"><input type="hidden" name="action" value="rename_device"><input type="hidden" name="device_id" value="<?php echo htmlspecialchars($device['id']); ?>"><input name="device_name" placeholder="Rename" class="device-rename-input"><button class="btn-reset">RENAME</button></form>
-                    <?php if ($device['status'] === 'active'): ?><form method="post" action="smack-api-keys.php" class="form-inline"><input type="hidden" name="action" value="disable_device"><input type="hidden" name="device_id" value="<?php echo htmlspecialchars($device['id']); ?>"><button class="btn-reset">DISABLE</button></form><?php endif; ?>
-                    <?php if ($device['status'] !== 'blocked'): ?><form method="post" action="smack-api-keys.php" class="form-inline" onsubmit="return confirm('BLOCK THIS DEVICE IDENTITY?');"><input type="hidden" name="action" value="block_device"><input type="hidden" name="device_id" value="<?php echo htmlspecialchars($device['id']); ?>"><button class="btn-reset action-delete">BLOCK</button></form>
-                    <?php else: ?><form method="post" action="smack-api-keys.php" class="form-inline"><input type="hidden" name="action" value="unblock_device"><input type="hidden" name="device_id" value="<?php echo htmlspecialchars($device['id']); ?>"><button class="btn-reset">UNBLOCK</button></form><?php endif; ?>
+                <div class="item-actions device-actions">
+                    <form method="post" action="smack-api-keys.php" class="form-inline"><input type="hidden" name="action" value="rename_device"><input type="hidden" name="device_id" value="<?php echo htmlspecialchars($device['id']); ?>"><input type="text" name="device_name" placeholder="Rename" class="device-rename-input"><button class="action-edit">RENAME</button></form>
+                    <?php if ($device['status'] === 'active'): ?><form method="post" action="smack-api-keys.php" class="form-inline"><input type="hidden" name="action" value="disable_device"><input type="hidden" name="device_id" value="<?php echo htmlspecialchars($device['id']); ?>"><button class="action-warning">DISABLE</button></form><?php endif; ?>
+                    <?php if ($device['status'] !== 'blocked'): ?><form method="post" action="smack-api-keys.php" class="form-inline" onsubmit="return confirm('BLOCK THIS DEVICE IDENTITY?');"><input type="hidden" name="action" value="block_device"><input type="hidden" name="device_id" value="<?php echo htmlspecialchars($device['id']); ?>"><button class="action-delete">BLOCK</button></form>
+                    <?php else: ?><form method="post" action="smack-api-keys.php" class="form-inline"><input type="hidden" name="action" value="unblock_device"><input type="hidden" name="device_id" value="<?php echo htmlspecialchars($device['id']); ?>"><button class="action-edit">UNBLOCK</button></form><?php endif; ?>
                 </div>
             </div>
         <?php endforeach; ?>
@@ -412,7 +412,7 @@ include 'core/sidebar.php';
                     </div>
                     <div class="lens-input-wrapper">
                         <label>2FA CODE (IF ENABLED)</label>
-                        <input type="text" name="reauth_totp" inputmode="numeric" autocomplete="off" class="input-code">
+                        <input type="text" name="reauth_totp" inputmode="numeric" autocomplete="off">
                     </div>
                 </div>
                 <button type="submit" class="master-update-btn">AUTHORIZE IMPORT FOR 1 HOUR</button>
@@ -450,17 +450,17 @@ include 'core/sidebar.php';
                     </div>
                     <div class="lens-input-wrapper">
                         <label>2FA CODE (IF ENABLED)</label>
-                        <input type="text" name="reauth_totp" inputmode="numeric" autocomplete="off" class="input-code">
+                        <input type="text" name="reauth_totp" inputmode="numeric" autocomplete="off">
                     </div>
                 </div>
                 <button type="submit" class="master-update-btn">ENABLE OFFLINE POSTING</button>
             </form>
         <?php endif; ?>
         <?php if ($api_site_mode === 'carousel' && $pixelix_apps): ?>
-            <div class="mt-20" style="border-top:1px solid var(--border-color,#333);padding-top:18px;">
+            <div class="mt-20 offline-device-list">
                 <h4 class="m-0 mb-10">CONNECTED PIXELIX CLIENTS</h4>
                 <?php foreach ($pixelix_apps as $app): ?>
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0;">
+                    <div class="offline-device-row">
                         <div><strong><?php echo htmlspecialchars($app['name']); ?></strong><br>
                             <span class="dim"><?php echo (int)$app['active_tokens'] > 0 ? 'Connected' : 'Revoked'; ?>
                             &middot; <?php echo htmlspecialchars((string)($app['connected_at'] ?: $app['created_at'])); ?>
@@ -533,7 +533,7 @@ include 'core/sidebar.php';
                        normalisation themes all of them at once. */ ?>
                     <div class="reauth-row mt-20">
                         <div class="lens-input-wrapper"><label>YOUR PASSWORD</label><input type="password" name="reauth_password" autocomplete="off" required></div>
-                        <div class="lens-input-wrapper"><label>2FA CODE</label><input name="reauth_totp" inputmode="numeric" autocomplete="off" class="input-code" required></div>
+                        <div class="lens-input-wrapper"><label>2FA CODE</label><input type="text" name="reauth_totp" inputmode="numeric" autocomplete="off" required></div>
                     </div>
                     <p class="field-hint">A key acts for this site from anywhere until it expires, so generating one asks for your password and a current authenticator code.</p>
 
@@ -586,7 +586,7 @@ include 'core/sidebar.php';
             <?php if ($expired_keys): ?>
             <div class="box mt-20">
                 <h3>EXPIRED KEYS</h3>
-                <p class="dim" style="margin:-4px 0 12px;font-size:12px;">These have passed their expiry and no longer authenticate. Generate a fresh key of the same type above, update the tool that used it, then revoke these.</p>
+                <p class="dim expired-keys-note">These have passed their expiry and no longer authenticate. Generate a fresh key of the same type above, update the tool that used it, then revoke these.</p>
                 <?php foreach ($expired_keys as $key): ?>
                     <div class="recent-item">
                         <div class="item-details">
