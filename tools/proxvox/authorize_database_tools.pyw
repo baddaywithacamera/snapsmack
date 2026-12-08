@@ -12,6 +12,7 @@ from pathlib import Path
 import queue
 import re
 import threading
+from threading import Lock
 import tkinter as tk
 import urllib.error
 from tkinter import ttk
@@ -22,8 +23,11 @@ from proxvox.file_write_client import ScopedFileWriter
 from proxvox import fleet_file_repair
 from proxvox.fleet_release import VERSION as FLEET_VERSION, run_fleet_release
 from proxvox.host_guard import machine_guid
-from proxvox.launcher_signals import ACTIONS, LauncherSignals
+from proxvox.launcher_signals import ACTIONS, LauncherSignals, pending_operation_id
+from proxvox.pending_files import load_pending_files, run_pending_file
 from proxvox.root_read import RootReadBroker
+from proxvox.broker import Refused
+from proxvox.session_access import run_request, start_local_listener
 from proxvox.write_client import WriteClient
 
 ROOT = Path(os.environ.get("PROXVOX_STAGE_DIR", str(Path(__file__).resolve().parent)))
@@ -34,13 +38,38 @@ WINDOW_TITLE = "Authorize PROX VOX"
 OLD_WRITER = "aedb64d94a21caaa09668685d639c87db3200d9d18e0778cbd53d09f1d485f1d"
 FIVE_HOUR_WRITER = "18aa8c284eb9bbf5e64c6fa59323929f00bd3f7248ef107949e967e319e0712b"
 FLEET_WRITER = "a0b05f03a0b71afc2dd97341dd86ab93ec708e069d2d77837dd7f8847b533ae4"
+
+#: The merged stable-session writer, dev 0f619021. What SHOULD be installed.
+#:
+#: FIVE_HOUR_WRITER above is what IS installed, and it keys its write-session
+#: record by sha256(ticket). A Proxmox ticket lives 7200 seconds, so the first
+#: renewal at about 1h55m pointed the lookup at a filename that had never been
+#: written and the host refused every call after it. The advertised five hours
+#: really ended in under two.
+STABLE_SESSION_WRITER = \
+    "7d292d0b3ac1f65b0f435a0d89eaedc8259a14445689435f9a36ffc3e86af412"
+
+#: Every writer this launcher will upgrade FROM. Codex found why this has to
+#: be a set (room 9457): prepare() compared the live hash against exactly two
+#: values, the one wanted and one accepted predecessor, so a host sitting on
+#: any other reviewed writer was refused with "the installed host files differ
+#: from the reviewed pins" -- and the only install that mattered, the five-hour
+#: one on CT101, is exactly such a host. Swapping the writer alone would have
+#: left the form unable to start.
+#:
+#: IT IS A SET OF KNOWN REVIEWED HASHES AND NOT A WILDCARD. An unrecognised
+#: writer is still refused, because "upgrade from whatever is there" would
+#: install over a file nobody has reviewed.
+PRE_TRANSACTION_WRITER = "eeaf7a2d27208c35a1658b155ad130e4ec4a603eefc89291231f6c9e56f9d3d5"
+UPGRADABLE_WRITERS = (OLD_WRITER, FIVE_HOUR_WRITER, FLEET_WRITER, PRE_TRANSACTION_WRITER)
+
 PACKAGE = (
     ("proxvox-pymysql.whl", "proxvox-pymysql.whl",
-     "e169bed906168fffd0088925f45b3df024c2775c6fd128da0df773d47c458840", "-"),
+     "e169bed906168fffd0088925f45b3df024c2775c6fd128da0df773d47c458840", ("-",)),
     ("proxvox_database.py", "proxvox_database.py",
-     "e04c639235c578cdd3767d21bb20b4208b865bc7f062fd438c84f204fd8702ff", "-"),
+     "a9f68c6dc645b5fc70fd28192b2674ddf60d553809662286c02740fab94d5796", ("-", "e04c639235c578cdd3767d21bb20b4208b865bc7f062fd438c84f204fd8702ff")),
     ("proxvox_writer.py", "proxvox-writer",
-     FIVE_HOUR_WRITER, OLD_WRITER),
+     STABLE_SESSION_WRITER, UPGRADABLE_WRITERS),
 )
 SITE_ROOT = "/var/www/sites/baddaywithacamera.ca"
 PUBLICATION_ROOT = "/var/www/snapsmack.ca/"
@@ -65,20 +94,152 @@ def current_hash(reader, path):
 
 
 def prepare(reader):
+    """What has to be written to bring the host to the reviewed package.
+
+    `accepted` is now a TUPLE of prior hashes rather than a single one, which
+    is Codex's finding in room 9457. The old form compared the live hash
+    against exactly two values and refused anything else as "the installed
+    host files differ from the reviewed pins" -- and the host that matters,
+    CT101 on the five-hour ticket-keyed writer, is exactly such a host. The
+    install would have stopped dead on the only machine it was for.
+
+    THE FLEET-WRITER SKIP IS GONE, and that is a behaviour change worth
+    naming rather than burying. It used to `continue` when the live writer was
+    FLEET_WRITER, treating that host as already done. That was right while
+    FLEET_WRITER was a reviewed destination; it is wrong now, because a host
+    on the fleet writer still has the ticket-keyed session fault and still
+    needs replacing. FLEET_WRITER moved into UPGRADABLE_WRITERS instead, so
+    such a host is upgraded rather than skipped.
+    """
     pending = []
-    for local, remote, wanted, old in PACKAGE:
+    for local, remote, wanted, accepted in PACKAGE:
         data = (ROOT / local).read_bytes()
         if digest(data) != wanted:
             raise RuntimeError("The staged package does not match the reviewed hashes.")
         path = HOST_PATH + remote
         live = current_hash(reader, path)
-        if remote == "proxvox-writer" and live == FLEET_WRITER:
+        if live == wanted:
             continue
-        if live not in (old, wanted):
-            raise RuntimeError("The installed host files differ from the reviewed pins.")
-        if live != wanted:
-            pending.append((path, wanted, live, data))
+        if live not in accepted:
+            raise RuntimeError(
+                "The installed %s is not a reviewed revision this launcher "
+                "will upgrade from, so nothing is written. Installed %s; it "
+                "must be one of %s, or already %s."
+                % (remote, live, ", ".join(accepted), wanted))
+        pending.append((path, wanted, live, data))
     return pending
+
+
+def upgrades_in_session(pending):
+    """The pending items this form can install INSIDE a session it opens.
+
+    THE DEADLOCK THIS EXISTS TO BREAK, and I built it with the pin an hour
+    ago. Both callers of prepare() used to refuse to authorize while ANYTHING
+    was pending: "the five-hour host update must be installed before you enter
+    credentials." That was true while the pending item was a file the old
+    writer could not install. It stopped being true the moment the wanted
+    writer became the stable-session one, because then the pending item IS the
+    upgrade -- and installing it needs an authorized session, which the refusal
+    prevents. Authorize is blocked on the install; the install is blocked on
+    authorize. The form would not have started on CT101.
+
+    Codex's compatibility pass could not have caught it: he exercised
+    prepare() and fleet_sites() directly, and this is about what check_host()
+    and authorize() DO with prepare()'s answer.
+
+    So the writer is separated out. A pending writer whose live hash is a
+    reviewed predecessor is work for the session; anything else still blocks,
+    because a dependency the old writer cannot place is a genuine stop and the
+    operator should not be asked for a code that cannot be used.
+    """
+    upgradable, blocking = [], []
+    for item in pending:
+        path, wanted, live, _data = item
+        if path == HOST_PATH + "proxvox-writer" and live in UPGRADABLE_WRITERS:
+            upgradable.append(item)
+        else:
+            blocking.append(item)
+    return upgradable, blocking
+
+
+#: What the operator is told before spending a code on the switchover.
+#:
+#: THE PM'S RULING (room 9468) IS THE SPEC FOR THIS STRING: two prompts are
+#: accepted for the ONE-TIME switchover only, and "the notice has to say
+#: plainly that this extra prompt happens once, ever." My first version said
+#: what to click and not that it was a one-off, which reads like the new
+#: normal -- exactly the impression that would make a 24-hour window feel
+#: like a worse deal than the five-hour one it replaces.
+#:
+#: IT LIVES HERE, AND IN report_preflight RATHER THAN THE FORM, so a test can
+#: read it. The notice was inside check_host(), which is nested in a tkinter
+#: function and unreachable from a test -- so the one sentence the ruling is
+#: specifically about was the one sentence nothing could check.
+#:
+#: Plain, no metaphor, the answer first. Sean reads these standing at a dialog
+#: deciding whether to type a code.
+SWITCHOVER_NOTICE = (
+    "THIS HAPPENS ONCE, EVER. The host writer is replaced during this "
+    "session, and replacing it ends the session that did it, so today needs "
+    "two codes: authorize now, choose Enable 24-hour sessions, then authorize "
+    "once more. That second code opens the first real 24-hour window. From "
+    "tomorrow on it is one code for a whole day, and you will not see this "
+    "message again."
+)
+
+
+def report_preflight(reader, emit):
+    """The upgradable items, or None when the operator must NOT be asked.
+
+    THE GUARD ITSELF LIVES HERE, and two mutants are the reason. With only
+    preflight() extracted, `if refusal:` still sat in each caller -- and
+    replacing either with `if False:` left every test green, because
+    check_host() is nested inside a tkinter function and cannot be executed at
+    all. A guard in unreachable code is a guard nobody can hold.
+
+    So the callers keep one line each: `if report_preflight(...) is None:
+    return`. There is nothing left in the unreachable scope to get wrong.
+
+    None RATHER THAN False, deliberately. An empty list is a real answer --
+    nothing pending, carry on -- and `if not upgradable` would have treated
+    that as a refusal and stopped a host that was already up to date.
+    """
+    upgradable, refusal = preflight(reader)
+    if refusal:
+        emit(refusal)
+        return None
+    if upgradable:
+        emit(SWITCHOVER_NOTICE)
+    return upgradable
+
+
+def preflight(reader):
+    """(upgradable, refusal) -- the whole decision, in one testable place.
+
+    BOTH CALLERS USED TO MAKE THIS DECISION THEMSELVES, and two mutants
+    showed what that cost. Replacing `if blocking:` with `if False:` in
+    check_host() and again in authorize() left every test green, because the
+    tests asserted that upgrades_in_session was CALLED and never that its
+    answer was acted on. The same mistake as prepare() an hour earlier:
+    checking that a guard is written rather than that it works.
+
+    check_host() is nested inside a tkinter function and cannot be executed
+    from a test at all, so "write a test for it" was not available. Moving the
+    decision out here is what makes it reachable -- the callers keep only
+    `if refusal: report; return`, which is small enough to read and has
+    nothing left to get wrong.
+
+    A refusal is a SENTENCE FOR THE OPERATOR, not a flag. They are standing at
+    a dialog deciding whether to type a code, and "a host file this form
+    cannot install must be placed first" plus the path tells them what to do;
+    True would not.
+    """
+    upgradable, blocking = upgrades_in_session(prepare(reader))
+    if blocking:
+        return upgradable, (
+            "A host file this form cannot install must be placed first: "
+            + ", ".join(path for path, _w, _l, _d in blocking))
+    return upgradable, None
 
 
 def fleet_writer_package():
@@ -92,20 +253,46 @@ def fleet_writer_package():
 
 
 def fleet_sites(reader, writer, client):
-    content = fleet_writer_package()
-    if content is None:
-        raise RuntimeError("The reviewed fleet update files are unavailable.")
+    """The 23 sites the HOST says it will update, asked rather than inferred.
+
+    A REGRESSION I ALMOST SHIPPED, found while re-pinning prepare() and worth
+    the whole comment. This used to swap FLEET_WRITER in over the five-hour
+    writer and then REFUSE unless the installed file hashed to FLEET_WRITER.
+    Once the stable-session writer is installed that check fails: the live
+    hash is neither five-hour nor fleet, the swap is skipped, and the next
+    line raises "the host could not verify its fleet update support". The
+    fleet update path would have broken the moment the window was fixed, on
+    Sean's host, after an install he had just approved.
+
+    THE MERGED WRITER ALREADY DOES THIS JOB, measured rather than assumed:
+    proxvox_writer.py declares FLEET_RELEASE 0.7.1009D and 23 FLEET_SITES and
+    returns them under "signed_release" from scope(). FLEET_VERSION here is
+    0.7.1009D too. So the stable-session writer subsumes the fleet writer, and
+    insisting on the fleet writer's hash asked the wrong question.
+
+    SO THE FILE-HASH CHECK IS GONE AND THE SCOPE CHECK STAYS. The scope check
+    below is the one that was always load-bearing -- it asks the host what it
+    will do and verifies the answer, rather than inferring capability from the
+    identity of a file. A host whose writer cannot answer fails it, whichever
+    writer is installed, and a host on an older writer that CAN answer is not
+    refused for having the wrong hash.
+
+    The swap-in-place is kept for the five-hour writer, because a host still
+    on it has no fleet support at all and this is the only way it gets any
+    without a second authorisation.
+    """
     path = HOST_PATH + "proxvox-writer"
     live = current_hash(reader, path)
     if live == FIVE_HOUR_WRITER:
+        content = fleet_writer_package()
+        if content is None:
+            raise RuntimeError("The reviewed fleet update files are unavailable.")
         grant = client.mint_file_grant(target="host", path=path, sha256=FLEET_WRITER)
         try:
             writer.put_file("host", path, content, grant, live)
         except Exception:
             if current_hash(reader, path) != FLEET_WRITER:
                 raise
-    if current_hash(reader, path) != FLEET_WRITER:
-        raise RuntimeError("The host could not verify its fleet update support.")
     scope = writer.scope().get("signed_release", {})
     sites = scope.get("sites")
     if (scope.get("version") != FLEET_VERSION or not isinstance(sites, list)
@@ -171,11 +358,14 @@ def publish_pages(reader, writer, client, planned, publish):
     return completed
 
 
-def preview_artist(client):
-    audit = client.audit
+def site_read_sql(audit, database, sql, params):
     target = ContainerTarget("ct102", "192.168.1.12", "proxvox-ro", "ct102_ssh", (SITE_ROOT,))
     site = ContainerReadBroker([target], DatabaseTarget("192.168.1.20", "proxvox_ro"), audit)
-    page = site.select("ct102", "bad", "SELECT id, content FROM snap_pages WHERE slug=%s", ("the-artist",))
+    return site.select("ct102", database, sql, params)
+
+
+def preview_artist(client):
+    page = site_read_sql(client.audit, "bad", "SELECT id, content FROM snap_pages WHERE slug=%s", ("the-artist",))
     if len(page["rows"]) != 1 or page["rows"][0][0] != 3:
         raise RuntimeError("Unexpected live page identity.")
     key, value = page["rows"][0]
@@ -194,8 +384,10 @@ def authorize(user, password, otp, publish, retain):
     retained = False
     phase = "preflight"
     try:
-        if prepare(reader):
-            publish("The five-hour host update must be installed before this form can authorize a session.")
+        # A PENDING WRITER UPGRADE NO LONGER BLOCKS AUTHORIZATION, because it
+        # is the thing the session is for. Only a pending item this form
+        # cannot place inside a session still stops here.
+        if report_preflight(reader, publish) is None:
             return
         if user not in writer.scope().get("owner_users", []):
             publish("The installed writer does not accept this account. Wait for confirmation.")
@@ -209,7 +401,7 @@ def authorize(user, password, otp, publish, retain):
         password = otp = ""
         retain(client, reader, writer)
         retained = True
-        publish("Session authorized. Choose an action below.")
+        publish("Session authorized. PROX VOX can use this window while it stays open.")
     except Exception as error:
         reason = str(error)
         if phase == "owner authorization" and reason == "the host could not complete Proxmox TOTP verification":
@@ -252,21 +444,31 @@ def activate_existing_form():
 
 def main(argv=None):
     parser = argparse.ArgumentParser()
-    parser.add_argument("--select", choices=ACTIONS)
-    action = parser.parse_args(argv).select
-    signals = LauncherSignals()
+    parser.add_argument("--select")
+    parser.add_argument("--pending-file-sha256", action="append", default=[])
+    args = parser.parse_args(argv)
+    try:
+        pending = load_pending_files(ROOT, args.pending_file_sha256)
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+    action = args.select
+    if action and action not in (*ACTIONS, *pending):
+        parser.error("Unknown or unapproved operation selection.")
+    signals = LauncherSignals(pending=[pending_operation_id(name) for name in pending])
     try:
         if action:
             signals.select(action)
         if signals.already_open:
             activate_existing_form()
             return
-        run_form(signals)
+        run_form(signals, pending)
     finally:
         signals.close()
 
 
-def run_form(signals):
+def run_form(signals, pending=None):
+    pending = pending or {}
+    pending_completed = set()
     window = tk.Tk()
     publication_sha = os.environ.get("PROXVOX_PUBLICATION_SHA256")
     window.title(WINDOW_TITLE)
@@ -306,6 +508,18 @@ def run_form(signals):
     repair_complete = False
     writer_complete = False
     session = None
+    access_guard = Lock()
+
+    def access_session(request):
+        if not access_guard.acquire(blocking=False):
+            raise Refused("A PROX VOX operation is already running.")
+        try:
+            current = session
+            if running or current is None:
+                raise Refused("An idle, authorized PROX VOX window is required.")
+            return run_request(current, request, lambda *args: site_read_sql(current[0].audit, *args))
+        finally:
+            access_guard.release()
 
     def start():
         nonlocal running
@@ -354,6 +568,8 @@ def run_form(signals):
                 repair_complete = True
             elif item == "writer complete":
                 writer_complete = True
+            elif isinstance(item, tuple) and item[0] == "pending complete":
+                pending_completed.add(item[1])
             elif isinstance(item, tuple) and item[0] == "end":
                 session = None
                 remaining.set("No active session")
@@ -385,6 +601,8 @@ def run_form(signals):
         repair_action.state(state if fleet_ready and not repair_complete else ["disabled"])
         writer_action.state(state if fleet_ready and not writer_complete else ["disabled"])
         end_action.state(state)
+        for action, action_button in pending_buttons.items():
+            action_button.state(state if action not in pending_completed else ["disabled"])
         for action in signals.selections():
             selected_action = action
         if selected_action == "publish" and host_ready and not publication_ready:
@@ -395,14 +613,15 @@ def run_form(signals):
             selected_action = None
         if selected_action and session and not running:
             action_button = {"publish": publish_action, "preview": preview_action,
-                             "signed-release": fleet_action, "restore-updater": repair_action}[selected_action]
-            if not action_button.instate(["disabled"]):
+                             "signed-release": fleet_action, "restore-updater": repair_action,
+                             **pending_buttons}.get(selected_action)
+            if action_button is not None and not action_button.instate(["disabled"]):
                 action_button.focus_set()
             selected_action = None
         window.after(150, poll)
 
     def use_session(end=False, close=False, publish_site=False, update_fleet=False,
-                    repair_spokes=False, install_writer=False):
+                    repair_spokes=False, install_writer=False, pending_action=None):
         nonlocal running
         if running:
             return
@@ -418,6 +637,11 @@ def run_form(signals):
             return
         if install_writer and (not fleet_ready or writer_complete):
             return
+        if pending_action is not None and (pending_action not in pending or pending_action in pending_completed):
+            return
+        if not access_guard.acquire(blocking=False):
+            status.set("A PROX VOX operation is already running.")
+            return
         client, reader, writer = session
         running = True
 
@@ -426,6 +650,11 @@ def run_form(signals):
                 if end:
                     client.revoke("Owner ended PROX VOX session")
                     events.put(("end", True, close))
+                elif pending_action is not None:
+                    operation = pending[pending_action]
+                    run_pending_file(operation, os.environ["PROXVOX_SITE_CHECKOUT"], reader, writer, client)
+                    events.put(f"Verified {operation.label}. The session is still open.")
+                    events.put(("pending complete", pending_action))
                 elif publish_site:
                     plan = publication_plan(publication_sha, reader)
                     count = publish_pages(reader, writer, client, plan, events.put)
@@ -456,6 +685,8 @@ def run_form(signals):
             except Exception as error:
                 if end:
                     events.put(("end", False, close))
+                elif pending_action is not None:
+                    events.put("The pending operation stopped. Check the reviewed file and live hash.")
                 elif publish_site:
                     events.put("Publication stopped. Check the reviewed manifest and live file hashes.")
                 elif update_fleet:
@@ -465,6 +696,7 @@ def run_form(signals):
                 else:
                     events.put("The Artist preview did not complete.")
             finally:
+                access_guard.release()
                 if not end:
                     events.put(None)
 
@@ -474,9 +706,11 @@ def run_form(signals):
         audit = AuditBuffer(str(ROOT.parent / "audit-buffer.jsonl"))
         reader = RootReadBroker(PVE_HOST, "proxvox-root-ro", audit)
         try:
-            pending = prepare(reader)
-            if pending:
-                events.put("The five-hour host update must be installed before you enter credentials.")
+            # report_preflight emits both the refusal and SWITCHOVER_NOTICE,
+            # so there is nothing to say here. The notice used to be built in
+            # this scope, which tkinter makes unreachable from a test -- and
+            # it is the one sentence the PM's ruling is specifically about.
+            if report_preflight(reader, events.put) is None:
                 return
         except Exception:
             events.put("Could not verify the installed host files. Wait for confirmation.")
@@ -517,10 +751,18 @@ def run_form(signals):
         fleet_action.pack(anchor="w", pady=(8, 0))
         repair_action.pack(anchor="w", pady=(5, 0))
         writer_action.pack(anchor="w", pady=(5, 0))
+    pending_buttons = {}
+    for action, operation in pending.items():
+        action_button = ttk.Button(panel, text=operation.label,
+                                   command=lambda name=action: use_session(pending_action=name),
+                                   state="disabled")
+        action_button.pack(anchor="w", pady=(5, 0))
+        pending_buttons[action] = action_button
     ttk.Label(panel, textvariable=remaining).pack(anchor="w", pady=(10, 0))
     ttk.Label(panel, textvariable=status, wraplength=585).pack(anchor="w", pady=12)
     window.protocol("WM_DELETE_WINDOW", lambda: status.set("Please wait for the authorized operation to finish.")
                     if running else use_session(end=True, close=True))
+    start_local_listener(access_session)
     threading.Thread(target=check_host, daemon=True).start()
     poll()
     window.mainloop()
