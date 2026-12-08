@@ -31,6 +31,63 @@ let fails = 0;
 function ok(cond, msg) { if (cond) console.log('ok: ' + msg); else { fails++; console.error('FAIL: ' + msg); } }
 const tick = () => new Promise((r) => setImmediate(r));
 
+const FAVICON = fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'ss-engine-favicon.js'), 'utf8');
+
+function bootFavicon(original) {
+    const links = [];
+    const listeners = {};
+    const makeLink = () => ({ rel: '', href: '',
+        getAttribute(name) { return this[name]; },
+        setAttribute(name, value) { this[name] = value; },
+        removeAttribute(name) { delete this[name]; },
+        remove() { links.splice(links.indexOf(this), 1); }
+    });
+    if (original) links.push(Object.assign(makeLink(), { rel: 'shortcut icon', href: original }));
+    const active = () => links.filter(link => /(?:^|\s)icon(?:$|\s)/i.test(link.rel || '') && link.href);
+    class ImplicitIcon {
+        constructor() { this.complete = false; this.naturalWidth = 0; }
+        addEventListener(name, callback) { listeners[name] = () => {
+            this.complete = true;
+            this.naturalWidth = name === 'load' ? 16 : 0;
+            callback();
+        }; }
+    }
+    const window = {};
+    const document = { createElement: makeLink, head: {
+        querySelector: () => active()[0] || null, querySelectorAll: active, append: link => links.push(link)
+    } };
+    vm.runInNewContext(FAVICON, {window, document, Image: ImplicitIcon, URL, location: { href: 'https://photo.example/' }});
+    return { active, listeners, swap: window.SnapFavicon.swap };
+}
+
+const september = 'https://photo.example/assets/site-images/september.png';
+const explicit = bootFavicon('https://photo.example/owner.ico');
+const restoreExplicit = explicit.swap(september);
+ok(explicit.active().length === 1 && explicit.active()[0].href === september, 'crossing replaces the explicit icon');
+restoreExplicit();
+ok(explicit.active().length === 1 && explicit.active()[0].rel === 'shortcut icon', 'return restores the exact explicit icon relationship');
+
+const missing = bootFavicon();
+if (missing.listeners.error) missing.listeners.error();
+const blank = missing.active()[0]?.href;
+ok(blank?.startsWith('data:image/'), 'fresh classic page with no favicon supplies a blank candidate');
+const restoreMissing = missing.swap(september);
+ok(missing.active().length === 1 && missing.active()[0].href === september, 'only September is active while crossed');
+restoreMissing();
+ok(missing.active().length === 1 && missing.active()[0].href === blank, 'return restores a blank candidate instead of leaving the cached icon');
+
+const pending = bootFavicon();
+const restorePending = pending.swap(september);
+if (pending.listeners.error) pending.listeners.error();
+ok(pending.active().length === 1 && pending.active()[0].href === september, 'a failed implicit request cannot replace an active crossover icon');
+restorePending();
+ok(pending.active().length === 1 && pending.active()[0].href === blank, 'return with no original link replaces the crossover icon');
+
+const late = bootFavicon();
+late.swap(september)();
+if (late.listeners.load) late.listeners.load();
+ok(late.active().length === 1 && late.active()[0].href === 'https://photo.example/favicon.ico', 'a late successful implicit icon becomes the classic candidate');
+
 function classList() {
     const set = new Set();
     return { add: (...c) => c.forEach((x) => set.add(x)), remove: (...c) => c.forEach((x) => set.delete(x)),

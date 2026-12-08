@@ -24,12 +24,26 @@
 
     const faviconSelector = 'link[rel~="icon" i][href]';
     const implicitFavicon = document.head.querySelector(faviconSelector) ? null : new Image();
-    if (implicitFavicon) implicitFavicon.src = new URL('/favicon.ico', location.href).href;
+    const blankFavicon = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+    let classicFallback = null;
+    if (implicitFavicon) {
+        implicitFavicon.addEventListener('error', function () {
+            // A cached crossover icon can outlive the page that supplied it.
+            if (document.head.querySelector(faviconSelector)) return;
+            classicFallback = document.createElement('link');
+            classicFallback.rel = 'icon';
+            classicFallback.href = blankFavicon;
+            document.head.append(classicFallback);
+        });
+        implicitFavicon.addEventListener('load', function () {
+            if (classicFallback) classicFallback.href = implicitFavicon.src;
+        });
+        implicitFavicon.src = new URL('/favicon.ico', location.href).href;
+    }
 
     function swap(url) {
         if (!url) return function () {};
         const originalIcons = Array.from(document.head.querySelectorAll(faviconSelector));
-        const implicitReady = implicitFavicon && implicitFavicon.complete && implicitFavicon.naturalWidth > 0;
         const originalRelationships = originalIcons.map(function (icon) {
             const relationship = icon.getAttribute('rel');
             icon.removeAttribute('rel');
@@ -43,11 +57,14 @@
         document.head.append(observer);
 
         return function () {
-            if (!originalIcons.length && implicitReady) {
-                // Browsers retain the last icon when the link disappears.
+            if (!originalIcons.length) {
+                // Give browsers a classic icon candidate even when none exists.
+                // Removing the September link alone can leave that icon cached.
+                const implicitReady = implicitFavicon && implicitFavicon.complete && implicitFavicon.naturalWidth > 0;
                 observer.removeAttribute('sizes');
                 observer.removeAttribute('type');
-                observer.href = implicitFavicon.src;
+                observer.href = implicitReady ? implicitFavicon.src : blankFavicon;
+                if (!implicitReady) classicFallback = observer;
                 return;
             }
             observer.remove();
