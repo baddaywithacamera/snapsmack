@@ -2257,6 +2257,15 @@ input[type="range"]:active::-webkit-slider-thumb {
    has always looked like this, and picking from the library instead of
    uploading should not change how it looks. */
 .skin-image-preview img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,255,255,0.15); display: block; }
+/* The media picker replaces the image, so asset preview dimensions live on its wrapper. */
+.skin-asset-preview img {
+    width: 100%;
+    max-width: 240px;
+    height: 110px;
+    object-fit: cover;
+    border-radius: 4px;
+    display: block;
+}
 .img-cover   { width: 100%; height: 100%; object-fit: cover; display: block; }
 .img-contain { width: 100%; height: 100%; object-fit: contain; }
 .cell-c6 { text-align: center; padding: 6px 10px; color: var(--text-muted, #888); }
