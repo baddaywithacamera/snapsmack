@@ -98,7 +98,7 @@ _SCHEMA_TABLE_RE = re.compile(
     rb'CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[\x60"]?(snap_[a-z_]+)', re.I
 )
 _TABLE_REFERENCE_RE = re.compile(
-    rb'\b(?:FROM|JOIN|INTO|UPDATE|ALTER\s+TABLE|TRUNCATE(?:\s+TABLE)?|'
+    rb'\b(?:DELETE\s+FROM|FROM|JOIN|INTO|UPDATE|ALTER\s+TABLE|TRUNCATE(?:\s+TABLE)?|'
     rb'CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?|DROP\s+TABLE(?:\s+IF\s+EXISTS)?)'
     rb'\s+[\x60"]?(snap_[a-z_]+)', re.I
 )
