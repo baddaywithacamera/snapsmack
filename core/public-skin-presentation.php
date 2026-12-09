@@ -101,11 +101,16 @@ function snapsmack_public_skin_presentation(string $skin, array $options, array 
             $variant = 'retro-flicker';
         }
 
+        $aboutPhoto = $media('stanley_2024_about_photo');
+        if ($aboutPhoto === '') {
+            $aboutPhoto = $media('stanley_2024_hero');
+        }
         $out['stanley'] = [
             'reality_test' => $on('other_side_test_mode'),
             'variant' => $variant,
             'test_marker' => ($settings['other_side_test_mode'] ?? '0') === '1' ? '1' : '0',
             'reality_class' => str_starts_with($variant, 'other-') ? ' stanley-other-side-active' : '',
+            'about_photo' => $aboutPhoto,
             'other_side_stylesheet_url' => (defined('BASE_URL') ? BASE_URL : '/') . 'skins/stanley/other-side.css'
                 . (defined('SNAPSMACK_VERSION_SHORT') ? '?v=' . rawurlencode(SNAPSMACK_VERSION_SHORT) : ''),
         ];
