@@ -364,18 +364,6 @@ def site_read_sql(audit, database, sql, params):
     return site.select("ct102", database, sql, params)
 
 
-def preview_artist(client):
-    page = site_read_sql(client.audit, "bad", "SELECT id, content FROM snap_pages WHERE slug=%s", ("the-artist",))
-    if len(page["rows"]) != 1 or page["rows"][0][0] != 3:
-        raise RuntimeError("Unexpected live page identity.")
-    key, value = page["rows"][0]
-    plan = {"target": "102", "config_path": SITE_ROOT + "/core/db.php", "database": "bad",
-            "table": "snap_pages", "key_column": "id", "key": key, "column": "content", "value": value}
-    preview = client.preview_db_update(plan)
-    if not re.fullmatch(r"[0-9a-f]{64}", preview.get("expected", "")):
-        raise RuntimeError("The database preview did not confirm the expected row.")
-
-
 def authorize(user, password, otp, publish, retain):
     audit = AuditBuffer(str(ROOT.parent / "audit-buffer.jsonl"))
     reader = RootReadBroker(PVE_HOST, "proxvox-root-ro", audit)
@@ -608,7 +596,6 @@ def run_form(signals, pending=None):
         for entry in entries:
             entry.state(authorization_state)
         state = ["!disabled"] if session and not running else ["disabled"]
-        preview_action.state(state)
         publish_action.state(state if publication_ready and not publication_complete else ["disabled"])
         fleet_action.state(state if fleet_ready and not fleet_complete else ["disabled"])
         repair_action.state(state if fleet_ready and not repair_complete else ["disabled"])
@@ -625,7 +612,7 @@ def run_form(signals, pending=None):
             status.set("There is no verified fleet update available in this PROX VOX window.")
             selected_action = None
         if selected_action and session and not running:
-            action_button = {"publish": publish_action, "preview": preview_action,
+            action_button = {"publish": publish_action,
                              "signed-release": fleet_action, "restore-updater": repair_action,
                              **pending_buttons}.get(selected_action)
             if action_button is not None and not action_button.instate(["disabled"]):
@@ -692,9 +679,6 @@ def run_form(signals, pending=None):
                         events.put("repair complete")
                     else:
                         events.put("24-hour sessions are enabled for future authorizations.")
-                else:
-                    preview_artist(client)
-                    events.put("The Artist database preview passed. No page content was written.")
             except Exception as error:
                 if end:
                     events.put(("end", False, close))
@@ -704,10 +688,8 @@ def run_form(signals, pending=None):
                     events.put("Publication stopped. Check the reviewed manifest and live file hashes.")
                 elif update_fleet:
                     events.put(f"Fleet update stopped. {error}")
-                elif repair_spokes or install_writer:
-                    events.put(f"PROX VOX stopped. {error}")
                 else:
-                    events.put("The Artist preview did not complete.")
+                    events.put(f"PROX VOX stopped. {error}")
             finally:
                 access_guard.release()
                 if not end:
@@ -746,8 +728,6 @@ def run_form(signals, pending=None):
     actions.pack(anchor="w")
     button = ttk.Button(actions, text="Authorize", command=start, state="disabled")
     button.pack(side="left")
-    preview_action = ttk.Button(actions, text="Preview The Artist", command=use_session, state="disabled")
-    preview_action.pack(side="left", padx=8)
     publish_action = ttk.Button(actions, text="Publish SnapSmack.ca",
                                 command=lambda: use_session(publish_site=True), state="disabled")
     if publication_sha:
