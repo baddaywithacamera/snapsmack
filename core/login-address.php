@@ -89,6 +89,23 @@ function snapsmack_login_url(array $settings, string $baseUrl): string
     return rtrim($baseUrl, '/') . '/' . snapsmack_login_slug($settings);
 }
 
+/**
+ * SS-1876. Where a page may link or send someone who is NOT logged in.
+ *
+ * Before a choice the login is the shared /snap-in, which every SNAPSMACK
+ * site has and every scanner already knows, so naming it gives nothing away.
+ * Once a private address is chosen it is never told to an anonymous visitor
+ * -- not in a link, not in a redirect -- so they get the site's home page.
+ * Sean, 9 Dec: "if your slug isn't in the code it cripples attackers right
+ * out of the gate."
+ */
+function snapsmack_login_public_href(array $settings): string
+{
+    return snapsmack_login_slug_chosen($settings)
+        ? snapsmack_login_base_path($settings)
+        : snapsmack_login_path($settings);
+}
+
 /** Is this HTTP request the chosen login address? */
 function snapsmack_login_request_is_chosen_address(array $server, array $settings): bool
 {

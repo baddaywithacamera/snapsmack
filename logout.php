@@ -48,8 +48,22 @@ if (ini_get("session.use_cookies")) {
 session_destroy();
 
 // --- REDIRECT ---
-// Send user back to login screen.
-// auth-smack.php will bounce unauthenticated requests to the configured snap-in slug.
-header("Location: smack-admin.php");
+// SS-1876: anyone can request this page, session or not, so it must never
+// lead to the private login address. Before an address is chosen the login
+// is the shared /snap-in, as before; once one is chosen, the home page.
+// (It used to send everyone to smack-admin.php, whose login gate then
+// redirected to the private address.)
+$logout_to = './';
+try {
+    if (!is_file(__DIR__ . '/core/db.php')) throw new RuntimeException('not installed');
+    require_once __DIR__ . '/core/db.php';
+    require_once __DIR__ . '/core/login-address.php';
+    if (isset($pdo) && $pdo instanceof PDO) {
+        $logout_to = snapsmack_login_public_href(snapsmack_login_settings($pdo));
+    }
+} catch (Throwable $e) {
+    // No database answer: the home page is always a safe place to land.
+}
+header("Location: " . $logout_to);
 exit;
 // ===== SNAPSMACK EOF =====

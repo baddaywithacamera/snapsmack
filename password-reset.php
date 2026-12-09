@@ -21,7 +21,10 @@ require_once 'core/auth-recovery.php';
 require_once 'core/client-ip.php';
 require_once 'core/login-address.php';
 // "Back to login" goes wherever the login answers now (SS-1677).
-$login_href = htmlspecialchars(snapsmack_login_slug(snapsmack_login_settings($pdo)), ENT_QUOTES);
+// SS-1876: this page needs no login, so its "Back to login" links must never
+// carry the private login address: /snap-in before a choice, the home page after.
+$login_href = htmlspecialchars(snapsmack_login_public_href(snapsmack_login_settings($pdo)), ENT_QUOTES);
+$login_label = snapsmack_login_slug_chosen(snapsmack_login_settings($pdo)) ? '&larr; Back to the site' : '&larr; Back to login';
 
 // --- SESSION, BEFORE ANY TOKEN IS ASKED FOR (SS-1603) ---
 // THE FAULT, AND IT IS THE OPPOSITE OF A MISSING CHECK. This page already
@@ -183,7 +186,7 @@ button:hover { background: #444; }
     <?php endif; ?>
 
     <?php if ($success): ?>
-        <a href="<?php echo $login_href; ?>" class="back">← Back to login</a>
+        <a href="<?php echo $login_href; ?>" class="back"><?php echo $login_label; ?></a>
 
     <?php elseif ($step === 'reset'): ?>
         <form method="POST">
@@ -194,7 +197,7 @@ button:hover { background: #444; }
             <input type="password" name="confirm" minlength="8" required>
             <button type="submit">Set New Password</button>
         </form>
-        <a href="<?php echo $login_href; ?>" class="back">← Back to login</a>
+        <a href="<?php echo $login_href; ?>" class="back"><?php echo $login_label; ?></a>
 
     <?php else: ?>
         <form method="POST">
@@ -204,7 +207,7 @@ button:hover { background: #444; }
                    value="<?php echo htmlspecialchars($_POST['email'] ?? ''); ?>">
             <button type="submit">Send Reset Link</button>
         </form>
-        <a href="<?php echo $login_href; ?>" class="back">← Back to login</a>
+        <a href="<?php echo $login_href; ?>" class="back"><?php echo $login_label; ?></a>
     <?php endif; ?>
 </div>
 </body>
