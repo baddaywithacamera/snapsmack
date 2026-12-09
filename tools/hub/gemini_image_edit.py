@@ -9,7 +9,9 @@ from PIL import Image, ImageChops, ImageFilter, ImageOps, ImageStat
 
 
 ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-DEFAULT_IMAGE_MODEL = "gemini-nano-banana-2.1"
+# Sean, 9 Dec 2026 (room 15527): Nano Banana 3 is the out-of-box default.
+# A model the owner has already chosen is kept; only the default changes.
+DEFAULT_IMAGE_MODEL = "gemini-nano-banana-3"
 MAX_RESPONSE_BYTES = 64 * 1024 * 1024
 MAX_INLINE_IMAGE_BYTES = 32 * 1024 * 1024
 MAX_GENERATED_PIXELS = 16_000_000

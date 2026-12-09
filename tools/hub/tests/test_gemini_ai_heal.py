@@ -50,7 +50,7 @@ def test_heal_sends_photo_marked_target_mask_and_extracts_image(monkeypatch):
     assert "secret" not in str(seen["json"])
     assert seen["params"] == {"key": "secret"}
     assert seen["stream"] is True
-    assert seen["url"].endswith("/gemini-nano-banana-2.1:generateContent")
+    assert seen["url"].endswith("/gemini-nano-banana-3:generateContent")
 
 
 def test_response_body_ceiling_is_enforced_while_streaming():
@@ -342,8 +342,13 @@ def test_dialog_remembers_gemini_model_across_heal_and_fill(monkeypatch):
 
     host = Host()
     heal = ai_heal_dialog.AIHealDialog(host)
-    assert heal.model.currentData() == "gemini-nano-banana-2.1"
+    # Out of the box: Nano Banana 3, and nothing is written until the owner picks.
+    assert heal.model.currentData() == "gemini-nano-banana-3"
+    assert heal.model.currentText() == "Nano Banana 3"
     assert settings == {}
+    assert [heal.model.itemData(i) for i in range(heal.model.count())] == [
+        "gemini-nano-banana-3", "gemini-nano-banana-2.1",
+        "gemini-3-pro-image", "gemini-3.1-flash-image"]
     heal.model.setCurrentIndex(heal.model.findData("gemini-3-pro-image"))
     assert settings == {"gemini_image_model": "gemini-3-pro-image"}
     heal.close()
@@ -360,3 +365,33 @@ def test_dialog_remembers_gemini_model_across_heal_and_fill(monkeypatch):
 
 
 # ===== SNAPSMACK EOF =====
+
+
+def test_a_saved_model_choice_survives_the_new_default(monkeypatch):
+    """An owner who chose Nano Banana 2.1 before 0.7.65 keeps it (room 15527)."""
+    import pytest
+
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    widgets = pytest.importorskip("PySide6.QtWidgets")
+    shared = HUB.parent / "_shared"
+    monkeypatch.syspath_prepend(str(shared))
+    from slapper_qt import ai_heal_dialog
+
+    app = widgets.QApplication.instance() or widgets.QApplication()
+    settings = {"gemini_image_model": "gemini-nano-banana-2.1"}
+
+    class Host(widgets.QWidget):
+        def render_preview_image(self, _size):
+            return Image.new("RGB", (32, 24), "red")
+
+    monkeypatch.setattr(ai_heal_dialog.snap_creds, "get", settings.get)
+    monkeypatch.setattr(ai_heal_dialog.snap_creds, "set", settings.__setitem__)
+    monkeypatch.setattr(ai_heal_dialog.local_fill, "installed", lambda: True)
+
+    heal = ai_heal_dialog.AIHealDialog(Host())
+    assert heal.model.currentData() == "gemini-nano-banana-2.1"
+    assert heal.model.currentText() == "Nano Banana 2.1"
+    assert settings == {"gemini_image_model": "gemini-nano-banana-2.1"}
+    heal.close()
+    app.processEvents()
+
