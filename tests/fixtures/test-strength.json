@@ -2358,6 +2358,7 @@
             25,
             25,
             25,
+            25,
             35
         ]
     },
@@ -3884,6 +3885,11 @@
     "stanley-home-page-image-regression.php": {
         "assertions": 40,
         "predicates": 5,
+        "thresholds": []
+    },
+    "stanley-other-side-stylesheet-follows-skin-version-regression.php": {
+        "assertions": 5,
+        "predicates": 4,
         "thresholds": []
     },
     "stanley-post-meta-regression.php": {
