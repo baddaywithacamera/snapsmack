@@ -171,11 +171,15 @@ class ToolCard(QFrame):
             try:
                 builds = core._pending_builds()
                 pending = builds.pending(slot)
-                installed = builds.installed(slot) or core._installed_exe_fallback(self.exe)
+                installed = builds.installed(slot)
                 if installed:
                     detail += f" · {installed['version']} · {installed['commit'][:8]}"
                 elif self.exe:
-                    detail += " · build unrecorded"
+                    fallback = core._installed_exe_fallback(self.exe)
+                    if fallback:
+                        detail += f" · {fallback['version']} · exe {fallback['commit'][:8]}"
+                    else:
+                        detail += " · build unrecorded"
                 else:
                     detail += " · not installed"
                 if pending:
