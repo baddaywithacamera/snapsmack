@@ -15,7 +15,7 @@
 
 - Bring the canonical schema and release schema audit into agreement. (SS-1866)
 - Bring Smack Central Update and both packagers into line with the skin version series.
-- Prepare author photos and feed dates for STANLEY 2024 and restore its desktop layout. (SS-1869)
+- STANLEY 0.7.14 restores the 2024 desktop layout, prepares author photos and feed dates, and aligns the classic Pages bullets with Categories. (SS-1869, SS-1872)
 - Move 62 Release Packager style attributes into shared Smack Central CSS.
 - Remove the one-off Preview The Artist action from PROX VOX. (SS-1868)
 
