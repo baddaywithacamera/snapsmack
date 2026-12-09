@@ -195,4 +195,61 @@ def test_plain_ftp_refusal_stops_before_credential_prompt(monkeypatch):
     assert 'unencrypted' in prompted[0][0]
 
 
+def test_fleet_separation_visits_unique_estimate_and_geo_bot_spikes():
+    now = datetime.now(timezone.utc)
+    a = WebLogAnalysis('example.test', now - timedelta(days=7), now)
+    t1 = now - timedelta(hours=3)
+    t2 = t1 + timedelta(minutes=10)
+    t3 = t1 + timedelta(hours=2)
+    lines = [
+        f'203.0.113.10 - - [{t1:%d/%b/%Y:%H:%M:%S} +0000] "GET / HTTP/1.1" 200 1024 "-" "Mozilla/5.0" cf-ipcountry=CA',
+        f'203.0.113.10 - - [{t2:%d/%b/%Y:%H:%M:%S} +0000] "GET /archive HTTP/1.1" 200 1024 "https://example.test/" "Mozilla/5.0" cf-ipcountry=CA',
+        f'203.0.113.10 - - [{t3:%d/%b/%Y:%H:%M:%S} +0000] "GET /about HTTP/1.1" 200 1024 "-" "Mozilla/5.0" cf-ipcountry=CA',
+        f'203.0.113.20 - - [{t1:%d/%b/%Y:%H:%M:%S} +0000] "GET / HTTP/1.1" 200 1024 "https://search.example/" "Mozilla/5.0" cf-ipcountry=US',
+        f'198.51.100.5 - - [{t1:%d/%b/%Y:%H:%M:%S} +0000] "GET /releases/skins/registry.json HTTP/1.1" 200 500 "-" "Mozilla/5.0"',
+        f'198.51.100.6 - - [{t1:%d/%b/%Y:%H:%M:%S} +0000] "GET /releases/ping.php HTTP/1.1" 200 10 "-" "SnapSmack/0.7"',
+    ]
+    for i in range(30):
+        lines.append(
+            f'198.51.100.{50 + i} - - [{t1:%d/%b/%Y:%H:%M:%S} +0000] "GET / HTTP/1.1" 200 500 "-" "Bytespider" cf-ipcountry=BE'
+        )
+    a.read_access(lines)
+    rep = a.report(identify=True)
+    tr = rep['traffic']
+    assert tr['human_page_views'] == 4
+    assert tr['unique_visitors_estimate'] == 2
+    assert tr['visits_estimate'] == 3
+    assert tr['fleet_requests'] == 2
+    assert [p['name'] for p in tr['top_fleet_endpoints']] == ['/releases/skins/registry.json', '/releases/ping.php']
+    assert all(not p['name'].startswith('/releases/') for p in tr['top_pages'])
+    assert tr['bot_spikes'] and tr['bot_spikes'][0]['country'] == 'BE'
+    dumped = json.dumps(rep, default=str)
+    assert '203.0.113.10' not in dumped and '198.51.100' not in dumped
+
+
+def test_cloudflare_json_and_csv_inputs_with_all_dates(tmp_path):
+    cf_json = tmp_path / 'cf.json'
+    cf_json.write_text(json.dumps({
+        'requests': 140730,
+        'visits': 9710,
+        'pageviews': 12270,
+        'countries': {'Canada': 76830, 'Belgium': 24920},
+        'paths': {'/': 5040, '/releases/skins/registry.json': 6670},
+    }), encoding='utf-8')
+    out_code = lf.main([
+        'web', 'example.test', '--source', 'local',
+        '--cloudflare-file', str(cf_json), '--days', '0', '--identify', '--json',
+    ])
+    assert out_code == 0
+
+    from logflogger.cloudflare import load_cloudflare
+    cf_csv = tmp_path / 'cf.csv'
+    cf_csv.write_text('country,requests,visits,pageviews,path\nCA,100,20,30,/\nBE,50,10,10,/about\n', encoding='utf-8')
+    res = load_cloudflare(files=[str(cf_csv)])
+    assert res['requests'] == 150
+    assert res['visits'] == 30
+    assert res['pageviews'] == 40
+    assert res['top_countries'][0]['name'] == 'CA'
+
+
 # ===== SNAPSMACK EOF =====

@@ -1,4 +1,4 @@
-"""Web log controls for the LOG FLOGGER window.
+"""Web traffic & log controls for the TRAFFIC COP window.
 
 # SNAPSMACK_EOF_HEADER
 # Last non-empty line must be the Python SNAPSMACK EOF marker.
@@ -66,10 +66,27 @@ class WebTab(QWidget):
         folder_layout.addWidget(self.browse)
         self.form.addRow('Log directory', folder_row)
 
+        cf_row = QWidget()
+        cf_layout = QHBoxLayout(cf_row)
+        cf_layout.setContentsMargins(0, 0, 0, 0)
+        self.cloudflare_file = QLineEdit()
+        self.cloudflare_file.setPlaceholderText('Optional Cloudflare JSON/CSV export')
+        cf_layout.addWidget(self.cloudflare_file)
+        self.cf_browse = QPushButton('Browse…')
+        self.cf_browse.clicked.connect(self.pick_cloudflare)
+        cf_layout.addWidget(self.cf_browse)
+        self.form.addRow('Cloudflare export', cf_row)
+
         self.days = QSpinBox()
-        self.days.setRange(1, 365)
+        self.days.setRange(0, 3650)
+        self.days.setSpecialValueText('All dates')
         self.days.setValue(30)
         self.form.addRow('Days to analyse', self.days)
+        self.max_file_mb = QSpinBox()
+        self.max_file_mb.setRange(0, 2048)
+        self.max_file_mb.setSpecialValueText('Unlimited')
+        self.max_file_mb.setValue(128)
+        self.form.addRow('Max remote file (MiB)', self.max_file_mb)
         self.identify = QCheckBox('Show site, safe routes and referrers')
         self.form.addRow('Report', self.identify)
 
@@ -100,6 +117,13 @@ class WebTab(QWidget):
         selected = QFileDialog.getExistingDirectory(self, 'Choose the site log directory')
         if selected:
             self.directory.setText(selected)
+
+    def pick_cloudflare(self):
+        selected, _ = QFileDialog.getOpenFileName(
+            self, 'Choose Cloudflare Analytics/Log export', '', 'Data files (*.json *.ndjson *.csv);;All files (*.*)'
+        )
+        if selected:
+            self.cloudflare_file.setText(selected)
 
     def ask(self, purpose, message, answer):
         if purpose == 'secret':
@@ -137,7 +161,10 @@ class WebTab(QWidget):
             proxvox_dir=self.proxvox_dir.text().strip(),
             container=self.container.value(),
             access_file=[], error_file=[], error_utc_offset=0, sftp_key='',
-            days=self.days.value(), identify=self.identify.isChecked(),
+            days=self.days.value(), max_file_mb=self.max_file_mb.value(),
+            cloudflare_file=[self.cloudflare_file.text().strip()] if self.cloudflare_file.text().strip() else [],
+            cloudflare_zone='',
+            identify=self.identify.isChecked(),
             confirm_host=lambda message, _: self.request('confirmation', message),
             prompt_secret=lambda message: self.request('secret', message),
         )

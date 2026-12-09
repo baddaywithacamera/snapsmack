@@ -55,7 +55,7 @@ def test_the_sheet_leads_with_what_it_refuses_to_do():
 
 def test_both_forms_render():
     body = agent.text()
-    assert "LOG FLOGGER" in body
+    assert "TRAFFIC COP" in body
     sheet = agent.sheet()
     assert sheet["commands"] and sheet["refusals"]
     assert sheet["entry"].endswith(".py")

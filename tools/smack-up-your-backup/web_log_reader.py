@@ -44,8 +44,12 @@ def _certificate(host, port, previous, offered, confirm):
 
 
 class _Buffer(io.BytesIO):
+    def __init__(self, max_bytes=_MAX_REMOTE_BYTES):
+        super().__init__()
+        self.max_bytes = max_bytes
+
     def write(self, data):
-        if self.tell() + len(data) > _MAX_REMOTE_BYTES:
+        if self.max_bytes and self.tell() + len(data) > self.max_bytes:
             raise OSError('The remote log exceeds the in-memory size limit.')
         return super().write(data)
 
@@ -59,9 +63,10 @@ class Local:
 
 
 class SharedHost:
-    def __init__(self, client, source):
+    def __init__(self, client, source, max_bytes=_MAX_REMOTE_BYTES):
         self.client = client
         self.source = source
+        self.max_bytes = max_bytes
 
     def list(self, directory):
         if self.source == 'sftp':
@@ -71,7 +76,7 @@ class SharedHost:
     def open(self, path):
         if self.source == 'sftp':
             return self.client._sftp.open(path, 'rb')
-        buffer = _Buffer()
+        buffer = _Buffer(self.max_bytes)
         self.client._ftp.retrbinary('RETR ' + path, buffer.write)
         buffer.seek(0)
         return buffer
@@ -93,6 +98,8 @@ class ProxVox:
         self.vmid = args.container
         self.site = args.site.lower().rstrip('.')
         self.days = args.days
+        max_mb = getattr(args, 'max_file_mb', None)
+        self.max_bytes = _MAX_REMOTE_BYTES if max_mb is None else (int(max_mb) * 1024 * 1024 if int(max_mb) > 0 else 0)
         self.refused = Refused
 
     def require_session(self):
@@ -131,7 +138,7 @@ class ProxVox:
 
     def open(self, path):
         self.require_session()
-        buffer = _Buffer()
+        buffer = _Buffer(self.max_bytes)
         try:
             result = self.reader.read_to(path, buffer, vmid=self.vmid)
         except self.refused as exc:

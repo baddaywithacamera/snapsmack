@@ -226,7 +226,8 @@ def cmd_web(args):
         print("Could not read web logs: " + reportmod.scrub(str(exc)), file=sys.stderr)
         return 2
     _out(args, payload, text)
-    return 0 if payload["coverage"]["days"] or payload["web_server_error_events"] else 1
+    has_data = payload["coverage"]["days"] or payload["web_server_error_events"] or "cloudflare" in payload
+    return 0 if has_data else 1
 
 
 def cmd_agent(args):
@@ -238,7 +239,7 @@ def cmd_agent(args):
 
 def build_parser():
     p = argparse.ArgumentParser(
-        prog="lf", description="LOG FLOGGER — read the logs nobody reads.")
+        prog="lf", description="TRAFFIC COP — web traffic stats, probe detection, and desktop log audit.")
     p.add_argument("--json", action="store_true", help="machine-readable output")
     sub = p.add_subparsers(dest="cmd", required=True)
 
@@ -268,7 +269,10 @@ def build_parser():
     web.add_argument("--directory", help="log directory if automatic discovery fails")
     web.add_argument("--access-file", action="append", default=[], help="exact access log path, repeatable")
     web.add_argument("--error-file", action="append", default=[], help="exact error log path, repeatable")
-    web.add_argument("--days", type=int, default=30)
+    web.add_argument("--days", type=int, default=30, help="days to include (0 = all dates)")
+    web.add_argument("--max-file-mb", type=int, default=128, help="per-file remote read limit in MiB (0 = unlimited)")
+    web.add_argument("--cloudflare-file", action="append", default=[], help="Cloudflare JSON/CSV export path, repeatable")
+    web.add_argument("--cloudflare-zone", default="", help="Cloudflare zone ID (reads CF_API_TOKEN from env/vault)")
     web.add_argument("--error-utc-offset", type=int, default=0, help="server error log time zone offset in whole hours")
     web.add_argument("--identify", action="store_true", help="show site, safe paths and referrer domains")
     web.add_argument("--profile", help="read an existing SUYB login profile without saving changes")

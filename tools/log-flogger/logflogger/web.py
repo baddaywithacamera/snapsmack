@@ -5,6 +5,8 @@
 """
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
+import hashlib
+import os
 import re
 from urllib.parse import urlsplit
 
@@ -13,7 +15,7 @@ from .report import scrub
 
 
 _ACCESS = re.compile(
-    r'^\S+ \S+ \S+ \[(?P<date>[^\]]+)\] "(?P<method>[A-Z]+) '
+    r'^(?P<ip>\S+) \S+ \S+ \[(?P<date>[^\]]+)\] "(?P<method>[A-Z]+) '
     r'(?P<path>\S+) [^"]+" (?P<status>\d{3}) \S+'
     r'(?: "(?P<ref>(?:[^"\\]|\\.)*)" "(?P<agent>(?:[^"\\]|\\.)*)")?'
     r'(?P<tail>.*)$'
@@ -23,6 +25,11 @@ _ERROR = re.compile(
     r'(?P<severity>emerg|alert|crit|error|warn|notice|info|debug|trace[1-8])\]'
 )
 _DURATION = re.compile(r'(?:^|\s)duration_(us|ms)=(\d+(?:\.\d+)?)(?:\s|$)')
+_COUNTRY = re.compile(r'(?:^|\s)(?:cf-ipcountry|country)=([A-Za-z]{2})\b', re.I)
+_FLEET = re.compile(
+    r'^/releases/(?:skins/registry\.json|registry\.json|ping\.php|latest-dev\.json|.*\.(?:zip|json))$',
+    re.I,
+)
 # Same terms as core/stats-logger.php. A UA classification is an estimate.
 _BOT = re.compile(
     'bot|crawl|spider|slurp|wget|curl|fetch|scraper|archive|mediapartners|google|'
@@ -96,16 +103,23 @@ def _probe_group(path):
 class WebLogAnalysis:
     """Accumulate aggregate findings, with no raw lines or source IDs in output."""
 
-    def __init__(self, site, since, until, error_zone=timezone.utc):
+    def __init__(self, site, since=None, until=None, error_zone=timezone.utc):
         self.site = site
         self.since = since
         self.until = until
         self.error_zone = error_zone
+        self._salt = os.urandom(16)
         self.coverage = Counter()
         self.unparsed = Counter()
         self.visitors = Counter()
+        self.human_page_views = 0
         self.pages = Counter()
+        self.fleet_requests = Counter()
         self.referrers = Counter()
+        self.countries = Counter()
+        self.bot_agents = Counter()
+        self.country_bots = defaultdict(Counter)
+        self._visitor_times = defaultdict(list)
         self.errors = Counter()
         self.error_urls = {4: Counter(), 5: Counter()}
         self.server_errors = Counter()
@@ -117,6 +131,11 @@ class WebLogAnalysis:
         self.first = None
         self.last = None
 
+    def _visitor_hash(self, ip, agent):
+        h = hashlib.sha256(self._salt)
+        h.update(f"{ip}|{agent}".encode("utf-8", errors="replace"))
+        return h.hexdigest()[:16]
+
     def read_access(self, lines):
         for raw in lines:
             record = _ACCESS.match(raw)
@@ -124,29 +143,52 @@ class WebLogAnalysis:
             if stamp is None:
                 self.unparsed['access'] += 1
                 continue
-            if not self.since <= stamp < self.until:
+            if self.since is not None and stamp < self.since:
+                continue
+            if self.until is not None and stamp >= self.until:
                 continue
             self.first = min(stamp, self.first or stamp)
             self.last = max(stamp, self.last or stamp)
             day = stamp.date()
             self.coverage[day] += 1
-            agent = record['agent']
-            audience = 'unknown' if agent in (None, '', '-') else 'bot' if _BOT.search(agent) else 'likely_browser'
-            self.visitors[audience] += 1
+            agent = record['agent'] or ''
             path = _path(record['path'])
             status = int(record['status'])
+            is_fleet = bool(_FLEET.match(path))
+            if is_fleet:
+                audience = 'fleet'
+                self.fleet_requests[path] += 1
+            elif agent in ('', '-'):
+                audience = 'unknown'
+            elif _BOT.search(agent):
+                audience = 'bot'
+                bot_label = scrub(agent[:80])
+                self.bot_agents[bot_label] += 1
+            else:
+                audience = 'likely_browser'
+            self.visitors[audience] += 1
+
+            tail = record['tail'] or ''
+            cmatch = _COUNTRY.search(tail)
+            if cmatch:
+                cc = cmatch[1].upper()
+                self.countries[cc] += 1
+                self.country_bots[cc][audience] += 1
+
             group = status // 100
             if group in self.error_urls:
                 self.errors[group] += 1
                 self.error_urls[group][path] += 1
-            if status < 400 and record['method'] == 'GET' and not _PAGES.search(path):
+            if not is_fleet and audience == 'likely_browser' and status < 400 and record['method'] == 'GET' and not _PAGES.search(path):
+                self.human_page_views += 1
                 self.pages[path] += 1
+                self._visitor_times[self._visitor_hash(record['ip'], agent)].append(stamp)
                 referrer = _host(record['ref'])
                 if referrer and referrer != self.site:
                     self.referrers[referrer] += 1
             if 200 <= status < 300 and _ACTIVITY.search(path):
                 self.activity[path].add(day)
-            timing = _DURATION.search(record['tail'])
+            timing = _DURATION.search(tail)
             if timing:
                 ms = float(timing[2]) / (1000 if timing[1] == 'us' else 1)
                 count, total, longest = self.timing[path]
@@ -165,8 +207,19 @@ class WebLogAnalysis:
             if stamp is None:
                 self.unparsed['error'] += 1
                 continue
-            if self.since <= stamp < self.until:
+            if (self.since is None or stamp >= self.since) and (self.until is None or stamp < self.until):
                 self.server_errors[record['severity']] += 1
+
+    def _estimate_visits(self):
+        visits = 0
+        gap = timedelta(minutes=30)
+        for stamps in self._visitor_times.values():
+            stamps.sort()
+            visits += 1
+            for prev, curr in zip(stamps, stamps[1:]):
+                if curr - prev > gap:
+                    visits += 1
+        return visits
 
     def report(self, *, identify=False, limit=10):
         labels = {}
@@ -179,7 +232,8 @@ class WebLogAnalysis:
 
         # Call a route quiet only when raw access logs continued for three full
         # days after a repeated daily pattern. Missing logs are a coverage gap.
-        recent = [(self.until - timedelta(days=n)).date() for n in (1, 2, 3)]
+        ref_until = self.until or datetime.now(timezone.utc)
+        recent = [(ref_until - timedelta(days=n)).date() for n in (1, 2, 3)]
         coverage_ok = all(day in self.coverage for day in recent)
         silences = [
             {'band': 'WORKING ROUND IT', 'route': route(path), 'days': 3}
@@ -187,15 +241,33 @@ class WebLogAnalysis:
             if coverage_ok and len(days) >= 5 and all(day not in days for day in recent)
         ]
         summed = sum(self.coverage.values())
+        bot_spikes = []
+        for cc, counts in self.country_bots.items():
+            total_cc = sum(counts.values())
+            bots_cc = counts['bot']
+            if total_cc >= 25 and bots_cc / total_cc >= 0.5:
+                bot_spikes.append({'country': cc, 'bot_requests': bots_cc, 'total_requests': total_cc})
+        bot_spikes.sort(key=lambda r: r['bot_requests'], reverse=True)
         return {
             'site': self.site if identify else 'Selected site',
             'coverage': {'from': self.first, 'through': self.last, 'days': len(self.coverage),
                          'unparsed': dict(self.unparsed)},
             'silences': silences[:limit],
-            'traffic': {'requests': summed, 'requests_by_user_agent': dict(self.visitors),
-                        'top_pages': ranked(self.pages, route),
-                        'top_referrers': ranked(self.referrers, lambda host: host if identify else
-                                                labels.setdefault(host, f'Referrer {len(labels) + 1}'))},
+            'traffic': {
+                'requests': summed,
+                'human_page_views': self.human_page_views,
+                'visits_estimate': self._estimate_visits(),
+                'unique_visitors_estimate': len(self._visitor_times),
+                'fleet_requests': sum(self.fleet_requests.values()),
+                'requests_by_user_agent': dict(self.visitors),
+                'top_pages': ranked(self.pages, route),
+                'top_fleet_endpoints': ranked(self.fleet_requests, route),
+                'top_referrers': ranked(self.referrers, lambda host: host if identify else
+                                        labels.setdefault(host, f'Referrer {len(labels) + 1}')),
+                'top_countries': [{'name': k, 'requests': v} for k, v in self.countries.most_common(limit)],
+                'top_bot_agents': [{'name': k, 'requests': v} for k, v in self.bot_agents.most_common(limit)],
+                'bot_spikes': bot_spikes[:limit],
+            },
             'http_errors': {
                 f'{group}xx': {'count': self.errors[group],
                                'rate_percent': round(100 * self.errors[group] / max(summed, 1), 2),
