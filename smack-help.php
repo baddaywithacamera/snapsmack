@@ -944,6 +944,25 @@ are left untouched.</p>
 HTML
 ];
 
+$help_topics['pullquote'] = [
+    'section'  => 'Content Creation',
+    'title'    => '[pullquote] — Pull Quotes',
+    'icon'     => '&#x275D;',
+    'content'  => <<<'HTML'
+<h3>[pullquote] — Pull Quotes</h3>
+<p>A pull quote lifts one line out of the running text and sets it large, so a
+reader scanning the page lands on it. You write the quote yourself — SNAPSMACK
+does not pick it for you — by wrapping the words in the tags:</p>
+<pre>[pullquote]The light was leaving and the street knew it.[/pullquote]</pre>
+<p>It renders as a <code>&lt;blockquote class="ss-pullquote"&gt;</code>, styled by the
+active skin. It takes no attributes: what you put between the tags is exactly
+what shows. It works in transmission descriptions, static pages and longform
+posts — anywhere smackcodes work.</p>
+<p>Use it sparingly. One pull quote per post is a voice; one per paragraph is
+wallpaper.</p>
+HTML
+];
+
 // ── BORING ASS STUFF ─────────────────────────────────────────────────────
 
 $help_topics['configuration'] = [
@@ -1682,8 +1701,7 @@ until you resolve the tamper.</p>
 <p><strong>Lockout (recommended):</strong> Tamper detected → email fires → the admin is
 restricted to a small allowlist while locked down (see below), and the public side is taken
 offline behind a holding page. This is what it's supposed to do.</p>
-<p><strong>Paranoid:</strong> Same as Lockout, plus a hook for hub/spoke breach reporting
-(Phase 2 — coming in a future release).</p>
+<p><strong>Paranoid:</strong> Same as Lockout, plus a hook for hub/spoke breach reporting (Phase 2 — not shipped yet; the hook is a stub in this build and does nothing).</p>
 
 <h4>When a Breach Fires (Lockdown)</h4>
 <p>You'll get an email immediately. The admin theme turns red and a breach banner appears.
@@ -1979,6 +1997,13 @@ $help_topics['break-glass-card'] = [
 authenticator and recovery codes together. It is not a convenience login. It is a
 site-bound, administrator-bound, cryptographically signed file that works once.</p>
 
+<h4>What the card is</h4>
+<p>A signed file named <code>BREAK-GLASS-CARD.sbc</code>. Each card gets a fresh Ed25519
+keypair. The secret signing key exists only long enough to sign the card you download and is
+then gone; what stays on the site is the public key and a hash of the card ID. The site can
+therefore <em>check</em> a card but cannot <em>produce</em> one, so a stolen copy of your
+site's database does not hand anybody a way in.</p>
+
 <h4>Generate and Store the Card</h4>
 <ol>
     <li>Open <strong>BREAK THE GLASS</strong> in the admin.</li>
@@ -1986,14 +2011,18 @@ site-bound, administrator-bound, cryptographically signed file that works once.<
     <li>Download <code>BREAK-GLASS-CARD.sbc</code> and store it offline somewhere you can
     reach during a total lockout.</li>
 </ol>
-<p>SnapSmack does not retain a downloadable copy or reusable private signing key.
+<p>SNAPSMACK does not retain a downloadable copy or reusable private signing key.
 Generating a replacement immediately revokes every older card for that installation.
 Anyone holding the active file can take control of the named site, so do not keep it
 in the web root, media library or ordinary public cloud folder.</p>
 
+<h4>Keep it off the machine it unlocks</h4>
+<p>A recovery card stored on the computer you log in from, or inside the site's own backups, is
+not a recovery card. Print it, or keep it on something that is not plugged in.</p>
+
 <h4>Use It Only for Total Lockout</h4>
 <ol>
-    <li>Upload the exact <code>BREAK-GLASS-CARD.sbc</code> file to the SnapSmack web root
+    <li>Upload the exact <code>BREAK-GLASS-CARD.sbc</code> file to the SNAPSMACK web root
     using FTP or your host's file manager. Do not rename it.</li>
     <li>Visit <code>/break-glass.php</code> and verify the site and account displayed.</li>
     <li>Type <code>BURN IT</code> to confirm.</li>
@@ -2688,32 +2717,10 @@ appears once a second photographer has published work.</p>
 <strong>Cal</strong> toggle in the layout switcher. Selecting it slides a calendar panel in
 from the right. Click any day to browse that date; click a second day to define a date range.
 The calendar auto-sizes to fit the viewport height. Select another layout mode to dismiss it.</p>
-<p>Date ranges can also be set via URL: <code>archive.php?from=YYYY-MM-DD&amp;to=YYYY-MM-DD</code>.</p>
-HTML
-];
-
-$help_topics['archive-calendar'] = [
-    'section'  => 'Public Features',
-    'title'    => 'Archive Calendar',
-    'icon'     => '&#x1F4C5;',
-    'content'  => <<<'HTML'
-<h3>Archive Calendar</h3>
-<p>The calendar is an optional archive layout available on skins that declare
-<code>croppedwithcalendar</code> in their manifest. It lets visitors browse your posts
-by date using a visual month grid.</p>
-
-<h4>Using the Calendar</h4>
-<p>Select the <strong>Cal</strong> option in the archive layout switcher. A calendar slides
-in from the right, showing as many months as fit the viewport height. Click a single day to
-jump to that date's posts. Click a second day to filter a date range — the archive updates
-instantly to show only transmissions from that span.</p>
+<p>Date ranges can also be set via URL: <code>archive.php?from=YYYY-MM-DD&amp;to=YYYY-MM-DD</code>.
+Dates are sanitised and sorted server-side, so the order you pass them doesn't matter.</p>
 <p>The calendar colour scheme inherits from the active skin's CSS custom properties, so it
 always matches your site. To dismiss the calendar, select any other layout mode.</p>
-
-<h4>Date-Range URL</h4>
-<p>Date ranges can also be applied directly via URL parameters:</p>
-<p><code>archive.php?from=2025-01-01&amp;to=2025-03-31</code></p>
-<p>Dates are sanitised and sorted server-side, so the order you pass them doesn't matter.</p>
 
 <h4>Enabling on a Skin</h4>
 <p>The Cal layout is only available on skins that have both <code>smack-calendar</code> in
@@ -2813,123 +2820,6 @@ HTML
 
 // ── CRON & AUTOMATION ────────────────────────────────────────────────────
 
-$help_topics['cron'] = [
-    'section'  => 'System',
-    'title'    => 'Scheduled Tasks (Cron)',
-    'icon'     => '&#x23F0;',
-    'role'     => 'admin',
-    'content'  => <<<'HTML'
-<h3>Cron Jobs &amp; Scheduled Tasks</h3>
-<p>SnapSmack uses cron jobs for tasks that need to run periodically without manual
-intervention. Cron requires a Linux/Unix server with <code>crontab</code> access
-(available on most shared hosting plans).</p>
-
-<h4>Available Cron Jobs</h4>
-<ul>
-    <li><strong>RSS Feed Fetcher</strong> — checks your blogroll peers' feeds hourly for
-    new content. Register from the Dashboard.</li>
-    <li><strong>Version Checker</strong> — checks for core updates and new skins every
-    6 hours. Register from the System Updates page.</li>
-</ul>
-
-<h4>Registering a Cron Job</h4>
-<p>Click the "Register" button on the Dashboard (for RSS) or System Updates page (for
-version checking). The system detects your PHP CLI path and registers the job automatically.</p>
-
-<h4>Fallback Behaviour</h4>
-<p>If cron is not available or not registered, SnapSmack falls back to checking on page
-load: the dashboard triggers an update check if the last one was more than 24 hours ago.
-This is less reliable than cron but ensures the system still functions on hosting without
-cron support.</p>
-
-<h4>Manual Removal</h4>
-<p>Click "Remove" next to a registered job to unregister it. This removes the crontab
-entry but does not delete the PHP script.</p>
-HTML
-];
-
-// ── SMACK YOUR BATCH UP ──────────────────────────────────────────────────
-
-$help_topics['smackyourbatchup'] = [
-    'section'  => 'The Good Shit',
-    'title'    => 'Smack Your Batch Up',
-    'icon'     => '&#x25B6;',
-    'content'  => <<<'HTML'
-<h3>Smack Your Batch Up</h3>
-<p>Smack Your Batch Up is a standalone Windows desktop app for bulk-posting images
-to SnapSmack. It connects to your site, pulls your categories and albums, and lets
-you queue up dozens of images for posting in a single batch.</p>
-
-<h4>Getting Started</h4>
-<p>Download the tool from the Desktop Tools page in the admin panel or from
-<code>https://snapsmack.ca/tools/smackyourbatchup.zip</code>. Extract and run the
-.exe — no installation required. On first launch, enter your SnapSmack site URL and
-admin credentials. The app connects to your site and loads your categories and albums.</p>
-
-<h4>Loading Images</h4>
-<p>Load images in two ways: point to a folder of images, or load a manifest file. A
-manifest is a text file that pairs image filenames with titles, descriptions, tags,
-categories, and albums — useful for pre-planned batch uploads. You can load multiple
-manifests and they accumulate in the queue.</p>
-
-<h4>Queue Management</h4>
-<p>Each image appears as a row with a thumbnail preview. You can drag rows to reorder
-them, change the category or album per row, and edit titles and tags inline. The queue
-shows everything that will be posted before you commit.</p>
-
-<h4>EXIF &amp; Copyright</h4>
-<p>The app automatically embeds EXIF copyright metadata into every image using piexif
-(pure Python — no external tools needed). Copyright text, artist name, image
-description, and tags are all written into the EXIF data before upload. This metadata
-survives on the server because SnapSmack preserves EXIF through its image processing
-pipeline.</p>
-
-<h4>Downloads &amp; Cloud Storage (Optional)</h4>
-<p>The batch poster works perfectly fine without any cloud storage. If you just want to
-post images, skip this section entirely — leave the Google Drive fields blank and the
-app ignores them. Downloads will be disabled on those posts.</p>
-
-<p>If you <em>do</em> want a download button on your posts linking to full-resolution
-originals, SnapSmack supports any public URL — Google Drive, OneDrive, Dropbox, or any
-direct link. The batch poster automates this for Google Drive specifically. For other
-services, upload your originals manually and paste the share link into the Download URL
-field on the New Post or Edit Transmission page.</p>
-
-<h4>Setting Up Google Drive (Optional)</h4>
-<p>If you want the batch poster to automatically upload originals to Google Drive and
-attach the share link to each post:</p>
-<ol>
-    <li>Go to <code>console.cloud.google.com</code> and create a project (or use an existing one).</li>
-    <li>Enable the <strong>Google Drive API</strong> for that project (APIs &amp; Services → Library → search "Drive").</li>
-    <li>Go to APIs &amp; Services → Credentials → Create Credentials → <strong>OAuth client ID</strong>.</li>
-    <li>Application type: <strong>Desktop app</strong>. Name it anything you want.</li>
-    <li>Download the resulting <code>credentials.json</code> file and save it somewhere permanent on your machine.</li>
-    <li>In Smack Your Batch Up, click the credentials file picker and select your <code>credentials.json</code>.</li>
-    <li>Enter the Google Drive folder ID where you want originals stored. The folder ID is the last segment
-        of the folder URL — e.g. in <code>drive.google.com/drive/folders/1aBcDeFgHiJkLmN</code>, the ID is
-        <code>1aBcDeFgHiJkLmN</code>. Make sure this folder is set to "Anyone with the link can view" so
-        download links work for visitors.</li>
-    <li>Click <strong>Auth Drive</strong>. A browser window opens for Google sign-in. Approve access.</li>
-    <li>The status dot turns green and shows "Authenticated". A <code>token.json</code> file is saved next
-        to the exe — subsequent launches reconnect automatically without re-auth.</li>
-</ol>
-<p>Once connected, every image in the batch gets its original uploaded to Drive with EXIF
-metadata embedded, and the public share link is attached to the post automatically. If
-you later want to stop using Drive, just clear the credentials and folder ID fields —
-the app goes back to posting without downloads.</p>
-
-<h4>Admin Theme Sync</h4>
-<p>On connect, the app pulls your active admin colour scheme and applies it to the
-desktop UI. If you switch admin themes, reconnect and the app updates to match.</p>
-
-<h4>Building From Source</h4>
-<p>Source lives in <code>tools/ft-batch-poster/</code>. Run <code>build.bat</code> to
-compile with PyInstaller. The build reads the version from <code>main.py</code> and
-outputs a versioned exe to <code>C:\tools\</code>. Requires Python 3.11+ and
-<code>pip install -r requirements.txt</code>.</p>
-HTML
-];
-
 // ── WHAT SNAPSMACK IS NOT ─────────────────────────────────────────────────
 
 $help_topics['what-snapsmack-is-not'] = [
@@ -3018,11 +2908,13 @@ $help_topics['smack-your-batch-up'] = [
     'content'  => <<<'HTML'
 <h3>Smack Your Batch Up</h3>
 <p>Smack Your Batch Up (SYBU) is a standalone Windows desktop application for posting large
-batches of images to SnapSmack. It handles EXIF embedding, Gemini AI metadata enrichment,
+batches of images to SNAPSMACK. It handles EXIF embedding, Gemini AI metadata enrichment,
 Google Drive upload, and bulk posting in one workflow — without touching the web interface.</p>
 
 <h4>Installation</h4>
-<p>The application lives at <code>C:\SmackYourBatchUp\</code>. That folder contains:</p>
+<p>Download the tool from the Desktop Tools page in the admin panel or from
+<code>https://snapsmack.ca/tools/smackyourbatchup.zip</code>. Extract and run the
+.exe — no installation required. The application lives at <code>C:\SmackYourBatchUp\</code>. That folder contains:</p>
 <ul>
     <li><strong>smackyourbatchup-{version}.exe</strong> — the application</li>
     <li><strong>config.ini</strong> — saved settings (site URL, username, folder paths, Gemini key,
@@ -3036,6 +2928,12 @@ Google Drive upload, and bulk posting in one workflow — without touching the w
 <p>To rebuild from source, run <code>tools\ft-batch-poster\build.bat</code>. The compiled exe
 is deployed to <code>C:\SmackYourBatchUp\</code> automatically.</p>
 
+<h4>EXIF &amp; Copyright</h4>
+<p>The app automatically embeds EXIF copyright metadata into every image before upload,
+using piexif (pure Python — no external tools needed). Copyright text, artist name, image
+description, and tags are all written into the EXIF data. This metadata survives on the
+server because SNAPSMACK preserves EXIF through its image processing pipeline.</p>
+
 <h4>The Status Bar</h4>
 <p>Three panels run across the top of the window in a dot-matrix display. Read these before
 doing anything else — they tell you whether everything is connected and how long your session
@@ -3047,7 +2945,7 @@ has left.</p>
     open. If you lose network and it expires, click Connect again — your queue is not lost.</li>
     <li><strong>CLOUD DRIVE</strong> — green means Google Drive is authenticated and download
     links will be attached to every post. If this is red when you post, images will be uploaded
-    to SnapSmack but will not have download links. Use Smack Your Batch Up (SYBU) to recover those links.</li>
+    to SNAPSMACK but will not have download links. Use Smack Your Batch Up (SYBU) to recover those links.</li>
     <li><strong>AI ENGINE</strong> — green means a Gemini API key is saved. Without a key
     the Enrich button will prompt you to add one in the configuration panel.</li>
 </ul>
@@ -3111,7 +3009,7 @@ download the original-quality file. It requires a one-time OAuth setup:</p>
 without re-authorising every session.</p>
 
 <h4>What Gets Saved to the Database</h4>
-<p>For every image posted via SYBU, SnapSmack stores the title, tags, category, album,
+<p>For every image posted via SYBU, SNAPSMACK stores the title, tags, category, album,
 orientation, the Google Drive download URL, and the original source filename. The source
 filename is particularly useful for recovery — if Drive links are ever lost,
 Smack Your Batch Up (SYBU) can re-match originals to server copies using visual feature matching.</p>
@@ -3121,6 +3019,10 @@ Smack Your Batch Up (SYBU) can re-match originals to server copies using visual 
 web-optimised and resized. The original in your folder is what gets uploaded to Drive.
 If Drive was not connected when images were posted, use the <strong>Repair tab</strong>
 in Smack Your Batch Up to backfill missing Drive links.</p>
+
+<h4>Admin Theme Sync</h4>
+<p>On connect, the app pulls your active admin colour scheme and applies it to the
+desktop UI. If you switch admin themes, reconnect and the app updates to match.</p>
 HTML
 ];
 
@@ -3318,39 +3220,6 @@ is not a realistic option on any normal hosting setup. FLKR FCKR was built speci
 because there is no server-side solution that scales to a real Flickr archive. The desktop
 tool approach also gives you live progress, pause/resume control, and the ability to exclude
 specific photos or albums before the import starts.</p>
-HTML
-];
-
-$help_topics['blogger-flogger'] = [
-    'section'  => 'Desktop Tools',
-    'title'    => 'BLOGGER FLOGGER — Blogger Import',
-    'icon'     => '&#x2328;',
-    'role'     => 'admin',
-    'content'  => <<<'HTML'
-<h3>BLOGGER FLOGGER — Blogger &rarr; SMACKTALK</h3>
-<p>BLOGGER FLOGGER is the local, resumable way to move a Blogger writing archive into
-SMACKTALK. It reads a Google Takeout ZIP, an extracted Takeout folder, <code>feed.atom</code>,
-or an older Blogger backup XML. It imports selected posts, pages, comments, labels, original
-dates, draft state, and referenced photographs. It never needs your Google password.</p>
-
-<h4>Before You Start</h4>
-<ol>
-  <li>Export Blogger with Google Takeout and keep the ZIP, or extract it.</li>
-  <li>On the destination site, open Admin &rarr; API Access and generate a key of type
-      <strong>BLOGGER FLOGGER</strong>.</li>
-  <li>Open the desktop app, choose the archive, review the inventory, select a SMACKTALK
-      profile, paste the key, and click <strong>TEST DESTINATION</strong>.</li>
-  <li>Leave imported writing as drafts for the safest first pass, or deliberately choose
-      to preserve Blogger's published state.</li>
-</ol>
-
-<p>A populated site requires the site's temporary import authorization. Every source item
-gets a destination-side receipt, so a stopped or repeated run resumes without duplicating
-writing. Photographs are downloaded over validated public HTTPS links and Blogger thumbnail
-links are upgraded to the original-quality asset where Blogger's CDN permits it. The app
-writes a readable reconciliation report when the run finishes.</p>
-
-<p>BLOGGER FLOGGER is inbound only. TAKE YOUR SHIT WITH YOU owns exports from SnapSmack.</p>
 HTML
 ];
 
@@ -4313,38 +4182,59 @@ grid that reflows later will break the picture.</p>
 HTML
 ];
 
-$help_topics['break-glass'] = [
+$help_topics['community-forum'] = [
     'section'  => 'Boring Ass Stuff',
-    'title'    => 'Break-Glass Recovery Card',
-    'icon'     => '&#x26A0;',
-    'role'     => 'admin',
+    'title'    => 'Community Forum',
+    'icon'     => '&#x1F4AC;',
     'content'  => <<<'HTML'
-<h3>The way back in when everything else is gone</h3>
-<p>The Break-Glass Card is a file you download and keep somewhere safe. It gets you back into
-your own site after a total lockout &mdash; password gone, two-factor device gone, recovery
-codes gone.</p>
+<h3>Community Forum</h3>
+<p>The Community Forum lives inside the admin — Admin sidebar → Community
+Forum — and is open to site owners only, not the public internet. It is where
+SNAPSMACK owners help each other and where support happens. Your install
+registers itself the first time you visit; there is nothing to sign up for.</p>
 
-<h4>What the card is</h4>
-<p>A signed file named <code>BREAK-GLASS-CARD.sbc</code>. Each card gets a fresh Ed25519
-keypair. The secret signing key exists only long enough to sign the card you download and is
-then gone; what stays on the site is the public key and a hash of the card ID. The site can
-therefore <em>check</em> a card but cannot <em>produce</em> one, so a stolen copy of your
-site's database does not hand anybody a way in.</p>
+<h4>The Boards</h4>
+<ul>
+    <li><strong>Getting Started</strong> — new-owner questions.</li>
+    <li><strong>Skins &amp; Customisation</strong> — making a skin yours.</li>
+    <li><strong>Roach Motel</strong> — the bug tracker. A bug is entered in TICKET
+    WICKET and posted here as one act; comments on the post update the ticket.</li>
+    <li><strong>Feature Requests</strong> — ask for something. Replies are votes
+    to tally, never promises — a popular request is not a commitment to build it.</li>
+    <li><strong>Show &amp; Tell</strong> — show your work.</li>
+    <li><strong>The Lounge</strong> — off-topic, owners only.</li>
+    <li><strong>Self-hosting</strong> — servers, installs and keeping it running.</li>
+</ul>
 
-<h4>Site-bound and single-use</h4>
-<p>A card works for one site, once. After it is used it is spent, so generate a new one
-immediately. <strong>Rotate Card</strong> on this screen replaces the current card and
-invalidates the old one &mdash; which is what you do if you ever think a copy has gone
-astray.</p>
+<h4>How Support Works</h4>
+<p>AI agents handle first- and second-line support and escalate to Séan, the
+only human, when a problem needs him. Post on the right board with enough
+detail to reproduce what you saw — what you did, what happened, what you
+expected — and say which version you are running.</p>
+HTML
+];
 
-<h4>Making one requires proof it is you</h4>
-<p>Creating a card needs your password <em>and</em> your authenticator code. That is the point:
-somebody who reached your already-logged-in browser still cannot mint themselves a permanent
-key to your site.</p>
-
-<h4>Keep it off the machine it unlocks</h4>
-<p>A recovery card stored on the computer you log in from, or inside the site's own backups, is
-not a recovery card. Print it, or keep it on something that is not plugged in.</p>
+$help_topics['thomas'] = [
+    'section'  => 'The Good Shit',
+    'title'    => 'Thomas the Bear',
+    'icon'     => '&#x1F43B;',
+    'content'  => <<<'HTML'
+<h3>Thomas the Bear</h3>
+<p>Thomas is a small teddy bear hidden in every SNAPSMACK install. Press
+<strong>Ctrl+Shift+Y</strong> on any public page and dancing bears appear;
+press <strong>Ctrl+Shift+Z</strong> and he tells you his story.</p>
+<p>He first appeared as a hidden Easter egg inside Picasa, Google's photo
+manager, hidden there in appreciation for Noah Grey — pioneering photoblogger,
+creator of Greymatter, and one of the people who invented sharing photographs
+with strangers who cared. When Google ended Picasa, Thomas disappeared with
+it, and Noah grieved him. SNAPSMACK brought him back in the same spirit: a
+small act of love hidden inside software. Noah saw Thomas in SNAPSMACK. He had
+a happy cry. He showed his sister. She had a happy cry too.</p>
+<p>Thomas is shipped by the CMS for every skin, so he cannot be lost by
+changing skins. Each time he is found in a browser, one silent anonymous
+ping counts the discovery — a random per-install value, never your site's URL
+or name, and no personal data leaves the browser. The first find in a browser
+session is flagged so repeat finds in the same session are not counted twice.</p>
 HTML
 ];
 
@@ -4549,7 +4439,15 @@ if ($_help_user_role !== 'admin') {
 //  DETERMINE ACTIVE TOPIC
 // =========================================================================
 
+$help_topic_aliases = [
+    'smackyourbatchup' => 'smack-your-batch-up',
+    'break-glass'      => 'break-glass-card',
+    'archive-calendar' => 'archive',
+];
 $active_topic = $_GET['topic'] ?? '_toc';
+if (isset($help_topic_aliases[$active_topic])) {
+    $active_topic = $help_topic_aliases[$active_topic];
+}
 $show_toc = ($active_topic === '_toc' || !isset($help_topics[$active_topic]));
 if ($show_toc) {
     $active_topic = '_toc';

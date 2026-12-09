@@ -1,0 +1,33 @@
+{
+    "skin_name": "ALFRED",
+    "topics": [
+        {
+            "title": "About This Skin",
+            "body": "Alfred is a SMACKTALK skin for photographers who write — a faithful recreation of Anders Norén's Hitchcock WordPress theme, named for Alfred Hitchcock. Dark navigation, Montserrat headings, Noto Serif body text, and a full-width header image. The writing shares the billing with the photographs."
+        },
+        {
+            "title": "Header Image",
+            "body": "The header is a full-width image, 100vh tall by default. Set the Header Background Image, its height, and its fit (cover by default). A custom logo can replace the site title, with a retina version for sharp screens, and the tagline can be shown or hidden."
+        },
+        {
+            "title": "Photo Border",
+            "body": "Single photos can carry a border: Photo Border Width in pixels (0 by default, meaning no border) and Photo Border Colour (dark grey #222222 by default)."
+        },
+        {
+            "title": "Landing Layout",
+            "body": "The landing page defaults to a square grid, three squares across. Change Landing Layout and Squares Across to suit how many photos you want in a row."
+        },
+        {
+            "title": "Accent Colour",
+            "body": "One accent colour (blue #1e73be by default) carries the links and highlights. Change it and the whole skin follows."
+        },
+        {
+            "title": "Post Content & Archive",
+            "body": "Post Content Width defaults to 800px and the archive shows 12 posts per page. Post titles in the archive are hidden by default — turn on Always Show Post Titles in Archive to show them."
+        },
+        {
+            "title": "Captions",
+            "body": "Captions sit under each photo in grey (#666666), 14px, italic, with 12px of space above, centred or aligned as set. Colour, size, style, gap, alignment and font are all adjustable."
+        }
+    ]
+}

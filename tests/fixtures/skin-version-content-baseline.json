@@ -13,8 +13,8 @@
             "manifest_css_sha256": "53759ac9939ee3eaf2b45aca9c121d761fd38a74b98c2315e0f7505cfbeac57d"
         },
         "alfred": {
-            "version": "0.7.40",
-            "files_sha256": "8d50002f4701f4e91214676704c559a388d73934e6ed5bb0bc7f432e76d7ea6d",
+            "version": "0.7.41",
+            "files_sha256": "8e201ed03624f401a104e211df54ce7d84bcab46e232dfb6e83a4cc7dacb93d8",
             "manifest_css_sha256": "a489fe436e864a1ca0aae93f6e4f7aa694358b00b82e89087e2f0ac42f7d4bf5"
         },
         "aurora": {
@@ -29,7 +29,7 @@
         },
         "comrade": {
             "version": "0.1.1",
-            "files_sha256": "0871ea01972cd6baa83ea6fd08a7b2f159159e30c0eda553b01c06f3b4b1e134",
+            "files_sha256": "27e8900f80453cceb047dfee0133dcd9d48b5c8fd5ddddc6c4ec9bb3ac40feee",
             "manifest_css_sha256": "fe29edd0b5299f9d5654ec30af67ea67f2954ce8f2a8e10420717def1aa02682"
         },
         "full-monty": {
@@ -143,8 +143,8 @@
             "manifest_css_sha256": "41641202478e045f1b0d07af8de887c11ca1747fb631a936e991caf6faacfcae"
         },
         "tilez": {
-            "version": "0.2.91",
-            "files_sha256": "0cfb6e2881525845e488533de6786d03ac2c226a9bc27ab3c2432ab03a60416f",
+            "version": "0.2.92",
+            "files_sha256": "fc80c7113ca7a7c406080b3ccf5f7f5737092ff711bc47bfa0692d33d49b69ec",
             "manifest_css_sha256": "b222d9c81b3fe2a386943e943f42de0fbb281a98977e6b63440c9bfaa105ddf4"
         },
         "true-grit": {
