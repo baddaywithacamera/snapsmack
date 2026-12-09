@@ -1,0 +1,59 @@
+SS-1876 NEGATIVE CONTROL: the same test with the six fixed files replaced by their bbf00db90 (pre-fix) versions, run inside release commit 2d7bd215ade5320fbece40dfb2306ff814edcb4c's tree
+Run 2026-12-09T16:19:34Z by Claude Code
+
+SS-1876: the private login address is never told to an anonymous visitor
+  real MariaDB, real php -S, whole responses searched
+
+  PASS  control: the database holds the chosen private address
+  PASS  control: the site was copied to a scratch web root
+  FAIL  an admin page with no session (/smack-admin.php) does not contain the address
+          saw: status 302, ADDRESS FOUND in the response
+  PASS  an admin page with no session (/smack-admin.php) answers without a PHP error
+  PASS  another admin page with no session (/smack-dashboard.php) does not contain the address
+  PASS  another admin page with no session (/smack-dashboard.php) answers without a PHP error
+  FAIL  the settings page with no session (/smack-settings.php) does not contain the address
+          saw: status 302, ADDRESS FOUND in the response
+  PASS  the settings page with no session (/smack-settings.php) answers without a PHP error
+  FAIL  the login-address page itself with no session (/smack-login-address.php) does not contain the address
+          saw: status 302, ADDRESS FOUND in the response
+  PASS  the login-address page itself with no session (/smack-login-address.php) answers without a PHP error
+  PASS  logout through the admin gate with no session (/smack-admin.php?logout=1) does not contain the address
+  PASS  logout through the admin gate with no session (/smack-admin.php?logout=1) answers without a PHP error
+  PASS  logout.php with no session (/logout.php) does not contain the address
+  PASS  logout.php with no session (/logout.php) answers without a PHP error
+  FAIL  the 2FA page with no pending login (/smack-2fa-verify.php) does not contain the address
+          saw: status 302, ADDRESS FOUND in the response
+  PASS  the 2FA page with no pending login (/smack-2fa-verify.php) answers without a PHP error
+  FAIL  the password-reset page (/password-reset.php) does not contain the address
+          saw: status 200, ADDRESS FOUND in the response
+  PASS  the password-reset page (/password-reset.php) answers without a PHP error
+  FAIL  a failed SSO (/sso.php?token=not-a-real-token) does not contain the address
+          saw: status 403, ADDRESS FOUND in the response
+  PASS  a failed SSO (/sso.php?token=not-a-real-token) answers without a PHP error
+  FAIL  the app doorway with no session (/app) does not contain the address
+          saw: status 302, ADDRESS FOUND in the response
+  PASS  the app doorway with no session (/app) answers without a PHP error
+  FAIL  the OAuth consent page with no session (/oauth/authorize?client_id=x&response_type=code&redirect_uri=x) does not contain the address
+          saw: status 302, ADDRESS FOUND in the response
+  PASS  the OAuth consent page with no session (/oauth/authorize?client_id=x&response_type=code&redirect_uri=x) answers without a PHP error
+  PASS  the old shared login address (/snap-in) does not contain the address
+  PASS  the old shared login address (/snap-in) answers without a PHP error
+  PASS  the old login file (/snap-in.php) does not contain the address
+  PASS  the old login file (/snap-in.php) answers without a PHP error
+  PASS  the break-glass page (/break-glass.php) does not contain the address
+  PASS  the break-glass page (/break-glass.php) answers without a PHP error
+  PASS  an ordinary missing page (/no-such-page-ss1876) does not contain the address
+  PASS  an ordinary missing page (/no-such-page-ss1876) answers without a PHP error
+  PASS  an admin XHR with no session gets 401 and no address
+  FAIL  an admin page with no session answers as a missing page (404), not a redirect
+          saw: status 302
+  FAIL  the 2FA page with no pending login answers as a missing page (404)
+          saw: status 302
+  FAIL  the app doorway says to sign in first (401), without naming the address
+          saw: status 302
+  PASS  control: the chosen private address serves the login page
+
+  Kept for inspection: C:\Users\neutr\AppData\Local\Temp\ss1876-37c0ea58
+
+FAIL (37 checks, 11 failed)
+exit=1

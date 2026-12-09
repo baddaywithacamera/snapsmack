@@ -1,0 +1,13 @@
+[
+  {
+    "ticket": "SS-1876",
+    "acceptance": "With a private login address chosen, a visitor who is not signed in never receives it: every admin page, both logouts, the 2FA page with no pending login, the password-reset page, a failed SSO, the app doorway, OAuth consent, the old /snap-in door and the break-glass page return no response (status line, headers or body) containing the address. Admin pages and the 2FA page answer as an ordinary missing page (404); the app doorway answers 401 'Sign in first' without the address; the chosen address itself still serves the login page. The same test against the pre-fix files finds the address on 8 paths.",
+    "site": "Disposable site built from the release tree: php -S 127.0.0.1 with a router copying the relevant .htaccess rules, and MariaDB 11.4.14 loaded with the canonical schema",
+    "room_message_id": "CW3qO8jftQLAIzCqj_yk5SDT",
+    "result": "pass",
+    "captures": [
+      "opaudits/evidence/1034D/ss1876-anonymous-responses-after-fix.txt",
+      "opaudits/evidence/1034D/ss1876-anonymous-responses-before-fix-control.txt"
+    ]
+  }
+]
