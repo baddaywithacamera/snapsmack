@@ -215,6 +215,18 @@ echo json_encode($_schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
                     "Want to own your shit? Here's your chance.",
                     'Photos without the pretense.',
                     'Spend your money on glass, not SaaS.',
+                    'Shoot hard. Share harder.',
+                    "It's time to lay your thang down.",
+                    "We won't make you stand on a street corner.",
+                    'Stop paying rent on your own art.',
+                    'Stop dancing for the feed.',
+                    'Point glass and chew bubblegum.',
+                    'Shoot the shit. Then share it.',
+                    'Want to meet the boss? Look in a mirror.',
+                    'Take your damn dignity back.',
+                    'You call the shots with your shots.',
+                    'Chase your intrigue, not the algorithm.',
+                    'Engagement photos, not bait.',
                 ];
                 ?>
                 <div class="tagline" data-ss-next-item-on-load="<?php echo htmlspecialchars(json_encode($_site_taglines), ENT_QUOTES, 'UTF-8'); ?>"><?php echo str_replace('blogging', '<em>blogging</em>', htmlspecialchars($_site_taglines[0], ENT_QUOTES, 'UTF-8')); ?></div>
