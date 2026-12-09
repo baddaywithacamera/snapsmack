@@ -14,16 +14,20 @@ import main as hub  # noqa: E402
 
 
 def main() -> None:
+    targets = dict(hub._tool_launch_paths())
+    targets["hub"] = os.path.join(hub._R, "hub", "SNAP HQ.exe")
     parser = argparse.ArgumentParser(
         description="Record an installed SNAP HQ tool in tool-builds/<slot>/installed.json."
     )
-    parser.add_argument("tool", choices=sorted(hub._tool_launch_paths()))
+    parser.add_argument("tool", choices=sorted(targets))
     parser.add_argument("--version", required=True, help="Tool version, e.g. 0.1.1")
     parser.add_argument("--commit", required=True, help="Full 40-char git commit SHA")
     parser.add_argument("--sha256", default=None, help="Optional expected 64-char executable SHA-256")
     args = parser.parse_args()
     try:
-        path = hub._pending_builds().record_installed(
+        from pending_builds import PendingBuilds
+        builds = PendingBuilds(hub._pending_builds().state_dir, targets)
+        path = builds.record_installed(
             args.tool, args.version, args.commit, sha256=args.sha256
         )
     except (OSError, ValueError) as exc:

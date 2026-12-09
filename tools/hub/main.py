@@ -27,7 +27,7 @@ from PIL import Image, ImageTk
 
 from pending_builds import PendingBuilds
 
-BUILD_VERSION = "0.7.57"
+BUILD_VERSION = "0.7.58"
 
 # Ã¢â€â‚¬Ã¢â€â‚¬ shared plumbing (C:\snapsmack\_shared at runtime, ../_shared in source) Ã¢â€â‚¬Ã¢â€â‚¬
 def _add_shared_to_path():
@@ -105,21 +105,28 @@ def _shared_root():
 # be listed exactly rather than globbed. _find_exe's wildcard-in-root refusal is kept
 # as defence in depth even though nothing globs now.
 _R = _shared_root()
-ROSTER = [
-    ("SNAP SLAPPER",        "photo manager and editor", [os.path.join(_R, "snap_slapper", "SNAP SLAPPER.exe")]),
-    ("SMACK YOUR BATCH UP", "batch poster",         [os.path.join(_R, "sybu", "sybu.exe")]),
-    ("GET YOUR SHIT SORTED", "offline sorter",      [os.path.join(_R, "gyss", "GET YOUR SHIT SORTED.exe")]),
-    ("COLD SNAP",           "offline poster",       [os.path.join(_R, "coldsnap", "coldsnap.exe")]),
-    ("SMACK UP YOUR BACKUP", "backup",              [os.path.join(_R, "suyb", "suyb.exe")]),
-    ("OH SNAP",             "skin designer",        [os.path.join(_R, "ohsnap", "oh-snap.exe")]),
-    ("SMACK YOUR MOUTH",    "comments: mod + reply", [os.path.join(_R, "smack-your-mouth", "smackmouth.exe")]),
-    ("SHOTS FIRED",         "schedule board",       [os.path.join(_R, "shots-fired", "shots-fired.exe")]),
-    ("CRONOMETER",          "fleet cron health",    [os.path.join(_R, "cronometer", "cronometer.exe")]),
-    ("INSTANT REPLAY",      "test-blog restore",    [os.path.join(_R, "instantreplay", "instantreplay.exe")]),
-    ("KEYS PLEASE",         "API key manager & audit", [os.path.join(_R, "keysplease", "keysplease.exe")]),
-    ("DRIVE BY",            "backup inventory & pruning", [os.path.join(_R, "driveby", "driveby.exe")]),
-    ("TRAFFIC COP",         "web & tool logs",      [os.path.join(_R, "traffic-cop", "traffic-cop.exe")]),
+LAUNCH_SECTIONS = [
+    ("MAKE", [
+        ("SNAP SLAPPER",        "photo manager and editor", [os.path.join(_R, "snap_slapper", "SNAP SLAPPER.exe")]),
+        ("COLD SNAP",           "offline poster",           [os.path.join(_R, "coldsnap", "coldsnap.exe")]),
+        ("OH SNAP",             "skin designer",            [os.path.join(_R, "ohsnap", "oh-snap.exe")]),
+    ]),
+    ("PUBLISH & SORT", [
+        ("SMACK YOUR BATCH UP", "batch poster",             [os.path.join(_R, "sybu", "sybu.exe")]),
+        ("GET YOUR SHIT SORTED","offline sorter",           [os.path.join(_R, "gyss", "GET YOUR SHIT SORTED.exe")]),
+        ("SHOTS FIRED",         "schedule board",           [os.path.join(_R, "shots-fired", "shots-fired.exe")]),
+        ("SMACK YOUR MOUTH",    "comments: mod + reply",    [os.path.join(_R, "smack-your-mouth", "smackmouth.exe")]),
+    ]),
+    ("KEEP", [
+        ("SMACK UP YOUR BACKUP","backup",                   [os.path.join(_R, "suyb", "suyb.exe")]),
+        ("CRONOMETER",          "fleet cron health",        [os.path.join(_R, "cronometer", "cronometer.exe")]),
+        ("INSTANT REPLAY",      "test-blog restore",        [os.path.join(_R, "instantreplay", "instantreplay.exe")]),
+        ("KEYS PLEASE",         "API key manager & audit",  [os.path.join(_R, "keysplease", "keysplease.exe")]),
+        ("DRIVE BY",            "backup inventory & pruning",[os.path.join(_R, "driveby", "driveby.exe")]),
+        ("TRAFFIC COP",         "web & tool logs",          [os.path.join(_R, "traffic-cop", "traffic-cop.exe")]),
+    ]),
 ]
+ROSTER = [row for _title, rows in LAUNCH_SECTIONS for row in rows]
 
 MIGRATION_ROSTER = [
     ("SMACKPRESS", "WordPress → SMACKTALK", [os.path.join(_R, "smackpress", "SmackPress.exe")]),
