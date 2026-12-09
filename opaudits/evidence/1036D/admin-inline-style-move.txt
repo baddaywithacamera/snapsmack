@@ -1,0 +1,34 @@
+0.7.1036D admin inline-style quota: 58 static style attributes moved to
+assets/css/admin-theme-geometry-master.css (smack-skin.php 9, smack-settings.php 12,
+smack-fediverse-portal.php 16, smack-collections.php 10, smack-schema.php 11). Measured 2026-12-09 ~21:30Z.
+
+Method: tools/browser-tests/admin-pixel-fixture.py (Apache + MariaDB, fresh database) run with --candidate from the
+unchanged tree and from the moved tree; for the measurement only, the gate's page list was these five pages and the
+gate dumped getComputedStyle for EVERY element in <body> (not only .main), ignoring the new <page>-sNN class names.
+Those edits were reverted.
+
+A first pass moved 70; the whole-page comparison showed two pop-up dialogs (the skin preview dialog and the
+spending-cap dialog on Configuration) sit outside .main, where the .main-scoped rules do not reach. Their 12
+styles were restored inline from git, line for line, and their rules removed.
+
+Result:
+skin          1920 elements 1049/1049 computed-style differences 0 pixel difference (1250, 390, 1558, 403)
+skin          1366 elements 1049/1049 computed-style differences 0 pixel difference (262, 411, 570, 424)
+skin           768 elements 1049/1049 computed-style differences 1 pixel difference ('size', (768, 5966), (768, 5945))
+settings      1920 elements 997/997 computed-style differences 0 pixel difference None
+settings      1366 elements 997/997 computed-style differences 0 pixel difference None
+settings       768 elements 997/997 computed-style differences 0 pixel difference None
+fedportal     1920 elements 270/270 computed-style differences 0 pixel difference None
+fedportal     1366 elements 270/270 computed-style differences 0 pixel difference None
+fedportal      768 elements 270/270 computed-style differences 0 pixel difference None
+collections   1920 elements 197/197 computed-style differences 0 pixel difference None
+collections   1366 elements 197/197 computed-style differences 0 pixel difference None
+collections    768 elements 197/197 computed-style differences 0 pixel difference None
+schema        1920 elements 175/175 computed-style differences 0 pixel difference None
+schema        1366 elements 175/175 computed-style differences 0 pixel difference None
+schema         768 elements 175/175 computed-style differences 0 pixel difference None
+
+skin: the pixel strip and the 768 height difference are a PHP 8.5 curl_close() deprecation notice printed on the
+page (core/asset-sync.php:261, SS-1203), which contains each fixture's random temp-folder name; different name
+lengths wrap differently. Every element's computed style is identical at 1920 and 1366; at 768 the one difference
+is the height of .main, from that wrap.

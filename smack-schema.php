@@ -472,7 +472,7 @@ require 'core/sidebar.php';
 <div class="schema-wrap">
 
 <h2 class="page-heading">Database Schema</h2>
-<p style="font-size:0.85rem; opacity:0.6; margin-bottom:24px; max-width:640px;">
+<p class="schema-s01">
     Diffs the live database against
     <code>database/schema/snapsmack_canonical.sql</code>.
     Missing tables are created in full. Missing columns are added with
@@ -527,7 +527,7 @@ require 'core/sidebar.php';
 <h3 class="section-label">
     PHP Reference Audit
 </h3>
-<p style="font-size:0.82rem; opacity:0.5; margin-bottom:14px; max-width:600px;">
+<p class="schema-s02">
     Tables referenced in PHP source that are absent from the canonical schema.
     Any gap here would cause the SC release packager to abort the build.
 </p>
@@ -544,12 +544,12 @@ require 'core/sidebar.php';
 </div>
 <?php if (!empty($php_audit_missing)): ?>
 <div class="schema-table mb-24">
-    <div class="schema-cols" style="padding:14px 18px;">
+    <div class="schema-cols schema-s03">
         <?php foreach ($php_audit_missing as $t): ?>
         <span class="schema-col schema-col--missing"><?php echo htmlspecialchars($t); ?></span>
         <?php endforeach; ?>
     </div>
-    <div style="padding:10px 18px 14px; font-size:0.78rem; opacity:0.55; border-top:1px solid rgba(255,255,255,0.05);">
+    <div class="schema-s04">
         Fix: add each table to <code>database/schema/snapsmack_canonical.sql</code>
         and create a <code>migrations/migrate-*.sql</code> with IF NOT EXISTS DDL.
     </div>
@@ -566,7 +566,7 @@ $drift_total  = count($drift_tables) + $drift_col_n;
 <h3 class="section-label">
     Schema Drift — Debris Not in Canonical
 </h3>
-<p style="font-size:0.82rem; opacity:0.5; margin-bottom:14px; max-width:640px;">
+<p class="schema-s05">
     The sync only ever ADDs and corrects what canonical requires — it never removes.
     This is the reverse view: tables and columns present in the live database but
     absent from canonical (leftovers from dropped features or old migrations).
@@ -580,7 +580,7 @@ $drift_total  = count($drift_tables) + $drift_col_n;
         <?php
         foreach ($prune_results['dropped_tables']  as $t) echo '<div class="schema-log-ok">✓ dropped table `' . htmlspecialchars($t) . '`</div>';
         foreach ($prune_results['dropped_columns'] as $c) echo '<div class="schema-log-ok">✓ dropped column `' . htmlspecialchars($c) . '`</div>';
-        foreach ($prune_results['skipped']         as $s) echo '<div class="schema-log-ok" style="opacity:.55;">– skipped ' . htmlspecialchars($s) . '</div>';
+        foreach ($prune_results['skipped']         as $s) echo '<div class="schema-log-ok schema-s06">– skipped ' . htmlspecialchars($s) . '</div>';
         foreach ($prune_results['errors']          as $e) echo '<div class="schema-log-err">✗ ' . htmlspecialchars($e) . '</div>';
         if (empty($prune_results['dropped_tables']) && empty($prune_results['dropped_columns'])
             && empty($prune_results['skipped']) && empty($prune_results['errors'])) {
@@ -630,7 +630,7 @@ $drift_total  = count($drift_tables) + $drift_col_n;
     <?php endforeach; ?>
 
     <div class="schema-apply-bar">
-        <div class="schema-apply-note" style="color:var(--danger, #e45735);">
+        <div class="schema-apply-note schema-s07">
             Pruning permanently DROPs the items above — irreversible, so back up first.
             Requires your password and 2FA.
         </div>
@@ -640,14 +640,14 @@ $drift_total  = count($drift_tables) + $drift_col_n;
             <?php if (function_exists('csrf_field')) csrf_field(); ?>
             <input type="hidden" name="prune_schema" value="1">
             <input type="password" name="reauth_password" placeholder="Password"
-                   autocomplete="current-password" required style="padding:7px 10px;">
+                   autocomplete="current-password" required class="schema-s08">
             <input type="text" name="reauth_totp" placeholder="2FA code" inputmode="numeric"
-                   autocomplete="one-time-code" maxlength="10" required style="padding:7px 10px; width:110px;">
+                   autocomplete="one-time-code" maxlength="10" required class="schema-s09">
             <button type="submit" class="btn-smack btn-danger">Prune Debris</button>
         </form>
     </div>
     <?php if ($prune_error): ?>
-    <div class="schema-log schema-log-err" style="border-top:1px solid var(--admin-border,#333);">
+    <div class="schema-log schema-log-err schema-s10">
         ✗ <?php echo htmlspecialchars($prune_error); ?>
     </div>
     <?php endif; ?>
@@ -720,7 +720,7 @@ $drift_total  = count($drift_tables) + $drift_col_n;
 
 <!-- Apply button -->
 <?php if ($total_missing > 0): ?>
-<div class="schema-apply-bar" style="margin-top:24px; background:var(--admin-box-bg,#1a1a1a); border:1px solid var(--admin-border,#333); border-radius:6px;">
+<div class="schema-apply-bar schema-s11">
     <div class="schema-apply-note">
         Highlighted columns and tables will be created. No existing data will be modified.
     </div>
