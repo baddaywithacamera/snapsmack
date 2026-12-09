@@ -11,6 +11,12 @@
 # SnapSmack Changelog
 ## Unreleased
 
+## 0.7.1036D — opened
+
+- The Other Side swaps every category, album and site-name label it prints for the site's clean names: post-card categories, the single-post badge, the "Posted in" links, previous/next titles and the footer site name. STANLEY 0.7.16 carries the skin part through the skin registry.
+- SNAP SLAPPER 0.7.65: Nano Banana 3 is the default Gemini image model.
+- Move 58 admin style attributes on five pages into the admin geometry CSS.
+
 ## 0.7.1035D — opened
 
 - The Other Side box remembers a crossing until the visitor types OLIVIA, when they allow preferences, and shows the label the skin gives it.
