@@ -574,7 +574,8 @@ class EditorWindow(QMainWindow):
         self.doc = None
         self._restricted = False
         self.rows = {}
-        self.active_target = "base"   # "base" or a layer id
+        self.active_target = "base"  # the selected row
+        self.adjustment_target = "base"  # explicitly opened photo or adjustment controls
         self.setWindowTitle("")
         self.resize(1280, 820)
 
@@ -1148,9 +1149,8 @@ class EditorWindow(QMainWindow):
         # Keyboard shortcuts. Modifier combos only (never bare letters) so they
         # can't fire while someone is typing in a text layer or a dialog. Open,
         # Undo, Redo, Export (save) and Help already carry the standard sequences.
-        self.act_invert_layer = QAction("Invert selected layer", self)
-        self.act_invert_layer.triggered.connect(
-            lambda: self._toggle_layer_inversion("invert_rgb"))
+        self.act_invert_layer = QAction("Invert selected mask or layer", self)
+        self.act_invert_layer.triggered.connect(self._invert_selected_mask_or_layer)
         self.addAction(self.act_invert_layer)
         self.act_invert_luminance = QAction("Invert selected layer luminance", self)
         self.act_invert_luminance.triggered.connect(
@@ -1190,6 +1190,14 @@ class EditorWindow(QMainWindow):
         self.delete_layer_action.setShortcutContext(Qt.WindowShortcut)
         self.delete_layer_action.triggered.connect(self._delete_layer_key)
         self.addAction(self.delete_layer_action)
+
+    def _invert_selected_mask_or_layer(self):
+        if isinstance(QApplication.focusWidget(), QLineEdit):
+            return
+        if self.mask_section.header.isChecked() and self._mask_layer() is not None:
+            self._swap_painted_mask()
+        else:
+            self._toggle_layer_inversion("invert_rgb")
 
     def _toggle_layer_inversion(self, field):
         """Toggle a reversible inversion flag on the selected layer."""
@@ -1413,7 +1421,8 @@ class EditorWindow(QMainWindow):
         # "Editing: …" target indicator
         self.target_label = QLabel("Editing: Base image")
         self.target_label.setObjectName("TargetLabel")
-        inner_layout.addWidget(self.target_label)
+        self.target_label.setWordWrap(True)
+        layout.addWidget(self.target_label)
 
         # Text-layer editor (only visible when a text layer is selected)
         self.text_section = Accordion("TEXT LAYER", expanded=True)
@@ -2075,8 +2084,8 @@ class EditorWindow(QMainWindow):
         bl.setContentsMargins(0, 0, 0, 0)
         bl.setSpacing(4)
         paint_hint = QLabel(
-            "Paint straight onto the photograph. RED is hidden — this layer "
-            "does nothing there. Hide paints red on; Reveal wipes it off.")
+            "Paint the mask here or on the photo. Black hides the layer, "
+            "white reveals it, and grey reveals it partly.")
         paint_hint.setObjectName("TargetLabel")
         paint_hint.setWordWrap(True)
         bl.addWidget(paint_hint)
@@ -2089,17 +2098,18 @@ class EditorWindow(QMainWindow):
         self.paint_on_photo.toggled.connect(self._toggle_canvas_mask_paint)
         bl.addWidget(self.paint_on_photo)
         self.show_mask_wash = QCheckBox("Show the red mask while painting")
-        self.show_mask_wash.setChecked(True)
+        self.show_mask_wash.setChecked(False)
         self.show_mask_wash.setToolTip(
             "Without this the only feedback is the layer's own effect, which "
             "can be too subtle to see while you work.")
         self.show_mask_wash.toggled.connect(lambda _c: self._refresh_mask_overlay())
         bl.addWidget(self.show_mask_wash)
-        preview_label = QLabel("Whole-frame preview — painting here works too:")
+        preview_label = QLabel("Layer mask")
         preview_label.setObjectName("TargetLabel")
         preview_label.setWordWrap(True)
         bl.addWidget(preview_label)
-        self.mask_brush = MaskBrushCanvas()
+        self.mask_brush = MaskBrushCanvas(greyscale=True)
+        self.mask_brush.mask_progress.connect(lambda: self._store_brush_mask(finished=False))
         self.mask_brush.mask_changed.connect(self._store_brush_mask)
         bl.addWidget(self.mask_brush, 0, Qt.AlignHCenter)
         paint_row = QHBoxLayout()
@@ -2107,14 +2117,15 @@ class EditorWindow(QMainWindow):
         paint_row.setSpacing(4)
         self.brush_paint_group = QButtonGroup(self)
         self.brush_paint_group.setExclusive(True)
-        self.btn_hide = QPushButton("Hide")
-        self.btn_reveal = QPushButton("Reveal")
-        for btn, white in ((self.btn_hide, False), (self.btn_reveal, True)):
+        self.btn_hide = QPushButton("Black")
+        self.btn_grey = QPushButton("Grey")
+        self.btn_reveal = QPushButton("White")
+        for btn, value in ((self.btn_hide, 0), (self.btn_grey, 128), (self.btn_reveal, 255)):
             btn.setObjectName("MaskTypeBtn")
             btn.setCheckable(True)
             btn.setCursor(Qt.PointingHandCursor)
-            btn.setToolTip("Hide and Reveal swap with the X key")
-            btn.clicked.connect(lambda _c, w=white: self._set_paint_white(w))
+            btn.setToolTip("Press X to switch between black and white")
+            btn.clicked.connect(lambda _c, value=value: self._set_mask_paint_value(value))
             self.brush_paint_group.addButton(btn)
             paint_row.addWidget(btn)
         self.btn_hide.setChecked(True)
@@ -2230,12 +2241,8 @@ class EditorWindow(QMainWindow):
             self._reapply_mask()
 
     def _mask_layer(self):
-        if not self.doc or self.active_target == BASE:
-            return None
-        for layer in self.doc.layers:
-            if layer.get("id") == self.active_target:
-                return layer
-        return None
+        layer = self._active_layer()
+        return layer if layer and not layer.get("source_adjustment_for") else None
 
     def _mask_target_size(self):
         # A mask only needs the composition's current aspect ratio.  Rendering
@@ -2300,7 +2307,9 @@ class EditorWindow(QMainWindow):
         layer = self._mask_layer()
         if layer is None:
             return
-        photo = self.doc.render((476, 344))   # reference view for painting
+        photo = self._last_rendered
+        if photo is None:
+            photo = self.doc.render((476, 344))
         existing = None
         if layer.get("mask"):
             existing = self._painting_mask(layer)
@@ -2347,8 +2356,11 @@ class EditorWindow(QMainWindow):
 
     def _set_paint_white(self, white):
         """Hide/Reveal applies to both the photograph and the rail preview."""
-        self.mask_brush.set_paint_white(white)
-        (self.btn_reveal if white else self.btn_hide).setChecked(True)
+        self._set_mask_paint_value(255 if white else 0)
+
+    def _set_mask_paint_value(self, value):
+        self.mask_brush.set_paint_value(value)
+        {0: self.btn_hide, 128: self.btn_grey, 255: self.btn_reveal}[value].setChecked(True)
 
     def _swap_paint_colour(self):
         self._set_paint_white(not self.btn_reveal.isChecked())
@@ -2393,58 +2405,50 @@ class EditorWindow(QMainWindow):
                 layer["mask_enabled"] = True
                 layer["mask_kind"] = "brush"
                 self.layers_panel.rebuild()
-            self._canvas_mask_last = None
+            self._canvas_mask_stroke = None
             self.view.set_mask_paint_mode(True)
             self._sync_brush_radius()
             self._refresh_mask_overlay()
             self.status.showMessage(
-                "Painting this layer's mask on the photograph — red is hidden. "
-                "X swaps Hide and Reveal; [ and ] change the brush size.")
+                "Painting the layer mask. X switches black and white. "
+                "[ and ] change the brush size.")
         else:
             self.view.set_mask_paint_mode(False)
             self.view.set_mask_overlay(None)
-            self._canvas_mask_last = None
+            self._canvas_mask_stroke = None
 
     def _paint_canvas_mask(self, x, y, finished):
         if getattr(self, "_canvas_mask", None) is None or self._mask_layer() is None:
             return
         width, height = self._canvas_mask.size
         point = (round(float(x) * (width - 1)), round(float(y) * (height - 1)))
-        radius = max(2, round(self.brush_size.slider.value() / 172 * min(width, height)))
-        alpha_value = round(255 * self.brush_opacity.slider.value() / 100 *
-                            self.brush_flow.slider.value() / 100)
-        dab = Image.new("L", (width, height), 0)
-        draw = ImageDraw.Draw(dab)
-        previous = getattr(self, "_canvas_mask_last", None) or point
-        draw.line((previous, point), fill=alpha_value, width=radius * 2)
-        draw.ellipse((point[0] - radius, point[1] - radius,
-                      point[0] + radius, point[1] + radius), fill=alpha_value)
-        softness = 1.0 - self.brush_hardness.slider.value() / 100.0
-        if softness:
-            dab = dab.filter(ImageFilter.GaussianBlur(max(.5, radius * softness * .55)))
-        value = 255 if self.mask_brush._paint_white else 0
-        self._canvas_mask.paste(value, mask=dab)
-        self._canvas_mask_last = None if finished else point
+        if self._canvas_mask_stroke is None:
+            self.begin_interactive_render()
+            radius = max(2, round(self._brush_radius_fraction() * min(width, height)))
+            self._canvas_mask_stroke = mask_brush_module.MaskStroke(
+                self._canvas_mask, radius, self.mask_brush.paint_value,
+                self.brush_hardness.slider.value() / 100,
+                self.brush_opacity.slider.value() / 100,
+                self.brush_flow.slider.value() / 100)
+        self._canvas_mask_stroke.extend(self._canvas_mask, point)
+        if finished:
+            self._canvas_mask_stroke = None
+        self.mask_brush.sync_mask(self._canvas_mask)
         self._refresh_mask_overlay()
         layer = self._mask_layer()
         layer["mask"] = editor_engine._mask_to_text(self._canvas_mask)
         layer["mask_enabled"] = True
         layer["mask_kind"] = "brush"
-        self.layers_panel.update_mask_thumbnail(layer)
+        self.layers_panel.update_mask_thumbnail(layer, self._canvas_mask)
         if finished:
             self.doc.record("Paint mask on photo")
             self.layers_panel.rebuild()
-            # Keep the rail preview showing what the photograph now holds, so
-            # a later stroke there starts from the real mask instead of a
-            # stale one.
-            self.mask_brush.load(self.doc.render((476, 344)), self._canvas_mask)
-            self._sync_brush_radius()
-            self._render_preview()
+            self.finish_interactive_render()
             self._update_title()
-        else:
+        elif not self._render_timer.isActive():
             self._render_timer.start()
 
-    def _store_brush_mask(self):
+    def _store_brush_mask(self, finished=True):
         """Merge a stroke made on the small rail preview into the real mask.
 
         The preview is 238 pixels wide; the mask is 1600. Writing the preview
@@ -2475,7 +2479,15 @@ class EditorWindow(QMainWindow):
             merged = painted
         self._canvas_mask = merged
         self._refresh_mask_overlay()
-        self._store_mask(layer, merged, "brush", "Brush mask")
+        if finished:
+            self.mask_brush.sync_mask(merged)
+            self._store_mask(layer, merged, "brush", "Brush mask")
+        else:
+            layer["mask"] = editor_engine._mask_to_text(merged)
+            layer["mask_enabled"] = True
+            layer["mask_kind"] = "brush"
+            if not self._render_timer.isActive():
+                self._render_timer.start()
 
     def _apply_colour_mask(self):
         layer = self._mask_layer()
@@ -2583,11 +2595,11 @@ class EditorWindow(QMainWindow):
         if layer is None or not layer.get("mask"):
             return
         flipped = ImageOps.invert(editor_engine._mask_from_text(layer["mask"]))
-        buffer = getattr(self, "_canvas_mask", None)
-        if buffer is not None:
-            self._canvas_mask = ImageOps.invert(buffer)
-            self._refresh_mask_overlay()
-        self._store_mask(layer, flipped, "brush", "Swap hidden and revealed")
+        self._canvas_mask = flipped.copy()
+        self._canvas_mask_stroke = None
+        self._refresh_mask_overlay()
+        self._store_mask(layer, flipped, layer.get("mask_kind", "brush"),
+                         "Invert layer mask")
         self._seed_brush()
 
     def _clear_mask(self):
@@ -2643,7 +2655,10 @@ class EditorWindow(QMainWindow):
 
     def _update_text_panel(self):
         # the mask panel applies to any selected layer
-        self.mask_section.setVisible(self.doc is not None and self.active_target != BASE)
+        mask_layer = self._mask_layer()
+        self.mask_section.setVisible(mask_layer is not None)
+        if mask_layer:
+            self.mask_section.header.setText(f"MASK: {mask_layer.get('name', 'Layer')}")
         layer = self._text_layer()
         self.text_section.setVisible(layer is not None)
         if not layer:
@@ -2951,32 +2966,43 @@ class EditorWindow(QMainWindow):
             }
         self.histogram.set_data(data, self._hist_mode)
 
-    # --- Edit target (base vs a layer) --------------------------------------
+    # --- Explicit adjustment controls ---------------------------------------
+    def _adjustment_layer(self):
+        if not self.doc or self.adjustment_target == BASE:
+            return None
+        return next((layer for layer in self.doc.layers
+                     if layer.get("id") == self.adjustment_target
+                     and layer.get("type") == "adjustment"), None)
+
     def active_adjustments(self):
-        """The adjustments dict the rail currently edits."""
+        """Return the settings for the editor the photographer opened."""
         if not self.doc:
             return None
-        if self.active_target == BASE:
-            return self.doc.adjustments
-        for layer in self.doc.layers:
-            if layer.get("id") == self.active_target:
-                return layer.setdefault("adjustments",
-                                        editor_engine.copy.deepcopy(
-                                            editor_engine.DEFAULT_ADJUSTMENTS))
-        return self.doc.adjustments
-
-    def _active_name(self):
-        if self.active_target == BASE:
-            return "Base image"
-        for layer in (self.doc.layers if self.doc else []):
-            if layer.get("id") == self.active_target:
-                return layer.get("name", "Layer")
-        return "Base image"
+        layer = self._adjustment_layer()
+        return layer["adjustments"] if layer is not None else self.doc.adjustments
 
     def _editing_target_text(self):
-        suffix = " · RAW via RawTherapee" if (self.doc and
-                 getattr(self.doc, "raw_source_path", "")) else ""
-        return f"Editing: {self._active_name()}{suffix}"
+        layer = self._adjustment_layer()
+        name = layer.get("name", "Adjustment") if layer is not None else "Base photo"
+        return f"Photo adjustments: {name}"
+
+    def open_adjustment_controls(self, target):
+        if target != BASE:
+            layer = self._active_layer()
+            if layer is None or layer.get("id") != target or layer.get("type") != "adjustment":
+                return
+        self._draft_base = None
+        self._draft_origin = None
+        self.adjustment_target = target
+        self.target_label.setText(self._editing_target_text())
+        self._sync_controls_from_doc(include_geometry=False)
+        self._scroll_rail_to_adjustments()
+
+    def _scroll_rail_to_adjustments(self):
+        section = self._sections.get("LIGHT")
+        if section is not None:
+            section.header.setChecked(True)
+            QTimer.singleShot(0, lambda: self.rail_scroll.ensureWidgetVisible(section, 0, 12))
 
     # --- Host interface used by LayersPanel ---------------------------------
     def open_mask_panel(self):
@@ -2995,26 +3021,18 @@ class EditorWindow(QMainWindow):
         return True
 
     def set_target(self, target):
-        self._draft_base = None
-        self._draft_origin = None
-        self.active_target = target
-        self.target_label.setText(self._editing_target_text())
-        # Layer navigation changes the adjustment target, not document
-        # geometry. Re-syncing every perspective/lens/horizon widget on each
-        # click caused needless layout and overlay work.
-        self._sync_controls_from_doc(include_geometry=False)
-        self._update_text_panel()
-        layer = self._active_layer()
-        if layer and layer.get("type") == "adjustment":
-            self.mask_section.header.setChecked(True)
-        if layer is None:
+        if target != self.active_target:
+            if getattr(self, "_canvas_mask_stroke", None) is not None:
+                self.finish_interactive_render()
+            self.paint_on_photo.setChecked(False)
+            self._canvas_mask = None
             self.view.set_gradient_mode(False)
-            self.view.set_colour_range_mode(False)
-            self.view.set_mask_paint_mode(False)
-            # Selecting Base hides the selected-layer controls and changes the
-            # rail height. Keep the layer stack in view; jumping to the top made
-            # every delete require a long scroll back down.
-            QTimer.singleShot(0, self._scroll_rail_to_layers)
+            self.mask_eyedropper.setChecked(False)
+            self.mask_section.header.setChecked(False)
+            if target == BASE:
+                QTimer.singleShot(0, self._scroll_rail_to_layers)
+        self.active_target = target
+        self._update_text_panel()
         self._sync_canvas_layer_mode()
 
     def _scroll_rail_to_layers(self):
@@ -3089,6 +3107,7 @@ class EditorWindow(QMainWindow):
         self._update_title()
 
     def after_structure_change(self):
+        self._validate_target()
         self.layers_panel.rebuild()
         self.target_label.setText(self._editing_target_text())
         self._sync_controls_from_doc()
@@ -3199,7 +3218,8 @@ class EditorWindow(QMainWindow):
                 "Current processing: float32; only the screen proxy is 8-bit.")
         self.doc.on_change = self._on_doc_change
         self.doc.history_limit_handler = self._history_checkpoint
-        self.active_target = BASE
+        self.set_target(BASE)
+        self.adjustment_target = BASE
         self._zoom_actual = False   # a freshly opened project starts fitted
         self.layers_panel.rebuild()
         self.target_label.setText(self._editing_target_text())
@@ -3394,7 +3414,7 @@ class EditorWindow(QMainWindow):
         layer["provenance"].update({
             "kind": "generative-fill" if is_fill else "generative-repair"})
         self.doc.record(layer_name)
-        self.active_target = layer["id"]
+        self.set_target(layer["id"])
         self.layers_panel.rebuild()
         self.request_render()
         self._update_title()
@@ -3465,7 +3485,9 @@ class EditorWindow(QMainWindow):
         self._show_toolbar_context(self._toolbar_context)
         if not advanced:
             # Normal edits the base photo; no layer panels.
-            self.active_target = BASE
+            self.set_target(BASE)
+            self.adjustment_target = BASE
+            self.target_label.setText(self._editing_target_text())
             self.text_section.setVisible(False)
             self.mask_section.setVisible(False)
             self._sync_controls_from_doc()
@@ -3698,17 +3720,16 @@ class EditorWindow(QMainWindow):
                 return False
             try:
                 import found_textures
-                resolved = found_textures.resolve_profile() or ("", "")
                 texture_id = str(ref.get("key", "")).partition(":")[2]
                 texture = {
                     "id": texture_id, "title": name,
-                    "source_site": resolved[0] or "https://foundtextures.ca",
+                    "source_site": found_textures.PUBLIC_SITE,
                     "source_page_url": ref.get("source_url", ""),
                     "highres_download_url": ref.get("restore_url", ""),
                     "full_url": ref.get("restore_url", ""),
                     "rights_status": ref.get("license_status", "unknown"),
                 }
-                local = found_textures.download(texture, resolved[1])
+                local = found_textures.download(texture)
                 layer["path"] = local
                 layer["asset_ref"] = texture_assets.register(
                     layer.get("texture") or found_textures.provenance(texture), local)
@@ -3746,23 +3767,8 @@ class EditorWindow(QMainWindow):
         except Exception as error:  # noqa: BLE001
             self._error("Textures unavailable", str(error))
             return
-        resolved = found_textures.resolve_profile()
-        if not resolved or not resolved[0]:
-            self._error(
-                "No Found Textures site",
-                "No Found Textures site is set up in The Hub. Add the "
-                "foundtextures.ca site (with its API key) in The Hub first.")
-            return
-        site, key = resolved
-        if not key:
-            self._error(
-                "Found Textures needs discovery",
-                "The Found Textures site is present, but it could not issue its "
-                "read-only catalogue key. SNAP SLAPPER tried to repair discovery "
-                "automatically. If this remains, update Found Textures on the "
-                "server, run SNAP HQ discovery once, then open Textures again.")
-            return
-        TexturesDialog(self, site, key).show()
+        site, _key = found_textures.catalogue_source()
+        TexturesDialog(self, site).show()
 
     def add_texture_layer(self, path, provenance, *, fit="cover",
                           blend="normal", opacity=1.0):
@@ -4283,11 +4289,11 @@ class EditorWindow(QMainWindow):
         self._update_title()
 
     def _validate_target(self):
-        if self.active_target == BASE:
-            return
         ids = {layer.get("id") for layer in (self.doc.layers if self.doc else [])}
-        if self.active_target not in ids:
-            self.active_target = BASE
+        if self.active_target != BASE and self.active_target not in ids:
+            self.set_target(BASE)
+        if self.adjustment_target != BASE and self._adjustment_layer() is None:
+            self.adjustment_target = BASE
         self.target_label.setText(self._editing_target_text())
         self._sync_canvas_layer_mode()
 
@@ -4297,6 +4303,7 @@ class EditorWindow(QMainWindow):
             self.layers_panel.rebuild()
             self._sync_controls_from_doc()
             self._update_text_panel()
+            self._restore_selected_mask_preview()
             self._render_preview()
             self._update_title()
 
@@ -4306,8 +4313,20 @@ class EditorWindow(QMainWindow):
             self.layers_panel.rebuild()
             self._sync_controls_from_doc()
             self._update_text_panel()
+            self._restore_selected_mask_preview()
             self._render_preview()
             self._update_title()
+
+    def _restore_selected_mask_preview(self):
+        if self._mask_layer() is None or self._mask_kind != "brush":
+            return
+        painting = self.paint_on_photo.isChecked()
+        self.paint_on_photo.setChecked(False)
+        self._canvas_mask = None
+        self._seed_brush()
+        if painting and self._mask_layer().get("mask"):
+            self.paint_on_photo.setChecked(True)
+
 
     def export_image(self):
         if not self.doc:
@@ -4944,7 +4963,7 @@ class EditorWindow(QMainWindow):
             checkbox.blockSignals(False)
         is_raw_base = bool(
             self.doc and getattr(self.doc, "raw_source_path", "") and
-            self.active_target == BASE)
+            self.adjustment_target == BASE)
         self._sections["RAW DEVELOP"].setVisible(is_raw_base)
         for key in editor_engine.RAW_DEVELOPMENT_KEYS:
             ordinary = self.rows.get(key)

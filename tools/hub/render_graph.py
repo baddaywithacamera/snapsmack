@@ -194,7 +194,7 @@ class RenderGraph:
         image = base
         dependency = base_key[-1]
 
-        for position, layer in enumerate(document.layers):
+        for position, layer in enumerate(document.compositing_layers()):
             guard()
             layer_identity = stable_identity(document._graph_layer_identity(layer))
             node_key = (request.document_id, "layer", maximum, position,

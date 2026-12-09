@@ -721,6 +721,39 @@ def _validate_project_collections(value, expected_types):
     return layers, retouched, saved_selections, history
 
 
+def _expose_legacy_layer_adjustments(layers):
+    """Move legacy source adjustments into named, source-bound stack rows."""
+    seen = {layer.get("id") for layer in layers if isinstance(layer, dict)}
+    expanded = []
+    for layer in layers:
+        expanded.append(layer)
+        if not isinstance(layer, dict) or layer.get("type") not in {"image", "text", "paint"}:
+            continue
+        adjustments = layer.get("adjustments", {})
+        if not isinstance(adjustments, dict) or not any(
+                value != DEFAULT_ADJUSTMENTS.get(key) for key, value in adjustments.items()):
+            continue
+        source_id = layer.get("id")
+        if not source_id:
+            source_id = layer["id"] = _new_layer_id()
+        adjustment_id = f"{source_id}-adjustment"
+        while adjustment_id in seen:
+            adjustment_id += "-linked"
+        seen.add(adjustment_id)
+        expanded.append({
+            "id": adjustment_id,
+            "name": f"{layer.get('name', 'Layer')} adjustments",
+            "type": "adjustment",
+            "source_adjustment_for": source_id,
+            "adjustments": layer.pop("adjustments"),
+            "visible": True,
+            "opacity": 1.0,
+            "blend": "normal",
+            "mask": "",
+        })
+    return expanded
+
+
 def _project_external_layer_paths(layers):
     """List project-controlled files that renderers would otherwise open silently."""
     paths = []
@@ -2103,6 +2136,19 @@ class EditorDocument:
         stage.layers = []
         return stage._render_float_reference()
 
+    def compositing_layers(self):
+        """Apply source-bound settings where legacy files applied them."""
+        source_adjustments = {
+            layer["source_adjustment_for"]: layer.get("adjustments", {})
+            for layer in self.layers
+            if layer.get("source_adjustment_for") and layer.get("visible", True)
+        }
+        for layer in self.layers:
+            if layer.get("source_adjustment_for"):
+                continue
+            settings = source_adjustments.get(layer.get("id"))
+            yield dict(layer, adjustments=settings) if settings is not None else layer
+
     def _graph_render_layer(self, composite, layer, _position):
         stage = self._graph_stage_document(composite)
         stage._graph_skip_base = True
@@ -2247,7 +2293,7 @@ class EditorDocument:
                                                 target[:, :, :channels] * (1.0 - mask[:, :, None]))
                     image = highbit.FloatImage(values, image.channel_names,
                                                image.source_format, image.icc_profile)
-        for layer_number, layer in enumerate(self.layers, 1):
+        for layer_number, layer in enumerate(self.compositing_layers(), 1):
             if not layer.get("visible", True):
                 continue
             if layer.get("type") == "adjustment":
@@ -2506,10 +2552,13 @@ class EditorDocument:
                     pass
         document.adjustments = value.get("adjustments", copy.deepcopy(DEFAULT_ADJUSTMENTS))
         document.geometry = value.get("geometry", document.geometry)
-        document.layers = layers
+        document.layers = _expose_legacy_layer_adjustments(layers)
         document.retouched = retouched
         document.saved_selections = copy.deepcopy(saved_selections)
         document.history = copy.deepcopy(history)
+        for entry in document.history:
+            state = entry["state"]
+            state["layers"] = _expose_legacy_layer_adjustments(state["layers"])
         stored_index = value.get("history_index", len(history) - 1)
         document.history_index = (max(0, min(int(stored_index), len(history) - 1))
                                   if history else -1)

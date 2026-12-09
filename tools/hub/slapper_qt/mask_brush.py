@@ -13,6 +13,8 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QWidget
 
+import math
+
 import numpy as np
 from PIL import Image
 
@@ -66,12 +68,62 @@ def red_wash(mask, tint_white=False, alpha=110):
                   QImage.Format_ARGB32_Premultiplied).copy()
 
 
+class MaskStroke:
+    """One layer-mask gesture with spaced dabs and a per-stroke opacity."""
+
+    def __init__(self, mask, radius, value, hardness, opacity, flow):
+        self.original = np.asarray(mask, dtype=np.float32)
+        self.coverage = np.zeros(self.original.shape, dtype=np.float32)
+        self.radius = radius
+        self.value = value
+        self.hardness = hardness
+        self.opacity = opacity
+        self.flow = flow
+        self.spacing = max(1.0, radius * .25)
+        self.previous = None
+        self.remaining = self.spacing
+
+    def extend(self, mask, point):
+        if self.previous is None:
+            self._dab(mask, *point)
+        else:
+            x, y = self.previous
+            dx, dy = point[0] - x, point[1] - y
+            distance = math.hypot(dx, dy)
+            offset = self.remaining
+            while offset <= distance:
+                weight = offset / distance
+                self._dab(mask, x + weight * dx, y + weight * dy)
+                offset += self.spacing
+            self.remaining = offset - distance
+        self.previous = point
+
+    def _dab(self, mask, centre_x, centre_y):
+        radius = self.radius
+        left = max(0, math.floor(centre_x - radius))
+        top = max(0, math.floor(centre_y - radius))
+        right = min(mask.width, math.ceil(centre_x + radius + 1))
+        bottom = min(mask.height, math.ceil(centre_y + radius + 1))
+        x = np.arange(left, right) - centre_x
+        y = np.arange(top, bottom) - centre_y
+        distance = np.hypot(x[None, :], y[:, None])
+        feather = max(1.0, radius * (1 - self.hardness))
+        dab = np.clip((radius + .5 - distance) / feather, 0, 1) * self.flow
+        covered = self.coverage[top:bottom, left:right]
+        covered += (1 - covered) * dab
+        original = self.original[top:bottom, left:right]
+        pixels = np.rint(original + (self.value - original) * covered * self.opacity)
+        mask.paste(Image.fromarray(pixels.astype(np.uint8)), (left, top))
+
+
 class MaskBrushCanvas(QWidget):
     """Paint white/black onto a layer mask with a soft round brush."""
 
     mask_changed = Signal()   # emitted when a stroke finishes
+    mask_progress = Signal()  # emitted while a greyscale layer mask is painted
 
-    def __init__(self, parent=None, *, box_size=(BOX_W, BOX_H), tint_white=False):
+    def __init__(self, parent=None, *, box_size=(BOX_W, BOX_H), tint_white=False,
+                 greyscale=False):
         super().__init__(parent)
         self.setObjectName("MaskBrushCanvas")
         self._photo = None        # QPixmap scaled to the display box
@@ -86,6 +138,8 @@ class MaskBrushCanvas(QWidget):
         self._hover = None
         self._box_size = tuple(box_size)
         self._tint_white = bool(tint_white)
+        self._greyscale = bool(greyscale)
+        self.paint_value = 0
         self.setMinimumSize(QSize(120, 90))
         self.setMaximumHeight(self._box_size[1])
         self.setMouseTracking(True)
@@ -123,8 +177,19 @@ class MaskBrushCanvas(QWidget):
         return qimage_l_to_pil(self._baseline).resize(
             size, Image.Resampling.LANCZOS)
 
+    def sync_mask(self, mask):
+        """Display a full-size layer mask at the rail's existing scale."""
+        if self._mask is not None:
+            self._mask = pil_to_qimage_l(mask, (self._mask.width(), self._mask.height()))
+            self._baseline = self._mask.copy()
+            self.update()
+
     def set_paint_white(self, white):
-        self._paint_white = bool(white)
+        self.set_paint_value(255 if white else 0)
+
+    def set_paint_value(self, value):
+        self.paint_value = int(value)
+        self._paint_white = self.paint_value == 255
 
     def set_radius(self, radius):
         self._radius = max(3, int(radius))
@@ -163,7 +228,7 @@ class MaskBrushCanvas(QWidget):
             return
         painter = QPainter(self._mask)
         painter.setRenderHint(QPainter.Antialiasing, True)
-        value = 255 if self._paint_white else 0
+        value = self.paint_value
         # A soft round brush: solid core fading at the rim.
         gradient = QRadialGradient(point, self._radius)
         alpha = round(255 * (self._opacity / 100.0) * (self._flow / 100.0))
@@ -189,6 +254,7 @@ class MaskBrushCanvas(QWidget):
             return
         self._last = event.position().toPoint()
         self._paint_at(self._last)
+        self.mask_progress.emit()
         self.update()
 
     def mouseMoveEvent(self, event):
@@ -197,6 +263,7 @@ class MaskBrushCanvas(QWidget):
             point = event.position().toPoint()
             self._paint_at(point)
             self._last = point
+            self.mask_progress.emit()
         self.update()
 
     def mouseReleaseEvent(self, event):
@@ -228,14 +295,13 @@ class MaskBrushCanvas(QWidget):
             painter.drawText(self.rect(), Qt.AlignCenter, "Open a photo")
             painter.end()
             return
-        # The photograph itself. This was missing: paintEvent checked _photo
-        # for None and then drew only the mask, so Generative Fill -- whose
-        # mask starts empty -- showed a solid black box, and the layer mask
-        # brush showed a solid white one. The widget has never shown a photo.
-        painter.drawPixmap(0, 0, self._photo)
-        overlay = self._tint_overlay()
-        if overlay is not None:
-            painter.drawImage(0, 0, overlay)
+        if self._greyscale:
+            painter.drawImage(0, 0, self._mask)
+        else:
+            painter.drawPixmap(0, 0, self._photo)
+            overlay = self._tint_overlay()
+            if overlay is not None:
+                painter.drawImage(0, 0, overlay)
         # brush cursor
         if self._hover is not None:
             painter.setPen(QPen(QColor(57, 255, 20), 1))
