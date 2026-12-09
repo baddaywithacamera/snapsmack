@@ -322,6 +322,14 @@ body.stanley .ss-crossover-input {
     letter-spacing: normal;
 }
 
+/* The box focuses its field as it opens, so STANLEY's 3px yellow keyboard
+   ring (with its 3px gap, which reads as a double border) was always on. The
+   field keeps a visible focus, in the classic search's own browser style. */
+body.stanley .ss-crossover-input:focus-visible {
+    outline: revert;
+    outline-offset: revert;
+}
+
 .summary-title,
 .post-title {
     margin: var(--stanley-post-title-top) 0 0;

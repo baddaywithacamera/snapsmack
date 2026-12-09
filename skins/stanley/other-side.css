@@ -420,6 +420,13 @@ body.stanley.stanley-other-side-active .ss-crossover-input {
     letter-spacing: normal;
 }
 
+/* Focus as the Kubrick 2024 search group shows it: the soft shadow, not the
+   classic side's yellow ring. */
+body.stanley.stanley-other-side-active .ss-crossover-input:focus-visible {
+    outline: 0;
+    box-shadow: 0 0 0 .2rem rgba(108, 117, 125, .125);
+}
+
 body.stanley.stanley-other-side-active #stanley-sidebar h2,
 body.stanley.stanley-other-side-active .summary-title,
 body.stanley.stanley-other-side-active .post-title,
