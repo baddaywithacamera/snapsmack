@@ -54,13 +54,26 @@ function snapsmack_2fa_destination(): string {
 // chooses this site's own address, then that address (SS-1677). Built from
 // the install's base path, so a site in a subfolder is not sent to the root.
 require_once __DIR__ . '/core/login-address.php';
-$login_url = snapsmack_login_path(snapsmack_login_settings($pdo));
+$login_settings_2fa = snapsmack_login_settings($pdo);
+$login_url = snapsmack_login_path($login_settings_2fa);
 
 // --- GUARD ---
 // Only reachable if snap-in.php planted a pending user ID.
 // If it's missing, the user hasn't passed password verification — send them back.
+//
+// SS-1876: a visitor here with no pending login has not given a password, so
+// they must not be told the private login address. Before a choice, /snap-in
+// as before; after one, this page answers as an ordinary missing page, the
+// same as snap-in.php answers /snap-in. ($login_url below is used only once a
+// correct password has planted the pending user.)
 if (empty($_SESSION['totp_pending_user_id'])) {
-    header('Location: ' . $login_url);
+    if (!snapsmack_login_slug_chosen($login_settings_2fa)) {
+        header('Location: ' . $login_url);
+        exit;
+    }
+    $_GET  = ['name' => 'snap-in'];
+    $_POST = [];
+    require __DIR__ . '/index.php';
     exit;
 }
 

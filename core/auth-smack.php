@@ -128,7 +128,11 @@ if (isset($_GET['logout'])) {
     } else {
         session_unset();
         session_destroy();
-        header("Location: " . BASE_URL . "smack-admin.php");
+        // SS-1876: this request may come from someone with no session at all,
+        // so it must not lead to the private login address. Before a choice
+        // that is /snap-in, as before; after one, the site's home page.
+        require_once __DIR__ . '/login-address.php';
+        header("Location: " . snapsmack_login_public_href(snapsmack_login_settings($pdo)));
         exit;
     }
 }
@@ -165,7 +169,35 @@ if (!isset($_SESSION['user_login'])) {
     // site's own address. A login_slug saved by the old Settings field never
     // worked and is not a choice, so it no longer sends people to a 404.
     require_once __DIR__ . '/login-address.php';
-    header("Location: " . snapsmack_login_url(snapsmack_login_settings($pdo), BASE_URL));
+    $_la_gate_settings = snapsmack_login_settings($pdo);
+    if (!snapsmack_login_slug_chosen($_la_gate_settings)) {
+        header("Location: " . snapsmack_login_url($_la_gate_settings, BASE_URL));
+        exit;
+    }
+    // SS-1876: once a private address is chosen, a visitor without a session
+    // is NEVER sent to it. This gate used to redirect there, so one anonymous
+    // request for any admin page read the private address back.
+    //
+    // The app doorway and the OAuth consent page keep their return target
+    // (set just above) and say, without naming the address, to sign in first;
+    // the owner signs in at their own saved address and is brought back.
+    // Every other admin page answers as an ordinary missing page, exactly as
+    // snap-in.php answers /snap-in once a choice exists, so a scanner learns
+    // nothing.
+    if (in_array($_SESSION['snapsmack_login_return'] ?? '', ['app', 'oauth'], true)) {
+        http_response_code(401);
+        header('Content-Type: text/html; charset=utf-8');
+        header('Cache-Control: no-store');
+        echo '<!doctype html><meta charset="utf-8"><title>Sign in first</title>'
+           . '<h1>Sign in first</h1>'
+           . '<p>Open this site\'s login page in this browser and sign in. '
+           . 'You will be brought back here.</p>';
+        exit;
+    }
+    unset($_la_gate_settings);
+    $_GET  = ['name' => 'snap-in'];
+    $_POST = [];
+    require dirname(__DIR__) . '/index.php';
     exit;
 }
 
