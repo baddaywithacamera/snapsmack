@@ -5658,132 +5658,132 @@ input[type="text"].device-rename-input {
 
 /* Admin inline-style quota, 0.7.1035D: 33 static style attributes on smack-post-long.php moved here,
    declarations unchanged. !important keeps the precedence the inline style had over the theme colour files. */
-.main .longform-s01 { background:rgba(204,68,68,0.15) !important; border:1px solid rgba(204,68,68,0.4) !important; color:var(--danger, #cc4444) !important; padding:12px 16px !important; border-radius:4px !important; margin-bottom:16px !important; }
-.main .longform-s02 { margin-bottom:0 !important; border-bottom:none !important; border-radius:4px 4px 0 0 !important; }
-.main .longform-s03 { border-radius:0 !important; border-top:none !important; border-bottom:none !important; }
-.main .longform-s04 { width:100% !important; box-sizing:border-box !important; font-family:monospace !important; font-size:13px !important; }
-.main .longform-s05 { font-size:12px !important; letter-spacing:.06em !important; text-transform:uppercase !important; }
-.main .longform-s06 { font-size:11px !important; }
-.main .longform-s07 { border-radius:0 !important; border-top:none !important; }
-.main .longform-s08 { margin:0 !important; font-size:13px !important; letter-spacing:.8px !important; }
-.main .longform-s09 { font-size:11px !important; text-transform:uppercase !important; letter-spacing:.8px !important; color:var(--dim) !important; }
-.main .longform-s10 { flex:1 !important; max-width:280px !important; }
-.main .longform-s11 { background:none !important; border:none !important; color:var(--dim) !important; cursor:pointer !important; font-size:18px !important; line-height:1 !important; }
-.main .longform-s12 { font-size:11px !important; color:var(--dim) !important; margin-bottom:2px !important; }
-.main .longform-s13 { font-size:11px !important; color:var(--dim) !important; margin-bottom:8px !important; }
-.main .longform-s14 { border-radius:0 0 4px 4px !important; border-top:none !important; }
-.main .longform-s15 { font-size:10px !important; text-align:center !important; padding:4px !important; }
-.main .longform-s16 { font-weight:normal !important; }
-.main .longform-s17 { background:var(--bg) !important; margin:40px auto !important; max-width:600px !important; border-radius:4px !important; border:1px solid var(--border) !important; padding:20px !important; }
-.main .longform-s18 { font-size:11px !important; text-transform:uppercase !important; letter-spacing:.8px !important; }
-.main .longform-s19 { background:none !important; border:none !important; color:var(--dim) !important; font-size:20px !important; cursor:pointer !important; line-height:1 !important; }
-.main .longform-s20 { max-height:400px !important; overflow-y:auto !important; }
-.main .longform-s21 { font-size:11px !important; color:var(--dim) !important; margin-top:12px !important; }
-.main .longform-s22 { width:100% !important; padding:7px 10px !important; border:1px solid var(--border) !important; border-radius:3px !important; background:var(--input-bg) !important; color:var(--text) !important; font-size:13px !important; margin-bottom:12px !important; box-sizing:border-box !important; }
-.main .longform-s23 { font-size:11px !important; letter-spacing:.06em !important; text-transform:uppercase !important; margin-right:3px !important; }
-.main .longform-s24 { font-size:11px !important; letter-spacing:.06em !important; text-transform:uppercase !important; white-space:nowrap !important; }
-.main .longform-s25 { flex:1 !important; }
-.main .longform-s26 { min-width:42px !important; text-align:right !important; font-size:12px !important; }
-.main .longform-s27 { color:var(--link) !important; }
+.main .longform-s01 {background:rgba(204,68,68,0.15)!important;border:1px solid rgba(204,68,68,0.4)!important;color:var(--danger, #cc4444)!important;padding:12px 16px!important;border-radius:4px!important;margin-bottom:16px!important;}
+.main .longform-s02 {margin-bottom:0!important;border-bottom:none!important;border-radius:4px 4px 0 0!important;}
+.main .longform-s03 {border-radius:0!important;border-top:none!important;border-bottom:none!important;}
+.main .longform-s04 {width:100%!important;box-sizing:border-box!important;font-family:monospace!important;font-size:13px!important;}
+.main .longform-s05 {font-size:12px!important;letter-spacing:.06em!important;text-transform:uppercase!important;}
+.main .longform-s06 {font-size:11px!important;}
+.main .longform-s07 {border-radius:0!important;border-top:none!important;}
+.main .longform-s08 {margin:0!important;font-size:13px!important;letter-spacing:.8px!important;}
+.main .longform-s09 {font-size:11px!important;text-transform:uppercase!important;letter-spacing:.8px!important;color:var(--dim)!important;}
+.main .longform-s10 {flex:1!important;max-width:280px!important;}
+.main .longform-s11 {background:none!important;border:none!important;color:var(--dim)!important;cursor:pointer!important;font-size:18px!important;line-height:1!important;}
+.main .longform-s12 {font-size:11px!important;color:var(--dim)!important;margin-bottom:2px!important;}
+.main .longform-s13 {font-size:11px!important;color:var(--dim)!important;margin-bottom:8px!important;}
+.main .longform-s14 {border-radius:0 0 4px 4px!important;border-top:none!important;}
+.main .longform-s15 {font-size:10px!important;text-align:center!important;padding:4px!important;}
+.main .longform-s16 {font-weight:normal!important;}
+.main .longform-s17 {background:var(--bg)!important;margin:40px auto!important;max-width:600px!important;border-radius:4px!important;border:1px solid var(--border)!important;padding:20px!important;}
+.main .longform-s18 {font-size:11px!important;text-transform:uppercase!important;letter-spacing:.8px!important;}
+.main .longform-s19 {background:none!important;border:none!important;color:var(--dim)!important;font-size:20px!important;cursor:pointer!important;line-height:1!important;}
+.main .longform-s20 {max-height:400px!important;overflow-y:auto!important;}
+.main .longform-s21 {font-size:11px!important;color:var(--dim)!important;margin-top:12px!important;}
+.main .longform-s22 {width:100%!important;padding:7px 10px!important;border:1px solid var(--border)!important;border-radius:3px!important;background:var(--input-bg)!important;color:var(--text)!important;font-size:13px!important;margin-bottom:12px!important;box-sizing:border-box!important;}
+.main .longform-s23 {font-size:11px!important;letter-spacing:.06em!important;text-transform:uppercase!important;margin-right:3px!important;}
+.main .longform-s24 {font-size:11px!important;letter-spacing:.06em!important;text-transform:uppercase!important;white-space:nowrap!important;}
+.main .longform-s25 {flex:1!important;}
+.main .longform-s26 {min-width:42px!important;text-align:right!important;font-size:12px!important;}
+.main .longform-s27 {color:var(--link)!important;}
 
 /* Admin inline-style quota, 0.7.1035D: 36 static style attributes on smack-update.php moved here,
    declarations unchanged. !important keeps the precedence the inline style had over the theme colour files. */
-.main .update-s01 { border-color:var(--danger, #c00) !important; }
-.main .update-s02 { color:var(--warning, #fa0) !important; }
-.main .update-s03 { font-size:0.8rem !important; margin-bottom:12px !important; }
-.main .update-s04 { font-size:0.78rem !important; margin-bottom:14px !important; width:100% !important; border-collapse:collapse !important; }
-.main .update-s05 { opacity:0.5 !important; padding:3px 10px 3px 0 !important; white-space:nowrap !important; }
-.main .update-s06 { font-family:monospace !important; word-break:break-all !important; opacity:0.6 !important; }
-.main .update-s07 { font-family:monospace !important; word-break:break-all !important; color:var(--success, #0f0) !important; }
-.main .update-s08 { background:var(--warning, #fa0) !important; color:var(--text-muted, #000) !important; }
-.main .update-s09 { color:var(--danger, #c00) !important; }
-.main .update-s10 { font-size:0.75rem !important; margin-bottom:12px !important; opacity:0.6 !important; }
-.main .update-s11 { width:100% !important; font-family:monospace !important; font-size:0.8rem !important; padding:8px !important; background:var(--input-bg, #111) !important; color:var(--success, #0f0) !important; border:1px solid var(--danger, #c00) !important; margin-bottom:10px !important; }
-.main .update-s12 { background:var(--danger, #c00) !important; }
-.main .update-s13 { opacity:0.7 !important; }
-.main .update-s14 { font-size:0.85rem !important; margin-top:12px !important; }
-.main .update-s15 { font-size:0.8rem !important; margin-top:12px !important; }
-.main .update-s16 { opacity:0.4 !important; list-style:none !important; margin-left:-18px !important; }
-.main .update-s17 { width:auto !important; padding:0 20px !important; }
-.main .update-s18 { font-size:0.72rem !important; margin-top:16px !important; }
-.main .update-s19 { text-decoration:none !important; }
-.main .update-s20 { font-family:monospace !important; font-size:0.78rem !important; margin-bottom:6px !important; }
-.main .update-s21 { font-family:monospace !important; font-size:0.78rem !important; margin:10px 0 6px !important; }
-.main .update-s22 { font-family:monospace !important; font-size:0.78rem !important; margin:10px 0 6px !important; color:var(--danger, #c44) !important; }
-.main .update-s23 { font-size:0.85rem !important; margin-bottom:16px !important; }
-.main .update-s24 { font-size:0.72rem !important; margin-top:10px !important; }
-.main .update-s25 { font-size:0.75rem !important; opacity:0.6 !important; }
-.main .update-s26 { color:var(--success, #0f0) !important; }
-.main .update-s27 { font-family:monospace !important; font-size:0.75rem !important; opacity:0.6 !important; margin-bottom:10px !important; }
-.main .update-s28 { font-family:monospace !important; font-size:0.78rem !important; margin-bottom:6px !important; color:var(--warning, #fa0) !important; }
-.main .update-s29 { font-family:monospace !important; font-size:0.78rem !important; margin:10px 0 6px !important; color:var(--warning, #fa0) !important; }
-.main .update-s30 { font-family:monospace !important; font-size:0.78rem !important; color:var(--success, #0f0) !important; margin-bottom:16px !important; }
-.main .update-s31 { position:absolute !important; opacity:0 !important; width:0 !important; height:0 !important; }
+.main .update-s01 {border-color:var(--danger, #c00)!important;}
+.main .update-s02 {color:var(--warning, #fa0)!important;}
+.main .update-s03 {font-size:0.8rem!important;margin-bottom:12px!important;}
+.main .update-s04 {font-size:0.78rem!important;margin-bottom:14px!important;width:100%!important;border-collapse:collapse!important;}
+.main .update-s05 {opacity:0.5!important;padding:3px 10px 3px 0!important;white-space:nowrap!important;}
+.main .update-s06 {font-family:monospace!important;word-break:break-all!important;opacity:0.6!important;}
+.main .update-s07 {font-family:monospace!important;word-break:break-all!important;color:var(--success, #0f0)!important;}
+.main .update-s08 {background:var(--warning, #fa0)!important;color:var(--text-muted, #000)!important;}
+.main .update-s09 {color:var(--danger, #c00)!important;}
+.main .update-s10 {font-size:0.75rem!important;margin-bottom:12px!important;opacity:0.6!important;}
+.main .update-s11 {width:100%!important;font-family:monospace!important;font-size:0.8rem!important;padding:8px!important;background:var(--input-bg, #111)!important;color:var(--success, #0f0)!important;border:1px solid var(--danger, #c00)!important;margin-bottom:10px!important;}
+.main .update-s12 {background:var(--danger, #c00)!important;}
+.main .update-s13 {opacity:0.7!important;}
+.main .update-s14 {font-size:0.85rem!important;margin-top:12px!important;}
+.main .update-s15 {font-size:0.8rem!important;margin-top:12px!important;}
+.main .update-s16 {opacity:0.4!important;list-style:none!important;margin-left:-18px!important;}
+.main .update-s17 {width:auto!important;padding:0 20px!important;}
+.main .update-s18 {font-size:0.72rem!important;margin-top:16px!important;}
+.main .update-s19 {text-decoration:none!important;}
+.main .update-s20 {font-family:monospace!important;font-size:0.78rem!important;margin-bottom:6px!important;}
+.main .update-s21 {font-family:monospace!important;font-size:0.78rem!important;margin:10px 0 6px!important;}
+.main .update-s22 {font-family:monospace!important;font-size:0.78rem!important;margin:10px 0 6px!important;color:var(--danger, #c44)!important;}
+.main .update-s23 {font-size:0.85rem!important;margin-bottom:16px!important;}
+.main .update-s24 {font-size:0.72rem!important;margin-top:10px!important;}
+.main .update-s25 {font-size:0.75rem!important;opacity:0.6!important;}
+.main .update-s26 {color:var(--success, #0f0)!important;}
+.main .update-s27 {font-family:monospace!important;font-size:0.75rem!important;opacity:0.6!important;margin-bottom:10px!important;}
+.main .update-s28 {font-family:monospace!important;font-size:0.78rem!important;margin-bottom:6px!important;color:var(--warning, #fa0)!important;}
+.main .update-s29 {font-family:monospace!important;font-size:0.78rem!important;margin:10px 0 6px!important;color:var(--warning, #fa0)!important;}
+.main .update-s30 {font-family:monospace!important;font-size:0.78rem!important;color:var(--success, #0f0)!important;margin-bottom:16px!important;}
+.main .update-s31 {position:absolute!important;opacity:0!important;width:0!important;height:0!important;}
 
 /* Admin inline-style quota, 0.7.1036D: 17 static style attributes on smack-skin.php moved here,
    declarations unchanged. !important keeps the precedence the inline style had over the theme colour files. */
-.main .skin-s01 { font-size:0.75rem !important; opacity:0.5 !important; }
-.main .skin-s02 { opacity:0.6 !important; font-size:0.8em !important; }
-.main .skin-s03 { margin-top:8px !important; padding:10px 14px !important; background:rgba(255,255,255,0.05) !important; border:1px solid rgba(255,255,255,0.1) !important; border-radius:3px !important; }
-.main .skin-s04 { height:100% !important; width:0 !important; background:var(--accent,#39FF14) !important; transition:width .15s !important; }
-.main .skin-s05 { margin-top:28px !important; padding-top:18px !important; border-top:1px solid var(--border,#333) !important; }
-.main .skin-s06 { margin:0 0 6px !important; font-size:0.95rem !important; }
-.main .skin-s07 { margin:0 0 14px !important; font-size:0.85rem !important; color:var(--text-muted,#888) !important; }
-.main .skin-s08 { font-weight:600 !important; min-width:160px !important; }
-.main .skin-s09 { color:var(--text-muted,#888) !important; font-size:0.82rem !important; flex:1 !important; }
+.main .skin-s01 {font-size:0.75rem!important;opacity:0.5!important;}
+.main .skin-s02 {opacity:0.6!important;font-size:0.8em!important;}
+.main .skin-s03 {margin-top:8px!important;padding:10px 14px!important;background:rgba(255,255,255,0.05)!important;border:1px solid rgba(255,255,255,0.1)!important;border-radius:3px!important;}
+.main .skin-s04 {height:100%!important;width:0!important;background:var(--accent,#39FF14)!important;transition:width .15s!important;}
+.main .skin-s05 {margin-top:28px!important;padding-top:18px!important;border-top:1px solid var(--border,#333)!important;}
+.main .skin-s06 {margin:0 0 6px!important;font-size:0.95rem!important;}
+.main .skin-s07 {margin:0 0 14px!important;font-size:0.85rem!important;color:var(--text-muted,#888)!important;}
+.main .skin-s08 {font-weight:600!important;min-width:160px!important;}
+.main .skin-s09 {color:var(--text-muted,#888)!important;font-size:0.82rem!important;flex:1!important;}
 
 /* Admin inline-style quota, 0.7.1036D: 16 static style attributes on smack-settings.php moved here,
    declarations unchanged. !important keeps the precedence the inline style had over the theme colour files. */
-.main .settings-s01 { white-space:nowrap !important; padding:0 16px !important; flex-shrink:0 !important; width:auto !important; height:40px !important; }
-.main .settings-s02 { margin-top:8px !important; color:var(--warning,#f90) !important; font-size:0.85rem !important; }
-.main .settings-s03 { width:100% !important; resize:vertical !important; }
-.main .settings-s04 { color:var(--danger, #cc2200) !important; }
-.main .settings-s05 { color:var(--success, #5a9a5a) !important; }
-.main .settings-s06 { margin:0 0 8px !important; color:var(--success, #4caf50) !important; font-size:.85rem !important; }
-.main .settings-s07 { margin:0 0 10px !important; font-size:.9rem !important; color:var(--warning, #e0a06a) !important; }
-.main .settings-s08 { margin:0 0 10px !important; font-size:.9rem !important; }
-.main .settings-s09 { margin-left:12px !important; font-size:0.85em !important; }
-.main .settings-s10 { font-size:0.85rem !important; margin-bottom:16px !important; }
-.main .settings-s11 { width:100% !important; margin-top:15px !important; }
-.main .settings-s12 { font-family:monospace !important; font-size:0.75rem !important; letter-spacing:0.05em !important; }
+.main .settings-s01 {white-space:nowrap!important;padding:0 16px!important;flex-shrink:0!important;width:auto!important;height:40px!important;}
+.main .settings-s02 {margin-top:8px!important;color:var(--warning,#f90)!important;font-size:0.85rem!important;}
+.main .settings-s03 {width:100%!important;resize:vertical!important;}
+.main .settings-s04 {color:var(--danger, #cc2200)!important;}
+.main .settings-s05 {color:var(--success, #5a9a5a)!important;}
+.main .settings-s06 {margin:0 0 8px!important;color:var(--success, #4caf50)!important;font-size:.85rem!important;}
+.main .settings-s07 {margin:0 0 10px!important;font-size:.9rem!important;color:var(--warning, #e0a06a)!important;}
+.main .settings-s08 {margin:0 0 10px!important;font-size:.9rem!important;}
+.main .settings-s09 {margin-left:12px!important;font-size:0.85em!important;}
+.main .settings-s10 {font-size:0.85rem!important;margin-bottom:16px!important;}
+.main .settings-s11 {width:100%!important;margin-top:15px!important;}
+.main .settings-s12 {font-family:monospace!important;font-size:0.75rem!important;letter-spacing:0.05em!important;}
 
 /* Admin inline-style quota, 0.7.1036D: 16 static style attributes on smack-fediverse-portal.php moved here,
    declarations unchanged. !important keeps the precedence the inline style had over the theme colour files. */
-.main .fedportal-s01 { margin-top:18px !important; }
-.main .fedportal-s02 { overflow:auto !important; max-height:430px !important; margin-top:12px !important; }
-.main .fedportal-s03 { width:100% !important; border-collapse:collapse !important; }
-.main .fedportal-s04 { text-align:left !important; }
-.main .fedportal-s05 { width:100% !important; margin-bottom:18px !important; border-collapse:collapse !important; }
-.main .fedportal-s06 { padding:8px 6px !important; text-align:right !important; }
-.main .fedportal-s07 { width:220px !important; margin-left:6px !important; }
-.main .fedportal-s08 { width:320px !important; margin-left:6px !important; }
-.main .fedportal-s09 { margin:14px 0 !important; }
+.main .fedportal-s01 {margin-top:18px!important;}
+.main .fedportal-s02 {overflow:auto!important;max-height:430px!important;margin-top:12px!important;}
+.main .fedportal-s03 {width:100%!important;border-collapse:collapse!important;}
+.main .fedportal-s04 {text-align:left!important;}
+.main .fedportal-s05 {width:100%!important;margin-bottom:18px!important;border-collapse:collapse!important;}
+.main .fedportal-s06 {padding:8px 6px!important;text-align:right!important;}
+.main .fedportal-s07 {width:220px!important;margin-left:6px!important;}
+.main .fedportal-s08 {width:320px!important;margin-left:6px!important;}
+.main .fedportal-s09 {margin:14px 0!important;}
 
 /* Admin inline-style quota, 0.7.1036D: 10 static style attributes on smack-collections.php moved here,
    declarations unchanged. !important keeps the precedence the inline style had over the theme colour files. */
-.main .collections-s01 { width:100% !important; color:var(--danger,#cc4444) !important; }
-.main .collections-s02 { font-weight:400 !important; font-size:12px !important; }
-.main .collections-s03 { margin-bottom:10px !important; font-size:12px !important; font-family:monospace !important; }
-.main .collections-s04 { min-height:60px !important; }
-.main .collections-s05 { font-size:9px !important; text-transform:uppercase !important; color:var(--dim) !important; }
-.main .collections-s06 { padding:4px 0 6px !important; width:100% !important; }
-.main .collections-s07 { margin-top:16px !important; border-top:1px solid var(--border) !important; padding-top:14px !important; }
-.main .collections-s08 { font-size:11px !important; margin:0 0 10px !important; }
-.main .collections-s09 { width:100% !important; padding:7px 10px !important; border:1px solid var(--border) !important; border-radius:3px !important; background:var(--input-bg) !important; color:var(--text) !important; font-size:13px !important; box-sizing:border-box !important; margin-bottom:8px !important; }
-.main .collections-s10 { background:none !important; border:none !important; cursor:pointer !important; font-size:inherit !important; font-family:inherit !important; padding:0 !important; color:inherit !important; }
+.main .collections-s01 {width:100%!important;color:var(--danger,#cc4444)!important;}
+.main .collections-s02 {font-weight:400!important;font-size:12px!important;}
+.main .collections-s03 {margin-bottom:10px!important;font-size:12px!important;font-family:monospace!important;}
+.main .collections-s04 {min-height:60px!important;}
+.main .collections-s05 {font-size:9px!important;text-transform:uppercase!important;color:var(--dim)!important;}
+.main .collections-s06 {padding:4px 0 6px!important;width:100%!important;}
+.main .collections-s07 {margin-top:16px!important;border-top:1px solid var(--border)!important;padding-top:14px!important;}
+.main .collections-s08 {font-size:11px!important;margin:0 0 10px!important;}
+.main .collections-s09 {width:100%!important;padding:7px 10px!important;border:1px solid var(--border)!important;border-radius:3px!important;background:var(--input-bg)!important;color:var(--text)!important;font-size:13px!important;box-sizing:border-box!important;margin-bottom:8px!important;}
+.main .collections-s10 {background:none!important;border:none!important;cursor:pointer!important;font-size:inherit!important;font-family:inherit!important;padding:0!important;color:inherit!important;}
 
 /* Admin inline-style quota, 0.7.1036D: 11 static style attributes on smack-schema.php moved here,
    declarations unchanged. !important keeps the precedence the inline style had over the theme colour files. */
-.main .schema-s01 { font-size:0.85rem !important; opacity:0.6 !important; margin-bottom:24px !important; max-width:640px !important; }
-.main .schema-s02 { font-size:0.82rem !important; opacity:0.5 !important; margin-bottom:14px !important; max-width:600px !important; }
-.main .schema-s03 { padding:14px 18px !important; }
-.main .schema-s04 { padding:10px 18px 14px !important; font-size:0.78rem !important; opacity:0.55 !important; border-top:1px solid rgba(255,255,255,0.05) !important; }
-.main .schema-s05 { font-size:0.82rem !important; opacity:0.5 !important; margin-bottom:14px !important; max-width:640px !important; }
-.main .schema-s06 { opacity:.55 !important; }
-.main .schema-s07 { color:var(--danger, #e45735) !important; }
-.main .schema-s08 { padding:7px 10px !important; }
-.main .schema-s09 { padding:7px 10px !important; width:110px !important; }
-.main .schema-s10 { border-top:1px solid var(--admin-border,#333) !important; }
-.main .schema-s11 { margin-top:24px !important; background:var(--admin-box-bg,#1a1a1a) !important; border:1px solid var(--admin-border,#333) !important; border-radius:6px !important; }
+.main .schema-s01 {font-size:0.85rem!important;opacity:0.6!important;margin-bottom:24px!important;max-width:640px!important;}
+.main .schema-s02 {font-size:0.82rem!important;opacity:0.5!important;margin-bottom:14px!important;max-width:600px!important;}
+.main .schema-s03 {padding:14px 18px!important;}
+.main .schema-s04 {padding:10px 18px 14px!important;font-size:0.78rem!important;opacity:0.55!important;border-top:1px solid rgba(255,255,255,0.05)!important;}
+.main .schema-s05 {font-size:0.82rem!important;opacity:0.5!important;margin-bottom:14px!important;max-width:640px!important;}
+.main .schema-s06 {opacity:.55!important;}
+.main .schema-s07 {color:var(--danger, #e45735)!important;}
+.main .schema-s08 {padding:7px 10px!important;}
+.main .schema-s09 {padding:7px 10px!important;width:110px!important;}
+.main .schema-s10 {border-top:1px solid var(--admin-border,#333)!important;}
+.main .schema-s11 {margin-top:24px!important;background:var(--admin-box-bg,#1a1a1a)!important;border:1px solid var(--admin-border,#333)!important;border-radius:6px!important;}
 
 /* ===== SNAPSMACK EOF ===== */
