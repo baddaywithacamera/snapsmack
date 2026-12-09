@@ -619,7 +619,7 @@ abbr.term-abbr:focus-visible {
     /* Trim the logo lockup so the wordmark + ☰ share a phone row cleanly. */
     .logo-lockup img { width: 46px; }
     .logo-text .snap { font-size: 1.4rem; }
-    .logo-text .tagline { font-size: 0.58rem; }
+    .logo-text .tagline { font-size: clamp(0.42rem, 1.95vw, 0.58rem); letter-spacing: 0.02em; }
     .mini-inner a.mini-logo img { width: 46px; }
     .mini-wordmark { font-size: .82rem; }
     h1 { font-size: 1.55rem; overflow-wrap: normal; word-break: normal; }
