@@ -20,10 +20,20 @@
  *
  * THE CROSSOVER (rooms 11615, 12206, 14862): Shift+Ctrl+F opens a box.
  * FAUXLIVIA starts fetching the page's alternates at once and crosses two seconds later or
- * once the alternates are ready, whichever is later; it stays crossed until OLIVIA
- * or the visitor leaves the page (each page starts normal). A reference with
- * no alternate keeps its original. If the fetch fails, it crosses visually.
- * Nothing is fetched at page load, and the page itself holds only keys.
+ * once the alternates are ready, whichever is later. A reference with no
+ * alternate keeps its original. If the fetch fails, it crosses visually.
+ *
+ * IT STAYS CROSSED UNTIL OLIVIA, ACROSS PAGES (Sean, 9 Dec 11:19, room 15496).
+ * It used to reset on every page ("each page starts normal"), so any link sent
+ * the visitor back. FAUXLIVIA now remembers the crossing the way the archive
+ * layout and calendar engines remember a choice: a guarded localStorage entry
+ * plus a first-party cookie. OLIVIA forgets it; nothing else does. A page that
+ * loads remembered crosses at once, without the wait or the tear, and fetches
+ * its own alternates. Nothing is fetched at page load unless remembered.
+ *
+ * THE LABEL (room 15485): the box shows a label whose words come from the
+ * SKIN, never this engine: data-crossover-label-retro / -other on the page
+ * element, for the classic and the other side. No attribute, no label.
  *
  * Enable: declare "smack-crossover" in the skin manifest require_scripts
  * ("smack-other-side" is kept as an alias so an older skin manifest still
@@ -72,6 +82,25 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
         currentIsOther = active;
         page.classList.toggle('stanley-other-side-active', active);
         body.classList.toggle('stanley-other-side-active', active);
+    }
+
+    // --- REMEMBERING A CROSSING ----------------------------------------------
+    // The sibling pattern from ss-engine-archive-toggle.js: a cookie and a
+    // guarded localStorage entry, either of which is enough to remember.
+    const memoryKey = 'snapsmack_crossover';
+    function rememberCrossing(on) {
+        document.cookie = memoryKey + '=' + (on ? 'other' : '') + '; path=/; max-age='
+            + (on ? 31536000 : 0) + '; SameSite=Lax';
+        try {
+            if (on) localStorage.setItem(memoryKey, 'other');
+            else localStorage.removeItem(memoryKey);
+        } catch (e) { /* storage blocked: the cookie still remembers */ }
+    }
+    function crossingRemembered() {
+        try { if (localStorage.getItem(memoryKey) === 'other') return true; } catch (e) { /* blocked */ }
+        return String(document.cookie || '').split(';').some(function (part) {
+            return part.trim() === memoryKey + '=other';
+        });
     }
 
     function showObserverFavicon() {
@@ -213,27 +242,32 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
         setOtherSide(false);
     }
 
-    function crossOver() {
+    // remembered: a page loading after an earlier FAUXLIVIA. It crosses now,
+    // with no preload wait and no tear, so moving between pages is quiet.
+    function crossOver(remembered) {
         if (crossed || crossing) return;
         crossing = true;
         window.clearTimeout(timer);
         const token = ++crossToken;
         const started = Date.now();
+        if (remembered) setOtherSide(true);
+        else rememberCrossing(true);
         fetchAlternates(pageRefs()).then(function (alternates) {
             if (token !== crossToken) return;
             window.setTimeout(function () {
                 if (token !== crossToken) return;
-                playManualBoundary();
+                if (!remembered) playManualBoundary();
                 setOtherSide(true);
                 applyAlternates(alternates);
                 restoreCrossFavicon = showObserverFavicon();
                 crossing = false;
                 crossed = true;
-            }, Math.max(0, preloadMs - (Date.now() - started)));
+            }, remembered ? 0 : Math.max(0, preloadMs - (Date.now() - started)));
         });
     }
 
     function crossBack() {
+        rememberCrossing(false);
         if (crossing && !crossed) {
             // OLIVIA during the preload window: call the crossover off.
             crossToken++;
@@ -272,6 +306,14 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
         input.autocomplete = 'off';
         input.spellcheck = false;
         input.setAttribute('aria-label', 'Word');
+        // The skin's words for each side, shown above the box (room 15485).
+        const labelRetro = page.dataset.crossoverLabelRetro || '';
+        const labelOther = page.dataset.crossoverLabelOther || '';
+        const label = document.createElement('label');
+        label.className = 'ss-crossover-label';
+        input.id = 'ss-crossover-input';
+        label.htmlFor = input.id;
+        if (labelRetro || labelOther) form.append(label);
         form.append(input);
         box.append(form);
         body.append(box);
@@ -288,6 +330,9 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
             event.preventDefault();
             if (box.open) return;
             input.value = '';
+            label.textContent = currentIsOther ? labelOther : labelRetro;
+            if (label.textContent) input.removeAttribute('aria-label');
+            else input.setAttribute('aria-label', 'Word');
             if (typeof box.showModal === 'function') box.showModal();
             else box.setAttribute('open', '');
             input.focus();
@@ -296,7 +341,9 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
 
     // Ensure the body matches the server-rendered page before the first crossing.
     setOtherSide(baseIsOther);
-    if (testMode) {
+    if (boxEnabled && !baseIsOther && crossingRemembered()) {
+        crossOver(true);
+    } else if (testMode) {
         timer = window.setTimeout(cross, 1500);
     } else {
         schedule();
