@@ -1,0 +1,17 @@
+PASS a first visit loads classic
+PASS classic box label  [REPORT TO WALTERNATE]
+PASS FAUXLIVIA crosses on the page where it was typed
+PASS still on the Other Side after following a link to /archive  [class at 34.0ms, first paint 44.0ms, classic shown for 0.0ms]
+PASS still on the Other Side after following a link to /photograph-1  [class at 25.6ms, first paint 36.0ms, classic shown for 0.0ms]
+PASS still on the Other Side after following a link to /about  [class at 24.4ms, first paint 32.0ms, classic shown for 0.0ms]
+PASS still on the Other Side after following a link to /  [class at 29.5ms, first paint 44.0ms, classic shown for 0.0ms]
+PASS still on the Other Side after following a link to /?page=2  [class at 32.8ms, first paint 44.0ms, classic shown for 0.0ms]
+PASS still on the Other Side after following a link to /archive?category=1  [class at 30.4ms, first paint 40.0ms, classic shown for 0.0ms]
+PASS Other Side box label  [CHECK ON PETER]
+PASS OLIVIA returns to classic
+PASS stays classic after OLIVIA on /archive
+PASS stays classic after OLIVIA on /photograph-1
+PASS stays classic after OLIVIA on /
+PASS classic square thumbnails start at the text column  [[{"img":137,"text":137},{"img":137,"text":137},{"img":137,"text":137}]]
+PASS declined: FAUXLIVIA still crosses on the page
+PASS declined: the next page is classic (nothing remembered)
