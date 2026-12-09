@@ -15,7 +15,12 @@
  *   - the glimpse is unchanged (flicker only, 25-35 min, never under reduced
  *     motion) and never runs while crossed;
  *   - the endpoint comes from the engine's own URL, so a subfolder works;
- *   - malformed data-ref values are never sent.
+ *   - malformed data-ref values are never sent;
+ *   - SEAN 9 DEC (room 15496): FAUXLIVIA is remembered across pages until
+ *     OLIVIA (localStorage, or the cookie when storage is blocked); a page
+ *     that loads remembered crosses at once with no tear; OLIVIA forgets it;
+ *   - the box's label comes from the skin's data attributes, per side
+ *     (room 15485), and a skin without them gets no label.
  *
  * Run:  node tests/other-side-crossover-engine-regression.cjs
  *
@@ -110,7 +115,7 @@ function boot(opts) {
     const favicon = { swaps: 0, restores: 0 };
     const listeners = {};
     const created = [];
-    const page = { dataset: { stanleyVariant: o.variant, stanleyTest: o.test }, classList: classList() };
+    const page = { dataset: Object.assign({ stanleyVariant: o.variant, stanleyTest: o.test }, o.labels || {}), classList: classList() };
     const body = { classList: classList(), append: (n) => created.push(n) };
     const doc = {
         currentScript: { src: o.src }, body,
@@ -121,12 +126,13 @@ function boot(opts) {
         addEventListener: (t, f) => { (listeners[t] = listeners[t] || []).push(f); },
         createElement: (tag) => {
             const n = { tagName: tag, className: '', children: [], attrs: {}, append: (...c) => n.children.push(...c),
-                setAttribute: (k, v) => { n.attrs[k] = v; }, addEventListener: (t, f) => { (n.on = n.on || {})[t] = f; },
+                setAttribute: (k, v) => { n.attrs[k] = v; }, removeAttribute: (k) => { delete n.attrs[k]; }, addEventListener: (t, f) => { (n.on = n.on || {})[t] = f; },
                 focus: () => {}, value: '', open: false };
             if (tag === 'dialog') n.showModal = () => { n.open = true; };
             return n;
         },
         hidden: false,
+        cookie: o.cookie || '',
     };
     const win = {
         matchMedia: () => ({ matches: o.reduced }),
@@ -134,10 +140,11 @@ function boot(opts) {
         clearTimeout: (id) => { const t = timers.find((x) => x.id === id); if (t) t.cancelled = true; },
         SnapFavicon: { swap: () => { favicon.swaps++; return () => { favicon.restores++; }; } },
     };
-    const sandbox = { document: doc, window: win, URL, Set, Map, Promise, Object, Array, Math,
+    const sandbox = { document: doc, window: win, URL, Set, Map, Promise, Object, Array, Math, String,
         Event: class { constructor(type) { this.type = type; } }, Date: { now: () => now },
         fetch: (url) => { fetches.push(String(url)); return o.fetchFails ? Promise.reject(new Error('down'))
             : Promise.resolve({ ok: true, json: () => Promise.resolve(o.fetchResult) }); } };
+    if (o.storage) sandbox.localStorage = o.storage;
     vm.runInNewContext(SRC, sandbox);
     (listeners.DOMContentLoaded || []).forEach((f) => f());
     const advance = async (ms) => {
@@ -159,7 +166,8 @@ function boot(opts) {
         form.on.submit();
         await tick();
     };
-    return { page, body, fetches, favicon, timers, advance, type, box, created, listeners, get now() { return now; } };
+    const open = () => (listeners.keydown || []).forEach((f) => f({ ctrlKey: true, shiftKey: true, key: 'F', preventDefault() {} }));
+    return { page, body, doc, fetches, favicon, timers, advance, type, open, box, created, listeners, get now() { return now; } };
 }
 
 (async () => {
@@ -277,6 +285,62 @@ function boot(opts) {
     const sub = boot({ src: 'https://site.example/blog/assets/js/ss-engine-crossover.js', refs: [el('s0.t', 'x')] });
     await sub.type('FAUXLIVIA');
     ok(sub.fetches[0].startsWith('https://site.example/blog/crossover.php?'), 'a site in a subfolder asks its own crossover.php');
+
+    // --- REMEMBERED UNTIL OLIVIA, ACROSS PAGES (Sean, 9 Dec 11:19, room 15496) -----------
+    const memoryStore = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null),
+        setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), has: (k) => m.has(k), raw: m }; };
+    const store = memoryStore();
+    const first = boot({ storage: store, refs: [el('p1.t', 'Title one')], fetchResult: { 'p1.t': { text: 'Other one' } } });
+    await first.type('FAUXLIVIA');
+    await first.advance(2000);
+    ok(store.getItem('snapsmack_crossover') === 'other' && /snapsmack_crossover=other/.test(first.doc.cookie)
+        && /max-age=31536000/.test(first.doc.cookie) && /path=\//.test(first.doc.cookie),
+        'FAUXLIVIA remembers the crossing in localStorage and a site-wide cookie');
+    const next = boot({ storage: store, refs: [el('p2.t', 'Title two')], fetchResult: { 'p2.t': { text: 'Other two' } } });
+    ok(next.body.classList.contains('stanley-other-side-active'), 'the next page is on the other side as soon as it loads');
+    ok(next.fetches.length === 1, 'the next page fetches its own alternates at once');
+    await next.advance(0);
+    ok(next.body.classList.contains('stanley-other-side-active') && !next.body.classList.contains('stanley-reality-tear')
+        && !next.body.classList.contains('stanley-reality-manual'), 'a remembered page crosses with no wait and no tear');
+    ok(!next.timers.some((t) => !t.done && !t.cancelled && t.due >= 25 * 60 * 1000),
+        'no random glimpse is scheduled while remembered as crossed');
+    const cookieOnly = boot({ cookie: 'theme=dark; snapsmack_crossover=other', refs: [el('p3.t', 'x')] });
+    ok(cookieOnly.body.classList.contains('stanley-other-side-active'), 'the cookie alone remembers it when storage is blocked');
+    const lookalike = boot({ cookie: 'not_snapsmack_crossover=other; snapsmack_crossover=', refs: [el('p4.t', 'x')] });
+    ok(!lookalike.body.classList.contains('stanley-other-side-active') && lookalike.fetches.length === 0,
+        'a different or empty cookie does not cross');
+    await next.type('OLIVIA');
+    ok(!store.has('snapsmack_crossover') && /snapsmack_crossover=;/.test(next.doc.cookie) && /max-age=0/.test(next.doc.cookie),
+        'OLIVIA forgets the crossing in both places');
+    const after = boot({ storage: store, refs: [el('p5.t', 'x')] });
+    ok(!after.body.classList.contains('stanley-other-side-active') && after.fetches.length === 0,
+        'after OLIVIA the next page loads classic and fetches nothing');
+    const stableOther = boot({ variant: 'other-stable', storage: store });
+    store.setItem('snapsmack_crossover', 'other');
+    const classicSkin = boot({ variant: 'retro-classic', storage: store, refs: [el('p6.t', 'x')] });
+    ok(!classicSkin.body.classList.contains('stanley-other-side-active') && classicSkin.fetches.length === 0,
+        'retro-classic (no box) ignores a remembered crossing');
+    store.removeItem('snapsmack_crossover');
+    ok(!!stableOther.box, 'an other-side base still builds its box');
+
+    // --- THE LABEL comes from the skin, per side (room 15485) ----------------------------
+    const labelled = boot({ labels: { crossoverLabelRetro: 'RETRO WORDS', crossoverLabelOther: 'OTHER WORDS' },
+        storage: memoryStore(), refs: [el('p7.t', 'x')] });
+    const form = labelled.box.children[0];
+    const label = form.children[0];
+    const input = form.children[1];
+    labelled.open();
+    ok(label.tagName === 'label' && label.textContent === 'RETRO WORDS' && label.htmlFor === input.id && input.id !== '',
+        'the classic side shows the skin\'s classic label, tied to the input');
+    input.value = 'FAUXLIVIA';
+    form.on.submit();
+    await labelled.advance(2000);
+    labelled.box.open = false;
+    labelled.open();
+    ok(label.textContent === 'OTHER WORDS', 'once crossed, the box shows the skin\'s other-side label');
+    const unlabelled = boot({ refs: [el('p8.t', 'x')] });
+    ok(unlabelled.box.children[0].children.length === 1 && unlabelled.box.children[0].children[0].className === 'ss-crossover-input',
+        'a skin without the label attributes gets no label, as before');
 
     if (fails) { console.error('\nFAILED (' + fails + ')'); process.exit(1); }
     console.log('\nALL PASS');
