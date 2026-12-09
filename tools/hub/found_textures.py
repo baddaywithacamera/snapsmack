@@ -56,20 +56,30 @@ def parse_response(payload, site_url):
     base = site_url.rstrip("/") + "/"
     textures = []
     for photo in payload["photos"]:
-        if not photo["full_url"]:
+        if not isinstance(photo, dict):
             continue
-        full = urllib.parse.urljoin(base, photo["full_url"])
+        photo_id = photo.get("id")
+        full_path = photo.get("full_url")
+        if (type(photo_id) not in (int, str) or not photo_id
+                or not isinstance(full_path, str) or not full_path.strip()):
+            continue
+        defaults = {
+            "title": "Texture", "description": "", "thumb_url": full_path,
+            "source_page_url": "", "highres_download_url": "",
+            "licence": "unknown", "rights_status": "unknown",
+        }
+        details = {
+            key: photo[key] if isinstance(photo.get(key), str) and photo[key].strip() else fallback
+            for key, fallback in defaults.items()
+        }
+        details["thumb_url"] = urllib.parse.urljoin(base, details["thumb_url"])
+        if details["source_page_url"]:
+            details["source_page_url"] = urllib.parse.urljoin(base, details["source_page_url"])
         textures.append({
-            "id": photo["id"],
-            "title": photo.get("title") or "Texture",
-            "description": photo.get("description") or "",
-            "thumb_url": urllib.parse.urljoin(base, photo["thumb_url"]),
-            "full_url": full,
+            **details,
+            "id": photo_id,
+            "full_url": urllib.parse.urljoin(base, full_path),
             "source_site": site_url,
-            "source_page_url": urllib.parse.urljoin(base, photo["source_page_url"]),
-            "highres_download_url": photo.get("highres_download_url") or "",
-            "licence": photo.get("licence") or "unknown",
-            "rights_status": photo.get("rights_status") or "unknown",
             "retrieved_at": retrieved,
         })
     return textures, payload.get("next_page")
