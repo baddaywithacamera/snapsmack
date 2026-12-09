@@ -19,6 +19,11 @@ Historical entries used a `0.7.9x` letter-suffix scheme. That scheme is retired.
 
 ---
 
+## 0.7.57 — 2026-12-09
+
+- **Verified media staging cleanup (SS-1871).** Removes the run's media staging directory only after the backup archive, verification, and any configured cloud upload verification succeed; retains staging and checkpoint on failure.
+- **Scope & UI follow-ups.** Includes the `claude/suyb-scope` follow-ups (SS-1758 marked-backup deletion handoff, case-insensitive Cloud Sync backup matching, removal of duplicate-rewrite paths, and Qt scroll-area refit timer ownership).
+
 ## 0.7.56 — 2026-12-07
 
 - **Sites and software settings only, never your originals (Sean, 7 Dec 2026).** SLAP HAPPY no longer backs up photographs or .slapper projects (a .slapper carries a full copy of the original photo). The Photographs and Editable projects boxes are gone; Edit recipes (.slaprecipe files) replaces them. The SNAP SLAPPER catalogue keeps its databases, settings and the shared vault but never a photo, RAW, video or project file, wherever it sits in the folder. SLAP HAPPY shows how many files and how much it will back up before you press PUNCH IT.
