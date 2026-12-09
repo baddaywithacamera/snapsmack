@@ -123,9 +123,9 @@
             "manifest_css_sha256": "c8cc76d0249fc74bb886d7e07624d4470694324655846aeb21b6f219eecfae30"
         },
         "stanley": {
-            "version": "0.7.13",
-            "files_sha256": "508a5d4c6e422dd1be6aa17c41ed9a54568bac7bf6ec7f20dcc2a50b6228dd4a",
-            "manifest_css_sha256": "35447a6063bf722f77cb0549d18fb9f52e4ac366599ef2ab54d7ecf0e8deccf0"
+            "version": "0.7.14",
+            "files_sha256": "fb3d8cd0871d360bbf53f2f39593b60d8a8ae0d021ae366fb1c8a7fff1b30067",
+            "manifest_css_sha256": "913774ae97eae21e1bd530aec68894b5c0b8936c32ac463315976158ff133ad2"
         },
         "sudden-impact": {
             "version": "0.3.0",
