@@ -706,6 +706,13 @@ function snapsmack_smacktalk_feed(PDO $pdo, array $settings, string $base, int $
         $post['width'] = max(1, (int)($post['featured_width'] ?? 3));
         $post['height'] = max(1, (int)($post['featured_height'] ?? 2));
         $post['created_label'] = !empty($post['created_at']) ? date('M j, Y', strtotime((string)$post['created_at'])) : '';
+        $published = strtotime((string)($post['created_at'] ?? ''));
+        $updated = strtotime((string)($post['updated_at'] ?? ''));
+        $post['published_date_label'] = $published === false ? '' : date('F j, Y', $published);
+        $post['updated_date_label'] = $published !== false && $updated !== false && $updated > $published
+            && date('Y-m-d', $published) !== date('Y-m-d', $updated)
+            ? date('F j, Y', $updated)
+            : '';
         $post['excerpt'] = snapsmack_smacktalk_excerpt(
             (string)($post['description'] ?? ''),
             (string)($post['content'] ?? ''),
