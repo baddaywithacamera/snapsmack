@@ -7,14 +7,6 @@
  * SNAPSMACK_EOF_HEADER  (literal EOF marker at end of file)
  */
 
-@font-face {
-    font-family: Oswald;
-    src: url("fonts/Oswald.ttf") format("truetype");
-    font-weight: 200 700;
-    font-style: normal;
-    font-display: swap;
-}
-
 .stanley-2024-nav,
 .stanley-2024-social,
 .stanley-2024-author,
