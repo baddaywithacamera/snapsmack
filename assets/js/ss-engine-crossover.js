@@ -87,8 +87,17 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
     // --- REMEMBERING A CROSSING ----------------------------------------------
     // The sibling pattern from ss-engine-archive-toggle.js: a cookie and a
     // guarded localStorage entry, either of which is enough to remember.
+    // Remembering is a stored preference, so it follows the storage consent
+    // engine's contract (ss-engine-consent.js: "other engines check before
+    // writing to storage"): it is written only when snapConsent.ok(). A
+    // visitor who has not allowed preferences crosses page by page, as before.
+    // Forgetting is always allowed.
     const memoryKey = 'snapsmack_crossover';
+    function mayRemember() {
+        return !!(window.snapConsent && typeof window.snapConsent.ok === 'function' && window.snapConsent.ok());
+    }
     function rememberCrossing(on) {
+        if (on && !mayRemember()) return;
         document.cookie = memoryKey + '=' + (on ? 'other' : '') + '; path=/; max-age='
             + (on ? 31536000 : 0) + '; SameSite=Lax';
         try {
