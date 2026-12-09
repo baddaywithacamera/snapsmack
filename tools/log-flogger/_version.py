@@ -3,6 +3,6 @@
 # SNAPSMACK_EOF_HEADER
 # Last non-empty line must be the Python SNAPSMACK EOF marker.
 
-BUILD_VERSION = "0.2.0"
+BUILD_VERSION = "0.1.1"
 
 # ===== SNAPSMACK EOF =====

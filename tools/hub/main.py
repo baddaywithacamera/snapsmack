@@ -118,6 +118,7 @@ ROSTER = [
     ("INSTANT REPLAY",      "test-blog restore",    [os.path.join(_R, "instantreplay", "instantreplay.exe")]),
     ("KEYS PLEASE",         "API key manager & audit", [os.path.join(_R, "keysplease", "keysplease.exe")]),
     ("DRIVE BY",            "backup inventory & pruning", [os.path.join(_R, "driveby", "driveby.exe")]),
+    ("TRAFFIC COP",         "web & tool logs",      [os.path.join(_R, "traffic-cop", "traffic-cop.exe")]),
 ]
 
 MIGRATION_ROSTER = [
