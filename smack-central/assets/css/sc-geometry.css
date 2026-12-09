@@ -32,4 +32,39 @@
     --sc-radius-sm:  2px;
     --sc-transition: 0.18s ease;
 }
+
+/* Release Packager */
+.sc-main .sc-release-details-spacing { margin-top: 12px; }
+.sc-main .sc-release-log-summary { cursor: pointer; font-size: var(--sc-size-label); text-transform: uppercase; letter-spacing: .8px; }
+.sc-main .sc-release-label-size { font-size: var(--sc-size-label); }
+.sc-main .sc-release-form-grid { gap: 12px; }
+.sc-main .sc-release-optional-label { font-weight: 400; text-transform: none; }
+.sc-main .sc-release-requirements { display: flex; gap: 12px; }
+.sc-main .sc-release-requirement-field { flex: 1; }
+.sc-main .sc-release-full-width { width: 100%; }
+.sc-main .sc-release-form-hint { margin-top: -8px; margin-bottom: 12px; }
+.sc-main .sc-release-changelog-status { font-weight: 400; font-size: var(--sc-size-label); margin-left: 8px; }
+.sc-main .sc-release-changelog-input { font-family: var(--sc-font-mono); font-size: 0.78rem; }
+.sc-main .sc-release-submit-row { justify-content: flex-end; margin-top: 8px; }
+.sc-main .sc-release-track-note { font-size: var(--sc-size-label); margin-left: auto; }
+.sc-main .sc-release-tag-command { display: block; margin-top: 6px; }
+.sc-main .sc-release-tag-requirement { font-size: 0.7rem; margin-left: 4px; }
+.sc-main .sc-release-history-heading { display: flex; align-items: center; gap: 12px; }
+.sc-main .sc-release-stable-track { font-size: var(--sc-size-label); text-transform: uppercase; letter-spacing: .5px; }
+.sc-main .sc-release-database-badge { font-size: 0.65rem; margin-left: 4px; text-transform: uppercase; letter-spacing: .5px; }
+.sc-main .sc-release-tag-cell { font-size: 0.72rem; }
+.sc-main .sc-release-date-cell { white-space: nowrap; }
+.sc-main .sc-release-section-spacing { margin-top: 20px; }
+.sc-main .sc-release-dev-track { font-size: var(--sc-size-label); text-transform: uppercase; letter-spacing: .5px; }
+.sc-main .sc-release-manifest-preview { max-height: 280px; overflow-y: auto; }
+.sc-main .sc-release-key-description { margin-bottom: 10px; font-size: var(--sc-size-label); }
+.sc-main .sc-release-public-key { word-break: break-all; user-select: all; cursor: text; }
+.sc-main .sc-release-rotation-description { margin-bottom: 14px; }
+.sc-main .sc-release-rotation-step { margin-bottom: 6px; font-size: var(--sc-size-label); }
+.sc-main .sc-release-rotation-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.sc-main .sc-release-rotation-input { width: 100%; font-family: monospace; font-size: 0.78rem; }
+.sc-main .sc-release-rotation-field { margin-bottom: 10px; }
+.sc-main .sc-release-rotation-preview { word-break: break-all; user-select: all; cursor: text; margin-bottom: 10px; font-size: 0.78rem; min-height: 3em; }
+.sc-main .sc-release-rotation-command { font-size: 0.75rem; word-break: break-all; margin-bottom: 10px; }
+.sc-main .sc-release-rotation-signature { width: 100%; font-family: monospace; font-size: 0.78rem; margin-bottom: 10px; }
 /* ===== SNAPSMACK EOF ===== */
