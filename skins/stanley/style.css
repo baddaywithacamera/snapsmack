@@ -286,6 +286,50 @@ body.stanley:not(.stanley-other-side-active) #browse-grid.stanley-posts > .stanl
     max-height: 75vh;
 }
 
+/* Square thumbnails line up with the post text on the classic side (Sean,
+   9 Dec 11:17: "can we left align thumbs"). The Other Side follows Kubrick. */
+body.stanley:not(.stanley-other-side-active) .summary-thumb-square img {
+    margin-left: 0;
+    margin-right: auto;
+}
+
+/* The crossover box takes the classic sidebar search's look (room 15484): the
+   page's paper and border, the sidebar's type and the plain input the search
+   uses. On the Other Side, other-side.css gives it Kubrick 2024's search dialog. */
+body.stanley .ss-crossover-box {
+    padding: 14px 16px;
+    background: var(--stanley-page-bg);
+    color: var(--stanley-ink);
+    border: 1px solid var(--stanley-border);
+    font: 13px/1.45 "Lucida Grande", Verdana, Arial, sans-serif;
+    text-align: left;
+}
+
+body.stanley .ss-crossover-box form {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+body.stanley .ss-crossover-label {
+    font-weight: bold;
+}
+
+body.stanley .ss-crossover-input {
+    width: 14em;
+    padding: revert;
+    font: inherit;
+    letter-spacing: normal;
+}
+
+/* The box focuses its field as it opens, so STANLEY's 3px yellow keyboard
+   ring (with its 3px gap, which reads as a double border) was always on. The
+   field keeps a visible focus, in the classic search's own browser style. */
+body.stanley .ss-crossover-input:focus-visible {
+    outline: revert;
+    outline-offset: revert;
+}
+
 .summary-title,
 .post-title {
     margin: var(--stanley-post-title-top) 0 0;

@@ -4,6 +4,21 @@ declare(strict_types=1);
 /** CMS-owned bounded models for the quieter public skins.
  * SNAPSMACK_EOF_HEADER: last non-empty line must be the SNAPSMACK EOF comment.
  */
+/**
+ * SS-1879. The ?v= for STANLEY's other-side.css: the skin's own manifest
+ * version, the same value its style.css carries, so a skin update changes the
+ * address. Falls back to the core version when the manifest cannot be read.
+ */
+function snapsmack_stanley_other_side_version_query(): string
+{
+    $version = '';
+    if (function_exists('load_skin_manifest')) {
+        $version = preg_replace('/[^A-Za-z0-9._-]/', '', (string)(load_skin_manifest('stanley')['version'] ?? ''));
+    }
+    if ($version === '' && defined('SNAPSMACK_VERSION_SHORT')) $version = SNAPSMACK_VERSION_SHORT;
+    return $version === '' ? '' : '?v=' . rawurlencode($version);
+}
+
 function snapsmack_public_skin_presentation(string $skin, array $options, array $settings = []): array
 {
     $on = static fn(string $key): bool => array_key_exists($key, $options)
@@ -111,8 +126,12 @@ function snapsmack_public_skin_presentation(string $skin, array $options, array 
             'test_marker' => ($settings['other_side_test_mode'] ?? '0') === '1' ? '1' : '0',
             'reality_class' => str_starts_with($variant, 'other-') ? ' stanley-other-side-active' : '',
             'about_photo' => $aboutPhoto,
+            // SS-1879: versioned by the SKIN, like its style.css. It used the core
+            // version, so a skin update left the address unchanged and a cached
+            // copy outlived it: on 9 Dec someshitifound was served STANLEY
+            // 0.3.2's file under 0.7.14's layout (ghost menu, doubled footer).
             'other_side_stylesheet_url' => (defined('BASE_URL') ? BASE_URL : '/') . 'skins/stanley/other-side.css'
-                . (defined('SNAPSMACK_VERSION_SHORT') ? '?v=' . rawurlencode(SNAPSMACK_VERSION_SHORT) : ''),
+                . snapsmack_stanley_other_side_version_query(),
         ];
         // The original masthead CSS picks its photo when the reality class changes.
         $mastheadPhotos = '';

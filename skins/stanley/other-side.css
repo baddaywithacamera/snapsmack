@@ -12,6 +12,8 @@
 .stanley-2024-author,
 .stanley-2024-feed-categories,
 .stanley-2024-feed-meta,
+.stanley-2024-category-badge,
+.stanley-2024-post-nav,
 .stanley-2024-menu button[commandfor] {
     display: none;
 }
@@ -62,8 +64,9 @@ body.stanley.stanley-other-side-active #stanley-page {
     overflow: visible;
     background: var(--stanley-2024-paper);
     border: 0;
-    border-radius: 12px;
-    box-shadow: 0 5px 28px rgba(45, 49, 54, .09);
+    /* Kubrick 2024: --kubrick2024-border-radius .5rem, --kubrick2024-page-shadow. */
+    border-radius: calc(.5 * var(--stanley-2024-unit));
+    box-shadow: 0 calc(.5 * var(--stanley-2024-unit)) calc(1.563 * var(--stanley-2024-unit)) calc(-.625 * var(--stanley-2024-unit)) rgba(0, 0, 0, .27);
     position: relative;
 }
 
@@ -71,7 +74,7 @@ body.stanley.stanley-other-side-active #stanley-header {
     width: 100%;
     height: var(--stanley-2024-hero-height);
     margin: 0;
-    padding: var(--stanley-2024-unit);
+    padding: var(--stanley-2024-unit) 0; /* Kubrick 2024 .site-header: 1rem 0 */
     position: relative;
     border: 0;
     border-radius: calc(.5 * var(--stanley-2024-unit)) calc(.5 * var(--stanley-2024-unit)) 0 0;
@@ -136,11 +139,13 @@ body.stanley.stanley-other-side-active #stanley-wrapper {
 }
 
 body.stanley.stanley-other-side-active #stanley-page.has-sidebar #stanley-content {
+    float: left;
     width: calc(100% - var(--stanley-2024-sidebar-width) - 3 * var(--stanley-2024-unit));
     padding-right: 0;
 }
 
 body.stanley.stanley-other-side-active #stanley-page.has-sidebar #stanley-sidebar {
+    float: right;
     width: var(--stanley-2024-sidebar-width);
     padding: 0;
 }
@@ -195,7 +200,7 @@ body.stanley.stanley-other-side-active .stanley-2024-nav {
     align-items: center;
     justify-content: center;
     background: var(--stanley-2024-nav);
-    border-radius: 0 0 7px 7px;
+    border-radius: 0 0 calc(.5 * var(--stanley-2024-unit)) calc(.5 * var(--stanley-2024-unit)); /* --kubrick2024-border-radius */
 }
 
 body.stanley.stanley-other-side-active .stanley-2024-menu,
@@ -248,6 +253,9 @@ body.stanley.stanley-other-side-active .stanley-2024-menu button {
 body.stanley.stanley-other-side-active .stanley-2024-menu a {
     display: block;
     text-transform: uppercase;
+    /* Kubrick 2024 .nav-menu a: no underline, current page included. */
+    text-decoration: none;
+    letter-spacing: .75px;
 }
 
 @supports selector(:open) {
@@ -382,6 +390,51 @@ body.stanley.stanley-other-side-active .stanley-search-form :focus-visible {
     border-top: 1px solid #dee2e6;
 }
 
+/* The crossover box on the Other Side uses the Kubrick 2024 search dialog's
+   own values above: the same width, paper, border, radius, backdrop, heading
+   type for the label and the search group's input (room 15484). */
+body.stanley.stanley-other-side-active .ss-crossover-box {
+    box-sizing: border-box;
+    width: min(500px, calc(100% - 2rem));
+    padding: var(--stanley-2024-unit, 17px);
+    background: #fff;
+    color: #343a40;
+    border: 1px solid #e9ecef;
+    border-radius: calc(.25 * var(--stanley-2024-unit, 17px));
+    font-family: var(--stanley-2024-body-face);
+}
+
+body.stanley.stanley-other-side-active .ss-crossover-box::backdrop {
+    background: rgba(0, 0, 0, .5);
+}
+
+body.stanley.stanley-other-side-active .ss-crossover-label {
+    color: #444;
+    font: 500 calc(1.5 * var(--stanley-2024-unit, 17px))/1.5 Oswald, Impact, sans-serif;
+}
+
+body.stanley.stanley-other-side-active .ss-crossover-input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: calc(.375 * var(--stanley-2024-unit)) var(--stanley-2024-unit);
+    color: #495057;
+    background: #fff;
+    border: 1px solid #ced4da;
+    border-radius: .313rem;
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, .075);
+    font-family: var(--stanley-2024-body-face);
+    font-size: var(--stanley-2024-unit);
+    line-height: 1.5;
+    letter-spacing: normal;
+}
+
+/* Focus as the Kubrick 2024 search group shows it: the soft shadow, not the
+   classic side's yellow ring. */
+body.stanley.stanley-other-side-active .ss-crossover-input:focus-visible {
+    outline: 0;
+    box-shadow: 0 0 0 .2rem rgba(108, 117, 125, .125);
+}
+
 body.stanley.stanley-other-side-active #stanley-sidebar h2,
 body.stanley.stanley-other-side-active .summary-title,
 body.stanley.stanley-other-side-active .post-title,
@@ -398,6 +451,7 @@ body.stanley.stanley-other-side-active .post-title {
     color: #444;
     font-size: calc(2.125 * var(--stanley-2024-unit));
     text-align: center;
+    text-transform: capitalize; /* Kubrick 2024 .entry-title */
 }
 
 body.stanley.stanley-other-side-active .summary-title a,
@@ -408,7 +462,7 @@ body.stanley.stanley-other-side-active .summary-title a:visited {
 body.stanley.stanley-other-side-active .summary-thumb img,
 body.stanley.stanley-other-side-active .featured-media img,
 body.stanley.stanley-other-side-active .stanley-archive-item {
-    border-radius: 8px;
+    border-radius: calc(.5 * var(--stanley-2024-unit));
 }
 
 body.stanley.stanley-other-side-active .stanley-post-summary {
@@ -511,6 +565,139 @@ body.stanley.stanley-other-side-active .post-inner {
     width: 100%;
 }
 
+/* THE SINGLE POST, from Kubrick 2024's own rules (item b, PM 15523). */
+
+/* .entry-header is a column; .featured-category-wrap centres above the title. */
+body.stanley.stanley-other-side-active .post-header {
+    display: flex;
+    flex-direction: column;
+}
+
+body.stanley.stanley-other-side-active .stanley-2024-category-badge {
+    display: inline-flex;
+    align-items: center;
+    margin: 0 auto;
+    color: #8f97a0;
+    font-family: var(--stanley-2024-heading-face);
+    font-size: calc(1.25 * var(--stanley-2024-unit));
+}
+
+/* .entry-title { margin-bottom: 1.5rem } */
+body.stanley.stanley-other-side-active .post-header .post-title {
+    margin-bottom: calc(1.5 * var(--stanley-2024-unit));
+}
+
+/* Body paragraphs are 1.5rem apart, as in .entry-content. */
+body.stanley.stanley-other-side-active .post-content p {
+    margin: 0 0 calc(1.5 * var(--stanley-2024-unit));
+}
+
+/* h1.entry-title from 992px: 2.5rem, 80% wide, centred. */
+@media (min-width: 992px) {
+    body.stanley.stanley-other-side-active .post-header .post-title {
+        max-width: 80%;
+        margin-inline: auto;
+        font-size: calc(2.5 * var(--stanley-2024-unit));
+    }
+}
+
+/* .post-meta under the title: .813rem, the secondary text colour, centred,
+   tucked up -1rem; the first item is inset .875rem. */
+body.stanley.stanley-other-side-active .post-header .post-date {
+    display: flex;
+    justify-content: center;
+    margin: calc(-1 * var(--stanley-2024-unit)) 0 calc(1.5 * var(--stanley-2024-unit));
+    padding-left: calc(.875 * var(--stanley-2024-unit));
+    color: #8f97a0;
+    font: 400 calc(.813 * var(--stanley-2024-unit))/1.65 var(--stanley-2024-body-face);
+}
+
+/* img { border-radius: .5rem } */
+body.stanley.stanley-other-side-active .post-content img {
+    border-radius: calc(.5 * var(--stanley-2024-unit));
+}
+
+/* --kubrick2024-links in the post body, its footer and its navigation. */
+body.stanley.stanley-other-side-active .post-content a,
+body.stanley.stanley-other-side-active .post-inner > .post-meta a,
+body.stanley.stanley-other-side-active .stanley-2024-post-nav a {
+    color: #c39239;
+}
+
+/* .single .entry-footer: a rule below and 2rem either side; .cat-links a 600. */
+body.stanley.stanley-other-side-active .post-inner > .post-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .25em;
+    margin: 0 0 calc(2 * var(--stanley-2024-unit));
+    padding-bottom: calc(2 * var(--stanley-2024-unit));
+    border-bottom: 1px solid var(--stanley-2024-rule);
+    color: var(--stanley-2024-ink);
+    font: 400 var(--stanley-2024-unit)/1.65 var(--stanley-2024-body-face);
+    text-align: left;
+}
+
+body.stanley.stanley-other-side-active .post-inner > .post-meta a {
+    font-weight: 600;
+    text-decoration: none;
+}
+
+/* .post-navigation: stacked, side by side from 992px; Oswald label, Georgia title. */
+body.stanley.stanley-other-side-active .stanley-2024-post-nav {
+    display: block;
+}
+
+body.stanley.stanley-other-side-active .stanley-2024-nav-links {
+    display: flex;
+    flex-direction: column;
+}
+
+body.stanley.stanley-other-side-active .stanley-2024-nav-previous,
+body.stanley.stanley-other-side-active .stanley-2024-nav-next {
+    flex-basis: 50%;
+    margin-bottom: var(--stanley-2024-unit);
+    text-align: left;
+}
+
+body.stanley.stanley-other-side-active .stanley-2024-nav-links > :only-child {
+    flex-basis: 100%;
+}
+
+body.stanley.stanley-other-side-active .stanley-2024-post-nav a {
+    text-decoration: none;
+}
+
+body.stanley.stanley-other-side-active .stanley-2024-nav-meta {
+    display: inline-block;
+    margin-bottom: calc(.25 * var(--stanley-2024-unit));
+    color: initial;
+    font: 500 calc(.75 * var(--stanley-2024-unit))/1.65 var(--stanley-2024-heading-face);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+body.stanley.stanley-other-side-active .stanley-2024-nav-title {
+    display: block;
+    font: italic 400 calc(.938 * var(--stanley-2024-unit))/1.4 Georgia, serif;
+}
+
+@media (min-width: 992px) {
+    body.stanley.stanley-other-side-active .stanley-2024-nav-links {
+        flex-direction: row;
+    }
+
+    body.stanley.stanley-other-side-active .stanley-2024-nav-previous,
+    body.stanley.stanley-other-side-active .stanley-2024-nav-next {
+        width: 50%;
+        margin-bottom: 0;
+    }
+
+    body.stanley.stanley-other-side-active .stanley-2024-nav-next {
+        text-align: right;
+    }
+}
+
 body.stanley.stanley-other-side-active .stanley-2024-author {
     display: flex;
     align-items: flex-start;
@@ -595,7 +782,29 @@ body.stanley.stanley-reality-snap #stanley-page {
     transform: translateX(1px);
 }
 
+/* Kubrick 2024 gives the boxed page its 3.125rem top and bottom space only
+   from 992px (body.boxed); narrower, the page sits .75rem from the edge. */
+@media (max-width: 991px) {
+    body.stanley.stanley-other-side-active #stanley-page {
+        margin-block: calc(.75 * var(--stanley-2024-unit));
+    }
+}
+
+/* The classic side switches to one column below 981px with selectors that
+   outrank these, so its narrow sidebar (12px type, two text columns, a top
+   rule) and unfloated columns reached the Other Side. Kubrick 2024 keeps its
+   two-column boxed page down to 768px (its .container is a row from 768px),
+   so the Other Side undoes those here and switches at 767px below. */
 @media (max-width: 980px) {
+    body.stanley.stanley-other-side-active #stanley-page.has-sidebar #stanley-sidebar {
+        padding-top: 0;
+        border-top: 0;
+        font-size: calc(.9 * var(--stanley-2024-unit));
+        columns: auto;
+    }
+}
+
+@media (max-width: 767px) {
     body.stanley.stanley-other-side-active #stanley-page {
         --stanley-2024-hero-height: 330px;
         width: 100%;
@@ -619,6 +828,7 @@ body.stanley.stanley-reality-snap #stanley-page {
         width: 100%;
         padding-right: 0;
     }
+
 
     body.stanley.stanley-other-side-active .stanley-2024-nav {
         margin-inline: 12px;
