@@ -5599,4 +5599,61 @@ input[type="text"].device-rename-input {
     color: var(--lens-fg-dim, #888);
 }
 
+/* SMACKBACK page (smack-back.php): its static inline styles, moved here for the
+   admin inline-style quota (PM room 15105). Declarations are unchanged; !important
+   keeps the precedence the inline style had over the theme files, which load after
+   this one. Colours are the same theme variables the inline styles used. */
+.main .smackback-skin-breakdown { font-size:0.7rem !important; font-weight:400 !important; }
+.main .smackback-danger-box { border-left: 4px solid var(--danger, #cc2200) !important; }
+.main .smackback-danger-text { color:var(--danger, #cc2200) !important; }
+.main .smackback-inherit-colour { color:inherit !important; }
+.main .smackback-authorize-form { background:rgba(0,0,0,0.25) !important; padding:14px !important; border-radius:4px !important; margin-bottom:16px !important; }
+.main .smackback-authorize-hint { margin:0 0 10px !important; font-size:0.85rem !important; }
+.main .smackback-authorized-note { font-size:0.82rem !important; margin-bottom:12px !important; color:var(--success, #88ffaa) !important; }
+.main .smackback-baseline-row { display:grid !important; grid-template-columns:1fr 90px auto !important; align-items:center !important; gap:12px !important; padding:10px 0 !important; }
+.main .smackback-baseline-path { font-family:monospace !important; font-size:0.88rem !important; }
+.main .smackback-section-note { font-size:0.85rem !important; margin-top:12px !important; }
+.main .smackback-heading-row { display:flex !important; align-items:center !important; justify-content:space-between !important; gap:12px !important; }
+.main .smackback-small-button { font-size:0.8rem !important; padding:6px 12px !important; }
+.main .smackback-incident-intro { margin:8px 0 16px !important; }
+.main .smackback-incident-entry { border-bottom:1px solid var(--border-color,#2a2a2a) !important; padding:8px 0 !important; }
+.main .smackback-incident-summary { display:grid !important; grid-template-columns:1.4fr 1.4fr auto auto auto !important; gap:16px !important; align-items:center !important; font-size:0.88rem !important; cursor:pointer !important; list-style:none !important; }
+.main .smackback-incident-details-label { font-size:0.78rem !important; }
+.main .smackback-incident-body { padding:10px 4px 4px !important; }
+.main .smackback-incident-files { margin:0 0 10px !important; padding:10px 14px !important; max-height:240px !important; overflow:auto !important; list-style:none !important; }
+.main .smackback-hub-request-box { border:2px solid var(--warning, #cc6600) !important; background:rgba(204,102,0,0.08) !important; }
+.main .smackback-hub-request-title { color:var(--warning, #cc6600) !important; }
+.main .smackback-hub-request-text { line-height:1.7 !important; margin-bottom:20px !important; }
+.main .smackback-hub-request-actions { display:flex !important; gap:12px !important; flex-wrap:wrap !important; }
+.main .smackback-hub-control-note { font-size:0.85rem !important; margin-top:8px !important; }
+.main .smackback-enable-row { display:flex !important; align-items:center !important; gap:16px !important; padding:16px 0 20px !important; border-bottom:1px solid var(--border,#333) !important; margin-bottom:24px !important; }
+.main .smackback-enable-toggle { flex-shrink:0 !important; margin:0 !important; }
+.main .smackback-enable-title { font-size:1rem !important; font-weight:700 !important; letter-spacing:.08em !important; }
+.main .smackback-enable-hint { font-size:0.82rem !important; margin-top:2px !important; }
+.main .smackback-mode-toggle { margin:8px 0 !important; }
+.main .smackback-confirm-title { font-size:0.9rem !important; font-weight:700 !important; letter-spacing:.05em !important; margin-bottom:4px !important; }
+.main .smackback-confirm-hint { font-size:0.8rem !important; margin-bottom:12px !important; }
+.main .smackback-layer-label { font-weight:400 !important; font-size:0.8rem !important; }
+.main .smackback-layer-intro { margin-bottom:20px !important; line-height:1.7 !important; font-size:0.88rem !important; }
+.main .smackback-inline-form { display:inline !important; margin-left:10px !important; }
+.main .smackback-tiny-button { font-size:0.75rem !important; padding:2px 10px !important; }
+.main .smackback-alert-section { margin-top:24px !important; border-top:1px solid var(--border,#2a2a2a) !important; padding-top:20px !important; }
+.main .smackback-alert-row { display:flex !important; align-items:flex-start !important; gap:16px !important; }
+.main .smackback-alert-toggle { flex-shrink:0 !important; margin-top:2px !important; }
+.main .smackback-alert-title { font-weight:700 !important; font-size:0.88rem !important; letter-spacing:0.05em !important; margin-bottom:6px !important; }
+.main .smackback-alert-registered { color:var(--success,#5a9a5a) !important; font-size:0.75rem !important; font-weight:400 !important; margin-left:8px !important; }
+.main .smackback-alert-pending { color:var(--warning, #cc9900) !important; font-size:0.75rem !important; font-weight:400 !important; margin-left:8px !important; }
+.main .smackback-alert-text { font-size:0.82rem !important; line-height:1.7 !important; color:var(--text-dim,#888) !important; max-width:640px !important; }
+.main .smackback-privacy-box { margin-top:10px !important; padding:12px 16px !important; background:var(--bg-offset,#111) !important; border-left:3px solid var(--warning, #cc9900) !important; font-size:0.8rem !important; line-height:1.8 !important; color:var(--text-dim,#888) !important; max-width:640px !important; }
+.main .smackback-privacy-title { color:var(--text,#ddd) !important; display:block !important; margin-bottom:4px !important; }
+.main .smackback-privacy-link { color:var(--accent,#0af) !important; }
+.main .smackback-scan-intro { margin-bottom:16px !important; line-height:1.7 !important; font-size:0.88rem !important; }
+.main .smackback-skin-summary { cursor:pointer !important; font-weight:700 !important; font-size:0.9rem !important; letter-spacing:1px !important; padding:8px 0 !important; }
+.main .smackback-count-violation { margin-left:8px !important; color:var(--danger, #cc2200) !important; font-size:0.8rem !important; }
+.main .smackback-count-warning { margin-left:6px !important; color:var(--warning, #cc9900) !important; font-size:0.8rem !important; }
+.main .smackback-count-info { margin-left:6px !important; color:var(--text-muted, #888) !important; font-size:0.8rem !important; }
+.main .smackback-finding-row { display:grid !important; grid-template-columns:80px 140px 1fr 60px 1fr !important; gap:10px !important; align-items:center !important; padding:8px 0 !important; font-size:0.82rem !important; }
+.main .smackback-finding-file { font-family:monospace !important; font-size:0.78rem !important; }
+.main .smackback-page-intro { margin-bottom:20px !important; line-height:1.7 !important; }
+
 /* ===== SNAPSMACK EOF ===== */

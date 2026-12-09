@@ -503,7 +503,7 @@ include 'core/sidebar.php';
             </div>
             <div class="stat-box">
                 <div class="stat-val"><?php echo number_format($manifest_count); ?></div>
-                <div class="stat-label">FILES MONITORED<?php if (!empty($skin_breakdown)): ?> <span class="dim" style="font-size:0.7rem;font-weight:400;">(<?php echo implode(', ', $skin_breakdown); ?>)</span><?php endif; ?></div>
+                <div class="stat-label">FILES MONITORED<?php if (!empty($skin_breakdown)): ?> <span class="dim smackback-skin-breakdown">(<?php echo implode(', ', $skin_breakdown); ?>)</span><?php endif; ?></div>
             </div>
             <div class="stat-box">
                 <div class="stat-val text-0-9"><?php echo $smack_last_verify ? htmlspecialchars($smack_last_verify) : '<span class="dim">Never</span>'; ?></div>
@@ -524,8 +524,8 @@ include 'core/sidebar.php';
         }
     }
     if ($sb_dev_present): ?>
-    <div class="box" style="border-left: 4px solid var(--danger, #cc2200);">
-        <h3 style="color:var(--danger, #cc2200)">DEV DIRECTORIES ON THIS INSTALL</h3>
+    <div class="box smackback-danger-box">
+        <h3 class="smackback-danger-text">DEV DIRECTORIES ON THIS INSTALL</h3>
         <p class="mb-16">These development directories are sitting on this install:
             <strong><?php echo htmlspecialchars(implode('  ', $sb_dev_present)); ?></strong></p>
         <p class="dim mb-16">They are not part of a release, SMACKBACK does not trust or protect them,
@@ -538,9 +538,9 @@ include 'core/sidebar.php';
 
     <?php if ($is_breach): ?>
     <!-- ── BREACH DETAIL ─────────────────────────────────────────────────── -->
-    <div class="box" style="border-left: 4px solid var(--danger, #cc2200);">
-        <h3 style="color:var(--danger, #cc2200)">BREACH DETAIL</h3>
-        <p class="dim mb-16">Detected: <strong style="color:inherit"><?php echo htmlspecialchars($smack_breach_at ?: 'Unknown'); ?></strong></p>
+    <div class="box smackback-danger-box">
+        <h3 class="smackback-danger-text">BREACH DETAIL</h3>
+        <p class="dim mb-16">Detected: <strong class="smackback-inherit-colour"><?php echo htmlspecialchars($smack_breach_at ?: 'Unknown'); ?></strong></p>
         <?php if (($settings['multisite_role'] ?? '') === 'hub'): ?>
         <p class="mb-16"><a href="smack-multisite-breaches.php">VIEW FLEET BREACH STATUS</a> <span class="dim">— last reported by each spoke; available during lockout.</span></p>
         <?php endif; ?>
@@ -548,9 +548,9 @@ include 'core/sidebar.php';
         <?php require_once 'core/reauth.php'; $stepup_active = reauth_window_active('smackback_files'); ?>
 
         <?php if (!$stepup_active): ?>
-        <form method="post" action="smack-back.php" style="background:rgba(0,0,0,0.25);padding:14px;border-radius:4px;margin-bottom:16px;">
+        <form method="post" action="smack-back.php" class="smackback-authorize-form">
             <input type="hidden" name="smackback_stepup" value="1">
-            <p class="dim" style="margin:0 0 10px;font-size:0.85rem;">Authorize file actions (Re-bless / Remove) with your password and 2FA — valid 10 minutes.</p>
+            <p class="dim smackback-authorize-hint">Authorize file actions (Re-bless / Remove) with your password and 2FA — valid 10 minutes.</p>
             <div class="sb-stepup-row">
                 <div class="sb-stepup-field">
                     <label for="sb-reauth-password">Your password</label>
@@ -564,7 +564,7 @@ include 'core/sidebar.php';
             </div>
         </form>
         <?php else: ?>
-        <p style="font-size:0.82rem;margin-bottom:12px;color:var(--success, #88ffaa);">&#10003; File actions authorized — Re-bless / Remove enabled.</p>
+        <p class="smackback-authorized-note">&#10003; File actions authorized — Re-bless / Remove enabled.</p>
         <?php endif; ?>
 
         <?php
@@ -581,8 +581,8 @@ include 'core/sidebar.php';
             $bcol = $breach_status_colours[$bst] ?? '#cc2200';
             $is_unexpected = ($bst === 'UNEXPECTED');
         ?>
-        <div class="stat-row" style="display:grid;grid-template-columns:1fr 90px auto;align-items:center;gap:12px;padding:10px 0;">
-            <span style="font-family:monospace;font-size:0.88rem;"><?php echo $bp; ?></span>
+        <div class="stat-row smackback-baseline-row">
+            <span class="smackback-baseline-path"><?php echo $bp; ?></span>
             <span style="color:<?php echo $bcol; ?>;font-weight:700;"><?php echo $bst; ?></span>
             <div class="sb-file-actions">
                 <?php if (!$is_unexpected): ?>
@@ -614,7 +614,7 @@ include 'core/sidebar.php';
             </a>
             <a href="smack-update.php" class="btn-smack">RUN FULL UPDATE INSTEAD</a>
         </div>
-        <p class="dim" style="font-size:0.85rem;margin-top:12px;">
+        <p class="dim smackback-section-note">
             <strong>Re-bless</strong> trusts a file's current contents (legit install/config files). <strong>Remove</strong> deletes an unexpected file (leaked or dropped). Both need password + 2FA. After resolving, change your FTP credentials and check access logs.
         </p>
     </div>
@@ -633,38 +633,38 @@ include 'core/sidebar.php';
 
     <!-- ── INCIDENT LOG ──────────────────────────────────────────────────── -->
     <div class="box">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+        <div class="smackback-heading-row">
             <h3 class="m-0">INCIDENT LOG</h3>
             <?php if (!empty($incidents)): ?>
             <form method="post" class="m-0"
                   onsubmit="return confirm('Clear the entire incident log? This permanently removes the recorded history of resolved integrity incidents.');">
                 <?php csrf_field(); ?>
                 <input type="hidden" name="clear_incident_log" value="1">
-                <button type="submit" class="btn-smack btn-danger" style="font-size:0.8rem;padding:6px 12px;">CLEAR LOG</button>
+                <button type="submit" class="btn-smack btn-danger smackback-small-button">CLEAR LOG</button>
             </form>
             <?php endif; ?>
         </div>
         <?php if (empty($incidents)): ?>
             <p class="dim">No incidents recorded.</p>
         <?php else: ?>
-            <p class="dim" style="margin:8px 0 16px;">Each entry is a detected-then-resolved integrity incident. Expand a row to read exactly which files were affected.</p>
+            <p class="dim smackback-incident-intro">Each entry is a detected-then-resolved integrity incident. Expand a row to read exactly which files were affected.</p>
             <?php foreach ($incidents as $inc):
                 $aff = json_decode($inc['affected_files'] ?? '[]', true);
                 if (!is_array($aff)) $aff = [];
             ?>
-            <details class="incident-entry" style="border-bottom:1px solid var(--border-color,#2a2a2a);padding:8px 0;">
-                <summary style="display:grid;grid-template-columns:1.4fr 1.4fr auto auto auto;gap:16px;align-items:center;font-size:0.88rem;cursor:pointer;list-style:none;">
+            <details class="incident-entry smackback-incident-entry">
+                <summary class="smackback-incident-summary">
                     <span title="Detected"><?php echo htmlspecialchars($inc['detected_at']); ?></span>
                     <span title="Resolved"><?php echo $inc['resolved_at'] ? htmlspecialchars($inc['resolved_at']) : '<span class="dim">Open</span>'; ?></span>
                     <span><?php echo (int)$inc['file_count']; ?> files</span>
                     <span class="dim"><?php echo $inc['resolution'] ? htmlspecialchars($inc['resolution']) : '—'; ?></span>
-                    <span class="dim" style="font-size:0.78rem;">details ▾</span>
+                    <span class="dim smackback-incident-details-label">details ▾</span>
                 </summary>
-                <div style="padding:10px 4px 4px;">
+                <div class="smackback-incident-body">
                     <?php if (empty($aff)): ?>
                         <p class="dim m-0 mb-10">No file list was recorded for this incident.</p>
                     <?php else: ?>
-                        <ul class="input-code" style="margin:0 0 10px;padding:10px 14px;max-height:240px;overflow:auto;list-style:none;">
+                        <ul class="input-code smackback-incident-files">
                             <?php foreach ($aff as $f): ?>
                             <li><?php echo htmlspecialchars(is_array($f) ? ($f['path'] ?? json_encode($f)) : (string)$f); ?></li>
                             <?php endforeach; ?>
@@ -673,7 +673,7 @@ include 'core/sidebar.php';
                     <form method="post" class="m-0">
                         <?php csrf_field(); ?>
                         <input type="hidden" name="dismiss_incident" value="<?php echo (int)$inc['id']; ?>">
-                        <button type="submit" class="btn-smack" style="font-size:0.8rem;padding:6px 12px;">DISMISS</button>
+                        <button type="submit" class="btn-smack smackback-small-button">DISMISS</button>
                     </form>
                 </div>
             </details>
@@ -683,15 +683,15 @@ include 'core/sidebar.php';
 
     <!-- ── HUB PENDING DISABLE ───────────────────────────────────────────── -->
     <?php if ($smack_hub_pending_disable): ?>
-    <div class="box" style="border:2px solid var(--warning, #cc6600);background:rgba(204,102,0,0.08);">
-        <h3 style="color:var(--warning, #cc6600);">⚠ HUB HAS REQUESTED SMACKBACK BE DISABLED</h3>
-        <p style="line-height:1.7;margin-bottom:20px;">
+    <div class="box smackback-hub-request-box">
+        <h3 class="smackback-hub-request-title">⚠ HUB HAS REQUESTED SMACKBACK BE DISABLED</h3>
+        <p class="smackback-hub-request-text">
             Your network hub has pushed a request to turn off file integrity monitoring on this site.
             This was held for your confirmation because disabling SMACKBACK is a high-risk action —
             a compromised hub could use it to silence tamper detection before attacking a spoke.<br><br>
             <strong>Only approve if you made this change yourself from your own hub.</strong>
         </p>
-        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <div class="smackback-hub-request-actions">
             <form method="post" onsubmit="return confirm('Disable SMACKBACK on this site as requested by hub?');">
                 <?php csrf_field(); ?>
                 <input type="hidden" name="smackback_hub_confirm_disable" value="1">
@@ -718,16 +718,16 @@ include 'core/sidebar.php';
 
     <!-- ── HUB PENDING MODE DOWNGRADE ───────────────────────────────────── -->
     <?php if ($smack_hub_pending_mode !== ''): ?>
-    <div class="box" style="border:2px solid var(--warning, #cc6600);background:rgba(204,102,0,0.08);">
-        <h3 style="color:var(--warning, #cc6600);">⚠ HUB HAS REQUESTED SMACKBACK MODE CHANGE</h3>
-        <p style="line-height:1.7;margin-bottom:20px;">
+    <div class="box smackback-hub-request-box">
+        <h3 class="smackback-hub-request-title">⚠ HUB HAS REQUESTED SMACKBACK MODE CHANGE</h3>
+        <p class="smackback-hub-request-text">
             Your network hub has pushed a request to change SMACKBACK protection mode from
             <strong>LOCKOUT</strong> to <strong><?php echo strtoupper(htmlspecialchars($smack_hub_pending_mode)); ?></strong>.
             This was held for your confirmation because downgrading protection mode is high-risk —
             a compromised hub could weaken tamper detection before attacking a spoke.<br><br>
             <strong>Only approve if you made this change yourself from your own hub.</strong>
         </p>
-        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <div class="smackback-hub-request-actions">
             <form method="post" onsubmit="return confirm('Change SMACKBACK mode as requested by hub?');">
                 <?php csrf_field(); ?>
                 <input type="hidden" name="smackback_hub_confirm_mode" value="1">
@@ -757,7 +757,7 @@ include 'core/sidebar.php';
                 <div class="read-only-display"><?php echo htmlspecialchars(strtoupper($smack_mode)); ?></div>
             </div>
         </div>
-        <p class="dim" style="font-size:0.85rem;margin-top:8px;">Enabled state and response mode are controlled by the network hub. Pageload check and alert email are yours to set.</p>
+        <p class="dim smackback-hub-control-note">Enabled state and response mode are controlled by the network hub. Pageload check and alert email are yours to set.</p>
         <form method="post" class="mt-16">
             <?php csrf_field(); ?>
             <input type="hidden" name="save_settings" value="1">
@@ -788,14 +788,14 @@ include 'core/sidebar.php';
             <input type="hidden" name="save_settings" value="1">
 
             <!-- ── MASTER SWITCH ── -->
-            <div style="display:flex;align-items:center;gap:16px;padding:16px 0 20px;border-bottom:1px solid var(--border,#333);margin-bottom:24px;">
-                <label class="toggle-switch" style="flex-shrink:0;margin:0;">
+            <div class="smackback-enable-row">
+                <label class="toggle-switch smackback-enable-toggle">
                     <input type="checkbox" id="smackback_enabled_toggle" name="smackback_enabled" value="1"<?php echo $smack_enabled ? ' checked' : ''; ?>>
                     <span class="toggle-slider"></span>
                 </label>
                 <div>
-                    <div style="font-size:1rem;font-weight:700;letter-spacing:.08em;">ENABLE SMACKBACK</div>
-                    <div class="dim" style="font-size:0.82rem;margin-top:2px;">File integrity monitoring. Hashes PHP, JS, and CSS at baseline; re-verifies on schedule and every admin login.</div>
+                    <div class="smackback-enable-title">ENABLE SMACKBACK</div>
+                    <div class="dim smackback-enable-hint">File integrity monitoring. Hashes PHP, JS, and CSS at baseline; re-verifies on schedule and every admin login.</div>
                 </div>
             </div>
 
@@ -820,7 +820,7 @@ include 'core/sidebar.php';
 
                     <div class="lens-input-wrapper">
                         <label>PAGELOAD STAT CHECK</label>
-                        <label class="toggle-switch" style="margin:8px 0;">
+                        <label class="toggle-switch smackback-mode-toggle">
                             <input type="checkbox" name="smackback_pageload_check" value="1"<?php echo $smack_pageload ? ' checked' : ''; ?>>
                             <span class="toggle-slider"></span>
                         </label>
@@ -849,8 +849,8 @@ include 'core/sidebar.php';
             <!-- ── STEP-UP AUTH (required only when DISABLING) ── -->
             <div id="smackback-reauth"<?php echo $smack_enabled ? '' : ' style="display:none;"'; ?>
                  style="border:1px solid var(--border,#333);border-radius:4px;padding:14px 16px;margin:8px 0 20px;">
-                <div style="font-size:0.9rem;font-weight:700;letter-spacing:.05em;margin-bottom:4px;">CONFIRM IDENTITY TO DISABLE</div>
-                <div class="dim" style="font-size:0.8rem;margin-bottom:12px;">
+                <div class="smackback-confirm-title">CONFIRM IDENTITY TO DISABLE</div>
+                <div class="dim smackback-confirm-hint">
                     Turning SMACKBACK off is destructive. Enter your password (and 2FA code, if enrolled).
                     Leave blank if you're not disabling.
                 </div>
@@ -899,8 +899,8 @@ include 'core/sidebar.php';
 
     <!-- ── NETWORK ALERT ─────────────────────────────────────────────────── -->
     <div class="box" id="network-alert">
-        <h3>NETWORK ALERT <span class="dim" style="font-weight:400;font-size:0.8rem;">(Layer 2 — Smack Central global)</span></h3>
-        <p class="dim" style="margin-bottom:20px;line-height:1.7;font-size:0.88rem;">
+        <h3>NETWORK ALERT <span class="dim smackback-layer-label">(Layer 2 — Smack Central global)</span></h3>
+        <p class="dim smackback-layer-intro">
             Opt-in to the SnapSmack network alert system. If Smack Central detects a coordinated
             breach affecting multiple installs, it broadcasts a YELLOW alert to all opted-in sites.
             Entirely separate from your local SMACKBACK RED alerts — those never leave your server.
@@ -914,10 +914,10 @@ include 'core/sidebar.php';
             <div class="stat-box">
                 <div class="stat-val text-0-9"><?php echo $na['last_checked'] ? htmlspecialchars($na['last_checked']) : '<span class="dim">Never</span>'; ?></div>
                 <div class="stat-label">LAST CHECKED
-                    <form method="post" style="display:inline;margin-left:10px;">
+                    <form method="post" class="smackback-inline-form">
                         <?php csrf_field(); ?>
                         <input type="hidden" name="nalert_check_now" value="1">
-                        <button type="submit" class="btn-smack" style="font-size:0.75rem;padding:2px 10px;">CHECK NOW</button>
+                        <button type="submit" class="btn-smack smackback-tiny-button">CHECK NOW</button>
                     </form>
                 </div>
             </div>
@@ -944,7 +944,7 @@ include 'core/sidebar.php';
                     <div class="read-only-display"><?php echo $na['receive'] ? 'YES' : 'NO'; ?></div>
                 </div>
             </div>
-            <p class="dim" style="font-size:0.85rem;margin-top:8px;">Send and receive settings are controlled by the network hub. Push subscription below is yours to manage.</p>
+            <p class="dim smackback-hub-control-note">Send and receive settings are controlled by the network hub. Push subscription below is yours to manage.</p>
             <?php else: ?>
             <div class="dash-grid">
                 <div class="lens-input-wrapper">
@@ -965,30 +965,30 @@ include 'core/sidebar.php';
             <?php endif; // hub_controls_netalert ?>
 
             <!-- ── PUSH NOTIFICATIONS ──────────────────────────────────────── -->
-            <div style="margin-top:24px;border-top:1px solid var(--border,#2a2a2a);padding-top:20px;">
-                <div style="display:flex;align-items:flex-start;gap:16px;">
-                    <label class="toggle-switch" style="flex-shrink:0;margin-top:2px;">
+            <div class="smackback-alert-section">
+                <div class="smackback-alert-row">
+                    <label class="toggle-switch smackback-alert-toggle">
                         <input type="checkbox" name="network_alert_push_enabled" value="1"<?php echo $na_push_enabled ? ' checked' : ''; ?> id="nalert-push-toggle">
                         <span class="toggle-slider"></span>
                     </label>
                     <div>
-                        <div style="font-weight:700;font-size:0.88rem;letter-spacing:0.05em;margin-bottom:6px;">
+                        <div class="smackback-alert-title">
                             IMMEDIATE BREACH PUSH NOTIFICATIONS
                             <?php if ($na_push_enabled && $na_push_registered): ?>
-                                <span style="color:var(--success,#5a9a5a);font-size:0.75rem;font-weight:400;margin-left:8px;">&#10003; Registered with SC</span>
+                                <span class="smackback-alert-registered">&#10003; Registered with SC</span>
                             <?php elseif ($na_push_enabled && !$na_push_registered): ?>
-                                <span style="color:var(--warning, #cc9900);font-size:0.75rem;font-weight:400;margin-left:8px;">&#9888; Registration pending</span>
+                                <span class="smackback-alert-pending">&#9888; Registration pending</span>
                             <?php elseif ($na_push_unregpend): ?>
-                                <span style="color:var(--warning, #cc9900);font-size:0.75rem;font-weight:400;margin-left:8px;">&#9888; Removal pending SC confirmation</span>
+                                <span class="smackback-alert-pending">&#9888; Removal pending SC confirmation</span>
                             <?php endif; ?>
                         </div>
-                        <div style="font-size:0.82rem;line-height:1.7;color:var(--text-dim,#888);max-width:640px;">
+                        <div class="smackback-alert-text">
                             When enabled, Smack Central will push an alert directly to this site the moment
                             a coordinated breach is detected across the network — instead of waiting up to
                             30 minutes for the next poll.
                         </div>
-                        <div style="margin-top:10px;padding:12px 16px;background:var(--bg-offset,#111);border-left:3px solid var(--warning, #cc9900);font-size:0.8rem;line-height:1.8;color:var(--text-dim,#888);max-width:640px;">
-                            <strong style="color:var(--text,#ddd);display:block;margin-bottom:4px;">&#9432; Privacy disclosure — read before enabling</strong>
+                        <div class="smackback-privacy-box">
+                            <strong class="smackback-privacy-title">&#9432; Privacy disclosure — read before enabling</strong>
                             Enabling this transmits your <strong>site URL</strong> and <strong>site name</strong> to Smack Central,
                             where they are stored to enable delivery. A unique push token (generated locally on your server,
                             never derived from your URL) is also stored — SC uses it to authenticate pushes so no other party
@@ -996,7 +996,7 @@ include 'core/sidebar.php';
                             This is the <strong>only</strong> information retained. No visitor data, no post content, no admin credentials.<br><br>
                             <strong>To opt out:</strong> turn this off and save. Your site will send a deletion request to SC on every admin
                             page load until SC confirms the record has been removed. You can verify removal by contacting
-                            <a href="mailto:privacy@snapsmack.ca" style="color:var(--accent,#0af);">privacy@snapsmack.ca</a>.
+                            <a href="mailto:privacy@snapsmack.ca" class="smackback-privacy-link">privacy@snapsmack.ca</a>.
                         </div>
                     </div>
                 </div>
@@ -1011,7 +1011,7 @@ include 'core/sidebar.php';
     <!-- ── SKIN JS SECURITY SCAN ────────────────────────────────────────── -->
     <div class="box">
         <h3>SKIN JS SECURITY SCAN</h3>
-        <p class="dim" style="margin-bottom:16px;line-height:1.7;font-size:0.88rem;">
+        <p class="dim smackback-scan-intro">
             Scans all non-base installed skins for inline JavaScript, <code>eval()</code> calls,
             <code>atob()</code>, <code>document.write()</code>, and external scripts loaded from
             untrusted domains. Base skins are always trusted.
@@ -1025,7 +1025,7 @@ include 'core/sidebar.php';
                         <?php echo htmlspecialchars($skin_js_scan_at); ?>
                         —
                         <?php if ($skin_js_violation_count > 0): ?>
-                            <span style="color:var(--danger, #cc2200)"><?php echo $skin_js_violation_count; ?> violation(s)</span>
+                            <span class="smackback-danger-text"><?php echo $skin_js_violation_count; ?> violation(s)</span>
                         <?php else: ?>
                             <span class="msg">No violations</span>
                         <?php endif; ?>
@@ -1038,10 +1038,10 @@ include 'core/sidebar.php';
                     <?php endif; ?>
                 </div>
                 <div class="stat-label">LAST SCAN
-                    <form method="post" style="display:inline;margin-left:10px;">
+                    <form method="post" class="smackback-inline-form">
                         <?php csrf_field(); ?>
                         <input type="hidden" name="run_skin_js_scan" value="1">
-                        <button type="submit" class="btn-smack" style="font-size:0.75rem;padding:2px 10px;">SCAN NOW</button>
+                        <button type="submit" class="btn-smack smackback-tiny-button">SCAN NOW</button>
                     </form>
                 </div>
             </div>
@@ -1056,11 +1056,11 @@ include 'core/sidebar.php';
                 $si = count(array_filter($skin_findings, fn($f) => $f['severity'] === 'info'));
         ?>
             <details class="mb-12" <?php echo $sv > 0 ? 'open' : ''; ?>>
-                <summary style="cursor:pointer;font-weight:700;font-size:0.9rem;letter-spacing:1px;padding:8px 0;">
+                <summary class="smackback-skin-summary">
                     <?php echo htmlspecialchars($slug); ?>
-                    <?php if ($sv > 0): ?><span style="margin-left:8px;color:var(--danger, #cc2200);font-size:0.8rem;"><?php echo $sv; ?> VIOLATION<?php echo $sv !== 1 ? 'S' : ''; ?></span><?php endif; ?>
-                    <?php if ($sw > 0): ?><span style="margin-left:6px;color:var(--warning, #cc9900);font-size:0.8rem;"><?php echo $sw; ?> WARNING<?php echo $sw !== 1 ? 'S' : ''; ?></span><?php endif; ?>
-                    <?php if ($si > 0 && $sv === 0 && $sw === 0): ?><span style="margin-left:6px;color:var(--text-muted, #888);font-size:0.8rem;"><?php echo $si; ?> INFO</span><?php endif; ?>
+                    <?php if ($sv > 0): ?><span class="smackback-count-violation"><?php echo $sv; ?> VIOLATION<?php echo $sv !== 1 ? 'S' : ''; ?></span><?php endif; ?>
+                    <?php if ($sw > 0): ?><span class="smackback-count-warning"><?php echo $sw; ?> WARNING<?php echo $sw !== 1 ? 'S' : ''; ?></span><?php endif; ?>
+                    <?php if ($si > 0 && $sv === 0 && $sw === 0): ?><span class="smackback-count-info"><?php echo $si; ?> INFO</span><?php endif; ?>
                 </summary>
                 <?php foreach ($skin_findings as $f):
                     $sev_color = match($f['severity']) {
@@ -1069,10 +1069,10 @@ include 'core/sidebar.php';
                         default     => '#888',
                     };
                 ?>
-                <div class="stat-row" style="display:grid;grid-template-columns:80px 140px 1fr 60px 1fr;gap:10px;align-items:center;padding:8px 0;font-size:0.82rem;">
+                <div class="stat-row smackback-finding-row">
                     <span style="color:<?php echo $sev_color; ?>;font-weight:700;text-transform:uppercase;"><?php echo htmlspecialchars($f['severity']); ?></span>
                     <span class="mono"><?php echo htmlspecialchars($f['type']); ?></span>
-                    <span style="font-family:monospace;font-size:0.78rem;"><?php echo htmlspecialchars($f['file']); ?></span>
+                    <span class="smackback-finding-file"><?php echo htmlspecialchars($f['file']); ?></span>
                     <span class="text-center"><?php echo (int)$f['line']; ?></span>
                     <span class="dim"><?php echo htmlspecialchars($f['detail']); ?></span>
                 </div>
@@ -1089,7 +1089,7 @@ include 'core/sidebar.php';
     <!-- ── RE-INITIALISE BASELINE ────────────────────────────────────────── -->
     <div class="box">
         <h3>RE-INITIALISE BASELINE</h3>
-        <p class="dim" style="margin-bottom:20px;line-height:1.7;">
+        <p class="dim smackback-page-intro">
             <strong>Try a signed update first.</strong> If this breach followed a release,
             the update path re-builds the baseline itself and is the fix that was used to
             clear curbappeal.photoblogs.fyi on 11 November. Use this control only when that
