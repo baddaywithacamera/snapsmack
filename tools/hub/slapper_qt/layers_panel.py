@@ -10,14 +10,14 @@ that layer's own adjustments.
 import os
 import copy
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageFilter
 
-from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QColor
+from PySide6.QtCore import Qt, QMimeData, QSize, QTimer
+from PySide6.QtGui import QColor, QDrag, QIcon, QImageReader, QPixmap
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QCheckBox,
     QComboBox, QFileDialog, QSlider, QGridLayout, QInputDialog, QColorDialog,
-    QDialog, QDialogButtonBox, QDoubleSpinBox, QGroupBox, QSizePolicy,
+    QApplication, QDialog, QDialogButtonBox, QDoubleSpinBox, QGroupBox, QSizePolicy,
 )
 
 import editor_engine
@@ -31,6 +31,64 @@ BLEND_MODES = [
     "darken", "lighten", "difference", "color", "luminosity",
 ]
 BASE = "base"
+
+
+class LayerRow(QWidget):
+    """A drop target for another row from the same layer stack."""
+
+    MIME_TYPE = "application/x-snap-slapper-layer"
+
+    def __init__(self, panel, target):
+        super().__init__()
+        self.panel = panel
+        self.target = target
+        self.setAcceptDrops(True)
+
+    def dragEnterEvent(self, event):
+        source = event.source()
+        if isinstance(source, LayerNameButton) and source.row.panel is self.panel:
+            if source.row.target != self.target and event.mimeData().hasFormat(self.MIME_TYPE):
+                event.acceptProposedAction()
+
+    def dropEvent(self, event):
+        source = event.source()
+        if isinstance(source, LayerNameButton) and source.row.panel is self.panel:
+            above = event.position().y() < self.height() / 2
+            event.acceptProposedAction()
+            source_id, target_id = source.row.target, self.target
+            QTimer.singleShot(0, lambda: self.panel._drop_layer(
+                source_id, target_id, above))
+
+
+class LayerNameButton(QPushButton):
+    def __init__(self, row, label):
+        super().__init__(label)
+        self.row = row
+        self._press_position = None
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.LeftButton:
+            self._press_position = event.position().toPoint()
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event):
+        if (self.row.target != BASE and self._press_position is not None
+                and event.buttons() & Qt.LeftButton):
+            distance = (event.position().toPoint() - self._press_position).manhattanLength()
+            if distance >= QApplication.startDragDistance():
+                self._press_position = None
+                self.setDown(False)
+                drag = QDrag(self)
+                mime = QMimeData()
+                mime.setData(LayerRow.MIME_TYPE, self.row.target.encode("utf-8"))
+                drag.setMimeData(mime)
+                drag.exec(Qt.MoveAction)
+                return
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        self._press_position = None
+        super().mouseReleaseEvent(event)
 
 
 class LayerTransformDialog(QDialog):
@@ -124,6 +182,9 @@ class LayersPanel(QWidget):
         self._mask_thumbnails = {}
         self._row_buttons = {}
         self._copied_mask = None
+        self._thumbnail_doc = None
+        self._cached_masks = {}
+        self._cached_content = {}
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(12, 8, 12, 10)
@@ -161,6 +222,12 @@ class LayersPanel(QWidget):
         self.list_container = QVBoxLayout()
         self.list_container.setSpacing(2)
         outer.addLayout(self.list_container)
+
+        self.edit_adjustments_btn = QPushButton("Edit base photo")
+        self.edit_adjustments_btn.setObjectName("LayerAddBtn")
+        self.edit_adjustments_btn.clicked.connect(
+            lambda: self.host.open_adjustment_controls(self.host.active_target))
+        outer.addWidget(self.edit_adjustments_btn)
 
         # Selected-layer detail: opacity, blend, order, delete
         self.detail = QWidget()
@@ -299,7 +366,11 @@ class LayersPanel(QWidget):
             btn.clicked.connect(handler)
             order_row.addWidget(btn)
         order_row.addStretch(1)
-        self.delete_btn = QPushButton("Remove")
+        self.duplicate_btn = QPushButton("Duplicate")
+        self.duplicate_btn.setObjectName("LayerOrderBtn")
+        self.duplicate_btn.clicked.connect(self._duplicate)
+        order_row.addWidget(self.duplicate_btn)
+        self.delete_btn = QPushButton("Delete")
         self.delete_btn.setObjectName("LayerDeleteBtn")
         self.delete_btn.setCursor(Qt.PointingHandCursor)
         self.delete_btn.clicked.connect(self._delete)
@@ -332,6 +403,10 @@ class LayersPanel(QWidget):
 
     # --- Build the list -----------------------------------------------------
     def rebuild(self):
+        if self.doc is not self._thumbnail_doc:
+            self._thumbnail_doc = self.doc
+            self._cached_masks.clear()
+            self._cached_content.clear()
         self._mask_thumbnails = {}
         self._row_buttons = {}
         while self.list_container.count():
@@ -344,7 +419,6 @@ class LayersPanel(QWidget):
         if self.doc:
             for layer in reversed(self.doc.layers):
                 lid = layer.get("id")
-                self._label_for(layer)
                 self.list_container.addWidget(
                     self._make_row(lid, self._label_for(layer),
                                    layer.get("visible", True),
@@ -364,24 +438,40 @@ class LayersPanel(QWidget):
         return name if name.lower() == kind.lower() else f"{name}  ·  {kind}"
 
     def _make_row(self, target, label, visible, active):
-        row = QWidget()
+        row = LayerRow(self, target)
         row.setObjectName("LayerRowActive" if active else "LayerRow")
         layout = QHBoxLayout(row)
         layout.setContentsMargins(6, 3, 6, 3)
         layout.setSpacing(6)
 
         if visible is not None:
-            check = QCheckBox("Show")
+            check = QPushButton()
+            check.setCheckable(True)
+            check.setFixedWidth(26)
             check.setChecked(bool(visible))
-            check.setToolTip("Visible")
+            self._set_visibility_icon(check, label, visible)
             check.toggled.connect(lambda state, t=target: self._toggle_visible(t, state))
+            check.toggled.connect(lambda state: self._set_visibility_icon(check, label, state))
             layout.addWidget(check)
         else:
             spacer = QLabel()
             spacer.setFixedWidth(15)
             layout.addWidget(spacer)
 
-        name = QPushButton(label)
+        layer = next((item for item in self.doc.layers
+                      if item.get("id") == target), None) if self.doc else None
+        content = QLabel()
+        content.setFixedSize(30, 30)
+        content.setAlignment(Qt.AlignCenter)
+        image = self._content_thumbnail(target, layer)
+        if image is not None:
+            content.setPixmap(image)
+        elif layer is not None:
+            content.setText({"adjustment": "◐", "filter": "✦"}.get(layer.get("type"), "·"))
+        content.setToolTip("Layer content")
+        layout.addWidget(content)
+
+        name = LayerNameButton(row, label)
         name.setObjectName("LayerName")
         # Layer names are user content and can be arbitrarily long.  Their
         # size hint must never widen the entire scroll-area widget beyond the
@@ -389,37 +479,26 @@ class LayersPanel(QWidget):
         name.setMinimumWidth(0)
         name.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         name.setCursor(Qt.PointingHandCursor)
-        if target == BASE:
-            name.setToolTip("The original photograph. Click to edit it directly — "
-                            "the sliders then change the base photo, beneath any "
-                            "LEWKS or layers stacked on top.")
-        else:
-            name.setToolTip("Click to edit this layer")
+        name.setToolTip("Select base photo" if target == BASE else "Select this layer")
         name.clicked.connect(lambda _c, t=target: self._select(t))
         layout.addWidget(name, 1)
         self._row_buttons[target] = name
         if target != BASE:
-            layer = next((item for item in self.doc.layers
-                          if item.get("id") == target), None)
             if layer and layer.get("mask"):
-                thumbnail = QLabel()
+                thumbnail = QPushButton()
                 thumbnail.setFixedSize(30, 30)
-                # Never decode every full-resolution mask merely to rebuild
-                # the layer list (especially while restoring a prior edit).
-                # Use an immediate neutral mask tile; editing the mask refreshes
-                # this widget with its real thumbnail via update_mask_thumbnail.
-                tile = Image.new("RGB", (28, 28), (245, 245, 245))
-                ImageDraw.Draw(tile).polygon(
-                    ((0, 28), (28, 0), (28, 28)), fill=(35, 35, 35))
-                thumbnail.setPixmap(pil_to_qpixmap(tile))
-                thumbnail.setToolTip(
-                    "Layer mask thumbnail — white reveals, black hides" if
-                    layer.get("mask_enabled", True) else "Layer mask is disabled")
+                thumbnail.setIconSize(QSize(28, 28))
+                thumbnail.setAccessibleName(f"Edit mask for {layer.get('name', 'layer')}")
+                thumbnail.setToolTip("Select this mask and paint on the photograph")
+                thumbnail.clicked.connect(lambda _c, lid=target: self._select_mask(lid))
                 layout.addWidget(thumbnail)
                 self._mask_thumbnails[target] = thumbnail
-                badge = QLabel("MASK" if layer.get("mask_enabled", True) else "OFF")
-                badge.setObjectName("LayerSectionLabel")
-                layout.addWidget(badge)
+                encoded = layer["mask"]
+                cached = self._cached_masks.get(target)
+                if cached and cached[0] == encoded:
+                    thumbnail.setIcon(QIcon(cached[1]))
+                else:
+                    QTimer.singleShot(0, lambda: self.update_mask_thumbnail(layer))
             if layer and layer.get("type") == "adjustment":
                 changed = sum(1 for key, value in layer.get("adjustments", {}).items()
                               if value != editor_engine.DEFAULT_ADJUSTMENTS.get(key))
@@ -430,23 +509,75 @@ class LayersPanel(QWidget):
                     layout.addWidget(summary)
         return row
 
-    def update_mask_thumbnail(self, layer):
-        """Refresh the selected row's mask preview without rebuilding the panel."""
-        thumbnail = self._mask_thumbnails.get(layer.get("id"))
-        if thumbnail is None or not layer.get("mask"):
+    def _select_mask(self, target):
+        self._select(target)
+        self._edit_mask()
+
+    def _content_thumbnail(self, target, layer):
+        if not self.doc:
+            return None
+        kind = layer.get("type") if layer else "base"
+        if kind in {"base", "image"}:
+            path = self.doc.source_path if layer is None else layer.get("path", "")
+            key = (kind, path)
+        elif kind == "text":
+            key = (kind, layer.get("text"), layer.get("font_path"),
+                   layer.get("font_size"), tuple(layer.get("fill", ())))
+        elif kind == "paint":
+            key = (kind, tuple(layer.get("fill", (0, 0, 0, 0))))
+        else:
+            return None
+        if self._cached_content.get(target, (None,))[0] != key:
+            preview = None
+            if kind in {"base", "image"}:
+                reader = QImageReader(path)
+                reader.setAutoTransform(True)
+                geometry = reader.size()
+                if geometry.isValid():
+                    reader.setScaledSize(geometry.scaled(28, 28, Qt.KeepAspectRatio))
+                    image = reader.read()
+                    if not image.isNull():
+                        preview = QPixmap.fromImage(image)
+            elif kind == "text":
+                display = self.doc._text_layer_image(layer)
+                display.thumbnail((28, 28))
+                preview = pil_to_qpixmap(display)
+            else:
+                preview = pil_to_qpixmap(Image.new("RGBA", (28, 28), key[1]))
+            self._cached_content[target] = (key, preview)
+        return self._cached_content[target][1]
+
+    def update_mask_thumbnail(self, layer, mask=None):
+        """Cache the small preview and update the existing row."""
+        target = layer.get("id")
+        thumbnail = self._mask_thumbnails.get(target)
+        encoded = layer.get("mask")
+        if thumbnail is None or not encoded or not self.doc or not any(
+                item is layer for item in self.doc.layers):
             return
-        mask = editor_engine._mask_from_text(layer["mask"])
-        mask.thumbnail((28, 28))
-        thumbnail.setPixmap(pil_to_qpixmap(mask.convert("RGB")))
+        cached = self._cached_masks.get(target)
+        if not cached or cached[0] != encoded:
+            if mask is None:
+                mask = editor_engine._mask_from_text(encoded)
+            preview = mask.copy()
+            preview.thumbnail((28, 28))
+            cached = (encoded, pil_to_qpixmap(preview.convert("RGB")))
+            self._cached_masks[target] = cached
+        thumbnail.setIcon(QIcon(cached[1]))
 
     def _sync_detail(self):
         layer = self._selected_layer()
+        self.edit_adjustments_btn.setVisible(bool(self.doc) and (
+            layer is None or layer.get("type") == "adjustment"))
+        self.edit_adjustments_btn.setText(
+            "Edit base photo" if layer is None else f"Edit adjustments for {layer.get('name', 'layer')}")
         self.detail.setVisible(layer is not None)
         if not layer:
             return
         self.opacity.blockSignals(True)
         self.opacity.setValue(int(round(float(layer.get("opacity", 1.0)) * 100)))
-        self.opacity.setEnabled(True)
+        source_bound = bool(layer.get("source_adjustment_for"))
+        self.opacity.setEnabled(not source_bound)
         self.opacity.blockSignals(False)
         self.opacity_value.setText(str(self.opacity.value()))
         mode = layer.get("blend", "normal")
@@ -454,7 +585,7 @@ class LayersPanel(QWidget):
             self.blend.blockSignals(True)
             self.blend.setCurrentIndex(BLEND_MODES.index(mode))
             self.blend.blockSignals(False)
-        self.blend.setEnabled(True)
+        self.blend.setEnabled(not source_bound)
         has_mask = bool(layer.get("mask"))
         self.mask_enabled.blockSignals(True)
         self.mask_enabled.setChecked(bool(layer.get("mask_enabled", True)))
@@ -464,7 +595,7 @@ class LayersPanel(QWidget):
         self.mask_linked.setChecked(bool(layer.get("mask_linked", True)))
         self.mask_linked.setEnabled(has_mask and layer.get("type") in {"image", "text"})
         self.mask_linked.blockSignals(False)
-        self.edit_mask_btn.setEnabled(True)
+        self.edit_mask_btn.setEnabled(not source_bound)
         self.fill_colour_btn.setVisible(layer.get("type") == "paint")
         adjustable_feather = bool(
             layer.get("mask_kind") in {"ai-heal-selection", "ai-fill-selection"} and
@@ -481,7 +612,7 @@ class LayersPanel(QWidget):
             self.fill_colour_btn.setStyleSheet(
                 f"background:{colour.name()};color:{'#000' if colour.lightness() > 140 else '#fff'}")
         self.copy_mask_btn.setEnabled(has_mask)
-        self.paste_mask_btn.setEnabled(self._copied_mask is not None)
+        self.paste_mask_btn.setEnabled(not source_bound and self._copied_mask is not None)
         self.refine_group.setVisible(has_mask)
         for key, slider in self.refine_controls.items():
             slider.blockSignals(True); slider.setValue(int(layer.get(key, 0))); slider.blockSignals(False)
@@ -501,6 +632,12 @@ class LayersPanel(QWidget):
             row.style().polish(row)
             row.update()
         self._sync_detail()
+
+    def _set_visibility_icon(self, button, label, visible):
+        button.setText("◉" if visible else "⊘")
+        action = f"{'Hide' if visible else 'Show'} {label}"
+        button.setAccessibleName(action)
+        button.setToolTip(action)
 
     def _toggle_visible(self, target, state):
         layer = None
@@ -649,28 +786,81 @@ class LayersPanel(QWidget):
         index = self._selected_index()
         if index < 0:
             return
-        del self.doc.layers[index]
+        target = self.doc.layers[index]["id"]
+        self.doc.layers[:] = [
+            layer for layer in self.doc.layers if layer["id"] != target
+            and layer.get("source_adjustment_for") != target]
         self.doc.record("Delete layer")
-        self.host.set_target(BASE)
         self.host.after_structure_change()
+
+    def _duplicate(self):
+        index = self._selected_index()
+        if index < 0:
+            return
+        selected = self.doc.layers[index]
+        source_id = selected.get("source_adjustment_for", selected["id"])
+        group = [layer for layer in self.doc.layers
+                 if layer["id"] == source_id or layer.get("source_adjustment_for") == source_id]
+        if not group or group[0]["id"] != source_id:
+            return
+        copies = copy.deepcopy(group)
+        copy_id = editor_engine._new_layer_id()
+        for layer in copies:
+            if layer.get("source_adjustment_for"):
+                layer["source_adjustment_for"] = copy_id
+                layer["id"] = editor_engine._new_layer_id()
+            else:
+                layer["id"] = copy_id
+            layer["name"] = f"{layer.get('name', 'Layer')} copy"
+        insertion = self.doc.layers.index(group[-1]) + 1
+        self.doc.layers[insertion:insertion] = copies
+        self.doc.record("Duplicate layer")
+        self.host.set_target(copies[group.index(selected)]["id"])
+        self.host.after_structure_change()
+
+    def _layer_groups(self):
+        """Keep legacy source adjustments attached to the pixels they edit."""
+        groups = {}
+        for layer in self.doc.layers:
+            group_id = layer.get("source_adjustment_for", layer["id"])
+            groups.setdefault(group_id, []).append(layer)
+        return groups
+
+    def _drop_layer(self, source, target, above):
+        if not self.doc:
+            return
+        group_for = {layer["id"]: layer.get("source_adjustment_for", layer["id"])
+                     for layer in self.doc.layers}
+        source = group_for.get(source)
+        target = BASE if target == BASE else group_for.get(target)
+        if source is None or target is None or source == target:
+            return
+        groups = self._layer_groups()
+        order = list(groups)
+        order.remove(source)
+        new_index = 0 if target == BASE else order.index(target) + int(above)
+        order.insert(new_index, source)
+        if order == list(groups):
+            return
+        self.doc.layers[:] = [layer for group_id in order for layer in groups[group_id]]
+        self.doc.record("Reorder layer")
+        self.host.after_structure_change()
+
+    def _move_relative(self, direction):
+        layer = self._selected_layer()
+        if layer is None:
+            return
+        groups = list(self._layer_groups())
+        source = layer.get("source_adjustment_for", layer["id"])
+        destination = groups.index(source) + direction
+        if 0 <= destination < len(groups):
+            self._drop_layer(source, groups[destination], above=direction > 0)
 
     def _move_up(self):
-        index = self._selected_index()
-        if index < 0 or index >= len(self.doc.layers) - 1:
-            return
-        self.doc.layers[index], self.doc.layers[index + 1] = \
-            self.doc.layers[index + 1], self.doc.layers[index]
-        self.doc.record("Reorder layer")
-        self.host.after_structure_change()
+        self._move_relative(1)
 
     def _move_down(self):
-        index = self._selected_index()
-        if index <= 0:
-            return
-        self.doc.layers[index], self.doc.layers[index - 1] = \
-            self.doc.layers[index - 1], self.doc.layers[index]
-        self.doc.record("Reorder layer")
-        self.host.after_structure_change()
+        self._move_relative(-1)
 
     def _on_opacity(self, value):
         self.opacity_value.setText(str(value))
@@ -756,7 +946,7 @@ class LayersPanel(QWidget):
     def _edit_mask(self):
         if self._selected_layer() is None:
             return
-        self.host.open_mask_panel()
+        self.host._activate_canvas_mask_tool("brush")
 
     def _rename(self):
         layer = self._selected_layer()
