@@ -1,0 +1,28 @@
+0.7.1035D admin inline-style quota: 69 static style attributes moved to
+assets/css/admin-theme-geometry-master.css (33 on smack-post-long.php, 36 on
+smack-update.php). Measured 2026-12-09 ~19:20Z.
+
+Method: tools/browser-tests/admin-pixel-fixture.py (Apache 2.4 + MariaDB 11.4.14,
+fresh database) run twice with --candidate, once from the merge commit 73d269c73
+(before) and once from the moved tree (after). For this measurement only, the
+gate's page list was set to /smack-post-long.php and /smack-update.php, the
+fixture's site_mode to smacktalk (the long-form editor redirects otherwise), and
+the gate dumped getComputedStyle for every element under .main, ignoring only the
+new longform-sNN / update-sNN class names. Those edits were reverted; nothing of
+them is committed.
+
+Result (before vs after, per page and width):
+longform 1920 elements 211/211 computed-style differences 0  pixels differing 163, one box (1241,1517)-(1269,1527)
+longform 1366 elements 216/216 computed-style differences 0  pixels differing 163, one box (964,1517)-(992,1527)
+longform  768 elements 216/216 computed-style differences 0  pixels differing 0
+update   1920 elements 228/228 computed-style differences 0  pixels differing 0
+update   1366 elements 228/228 computed-style differences 0  pixels differing 0
+update    768 elements 228/228 computed-style differences 0  pixels differing 0
+
+The 163 pixels: the BEFORE tree's own repeat capture differs from its first
+capture by the same 163 pixels in the same box at 1920 and 1366, so it is
+capture-to-capture variation on the unchanged page, not the move.
+
+Left inline on purpose: styles containing display or visibility (a script may set
+them, and an !important class would override the script), styles inside <script>
+blocks, and styles built from PHP or JavaScript values.
