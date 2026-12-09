@@ -505,7 +505,7 @@ include 'core/sidebar.php';
     <?php endif; ?>
 
     <?php if (!empty($form_error)): ?>
-        <div class="alert" style="background:rgba(204,68,68,0.15);border:1px solid rgba(204,68,68,0.4);color:var(--danger, #cc4444);padding:12px 16px;border-radius:4px;margin-bottom:16px;">
+        <div class="alert longform-s01">
             <?php echo htmlspecialchars($form_error); ?>
         </div>
     <?php endif; ?>
@@ -516,7 +516,7 @@ include 'core/sidebar.php';
         <input type="hidden" name="post_id" value="<?php echo $edit_post ? (int)$edit_post['id'] : ''; ?>">
 
         <!-- TITLE + SLUG row -->
-        <div class="box" style="margin-bottom:0;border-bottom:none;border-radius:4px 4px 0 0;">
+        <div class="box longform-s02">
             <div class="post-layout-grid">
                 <div class="flex-2">
                     <div class="lens-input-wrapper">
@@ -538,7 +538,7 @@ include 'core/sidebar.php';
         </div>
 
         <!-- MAIN EDITOR AREA -->
-        <div class="box" style="border-radius:0;border-top:none;border-bottom:none;">
+        <div class="box longform-s03">
             <?php if ($xo_editor_enabled): ?>
                 <div class="tab-selector" id="other-side-editor-tabs" role="tablist" aria-label="Post text">
                     <button type="button" class="btn-smack active" role="tab" id="original-post-tab" aria-selected="true" aria-controls="original-post-panel">POST</button>
@@ -591,12 +591,12 @@ include 'core/sidebar.php';
                 </div>
             </div>
             <textarea data-post-prose id="long-content" name="content" rows="28"
-                      style="width:100%;box-sizing:border-box;font-family:monospace;font-size:13px;"
+                      class="longform-s04"
                       placeholder="Write something worth saying. Blank lines become paragraph breaks. Embed image smackcodes and MOSAIC panels inline."><?php echo htmlspecialchars($edit_content ?? ($edit_post['content'] ?? '')); ?></textarea>
             <section id="long-image-blocks" data-rotation-enabled="1" data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES); ?>" style="margin-top:18px;display:none;">
                 <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px;">
-                    <strong style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;">Image blocks</strong>
-                    <span class="dim" style="font-size:11px;">Drag a block edge or use its width slider. Text stays in the smackcode editor.</span>
+                    <strong class="longform-s05">Image blocks</strong>
+                    <span class="dim longform-s06">Drag a block edge or use its width slider. Text stays in the smackcode editor.</span>
                 </div>
                 <div id="long-image-block-list" style="display:grid;gap:12px;"></div>
             </section>
@@ -671,13 +671,13 @@ include 'core/sidebar.php';
         #bucket-panel .bkt-link:hover { border-bottom-color:currentColor; }
         #bucket-panel .bkt-hint { font-size:11px; color:var(--dim,#888); margin-left:10px; }
         </style>
-        <div class="box" id="bucket-panel" style="border-radius:0;border-top:none;">
+        <div class="box longform-s07" id="bucket-panel">
             <div class="header-row mb-10">
-                <h3 style="margin:0;font-size:13px;letter-spacing:.8px;">
+                <h3 class="longform-s08">
                     BUCKET
                     <span class="field-tip" data-tip="The photos this post is built from. Pick them once here, then the MOSAIC picker opens showing only these instead of your whole gallery. Nothing here is published or placed in the essay on its own.">ⓘ</span>
                 </h3>
-                <span id="bucket-status" class="dim" style="font-size:11px;"></span>
+                <span id="bucket-status" class="dim longform-s06"></span>
             </div>
 
             <?php $bucket_post_id_form = $edit_post ? (int)$edit_post['id'] : 0; ?>
@@ -714,16 +714,16 @@ include 'core/sidebar.php';
                 <!-- BUCKET PICKER (hidden until asked for) -->
                 <div id="bucket-picker" style="display:none;margin-top:12px;border:1px solid var(--border);border-radius:3px;padding:12px;background:var(--card-bg);">
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;">
-                        <span style="font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--dim);">MEDIA GALLERY</span>
-                        <input type="text" id="bucket-search" placeholder="Search by name" style="flex:1;max-width:280px;">
-                        <button type="button" id="bucket-picker-close" style="background:none;border:none;color:var(--dim);cursor:pointer;font-size:18px;line-height:1;">×</button>
+                        <span class="longform-s09">MEDIA GALLERY</span>
+                        <input type="text" id="bucket-search" placeholder="Search by name" class="longform-s10">
+                        <button type="button" id="bucket-picker-close" class="longform-s11">×</button>
                     </div>
                     <label style="display:flex;align-items:center;gap:7px;font-size:11px;color:var(--dim);margin:0 0 8px;cursor:pointer;">
                         <input type="checkbox" id="bucket-hide-used">
                         Hide photos used in any bucket
                     </label>
-                    <div id="bucket-count" style="font-size:11px;color:var(--dim);margin-bottom:2px;"></div>
-                    <div style="font-size:11px;color:var(--dim);margin-bottom:8px;">Click a photo to pick it. <strong>Shift-click</strong> to grab everything between it and your last pick.</div>
+                    <div id="bucket-count" class="longform-s12"></div>
+                    <div class="longform-s13">Click a photo to pick it. <strong>Shift-click</strong> to grab everything between it and your last pick.</div>
                     <?php /* user-select:none — shift-click otherwise highlights the run of
                              tiles as text instead of selecting photos. */ ?>
                     <div id="bucket-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px;max-height:340px;overflow-y:auto;user-select:none;"></div>
@@ -731,7 +731,7 @@ include 'core/sidebar.php';
         </div>
 
         <!-- META SIDEBAR ROW -->
-        <div class="box" style="border-radius:0 0 4px 4px;border-top:none;">
+        <div class="box longform-s14">
             <div class="post-layout-grid">
 
                 <!-- LEFT META: cats, albums, tags -->
@@ -880,7 +880,7 @@ include 'core/sidebar.php';
                                 <span style="display:inline-block;margin-top:4px;padding:3px 6px;border:1px solid var(--border);border-radius:2px;font-size:9px;font-weight:700;letter-spacing:.06em;"><?php echo $fo; ?></span>
                             <?php else: ?>
                                 <div style="width:100%;max-width:200px;height:80px;background:var(--card-bg);border:1px dashed var(--border);border-radius:3px;display:flex;align-items:center;justify-content:center;">
-                                    <span class="dim" style="font-size:10px;text-align:center;padding:4px;">NO COVER</span>
+                                    <span class="dim longform-s15">NO COVER</span>
                                 </div>
                             <?php endif; ?>
                         </div>
@@ -894,7 +894,7 @@ include 'core/sidebar.php';
                             <input type="checkbox" name="show_featured_image" value="1"
                                    <?php echo ($edit_post && (!array_key_exists('show_featured_image', $edit_post) || (int)$edit_post['show_featured_image'] === 1)) ? 'checked' : ''; ?>
                                    style="margin-top:2px;">
-                            <span>ALSO SHOW THIS IMAGE AT THE TOP OF THE POST<br><span class="dim" style="font-weight:normal;">Leave unchecked to use it only on listings, cards and social previews.</span></span>
+                            <span>ALSO SHOW THIS IMAGE AT THE TOP OF THE POST<br><span class="dim longform-s16">Leave unchecked to use it only on listings, cards and social previews.</span></span>
                         </label>
                         <?php
                         // Cover framing (pan/zoom). Non-destructive: object-position + scale,
@@ -922,7 +922,7 @@ include 'core/sidebar.php';
                         $cover_full = $featured_image_data ? BASE_URL . ltrim($featured_image_data['img_file'], '/') : '';
                         ?>
                         <div id="long-cover-crop-wrap" style="margin-top:10px;<?php echo $featured_image_data ? '' : 'display:none;'; ?>">
-                            <label style="font-size:11px;">COVER FRAMING <span class="dim" style="font-weight:normal;">(drag to position, slide to zoom)</span></label>
+                            <label class="longform-s06">COVER FRAMING <span class="dim longform-s16">(drag to position, slide to zoom)</span></label>
                             <div id="lc-stage" data-aspect="<?php echo htmlspecialchars($cover_aspect, ENT_QUOTES); ?>"
                                  data-native-aspect="<?php echo $cover_is_native ? '1' : '0'; ?>"
                                  style="position:relative;width:100%;max-width:260px;aspect-ratio:<?php echo htmlspecialchars($cover_aspect, ENT_QUOTES); ?>;overflow:hidden;background:#111;border-radius:4px;border:1px solid var(--border);cursor:grab;touch-action:none;user-select:none;margin-top:4px;">
@@ -976,15 +976,15 @@ include 'core/sidebar.php';
 
 <!-- MOSAIC INSERT MODAL -->
 <div id="mosaic-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:9000;overflow-y:auto;">
-    <div style="background:var(--bg);margin:40px auto;max-width:600px;border-radius:4px;border:1px solid var(--border);padding:20px;">
+    <div class="longform-s17">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-            <span style="font-size:11px;text-transform:uppercase;letter-spacing:.8px;">INSERT MOSAIC PANEL</span>
-            <button type="button" onclick="closeMosaicModal()" style="background:none;border:none;color:var(--dim);font-size:20px;cursor:pointer;line-height:1;">×</button>
+            <span class="longform-s18">INSERT MOSAIC PANEL</span>
+            <button type="button" onclick="closeMosaicModal()" class="longform-s19">×</button>
         </div>
-        <div id="mosaic-modal-list" style="max-height:400px;overflow-y:auto;">
+        <div id="mosaic-modal-list" class="longform-s20">
             <p class="dim text-12 p-10">Loading mosaics…</p>
         </div>
-        <p style="font-size:11px;color:var(--dim);margin-top:12px;">
+        <p class="longform-s21">
             <?php /* Carries ?post= so the builder opens narrowed to THIS post's
                      bucket. Without it the builder has no idea which essay you
                      came from and can only offer the whole Gallery. */ ?>
@@ -997,28 +997,28 @@ include 'core/sidebar.php';
 <div id="gallery-pick-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:9002;overflow-y:auto;">
     <div class="box gallery-picker-panel">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-            <span id="gallery-pick-title" style="font-size:11px;text-transform:uppercase;letter-spacing:.8px;">INSERT IMAGE FROM GALLERY</span>
-            <button type="button" id="gallery-pick-close" style="background:none;border:none;color:var(--dim);font-size:20px;cursor:pointer;line-height:1;">×</button>
+            <span id="gallery-pick-title" class="longform-s18">INSERT IMAGE FROM GALLERY</span>
+            <button type="button" id="gallery-pick-close" class="longform-s19">×</button>
         </div>
         <input type="text" id="gallery-pick-search" placeholder="Search titles, descriptions, tags…"
-               style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:3px;background:var(--input-bg);color:var(--text);font-size:13px;margin-bottom:12px;box-sizing:border-box;">
+               class="longform-s22">
         <?php /* Room 11656: rendered for NEW posts too. A new post has a bucket
                  on the page, and IMG opens on it; the empty-bucket message tells
                  the author to choose ALL GALLERY IMAGES, so the button must exist.
                  The picker script keeps it hidden for a cover on a new post, as
                  before, because the cover reads the SAVED bucket. */ ?>
         <div id="gallery-pick-scope" style="display:none;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 14px;" aria-label="Choose image source">
-            <span style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-right:3px;">Source</span>
+            <span class="longform-s23">Source</span>
             <button type="button" class="gallery-orientation-filter is-active" data-scope="bucket" aria-pressed="true">THIS POST'S BUCKET</button>
             <button type="button" class="gallery-orientation-filter" data-scope="all" aria-pressed="false">ALL GALLERY IMAGES</button>
         </div>
         <div id="gallery-width-control" style="display:flex;align-items:center;gap:12px;margin:0 0 14px;">
-            <label for="gallery-pick-width" style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;">Display width</label>
-            <input type="range" id="gallery-pick-width" min="20" max="100" step="5" value="100" style="flex:1;">
-            <output id="gallery-pick-width-value" for="gallery-pick-width" style="min-width:42px;text-align:right;font-size:12px;">100%</output>
+            <label for="gallery-pick-width" class="longform-s24">Display width</label>
+            <input type="range" id="gallery-pick-width" min="20" max="100" step="5" value="100" class="longform-s25">
+            <output id="gallery-pick-width-value" for="gallery-pick-width" class="longform-s26">100%</output>
         </div>
         <div id="gallery-pick-orientation" aria-label="Filter images by orientation">
-            <span style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-right:3px;">Orientation</span>
+            <span class="longform-s23">Orientation</span>
             <button type="button" class="gallery-orientation-filter is-active" data-orientation="ALL" aria-pressed="true">ALL</button>
             <button type="button" class="gallery-orientation-filter" data-orientation="PORTRAIT" aria-pressed="false">PORTRAIT</button>
             <button type="button" class="gallery-orientation-filter" data-orientation="LANDSCAPE" aria-pressed="false">LANDSCAPE</button>
@@ -1029,7 +1029,7 @@ include 'core/sidebar.php';
              data-post-id="<?php echo $edit_post ? (int)$edit_post['id'] : 0; ?>"
              style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;max-height:480px;overflow-y:auto;"></div>
         <p id="gallery-pick-empty" class="dim" style="font-size:12px;padding:10px;display:none;">
-            No images in the Gallery yet. <a href="smack-gallery.php" target="_blank" style="color:var(--link);">Upload some →</a>
+            No images in the Gallery yet. <a href="smack-gallery.php" target="_blank" class="longform-s27">Upload some →</a>
         </p>
     </div>
 </div>

@@ -1945,55 +1945,54 @@ include 'core/sidebar.php';
     <?php
     if ($sig_failure || $pending_rotation || isset($_GET['repair_key'])):
     ?>
-    <div class="box update-section" id="repair-key-panel" style="border-color:var(--danger, #c00);">
+    <div class="box update-section update-s01" id="repair-key-panel">
 
         <?php if ($pending_rotation): ?>
-        <h3 style="color:var(--warning, #fa0);">&#9888; KEY ROTATION DETECTED</h3>
-        <p class="dim" style="font-size:0.8rem;margin-bottom:12px;">
+        <h3 class="update-s02">&#9888; KEY ROTATION DETECTED</h3>
+        <p class="dim update-s03">
             A key rotation announcement was fetched from <code>snapsmack.ca</code> and verified
             against the hardcoded root key. The new release signing key is shown below.
             Accept to update this install and continue.
         </p>
-        <table style="font-size:0.78rem;margin-bottom:14px;width:100%;border-collapse:collapse;">
-            <tr><td style="opacity:0.5;padding:3px 10px 3px 0;white-space:nowrap;">Issued</td>
+        <table class="update-s04">
+            <tr><td class="update-s05">Issued</td>
                 <td class="mono"><?php echo htmlspecialchars($pending_rotation['issued_at']); ?></td></tr>
             <?php if (!empty($pending_rotation['reason'])): ?>
             <tr><td class="dim-pad2">Reason</td>
                 <td><?php echo htmlspecialchars($pending_rotation['reason']); ?></td></tr>
             <?php endif; ?>
             <tr><td class="dim-pad2">Old key</td>
-                <td style="font-family:monospace;word-break:break-all;opacity:0.6;"><?php echo htmlspecialchars($pending_rotation['old_pubkey']); ?></td></tr>
+                <td class="update-s06"><?php echo htmlspecialchars($pending_rotation['old_pubkey']); ?></td></tr>
             <tr><td class="dim-pad2">New key</td>
-                <td style="font-family:monospace;word-break:break-all;color:var(--success, #0f0);"><?php echo htmlspecialchars($pending_rotation['new_pubkey']); ?></td></tr>
+                <td class="update-s07"><?php echo htmlspecialchars($pending_rotation['new_pubkey']); ?></td></tr>
         </table>
         <form method="POST">
             <input type="hidden" name="csrf" value="<?php echo $csrf; ?>">
-            <button type="submit" name="action" value="accept_key_rotation" class="btn-smack"
-                    style="background:var(--warning, #fa0);color:var(--text-muted, #000);"
+            <button type="submit" name="action" value="accept_key_rotation" class="btn-smack update-s08"
+                   
                     onclick="return confirm('Accept this key rotation? It was verified against the root key.');">
                 &#10003; ACCEPT KEY ROTATION
             </button>
         </form>
 
         <?php else: ?>
-        <h3 style="color:var(--danger, #c00);">&#9888; REPAIR SIGNING KEY</h3>
+        <h3 class="update-s09">&#9888; REPAIR SIGNING KEY</h3>
         <p class="dim text-sm mb-16">
             The installed public key does not match the key used to sign this release.
             No root-key-signed rotation file was found on the server. Paste the new
             64-character hex public key manually (from Smack Central &rarr; Release Packager
             &rarr; Signing Key, or <code>core/release-pubkey.php</code> in the repo).
         </p>
-        <p style="font-size:0.75rem;margin-bottom:12px;opacity:0.6;">
+        <p class="update-s10">
             Current key: <code><?php echo htmlspecialchars(SNAPSMACK_RELEASE_PUBKEY); ?></code>
         </p>
         <form method="POST">
             <input type="hidden" name="csrf" value="<?php echo $csrf; ?>">
             <input type="text" name="new_pubkey" placeholder="64-char hex Ed25519 public key"
-                   style="width:100%;font-family:monospace;font-size:0.8rem;padding:8px;
-                          background:var(--input-bg, #111);color:var(--success, #0f0);border:1px solid var(--danger, #c00);margin-bottom:10px;"
+                   class="update-s11"
                    maxlength="64" autocomplete="off" spellcheck="false">
-            <button type="submit" name="action" value="repair_pubkey" class="btn-smack"
-                    style="background:var(--danger, #c00);"
+            <button type="submit" name="action" value="repair_pubkey" class="btn-smack update-s12"
+                   
                     onclick="return confirm('Update the signing public key? Only do this if you rotated the keypair.');">
                 UPDATE SIGNING KEY
             </button>
@@ -2104,8 +2103,8 @@ include 'core/sidebar.php';
     <!-- ── PRIMARY STATUS CARD ── -->
     <div class="box update-section">
         <?php if ($core_status === 'checking'): ?>
-        <div class="update-status-badge" id="check-status-badge" style="opacity:0.7;">&#8943; CHECKING FOR UPDATES&hellip;</div>
-        <p class="dim" id="check-status-msg" style="font-size:0.85rem;margin-top:12px;">Hold on&hellip;</p>
+        <div class="update-status-badge update-s13" id="check-status-badge">&#8943; CHECKING FOR UPDATES&hellip;</div>
+        <p class="dim update-s14" id="check-status-msg">Hold on&hellip;</p>
         <style>
         @keyframes chk-pulse { 0%,100%{opacity:.5} 50%{opacity:1} }
         #check-status-badge.checking { animation: chk-pulse 1.4s ease-in-out infinite; }
@@ -2234,7 +2233,7 @@ include 'core/sidebar.php';
 
         <?php elseif (!$cached_result || $cached_result['core_status'] === 'error'): ?>
         <div class="update-status-badge status-error">&#10007; COULD NOT REACH UPDATE SERVER</div>
-        <p class="dim" style="font-size:0.8rem;margin-top:12px;">Check your server&rsquo;s outbound HTTPS connection to snapsmack.ca.</p>
+        <p class="dim update-s15">Check your server&rsquo;s outbound HTTPS connection to snapsmack.ca.</p>
         <form method="POST" class="mt-20">
             <input type="hidden" name="csrf" value="<?php echo $csrf; ?>">
             <button type="submit" name="action" value="check" class="btn-smack">RETRY CHECK</button>
@@ -2258,7 +2257,7 @@ include 'core/sidebar.php';
                 <li><?php echo htmlspecialchars($entry); ?></li>
             <?php endforeach; ?>
             <?php if (count($upd['changelog']) > 5): ?>
-                <li style="opacity:0.4;list-style:none;margin-left:-18px;">... and <?php echo count($upd['changelog']) - 5; ?> more</li>
+                <li class="update-s16">... and <?php echo count($upd['changelog']) - 5; ?> more</li>
             <?php endif; ?>
         </ul>
         <?php endif; ?>
@@ -2289,11 +2288,11 @@ include 'core/sidebar.php';
         </div>
         <form method="POST" class="mt-20">
             <input type="hidden" name="csrf" value="<?php echo $csrf; ?>">
-            <button type="submit" name="action" value="check" class="btn-smack" style="width:auto;padding:0 20px;">CHECK NOW</button>
+            <button type="submit" name="action" value="check" class="btn-smack update-s17">CHECK NOW</button>
         </form>
         <?php endif; ?>
         <?php if ($last_check): ?>
-        <p class="dim" style="font-size:0.72rem;margin-top:16px;">Checked: <?php echo date('M j, Y g:ia', strtotime($last_check)); ?></p>
+        <p class="dim update-s18">Checked: <?php echo date('M j, Y g:ia', strtotime($last_check)); ?></p>
         <?php endif; ?>
     </div>
     <?php endif; // $stage_state ?>
@@ -2319,7 +2318,7 @@ include 'core/sidebar.php';
                         onclick="return confirm('<?php echo $skin_confirm; ?>');">UPDATE</button>
             </form>
             <?php else: ?>
-            <a href="smack-skin.php?tab=gallery" class="btn-smack btn-sm" style="text-decoration:none;">VIEW IN GALLERY</a>
+            <a href="smack-skin.php?tab=gallery" class="btn-smack btn-sm update-s19">VIEW IN GALLERY</a>
             <?php endif; ?>
         </div>
         <?php endforeach; ?>
@@ -2333,19 +2332,19 @@ include 'core/sidebar.php';
         <?php if ($schema_resync_result): ?>
         <div class="mb-16">
             <?php if (!empty($schema_resync_result['created'])): ?>
-                <div style="font-family:monospace;font-size:0.78rem;margin-bottom:6px;">TABLES CREATED:</div>
+                <div class="update-s20">TABLES CREATED:</div>
                 <?php foreach ($schema_resync_result['created'] as $t): ?>
                     <code style="display:block;padding:2px 10px;font-size:0.75rem;opacity:0.85;">+ <?php echo htmlspecialchars($t); ?></code>
                 <?php endforeach; ?>
             <?php endif; ?>
             <?php if (!empty($schema_resync_result['columns_added'])): ?>
-                <div style="font-family:monospace;font-size:0.78rem;margin:10px 0 6px;">COLUMNS ADDED:</div>
+                <div class="update-s21">COLUMNS ADDED:</div>
                 <?php foreach ($schema_resync_result['columns_added'] as $c): ?>
                     <code style="display:block;padding:2px 10px;font-size:0.75rem;opacity:0.85;">+ <?php echo htmlspecialchars($c); ?></code>
                 <?php endforeach; ?>
             <?php endif; ?>
             <?php if (!empty($schema_resync_result['errors'])): ?>
-                <div style="font-family:monospace;font-size:0.78rem;margin:10px 0 6px;color:var(--danger, #c44);">ERRORS:</div>
+                <div class="update-s22">ERRORS:</div>
                 <?php foreach ($schema_resync_result['errors'] as $e): ?>
                     <code style="display:block;padding:2px 10px;font-size:0.75rem;color:var(--danger, #c44);">&#10007; <?php echo htmlspecialchars($e); ?></code>
                 <?php endforeach; ?>
@@ -2374,7 +2373,7 @@ include 'core/sidebar.php';
             </tbody>
         </table>
         <?php else: ?>
-        <p class="migration-ok" style="font-size:0.85rem;margin-bottom:16px;">&#10003; All <?php echo count($migration_status['applied']); ?> migrations applied.</p>
+        <p class="migration-ok update-s23">&#10003; All <?php echo count($migration_status['applied']); ?> migrations applied.</p>
         <?php endif; ?>
         <div class="recovery-actions">
             <form method="POST">
@@ -2399,7 +2398,7 @@ include 'core/sidebar.php';
             <?php endif; ?>
         </div>
         <?php if ($has_pending): ?>
-        <p class="dim" style="font-size:0.72rem;margin-top:10px;">
+        <p class="dim update-s24">
             &ldquo;Mark All Applied&rdquo; records all known migrations without running their SQL.
             Use this after running a manual recovery SQL file in cPanel.
         </p>
@@ -2438,9 +2437,9 @@ include 'core/sidebar.php';
                 </form>
                 <form method="POST">
                     <input type="hidden" name="csrf" value="<?php echo $csrf; ?>">
-                    <button type="submit" name="action" value="reset_update_state" class="btn-smack btn-secondary"
+                    <button type="submit" name="action" value="reset_update_state" class="btn-smack btn-secondary update-s25"
                             onclick="return confirm('Reset all update state and re-sync installed version from constants.php?');"
-                            style="font-size:0.75rem;opacity:0.6;">RESET UPDATE STATE</button>
+                           >RESET UPDATE STATE</button>
                 </form>
             </div>
         </div>
@@ -2453,7 +2452,7 @@ include 'core/sidebar.php';
                 Run a schema sync or inspect migration state without running a full update.
                 Use these tools after a failed update or when bringing an older install current manually.
             </p>
-            <p class="migration-ok" style="font-size:0.85rem;margin-bottom:16px;">&#10003; All <?php echo count($migration_status['applied']); ?> migrations applied. No pending work.</p>
+            <p class="migration-ok update-s23">&#10003; All <?php echo count($migration_status['applied']); ?> migrations applied. No pending work.</p>
             <div class="recovery-actions">
                 <form method="POST">
                     <input type="hidden" name="csrf" value="<?php echo $csrf; ?>">
@@ -2471,9 +2470,9 @@ include 'core/sidebar.php';
                 compares it against your live database. Catches missing tables or columns
                 including cases where an update failed before the on-disk copy was replaced.
                 <?php if ($has_canonical_url && $has_canonical_sig): ?>
-                    <span style="color:var(--success, #0f0);"> &mdash; Remote URL + signature available.</span>
+                    <span class="update-s26"> &mdash; Remote URL + signature available.</span>
                 <?php elseif ($has_canonical_url): ?>
-                    <span style="color:var(--warning, #fa0);"> &mdash; Remote URL available (no signature).</span>
+                    <span class="update-s02"> &mdash; Remote URL available (no signature).</span>
                 <?php else: ?>
                     <span class="o-50"> &mdash; No remote URL in manifest; will use on-disk copy.</span>
                 <?php endif; ?>
@@ -2481,19 +2480,19 @@ include 'core/sidebar.php';
             <?php if ($canonical_apply): ?>
             <div class="mb-16">
                 <?php if (!empty($canonical_apply['created'])): ?>
-                    <div style="font-family:monospace;font-size:0.78rem;margin-bottom:6px;">TABLES CREATED:</div>
+                    <div class="update-s20">TABLES CREATED:</div>
                     <?php foreach ($canonical_apply['created'] as $t): ?>
                         <code style="display:block;padding:2px 10px;font-size:0.75rem;color:var(--success, #0f0);">+ <?php echo htmlspecialchars($t); ?></code>
                     <?php endforeach; ?>
                 <?php endif; ?>
                 <?php if (!empty($canonical_apply['columns_added'])): ?>
-                    <div style="font-family:monospace;font-size:0.78rem;margin:10px 0 6px;">COLUMNS ADDED:</div>
+                    <div class="update-s21">COLUMNS ADDED:</div>
                     <?php foreach ($canonical_apply['columns_added'] as $c): ?>
                         <code style="display:block;padding:2px 10px;font-size:0.75rem;color:var(--success, #0f0);">+ <?php echo htmlspecialchars($c); ?></code>
                     <?php endforeach; ?>
                 <?php endif; ?>
                 <?php if (!empty($canonical_apply['errors'])): ?>
-                    <div style="font-family:monospace;font-size:0.78rem;margin:10px 0 6px;color:var(--danger, #c44);">ERRORS:</div>
+                    <div class="update-s22">ERRORS:</div>
                     <?php foreach ($canonical_apply['errors'] as $e): ?>
                         <code style="display:block;padding:2px 10px;font-size:0.75rem;color:var(--danger, #c44);">&#10007; <?php echo htmlspecialchars($e); ?></code>
                     <?php endforeach; ?>
@@ -2502,19 +2501,19 @@ include 'core/sidebar.php';
             <?php endif; ?>
             <?php if ($canonical_diff && !$canonical_diff['all_ok']): ?>
             <div class="mb-16">
-                <div style="font-family:monospace;font-size:0.75rem;opacity:0.6;margin-bottom:10px;">
+                <div class="update-s27">
                     SOURCE: <?php echo strtoupper(htmlspecialchars($canonical_diff['source'])); ?>
                     &nbsp;&mdash;&nbsp;
                     <?php echo (int)$canonical_diff['canonical_tables']; ?> TABLE(S) IN CANONICAL SCHEMA
                 </div>
                 <?php if (!empty($canonical_diff['missing_tables'])): ?>
-                    <div style="font-family:monospace;font-size:0.78rem;margin-bottom:6px;color:var(--warning, #fa0);">MISSING TABLES:</div>
+                    <div class="update-s28">MISSING TABLES:</div>
                     <?php foreach ($canonical_diff['missing_tables'] as $t): ?>
                         <code style="display:block;padding:2px 10px;font-size:0.75rem;color:var(--warning, #fa0);">&#10007; <?php echo htmlspecialchars($t); ?></code>
                     <?php endforeach; ?>
                 <?php endif; ?>
                 <?php if (!empty($canonical_diff['missing_columns'])): ?>
-                    <div style="font-family:monospace;font-size:0.78rem;margin:10px 0 6px;color:var(--warning, #fa0);">MISSING COLUMNS:</div>
+                    <div class="update-s29">MISSING COLUMNS:</div>
                     <?php foreach ($canonical_diff['missing_columns'] as $item): ?>
                         <code style="display:block;padding:2px 10px;font-size:0.75rem;color:var(--warning, #fa0);">
                             &#10007; <?php echo htmlspecialchars($item['table'] . '.' . $item['column']); ?>
@@ -2523,7 +2522,7 @@ include 'core/sidebar.php';
                 <?php endif; ?>
             </div>
             <?php elseif ($canonical_diff && $canonical_diff['all_ok']): ?>
-            <div style="font-family:monospace;font-size:0.78rem;color:var(--success, #0f0);margin-bottom:16px;">
+            <div class="update-s30">
                 &#10003; DATABASE MATCHES CANONICAL SCHEMA
                 (<?php echo (int)$canonical_diff['canonical_tables']; ?> tables,
                 source: <?php echo strtoupper(htmlspecialchars($canonical_diff['source'])); ?>)
@@ -2559,7 +2558,7 @@ include 'core/sidebar.php';
                 <div class="mb-14">
                     <label style="font-size:0.78rem;opacity:0.6;display:block;margin-bottom:10px;">UPDATE PACKAGE (.ZIP)</label>
                     <label class="file-pick-btn" id="file-pick-label">
-                        <input type="file" name="update_zip" accept=".zip" required id="upload-zip-input" style="position:absolute;opacity:0;width:0;height:0;">
+                        <input type="file" name="update_zip" accept=".zip" required id="upload-zip-input" class="update-s31">
                         <span id="file-pick-text">CHOOSE FILE</span>
                     </label>
                     <span id="file-pick-name" style="display:block;margin-top:8px;font-size:0.78rem;opacity:0.5;font-family:monospace;">No file chosen</span>
