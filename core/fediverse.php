@@ -285,23 +285,7 @@ function sv_ensure_tables(PDO $pdo): void {
         UNIQUE KEY `uq_ap_boost` (`target_type`, `target_id`, `actor_url`(180)),
         KEY `idx_ap_boost_target` (`target_type`, `target_id`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-    // One-time backfill on first creation: boosts recorded before this build live
-    // only as 'boost' notifications (keyed by the boosted note URL). Resolve each
-    // to its post/image and seed the tally so existing boosts are not lost to a
-    // zero count. Best-effort and idempotent (INSERT IGNORE); a resolve miss just
-    // skips that row. Runs once, only when the table was absent a moment ago.
-    if ($boosts_is_new && function_exists('sv_resolve_target')) {
-        try {
-            $seed = $pdo->prepare("INSERT IGNORE INTO snap_ap_boosts (target_type, target_id, actor_url) VALUES (?, ?, ?)");
-            foreach ($pdo->query("SELECT DISTINCT actor_url, object_id FROM snap_ap_notifications WHERE ntype = 'boost'")
-                         ->fetchAll(PDO::FETCH_ASSOC) as $b) {
-                $bt = sv_resolve_target((string)($b['object_id'] ?? ''), $pdo);
-                if ($bt && ($bt['type'] === 'image' || $bt['type'] === 'post')) {
-                    $seed->execute([$bt['type'], (int)$bt['id'], (string)$b['actor_url']]);
-                }
-            }
-        } catch (Throwable $e) { /* backfill is best-effort; new boosts still count */ }
-    }
+    if ($boosts_is_new) sv_seed_legacy_boost_tallies($pdo);
     // Piggyback search accounts (0.7.373): a read-only OAuth token on a trusted
     // instance, so the blog can proxy that instance's AUTHENTICATED
     // /api/v2/search (account + full-text discovery the public endpoints can't
@@ -2596,6 +2580,20 @@ function sv_process_deliveries(PDO $pdo, array $settings, int $limit = 30, int $
 }
 
 // ─── Interaction crossing — target resolution ───────────────────────────────
+
+/** Seed the first boost tally from older notifications, immediately after table creation. */
+function sv_seed_legacy_boost_tallies(PDO $pdo): void {
+    try {
+        $seed = $pdo->prepare("INSERT IGNORE INTO snap_ap_boosts (target_type, target_id, actor_url) VALUES (?, ?, ?)");
+        foreach ($pdo->query("SELECT DISTINCT actor_url, object_id FROM snap_ap_notifications WHERE ntype = 'boost'")
+                     ->fetchAll(PDO::FETCH_ASSOC) as $b) {
+            $bt = sv_resolve_target((string)($b['object_id'] ?? ''), $pdo);
+            if ($bt && ($bt['type'] === 'image' || $bt['type'] === 'post')) {
+                $seed->execute([$bt['type'], (int)$bt['id'], (string)$b['actor_url']]);
+            }
+        }
+    } catch (Throwable $e) { /* Backfill is best-effort. New boosts still count. */ }
+}
 
 /**
  * Resolve one of OUR Note URLs (the id we publish, ?ap=note&id=/&post=/&comment=)
