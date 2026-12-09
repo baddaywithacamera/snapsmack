@@ -1908,4 +1908,86 @@ CREATE TABLE IF NOT EXISTS `snap_post_likes` (
   CONSTRAINT `fk_post_likes_post` FOREIGN KEY (`post_id`) REFERENCES `snap_posts` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- General-feature tables also initialized by their runtime entry points.
+CREATE TABLE IF NOT EXISTS `snap_ap_backfill_jobs` (
+  `id`         int unsigned NOT NULL AUTO_INCREMENT,
+  `actor_url`  varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `inbox_url`  varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` datetime     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_ap_backfill_actor` (`actor_url`(191))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `snap_ap_boosts` (
+  `id`          int unsigned NOT NULL AUTO_INCREMENT,
+  `target_type` enum('image','post') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `target_id`   int unsigned NOT NULL,
+  `actor_url`   varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at`  datetime     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_ap_boost` (`target_type`, `target_id`, `actor_url`(180)),
+  KEY `idx_ap_boost_target` (`target_type`, `target_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `snap_curator_directory` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `source` varchar(80) NOT NULL DEFAULT 'fediverse.info:photography',
+  `source_id` varchar(100) DEFAULT NULL,
+  `acct` varchar(255) NOT NULL,
+  `actor_url` varchar(500) DEFAULT NULL,
+  `follow_row_id` int unsigned DEFAULT NULL,
+  `state` varchar(32) NOT NULL DEFAULT 'discovered',
+  `seen_generation` char(36) DEFAULT NULL,
+  `first_seen_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `last_seen_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `missing_since` datetime DEFAULT NULL,
+  `last_checked_at` datetime DEFAULT NULL,
+  `last_outbox_check_at` datetime DEFAULT NULL,
+  `next_check_at` datetime DEFAULT NULL,
+  `failure_count` int unsigned NOT NULL DEFAULT 0,
+  `last_error` varchar(500) DEFAULT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_curator_source_acct (source, acct),
+  KEY idx_curator_work (state, next_check_at),
+  KEY idx_curator_generation (source, seen_generation)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `snap_feed_items` (
+  `id`         INT AUTO_INCREMENT PRIMARY KEY,
+  `site_url`   VARCHAR(255) NOT NULL,
+  `host`       VARCHAR(255) NOT NULL DEFAULT '',
+  `blog_name`  VARCHAR(160) NOT NULL DEFAULT '',
+  `post_url`   VARCHAR(600) NOT NULL,
+  `image_url`  VARCHAR(600) NOT NULL,
+  `title`      VARCHAR(300) NOT NULL DEFAULT '',
+  `pub_date`   DATETIME NULL,
+  `fetched_at` DATETIME NULL,
+  UNIQUE KEY post_uk (post_url),
+  KEY site_idx (site_url),
+  KEY pub_idx (pub_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `snap_pocket_album_items` (
+  `id`          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `source_url`  VARCHAR(255) NOT NULL,
+  `album_id`    INT UNSIGNED NOT NULL,
+  `remote_id`   INT UNSIGNED NOT NULL,
+  `album_name`  VARCHAR(190) NOT NULL DEFAULT '',
+  `page_url`    VARCHAR(600) NOT NULL DEFAULT '',
+  `image_url`   VARCHAR(600) NOT NULL DEFAULT '',
+  `thumb_url`   VARCHAR(600) NOT NULL DEFAULT '',
+  `title`       VARCHAR(300) NOT NULL DEFAULT '',
+  `alt_text`    VARCHAR(500) NOT NULL DEFAULT '',
+  `img_width`   INT UNSIGNED NOT NULL DEFAULT 0,
+  `img_height`  INT UNSIGNED NOT NULL DEFAULT 0,
+  `taken_on`    VARCHAR(40) NOT NULL DEFAULT '',
+  `posted_on`   VARCHAR(40) NOT NULL DEFAULT '',
+  `sort_rank`   INT UNSIGNED NOT NULL DEFAULT 0,
+  `fetched_at`  DATETIME NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_item (source_url, album_id, remote_id),
+  KEY idx_album (source_url, album_id, sort_rank),
+  KEY idx_album_posted (source_url, album_id, posted_on)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- ===== SNAPSMACK EOF =====
