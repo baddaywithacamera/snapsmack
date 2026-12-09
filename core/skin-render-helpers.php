@@ -1711,7 +1711,10 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
             $out = [];
             foreach ((array)$items as $item) {
                 if (!is_array($item) || trim((string)($item['label'] ?? '')) === '') continue;
-                $out[] = '<a href="' . snap_escape_url($item['url'] ?? '') . '">' . snap_escape_html($item['label']) . '</a>';
+                // The name's crossover reference, when the response carries one.
+                $ref = trim((string)($item['ref'] ?? ''));
+                $out[] = '<a href="' . snap_escape_url($item['url'] ?? '') . '"'
+                    . ($ref !== '' ? ' data-ref="' . snap_escape_attr($ref) . '"' : '') . '>' . snap_escape_html($item['label']) . '</a>';
             }
             return implode(', ', $out);
         };
@@ -1735,7 +1738,9 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
             $before = count($parts);
             switch ((string)($slot['kind'] ?? '')) {
                 case 'copyright':
-                    $parts[] = '&copy; ' . snap_escape_html($slot['year'] ?? '') . ' <a class="p-name u-url footer-link" href="' . snap_route_url('home') . '">' . snap_escape_html($slot['site_name'] ?? '') . '</a>';
+                    $siteRef = trim((string)($slot['site_name_ref'] ?? ''));
+                    $parts[] = '&copy; ' . snap_escape_html($slot['year'] ?? '') . ' <a class="p-name u-url footer-link" href="' . snap_route_url('home') . '"'
+                        . ($siteRef !== '' ? ' data-ref="' . snap_escape_attr($siteRef) . '"' : '') . '>' . snap_escape_html($slot['site_name'] ?? '') . '</a>';
                     break;
                 case 'email':
                     // SAME TREATMENT AS core/footer.php:48, which is the point.
@@ -1819,7 +1824,9 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
                     $line1[] = $p['html'];
                 } elseif ($p['slot'] === 'powered') {
                     $line1[] = $p['kind'] === 'powered'
-                        ? snap_escape_html($site) . ' is proudly powered by <a class="footer-link" href="https://snapsmack.ca" target="_blank" rel="nofollow noopener">SNAPSMACK</a>'
+                        ? (trim((string)($footer['site_name_ref'] ?? '')) !== ''
+                            ? '<span data-ref="' . snap_escape_attr($footer['site_name_ref']) . '">' . snap_escape_html($site) . '</span>'
+                            : snap_escape_html($site)) . ' is proudly powered by <a class="footer-link" href="https://snapsmack.ca" target="_blank" rel="nofollow noopener">SNAPSMACK</a>'
                           . ($p['version'] !== '' ? ' ' . snap_escape_html($p['version']) : '')
                         : $p['html'];
                 } elseif ($p['slot'] === 'rss') {

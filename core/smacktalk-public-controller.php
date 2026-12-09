@@ -652,12 +652,12 @@ function snapsmack_smacktalk_post_meta(PDO $pdo, array $posts): array
     };
     foreach ($rows("SELECT m.post_id, c.id, c.cat_name AS label FROM snap_post_cat_map m
                     JOIN snap_categories c ON c.id=m.cat_id WHERE m.post_id IN ({$marks}) ORDER BY c.cat_name, c.id") as $r) {
-        $meta[(int)$r['post_id']]['categories'][] = ['label' => (string)$r['label'],
+        $meta[(int)$r['post_id']]['categories'][] = ['id' => (int)$r['id'], 'label' => (string)$r['label'],
             'url' => snap_route_url_raw('archive', ['category' => (int)$r['id']])];
     }
     foreach ($rows("SELECT m.post_id, a.id, a.album_name AS label FROM snap_post_album_map m
                     JOIN snap_albums a ON a.id=m.album_id WHERE m.post_id IN ({$marks}) ORDER BY a.album_name, a.id") as $r) {
-        $meta[(int)$r['post_id']]['albums'][] = ['label' => (string)$r['label'],
+        $meta[(int)$r['post_id']]['albums'][] = ['id' => (int)$r['id'], 'label' => (string)$r['label'],
             'url' => snap_route_url_raw('archive', ['album' => (int)$r['id']])];
     }
     foreach ($rows("SELECT id, allow_comments FROM snap_posts WHERE id IN ({$marks})") as $r) {

@@ -662,6 +662,11 @@
         "predicates": 16,
         "thresholds": []
     },
+    "crossover-clean-taxonomy-labels-regression.php": {
+        "assertions": 12,
+        "predicates": 1,
+        "thresholds": []
+    },
     "declared-engine-reaches-skin-regression.php": {
         "assertions": 10,
         "predicates": 2,
