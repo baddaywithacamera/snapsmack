@@ -67,6 +67,27 @@ class FoundTexturesPublicSearchTests(unittest.TestCase):
             process.wait(timeout=5)
 
 
+class FoundTexturesResponseTests(unittest.TestCase):
+    def test_bad_rows_do_not_discard_valid_photos_or_pagination(self):
+        site = "https://foundtextures.ca"
+        textures, next_page = found_textures.parse_response({
+            "photos": [
+                None, {"id": 1}, {"id": 2, "full_url": ["bad"]},
+                {"full_url": "/missing-id.jpg"},
+                {"id": 5, "full_url": "https://[invalid-host.jpg"},
+                {"id": 3, "full_url": "/image.jpg", "title": []},
+                {"id": 4, "full_url": "/other.jpg", "thumb_url": "/other-thumb.jpg"},
+            ],
+            "next_page": 2,
+        }, site)
+        self.assertEqual(next_page, 2)
+        self.assertEqual([texture["id"] for texture in textures], [3, 4])
+        self.assertEqual(textures[0]["title"], "Texture")
+        self.assertEqual(textures[0]["thumb_url"], site + "/image.jpg")
+        self.assertEqual(textures[0]["source_page_url"], "")
+        self.assertEqual(textures[1]["thumb_url"], site + "/other-thumb.jpg")
+
+
 class FoundTexturesMediaFetchTests(unittest.TestCase):
     """SECAUDIT 058 A — legacy media callers cannot send a site key."""
 
