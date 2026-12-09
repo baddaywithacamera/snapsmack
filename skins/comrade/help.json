@@ -1,0 +1,29 @@
+{
+    "skin_name": "COMRADE",
+    "topics": [
+        {
+            "title": "About This Skin",
+            "body": "Comrade is a SMACKTALK skin for release notes, project news and longform articles. Screenshots lead the news grid, and the typography is black, white, grey and red. It is built for shipping news, not for quiet portfolios."
+        },
+        {
+            "title": "Header Image",
+            "body": "The header is a full-width image, 320px tall by default. Set the Header Background Image, its height, and its fit (cover by default). A custom logo can replace the site title, with a retina version for sharp screens, and the tagline can be shown or hidden."
+        },
+        {
+            "title": "Accent Colour",
+            "body": "One accent colour carries the links and highlights — red (#d00017) by default, in keeping with the black, white, grey and red palette. Change it and the whole skin follows."
+        },
+        {
+            "title": "Landing Layout",
+            "body": "The landing page defaults to a three-across grid, and post titles are shown in the archive by default — this skin is for scanning headlines. Change Landing Layout and Squares Across to suit."
+        },
+        {
+            "title": "Post Content & Archive",
+            "body": "Post Content Width defaults to 800px and the archive shows 12 posts per page."
+        },
+        {
+            "title": "Captions",
+            "body": "Captions sit under each photo in grey (#666666), 14px, italic, with 12px of space above. Colour, size, style, gap, alignment and font are all adjustable."
+        }
+    ]
+}

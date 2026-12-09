@@ -1,0 +1,33 @@
+{
+    "skin_name": "TILEZ",
+    "topics": [
+        {
+            "title": "About This Skin",
+            "body": "Tilez is a quiet white portfolio in the manner of an editorial design studio. Longform posts flow through a native-aspect three-column wall powered by SNAPSMACK's shared columns engine. White page, dark text, restrained colour — the photographs do the talking."
+        },
+        {
+            "title": "Theme Look",
+            "body": "Theme Look is a preset that sets the whole palette at once; Editorial White is the default. The individual colours below it override the preset, so start with a look and then tune."
+        },
+        {
+            "title": "Colours",
+            "body": "Every surface has its own colour: page background (white), surface and footer background (white), borders and dividers (#dddddd), primary text (#171717), muted and meta text (#777777), and separate link colours for navigation, body, sidebar, and footer — each with its own hover colour. Accent defaults to blue (#1e73be); the active navigation link defaults to red (#b3261e)."
+        },
+        {
+            "title": "Header & Icons",
+            "body": "The header is a full-width image, 100vh tall by default, with a custom logo (and retina version) and an optional tagline. The Info Page Slug (default: about) picks which static page the info link opens. Header and dock icons default to outline style in charcoal, from a ten-colour set."
+        },
+        {
+            "title": "Typography",
+            "body": "Montserrat throughout by default: 26px site title, 56px post titles, 20px post body, 17px static pages, 14px navigation, 13px sidebar and footer. Each can be changed independently — family and size."
+        },
+        {
+            "title": "Archive Wall",
+            "body": "The image archive defaults to five columns with a 4px gap, and 12 posts per page. Post Content Width defaults to 800px. Post titles in the archive are hidden by default — turn on Always Show Post Titles in Archive to show them."
+        },
+        {
+            "title": "Captions",
+            "body": "Captions sit under each photo in grey (#666666), 14px, italic, with 8px of space above. Colour, size, style, gap, alignment and font are all adjustable."
+        }
+    ]
+}

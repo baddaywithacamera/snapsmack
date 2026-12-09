@@ -114,6 +114,16 @@ skin_help_check(
     'The help has a "Fediverse" section alongside "FEDIVERSE"; they render as two separate headings.'
 );
 
+// 5. No duplicate $help_topics keys in smack-help.php. A second assignment
+//    silently overwrites the first at runtime.
+preg_match_all('/^\$help_topics\[\'([^\']+)\'\]\s*=/m', $hook, $topicMatches);
+$topicCounts = array_count_values($topicMatches[1] ?? []);
+$duplicateTopics = array_keys(array_filter($topicCounts, static fn(int $c): bool => $c > 1));
+skin_help_check(
+    $duplicateTopics === [],
+    'smack-help.php defines duplicate $help_topics keys: ' . implode(', ', $duplicateTopics)
+);
+
 fwrite(STDOUT, "Skin-help regression passed: $topics topics across " . count($expected) . " skins.\n");
 
 // ===== SNAPSMACK EOF =====
