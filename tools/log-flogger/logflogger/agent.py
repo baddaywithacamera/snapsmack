@@ -20,11 +20,12 @@ rule that breaks both tools.
 # Last non-empty line must be the Python SNAPSMACK EOF marker.
 """
 
-TOOL = "LOG FLOGGER"
+TOOL = "TRAFFIC COP"
 ENTRY = "python lf.py"
 PURPOSE = (
-    "Reads the logs nobody reads. Built around SILENCES rather than errors: "
-    "four of the five expensive incidents in this project never errored."
+    "Reads web access/error logs, Cloudflare exports, and desktop tool logs. "
+    "Separates fleet/update traffic from human visits, estimates unique visitors, "
+    "and keeps probe detection and desktop silence audits in one tool."
 )
 
 # Every command, what it is for, and what comes back. Keep in step with
@@ -32,10 +33,11 @@ PURPOSE = (
 COMMANDS = [
     {
         "name": "web",
-        "does": "Analyse named Apache access/error logs for one site, including rotations.",
-        "returns": "coverage, silences, traffic, failures, timings when logged and probe counts",
+        "does": "Analyse named Apache access/error logs and optional Cloudflare data for one site.",
+        "returns": "coverage, human page views, visits/unique estimates, fleet split, bot spikes, countries, timings, probes",
         "args": ["SITE", "--source sftp|ftps|ftp|local|proxvox", "--directory DIR",
-                 "--profile SUYB_PROFILE", "--days N", "--identify"],
+                 "--profile SUYB_PROFILE", "--days N", "--max-file-mb N",
+                 "--cloudflare-file FILE", "--cloudflare-zone ZONE", "--identify"],
         "example": f"{ENTRY} web example.test --source sftp --profile Example",
         "notes": "Read-only. Reports are anonymous by default. Explicit FTPS trust "
                  "and plain FTP acceptance occur before authentication. See web --help.",

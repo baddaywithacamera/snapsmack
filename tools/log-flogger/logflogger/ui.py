@@ -57,7 +57,7 @@ _BAND_COLOUR = {
 class Flogger(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("LOG FLOGGER")
+        self.setWindowTitle("TRAFFIC COP")
         self.resize(1100, 720)
         self.harvest = None
         self.findings = []
