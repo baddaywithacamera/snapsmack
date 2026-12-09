@@ -12,6 +12,8 @@
 .stanley-2024-author,
 .stanley-2024-feed-categories,
 .stanley-2024-feed-meta,
+.stanley-2024-category-badge,
+.stanley-2024-post-nav,
 .stanley-2024-menu button[commandfor] {
     display: none;
 }
@@ -561,6 +563,139 @@ body.stanley.stanley-other-side-active .post-content {
 
 body.stanley.stanley-other-side-active .post-inner {
     width: 100%;
+}
+
+/* THE SINGLE POST, from Kubrick 2024's own rules (item b, PM 15523). */
+
+/* .entry-header is a column; .featured-category-wrap centres above the title. */
+body.stanley.stanley-other-side-active .post-header {
+    display: flex;
+    flex-direction: column;
+}
+
+body.stanley.stanley-other-side-active .stanley-2024-category-badge {
+    display: inline-flex;
+    align-items: center;
+    margin: 0 auto;
+    color: #8f97a0;
+    font-family: var(--stanley-2024-heading-face);
+    font-size: calc(1.25 * var(--stanley-2024-unit));
+}
+
+/* .entry-title { margin-bottom: 1.5rem } */
+body.stanley.stanley-other-side-active .post-header .post-title {
+    margin-bottom: calc(1.5 * var(--stanley-2024-unit));
+}
+
+/* Body paragraphs are 1.5rem apart, as in .entry-content. */
+body.stanley.stanley-other-side-active .post-content p {
+    margin: 0 0 calc(1.5 * var(--stanley-2024-unit));
+}
+
+/* h1.entry-title from 992px: 2.5rem, 80% wide, centred. */
+@media (min-width: 992px) {
+    body.stanley.stanley-other-side-active .post-header .post-title {
+        max-width: 80%;
+        margin-inline: auto;
+        font-size: calc(2.5 * var(--stanley-2024-unit));
+    }
+}
+
+/* .post-meta under the title: .813rem, the secondary text colour, centred,
+   tucked up -1rem; the first item is inset .875rem. */
+body.stanley.stanley-other-side-active .post-header .post-date {
+    display: flex;
+    justify-content: center;
+    margin: calc(-1 * var(--stanley-2024-unit)) 0 calc(1.5 * var(--stanley-2024-unit));
+    padding-left: calc(.875 * var(--stanley-2024-unit));
+    color: #8f97a0;
+    font: 400 calc(.813 * var(--stanley-2024-unit))/1.65 var(--stanley-2024-body-face);
+}
+
+/* img { border-radius: .5rem } */
+body.stanley.stanley-other-side-active .post-content img {
+    border-radius: calc(.5 * var(--stanley-2024-unit));
+}
+
+/* --kubrick2024-links in the post body, its footer and its navigation. */
+body.stanley.stanley-other-side-active .post-content a,
+body.stanley.stanley-other-side-active .post-inner > .post-meta a,
+body.stanley.stanley-other-side-active .stanley-2024-post-nav a {
+    color: #c39239;
+}
+
+/* .single .entry-footer: a rule below and 2rem either side; .cat-links a 600. */
+body.stanley.stanley-other-side-active .post-inner > .post-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .25em;
+    margin: 0 0 calc(2 * var(--stanley-2024-unit));
+    padding-bottom: calc(2 * var(--stanley-2024-unit));
+    border-bottom: 1px solid var(--stanley-2024-rule);
+    color: var(--stanley-2024-ink);
+    font: 400 var(--stanley-2024-unit)/1.65 var(--stanley-2024-body-face);
+    text-align: left;
+}
+
+body.stanley.stanley-other-side-active .post-inner > .post-meta a {
+    font-weight: 600;
+    text-decoration: none;
+}
+
+/* .post-navigation: stacked, side by side from 992px; Oswald label, Georgia title. */
+body.stanley.stanley-other-side-active .stanley-2024-post-nav {
+    display: block;
+}
+
+body.stanley.stanley-other-side-active .stanley-2024-nav-links {
+    display: flex;
+    flex-direction: column;
+}
+
+body.stanley.stanley-other-side-active .stanley-2024-nav-previous,
+body.stanley.stanley-other-side-active .stanley-2024-nav-next {
+    flex-basis: 50%;
+    margin-bottom: var(--stanley-2024-unit);
+    text-align: left;
+}
+
+body.stanley.stanley-other-side-active .stanley-2024-nav-links > :only-child {
+    flex-basis: 100%;
+}
+
+body.stanley.stanley-other-side-active .stanley-2024-post-nav a {
+    text-decoration: none;
+}
+
+body.stanley.stanley-other-side-active .stanley-2024-nav-meta {
+    display: inline-block;
+    margin-bottom: calc(.25 * var(--stanley-2024-unit));
+    color: initial;
+    font: 500 calc(.75 * var(--stanley-2024-unit))/1.65 var(--stanley-2024-heading-face);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+body.stanley.stanley-other-side-active .stanley-2024-nav-title {
+    display: block;
+    font: italic 400 calc(.938 * var(--stanley-2024-unit))/1.4 Georgia, serif;
+}
+
+@media (min-width: 992px) {
+    body.stanley.stanley-other-side-active .stanley-2024-nav-links {
+        flex-direction: row;
+    }
+
+    body.stanley.stanley-other-side-active .stanley-2024-nav-previous,
+    body.stanley.stanley-other-side-active .stanley-2024-nav-next {
+        width: 50%;
+        margin-bottom: 0;
+    }
+
+    body.stanley.stanley-other-side-active .stanley-2024-nav-next {
+        text-align: right;
+    }
 }
 
 body.stanley.stanley-other-side-active .stanley-2024-author {
