@@ -20,6 +20,7 @@ from PIL import Image
 from PySide6.QtCore import Qt, QPoint
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QMessageBox
+import pytest
 
 import editor_engine
 from slapper_qt import editor_window
@@ -28,11 +29,17 @@ from slapper_qt import editor_window
 APP = QApplication.instance() or QApplication([])
 
 
+@pytest.fixture(autouse=True)
+def isolate_test_recovery(tmp_path, monkeypatch):
+    monkeypatch.setattr(editor_window.EditorWindow, "_resolve_recovery_dir",
+                        staticmethod(lambda: str(tmp_path)))
+
+
 def _wait_for(predicate, milliseconds=20000):
     deadline = time.monotonic() + milliseconds / 1000
     while not predicate() and time.monotonic() < deadline:
-        QTest.qWait(10)
         APP.processEvents()
+        time.sleep(.01)
     assert predicate()
 
 
@@ -76,20 +83,111 @@ def test_choosing_the_brush_starts_painting_on_the_photograph(tmp_path):
         window.close()
 
 
-def test_painting_shows_a_red_wash_and_a_brush_ring_on_the_photograph(tmp_path):
+def test_greyscale_mask_and_photo_update_during_the_same_stroke(tmp_path):
+    window = _opened_window(tmp_path)
+    try:
+        layer = _with_mask_layer(window)
+        layer["adjustments"]["exposure"] = 1.0
+        window._render_preview()
+        _wait_for(lambda: window._last_rendered.getpixel((0, 0))[0] > 100)
+        assert not window.show_mask_wash.isChecked()
+        assert window.view._mask_overlay is None
+        window.btn_grey.click()
+        window._paint_canvas_mask(0.5, 0.5, False)
+        assert window._canvas_mask.getpixel(
+            (window._canvas_mask.width // 2, window._canvas_mask.height // 2)) == 128
+        preview = window.mask_brush.grab().toImage()
+        pixel = preview.pixelColor(preview.width() // 2, preview.height() // 2)
+        assert 120 < pixel.red() < 136
+        assert pixel.red() == pixel.green() == pixel.blue()
+        def preview_shows_mask():
+            frame = window._last_rendered
+            centre = frame.getpixel((frame.width // 2, frame.height // 2))[0]
+            return centre < frame.getpixel((0, 0))[0]
+
+        _wait_for(preview_shows_mask)
+        assert window.view._mask_overlay is None
+        window.show_mask_wash.setChecked(True)
+        assert window.view._mask_overlay is not None
+        window._paint_canvas_mask(0.5, 0.5, True)
+    finally:
+        window.close()
+
+
+def test_opacity_caps_one_stroke_and_later_strokes_build_up():
+    from slapper_qt.mask_brush import MaskStroke
+
+    mask = Image.new("L", (80, 80), 255)
+    first = MaskStroke(mask, 10, 0, 1.0, .5, .5)
+    first.extend(mask, (15, 40))
+    first.extend(mask, (55, 40))
+    first.extend(mask, (15, 40))
+    first_coverage = mask.getpixel((35, 40))
+    assert 127 <= first_coverage < 140
+    second = MaskStroke(mask, 10, 0, 1.0, .5, .5)
+    second.extend(mask, (35, 40))
+    assert mask.getpixel((35, 40)) < first_coverage
+
+
+def test_ctrl_i_inverts_the_mask_without_changing_the_layer_pixels(tmp_path):
+    window = _opened_window(tmp_path)
+    try:
+        layer = _with_mask_layer(window)
+        window._paint_canvas_mask(0.5, 0.5, True)
+        before = _stored_mask(layer)
+        history = window.doc.history_index
+        window.act_invert_layer.trigger()
+        after = _stored_mask(layer)
+        assert after.getpixel((0, 0)) == 255 - before.getpixel((0, 0))
+        assert not layer.get("invert_rgb")
+        assert window.doc.history_index == history + 1
+        assert window.mask_brush.mask_pil(after.size).getpixel((0, 0)) == after.getpixel((0, 0))
+    finally:
+        window.close()
+
+
+def test_layer_selection_preserves_the_explicit_adjustment_target(tmp_path):
+    window = _opened_window(tmp_path)
+    try:
+        panel = window.layers_panel
+        panel._add_adjustment()
+        first = window.doc.layers[-1]
+        first["name"] = "Warmth"
+        panel.rebuild()
+        panel._row_buttons[first["id"]].click()
+        assert window.active_adjustments() is window.doc.adjustments
+        panel.edit_adjustments_btn.click()
+        assert window.active_adjustments() is first["adjustments"]
+        assert "Warmth" in window.target_label.text()
+
+        panel._add_adjustment()
+        second = window.doc.layers[-1]
+        panel._row_buttons[second["id"]].click()
+        assert window.active_target == second["id"]
+        assert window.active_adjustments() is first["adjustments"]
+        panel.duplicate_btn.click()
+        copied = window.doc.layers[-1]
+        assert copied["id"] != second["id"]
+        assert copied["adjustments"] is not second["adjustments"]
+        panel._drop_layer(copied["id"], first["id"], above=False)
+        assert window.doc.layers[0]["id"] == copied["id"]
+        panel.delete_btn.click()
+        assert all(item["id"] != copied["id"] for item in window.doc.layers)
+        assert window.active_adjustments() is first["adjustments"]
+    finally:
+        window.close()
+
+
+def test_the_rail_renders_a_black_and_white_mask_without_the_photo(tmp_path):
     window = _opened_window(tmp_path)
     try:
         _with_mask_layer(window)
-        # Nothing hidden yet, so there is nothing to wash.
-        assert window.view._mask_overlay is None
-        window._paint_canvas_mask(0.5, 0.5, True)
-        APP.processEvents()
-        overlay = window.view._mask_overlay
-        assert overlay is not None and not overlay.isNull()
-        assert (overlay.width(), overlay.height()) == window._canvas_mask.size
-        # Turning the wash off is allowed; losing it silently was the bug.
-        window.show_mask_wash.setChecked(False)
-        assert window.view._mask_overlay is None
+        mask = Image.new("L", (120, 90), 255)
+        mask.paste(0, (0, 0, 60, 90))
+        window.mask_brush.load(Image.new("RGB", mask.size, (210, 0, 50)), mask)
+        preview = window.mask_brush.grab().toImage()
+        assert preview.pixelColor(15, 45).getRgb() == (0, 0, 0, 255)
+        assert preview.pixelColor(105, 45).getRgb() == (255, 255, 255, 255)
     finally:
         window.close()
 

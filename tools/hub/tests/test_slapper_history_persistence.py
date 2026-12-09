@@ -12,6 +12,10 @@ HUB = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if HUB not in sys.path:
     sys.path.insert(0, HUB)
 
+SHARED = os.path.join(os.path.dirname(HUB), "_shared")
+if SHARED not in sys.path:
+    sys.path.insert(0, SHARED)
+
 import editor_engine
 
 
@@ -43,6 +47,42 @@ def test_project_round_trip_keeps_history_and_active_position(tmp_path):
     assert loaded.adjustments["contrast"] == 0
     assert loaded.redo()
     assert loaded.adjustments["contrast"] == 20
+
+
+def test_legacy_source_adjustments_open_as_visible_pixel_identical_rows(tmp_path):
+    document = editor_engine.EditorDocument(_photo(tmp_path))
+    overlay = tmp_path / "overlay.png"
+    Image.new("RGBA", (8, 8), (100, 30, 50, 160)).save(overlay)
+    layer = document.add_image_layer(str(overlay), "Overlay")
+    layer["adjustments"] = {"exposure": .75}
+    layer["opacity"] = .6
+    layer["blend"] = "multiply"
+    layer["mask"] = editor_engine._mask_to_text(Image.new("L", (8, 8), 180))
+    document.record("Adjust legacy layer")
+    original = document.render_float().pixels.tobytes()
+    project = str(tmp_path / "legacy.slapper")
+    document.save_project(project)
+    file_before = Path(project).read_bytes()
+
+    loaded = editor_engine.EditorDocument.load_project(project, trust_external_source=True)
+    assert [item["type"] for item in loaded.layers] == ["image", "adjustment"]
+    source, adjustment = loaded.layers
+    assert adjustment["source_adjustment_for"] == source["id"]
+    assert adjustment["name"] == "Overlay adjustments"
+    assert loaded.render_float().pixels.tobytes() == original
+    assert Path(project).read_bytes() == file_before
+    assert not loaded.is_dirty()
+    assert loaded.undo()
+    assert len(loaded.layers) == 1
+    assert loaded.redo()
+    assert loaded.render_float().pixels.tobytes() == original
+
+    reopened_path = str(tmp_path / "updated.slapper")
+    loaded.save_project(reopened_path)
+    reopened = editor_engine.EditorDocument.load_project(
+        reopened_path, trust_external_source=True)
+    assert len(reopened.layers) == 2
+    assert reopened.render_float().pixels.tobytes() == original
 
 
 def test_project_contains_and_can_restore_untouched_original(tmp_path):

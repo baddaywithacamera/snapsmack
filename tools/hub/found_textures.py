@@ -1,13 +1,6 @@
 """Found Textures client for SNAP SLAPPER.
 
-Browse foundtextures.ca (or any SnapSmack site) and import textures as layers.
-It talks to the site's read API (``api.php?route=gyss/photos``) which returns
-images with thumbnail URLs, categories, and search — the full texture URL is
-derived from the thumbnail URL. Auth pulls the site + key from The Hub's shared
-profile store (all auth pulls from The Hub).
-
-The pure helpers (search_url / parse_response / full_url_from_thumb) have no
-network and are unit-tested; ``search`` and ``download`` do the HTTP.
+Use the public search on foundtextures.ca and import matching photos as layers.
 """
 
 # SNAPSMACK_EOF_HEADER
@@ -27,21 +20,6 @@ try:
 except Exception:  # noqa: BLE001
     requests = None
 
-try:
-    import snap_profiles
-except Exception:  # noqa: BLE001
-    snap_profiles = None
-
-try:
-    import snap_connections
-except Exception:  # noqa: BLE001
-    snap_connections = None
-
-try:
-    import snap_discovery
-except Exception:  # noqa: BLE001
-    snap_discovery = None
-
 # SECAUDIT 054 chokepoint 1: downloaded texture bytes are validated as a real
 # image in an allowed format BEFORE they are cached to disk for the editor to
 # decode. FAIL-CLOSED — with the safety module missing, download() refuses.
@@ -57,101 +35,44 @@ except Exception:  # noqa: BLE001
     import logging
     _log = logging.getLogger("snapsmack.snap_slapper")
 
-DEFAULT_SITE_HINT = "foundtextures"
+PUBLIC_SITE = "https://foundtextures.ca"
 
 
-# --- Credentials (from The Hub's profile store) ------------------------------
-def resolve_profile(hint=DEFAULT_SITE_HINT):
-    """Return the (site_url, GYSS api_key) for Found Textures, or None.
-
-    Picks the Hub profile whose site URL contains `hint` (e.g. 'foundtextures').
-    Prefer the dedicated GYSS read key. Sites running 0.7.722D or newer also
-    accept the profile's SYBU key for this published-photo catalogue only, so
-    it is a safe compatibility fallback when an older discovery omitted GYSS.
-    """
-    if snap_profiles is None:
-        return None
-    try:
-        for profile in snap_profiles.list_profiles():
-            site = (profile.get("site_url") or "").lower()
-            if hint in site:
-                site_url = profile.get("site_url", "").rstrip("/")
-                key = ""
-                if snap_connections is not None:
-                    connection = snap_connections.resolve(site_url, "gyss")
-                    key = (connection or {}).get("api_key", "")
-                if not key:
-                    key = (profile.get("extras") or {}).get("api_key_gyss", "")
-                # Discovery from an older HQ could save the site and its full
-                # hub credential without ever minting the least-privilege GYSS
-                # key. Repair that incomplete result once, in place. This does
-                # not broaden access: the already-authorized full key is the
-                # credential the site's provisioning route requires.
-                if not key and snap_discovery is not None:
-                    full_key = (profile.get("extras") or {}).get("api_key_local", "")
-                    if full_key:
-                        key = snap_discovery._provision_spoke_key(
-                            site_url, full_key, "gyss")
-                        if key:
-                            profile.setdefault("extras", {})["api_key_gyss"] = key
-                            snap_profiles.save(profile)
-                if not key:
-                    key = profile.get("api_key", "")
-                return site_url, key
-    except Exception:  # noqa: BLE001
-        _log.exception("Found Textures: could not read Hub profiles")
-    return None
+def catalogue_source():
+    """Return the public source with no site key."""
+    return PUBLIC_SITE, ""
 
 
-# --- Pure helpers (no network) ----------------------------------------------
-def full_url_from_thumb(thumb_url):
-    """Derive the full image URL from an aspect-thumb URL.
-
-    gyss builds thumbs as '<dir>/thumbs/a_<name>', so the full image is the same
-    path without the 'thumbs/a_' segment.
-    """
-    return thumb_url.replace("/thumbs/a_", "/", 1) if thumb_url else ""
-
-
-def search_url(site_url, query="", category_id=None, page=1, per_page=40,
-               rights="all"):
-    base = site_url.rstrip("/") + "/api.php"
-    params = {"route": "gyss/photos", "search": query or "",
-              "limit": int(per_page), "offset": (max(1, int(page)) - 1) * int(per_page)}
-    if category_id:
-        params["category_id"] = int(category_id)
-    if rights in {"clear", "unclear", "unknown"}:
-        params["rights"] = rights
-    return base + "?" + urllib.parse.urlencode(params)
+def search_url(site_url, query, page):
+    params = {"q": query, "format": "json", "page": page}
+    return site_url.rstrip("/") + "/?" + urllib.parse.urlencode(params)
 
 
 def parse_response(payload, site_url):
-    """Turn the API payload into (textures, total). Each texture carries the
-    provenance the spec asks imported layers to preserve."""
-    if not isinstance(payload, dict):
-        raise ValueError("Unexpected Found Textures response")
-    if payload.get("ok") is False:
-        raise ValueError(payload.get("error") or "Found Textures API error")
+    """Map public photographs to the texture layer's provenance fields."""
+    if not isinstance(payload, dict) or not isinstance(payload.get("photos"), list):
+        raise ValueError("Unexpected Found Textures search response")
     retrieved = datetime.datetime.now().strftime("%Y-%m-%d")
+    base = site_url.rstrip("/") + "/"
     textures = []
-    for photo in payload.get("photos", []) or []:
-        thumb = photo.get("thumb_url", "")
+    for photo in payload["photos"]:
+        if not photo["full_url"]:
+            continue
+        full = urllib.parse.urljoin(base, photo["full_url"])
         textures.append({
-            "id": photo.get("id"),
-            "title": photo.get("title") or photo.get("filename") or "Texture",
+            "id": photo["id"],
+            "title": photo.get("title") or "Texture",
             "description": photo.get("description") or "",
-            "filename": photo.get("filename") or "",
-            "category": photo.get("category_name"),
-            "thumb_url": thumb,
-            "full_url": full_url_from_thumb(thumb),
+            "thumb_url": urllib.parse.urljoin(base, photo["thumb_url"]),
+            "full_url": full,
             "source_site": site_url,
-            "source_page_url": photo.get("source_page_url") or "",
+            "source_page_url": urllib.parse.urljoin(base, photo["source_page_url"]),
             "highres_download_url": photo.get("highres_download_url") or "",
             "licence": photo.get("licence") or "unknown",
             "rights_status": photo.get("rights_status") or "unknown",
             "retrieved_at": retrieved,
         })
-    return textures, int(payload.get("total") or len(textures))
+    return textures, payload.get("next_page")
 
 
 def provenance(texture):
@@ -176,107 +97,37 @@ def provenance(texture):
 
 
 # --- Network ----------------------------------------------------------------
-class _RefuseRedirect(urllib.request.HTTPRedirectHandler):
-    """urllib follows redirects and re-sends every header, Authorization
-    included. A credentialed request must never do that (SECAUDIT 058 A)."""
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        raise ValueError("Found Textures API redirected — refused to follow "
-                         "with the site key")
-
-
-_NO_REDIRECT_OPENER = urllib.request.build_opener(_RefuseRedirect)
-
-
-def search(site_url, api_key, query="", category_id=None, page=1, per_page=40,
-           rights="all", timeout=15):
-    """Search the Found Textures site. Returns (textures, total)."""
-    url = search_url(site_url, query, category_id, page, per_page, rights)
-    headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
-    # SECAUDIT 058 A: this is the ONLY request that carries the key, so it
-    # must not be talked into handing it elsewhere. Plain http would put the
-    # key on the wire in the clear; a redirect would carry it to another host
-    # (urllib re-sends headers on redirect). Refuse both.
-    if api_key and urllib.parse.urlparse(url).scheme.lower() != "https":
-        raise ValueError("Found Textures refuses to send the site key over plain http")
-    _log.info("Found Textures search: %s", url)
-    if requests is not None:
-        response = requests.get(url, headers=headers, timeout=timeout,
-                                allow_redirects=False)
-        if 300 <= response.status_code < 400:
-            raise ValueError("Found Textures API redirected — refused to follow "
-                             "with the site key")
-        response.raise_for_status()
-        payload = response.json()
-    else:
-        request = urllib.request.Request(url, headers=headers)
-        with _NO_REDIRECT_OPENER.open(request, timeout=timeout) as resp:
-            payload = json.loads(resp.read().decode("utf-8"))
-    return parse_response(payload, site_url)
-
-
-def search_catalog(site_url, api_key, query="", page=1, per_page=40,
-                   rights="all", timeout=15):
-    """Browse/search textures without requiring a server-side search feature.
-
-    Found Textures currently exposes the ordinary GYSS photo catalogue.  For a
-    keyword search, fetch that catalogue in large pages on the worker thread
-    and filter its returned metadata locally. This keeps the feature entirely
-    inside SNAP SLAPPER and works with the already-deployed site.
-    """
-    query = (query or "").strip()
+def search_catalog(site_url, query="", page=1, per_page=40, rights="all", timeout=15):
+    """Use the site's public search and apply the editor's rights filter."""
+    query = (query or "").strip().lstrip("#").strip()
     if not query:
-        return search(site_url, api_key, page=page, per_page=per_page,
-                      rights=rights, timeout=timeout)
-    terms = [term.lstrip("#").casefold() for term in re.split(r"[\s,]+", query)
-             if term.lstrip("#")]
-    # Found Textures records its rights decision with these site hashtags.
-    # The API exposes the decision as rights_status rather than returning the
-    # private tag row, so translate the hashtags back into that API filter.
-    rights_tags = {"certifiedrights": "clear", "unclearrights": "unclear"}
-    requested_rights = [rights_tags[term] for term in terms if term in rights_tags]
-    if requested_rights:
-        rights = requested_rights[-1]
-    terms = [term for term in terms if term not in rights_tags]
-    batch_size = 500
-    textures, total = search(site_url, api_key, page=1, per_page=batch_size,
-                             rights=rights, timeout=timeout)
-    all_textures = list(textures)
-    remote_page = 2
-    while len(all_textures) < total:
-        batch, _total = search(site_url, api_key, page=remote_page,
-                               per_page=batch_size, rights=rights,
-                               timeout=timeout)
-        if not batch:
-            break
-        all_textures.extend(batch)
-        remote_page += 1
+        return [], False
+    size = int(per_page)
+    start = (max(1, int(page)) - 1) * size
+    end = start + size
     matches = []
-    for texture in all_textures:
-        haystack = " ".join(str(texture.get(field) or "") for field in
-                            ("title", "description", "filename", "category")).casefold()
-        if all(term in haystack for term in terms):
-            matches.append(texture)
-    start = (max(1, int(page)) - 1) * int(per_page)
-    return matches[start:start + int(per_page)], len(matches)
+    remote_page = 1
+    while remote_page and len(matches) <= end:
+        url = search_url(site_url, query, remote_page)
+        with urllib.request.urlopen(url, timeout=timeout) as response:
+            payload = json.load(response)
+        textures, next_page = parse_response(payload, site_url)
+        matches.extend(texture for texture in textures
+                       if rights == "all" or texture["rights_status"] == rights)
+        if next_page is not None and next_page != remote_page + 1:
+            raise ValueError("Unexpected Found Textures search page")
+        remote_page = next_page
+    return matches[start:end], len(matches) > end
 
 
 def fetch_bytes(url, api_key=None, timeout=20):
     """GET a media URL (thumbnail / full image / high-res link) and return the
     raw bytes.
 
-    SECAUDIT 058 A: media fetches NEVER carry the site credential. Thumbnails
-    and full images are public files; the high-res link is usually a Google
-    Drive URL the texture owner typed in; a catalogue row may even hold an
-    absolute URL to another host. Until 0.7.724D every one of those requests
-    went out with `Authorization: Bearer <key>` — and the key could be the
-    site's full hub credential. The `api_key` parameter is kept so callers do
-    not break, but it is deliberately ignored here. Only `search()` (the
-    catalogue API on the configured site) may send the key.
-
-    Scheme is limited to http/https so a catalogue cannot point the client at
-    file:// or another urllib handler.
+    The optional legacy key argument is ignored for every public request.
+    Scheme is limited to HTTP and HTTPS.
     """
-    del api_key  # never sent — see docstring
+    del api_key
     scheme = urllib.parse.urlparse(str(url or "")).scheme.lower()
     if scheme not in ("http", "https"):
         raise ValueError(f"Refusing non-web media URL: {url!r}")

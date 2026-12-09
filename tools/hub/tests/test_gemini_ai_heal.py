@@ -50,6 +50,7 @@ def test_heal_sends_photo_marked_target_mask_and_extracts_image(monkeypatch):
     assert "secret" not in str(seen["json"])
     assert seen["params"] == {"key": "secret"}
     assert seen["stream"] is True
+    assert seen["url"].endswith("/gemini-nano-banana-2.1:generateContent")
 
 
 def test_response_body_ceiling_is_enforced_while_streaming():
@@ -317,6 +318,45 @@ def test_generated_layer_is_document_sized_and_transparent_outside_the_tile():
     # Scaled to the old preview-sized layer, the selection would have been
     # rebuilt from roughly a ninth of these pixels.
     assert layer.size[0] / 2048 > 2.9
+
+
+def test_dialog_remembers_gemini_model_across_heal_and_fill(monkeypatch):
+    import pytest
+
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    widgets = pytest.importorskip("PySide6.QtWidgets")
+    shared = HUB.parent / "_shared"
+    monkeypatch.syspath_prepend(str(shared))
+    from slapper_qt import ai_heal_dialog
+
+    app = widgets.QApplication.instance() or widgets.QApplication()
+    settings = {}
+
+    class Host(widgets.QWidget):
+        def render_preview_image(self, _size):
+            return Image.new("RGB", (32, 24), "red")
+
+    monkeypatch.setattr(ai_heal_dialog.snap_creds, "get", settings.get)
+    monkeypatch.setattr(ai_heal_dialog.snap_creds, "set", settings.__setitem__)
+    monkeypatch.setattr(ai_heal_dialog.local_fill, "installed", lambda: True)
+
+    host = Host()
+    heal = ai_heal_dialog.AIHealDialog(host)
+    assert heal.model.currentData() == "gemini-nano-banana-2.1"
+    assert settings == {}
+    heal.model.setCurrentIndex(heal.model.findData("gemini-3-pro-image"))
+    assert settings == {"gemini_image_model": "gemini-3-pro-image"}
+    heal.close()
+
+    fill = ai_heal_dialog.AIHealDialog(host, operation="fill")
+    assert fill.model_controls.isHidden()
+    fill.provider.setCurrentIndex(fill.provider.findData("gemini"))
+    assert not fill.model_controls.isHidden()
+    assert fill.model.currentData() == "gemini-3-pro-image"
+    fill.model.setCurrentIndex(fill.model.findData("gemini-3.1-flash-image"))
+    assert settings == {"gemini_image_model": "gemini-3.1-flash-image"}
+    fill.close()
+    app.processEvents()
 
 
 # ===== SNAPSMACK EOF =====
