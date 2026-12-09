@@ -176,6 +176,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
             <h3>Audit Register</h3>
             <ol>
+                <li><span class="idx-date">Dec 9</span><a href="#a071">Private Login Address &mdash; No Longer Shown to Signed-Out Visitors</a></li>
                 <li><span class="idx-date">Nov 28</span><a href="#a070">Updater, alert deduplication, and public write protections</a></li>
                 <li><span class="idx-date">Nov 17</span><a href="#a069">Step-Up and SNAP HQ &mdash; Attempt Limits and Device Expiry Now Enforced</a></li>
                 <li><span class="idx-date">Nov 17</span><a href="#a066">API Key Generation &mdash; Password and Two-Factor Step-Up Now Required</a></li>
@@ -248,6 +249,14 @@ require_once __DIR__ . '/includes/header.php';
 
     <section class="posts">
         <div class="wrap">
+
+            <article class="post" id="a071">
+                <div class="post-meta"><span class="post-date">December 9, 2026</span><span class="post-tag">High Finding Fixed in 0.7.1034D</span></div>
+                <h2>Private Login Address &mdash; No Longer Shown to Signed-Out Visitors</h2>
+                <p>Since 0.7.1015D, a SNAPSMACK site can move its login page to a private address only the owner knows, so an attacker cannot find the page to start guessing at it. That protection did not hold: once an owner chose a private address, several pages anyone can open without signing in handed it back. Passwords and two-factor codes were never exposed, and nobody could sign in because of it. We introduced the fault ourselves, in the same change that added the private address.</p>
+                <p>SNAPSMACK 0.7.1034D stops every page from telling a signed-out visitor the private address. A test with a real database and web server chooses a random address, requests every signed-out page with no cookie and searches the whole response; it passes on the fixed code and finds the address on eight pages of the code before the fix. No site in the owner's own fleet had chosen a private address, so none of them needs to change anything. If you chose one before updating to 0.7.1034D, choose a new one under Configuration &rarr; CHANGE LOGIN ADDRESS.</p>
+                <a class="report-link" href="secaudits/2026-12-09-071-private-login-address-shown-to-signed-out-visitors.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a>
+            </article>
 
             <article class="post" id="a070">
                 <div class="post-meta"><span class="post-date">November 28, 2026</span><span class="post-tag">Fixes Shipped in 1009D–1011D</span></div>
