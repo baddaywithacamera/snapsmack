@@ -18,7 +18,7 @@
         }
     },
     "name": "STANLEY",
-    "version": "0.7.13",
+    "version": "0.7.14",
     "version_epoch": 1,
     "author": "Sean McCormick",
     "author_email": "sean@baddaywithacamera.ca",
@@ -65,6 +65,13 @@
         "smack-favicon",
         "smack-crossover"
     ],
+    "social_dock": {
+        "position": "inline",
+        "default_color_mode": "dark",
+        "default_color_dark": "#2d3136",
+        "default_icon_style": "outline",
+        "default_shadow": false
+    },
     "community_comments": "1",
     "community_likes": "0",
     "community_reactions": "0",
@@ -94,6 +101,24 @@
             "default": "",
             "accept": "image",
             "help": "Choose the masthead photograph shown only in the Other Side view. When STANLEY is activated, the CMS can initialize an empty slot from an existing image; your selection then remains fixed until you change it."
+        },
+        "stanley_2024_about_photo": {
+            "section": "THE OTHER SIDE",
+            "type": "asset",
+            "label": "STANLEY 2024 About Photo",
+            "default": "",
+            "accept": "image",
+            "help": "Choose the author photo on Other Side posts. Leave blank to use the STANLEY 2024 Hero Image."
+        },
+        "stanley_2024_title_font": {
+            "section": "THE OTHER SIDE",
+            "type": "select",
+            "label": "STANLEY 2024 Heading Font",
+            "default": "Oswald",
+            "no_size_slider": true,
+            "options": {
+                "Oswald": "Oswald"
+            }
         },
         "header_image": {
             "section": "HEADER",
