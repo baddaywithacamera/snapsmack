@@ -36,6 +36,32 @@ Built so Claude and Codex can work the logs without Sean present.
 
 `--json` on any command for machine-readable output.
 
+## Website logs
+
+Open **Web logs** in the desktop app or use the command line.
+
+    python lf.py web example.com --source sftp --profile MySite
+    python lf.py web example.com --source ftps --host ftp.example.com --user reader
+    python lf.py web example.com --source local --directory ./logs
+    python lf.py web example.com --source proxvox --host PROXMOX --proxvox-dir CLIENT --container 102
+
+Use an existing SMACK UP YOUR BACKUP profile or enter the login for this run.
+SFTP is the default. FTP over TLS verifies public certificates. For an unverified
+certificate, enable the certificate prompt and confirm its fingerprint with the
+host before accepting. Plain FTP is available only when explicitly selected and
+requires confirmation before credentials are sent.
+
+Discovery checks named logs under common Apache and cPanel folders. An explicit
+directory, or repeatable `--access-file` and `--error-file` options, can select
+other locations. Standard numbered, dated and gzip rotations are read. The
+analysis uses common/combined Apache request records and Apache error severity.
+Timing is reported when records include `duration_us=` or `duration_ms=`.
+The report lists missing log types, days present and unparsed lines.
+
+Web log access is read-only. Sources are not written to disk. Anonymous output
+is the default. `--identify` shows the site, safe route names and referrer
+domains while still omitting source addresses and query strings.
+
 ## The two safety rules
 
 **Summarize before you delete.** The summary is what replaces the log. Cleanup
@@ -49,3 +75,5 @@ checks the finished report for leaks before it will send.
 ## Tests
 
     .python-build/python.exe -m pytest tools/log-flogger/tests -q
+
+<!-- ===== SNAPSMACK EOF ===== -->

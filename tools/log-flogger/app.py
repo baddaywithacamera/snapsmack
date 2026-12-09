@@ -1,4 +1,4 @@
-"""Packaged entry point for LOG FLOGGER."""
+"""Packaged entry point for TRAFFIC COP."""
 # SNAPSMACK_EOF_HEADER
 # Last non-empty line must be the Python SNAPSMACK EOF marker.
 import os

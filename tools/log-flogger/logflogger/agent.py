@@ -20,16 +20,28 @@ rule that breaks both tools.
 # Last non-empty line must be the Python SNAPSMACK EOF marker.
 """
 
-TOOL = "LOG FLOGGER"
+TOOL = "TRAFFIC COP"
 ENTRY = "python lf.py"
 PURPOSE = (
-    "Reads the logs nobody reads. Built around SILENCES rather than errors: "
-    "four of the five expensive incidents in this project never errored."
+    "Reads web access/error logs, Cloudflare exports, and desktop tool logs. "
+    "Separates fleet/update traffic from human visits, estimates unique visitors, "
+    "and keeps probe detection and desktop silence audits in one tool."
 )
 
 # Every command, what it is for, and what comes back. Keep in step with
 # build_parser() in lf.py — tests/test_agent.py fails if they drift.
 COMMANDS = [
+    {
+        "name": "web",
+        "does": "Analyse named Apache access/error logs and optional Cloudflare data for one site.",
+        "returns": "coverage, human page views, visits/unique estimates, fleet split, bot spikes, countries, timings, probes",
+        "args": ["SITE", "--source sftp|ftps|ftp|local|proxvox", "--directory DIR",
+                 "--profile SUYB_PROFILE", "--days N", "--max-file-mb N",
+                 "--cloudflare-file FILE", "--cloudflare-zone ZONE", "--identify"],
+        "example": f"{ENTRY} web example.test --source sftp --profile Example",
+        "notes": "Read-only. Reports are anonymous by default. Explicit FTPS trust "
+                 "and plain FTP acceptance occur before authentication. See web --help.",
+    },
     {
         "name": "gather",
         "does": "Find every log and sort it by app and kind.",
@@ -97,10 +109,8 @@ REFUSALS = [
     "report is ANONYMOUS by default and checks itself for leaks. If leaks are "
     "found it exits 1 and tells you what slipped through. Do not work around "
     "this — fix the scrubber.",
-    "Nothing here sends anything anywhere. There is no network call except "
-    "reading files you name.",
-    "It reads DESKTOP logs only. Servers, boxes and web access logs are not "
-    "gathered — pass an access log to `probes` explicitly.",
+    "Nothing here sends reports anywhere. The web command reads the explicitly "
+    "selected source. Desktop gathering is local, and probes consumes supplied files.",
 ]
 
 BANDS = [
