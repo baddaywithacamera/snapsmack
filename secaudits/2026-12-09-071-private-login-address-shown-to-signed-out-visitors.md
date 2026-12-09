@@ -32,7 +32,7 @@ We wrote this fault ourselves, in the same change that introduced the private ad
 
 Only sites whose owner had chosen a private login address. A site still using the shared address had nothing private to leak, and its behaviour has not changed.
 
-On 2026-12-09, after the release, four live sites were checked as a signed-out visitor. All four run 0.7.1034D, and none of them had chosen a private address.
+No site in the owner's own fleet had chosen a private address: the owner confirmed on 2026-12-09 that he is waiting to set them from the hub. So no site in that fleet needs to change anything. On the same day, after the release, four of those sites were checked as a signed-out visitor; all four run 0.7.1034D and showed nothing but the shared login address.
 
 ## 3. What was fixed
 
@@ -57,11 +57,11 @@ If you never chose one, there is nothing to change. We still recommend choosing 
 
 - `tests/login-address-never-told-to-anonymous-http-regression.php` runs a real database and web server, chooses a random private address, requests 15 signed-out pages and an admin background request with no cookie, and searches each whole response, headers included. It passes 37 of 37 on the fixed code. Against the code before the fix it fails 11, finding the address on 8 pages.
 - Both runs are recorded in `opaudits/evidence/1034D/`.
-- The full test suite passed before the release was tagged.
+- The full test suite passed on the release commit before the release was tagged: the release tool runs every test file and refuses to tag if any fails, and it tagged 0.7.1034D.
 
 ## 6. Authorship and review
 
-Claude Code found the fault, built the fix and the test, and tagged the release. Muse independently reviewed the fix before release and found the same two-factor page during review. The project manager directed the release. Sean published it and pushed it to the fleet.
+Claude Code found the fault, built the fix and the test, and tagged the release. Muse found the two-factor page independently while reviewing the related design, before the fix existed; Claude Code had already found it while writing the fix. Muse then reviewed the fix and confirmed all five pages closed before release. The project manager directed the release. Sean published it and pushed it to the fleet.
 
 We also made a mistake while fixing it. The source code is public, and the description attached to the first copy of the fix described the affected pages before the release was out. Since then, the description of a security fix stays general until the fix has shipped.
 
