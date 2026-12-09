@@ -27,7 +27,7 @@ from PIL import Image, ImageTk
 
 from pending_builds import PendingBuilds
 
-BUILD_VERSION = "0.7.56"
+BUILD_VERSION = "0.7.57"
 
 # Ã¢â€â‚¬Ã¢â€â‚¬ shared plumbing (C:\snapsmack\_shared at runtime, ../_shared in source) Ã¢â€â‚¬Ã¢â€â‚¬
 def _add_shared_to_path():
@@ -173,6 +173,7 @@ TOOL_ICON_FILES = {
     "UNZUCKER": "unzucker-simple.ico",
     "FLKR FCKR": "flkr-fckr-simple.ico",
     "DRIVE BY": "driveby-simple.ico",
+    "TRAFFIC COP": "traffic-cop-simple.ico",
 }
 
 TOOL_IMAGE_FILES = {
@@ -259,6 +260,49 @@ def _exe_pin_verify(path):
     if pinned == current:
         return "ok", pinned, current
     return ("new" if pinned is None else "changed"), pinned, current
+
+
+def _read_pe_version(path):
+    """Return 'major.minor.patch' from a Windows PE FileVersion resource, or ''."""
+    if os.name != "nt" or not path or not os.path.isfile(path):
+        return ""
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        version_dll = ctypes.windll.version
+        size = version_dll.GetFileVersionInfoSizeW(path, None)
+        if not size:
+            return ""
+        buf = ctypes.create_string_buffer(size)
+        if not version_dll.GetFileVersionInfoW(path, 0, size, buf):
+            return ""
+        ptr = ctypes.c_void_p()
+        length = wintypes.UINT()
+        if not version_dll.VerQueryValueW(buf, "\\", ctypes.byref(ptr), ctypes.byref(length)):
+            return ""
+        if length.value < 16:
+            return ""
+        ms = ctypes.c_uint32.from_address(ptr.value + 8).value
+        ls = ctypes.c_uint32.from_address(ptr.value + 12).value
+        ver = f"{ms >> 16}.{ms & 0xFFFF}.{ls >> 16}"
+        return "" if ver == "0.0.0" else ver
+    except Exception:
+        return ""
+
+
+def _installed_exe_fallback(path):
+    """Fallback version + sha8 when PendingBuilds has no installed.json receipt."""
+    if not path or not os.path.isfile(path):
+        return None
+    ver = _read_pe_version(path)
+    if not ver:
+        return None
+    try:
+        sha = _sha256_file(path)
+    except OSError:
+        sha = ""
+    return {"version": ver, "commit": sha}
 
 
 def _exe_pin_store(path, digest):
