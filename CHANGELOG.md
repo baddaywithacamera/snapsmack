@@ -11,13 +11,17 @@
 # SnapSmack Changelog
 ## Unreleased
 
-- Tighten what the admin gate, logout, 2FA, password-reset and SSO pages send to visitors who are not signed in. (SS-1876)
+## 0.7.1034D — opened
+
+- Security fix: tighten what the admin gate, logout, 2FA, password-reset and SSO pages send to visitors who are not signed in. (SS-1876)
+- STANLEY 0.7.14 aligns the classic Pages bullets with Categories. (SS-1872)
+- SNAP SLAPPER 0.7.62 to 0.7.64: keyless Textures restored, a choice of Gemini image model, a grayscale mask in the rail, explicit layer editing, and malformed Found Textures results skipped. (SS-1847, SS-1849)
 
 ## 0.7.1033D — opened
 
 - Bring the canonical schema and release schema audit into agreement. (SS-1866)
 - Bring Smack Central Update and both packagers into line with the skin version series.
-- STANLEY 0.7.14 restores the 2024 desktop layout, prepares author photos and feed dates, and aligns the classic Pages bullets with Categories. (SS-1869, SS-1872)
+- Prepare author photos and feed dates for STANLEY 2024 and restore its desktop layout. (SS-1869)
 - Move 62 Release Packager style attributes into shared Smack Central CSS.
 - Remove the one-off Preview The Artist action from PROX VOX. (SS-1868)
 
