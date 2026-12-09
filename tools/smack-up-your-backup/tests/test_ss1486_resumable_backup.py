@@ -21,6 +21,7 @@ import os
 import sys
 import tarfile
 import zipfile
+import pytest
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if HERE not in sys.path:
@@ -51,7 +52,8 @@ def _extract_zip_tree(zip_path: str) -> dict:
     return {"files": contents, "kit_manifest": kit_manifest}
 
 
-def test_kill_mid_media_resume_skips_completed_files_and_matches_clean_run(tmp_path, monkeypatch):
+@pytest.mark.parametrize("cloud_verification,lose_staged_media", [(None, False), (True, False), (False, False), (True, True)])
+def test_kill_mid_media_resume_skips_completed_files_and_matches_clean_run(tmp_path, monkeypatch, cloud_verification, lose_staged_media):
     source_files = {
         "img_uploads/photo1.jpg": b"JPEG-DATA-ONE-" + (b"A" * 512),
         "img_uploads/photo2.jpg": b"JPEG-DATA-TWO-" + (b"B" * 640),
@@ -120,10 +122,44 @@ def test_kill_mid_media_resume_skips_completed_files_and_matches_clean_run(tmp_p
         "backup_dir": str(clean_dir),
         "cloud_provider": "none",
     }
-    clean_res = BackupEngine(clean_profile, include_settings=False).run()
-    assert clean_res["success"] is True
+    class CloudDestination:
+        def upload_file(self, zip_path, zip_name, on_progress=None):
+            assert not lose_staged_media, "An incomplete backup must not be uploaded"
+            assert os.path.isfile(zip_path)
+            return "destination-object"
+
+        def verify_upload(self, cloud_id, zip_path):
+            assert cloud_id == "destination-object"
+            assert list(clean_dir.glob("*_media_*")), "Staging was removed before destination verification"
+            return cloud_verification
+
+    def before_packaging(stage, _message, _pct):
+        if lose_staged_media and stage == "stage4":
+            next(clean_dir.glob("*_media_*/img_uploads/photo1.jpg")).unlink()
+
+    with monkeypatch.context() as cloud:
+        if cloud_verification is not None:
+            clean_profile["cloud_provider"] = "google_drive"
+        cloud.setattr(backup_engine.cloud_module, "get_cloud_client",
+                      lambda *a, **kw: CloudDestination() if cloud_verification is not None else None)
+        cloud.setattr(backup_engine.cloud_manifest, "list_available_backups", lambda *_: [])
+        cloud.setattr(backup_engine.cloud_manifest, "push_cloud_state", lambda *_: None)
+        clean_res = BackupEngine(clean_profile, include_settings=False, on_progress=before_packaging).run()
+    if lose_staged_media:
+        assert clean_res["success"] is False
+        assert any("Downloaded media missing from the archive" in error for error in clean_res["errors"])
+        assert BackupCheckpoint.load(str(clean_dir), "Test Blog") is not None
+        assert list(clean_dir.glob("*_media_*"))
+        return
+    assert clean_res["success"] is (cloud_verification is not False)
     assert clean_res["files_downloaded"] == 4
     assert len(clean_downloads) == 4
+    assert bool(list(clean_dir.glob("*_media_*"))) is (cloud_verification is False)
+    assert os.path.isfile(clean_res["zip_path"])
+    assert os.path.isfile(clean_res["kit_path"])
+    assert os.path.isfile(clean_res["sql_full_path"])
+    clean_checkpoint = BackupCheckpoint.load(str(clean_dir), "Test Blog")
+    assert (clean_checkpoint is not None) is (cloud_verification is False)
 
     # ── 2. Interrupted run against scratch_resume (killed after 2 files) ──
     resume_dir = tmp_path / "scratch_resume"
@@ -161,6 +197,7 @@ def test_kill_mid_media_resume_skips_completed_files_and_matches_clean_run(tmp_p
     # Checkpoint must exist on disk with the 2 completed files
     cp = BackupCheckpoint.load(str(resume_dir), "Test Blog")
     assert cp is not None
+    assert os.path.isdir(cp.data["local_media_dir"])
     assert len(cp.already_downloaded()) == 2
     assert set(cp.already_downloaded()) == set(attempt1_downloads)
 
@@ -190,6 +227,7 @@ def test_kill_mid_media_resume_skips_completed_files_and_matches_clean_run(tmp_p
     assert set(attempt1_downloads) | set(attempt2_downloads) == set(source_files.keys())
     # Checkpoint is cleared after successful completion
     assert BackupCheckpoint.load(str(resume_dir), "Test Blog") is None
+    assert not os.path.exists(cp.data["local_media_dir"])
 
     # ── 4. Compare final resumed archive against clean archive ─────────
     clean_tree = _extract_zip_tree(clean_res["zip_path"])

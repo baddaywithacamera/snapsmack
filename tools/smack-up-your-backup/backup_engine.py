@@ -22,6 +22,9 @@ import hashlib
 import io
 import json
 import os
+import re
+import shutil
+import stat
 import tarfile
 import threading
 import time
@@ -101,6 +104,34 @@ except Exception:                      # helper absent from an old build
 def _safe_local_download_path(root: str, relative: str) -> str:
     """Resolve a server-supplied manifest path strictly below the staging root."""
     return contained_local_path(root, relative)
+
+
+def _media_stage_identity(path: str) -> Tuple[int, int]:
+    entry = os.lstat(path)
+    if not stat.S_ISDIR(entry.st_mode) or getattr(entry, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+        raise ValueError("Media staging path is not an ordinary directory.")
+    return entry.st_dev, entry.st_ino
+
+
+def _remove_verified_media_stage(path: str, expected: str, identity: Tuple[int, int]) -> None:
+    canonical = os.path.normcase(os.path.abspath(expected))
+    if (os.path.normcase(os.path.abspath(path)) != canonical
+            or os.path.normcase(os.path.realpath(path)) != canonical
+            or _media_stage_identity(path) != identity):
+        raise ValueError("Media staging directory no longer matches this run.")
+
+    def raise_walk_error(error: OSError) -> None:
+        raise error
+
+    for directory, directories, files in os.walk(path, onerror=raise_walk_error, followlinks=False):
+        for name in directories + files:
+            entry = os.lstat(os.path.join(directory, name))
+            if (stat.S_ISLNK(entry.st_mode)
+                    or getattr(entry, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+                raise ValueError("Media staging contains a link or reparse point.")
+    if _media_stage_identity(path) != identity:
+        raise ValueError("Media staging directory changed during cleanup check.")
+    shutil.rmtree(path)
 
 # Progress callback: (stage, message, pct_overall)
 ProgressCallback = Callable[[str, str, float], None]
@@ -843,12 +874,23 @@ class BackupEngine:
         if self._cancelled:
             return result
 
-        # Set up paths for a fresh run (resuming already has these)
+        # Use the same run-specific name for cleanup, even when resuming.
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}", str(timestamp)):
+            result["errors"].append("Invalid media staging timestamp in the backup checkpoint.")
+            return result
+        expected_media_dir = os.path.join(os.path.realpath(backup_dir), f"{file_token}_media_{timestamp}")
         if not resuming:
-            local_media_dir = os.path.join(backup_dir, f"{file_token}_media_{timestamp}")
+            local_media_dir = expected_media_dir
             zip_name        = f"{file_token}_backup_{timestamp}.zip"
 
-        os.makedirs(local_media_dir, exist_ok=True)
+        try:
+            if os.path.normcase(os.path.realpath(local_media_dir)) != os.path.normcase(expected_media_dir):
+                raise ValueError("Media staging path does not match this backup run.")
+            os.makedirs(local_media_dir, exist_ok=resuming)
+            media_stage_identity = _media_stage_identity(local_media_dir)
+        except (OSError, ValueError) as exc:
+            result["errors"].append(f"Could not use this run's media staging directory: {exc}")
+            return result
 
         # Check if all files are already done (crash during packaging).
         # SS-1486: verify every 'already_downloaded' file is actually present on
@@ -1133,12 +1175,17 @@ class BackupEngine:
         # Build new backup state
         new_state_files = dict(prev_state.get("files", {}))
         now_iso = datetime.now(timezone.utc).isoformat()
+        downloaded_keys = cp.already_downloaded()
+        expected_staged_media = {}
 
         for key, record in media_files.items():
             try:
                 local_path = _safe_local_download_path(local_media_dir, record.restores_to)
             except ValueError:
                 continue
+            if key in downloaded_keys:
+                archive_path = os.path.relpath(local_path, local_media_dir).replace(os.sep, "/")
+                expected_staged_media[archive_path] = record.size
             if os.path.exists(local_path):
                 new_state_files[key] = {
                     "size":      record.size,
@@ -1207,6 +1254,13 @@ class BackupEngine:
                         full = os.path.join(dirpath, fname)
                         arc  = os.path.relpath(full, local_media_dir)
                         zf.write(full, arc)
+                for archive_path, expected_size in expected_staged_media.items():
+                    try:
+                        packaged_size = zf.getinfo(archive_path).file_size
+                    except KeyError as exc:
+                        raise ValueError(f"Downloaded media missing from the archive: {archive_path}") from exc
+                    if expected_size and packaged_size != expected_size:
+                        raise ValueError(f"Downloaded media size changed while packaging: {archive_path}")
                 # Include the exit package, if one was written this run
                 if result.get("exit_package") and result["exit_package"].get("ok") and os.path.isdir(exit_dir):
                     for dirpath, _, fnames in os.walk(exit_dir):
@@ -1399,12 +1453,21 @@ class BackupEngine:
         media_ok = (result.get("files_failed", 0) == 0)
         if verify_ok and sql_ok and media_ok:
             result["success"] = True
-            self._progress("done", f"Backup complete — {result['files_downloaded']} downloaded, {result['files_skipped']} skipped.", 1.0)
             self._log("Backup successful.")
             if callable(self._on_before_cp_clear):
                 self._on_before_cp_clear(dict(result))
             cp.delete()
-            self._log("Checkpoint cleared.")
+            if (not self._cancelled and not os.path.lexists(cp.path)
+                    and not os.path.lexists(cp.path + cp.JOURNAL_SUFFIX)):
+                self._log("Checkpoint cleared.")
+                try:
+                    _remove_verified_media_stage(local_media_dir, expected_media_dir, media_stage_identity)
+                    self._log("Verified backup's media staging removed.")
+                except (OSError, ValueError) as exc:
+                    self._log(f"Verified backup is intact; its media staging could not be removed: {exc}")
+            else:
+                self._log("Media staging retained because checkpoint clearance was not confirmed or the run was cancelled.")
+            self._progress("done", f"Backup complete — {result['files_downloaded']} downloaded, {result['files_skipped']} skipped.", 1.0)
         elif not sql_ok:
             result["success"] = False
             self._progress("done", "Backup FAILED — full SQL dump failed; the database is NOT in this backup.", 1.0)
