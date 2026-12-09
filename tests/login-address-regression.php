@@ -144,9 +144,21 @@ $check('the forced password change still comes first',
     (int)strpos($auth, "isset(\$_SESSION['force_password_change'])") < (int)strpos($auth, 'snapsmack_login_choice_overdue('));
 
 // --- every way back to the login goes to where it answers now (Muse 12214 note 3) ---
-$check('session expiry and logout redirect through the helper', str_contains($auth, 'snapsmack_login_url(snapsmack_login_settings($pdo), BASE_URL)')
+// SS-1876 changed these two: a visitor with no session is sent to /snap-in
+// only BEFORE a choice, and never to a chosen private address. What they now
+// receive is measured over HTTP in
+// tests/login-address-never-told-to-anonymous-http-regression.php; this only
+// checks the wiring still goes through the helpers.
+$check('session expiry redirects through the helper only before a choice', str_contains($auth, 'snapsmack_login_url($_la_gate_settings, BASE_URL)')
+    && str_contains($auth, 'if (!snapsmack_login_slug_chosen($_la_gate_settings))')
     && !str_contains($auth, "WHERE setting_key = 'login_slug'"));
-$check('a failed 2FA goes back through the helper', str_contains($src('smack-2fa-verify.php'), 'snapsmack_login_path(snapsmack_login_settings($pdo))'));
+$check('logout goes to the public address, never the private one', str_contains($auth, 'snapsmack_login_public_href(snapsmack_login_settings($pdo))')
+    && str_contains($src('logout.php'), 'snapsmack_login_public_href('));
+$check('a failed 2FA goes back through the helper', str_contains($src('smack-2fa-verify.php'), 'snapsmack_login_path($login_settings_2fa)'));
+$check('the public address is /snap-in before a choice and the home page after one',
+    snapsmack_login_public_href($none) === '/snap-in'
+    && snapsmack_login_public_href($chosen) === '/'
+    && snapsmack_login_public_href($sub) === '/blog/');
 $check('the recovery email names the real address', str_contains($src('core/auth-recovery.php'), 'Go to {$login_url} and use')
     && !str_contains($src('core/auth-recovery.php'), '{$site_url}snap-in'));
 foreach (['password-reset.php', 'sso.php'] as $f) {

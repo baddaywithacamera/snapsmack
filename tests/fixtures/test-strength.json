@@ -1770,6 +1770,22 @@
         "predicates": 11,
         "thresholds": []
     },
+    "login-address-never-told-to-anonymous-http-regression.php": {
+        "assertions": 19,
+        "predicates": 8,
+        "thresholds": [
+            2,
+            80,
+            100,
+            200,
+            200,
+            401,
+            401,
+            404,
+            404,
+            600
+        ]
+    },
     "login-address-regression.php": {
         "assertions": 49,
         "predicates": 32,

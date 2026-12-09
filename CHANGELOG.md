@@ -11,6 +11,8 @@
 # SnapSmack Changelog
 ## Unreleased
 
+- Tighten what the admin gate, logout, 2FA, password-reset and SSO pages send to visitors who are not signed in. (SS-1876)
+
 ## 0.7.1033D — opened
 
 - Bring the canonical schema and release schema audit into agreement. (SS-1866)
