@@ -138,7 +138,7 @@ function sso_fail(string $reason, string $destination = 'admin'): void {
     h2{color:#f44336;margin-top:0;letter-spacing:2px;} p{color:#888;line-height:1.6;}
     a{color:#aaa;}</style></head><body>
     <div class="box"><h2>' . ($destination === 'fedboard' ? 'FEDBOARD COULD NOT SWITCH SITES' : 'SSO FAILED') . '</h2><p>' . htmlspecialchars($reason) . '</p>
-    <p><a href="' . htmlspecialchars(snapsmack_login_slug(is_array($settings) ? $settings : []), ENT_QUOTES) . '">LOG IN MANUALLY</a></p></div></body></html>';
+    <p><a href="' . htmlspecialchars(snapsmack_login_public_href(is_array($settings) ? $settings : []), ENT_QUOTES) . '">' . (snapsmack_login_slug_chosen(is_array($settings) ? $settings : []) ? 'GO TO THE SITE' : 'LOG IN MANUALLY') . '</a></p></div></body></html>';
     exit;
 }
 // ===== SNAPSMACK EOF =====
