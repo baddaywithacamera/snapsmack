@@ -267,7 +267,7 @@ include 'core/sidebar.php';
             <input type="text" name="reauth_totp" placeholder="2FA code" inputmode="numeric" autocomplete="off">
             <button type="submit" class="btn-smack"><?php echo (($sv_settings['smackcast_relay_enabled'] ?? '0') === '1') ? 'DISABLE RELAY' : 'ENABLE RELAY'; ?></button>
         </form>
-        <h4 style="margin-top:18px;">MEMBERS</h4>
+        <h4 class="fedportal-s01">MEMBERS</h4>
         <?php if (!$sc_subscribers): ?><p class="dim">No relay members yet.</p><?php endif; ?>
         <?php foreach ($sc_subscribers as $member): ?>
             <form method="POST" style="display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap;">
@@ -460,11 +460,11 @@ include 'core/sidebar.php';
                 <button type="submit" class="btn-smack">RUN ONE PACED STEP</button>
             </form>
             <?php endif; ?>
-            <details style="margin-top:18px;">
+            <details class="fedportal-s01">
                 <summary>SHOW STORED ACCOUNTS (<?php echo count($curator_rows); ?>)</summary>
-                <div style="overflow:auto;max-height:430px;margin-top:12px;">
-                <table class="dim" style="width:100%;border-collapse:collapse;">
-                    <thead><tr><th style="text-align:left;">ACCOUNT</th><th style="text-align:left;">DIRECTORY</th><th style="text-align:left;">FOLLOW</th><th style="text-align:left;">LAST SEEN</th><th style="text-align:left;">LAST CHECK</th><th style="text-align:left;">DETAIL</th></tr></thead>
+                <div class="fedportal-s02">
+                <table class="dim fedportal-s03">
+                    <thead><tr><th class="fedportal-s04">ACCOUNT</th><th class="fedportal-s04">DIRECTORY</th><th class="fedportal-s04">FOLLOW</th><th class="fedportal-s04">LAST SEEN</th><th class="fedportal-s04">LAST CHECK</th><th class="fedportal-s04">DETAIL</th></tr></thead>
                     <tbody><?php foreach ($curator_rows as $cr): ?><tr class="border-b">
                         <td class="p-8-6"><?php if (!empty($cr['actor_url'])): ?><a href="<?php echo htmlspecialchars($cr['actor_url']); ?>" target="_blank" rel="noopener nofollow"><?php echo htmlspecialchars($cr['acct']); ?></a><?php else: ?><?php echo htmlspecialchars($cr['acct']); ?><?php endif; ?></td>
                         <td class="p-8-6"><strong><?php echo htmlspecialchars($cr['state']); ?></strong></td>
@@ -491,13 +491,13 @@ include 'core/sidebar.php';
         </p>
         <?php $sv_search_accounts = function_exists('sv_list_search_accounts') ? sv_list_search_accounts($pdo) : []; ?>
         <?php if ($sv_search_accounts): ?>
-        <table class="dim" style="width:100%; margin-bottom:18px; border-collapse:collapse;">
+        <table class="dim fedportal-s05">
             <?php foreach ($sv_search_accounts as $sa): ?>
             <tr class="border-b">
                 <td class="p-8-6">
                     <strong><?php echo htmlspecialchars($sa['instance_host']); ?></strong><?php echo !empty($sa['username']) ? ' &middot; @' . htmlspecialchars($sa['username']) : ''; ?>
                 </td>
-                <td style="padding:8px 6px; text-align:right;">
+                <td class="fedportal-s06">
                     <form method="post" action="" style="display:inline; margin-right:6px;">
                         <input type="hidden" name="action" value="test_search_account">
                         <input type="hidden" name="sa_id" value="<?php echo (int)$sa['id']; ?>">
@@ -518,17 +518,17 @@ include 'core/sidebar.php';
             <input type="hidden" name="action" value="add_search_account">
             <label class="dim d-block mb-12">
                 Instance host:
-                <input type="text" name="sa_host" placeholder="pixelfed.social" style="width:220px; margin-left:6px;">
+                <input type="text" name="sa_host" placeholder="pixelfed.social" class="fedportal-s07">
             </label>
             <label class="dim d-block mb-12">
                 Username on that instance (optional label):
-                <input type="text" name="sa_username" placeholder="yourname" style="width:220px; margin-left:6px;">
+                <input type="text" name="sa_username" placeholder="yourname" class="fedportal-s07">
             </label>
             <label class="dim d-block mb-12">
                 Access token:
-                <input type="password" name="sa_token" placeholder="paste a read-scope token" style="width:320px; margin-left:6px;" autocomplete="new-password">
+                <input type="password" name="sa_token" placeholder="paste a read-scope token" class="fedportal-s08" autocomplete="new-password">
             </label>
-            <div class="reauth-row" style="margin:14px 0;">
+            <div class="reauth-row fedportal-s09">
                 <label class="dim" style="display:block; margin-bottom:8px;">Confirm password:
                     <input type="password" name="reauth_password" autocomplete="off" class="ml-6">
                 </label>

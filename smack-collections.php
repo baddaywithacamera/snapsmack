@@ -420,7 +420,7 @@ include 'core/sidebar.php';
                         <form method="POST" onsubmit="return confirm('DELETE THIS COLLECTION? Members are not deleted.')">
                             <input type="hidden" name="action_delete" value="1">
                             <input type="hidden" name="collection_id" value="<?php echo $cid; ?>">
-                            <button type="submit" class="btn-reset" style="width:100%;color:var(--danger,#cc4444);">DELETE COLLECTION</button>
+                            <button type="submit" class="btn-reset collections-s01">DELETE COLLECTION</button>
                         </form>
                     </div>
                     <?php endif; ?>
@@ -430,13 +430,13 @@ include 'core/sidebar.php';
             <div class="flex-1">
                 <?php if ($cid): ?>
                 <div class="box">
-                    <h3>MEMBERS <span class="dim" style="font-weight:400;font-size:12px;">— drag to reorder</span></h3>
+                    <h3>MEMBERS <span class="dim collections-s02">— drag to reorder</span></h3>
 
-                    <div class="collection-cap-counter" style="margin-bottom:10px;font-size:12px;font-family:monospace;">
+                    <div class="collection-cap-counter collections-s03">
                         <span id="member-count"><?php echo count($edit_items); ?></span> / 100 IMAGES
                     </div>
 
-                    <div id="member-list" style="min-height:60px;">
+                    <div id="member-list" class="collections-s04">
                         <?php if (empty($edit_items)): ?>
                             <p class="dim empty-notice" id="member-empty">No images yet. Pick from the search panel below — up to 100 per collection.</p>
                         <?php else: ?>
@@ -452,7 +452,7 @@ include 'core/sidebar.php';
                                          style="width:40px;height:40px;object-fit:cover;border-radius:2px;flex-shrink:0;margin-right:10px;" alt="">
                                     <?php else: ?>
                                     <div style="width:40px;height:40px;background:var(--card-bg);border-radius:2px;flex-shrink:0;margin-right:10px;display:flex;align-items:center;justify-content:center;">
-                                        <span style="font-size:9px;text-transform:uppercase;color:var(--dim);"><?php echo 'img'; ?></span>
+                                        <span class="collections-s05"><?php echo 'img'; ?></span>
                                     </div>
                                     <?php endif; ?>
                                     <div class="item-text">
@@ -464,7 +464,7 @@ include 'core/sidebar.php';
                                     <a href="#" class="action-delete"
                                        onclick="removeMember('image',<?php echo $item['image_id']; ?>,this);return false;">REMOVE</a>
                                 </div>
-                                <div style="padding:4px 0 6px;width:100%;">
+                                <div class="collections-s06">
                                     <input type="text" class="member-caption-input"
                                            data-image-id="<?php echo $item['image_id']; ?>"
                                            value="<?php echo htmlspecialchars($item['caption'] ?? ''); ?>"
@@ -478,10 +478,10 @@ include 'core/sidebar.php';
                     </div>
 
                     <!-- ADD IMAGE PANEL -->
-                    <div style="margin-top:16px;border-top:1px solid var(--border);padding-top:14px;">
-                        <p class="dim" style="font-size:11px;margin:0 0 10px;">SEARCH IMAGES TO ADD</p>
+                    <div class="collections-s07">
+                        <p class="dim collections-s08">SEARCH IMAGES TO ADD</p>
                         <input type="text" id="member-search" placeholder="Search image titles…" oninput="searchMembers(this.value)"
-                               style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:3px;background:var(--input-bg);color:var(--text);font-size:13px;box-sizing:border-box;margin-bottom:8px;">
+                               class="collections-s09">
                         <div id="member-picker-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;max-height:280px;overflow-y:auto;"></div>
                     </div>
                 </div>
@@ -756,7 +756,7 @@ include 'core/sidebar.php';
                     <form method="POST" style="display:inline;" onsubmit="return confirm('DELETE COLLECTION?')">
                         <input type="hidden" name="action_delete" value="1">
                         <input type="hidden" name="collection_id" value="<?php echo $col['id']; ?>">
-                        <button type="submit" class="action-delete" style="background:none;border:none;cursor:pointer;font-size:inherit;font-family:inherit;padding:0;color:inherit;">DELETE</button>
+                        <button type="submit" class="action-delete collections-s10">DELETE</button>
                     </form>
                 </div>
             </div>

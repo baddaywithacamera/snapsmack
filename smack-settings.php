@@ -529,7 +529,7 @@ include 'core/sidebar.php';
                                    value="<?php echo htmlspecialchars($settings['akismet_key'] ?? ''); ?>"
                                    placeholder="e.g. a1b2c3d4e5f6"
                                    style="flex:1;font-family:monospace;">
-                            <button type="button" id="akismet-test-btn" class="master-update-btn btn-mt-0" style="white-space:nowrap;padding:0 16px;flex-shrink:0;width:auto;height:40px;">TEST KEY</button>
+                            <button type="button" id="akismet-test-btn" class="master-update-btn btn-mt-0 settings-s01">TEST KEY</button>
                         </div>
                         <span id="akismet-test-result" style="display:none;margin-top:4px;font-size:11px;"></span>
                     <?php endif; ?>
@@ -686,7 +686,7 @@ include 'core/sidebar.php';
                         <option value="dev"    <?php echo (($settings['update_track'] ?? 'stable') === 'dev')    ? 'selected' : ''; ?>>BITCHIN' — Dev + stable releases (opt-in)</option>
                     </select>
                     <?php if (($settings['update_track'] ?? 'stable') === 'dev'): ?>
-                        <p style="margin-top:8px;color:var(--warning,#f90);font-size:0.85rem;">
+                        <p class="settings-s02">
                             ⚠ This site is on the dev track. It may receive builds with known issues. Flip back to Boring any time.
                         </p>
                     <?php endif; ?>
@@ -724,7 +724,7 @@ include 'core/sidebar.php';
             </div>
             <div class="lens-input-wrapper mt-12">
                 <label>MESSAGE</label>
-                <textarea name="settings[maintenance_body]" rows="3" style="width:100%;resize:vertical;"><?php echo htmlspecialchars($settings['maintenance_body'] ?? "We're working on a few things. Check back soon."); ?></textarea>
+                <textarea name="settings[maintenance_body]" rows="3" class="settings-s03"><?php echo htmlspecialchars($settings['maintenance_body'] ?? "We're working on a few things. Check back soon."); ?></textarea>
             </div>
         </div>
 
@@ -782,9 +782,9 @@ include 'core/sidebar.php';
                         <?php if (!$smack_enabled_s): ?>
                             <span class="dim">Disabled</span>
                         <?php elseif ($smack_status_s === 'breach'): ?>
-                            <strong style="color:var(--danger, #cc2200)">⚠ BREACH DETECTED</strong>
+                            <strong class="settings-s04">⚠ BREACH DETECTED</strong>
                         <?php else: ?>
-                            <span style="color:var(--success, #5a9a5a)">✓ Clean</span>
+                            <span class="settings-s05">✓ Clean</span>
                         <?php endif; ?>
                         &nbsp; Mode: <strong><?php echo strtoupper(htmlspecialchars($smack_mode_s)); ?></strong>
                     </p>
@@ -943,12 +943,12 @@ include 'core/sidebar.php';
             ?>
             <div class="ai-grace-status" style="margin:0 0 16px;padding:12px 14px;border-radius:6px;border:1px solid <?php echo $ai_lapsed ? '#c55400' : 'rgba(76,175,80,.4)'; ?>;background:<?php echo $ai_lapsed ? 'rgba(197,84,0,.10)' : 'rgba(76,175,80,.08)'; ?>;">
                 <?php if ($ai_grace_flash): ?>
-                <p style="margin:0 0 8px;color:var(--success, #4caf50);font-size:.85rem;">✓ <?php echo htmlspecialchars($ai_grace_flash); ?></p>
+                <p class="settings-s06">✓ <?php echo htmlspecialchars($ai_grace_flash); ?></p>
                 <?php endif; ?>
                 <?php if ($ai_lapsed): ?>
-                <p style="margin:0 0 10px;font-size:.9rem;color:var(--warning, #e0a06a);"><strong>AI has lapsed.</strong> <?php echo htmlspecialchars(snap_ai_expired_message()); ?></p>
+                <p class="settings-s07"><strong>AI has lapsed.</strong> <?php echo htmlspecialchars(snap_ai_expired_message()); ?></p>
                 <?php else: ?>
-                <p style="margin:0 0 10px;font-size:.9rem;"><strong>AI active — renews in <?php echo (int)$ai_days_left; ?> day<?php echo $ai_days_left === 1 ? '' : 's'; ?>.</strong>
+                <p class="settings-s08"><strong>AI active — renews in <?php echo (int)$ai_days_left; ?> day<?php echo $ai_days_left === 1 ? '' : 's'; ?>.</strong>
                     <span class="dim">Every <?php echo SNAPSMACK_AI_GRACE_DAYS; ?> days AI switches itself off unless renewed, so API costs can't quietly run on across your sites.</span></p>
                 <?php endif; ?>
                 <button type="submit" name="action" value="ai_renew" class="btn-smack btn-smack--sm">RENEW (<?php echo SNAPSMACK_AI_GRACE_DAYS; ?> DAYS)</button>
@@ -1081,7 +1081,7 @@ include 'core/sidebar.php';
                         style="display:<?php echo $ai_provider !== 'none' ? 'inline-block' : 'none'; ?>;">
                     TEST CONNECTION
                 </button>
-                <span id="ai-test-result" style="margin-left:12px; font-size:0.85em;"></span>
+                <span id="ai-test-result" class="settings-s09"></span>
             </div>
             </fieldset>
             <?php endif; // hub_controls_ai ?>
@@ -1120,17 +1120,17 @@ include 'core/sidebar.php';
             ?>
 
             <?php if ($ste_key === ''): ?>
-                <p class="dim" style="font-size:0.85rem; margin-bottom:16px;">
+                <p class="dim settings-s10">
                     SMACKATTACK is a voluntary network reputation system for SnapSmack blogs.
                     Register to start receiving threat level scores on incoming comments.
                     You can opt out at any time.
                 </p>
-                <button type="submit" form="ste-register-form" class="btn-smack" style="width:100%;margin-top:15px;">JOIN THE NETWORK</button>
+                <button type="submit" form="ste-register-form" class="btn-smack settings-s11">JOIN THE NETWORK</button>
             <?php else: ?>
                 <label>NETWORK STATUS</label>
                 <div class="read-only-display highlight-green">REGISTERED</div>
                 <label class="mt-20">API KEY</label>
-                <div class="read-only-display" style="font-family:monospace; font-size:0.75rem; letter-spacing:0.05em;">
+                <div class="read-only-display settings-s12">
                     <?php echo substr($ste_key, 0, 8); ?>…<?php echo substr($ste_key, -8); ?>
                 </div>
 

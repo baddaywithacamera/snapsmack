@@ -1471,7 +1471,7 @@ if (!empty($google_families)) {
                                         </button>
                                         <?php endforeach; ?>
                                     </div>
-                                    <span class="hex-display" style="font-size:0.75rem;opacity:0.5;"><?php echo strtoupper($grey_safe); ?></span>
+                                    <span class="hex-display skin-s01"><?php echo strtoupper($grey_safe); ?></span>
                                 </div>
                             <?php elseif ($o['type'] === 'color'): ?>
                                 <div class="color-picker-container">
@@ -1516,7 +1516,7 @@ if (!empty($google_families)) {
                                         value="<?php echo $rn_val; ?>"
                                         style="width:5em;text-align:right;"
                                         oninput="document.getElementById('<?php echo $rn_slider_id; ?>').value=this.value">
-                                    <span style="opacity:0.6;font-size:0.8em;"><?php echo htmlspecialchars($rn_unit); ?></span>
+                                    <span class="skin-s02"><?php echo htmlspecialchars($rn_unit); ?></span>
                                 </div>
                             <?php elseif ($o['type'] === 'select'): ?>
                                 <?php $is_font = (($o['property'] ?? '') === 'font-family') || !empty($o['is_font']); ?>
@@ -1536,7 +1536,7 @@ if (!empty($google_families)) {
                                     <?php endforeach; ?>
                                 </select>
                                 <?php if ($is_font): ?>
-                                    <div class="font-preview" style="margin-top:8px; padding:10px 14px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:3px;">
+                                    <div class="font-preview skin-s03">
                                         <span class="font-preview-text" style="font-family: '<?php echo htmlspecialchars($val); ?>', sans-serif; font-size:18px; letter-spacing:0.5px;">
                                             <?php echo htmlspecialchars($val); ?>
                                         </span>
@@ -1791,7 +1791,7 @@ if (!empty($google_families)) {
                     <input type="file" id="ic-scan-input" name="ic_scan" accept="image/jpeg,image/png,image/webp">
                     <div id="ic-scan-preview" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;"></div>
                     <div id="ic-scan-progress" style="display:none;height:6px;background:rgba(127,127,127,.25);border-radius:3px;margin-top:10px;overflow:hidden;">
-                        <div id="ic-scan-bar" style="height:100%;width:0;background:var(--accent,#39FF14);transition:width .15s;"></div>
+                        <div id="ic-scan-bar" class="skin-s04"></div>
                     </div>
                 </div>
             </div>
@@ -2291,9 +2291,9 @@ if (!empty($google_families)) {
         }
         ?>
         <?php if (!empty($cleanup_skins)): ?>
-        <div style="margin-top:28px; padding-top:18px; border-top:1px solid var(--border,#333);">
-            <h3 style="margin:0 0 6px; font-size:0.95rem;">INSTALLED, BUT NOT USABLE IN THIS MODE</h3>
-            <p style="margin:0 0 14px; font-size:0.85rem; color:var(--text-muted,#888);">
+        <div class="skin-s05">
+            <h3 class="skin-s06">INSTALLED, BUT NOT USABLE IN THIS MODE</h3>
+            <p class="skin-s07">
                 These skins are on disk but don't fit this site's current mode (or are mobile-only / development),
                 so they're hidden from the gallery above. Remove any you don't need — an idle skin is a live
                 <code>manifest.json</code> sitting on disk.
@@ -2301,8 +2301,8 @@ if (!empty($google_families)) {
             <div style="display:flex; flex-direction:column; gap:8px;">
             <?php foreach ($cleanup_skins as $slug => $skin): ?>
                 <div style="display:flex; align-items:center; gap:12px; padding:8px 12px; border:1px solid var(--border,#2a2a2a); border-radius:6px;">
-                    <span style="font-weight:600; min-width:160px;"><?php echo htmlspecialchars($skin['name'] ?? $slug); ?></span>
-                    <span style="color:var(--text-muted,#888); font-size:0.82rem; flex:1;"><?php echo htmlspecialchars($slug); ?> &middot; v<?php echo htmlspecialchars($skin['version'] ?? '?'); ?></span>
+                    <span class="skin-s08"><?php echo htmlspecialchars($skin['name'] ?? $slug); ?></span>
+                    <span class="skin-s09"><?php echo htmlspecialchars($slug); ?> &middot; v<?php echo htmlspecialchars($skin['version'] ?? '?'); ?></span>
                     <form method="POST" class="m-0">
                         <input type="hidden" name="csrf_token" value="<?php echo $_SESSION['csrf_token']; ?>">
                         <input type="hidden" name="gallery_action" value="remove">
