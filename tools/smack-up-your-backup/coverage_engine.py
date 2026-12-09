@@ -7,8 +7,8 @@ manifest to find:
   - Files that never appear in any ZIP (genuinely missed)
   - Files that appear in exactly one ZIP (good)
 
-Also provides DedupeEngine: rewrites affected ZIPs to strip duplicate
-entries, keeping each file only in the newest ZIP that contains it.
+It only reads and reports. It never rewrites a backup (Sean, 7 Dec 2026:
+old backups are never tampered with).
 
 This is distinct from AuditEngine, which audits the *live server*.
 Coverage checks what actually landed in your *local backup archives*.
@@ -21,8 +21,6 @@ Coverage checks what actually landed in your *local backup archives*.
 
 
 import os
-import shutil
-import tempfile
 import zipfile
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Set, Tuple
@@ -186,188 +184,11 @@ class CoverageEngine:
 
 
 # ---------------------------------------------------------------------------
-# Deduplication result types
+# No deduplication. Sean, 7 Dec 2026 (SS-1758 gap 3): "when i do a new full
+# backup i want a new full backup. i dont tamper with old backups. that's
+# buying trouble." DedupeEngine, which rewrote older backup ZIPs in place to
+# strip files also held in newer ones, was removed. Coverage Check above only
+# reads and reports. Old backups free space only when the owner marks them
+# for deletion in SUYB and DRIVE BY deletes them.
 # ---------------------------------------------------------------------------
-
-@dataclass
-class DedupeZipResult:
-    zip_name:       str
-    entries_before: int
-    entries_removed: int
-    entries_after:  int
-    bytes_saved:    int
-    ok:             bool
-    error:          str = ""
-
-
-@dataclass
-class DedupeResult:
-    backup_dir:    str = ""
-    run_date:      str = ""
-    zips_modified: List[DedupeZipResult] = field(default_factory=list)
-    total_removed: int = 0
-    total_saved:   int = 0
-    errors:        List[str] = field(default_factory=list)
-
-
-# ---------------------------------------------------------------------------
-# DedupeEngine
-# ---------------------------------------------------------------------------
-
-class DedupeEngine:
-    """
-    Takes a CoverageReport that has OVER_BACKED entries and rewrites the
-    affected ZIPs so that each file lives in exactly one ZIP — the newest
-    ZIP (by sorted filename, ascending) that already contains it.
-
-    Safety rules:
-    - Never removes the last copy of any file (verify keeper ZIP is readable
-      before stripping from others).
-    - Writes to a temp file first, then atomically replaces the original.
-    - If any step fails for a ZIP, that ZIP is left untouched.
-    """
-
-    def __init__(
-        self,
-        report:      CoverageReport,
-        on_progress=None,
-        on_log=None,
-    ):
-        self.report      = report
-        self.backup_dir  = report.backup_dir
-        self.on_progress = on_progress or (lambda s, m, p: None)
-        self.on_log      = on_log or print
-
-    def run(self) -> DedupeResult:
-        from datetime import datetime, timezone
-
-        result = DedupeResult(
-            backup_dir = self.backup_dir,
-            run_date   = datetime.now(timezone.utc).isoformat(),
-        )
-
-        ob_entries = self.report.by_status(OVER_BACKED)
-        if not ob_entries:
-            self.on_log("No over-backed files to deduplicate.")
-            self.on_progress("done", "Nothing to do.", 1.0)
-            return result
-
-        # ── Build per-ZIP removal sets ────────────────────────────────
-        # For each over-backed file, keep it in the *newest* (last sorted)
-        # ZIP that contains it; queue removal from all earlier ZIPs.
-        #
-        # zip_removals[zip_name] = set of normalised paths to strip
-        zip_removals: Dict[str, Set[str]] = {}
-
-        for entry in ob_entries:
-            zips_sorted = sorted(entry.zip_names)  # oldest → newest
-            keeper      = zips_sorted[-1]           # keep in newest
-            for zname in zips_sorted[:-1]:
-                zip_removals.setdefault(zname, set()).add(entry.restores_to)
-
-        total_zips = len(zip_removals)
-        self.on_log(
-            f"Deduplicating {len(ob_entries)} files across "
-            f"{total_zips} ZIP(s)…"
-        )
-
-        # ── Rewrite each affected ZIP ─────────────────────────────────
-        for i, (zname, paths_to_remove) in enumerate(sorted(zip_removals.items())):
-            pct = 0.05 + 0.90 * (i / max(total_zips, 1))
-            self.on_progress("rewrite", f"Rewriting: {zname}", pct)
-            self.on_log(f"  {zname}: removing {len(paths_to_remove)} duplicate(s)…")
-
-            zpath  = os.path.join(self.backup_dir, zname)
-            zresult = self._rewrite_zip(zpath, zname, paths_to_remove)
-            result.zips_modified.append(zresult)
-
-            if zresult.ok:
-                result.total_removed += zresult.entries_removed
-                result.total_saved   += zresult.bytes_saved
-                self.on_log(
-                    f"    ✓ removed {zresult.entries_removed} entries, "
-                    f"saved {zresult.bytes_saved // 1024:,} KB"
-                )
-            else:
-                result.errors.append(f"{zname}: {zresult.error}")
-                self.on_log(f"    ✗ {zresult.error}")
-
-        self.on_progress("done", "Deduplication complete.", 1.0)
-        self.on_log(
-            f"Done. Removed {result.total_removed} duplicate entries, "
-            f"saved {result.total_saved // 1024:,} KB total."
-        )
-        return result
-
-    def _rewrite_zip(
-        self,
-        zpath:          str,
-        zname:          str,
-        paths_to_remove: Set[str],
-    ) -> DedupeZipResult:
-        """
-        Rewrite zpath, omitting any entry whose normalised path is in
-        paths_to_remove.  Uses a temp file in the same directory so the
-        replace is atomic on the same filesystem.
-        """
-        zdir   = os.path.dirname(zpath)
-        tmp_fd, tmp_path = tempfile.mkstemp(dir=zdir, suffix=".zip.tmp")
-        os.close(tmp_fd)
-
-        try:
-            entries_before  = 0
-            entries_removed = 0
-            bytes_saved     = 0
-
-            with zipfile.ZipFile(zpath, "r") as src_zf:
-                src_infos = [i for i in src_zf.infolist() if not i.is_dir()]
-                entries_before = len(src_infos)
-
-                with zipfile.ZipFile(tmp_path, "w",
-                                     compression=zipfile.ZIP_DEFLATED,
-                                     allowZip64=True) as dst_zf:
-                    for info in src_infos:
-                        norm = info.filename.replace("\\", "/")
-                        if norm in paths_to_remove:
-                            # Safety: verify the keeper ZIP can read this
-                            # file before we drop it — already validated
-                            # upstream by the coverage scan, but double-check
-                            # the entry is non-zero size so we're not
-                            # stripping a corrupt stub.
-                            if info.file_size == 0:
-                                # Keep zero-byte files — don't risk losing them
-                                dst_zf.writestr(info, src_zf.read(info.filename))
-                                continue
-                            entries_removed += 1
-                            bytes_saved     += info.compress_size
-                        else:
-                            dst_zf.writestr(info, src_zf.read(info.filename))
-
-            # Atomic replace
-            shutil.move(tmp_path, zpath)
-
-            return DedupeZipResult(
-                zip_name        = zname,
-                entries_before  = entries_before,
-                entries_removed = entries_removed,
-                entries_after   = entries_before - entries_removed,
-                bytes_saved     = bytes_saved,
-                ok              = True,
-            )
-
-        except Exception as e:
-            # Clean up temp file if anything went wrong
-            try:
-                os.unlink(tmp_path)
-            except OSError:
-                pass
-            return DedupeZipResult(
-                zip_name        = zname,
-                entries_before  = 0,
-                entries_removed = 0,
-                entries_after   = 0,
-                bytes_saved     = 0,
-                ok              = False,
-                error           = str(e),
-            )
 # ===== SNAPSMACK EOF =====

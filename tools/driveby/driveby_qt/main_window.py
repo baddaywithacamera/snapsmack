@@ -178,6 +178,7 @@ class MainWindow(QMainWindow):
         post_fn=None,
         stepup_verifier=None,
         vault_error: str = "",
+        marks_path: str = None,
     ):
         super().__init__()
         self.setWindowTitle(f"DRIVE BY — build {BUILD_VERSION}")
@@ -186,6 +187,9 @@ class MainWindow(QMainWindow):
 
         self._read_only = True
         self._log_path = log_path
+        # SS-1758: the backups the owner marked for deletion in SMACK UP YOUR
+        # BACKUP. DRIVE BY only ever offers, and only ever deletes, those.
+        self._marks_path = marks_path
         self._post_fn = post_fn
         self._totp_guard = TotpStepUpGuard()
         self._vault_error = str(vault_error or "")
@@ -483,7 +487,22 @@ class MainWindow(QMainWindow):
             keep_last_n=self.keep_n_spin.value(),
             keep_one_per_month=self.keep_monthly_cb.isChecked(),
         )
-        self._plan = build_prune_plan(self._all_records, rule)
+        plan = build_prune_plan(self._all_records, rule)
+        # SS-1758 (Sean, room 11723 / 14521): only backups marked in SMACK UP
+        # YOUR BACKUP. The keep rule above still protects the newest backups,
+        # so a marked backup the rule keeps is not offered either.
+        try:
+            import snap_backup_marks
+            marked = [r for r in plan.prune
+                      if snap_backup_marks.is_marked(r.provider, r.remote_id, self._marks_path)]
+            self._marked_total = len(snap_backup_marks.list_marks(self._marks_path))
+        except Exception:  # noqa: BLE001  fail closed: no marks readable, nothing offered
+            marked, self._marked_total = [], 0
+        dropped = {id(r) for r in plan.prune} - {id(r) for r in marked}
+        plan.keep = list(plan.keep) + [r for r in plan.prune if id(r) in dropped]
+        plan.prune = marked
+        plan.bytes_recovered = sum(max(0, int(r.size_bytes or 0)) for r in marked)
+        self._plan = plan
         self.preview_list.clear()
         for rec in self._plan.prune:
             days = RECOVERY_WINDOWS_DAYS.get(rec.provider, 30)
@@ -492,8 +511,9 @@ class MainWindow(QMainWindow):
                 f"{rec.blog} · {rec.filename} ({format_bytes(rec.size_bytes)}) → {action} ({days}d recovery)")
         n = len(self._plan.prune)
         self.preview_lbl.setText(
-            f"Prune {n} backup(s), recover {format_bytes(self._plan.bytes_recovered)} "
-            f"(30d recovery in Drive Trash / B2 hidden).")
+            f"{self._marked_total} backup(s) marked for deletion in SMACK UP YOUR BACKUP. "
+            f"Prune {n} of them, recover {format_bytes(self._plan.bytes_recovered)} "
+            f"(30d recovery in Drive Trash / B2 hidden). Unmarked backups are never offered.")
         self.confirm_prompt_lbl.setText(f"Type DELETE {n} BACKUPS to confirm:")
         self.confirm_input.clear()
         self._sync_execute_btn()
@@ -507,6 +527,7 @@ class MainWindow(QMainWindow):
             cred_store=self._cred_store,
             vault_error=self._vault_error,
             dry_run=True,
+            marks_path=self._marks_path,
         )
         self._last_execution = res
         self.preview_lbl.setText(res.message)
@@ -587,6 +608,7 @@ class MainWindow(QMainWindow):
             stepup_verifier=self._stepup_verifier,
             log_path=self._log_path,
             dry_run=False,
+            marks_path=self._marks_path,
         )
         self._last_execution = res
         self.confirm_input.clear()

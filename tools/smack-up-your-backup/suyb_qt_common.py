@@ -145,7 +145,10 @@ class FitScrollArea(QScrollArea):
 
     def eventFilter(self, obj, event):
         if obj is self.widget() and event.type() == QEvent.LayoutRequest:
-            QTimer.singleShot(0, self._fit_widget)
+            # The scroll area owns the timer, so Qt drops it if the page is
+            # destroyed before it fires; a bare singleShot called into a deleted
+            # FitScrollArea and raised RuntimeError later in the event loop.
+            QTimer.singleShot(0, self, self._fit_widget)
         return super().eventFilter(obj, event)
 
     def resizeEvent(self, event):

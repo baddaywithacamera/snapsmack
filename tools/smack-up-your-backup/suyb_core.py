@@ -64,7 +64,7 @@ import transport
 from backup_engine import BackupEngine, SnapSmackSession
 from restore_engine import RestoreEngine
 from audit_engine import AuditEngine
-from coverage_engine import CoverageEngine, DedupeEngine, OVER_BACKED
+from coverage_engine import CoverageEngine, OVER_BACKED
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -72,10 +72,6 @@ from coverage_engine import CoverageEngine, DedupeEngine, OVER_BACKED
 # ─────────────────────────────────────────────────────────────────────────────
 _jobs = {}
 _jobs_lock = threading.Lock()
-
-# Last coverage report per profile, kept in memory so a follow-up de-dupe run
-# has the object to work from (mirrors the tkinter tab holding _coverage_report).
-_last_coverage = {}
 
 
 def _new_job():
@@ -178,7 +174,7 @@ def resolve_ask(job_id, cont):
 
 
 def _serialise(obj):
-    """dataclass (AuditReport / CoverageReport / DedupeResult) → plain dict."""
+    """dataclass (AuditReport / CoverageReport) → plain dict."""
     if is_dataclass(obj):
         return asdict(obj)
     return obj
@@ -754,7 +750,7 @@ def start_restore(profile_name, source, zip_path="", file_id="", kit_path="", me
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Audit / Coverage / De-dupe
+# Audit / Coverage (both read-only; there is no de-dupe, SS-1758 gap 3)
 # ─────────────────────────────────────────────────────────────────────────────
 def _find_latest_kit(backup_dir, blog_name):
     """Newest recovery-kit .tar.gz in a backup dir (AuditTab._find_latest_kit)."""
@@ -836,7 +832,6 @@ def start_coverage(profile_name):
     def _run():
         try:
             report = engine.run()
-            _last_coverage[profile_name] = report   # keep for a follow-up de-dupe
             _finish(jid, result=_serialise(report))
         except Exception as e:
             _log(jid, "\u2717 %s" % e)
@@ -847,27 +842,10 @@ def start_coverage(profile_name):
 
 
 def start_dedupe(profile_name):
-    """Rewrite over-backed ZIPs from the last coverage report (AuditTab._run_dedupe)."""
-    report = _last_coverage.get(profile_name)
-    if not report or report.count(OVER_BACKED) == 0:
-        raise ValueError("Run a coverage check first (nothing over-backed to clean).")
-    jid = _new_job()
-    engine = DedupeEngine(
-        report=report,
-        on_progress=lambda s, m, p: _progress(jid, m, p),
-        on_log=lambda m: _log(jid, m),
-    )
-
-    def _run():
-        try:
-            result = engine.run()
-            _finish(jid, result=_serialise(result))
-        except Exception as e:
-            _log(jid, "\u2717 %s" % e)
-            _finish(jid, error=str(e))
-
-    threading.Thread(target=_run, daemon=True).start()
-    return jid
+    """Removed (Sean, 7 Dec 2026, SS-1758 gap 3): old backups are never
+    rewritten. Kept as a refusal so an older front end gets a plain answer."""
+    raise ValueError("SUYB no longer rewrites backups. Each full backup stays complete; "
+                     "to free space, mark old backups for deletion and delete them in DRIVE BY.")
 
 
 # ─────────────────────────────────────────────────────────────────────────────

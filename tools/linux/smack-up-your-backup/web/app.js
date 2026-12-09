@@ -384,11 +384,10 @@ async function onStartRestore() {
 function renderAudit() {
   const card = el("div", { class: "card" },
     el("h2", {}, "Audit & Coverage"),
-    el("div", { class: "sub" }, "Server audit compares the manifest, the FTP filesystem, and the database. Coverage scans your local backup ZIPs; de-dupe rewrites over-backed ZIPs."),
+    el("div", { class: "sub" }, "Server audit compares the manifest, the FTP filesystem, and the database. Coverage scans your local backup ZIPs. Both only read; SUYB never rewrites a backup."),
     el("div", { class: "row" },
       el("button", { id: "au-run", onclick: onAudit }, "Run Server Audit"),
-      el("button", { class: "ghost", id: "au-cov", onclick: onCoverage }, "Run Coverage Check"),
-      el("button", { class: "ghost", id: "au-dedup", disabled: "", onclick: onDedupe }, "Clean Duplicates")),
+      el("button", { class: "ghost", id: "au-cov", onclick: onCoverage }, "Run Coverage Check")),
     progressBlock("au"));
   const results = el("div", { class: "card" }, el("div", { class: "sub" }, "Results"), el("pre", { class: "result", id: "au-result" }, "—"));
   setMain(card, results);
@@ -418,24 +417,10 @@ async function onCoverage() {
       onDone: (rep) => {
         auditBusy(false); setProgress("au", "Coverage complete.", 1);
         $("#au-result").textContent = renderCoverageReport(rep);
-        $("#au-dedup").disabled = !((rep.summary || {}).over_backed > 0);
       },
       onError: (m) => { auditBusy(false); $("#au-result").textContent = "✗ " + m; },
     });
   } catch (e) { auditBusy(false); alert(e.message); }
-}
-async function onDedupe() {
-  if (!confirm("Rewrite over-backed ZIPs in place, keeping each file only in its newest ZIP? This cannot be undone.")) return;
-  $("#au-dedup").disabled = true; $("#au-result").textContent = "";
-  try {
-    const r = await api("start_dedupe", ACTIVE_PROFILE);
-    startJob(r.job_id, {
-      onProgress: (s, p) => setProgress("au", s, p),
-      onLog: (m) => log(m),
-      onDone: (res) => { setProgress("au", "De-dupe complete.", 1); $("#au-result").textContent = `Removed ${res.total_removed} duplicate entries, saved ${fmtBytes(res.total_saved)}.\n\n` + (res.zips_modified || []).map((z) => `${z.zip_name}: -${z.entries_removed} entries, -${fmtBytes(z.bytes_saved)}${z.ok ? "" : " (ERROR: " + z.error + ")"}`).join("\n"); },
-      onError: (m) => { $("#au-result").textContent = "✗ " + m; },
-    });
-  } catch (e) { alert(e.message); }
 }
 function renderAuditReport(r) {
   const s = r.summary || {};
@@ -843,9 +828,9 @@ const HELP_TOPICS = [
   ["First-time setup", "Create a profile with + New (top right): blog name, site URL, and either a scoped 'suyb' API key or admin username/password. Choose a backup method — cloud (FTP + cloud upload), ftp (media only), or local (kit + SQL only). Set a local backup directory, then Save. Or use Settings → Discover from Hub to pull every spoke at once."],
   ["Backup tab", "Select a blog, then START BACKUP. Differential downloads only changed files; Full re-downloads everything. Include SUYB settings bundles your profile config into the ZIP. BACKUP ALL BLOGS runs a differential backup for every profile in turn. An interrupted backup can be resumed on the next run."],
   ["Restore tab", "Restore uploads files from a backup package back to your server. Sources: a local ZIP, a cloud package (Browse cloud), or a bare recovery kit + a media folder. Each file's SHA-256 is verified before upload so a corrupt local file never overwrites a good server copy."],
-  ["Audit tab", "Server Audit compares the manifest, the FTP filesystem, and the database image records, categorising each file (healthy, missing, orphaned, size mismatch, wrong location, not in DB). Coverage Check scans your local backup ZIPs; Clean Duplicates rewrites over-backed ZIPs so each file lives in exactly one ZIP."],
+  ["Audit tab", "Server Audit compares the manifest, the FTP filesystem, and the database image records, categorising each file (healthy, missing, orphaned, size mismatch, wrong location, not in DB). Coverage Check scans your local backup ZIPs. Both only read: SUYB never rewrites a backup, so a full backup always stays complete. To free space, mark old backups for deletion and delete them in DRIVE BY."],
   ["Schedule tab", "Per-blog schedules save automatically (frequency, day, time). SUYB must be running for these to fire. The system schedule registers an OS-level daily task that backs up every blog even when SUYB is closed."],
-  ["Cloud Sync tab", "Differential file sync between two cloud stores (e.g. Google Drive → Backblaze B2). Create a sync job with source and destination endpoints, then RUN SYNC. Only changed files transfer."],
+  ["Cloud Sync tab", "Makes a second copy of your SNAPSMACK backups in another cloud (e.g. Google Drive → Backblaze B2). It copies backups only, never photos or other files. Create a sync job with source and destination endpoints, then RUN SYNC. Only changed files transfer."],
   ["Credential encryption", "By default passwords are stored base64-obfuscated — NOT encryption. Turn on Credential Encryption in Settings to encrypt FTP/admin passwords, API keys and cloud tokens with a passphrase. There is NO recovery if you forget it. For scheduled backups while encryption is on, allow the unattended key to be cached in this machine's keychain."],
   ["Cloud setup (Google Drive)", "Download an OAuth client-secret JSON from Google Cloud Console (Desktop app). Set it in Settings → Global Cloud Config → Credentials JSON, click Validate then Authenticate (opens a browser once), set the Cloud Folder ID, and Save Defaults."],
   ["The Hub", "Hub URL and key come from The Hub's shared store (filled once in The Hub app's Discover Fleet). SUYB never keeps its own private copy — every login pulls from the shared store."],

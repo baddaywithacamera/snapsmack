@@ -19,6 +19,13 @@ Historical entries used a `0.7.9x` letter-suffix scheme. That scheme is retired.
 
 ---
 
+## 0.7.56 — 2026-12-07
+
+- **Sites and software settings only, never your originals (Sean, 7 Dec 2026).** SLAP HAPPY no longer backs up photographs or .slapper projects (a .slapper carries a full copy of the original photo). The Photographs and Editable projects boxes are gone; Edit recipes (.slaprecipe files) replaces them. The SNAP SLAPPER catalogue keeps its databases, settings and the shared vault but never a photo, RAW, video or project file, wherever it sits in the folder. SLAP HAPPY shows how many files and how much it will back up before you press PUNCH IT.
+- **Cloud Sync copies SNAPSMACK backups only.** It makes a second copy of your site backups and SLAP HAPPY packages in another cloud and leaves every other file alone. A job pointed at a folder with no backups stops and says so.
+- **Mark for deletion (SS-1758).** SUYB still never deletes a backup. The Manage page can now mark backups for deletion, and unmark them; DRIVE BY deletes only marked backups, on this computer, after your authenticator code.
+- **CLEAN UP DUPES is gone (Sean, 7 Dec 2026).** SUYB never rewrites an old backup: each full backup stays complete on its own. The Audit page keeps its two read-only checks. To free space, mark old backups for deletion and delete them in DRIVE BY.
+
 ## 0.7.55 — 2026-11-20
 
 - **Resumable backup jobs, incomplete-job cockpit banner, close-during-backup

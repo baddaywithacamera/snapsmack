@@ -22,7 +22,7 @@ from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
 import suyb_qt_audit as page_mod
 from audit_engine import (AuditEntry, AuditReport, HEALTHY, MISSING_FROM_SERVER,
                           ORPHANED_ON_SERVER, WRONG_LOCATION)
-from coverage_engine import (CoverageEntry, CoverageReport, DedupeResult, DedupeZipResult,
+from coverage_engine import (CoverageEntry, CoverageReport,
                              COVERED, OVER_BACKED, NEVER_BACKED)
 
 APP = QApplication.instance() or QApplication([])
@@ -152,7 +152,7 @@ def test_find_latest_kit_uses_url_token_and_legacy_name(tmp_path):
     assert page_mod.find_latest_kit(dict(prof, backup_dir=str(tmp_path / "nope"))) is None
 
 
-def test_coverage_calls_engine_and_enables_dedupe(monkeypatch, site):
+def test_coverage_calls_engine_and_offers_no_clean_up(monkeypatch, site):
     profile, kit = site
     calls = []
 
@@ -165,62 +165,17 @@ def test_coverage_calls_engine_and_enables_dedupe(monkeypatch, site):
 
     monkeypatch.setattr(page_mod, "CoverageEngine", FakeCoverage)
     page = page_mod.AuditPage(FakeWindow(profile))
-    assert not page.dedupe_btn.isEnabled()
     page.coverage_btn.click()
     wait_for(lambda: page._coverage_report is not None)
     assert calls == [(profile["backup_dir"], ("MANIFEST", kit), "Photo Walk")]
     text = page.results.toPlainText()
     assert "NEVER BACKED UP (1)" in text and "OVER-BACKED (2)" in text and "(2 KB)" in text
-    assert page.dedupe_btn.isEnabled() and page.dedupe_btn.objectName() == "Danger"
+    # Sean, 7 Dec 2026 (SS-1758 gap 3): no clean-up button, even with
+    # over-backed files found. Old backups are never rewritten.
+    assert not hasattr(page, "dedupe_btn")
+    labels = [b.text() for b in page.findChildren(page_mod.QPushButton)]
+    assert not any("DUPE" in t.upper() or "CLEAN" in t.upper() for t in labels), labels
     assert page._report is None  # coverage is not what Save writes
-
-
-def test_dedupe_does_nothing_without_confirmation(monkeypatch, site):
-    profile, _ = site
-    page = page_mod.AuditPage(FakeWindow(profile))
-    page._coverage_report = coverage_report(profile["backup_dir"]); page._update_buttons()
-    monkeypatch.setattr(page_mod, "DedupeEngine", lambda *a, **k: pytest.fail("must not rewrite ZIPs"))
-    asked = []
-    monkeypatch.setattr(QMessageBox, "exec", lambda self: asked.append(self.text()) or 0)  # closed = no button
-    page.dedupe_btn.click()
-    assert asked and "2 file(s)" in asked[0] and "remove 3 extra copies" in asked[0]
-    assert "rewriting 2 older ZIP(s)" in asked[0] and "a.zip" in asked[0] and "c.zip" not in asked[0]
-    assert page._running == "" and page._coverage_report is not None
-
-
-def test_dedupe_refused_while_backup_running(monkeypatch, site, quiet_boxes):
-    profile, _ = site
-    page = page_mod.AuditPage(FakeWindow(profile, busy=True))
-    page._coverage_report = coverage_report(profile["backup_dir"]); page._update_buttons()
-    monkeypatch.setattr(page, "_confirm_dedupe", lambda *a: pytest.fail("must not ask"))
-    page.dedupe_btn.click()
-    assert quiet_boxes and quiet_boxes[-1][0] == "information"
-
-
-def test_dedupe_runs_after_yes_and_clears_coverage(monkeypatch, site):
-    profile, _ = site
-    page = page_mod.AuditPage(FakeWindow(profile))
-    report = coverage_report(profile["backup_dir"])
-    page._coverage_report = report; page._update_buttons()
-    got = []
-
-    class FakeDedupe:
-        def __init__(self, report=None, on_progress=None, on_log=None):
-            got.append(report)
-
-        def run(self):
-            res = DedupeResult(backup_dir=profile["backup_dir"], run_date="now", total_removed=3, total_saved=4096)
-            res.zips_modified = [DedupeZipResult("a.zip", 5, 1, 4, 2048, True),
-                                 DedupeZipResult("b.zip", 5, 2, 3, 2048, True)]
-            return res
-
-    monkeypatch.setattr(page_mod, "DedupeEngine", FakeDedupe)
-    monkeypatch.setattr(page, "_confirm_dedupe", lambda files, copies, zips: (files, copies, zips) == (2, 3, ["a.zip", "b.zip"]))
-    page.dedupe_btn.click()
-    wait_for(lambda: "CLEANUP REPORT" in page.results.toPlainText())
-    assert got == [report]
-    assert page._coverage_report is None and not page.dedupe_btn.isEnabled()
-    assert "Removed 3 duplicate entries across 2 ZIP(s)" in page.results.toPlainText()
 
 
 @pytest.mark.parametrize("fmt", ["txt", "html"])
@@ -244,9 +199,11 @@ def test_profile_change_drops_old_results_and_help_and_shutdown(site):
     page = page_mod.AuditPage(win)
     page._report = audit_report(); page._coverage_report = coverage_report(profile["backup_dir"])
     win.profileChanged.emit({"name": "Other"})
-    assert page._report is None and page._coverage_report is None and not page.dedupe_btn.isEnabled()
-    titles = [t for t, _ in page.help_topics()]
-    assert any("Audit" in t for t in titles) and any("clean-up" in t for t in titles)
+    assert page._report is None and page._coverage_report is None
+    topics = page.help_topics()
+    titles = [t for t, _ in topics]
+    assert any("Audit" in t for t in titles) and any("Coverage" in t for t in titles)
+    assert not any("CLEAN UP DUPES" in body for _, body in topics)
     before = page._run_id
     page.shutdown()
     assert page._run_id != before
