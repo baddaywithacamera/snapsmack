@@ -11,6 +11,13 @@
 # SnapSmack Changelog
 ## Unreleased
 
+## 0.7.1035D — opened
+
+- The Other Side box remembers a crossing until the visitor types OLIVIA, when they allow preferences, and shows the label the skin gives it.
+- STANLEY's Other Side stylesheet address now follows the skin version, so a skin update is never served a stale cached copy. (SS-1879)
+- STANLEY 0.7.15: the Other Side home page and single post match the Kubrick 2024 reference, with the box styled and labelled on both sides and classic square thumbnails aligned left. It ships through the skin registry.
+- Move 69 long-form editor and update page style attributes into the admin geometry CSS.
+
 ## 0.7.1034D — opened
 
 - Security fix: tighten what the admin gate, logout, 2FA, password-reset and SSO pages send to visitors who are not signed in. (SS-1876)
