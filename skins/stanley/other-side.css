@@ -146,6 +146,7 @@ body.stanley.stanley-other-side-active #stanley-page.has-sidebar #stanley-sideba
 }
 
 body.stanley.stanley-other-side-active #stanley-sidebar {
+    font-family: var(--stanley-2024-body-face);
     font-size: calc(.9 * var(--stanley-2024-unit));
     line-height: 1.65;
 }
