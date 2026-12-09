@@ -223,7 +223,8 @@ body.stanley:not(.stanley-other-side-active) #stanley-header {
     position: relative;
 }
 
-#stanley-sidebar li::before {
+#stanley-sidebar li:first-child::before,
+#stanley-sidebar li + li::before {
     content: "» ";
     position: absolute;
     left: 0;
