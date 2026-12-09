@@ -392,6 +392,26 @@ function snapsmack_crossover_tag_navigation(array $items): array
 }
 
 /**
+ * Category and album items with a 'ref' for their name: the reference the
+ * sidebar lists already carry (skin-view-model.php, 1015D), given to the
+ * post meta too, so a crossover page swaps every category and album label it
+ * prints and not only the sidebar's (Sean, 9 Dec: raw names on the Other Side).
+ */
+function snapsmack_crossover_tag_taxonomy(array $meta): array
+{
+    foreach (['categories' => 'category', 'albums' => 'album'] as $list => $type) {
+        if (!is_array($meta[$list] ?? null)) continue;
+        foreach ($meta[$list] as &$item) {
+            if (!is_array($item) || empty($item['id'])) continue;
+            $ref = snapsmack_alternate_ref($type, (string)(int)$item['id'], 'name');
+            if ($ref !== '') $item['ref'] = $ref;
+        }
+        unset($item);
+    }
+    return $meta;
+}
+
+/**
  * Add the references a SMACKTALK page needs: each listed post's title, the
  * single post's title and body, a static page's title and body, and the menu
  * labels -- as 'xref' / 'ref' keys the layout prints. Off-crossover the
@@ -407,11 +427,20 @@ function snapsmack_crossover_annotate_response(array $manifest, array $response)
     if (is_array($response['posts'] ?? null)) {
         foreach ($response['posts'] as &$post) {
             if (is_array($post) && !empty($post['id'])) $post['xref'] = $refs('post', $post['id']);
+            if (is_array($post) && is_array($post['meta'] ?? null)) $post['meta'] = snapsmack_crossover_tag_taxonomy($post['meta']);
         }
         unset($post);
     }
     if (is_array($response['post'] ?? null) && !empty($response['post']['id'])) {
         $response['post']['xref'] = $refs('post', $response['post']['id']);
+    }
+    if (is_array($response['post_meta'] ?? null)) {
+        $response['post_meta'] = snapsmack_crossover_tag_taxonomy($response['post_meta']);
+    }
+    foreach (['previous', 'next'] as $side) {
+        if (is_array($response[$side] ?? null) && !empty($response[$side]['id'])) {
+            $response[$side]['xref'] = $refs('post', $response[$side]['id']);
+        }
     }
     if (($response['kind'] ?? '') === 'page' && is_array($response['item'] ?? null) && !empty($response['item']['id'])) {
         $response['item']['xref'] = $refs('page', $response['item']['id']);

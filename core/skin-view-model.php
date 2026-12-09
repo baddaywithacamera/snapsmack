@@ -526,11 +526,15 @@ function snapsmack_prepare_public_footer(array $settings, array $manifest): arra
         return (string)($settings[$key] ?? 'on');
     };
     $site = (string)($settings['site_name'] ?? 'SnapSmack');
+    // The site name's crossover reference (s0.t), so the footer swaps it like
+    // the header does; '' on a skin without crossover.
+    require_once __DIR__ . '/alternates.php';
+    $siteRef = (string)(snapsmack_crossover_site_refs($manifest)['title'] ?? '');
 
     if ($mode('footer_slot_copyright') === 'on') {
         $holder = $custom('footer_copyright_holder');
         $slots[] = $holder === ''
-            ? ['kind' => 'copyright', 'slot' => 'copyright', 'year' => date('Y'), 'site_name' => $site]
+            ? ['kind' => 'copyright', 'slot' => 'copyright', 'year' => date('Y'), 'site_name' => $site, 'site_name_ref' => $siteRef]
             : ['kind' => 'text', 'slot' => 'copyright', 'text' => '© ' . date('Y') . ' ' . $holder];
     } elseif ($mode('footer_slot_copyright') === 'custom' && ($text = $custom('footer_slot_copyright_custom')) !== '') {
         $slots[] = ['kind' => 'text', 'slot' => 'copyright', 'text' => strtr($text, ['{year}' => date('Y'), '{site_name}' => $site])];
@@ -560,6 +564,7 @@ function snapsmack_prepare_public_footer(array $settings, array $manifest): arra
     return [
         'lowercase'   => (($settings['footer_lowercase'] ?? '0') === '1'),
         'site_name'   => $site,
+        'site_name_ref' => $siteRef,
         'site_url'    => defined('BASE_URL') ? BASE_URL : '/',
         'site_note'   => trim(strip_tags((string)($settings['site_description'] ?? ''))),
         'slots'       => $slots,
