@@ -2228,6 +2228,7 @@ function updater_apply_canonical_diff(PDO $pdo, array $diff): array {
     }
 
     // ── Apply missing tables ──────────────────────────────────────────────────
+    $created_boost_tally = false;
     foreach ($diff['missing_tables'] ?? [] as $table) {
         // Extract the full CREATE TABLE block for this table
         if (preg_match(
@@ -2236,10 +2237,15 @@ function updater_apply_canonical_diff(PDO $pdo, array $diff): array {
             $m
         )) {
             try {
-                $pdo->exec($m[0]);
+                // Only the request that creates the tally may replay legacy notifications.
+                $statement = $table === 'snap_ap_boosts'
+                    ? preg_replace('/^CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\s+/i', 'CREATE TABLE ', $m[0])
+                    : $m[0];
+                $pdo->exec($statement);
+                $created_boost_tally = $created_boost_tally || $table === 'snap_ap_boosts';
                 $result['created'][] = $table;
             } catch (\PDOException $e) {
-                if ((int)$e->getCode() === 1050) { // Table already exists
+                if ((int)($e->errorInfo[1] ?? $e->getCode()) === 1050) { // Table already exists
                     $result['created'][] = $table . ' (already existed)';
                 } else {
                     $result['errors'][] = "CREATE TABLE `{$table}` failed: " . $e->getMessage();
@@ -2267,6 +2273,11 @@ function updater_apply_canonical_diff(PDO $pdo, array $diff): array {
                 $result['errors'][] = "ADD COLUMN `{$table}`.`{$col}` failed: " . $e->getMessage();
             }
         }
+    }
+
+    if ($created_boost_tally) {
+        require_once __DIR__ . '/fediverse.php';
+        sv_seed_legacy_boost_tallies($pdo);
     }
 
     return $result;
