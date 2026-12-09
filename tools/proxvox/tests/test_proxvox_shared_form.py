@@ -76,6 +76,7 @@ def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
             self.poll = callback
 
         def mainloop(self):
+            assert "Preview The Artist" not in buttons
             variables[0].set("fixture")
             variables[1].set("000000")
             buttons["Authorize"].press()
@@ -85,8 +86,6 @@ def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
             self.poll()
             assert buttons["Authorize"].disabled
             assert buttons["Restore updater on 23 sites"].disabled
-            buttons["Preview The Artist"].press()
-            self.poll()
             signals.selections.return_value = iter([approved])
             self.poll()
             pending_run.assert_not_called()
@@ -107,7 +106,7 @@ def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
             else:
                 buttons["End session"].press()
             self.poll()
-            assert buttons["Preview The Artist"].disabled
+            assert buttons[operation.label].disabled
             assert not buttons["Authorize"].disabled
             if scenario == "expire":
                 assert variables[3].get() == "The PROX VOX session expired."
@@ -123,7 +122,7 @@ def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
     plan = Mock(return_value=[("fixture",)])
     if not valid_manifest:
         plan.side_effect = RuntimeError("fixture manifest is stale")
-    preview, publish = Mock(), Mock(return_value=1)
+    publish = Mock(return_value=1)
     repair_flow = Mock()
     repair_flow.install.return_value = ["site.example"]
     repair_flow.package.return_value = b"helper"
@@ -140,7 +139,6 @@ def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
         "WriteClient": Mock(return_value=client),
         "machine_guid": Mock(return_value="fixture"),
         "prepare": Mock(return_value=[]),
-        "preview_artist": preview,
         "publication_plan": plan,
         "publish_pages": publish,
         "run_pending_file": pending_run,
@@ -157,7 +155,6 @@ def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
     assert [item[0] for item in repair_flow.mock_calls] == ["install", "package", "preflight", "restore"]
     assert repair_flow.install.call_args.args == (reader, writer, client)
     assert repair_flow.restore.call_args.args[:4] == (client, reader, writer, [("fixture",)])
-    preview.assert_called_once_with(client)
     if valid_manifest:
         assert publish.call_args.args[:4] == (reader, writer, client, [("fixture",)])
         assert plan.call_count == 2
@@ -233,7 +230,7 @@ def test_a_pending_action_is_named_by_its_digest_and_nothing_else():
     good = "a" * 64
     assert pending_action(good) == PENDING_PREFIX + good
     assert pending_operation_id(pending_action(good)) == good
-    # It is NOT one of the fixed four, and does not claim to be.
+    # Pending operations have their own namespace.
     assert pending_operation_id("restore-updater") is None
     assert pending_operation_id("") is None
     assert pending_operation_id(None) is None
@@ -273,9 +270,7 @@ def test_a_separately_approved_operation_can_be_selected_in_the_SHARED_form(monk
     primary = LauncherSignals(pending=[operation])
     try:
         assert not primary.already_open
-        # The fixed four are still all there -- this adds, it does not replace.
-        assert primary.actions[:4] == (
-            "preview", "publish", "signed-release", "restore-updater")
+        assert primary.actions[:3] == ("publish", "signed-release", "restore-updater")
         assert name in primary.actions
 
         result = subprocess.run(
@@ -301,7 +296,7 @@ def test_a_separately_approved_operation_can_be_selected_in_the_SHARED_form(monk
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows launcher IPC")
-def test_the_fixed_four_still_work_and_an_unknown_action_is_refused(monkeypatch):
+def test_builtin_actions_still_work_and_an_unknown_action_is_refused(monkeypatch):
     """A form that gained pending operations must not have lost its buttons."""
     source = Path(__file__).resolve().parents[1]
     monkeypatch.syspath_prepend(str(source))
@@ -323,7 +318,9 @@ def test_the_fixed_four_still_work_and_an_unknown_action_is_refused(monkeypatch)
         # operation can be approved in one process and selected in another.
         with pytest.raises(KeyError) as caught:
             signals.select(pending_action("c" * 64))
-        assert "preview" in str(caught.value)
+        assert "restore-updater" in str(caught.value)
+        with pytest.raises(KeyError):
+            signals.select("preview")
         with pytest.raises(KeyError):
             signals.select("publish-everything")
     finally:

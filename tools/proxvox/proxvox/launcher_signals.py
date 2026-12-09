@@ -4,10 +4,10 @@
 # Last non-empty line must be the canonical Python SNAPSMACK EOF marker.
 """
 
-ACTIONS = ("preview", "publish", "signed-release", "restore-updater")
+ACTIONS = ("publish", "signed-release", "restore-updater")
 
 #: Prefix for an action naming an operation that was approved SEPARATELY --
-#: a regular-file restore, a settings write -- rather than one of the four
+#: a regular-file restore, a settings write -- rather than one of the
 #: fixed buttons above. (SS-1656)
 PENDING_PREFIX = "pending-"
 
@@ -15,11 +15,9 @@ PENDING_PREFIX = "pending-"
 def pending_action(operation_id):
     """The action name for a separately approved operation. (SS-1656)
 
-    WHY THIS EXISTS. ACTIONS was a fixed tuple of four, so the shared form
-    could only ever offer those four. A separately approved regular-file
-    restore -- the FAQ repair -- had no name here, could not be selected, and
-    needed a DEDICATED authorization form built for it. That is a second
-    launcher for one file, and it is what the ticket is about.
+    The shared form used to offer only the built-in actions. A separately
+    approved regular-file restore, such as the FAQ repair, had no name here
+    and needed a separate authorization form.
 
     SELECTING IS NOT AUTHORIZING, and that distinction is the whole reason
     this is safe. The TOTP authorizes. An operation is approved, and lands in
@@ -53,7 +51,7 @@ def pending_action(operation_id):
 def pending_operation_id(action):
     """The operation id inside a pending action name, or None if it is not one.
 
-    So a caller can tell a pending selection from one of the four fixed
+    So a caller can tell a pending selection from one of the built-in
     actions without string-slicing at every call site and getting it subtly
     different in one of them.
     """
@@ -71,7 +69,7 @@ def pending_operation_id(action):
 class LauncherSignals:
     """Pass action selections through Windows objects owned by this user.
 
-    `pending` names operations approved separately from the four fixed
+    `pending` names operations approved separately from the built-in
     actions. Each gets an event of its own, so the form can offer the exact
     approved operation instead of sending the operator to a second launcher.
     """
@@ -120,7 +118,7 @@ class LauncherSignals:
 
     @property
     def actions(self):
-        """Every action this instance can carry: the fixed four, then pending."""
+        """Every action this instance can carry: the built-in actions, then pending."""
         return tuple(self._actions)
 
     def select(self, action):
