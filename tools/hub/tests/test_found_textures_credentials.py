@@ -74,6 +74,7 @@ class FoundTexturesResponseTests(unittest.TestCase):
             "photos": [
                 None, {"id": 1}, {"id": 2, "full_url": ["bad"]},
                 {"full_url": "/missing-id.jpg"},
+                {"id": 5, "full_url": "https://[invalid-host.jpg"},
                 {"id": 3, "full_url": "/image.jpg", "title": []},
                 {"id": 4, "full_url": "/other.jpg", "thumb_url": "/other-thumb.jpg"},
             ],

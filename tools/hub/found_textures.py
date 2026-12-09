@@ -72,13 +72,17 @@ def parse_response(payload, site_url):
             key: photo[key] if isinstance(photo.get(key), str) and photo[key].strip() else fallback
             for key, fallback in defaults.items()
         }
-        details["thumb_url"] = urllib.parse.urljoin(base, details["thumb_url"])
-        if details["source_page_url"]:
-            details["source_page_url"] = urllib.parse.urljoin(base, details["source_page_url"])
+        try:
+            full_url = urllib.parse.urljoin(base, full_path)
+            details["thumb_url"] = urllib.parse.urljoin(base, details["thumb_url"])
+            if details["source_page_url"]:
+                details["source_page_url"] = urllib.parse.urljoin(base, details["source_page_url"])
+        except ValueError:
+            continue
         textures.append({
             **details,
             "id": photo_id,
-            "full_url": urllib.parse.urljoin(base, full_path),
+            "full_url": full_url,
             "source_site": site_url,
             "retrieved_at": retrieved,
         })
