@@ -3887,6 +3887,11 @@
         "predicates": 5,
         "thresholds": []
     },
+    "stanley-other-side-stylesheet-follows-skin-version-regression.php": {
+        "assertions": 5,
+        "predicates": 4,
+        "thresholds": []
+    },
     "stanley-post-meta-regression.php": {
         "assertions": 13,
         "predicates": 3,
