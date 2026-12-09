@@ -212,7 +212,8 @@ body.stanley:not(.stanley-other-side-active) #stanley-header {
     list-style: none;
 }
 
-#stanley-sidebar > .widget > ul {
+#stanley-sidebar > .widget > ul,
+#stanley-sidebar .stanley-pages .nav-menu {
     margin-left: 0;
 }
 
@@ -229,14 +230,9 @@ body.stanley:not(.stanley-other-side-active) #stanley-header {
     color: var(--stanley-muted);
 }
 
-/* Sean, 2026-12-08: the Pages list carries no ». Every other sidebar list
-   keeps its arrow. The Other Side nav already clears it (other-side.css). */
-#stanley-sidebar .stanley-pages li {
-    padding-left: 0;
-}
-
-#stanley-sidebar .stanley-pages li::before {
-    content: none;
+#stanley-sidebar .stanley-pages a[aria-current="page"],
+.stanley-2024-menu a[aria-current="page"] {
+    text-decoration: underline;
 }
 
 #stanley-sidebar p {
@@ -639,18 +635,6 @@ body.stanley footer:not(#stanley-footer) {
     }
 }
 
-
-/* The menu separator. The CMS drew a pipe here until 0.7.873D, when the
-   hard-coded one was removed from the shared renderer because it reached
-   every skin at once. This skin never styled that span, so it was showing
-   an unstyled pipe -- which is still a pipe, and it disappeared. The
-   character belongs to the skin; this restores what was on screen. */
-.nav-menu > li + li::before {
-    content: "|";
-    padding: 0 10px;
-    opacity: .5;
-    cursor: default;
-}
 
 /* The masthead is an <a>, and the <a> itself must be styled.
    The wordmark span sets its own colour and text-decoration:none, but a
