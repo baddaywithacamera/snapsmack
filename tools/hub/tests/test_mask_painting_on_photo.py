@@ -178,6 +178,20 @@ def test_layer_selection_preserves_the_explicit_adjustment_target(tmp_path):
         window.close()
 
 
+def test_the_rail_renders_a_black_and_white_mask_without_the_photo(tmp_path):
+    window = _opened_window(tmp_path)
+    try:
+        _with_mask_layer(window)
+        mask = Image.new("L", (120, 90), 255)
+        mask.paste(0, (0, 0, 60, 90))
+        window.mask_brush.load(Image.new("RGB", mask.size, (210, 0, 50)), mask)
+        preview = window.mask_brush.grab().toImage()
+        assert preview.pixelColor(15, 45).getRgb() == (0, 0, 0, 255)
+        assert preview.pixelColor(105, 45).getRgb() == (255, 255, 255, 255)
+    finally:
+        window.close()
+
+
 def test_the_rail_preview_cannot_replace_a_mask_painted_on_the_photo(tmp_path):
     window = _opened_window(tmp_path)
     try:
