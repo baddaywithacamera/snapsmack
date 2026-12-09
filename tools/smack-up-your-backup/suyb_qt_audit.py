@@ -1,14 +1,16 @@
-"""SMACK UP YOUR BACKUP — Qt Audit page (audit, coverage check, duplicate clean-up).
+"""SMACK UP YOUR BACKUP — Qt Audit page (audit and coverage check, both read-only).
 
-Port of the Tk `AuditTab` in main.py. Three jobs, same engines:
+Port of the Tk `AuditTab` in main.py. Two jobs, same engines:
 
   RUN AUDIT        AuditEngine    — compares the newest recovery kit's file list
                                     (manifest) with the live server over FTP/SFTP.
   COVERAGE CHECK   CoverageEngine — checks which manifest files are inside the
                                     backup ZIPs in this site's local folder.
-  CLEAN UP DUPES   DedupeEngine   — rewrites local ZIPs so a file stored in
-                                    several ZIPs is kept only in the newest one.
-                                    Destructive: always confirmed with exact counts.
+
+There is no clean-up. CLEAN UP DUPES (DedupeEngine), which rewrote older backup
+ZIPs in place, was removed on Sean's ruling of 7 Dec 2026 (SS-1758 gap 3): "when
+i do a new full backup i want a new full backup. i dont tamper with old backups.
+that's buying trouble." Nothing on this page writes to a backup.
 
 Save .txt / Save .html write the last AUDIT report through report_writer, as Tk did.
 
@@ -21,8 +23,6 @@ Differences from Tk, all deliberate:
   * Engine log lines (e.g. "Connection failed: ...") are shown under the
     results. Tk threw them away, so a failed connection looked like a clean
     audit with every count at zero.
-  * Clean-up refuses to run while a backup or restore is running (it rewrites
-    the same ZIP files a backup writes).
 
 The engines have no cancel switch, so there is no Cancel button; shutdown()
 only makes the page ignore results that arrive after the window closes.
@@ -47,7 +47,7 @@ from audit_engine import (
     NOT_IN_DB, SIZE_MISMATCH, WRONG_LOCATION,
 )
 from coverage_engine import (
-    CoverageEngine, DedupeEngine, COVERED, OVER_BACKED, NEVER_BACKED,
+    CoverageEngine, COVERED, OVER_BACKED, NEVER_BACKED,
 )
 from report_writer import write_html, write_txt
 from suyb_qt_common import (
@@ -171,57 +171,15 @@ def coverage_lines(report):
     return out
 
 
-def dedupe_lines(result):
-    out = []
-    line = lambda text, tag="": out.append((text, tag))
-    line("CLEANUP REPORT", "heading")
-    line(f"{result.backup_dir}  ·  {result.run_date}", "dim")
-    line("")
-    if not result.zips_modified:
-        line("  Nothing was changed.", "dim")
-        return out
-    line(f"  Removed {result.total_removed} duplicate entries "
-         f"across {len(result.zips_modified)} ZIP(s).", "ok")
-    line(f"  Approximate space recovered: {result.total_saved // 1024:,} KB", "ok")
-    line("")
-    for zr in result.zips_modified:
-        if zr.ok:
-            line(f"  ✓  {zr.zip_name}", "ok")
-            line(f"       {zr.entries_before} entries → {zr.entries_after}  "
-                 f"(removed {zr.entries_removed},  saved {zr.bytes_saved // 1024:,} KB)", "dim")
-        else:
-            line(f"  ✗  {zr.zip_name}", "err")
-            line(f"       {zr.error}", "err")
-    if result.errors:
-        line(f"\n── ERRORS ({len(result.errors)}) ──", "heading")
-        for err in result.errors:
-            line(f"  {err}", "err")
-    line("")
-    line("  Run Coverage Check again to confirm all files are now covered exactly once.", "dim")
-    return out
-
-
-def dedupe_plan(report):
-    """Exact counts for the confirmation box: (files, copies_to_remove, sorted zip names)."""
-    entries = report.by_status(OVER_BACKED)
-    zips, copies = set(), 0
-    for e in entries:
-        older = sorted(e.zip_names)[:-1]      # every ZIP but the newest keeps losing it
-        copies += len(older)
-        zips.update(older)
-    return len(entries), copies, sorted(zips)
-
-
 _COLOURS = {"ok": GREEN, "err": RED, "warn": AMBER, "dim": DIM, "heading": GREEN, "": INK}
 
 
 HELP = [
     ("Audit page", """
-The Audit page has three buttons. The first two only look; the third changes files.
+The Audit page has two buttons. Both only look; neither changes a file.
 
 RUN AUDIT — checks the live server against your newest backup.
 COVERAGE CHECK — checks the backup ZIPs on this computer.
-CLEAN UP DUPES — removes extra copies of files from those ZIPs (asks first).
 
 Both checks need a recovery kit (the .tar.gz file every backup writes into the
 site's backup folder). If there isn't one yet, run a backup first.
@@ -246,19 +204,16 @@ is shown under "Notes from the check" at the bottom of the results.
 Save the report as HTML or plain text for reference (Save .txt / Save .html).
 Saving covers the audit report only, not the coverage check.
 """),
-    ("Coverage check and clean-up", """
+    ("Coverage check", """
 Coverage check opens every backup ZIP in this site's backup folder and sorts each
 file from the newest recovery kit into one of three groups:
-✓ Covered — in exactly one ZIP (good)
-! Over-backed — in two or more ZIPs (wasting disk space)
+✓ Covered — in exactly one ZIP
+! Over-backed — in two or more ZIPs
 ✗ Never backed up — in no ZIP at all
 
-CLEAN UP DUPES only lights up after a coverage check finds over-backed files.
-It keeps each file in its NEWEST ZIP and removes the extra copies from the older
-ZIPs. Before anything happens you see exactly how many files, how many copies
-and which ZIPs. The ZIPs are rewritten in place — this cannot be undone.
-It will not run while a backup or restore is running. Afterwards, run Coverage
-Check again to confirm every file is covered exactly once.
+Over-backed is normal when you keep several full backups: each one is complete
+on its own, and SUYB never strips files out of an old backup. To free space,
+mark old backups for deletion on the Manage page and delete them in DRIVE BY.
 """),
 ]
 
@@ -269,8 +224,8 @@ class AuditPage(QWidget):
         self._win = window
         self.relay = Relay(self)
         self._report = None            # last AuditReport (what Save writes)
-        self._coverage_report = None   # last CoverageReport (what clean-up uses)
-        self._running = ""             # "", "audit", "coverage", "dedupe"
+        self._coverage_report = None   # last CoverageReport
+        self._running = ""             # "", "audit", "coverage"
         self._run_id = 0               # results from an older/abandoned run are ignored
         self._closing = False
         self._log = []
@@ -293,11 +248,7 @@ class AuditPage(QWidget):
         self.coverage_btn = QPushButton("COVERAGE CHECK")
         self.coverage_btn.setToolTip("Opens the backup ZIPs on this computer and looks. Changes nothing.")
         self.coverage_btn.clicked.connect(self._run_coverage)
-        self.dedupe_btn = QPushButton("CLEAN UP DUPES…"); self.dedupe_btn.setObjectName("Danger")
-        self.dedupe_btn.setToolTip("Run a Coverage Check first. Removes extra copies from older ZIPs — asks before doing anything.")
-        self.dedupe_btn.setEnabled(False)
-        self.dedupe_btn.clicked.connect(self._run_dedupe)
-        for b in (self.audit_btn, self.coverage_btn, self.dedupe_btn):
+        for b in (self.audit_btn, self.coverage_btn):
             b.setMinimumHeight(44); row.addWidget(b)
         row.addStretch(1)
         col.addLayout(row)
@@ -347,9 +298,6 @@ class AuditPage(QWidget):
         idle = not self._running
         self.audit_btn.setEnabled(idle)
         self.coverage_btn.setEnabled(idle)
-        over = self._coverage_report.count(OVER_BACKED) if self._coverage_report else 0
-        self.dedupe_btn.setEnabled(idle and over > 0)
-        self.dedupe_btn.setText(f"CLEAN UP {over} DUPES…" if over else "CLEAN UP DUPES…")
         self.save_txt_btn.setEnabled(idle and self._report is not None)
         self.save_html_btn.setEnabled(idle and self._report is not None)
 
@@ -497,71 +445,6 @@ class AuditPage(QWidget):
         self._show(self._with_log(coverage_lines(report)))
         self._update_buttons()
 
-    # ----------------------------------------------------------------- dedupe
-    def _confirm_dedupe(self, files, copies, zips):
-        """Ask before rewriting ZIPs. Returns True only on the explicit yes button."""
-        shown = "\n".join(f"  • {z}" for z in zips[:10])
-        if len(zips) > 10:
-            shown += f"\n  … and {len(zips) - 10} more"
-        box = QMessageBox(self)
-        box.setIcon(QMessageBox.Warning)
-        box.setWindowTitle("Clean up duplicate backup copies?")
-        box.setText(f"{files} file(s) are stored in more than one ZIP.\n\n"
-                    f"This will remove {copies} extra cop{'y' if copies == 1 else 'ies'} by rewriting "
-                    f"{len(zips)} older ZIP(s). Each file is kept in its newest ZIP.\n\n"
-                    f"ZIPs that will be rewritten:\n{shown}\n\n"
-                    "The ZIPs are rewritten in place — this cannot be undone.")
-        keep = box.addButton("Keep everything", QMessageBox.RejectRole)
-        go = box.addButton(f"Remove {copies} extra cop{'y' if copies == 1 else 'ies'}", QMessageBox.DestructiveRole)
-        go.setObjectName("Danger")
-        box.setDefaultButton(keep); box.setEscapeButton(keep)
-        box.exec()
-        return box.clickedButton() is go
-
-    def _run_dedupe(self):
-        if self._running:
-            return
-        report = self._coverage_report
-        if not report or report.count(OVER_BACKED) == 0:
-            QMessageBox.information(self, "Nothing to clean up", "Run a coverage check first.")
-            return
-        busy = getattr(self._win, "busy", None)
-        if callable(busy) and busy():
-            QMessageBox.information(self, "A backup is running",
-                                    "Clean-up rewrites backup ZIPs, so it waits until the backup or restore finishes.")
-            return
-        files, copies, zips = dedupe_plan(report)
-        if not self._confirm_dedupe(files, copies, zips):
-            set_status(self.status, "Clean-up cancelled — nothing was changed.", "good")
-            return
-        run_id = self._start("dedupe", "Rewriting ZIPs…")
-        on_progress, on_log = self._callbacks(run_id)
-
-        def work():
-            return DedupeEngine(report=report, on_progress=on_progress, on_log=on_log).run()
-
-        run_in_thread(self.relay, work,
-                      on_done=lambda r: self._dedupe_done(run_id, r),
-                      on_error=lambda e: self._dedupe_error(run_id, e))
-
-    def _dedupe_done(self, run_id, result):
-        if run_id != self._run_id:
-            return
-        self._running = ""
-        self._coverage_report = None   # stale now: force a fresh scan before another clean-up
-        self.progress.setValue(100)
-        if result.errors:
-            set_status(self.status, f"Clean-up finished with {len(result.errors)} error(s) — run Coverage Check again.", "bad")
-        else:
-            set_status(self.status, "Cleanup complete — run Coverage Check again to verify.", "good")
-        self._show(dedupe_lines(result))
-        self._update_buttons()
-
-    def _dedupe_error(self, run_id, exc):
-        if run_id == self._run_id:
-            self._coverage_report = None
-        self._finish_error(run_id, "Clean-up", exc)
-
     # ------------------------------------------------------------------- save
     def _save(self, fmt):
         if not self._report:
@@ -587,7 +470,7 @@ class AuditPage(QWidget):
     def _profile_changed(self, _profile):
         if self._running:
             return
-        # Results belong to the previous site; clean-up must never act on them.
+        # Results belong to the previous site; clear them.
         self._report = None
         self._coverage_report = None
         self.results.clear()

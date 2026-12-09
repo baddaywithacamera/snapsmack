@@ -37,7 +37,6 @@ from audit_engine import AuditEngine, AuditReport
 from backup_engine import BackupEngine
 from cloud_sync_engine import CloudSyncEngine
 from coverage_engine import (CoverageEngine, CoverageReport,
-                             DedupeEngine, DedupeResult,
                              COVERED, OVER_BACKED, NEVER_BACKED)
 from restore_engine import RestoreEngine
 from report_writer import write_txt, write_html
@@ -2168,7 +2167,7 @@ class BackupManagerTab(tk.Frame):
         self._status.pack(side="left")
 
         self._del_btn = tk.Button(
-            foot, text="🗑  Delete selected", bg=BG_CARD, fg=FG_DIM,
+            foot, text="⚑  Mark for deletion", bg=BG_CARD, fg=FG_DIM,
             relief="flat", font=FONT_HEAD, padx=12, pady=6, cursor="hand2",
             state="disabled", command=self._on_delete,
         )
@@ -2536,22 +2535,44 @@ class BackupManagerTab(tk.Frame):
         sel = self._selected_backups()
         if not sel:
             return
-        cloud = self._current_cloud()
-        if not cloud:
-            messagebox.showerror(
-                "No cloud", "No cloud source available to delete from.")
+        # SS-1758 (Sean, room 11723 / 14521): SUYB never deletes a backup. It
+        # only MARKS one; DRIVE BY deletes marked backups, at the machine, with
+        # a fresh authenticator code.
+        try:
+            import snap_backup_marks
+        except Exception:  # noqa: BLE001
+            messagebox.showerror("Marking is unavailable",
+                                 "SUYB could not load its marking module, so nothing was marked.")
             return
-
-        total = sum(b.get("size_bytes", 0) for b in sel)
         names = "\n".join("  • " + b.get("name", "") for b in sel[:15])
         if len(sel) > 15:
             names += f"\n  … and {len(sel) - 15} more"
-        messagebox.showinfo(
-            "Write-only in the cloud",
-            "SUYB is write-only in the cloud and does not delete cloud backups.\n"
-            "Use DRIVE BY to inspect and prune cloud backups.",
-        )
-        return
+        if not messagebox.askyesno(
+                "Mark for deletion",
+                f"Mark {len(sel)} backup(s) for deletion?\n\n{names}\n\n"
+                "SUYB never deletes a backup. Marking only records that you want these gone. "
+                "To delete them, open DRIVE BY on this computer and confirm with your "
+                "authenticator code. Until then they stay exactly as they are."):
+            return
+        src = self._selected_source()
+        profile = self._app.current_profile() or {}
+        if src.get("kind") == "b2":
+            provider = "b2"
+        else:
+            provider = (profile.get("cloud_provider")
+                        or self._app.global_cloud_config().get("cloud_provider") or "google_drive")
+        marked = 0
+        for b in sel:
+            try:
+                snap_backup_marks.add_mark(provider, b.get("id", ""), b.get("name", ""),
+                                           int(b.get("size_bytes", 0) or 0),
+                                           str(profile.get("name", "") or ""))
+                marked += 1
+            except Exception:  # noqa: BLE001
+                pass
+        self._status.configure(
+            text=f"Marked {marked} backup(s) for deletion. Nothing was deleted: "
+                 "DRIVE BY deletes marked backups after your authenticator code.")
 
 
 # ---------------------------------------------------------------------------
@@ -2584,13 +2605,8 @@ class AuditTab(tk.Frame):
         )
         self._cov_btn.pack(side="left", padx=(8, 0))
 
-        self._dedup_btn = tk.Button(
-            ctrl, text="✂  CLEAN UP DUPES",
-            bg=BG_CARD, fg=FG_DIM, font=FONT_HEAD, relief="flat",
-            padx=16, pady=6, cursor="hand2", command=self._run_dedupe,
-            state="disabled",
-        )
-        self._dedup_btn.pack(side="left", padx=(8, 0))
+        # No CLEAN UP DUPES: Sean, 7 Dec 2026 (SS-1758 gap 3), old backups
+        # are never rewritten. Both checks on this tab only read.
 
         tk.Button(ctrl, text="Save .txt", bg=BG_CARD, fg=FG_MAIN,
                   relief="flat", font=FONT_BODY, padx=10, pady=6,
@@ -2722,11 +2738,6 @@ class AuditTab(tk.Frame):
         self._cov_btn.configure(state="normal")
         self._prog_bar.set(1.0)
         self._status_lbl.configure(text="Coverage check complete.", fg=FG_OK)
-        # Enable dedupe button only when there's something to clean
-        if report.count(OVER_BACKED) > 0:
-            self._dedup_btn.configure(state="normal", fg=FG_WARN)
-        else:
-            self._dedup_btn.configure(state="disabled", fg=FG_DIM)
         self._render_coverage_report(report)
 
     def _render_coverage_report(self, report: CoverageReport) -> None:
@@ -2780,106 +2791,6 @@ class AuditTab(tk.Frame):
         if not nb_entries and not ob_entries:
             line("\n  ✓  All manifest files are covered exactly once.", "ok")
 
-        t.configure(state="disabled")
-
-    # ------------------------------------------------------------------
-    # Deduplification
-    # ------------------------------------------------------------------
-
-    def _run_dedupe(self):
-        if not self._coverage_report or self._coverage_report.count(OVER_BACKED) == 0:
-            messagebox.showinfo("Nothing to do", "Run a coverage check first.")
-            return
-
-        n_files = self._coverage_report.count(OVER_BACKED)
-        # Count how many ZIPs will be rewritten
-        from collections import Counter
-        affected_zips: set = set()
-        for e in self._coverage_report.by_status(OVER_BACKED):
-            for z in sorted(e.zip_names)[:-1]:   # all but the newest
-                affected_zips.add(z)
-
-        confirmed = messagebox.askyesno(
-            "Clean up duplicate backup entries?",
-            f"Found {n_files} file(s) stored in more than one ZIP.\n\n"
-            f"This will rewrite {len(affected_zips)} ZIP(s), removing "
-            f"the extra copies and keeping each file only in its newest ZIP.\n\n"
-            f"The ZIPs are rewritten in-place — this cannot be undone.\n\n"
-            "Proceed?",
-        )
-        if not confirmed:
-            return
-
-        self._run_btn.configure(state="disabled")
-        self._cov_btn.configure(state="disabled")
-        self._dedup_btn.configure(state="disabled")
-        self._prog_bar.reset()
-        self._clear_results()
-
-        engine = DedupeEngine(
-            report      = self._coverage_report,
-            on_progress = lambda s, m, p: self._app.queue_msg(("dedupe_progress", m, p)),
-            on_log      = lambda m: self._app.queue_msg(("dedupe_log", m)),
-        )
-        t = threading.Thread(
-            target=lambda: self._app.queue_msg(("dedupe_done", engine.run())),
-            daemon=True,
-        )
-        t.start()
-
-    def on_dedupe_progress(self, msg: str, pct: float) -> None:
-        self._prog_bar.set(pct)
-        self._status_lbl.configure(text=msg, fg=FG_WARN if pct < 1.0 else FG_OK)
-
-    def on_dedupe_done(self, result: DedupeResult) -> None:
-        self._run_btn.configure(state="normal")
-        self._cov_btn.configure(state="normal")
-        # Dedupe button stays disabled — coverage data is now stale
-        self._dedup_btn.configure(state="disabled", fg=FG_DIM)
-        self._coverage_report = None   # force re-scan before next dedupe
-        self._prog_bar.set(1.0)
-        self._status_lbl.configure(text="Cleanup complete — run Coverage Check again to verify.", fg=FG_OK)
-        self._render_dedupe_result(result)
-
-    def _render_dedupe_result(self, result: DedupeResult) -> None:
-        self._clear_results()
-        t = self._results
-        t.configure(state="normal")
-
-        def line(text, tag=""):
-            t.insert("end", text + "\n", tag)
-
-        line("CLEANUP REPORT", "heading")
-        line(f"{result.backup_dir}  ·  {result.run_date}", "dim")
-        line("")
-
-        if not result.zips_modified:
-            line("  Nothing was changed.", "dim")
-            t.configure(state="disabled")
-            return
-
-        saved_kb = result.total_saved // 1024
-        line(f"  Removed {result.total_removed} duplicate entries "
-             f"across {len(result.zips_modified)} ZIP(s).", "ok")
-        line(f"  Approximate space recovered: {saved_kb:,} KB", "ok")
-        line("")
-
-        for zr in result.zips_modified:
-            if zr.ok:
-                line(f"  ✓  {zr.zip_name}", "ok")
-                line(f"       {zr.entries_before} entries → {zr.entries_after}  "
-                     f"(removed {zr.entries_removed},  saved {zr.bytes_saved // 1024:,} KB)", "dim")
-            else:
-                line(f"  ✗  {zr.zip_name}", "err")
-                line(f"       {zr.error}", "err")
-
-        if result.errors:
-            line(f"\n── ERRORS ({len(result.errors)}) ──", "heading")
-            for err in result.errors:
-                line(f"  {err}", "err")
-
-        line("")
-        line("  Run Coverage Check again to confirm all files are now covered exactly once.", "dim")
         t.configure(state="disabled")
 
     def _find_latest_kit(self, backup_dir: str, blog_name: str) -> Optional[str]:
@@ -3002,7 +2913,7 @@ class SlapHappyTab(tk.Frame):
         wrap.pack(fill="both", expand=True, padx=24, pady=20)
         tk.Label(wrap, text="SLAP HAPPY", bg=BG_DEEP, fg=ACCENT,
                  font=("Segoe UI Black", 21, "bold")).pack(anchor="w")
-        tk.Label(wrap, text="Back up SNAP SLAPPER's brain, photographs, and editable work.",
+        tk.Label(wrap, text="Back up SNAP SLAPPER's settings, catalog and edit recipes. Photos and .slapper projects are never included: your originals are yours to back up.",
                  bg=BG_DEEP, fg=FG_MAIN, font=FONT_HEAD).pack(anchor="w", pady=(2, 18))
         paths = tk.Frame(wrap, bg=BG_MID, padx=16, pady=14,
                          highlightbackground=BORDER, highlightthickness=1)
@@ -3020,13 +2931,19 @@ class SlapHappyTab(tk.Frame):
         self._parts = {}
         labels = [("suyb_settings", "SUYB settings"),
                   ("settings", "SLAPPER settings"), ("catalog", "Catalog + cache"),
-                  ("photos", "Photographs"), ("projects", "Editable projects")]
+                  ("recipes", "Edit recipes")]
         for column, (key, label) in enumerate(labels):
             var = tk.BooleanVar(value=True)
             self._parts[key] = var
+            var.trace_add("write", lambda *_: self._update_estimate())
             tk.Checkbutton(controls, text=label, variable=var, bg=BG_MID, fg=FG_MAIN,
                            selectcolor=BG_INPUT, activebackground=BG_MID,
                            font=FONT_BODY).grid(row=1, column=column, sticky="w", padx=(0, 18), pady=(8, 12))
+        # PM 14553: before each run, show the total it will back up.
+        self._estimate_var = tk.StringVar(value="")
+        self._contract = None
+        tk.Label(controls, textvariable=self._estimate_var, bg=BG_MID, fg=FG_DIM,
+                 font=FONT_SMALL).grid(row=4, column=0, columnspan=4, sticky="w", pady=(10, 0))
         self._mode = tk.StringVar(value="incremental")
         tk.Label(controls, text="Backup type", bg=BG_MID, fg=FG_DIM,
                  font=FONT_BODY).grid(row=2, column=0, sticky="w")
@@ -3068,10 +2985,12 @@ class SlapHappyTab(tk.Frame):
         roots = contract["image_roots"]
         saved = contract.get("saved_roots", [])
         self._paths_var.set(f"Settings: {contract['config_dir']}\nCatalog: {contract['catalog_dir']}\n"
-                            f"Original locations: {len(roots)} chosen by photographer" +
+                            f"Recipe search locations: {len(roots)} chosen by photographer (only .slaprecipe files are taken)" +
                             ("\n" + "\n".join(f"  • {path}" for path in roots) if roots else "") +
-                            f"\nSaved image/project locations: {len(saved)} chosen by photographer" +
+                            f"\nMore recipe search locations: {len(saved)} chosen by photographer" +
                             ("\n" + "\n".join(f"  • {path}" for path in saved) if saved else ""))
+        self._contract = contract
+        self._update_estimate()
         self._destinations = {"Local folder": None}
         for name in profile_manager.list_profiles():
             profile = profile_manager.load_profile(name)
@@ -3089,6 +3008,19 @@ class SlapHappyTab(tk.Frame):
         self._destination_box.configure(values=values)
         if self._destination.get() not in self._destinations:
             self._destination.set(values[0])
+
+    def _update_estimate(self):
+        if getattr(self, "_contract", None) is None:
+            return
+        chosen = [key for key, var in self._parts.items() if var.get()]
+        if not chosen:
+            self._estimate_var.set("Nothing ticked: this backup would hold nothing.")
+            return
+        found = slap_happy.estimate(self._contract, chosen)
+        self._estimate_var.set(
+            f"This backup will hold {found['files']} file(s), "
+            f"{slap_happy.human_size(found['bytes'])}. "
+            "Photos and projects are never included.")
 
     def _browse(self):
         folder = _dlg_dir(self, title="Choose SLAP HAPPY staging folder")
@@ -4718,7 +4650,7 @@ The line under the table always shows how many backups are on screen and their t
 
 Restore selected: pick ONE backup and press ⤓ Restore selected (or double-click it). For a Google Drive / Box backup this jumps to the Restore tab with that backup already chosen; just press START RESTORE there. For a Backblaze backup it first downloads the ZIP to your computer (you choose where) and then loads it into the Restore tab as a local file — because the Restore tab restores from Google Drive/Box or a local ZIP, not directly from Backblaze. Restoring never deletes anything — it uploads files back to your server.
 
-Delete selected: disabled under SUYB's write-only cloud policy. SUYB does not delete cloud backups; use DRIVE BY to inspect and prune cloud backups.
+Mark for deletion: SUYB never deletes a backup. Tick the backups you want gone and press Mark for deletion; SUYB only records that you want them deleted. To actually delete them, open DRIVE BY on this computer: it offers only the backups you marked, and each delete needs your authenticator code. Deleted backups go to Drive Trash or are hidden in Backblaze first, so they can still be recovered for a while.
 """),
     ("Audit tab", """
 Audit performs a three-way comparison between:
@@ -5027,9 +4959,13 @@ class CloudSyncTab(tk.Frame):
     # ------------------------------------------------------------------
 
     def _build(self):
+        # Sean, room 11751 / 14521: Cloud Sync mirrors SNAPSMACK backups only.
+        tk.Label(self, text="Cloud Sync makes a second copy of your SNAPSMACK backups in another cloud. It copies backups only, never photos or other files.",
+                 bg=BG_DEEP, fg=FG_DIM, font=FONT_BODY, anchor="w", justify="left",
+                 wraplength=900).pack(fill="x", padx=16, pady=(16, 0))
         # ── Job selector row ────────────────────────────────────────────
         sel_row = tk.Frame(self, bg=BG_MID, padx=16, pady=10)
-        sel_row.pack(fill="x", padx=16, pady=(16, 4))
+        sel_row.pack(fill="x", padx=16, pady=(8, 4))
 
         tk.Label(sel_row, text="Sync Job:", bg=BG_MID, fg=FG_DIM,
                  font=FONT_BODY).pack(side="left")
@@ -6656,12 +6592,6 @@ class App(tk.Tk):
                 elif kind == "coverage_done":
                     self._tab_audit.on_coverage_done(msg[1])
 
-                elif kind == "dedupe_progress":
-                    self._tab_audit.on_dedupe_progress(msg[1], msg[2])
-                elif kind == "dedupe_log":
-                    pass   # Dedupe log goes to results pane via on_dedupe_done
-                elif kind == "dedupe_done":
-                    self._tab_audit.on_dedupe_done(msg[1])
 
                 elif kind == "sync_progress":
                     self._tab_cloud_sync.on_progress(msg[1])
