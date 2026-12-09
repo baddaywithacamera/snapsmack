@@ -1,0 +1,46 @@
+SS-1876 anonymous-response test on release commit 2d7bd215ade5320fbece40dfb2306ff814edcb4c (Open SNAPSMACK 0.7.1034D)
+Run 2026-12-09T16:18:49Z by Claude Code; php 8.5.3, MariaDB 11.4.14 fixture
+
+SS-1876: the private login address is never told to an anonymous visitor
+  real MariaDB, real php -S, whole responses searched
+
+  PASS  control: the database holds the chosen private address
+  PASS  control: the site was copied to a scratch web root
+  PASS  an admin page with no session (/smack-admin.php) does not contain the address
+  PASS  an admin page with no session (/smack-admin.php) answers without a PHP error
+  PASS  another admin page with no session (/smack-dashboard.php) does not contain the address
+  PASS  another admin page with no session (/smack-dashboard.php) answers without a PHP error
+  PASS  the settings page with no session (/smack-settings.php) does not contain the address
+  PASS  the settings page with no session (/smack-settings.php) answers without a PHP error
+  PASS  the login-address page itself with no session (/smack-login-address.php) does not contain the address
+  PASS  the login-address page itself with no session (/smack-login-address.php) answers without a PHP error
+  PASS  logout through the admin gate with no session (/smack-admin.php?logout=1) does not contain the address
+  PASS  logout through the admin gate with no session (/smack-admin.php?logout=1) answers without a PHP error
+  PASS  logout.php with no session (/logout.php) does not contain the address
+  PASS  logout.php with no session (/logout.php) answers without a PHP error
+  PASS  the 2FA page with no pending login (/smack-2fa-verify.php) does not contain the address
+  PASS  the 2FA page with no pending login (/smack-2fa-verify.php) answers without a PHP error
+  PASS  the password-reset page (/password-reset.php) does not contain the address
+  PASS  the password-reset page (/password-reset.php) answers without a PHP error
+  PASS  a failed SSO (/sso.php?token=not-a-real-token) does not contain the address
+  PASS  a failed SSO (/sso.php?token=not-a-real-token) answers without a PHP error
+  PASS  the app doorway with no session (/app) does not contain the address
+  PASS  the app doorway with no session (/app) answers without a PHP error
+  PASS  the OAuth consent page with no session (/oauth/authorize?client_id=x&response_type=code&redirect_uri=x) does not contain the address
+  PASS  the OAuth consent page with no session (/oauth/authorize?client_id=x&response_type=code&redirect_uri=x) answers without a PHP error
+  PASS  the old shared login address (/snap-in) does not contain the address
+  PASS  the old shared login address (/snap-in) answers without a PHP error
+  PASS  the old login file (/snap-in.php) does not contain the address
+  PASS  the old login file (/snap-in.php) answers without a PHP error
+  PASS  the break-glass page (/break-glass.php) does not contain the address
+  PASS  the break-glass page (/break-glass.php) answers without a PHP error
+  PASS  an ordinary missing page (/no-such-page-ss1876) does not contain the address
+  PASS  an ordinary missing page (/no-such-page-ss1876) answers without a PHP error
+  PASS  an admin XHR with no session gets 401 and no address
+  PASS  an admin page with no session answers as a missing page (404), not a redirect
+  PASS  the 2FA page with no pending login answers as a missing page (404)
+  PASS  the app doorway says to sign in first (401), without naming the address
+  PASS  control: the chosen private address serves the login page
+
+PASS (37 checks)
+exit=0
