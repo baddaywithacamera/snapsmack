@@ -3,10 +3,10 @@
  *
  * SNAPSMACK_EOF_HEADER
  * An output with a JSON line list in data-ss-next-item-on-load can use the
- * same random selection on load. Its initial HTML is its no-script fallback.
+ * shuffled list on load. Its initial HTML is its no-script fallback.
  *
  * Each click of a button shows the next line of a list in a box, looping in
- * order. Nothing else: no request, no storage, no HTML.
+ * order. Button lists make no requests and use no storage or HTML rendering.
  *
  * A skin asks for it by handle (require_scripts: "smack-next-item") and
  * writes three things in its own markup, joined by one shared name:
@@ -52,8 +52,66 @@
         return lines;
     }
 
-    function startingPosition(lines, random) {
-        return random ? Math.floor(Math.random() * lines.length) : 0;
+    function randomPosition(length) {
+        return Math.floor(Math.random() * length);
+    }
+
+    var rotationKey = 'snapsmack-ca:tagline-rotation';
+    var lastOnLoad;
+
+    function nextOnLoad(lines) {
+        var listId = JSON.stringify(lines);
+        var state;
+        try {
+            state = JSON.parse(window.localStorage.getItem(rotationKey));
+        } catch (_) {
+            // Disabled or invalid storage leaves the page free to rotate.
+        }
+        var fallbackLast;
+        try {
+            fallbackLast = window.sessionStorage.getItem(rotationKey);
+        } catch (_) {
+            fallbackLast = lastOnLoad;
+        }
+        var last = fallbackLast || (state && state.last);
+
+        var bag = !fallbackLast && state && state.listId === listId ? state.bag : null;
+        if (!Array.isArray(bag) || new Set(bag).size !== bag.length ||
+            !bag.every(function (line) { return lines.includes(line) && line !== last; })) {
+            bag = [];
+        }
+        if (bag.length === 0) {
+            bag = lines.slice();
+            for (var i = bag.length - 1; i > 0; i--) {
+                var j = randomPosition(i + 1);
+                var swap = bag[i];
+                bag[i] = bag[j];
+                bag[j] = swap;
+            }
+            if (bag.length > 1 && bag[0] === last) {
+                var next = 1 + randomPosition(bag.length - 1);
+                bag[0] = bag[next];
+                bag[next] = last;
+            }
+        }
+
+        var line = bag.shift();
+        lastOnLoad = line;
+        try {
+            window.localStorage.setItem(rotationKey, JSON.stringify({listId: listId, bag: bag, last: line}));
+            try {
+                window.sessionStorage.removeItem(rotationKey);
+            } catch (_) {
+                // The saved bag is sufficient.
+            }
+        } catch (_) {
+            try {
+                window.sessionStorage.setItem(rotationKey, line);
+            } catch (_) {
+                // Keep the last choice in memory if neither storage API is available.
+            }
+        }
+        return line;
     }
 
     var advanceByName = Object.create(null);
@@ -64,7 +122,7 @@
         var box = byName('data-ss-next-item-out', name)[0];
         if (!box || lines.length === 0) return;
 
-        var position = startingPosition(lines, list.getAttribute('data-ss-next-item-random') !== null);
+        var position = list.getAttribute('data-ss-next-item-random') !== null ? randomPosition(lines.length) : 0;
         function advance() {
             box.textContent = lines[position];
             box.hidden = false;
@@ -92,9 +150,13 @@
             } catch (_) {
                 continue;
             }
-            if (!Array.isArray(lines) || lines.length === 0) continue;
-            var line = lines[startingPosition(lines, true)];
-            if (typeof line === 'string' && line !== box.textContent) box.textContent = line;
+            if (!Array.isArray(lines)) continue;
+            lines = Array.from(new Set(lines.filter(function (line) {
+                return typeof line === 'string' && line.trim() !== '';
+            })));
+            if (lines.length === 0) continue;
+            var line = nextOnLoad(lines);
+            if (line !== box.textContent) box.textContent = line;
         }
 
         var buttons = document.querySelectorAll('[data-ss-next-item]');
