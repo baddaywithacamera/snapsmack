@@ -11,6 +11,14 @@
 # SnapSmack Changelog
 ## Unreleased
 
+## 0.7.1033D — opened
+
+- Bring the canonical schema and release schema audit into agreement. (SS-1866)
+- Bring Smack Central Update and both packagers into line with the skin version series.
+- Prepare author photos and feed dates for STANLEY 2024 and restore its desktop layout. (SS-1869)
+- Move 62 Release Packager style attributes into shared Smack Central CSS.
+- Remove the one-off Preview The Artist action from PROX VOX. (SS-1868)
+
 ## 0.7.1032D — opened
 
 - Align API Keys form fields and use the standard device action buttons. (SS-1860)
