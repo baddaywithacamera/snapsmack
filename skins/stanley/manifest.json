@@ -110,6 +110,16 @@
             "accept": "image",
             "help": "Choose the author photo on Other Side posts. Leave blank to use the STANLEY 2024 Hero Image."
         },
+        "stanley_2024_title_font": {
+            "section": "THE OTHER SIDE",
+            "type": "select",
+            "label": "STANLEY 2024 Heading Font",
+            "default": "Oswald",
+            "no_size_slider": true,
+            "options": {
+                "Oswald": "Oswald"
+            }
+        },
         "header_image": {
             "section": "HEADER",
             "type": "image",
