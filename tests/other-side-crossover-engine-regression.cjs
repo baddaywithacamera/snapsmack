@@ -140,6 +140,7 @@ function boot(opts) {
         clearTimeout: (id) => { const t = timers.find((x) => x.id === id); if (t) t.cancelled = true; },
         SnapFavicon: { swap: () => { favicon.swaps++; return () => { favicon.restores++; }; } },
     };
+    if (o.consent !== undefined) win.snapConsent = { ok: () => o.consent === true };
     const sandbox = { document: doc, window: win, URL, Set, Map, Promise, Object, Array, Math, String,
         Event: class { constructor(type) { this.type = type; } }, Date: { now: () => now },
         fetch: (url) => { fetches.push(String(url)); return o.fetchFails ? Promise.reject(new Error('down'))
@@ -290,13 +291,22 @@ function boot(opts) {
     const memoryStore = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null),
         setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), has: (k) => m.has(k), raw: m }; };
     const store = memoryStore();
-    const first = boot({ storage: store, refs: [el('p1.t', 'Title one')], fetchResult: { 'p1.t': { text: 'Other one' } } });
+    const first = boot({ consent: true, storage: store, refs: [el('p1.t', 'Title one')], fetchResult: { 'p1.t': { text: 'Other one' } } });
     await first.type('FAUXLIVIA');
     await first.advance(2000);
     ok(store.getItem('snapsmack_crossover') === 'other' && /snapsmack_crossover=other/.test(first.doc.cookie)
         && /max-age=31536000/.test(first.doc.cookie) && /path=\//.test(first.doc.cookie),
-        'FAUXLIVIA remembers the crossing in localStorage and a site-wide cookie');
-    const next = boot({ storage: store, refs: [el('p2.t', 'Title two')], fetchResult: { 'p2.t': { text: 'Other two' } } });
+        'FAUXLIVIA remembers the crossing in localStorage and a site-wide cookie (preferences allowed)');
+    for (const [consent, why] of [[false, 'preferences declined'], [undefined, 'no consent engine on the page']]) {
+        const noStore = memoryStore();
+        const nc = boot({ consent, storage: noStore, refs: [el('p9.t', 'x')] });
+        await nc.type('FAUXLIVIA');
+        await nc.advance(2000);
+        ok(nc.body.classList.contains('stanley-other-side-active') && !noStore.has('snapsmack_crossover')
+            && !/snapsmack_crossover=other/.test(nc.doc.cookie),
+            'FAUXLIVIA still crosses but remembers nothing when ' + why);
+    }
+    const next = boot({ consent: true, storage: store, refs: [el('p2.t', 'Title two')], fetchResult: { 'p2.t': { text: 'Other two' } } });
     ok(next.body.classList.contains('stanley-other-side-active'), 'the next page is on the other side as soon as it loads');
     ok(next.fetches.length === 1, 'the next page fetches its own alternates at once');
     await next.advance(0);
