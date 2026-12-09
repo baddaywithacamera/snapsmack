@@ -472,9 +472,9 @@ function sc_audit_schema_completeness(string $schema_sql, string $zip_path): arr
         $schema_tables[strtolower($t)] = true;
     }
 
-    // Scan PHP files in zip for SQL table references
+    // Scan PHP string literals and interpolated string segments for SQL.
     $table_ref_pattern =
-        '/\b(?:FROM|JOIN|INTO|UPDATE|ALTER\s+TABLE|TRUNCATE(?:\s+TABLE)?|' .
+        '/\b(?:DELETE\s+FROM|FROM|JOIN|INTO|UPDATE|ALTER\s+TABLE|TRUNCATE(?:\s+TABLE)?|' .
         'CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?|DROP\s+TABLE(?:\s+IF\s+EXISTS)?)\s+[`"]?(snap_[a-z_]+)[`"]?/i';
 
     $refs    = [];
@@ -495,18 +495,24 @@ function sc_audit_schema_completeness(string $schema_sql, string $zip_path): arr
             $src = $reader->getFromIndex($i);
             if ($src === false) continue;
 
-            preg_match_all($table_ref_pattern, $src, $m);
-            foreach ($m[1] as $t) {
-                $refs[strtolower($t)] = true;
+            foreach (token_get_all($src) as $token) {
+                if (!is_array($token) || !in_array($token[0], [T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE], true)) {
+                    continue;
+                }
+                preg_match_all($table_ref_pattern, $token[1], $m);
+                foreach ($m[1] as $t) {
+                    $refs[strtolower($t)] = true;
+                }
             }
         }
         $reader->close();
     }
 
-    // Find gaps
+    // The directory hub provisions these in directory-api.php and cron-directory-feeds.php.
+    $directory_role_tables = ['snap_directory_listings', 'snap_directory_feed_items'];
     $missing = [];
     foreach (array_keys($refs) as $table) {
-        if (!isset($schema_tables[$table])) {
+        if (!isset($schema_tables[$table]) && !in_array($table, $directory_role_tables, true)) {
             $missing[] = $table;
         }
     }

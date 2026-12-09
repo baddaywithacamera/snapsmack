@@ -3000,6 +3000,11 @@
         "predicates": 8,
         "thresholds": []
     },
+    "release-schema-completeness-regression.php": {
+        "assertions": 5,
+        "predicates": 3,
+        "thresholds": []
+    },
     "release-ships-no-screenshots-regression.php": {
         "assertions": 45,
         "predicates": 22,
