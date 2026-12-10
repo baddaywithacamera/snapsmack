@@ -395,3 +395,91 @@ def test_a_saved_model_choice_survives_the_new_default(monkeypatch):
     heal.close()
     app.processEvents()
 
+
+
+def _genfill_dialog(monkeypatch, settings):
+    import pytest
+
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    widgets = pytest.importorskip("PySide6.QtWidgets")
+    shared = HUB.parent / "_shared"
+    monkeypatch.syspath_prepend(str(shared))
+    from slapper_qt import ai_heal_dialog
+
+    app = widgets.QApplication.instance() or widgets.QApplication()
+
+    class Host(widgets.QWidget):
+        def render_preview_image(self, _size):
+            return Image.new("RGB", (32, 24), "red")
+
+        def render_document_image(self):
+            return Image.new("RGB", (32, 24), "red")
+
+    monkeypatch.setattr(ai_heal_dialog.snap_creds, "get", lambda k, d="": settings.get(k, d))
+    monkeypatch.setattr(ai_heal_dialog.snap_creds, "set", settings.__setitem__)
+    monkeypatch.setattr(ai_heal_dialog.local_fill, "installed", lambda: True)
+    dialog = ai_heal_dialog.AIHealDialog(Host(), operation="fill")
+    dialog.provider.setCurrentIndex(dialog.provider.findData("gemini"))
+    dialog.canvas.fill(True)
+    return app, ai_heal_dialog, dialog
+
+
+def test_generative_fill_refuses_an_empty_genfill_key_and_never_borrows_the_other_key(monkeypatch):
+    """Sean, 9 Dec (room 15658): a separate key for generative fill, no silent fallback."""
+    settings = {"gemini_api_key": "OTHER-FEATURES-KEY"}
+    app, ai_heal_dialog, dialog = _genfill_dialog(monkeypatch, settings)
+    told, asked = [], []
+    monkeypatch.setattr(ai_heal_dialog.QMessageBox, "information",
+                        lambda _p, title, _text: told.append(title))
+    monkeypatch.setattr(ai_heal_dialog, "confirm_send", lambda *a, **k: asked.append(a) or False)
+
+    assert dialog.genfill_key.isVisibleTo(dialog)
+    assert dialog.genfill_key.text() == ""
+    dialog._start()
+    assert told == ["Generative fill key needed"]
+    assert asked == []            # nothing was offered for sending
+    assert "gemini_genfill_api_key" not in settings
+    dialog.close()
+    app.processEvents()
+
+
+def test_generative_fill_sends_only_the_genfill_key(monkeypatch):
+    settings = {"gemini_api_key": "OTHER-FEATURES-KEY"}
+    app, ai_heal_dialog, dialog = _genfill_dialog(monkeypatch, settings)
+    monkeypatch.setattr(ai_heal_dialog, "confirm_send", lambda *a, **k: True)
+    warned = []
+    monkeypatch.setattr(ai_heal_dialog.QMessageBox, "warning",
+                        lambda _p, title, _text: warned.append(title))
+    sent = []
+
+    def fake_heal_tile(tile, mask, prompt, key, **kwargs):
+        sent.append(key)
+        raise RuntimeError("stop after the key is seen")
+
+    monkeypatch.setattr(ai_heal_dialog.gemini_image_edit, "heal_tile", fake_heal_tile)
+
+    class NowThread:
+        def __init__(self, target=None, daemon=None, **_):
+            self.target = target
+
+        def start(self):
+            self.target()
+
+    monkeypatch.setattr(ai_heal_dialog.threading, "Thread", NowThread)
+    dialog.genfill_key.setText("  PREPAID-NANO-BANANA-KEY  ")
+    dialog._start()
+    app.processEvents()
+    assert sent == ["PREPAID-NANO-BANANA-KEY"]
+    assert warned == ["Generative Fill could not finish"]   # the stub's stop, reported
+    assert settings["gemini_genfill_api_key"] == "PREPAID-NANO-BANANA-KEY"
+    assert settings["gemini_api_key"] == "OTHER-FEATURES-KEY"
+    dialog.close()
+    app.processEvents()
+
+
+def test_local_fill_hides_the_genfill_key(monkeypatch):
+    app, _module, dialog = _genfill_dialog(monkeypatch, {})
+    dialog.provider.setCurrentIndex(dialog.provider.findData("local"))
+    assert dialog.model_controls.isHidden() and not dialog.genfill_key.isVisibleTo(dialog)
+    dialog.close()
+    app.processEvents()
