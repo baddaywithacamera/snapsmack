@@ -278,6 +278,17 @@ function snapsmack_login_fleet_overdue(array $settings, ?int $now = null): bool
     return $due > 0 && ($now ?? time()) >= $due;
 }
 
+/** Whole days left (1..7) before fleet_login_due_at when within 7 days, or null. */
+function snapsmack_login_fleet_warning_days(array $settings, ?int $now = null): ?int
+{
+    if (!snapsmack_login_fleet_enabled($settings)) return null;
+    $due = snapsmack_login_fleet_due_at($settings);
+    if ($due <= 0) return null;
+    $remaining = $due - ($now ?? time());
+    if ($remaining <= 0 || $remaining > 7 * 86400) return null;
+    return (int)ceil($remaining / 86400);
+}
+
 /** Read the last 12 SHA-256 hashes of fleet addresses from settings. */
 function snapsmack_login_fleet_hashes(array $settings): array
 {
