@@ -491,11 +491,17 @@ body.stanley.stanley-other-side-active .stanley-post-summary .summary-thumb {
     text-align: left;
 }
 
+body.stanley.stanley-other-side-active .stanley-post-summary .summary-thumb:has(> .stanley-thumb-other) > img:not(.stanley-thumb-other) {
+    display: none;
+}
+
 body.stanley.stanley-other-side-active .stanley-post-summary .summary-thumb img {
-    width: 100%;
+    display: block;
+    max-width: 100%;
+    width: auto;
     height: auto;
-    max-height: none;
-    margin: 0;
+    max-height: calc(75vh - 200px);
+    margin: 0 auto;
 }
 
 body.stanley.stanley-other-side-active .stanley-post-summary .summary-title {
@@ -862,10 +868,13 @@ body.stanley.stanley-reality-snap #stanley-page {
     body.stanley.stanley-reality-snap #stanley-page {
         filter: none;
         transform: none;
+        animation: none;
     }
 
-    body.stanley.stanley-reality-tear #stanley-page::before {
+    body.stanley.stanley-reality-tear #stanley-page::before,
+    body.stanley.stanley-reality-tear #stanley-page::after {
         content: none;
+        animation: none;
     }
 }
 
