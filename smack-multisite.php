@@ -2333,7 +2333,7 @@ include 'core/sidebar.php';
                                             <?php echo htmlspecialchars(preg_replace('~^https?://~i', '', $n['site_url'])); ?>
                                         </a>
                                     </td>
-                                    <td class="col-center" id="spoke-ver-<?php echo $n['id']; ?>" class="multisite-s11">
+                                    <td class="col-center multisite-s11" id="spoke-ver-<?php echo $n['id']; ?>">
                                         <?php
                                             $spoke_ver = $n['software_version'] ?? '';
                                             // SS-1145: the age of the reading travels with the version.
