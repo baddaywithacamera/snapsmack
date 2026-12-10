@@ -22,6 +22,7 @@ a = Analysis(
         "logflogger.web_sources",
         "logflogger.web_ui",
         "logflogger.cloudflare",
+        "logflogger.site_lookup",
         "PySide6.QtCore",
         "PySide6.QtGui",
         "PySide6.QtWidgets",

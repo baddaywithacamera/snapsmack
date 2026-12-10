@@ -61,7 +61,7 @@
     "version_file": "take-your-shit-with-you/main.py"
   },
   "log-flogger": {
-    "version": "0.1.3",
+    "version": "0.1.4",
     "version_file": "log-flogger/_version.py"
   }
 }

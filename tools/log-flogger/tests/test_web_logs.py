@@ -285,6 +285,47 @@ def test_web_tab_renders_summary_cards(tmp_path):
     assert tab.form_host.isHidden() is True
     assert tab.setup_toggle.isHidden() is False
     assert tab.raw_toggle.isHidden() is False
+    from PySide6.QtWidgets import QLabel
+    texts = [lbl.text() for lbl in tab.cards_host.findChildren(QLabel)]
+    assert any('VISITS (ESTIMATE)' in t for t in texts)
+    assert any('~12' in t for t in texts)
+    assert any('MACHINES, NOT PEOPLE' in t for t in texts)
+
+
+def test_site_lookup_discovers_container_and_handles_missing(tmp_path, monkeypatch):
+    from logflogger import site_lookup
+
+    monkeypatch.setenv('APPDATA', str(tmp_path))
+
+    class FakeBroker:
+        def inventory(self):
+            return [
+                {'vmid': 101, 'name': 'ct-other', 'status': 'running'},
+                {'vmid': 102, 'name': 'ct-web', 'status': 'running'},
+            ]
+
+        def listdir(self, path, vmid=None):
+            if path == '/etc/apache2/sites-enabled':
+                return ['000-default.conf']
+            return []
+
+        def read_file(self, path, vmid=None):
+            if vmid == 102:
+                return b'<VirtualHost *:80>\nServerName snapsmack.ca\nServerAlias www.snapsmack.ca\n</VirtualHost>\n'
+            return b'<VirtualHost *:80>\nServerName example.org\n</VirtualHost>\n'
+
+    vmid, msg = site_lookup.discover_container_for_domain(
+        'snapsmack.ca', str(tmp_path), 'pve.local', broker=FakeBroker()
+    )
+    assert vmid == 102
+    assert '102' in msg
+    assert site_lookup.load_container_cache()['domains']['snapsmack.ca'] == 102
+
+    miss_vmid, miss_msg = site_lookup.discover_container_for_domain(
+        'shared.example.com', str(tmp_path), 'pve.local', broker=FakeBroker()
+    )
+    assert miss_vmid is None
+    assert 'No container on the Proxmox host serves shared.example.com' in miss_msg
 
 
 # ===== SNAPSMACK EOF =====
