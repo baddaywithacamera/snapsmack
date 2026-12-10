@@ -340,11 +340,11 @@ include 'core/sidebar.php';
                             </span>
                             <?php echo htmlspecialchars($sat_name); ?>
                             <?php if ($r['ok']): ?>
-                                <span style="color:var(--text-muted,#666); font-size:0.8rem;">
+                                <span class="multisite-blogroll-s01">
                                     — <?php echo (int)$r['inserted']; ?> entries in "<?php echo htmlspecialchars($r['category']); ?>"
                                 </span>
                             <?php else: ?>
-                                <span style="color:var(--danger, #f44336); font-size:0.8rem;"> — <?php echo htmlspecialchars($r['error']); ?></span>
+                                <span class="multisite-blogroll-s02"> — <?php echo htmlspecialchars($r['error']); ?></span>
                             <?php endif; ?>
                         </div>
                     <?php endforeach; ?>
@@ -355,15 +355,15 @@ include 'core/sidebar.php';
         <!-- PUSH FORM -->
         <div class="box">
             <h3>PUSH HUB BLOGROLL TO SPOKES</h3>
-            <p style="color:var(--text-muted,#888); font-size:0.9rem; margin-bottom:20px;">
+            <p class="multisite-blogroll-s03">
                 Sends all <?php echo count($hub_blogroll); ?> entries from the hub's blogroll to the selected spokes.
                 On each spoke, entries are placed in a dedicated "Hub:" category and replace any previously
                 synced entries from this hub. Spokes' own existing blogroll entries are untouched.
             </p>
 
             <form method="POST">
-                <div style="margin-bottom:15px;">
-                    <div style="font-size:0.75rem; color:var(--text-muted,#888); letter-spacing:1px; margin-bottom:10px;">TARGET SPOKES</div>
+                <div class="multisite-blogroll-s04">
+                    <div class="multisite-blogroll-s05">TARGET SPOKES</div>
                     <div style="display:flex; flex-wrap:wrap; gap:8px;">
                         <?php foreach ($spokes as $spoke): ?>
                             <label style="display:flex; align-items:center; gap:6px; cursor:pointer;
@@ -378,7 +378,7 @@ include 'core/sidebar.php';
                 </div>
 
                 <?php if (empty($hub_blogroll)): ?>
-                    <p style="color:var(--danger, #f44336); font-size:0.9rem;">Hub blogroll is empty. <a href="smack-blogroll.php" class="text-accent">Add entries first.</a></p>
+                    <p class="multisite-blogroll-s06">Hub blogroll is empty. <a href="smack-blogroll.php" class="text-accent">Add entries first.</a></p>
                 <?php else: ?>
                     <button type="submit" name="push_blogroll" value="1" class="master-update-btn"
                             onclick="return confirm('Push <?php echo count($hub_blogroll); ?> entries to selected spokes?');">
@@ -391,7 +391,7 @@ include 'core/sidebar.php';
         <!-- MY BLOGS SETTINGS -->
         <div class="box">
             <h3>MY BLOGS</h3>
-            <p style="color:var(--text-muted,#888); font-size:0.9rem; margin-bottom:20px;">
+            <p class="multisite-blogroll-s03">
                 When enabled, a category containing all hub-network spokes is automatically
                 prepended to every blogroll push. Each entry uses the spoke's site tagline
                 as its description by default. Hub-only &mdash; spokes cannot configure this.
@@ -415,25 +415,25 @@ include 'core/sidebar.php';
                 </div>
                 <?php if (!empty($spoke_nodes)): ?>
                 <div class="mb-20">
-                    <div style="font-size:0.75rem; letter-spacing:1px; color:var(--text-muted,#888); margin-bottom:10px;">
-                        DESCRIPTION OVERRIDES <span style="font-weight:400; color:var(--text-muted,#666);">(leave blank to use site tagline)</span>
+                    <div class="multisite-blogroll-s07">
+                        DESCRIPTION OVERRIDES <span class="multisite-blogroll-s08">(leave blank to use site tagline)</span>
                     </div>
                     <table class="data-table">
                         <thead>
                             <tr class="border-b">
-                                <th style="text-align:left; padding:6px 8px; color:var(--text-muted,#888); width:220px;">SPOKE</th>
-                                <th style="text-align:left; padding:6px 8px; color:var(--text-muted,#888);">TAGLINE (CURRENT)</th>
-                                <th style="text-align:left; padding:6px 8px; color:var(--text-muted,#888);">CUSTOM DESC</th>
+                                <th class="multisite-blogroll-s09">SPOKE</th>
+                                <th class="multisite-blogroll-s10">TAGLINE (CURRENT)</th>
+                                <th class="multisite-blogroll-s10">CUSTOM DESC</th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php foreach ($spoke_nodes as $sn): ?>
                             <tr class="border-b-dim">
-                                <td style="padding:6px 8px;"><?php echo htmlspecialchars($sn['site_name']); ?></td>
-                                <td style="padding:6px 8px; color:var(--text-muted,#666); font-size:0.8rem;">
+                                <td class="multisite-blogroll-s11"><?php echo htmlspecialchars($sn['site_name']); ?></td>
+                                <td class="multisite-blogroll-s12">
                                     <?php echo htmlspecialchars($sn['site_tagline'] ?? ''); ?>
                                 </td>
-                                <td style="padding:6px 8px;">
+                                <td class="multisite-blogroll-s11">
                                     <input type="text" name="spoke_blogroll_desc[<?php echo $sn['id']; ?>]"
                                            value="<?php echo htmlspecialchars($sn['blogroll_desc'] ?? ''); ?>"
                                            placeholder="<?php echo htmlspecialchars($sn['site_tagline'] ?? ''); ?>"
@@ -467,11 +467,11 @@ include 'core/sidebar.php';
                     <?php foreach ($hub_blogroll as $entry): ?>
                         <tr class="border-b-dim">
                             <td class="p-8"><?php echo htmlspecialchars($entry['peer_name']); ?></td>
-                            <td style="padding:8px; color:var(--text-muted,#888);">
+                            <td class="multisite-blogroll-s13">
                                 <a href="<?php echo htmlspecialchars($entry['peer_url']); ?>" target="_blank"
                                    style="color:inherit;"><?php echo htmlspecialchars(preg_replace('~^https?://~i', '', $entry['peer_url'])); ?></a>
                             </td>
-                            <td style="padding:8px; color:var(--text-muted,#666); font-size:0.8rem;">
+                            <td class="multisite-blogroll-s14">
                                 <?php echo htmlspecialchars($entry['category'] ?? '—'); ?>
                             </td>
                         </tr>
@@ -492,13 +492,13 @@ include 'core/sidebar.php';
         <div class="box">
             <h3>
                 <?php echo htmlspecialchars(strtoupper($spoke_data['site_name'])); ?>
-                <span style="font-weight:400; font-size:0.8rem; color:var(--text-muted,#666);">
+                <span class="multisite-blogroll-s15">
                     &mdash; <?php echo count($spoke_data['entries']); ?> ENTRIES
                 </span>
             </h3>
 
             <?php if (empty($spoke_data['entries'])): ?>
-                <p style="color:var(--text-muted,#666); font-size:0.85rem;">No blogroll entries on this spoke.</p>
+                <p class="multisite-blogroll-s16">No blogroll entries on this spoke.</p>
             <?php else: ?>
                 <table class="data-table">
                     <thead>
@@ -506,7 +506,7 @@ include 'core/sidebar.php';
                             <th class="cell-l">NAME</th>
                             <th class="cell-l">URL</th>
                             <th class="cell-l">CAT</th>
-                            <th style="text-align:center; padding:8px; color:var(--text-muted,#888);">ADD TO HUB</th>
+                            <th class="multisite-blogroll-s17">ADD TO HUB</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -515,16 +515,16 @@ include 'core/sidebar.php';
                         ?>
                             <tr class="border-b-dim">
                                 <td class="p-8"><?php echo htmlspecialchars($entry['peer_name']); ?></td>
-                                <td style="padding:8px; color:var(--text-muted,#888); font-size:0.8rem;">
+                                <td class="multisite-blogroll-s18">
                                     <a href="<?php echo htmlspecialchars($entry['peer_url']); ?>" target="_blank"
                                        style="color:inherit;"><?php echo htmlspecialchars(preg_replace('~^https?://~i', '', $entry['peer_url'])); ?></a>
                                 </td>
-                                <td style="padding:8px; color:var(--text-muted,#666); font-size:0.75rem;">
+                                <td class="multisite-blogroll-s19">
                                     <?php echo htmlspecialchars($entry['category'] ?? '—'); ?>
                                 </td>
-                                <td style="padding:8px; text-align:center;">
+                                <td class="multisite-blogroll-s20">
                                     <?php if ($already_have): ?>
-                                        <span style="color:var(--success, #4CAF50); font-size:0.75rem;">&#x2713; HAVE IT</span>
+                                        <span class="multisite-blogroll-s21">&#x2713; HAVE IT</span>
                                     <?php else: ?>
                                         <form method="POST" style="margin:0; display:inline;">
                                             <input type="hidden" name="peer_name" value="<?php echo htmlspecialchars($entry['peer_name']); ?>">
@@ -533,8 +533,7 @@ include 'core/sidebar.php';
                                             <input type="hidden" name="peer_desc" value="<?php echo htmlspecialchars($entry['peer_desc'] ?? ''); ?>">
                                             <input type="hidden" name="from_sat"  value="<?php echo htmlspecialchars($spoke_data['site_name']); ?>">
                                             <input type="hidden" name="mode"      value="pull">
-                                            <button type="submit" name="import_entry" value="1" class="action-authorize"
-                                                    style="font-size:0.75rem; padding:3px 10px;">IMPORT</button>
+                                            <button type="submit" name="import_entry" value="1" class="action-authorize multisite-blogroll-s22">IMPORT</button>
                                         </form>
                                     <?php endif; ?>
                                 </td>
