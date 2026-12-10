@@ -86,11 +86,11 @@ function snap_user_signature_ensure_columns(PDO $pdo): void {
     $driver = (string)$pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
     $defs = [
         'default_signature_light_image_id' => $driver === 'sqlite'
-            ? 'INTEGER DEFAULT NULL'
-            : 'INT UNSIGNED DEFAULT NULL AFTER `ui_mode`',
+            ? 'TEXT DEFAULT NULL'
+            : 'VARCHAR(32) DEFAULT NULL AFTER `ui_mode`',
         'default_signature_dark_image_id' => $driver === 'sqlite'
-            ? 'INTEGER DEFAULT NULL'
-            : 'INT UNSIGNED DEFAULT NULL AFTER `default_signature_light_image_id`',
+            ? 'TEXT DEFAULT NULL'
+            : 'VARCHAR(32) DEFAULT NULL AFTER `default_signature_light_image_id`',
     ];
     foreach ($defs as $col => $def) {
         try {
@@ -114,8 +114,32 @@ function snap_user_signature_ensure_columns(PDO $pdo): void {
             if (!in_array($errno, [1060, 1091], true) && stripos($msg, 'duplicate column') === false) {
                 throw $e;
             }
+            // Existing MySQL INT columns must be widened to VARCHAR(32) so "asset:N" fits.
+            if ($driver !== 'sqlite') {
+                try {
+                    $colStmt = $pdo->prepare("SHOW COLUMNS FROM `snap_users` LIKE ?");
+                    $colStmt->execute([$col]);
+                    $colRow = $colStmt->fetch(PDO::FETCH_ASSOC);
+                    if (is_array($colRow) && stripos((string)($colRow['Type'] ?? ''), 'int') !== false) {
+                        $pdo->query("ALTER TABLE `snap_users` MODIFY COLUMN `{$col}` VARCHAR(32) DEFAULT NULL");
+                    }
+                } catch (Throwable $e3) {
+                    // Degrade gracefully if this DB user cannot alter columns.
+                }
+            }
         }
     }
+}
+
+/**
+ * A user's default signature for one surface as a reference (see ref_parse).
+ *
+ * @return array{kind: string, id: int}
+ */
+function snap_user_signature_default_ref_for(array $user_row, string $surface): array {
+    $col = SNAP_USER_SIGNATURE_DEFAULT_COLUMNS[$surface] ?? '';
+    if ($col === '') { return ['kind' => 'none', 'id' => 0]; }
+    return snap_signature_ref_parse($user_row[$col] ?? '');
 }
 
 /**
@@ -523,6 +547,45 @@ function snap_signature_default_control(PDO $pdo, array $settings): void {
 }
 
 /**
+ * Render the shared Media Library asset-picker modal overlay for pages that
+ * host snap_signature_render_asset_pickers() (e.g. smack-profile.php).
+ */
+function snap_signature_render_asset_picker_modal(PDO $pdo, string $base_url = ''): void {
+    try {
+        $assets = $pdo->query(
+            "SELECT id, asset_name, asset_path FROM snap_assets
+             WHERE LOWER(asset_path) REGEXP '[.](jpe?g|png|gif|webp|svg|avif)$'
+             ORDER BY created_at DESC, id DESC"
+        )->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable $e) {
+        try {
+            $rows = $pdo->query(
+                "SELECT id, asset_name, asset_path FROM snap_assets ORDER BY created_at DESC, id DESC"
+            )->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            $assets = array_values(array_filter($rows, static fn(array $r): bool =>
+                (bool)preg_match('/\.(jpe?g|png|gif|webp|svg|avif)$/i', (string)($r['asset_path'] ?? ''))));
+        } catch (Throwable $e2) {
+            $assets = [];
+        }
+    }
+    if ($assets === []) {
+        return;
+    }
+    $h = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
+    echo '<div id="ss-asset-picker-overlay" class="asset-picker-overlay d-none">' . PHP_EOL
+       . '    <div class="asset-picker-modal">' . PHP_EOL
+       . '        <div class="asset-picker-header">' . PHP_EOL
+       . '            <span>SELECT IMAGE FROM LIBRARY</span>' . PHP_EOL
+       . '            <button type="button" id="asset-picker-close" aria-label="Close image picker">&times;</button>' . PHP_EOL
+       . '        </div>' . PHP_EOL
+       . '        <div class="asset-picker-grid" id="asset-picker-grid"' . PHP_EOL
+       . '             data-assets="' . $h((string)json_encode($assets, JSON_INVALID_UTF8_SUBSTITUTE)) . '"' . PHP_EOL
+       . '             data-base-url="' . $h($base_url) . '"></div>' . PHP_EOL
+       . '    </div>' . PHP_EOL
+       . '</div>' . PHP_EOL;
+}
+
+/**
  * Per-user default signature pickers (light + dark surface) for the user's
  * own profile/settings screen.
  */
@@ -530,15 +593,15 @@ function snap_user_signature_default_control(PDO $pdo, array $user_row): void {
     $current = [];
     $fields  = [];
     foreach (SNAP_USER_SIGNATURE_DEFAULT_COLUMNS as $surface => $col) {
-        $current[$surface] = snap_user_signature_default_for($user_row, $surface);
+        $current[$surface] = snap_user_signature_default_ref_for($user_row, $surface);
         $fields[$surface]  = $col;
     }
-    snap_signature_render_pickers(
+    snap_signature_render_asset_pickers(
         $pdo,
         $current,
         $fields,
         'YOUR DEFAULT SIGNATURE',
-        'Used on your new SMACKTALK posts once enabled in a coming update when no per-post signature is set. Leave blank for no default signature; an explicit per-post signature always wins.',
+        'Used on your new SMACKTALK posts once enabled in a coming update when no per-post signature is set. Choose NONE for no default signature; an explicit per-post signature always wins.',
         'YOUR POSTS INHERITING IT SHOW NO SIGNATURE'
     );
 }
@@ -585,9 +648,9 @@ function snap_signature_resolve_ref(array $post, array $settings, string $surfac
         if ($stored !== null) {
             return $image((int)$stored);            // an id, or a deliberate opt-out
         }
-        $author_default = snap_user_signature_default_for($author_row, $surface);
-        if ($author_default > 0) {
-            return $image($author_default);         // author default for inherit
+        $author_ref = snap_user_signature_default_ref_for($author_row, $surface);
+        if ($author_ref['kind'] !== 'none') {
+            return $author_ref;                      // author default for inherit
         }
         return snap_signature_default_ref_for($settings, $surface);   // blog inherit
     }
