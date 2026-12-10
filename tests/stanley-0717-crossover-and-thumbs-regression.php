@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * STANLEY 0.7.17 regression: Other Side left-aligned full-width thumbs,
- * labeled Posted/Updated dates, bigger themed crossover boxes, centered input,
+ * reference-parity bare dates, bigger themed crossover boxes, centered input,
  * "Enter password to activate portal" hint, and doubled transition values.
  *
  * SNAPSMACK_EOF_HEADER
