@@ -58,10 +58,10 @@
     <?php if (!empty($post['published_date_label']) || !empty($post['created_label']) || !empty($post['updated_date_label']) || !empty($view['site']['owner_name'])): ?>
         <div class="stanley-2024-feed-byline">
             <?php if (!empty($post['published_date_label']) || !empty($post['created_label'])): ?>
-                <time datetime="<?php echo snap_escape_attr($post['created_at'] ?? ''); ?>">Posted <?php echo snap_escape_html($post['published_date_label'] ?? $post['created_label'] ?? ''); ?></time>
+                <time datetime="<?php echo snap_escape_attr($post['created_at'] ?? ''); ?>"><?php echo snap_escape_html($post['published_date_label'] ?? $post['created_label'] ?? ''); ?></time>
             <?php endif; ?>
             <?php if (!empty($post['updated_date_label']) && $post['updated_date_label'] !== ($post['published_date_label'] ?? $post['created_label'] ?? '')): ?>
-                <time datetime="<?php echo snap_escape_attr($post['updated_at'] ?? ''); ?>">Updated <?php echo snap_escape_html($post['updated_date_label']); ?></time>
+                <time datetime="<?php echo snap_escape_attr($post['updated_at'] ?? ''); ?>"><?php echo snap_escape_html($post['updated_date_label']); ?></time>
             <?php endif; ?>
             <?php if (!empty($view['site']['owner_name'])): ?>
                 <span><?php echo snap_escape_html($view['site']['owner_name']); ?></span>
