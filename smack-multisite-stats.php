@@ -560,7 +560,7 @@ include 'core/sidebar.php';
 
     <!-- FLEET TOTALS ─────────────────────────────────────────────────────── -->
     <div class="box">
-        <h3>FLEET TOTALS<?php echo $period ? ' — ' . $period_label : ' — ALL TIME'; ?><?php if ($period === 0 && !empty($fleet_daily)): ?> <span style="font-size:0.72rem; font-weight:400; color:var(--text-muted,#888); letter-spacing:1px; margin-left:8px;">(since <?php echo htmlspecialchars(array_key_first($fleet_daily)); ?> &ndash; <?php echo htmlspecialchars(array_key_last($fleet_daily)); ?>)</span><?php endif; ?></h3>
+        <h3>FLEET TOTALS<?php echo $period ? ' — ' . $period_label : ' — ALL TIME'; ?><?php if ($period === 0 && !empty($fleet_daily)): ?> <span class="multisite-stats-s01">(since <?php echo htmlspecialchars(array_key_first($fleet_daily)); ?> &ndash; <?php echo htmlspecialchars(array_key_last($fleet_daily)); ?>)</span><?php endif; ?></h3>
 
         <div class="stat-grid">
             <?php
@@ -681,7 +681,7 @@ include 'core/sidebar.php';
         <!-- FLEET SPARKLINE -->
         <?php if (!empty($fleet_daily) && $max_daily_views > 0): ?>
             <div class="mt-10">
-                <div style="font-size:0.72rem; color:var(--text-muted,#888); letter-spacing:1px; margin-bottom:8px;">DAILY FLEET TRAFFIC</div>
+                <div class="multisite-stats-s02">DAILY FLEET TRAFFIC</div>
                 <div class="stats-sparkline" style="height:80px; display:flex; align-items:flex-end; gap:2px; width:100%; overflow:hidden;">
                     <?php
                         $bar_width = 100 / max(count($fleet_daily), 1);
@@ -699,7 +699,7 @@ include 'core/sidebar.php';
                 </div>
             </div>
         <?php else: ?>
-            <p style="color:var(--text-muted,#666); font-size:0.85rem;">No traffic data in this period.</p>
+            <p class="multisite-stats-s03">No traffic data in this period.</p>
         <?php endif; ?>
     </div>
 
@@ -720,20 +720,20 @@ include 'core/sidebar.php';
                           text-decoration:none; overflow:hidden; transition:border-color 0.15s;"
                    onmouseover="this.style.borderColor='var(--text,#eee)'" onmouseout="this.style.borderColor='var(--border,#333)'">
                     <?php if ($fi_thumb): ?>
-                        <div style="width:100%; aspect-ratio:1; overflow:hidden; background:var(--input-bg, #000);">
+                        <div class="multisite-stats-s04">
                             <img src="<?php echo $fi_thumb; ?>" alt="<?php echo $fi_title; ?>"
                                  loading="lazy" class="img-cover">
                         </div>
                     <?php else: ?>
                         <div style="width:100%; aspect-ratio:1; background:var(--border,#333); display:flex; align-items:center; justify-content:center;">
-                            <span style="color:var(--text-muted,#666); font-size:0.75rem;">NO THUMB</span>
+                            <span class="multisite-stats-s05">NO THUMB</span>
                         </div>
                     <?php endif; ?>
-                    <div style="padding:8px 10px;">
+                    <div class="multisite-stats-s06">
                         <div style="font-size:0.78rem; font-weight:700; color:var(--text,#eee); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:3px;"
                              title="<?php echo $fi_title; ?>"><?php echo $fi_title; ?></div>
-                        <div style="font-size:0.68rem; color:var(--text-muted,#888); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><?php echo $fi_site; ?></div>
-                        <div style="font-size:0.72rem; font-weight:900; color:var(--text,#eee); margin-top:4px; letter-spacing:1px;"><?php echo $fi_views; ?> views</div>
+                        <div class="multisite-stats-s07"><?php echo $fi_site; ?></div>
+                        <div class="multisite-stats-s08"><?php echo $fi_views; ?> views</div>
                     </div>
                 </a>
             <?php endforeach; ?>
@@ -744,7 +744,7 @@ include 'core/sidebar.php';
     <!-- NETWORK BREAKDOWN ───────────────────────────────────────────────── -->
     <div class="box" id="network-breakdown">
         <h3>NETWORK BREAKDOWN</h3>
-        <p style="font-size:0.72rem; color:var(--text-muted,#888); margin:-4px 0 10px;">POSTS &amp; IMAGES are live per blog. A <span style="color:var(--accent-primary,#c66);">*</span> marks a last-stored value &mdash; that spoke is offline or not yet on 0.7.340, so it isn't reporting fresh counts.</p>
+        <p class="multisite-stats-s09">POSTS &amp; IMAGES are live per blog. A <span class="multisite-stats-s10">*</span> marks a last-stored value &mdash; that spoke is offline or not yet on 0.7.340, so it isn't reporting fresh counts.</p>
 
         <?php if (!empty($spoke_stats)):
             $max_spoke_views = max(1, max(array_column($spoke_stats, 'total_views')));
@@ -752,15 +752,15 @@ include 'core/sidebar.php';
             <table class="data-table">
                 <thead>
                     <tr class="border-b">
-                        <th style="text-align:left;   padding:10px 8px; color:var(--text-muted,#888);">SITE</th>
+                        <th class="multisite-stats-s11">SITE</th>
                         <th class="cell-c8">VIEWS</th>
                         <th class="cell-c8">UNIQUE</th>
                         <th class="cell-c8">POSTS</th>
                         <th class="cell-c8">IMAGES</th>
                         <th class="cell-c8">AVG/DAY</th>
                         <th class="cell-c8">BOTS</th>
-                        <th style="text-align:left;   padding:10px 8px; color:var(--text-muted,#888); min-width:120px;">TOP IMAGE</th>
-                        <th style="text-align:left;   padding:10px 8px; color:var(--text-muted,#888); width:25%;">SHARE</th>
+                        <th class="multisite-stats-s12">TOP IMAGE</th>
+                        <th class="multisite-stats-s13">SHARE</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -782,15 +782,15 @@ include 'core/sidebar.php';
                             <td class="p-10-8">
                                 <strong><?php echo htmlspecialchars($sd['site_name']); ?></strong>
                                 <?php if ($is_hub_row): ?>
-                                    <span style="font-size:0.7rem; color:var(--text-muted,#888); margin-left:5px; letter-spacing:1px;">LOCAL</span>
+                                    <span class="multisite-stats-s14">LOCAL</span>
                                 <?php endif; ?>
                             </td>
-                            <td style="padding:10px 8px; text-align:center; font-weight:700;"><?php echo number_format($sd['total_views']); ?></td>
+                            <td class="multisite-stats-s15"><?php echo number_format($sd['total_views']); ?></td>
                             <td class="cell-c8"><?php echo number_format($sd['total_unique']); ?></td>
-                            <td class="cell-c8"><?php echo number_format((int)($sd['post_count'] ?? 0)); if (empty($sd['counts_live']) && empty($sd['is_hub'])): ?><span title="last stored value — spoke offline or not yet on 0.7.340, not reporting fresh counts" style="color:var(--accent-primary,#c66);">&nbsp;*</span><?php endif; ?></td>
+                            <td class="cell-c8"><?php echo number_format((int)($sd['post_count'] ?? 0)); if (empty($sd['counts_live']) && empty($sd['is_hub'])): ?><span title="last stored value — spoke offline or not yet on 0.7.340, not reporting fresh counts" class="multisite-stats-s10">&nbsp;*</span><?php endif; ?></td>
                             <td class="cell-c8"><?php echo number_format((int)($sd['image_count'] ?? 0)); ?></td>
                             <td class="cell-c8"><?php echo number_format($avg_day); ?></td>
-                            <td style="padding:10px 8px; text-align:center; color:var(--text-muted,#666); font-size:0.8rem;"><?php echo $bot_pct; ?>%</td>
+                            <td class="multisite-stats-s16"><?php echo $bot_pct; ?>%</td>
                             <td class="p-10-8">
                                 <?php if ($top_img): ?>
                                     <a href="<?php echo htmlspecialchars($top_img['page_url'] ?? '#'); ?>" target="_blank" rel="noopener"
@@ -804,7 +804,7 @@ include 'core/sidebar.php';
                                               title="<?php echo htmlspecialchars($top_img['title'] ?? ''); ?>"><?php echo htmlspecialchars($top_img['title'] ?? '—'); ?></span>
                                     </a>
                                 <?php else: ?>
-                                    <span style="color:var(--text-muted,#555); font-size:0.78rem;">—</span>
+                                    <span class="multisite-stats-s17">—</span>
                                 <?php endif; ?>
                             </td>
                             <td class="p-10-8">
@@ -812,7 +812,7 @@ include 'core/sidebar.php';
                                     <div class="meter-track-lg">
                                         <div style="height:100%; width:<?php echo round($share_pct); ?>%; background:var(--accent-primary,#aaa); border-radius:4px;"></div>
                                     </div>
-                                    <span style="font-size:0.8rem; color:var(--text-muted,#888); min-width:38px; text-align:right;"><?php echo round($share_pct, 1); ?>%</span>
+                                    <span class="multisite-stats-s18"><?php echo round($share_pct, 1); ?>%</span>
                                 </div>
                             </td>
                         </tr>
@@ -842,7 +842,7 @@ include 'core/sidebar.php';
                     <div class="meter-track">
                         <div style="height:100%; width:<?php echo $share_pct; ?>%; background:var(--accent-primary,#aaa); border-radius:4px;"></div>
                     </div>
-                    <div style="min-width:40px; text-align:right; font-size:0.8rem; color:var(--text-muted,#888);"><?php echo number_format($count); ?></div>
+                    <div class="multisite-stats-s19"><?php echo number_format($count); ?></div>
                 </div>
             <?php endforeach; ?>
         </div>
@@ -948,20 +948,20 @@ include 'core/sidebar.php';
     <div class="box">
         <h3>PEAK HOURS — FLEET WIDE</h3>
         <?php $days_of_week = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']; ?>
-        <div style="overflow-x:auto; margin-top:8px;">
-            <table style="border-collapse:collapse; font-size:0.72rem; width:100%;">
+        <div class="multisite-stats-s20">
+            <table class="multisite-stats-s21">
                 <thead>
                     <tr>
-                        <th style="padding:4px 6px; color:var(--text-muted,#888); text-align:left;"></th>
+                        <th class="multisite-stats-s22"></th>
                         <?php for ($h = 0; $h < 24; $h++): ?>
-                        <th style="padding:4px 3px; color:var(--text-muted,#888); text-align:center; font-weight:400;"><?php echo $h; ?></th>
+                        <th class="multisite-stats-s23"><?php echo $h; ?></th>
                         <?php endfor; ?>
                     </tr>
                 </thead>
                 <tbody>
                     <?php for ($d = 1; $d <= 7; $d++): ?>
                     <tr>
-                        <td style="padding:3px 6px; color:var(--text-muted,#888); white-space:nowrap;"><?php echo $days_of_week[$d - 1]; ?></td>
+                        <td class="multisite-stats-s24"><?php echo $days_of_week[$d - 1]; ?></td>
                         <?php for ($h = 0; $h < 24; $h++):
                             $v   = $fleet_peak_hours[$d][$h];
                             $int = $v > 0 ? min(1, round(($v / $fleet_peak_max), 2)) : 0;
@@ -988,7 +988,7 @@ include 'core/sidebar.php';
             <?php foreach ($fleet_countries as $country => $hits):
                 $pct = round(($hits / $max_co) * 100); ?>
             <div class="flex-mid gap-10 text-0-85">
-                <div style="min-width:130px; color:var(--text-muted,#888); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><?php echo htmlspecialchars($country ?: 'Unknown'); ?></div>
+                <div class="multisite-stats-s25"><?php echo htmlspecialchars($country ?: 'Unknown'); ?></div>
                 <div class="meter-track">
                     <div style="height:100%; width:<?php echo $pct; ?>%; background:var(--accent-primary,#aaa); border-radius:4px;"></div>
                 </div>
