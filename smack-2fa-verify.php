@@ -184,15 +184,28 @@ $stmt = $pdo->prepare(
 $stmt->execute([$pending_id]);
 $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-if (!$user || empty($user['totp_secret'])) {
-    // Shouldn't happen, but if the user no longer has 2FA active just log them in.
-    unset($_SESSION['totp_pending_user_id']);
-    $_SESSION['user_login']          = $user['username'];
-    $_SESSION['user_role']           = $user['user_role'] ?: 'editor';
-    $_SESSION['user_preferred_skin'] = $user['preferred_skin'] ?: null;
-    $_SESSION['user_id']             = $user['id'];
-    header('Location: ' . snapsmack_2fa_destination());
+if (!$user) {
+    unset($_SESSION['totp_pending_user_id'], $_SESSION['totp_fail_count']);
+    require_once __DIR__ . '/core/login-address.php';
+    header('Location: ' . snapsmack_login_public_path($pdo));
     exit;
+}
+
+if (empty($user['totp_secret'])) {
+    require_once __DIR__ . '/core/login-address.php';
+    if (snapsmack_login_fleet_spoke_expired($pdo)) {
+        unset($_SESSION['totp_pending_user_id'], $_SESSION['totp_fail_count']);
+        $error = "This site's login address has expired. Log in to your hub and rotate it.";
+    } else {
+        // Shouldn't happen, but if the user no longer has 2FA active just log them in.
+        unset($_SESSION['totp_pending_user_id']);
+        $_SESSION['user_login']          = $user['username'];
+        $_SESSION['user_role']           = $user['user_role'] ?: 'editor';
+        $_SESSION['user_preferred_skin'] = $user['preferred_skin'] ?: null;
+        $_SESSION['user_id']             = $user['id'];
+        header('Location: ' . snapsmack_2fa_destination());
+        exit;
+    }
 }
 
 // --- TOTP TRUST COOKIE CHECK ---
@@ -228,7 +241,7 @@ $error      = $error ?? '';
 $active_tab = 'totp'; // 'totp' or 'recovery'
 
 // --- VERIFICATION HANDLER ---
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if (empty($error) && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $verify_type = $_POST['verify_type'] ?? 'totp';
 
     // ── Live TOTP code ───────────────────────────────────────────────────────
