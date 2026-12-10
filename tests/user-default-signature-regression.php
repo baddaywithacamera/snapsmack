@@ -69,7 +69,7 @@ snap_user_signature_default_control($pdo, []);
 $htmlEmpty = (string)ob_get_clean();
 ox(str_contains($htmlEmpty, 'name="default_signature_light_image_id"'), 'renders light signature picker');
 ox(str_contains($htmlEmpty, 'name="default_signature_dark_image_id"'), 'renders dark signature picker');
-ox(str_contains($htmlEmpty, '<option value="" selected>&mdash; NONE &mdash;</option>'), 'empty default selects NONE');
+ox(str_contains($htmlEmpty, 'name="default_signature_light_image_id" value=""') && str_contains($htmlEmpty, '<span class="dim">NONE</span>'), 'empty default selects NONE');
 ox(!str_contains($htmlEmpty, 'style='), 'no inline style attributes in picker');
 
 ob_start();
@@ -78,8 +78,8 @@ snap_user_signature_default_control($pdo, [
     'default_signature_dark_image_id'  => 9999,
 ]);
 $htmlSet = (string)ob_get_clean();
-ox(str_contains($htmlSet, '<option value="2" selected>#2 Sean Sig</option>'), 'stored light signature stays selected');
-ox(str_contains($htmlSet, '<option value="9999" selected>#9999 &mdash; IMAGE NOT FOUND</option>'), 'missing dark signature warns without dropping id');
+ox(str_contains($htmlSet, 'name="default_signature_light_image_id" value="2"') && str_contains($htmlSet, 'Sean Sig (YOUR EARLIER CHOICE)'), 'stored light signature stays selected');
+ox(str_contains($htmlSet, 'name="default_signature_dark_image_id" value="9999"') && str_contains($htmlSet, 'GALLERY IMAGE #9999 &mdash; NOT FOUND'), 'missing dark signature warns without dropping id');
 
 // 4. Canonical schema + auth-smack + smack-profile source invariants
 $schema = (string)file_get_contents($root . '/database/schema/snapsmack_canonical.sql');
