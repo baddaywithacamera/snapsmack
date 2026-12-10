@@ -862,10 +862,13 @@ body.stanley.stanley-reality-snap #stanley-page {
     body.stanley.stanley-reality-snap #stanley-page {
         filter: none;
         transform: none;
+        animation: none;
     }
 
-    body.stanley.stanley-reality-tear #stanley-page::before {
+    body.stanley.stanley-reality-tear #stanley-page::before,
+    body.stanley.stanley-reality-tear #stanley-page::after {
         content: none;
+        animation: none;
     }
 }
 
