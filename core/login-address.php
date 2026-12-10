@@ -39,7 +39,13 @@ function snapsmack_login_settings(PDO $pdo): array
     try {
         $rows = $pdo->query(
             "SELECT setting_key, setting_val FROM snap_settings
-             WHERE setting_key IN ('login_slug', 'login_slug_chosen_at', 'login_slug_deadline', 'site_url')"
+             WHERE setting_key IN (
+                'login_slug', 'login_slug_chosen_at', 'login_slug_deadline', 'site_url',
+                'fleet_login_enabled', 'fleet_login_interval_months', 'fleet_login_set_at',
+                'fleet_login_due_at', 'fleet_login_hub_url', 'fleet_login_hub_name',
+                'fleet_login_hashes', 'fleet_login_pending_spokes', 'multisite_role',
+                'site_name', 'admin_email', 'site_email'
+             )"
         )->fetchAll(PDO::FETCH_KEY_PAIR);
         return is_array($rows) ? $rows : [];
     } catch (Throwable $e) {
@@ -228,5 +234,121 @@ function snapsmack_login_admin_headers(): void
     header("Content-Security-Policy: connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'");
     header('Cache-Control: no-store');
     header('X-Robots-Tag: noindex, nofollow');
+}
+
+/** Upsert one setting in snap_settings (MySQL + SQLite fixture safe). */
+function snapsmack_login_upsert_setting(PDO $pdo, string $key, string $value): void
+{
+    try {
+        $pdo->prepare("INSERT INTO snap_settings (setting_key, setting_val) VALUES (?, ?)
+                       ON DUPLICATE KEY UPDATE setting_val = VALUES(setting_val)")->execute([$key, $value]);
+    } catch (Throwable $e) {
+        $pdo->prepare("INSERT OR REPLACE INTO snap_settings (setting_key, setting_val) VALUES (?, ?)")->execute([$key, $value]);
+    }
+}
+
+/** Common / predictable words refused for fleet login addresses (SS-1875). */
+function snapsmack_login_common_words(): array
+{
+    return [
+        'snapsmack', 'dashboard', 'backoffice', 'controlpanel', 'management', 'superuser',
+        'webmaster', 'moderator', 'authenticated', 'secretlogin', 'privateadmin',
+        'administrator', 'sign-in-here', 'admin-portal', 'admin-panel', 'secret-door',
+        'front-door', 'back-door', 'let-me-in', 'open-sesame', 'passphrase', 'password',
+    ];
+}
+
+/** Is fleet private login address mode active on this site? */
+function snapsmack_login_fleet_enabled(array $settings): bool
+{
+    return (string)($settings['fleet_login_enabled'] ?? '0') === '1';
+}
+
+/** Unix timestamp when the current fleet address expires, or 0 if unset. */
+function snapsmack_login_fleet_due_at(array $settings): int
+{
+    return (int)($settings['fleet_login_due_at'] ?? 0);
+}
+
+/** Has the fleet login address rotation interval expired? */
+function snapsmack_login_fleet_overdue(array $settings, ?int $now = null): bool
+{
+    if (!snapsmack_login_fleet_enabled($settings)) return false;
+    $due = snapsmack_login_fleet_due_at($settings);
+    return $due > 0 && ($now ?? time()) >= $due;
+}
+
+/** Read the last 12 SHA-256 hashes of fleet addresses from settings. */
+function snapsmack_login_fleet_hashes(array $settings): array
+{
+    $raw = (string)($settings['fleet_login_hashes'] ?? '');
+    if ($raw === '') return [];
+    $decoded = json_decode($raw, true);
+    if (!is_array($decoded)) return [];
+    return array_values(array_filter($decoded, fn($h) => is_string($h) && preg_match('/^[a-f0-9]{64}$/', $h)));
+}
+
+/** Validate a fleet login address against standard rules, common words, and last-12 hashes. */
+function snapsmack_login_fleet_problem(string $slug, string $root, ?PDO $pdo = null, array $settings = []): string
+{
+    $base = snapsmack_login_slug_problem($slug, $root, $pdo);
+    if ($base !== '') return $base;
+
+    $bare = str_replace('-', '', $slug);
+    if (strlen($bare) < 12 || in_array($slug, snapsmack_login_common_words(), true) || in_array($bare, snapsmack_login_common_words(), true)) {
+        return 'Fleet login addresses must be at least 12 non-hyphen characters and must not be a common word.';
+    }
+    $hash = hash('sha256', $slug);
+    if (in_array($hash, snapsmack_login_fleet_hashes($settings), true)) {
+        return 'That address was recently used by this fleet. Generate a fresh address.';
+    }
+    return '';
+}
+
+/** Apply a fleet login address to this site (hub or spoke) and record last-12 hash history. */
+function snapsmack_login_fleet_apply(
+    PDO $pdo,
+    string $slug,
+    int $intervalMonths,
+    string $hubUrl,
+    string $hubName = '',
+    ?int $now = null
+): void {
+    $ts = $now ?? time();
+    $months = in_array($intervalMonths, [1, 2, 3], true) ? $intervalMonths : 1;
+    $due = (int)strtotime("+{$months} months", $ts);
+
+    snapsmack_login_save_choice($pdo, $slug, $ts);
+
+    $existing = snapsmack_login_fleet_hashes(snapsmack_login_settings($pdo));
+    $hash = hash('sha256', $slug);
+    $hashes = array_slice(array_values(array_unique(array_merge([$hash], $existing))), 0, 12);
+
+    $pairs = [
+        'fleet_login_enabled'         => '1',
+        'fleet_login_interval_months' => (string)$months,
+        'fleet_login_set_at'          => (string)$ts,
+        'fleet_login_due_at'          => (string)$due,
+        'fleet_login_hub_url'         => rtrim($hubUrl, '/'),
+        'fleet_login_hub_name'        => $hubName,
+        'fleet_login_hashes'          => json_encode($hashes),
+    ];
+    foreach ($pairs as $k => $v) {
+        snapsmack_login_upsert_setting($pdo, $k, $v);
+    }
+}
+
+/** Disable fleet login address mode on this site (local opt-out or break-glass). */
+function snapsmack_login_fleet_opt_out(PDO $pdo): void
+{
+    snapsmack_login_upsert_setting($pdo, 'fleet_login_enabled', '0');
+    snapsmack_login_upsert_setting($pdo, 'fleet_login_due_at', '0');
+}
+
+/** True when this site is a spoke whose fleet login address interval has expired. */
+function snapsmack_login_fleet_spoke_expired(PDO $pdo): bool
+{
+    $s = snapsmack_login_settings($pdo);
+    return ($s['multisite_role'] ?? '') === 'spoke' && snapsmack_login_fleet_overdue($s);
 }
 // ===== SNAPSMACK EOF =====
