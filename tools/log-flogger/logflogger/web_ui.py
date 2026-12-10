@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 
 from .dashboard import (
     AudienceSplitChart, BarListWidget, HeatmapWidget, SparklineChart,
-    make_scorecard, make_section_header,
+    country_name, make_scorecard, make_section_header,
 )
 from .report import scrub
 from .site_lookup import (
@@ -363,7 +363,7 @@ class WebTab(QWidget):
         human_req = int(ua.get('likely_browser', t.get('human_page_views', 0)))
         bots_req = int(ua.get('bot', 0)) + int(ua.get('crawler', 0)) + int(ua.get('tool', 0))
         unknown_req = int(ua.get('unknown', 0)) + int(ua.get('other', 0))
-        bot_hits = int(t.get('bot_hits', bots_req + unknown_req))
+        bot_hits = bots_req
         fleet_req = int(t.get('fleet_requests', 0))
         span = self._format_local_span(str(cov.get('from', '?')), str(cov.get('through', '?')))
 
@@ -460,8 +460,12 @@ class WebTab(QWidget):
 
         # 6. Countries
         self.cards_layout.addWidget(make_section_header('Countries'))
+        countries = [
+            {'name': country_name(c.get('name', '')), 'requests': c.get('requests', 0)}
+            for c in t.get('top_countries', [])[:20]
+        ]
         self.cards_layout.addWidget(BarListWidget(
-            t.get('top_countries', [])[:20], '#80d090', 'No country data in these logs.'
+            countries, '#80d090', 'No country data in these logs.'
         ))
 
         # 7. Web-log extra 1: Human / Bot / Fleet Split (chart)
