@@ -328,4 +328,55 @@ def test_site_lookup_discovers_container_and_handles_missing(tmp_path, monkeypat
     assert 'No container on the Proxmox host serves shared.example.com' in miss_msg
 
 
+def test_site_lookup_single_line_nginx_evicts_stale_cache_and_reports_empty(tmp_path, monkeypatch):
+    from logflogger import site_lookup
+
+    monkeypatch.setenv('APPDATA', str(tmp_path))
+
+    # 1. Single-line nginx server_name (and comments ignored)
+    assert site_lookup._vhost_matches_domain(
+        '# server_name fake.example.ca;\n'
+        'server { listen 80; server_name photos.example.ca www.photos.example.ca; root /var/www; }',
+        'photos.example.ca',
+    ) is True
+    assert site_lookup._vhost_matches_domain(
+        '# server_name fake.example.ca;\n',
+        'fake.example.ca',
+    ) is False
+
+    # 2. Stale cached container is evicted when domain no longer matches
+    site_lookup.save_container_cache({'domains': {'moved.example.ca': 102}, 'pve_host': 'pve.local'})
+
+    class EmptyBroker:
+        def inventory(self):
+            return [{'vmid': 102, 'name': 'ct-web', 'status': 'running'}]
+
+        def listdir(self, path, vmid=None):
+            return []
+
+        def read_file(self, path, vmid=None):
+            return b''
+
+    vmid, msg = site_lookup.discover_container_for_domain(
+        'moved.example.ca', str(tmp_path), 'pve.local', cached_vmid=102, broker=EmptyBroker()
+    )
+    assert vmid is None
+    assert 'No container on the Proxmox host serves moved.example.ca' in msg
+    assert 'moved.example.ca' not in site_lookup.load_container_cache().get('domains', {})
+
+    # 3. Empty/error site catalog returns a plain sentence
+    import builtins
+    real_import = builtins.__import__
+
+    def _fail_import(name, *args, **kwargs):
+        if name in ('snap_profiles', 'profile_manager'):
+            raise ImportError('missing store')
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, '__import__', _fail_import)
+    sites, err = site_lookup.load_site_catalog()
+    assert sites == []
+    assert 'Could not load saved sites' in err
+
+
 # ===== SNAPSMACK EOF =====
