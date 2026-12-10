@@ -156,8 +156,11 @@ a{color:#9fd5ff}
 <h1>BREAK THE GLASS</h1>
 <?php if ($error): ?>
     <div class="error"><?php echo htmlspecialchars($error); ?></div>
-    <p>Put the genuine <code><?php echo SNAP_BREAK_GLASS_FILENAME; ?></code> in this site&rsquo;s web root without renaming it, then reload this page.</p>
-<?php elseif ($verified): ?>
+    <?php if (!$verified): ?>
+        <p>Put the genuine <code><?php echo SNAP_BREAK_GLASS_FILENAME; ?></code> in this site&rsquo;s web root without renaming it, then reload this page.</p>
+    <?php endif; ?>
+<?php endif; ?>
+<?php if ($verified): ?>
     <p>The card&rsquo;s signature is valid and it belongs to this installation.</p>
     <div class="warn">
         <strong>This is deliberately destructive.</strong> Continuing revokes the current password,
