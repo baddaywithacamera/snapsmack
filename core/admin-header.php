@@ -121,6 +121,7 @@ ob_start();
     <title><?php echo $page_title ?? 'Admin'; ?> | SnapSmack</title>
 
     <link rel="stylesheet" href="assets/css/admin-theme-geometry-master.css?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>">
+    <link rel="stylesheet" href="assets/css/admin-quota.css?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>">
     <link rel="stylesheet" href="<?php echo $active_skin_path; ?>?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>">
     <?php if (!empty($GLOBALS['SNAPSMACK_APP_COMPOSER'])): ?>
     <link rel="manifest" href="pwa-manifest.php">
