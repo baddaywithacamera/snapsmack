@@ -6,7 +6,7 @@
  *   $page_title       — <title> content
  *   $page_description — meta description
  *   $page_og_url      — canonical og:url for this page
- *   $nav_active       — key matching a nav link: index|goods|goods-skins|goods-tools|tool-*|security|wotcha|brass-tacks|faq-*|coming|oi|tnb|hairy-muff|buzzers|ding-dong|reckoning|source-code|hows-yer-father|bugger
+ *   $nav_active       — key matching a nav link: index|goods|goods-skins|goods-tools|tool-*|security|wotcha|brass-tacks|faq-*|coming|oi|tnb|hairy-muff|buzzers|ding-dong|reckoning|source-code|how-we-work|hows-yer-father|bugger
  *   $page_css         — (optional) additional CSS string for page-specific styles
  */
 
@@ -42,7 +42,7 @@ function ss_nav_link(string $href, string $label, string $key, string $active): 
 $_nav = function(string $active): string {
     // Plain words in the nav; the joke name is the page header once you arrive.
     // (Rework 2026-09-12: 13 joke tabs nobody could decode -> 9 plain tabs + FINE PRINT.)
-    $fine_open = in_array($active, ['tnb', 'hairy-muff', 'buzzers', 'ding-dong', 'reckoning', 'source-code', 'bugger', 'hows-yer-father'], true) ? ' active' : '';
+    $fine_open = in_array($active, ['tnb', 'hairy-muff', 'buzzers', 'ding-dong', 'reckoning', 'source-code', 'how-we-work', 'bugger', 'hows-yer-father'], true) ? ' active' : '';
     $faq_key   = str_starts_with($active, 'faq') ? 'brass-tacks' : $active;
     return ss_nav_link('index.php',       'Home',        'index',       $active) . "
 " .
@@ -67,6 +67,7 @@ $_nav = function(string $active): string {
            ss_nav_link('hairy-muff.php',     'Ethics &amp; licence &middot; HAIRY MUFF!', 'hairy-muff', $active) .
            ss_nav_link('buzzers.php',        'Security audits &middot; BUZZERS!',        'buzzers',    $active) .
            ss_nav_link('ding-dong-bell.php', 'Operability audits &middot; DING DONG BELL!', 'ding-dong', $active) .
+           ss_nav_link('how-we-work.php',   'How we work',                        'how-we-work', $active) .
            ss_nav_link('source-code.php',    'Source code',                         'source-code', $active) .
            ss_nav_link('the-reckoning.php',  'By the numbers &middot; THE RECKONING!',   'reckoning',  $active) .
            ss_nav_link('hows-yer-father.php','Architecture &middot; HOW&rsquo;S YER FATHER?', 'hows-yer-father', $active) .
@@ -76,7 +77,7 @@ $_nav = function(string $active): string {
 
 $_page_css_block = isset($page_css) && $page_css !== '' ? "\n" . $page_css . "\n" : '';
 $_canonical_url = $page_canonical ?? $page_og_url;
-$_free_claim = $nav_active === 'source-code'
+$_free_claim = in_array($nav_active, ['source-code', 'how-we-work'], true)
     ? 'Free of charge, public source code, no upsells.'
     : 'Free and open source, no upsells.';
 $_page_description_source = trim((string)$page_description);
