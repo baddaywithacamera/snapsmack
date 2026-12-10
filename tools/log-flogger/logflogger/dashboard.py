@@ -6,6 +6,7 @@ CSS styling of snapsmack's smack-stats.php.
 # SNAPSMACK_EOF_HEADER
 # Last non-empty line must be the Python SNAPSMACK EOF marker.
 """
+from datetime import datetime
 from PySide6.QtCore import QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QPainter, QPainterPath
 from PySide6.QtWidgets import (
@@ -114,13 +115,19 @@ class SparklineChart(QWidget):
             y = chart_h - bh
             painter.fillRect(x, y, bw, bh, bar_color)
 
-        # Bottom date labels (start date left, end date right)
+        # Bottom date labels (start date left, end date right) in plain format e.g. "10 Nov"
+        def _plain_day(raw: str) -> str:
+            try:
+                return datetime.strptime(raw, '%Y-%m-%d').strftime('%d %b').lstrip('0')
+            except ValueError:
+                return raw
+
         painter.setPen(QColor('#8f8f8f'))
         font = painter.font()
         font.setPointSize(9)
         painter.setFont(font)
-        start_day = str(self._series[0].get('day', ''))
-        end_day = str(self._series[-1].get('day', ''))
+        start_day = _plain_day(str(self._series[0].get('day', '')))
+        end_day = _plain_day(str(self._series[-1].get('day', '')))
         painter.drawText(0, chart_h + 15, start_day)
         end_w = painter.fontMetrics().horizontalAdvance(end_day)
         painter.drawText(max(0, w - end_w), chart_h + 15, end_day)

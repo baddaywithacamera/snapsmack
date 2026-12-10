@@ -473,4 +473,35 @@ def test_cms_dashboard_sections_and_metrics():
     win.close()
 
 
+def test_picked_site_matches_heading_and_proxvox_host_from_config(tmp_path, monkeypatch):
+    import json
+    import os
+    os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+    from PySide6.QtWidgets import QApplication, QLabel
+    from logflogger import site_lookup
+    from logflogger.ui import Flogger
+    from logflogger.web import WebLogAnalysis
+
+    cfg_dir = tmp_path / 'config_files' / 'proxvox'
+    cfg_dir.mkdir(parents=True)
+    (cfg_dir / 'config.json').write_text(json.dumps({'base_url': 'https://pve.example.net:8006'}), encoding='utf-8')
+    monkeypatch.setenv('SNAPSMACK_HOME', str(tmp_path))
+    assert site_lookup.find_proxvox_host() == 'pve.example.net'
+
+    app = QApplication.instance() or QApplication([])
+    win = Flogger()
+    assert win.web_tab.form_host.isAncestorOf(win.web_tab.find_container_btn)
+    idx = win.web_tab.site_picker.findText('Custom / manual domain…')
+    assert idx >= 0
+    win.web_tab.site_picker.setCurrentIndex(idx)
+    win.web_tab.site.setText('picked.example.ca')
+    args = win.web_tab.build_args()
+    assert args.site == 'picked.example.ca'
+    payload = WebLogAnalysis(args.site).report(identify=args.identify)
+    win.web_tab.finished(payload, '')
+    labels = [lbl.text() for lbl in win.web_tab.cards_host.findChildren(QLabel)]
+    assert any(text.startswith('picked.example.ca') for text in labels)
+    win.close()
+
+
 # ===== SNAPSMACK EOF =====
