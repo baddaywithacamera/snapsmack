@@ -5,7 +5,7 @@
  */
 
 $page_title       = 'Source Code | SNAPSMACK';
-$page_description = 'Find the SNAPSMACK source code, licence, and signed release information.';
+$page_description = 'SNAPSMACK source code, licence, and signed release information.';
 $page_og_url      = 'https://snapsmack.ca/source-code.php';
 $nav_active       = 'source-code';
 $page_css = <<<'CSS'
