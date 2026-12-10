@@ -551,8 +551,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $msg = "BATCH {$offset}–{$batch_end} of {$total}: Regenerated {$done} thumb sets + {$baked} fediverse bakes.";
         if ($fail)    $msg .= " {$fail} skipped (missing/unreadable source).";
-        if (!$has_more) $msg .= " <strong>ALL DONE.</strong>";
-        else            $msg .= " <strong>" . ($total - $batch_end) . " images remaining.</strong>";
+        if (!$has_more) {
+            require_once __DIR__ . '/core/longform-image-rotation.php';
+            $repaired_rot = snapsmack_repair_longform_rotation_squares(__DIR__);
+            if ($repaired_rot > 0) {
+                $msg .= " Repaired {$repaired_rot} rotated long-form square(s).";
+            }
+            $msg .= " <strong>ALL DONE.</strong>";
+        } else {
+            $msg .= " <strong>" . ($total - $batch_end) . " images remaining.</strong>";
+        }
         $log[] = "SUCCESS: " . $msg;
 
         $regen_thumbs_has_more    = $has_more;
