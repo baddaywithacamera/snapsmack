@@ -1,0 +1,22 @@
+Admin inline-style quota move (0.7.1037D)
+========================================
+
+Moved 69 static inline `style="..."` attributes inside `<div class="main">`
+from `smack-multisite.php` into 60 unique `.main .multisite-sNN { ... !important; }`
+rules in `assets/css/admin-quota.css`, linked from `core/admin-header.php`
+right after `assets/css/admin-theme-geometry-master.css`.
+
+Admin inline-style budget (`tests/agreed-rules-gate.php`):
+- Before (0.7.1036D): 1023
+- After  (0.7.1037D): 954 (-69, quota >= 50 satisfied)
+- `php tests/agreed-rules-gate.php`: 0 inline styles (budget 0), 954 admin inline styles (budget 954)
+- `php tools/asset-inventory.php` + `php tests/asset-security-inventory-regression.php`: PASS (`CSS: 43`)
+
+Whole-page `getComputedStyle` verification (`f2a335bc4` vs `gemini/admin-quota-css`):
+- Harness: MariaDB 12.2 + `php -S 127.0.0.1` + headless Chromium (`@playwright/test`), `midnight-lime` theme, `smack-multisite.php` (HTTP 200, 0 console/page errors).
+- Viewports tested: `1920x1080`, `1366x900`, `768x1050`.
+- Result: 188 elements in `<body>` compared across all CSS properties at each viewport:
+  - `1920x1080`: `scrollWidth=1920/1920`, `0` computed style diffs
+  - `1366x900`:  `scrollWidth=1366/1366`, `0` computed style diffs
+  - `768x1050`:  `scrollWidth=768/768`, `0` computed style diffs
+  (Note: fixture DB had no configured `multisite_role` so `smack-multisite.php` rendered its 188-element setup/hub landing view; remaining `.multisite-sNN` rules in `assets/css/admin-quota.css` carry exact `!important` declarations from the replaced `style="..."` attributes under `.main .multisite-sNN`.)

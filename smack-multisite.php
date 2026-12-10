@@ -1873,15 +1873,15 @@ include 'core/sidebar.php';
         <!-- INITIAL CHOICE: Neither hub nor spoke -->
         <div class="box">
             <h3>ENABLE MULTISITE MANAGEMENT</h3>
-            <p style="margin-bottom:20px; color:var(--text-muted,#888);">
+            <p class="multisite-s01">
                 This installation can operate as a Hub (manage multiple sites) or as a Spoke (managed by a hub).
                 Choose your role to get started.
             </p>
 
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
-                <div style="padding:20px; border:1px solid var(--border,#333); background:var(--input-bg,#111);">
+            <div class="multisite-s02">
+                <div class="multisite-s03">
                     <h4>SPOKE MODE</h4>
-                    <p style="font-size:0.9rem; color:var(--text-muted,#888); margin-bottom:15px;">
+                    <p class="multisite-s04">
                         Connect this site to a central hub for remote monitoring and management.
                     </p>
                     <form method="POST" class="m-0">
@@ -1891,9 +1891,9 @@ include 'core/sidebar.php';
                     </form>
                 </div>
 
-                <div style="padding:20px; border:1px solid var(--border,#333); background:var(--input-bg,#111);">
+                <div class="multisite-s03">
                     <h4>HUB MODE</h4>
-                    <p style="font-size:0.9rem; color:var(--text-muted,#888); margin-bottom:15px;">
+                    <p class="multisite-s04">
                         Manage and monitor multiple SnapSmack installations from a central dashboard.
                     </p>
                     <form method="POST" class="m-0">
@@ -1962,7 +1962,7 @@ include 'core/sidebar.php';
 
             <div id="update-progress-live" class="mb-6"></div>
             <?php if (!empty($update_results)): ?>
-                <div id="update-progress-php" style="margin-bottom:18px;">
+                <div id="update-progress-php" class="multisite-s05">
                     <?php foreach ($update_results as $ur): ?>
                         <?php if (!empty($ur['ok']) && !empty($ur['warn'])): ?>
                             <?php /* SS-1284: ok+warn is checked BEFORE clean ok. The spoke
@@ -1993,7 +1993,7 @@ include 'core/sidebar.php';
                                     ✓ <strong><?php echo htmlspecialchars($ur['name']); ?></strong>
                                     updated <?php echo htmlspecialchars($ur['from']); ?> → <?php echo htmlspecialchars($ur['to']); ?>
                                     (<?php echo (int)$ur['files']; ?> files<?php echo $ur['migs'] > 0 ? ', ' . (int)$ur['migs'] . ' migration' . ($ur['migs'] !== 1 ? 's' : '') : ''; ?>)<?php
-                                    if (!empty($ur['errors'])): ?> — <span style="color:var(--warning,#f90);">warnings: <?php echo htmlspecialchars(implode('; ', $ur['errors'])); ?></span><?php endif; ?>
+                                    if (!empty($ur['errors'])): ?> — <span class="multisite-s06">warnings: <?php echo htmlspecialchars(implode('; ', $ur['errors'])); ?></span><?php endif; ?>
                                 </div>
                             <?php endif; ?>
                         <?php else: ?>
@@ -2008,7 +2008,7 @@ include 'core/sidebar.php';
             <?php if (empty($nodes) || count(array_filter($nodes, fn($n) => $n['role'] === 'spoke')) === 0): ?>
                 <p class="text-muted">No spokes connected yet. Register one below.</p>
             <?php else: ?>
-                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+                <div class="multisite-s07">
                     <?php if ($behind_count > 0): ?>
                         <form method="POST" id="update-all-form" data-behind-ids='<?php echo htmlspecialchars(json_encode($behind_ids), ENT_QUOTES, "UTF-8"); ?>'>
                             <button type="submit" name="push_update_all" class="btn-smack btn-auto">
@@ -2016,7 +2016,7 @@ include 'core/sidebar.php';
                             </button>
                         </form>
                     <?php else: ?>
-                        <button type="button" class="btn-smack" disabled style="width:auto;height:auto;margin-top:0;padding:8px 18px;opacity:0.4;cursor:default;">
+                        <button type="button" class="btn-smack multisite-s08" disabled>
                             ALL UP TO DATE
                         </button>
                     <?php endif; ?>
@@ -2267,10 +2267,10 @@ include 'core/sidebar.php';
                         </thead>
                         <tbody>
                             <!-- HUB SELF-ROW -->
-                            <tr style="border-bottom:2px solid var(--accent,#f90); opacity:0.85;">
+                            <tr class="multisite-s09">
                                 <td>
                                     <strong><?php echo htmlspecialchars($hub_site_name); ?></strong>
-                                    <span style="margin-left:6px; font-size:0.7rem; font-weight:700; letter-spacing:1px; color:var(--accent,#f90); opacity:0.8;">HUB</span>
+                                    <span class="multisite-s10">HUB</span>
                                 </td>
                                 <td>
                                     <?php if ($hub_site_url): ?>
@@ -2281,19 +2281,19 @@ include 'core/sidebar.php';
                                         —
                                     <?php endif; ?>
                                 </td>
-                                <td class="col-center" style="font-family:monospace; font-size:0.85rem;"><?php echo htmlspecialchars(SNAPSMACK_VERSION_SHORT); ?></td>
+                                <td class="col-center multisite-s11"><?php echo htmlspecialchars(SNAPSMACK_VERSION_SHORT); ?></td>
                                 <td class="col-center">
                                     <?php
                                         $hub_mode_map = ['photoblog' => '1.0', 'carousel' => '2.0', 'smacktalk' => '3.0'];
                                         $hub_mode_lbl = $hub_mode_map[$hub_site_mode] ?? '1.0';
-                                        echo '<span style="font-size:0.75rem;font-family:monospace;" title="' . htmlspecialchars($hub_site_mode) . '">' . $hub_mode_lbl . '</span>';
+                                        echo '<span class="multisite-s12" title="' . htmlspecialchars($hub_site_mode) . '">' . $hub_mode_lbl . '</span>';
                                     ?>
                                 </td>
                                 <td class="col-center">
                                     <?php if ($hub_update_track === 'dev'): ?>
-                                        <span style="font-size:0.7rem; font-weight:700; letter-spacing:1px; color:var(--warning, #f90);">BITCHIN'</span>
+                                        <span class="multisite-s13">BITCHIN'</span>
                                     <?php else: ?>
-                                        <span style="font-size:0.7rem; font-weight:700; letter-spacing:1px; color:var(--text-muted,#888);">BORING</span>
+                                        <span class="multisite-s14">BORING</span>
                                     <?php endif; ?>
                                 </td>
                                 <td class="col-center">
@@ -2313,12 +2313,12 @@ include 'core/sidebar.php';
                                     <?php elseif ($hub_smackback === 'clean'): ?>
                                         <span class="smackback-badge smackback-clean">CLEAN</span>
                                     <?php elseif ($hub_smackback === 'pending'): ?>
-                                        <span class="smackback-badge" style="color:var(--warning,#c55400);" title="Enabled — awaiting first run">PENDING</span>
+                                        <span class="smackback-badge multisite-s15" title="Enabled — awaiting first run">PENDING</span>
                                     <?php else: ?>
                                         <span class="smackback-badge smackback-unknown">—</span>
                                     <?php endif; ?>
                                 </td>
-                                <td class="col-center" style="font-size:0.75rem; color:var(--text-muted,#888); letter-spacing:1px;">THIS SITE</td>
+                                <td class="col-center multisite-s16">THIS SITE</td>
                             </tr>
                             <?php foreach ($nodes as $n): ?>
                                 <?php if ($n['role'] !== 'spoke') continue; ?>
@@ -2333,7 +2333,7 @@ include 'core/sidebar.php';
                                             <?php echo htmlspecialchars(preg_replace('~^https?://~i', '', $n['site_url'])); ?>
                                         </a>
                                     </td>
-                                    <td class="col-center" id="spoke-ver-<?php echo $n['id']; ?>" style="font-family:monospace; font-size:0.85rem;">
+                                    <td class="col-center" id="spoke-ver-<?php echo $n['id']; ?>" class="multisite-s11">
                                         <?php
                                             $spoke_ver = $n['software_version'] ?? '';
                                             // SS-1145: the age of the reading travels with the version.
@@ -2389,7 +2389,7 @@ include 'core/sidebar.php';
                                             $mode_map = ['photoblog' => '1.0', 'carousel' => '2.0', 'smacktalk' => '3.0'];
                                             $mode_val = $n['site_mode'] ?? 'photoblog';
                                             $mode_lbl = $mode_map[$mode_val] ?? '1.0';
-                                            echo '<span style="font-size:0.75rem;font-family:monospace;" title="' . htmlspecialchars($mode_val) . '">' . $mode_lbl . '</span>';
+                                            echo '<span class="multisite-s12" title="' . htmlspecialchars($mode_val) . '">' . $mode_lbl . '</span>';
                                         ?>
                                     </td>
                                     <td class="col-center">
@@ -2443,11 +2443,11 @@ include 'core/sidebar.php';
                                             if ($sb_status === 'breach') {
                                                 $since = $sb_at ? date('M j H:i', strtotime($sb_at)) : '';
                                                 echo '<span class="smackback-badge smackback-breach" title="Breach detected' . ($since ? ' ' . htmlspecialchars($since) : '') . '">BREACH</span>';
-                                                if ($since) echo '<br><span style="font-size:0.7rem;color:var(--text-muted,#888);">' . htmlspecialchars($since) . '</span>';
+                                                if ($since) echo '<br><span class="multisite-s17">' . htmlspecialchars($since) . '</span>';
                                             } elseif ($sb_status === 'clean') {
                                                 echo '<span class="smackback-badge smackback-clean">CLEAN</span>';
                                             } elseif ($sb_status === 'pending') {
-                                                echo '<span class="smackback-badge" style="color:var(--warning,#c55400);" title="Enabled — awaiting first run">PENDING</span>';
+                                                echo '<span class="smackback-badge multisite-s15" title="Enabled — awaiting first run">PENDING</span>';
                                             } else {
                                                 echo '<span class="smackback-badge smackback-unknown">—</span>';
                                             }
@@ -2514,7 +2514,7 @@ include 'core/sidebar.php';
                 <label>REGISTRATION TOKEN</label>
                 <input type="text" name="spoke_token" placeholder="Obtained from the spoke's dashboard" required>
 
-                <p style="font-size:0.85rem; color:var(--text-muted,#888); margin:10px 0;">
+                <p class="multisite-s18">
                     Ask the spoke admin to generate a token at their Multisite Management page and give it to you.
                     They will be asked which hub the grant is for &mdash; that is this site's address.
                 </p>
@@ -2528,7 +2528,7 @@ include 'core/sidebar.php';
                 <label>YOUR 2FA CODE</label>
                 <input type="text" name="reauth_totp" inputmode="numeric" autocomplete="off" required>
 
-                <p style="font-size:0.85rem; color:var(--text-muted,#888); margin:10px 0;">
+                <p class="multisite-s18">
                     Adding a spoke gives this hub admin-level access to that site, so it
                     asks for your password and 2FA code even on your own laptop.
                 </p>
@@ -2571,7 +2571,7 @@ include 'core/sidebar.php';
                     <span><?php echo $fleet_skin_jobs; ?> installed-skin targets</span>
                 </div>
             </div>
-            <p style="font-size:0.9rem; color:var(--text-muted,#888); margin-bottom:16px;">
+            <p class="multisite-s19">
                 Push a skin update to spokes that already have it installed. Spokes without the
                 skin are skipped, not freshly installed — so a solo blog never gets a carousel
                 skin it doesn't run. (A spoke reports its installed skins on its heartbeat; one
@@ -2670,14 +2670,14 @@ include 'core/sidebar.php';
         <?php if (!empty($active_spokes)): ?>
         <div class="box">
             <h3>SKIN INVENTORY</h3>
-            <p style="font-size:0.9rem; color:var(--text-muted,#888); margin-bottom:16px;">
+            <p class="multisite-s19">
                 Each spoke's active skin and how its installed skins compare to the registry.
                 <strong>Update ready</strong> means a newer version is published — hit UPDATE to send the
                 signed reinstall (the same gated path as PUSH SKIN, so a skin a spoke doesn't run is never
                 forced on). A spoke that hasn't reported its skins yet shows <em>not reported</em>.
             </p>
             <?php if (empty($registry_skins)): ?>
-                <p style="color:var(--text-muted,#888); font-size:0.85rem;">Registry unavailable — installed versions shown, but update badges need the registry.</p>
+                <p class="multisite-s20">Registry unavailable — installed versions shown, but update badges need the registry.</p>
             <?php endif; ?>
 
             <?php
@@ -2705,13 +2705,13 @@ include 'core/sidebar.php';
                 }
             ?>
             <?php if (!empty($fleet_updates)): ?>
-            <div style="margin-bottom:16px; padding:12px 14px; border:1px solid rgba(200,140,0,0.35); border-radius:6px; background:rgba(200,140,0,0.06);">
-                <div style="font-size:0.78rem; letter-spacing:0.05em; color:var(--warning, #e0a020); margin-bottom:10px;">UPDATES READY ACROSS THE FLEET</div>
+            <div class="multisite-s21">
+                <div class="multisite-s22">UPDATES READY ACROSS THE FLEET</div>
                 <?php foreach ($fleet_updates as $fslug => $fu): ?>
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:5px 0;">
+                <div class="multisite-s23">
                     <span class="text-0-9">
                         <?php echo htmlspecialchars($fu['name']); ?> &rarr; v<?php echo htmlspecialchars($fu['latest']); ?>
-                        <span style="color:var(--text-muted,#888); font-size:0.82rem;">
+                        <span class="multisite-s24">
                             — <?php echo (int)$fu['count']; ?> spoke<?php echo $fu['count'] === 1 ? '' : 's'; ?> behind
                         </span>
                     </span>
@@ -2723,8 +2723,7 @@ include 'core/sidebar.php';
                         <input type="hidden" name="skin_version" value="<?php echo htmlspecialchars($fu['latest']); ?>">
                         <input type="hidden" name="skin_version_epoch" value="<?php echo (int)($fu['latest_epoch'] ?? 0); ?>">
                         <input type="hidden" name="only_stale"   value="1">
-                        <button type="submit" name="push_skin_all" class="btn-smack"
-                                style="width:auto;height:auto;margin-top:0;padding:4px 14px;font-size:0.75rem;"
+                        <button type="submit" name="push_skin_all" class="btn-smack multisite-s25"
                                 onclick="return confirm('Update this skin on all <?php echo (int)$fu['count']; ?> spoke(s) that are behind?');">
                             UPDATE ALL
                         </button>
@@ -2734,13 +2733,13 @@ include 'core/sidebar.php';
             </div>
             <?php endif; ?>
 
-            <div style="display:flex; flex-direction:column; gap:14px;">
+            <div class="multisite-s26">
             <?php foreach ($active_spokes as $sp): ?>
                 <?php $st = $spoke_skin_status[$sp['id']] ?? $skin_status_for_node($sp); ?>
-                <div style="border:1px solid var(--border,#333); border-radius:6px; padding:12px 14px;">
-                    <div style="display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap;">
-                        <strong style="font-size:1rem;"><?php echo htmlspecialchars($sp['site_name'] ?: $sp['site_url']); ?></strong>
-                        <span style="font-size:0.8rem; color:var(--text-muted,#888);">
+                <div class="multisite-s27">
+                    <div class="multisite-s28">
+                        <strong class="multisite-s29"><?php echo htmlspecialchars($sp['site_name'] ?: $sp['site_url']); ?></strong>
+                        <span class="multisite-s30">
                             <?php if ($st['active'] !== ''): ?>
                                 active: <code><?php echo htmlspecialchars($st['active']); ?></code>
                             <?php else: ?>
@@ -2750,11 +2749,11 @@ include 'core/sidebar.php';
                     </div>
 
                     <?php if (!$st['reported']): ?>
-                        <p style="margin:8px 0 0; font-size:0.85rem; color:var(--text-muted,#888);">
+                        <p class="multisite-s31">
                             Not reported yet — this spoke needs a heartbeat on 0.7.343+ to list its skins.
                         </p>
                     <?php elseif (empty($st['skins'])): ?>
-                        <p style="margin:8px 0 0; font-size:0.85rem; color:var(--text-muted,#888);">No skins reported.</p>
+                        <p class="multisite-s31">No skins reported.</p>
                     <?php else: ?>
                         <table class="skin-inventory-table">
                             <colgroup>
@@ -2764,35 +2763,34 @@ include 'core/sidebar.php';
                                 <col class="skin-col-action">
                             </colgroup>
                         <?php foreach ($st['skins'] as $sk): ?>
-                            <tr style="border-top:1px solid var(--border,#2a2a2a);">
-                                <td style="padding:6px 8px 6px 0;">
+                            <tr class="multisite-s32">
+                                <td class="multisite-s33">
                                     <?php echo htmlspecialchars($sk['name']); ?>
                                     <?php if ($sk['is_active']): ?>
-                                        <span style="margin-left:6px; font-size:0.7rem; padding:1px 6px; border-radius:3px; background:rgba(93,234,93,0.15); color:var(--success, #5dea5d);">ACTIVE</span>
+                                        <span class="multisite-s34">ACTIVE</span>
                                     <?php endif; ?>
                                 </td>
-                                <td style="padding:6px 8px; color:var(--text-muted,#888); white-space:nowrap;">
+                                <td class="multisite-s35">
                                     v<?php echo htmlspecialchars($sk['version']); ?><?php if ($sk['state'] === 'update'): ?> &rarr; v<?php echo htmlspecialchars((string)$sk['latest']); ?><?php endif; ?>
                                 </td>
-                                <td style="padding:6px 8px; white-space:nowrap;">
+                                <td class="multisite-s36">
                                     <?php if ($sk['state'] === 'update'): ?>
-                                        <span style="font-size:0.72rem; padding:2px 8px; border-radius:3px; background:rgba(200,140,0,0.18); color:var(--warning, #e0a020);">UPDATE READY</span>
+                                        <span class="multisite-s37">UPDATE READY</span>
                                     <?php elseif ($sk['state'] === 'current'): ?>
-                                        <span style="font-size:0.72rem; padding:2px 8px; border-radius:3px; background:rgba(93,234,93,0.12); color:var(--success, #5dea5d);">UP TO DATE</span>
+                                        <span class="multisite-s38">UP TO DATE</span>
                                     <?php else: ?>
-                                        <span style="font-size:0.72rem; padding:2px 8px; border-radius:3px; background:rgba(150,150,150,0.15); color:var(--text-muted, #999);">NOT IN REGISTRY</span>
+                                        <span class="multisite-s39">NOT IN REGISTRY</span>
                                     <?php endif; ?>
                                 </td>
-                                <td style="padding:6px 0 6px 8px; text-align:right; white-space:nowrap;">
+                                <td class="multisite-s40">
                                     <?php if ($sk['state'] === 'update' && $sk['url'] !== ''): ?>
-                                        <form method="POST" style="display:inline; margin:0;">
+                                        <form method="POST" class="multisite-s41">
                                             <input type="hidden" name="spoke_id"     value="<?php echo (int)$sp['id']; ?>">
                                             <input type="hidden" name="skin_slug"    value="<?php echo htmlspecialchars($sk['slug']); ?>">
                                             <input type="hidden" name="download_url" value="<?php echo htmlspecialchars($sk['url']); ?>">
                                             <input type="hidden" name="signature"    value="<?php echo htmlspecialchars($sk['sig']); ?>">
                                             <input type="hidden" name="download_size" value="<?php echo (int)($sk['size'] ?? 0); ?>">
-                                            <button type="submit" name="push_skin" class="btn-smack"
-                                                    style="width:auto;height:auto;margin-top:0;padding:4px 12px;font-size:0.75rem;">
+                                            <button type="submit" name="push_skin" class="btn-smack multisite-s42">
                                                 UPDATE
                                             </button>
                                         </form>
@@ -2817,12 +2815,12 @@ include 'core/sidebar.php';
             <h3>HUB CONNECTION STATUS</h3>
 
             <?php if (empty($hub_node)): ?>
-                <p style="color:var(--text-muted,#888); margin-bottom:12px;">
+                <p class="multisite-s43">
                     Not connected to a hub. Generate a registration token below and share it with your hub administrator.
                 </p>
 
-                <div style="padding:12px 15px; background:rgba(200,140,0,0.12); border:1px solid rgba(200,140,0,0.45); border-radius:4px; margin-bottom:20px;">
-                    <p style="margin:0; font-size:0.85rem; color:var(--warning, #c88c00);">
+                <div class="multisite-s44">
+                    <p class="multisite-s45">
                         <strong>⚠ Security note:</strong> Only connect to a hub you personally own and control.
                         The hub will have admin-level access to this site — including the ability to push settings, deploy updates, and trigger maintenance mode.
                         Never connect to a hub operated by a third party.
@@ -2830,28 +2828,24 @@ include 'core/sidebar.php';
                 </div>
 
                 <?php if ($reg_token_valid): ?>
-                    <div style="padding:15px; background:var(--input-bg,#111); border:1px solid var(--border,#333); border-radius:4px; margin-bottom:20px;">
-                        <p style="font-size:0.85rem; color:var(--text-muted,#888); margin-bottom:10px;">
+                    <div class="multisite-s46">
+                        <p class="multisite-s47">
                             <strong>Active Registration Token (valid for <?php echo max(1, ceil(($reg_token_expires - time()) / 60)); ?> more minutes):</strong>
                         </p>
                         <input id="reg-token-display" type="text" readonly
-                               value="<?php echo htmlspecialchars($reg_token); ?>"
-                               style="width:100%; box-sizing:border-box; font-family:monospace; font-size:1rem;
-                                      letter-spacing:2px; padding:12px 14px; margin-bottom:8px;
-                                      background:var(--input-bg,#111); border:1px solid var(--border,#333);
-                                      border-radius:4px; color:var(--text, #e0e0e0); cursor:text;"
+                               value="<?php echo htmlspecialchars($reg_token); ?>" class="multisite-s48"
                                onclick="this.select();">
-                        <button type="button" class="btn-smack" id="copy-token-btn" style="width:100%; margin-bottom:10px;"
+                        <button type="button" class="btn-smack multisite-s49" id="copy-token-btn"
                                 onclick="navigator.clipboard.writeText(document.getElementById('reg-token-display').value).then(function(){ var b=document.getElementById('copy-token-btn'); b.textContent='COPIED ✓'; setTimeout(function(){ b.textContent='COPY'; }, 2000); });">
                             COPY
                         </button>
-                        <p style="font-size:0.8rem; color:var(--accent,#aaa); margin-top:10px;">
+                        <p class="multisite-s50">
                             Give this token to your hub administrator. It expires at <?php echo date('H:i:s', $reg_token_expires); ?>.
                         </p>
                     </div>
                 <?php else: ?>
                     <form method="POST" class="mb-20">
-                        <p class="dim" style="font-size:0.82rem; margin-bottom:12px;">
+                        <p class="dim multisite-s51">
                             Joining a hub grants it admin-level access to this site, so it needs your password
                             and a current 2FA code. Leaving a hub never needs a password.
                             The grant is issued for the one hub you name and expires in 15 minutes.
@@ -2886,19 +2880,19 @@ include 'core/sidebar.php';
 
             <?php else: ?>
                 <?php $hub = current($hub_node); ?>
-                <div class="hub-connected-border" style="padding:15px; background:var(--input-bg,#111);">
+                <div class="hub-connected-border multisite-s52">
                     <p><strong>Connected to Hub:</strong> <?php echo htmlspecialchars($hub['site_name']); ?></p>
-                    <p style="color:var(--text-muted,#888); font-size:0.9rem;">
+                    <p class="multisite-s53">
                         URL: <a href="<?php echo htmlspecialchars($hub['site_url']); ?>" target="_blank" class="text-accent">
                             <?php echo htmlspecialchars($hub['site_url']); ?>
                         </a>
                     </p>
-                    <p style="color:var(--text-muted,#888); font-size:0.9rem;">
+                    <p class="multisite-s53">
                         Connected at: <?php echo date('Y-m-d H:i:s', strtotime($hub['connected_at'])); ?>
                     </p>
                 </div>
 
-                <div style="margin-top:20px; display:flex; gap:10px; align-items:center;">
+                <div class="multisite-s54">
                     <form method="POST">
                         <button type="submit" name="verify_hub" class="btn-smack btn-mt-0">
                             VERIFY CONNECTION
@@ -2916,7 +2910,7 @@ include 'core/sidebar.php';
         <!-- WHAT THIS SITE LETS ITS HUB DO (consent gates) -->
         <div class="box">
             <h3>WHAT THIS SITE LETS ITS HUB DO</h3>
-            <p class="dim" style="font-size:0.85rem; margin-bottom:16px;">
+            <p class="dim multisite-s55">
                 These powerful hub actions are OFF by default. Turn on only what you want your hub to be able to do
                 to this site. Switching one ON needs your password (plus your 2FA code if you use it). Turning things
                 off is always allowed.
@@ -2930,22 +2924,22 @@ include 'core/sidebar.php';
                 ];
             ?>
             <form method="POST">
-                <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:18px;">
+                <div class="multisite-s56">
                     <?php foreach ($perm_defs as $field => $def): ?>
-                    <label style="display:flex; align-items:center; gap:10px; font-size:0.9rem; cursor:pointer;">
+                    <label class="multisite-s57">
                         <input type="checkbox" name="<?php echo $field; ?>" value="1"
                                <?php echo (($settings[$def[0]] ?? '0') === '1') ? 'checked' : ''; ?>>
                         <?php echo htmlspecialchars($def[1]); ?>
                     </label>
                     <?php if ($field === 'perm_sso'): ?>
-                    <p class="dim" style="font-size:0.78rem;margin:-5px 0 3px 27px;max-width:760px;">
+                    <p class="dim multisite-s58">
                         Allows your authenticated hub to open this site's administration and FEDBOARD pages with a short-lived, one-time ticket. It does not let the hub publish or interact as this site without opening its local page.
                         <?php if (($settings['multisite_allow_sso'] ?? '0') !== '1'): ?><br>FEDBOARD switching into this site is off. The site remains connected to the multisite network.<?php endif; ?>
                     </p>
                     <?php endif; ?>
                     <?php endforeach; ?>
                 </div>
-                <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;">
+                <div class="multisite-s59">
                     <div>
                         <label class="overline">PASSWORD (to enable)</label>
                         <input type="password" name="reauth_password" autocomplete="off"
@@ -2956,7 +2950,7 @@ include 'core/sidebar.php';
                         <input type="text" name="reauth_totp" inputmode="numeric" autocomplete="off"
                                class="field-input-120">
                     </div>
-                    <button type="submit" name="save_hub_perms" class="btn-smack btn-mt-0" style="padding:8px 20px;">SAVE PERMISSIONS</button>
+                    <button type="submit" name="save_hub_perms" class="btn-smack btn-mt-0 multisite-s60">SAVE PERMISSIONS</button>
                 </div>
             </form>
         </div>
