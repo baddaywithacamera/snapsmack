@@ -282,6 +282,8 @@ def test_web_tab_renders_summary_cards(tmp_path):
     }
     tab.finished(payload, 'raw text')
     assert tab.cards_scroll.isHidden() is False
+    assert tab.form_host.isHidden() is True
+    assert tab.setup_toggle.isHidden() is False
     assert tab.raw_toggle.isHidden() is False
 
 
