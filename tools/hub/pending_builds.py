@@ -177,6 +177,36 @@ class PendingBuilds:
         finally:
             temp.unlink(missing_ok=True)
 
+    def record_installed(self, slot, version, commit, sha256=None):
+        """Record an already-installed executable in installed.json via _write_receipt."""
+        folder = self._state(slot)
+        with _slot_lock(folder):
+            target = self.targets[slot]
+            if not target.is_file() or target.resolve() != target:
+                raise ValueError(f'{slot} executable is missing or redirected at {target}.')
+            actual = _digest(target)
+            if sha256 is not None and actual != sha256:
+                raise ValueError(f'{slot} executable hash does not match the supplied SHA-256.')
+            if (not re.fullmatch(r'[a-f0-9]{40}', commit)
+                    or not re.fullmatch(r'[0-9][a-zA-Z0-9.\-]{0,31}', version)):
+                raise ValueError('Supply the version and full 40-char git commit SHA.')
+            existing = self._receipt(slot, 'installed')
+            if existing and existing.get('version') == version and existing.get('sha256') != actual:
+                raise ValueError(
+                    f'{slot} {version} is already recorded with a different executable SHA-256; bump the version first.'
+                )
+            runtime = target.parent / '_internal'
+            receipt = {
+                'tool': slot,
+                'version': version,
+                'commit': commit,
+                'sha256': actual,
+                'runtime_sha256': runtime_digest(runtime) if runtime.is_dir() else None,
+            }
+            path = folder / 'installed.json'
+            _write_receipt(path, receipt)
+            return path
+
 
 def main():
     import main as hub

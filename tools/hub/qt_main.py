@@ -30,7 +30,7 @@ import snap_site_settings
 # compact launcher height.  Invalidate it once so the repaired build measures
 # both sections against the current screen.  Sizes saved after this repair use
 # schema 2 and remain the owner's deliberate choice.
-WINDOW_GEOMETRY_SCHEMA = 2
+WINDOW_GEOMETRY_SCHEMA = 3
 
 
 def _frame_intersects_any_screen(frame, screens):
@@ -175,7 +175,11 @@ class ToolCard(QFrame):
                 if installed:
                     detail += f" · {installed['version']} · {installed['commit'][:8]}"
                 elif self.exe:
-                    detail += " · build unrecorded"
+                    fallback = core._installed_exe_fallback(self.exe)
+                    if fallback:
+                        detail += f" · {fallback['version']} · exe {fallback['commit'][:8]}"
+                    else:
+                        detail += " · build unrecorded"
                 else:
                     detail += " · not installed"
                 if pending:
@@ -218,13 +222,14 @@ class ToolSection(QFrame):
         self.reflow(3)
 
     def reflow(self, columns):
+        effective = 2 if (columns == 3 and len(self.cards) == 4) else columns
         while self.grid.count(): self.grid.takeAt(0)
         for index, card in enumerate(self.cards):
-            row, column = index // columns, index % columns
-            if columns == 3 and index == len(self.cards) - 1 and len(self.cards) % columns == 1:
+            row, column = index // effective, index % effective
+            if effective == 3 and index == len(self.cards) - 1 and len(self.cards) % effective == 1:
                 column = 1
             self.grid.addWidget(card, row, column)
-        for column in range(3): self.grid.setColumnStretch(column, 1 if column < columns else 0)
+        for column in range(3): self.grid.setColumnStretch(column, 1 if column < effective else 0)
 
     def apply_scale(self, scale):
         px = lambda value: max(1, round(value * scale))
@@ -266,8 +271,6 @@ class SettingsDialog(QDialog):
             if key == "google_credentials":
                 choose = QPushButton("CHOOSE"); choose.clicked.connect(lambda _=False, e=edit: self._choose(e)); line.addWidget(choose)
             outer.addLayout(line)
-        self.migrations = QCheckBox("Show Migration Centre")
-        self.migrations.setChecked(self.settings.value("showMigrationCentre", True, type=bool)); outer.addWidget(self.migrations)
         cli_cfg = snap_hq_gate.cli_settings()
         self.cli_enabled_check = QCheckBox("Enable Desktop CLI (default OFF — live-site writes require password + 2FA step-up)")
         self.cli_enabled_check.setChecked(bool(cli_cfg.get("cli_enabled", False)))
@@ -301,7 +304,6 @@ class SettingsDialog(QDialog):
             value = edit.text().strip()
             if value: snap_creds.set(key, value)
             elif snap_creds.get(key, ""): snap_creds.delete(key)
-        self.settings.setValue("showMigrationCentre", self.migrations.isChecked())
         snap_hq_gate.set_cli_settings(
             cli_enabled=bool(self.cli_enabled_check.isChecked()),
             stepup_policy=str(self.cli_policy_combo.currentData() or snap_hq_gate.POLICY_30_DAYS),
@@ -459,6 +461,26 @@ class PromptsDialog(QDialog):
             self.status.setText("Prompt was not saved."); QMessageBox.critical(self, "Could not save this blog's prompt", str(exc))
 
 
+class MigrationDialog(QDialog):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("MIGRATION CENTRE")
+        self.resize(920, 400)
+        self.setMinimumSize(640, 320)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(20, 18, 20, 20)
+        outer.setSpacing(14)
+        self.section = ToolSection("MIGRATION CENTRE", MIGRATION_ROSTER)
+        self.section.reflow(2)
+        outer.addWidget(self.section)
+        footer = QHBoxLayout()
+        footer.addStretch(1)
+        close = QPushButton("CLOSE")
+        close.clicked.connect(self.accept)
+        footer.addWidget(close)
+        outer.addLayout(footer)
+
+
 class Window(QMainWindow):
     def __init__(self):
         super().__init__(); self.settings = QSettings("SnapSmack", "SNAP HQ")
@@ -470,6 +492,7 @@ class Window(QMainWindow):
         header = QFrame(); self.header = header; header.setObjectName("header"); self.header_line = QHBoxLayout(header); self.header_line.setContentsMargins(24, 16, 24, 16)
         brand = QLabel("SNAP HQ"); brand.setObjectName("brand"); self.header_line.addWidget(brand)
         tagline = QLabel("local desktop headquarters"); tagline.setObjectName("muted"); self.header_line.addWidget(tagline); self.header_line.addStretch(1)
+        self.migrate_btn = QPushButton("MIGRATION CENTRE"); self.migrate_btn.clicked.connect(self._migration); self.header_line.addWidget(self.migrate_btn)
         prompts = QPushButton("AI PROMPTS"); prompts.clicked.connect(self._prompts); self.header_line.addWidget(prompts)
         settings = QPushButton("SETTINGS"); settings.setObjectName("primary"); settings.clicked.connect(self._settings); self.header_line.addWidget(settings)
         shell.addWidget(header)
@@ -477,8 +500,11 @@ class Window(QMainWindow):
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         content = QWidget(); self.content = content; content.setMinimumWidth(0); self.body = QVBoxLayout(content)
         self.body.setContentsMargins(20, 18, 20, 20); self.body.setSpacing(14)
-        self.launch = ToolSection("LAUNCH", core.ROSTER); self.body.addWidget(self.launch)
-        self.migration = ToolSection("MIGRATION CENTRE", MIGRATION_ROSTER); self.body.addWidget(self.migration)
+        self.launch_sections = []
+        for section_title, section_roster in core.LAUNCH_SECTIONS:
+            section = ToolSection(section_title, section_roster)
+            self.launch_sections.append(section)
+            self.body.addWidget(section)
         self.body.setAlignment(Qt.AlignTop); scroll.setWidget(content); shell.addWidget(scroll, 1); self.setCentralWidget(root)
         self._scale = 1.0; self._apply_settings(); self._fit_to_screen()
         self._restore_saved_geometry()
@@ -535,8 +561,11 @@ class Window(QMainWindow):
     def _prompts(self):
         PromptsDialog(self).exec()
 
+    def _migration(self):
+        MigrationDialog(self).exec()
+
     def _apply_settings(self):
-        self.migration.setVisible(self.settings.value("showMigrationCentre", True, type=bool))
+        pass
 
     def _reflow(self, available_width=None):
         width = max(1, available_width if available_width is not None
@@ -545,7 +574,8 @@ class Window(QMainWindow):
         # action. Choosing three columns sooner forces Qt to widen the content
         # behind the viewport and creates the clipped horizontal layout we ban.
         columns = 3 if width >= 1180 else 2 if width >= 760 else 1
-        self.launch.reflow(columns); self.migration.reflow(columns)
+        for section in self.launch_sections:
+            section.reflow(columns)
 
     def _apply_scale(self):
         width = max(680, self.centralWidget().width())
@@ -563,7 +593,8 @@ class Window(QMainWindow):
             app.setStyleSheet(dynamic)
         self.header_line.setContentsMargins(px(24), px(16), px(24), px(16))
         self.body.setContentsMargins(px(20), px(18), px(20), px(20)); self.body.setSpacing(px(14))
-        self.launch.apply_scale(scale); self.migration.apply_scale(scale)
+        for section in self.launch_sections:
+            section.apply_scale(scale)
 
     def resizeEvent(self, event):
         super().resizeEvent(event); self._reflow(); self._apply_scale()

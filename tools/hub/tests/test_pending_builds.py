@@ -102,4 +102,22 @@ def test_matching_runtime_bundle_can_be_reused_until_it_changes(tmp_path):
     assert library.read_bytes() == b'reviewed dependency'
 
 
+def test_record_installed_writes_valid_receipt(tmp_path):
+    builds, target, _candidate, _digest = prepare(tmp_path)
+    assert builds.installed('sybu') is None
+    builds.record_installed('sybu', '0.7.79', COMMIT)
+    rec = builds.installed('sybu')
+    assert rec is not None
+    assert rec['version'] == '0.7.79'
+    assert rec['commit'] == COMMIT
+
+
+def test_record_installed_refuses_same_version_with_different_sha(tmp_path):
+    builds, target, _candidate, _digest = prepare(tmp_path)
+    builds.record_installed('sybu', '0.7.79', COMMIT)
+    target.write_bytes(b'rebuilt without bumping version')
+    with pytest.raises(ValueError, match='bump the version first'):
+        builds.record_installed('sybu', '0.7.79', COMMIT)
+
+
 # ===== SNAPSMACK EOF =====

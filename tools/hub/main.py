@@ -27,7 +27,7 @@ from PIL import Image, ImageTk
 
 from pending_builds import PendingBuilds
 
-BUILD_VERSION = "0.7.56"
+BUILD_VERSION = "0.7.59"
 
 # Ã¢â€â‚¬Ã¢â€â‚¬ shared plumbing (C:\snapsmack\_shared at runtime, ../_shared in source) Ã¢â€â‚¬Ã¢â€â‚¬
 def _add_shared_to_path():
@@ -105,21 +105,28 @@ def _shared_root():
 # be listed exactly rather than globbed. _find_exe's wildcard-in-root refusal is kept
 # as defence in depth even though nothing globs now.
 _R = _shared_root()
-ROSTER = [
-    ("SNAP SLAPPER",        "photo manager and editor", [os.path.join(_R, "snap_slapper", "SNAP SLAPPER.exe")]),
-    ("SMACK YOUR BATCH UP", "batch poster",         [os.path.join(_R, "sybu", "sybu.exe")]),
-    ("GET YOUR SHIT SORTED", "offline sorter",      [os.path.join(_R, "gyss", "GET YOUR SHIT SORTED.exe")]),
-    ("COLD SNAP",           "offline poster",       [os.path.join(_R, "coldsnap", "coldsnap.exe")]),
-    ("SMACK UP YOUR BACKUP", "backup",              [os.path.join(_R, "suyb", "suyb.exe")]),
-    ("OH SNAP",             "skin designer",        [os.path.join(_R, "ohsnap", "oh-snap.exe")]),
-    ("SMACK YOUR MOUTH",    "comments: mod + reply", [os.path.join(_R, "smack-your-mouth", "smackmouth.exe")]),
-    ("SHOTS FIRED",         "schedule board",       [os.path.join(_R, "shots-fired", "shots-fired.exe")]),
-    ("CRONOMETER",          "fleet cron health",    [os.path.join(_R, "cronometer", "cronometer.exe")]),
-    ("INSTANT REPLAY",      "test-blog restore",    [os.path.join(_R, "instantreplay", "instantreplay.exe")]),
-    ("KEYS PLEASE",         "API key manager & audit", [os.path.join(_R, "keysplease", "keysplease.exe")]),
-    ("DRIVE BY",            "backup inventory & pruning", [os.path.join(_R, "driveby", "driveby.exe")]),
-    ("TRAFFIC COP",         "web & tool logs",      [os.path.join(_R, "traffic-cop", "traffic-cop.exe")]),
+LAUNCH_SECTIONS = [
+    ("MAKE", [
+        ("SNAP SLAPPER",        "photo manager and editor", [os.path.join(_R, "snap_slapper", "SNAP SLAPPER.exe")]),
+        ("COLD SNAP",           "offline poster",           [os.path.join(_R, "coldsnap", "coldsnap.exe")]),
+        ("OH SNAP",             "skin designer",            [os.path.join(_R, "ohsnap", "oh-snap.exe")]),
+    ]),
+    ("PUBLISH & SORT", [
+        ("SMACK YOUR BATCH UP", "batch poster",             [os.path.join(_R, "sybu", "sybu.exe")]),
+        ("GET YOUR SHIT SORTED","offline sorter",           [os.path.join(_R, "gyss", "GET YOUR SHIT SORTED.exe")]),
+        ("SHOTS FIRED",         "schedule board",           [os.path.join(_R, "shots-fired", "shots-fired.exe")]),
+        ("SMACK YOUR MOUTH",    "comments: mod + reply",    [os.path.join(_R, "smack-your-mouth", "smackmouth.exe")]),
+    ]),
+    ("KEEP", [
+        ("SMACK UP YOUR BACKUP","backup",                   [os.path.join(_R, "suyb", "suyb.exe")]),
+        ("CRONOMETER",          "fleet cron health",        [os.path.join(_R, "cronometer", "cronometer.exe")]),
+        ("INSTANT REPLAY",      "test-blog restore",        [os.path.join(_R, "instantreplay", "instantreplay.exe")]),
+        ("KEYS PLEASE",         "API key manager & audit",  [os.path.join(_R, "keysplease", "keysplease.exe")]),
+        ("DRIVE BY",            "backup inventory & pruning",[os.path.join(_R, "driveby", "driveby.exe")]),
+        ("TRAFFIC COP",         "web & tool logs",          [os.path.join(_R, "traffic-cop", "traffic-cop.exe")]),
+    ]),
 ]
+ROSTER = [row for _title, rows in LAUNCH_SECTIONS for row in rows]
 
 MIGRATION_ROSTER = [
     ("SMACKPRESS", "WordPress → SMACKTALK", [os.path.join(_R, "smackpress", "SmackPress.exe")]),
@@ -173,6 +180,7 @@ TOOL_ICON_FILES = {
     "UNZUCKER": "unzucker-simple.ico",
     "FLKR FCKR": "flkr-fckr-simple.ico",
     "DRIVE BY": "driveby-simple.ico",
+    "TRAFFIC COP": "traffic-cop-simple.ico",
 }
 
 TOOL_IMAGE_FILES = {
@@ -259,6 +267,49 @@ def _exe_pin_verify(path):
     if pinned == current:
         return "ok", pinned, current
     return ("new" if pinned is None else "changed"), pinned, current
+
+
+def _read_pe_version(path):
+    """Return 'major.minor.patch' from a Windows PE FileVersion resource, or ''."""
+    if os.name != "nt" or not path or not os.path.isfile(path):
+        return ""
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        version_dll = ctypes.windll.version
+        size = version_dll.GetFileVersionInfoSizeW(path, None)
+        if not size:
+            return ""
+        buf = ctypes.create_string_buffer(size)
+        if not version_dll.GetFileVersionInfoW(path, 0, size, buf):
+            return ""
+        ptr = ctypes.c_void_p()
+        length = wintypes.UINT()
+        if not version_dll.VerQueryValueW(buf, "\\", ctypes.byref(ptr), ctypes.byref(length)):
+            return ""
+        if length.value < 16:
+            return ""
+        ms = ctypes.c_uint32.from_address(ptr.value + 8).value
+        ls = ctypes.c_uint32.from_address(ptr.value + 12).value
+        ver = f"{ms >> 16}.{ms & 0xFFFF}.{ls >> 16}"
+        return "" if ver == "0.0.0" else ver
+    except Exception:
+        return ""
+
+
+def _installed_exe_fallback(path):
+    """Fallback version + sha8 when PendingBuilds has no installed.json receipt."""
+    if not path or not os.path.isfile(path):
+        return None
+    ver = _read_pe_version(path)
+    if not ver:
+        return None
+    try:
+        sha = _sha256_file(path)
+    except OSError:
+        sha = ""
+    return {"version": ver, "commit": sha}
 
 
 def _exe_pin_store(path, digest):
