@@ -18,6 +18,9 @@ from .mask_brush import MaskBrushCanvas
 from . import BUILD_VERSION, local_fill
 from .generative_consent import confirm_send
 
+# The settings key for the separate generative-fill key (room 15658).
+GENFILL_KEY = "gemini_genfill_api_key"
+
 
 # WHAT A BLANK PROMPT ASKS FOR.
 #
@@ -114,8 +117,10 @@ class AIHealDialog(QDialog):
             provider_row.addWidget(self.install); layout.addLayout(provider_row)
 
         self.model_controls = QWidget()
-        model_row = QHBoxLayout(self.model_controls)
-        model_row.setContentsMargins(0, 0, 0, 0)
+        gemini_rows = QVBoxLayout(self.model_controls)
+        gemini_rows.setContentsMargins(0, 0, 0, 0)
+        model_row = QHBoxLayout()
+        gemini_rows.addLayout(model_row)
         model_label = QLabel("Gemini model")
         model_row.addWidget(model_label)
         self.model = QComboBox()
@@ -130,6 +135,20 @@ class AIHealDialog(QDialog):
         self.model.setCurrentIndex(self.model.findData(saved_model))
         self.model.currentIndexChanged.connect(self._remember_model)
         model_row.addWidget(self.model, 1)
+        # SEPARATE KEY FOR GENERATIVE FILL (Sean, 9 Dec 2026, room 15658): his
+        # prepaid Nano Banana key goes here, and every Gemini heal and fill uses
+        # it. The other features keep the Gemini key set in SNAP HQ. It is never
+        # borrowed from that key: an empty box stops the run with a message.
+        key_row = QHBoxLayout()
+        key_label = QLabel("Generative fill key")
+        key_row.addWidget(key_label)
+        self.genfill_key = QLineEdit(snap_creds.get(GENFILL_KEY, ""))
+        self.genfill_key.setEchoMode(QLineEdit.Password)
+        self.genfill_key.setPlaceholderText("Paste the Gemini key for generative fill")
+        key_label.setBuddy(self.genfill_key)
+        self.genfill_key.editingFinished.connect(self._remember_genfill_key)
+        key_row.addWidget(self.genfill_key, 1)
+        gemini_rows.addLayout(key_row)
         layout.addWidget(self.model_controls)
 
         actions = QHBoxLayout(); actions.addStretch(1)
@@ -171,6 +190,14 @@ class AIHealDialog(QDialog):
                 self, "Gemini model could not be saved",
                 "The selected model will be used until you close this dialog.")
 
+    def _remember_genfill_key(self):
+        try:
+            snap_creds.set(GENFILL_KEY, self.genfill_key.text().strip())
+        except (OSError, RuntimeError):
+            QMessageBox.warning(
+                self, "Generative fill key could not be saved",
+                "The key will be used until you close this dialog.")
+
     def _install_local(self):
         answer = QMessageBox.question(
             self, "Install Local Generative Fill?",
@@ -202,6 +229,16 @@ class AIHealDialog(QDialog):
             QMessageBox.information(self, "Install Local Generative Fill",
                                     "Install the separate local model first.")
             return
+        key = self.genfill_key.text().strip() if provider == "gemini" else ""
+        if provider == "gemini" and not key:
+            QMessageBox.information(
+                self, "Generative fill key needed",
+                "Paste your generative fill key into the Generative fill key box first. "
+                "SNAP SLAPPER keeps it separate and does not use your other Gemini key "
+                "for this.")
+            return
+        if provider == "gemini":
+            self._remember_genfill_key()
         if provider == "gemini" and not confirm_send(
                 self, "ai_fill_send_warning_hidden" if self.is_fill else
                 "ai_heal_send_warning_hidden",
@@ -211,7 +248,6 @@ class AIHealDialog(QDialog):
                 "the painted mask, and your instruction to Google Gemini. This may incur "
                 "an API charge. Continue?"):
             return
-        key = snap_creds.get("gemini_api_key", "")
         model = self.model.currentData()
         self._begin_run(provider)
 
