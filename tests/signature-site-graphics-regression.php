@@ -196,12 +196,19 @@ $check(str_contains($html, 'name="settings[signature_default_light_image_id]" va
     'OLDER THAN 500: the blog picker shows the earlier choice by name and picture, selected, not "not found"');
 $check(($sig($pdo, 'inherits')['url'] ?? '') === '/img_uploads/old-sig.png', 'and it renders');
 $user = $capture(static fn() => snap_user_signature_default_control($pdo, ['default_signature_light_image_id' => 1]));
-$check(str_contains($user, '<option value="1" selected>#1 Old signature</option>') && !str_contains($user, 'NOT FOUND')
-    && !str_contains($user, 'NO LONGER IN THE GALLERY'),
-    'OLDER THAN 500: the per-user picker names it too, instead of calling it missing');
+$check(str_contains($user, 'name="default_signature_light_image_id" value="1"') && str_contains($user, 'Old signature (YOUR EARLIER CHOICE)')
+    && str_contains($user, 'signature-picker--light') && str_contains($user, 'signature-picker--dark')
+    && str_contains($user, 'CHOOSE FROM MEDIA LIBRARY') && !str_contains($user, 'NOT FOUND'),
+    'OLDER THAN 500: the per-user picker keeps the earlier gallery id, renders light/dark swatches, and uses the media library control');
 $user = $capture(static fn() => snap_user_signature_default_control($pdo, ['default_signature_light_image_id' => 9999]));
-$check(str_contains($user, 'IMAGE NOT FOUND') && str_contains($user, 'NO LONGER IN THE GALLERY'),
+$check(str_contains($user, 'GALLERY IMAGE #9999') && str_contains($user, 'NO LONGER IN THE GALLERY'),
     'a really deleted image is still reported as missing');
+$user_asset = $capture(static fn() => snap_user_signature_default_control($pdo, ['default_signature_light_image_id' => 'asset:2']));
+$check(str_contains($user_asset, 'name="default_signature_light_image_id" value="asset:2"') && str_contains($user_asset, 'src="media_assets/sig-black.png"'),
+    'PER-USER ASSET: the per-user picker renders a saved asset:N signature preview');
+$resolved_user_asset = snap_signature_resolve_ref(['signature_light_image_id' => null], [], 'light', ['default_signature_light_image_id' => 'asset:2']);
+$check($resolved_user_asset === ['kind' => 'asset', 'id' => 2],
+    'PER-USER ASSET: snap_signature_resolve_ref resolves an author default asset:N');
 
 // --- a site graphic that has gone ------------------------------------------
 $save($pdo, 'asset:77');
@@ -216,8 +223,11 @@ $settings_src = $strip('smack-settings.php');
 $check(substr_count($settings_src, 'snap_signature_default_ref_sanitise($_POST[\'settings\'][$sig_default_key])') === 1
     && !str_contains($settings_src, 'snap_signature_default_sanitise('),
     'SOURCE: the Configuration save uses the reference sanitiser');
-$check(str_contains($strip('smack-profile.php'), 'snap_signature_default_sanitise($_POST[\'default_signature_light_image_id\']'),
-    'SOURCE: the profile save keeps the id-only sanitiser for its INT columns');
+$profile_src = $strip('smack-profile.php');
+$check(str_contains($profile_src, 'snap_signature_default_ref_sanitise($_POST[\'default_signature_light_image_id\']')
+    && str_contains($profile_src, 'snap_signature_render_asset_picker_modal(')
+    && str_contains($profile_src, 'assets/js/smack-asset-picker.js'),
+    'SOURCE: the profile page uses the reference sanitiser, modal, and asset-picker script');
 $api = $strip('core/smackpress-api.php');
 $check(str_contains($api, "\$post['signature_default_light_ref'] = snap_signature_ref_string(snap_signature_default_ref_for(\$sig_settings, 'light'));"),
     'SOURCE: the SMACKPRESS post response carries the stored reference');
