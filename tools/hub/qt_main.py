@@ -106,9 +106,6 @@ class CredentialTestWorker(QObject):
             elif self.provider == "claude":
                 response = requests.get("https://api.anthropic.com/v1/models", headers={
                     "x-api-key": self.key, "anthropic-version": "2023-06-01"}, timeout=20)
-            elif self.provider == "stability":
-                response = requests.get("https://api.stability.ai/v1/user/balance", headers={
-                    "Authorization": f"Bearer {self.key}"}, timeout=20)
             elif self.provider == "openai":
                 response = requests.get("https://api.openai.com/v1/models", headers={
                     "Authorization": f"Bearer {self.key}"}, timeout=20)
