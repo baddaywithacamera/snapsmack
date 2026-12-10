@@ -8,11 +8,14 @@ from PySide6.QtWidgets import (
     QMessageBox,
 )
 
+import gemini_image_edit
+import snap_creds
+
 from . import theme, prefs
 
 
 class PreferencesDialog(QDialog):
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, focus_genfill=False):
         super().__init__(parent)
         self.setWindowTitle("SNAP SLAPPER — Preferences")
         self.setStyleSheet(theme.stylesheet())
@@ -77,6 +80,34 @@ class PreferencesDialog(QDialog):
         performance.addRow("Detected", self.gpu_status)
         root.addLayout(performance)
 
+        # GENERATIVE FILL (Sean, 9 Dec 2026, room 15695): the separate key and
+        # the model, findable without opening a photo. Same shared settings the
+        # Heal / Fill window uses, so the two places always agree.
+        genfill_title = QLabel("GENERATIVE FILL (GEMINI)")
+        genfill_title.setObjectName("ControlName")
+        root.addWidget(genfill_title)
+        genfill = QFormLayout()
+        genfill.setSpacing(10)
+        self.genfill_key = QLineEdit(self._cred(gemini_image_edit.GENFILL_KEY_SETTING, ""))
+        self.genfill_key.setEchoMode(QLineEdit.Password)
+        self.genfill_key.setPlaceholderText("Paste the Gemini key for generative fill")
+        genfill.addRow("Generative fill key", self.genfill_key)
+        self.genfill_model = QComboBox()
+        for label, model_id in gemini_image_edit.IMAGE_MODEL_CHOICES:
+            self.genfill_model.addItem(label, model_id)
+        saved_model = self._cred(gemini_image_edit.IMAGE_MODEL_SETTING,
+                                 gemini_image_edit.DEFAULT_IMAGE_MODEL)
+        if self.genfill_model.findData(saved_model) < 0:
+            self.genfill_model.addItem(saved_model, saved_model)
+        self.genfill_model.setCurrentIndex(self.genfill_model.findData(saved_model))
+        genfill.addRow("Gemini model", self.genfill_model)
+        genfill_note = QLabel("Used only by AI Heal and Generative Fill. Your other "
+                              "Gemini key, in SNAP HQ Settings, is not used for these.")
+        genfill_note.setWordWrap(True)
+        genfill_note.setObjectName("ControlValue")
+        genfill.addRow("", genfill_note)
+        root.addLayout(genfill)
+
         folders_title = QLabel("FILES AND FOLDERS")
         folders_title.setObjectName("ControlName")
         root.addWidget(folders_title)
@@ -139,6 +170,15 @@ class PreferencesDialog(QDialog):
         save.clicked.connect(self._save)
         buttons.addWidget(save)
         root.addLayout(buttons)
+        if focus_genfill:
+            self.genfill_key.setFocus()
+
+    @staticmethod
+    def _cred(key, default):
+        try:
+            return snap_creds.get(key, default)
+        except Exception:  # noqa: BLE001
+            return default
 
     def _wrap(self, layout):
         widget = QWidget()
@@ -208,6 +248,12 @@ class PreferencesDialog(QDialog):
             "render_device": self.render_device.currentData(),
         })
         prefs.save(self._values)
+        try:
+            snap_creds.set(gemini_image_edit.GENFILL_KEY_SETTING, self.genfill_key.text().strip())
+            snap_creds.set(gemini_image_edit.IMAGE_MODEL_SETTING, self.genfill_model.currentData())
+        except (OSError, RuntimeError):
+            QMessageBox.warning(self, "Generative fill",
+                                "The generative fill key could not be saved.")
         try:
             import gpu_acceleration
             gpu_acceleration.configure(self.render_device.currentData())
