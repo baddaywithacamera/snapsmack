@@ -36,10 +36,10 @@ $msg_type = 'success';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_profile'])) {
     $display_name = trim((string)($_POST['display_name'] ?? ''));
     $email        = trim((string)($_POST['email'] ?? ''));
-    $light_raw    = snap_signature_default_sanitise($_POST['default_signature_light_image_id'] ?? '');
-    $dark_raw     = snap_signature_default_sanitise($_POST['default_signature_dark_image_id'] ?? '');
-    $light_val    = ($light_raw !== '') ? (int)$light_raw : null;
-    $dark_val     = ($dark_raw !== '') ? (int)$dark_raw : null;
+    $light_raw    = snap_signature_default_ref_sanitise($_POST['default_signature_light_image_id'] ?? '');
+    $dark_raw     = snap_signature_default_ref_sanitise($_POST['default_signature_dark_image_id'] ?? '');
+    $light_val    = ($light_raw !== '') ? $light_raw : null;
+    $dark_val     = ($dark_raw !== '') ? $dark_raw : null;
 
     if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $msg      = 'Please enter a valid email address.';
@@ -120,5 +120,7 @@ include 'core/sidebar.php';
     </div>
 </div>
 
+<?php snap_signature_render_asset_picker_modal($pdo, defined('BASE_URL') ? BASE_URL : ''); ?>
+<script src="assets/js/smack-asset-picker.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <?php include 'core/admin-footer.php'; ?>
 <?php // ===== SNAPSMACK EOF =====
