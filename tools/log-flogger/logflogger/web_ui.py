@@ -16,6 +16,12 @@ from PySide6.QtWidgets import (
 )
 
 from .report import scrub
+from .site_lookup import (
+    discover_container_for_domain,
+    find_proxvox_dir,
+    list_known_sites,
+    load_container_cache,
+)
 from .web_sources import run_web
 
 
@@ -61,11 +67,33 @@ def _list_card(title: str, rows: list[str], empty_text: str) -> QFrame:
 class WebTab(QWidget):
     result_ready = Signal(object, str)
     question_ready = Signal(str, str, object)
+    container_found = Signal(object, str)
 
     def __init__(self):
         super().__init__()
         layout = QVBoxLayout(self)
+
+        picker_row = QHBoxLayout()
+        picker_lbl = QLabel('Site')
+        picker_row.addWidget(picker_lbl)
+        self.site_picker = QComboBox()
+        self._known_sites = list_known_sites()
+        for entry in self._known_sites:
+            self.site_picker.addItem(entry['label'], entry)
+        self.site_picker.addItem('Custom / manual domain…', None)
+        picker_row.addWidget(self.site_picker, 1)
+        self.find_container_btn = QPushButton('Find Container')
+        self.find_container_btn.clicked.connect(self.lookup_container)
+        picker_row.addWidget(self.find_container_btn)
+        layout.addLayout(picker_row)
+
+        self.setup_status = QLabel()
+        self.setup_status.setWordWrap(True)
+        self.setup_status.setStyleSheet('color: #b7c4b9; font-size: 12px;')
+        layout.addWidget(self.setup_status)
+
         self.form_host = QWidget()
+        self.form_host.setVisible(False)
         self.form = QFormLayout(self.form_host)
         self.form.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.form_host)
@@ -138,9 +166,9 @@ class WebTab(QWidget):
         self.run.setObjectName('primary')
         self.run.clicked.connect(self.start)
         btn_row.addWidget(self.run)
-        self.setup_toggle = QPushButton('Change Source / Settings')
+        self.setup_toggle = QPushButton('Advanced')
         self.setup_toggle.setCheckable(True)
-        self.setup_toggle.setVisible(False)
+        self.setup_toggle.setVisible(True)
         self.setup_toggle.toggled.connect(self._toggle_setup)
         btn_row.addWidget(self.setup_toggle)
         layout.addLayout(btn_row)
@@ -167,7 +195,13 @@ class WebTab(QWidget):
         layout.addWidget(self.receipt, 1)
         self.result_ready.connect(self.finished)
         self.question_ready.connect(self.ask)
+        self.container_found.connect(self._on_container_found)
         self.source.currentIndexChanged.connect(self.update_fields)
+        self.site_picker.currentIndexChanged.connect(self._on_site_picked)
+        self._auto_proxvox = find_proxvox_dir()
+        if self._auto_proxvox:
+            self.proxvox_dir.setText(self._auto_proxvox)
+        self._on_site_picked()
         self.update_fields()
 
     def update_fields(self):
@@ -247,7 +281,88 @@ class WebTab(QWidget):
 
     def _toggle_setup(self, checked: bool):
         self.form_host.setVisible(checked)
-        self.setup_toggle.setText('Hide Source / Settings' if checked else 'Change Source / Settings')
+        self.setup_toggle.setText('Hide Advanced' if checked else 'Advanced')
+
+    def _on_site_picked(self):
+        entry = self.site_picker.currentData()
+        cache = load_container_cache()
+        cached_domains = cache.get('domains') or {}
+        if entry is None:
+            self.setup_status.setText('Custom site selected: open Advanced to enter the domain and connection details.')
+            return
+        domain = entry['domain']
+        self.site.setText(domain)
+        if entry.get('suyb_profile'):
+            self.profile.setText(entry['suyb_profile'])
+        if entry.get('host'):
+            self.host.setText(entry['host'])
+        elif cache.get('pve_host') and not self.host.text().strip():
+            self.host.setText(str(cache['pve_host']))
+        if entry.get('user'):
+            self.user.setText(entry['user'])
+        if entry.get('port'):
+            self.port.setValue(int(entry['port']))
+        if domain in cached_domains:
+            self.container.setValue(int(cached_domains[domain]))
+        else:
+            self.container.setValue(0)
+
+        if entry.get('host') and entry.get('user'):
+            idx = self.source.findData('sftp')
+            if idx >= 0:
+                self.source.setCurrentIndex(idx)
+            self.setup_status.setText(f'Ready: {domain} will read via saved SFTP login.')
+        elif self._auto_proxvox:
+            idx = self.source.findData('proxvox')
+            if idx >= 0:
+                self.source.setCurrentIndex(idx)
+            if self.container.value() > 0 and self.host.text().strip():
+                self.setup_status.setText(
+                    f'Ready: {domain} → container {self.container.value()} on {self.host.text().strip()} (PROX VOX auto-detected).'
+                )
+            elif not self.host.text().strip():
+                self.setup_status.setText(
+                    f'PROX VOX folder found. Open Advanced to enter your Proxmox Server host, then click Find Container for {domain}.'
+                )
+            else:
+                self.setup_status.setText(
+                    f'Container ID for {domain} is not cached yet — open a PROX VOX window and click Find Container.'
+                )
+        else:
+            self.setup_status.setText(
+                f'PROX VOX client folder was not found automatically. Open Advanced to pick SFTP or a local log folder for {domain}.'
+            )
+
+    def lookup_container(self):
+        domain = self.site.text().strip()
+        prox = self.proxvox_dir.text().strip() or self._auto_proxvox
+        host = self.host.text().strip()
+        if not prox or not host:
+            self.setup_status.setText(
+                'Open Advanced and enter the Proxmox Server host (PROX VOX folder is auto-detected when present), then click Find Container.'
+            )
+            return
+        self.find_container_btn.setEnabled(False)
+        self.setup_status.setText(f'Checking Proxmox containers for {domain}…')
+        cached = self.container.value() or None
+
+        def _worker():
+            try:
+                vmid, msg = discover_container_for_domain(domain, prox, host, cached_vmid=cached)
+            except Exception as exc:
+                vmid, msg = None, 'Could not check containers: ' + scrub(str(exc))
+            self.container_found.emit(vmid, msg)
+
+        Thread(target=_worker, daemon=True).start()
+
+    def _on_container_found(self, vmid, msg: str):
+        self.find_container_btn.setEnabled(True)
+        if vmid is not None:
+            self.container.setValue(int(vmid))
+            idx = self.source.findData('proxvox')
+            if idx >= 0:
+                self.source.setCurrentIndex(idx)
+        self.setup_status.setText(msg)
 
     @staticmethod
     def _format_local_span(from_iso: str, through_iso: str) -> str:
@@ -382,7 +497,7 @@ class WebTab(QWidget):
             self._render_cards(payload)
         else:
             self.form_host.setVisible(True)
-            self.setup_toggle.setVisible(False)
+            self.setup_toggle.setChecked(True)
             self.cards_scroll.setVisible(False)
             self.receipt.setVisible(True)
         self.run.setEnabled(True)
