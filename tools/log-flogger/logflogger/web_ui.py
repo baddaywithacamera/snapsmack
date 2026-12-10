@@ -19,8 +19,8 @@ from .report import scrub
 from .site_lookup import (
     discover_container_for_domain,
     find_proxvox_dir,
-    list_known_sites,
     load_container_cache,
+    load_site_catalog,
 )
 from .web_sources import run_web
 
@@ -77,7 +77,7 @@ class WebTab(QWidget):
         picker_lbl = QLabel('Site')
         picker_row.addWidget(picker_lbl)
         self.site_picker = QComboBox()
-        self._known_sites = list_known_sites()
+        self._known_sites, self._site_load_message = load_site_catalog()
         for entry in self._known_sites:
             self.site_picker.addItem(entry['label'], entry)
         self.site_picker.addItem('Custom / manual domain…', None)
@@ -288,7 +288,10 @@ class WebTab(QWidget):
         cache = load_container_cache()
         cached_domains = cache.get('domains') or {}
         if entry is None:
-            self.setup_status.setText('Custom site selected: open Advanced to enter the domain and connection details.')
+            self.setup_status.setText(
+                self._site_load_message
+                or 'Custom site selected: open Advanced to enter the domain and connection details.'
+            )
             return
         domain = entry['domain']
         self.site.setText(domain)

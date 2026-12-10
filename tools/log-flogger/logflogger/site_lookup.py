@@ -49,9 +49,10 @@ def save_container_cache(cache: dict) -> None:
     path.write_text(json.dumps(cache, indent=2, sort_keys=True), encoding='utf-8')
 
 
-def list_known_sites() -> list[dict]:
-    """Return deduplicated sites known to SNAP HQ (snap_profiles) and SUYB."""
+def load_site_catalog() -> tuple[list[dict], str]:
+    """Return (sites, plain_error) known to SNAP HQ (snap_profiles) and SUYB."""
     by_domain: dict[str, dict] = {}
+    errors: list[str] = []
     try:
         import snap_profiles
 
@@ -70,8 +71,8 @@ def list_known_sites() -> list[dict]:
                 'user': '',
                 'port': 0,
             }
-    except Exception:
-        pass
+    except Exception as exc:
+        errors.append(f'SNAP HQ: {exc}')
 
     try:
         import profile_manager
@@ -101,20 +102,32 @@ def list_known_sites() -> list[dict]:
                     entry['port'] = int(prof['port'])
                 except (TypeError, ValueError):
                     pass
-    except Exception:
-        pass
+    except Exception as exc:
+        errors.append(f'SUYB: {exc}')
 
-    return sorted(by_domain.values(), key=lambda item: item['domain'])
+    sites = sorted(by_domain.values(), key=lambda item: item['domain'])
+    if not sites and errors:
+        return [], 'Could not load saved sites from SNAP HQ or SUYB; open Advanced to enter a site manually.'
+    if not sites:
+        return [], 'No sites are saved in SNAP HQ or SUYB yet; run Discover Fleet in SNAP HQ or open Advanced to enter one.'
+    return sites, ''
+
+
+def list_known_sites() -> list[dict]:
+    """Return deduplicated sites known to SNAP HQ (snap_profiles) and SUYB."""
+    sites, _ = load_site_catalog()
+    return sites
 
 
 def _vhost_matches_domain(conf_text: str, domain: str) -> bool:
     target = domain.lower().lstrip('www.')
+    cleaned = '\n'.join(line.split('#', 1)[0] for line in conf_text.splitlines())
     for pattern in (
         r'(?im)^\s*ServerName\s+(.+)$',
         r'(?im)^\s*ServerAlias\s+(.+)$',
-        r'(?im)^\s*server_name\s+([^;]+);',
+        r'(?i)\bserver_name\s+([^;{}\n]+);',
     ):
-        for match in re.finditer(pattern, conf_text):
+        for match in re.finditer(pattern, cleaned):
             for token in match.group(1).split():
                 cand = token.strip().lower().rstrip('.;')
                 if cand == domain.lower() or cand.lstrip('www.') == target:
@@ -174,6 +187,9 @@ def discover_container_for_domain(
     if cached_vmid is not None and cached_vmid > 0:
         if _container_serves_domain(broker, int(cached_vmid), domain):
             return int(cached_vmid), f'Confirmed container {cached_vmid} serves {domain}.'
+        cache = load_container_cache()
+        if (cache.get('domains') or {}).pop(domain, None) is not None:
+            save_container_cache(cache)
 
     for item in broker.inventory():
         if str(item.get('status', '')).lower() != 'running':
@@ -190,6 +206,9 @@ def discover_container_for_domain(
             save_container_cache(cache)
             return vmid_int, f'Found container {vmid_int} serving {domain}.'
 
+    cache = load_container_cache()
+    if (cache.get('domains') or {}).pop(domain, None) is not None:
+        save_container_cache(cache)
     return None, f'No container on the Proxmox host serves {domain}; it may be on shared hosting, so pick SFTP.'
 
 
