@@ -11,6 +11,10 @@
 # SnapSmack Changelog
 ## Unreleased
 
+## 0.7.1038D - opened
+
+- Maintenance > Rebuild thumbnails now repairs missing square thumbnails for rotated long-form covers after the final batch. (SS-1880)
+
 ## 0.7.1037D — opened
 
 - Choose a profile signature from the Media Library, with previews on light and dark surfaces. Previously saved signatures still work.
