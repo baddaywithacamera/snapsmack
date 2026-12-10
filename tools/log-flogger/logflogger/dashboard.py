@@ -21,6 +21,33 @@ BORDER = '#333333'
 TEXT_PRIMARY = '#cccccc'
 TEXT_SECONDARY = '#9a9a9a'
 
+_COUNTRY_NAMES = {
+    'AE': 'United Arab Emirates', 'AR': 'Argentina', 'AT': 'Austria',
+    'AU': 'Australia', 'BE': 'Belgium', 'BG': 'Bulgaria', 'BR': 'Brazil',
+    'CA': 'Canada', 'CH': 'Switzerland', 'CL': 'Chile', 'CN': 'China',
+    'CO': 'Colombia', 'CZ': 'Czechia', 'DE': 'Germany', 'DK': 'Denmark',
+    'EE': 'Estonia', 'EG': 'Egypt', 'ES': 'Spain', 'FI': 'Finland',
+    'FR': 'France', 'GB': 'United Kingdom', 'GR': 'Greece', 'HK': 'Hong Kong',
+    'HR': 'Croatia', 'HU': 'Hungary', 'ID': 'Indonesia', 'IE': 'Ireland',
+    'IL': 'Israel', 'IN': 'India', 'IS': 'Iceland', 'IT': 'Italy',
+    'JP': 'Japan', 'KR': 'South Korea', 'LT': 'Lithuania', 'LU': 'Luxembourg',
+    'LV': 'Latvia', 'MX': 'Mexico', 'MY': 'Malaysia', 'NL': 'Netherlands',
+    'NO': 'Norway', 'NZ': 'New Zealand', 'PE': 'Peru', 'PH': 'Philippines',
+    'PL': 'Poland', 'PT': 'Portugal', 'RO': 'Romania', 'RS': 'Serbia',
+    'RU': 'Russia', 'SA': 'Saudi Arabia', 'SE': 'Sweden', 'SG': 'Singapore',
+    'SI': 'Slovenia', 'SK': 'Slovakia', 'TH': 'Thailand', 'TR': 'Turkey',
+    'TW': 'Taiwan', 'UA': 'Ukraine', 'UK': 'United Kingdom', 'US': 'United States',
+    'VN': 'Vietnam', 'ZA': 'South Africa',
+}
+
+
+def country_name(code: str) -> str:
+    """Return full country name for a 2-letter ISO code, or the input if already named."""
+    cleaned = str(code or '').strip()
+    if len(cleaned) == 2:
+        return _COUNTRY_NAMES.get(cleaned.upper(), cleaned.upper())
+    return cleaned
+
 
 def _blend_hex(base_hex: str, top_hex: str, ratio: float) -> QColor:
     base = QColor(base_hex)

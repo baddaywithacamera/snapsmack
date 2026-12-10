@@ -432,6 +432,7 @@ def test_cms_dashboard_sections_and_metrics():
         '198.51.100.11 - - [09/Dec/2026:16:30:00 +0000] "GET /gallery HTTP/1.1" 200 1200 "-" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15" country=US',
         '198.51.100.12 - - [09/Dec/2026:16:35:00 +0000] "GET /smack-api-keys.php HTTP/1.1" 404 120 "-" "Googlebot/2.1"',
         '198.51.100.13 - - [09/Dec/2026:16:40:00 +0000] "GET /releases/registry.json HTTP/1.1" 200 400 "-" "SNAPSMACK-Fleet/1.0"',
+        '198.51.100.14 - - [09/Dec/2026:16:45:00 +0000] "GET /robots.txt HTTP/1.1" 200 100 "-" "-"',
     ])
     payload = analysis.report(identify=True)
     t = payload['traffic']
@@ -461,10 +462,15 @@ def test_cms_dashboard_sections_and_metrics():
         'MOST VIEWED PAGES',
         'PEAK HOURS',
         'COUNTRIES',
+        'Canada',
+        'United States',
         'HUMAN / BOT / FLEET SPLIT (ESTIMATED)',
+        'Bots (1)',
         'Someone is probing for SNAPSMACK: 1 requests',
     ):
         assert expected in joined, f'Missing {expected!r}'
+    bot_card_idx = labels.index('BOT HITS') - 1
+    assert labels[bot_card_idx] == '1'
 
     payload['probes']['snapsmack_route_requests'] = 0
     win.web_tab._render_cards(payload)

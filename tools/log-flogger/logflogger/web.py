@@ -297,7 +297,7 @@ class WebLogAnalysis:
         bot_spikes.sort(key=lambda r: r['bot_requests'], reverse=True)
         today_iso = datetime.now().astimezone().date().isoformat()
         daily_series = [{'day': d, 'views': v} for d, v in sorted(self.daily_views.items())[-30:]]
-        bot_hits = self.visitors.get('bot', 0) + self.visitors.get('unknown', 0)
+        bot_hits = self.visitors.get('bot', 0)
         return {
             'site': self.site if identify else 'Selected site',
             'coverage': {'from': self.first, 'through': self.last, 'days': len(self.coverage),
