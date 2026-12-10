@@ -106,6 +106,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $verified) {
                 }
             }
 
+            require_once __DIR__ . '/core/login-address.php';
+            snapsmack_login_fleet_opt_out($pdo);
+
             session_regenerate_id(true);
             $_SESSION = [];
             $_SESSION['user_login']            = $recovery_user['username'];
@@ -169,7 +172,9 @@ a{color:#9fd5ff}
     </div>
     <p>Site: <strong><?php echo htmlspecialchars((string)$verified['site_name']); ?></strong><br>
        Account: <strong><?php echo htmlspecialchars((string)$verified['username']); ?></strong><br>
-       Card made: <strong><?php echo htmlspecialchars((string)$verified['generated_at']); ?></strong></p>
+       Card made: <strong><?php echo htmlspecialchars((string)$verified['generated_at']); ?></strong><br>
+       <?php require_once __DIR__ . '/core/login-address.php'; $bg_login_url = snapsmack_login_url(snapsmack_login_settings($pdo), '/'); ?>
+       Current login path: <code><?php echo htmlspecialchars($bg_login_url); ?></code></p>
     <form method="post" autocomplete="off">
         <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($_SESSION['break_glass_csrf']); ?>">
         <label for="confirm">Type <code>BURN IT</code> to use and destroy this card</label>

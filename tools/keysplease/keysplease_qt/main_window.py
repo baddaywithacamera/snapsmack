@@ -129,6 +129,10 @@ class MainWindow(QMainWindow):
         self.preview_delete_btn.setEnabled(False)
         self.preview_delete_btn.clicked.connect(lambda: self.preview_batch("delete"))
         create_row.addWidget(self.preview_delete_btn)
+
+        self.rotate_fleet_btn = QPushButton("Rotate Fleet Login Address")
+        self.rotate_fleet_btn.clicked.connect(self.rotate_fleet_login_address)
+        create_row.addWidget(self.rotate_fleet_btn)
         p_col.addLayout(create_row)
 
         self.preview_list = QListWidget()
@@ -279,6 +283,44 @@ class MainWindow(QMainWindow):
         self.confirm_input.clear()
         self.refresh_keys()
         return count
+
+    def rotate_fleet_login_address(self):
+        from keysplease_core.fleet_login import generate_fleet_login_slug, save_to_keepassxc, rotate_fleet_login
+        from keysplease_core.providers import vault_entry_name
+        from PySide6.QtWidgets import QApplication, QInputDialog
+
+        hub_url = self.create_site_edit.text().strip().rstrip("/")
+        pw = self.pw_input.text()
+        totp = self.totp_input.text().strip()
+        if not hub_url or not pw.strip() or not totp.isdigit() or len(totp) != 6:
+            QMessageBox.warning(self, "Step-Up Required", "Enter Hub URL, Session Password, and 6-digit TOTP first.")
+            return
+
+        slug = generate_fleet_login_slug(24)
+        QApplication.clipboard().setText(f"{hub_url}/{slug}")
+
+        kdbx, ok = QInputDialog.getText(
+            self,
+            "KeePassXC Database (optional)",
+            f"Generated fleet login address (copied to clipboard):\n{hub_url}/{slug}\n\n"
+            "Enter .kdbx path to save via keepassxc-cli, or leave blank to use clipboard:",
+        )
+        if not ok:
+            return
+        if kdbx.strip():
+            saved, msg = save_to_keepassxc(kdbx.strip(), f"SnapSmack Fleet ({hub_url})", hub_url, slug)
+            if not saved:
+                QMessageBox.warning(self, "KeePassXC", f"{msg}\nThe address remains in your clipboard.")
+
+        hub_key = str(self._provider.vault.get(vault_entry_name("hub", hub_url), "") or "")
+        if not hub_key:
+            self.status_lbl.setText(f"Generated {slug} (copied). Paste into Hub Network Settings if offline.")
+            return
+        try:
+            res = rotate_fleet_login(hub_url, hub_key, slug, 1, pw, totp)
+            self.status_lbl.setText(f"Fleet login rotated on {hub_url} (pending={len(res.get('pending_spokes', []))}).")
+        except Exception as exc:
+            QMessageBox.critical(self, "Fleet Rotation Failed", str(exc))
 
 
 # ===== SNAPSMACK EOF =====

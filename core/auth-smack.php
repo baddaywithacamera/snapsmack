@@ -232,9 +232,11 @@ if (isset($_SESSION['force_password_change'])) {
 // site owner's setting. XHR calls are left alone so a JSON endpoint is never
 // answered with an HTML page.
 $GLOBALS['snapsmack_login_address_days_left'] = null;
+$GLOBALS['snapsmack_fleet_login_warning_days'] = null;
 if (isset($_SESSION['user_login']) && empty($_SESSION['force_password_change']) && smack_is_admin()) {
     require_once __DIR__ . '/login-address.php';
     $_la_settings = snapsmack_login_settings($pdo);
+    $GLOBALS['snapsmack_fleet_login_warning_days'] = snapsmack_login_fleet_warning_days($_la_settings);
     if (!snapsmack_login_slug_chosen($_la_settings)) {
         $_la_deadline = snapsmack_login_deadline($pdo, $_la_settings);
         $GLOBALS['snapsmack_login_address_days_left'] = snapsmack_login_days_left($_la_deadline);
@@ -242,6 +244,13 @@ if (isset($_SESSION['user_login']) && empty($_SESSION['force_password_change']) 
         $_la_exempt = ['smack-login-address.php', 'smack-update.php', 'smack-change-password.php', 'smack-2fa.php'];
         if (!$_la_xhr && snapsmack_login_choice_overdue($_la_settings, $_la_deadline)
             && !in_array(basename($_SERVER['SCRIPT_FILENAME'] ?? ''), $_la_exempt, true)) {
+            header('Location: ' . BASE_URL . 'smack-login-address.php');
+            exit;
+        }
+    } elseif (snapsmack_login_fleet_overdue($_la_settings)) {
+        $_la_xhr = strtolower((string)($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest';
+        $_la_exempt = ['smack-login-address.php', 'smack-update.php', 'smack-change-password.php', 'smack-2fa.php'];
+        if (!$_la_xhr && !in_array(basename($_SERVER['SCRIPT_FILENAME'] ?? ''), $_la_exempt, true)) {
             header('Location: ' . BASE_URL . 'smack-login-address.php');
             exit;
         }

@@ -319,6 +319,9 @@ def test_login(profile):
     try:
         sess = SnapSmackSession(url, api_key=api_key, login_slug=slug)
         if api_key:
+            fresh_slug = sess.refresh_login_slug()
+            if fresh_slug and fresh_slug != slug:
+                profile["login_slug"] = fresh_slug
             r = sess.session.get("%s/suyb-export.php?type=schema" % url,
                                  timeout=15, allow_redirects=False, stream=True)
             code = r.status_code

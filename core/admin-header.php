@@ -155,6 +155,12 @@ ob_start();
     <a href="smack-login-address.php">Choose it now &rarr;</a>
 </div>
 <?php endif; ?>
+<?php if (($GLOBALS['snapsmack_fleet_login_warning_days'] ?? null) !== null): ?>
+<?php /* SS-1875: 7-day warning before fleet_login_due_at expires. */ ?>
+<div class="alert alert-warning admin-top-notice" role="status">
+    This site's login address expires in <?php echo (int)$GLOBALS['snapsmack_fleet_login_warning_days'] === 1 ? '1 day' : (int)$GLOBALS['snapsmack_fleet_login_warning_days'] . ' days'; ?>. Rotate it from your hub.
+</div>
+<?php endif; ?>
 <?php if (!empty($GLOBALS['_nalert_status'])): ?>
 <?php
     // Network alert banner (Layer 2 — SC global YELLOW). Separate from SMACKBACK RED above.

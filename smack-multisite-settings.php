@@ -77,7 +77,7 @@ $footer_error = '';
 
 // STEP-UP AUTH for any push to spokes (password and 2FA). Previewing or
 // saving a spoke selection does not push or require step-up.
-$push_actions = ['push_timezone','push_akismet','push_ai','push_smackback','push_comments','push_email','push_footer','push_downloads'];
+$push_actions = ['push_timezone','push_akismet','push_ai','push_smackback','push_comments','push_email','push_footer','push_downloads','push_fleet_login'];
 $is_push = false;
 foreach ($push_actions as $pa) { if (isset($_POST[$pa])) { $is_push = true; break; } }
 $push_auth_ok = true;
@@ -96,6 +96,71 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $csrf_valid && !$footer_action && i
                    ON DUPLICATE KEY UPDATE setting_val = VALUES(setting_val)")->execute([$encoded]);
     $dl_spoke_ids = $selected;
     $push_results['dl_spokes'] = ['saved' => true];
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $csrf_valid && isset($_POST['push_fleet_login']) && $push_auth_ok) {
+    require_once __DIR__ . '/core/login-address.php';
+    $ls       = snapsmack_login_settings($pdo);
+    $slug     = strtolower(trim((string)($_POST['fleet_login_slug'] ?? ''), " /\t\n\r"));
+    $interval = (int)($_POST['fleet_login_interval'] ?? 1);
+    $problem  = snapsmack_login_fleet_problem($slug, __DIR__, $pdo, $ls);
+    if ($problem !== '') {
+        $push_error = $problem;
+    } else {
+        $call_spoke_la = function (array $sp, string $ep, array $payload): array {
+            $ch = curl_init(rtrim((string)$sp['site_url'], '/') . '/api.php?route=' . $ep);
+            curl_setopt_array($ch, [
+                CURLOPT_POST           => true,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT        => 8,
+                CURLOPT_HTTPHEADER     => [
+                    'Authorization: Bearer ' . (string)$sp['api_key_local'],
+                    'Content-Type: application/json',
+                ],
+                CURLOPT_POSTFIELDS     => json_encode($payload),
+            ]);
+            $resp = curl_exec($ch);
+            $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $err  = curl_error($ch);
+            curl_close($ch);
+            $data = is_string($resp) ? json_decode($resp, true) : null;
+            return ['code' => $code, 'err' => $err, 'data' => is_array($data) ? $data : []];
+        };
+        $offline = [];
+        $aborted = false;
+        foreach ($spokes as $sp) {
+            $res = $call_spoke_la($sp, 'multisite/login-address/check', ['slug' => $slug]);
+            if ($res['code'] === 0 || $res['err'] !== '') {
+                $offline[] = ['id' => (int)$sp['id'], 'site_url' => $sp['site_url'], 'site_name' => $sp['site_name'], 'reason' => 'offline'];
+                continue;
+            }
+            if ($res['code'] >= 400 || empty($res['data']['ok'])) {
+                $push_error = 'Spoke ' . ($sp['site_name'] ?: $sp['site_url']) . ': ' . (string)($res['data']['error'] ?? 'rejected');
+                $aborted = true;
+                break;
+            }
+        }
+        if (!$aborted) {
+            snapsmack_login_fleet_apply($pdo, $slug, $interval, (string)($settings['site_url'] ?? ''), (string)($settings['site_name'] ?? 'Hub'));
+            $pending = $offline;
+            $la_results = [];
+            foreach ($spokes as $sp) {
+                $isOff = false;
+                foreach ($offline as $o) { if ($o['id'] === (int)$sp['id']) { $isOff = true; break; } }
+                if ($isOff) { $la_results[$sp['site_url']] = 'Offline — still on old address'; continue; }
+                $res = $call_spoke_la($sp, 'multisite/login-address/commit', ['slug' => $slug, 'interval_months' => $interval]);
+                if ($res['code'] === 0 || $res['code'] >= 400 || empty($res['data']['ok'])) {
+                    $pending[] = ['id' => (int)$sp['id'], 'site_url' => $sp['site_url'], 'site_name' => $sp['site_name'], 'reason' => 'commit_failed'];
+                    $la_results[$sp['site_url']] = $res['data']['error'] ?? 'Commit failed';
+                } else {
+                    $la_results[$sp['site_url']] = 'OK';
+                }
+            }
+            snapsmack_login_upsert_setting($pdo, 'fleet_login_pending_spokes', json_encode($pending));
+            $push_results['push_fleet_login'] = $la_results;
+            $settings = $pdo->query("SELECT setting_key, setting_val FROM snap_settings")->fetchAll(PDO::FETCH_KEY_PAIR);
+        }
+    }
 }
 
 // Generic all-spokes push
@@ -379,6 +444,78 @@ require_once 'core/admin-header.php';
     </div>
 
     <?php endif; // spokes ?>
+
+    <!-- FLEET LOGIN ADDRESS (SS-1875) -->
+    <?php
+    require_once __DIR__ . '/core/login-address.php';
+    $fleet_ls      = snapsmack_login_settings($pdo);
+    $fleet_on      = snapsmack_login_fleet_enabled($fleet_ls);
+    $fleet_due     = snapsmack_login_fleet_due_at($fleet_ls);
+    $fleet_months  = (int)($fleet_ls['fleet_login_interval_months'] ?? 1);
+    $fleet_pending = json_decode((string)($fleet_ls['fleet_login_pending_spokes'] ?? '[]'), true);
+    if (!is_array($fleet_pending)) $fleet_pending = [];
+    ?>
+    <div class="box" id="fleet-login-address">
+        <h3>FLEET LOGIN ADDRESS</h3>
+        <p class="dim">
+            Use one private login address for all sites on this hub, rotated every 1&ndash;3 months.
+            Generate and save the address in KEYS PLEASE (KeePassXC), or paste a 24+ character random slug here.
+        </p>
+        <?php if ($fleet_on): ?>
+            <p class="dim">
+                Status: <strong>Active</strong> &mdash;
+                Interval: <?php echo $fleet_months; ?> month(s) &mdash;
+                Next rotation due: <?php echo htmlspecialchars(gmdate('Y-m-d', $fleet_due)); ?>.
+            </p>
+        <?php else: ?>
+            <p class="dim">Status: <strong>Off</strong> (each site uses its own login address).</p>
+        <?php endif; ?>
+        <?php if (!empty($fleet_pending)): ?>
+            <div class="alert alert-error">
+                Pending spokes (still on the old address):
+                <?php echo htmlspecialchars(implode(', ', array_map(fn($p) => (string)($p['site_name'] ?: $p['site_url']), $fleet_pending))); ?>
+            </div>
+        <?php endif; ?>
+        <?php if (!empty($push_results['push_fleet_login'])): ?>
+            <ul>
+                <?php foreach ($push_results['push_fleet_login'] as $surl => $res): ?>
+                    <li class="<?php echo $res === 'OK' ? 'push-ok' : 'push-fail'; ?>">
+                        <?php echo htmlspecialchars($surl . ' — ' . $res); ?>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+        <form method="POST" action="smack-multisite-settings.php#fleet-login-address" autocomplete="off">
+            <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($csrf); ?>">
+            <div class="dash-grid mb-16">
+                <div class="lens-input-wrapper">
+                    <label for="fleet-login-slug">NEW FLEET LOGIN ADDRESS</label>
+                    <input id="fleet-login-slug" type="text" name="fleet_login_slug"
+                           minlength="12" maxlength="64" pattern="[a-z0-9](?:[a-z0-9]|-(?!-)){10,62}[a-z0-9]"
+                           required spellcheck="false" autocapitalize="off">
+                </div>
+                <div class="lens-input-wrapper">
+                    <label for="fleet-login-interval">ROTATION INTERVAL</label>
+                    <select id="fleet-login-interval" name="fleet_login_interval">
+                        <option value="1" <?php echo $fleet_months === 1 ? 'selected' : ''; ?>>1 month</option>
+                        <option value="2" <?php echo $fleet_months === 2 ? 'selected' : ''; ?>>2 months</option>
+                        <option value="3" <?php echo $fleet_months === 3 ? 'selected' : ''; ?>>3 months</option>
+                    </select>
+                </div>
+                <div class="lens-input-wrapper">
+                    <label for="fleet-reauth-password">PASSWORD</label>
+                    <input id="fleet-reauth-password" type="password" name="reauth_password" autocomplete="off" required>
+                </div>
+                <div class="lens-input-wrapper">
+                    <label for="fleet-reauth-totp">2FA CODE</label>
+                    <input id="fleet-reauth-totp" type="text" name="reauth_totp" inputmode="numeric" autocomplete="one-time-code">
+                </div>
+            </div>
+            <button type="submit" name="push_fleet_login" class="btn-smack">
+                <?php echo $fleet_on ? 'ROTATE FLEET LOGIN ADDRESS' : 'ENABLE &amp; PUSH FLEET LOGIN ADDRESS'; ?>
+            </button>
+        </form>
+    </div>
 </div>
 
 <style>

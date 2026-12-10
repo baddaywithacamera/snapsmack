@@ -38,22 +38,33 @@ $suggestion = $chosen ? snapsmack_login_slug($login_settings) : trim((string)($l
 if ($suggestion === SNAPSMACK_LOGIN_DEFAULT) $suggestion = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $slug = strtolower(trim((string)($_POST['login_slug'] ?? ''), " /\t\n\r"));
-    $suggestion = $slug;
-    $problem = snapsmack_login_slug_problem($slug, __DIR__, $pdo);
-    if ($problem !== '') {
-        $err = $problem;
-    } elseif ($chosen && $slug === snapsmack_login_slug($login_settings)) {
-        $err = 'That is already this site\'s login address.';
-    } else {
+    if (!empty($_POST['fleet_opt_out'])) {
         $auth = reauth_verify($pdo, (string)($_POST['reauth_password'] ?? ''), (string)($_POST['reauth_totp'] ?? ''));
         if (empty($auth['ok'])) {
             $err = (string)($auth['error'] ?? 'Verification failed.');
         } else {
-            snapsmack_login_save_choice($pdo, $slug);
+            snapsmack_login_fleet_opt_out($pdo);
             $login_settings = snapsmack_login_settings($pdo);
-            $chosen = true;
-            $saved_url = snapsmack_login_url($login_settings, BASE_URL);
+        }
+    } else {
+        $slug = strtolower(trim((string)($_POST['login_slug'] ?? ''), " /\t\n\r"));
+        $suggestion = $slug;
+        $problem = snapsmack_login_slug_problem($slug, __DIR__, $pdo);
+        if ($problem !== '') {
+            $err = $problem;
+        } elseif ($chosen && $slug === snapsmack_login_slug($login_settings)) {
+            $err = 'That is already this site\'s login address.';
+        } else {
+            $auth = reauth_verify($pdo, (string)($_POST['reauth_password'] ?? ''), (string)($_POST['reauth_totp'] ?? ''));
+            if (empty($auth['ok'])) {
+                $err = (string)($auth['error'] ?? 'Verification failed.');
+            } else {
+                snapsmack_login_save_choice($pdo, $slug);
+                snapsmack_login_fleet_opt_out($pdo);
+                $login_settings = snapsmack_login_settings($pdo);
+                $chosen = true;
+                $saved_url = snapsmack_login_url($login_settings, BASE_URL);
+            }
         }
     }
 }
@@ -118,6 +129,24 @@ include 'core/sidebar.php';
 
                 <button type="submit" class="master-update-btn">SAVE LOGIN ADDRESS</button>
             </form>
+
+            <?php if (snapsmack_login_fleet_enabled($login_settings)): ?>
+                <hr>
+                <p class="dim">
+                    This site is currently following the hub&rsquo;s fleet login address
+                    (due <?php echo htmlspecialchars(gmdate('Y-m-d', snapsmack_login_fleet_due_at($login_settings))); ?>).
+                    You can stop following the hub locally below (requires your password and 2FA).
+                </p>
+                <form method="POST" autocomplete="off">
+                    <?php csrf_field(); ?>
+                    <input type="hidden" name="fleet_opt_out" value="1">
+                    <label for="optout-password">YOUR PASSWORD</label>
+                    <input type="password" name="reauth_password" id="optout-password" autocomplete="current-password" required>
+                    <label for="optout-totp">2FA CODE</label>
+                    <input type="text" name="reauth_totp" id="optout-totp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="9">
+                    <button type="submit" class="btn-clear">STOP FOLLOWING HUB LOGIN ADDRESS</button>
+                </form>
+            <?php endif; ?>
         <?php endif; ?>
     </div>
 </div>
