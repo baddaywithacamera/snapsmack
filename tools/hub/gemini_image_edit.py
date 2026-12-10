@@ -12,6 +12,18 @@ ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:gene
 # Sean, 9 Dec 2026 (room 15527): Nano Banana 3 is the out-of-box default.
 # A model the owner has already chosen is kept; only the default changes.
 DEFAULT_IMAGE_MODEL = "gemini-nano-banana-3"
+# The models the owner can pick, in picker order, shared by the Heal / Fill
+# dialog and Preferences so the two lists cannot drift apart.
+IMAGE_MODEL_CHOICES = (
+    ("Nano Banana 3", DEFAULT_IMAGE_MODEL),
+    ("Nano Banana 2.1", "gemini-nano-banana-2.1"),
+    ("Gemini 3 Pro Image", "gemini-3-pro-image"),
+    ("Gemini 3.1 Flash Image (legacy)", "gemini-3.1-flash-image"),
+)
+# Shared settings keys. The generative-fill key is separate from the Gemini key
+# the other features use (Sean, 9 Dec 2026, room 15658).
+IMAGE_MODEL_SETTING = "gemini_image_model"
+GENFILL_KEY_SETTING = "gemini_genfill_api_key"
 MAX_RESPONSE_BYTES = 64 * 1024 * 1024
 MAX_INLINE_IMAGE_BYTES = 32 * 1024 * 1024
 MAX_GENERATED_PIXELS = 16_000_000
