@@ -57,7 +57,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap reckoning-premise-grid">
             <p class="reckoning-premise-label">The fair question</p>
             <div>
-                <p class="reckoning-question">You&rsquo;re interested in running SNAPSMACK. But how do you know it&rsquo;s <span>serious software</span>&mdash;not disposable AI slop wearing a clever website?</p>
+                <p class="reckoning-question">You&rsquo;re interested in running SNAPSMACK. But how do you know it&rsquo;s <span>serious software</span>, given how often AI slop comes with a clever website?</p>
                 <p class="reckoning-answer">How do you know there&rsquo;s something substantial underneath it? <strong>Fair questions. We brought numbers.</strong></p>
             </div>
         </div>
@@ -67,15 +67,15 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
             <h2>The codebase</h2>
             <div class="reckoning-copy">
-                <p>These figures describe the Git-tracked source at commit <code>70cf525b</code>, counted on November 30, 2026. CLOC 2.10 separates code, comments, and blank lines and removes duplicate files. The count includes the CMS, desktop applications, tests, and developer tooling; it is not the size of a downloaded CMS installation. Dependency, build, distribution, and licence directories, minified assets, the third-party fjGallery assets, and untracked work are excluded from the line count.</p>
+                <p>These figures describe the source at commit <code>d611017bc</code>, measured on December 10, 2026. CLOC 2.10 counted a Git-tracked export with default duplicate removal, excluding dependency, build, distribution, and licence directories, minified assets, and third-party fjGallery assets.</p>
             </div>
             <div class="number-grid">
-                <div class="number-card"><strong>3,868</strong><span>Tracked files</span></div>
-                <div class="number-card"><strong>257,692</strong><span>PHP, JavaScript, and CSS source lines</span></div>
-                <div class="number-card"><strong>418,625</strong><span>Expanded implementation source including Python, SQL, Rust, and scripts</span></div>
-                <div class="number-card"><strong>762</strong><span>Python files for desktop applications and tooling</span></div>
-                <div class="number-card"><strong>32</strong><span>Skin directories in development &mdash; not 32 finished releases</span></div>
-                <div class="number-card"><strong>68</strong><span>Published numbered security audits. Two further audits are reserved and will be published once their fixes are released and confirmed.</span></div>
+                <div class="number-card"><strong>4,161</strong><span>Tracked files</span></div>
+                <div class="number-card"><strong>259,320</strong><span>PHP, JavaScript, and CSS source lines</span></div>
+                <div class="number-card"><strong>426,352</strong><span>Expanded implementation source including Python, SQL, Rust, and scripts</span></div>
+                <div class="number-card"><strong>790</strong><span>Python files for desktop applications and tooling</span></div>
+                <div class="number-card"><strong>32</strong><span>Skin directories: 18 stable, 9 beta, 4 in development, and 1 without a manifest</span></div>
+                <div class="number-card"><strong>69</strong><span>Published numbered security audits. Audit numbers 067 and 068 are reserved.</span></div>
             </div>
         </div>
     </section>
@@ -128,7 +128,7 @@ require_once __DIR__ . '/includes/header.php';
             <div class="reckoning-copy">
                 <p>Security engineering is included in the replacement-cost estimate. SNAPSMACK uses layered controls covering authentication, authorization, abuse prevention, signed distribution, integrity monitoring, breach containment, recovery, and federation.</p>
                 <p>The published audits document material findings, incomplete fixes, accepted trade-offs, and scheduled work, not merely successful checks. These are internal AI-assisted reviews rather than certification or independent penetration testing. Broader adversarial testing is planned before version 1.0.</p>
-                <p>The record also includes <strong>45 operational audits</strong>: incident investigations, root-cause analysis, and repair records. That practice is common in companies that run production systems and unusual for a solo project.</p>
+                <p>The record also includes <strong>47 operational incident reviews</strong>: incident investigations, root-cause analysis, and repair records. That practice is common in companies that run production systems and unusual for a solo project.</p>
                 <p><a href="features.php#why-built-this-way"><strong>Read why SNAPSMACK is built this way &rarr;</strong></a> &nbsp; <a href="buzzers.php"><strong>Read the closed security audits &rarr;</strong></a></p>
             </div>
         </div>
@@ -143,7 +143,7 @@ require_once __DIR__ . '/includes/header.php';
                 <p>The source count is not a readiness score: unfinished skins, open defects, and repairs remain work to do. The useful conclusion is not that one person replaced a team in every sense. AI changed which parts of software production required scarce specialist labour. Human responsibility for goals, judgment, verification, and consequences remained.</p>
                 <p><strong>Or, put less politely: Sean accidentally founded a small software company without the inconvenience of employees, funding, or adult supervision.</strong></p>
             </div>
-            <p class="method-note"><strong>Counting note:</strong> CLOC classified 561,918 code/content lines, 106,560 comment lines, and 74,860 blank lines across the included recognized file types: 743,338 physical lines. Its broad code/content category includes documentation and configuration. The 418,625 implementation headline includes PHP, JavaScript, CSS, Python, SQL, Rust, shell, batch, and PowerShell; it excludes documentation, HTML, configuration, and data formats. The tracked-file and Python-file totals come from Git before CLOC exclusions and deduplication. Counts measure repository scale, not quality or effort. The security-audit figure counts published numbered audits, not reserved audit numbers or supporting documents.</p>
+            <p class="method-note"><strong>Counting note:</strong> CLOC classified 577,415 code/content lines, 110,590 comment lines, and 75,500 blank lines across the included recognized file types: 763,505 physical lines. Its broad code/content category includes documentation and configuration. The 426,352 implementation headline includes PHP, JavaScript, CSS, Python, SQL, Rust, shell, batch, and PowerShell; it excludes documentation, HTML, configuration, and data formats. The tracked-file and Python-file totals come from Git before CLOC exclusions and deduplication. Counts measure repository scale, not quality or effort. The security-audit figure counts published numbered audits, not reserved audit numbers or supporting documents.</p>
         </div>
     </section>
 </main>
