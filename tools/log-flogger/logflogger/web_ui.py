@@ -3,6 +3,7 @@
 # SNAPSMACK_EOF_HEADER
 # Last non-empty line must be the Python SNAPSMACK EOF marker.
 """
+from datetime import datetime
 import ftplib
 from threading import Event, Thread
 from types import SimpleNamespace
@@ -64,8 +65,10 @@ class WebTab(QWidget):
     def __init__(self):
         super().__init__()
         layout = QVBoxLayout(self)
-        self.form = QFormLayout()
-        layout.addLayout(self.form)
+        self.form_host = QWidget()
+        self.form = QFormLayout(self.form_host)
+        self.form.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(self.form_host)
         self.source = QComboBox()
         for name, key in (
             ('SFTP', 'sftp'), ('FTP over TLS', 'ftps'), ('Plain FTP', 'ftp'),
@@ -82,7 +85,7 @@ class WebTab(QWidget):
         self.user = QLineEdit()
         self.form.addRow('Login', self.user)
         self.profile = QLineEdit()
-        self.form.addRow('Existing SUYB profile', self.profile)
+        self.form.addRow('Saved backup profile', self.profile)
         self.port = QSpinBox()
         self.port.setRange(0, 65535)
         self.port.setSpecialValueText('Default')
@@ -126,14 +129,21 @@ class WebTab(QWidget):
         self.max_file_mb.setRange(0, 2048)
         self.max_file_mb.setSpecialValueText('Unlimited')
         self.max_file_mb.setValue(128)
-        self.form.addRow('Max remote file (MiB)', self.max_file_mb)
+        self.form.addRow('Largest log to read (MB)', self.max_file_mb)
         self.identify = QCheckBox('Show site, safe routes and referrers')
         self.form.addRow('Report', self.identify)
 
+        btn_row = QHBoxLayout()
         self.run = QPushButton('ANALYSE WEB LOGS')
         self.run.setObjectName('primary')
         self.run.clicked.connect(self.start)
-        layout.addWidget(self.run)
+        btn_row.addWidget(self.run)
+        self.setup_toggle = QPushButton('Change Source / Settings')
+        self.setup_toggle.setCheckable(True)
+        self.setup_toggle.setVisible(False)
+        self.setup_toggle.toggled.connect(self._toggle_setup)
+        btn_row.addWidget(self.setup_toggle)
+        layout.addLayout(btn_row)
 
         self.cards_scroll = QScrollArea()
         self.cards_scroll.setWidgetResizable(True)
@@ -235,6 +245,25 @@ class WebTab(QWidget):
         self.receipt.setVisible(checked)
         self.raw_toggle.setText('Hide Raw Text Report' if checked else 'Show Raw Text Report')
 
+    def _toggle_setup(self, checked: bool):
+        self.form_host.setVisible(checked)
+        self.setup_toggle.setText('Hide Source / Settings' if checked else 'Change Source / Settings')
+
+    @staticmethod
+    def _format_local_span(from_iso: str, through_iso: str) -> str:
+        def _fmt(raw: str) -> str:
+            if not raw or raw == '?':
+                return '?'
+            try:
+                dt = datetime.fromisoformat(raw.replace('Z', '+00:00'))
+                if dt.tzinfo is not None:
+                    dt = dt.astimezone()
+                return dt.strftime('%d %b %Y, %I:%M %p').lstrip('0')
+            except ValueError:
+                return raw
+
+        return f"{_fmt(from_iso)} – {_fmt(through_iso)}"
+
     def _clear_cards(self):
         while self.cards_layout.count():
             item = self.cards_layout.takeAt(0)
@@ -249,9 +278,10 @@ class WebTab(QWidget):
         ua = t.get('requests_by_user_agent', {})
         bots = int(ua.get('crawler', 0)) + int(ua.get('tool', 0)) + int(ua.get('other', 0))
         fleet = int(t.get('fleet_requests', 0))
+        span = self._format_local_span(str(cov.get('from', '?')), str(cov.get('through', '?')))
 
         header = QLabel(
-            f"{payload.get('site', 'Site')}  ·  {cov.get('from', '?')} to {cov.get('through', '?')} "
+            f"{payload.get('site', 'Site')}  ·  {span} "
             f"({cov.get('days', 0)} days with activity)"
         )
         header.setStyleSheet('color: #eef2ed; font-size: 13px; font-weight: 700;')
@@ -261,7 +291,7 @@ class WebTab(QWidget):
         kpi.setSpacing(10)
         kpi.addWidget(_stat_card(
             'VISITS (ESTIMATE)', f"~{int(t.get('visits_estimate', 0)):,}",
-            'Estimated human sessions (30-min window)'
+            'Activity >30 min apart counts as a new visit'
         ), 0, 0)
         kpi.addWidget(_stat_card(
             'PAGE VIEWS', f"{int(t.get('human_page_views', 0)):,}",
@@ -269,7 +299,7 @@ class WebTab(QWidget):
         ), 0, 1)
         kpi.addWidget(_stat_card(
             'UNIQUE VISITORS (EST.)', f"~{int(t.get('unique_visitors_estimate', 0)):,}",
-            'Estimated from hashed browser + network'
+            'Estimated from browser & network (no addresses kept)'
         ), 0, 2)
         kpi.addWidget(_stat_card(
             'MACHINES, NOT PEOPLE', f"{fleet + bots:,}",
@@ -284,25 +314,28 @@ class WebTab(QWidget):
         pages = [f"{r['name']}  —  {r['requests']:,}" for r in t.get('top_pages', [])[:8]]
         grid.addWidget(_list_card('TOP PAGES (PEOPLE)', pages, 'No human page views in this window.'), 0, 0)
 
-        refs = [f"{r['name']}  —  {r['requests']:,}" for r in t.get('top_referrers', [])[:5]]
-        cf = payload.get('cloudflare') or {}
-        countries = t.get('top_countries') or cf.get('top_countries') or []
-        if countries:
+        refs = [f"{r['name']}  —  {r['requests']:,}" for r in t.get('top_referrers', [])[:6]]
+        if t.get('top_countries'):
             if refs:
                 refs.append('')
-            refs.append('Top countries:')
-            refs.extend(f"  {c['name']}  —  {c['requests']:,}" for c in countries[:5])
+            refs.append('Origin countries (server log):')
+            refs.extend(f"  {c['name']}  —  {c['requests']:,}" for c in t['top_countries'][:5])
         grid.addWidget(_list_card(
             'WHERE PEOPLE CAME FROM', refs,
-            'No external referrers or country data in this log (add a Cloudflare export for country totals).'
+            'No external referrers in this log.'
         ), 0, 1)
 
+        cf = payload.get('cloudflare') or {}
         machines = [f"Fleet update: {r['name']}  —  {r['requests']:,}" for r in t.get('top_fleet_endpoints', [])[:4]]
         machines.extend(f"Bot/crawler: {r['name']}  —  {r['requests']:,}" for r in t.get('top_bot_agents', [])[:4])
         for spike in t.get('bot_spikes', [])[:3]:
             machines.append(f"Origin spike ({spike['country']}): {spike['bot_requests']:,} of {spike['total_requests']:,} automated")
         for spike in cf.get('country_spikes', [])[:3]:
             machines.append(f"Cloudflare spike ({spike['country']}): {spike['share_percent']}% of traffic")
+        if cf.get('top_countries'):
+            machines.append('')
+            machines.append('All requests incl. machines (Cloudflare):')
+            machines.extend(f"  {c['name']}  —  {c['requests']:,}" for c in cf['top_countries'][:5])
         grid.addWidget(_list_card(
             'MACHINES, UPDATES & SPIKES (SEPARATE)', machines,
             'No fleet update pings or bot spikes detected.'
@@ -325,7 +358,7 @@ class WebTab(QWidget):
         grid_box.setLayout(grid)
         self.cards_layout.addWidget(grid_box)
 
-        notes = QLabel('Notes: Visits and unique visitors are estimates (raw IPs are never stored). Fleet updates and bots are kept separate from people.')
+        notes = QLabel('Notes: Visits and unique visitors are estimates (no addresses kept). Fleet updates and bots are kept separate from people.')
         notes.setWordWrap(True)
         notes.setStyleSheet('color: #8fa393; font-size: 11px;')
         self.cards_layout.addWidget(notes)
@@ -342,9 +375,14 @@ class WebTab(QWidget):
         self.receipt.setPlainText(text)
         self.raw_toggle.setVisible(True)
         if isinstance(payload, dict):
+            self.form_host.setVisible(False)
+            self.setup_toggle.setChecked(False)
+            self.setup_toggle.setVisible(True)
             self.cards_scroll.setVisible(True)
             self._render_cards(payload)
         else:
+            self.form_host.setVisible(True)
+            self.setup_toggle.setVisible(False)
             self.cards_scroll.setVisible(False)
             self.receipt.setVisible(True)
         self.run.setEnabled(True)
