@@ -244,17 +244,11 @@ class WebTab(QWidget):
         response['event'].wait()
         return response['value']
 
-    def start(self):
+    def build_args(self):
         key = self.source.currentData()
-        self.run.setEnabled(False)
-        self.cards_scroll.setVisible(False)
-        self.raw_toggle.setChecked(False)
-        self.raw_toggle.setVisible(False)
-        self.receipt.setVisible(True)
-        self.receipt.setPlainText('Reading the selected site’s web logs…')
         server = key != 'local'
         direct = key not in ('local', 'proxvox')
-        args = SimpleNamespace(
+        return SimpleNamespace(
             source=key,
             site=self.site.text().strip(),
             directory=self.directory.text().strip(),
@@ -273,6 +267,15 @@ class WebTab(QWidget):
             confirm_host=lambda message, _: self.request('confirmation', message),
             prompt_secret=lambda message: self.request('secret', message),
         )
+
+    def start(self):
+        self.run.setEnabled(False)
+        self.cards_scroll.setVisible(False)
+        self.raw_toggle.setChecked(False)
+        self.raw_toggle.setVisible(False)
+        self.receipt.setVisible(True)
+        self.receipt.setPlainText('Reading the selected site’s web logs…')
+        args = self.build_args()
         Thread(target=self.read, args=(args,), daemon=True).start()
 
     def _toggle_raw(self, checked: bool):

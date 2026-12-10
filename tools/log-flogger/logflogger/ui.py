@@ -16,15 +16,18 @@ import os
 import sys
 from datetime import datetime
 
-from PySide6.QtCore import Qt
+from threading import Thread
+
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
-    QApplication, QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QLabel,
-    QMainWindow, QMessageBox, QPlainTextEdit, QPushButton, QSpinBox,
+    QApplication, QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QHeaderView,
+    QLabel, QMainWindow, QMessageBox, QPlainTextEdit, QPushButton, QSpinBox,
     QTabWidget, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
 from logflogger import analyze, gather, probes, report as reportmod, summarize
+from logflogger.web_sources import run_probes_for_site
 from logflogger.web_ui import WebTab
 
 STYLE = """
@@ -55,6 +58,8 @@ _BAND_COLOUR = {
 
 
 class Flogger(QMainWindow):
+    probe_done = Signal(object, str)
+
     def __init__(self):
         super().__init__()
         self.setWindowTitle("TRAFFIC COP")
@@ -63,15 +68,17 @@ class Flogger(QMainWindow):
         self.findings = []
         self.summary = None
         self.summary_path = ""
+        self.probe_done.connect(self._on_probe_site_done)
 
         tabs = QTabWidget()
-        tabs.addTab(WebTab(), "Web logs")
+        self.web_tab = WebTab()
+        tabs.addTab(self.web_tab, "Web logs")
         tabs.addTab(self._gather_tab(), "1 · Gather")
         tabs.addTab(self._analyze_tab(), "2 · Analyze")
         tabs.addTab(self._probe_tab(), "3 · Probes")
         tabs.addTab(self._summary_tab(), "4 · Summarize")
         tabs.addTab(self._clean_tab(), "5 · Clean up")
-        tabs.addTab(self._report_tab(), "Report to Sean")
+        tabs.addTab(self._report_tab(), "Report to SNAPSMACK")
         self.setCentralWidget(tabs)
         self.setStyleSheet(STYLE)
 
@@ -137,7 +144,12 @@ class Flogger(QMainWindow):
                            "that has cost the most and that nothing else looks for."))
         self.findings_table = QTableWidget(0, 4)
         self.findings_table.setHorizontalHeaderLabels(["Band", "App", "What", "Count"])
-        self.findings_table.horizontalHeader().setStretchLastSection(True)
+        hdr = self.findings_table.horizontalHeader()
+        hdr.setStretchLastSection(False)
+        hdr.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
+        hdr.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+        hdr.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        hdr.setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
         self.findings_table.itemSelectionChanged.connect(self._show_detail)
         v.addWidget(self.findings_table, 3)
         self.detail = QPlainTextEdit(); self.detail.setReadOnly(True)
@@ -176,22 +188,33 @@ class Flogger(QMainWindow):
     def _probe_tab(self):
         w = QWidget(); v = QVBoxLayout(w)
         v.addWidget(QLabel(
-            "Is anyone sharpening for SnapSmack? Generic scanner noise means nothing.\n"
+            "Is anyone sharpening for SNAPSMACK? Generic scanner noise means nothing.\n"
             "A request for smack-api-keys.php means somebody knows what this software is."))
         row = QHBoxLayout()
-        btn = QPushButton("CHOOSE ACCESS LOGS…"); btn.clicked.connect(self.do_probe)
-        btn.setObjectName("primary")
-        row.addWidget(btn); row.addStretch()
+        self.probe_site_btn = QPushButton("SCAN PICKED SITE'S LOGS")
+        self.probe_site_btn.setObjectName("primary")
+        self.probe_site_btn.clicked.connect(self.do_probe_site)
+        row.addWidget(self.probe_site_btn)
+        self.probe_adv_toggle = QPushButton("Advanced")
+        self.probe_adv_toggle.setCheckable(True)
+        self.probe_adv_toggle.toggled.connect(lambda on: self.probe_adv_host.setVisible(on))
+        row.addWidget(self.probe_adv_toggle)
+        row.addStretch()
         v.addLayout(row)
+
+        self.probe_adv_host = QWidget()
+        self.probe_adv_host.setVisible(False)
+        adv_row = QHBoxLayout(self.probe_adv_host)
+        adv_row.setContentsMargins(0, 0, 0, 0)
+        btn = QPushButton("CHOOSE ACCESS LOGS…"); btn.clicked.connect(self.do_probe)
+        adv_row.addWidget(btn); adv_row.addStretch()
+        v.addWidget(self.probe_adv_host)
+
         self.probe_out = QPlainTextEdit(); self.probe_out.setReadOnly(True)
         v.addWidget(self.probe_out)
         return w
 
-    def do_probe(self):
-        paths, _ = QFileDialog.getOpenFileNames(self, "Web server access logs")
-        if not paths:
-            return
-        rep = probes.scan_paths(paths)
+    def _display_probe_report(self, rep):
         self.probe_report = rep
         lines = [rep.verdict, ""]
         if rep.paths:
@@ -200,6 +223,35 @@ class Flogger(QMainWindow):
                 flag = "   <-- admin / keys / break-glass" if probes.SENSITIVE.search(p) else ""
                 lines.append(f"  {n:>6}  {p}{flag}")
         self.probe_out.setPlainText("\n".join(lines))
+
+    def do_probe_site(self):
+        args = self.web_tab.build_args()
+        self.probe_site_btn.setEnabled(False)
+        self.probe_out.setPlainText(f"Scanning access logs for {args.site or 'picked site'}…")
+
+        def _worker():
+            try:
+                rep = run_probes_for_site(args)
+                err = ""
+            except Exception as exc:
+                rep = None
+                err = "Could not scan site logs: " + reportmod.scrub(str(exc))
+            self.probe_done.emit(rep, err)
+
+        Thread(target=_worker, daemon=True).start()
+
+    def _on_probe_site_done(self, rep, err: str):
+        self.probe_site_btn.setEnabled(True)
+        if rep is not None:
+            self._display_probe_report(rep)
+        else:
+            self.probe_out.setPlainText(err)
+
+    def do_probe(self):
+        paths, _ = QFileDialog.getOpenFileNames(self, "Web server access logs")
+        if not paths:
+            return
+        self._display_probe_report(probes.scan_paths(paths))
 
     # ── 4 · summarize ────────────────────────────────────────────────────────
     def _summary_tab(self):
@@ -288,7 +340,7 @@ class Flogger(QMainWindow):
     def _report_tab(self):
         w = QWidget(); v = QVBoxLayout(w)
         v.addWidget(QLabel(
-            "A report for Sean. ANONYMOUS BY DEFAULT — nothing identifies you, "
+            "A report for the SNAPSMACK project. ANONYMOUS BY DEFAULT — nothing identifies you, "
             "your site or your visitors. You see exactly what travels before it goes."))
         row = QHBoxLayout()
         self.identify = QCheckBox("Sign it with my site and contact (not anonymous)")
