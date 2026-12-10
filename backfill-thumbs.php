@@ -18,6 +18,7 @@
 
 
 require_once 'core/auth-smack.php';
+require_once 'core/longform-image-rotation.php';
 
 // --- ACCESS CONTROL ---
 // Ensure user is authenticated before running intensive file operations
@@ -47,22 +48,6 @@ if ($_bf_limit > 0)  $_bf_sql .= " LIMIT {$_bf_limit} OFFSET {$_bf_offset}";
 elseif ($_bf_offset) $_bf_sql .= " LIMIT 18446744073709551615 OFFSET {$_bf_offset}";
 $stmt = $pdo->query($_bf_sql);
 $images = $stmt->fetchAll();
-
-// SS-1880: also backfill t_ + a_ for rotated long-form derivatives on disk.
-if ($_bf_offset === 0 && $_bf_limit === 0 && is_dir(__DIR__ . '/img_uploads/longform-rotations')) {
-    $rot_it = new RecursiveIteratorIterator(
-        new RecursiveDirectoryIterator(__DIR__ . '/img_uploads/longform-rotations', FilesystemIterator::SKIP_DOTS)
-    );
-    $root_len = strlen(__DIR__ . DIRECTORY_SEPARATOR);
-    foreach ($rot_it as $rot_file) {
-        if (!$rot_file->isFile()) continue;
-        $rel = str_replace('\\', '/', substr($rot_file->getPathname(), $root_len));
-        if (str_contains($rel, '/thumbs/')) continue;
-        if (preg_match('/\.(jpe?g|png|webp)$/i', $rel)) {
-            $images[] = ['img_file' => $rel];
-        }
-    }
-}
 
 // --- PROGRESS UI ---
 // Basic HTML output for progress logging
@@ -197,6 +182,15 @@ foreach ($images as $img) {
 
     // Flush buffer for real-time progress monitoring
     flush();
+}
+
+// SS-1880: repair any pre-existing rotated long-form covers missing t_ squares.
+if ($_bf_offset === 0 && $_bf_limit === 0 && function_exists('snapsmack_repair_longform_rotation_squares')) {
+    $repaired_rot = snapsmack_repair_longform_rotation_squares(__DIR__);
+    if ($repaired_rot > 0) {
+        $processed += $repaired_rot;
+        echo "<span class='success'>REPAIRED:</span> {$repaired_rot} rotated long-form square(s)<br>";
+    }
 }
 
 // --- COMPLETION REPORT ---
