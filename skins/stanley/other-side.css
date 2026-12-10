@@ -167,10 +167,6 @@ body.stanley.stanley-other-side-active .stanley-pages {
     display: none;
 }
 
-body.stanley.stanley-other-side-active .stanley-archives > h2 {
-    display: none;
-}
-
 body.stanley.stanley-other-side-active #stanley-sidebar .stanley-archives ul {
     margin: 0;
 }
