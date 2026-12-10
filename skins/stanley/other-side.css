@@ -395,13 +395,15 @@ body.stanley.stanley-other-side-active .stanley-search-form :focus-visible {
    type for the label and the search group's input (room 15484). */
 body.stanley.stanley-other-side-active .ss-crossover-box {
     box-sizing: border-box;
-    width: min(500px, calc(100% - 2rem));
-    padding: var(--stanley-2024-unit, 17px);
+    width: min(560px, calc(100% - 2rem));
+    padding: calc(1.75 * var(--stanley-2024-unit, 17px));
     background: #fff;
     color: #343a40;
     border: 1px solid #e9ecef;
-    border-radius: calc(.25 * var(--stanley-2024-unit, 17px));
+    border-radius: calc(.35 * var(--stanley-2024-unit, 17px));
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .22);
     font-family: var(--stanley-2024-body-face);
+    text-align: center;
 }
 
 body.stanley.stanley-other-side-active .ss-crossover-box::backdrop {
@@ -410,22 +412,31 @@ body.stanley.stanley-other-side-active .ss-crossover-box::backdrop {
 
 body.stanley.stanley-other-side-active .ss-crossover-label {
     color: #444;
-    font: 500 calc(1.5 * var(--stanley-2024-unit, 17px))/1.5 Oswald, Impact, sans-serif;
+    font: 500 calc(1.75 * var(--stanley-2024-unit, 17px))/1.4 Oswald, Impact, sans-serif;
+    text-align: center;
 }
 
 body.stanley.stanley-other-side-active .ss-crossover-input {
     box-sizing: border-box;
     width: 100%;
-    padding: calc(.375 * var(--stanley-2024-unit)) var(--stanley-2024-unit);
+    padding: calc(.55 * var(--stanley-2024-unit)) var(--stanley-2024-unit);
     color: #495057;
     background: #fff;
     border: 1px solid #ced4da;
     border-radius: .313rem;
     box-shadow: inset 0 1px 1px rgba(0, 0, 0, .075);
     font-family: var(--stanley-2024-body-face);
-    font-size: var(--stanley-2024-unit);
+    font-size: calc(1.125 * var(--stanley-2024-unit));
     line-height: 1.5;
-    letter-spacing: normal;
+    letter-spacing: .06em;
+    text-align: center;
+}
+
+body.stanley.stanley-other-side-active .ss-crossover-hint {
+    margin: calc(.35 * var(--stanley-2024-unit)) 0 0;
+    font-size: calc(.813 * var(--stanley-2024-unit));
+    color: #6c757d;
+    text-align: center;
 }
 
 /* Focus as the Kubrick 2024 search group shows it: the soft shadow, not the
@@ -472,8 +483,19 @@ body.stanley.stanley-other-side-active .stanley-post-summary {
     text-align: left;
 }
 
+/* Reference Kubrick 2024 .post-thumbnail: full column width, left-aligned on every post. */
 body.stanley.stanley-other-side-active .stanley-post-summary .summary-thumb {
+    display: block;
+    width: 100%;
     margin: 0 0 calc(2 * var(--stanley-2024-unit));
+    text-align: left;
+}
+
+body.stanley.stanley-other-side-active .stanley-post-summary .summary-thumb img {
+    width: 100%;
+    height: auto;
+    max-height: none;
+    margin: 0;
 }
 
 body.stanley.stanley-other-side-active .stanley-post-summary .summary-title {
