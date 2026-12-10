@@ -174,7 +174,7 @@ def test_security_trends_report_products_and_weekly_mix():
     a.read_access([access(now - timedelta(days=10), '/xmlrpc.php', 404)])
     trends = a.report()['security_trends']
     assert {g['system'] for g in trends['groups']} == {
-        'WordPress plugin: woocommerce', 'Admin panels', 'SnapSmack routes',
+        'WordPress plugin: woocommerce', 'Admin panels', 'SNAPSMACK routes',
         'Configuration or repository files', 'WordPress XML-RPC',
     }
     assert len(trends['weeks_beginning_utc']) == 2
@@ -284,12 +284,13 @@ def test_web_tab_renders_summary_cards(tmp_path):
     assert tab.cards_scroll.isHidden() is False
     assert tab.form_host.isHidden() is True
     assert tab.setup_toggle.isHidden() is False
-    assert tab.raw_toggle.isHidden() is False
+    assert tab.receipt.isHidden() is True
     from PySide6.QtWidgets import QLabel
     texts = [lbl.text() for lbl in tab.cards_host.findChildren(QLabel)]
-    assert any('VISITS (ESTIMATE)' in t for t in texts)
-    assert any('~12' in t for t in texts)
-    assert any('MACHINES, NOT PEOPLE' in t for t in texts)
+    assert any('TOTAL VIEWS' in t for t in texts)
+    assert any('UNIQUE VISITORS' in t for t in texts)
+    assert any('~9' in t for t in texts)
+    assert any('Nobody is probing for SNAPSMACK' in t for t in texts)
 
 
 def test_site_lookup_discovers_container_and_handles_missing(tmp_path, monkeypatch):
@@ -377,6 +378,136 @@ def test_site_lookup_single_line_nginx_evicts_stale_cache_and_reports_empty(tmp_
     sites, err = site_lookup.load_site_catalog()
     assert sites == []
     assert 'Could not load saved sites' in err
+
+
+def test_flogger_ui_labels_analyze_stretch_and_probes_site(tmp_path):
+    import os
+    from types import SimpleNamespace
+    os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+    from PySide6.QtWidgets import QApplication, QHeaderView, QTabWidget
+    from logflogger.ui import Flogger
+    from logflogger.web_sources import run_probes_for_site
+
+    app = QApplication.instance() or QApplication([])
+    win = Flogger()
+    assert win.centralWidget() is win.web_tab
+    assert not hasattr(win.web_tab, 'raw_toggle')
+    menu_titles = [act.text() for act in win.menuBar().actions()]
+    assert 'Agent tools' in menu_titles
+    win.open_agent_tools()
+    tabs = win.agent_tools_dialog.findChild(QTabWidget)
+    tab_titles = [tabs.tabText(i) for i in range(tabs.count())]
+    assert 'Report to SNAPSMACK' in tab_titles
+    assert all('Sean' not in title for title in tab_titles)
+    assert win.findings_table.horizontalHeader().sectionResizeMode(2) == QHeaderView.ResizeMode.Stretch
+    assert win.probe_adv_host.isHidden() is True
+
+    (tmp_path / 'example.ca-access.log').write_text(
+        '198.51.100.1 - - [09/Dec/2026:12:00:00 +0000] "GET /smack-api-keys.php HTTP/1.1" 404 120 "-" "curl/8.0"\n',
+        encoding='utf-8',
+    )
+    args = SimpleNamespace(
+        source='local', site='example.ca', directory=str(tmp_path),
+        host='', user='', profile='', port=0, trust_certificate=False,
+        proxvox_dir='', container=0, access_file=[], error_file=[],
+        error_utc_offset=0, sftp_key='', days=0, max_file_mb=0,
+    )
+    rep = run_probes_for_site(args)
+    assert rep.snapsmack_hits == 1
+    assert 'SNAPSMACK-specific' in rep.verdict
+    win.agent_tools_dialog.close()
+    win.close()
+
+
+def test_cms_dashboard_sections_and_metrics():
+    import os
+    os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+    from PySide6.QtWidgets import QApplication, QLabel
+    from logflogger.ui import Flogger
+    from logflogger.web import WebLogAnalysis
+
+    analysis = WebLogAnalysis('example.ca')
+    analysis.read_access([
+        '198.51.100.10 - - [08/Dec/2026:14:15:00 +0000] "GET / HTTP/1.1" 200 1200 "https://google.com/" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36" country=CA',
+        '198.51.100.11 - - [09/Dec/2026:16:30:00 +0000] "GET /gallery HTTP/1.1" 200 1200 "-" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15" country=US',
+        '198.51.100.12 - - [09/Dec/2026:16:35:00 +0000] "GET /smack-api-keys.php HTTP/1.1" 404 120 "-" "Googlebot/2.1"',
+        '198.51.100.13 - - [09/Dec/2026:16:40:00 +0000] "GET /releases/registry.json HTTP/1.1" 200 400 "-" "SNAPSMACK-Fleet/1.0"',
+        '198.51.100.14 - - [09/Dec/2026:16:45:00 +0000] "GET /robots.txt HTTP/1.1" 200 100 "-" "-"',
+    ])
+    payload = analysis.report(identify=True)
+    t = payload['traffic']
+    assert t['human_page_views'] == 2
+    assert t['bot_hits'] == 1
+    assert len(t['daily_views']) == 2
+    assert {r['name'] for r in t['top_browsers']} == {'Chrome', 'Safari'}
+    assert {r['name'] for r in t['top_platforms']} == {'Windows 10+', 'macOS'}
+    assert sum(sum(row) for row in t['hourly_heatmap']) == 2
+    assert any(g['system'] == 'SNAPSMACK routes' for g in payload['security_trends']['groups'])
+
+    app = QApplication.instance() or QApplication([])
+    win = Flogger()
+    win.web_tab._render_cards(payload)
+    labels = [lbl.text() for lbl in win.web_tab.cards_host.findChildren(QLabel)]
+    joined = '\n'.join(labels)
+    for expected in (
+        'TRAFFIC STATS',
+        'TOTAL VIEWS',
+        'UNIQUE VISITORS',
+        'VIEWS TODAY',
+        'BOT HITS',
+        '30-DAY TRAFFIC',
+        'TOP REFERRERS',
+        'BROWSERS',
+        'PLATFORMS',
+        'MOST VIEWED PAGES',
+        'PEAK HOURS',
+        'COUNTRIES',
+        'Canada',
+        'United States',
+        'HUMAN / BOT / FLEET SPLIT (ESTIMATED)',
+        'Bots (1)',
+        'Someone is probing for SNAPSMACK: 1 requests',
+    ):
+        assert expected in joined, f'Missing {expected!r}'
+    bot_card_idx = labels.index('BOT HITS') - 1
+    assert labels[bot_card_idx] == '1'
+
+    payload['probes']['snapsmack_route_requests'] = 0
+    win.web_tab._render_cards(payload)
+    labels2 = [lbl.text() for lbl in win.web_tab.cards_host.findChildren(QLabel)]
+    assert 'Nobody is probing for SNAPSMACK' in '\n'.join(labels2)
+    win.close()
+
+
+def test_picked_site_matches_heading_and_proxvox_host_from_config(tmp_path, monkeypatch):
+    import json
+    import os
+    os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+    from PySide6.QtWidgets import QApplication, QLabel
+    from logflogger import site_lookup
+    from logflogger.ui import Flogger
+    from logflogger.web import WebLogAnalysis
+
+    cfg_dir = tmp_path / 'config_files' / 'proxvox'
+    cfg_dir.mkdir(parents=True)
+    (cfg_dir / 'config.json').write_text(json.dumps({'base_url': 'https://pve.example.net:8006'}), encoding='utf-8')
+    monkeypatch.setenv('SNAPSMACK_HOME', str(tmp_path))
+    assert site_lookup.find_proxvox_host() == 'pve.example.net'
+
+    app = QApplication.instance() or QApplication([])
+    win = Flogger()
+    assert win.web_tab.form_host.isAncestorOf(win.web_tab.find_container_btn)
+    idx = win.web_tab.site_picker.findText('Custom / manual domain…')
+    assert idx >= 0
+    win.web_tab.site_picker.setCurrentIndex(idx)
+    win.web_tab.site.setText('picked.example.ca')
+    args = win.web_tab.build_args()
+    assert args.site == 'picked.example.ca'
+    payload = WebLogAnalysis(args.site).report(identify=args.identify)
+    win.web_tab.finished(payload, '')
+    labels = [lbl.text() for lbl in win.web_tab.cards_host.findChildren(QLabel)]
+    assert any(text.startswith('picked.example.ca') for text in labels)
+    win.close()
 
 
 # ===== SNAPSMACK EOF =====

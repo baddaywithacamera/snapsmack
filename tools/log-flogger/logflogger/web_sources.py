@@ -38,6 +38,30 @@ def read_site(source, analyzer, directory=None, files=()):
     return coverage
 
 
+def run_probes_for_site(args):
+    """Scan only the picked site's web access logs for SNAPSMACK-specific probes."""
+    from . import probes as probes_mod
+
+    site = args.site.lower().rstrip('.')
+    if not re.fullmatch(r'[a-z0-9-]+(?:\.[a-z0-9-]+)+', site):
+        raise ValueError("Pick a site on the Web logs tab (or enter a valid domain under Advanced).")
+    if args.source == 'proxvox' and not (args.host and args.proxvox_dir and args.container):
+        raise ValueError("PROX VOX needs its host and container ID on the Web logs tab.")
+    if args.source == 'local' and not (args.directory or getattr(args, 'access_file', ())):
+        raise ValueError("Choose a local log folder under Web logs → Advanced.")
+
+    rep = probes_mod.ProbeReport()
+    with source_for(args) as source:
+        selected = discover_site_logs(source, site, args.directory)
+        access_files = [path for kind, path in selected if kind == 'access']
+        for path in access_files:
+            with source.open(path) as raw:
+                content = gzip.GzipFile(fileobj=raw) if path.lower().endswith('.gz') else raw
+                with io.TextIOWrapper(content, encoding='utf-8', errors='replace') as lines:
+                    probes_mod.scan_access_log(lines.read(), report=rep)
+    return rep
+
+
 def run_web(args):
     site = args.site.lower().rstrip('.')
     if not re.fullmatch(r'[a-z0-9-]+(?:\.[a-z0-9-]+)+', site):

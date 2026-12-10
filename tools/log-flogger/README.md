@@ -4,11 +4,11 @@ Reads the logs nobody reads.
 
 Sean's five functions: **gather · sort by type and app · analyze · summarize ·
 clean up unneeded** — plus the two that came out of the conversation: *is anyone
-sharpening for SnapSmack*, and *an anonymous report to Sean*.
+sharpening for SNAPSMACK*, and *an anonymous report to the SNAPSMACK project*.
 
 ## Why it is built around silences
 
-From SnapSmack's own audit record, the damage has almost always been something
+From SNAPSMACK's own audit record, the damage has almost always been something
 that **stopped happening**, not something that errored:
 
 - **OPAUDIT 014** — the fleet cron had never been installed. Nothing errored.
