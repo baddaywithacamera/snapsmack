@@ -434,18 +434,19 @@ if (!$node) {
 // here for the READ-ONLY heartbeat only, so CRONOMETER can show the hub next to
 // its spokes instead of a permanent 401 (2026-09-14). Nothing else: the scope
 // is 'heartbeat' and every other resource still needs a node key.
-if (!$node && $resource === 'heartbeat' && $method === 'GET'
+if (!$node && (($resource === 'heartbeat' && $method === 'GET') || ($resource === 'login-address' && $sub_action === '' && $method === 'GET') || ($resource === 'login-address' && $sub_action === 'rotate' && $method === 'POST'))
     && preg_match('/^[a-f0-9]{64}$/i', $api_key)) {
     try {
+        $allowedTypes = ($resource === 'login-address' && $sub_action === '') ? "('hub', 'suyb')" : "('hub')";
         $hk = $pdo->prepare("SELECT id, expires_at FROM snap_ohsnap_keys
-                             WHERE key_hash = ? AND is_active = 1 AND key_type = 'hub' LIMIT 1");
+                             WHERE key_hash = ? AND is_active = 1 AND key_type IN {$allowedTypes} LIMIT 1");
         $hk->execute([hash('sha256', $api_key)]);
         $hk_row = $hk->fetch(PDO::FETCH_ASSOC);
         $hk_exp = $hk_row['expires_at'] ?? null;
         if ($hk_row && ($hk_exp === null || $hk_exp === '' || strtotime((string)$hk_exp) > time())) {
             $node = ['id' => 0, 'site_url' => rtrim((string)($settings['site_url'] ?? ''), '/'),
                      'site_name' => (string)($settings['site_name'] ?? ''), 'role' => 'self'];
-            $ms_key_scope = 'heartbeat';
+            $ms_key_scope = ($resource === 'login-address' && $sub_action === 'rotate') ? 'full' : ($resource === 'login-address' ? 'tool' : 'heartbeat');
         }
     } catch (\PDOException $e) { $node = false; }
 }
@@ -454,8 +455,8 @@ if (!$node) {
     ms_err('Invalid or revoked API key', 401);
 }
 
-// A backup-scoped key may touch NOTHING outside multisite/backup/*.
-if ($ms_key_scope === 'backup' && $resource !== 'backup') {
+// A backup-scoped key may touch NOTHING outside multisite/backup/* (plus read-only login-address discovery for SUYB).
+if ($ms_key_scope === 'backup' && $resource !== 'backup' && !($resource === 'login-address' && $sub_action === '' && $method === 'GET')) {
     ms_err('This key is scoped to backup operations only', 403);
 }
 
@@ -2571,6 +2572,170 @@ if ($resource === 'auth' && $sub_action === 'sso-token' && $method === 'POST') {
     fb_audit($pdo, 'spoke', (string)($node['site_url'] ?? ''), $destination, 'issued', null);
 
     ms_ok(['sso_token' => $token, 'destination' => $destination]);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ENDPOINTS: multisite/login-address (GET), /check, /commit, /rotate (SS-1875)
+// ─────────────────────────────────────────────────────────────────────────────
+if ($resource === 'login-address' && $sub_action === '' && $method === 'GET') {
+    if (!in_array($ms_key_scope, ['full', 'backup', 'tool'], true)) {
+        ms_err('Valid API key required', 403);
+    }
+    require_once __DIR__ . '/login-address.php';
+    $ls = snapsmack_login_settings($pdo);
+    ms_ok([
+        'login_slug'     => snapsmack_login_slug($ls),
+        'chosen'         => snapsmack_login_slug_chosen($ls),
+        'fleet_enabled'  => snapsmack_login_fleet_enabled($ls),
+        'fleet_due_at'   => snapsmack_login_fleet_due_at($ls),
+    ]);
+}
+
+if ($resource === 'login-address' && $sub_action === 'check' && $method === 'POST') {
+    if ($node['role'] !== 'hub') ms_err('Only a hub can check fleet login addresses', 403);
+    if ($ms_key_scope !== 'full') ms_err('A full hub key is required', 403);
+    require_once __DIR__ . '/login-address.php';
+    $body = json_decode(file_get_contents('php://input') ?: '', true);
+    $slug = strtolower(trim((string)(is_array($body) ? ($body['slug'] ?? '') : ($_POST['slug'] ?? '')), " /\t\n\r"));
+    $ls = snapsmack_login_settings($pdo);
+    $problem = snapsmack_login_fleet_problem($slug, dirname(__DIR__), $pdo, $ls);
+    if ($problem !== '') {
+        ms_err($problem, 422);
+    }
+    ms_ok(['available' => true]);
+}
+
+if ($resource === 'login-address' && $sub_action === 'commit' && $method === 'POST') {
+    if ($node['role'] !== 'hub') ms_err('Only a hub can commit fleet login addresses', 403);
+    if ($ms_key_scope !== 'full') ms_err('A full hub key is required', 403);
+    require_once __DIR__ . '/login-address.php';
+    $body = json_decode(file_get_contents('php://input') ?: '', true);
+    $slug = strtolower(trim((string)(is_array($body) ? ($body['slug'] ?? '') : ($_POST['slug'] ?? '')), " /\t\n\r"));
+    $interval = (int)(is_array($body) ? ($body['interval_months'] ?? 1) : ($_POST['interval_months'] ?? 1));
+    $ls = snapsmack_login_settings($pdo);
+    $problem = snapsmack_login_fleet_problem($slug, dirname(__DIR__), $pdo, $ls);
+    if ($problem !== '') {
+        ms_err($problem, 422);
+    }
+    $hubUrl  = (string)($node['site_url'] ?? '');
+    $hubName = (string)($node['site_name'] ?? 'Hub');
+    $nowTs   = time();
+    snapsmack_login_fleet_apply($pdo, $slug, $interval, $hubUrl, $hubName, $nowTs);
+
+    // Audit row (enrollment audit helper if available) + owner email (never naming old or new address).
+    if (function_exists('snap_enrollment_audit')) {
+        snap_enrollment_audit($pdo, 'fleet_login_changed', [
+            'hub_origin' => $hubUrl,
+            'remote_addr' => (string)($_SERVER['REMOTE_ADDR'] ?? ''),
+        ]);
+    }
+    error_log('SNAPSMACK SS-1875: login address changed by hub ' . $hubUrl . ' at ' . gmdate('Y-m-d H:i:s', $nowTs) . ' UTC');
+
+    $to = trim((string)($ls['admin_email'] ?? ($ls['site_email'] ?? '')));
+    if ($to === '') {
+        $to = (string)$pdo->query("SELECT email FROM snap_users WHERE user_role IN ('admin','owner') ORDER BY id ASC LIMIT 1")->fetchColumn();
+    }
+    if ($to !== '' && function_exists('snapsmack_send_mail')) {
+        $siteLabel = (string)($ls['site_name'] ?? 'your SnapSmack site');
+        $subj = "[{$siteLabel}] Login address updated by hub";
+        $msg  = "Your site's login address was updated by hub {$hubName} ({$hubUrl}) at "
+              . gmdate('Y-m-d H:i:s', $nowTs) . " UTC.\n\n"
+              . "The old login address is no longer active. For security, neither the old nor the new address is included in this email.\n"
+              . "Check KeePassXC or your hub's fleet login rotation if needed.\n";
+        @snapsmack_send_mail($to, $subj, $msg, ['pdo' => $pdo, 'from_name' => $siteLabel]);
+    }
+    ms_ok(['applied' => true, 'fleet_due_at' => snapsmack_login_fleet_due_at(snapsmack_login_settings($pdo))]);
+}
+
+if ($resource === 'login-address' && $sub_action === 'rotate' && $method === 'POST') {
+    $is_hub_caller = ($node['role'] === 'hub') || ($node['role'] === 'self' && ($settings['multisite_role'] ?? '') === 'hub');
+    if (!$is_hub_caller) ms_err('Only a hub can rotate fleet login addresses', 403);
+    if ($ms_key_scope !== 'full') ms_err('A full hub key is required', 403);
+    require_once __DIR__ . '/ohsnap-keys-helpers.php';
+    require_once __DIR__ . '/reauth.php';
+    require_once __DIR__ . '/login-address.php';
+
+    $body     = json_decode(file_get_contents('php://input') ?: '', true) ?: [];
+    $slug     = strtolower(trim((string)($body['slug'] ?? ''), " /\t\n\r"));
+    $interval = (int)($body['interval_months'] ?? 1);
+    $pw       = (string)($body['reauth_password'] ?? '');
+    $totp     = (string)($body['reauth_totp'] ?? '');
+
+    if (empty($_SESSION['user_id'])) {
+        // Bearer-authenticated hub calls have no web session; bind step-up to the
+        // primary admin (still requires that admin's password + TOTP).
+        $admin_id = (int)$pdo->query("SELECT id FROM snap_users WHERE user_role IN ('admin', 'owner') ORDER BY id ASC LIMIT 1")->fetchColumn();
+        if ($admin_id > 0) $_SESSION['user_id'] = $admin_id;
+    }
+    $ra = snap_ohsnap_keys_stepup($pdo, $pw, $totp);
+    if (!$ra['ok']) {
+        ms_err((string)$ra['error'], !empty($ra['locked']) ? 429 : 403);
+    }
+
+    $ls = snapsmack_login_settings($pdo);
+    $problem = snapsmack_login_fleet_problem($slug, dirname(__DIR__), $pdo, $ls);
+    if ($problem !== '') {
+        ms_err($problem, 422);
+    }
+
+    $spokes = $pdo->query("SELECT id, site_url, site_name, api_key_local FROM snap_multisite_nodes WHERE role = 'spoke' AND status = 'active'")->fetchAll(PDO::FETCH_ASSOC);
+    $call_spoke = function (array $sp, string $ep, array $payload): array {
+        $ch = curl_init(rtrim((string)$sp['site_url'], '/') . '/api.php?route=' . $ep);
+        curl_setopt_array($ch, [
+            CURLOPT_POST           => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT        => 8,
+            CURLOPT_HTTPHEADER     => [
+                'Authorization: Bearer ' . (string)$sp['api_key_local'],
+                'Content-Type: application/json',
+            ],
+            CURLOPT_POSTFIELDS     => json_encode($payload),
+        ]);
+        $resp = curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $err  = curl_error($ch);
+        curl_close($ch);
+        $data = is_string($resp) ? json_decode($resp, true) : null;
+        return ['code' => $code, 'err' => $err, 'data' => is_array($data) ? $data : []];
+    };
+
+    // Phase 1: CHECK all reachable spokes
+    $offline = [];
+    foreach ($spokes as $sp) {
+        $res = $call_spoke($sp, 'multisite/login-address/check', ['slug' => $slug]);
+        if ($res['code'] === 0 || $res['err'] !== '') {
+            $offline[] = ['id' => (int)$sp['id'], 'site_url' => $sp['site_url'], 'site_name' => $sp['site_name'], 'reason' => 'offline'];
+            continue;
+        }
+        if ($res['code'] >= 400 || empty($res['data']['ok'])) {
+            $msg = (string)($res['data']['error'] ?? ('Spoke rejected address (HTTP ' . $res['code'] . ')'));
+            ms_err('Spoke ' . ($sp['site_name'] ?: $sp['site_url']) . ': ' . $msg, 422);
+        }
+    }
+
+    // Phase 2: COMMIT on hub and all reachable spokes
+    $hubUrl  = rtrim((string)($settings['site_url'] ?? ''), '/');
+    $hubName = (string)($settings['site_name'] ?? 'Hub');
+    snapsmack_login_fleet_apply($pdo, $slug, $interval, $hubUrl, $hubName);
+
+    $pending = $offline;
+    foreach ($spokes as $sp) {
+        $isOffline = false;
+        foreach ($offline as $o) {
+            if ($o['id'] === (int)$sp['id']) { $isOffline = true; break; }
+        }
+        if ($isOffline) continue;
+        $res = $call_spoke($sp, 'multisite/login-address/commit', ['slug' => $slug, 'interval_months' => $interval]);
+        if ($res['code'] === 0 || $res['code'] >= 400 || empty($res['data']['ok'])) {
+            $pending[] = ['id' => (int)$sp['id'], 'site_url' => $sp['site_url'], 'site_name' => $sp['site_name'], 'reason' => 'commit_failed'];
+        }
+    }
+    snapsmack_login_upsert_setting($pdo, 'fleet_login_pending_spokes', json_encode($pending));
+    ms_ok([
+        'rotated'        => true,
+        'fleet_due_at'   => snapsmack_login_fleet_due_at(snapsmack_login_settings($pdo)),
+        'pending_spokes' => $pending,
+    ]);
 }
 
 // Fell through -- unknown endpoint

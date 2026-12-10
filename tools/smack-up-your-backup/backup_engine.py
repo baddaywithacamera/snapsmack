@@ -182,6 +182,24 @@ class SnapSmackSession:
             self.session.headers.update(_site_scope(self.site_url))
             self._logged_in = True
 
+    def refresh_login_slug(self, timeout: int = 10) -> str:
+        """Fetch current login_slug via GET multisite/login-address when an API key is set (SS-1875)."""
+        if not self._api_key:
+            return self.login_slug
+        try:
+            resp = self.session.get(
+                f"{self.site_url}/api.php?route=multisite/login-address",
+                timeout=timeout,
+            )
+            if resp.status_code == 200:
+                data = resp.json()
+                slug = str(data.get("login_slug") or "").strip().strip("/")
+                if slug:
+                    self.login_slug = slug
+        except Exception:
+            pass
+        return self.login_slug
+
     def login(self, username: str = "", password: str = "") -> None:
         # API-key profiles never log in — the key header is already set.
         if self._api_key:
