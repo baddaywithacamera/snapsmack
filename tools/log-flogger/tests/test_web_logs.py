@@ -252,4 +252,37 @@ def test_cloudflare_json_and_csv_inputs_with_all_dates(tmp_path):
     assert res['top_countries'][0]['name'] == 'CA'
 
 
+def test_web_tab_renders_summary_cards(tmp_path):
+    import os
+    os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+    from PySide6.QtWidgets import QApplication
+    from logflogger.web_ui import WebTab
+
+    app = QApplication.instance() or QApplication([])
+    tab = WebTab()
+    payload = {
+        'site': 'snapsmack.ca',
+        'coverage': {'from': '2026-12-01', 'through': '2026-12-09', 'days': 9},
+        'traffic': {
+            'visits_estimate': 12,
+            'human_page_views': 25,
+            'unique_visitors_estimate': 9,
+            'fleet_requests': 4,
+            'requests_by_user_agent': {'browser': 25, 'crawler': 3, 'tool': 0, 'other': 0},
+            'top_pages': [{'name': '/', 'requests': 15}],
+            'top_referrers': [{'name': 'google.com', 'requests': 5}],
+            'top_countries': [],
+            'top_fleet_endpoints': [{'name': '/releases/ping.php', 'requests': 4}],
+            'top_bot_agents': [{'name': 'python-requests/2.31', 'requests': 3}],
+            'bot_spikes': [],
+        },
+        'http_errors': {'4xx': {'count': 1}, '5xx': {'count': 0}},
+        'probes': {'wordpress': 1},
+        'silences': [],
+    }
+    tab.finished(payload, 'raw text')
+    assert tab.cards_scroll.isHidden() is False
+    assert tab.raw_toggle.isHidden() is False
+
+
 # ===== SNAPSMACK EOF =====
