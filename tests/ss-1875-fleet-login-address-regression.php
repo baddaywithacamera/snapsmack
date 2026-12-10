@@ -50,6 +50,11 @@ $sSpoke = snapsmack_login_settings($pdo);
 $due = snapsmack_login_fleet_due_at($sSpoke);
 $check('spoke_expired true when spoke is overdue (if checked at due)',
     ($sSpoke['multisite_role'] ?? '') === 'spoke' && snapsmack_login_fleet_overdue($sSpoke, $due));
+$check('fleet_warning_days returns null >7 days out, 7 at 7d, 1 at <1d, null when overdue',
+    snapsmack_login_fleet_warning_days($sSpoke, $due - (8 * 86400)) === null
+    && snapsmack_login_fleet_warning_days($sSpoke, $due - (7 * 86400)) === 7
+    && snapsmack_login_fleet_warning_days($sSpoke, $due - 3600) === 1
+    && snapsmack_login_fleet_warning_days($sSpoke, $due) === null);
 snapsmack_login_fleet_opt_out($pdo);
 $sOut = snapsmack_login_settings($pdo);
 $check('opt_out clears fleet_login_enabled and due_at', !snapsmack_login_fleet_enabled($sOut) && snapsmack_login_fleet_due_at($sOut) === 0);
@@ -74,6 +79,12 @@ $check('snap-in and 2fa-verify enforce spoke expiry after valid auth',
 $check('break-glass clears fleet opt-in on consume and shows path only when verified',
     str_contains($bg, 'snapsmack_login_fleet_opt_out($pdo)')
     && str_contains($bg, 'Current login path:'));
+
+$header = (string)file_get_contents($root . '/core/admin-header.php');
+$check('admin-header renders 7-day fleet login warning using existing admin-top-notice banner',
+    str_contains($header, 'snapsmack_fleet_login_warning_days')
+    && str_contains($header, '<div class="alert alert-warning admin-top-notice" role="status">')
+    && str_contains($header, "This site's login address expires in"));
 
 echo "\nss-1875-fleet-login-address-regression: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);
