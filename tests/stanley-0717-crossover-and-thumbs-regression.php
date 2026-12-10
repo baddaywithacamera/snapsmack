@@ -26,9 +26,9 @@ $ok(str_contains($layout, 'data-crossover-hint="Enter password to activate porta
     'layout.php sets Enter password to activate portal hint attribute');
 $ok(str_contains($layout, 'data-crossover-tear-ms="240"') && str_contains($layout, 'data-crossover-snap-ms="600"'),
     'layout.php sets doubled tear (240ms) and snap (600ms) durations');
-$ok(str_contains($layout, '>Posted <?php') && str_contains($layout, '>Updated <?php')
+$ok(!str_contains($layout, '>Posted <?php') && !str_contains($layout, '>Updated <?php')
     && str_contains($layout, "!== (\$post['published_date_label']"),
-    'layout.php labels Posted and Updated dates and avoids duplicating equal dates');
+    'layout.php keeps bare reference dates and avoids duplicating equal dates');
 
 $style = (string)file_get_contents($root . '/skins/stanley/style.css');
 $ok(str_contains($style, 'body.stanley .ss-crossover-input') && str_contains($style, 'text-align: center;')
