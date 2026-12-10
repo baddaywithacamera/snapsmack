@@ -1040,7 +1040,7 @@ class EditorWindow(QMainWindow):
                 ("retouch", "IMPROVE", "Healing, restoration and AI-assisted improvements"),
                 ("looks", "LOOKS", "LEWKS, filters, textures and recipes"),
                 ("output", "OUTPUT", "Projects, exports and blog copies"),
-                ("view", "VIEW", "Zoom, filmstrip, preferences and help")):
+                ("view", "VIEW", "Zoom, filmstrip and help")):
             action = QAction(label, self)
             action.setCheckable(True)
             action.setToolTip(tip)
