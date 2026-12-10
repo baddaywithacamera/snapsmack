@@ -190,6 +190,11 @@ class PendingBuilds:
             if (not re.fullmatch(r'[a-f0-9]{40}', commit)
                     or not re.fullmatch(r'[0-9][a-zA-Z0-9.\-]{0,31}', version)):
                 raise ValueError('Supply the version and full 40-char git commit SHA.')
+            existing = self._receipt(slot, 'installed')
+            if existing and existing.get('version') == version and existing.get('sha256') != actual:
+                raise ValueError(
+                    f'{slot} {version} is already recorded with a different executable SHA-256; bump the version first.'
+                )
             runtime = target.parent / '_internal'
             receipt = {
                 'tool': slot,
