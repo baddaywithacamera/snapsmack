@@ -30,6 +30,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
             <h1>Source code</h1>
             <p class="lede">SNAPSMACK is free of charge, its source code is public, and anyone may modify and share it under the SMACK PUBLIC LICENSE 2.5. The repository is public on GitHub. SNAPSMACK is currently in closed alpha.</p>
+            <p class="lede">Free to get, free to use, free to change and share. Sell your services around it if you like. Nobody sells SNAPSMACK itself.</p>
         </div>
     </section>
 
