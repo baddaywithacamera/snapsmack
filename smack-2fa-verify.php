@@ -289,24 +289,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $matched_index = ($hashed && is_array($hashed)) ? totp_verify_recovery($submitted, $hashed) : -1;
 
         if ($matched_index >= 0) {
-            // Burn the used recovery code.
-            array_splice($hashed, $matched_index, 1);
-            $pdo->prepare("UPDATE snap_users SET totp_recovery_json = ? WHERE id = ?")
-                ->execute([json_encode(array_values($hashed)), $user['id']]);
+            require_once __DIR__ . '/core/login-address.php';
+            if (snapsmack_login_fleet_spoke_expired($pdo)) {
+                unset($_SESSION['totp_pending_user_id'], $_SESSION['totp_fail_count']);
+                $error = "This site's login address has expired. Log in to your hub and rotate it.";
+            } else {
+                // Burn the used recovery code.
+                array_splice($hashed, $matched_index, 1);
+                $pdo->prepare("UPDATE snap_users SET totp_recovery_json = ? WHERE id = ?")
+                    ->execute([json_encode(array_values($hashed)), $user['id']]);
 
-            // Regenerate session ID before granting access.
-            session_regenerate_id(true);
-            unset($_SESSION['totp_pending_user_id'], $_SESSION['totp_fail_count']);
-            $_SESSION['user_login']            = $user['username'];
-            $_SESSION['user_role']             = $user['user_role'] ?: 'editor';
-            $_SESSION['user_preferred_skin']   = $user['preferred_skin'] ?: null;
-            $_SESSION['user_id']               = $user['id'];
-            // Force a password change — burning a recovery code means something
-            // went wrong with the authenticator and the admin should be aware.
-            $_SESSION['force_password_change'] = true;
+                // Regenerate session ID before granting access.
+                session_regenerate_id(true);
+                unset($_SESSION['totp_pending_user_id'], $_SESSION['totp_fail_count']);
+                $_SESSION['user_login']            = $user['username'];
+                $_SESSION['user_role']             = $user['user_role'] ?: 'editor';
+                $_SESSION['user_preferred_skin']   = $user['preferred_skin'] ?: null;
+                $_SESSION['user_id']               = $user['id'];
+                // Force a password change — burning a recovery code means something
+                // went wrong with the authenticator and the admin should be aware.
+                $_SESSION['force_password_change'] = true;
 
-            header("Location: smack-change-password.php");
-            exit;
+                header("Location: smack-change-password.php");
+                exit;
+            }
         } else {
             $_SESSION['totp_fail_count']++;
             $error = 'Invalid recovery code.';

@@ -2662,6 +2662,8 @@ if ($resource === 'login-address' && $sub_action === 'rotate' && $method === 'PO
     $totp     = (string)($body['reauth_totp'] ?? '');
 
     if (empty($_SESSION['user_id'])) {
+        // Bearer-authenticated hub calls have no web session; bind step-up to the
+        // primary admin (still requires that admin's password + TOTP).
         $admin_id = (int)$pdo->query("SELECT id FROM snap_users WHERE user_role IN ('admin', 'owner') ORDER BY id ASC LIMIT 1")->fetchColumn();
         if ($admin_id > 0) $_SESSION['user_id'] = $admin_id;
     }
@@ -2676,7 +2678,7 @@ if ($resource === 'login-address' && $sub_action === 'rotate' && $method === 'PO
         ms_err($problem, 422);
     }
 
-    $spokes = $pdo->query("SELECT id, site_url, site_name, api_key_remote FROM snap_multisite_nodes WHERE role = 'spoke' AND status = 'active'")->fetchAll(PDO::FETCH_ASSOC);
+    $spokes = $pdo->query("SELECT id, site_url, site_name, api_key_local FROM snap_multisite_nodes WHERE role = 'spoke' AND status = 'active'")->fetchAll(PDO::FETCH_ASSOC);
     $call_spoke = function (array $sp, string $ep, array $payload): array {
         $ch = curl_init(rtrim((string)$sp['site_url'], '/') . '/api.php?route=' . $ep);
         curl_setopt_array($ch, [
@@ -2684,7 +2686,7 @@ if ($resource === 'login-address' && $sub_action === 'rotate' && $method === 'PO
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT        => 8,
             CURLOPT_HTTPHEADER     => [
-                'Authorization: Bearer ' . (string)$sp['api_key_remote'],
+                'Authorization: Bearer ' . (string)$sp['api_key_local'],
                 'Content-Type: application/json',
             ],
             CURLOPT_POSTFIELDS     => json_encode($payload),
