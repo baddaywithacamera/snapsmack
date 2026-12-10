@@ -494,6 +494,21 @@ $check($jsStale === [],
     . 'has moved must have its row DELETED so the list can only shrink: '
     . implode(' | ', array_slice($jsStale, 0, 6)));
 
+/* ── RULE 5 (2026-12-09): barred image services (Stability AI / ComfyUI) ── */
+$bannedDomains = ['api.stability.ai', 'stability.comfy.org', 'comfy.org'];
+$bannedPattern = implode('|', array_map(fn($d) => preg_quote($d, '/'), $bannedDomains));
+$bannedHits = [];
+$banCmd = 'git -C ' . escapeshellarg($root) . ' grep -ni -E '
+    . escapeshellarg('api\.stability\.ai|stability\.comfy\.org|comfy\.org')
+    . ' -- . ' . escapeshellarg(':(exclude)tests/agreed-rules-gate.php');
+$banOut = trim((string)@shell_exec($banCmd));
+if ($banOut !== '') {
+    $bannedHits = array_slice(explode("\n", $banOut), 0, 6);
+}
+$check($bannedHits === [],
+    'BARRED PROVIDER DOMAIN FOUND (Sean ruling 2026-12-09: Stability AI and ComfyUI are permanently barred): '
+    . implode(' | ', $bannedHits));
+
 
 printf("agreed rules: %d inline styles (budget %d), %d admin inline styles (budget %d), %d CSS-in-PHP (budget %d), %d inline JS blocks left on the allowlist (limit 0 for any new one), %d data blocks exempt, version %s.
 ",

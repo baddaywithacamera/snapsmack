@@ -55,6 +55,11 @@ $faq_qas = <<<'HTML'
                 <p>My hands are on the keyboard for CSS, and I'm decent at it. I shape the visual design of the skins at the stylesheet level. Everything else — the architecture, the spec, the security posture, what ships and what doesn't — is the curation job. The code is AI. I say so up front: in the FAQ, in the licence and in the repo. I'd rather be honest.</p>
             </div>
 
+            <div class="qa" id="q-stability-comfy">
+                <h3>Why doesn't SNAPSMACK support Stability AI or ComfyUI?</h3>
+                <p>In December 2026 Stability AI moved its image API to ComfyUI and told us one day before the switch. Our prepaid image credits didn't carry over. We don't build on services that treat paying users that way, so neither will ever be added to SNAPSMACK.</p>
+            </div>
+
             <div class="qa" id="q-catch">
                 <h3>What's the catch?</h3>
                 <p>Why is SNAPSMACK free? Because nothing else is anymore. In my last year of running my blogs on WordPress, I had to pay for my sticky header plugin. I had to pay for themes. I had to pay for my SEO plugin. I paid for Softaculous' rubbish backup plugin for WP for a year, that never worked once in that year. I paid for an OpenGraph plugin. I paid, I paid, I paid.</p>
