@@ -39,6 +39,42 @@ _BOT = re.compile(
 )
 _ACTIVITY = re.compile(r'cron|/feed(?:[/.]|$)|/rss(?:[/.]|$)|federation|activitypub|/inbox(?:[/.]|$)', re.I)
 _PAGES = re.compile(r'\.(?:js|css|jpe?g|gif|png|webp|avif|svg|ico|woff2?|ttf|mp[34])$', re.I)
+
+_UA_BROWSERS = (
+    ('Edge', re.compile(r'Edg[e/]', re.I)),
+    ('Opera', re.compile(r'OPR|Opera', re.I)),
+    ('Vivaldi', re.compile(r'Vivaldi', re.I)),
+    ('Brave', re.compile(r'Brave', re.I)),
+    ('Firefox', re.compile(r'Firefox', re.I)),
+    ('Chrome', re.compile(r'Chrome', re.I)),
+    ('Safari', re.compile(r'Safari', re.I)),
+    ('IE', re.compile(r'MSIE|Trident', re.I)),
+)
+_UA_PLATFORMS = (
+    ('Windows 10+', re.compile(r'Windows NT 10', re.I)),
+    ('Windows', re.compile(r'Windows', re.I)),
+    ('macOS', re.compile(r'Macintosh|Mac OS', re.I)),
+    ('iOS', re.compile(r'iPhone', re.I)),
+    ('iPadOS', re.compile(r'iPad', re.I)),
+    ('Android', re.compile(r'Android', re.I)),
+    ('Linux', re.compile(r'Linux', re.I)),
+    ('ChromeOS', re.compile(r'CrOS', re.I)),
+)
+
+
+def _parse_ua(agent):
+    """Classify browser and platform using the same rules as core/stats-logger.php."""
+    browser = 'Other'
+    for name, pattern in _UA_BROWSERS:
+        if pattern.search(agent):
+            browser = name
+            break
+    platform = 'Other'
+    for name, pattern in _UA_PLATFORMS:
+        if pattern.search(agent):
+            platform = name
+            break
+    return browser, platform
 _PATH_GROUPS = (
     ('WordPress login or admin', re.compile(r'/(?:wp-login\.php|wp-admin)(?:/|$)', re.I)),
     ('WordPress XML-RPC', re.compile(r'/xmlrpc\.php(?:/|$)', re.I)),
@@ -96,7 +132,7 @@ def _probe_group(path):
     if GENERIC.search(path):
         return 'Other generic probes'
     if SNAPSMACK.search(path):
-        return 'SnapSmack routes'
+        return 'SNAPSMACK routes'
     return None
 
 
@@ -114,6 +150,10 @@ class WebLogAnalysis:
         self.visitors = Counter()
         self.human_page_views = 0
         self.pages = Counter()
+        self.daily_views = Counter()
+        self.hourly_heatmap = [[0] * 24 for _ in range(7)]
+        self.browsers = Counter()
+        self.platforms = Counter()
         self.fleet_requests = Counter()
         self.referrers = Counter()
         self.countries = Counter()
@@ -182,6 +222,13 @@ class WebLogAnalysis:
             if not is_fleet and audience == 'likely_browser' and status < 400 and record['method'] == 'GET' and not _PAGES.search(path):
                 self.human_page_views += 1
                 self.pages[path] += 1
+                local_stamp = stamp.astimezone()
+                self.daily_views[local_stamp.date().isoformat()] += 1
+                dow = (local_stamp.weekday() + 1) % 7  # Sun=0 .. Sat=6, matching smack-stats.php
+                self.hourly_heatmap[dow][local_stamp.hour] += 1
+                browser, platform = _parse_ua(agent)
+                self.browsers[browser] += 1
+                self.platforms[platform] += 1
                 self._visitor_times[self._visitor_hash(record['ip'], agent)].append(stamp)
                 referrer = _host(record['ref'])
                 if referrer and referrer != self.site:
@@ -248,6 +295,9 @@ class WebLogAnalysis:
             if total_cc >= 25 and bots_cc / total_cc >= 0.5:
                 bot_spikes.append({'country': cc, 'bot_requests': bots_cc, 'total_requests': total_cc})
         bot_spikes.sort(key=lambda r: r['bot_requests'], reverse=True)
+        today_iso = datetime.now().astimezone().date().isoformat()
+        daily_series = [{'day': d, 'views': v} for d, v in sorted(self.daily_views.items())[-30:]]
+        bot_hits = self.visitors.get('bot', 0)
         return {
             'site': self.site if identify else 'Selected site',
             'coverage': {'from': self.first, 'through': self.last, 'days': len(self.coverage),
@@ -256,10 +306,16 @@ class WebLogAnalysis:
             'traffic': {
                 'requests': summed,
                 'human_page_views': self.human_page_views,
+                'views_today': self.daily_views.get(today_iso, 0),
+                'bot_hits': bot_hits,
                 'visits_estimate': self._estimate_visits(),
                 'unique_visitors_estimate': len(self._visitor_times),
                 'fleet_requests': sum(self.fleet_requests.values()),
                 'requests_by_user_agent': dict(self.visitors),
+                'daily_views': daily_series,
+                'hourly_heatmap': [list(row) for row in self.hourly_heatmap],
+                'top_browsers': [{'name': k, 'requests': v} for k, v in self.browsers.most_common(limit)],
+                'top_platforms': [{'name': k, 'requests': v} for k, v in self.platforms.most_common(limit)],
                 'top_pages': ranked(self.pages, route),
                 'top_fleet_endpoints': ranked(self.fleet_requests, route),
                 'top_referrers': ranked(self.referrers, lambda host: host if identify else

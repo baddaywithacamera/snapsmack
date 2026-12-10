@@ -116,7 +116,7 @@ class ProbeReport:
             return "No access log read. Nothing can be said."
         if not self.sharpening:
             return (
-                f"No SnapSmack-specific probing seen in {self.lines_read:,} requests. "
+                f"No SNAPSMACK-specific probing seen in {self.lines_read:,} requests. "
                 f"{self.generic_hits:,} generic scanner hits, which is the internet's "
                 "background noise and is already handled by probe-ban.php. "
                 "This is the quiet baseline — keep it, it is what makes a later "
@@ -132,7 +132,7 @@ class ProbeReport:
             if self.sensitive_hits else ""
         )
         return (
-            f"SHARPENING. {self.snapsmack_hits:,} requests for SnapSmack-specific "
+            f"SHARPENING. {self.snapsmack_hits:,} requests for SNAPSMACK-specific "
             f"paths, from {who}.{edge} Somebody knows what this software is. "
             "One source is a person looking; many is a scanner kit, which means "
             "every install gets this from now on."
