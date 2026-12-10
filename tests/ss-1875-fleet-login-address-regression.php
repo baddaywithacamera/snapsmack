@@ -254,6 +254,29 @@ if ($spokeSrv && $hubSrv) {
         && is_array($remainingCodes) && count($remainingCodes) === 1;
     if (!$recOk) echo "    [debug 2fa] code={$recCode} sess=" . json_encode($sessState) . " rem=" . json_encode($remainingCodes) . " body=" . preg_replace('/\s+/', ' ', strip_tags($recDecoded)) . "\n";
     $check('executed expired-spoke 2FA recovery: error shown, no redirect/session, code still unused', $recOk);
+
+    // (c) Expired spoke no-totp_secret fallback: error shown, no redirect/session
+    $testDb->exec("UPDATE snap_users SET totp_secret = '' WHERE id = 1");
+    $ch = curl_init("http://127.0.0.1:{$hubPort}/seed_2fa.php");
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_COOKIEJAR => $cookieFile]);
+    curl_exec($ch);
+    $ch = curl_init("http://127.0.0.1:{$hubPort}/smack-2fa-verify.php");
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_COOKIEFILE => $cookieFile,
+        CURLOPT_COOKIEJAR => $cookieFile,
+    ]);
+    $noSecretHtml = html_entity_decode((string)curl_exec($ch), ENT_QUOTES | ENT_HTML5);
+    $noSecretCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $ch = curl_init("http://127.0.0.1:{$hubPort}/check_sess.php");
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_COOKIEFILE => $cookieFile]);
+    $noSecretSess = json_decode((string)curl_exec($ch), true);
+    $check('executed expired-spoke no-totp_secret fallback: error shown, no redirect/session',
+        $noSecretCode === 200
+        && str_contains($noSecretHtml, "This site's login address has expired. Log in to your hub and rotate it.")
+        && empty($noSecretSess['user_login'])
+        && empty($noSecretSess['pending']));
 } else {
     $check('executed test servers started', false);
 }
