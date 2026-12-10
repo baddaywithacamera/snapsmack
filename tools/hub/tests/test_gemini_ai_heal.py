@@ -429,8 +429,8 @@ def test_generative_fill_refuses_an_empty_genfill_key_and_never_borrows_the_othe
     settings = {"gemini_api_key": "OTHER-FEATURES-KEY"}
     app, ai_heal_dialog, dialog = _genfill_dialog(monkeypatch, settings)
     told, asked = [], []
-    monkeypatch.setattr(ai_heal_dialog.QMessageBox, "information",
-                        lambda _p, title, _text: told.append(title))
+    monkeypatch.setattr(ai_heal_dialog.AIHealDialog, "_ask_for_genfill_key",
+                        lambda self: told.append("Generative fill key needed"))
     monkeypatch.setattr(ai_heal_dialog, "confirm_send", lambda *a, **k: asked.append(a) or False)
 
     assert dialog.genfill_key.isVisibleTo(dialog)
@@ -483,3 +483,76 @@ def test_local_fill_hides_the_genfill_key(monkeypatch):
     assert dialog.model_controls.isHidden() and not dialog.genfill_key.isVisibleTo(dialog)
     dialog.close()
     app.processEvents()
+
+
+def test_missing_key_message_points_to_preferences_and_opens_it(monkeypatch):
+    """Sean, 9 Dec (room 15695): say where to set the key, with a button there."""
+    app, ai_heal_dialog, dialog = _genfill_dialog(monkeypatch, {})
+    shown, opened = [], []
+
+    def fake_exec(box):
+        shown.append(box.text())
+        box._clicked = [b for b in box.buttons() if b.text() == "Open Preferences"][0]
+        return 0
+
+    monkeypatch.setattr(ai_heal_dialog.QMessageBox, "exec", fake_exec)
+    monkeypatch.setattr(ai_heal_dialog.QMessageBox, "clickedButton", lambda box: box._clicked)
+    monkeypatch.setattr(ai_heal_dialog.AIHealDialog, "_open_preferences",
+                        lambda self: opened.append(True))
+    dialog._ask_for_genfill_key()
+    assert shown and "Preferences → Generative fill key" in shown[0]
+    assert opened == [True]
+    dialog.close()
+    app.processEvents()
+
+
+def test_preferences_holds_the_genfill_key_and_model_without_a_photo(monkeypatch):
+    import pytest
+
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    widgets = pytest.importorskip("PySide6.QtWidgets")
+    monkeypatch.syspath_prepend(str(HUB.parent / "_shared"))
+    from slapper_qt import prefs_dialog
+
+    app = widgets.QApplication.instance() or widgets.QApplication()
+    settings = {"gemini_api_key": "OTHER-FEATURES-KEY", "gemini_genfill_api_key": "OLD"}
+    monkeypatch.setattr(prefs_dialog.snap_creds, "get", lambda k, d="": settings.get(k, d))
+    monkeypatch.setattr(prefs_dialog.snap_creds, "set", settings.__setitem__)
+    monkeypatch.setattr(prefs_dialog.prefs, "save", lambda values: None)
+
+    dialog = prefs_dialog.PreferencesDialog(None, focus_genfill=True)   # no editor, no photo
+    assert dialog.genfill_key.text() == "OLD"
+    assert dialog.genfill_key.echoMode() == widgets.QLineEdit.Password
+    assert [dialog.genfill_model.itemData(i) for i in range(dialog.genfill_model.count())] == [
+        "gemini-nano-banana-3", "gemini-nano-banana-2.1",
+        "gemini-3-pro-image", "gemini-3.1-flash-image"]
+    assert dialog.genfill_model.currentData() == "gemini-nano-banana-3"
+    dialog.genfill_key.setText("  PREPAID-NANO-BANANA-KEY ")
+    dialog.genfill_model.setCurrentIndex(dialog.genfill_model.findData("gemini-3-pro-image"))
+    dialog._save()
+    assert settings["gemini_genfill_api_key"] == "PREPAID-NANO-BANANA-KEY"
+    assert settings["gemini_image_model"] == "gemini-3-pro-image"
+    assert settings["gemini_api_key"] == "OTHER-FEATURES-KEY"
+    app.processEvents()
+
+
+def test_heal_window_picks_up_what_preferences_saved(monkeypatch):
+    settings = {}
+    app, ai_heal_dialog, dialog = _genfill_dialog(monkeypatch, settings)
+    from slapper_qt import prefs_dialog
+
+    class FakePrefs:
+        def __init__(self, parent, focus_genfill=False):
+            assert focus_genfill is True
+
+        def exec(self):
+            settings["gemini_genfill_api_key"] = "SAVED-IN-PREFERENCES"
+            settings["gemini_image_model"] = "gemini-nano-banana-2.1"
+
+    monkeypatch.setattr(prefs_dialog, "PreferencesDialog", FakePrefs)
+    dialog._open_preferences()
+    assert dialog.genfill_key.text() == "SAVED-IN-PREFERENCES"
+    assert dialog.model.currentData() == "gemini-nano-banana-2.1"
+    dialog.close()
+    app.processEvents()
+
