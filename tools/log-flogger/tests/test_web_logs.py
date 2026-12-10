@@ -379,4 +379,36 @@ def test_site_lookup_single_line_nginx_evicts_stale_cache_and_reports_empty(tmp_
     assert 'Could not load saved sites' in err
 
 
+def test_flogger_ui_labels_analyze_stretch_and_probes_site(tmp_path):
+    import os
+    from types import SimpleNamespace
+    os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+    from PySide6.QtWidgets import QApplication, QHeaderView, QTabWidget
+    from logflogger.ui import Flogger
+    from logflogger.web_sources import run_probes_for_site
+
+    app = QApplication.instance() or QApplication([])
+    win = Flogger()
+    tabs = win.findChild(QTabWidget)
+    tab_titles = [tabs.tabText(i) for i in range(tabs.count())]
+    assert 'Report to SNAPSMACK' in tab_titles
+    assert all('Sean' not in title for title in tab_titles)
+    assert win.findings_table.horizontalHeader().sectionResizeMode(2) == QHeaderView.ResizeMode.Stretch
+    assert win.probe_adv_host.isHidden() is True
+
+    (tmp_path / 'example.ca-access.log').write_text(
+        '198.51.100.1 - - [09/Dec/2026:12:00:00 +0000] "GET /smack-api-keys.php HTTP/1.1" 404 120 "-" "curl/8.0"\n',
+        encoding='utf-8',
+    )
+    args = SimpleNamespace(
+        source='local', site='example.ca', directory=str(tmp_path),
+        host='', user='', profile='', port=0, trust_certificate=False,
+        proxvox_dir='', container=0, access_file=[], error_file=[],
+        error_utc_offset=0, sftp_key='', days=0, max_file_mb=0,
+    )
+    rep = run_probes_for_site(args)
+    assert rep.snapsmack_hits == 1
+    assert 'SNAPSMACK-specific' in rep.verdict
+
+
 # ===== SNAPSMACK EOF =====
