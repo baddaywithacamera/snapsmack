@@ -245,6 +245,13 @@ if (isset($_SESSION['user_login']) && empty($_SESSION['force_password_change']) 
             header('Location: ' . BASE_URL . 'smack-login-address.php');
             exit;
         }
+    } elseif (snapsmack_login_fleet_overdue($_la_settings)) {
+        $_la_xhr = strtolower((string)($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest';
+        $_la_exempt = ['smack-login-address.php', 'smack-update.php', 'smack-change-password.php', 'smack-2fa.php'];
+        if (!$_la_xhr && !in_array(basename($_SERVER['SCRIPT_FILENAME'] ?? ''), $_la_exempt, true)) {
+            header('Location: ' . BASE_URL . 'smack-login-address.php');
+            exit;
+        }
     }
     unset($_la_settings, $_la_deadline, $_la_xhr, $_la_exempt);
 }

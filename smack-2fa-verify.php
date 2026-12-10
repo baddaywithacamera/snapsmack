@@ -202,23 +202,29 @@ if (!$user || empty($user['totp_secret'])) {
 // (Previously this ran before they existed and fataled on PHP 8 with a null→int
 // TypeError on ss_totp_check_trust(), locking every 2FA user out of the admin.)
 if (ss_totp_check_trust($pdo, $pending_id)) {
-    // Trusted device — grant full session, no TOTP needed.
-    session_regenerate_id(true);
-    unset($_SESSION['totp_pending_user_id'], $_SESSION['totp_fail_count']);
-    $_SESSION['user_login']          = $user['username'];
-    $_SESSION['user_role']           = $user['user_role'] ?: 'editor';
-    $_SESSION['user_preferred_skin'] = $user['preferred_skin'] ?: null;
-    $_SESSION['user_id']             = $user['id'];
-    if (!empty($user['force_password_change'])) {
-        $_SESSION['force_password_change'] = true;
-        header("Location: smack-change-password.php");
+    require_once __DIR__ . '/core/login-address.php';
+    if (snapsmack_login_fleet_spoke_expired($pdo)) {
+        unset($_SESSION['totp_pending_user_id'], $_SESSION['totp_fail_count']);
+        $error = "This site's login address has expired. Log in to your hub and rotate it.";
+    } else {
+        // Trusted device — grant full session, no TOTP needed.
+        session_regenerate_id(true);
+        unset($_SESSION['totp_pending_user_id'], $_SESSION['totp_fail_count']);
+        $_SESSION['user_login']          = $user['username'];
+        $_SESSION['user_role']           = $user['user_role'] ?: 'editor';
+        $_SESSION['user_preferred_skin'] = $user['preferred_skin'] ?: null;
+        $_SESSION['user_id']             = $user['id'];
+        if (!empty($user['force_password_change'])) {
+            $_SESSION['force_password_change'] = true;
+            header("Location: smack-change-password.php");
+            exit;
+        }
+        header('Location: ' . snapsmack_2fa_destination());
         exit;
     }
-    header('Location: ' . snapsmack_2fa_destination());
-    exit;
 }
 
-$error      = '';
+$error      = $error ?? '';
 $active_tab = 'totp'; // 'totp' or 'recovery'
 
 // --- VERIFICATION HANDLER ---
@@ -229,14 +235,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($verify_type === 'totp') {
         $submitted = trim($_POST['totp_code'] ?? '');
         if (totp_verify($user['totp_secret'], $submitted)) {
-            // Code is good — regenerate session ID to prevent session fixation,
-            // then clear the pending state and grant a full session.
-            session_regenerate_id(true);
-            unset($_SESSION['totp_pending_user_id'], $_SESSION['totp_fail_count']);
-            $_SESSION['user_login']          = $user['username'];
-            $_SESSION['user_role']           = $user['user_role'] ?: 'editor';
-            $_SESSION['user_preferred_skin'] = $user['preferred_skin'] ?: null;
-            $_SESSION['user_id']             = $user['id'];
+            require_once __DIR__ . '/core/login-address.php';
+            if (snapsmack_login_fleet_spoke_expired($pdo)) {
+                unset($_SESSION['totp_pending_user_id'], $_SESSION['totp_fail_count']);
+                $error = "This site's login address has expired. Log in to your hub and rotate it.";
+            } else {
+                // Code is good — regenerate session ID to prevent session fixation,
+                // then clear the pending state and grant a full session.
+                session_regenerate_id(true);
+                unset($_SESSION['totp_pending_user_id'], $_SESSION['totp_fail_count']);
+                $_SESSION['user_login']          = $user['username'];
+                $_SESSION['user_role']           = $user['user_role'] ?: 'editor';
+                $_SESSION['user_preferred_skin'] = $user['preferred_skin'] ?: null;
+                $_SESSION['user_id']             = $user['id'];
 
             // Issue long-lived trust cookie if user checked "Trust this device"
             if (!empty($_POST['trust_device'])) {
@@ -261,6 +272,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             header('Location: ' . snapsmack_2fa_destination());
             exit;
+            }
         } else {
             $_SESSION['totp_fail_count']++;
             $error      = 'Incorrect code. Check your authenticator app and try again.';

@@ -264,41 +264,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
 
                 if ($ss_trust_skip) {
-                    // Trusted device -- grant full session without TOTP.
-                    session_regenerate_id(true);
-                    $_SESSION['user_login']          = $user['username'];
-                    $_SESSION['user_role']           = $user['user_role'] ?: 'editor';
-                    $_SESSION['user_preferred_skin'] = $user['preferred_skin'] ?: null;
-                    $_SESSION['user_id']             = $user['id'];
-                    if (!empty($user['force_password_change'])) {
-                        $_SESSION['force_password_change'] = true;
-                        header('Location: smack-change-password.php');
+                    if (snapsmack_login_fleet_spoke_expired($pdo)) {
+                        $error = "This site's login address has expired. Log in to your hub and rotate it.";
+                    } else {
+                        // Trusted device -- grant full session without TOTP.
+                        session_regenerate_id(true);
+                        $_SESSION['user_login']          = $user['username'];
+                        $_SESSION['user_role']           = $user['user_role'] ?: 'editor';
+                        $_SESSION['user_preferred_skin'] = $user['preferred_skin'] ?: null;
+                        $_SESSION['user_id']             = $user['id'];
+                        if (!empty($user['force_password_change'])) {
+                            $_SESSION['force_password_change'] = true;
+                            header('Location: smack-change-password.php');
+                            exit;
+                        }
+                        header('Location: ' . snapsmack_login_destination());
                         exit;
                     }
-                    header('Location: ' . snapsmack_login_destination());
+                } else {
+                    session_regenerate_id(true);
+                    $_SESSION['totp_pending_user_id'] = $user['id'];
+                    header("Location: smack-2fa-verify.php");
+                    exit;
+                }
+            } elseif (snapsmack_login_fleet_spoke_expired($pdo)) {
+                $error = "This site's login address has expired. Log in to your hub and rotate it.";
+            } else {
+
+                session_regenerate_id(true);
+                $_SESSION['user_login']          = $user['username'];
+                $_SESSION['user_role']           = $user['user_role'] ?: 'editor';
+                $_SESSION['user_preferred_skin'] = $user['preferred_skin'] ?: null;
+                $_SESSION['user_id']             = $user['id'];
+
+                if (!empty($user['force_password_change'])) {
+                    $_SESSION['force_password_change'] = true;
+                    header("Location: smack-change-password.php");
                     exit;
                 }
 
-                session_regenerate_id(true);
-                $_SESSION['totp_pending_user_id'] = $user['id'];
-                header("Location: smack-2fa-verify.php");
+                header('Location: ' . snapsmack_login_destination());
                 exit;
             }
-
-            session_regenerate_id(true);
-            $_SESSION['user_login']          = $user['username'];
-            $_SESSION['user_role']           = $user['user_role'] ?: 'editor';
-            $_SESSION['user_preferred_skin'] = $user['preferred_skin'] ?: null;
-            $_SESSION['user_id']             = $user['id'];
-
-            if (!empty($user['force_password_change'])) {
-                $_SESSION['force_password_change'] = true;
-                header("Location: smack-change-password.php");
-                exit;
-            }
-
-            header('Location: ' . snapsmack_login_destination());
-            exit;
         } else {
             $error = "ACCESS DENIED: Invalid credentials.";
             try { snap_record_login_failure($pdo, $_snap_ip); } catch (PDOException $e) {}
