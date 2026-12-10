@@ -21,9 +21,9 @@ from threading import Thread
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
-    QApplication, QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QHeaderView,
-    QLabel, QMainWindow, QMessageBox, QPlainTextEdit, QPushButton, QSpinBox,
-    QTabWidget, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+    QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QHBoxLayout,
+    QHeaderView, QLabel, QMainWindow, QMessageBox, QPlainTextEdit, QPushButton,
+    QSpinBox, QTabWidget, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
 from logflogger import analyze, gather, probes, report as reportmod, summarize
@@ -31,15 +31,19 @@ from logflogger.web_sources import run_probes_for_site
 from logflogger.web_ui import WebTab
 
 STYLE = """
-QWidget { background:#141414; color:#e6e6e6; font-size:13px; }
+QWidget { background:#141414; color:#cccccc; font-size:13px; }
+QMenuBar { background:#141414; color:#9a9a9a; border-bottom:1px solid #2a2a2a; }
+QMenuBar::item:selected { background:#1f1f1f; color:#39FF14; }
+QMenu { background:#1a1a1a; color:#cccccc; border:1px solid #333333; }
+QMenu::item:selected { background:#223a1d; color:#39FF14; }
 QTabWidget::pane { border:1px solid #2a2a2a; }
 QTabBar::tab { background:#1b1b1b; padding:8px 18px; border:1px solid #2a2a2a;
                border-bottom:none; color:#b9b9b9; }
-QTabBar::tab:selected { background:#141414; color:#6ff0a0; }
-QPushButton { background:#1f1f1f; border:1px solid #333; padding:7px 14px; }
-QPushButton:hover { border-color:#6ff0a0; }
-QPushButton#primary { background:#1d3a28; border:1px solid #6ff0a0; color:#6ff0a0;
-                      font-weight:600; padding:9px 20px; }
+QTabBar::tab:selected { background:#141414; color:#39FF14; }
+QPushButton { background:#1f1f1f; border:1px solid #333; padding:7px 14px; border-radius:4px; }
+QPushButton:hover { border-color:#39FF14; }
+QPushButton#primary { background:#1d3a18; border:1px solid #39FF14; color:#39FF14;
+                      font-weight:600; padding:8px 18px; }
 QPushButton#danger { border-color:#a33; color:#ff8a8a; }
 QPlainTextEdit, QTableWidget { background:#101010; border:1px solid #2a2a2a;
                                font-family:Consolas,monospace; }
@@ -63,24 +67,43 @@ class Flogger(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("TRAFFIC COP")
-        self.resize(1100, 720)
+        self.resize(1120, 780)
         self.harvest = None
         self.findings = []
         self.summary = None
         self.summary_path = ""
         self.probe_done.connect(self._on_probe_site_done)
 
-        tabs = QTabWidget()
         self.web_tab = WebTab()
-        tabs.addTab(self.web_tab, "Web logs")
-        tabs.addTab(self._gather_tab(), "1 · Gather")
-        tabs.addTab(self._analyze_tab(), "2 · Analyze")
-        tabs.addTab(self._probe_tab(), "3 · Probes")
-        tabs.addTab(self._summary_tab(), "4 · Summarize")
-        tabs.addTab(self._clean_tab(), "5 · Clean up")
-        tabs.addTab(self._report_tab(), "Report to SNAPSMACK")
-        self.setCentralWidget(tabs)
+        self.setCentralWidget(self.web_tab)
+
+        self.agent_tabs = QTabWidget()
+        self.agent_tabs.addTab(self._gather_tab(), "1 · Gather")
+        self.agent_tabs.addTab(self._analyze_tab(), "2 · Analyze")
+        self.agent_tabs.addTab(self._probe_tab(), "3 · Probes")
+        self.agent_tabs.addTab(self._summary_tab(), "4 · Summarize")
+        self.agent_tabs.addTab(self._clean_tab(), "5 · Clean up")
+        self.agent_tabs.addTab(self._report_tab(), "Report to SNAPSMACK")
+
+        self.agent_tools_dialog = None
+        tools_menu = self.menuBar().addMenu("Agent tools")
+        open_action = tools_menu.addAction("Open Agent tools…")
+        open_action.triggered.connect(self.open_agent_tools)
+
         self.setStyleSheet(STYLE)
+
+    def open_agent_tools(self):
+        if self.agent_tools_dialog is None:
+            dlg = QDialog(self)
+            dlg.setWindowTitle("TRAFFIC COP — Agent tools")
+            dlg.resize(1040, 680)
+            dlg.setStyleSheet(STYLE)
+            box = QVBoxLayout(dlg)
+            box.addWidget(self.agent_tabs)
+            self.agent_tools_dialog = dlg
+        self.agent_tools_dialog.show()
+        self.agent_tools_dialog.raise_()
+        self.agent_tools_dialog.activateWindow()
 
     # ── 1 · gather ───────────────────────────────────────────────────────────
     def _gather_tab(self):
