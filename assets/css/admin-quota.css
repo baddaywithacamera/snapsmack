@@ -1,7 +1,8 @@
 /**
  * SNAPSMACK - Admin quota stylesheet (0.7.1037D)
  *
- * Static inline styles extracted from smack-multisite.php (69 attributes).
+ * Static inline styles extracted from smack-multisite.php (69 attributes, 0.7.1037D)
+ * and smack-multisite-stats.php (26) + smack-multisite-blogroll.php (25) (0.7.1038D).
  */
 
 /*
@@ -71,5 +72,58 @@
 .main .multisite-s58 { font-size:0.78rem !important; margin:-5px 0 3px 27px !important; max-width:760px !important; }
 .main .multisite-s59 { display:flex !important; gap:12px !important; flex-wrap:wrap !important; align-items:flex-end !important; }
 .main .multisite-s60 { padding:8px 20px !important; }
+
+/* Admin inline-style quota, 0.7.1038D: 26 static style attributes on smack-multisite-stats.php moved here,
+   declarations unchanged. !important keeps the precedence the inline style had over the theme colour files. */
+.main .multisite-stats-s01 { font-size:0.72rem !important; font-weight:400 !important; color:var(--text-muted,#888) !important; letter-spacing:1px !important; margin-left:8px !important; }
+.main .multisite-stats-s02 { font-size:0.72rem !important; color:var(--text-muted,#888) !important; letter-spacing:1px !important; margin-bottom:8px !important; }
+.main .multisite-stats-s03 { color:var(--text-muted,#666) !important; font-size:0.85rem !important; }
+.main .multisite-stats-s04 { width:100% !important; aspect-ratio:1 !important; overflow:hidden !important; background:var(--input-bg, #000) !important; }
+.main .multisite-stats-s05 { color:var(--text-muted,#666) !important; font-size:0.75rem !important; }
+.main .multisite-stats-s06 { padding:8px 10px !important; }
+.main .multisite-stats-s07 { font-size:0.68rem !important; color:var(--text-muted,#888) !important; white-space:nowrap !important; overflow:hidden !important; text-overflow:ellipsis !important; }
+.main .multisite-stats-s08 { font-size:0.72rem !important; font-weight:900 !important; color:var(--text,#eee) !important; margin-top:4px !important; letter-spacing:1px !important; }
+.main .multisite-stats-s09 { font-size:0.72rem !important; color:var(--text-muted,#888) !important; margin:-4px 0 10px !important; }
+.main .multisite-stats-s10 { color:var(--accent-primary,#c66) !important; }
+.main .multisite-stats-s11 { text-align:left !important; padding:10px 8px !important; color:var(--text-muted,#888) !important; }
+.main .multisite-stats-s12 { text-align:left !important; padding:10px 8px !important; color:var(--text-muted,#888) !important; min-width:120px !important; }
+.main .multisite-stats-s13 { text-align:left !important; padding:10px 8px !important; color:var(--text-muted,#888) !important; width:25% !important; }
+.main .multisite-stats-s14 { font-size:0.7rem !important; color:var(--text-muted,#888) !important; margin-left:5px !important; letter-spacing:1px !important; }
+.main .multisite-stats-s15 { padding:10px 8px !important; text-align:center !important; font-weight:700 !important; }
+.main .multisite-stats-s16 { padding:10px 8px !important; text-align:center !important; color:var(--text-muted,#666) !important; font-size:0.8rem !important; }
+.main .multisite-stats-s17 { color:var(--text-muted,#555) !important; font-size:0.78rem !important; }
+.main .multisite-stats-s18 { font-size:0.8rem !important; color:var(--text-muted,#888) !important; min-width:38px !important; text-align:right !important; }
+.main .multisite-stats-s19 { min-width:40px !important; text-align:right !important; font-size:0.8rem !important; color:var(--text-muted,#888) !important; }
+.main .multisite-stats-s20 { overflow-x:auto !important; margin-top:8px !important; }
+.main .multisite-stats-s21 { border-collapse:collapse !important; font-size:0.72rem !important; width:100% !important; }
+.main .multisite-stats-s22 { padding:4px 6px !important; color:var(--text-muted,#888) !important; text-align:left !important; }
+.main .multisite-stats-s23 { padding:4px 3px !important; color:var(--text-muted,#888) !important; text-align:center !important; font-weight:400 !important; }
+.main .multisite-stats-s24 { padding:3px 6px !important; color:var(--text-muted,#888) !important; white-space:nowrap !important; }
+.main .multisite-stats-s25 { min-width:130px !important; color:var(--text-muted,#888) !important; overflow:hidden !important; text-overflow:ellipsis !important; white-space:nowrap !important; }
+
+/* Admin inline-style quota, 0.7.1038D: 25 static style attributes on smack-multisite-blogroll.php moved here,
+   declarations unchanged. !important keeps the precedence the inline style had over the theme colour files. */
+.main .multisite-blogroll-s01 { color:var(--text-muted,#666) !important; font-size:0.8rem !important; }
+.main .multisite-blogroll-s02 { color:var(--danger, #f44336) !important; font-size:0.8rem !important; }
+.main .multisite-blogroll-s03 { color:var(--text-muted,#888) !important; font-size:0.9rem !important; margin-bottom:20px !important; }
+.main .multisite-blogroll-s04 { margin-bottom:15px !important; }
+.main .multisite-blogroll-s05 { font-size:0.75rem !important; color:var(--text-muted,#888) !important; letter-spacing:1px !important; margin-bottom:10px !important; }
+.main .multisite-blogroll-s06 { color:var(--danger, #f44336) !important; font-size:0.9rem !important; }
+.main .multisite-blogroll-s07 { font-size:0.75rem !important; letter-spacing:1px !important; color:var(--text-muted,#888) !important; margin-bottom:10px !important; }
+.main .multisite-blogroll-s08 { font-weight:400 !important; color:var(--text-muted,#666) !important; }
+.main .multisite-blogroll-s09 { text-align:left !important; padding:6px 8px !important; color:var(--text-muted,#888) !important; width:220px !important; }
+.main .multisite-blogroll-s10 { text-align:left !important; padding:6px 8px !important; color:var(--text-muted,#888) !important; }
+.main .multisite-blogroll-s11 { padding:6px 8px !important; }
+.main .multisite-blogroll-s12 { padding:6px 8px !important; color:var(--text-muted,#666) !important; font-size:0.8rem !important; }
+.main .multisite-blogroll-s13 { padding:8px !important; color:var(--text-muted,#888) !important; }
+.main .multisite-blogroll-s14 { padding:8px !important; color:var(--text-muted,#666) !important; font-size:0.8rem !important; }
+.main .multisite-blogroll-s15 { font-weight:400 !important; font-size:0.8rem !important; color:var(--text-muted,#666) !important; }
+.main .multisite-blogroll-s16 { color:var(--text-muted,#666) !important; font-size:0.85rem !important; }
+.main .multisite-blogroll-s17 { text-align:center !important; padding:8px !important; color:var(--text-muted,#888) !important; }
+.main .multisite-blogroll-s18 { padding:8px !important; color:var(--text-muted,#888) !important; font-size:0.8rem !important; }
+.main .multisite-blogroll-s19 { padding:8px !important; color:var(--text-muted,#666) !important; font-size:0.75rem !important; }
+.main .multisite-blogroll-s20 { padding:8px !important; text-align:center !important; }
+.main .multisite-blogroll-s21 { color:var(--success, #4CAF50) !important; font-size:0.75rem !important; }
+.main .multisite-blogroll-s22 { font-size:0.75rem !important; padding:3px 10px !important; }
 
 /* ===== SNAPSMACK EOF ===== */
