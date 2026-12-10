@@ -77,9 +77,7 @@ $_nav = function(string $active): string {
 
 $_page_css_block = isset($page_css) && $page_css !== '' ? "\n" . $page_css . "\n" : '';
 $_canonical_url = $page_canonical ?? $page_og_url;
-$_free_claim = in_array($nav_active, ['source-code', 'how-we-work'], true)
-    ? 'Free of charge, public source code, no upsells.'
-    : 'Free and open source, no upsells.';
+$_free_claim = 'Free and open source, no upsells.';
 $_page_description_source = trim((string)$page_description);
 if (stripos($_page_description_source, $_free_claim) === false) {
     $_page_description_source = rtrim($_page_description_source, ". \t\n\r\0\x0B") . '. ' . $_free_claim;
