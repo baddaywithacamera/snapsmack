@@ -78,6 +78,41 @@ if (function_exists('imagecreatetruecolor')) {
     $ok($bfRc === 0 && str_contains($bfText, 'REPAIRED:') && is_file($sbSquare),
         'backfill-thumbs.php itself repairs missing rotated t_ square on disk');
 
+    // 3. End-to-end execution through smack-maintenance.php (action=regen_thumbs in batched mode)
+    @unlink($sbSquare);
+    @unlink($sandbox . '/img_uploads/longform-rotations/r270/img_uploads/post1/thumbs/a_cover.jpg');
+    copy($root . '/smack-maintenance.php', $sandbox . '/smack-maintenance.php');
+    file_put_contents($sandbox . '/core/auth-smack.php', "<?php\n"
+        . "\$_SESSION = ['user_id' => 1, 'csrf_token' => 't'];\n"
+        . "function smack_require_admin() {}\n"
+        . "function csrf_field() {}\n"
+        . "function csrf_verify() { return true; }\n"
+        . "function snapsmack_flash() {}\n"
+        . "\$pdo = new PDO('sqlite::memory:');\n"
+        . "\$pdo->exec('CREATE TABLE snap_images (id INTEGER PRIMARY KEY, img_file TEXT, img_thumb_square TEXT, img_thumb_aspect TEXT, sort_order INTEGER)');\n"
+        . "\$pdo->exec('CREATE TABLE snap_post_images (post_id INTEGER, image_id INTEGER, img_focus_x INTEGER, img_focus_y INTEGER, img_zoom INTEGER, img_size_pct INTEGER, img_border_px INTEGER, img_border_color TEXT, img_bg_color TEXT)');\n"
+        . "\$pdo->exec('CREATE TABLE snap_settings (setting_key TEXT PRIMARY KEY, setting_val TEXT)');\n");
+    file_put_contents($sandbox . '/core/constants.php', "<?php\n"
+        . "define('SNAPSMACK_THUMB_SQUARE', 400);\n"
+        . "define('SNAPSMACK_THUMB_ASPECT_LONG', 900);\n");
+    file_put_contents($sandbox . '/core/admin-header.php', "<?php\n");
+    file_put_contents($sandbox . '/core/sidebar.php', "<?php\n");
+    file_put_contents($sandbox . '/core/admin-footer.php', "<?php\n");
+    file_put_contents($sandbox . '/core/db.php', "<?php\n");
+    $maintRunner = $sandbox . '/run_maint.php';
+    file_put_contents($maintRunner, "<?php\n"
+        . "\$_SERVER['REQUEST_METHOD'] = 'POST';\n"
+        . "\$_POST = ['action' => 'regen_thumbs', 'batch_offset' => '0', 'csrf_token' => 't'];\n"
+        . "require __DIR__ . '/smack-maintenance.php';\n");
+    $mOut = [];
+    $mRc = 0;
+    chdir($sandbox);
+    exec(escapeshellarg(PHP_BINARY) . ' -d extension=gd ' . escapeshellarg($maintRunner), $mOut, $mRc);
+    if ($prevCwd !== false) { chdir($prevCwd); }
+    $mText = implode("\n", $mOut);
+    $ok($mRc === 0 && str_contains($mText, 'Repaired 1 rotated long-form square(s)') && is_file($sbSquare),
+        'smack-maintenance.php action=regen_thumbs repairs missing rotated t_ square in batched mode');
+
     $rendition = snapsmack_longform_cover_rendition('[img:g7|r270]', 7, $srcRel, $root);
     $ok(is_array($rendition) && ($rendition['img_thumb_square'] ?? '') === $sqRel,
         'snapsmack_longform_cover_rendition() returns t_ square');
