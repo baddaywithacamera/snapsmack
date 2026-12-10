@@ -13,7 +13,7 @@ $page_css = <<<'CSS'
 .source-code-details p + p { margin-top: 1em; }
 .source-code-repository {
     display: inline-block;
-    margin-bottom: 1.5rem;
+    margin: 1.5rem 0;
     padding: 12px 18px;
     color: var(--white);
     background: var(--red);
@@ -29,7 +29,7 @@ require_once __DIR__ . '/includes/header.php';
     <section class="page-header">
         <div class="wrap">
             <h1>Source code</h1>
-            <p class="lede">SNAPSMACK is free of charge, its source code is public, and anyone may modify and share it under the SMACK PUBLIC LICENSE 2.5. The repository is public on GitHub. SNAPSMACK is currently in closed alpha.</p>
+            <p class="lede">SNAPSMACK is free and open source. Every line is public, anyone may modify and share it under the SMACK PUBLIC LICENSE 2.5, and nobody may sell it, including us. SNAPSMACK is currently in closed alpha.</p>
             <p class="lede">Free to get, free to use, free to change and share. Sell your services around it if you like. Nobody sells SNAPSMACK itself.</p>
         </div>
     </section>
@@ -37,6 +37,8 @@ require_once __DIR__ . '/includes/header.php';
     <section>
         <div class="wrap">
             <div class="source-code-details">
+                <h2>WHY NOBODY CAN SELL IT</h2>
+                <p>Most open source licences let anyone sell copies of the software. Ours does not. You can charge for your own work around SNAPSMACK: hosting, setup, design, support. You cannot charge for SNAPSMACK. Both kinds are open source. Only one keeps the software free for the people who use it, and we are with the users. Plenty of people are done being charged <a href="https://tapas.io/episode/2587057" target="_blank" rel="noopener noreferrer">just for existing</a>. We will not add to the bill.</p>
                 <a class="source-code-repository" href="https://github.com/baddaywithacamera/snapsmack">View source on GitHub</a>
                 <p>The code is published under the <a href="hairy-muff.php">SMACK PUBLIC LICENSE 2.5</a>.</p>
                 <p>Sean McCormick and AI collaborators co-author SNAPSMACK.</p>
