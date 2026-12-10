@@ -1,0 +1,75 @@
+/**
+ * SNAPSMACK - Admin quota stylesheet (0.7.1037D)
+ *
+ * Static inline styles extracted from smack-multisite.php (69 attributes).
+ */
+
+/*
+ * SNAPSMACK_EOF_HEADER
+ * Last non-empty line of this file MUST be the canonical CSS EOF
+ * marker: slash-star, space, five equals, space, the literal string
+ * 'SNAPSMACK EOF', space, five equals, space, star-slash.
+ */
+
+.main .multisite-s01 { margin-bottom:20px !important; color:var(--text-muted,#888) !important; }
+.main .multisite-s02 { display:grid !important; grid-template-columns:1fr 1fr !important; gap:20px !important; }
+.main .multisite-s03 { padding:20px !important; border:1px solid var(--border,#333) !important; background:var(--input-bg,#111) !important; }
+.main .multisite-s04 { font-size:0.9rem !important; color:var(--text-muted,#888) !important; margin-bottom:15px !important; }
+.main .multisite-s05 { margin-bottom:18px !important; }
+.main .multisite-s06 { color:var(--warning,#f90) !important; }
+.main .multisite-s07 { display:flex !important; align-items:center !important; gap:8px !important; flex-wrap:wrap !important; margin-bottom:14px !important; }
+.main .multisite-s08 { width:auto !important; height:auto !important; margin-top:0 !important; padding:8px 18px !important; opacity:0.4 !important; cursor:default !important; }
+.main .multisite-s09 { border-bottom:2px solid var(--accent,#f90) !important; opacity:0.85 !important; }
+.main .multisite-s10 { margin-left:6px !important; font-size:0.7rem !important; font-weight:700 !important; letter-spacing:1px !important; color:var(--accent,#f90) !important; opacity:0.8 !important; }
+.main .multisite-s11 { font-family:monospace !important; font-size:0.85rem !important; }
+.main .multisite-s12 { font-size:0.75rem !important; font-family:monospace !important; }
+.main .multisite-s13 { font-size:0.7rem !important; font-weight:700 !important; letter-spacing:1px !important; color:var(--warning, #f90) !important; }
+.main .multisite-s14 { font-size:0.7rem !important; font-weight:700 !important; letter-spacing:1px !important; color:var(--text-muted,#888) !important; }
+.main .multisite-s15 { color:var(--warning,#c55400) !important; }
+.main .multisite-s16 { font-size:0.75rem !important; color:var(--text-muted,#888) !important; letter-spacing:1px !important; }
+.main .multisite-s17 { font-size:0.7rem !important; color:var(--text-muted,#888) !important; }
+.main .multisite-s18 { font-size:0.85rem !important; color:var(--text-muted,#888) !important; margin:10px 0 !important; }
+.main .multisite-s19 { font-size:0.9rem !important; color:var(--text-muted,#888) !important; margin-bottom:16px !important; }
+.main .multisite-s20 { color:var(--text-muted,#888) !important; font-size:0.85rem !important; }
+.main .multisite-s21 { margin-bottom:16px !important; padding:12px 14px !important; border:1px solid rgba(200,140,0,0.35) !important; border-radius:6px !important; background:rgba(200,140,0,0.06) !important; }
+.main .multisite-s22 { font-size:0.78rem !important; letter-spacing:0.05em !important; color:var(--warning, #e0a020) !important; margin-bottom:10px !important; }
+.main .multisite-s23 { display:flex !important; justify-content:space-between !important; align-items:center !important; gap:10px !important; flex-wrap:wrap !important; padding:5px 0 !important; }
+.main .multisite-s24 { color:var(--text-muted,#888) !important; font-size:0.82rem !important; }
+.main .multisite-s25 { width:auto !important; height:auto !important; margin-top:0 !important; padding:4px 14px !important; font-size:0.75rem !important; }
+.main .multisite-s26 { display:flex !important; flex-direction:column !important; gap:14px !important; }
+.main .multisite-s27 { border:1px solid var(--border,#333) !important; border-radius:6px !important; padding:12px 14px !important; }
+.main .multisite-s28 { display:flex !important; justify-content:space-between !important; align-items:baseline !important; gap:10px !important; flex-wrap:wrap !important; }
+.main .multisite-s29 { font-size:1rem !important; }
+.main .multisite-s30 { font-size:0.8rem !important; color:var(--text-muted,#888) !important; }
+.main .multisite-s31 { margin:8px 0 0 !important; font-size:0.85rem !important; color:var(--text-muted,#888) !important; }
+.main .multisite-s32 { border-top:1px solid var(--border,#2a2a2a) !important; }
+.main .multisite-s33 { padding:6px 8px 6px 0 !important; }
+.main .multisite-s34 { margin-left:6px !important; font-size:0.7rem !important; padding:1px 6px !important; border-radius:3px !important; background:rgba(93,234,93,0.15) !important; color:var(--success, #5dea5d) !important; }
+.main .multisite-s35 { padding:6px 8px !important; color:var(--text-muted,#888) !important; white-space:nowrap !important; }
+.main .multisite-s36 { padding:6px 8px !important; white-space:nowrap !important; }
+.main .multisite-s37 { font-size:0.72rem !important; padding:2px 8px !important; border-radius:3px !important; background:rgba(200,140,0,0.18) !important; color:var(--warning, #e0a020) !important; }
+.main .multisite-s38 { font-size:0.72rem !important; padding:2px 8px !important; border-radius:3px !important; background:rgba(93,234,93,0.12) !important; color:var(--success, #5dea5d) !important; }
+.main .multisite-s39 { font-size:0.72rem !important; padding:2px 8px !important; border-radius:3px !important; background:rgba(150,150,150,0.15) !important; color:var(--text-muted, #999) !important; }
+.main .multisite-s40 { padding:6px 0 6px 8px !important; text-align:right !important; white-space:nowrap !important; }
+.main .multisite-s41 { display:inline !important; margin:0 !important; }
+.main .multisite-s42 { width:auto !important; height:auto !important; margin-top:0 !important; padding:4px 12px !important; font-size:0.75rem !important; }
+.main .multisite-s43 { color:var(--text-muted,#888) !important; margin-bottom:12px !important; }
+.main .multisite-s44 { padding:12px 15px !important; background:rgba(200,140,0,0.12) !important; border:1px solid rgba(200,140,0,0.45) !important; border-radius:4px !important; margin-bottom:20px !important; }
+.main .multisite-s45 { margin:0 !important; font-size:0.85rem !important; color:var(--warning, #c88c00) !important; }
+.main .multisite-s46 { padding:15px !important; background:var(--input-bg,#111) !important; border:1px solid var(--border,#333) !important; border-radius:4px !important; margin-bottom:20px !important; }
+.main .multisite-s47 { font-size:0.85rem !important; color:var(--text-muted,#888) !important; margin-bottom:10px !important; }
+.main .multisite-s48 { width:100% !important; box-sizing:border-box !important; font-family:monospace !important; font-size:1rem !important; letter-spacing:2px !important; padding:12px 14px !important; margin-bottom:8px !important; background:var(--input-bg,#111) !important; border:1px solid var(--border,#333) !important; border-radius:4px !important; color:var(--text, #e0e0e0) !important; cursor:text !important; }
+.main .multisite-s49 { width:100% !important; margin-bottom:10px !important; }
+.main .multisite-s50 { font-size:0.8rem !important; color:var(--accent,#aaa) !important; margin-top:10px !important; }
+.main .multisite-s51 { font-size:0.82rem !important; margin-bottom:12px !important; }
+.main .multisite-s52 { padding:15px !important; background:var(--input-bg,#111) !important; }
+.main .multisite-s53 { color:var(--text-muted,#888) !important; font-size:0.9rem !important; }
+.main .multisite-s54 { margin-top:20px !important; display:flex !important; gap:10px !important; align-items:center !important; }
+.main .multisite-s55 { font-size:0.85rem !important; margin-bottom:16px !important; }
+.main .multisite-s56 { display:flex !important; flex-direction:column !important; gap:10px !important; margin-bottom:18px !important; }
+.main .multisite-s57 { display:flex !important; align-items:center !important; gap:10px !important; font-size:0.9rem !important; cursor:pointer !important; }
+.main .multisite-s58 { font-size:0.78rem !important; margin:-5px 0 3px 27px !important; max-width:760px !important; }
+.main .multisite-s59 { display:flex !important; gap:12px !important; flex-wrap:wrap !important; align-items:flex-end !important; }
+.main .multisite-s60 { padding:8px 20px !important; }
+
+/* ===== SNAPSMACK EOF ===== */

@@ -156,8 +156,9 @@
 - **Tiny5** — Display/branding typeface. Skins reference it by family name in @font-face / CSS. (licence: tiny5-license.txt)
 - **Victorious** — Display/branding typeface. Skins reference it by family name in @font-face / CSS. (licence: license.txt)
 
-## Shared CSS (42 files)
+## Shared CSS (43 files)
 
+- **`admin-quota.css`** — Admin quota stylesheet (0.7.1037D) Static inline styles extracted from smack-multisite.php (69 attributes).
 - **`admin-theme-geometry-master.css`** — Admin theme master geometry file Pure geometry and layout.
 - **`columns.css`** — SNAPSMACK — Multi-Column Layout Shortcode: [columns=N] ...
 - **`fjGallery.css`** — fjGallery layout stylesheet, the CSS half of the Flickr Justified Gallery engine (fjGallery.min.js).

@@ -1,0 +1,24 @@
+Admin inline-style quota move (0.7.1037D)
+========================================
+
+Moved 69 static inline `style="..."` attributes inside `<div class="main">`
+from `smack-multisite.php` into 60 unique `.main .multisite-sNN { ... !important; }`
+rules in `assets/css/admin-quota.css`, linked from `core/admin-header.php`
+right after `assets/css/admin-theme-geometry-master.css`.
+(Fixed duplicate `class=` attribute on `td#spoke-ver-*` at line 2336 caught by
+the seeded hub comparison.)
+
+Admin inline-style budget (`tests/agreed-rules-gate.php`):
+- Before (0.7.1036D): 1023
+- After  (0.7.1037D): 954 (-69, quota >= 50 satisfied)
+- `php tests/agreed-rules-gate.php`: 0 inline styles (budget 0), 954 admin inline styles (budget 954)
+- `php tools/asset-inventory.php` + `php tests/asset-security-inventory-regression.php`: PASS (`CSS: 43`)
+
+Whole-page `getComputedStyle` verification (`f2a335bc4` vs `gemini/admin-quota-css`):
+- Harness: MariaDB 12.2 + `php -S 127.0.0.1` + headless Chromium (`@playwright/test`), `midnight-lime` theme, `smack-multisite.php` (HTTP 200, 0 console/page errors).
+- Viewports tested on every state: `1920x1080`, `1366x900`, `768x1050` (excluding injected `<link>` head tag).
+- States compared (34 moved DOM elements across 23 of 60 `multisite-sNN` classes present in the compared DOMs):
+  1. `unconfigured` (`multisite_role` unset): 188 elements, 6 moved elements (4 classes: `s01`–`s04`), `0` computed style diffs across all 3 viewports, `scrollWidth == innerWidth`.
+  2. `hub` (`multisite_role='hub'` with 2 seeded spokes in `snap_multisite_nodes` — 1 active + 1 disconnected/breach): 350 elements, 15 moved elements (10 classes: `s07`–`s12`, `s14`, `s16`–`s18`), `0` computed style diffs across all 3 viewports, `scrollWidth == innerWidth`.
+  3. `spoke` (`multisite_role='spoke'` with 1 seeded hub in `snap_multisite_nodes`): 214 elements, 13 moved elements (9 classes: `s52`–`s60`), `0` computed style diffs across all 3 viewports, `scrollWidth == innerWidth`.
+- Remaining 37 `multisite-sNN` classes (`s05`–`s06`, `s13`, `s15`, `s19`–`s51`) sit in POST/action result panels, update progress containers, and modal/dialog/table states not triggered by GET; all carry exact `!important` declarations from their replaced `style="..."` attributes under `.main .multisite-sNN`.
