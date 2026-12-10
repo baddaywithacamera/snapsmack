@@ -293,6 +293,10 @@ body.stanley:not(.stanley-other-side-active) .summary-thumb-square img {
     margin-right: auto;
 }
 
+.summary-thumb > .stanley-thumb-other {
+    display: none;
+}
+
 /* The crossover box takes the classic sidebar search's look (room 15484): the
    page's paper and border, the sidebar's type and the plain input the search
    uses. On the Other Side, other-side.css gives it Kubrick 2024's search dialog. */
@@ -341,36 +345,43 @@ body.stanley .ss-crossover-hint {
     text-align: center;
 }
 
-/* Dramatic manual crossover tear, rift, flash + snap effects scoped to STANLEY 0.7.18. */
+/* 2x+ manual crossover tear, chromatic glitch, screen-crack rift, dual flash,
+   scanline burst + snap rebound scoped to STANLEY 0.7.18 (~1.8s total). */
 @keyframes stanley-tear-shake {
-    0%   { transform: translate(0, 0) skewX(0deg); filter: contrast(1.6) saturate(.25); }
-    15%  { transform: translate(-26px, 4px) skewX(-2.2deg); filter: contrast(2.1) saturate(.05) hue-rotate(-18deg); }
-    30%  { transform: translate(22px, -5px) skewX(1.8deg); filter: contrast(2.3) brightness(1.25) saturate(0); }
-    48%  { transform: translate(-30px, 3px) skewX(-2.6deg); filter: contrast(2.4) saturate(.08) invert(.12); }
-    66%  { transform: translate(24px, -3px) skewX(2.0deg); filter: contrast(2.0) brightness(1.18) saturate(.12); }
-    84%  { transform: translate(-18px, 2px) skewX(-1.4deg); filter: contrast(1.8) saturate(.15); }
-    100% { transform: translate(-24px, 0) skewX(0deg); filter: contrast(1.9) saturate(.10); }
+    0%   { transform: translate(0, 0) skewX(0deg); filter: contrast(1.8) saturate(.2) drop-shadow(-8px 0 rgba(255, 45, 75, .85)) drop-shadow(8px 0 rgba(0, 225, 255, .85)); }
+    15%  { transform: translate(-52px, 8px) skewX(-4.4deg); filter: contrast(2.5) saturate(.05) hue-rotate(-28deg) drop-shadow(-14px 3px rgba(255, 45, 75, .95)) drop-shadow(14px -3px rgba(0, 225, 255, .95)); }
+    30%  { transform: translate(44px, -10px) skewX(3.6deg); filter: contrast(2.8) brightness(1.45) saturate(0) drop-shadow(12px -2px rgba(255, 45, 75, .9)) drop-shadow(-12px 2px rgba(0, 225, 255, .9)); }
+    48%  { transform: translate(-60px, 6px) skewX(-5.2deg); filter: contrast(3.0) saturate(.08) invert(.22) drop-shadow(-18px 0 rgba(255, 45, 75, 1)) drop-shadow(18px 0 rgba(0, 225, 255, 1)); }
+    66%  { transform: translate(48px, -6px) skewX(4.0deg); filter: contrast(2.4) brightness(1.35) saturate(.1) drop-shadow(14px 2px rgba(255, 45, 75, .9)) drop-shadow(-14px -2px rgba(0, 225, 255, .9)); }
+    84%  { transform: translate(-36px, 4px) skewX(-2.8deg); filter: contrast(2.2) saturate(.12) drop-shadow(-10px 0 rgba(255, 45, 75, .85)) drop-shadow(10px 0 rgba(0, 225, 255, .85)); }
+    100% { transform: translate(-48px, 0) skewX(0deg); filter: contrast(2.3) saturate(.08) drop-shadow(-12px 0 rgba(255, 45, 75, .9)) drop-shadow(12px 0 rgba(0, 225, 255, .9)); }
 }
 
 @keyframes stanley-rift-sweep {
-    0%   { opacity: .95; transform: translateY(-18vh) scaleY(1); }
-    45%  { opacity: 1; transform: translateY(14vh) scaleY(1.8); }
-    100% { opacity: .85; transform: translateY(-6vh) scaleY(1.2); }
+    0%   { opacity: 1; transform: translateY(-22vh) scaleY(1.1); }
+    45%  { opacity: 1; transform: translateY(18vh) scaleY(2.2); }
+    100% { opacity: .95; transform: translateY(-8vh) scaleY(1.5); }
 }
 
 @keyframes stanley-crossover-flash {
     0%   { opacity: 0; }
-    20%  { opacity: .82; }
-    55%  { opacity: .25; }
-    80%  { opacity: .92; }
+    18%  { opacity: 1; }
+    48%  { opacity: .42; }
+    78%  { opacity: 1; }
     100% { opacity: 0; }
 }
 
 @keyframes stanley-snap-rebound {
-    0%   { transform: translateX(24px) scale(1.012); filter: brightness(1.35) contrast(1.3); }
-    45%  { transform: translateX(-10px) scale(.996); filter: brightness(1.08) contrast(1.08); }
-    75%  { transform: translateX(4px) scale(1.002); filter: none; }
+    0%   { transform: translateX(48px) scale(1.024); filter: brightness(1.7) contrast(1.5) drop-shadow(-10px 0 rgba(255, 45, 75, .75)) drop-shadow(10px 0 rgba(0, 225, 255, .75)); }
+    42%  { transform: translateX(-20px) scale(.992); filter: brightness(1.18) contrast(1.15); }
+    74%  { transform: translateX(8px) scale(1.004); filter: brightness(1.04); }
     100% { transform: translateX(0) scale(1); filter: none; }
+}
+
+@keyframes stanley-snap-aftershock {
+    0%   { opacity: .95; }
+    35%  { opacity: .55; }
+    100% { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -381,15 +392,19 @@ body.stanley .ss-crossover-hint {
     body.stanley.stanley-reality-manual.stanley-reality-tear #stanley-page::before {
         content: "";
         position: fixed;
-        inset: -20vh 0;
+        inset: -24vh 0;
         z-index: 2147483000;
         pointer-events: none;
-        background: linear-gradient(to bottom,
-            transparent 18%, rgba(9, 26, 39, .92) 18%, rgba(9, 26, 39, .92) 21%, transparent 21%,
-            transparent 40%, rgba(9, 26, 39, .96) 40%, rgba(9, 26, 39, .96) 49%,
-            rgba(195, 242, 255, 1) 49%, rgba(255, 255, 255, 1) 52%, rgba(120, 220, 255, .95) 54%, transparent 54%,
-            transparent 76%, rgba(9, 26, 39, .88) 76%, rgba(9, 26, 39, .88) 79%, transparent 79%);
-        animation: stanley-rift-sweep 320ms linear infinite;
+        background:
+            linear-gradient(132deg, transparent 43%, rgba(255, 255, 255, .95) 43.4%, rgba(110, 230, 255, .85) 44.6%, transparent 45.2%),
+            linear-gradient(46deg, transparent 54%, rgba(255, 90, 120, .75) 54.4%, rgba(255, 255, 255, .95) 55%, rgba(110, 230, 255, .85) 55.8%, transparent 56.4%),
+            linear-gradient(to bottom,
+                transparent 12%, rgba(9, 26, 39, .95) 12%, rgba(9, 26, 39, .95) 18%, rgba(165, 240, 255, .95) 19%, transparent 21%,
+                transparent 32%, rgba(9, 26, 39, .98) 32%, rgba(9, 26, 39, .98) 44%,
+                rgba(170, 242, 255, 1) 44%, rgba(255, 255, 255, 1) 52%, rgba(110, 225, 255, 1) 58%, transparent 60%,
+                transparent 73%, rgba(9, 26, 39, .92) 73%, rgba(9, 26, 39, .92) 81%, transparent 82%);
+        box-shadow: inset 0 0 120px rgba(120, 235, 255, .9);
+        animation: stanley-rift-sweep 280ms linear infinite;
     }
 
     body.stanley.stanley-reality-manual.stanley-reality-tear #stanley-page::after {
@@ -398,13 +413,37 @@ body.stanley .ss-crossover-hint {
         inset: 0;
         z-index: 2147483001;
         pointer-events: none;
-        background: radial-gradient(circle at 50% 50%, rgba(235, 250, 255, .95), rgba(140, 225, 255, .65));
+        background:
+            radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 1), rgba(140, 230, 255, .9) 55%, rgba(255, 60, 110, .45) 100%);
         mix-blend-mode: screen;
         animation: stanley-crossover-flash 650ms ease-out forwards;
     }
 
     body.stanley.stanley-reality-manual.stanley-reality-snap #stanley-page {
         animation: stanley-snap-rebound 500ms cubic-bezier(.22, .61, .36, 1) forwards;
+    }
+
+    body.stanley.stanley-reality-manual.stanley-reality-snap #stanley-page::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 2147483000;
+        pointer-events: none;
+        background:
+            repeating-linear-gradient(to bottom, rgba(255, 255, 255, .28) 0 2px, rgba(9, 26, 39, .35) 2px 4px, transparent 4px 8px),
+            linear-gradient(128deg, transparent 46%, rgba(255, 255, 255, .92) 46.5%, rgba(120, 235, 255, .75) 47.5%, transparent 48.2%);
+        animation: stanley-snap-aftershock 420ms ease-out forwards;
+    }
+
+    body.stanley.stanley-reality-manual.stanley-reality-snap #stanley-page::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 2147483001;
+        pointer-events: none;
+        background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .98), rgba(155, 235, 255, .7) 60%, transparent 100%);
+        mix-blend-mode: screen;
+        animation: stanley-snap-aftershock 360ms ease-out forwards;
     }
 }
 
