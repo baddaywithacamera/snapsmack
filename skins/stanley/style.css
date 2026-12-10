@@ -297,29 +297,66 @@ body.stanley:not(.stanley-other-side-active) .summary-thumb-square img {
    page's paper and border, the sidebar's type and the plain input the search
    uses. On the Other Side, other-side.css gives it Kubrick 2024's search dialog. */
 body.stanley .ss-crossover-box {
-    padding: 14px 16px;
+    box-sizing: border-box;
+    width: min(440px, calc(100% - 2rem));
+    padding: 22px 24px;
     background: var(--stanley-page-bg);
     color: var(--stanley-ink);
     border: 1px solid var(--stanley-border);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .25);
     font: 13px/1.45 "Lucida Grande", Verdana, Arial, sans-serif;
-    text-align: left;
+    text-align: center;
+}
+
+body.stanley .ss-crossover-box::backdrop {
+    background: rgba(0, 0, 0, .35);
 }
 
 body.stanley .ss-crossover-box form {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 10px;
 }
 
 body.stanley .ss-crossover-label {
-    font-weight: bold;
+    font: bold 15px/1.35 "Trebuchet MS", "Lucida Grande", Verdana, sans-serif;
+    letter-spacing: .04em;
+    text-align: center;
 }
 
 body.stanley .ss-crossover-input {
-    width: 14em;
-    padding: revert;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 8px 12px;
     font: inherit;
-    letter-spacing: normal;
+    font-size: 15px;
+    letter-spacing: .08em;
+    text-align: center;
+}
+
+body.stanley .ss-crossover-hint {
+    margin: 2px 0 0;
+    font-size: 11px;
+    color: var(--stanley-muted, #777);
+    text-align: center;
+}
+
+/* Doubled manual crossover tear + snap effects scoped to STANLEY (PM 15707). */
+@media (prefers-reduced-motion: no-preference) {
+    body.stanley.stanley-reality-manual.stanley-reality-tear #stanley-page {
+        filter: contrast(1.52) saturate(.16);
+        transform: translateX(-20px);
+    }
+
+    body.stanley.stanley-reality-manual.stanley-reality-tear::before {
+        background: linear-gradient(to bottom,
+            transparent 42%, rgba(9, 26, 39, .95) 42%, rgba(9, 26, 39, .95) 50%,
+            rgba(180, 230, 247, 1) 50%, rgba(180, 230, 247, 1) 52%, transparent 52%);
+    }
+
+    body.stanley.stanley-reality-manual.stanley-reality-snap #stanley-page {
+        transform: translateX(12px);
+    }
 }
 
 /* The box focuses its field as it opens, so STANLEY's 3px yellow keyboard
