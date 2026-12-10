@@ -18,6 +18,7 @@
 
 
 require_once 'core/auth-smack.php';
+require_once 'core/longform-image-rotation.php';
 
 // --- ACCESS CONTROL ---
 // Ensure user is authenticated before running intensive file operations
@@ -181,6 +182,15 @@ foreach ($images as $img) {
 
     // Flush buffer for real-time progress monitoring
     flush();
+}
+
+// SS-1880: repair any pre-existing rotated long-form covers missing t_ squares.
+if ($_bf_offset === 0 && $_bf_limit === 0 && function_exists('snapsmack_repair_longform_rotation_squares')) {
+    $repaired_rot = snapsmack_repair_longform_rotation_squares(__DIR__);
+    if ($repaired_rot > 0) {
+        $processed += $repaired_rot;
+        echo "<span class='success'>REPAIRED:</span> {$repaired_rot} rotated long-form square(s)<br>";
+    }
 }
 
 // --- COMPLETION REPORT ---

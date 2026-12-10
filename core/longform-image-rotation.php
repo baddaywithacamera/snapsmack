@@ -82,7 +82,7 @@ function snapsmack_write_longform_rotation(PDO $pdo, string $root, int $id, bool
     $fresh = static fn(string $file): bool => is_file($file) && filemtime($file) >= $sourceTime;
     $square = dirname($preview) . '/t_' . basename($display);
     if ($fresh($display) && $fresh($preview)) {
-        if ($gallery && !$fresh($square)
+        if (!$fresh($square)
             && (snapsmack_generate_thumbs($variant, $rootPath) === false || !$fresh($square))) return '';
         return $variant;
     }
@@ -146,8 +146,36 @@ function snapsmack_write_longform_rotation(PDO $pdo, string $root, int $id, bool
     }
     // Free the decoded display buffers before the shared generator decodes it.
     unset($rendition, $image, $small, $rotated);
-    if ($gallery && !$fresh($square)
+    if (!$fresh($square)
         && (snapsmack_generate_thumbs($variant, $rootPath) === false || !$fresh($square))) return '';
     return $variant;
+}
+
+/**
+ * One-off repair for pre-SS-1880 rotated long-form derivatives missing t_ squares.
+ */
+function snapsmack_repair_longform_rotation_squares(string $root): int
+{
+    $rootPath = realpath($root);
+    if ($rootPath === false) return 0;
+    $rotDir = $rootPath . DIRECTORY_SEPARATOR . 'img_uploads' . DIRECTORY_SEPARATOR . 'longform-rotations';
+    if (!is_dir($rotDir)) return 0;
+
+    $repaired = 0;
+    $rootLen = strlen($rootPath . DIRECTORY_SEPARATOR);
+    $it = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($rotDir, FilesystemIterator::SKIP_DOTS)
+    );
+    foreach ($it as $file) {
+        if (!$file->isFile()) continue;
+        $rel = str_replace('\\', '/', substr($file->getPathname(), $rootLen));
+        if (str_contains($rel, '/thumbs/') || !preg_match('/\.(jpe?g|png|webp)$/i', $rel)) continue;
+        $square = dirname($file->getPathname()) . DIRECTORY_SEPARATOR . 'thumbs' . DIRECTORY_SEPARATOR . 't_' . $file->getFilename();
+        if (is_file($square)) continue;
+        if (snapsmack_generate_thumbs($rel, $rootPath) !== false && is_file($square)) {
+            $repaired++;
+        }
+    }
+    return $repaired;
 }
 // ===== SNAPSMACK EOF =====
