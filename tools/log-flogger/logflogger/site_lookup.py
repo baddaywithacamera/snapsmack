@@ -30,6 +30,22 @@ def find_proxvox_dir() -> str:
     return ''
 
 
+def find_proxvox_host() -> str:
+    """Return the saved Proxmox host from PROX VOX config or container-map cache."""
+    cfg = _shared_root() / 'config_files' / 'proxvox' / 'config.json'
+    try:
+        data = json.loads(cfg.read_text(encoding='utf-8'))
+        base_url = str(data.get('base_url') or '').strip()
+        if base_url:
+            host = (urlparse(base_url).hostname or '').strip()
+            if host:
+                return host
+    except Exception:
+        pass
+    cache = load_container_cache()
+    return str(cache.get('pve_host') or '').strip()
+
+
 def _cache_path() -> Path:
     base = Path(os.environ.get('APPDATA') or os.path.expanduser('~')) / 'SnapSmack' / 'traffic-cop'
     return base / 'container-map.json'

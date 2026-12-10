@@ -23,8 +23,10 @@ from .report import scrub
 from .site_lookup import (
     discover_container_for_domain,
     find_proxvox_dir,
+    find_proxvox_host,
     load_container_cache,
     load_site_catalog,
+    save_container_cache,
 )
 from .web_sources import run_web
 
@@ -47,9 +49,6 @@ class WebTab(QWidget):
             self.site_picker.addItem(entry['label'], entry)
         self.site_picker.addItem('Custom / manual domain…', None)
         picker_row.addWidget(self.site_picker, 1)
-        self.find_container_btn = QPushButton('Find Container')
-        self.find_container_btn.clicked.connect(self.lookup_container)
-        picker_row.addWidget(self.find_container_btn)
         layout.addLayout(picker_row)
 
         self.setup_status = QLabel()
@@ -85,9 +84,16 @@ class WebTab(QWidget):
         self.form.addRow('Port', self.port)
         self.trust = QCheckBox('Ask me to verify an untrusted certificate')
         self.form.addRow('FTPS certificate', self.trust)
+        container_row = QWidget()
+        container_layout = QHBoxLayout(container_row)
+        container_layout.setContentsMargins(0, 0, 0, 0)
         self.container = QSpinBox()
         self.container.setRange(0, 999999)
-        self.form.addRow('Container ID', self.container)
+        container_layout.addWidget(self.container, 1)
+        self.find_container_btn = QPushButton('Find Container')
+        self.find_container_btn.clicked.connect(self.lookup_container)
+        container_layout.addWidget(self.find_container_btn)
+        self.form.addRow('Container ID', container_row)
         self.proxvox_dir = QLineEdit()
         self.form.addRow('Authorized PROX VOX client folder', self.proxvox_dir)
 
@@ -160,8 +166,11 @@ class WebTab(QWidget):
         self.source.currentIndexChanged.connect(self.update_fields)
         self.site_picker.currentIndexChanged.connect(self._on_site_picked)
         self._auto_proxvox = find_proxvox_dir()
+        self._auto_proxvox_host = find_proxvox_host()
         if self._auto_proxvox:
             self.proxvox_dir.setText(self._auto_proxvox)
+        if self._auto_proxvox_host and not self.host.text().strip():
+            self.host.setText(self._auto_proxvox_host)
         self._on_site_picked()
         self.update_fields()
 
@@ -170,8 +179,8 @@ class WebTab(QWidget):
         self.form.setRowVisible(self.host, key != 'local')
         for field in (self.user, self.profile, self.port):
             self.form.setRowVisible(field, key not in ('local', 'proxvox'))
-        for field in (self.container, self.proxvox_dir):
-            self.form.setRowVisible(field, key == 'proxvox')
+        self.form.setRowVisible(self.container.parentWidget(), key == 'proxvox')
+        self.form.setRowVisible(self.proxvox_dir, key == 'proxvox')
         self.form.setRowVisible(self.trust, key == 'ftps')
         self.browse.setVisible(key == 'local')
 
@@ -191,6 +200,9 @@ class WebTab(QWidget):
         if purpose == 'secret':
             value, accepted = QInputDialog.getText(self, message, message, QLineEdit.EchoMode.Password)
             answer['value'] = value if accepted else ''
+        elif purpose == 'host':
+            value, accepted = QInputDialog.getText(self, 'Proxmox server host', message)
+            answer['value'] = value.strip() if accepted else ''
         else:
             answer['value'] = QMessageBox.warning(
                 self, 'Confirm server connection', message,
@@ -259,6 +271,8 @@ class WebTab(QWidget):
             self.host.setText(entry['host'])
         elif cache.get('pve_host') and not self.host.text().strip():
             self.host.setText(str(cache['pve_host']))
+        elif self._auto_proxvox_host and not self.host.text().strip():
+            self.host.setText(self._auto_proxvox_host)
         if entry.get('user'):
             self.user.setText(entry['user'])
         if entry.get('port'):
@@ -272,26 +286,20 @@ class WebTab(QWidget):
             idx = self.source.findData('sftp')
             if idx >= 0:
                 self.source.setCurrentIndex(idx)
-            self.setup_status.setText(f'Ready: {domain} will read via saved SFTP login.')
+            self.setup_status.setText(f'Ready: {domain} — press VIEW TRAFFIC.')
         elif self._auto_proxvox:
             idx = self.source.findData('proxvox')
             if idx >= 0:
                 self.source.setCurrentIndex(idx)
-            if self.container.value() > 0 and self.host.text().strip():
-                self.setup_status.setText(
-                    f'Ready: {domain} → container {self.container.value()} on {self.host.text().strip()} (PROX VOX auto-detected).'
-                )
-            elif not self.host.text().strip():
-                self.setup_status.setText(
-                    f'PROX VOX folder found. Open Advanced to enter your Proxmox Server host, then click Find Container for {domain}.'
-                )
+            if self.container.value() > 0:
+                self.setup_status.setText(f'Ready: {domain} — press VIEW TRAFFIC.')
             else:
                 self.setup_status.setText(
-                    f'Container ID for {domain} is not cached yet — open a PROX VOX window and click Find Container.'
+                    f'Ready: {domain} — press VIEW TRAFFIC to find its container and load stats.'
                 )
         else:
             self.setup_status.setText(
-                f'PROX VOX client folder was not found automatically. Open Advanced to pick SFTP or a local log folder for {domain}.'
+                f'PROX VOX client was not found automatically. Open Advanced to pick SFTP or a local log folder for {domain}.'
             )
 
     def lookup_container(self):
@@ -480,6 +488,22 @@ class WebTab(QWidget):
 
     def read(self, args):
         try:
+            if args.source == 'proxvox' and args.container <= 0:
+                host = (args.host or '').strip() or find_proxvox_host()
+                if not host:
+                    host = (self.request('host', 'Enter your Proxmox Server host (saved for future runs):') or '').strip()
+                    if host:
+                        cache = load_container_cache()
+                        cache['pve_host'] = host
+                        save_container_cache(cache)
+                if not host:
+                    raise RuntimeError('Proxmox server host is required to look up the container.')
+                args.host = host
+                vmid, msg = discover_container_for_domain(args.site, args.proxvox_dir, host)
+                self.container_found.emit(vmid, msg)
+                if vmid is None:
+                    raise RuntimeError(msg)
+                args.container = int(vmid)
             payload, text = run_web(args)
         except (ValueError, RuntimeError, OSError, ftplib.Error, ImportError) as exc:
             payload, text = None, 'Could not read web logs. ' + scrub(str(exc))
