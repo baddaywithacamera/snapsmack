@@ -68,13 +68,23 @@ $check('multisite/login-address GET, check, commit, rotate exist',
     && str_contains($api, "\$resource === 'login-address' && \$sub_action === 'rotate' && \$method === 'POST'"));
 $check('commit owner email explicitly omits old and new addresses',
     str_contains($api, 'neither the old nor the new address is included in this email'));
+$rotateBlock = substr($api, (int)strpos($api, "\$resource === 'login-address' && \$sub_action === 'rotate'"));
+$check('rotate selects and presents api_key_local (hub->spoke), never api_key_remote',
+    str_contains($rotateBlock, 'SELECT id, site_url, site_name, api_key_local')
+    && str_contains($rotateBlock, "\$sp['api_key_local']")
+    && !str_contains($rotateBlock, 'api_key_remote'));
 
 $snapIn = (string)file_get_contents($root . '/snap-in.php');
 $twoFa  = (string)file_get_contents($root . '/smack-2fa-verify.php');
 $bg     = (string)file_get_contents($root . '/break-glass.php');
-$check('snap-in and 2fa-verify enforce spoke expiry after valid auth',
+$recPos = (int)strpos($twoFa, "\$verify_type === 'recovery'");
+$recBlock = substr($twoFa, $recPos);
+$expInRec = strpos($recBlock, 'snapsmack_login_fleet_spoke_expired($pdo)');
+$burnInRec = strpos($recBlock, 'UPDATE snap_users SET totp_recovery_json');
+$check('snap-in and 2fa-verify (TOTP + recovery) enforce spoke expiry before burning recovery code',
     str_contains($snapIn, 'snapsmack_login_fleet_spoke_expired($pdo)')
     && str_contains($twoFa, 'snapsmack_login_fleet_spoke_expired($pdo)')
+    && $expInRec !== false && $burnInRec !== false && $expInRec < $burnInRec
     && str_contains($snapIn, "This site's login address has expired. Log in to your hub and rotate it."));
 $check('break-glass clears fleet opt-in on consume and shows path only when verified',
     str_contains($bg, 'snapsmack_login_fleet_opt_out($pdo)')
