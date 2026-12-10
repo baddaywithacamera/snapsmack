@@ -112,4 +112,12 @@ def test_record_installed_writes_valid_receipt(tmp_path):
     assert rec['commit'] == COMMIT
 
 
+def test_record_installed_refuses_same_version_with_different_sha(tmp_path):
+    builds, target, _candidate, _digest = prepare(tmp_path)
+    builds.record_installed('sybu', '0.7.79', COMMIT)
+    target.write_bytes(b'rebuilt without bumping version')
+    with pytest.raises(ValueError, match='bump the version first'):
+        builds.record_installed('sybu', '0.7.79', COMMIT)
+
+
 # ===== SNAPSMACK EOF =====
