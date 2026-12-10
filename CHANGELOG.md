@@ -11,6 +11,14 @@
 # SnapSmack Changelog
 ## Unreleased
 
+## 0.7.1037D — opened
+
+- Choose a profile signature from the Media Library, with previews on light and dark surfaces. Previously saved signatures still work.
+- Generate square thumbnails for rotated long-form covers. The thumbnail backfill repairs existing rotated covers. (SS-1880)
+- Keep the break-glass confirmation form visible after a mistyped confirmation so owners can retry.
+- STANLEY 0.7.17 matches the reference thumbnail layout and updates the crossover prompt and transition. It ships separately through the skin registry.
+- Move 69 static multisite styles into the shared admin quota stylesheet.
+
 ## 0.7.1036D — opened
 
 - The Other Side swaps every category, album and site-name label it prints for the site's clean names: post-card categories, the single-post badge, the "Posted in" links, previous/next titles and the footer site name. STANLEY 0.7.16 carries the skin part through the skin registry.
