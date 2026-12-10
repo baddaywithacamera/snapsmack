@@ -1083,6 +1083,11 @@ class EditorWindow(QMainWindow):
         # selectors after Undo/Redo, where the eye naturally looks for tools.
         for action in self._context_selectors.values():
             bar.addAction(action)
+        # PREFERENCES ON THE ALWAYS-VISIBLE ROW (Sean, 9 Dec 2026, room 15695 /
+        # PM 15709: "a settings option that is easy to find"). It used to live
+        # only under VIEW, so it was invisible from every other workspace.
+        bar.addSeparator()
+        bar.addAction(self.act_prefs)
 
         self.addToolBarBreak(Qt.TopToolBarArea)
         tools_bar = self.addToolBar("Editing Tools")
@@ -1105,7 +1110,7 @@ class EditorWindow(QMainWindow):
                        self.act_blog_copy, self.act_hdr, self.act_external_edit),
             "view": (self.act_fit, self.act_full, self.act_zoom_out,
                      self.act_zoom_in, self.act_filmstrip,
-                     self.act_prefs, self.act_help),
+                     self.act_help),
         }
         crop_controls = QWidget()
         crop_layout = QHBoxLayout(crop_controls)

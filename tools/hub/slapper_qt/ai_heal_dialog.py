@@ -19,7 +19,7 @@ from . import BUILD_VERSION, local_fill
 from .generative_consent import confirm_send
 
 # The settings key for the separate generative-fill key (room 15658).
-GENFILL_KEY = "gemini_genfill_api_key"
+GENFILL_KEY = gemini_image_edit.GENFILL_KEY_SETTING
 
 
 # WHAT A BLANK PROMPT ASKS FOR.
@@ -125,11 +125,10 @@ class AIHealDialog(QDialog):
         model_row.addWidget(model_label)
         self.model = QComboBox()
         model_label.setBuddy(self.model)
-        self.model.addItem("Nano Banana 3", gemini_image_edit.DEFAULT_IMAGE_MODEL)
-        self.model.addItem("Nano Banana 2.1", "gemini-nano-banana-2.1")
-        self.model.addItem("Gemini 3 Pro Image", "gemini-3-pro-image")
-        self.model.addItem("Gemini 3.1 Flash Image (legacy)", "gemini-3.1-flash-image")
-        saved_model = snap_creds.get("gemini_image_model", gemini_image_edit.DEFAULT_IMAGE_MODEL)
+        for label, model_id in gemini_image_edit.IMAGE_MODEL_CHOICES:
+            self.model.addItem(label, model_id)
+        saved_model = snap_creds.get(gemini_image_edit.IMAGE_MODEL_SETTING,
+                                     gemini_image_edit.DEFAULT_IMAGE_MODEL)
         if self.model.findData(saved_model) < 0:
             self.model.addItem(saved_model, saved_model)
         self.model.setCurrentIndex(self.model.findData(saved_model))
@@ -184,11 +183,39 @@ class AIHealDialog(QDialog):
 
     def _remember_model(self):
         try:
-            snap_creds.set("gemini_image_model", self.model.currentData())
+            snap_creds.set(gemini_image_edit.IMAGE_MODEL_SETTING, self.model.currentData())
         except (OSError, RuntimeError):
             QMessageBox.warning(
                 self, "Gemini model could not be saved",
                 "The selected model will be used until you close this dialog.")
+
+    def _ask_for_genfill_key(self):
+        """No key: say where to set it, and offer to open Preferences there."""
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Information)
+        box.setWindowTitle("Generative fill key needed")
+        box.setText("Set it in Preferences \u2192 Generative fill key, or paste it "
+                    "into the box in this window.")
+        box.setInformativeText("SNAP SLAPPER keeps this key separate and does not use "
+                               "your other Gemini key for generative fill.")
+        open_prefs = box.addButton("Open Preferences", QMessageBox.AcceptRole)
+        box.addButton("Close", QMessageBox.RejectRole)
+        box.exec()
+        if box.clickedButton() is open_prefs:
+            self._open_preferences()
+
+    def _open_preferences(self):
+        from .prefs_dialog import PreferencesDialog
+        PreferencesDialog(self, focus_genfill=True).exec()
+        # Pick up what was saved there, so this window and Preferences agree.
+        self.genfill_key.setText(snap_creds.get(GENFILL_KEY, ""))
+        saved = snap_creds.get(gemini_image_edit.IMAGE_MODEL_SETTING,
+                               gemini_image_edit.DEFAULT_IMAGE_MODEL)
+        index = self.model.findData(saved)
+        if index >= 0:
+            self.model.blockSignals(True)
+            self.model.setCurrentIndex(index)
+            self.model.blockSignals(False)
 
     def _remember_genfill_key(self):
         try:
@@ -231,11 +258,7 @@ class AIHealDialog(QDialog):
             return
         key = self.genfill_key.text().strip() if provider == "gemini" else ""
         if provider == "gemini" and not key:
-            QMessageBox.information(
-                self, "Generative fill key needed",
-                "Paste your generative fill key into the Generative fill key box first. "
-                "SNAP SLAPPER keeps it separate and does not use your other Gemini key "
-                "for this.")
+            self._ask_for_genfill_key()
             return
         if provider == "gemini":
             self._remember_genfill_key()
