@@ -1,0 +1,37 @@
+0.7.1038D admin inline-style quota (SS-1352, PM room 15845): 51 static style attributes moved to
+assets/css/admin-quota.css (smack-multisite-stats.php 26, smack-multisite-blogroll.php 25). Budget 954 -> 903.
+Measured 2026-12-10T12:10:56Z against dev b16aef915.
+
+Method: tools/browser-tests/admin-pixel-fixture.py (Apache + MariaDB, fresh database) run with --candidate from the
+unchanged tree and from the moved tree. For the measurement only: the fixture also seeded a hub (multisite_role=hub,
+two spoke rows, two blogroll entries, 20 days of snap_stats and 39 of snap_stats_daily); the gate's page list was
+smack-multisite-stats.php, smack-multisite-stats.php?days=0 and smack-multisite-blogroll.php; the gate's redirect
+check compared path+query; and the gate dumped getComputedStyle for EVERY element in <body>, ignoring the new
+multisite-(stats|blogroll)-sNN class names. Those edits were reverted. Spoke sections need live spoke responses,
+which the fixture cannot give, so they do not render.
+
+Rendered comparison:
+mstats       1920 elements 825/825 computed-style differences 0 pixel difference None 
+mstats       1366 elements 825/825 computed-style differences 0 pixel difference None 
+mstats        768 elements 825/825 computed-style differences 0 pixel difference None 
+mstats-all   1920 elements 835/835 computed-style differences 0 pixel difference None 
+mstats-all   1366 elements 835/835 computed-style differences 0 pixel difference None 
+mstats-all    768 elements 835/835 computed-style differences 0 pixel difference None 
+mblogroll    1920 elements 247/247 computed-style differences 0 pixel difference None 
+mblogroll    1366 elements 247/247 computed-style differences 0 pixel difference None 
+mblogroll     768 elements 247/247 computed-style differences 0 pixel difference None 
+moved classes present in rendered DOM: 34 ['multisite-blogroll-s03', 'multisite-blogroll-s04', 'multisite-blogroll-s05', 'multisite-blogroll-s07', 'multisite-blogroll-s08', 'multisite-blogroll-s09', 'multisite-blogroll-s10', 'multisite-blogroll-s11', 'multisite-blogroll-s12', 'multisite-blogroll-s13', 'multisite-blogroll-s14', 'multisite-stats-s01', 'multisite-stats-s02', 'multisite-stats-s04', 'multisite-stats-s06', 'multisite-stats-s07', 'multisite-stats-s08', 'multisite-stats-s09', 'multisite-stats-s10', 'multisite-stats-s11', 'multisite-stats-s12', 'multisite-stats-s13', 'multisite-stats-s14', 'multisite-stats-s15', 'multisite-stats-s16', 'multisite-stats-s17', 'multisite-stats-s18', 'multisite-stats-s19', 'multisite-stats-s20', 'multisite-stats-s21', 'multisite-stats-s22', 'multisite-stats-s23', 'multisite-stats-s24', 'multisite-stats-s25']
+
+Declaration pairing (all occurrences, rendered or not): every removed inline declaration appears unchanged in
+its .main rule (only difference: the added !important), and every occurrence sits inside <div class="main">.
+occurrences checked 50, declarations identical and inside .main: 50
+classes with a rule: 47  classes used: 46
+The 51st occurrence is the IMPORT button in smack-multisite-blogroll.php, whose tag spans two lines, so the
+line-by-line script did not pair it; checked by hand: style 'font-size:0.75rem; padding:3px 10px;' =
+.main .multisite-blogroll-s22 { font-size:0.75rem !important; padding:3px 10px !important; }. 51/51.
+After measuring, that button's now-empty continuation line was joined back onto the tag (whitespace inside the tag only).
+
+Left inline: display/visibility/outline styles, styles with PHP in the tag, multi-line style attributes.
+
+Admin pixel gate (unmodified, approved baselines): run 1 failed, run 2 PASS 15/15. Run 1's output was
+overwritten before its failing page was recorded; most likely the known SS-1878 new-post-768 focus-ring flake.
