@@ -227,6 +227,8 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
     function playManualBoundary() {
         if (reducedMotion) return;
 
+        const tearMs = Number(page.dataset.crossoverTearMs) || 120;
+        const snapMs = Number(page.dataset.crossoverSnapMs) || 300;
         window.clearTimeout(manualSnapTimer);
         window.clearTimeout(manualClearTimer);
         page.classList.remove('stanley-reality-snap');
@@ -239,11 +241,11 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
             body.classList.remove('stanley-reality-tear');
             page.classList.add('stanley-reality-snap');
             body.classList.add('stanley-reality-snap');
-        }, 120);
+        }, tearMs);
         manualClearTimer = window.setTimeout(function () {
             page.classList.remove('stanley-reality-snap', 'stanley-reality-manual');
             body.classList.remove('stanley-reality-snap', 'stanley-reality-manual');
-        }, 300);
+        }, snapMs);
     }
 
     function returnToClassic() {
@@ -324,6 +326,13 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
         label.htmlFor = input.id;
         if (labelRetro || labelOther) form.append(label);
         form.append(input);
+        const hintText = page.dataset.crossoverHint || '';
+        if (hintText) {
+            const hint = document.createElement('p');
+            hint.className = 'ss-crossover-hint';
+            hint.textContent = hintText;
+            form.append(hint);
+        }
         box.append(form);
         body.append(box);
 
