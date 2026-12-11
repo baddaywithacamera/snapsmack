@@ -131,7 +131,7 @@ try {
     } catch (Throwable $e) { /* snap_stats / dwell_ms absent — leave null (dash) */ }
 
     echo json_encode([
-        'site_name'    => $settings['site_name']    ?? 'SnapSmack Site',
+        'site_name'    => $settings['site_name']    ?? 'SNAPSMACK Site',
         'posts'        => $posts,
         'views_30d'    => (int)($stats['views_30d']       ?? 0),
         'unique_30d'   => (int)($stats['unique_30d']      ?? 0),

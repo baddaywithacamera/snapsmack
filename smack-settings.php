@@ -40,7 +40,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['brevo_test'])
     } else {
         $_SESSION['brevo_test_last'] = time();
         $site = (string)($mail_settings['site_url'] ?? BASE_URL);
-        $ok = snapsmack_send_mail($recipient, '[SnapSmack mail test] ' . $site,
+        $ok = snapsmack_send_mail($recipient, '[SNAPSMACK mail test] ' . $site,
             "Requested test email from " . $site . "\nSent using this site's saved Brevo configuration.\n",
             ['pdo' => $pdo, 'settings' => $mail_settings, 'brevo_only' => true]);
         $result = $ok
@@ -102,7 +102,7 @@ if (isset($_POST['ste_action']) && $_POST['ste_action'] === 'register') {
     $site_url = rtrim($settings['site_url'] ?? '', '/');
     if (empty($site_url)) $site_url = 'https://' . rtrim($_SERVER['HTTP_HOST'], '/');
     if (!preg_match('#^https?://#i', $site_url)) $site_url = 'https://' . $site_url;
-    $display_name = $settings['site_title'] ?? 'SnapSmack Site';
+    $display_name = $settings['site_title'] ?? 'SNAPSMACK Site';
     $post_count   = (int)($pdo->query("SELECT COUNT(*) FROM snap_images WHERE img_status='published'")->fetchColumn() ?? 0);
 
     $res = ste_client_register($site_url, $display_name, $post_count);
@@ -567,7 +567,7 @@ include 'core/sidebar.php';
 
 
                 <div class="lens-input-wrapper">
-                    <label>COMMUNITY FORUM <span class="field-tip" data-tip="Shows the forum client in your admin panel. Connects to the SnapSmack community hub.">ⓘ</span></label>
+                    <label>COMMUNITY FORUM <span class="field-tip" data-tip="Shows the forum client in your admin panel. Connects to the SNAPSMACK community hub.">ⓘ</span></label>
                     <select name="settings[forum_enabled]">
                         <option value="1" <?php echo (($settings['forum_enabled'] ?? '1') == '1') ? 'selected' : ''; ?>>ENABLED (DEFAULT)</option>
                         <option value="0" <?php echo (($settings['forum_enabled'] ?? '1') == '0') ? 'selected' : ''; ?>>DISABLED</option>
@@ -1063,7 +1063,7 @@ include 'core/sidebar.php';
 
             <?php if ($ste_key === ''): ?>
                 <p class="dim settings-s10">
-                    SMACKATTACK is a voluntary network reputation system for SnapSmack blogs.
+                    SMACKATTACK is a voluntary network reputation system for SNAPSMACK blogs.
                     Register to start receiving threat level scores on incoming comments.
                     You can opt out at any time.
                 </p>
@@ -1123,7 +1123,7 @@ include 'core/sidebar.php';
              ============================================================ -->
         <div class="box">
             <h3>COMMUNICATIONS</h3>
-            <p class="dim">Outbound email goes through Brevo's HTTPS API when a key is set — no mail server, no exposed IP, and breach alerts send straight from this box even if the hub is down. Without a key, SnapSmack falls back to PHP mail().</p>
+            <p class="dim">Outbound email goes through Brevo's HTTPS API when a key is set — no mail server, no exposed IP, and breach alerts send straight from this box even if the hub is down. Without a key, SNAPSMACK falls back to PHP mail().</p>
             <div class="dash-grid">
 
                 <div class="lens-input-wrapper">
@@ -1138,7 +1138,7 @@ include 'core/sidebar.php';
 
                 <div class="lens-input-wrapper">
                     <label>SENDER NAME <span class="field-tip" data-tip="Display name shown on outbound mail.">ⓘ</span></label>
-                    <input type="text" name="settings[email_from_name]" value="<?php echo htmlspecialchars($settings['email_from_name'] ?? ($settings['site_name'] ?? '')); ?>" placeholder="<?php echo htmlspecialchars($settings['site_name'] ?? 'SnapSmack'); ?>">
+                    <input type="text" name="settings[email_from_name]" value="<?php echo htmlspecialchars($settings['email_from_name'] ?? ($settings['site_name'] ?? '')); ?>" placeholder="<?php echo htmlspecialchars($settings['site_name'] ?? 'SNAPSMACK'); ?>">
                 </div>
 
                 <div class="lens-input-wrapper">

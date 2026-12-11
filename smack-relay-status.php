@@ -100,7 +100,7 @@ if ($relay_actor !== '') {
 
 /* plain-English verdict */
 if ($is_relay_host) {
-    $verdict = ['ok', 'This blog IS the SnapSmack network relay. Other blogs join it — it does not join itself, so there is nothing to configure here.'];
+    $verdict = ['ok', 'This blog IS the SNAPSMACK network relay. Other blogs join it — it does not join itself, so there is nothing to configure here.'];
 } elseif (!$fedi_on) {
     $verdict = ['warn', 'Federation is OFF on this blog. Turn it on in the Portal first — the relay needs a live actor to talk to.'];
 } elseif ($relay_url_set === '') {

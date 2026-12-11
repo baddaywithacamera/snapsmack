@@ -146,7 +146,7 @@ function totp_verify_recovery(string $submitted, array $hashed_codes): int {
 /**
  * Build the otpauth:// URI used to provision an authenticator app.
  */
-function totp_uri(string $secret, string $label, string $issuer = 'SnapSmack'): string {
+function totp_uri(string $secret, string $label, string $issuer = 'SNAPSMACK'): string {
     return 'otpauth://totp/'
         . rawurlencode($issuer . ':' . $label)
         . '?secret=' . rawurlencode($secret)

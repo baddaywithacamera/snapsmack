@@ -600,7 +600,7 @@ $inventory = [
        ========================================================= */
     'scripts' => [
         'smack-footer' => [
-            'label'        => 'SnapSmack Interactive Footer',
+            'label'        => 'SNAPSMACK Interactive Footer',
             'path'         => 'assets/js/ss-engine-footer.js',
             'has_settings' => false
         ],

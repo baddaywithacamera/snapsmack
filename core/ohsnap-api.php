@@ -182,7 +182,7 @@ function os_skin_meta(string $slug, string $active_skin): ?array {
 // =============================================================================
 if ($resource === 'ping' && $method === 'GET') {
     os_ok([
-        'site_name'   => $settings['site_name']   ?? 'SnapSmack',
+        'site_name'   => $settings['site_name']   ?? 'SNAPSMACK',
         'tagline'     => $settings['site_tagline'] ?? '',
         'active_skin' => $settings['active_skin']  ?? '',
         'version'     => SNAPSMACK_VERSION,
@@ -209,7 +209,7 @@ if ($resource === 'config' && $method === 'GET') {
     }
 
     os_ok([
-        'site_name'    => $settings['site_name']   ?? 'SnapSmack',
+        'site_name'    => $settings['site_name']   ?? 'SNAPSMACK',
         'tagline'      => $settings['site_tagline'] ?? '',
         'base_url'     => BASE_URL,
         'active_skin'  => $active_skin,

@@ -214,7 +214,7 @@ include 'core/sidebar.php';
                         <option value="solid" <?php echo $current_icon_style === 'solid' ? 'selected' : ''; ?>>Solid (bold brand marks)</option>
                         <option value="outline" <?php echo $current_icon_style === 'outline' ? 'selected' : ''; ?>>Outline (line art)</option>
                     </select>
-                    <p class="dim">Strict-skin docks always use SnapSmack's single outline glyph family. This choice switches artwork only on the floating dock.</p>
+                    <p class="dim">Strict-skin docks always use SNAPSMACK's single outline glyph family. This choice switches artwork only on the floating dock.</p>
                     <?php endif; ?>
                 </div>
 

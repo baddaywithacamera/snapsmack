@@ -113,7 +113,7 @@ function snap_monthly_email_html(string $label, array $rows): string {
     $h = static fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
     $totals = ['views'=>0,'visitors'=>0,'bots'=>0,'posts'=>0,'images'=>0,'new_posts'=>0,'new_images'=>0];
     foreach ($rows as $r) foreach ($totals as $k => $_) if ($r[$k] !== null) $totals[$k] += (int)$r[$k];
-    $html = '<div style="font:15px/1.5 Arial,sans-serif;color:#222;max-width:760px"><h1>SnapSmack activity — '.$h($label).'</h1>'
+    $html = '<div style="font:15px/1.5 Arial,sans-serif;color:#222;max-width:760px"><h1>SNAPSMACK activity — '.$h($label).'</h1>'
           . '<p><strong>'.number_format($totals['views']).'</strong> human views &nbsp;·&nbsp; <strong>'.number_format($totals['visitors']).'</strong> visitors &nbsp;·&nbsp; <strong>'.number_format($totals['new_posts']).'</strong> new posts &nbsp;·&nbsp; <strong>'.number_format($totals['new_images']).'</strong> new images</p>'
           . '<table style="border-collapse:collapse;width:100%"><thead><tr><th style="text-align:left;border-bottom:2px solid #222;padding:8px">Site</th><th style="text-align:right;border-bottom:2px solid #222;padding:8px">Views</th><th style="text-align:right;border-bottom:2px solid #222;padding:8px">Visitors</th><th style="text-align:right;border-bottom:2px solid #222;padding:8px">New</th><th style="text-align:right;border-bottom:2px solid #222;padding:8px">Library</th></tr></thead><tbody>';
     foreach ($rows as $r) {
@@ -153,7 +153,7 @@ function snap_monthly_activity_maybe_send(PDO $pdo, ?DateTimeImmutable $now = nu
             } catch (Throwable $e) {}
         }
         $scope = $role === 'hub' ? 'fleet' : 'site';
-        $ok = snapsmack_send_mail($to, 'SnapSmack '.$scope.' activity — '.$label, snap_monthly_email_html($label, $rows), ['pdo'=>$pdo,'settings'=>$settings,'html'=>true]);
+        $ok = snapsmack_send_mail($to, 'SNAPSMACK '.$scope.' activity — '.$label, snap_monthly_email_html($label, $rows), ['pdo'=>$pdo,'settings'=>$settings,'html'=>true]);
         snap_monthly_put_setting($pdo, 'monthly_activity_last_run', date('Y-m-d H:i:s'));
         snap_monthly_put_setting($pdo, 'monthly_activity_last_status', $ok ? 'sent' : 'send failed');
         if ($ok) snap_monthly_put_setting($pdo, 'monthly_activity_period', $period);

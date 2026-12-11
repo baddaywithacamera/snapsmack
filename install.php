@@ -40,7 +40,7 @@ if (file_exists(__DIR__ . '/core/db.php')) {
 define('INSTALL_PHP_MINIMUM', '8.3.0');
 if (version_compare(PHP_VERSION, INSTALL_PHP_MINIMUM, '<')) {
     http_response_code(500);
-    die('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>SnapSmack</title>'
+    die('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>SNAPSMACK</title>'
       . '<style>body{background:#0e0e0e;color:#d0d0d0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;'
       . 'font-size:15px;line-height:1.6;margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;'
       . 'padding:40px 20px}.wrap{width:100%;max-width:560px}h1{font-size:1.4rem;color:#a0ff90;letter-spacing:2px;'
@@ -48,7 +48,7 @@ if (version_compare(PHP_VERSION, INSTALL_PHP_MINIMUM, '<')) {
       . 'letter-spacing:1px;margin:0 0 32px}p{color:#999;margin:0 0 20px}strong{color:#d0d0d0}</style>'
       . '</head><body><div class="wrap">'
       . '<h1>SNAPSMACK <span>INSTALLER</span></h1><p class="sub">Cannot install on this server</p>'
-      . '<p>SnapSmack needs <strong>PHP ' . INSTALL_PHP_MINIMUM . '</strong> or newer. '
+      . '<p>SNAPSMACK needs <strong>PHP ' . INSTALL_PHP_MINIMUM . '</strong> or newer. '
       . 'This server is running <strong>PHP ' . PHP_VERSION . '</strong>.</p>'
       . '<p>Nothing has been installed and no database has been touched. Ask your host to move '
       . 'this site to a newer PHP version, then open this page again. Most hosts have a PHP '
@@ -218,11 +218,11 @@ if (!file_exists(__DIR__ . '/core/parser.php') || !is_dir(__DIR__ . '/core')
     // operator would bounce between two files, neither of which explains it.
     if (is_dir(__DIR__ . '/core')
         && (!file_exists(__DIR__ . '/core/constants.php') || $installer_version === '')) {
-        die('<!DOCTYPE html><html><head><meta charset="utf-8"><title>SnapSmack</title></head>'
+        die('<!DOCTYPE html><html><head><meta charset="utf-8"><title>SNAPSMACK</title></head>'
           . '<body style="background:#111;color:#eee;font-family:monospace;padding:60px;text-align:center;">'
           . '<h1>INCOMPLETE EXTRACTION</h1>'
           . '<p><code>core/constants.php</code> is missing or unreadable, so this installer '
-          . 'cannot tell which version of SnapSmack it is installing.</p>'
+          . 'cannot tell which version of SNAPSMACK it is installing.</p>'
           . '<p>Nothing has been installed and nothing has been written. '
           . 'Delete this directory, extract the release package again, and open '
           . '<code>install.php</code>.</p>'
@@ -235,7 +235,7 @@ if (!file_exists(__DIR__ . '/core/parser.php') || !is_dir(__DIR__ . '/core')
         header('Location: setup.php');
         exit;
     }
-    die('<!DOCTYPE html><html><head><meta charset="utf-8"><title>SnapSmack</title></head><body style="background:#111;color:#eee;font-family:monospace;padding:60px;text-align:center;"><h1>CODEBASE NOT FOUND</h1><p>The SnapSmack application files are missing. Upload <code>setup.php</code> to this directory and open it in a browser — it will fetch and verify the latest signed release package from snapsmack.ca and hand off to this installer automatically.</p></body></html>');
+    die('<!DOCTYPE html><html><head><meta charset="utf-8"><title>SNAPSMACK</title></head><body style="background:#111;color:#eee;font-family:monospace;padding:60px;text-align:center;"><h1>CODEBASE NOT FOUND</h1><p>The SNAPSMACK application files are missing. Upload <code>setup.php</code> to this directory and open it in a browser — it will fetch and verify the latest signed release package from snapsmack.ca and hand off to this installer automatically.</p></body></html>');
 }
 
 // --- RECOVERY MODE DETECTION ---
@@ -290,7 +290,7 @@ if (file_exists(__DIR__ . '/core/db.php')) {
                 }
 
                 $all_ok = empty($patch_errors);
-                echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>SnapSmack Schema Patch</title>'
+                echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>SNAPSMACK Schema Patch</title>'
                    . '<style>*{margin:0;padding:0;box-sizing:border-box}body{background:#0e0e0e;color:#d0d0d0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.6;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px}.wrap{width:100%;max-width:580px}h1{font-size:1.4rem;color:#a0ff90;letter-spacing:2px;text-transform:uppercase;margin-bottom:4px}h1 span{color:#555;font-weight:300}.sub{color:#555;font-size:.8rem;letter-spacing:1px;margin-bottom:32px}h2{font-size:1rem;color:#eee;margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid #2a2a2a}ul{list-style:none;margin:0 0 20px}ul li{padding:8px 0;border-bottom:1px solid #1a1a1a;font-size:.88rem}.ok{color:#a0ff90}.err{color:#ff6b6b}.tag{display:inline-block;font-size:.7rem;text-transform:uppercase;letter-spacing:1px;padding:2px 6px;border-radius:2px;margin-right:8px}.tag-ok{background:#0d2b0d;color:#a0ff90}.tag-err{background:#2a0a0a;color:#ff6b6b}.box{padding:14px 18px;margin-bottom:20px;border-radius:3px;font-size:.88rem}.box-ok{background:#0d2b0d;border:1px solid #a0ff90;color:#a0ff90}.box-err{background:#2a0a0a;border:1px solid #ff6b6b;color:#ff9999}.btn{display:inline-block;padding:10px 24px;background:#a0ff90;color:#0e0e0e;border:none;font-size:.88rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;cursor:pointer;border-radius:3px;text-decoration:none;margin-top:8px}.btn:hover{background:#c0ffb0}</style>'
                    . '</head><body><div class="wrap">'
                    . '<h1>SNAPSMACK <span>SCHEMA PATCH</span></h1><p class="sub">install.php — schema repair</p>';
@@ -322,11 +322,11 @@ if (file_exists(__DIR__ . '/core/db.php')) {
             }
 
             if (true) { // installed = always locked; recovery_mode bypass removed (kill-switch above)
-                die('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>SnapSmack</title>'
+                die('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>SNAPSMACK</title>'
                   . '<style>*{margin:0;padding:0;box-sizing:border-box}body{background:#0e0e0e;color:#d0d0d0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.6;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px}.wrap{width:100%;max-width:560px}h1{font-size:1.4rem;color:#a0ff90;letter-spacing:2px;text-transform:uppercase;margin-bottom:4px}h1 span{color:#555;font-weight:300}.sub{color:#555;font-size:.8rem;letter-spacing:1px;margin-bottom:32px}p{color:#999;margin-bottom:20px}a{color:#a0ff90}.btn{display:inline-block;padding:10px 24px;background:#1a1a1a;color:#a0ff90;border:1px solid #333;font-size:.88rem;font-weight:600;text-transform:uppercase;letter-spacing:1px;cursor:pointer;border-radius:3px;text-decoration:none;margin-right:12px;margin-bottom:10px}.btn:hover{border-color:#a0ff90}</style>'
                   . '</head><body><div class="wrap">'
                   . '<h1>SNAPSMACK <span>INSTALLER</span></h1><p class="sub">Locked — already installed</p>'
-                  . '<p>SnapSmack is already running on this server. This installer is locked and will not run recovery or schema patches.</p>'
+                  . '<p>SNAPSMACK is already running on this server. This installer is locked and will not run recovery or schema patches.</p>'
                   . '<p>To recover a broken site, log in and use the <strong>Disaster</strong> page in the admin (Boring Ass Stuff &rarr; Disaster).</p>'
                   . '<p><a href="smack-disaster.php" class="btn">Go to Disaster Recovery</a></p>'
                   . '<p style="font-size:.8rem;color:#555">For security, install.php no longer opens recovery or runs database changes once a site is set up. You can safely delete install.php and setup.php.</p>'
@@ -1417,7 +1417,7 @@ try {
             require_once __DIR__ . '/core/updater.php';
 
             $defaults = [
-                'site_name'                 => $_SESSION['site_name'] ?? 'My SnapSmack Site',
+                'site_name'                 => $_SESSION['site_name'] ?? 'My SNAPSMACK Site',
                 'site_tagline'              => $_SESSION['site_tagline'] ?? '',
                 'site_url'                  => $_SESSION['site_url'] ?? '',
                 'site_email'                => $_SESSION['admin_email'] ?? '',
@@ -2151,7 +2151,7 @@ if ($recovery_mode && $step === 'r4' && $_SERVER['REQUEST_METHOD'] === 'POST' &&
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>SnapSmack Installer</title>
+    <title>SNAPSMACK Installer</title>
     <style>
         /* --- INSTALLER THEME --- */
         /* Self-contained dark theme inspired by the SnapSmack admin panel. */
@@ -2545,7 +2545,7 @@ if ($recovery_mode && $step === 'r4' && $_SERVER['REQUEST_METHOD'] === 'POST' &&
         <div style="background:#1a1a1a;border:1px solid #333;border-radius:6px;padding:28px 32px;max-width:640px;margin:0 auto;">
 
             <h3 style="margin:0 0 18px;font-size:1rem;letter-spacing:.08em;text-transform:uppercase;color:#e0e0e0;">&#128274; Use a Strong, Unique Password</h3>
-            <p style="margin:0 0 14px;line-height:1.65;color:#aaa;">Your SnapSmack admin password should be <strong style="color:#ddd;">unique to this site</strong> — never reused from another account. If one site gets compromised, reused passwords expose everything else.</p>
+            <p style="margin:0 0 14px;line-height:1.65;color:#aaa;">Your SNAPSMACK admin password should be <strong style="color:#ddd;">unique to this site</strong> — never reused from another account. If one site gets compromised, reused passwords expose everything else.</p>
             <p style="margin:0 0 20px;line-height:1.65;color:#aaa;">The easiest way to manage multiple strong passwords is a password manager. <a href="https://bitwarden.com" target="_blank" rel="noopener noreferrer" style="color:#7ec8e3;">Bitwarden</a> is free, open source, and works across all your devices.</p>
 
             <h3 style="margin:0 0 18px;font-size:1rem;letter-spacing:.08em;text-transform:uppercase;color:#e0e0e0;">&#128272; Consider a Passphrase</h3>
@@ -2820,7 +2820,7 @@ if ($recovery_mode && $step === 'r4' && $_SERVER['REQUEST_METHOD'] === 'POST' &&
 
             <label for="site_url">Site URL</label>
             <input type="text" id="site_url" name="site_url" value="<?php echo htmlspecialchars($_POST['site_url'] ?? ((snap_is_https() ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . rtrim(dirname($_SERVER['SCRIPT_NAME']), '/'))); ?>" placeholder="https://example.com">
-            <div class="hint">The full URL to your SnapSmack site. No trailing slash.</div>
+            <div class="hint">The full URL to your SNAPSMACK site. No trailing slash.</div>
 
             <label for="admin_user" class="install-divider-label">Admin Username</label>
             <input type="text" id="admin_user" name="admin_user" value="<?php echo htmlspecialchars($_POST['admin_user'] ?? ''); ?>">
@@ -2857,7 +2857,7 @@ if ($recovery_mode && $step === 'r4' && $_SERVER['REQUEST_METHOD'] === 'POST' &&
     <?php // ============================================================= ?>
     <?php if ($step === 'secopt'): ?>
         <h2>Step 6 — Security &amp; Community</h2>
-        <p style="color:#aaa;max-width:640px;margin:0 auto 8px;line-height:1.65;">Recommended — leave these on. SnapSmack works best as a network, not an island.</p>
+        <p style="color:#aaa;max-width:640px;margin:0 auto 8px;line-height:1.65;">Recommended — leave these on. SNAPSMACK works best as a network, not an island.</p>
         <p style="color:#777;max-width:640px;margin:0 auto 22px;font-size:.88rem;line-height:1.65;">Everything here can be changed later in <strong style="color:#999;">SmackBack</strong> and <strong style="color:#999;">Settings</strong>.</p>
 
         <form method="post" style="max-width:640px;margin:0 auto;text-align:left;">
@@ -2906,8 +2906,8 @@ if ($recovery_mode && $step === 'r4' && $_SERVER['REQUEST_METHOD'] === 'POST' &&
                 <label style="display:flex;align-items:flex-start;gap:12px;cursor:pointer;margin:0;">
                     <input type="checkbox" name="forum_enabled" value="1" checked style="margin-top:4px;flex-shrink:0;">
                     <span>
-                        <strong style="color:#e0e0e0;display:block;margin-bottom:4px;">Community Forum &mdash; SnapSmack Hub</strong>
-                        <span style="color:#999;font-size:.9rem;line-height:1.6;">Connects your admin panel to the SnapSmack community forum at Smack Central. This is the primary way we share news, updates, tips, and security notices &mdash; one post reaches every connected install at once, which is far more reliable than email. <strong style="color:#bbb;">We strongly recommend leaving this on</strong> so you don&rsquo;t miss anything important.</span>
+                        <strong style="color:#e0e0e0;display:block;margin-bottom:4px;">Community Forum &mdash; SNAPSMACK Hub</strong>
+                        <span style="color:#999;font-size:.9rem;line-height:1.6;">Connects your admin panel to the SNAPSMACK community forum at Smack Central. This is the primary way we share news, updates, tips, and security notices &mdash; one post reaches every connected install at once, which is far more reliable than email. <strong style="color:#bbb;">We strongly recommend leaving this on</strong> so you don&rsquo;t miss anything important.</span>
                     </span>
                 </label>
             </div>
@@ -2916,7 +2916,7 @@ if ($recovery_mode && $step === 'r4' && $_SERVER['REQUEST_METHOD'] === 'POST' &&
             <!-- AI cost responsibility — OFF by default; not pre-checked (liability acceptance must be a deliberate choice) -->
             <div style="background:#1a1a1a;border:1px solid #4a3a00;border-radius:6px;padding:22px 26px;margin-bottom:22px;">
                 <strong style="color:#e0e0e0;display:block;margin-bottom:6px;">AI Features &mdash; Off by Default</strong>
-                <p style="color:#777;font-size:.85rem;line-height:1.6;margin:0 0 16px;">SnapSmack&rsquo;s optional AI helpers use <strong style="color:#999;">your own</strong> third-party API key (Claude, Gemini, or OpenAI). Those services bill <strong style="color:#bbb;">per use</strong> &mdash; an uncapped key can run up a real bill. AI stays disabled until you accept responsibility.</p>
+                <p style="color:#777;font-size:.85rem;line-height:1.6;margin:0 0 16px;">SNAPSMACK&rsquo;s optional AI helpers use <strong style="color:#999;">your own</strong> third-party API key (Claude, Gemini, or OpenAI). Those services bill <strong style="color:#bbb;">per use</strong> &mdash; an uncapped key can run up a real bill. AI stays disabled until you accept responsibility.</p>
                 <p style="color:#999;font-size:.85rem;line-height:1.6;margin:0;">You&rsquo;ll enable AI <strong style="color:#bbb;">after install</strong> from <strong style="color:#bbb;">Settings &rarr; AI</strong>. Turning it on is a <strong style="color:#bbb;">signed action</strong> &mdash; it requires your password and authenticator code so the cost-responsibility acceptance is recorded and auditable. (Set up two-factor first if you haven&rsquo;t.)</p>
             </div>
 
@@ -2931,7 +2931,7 @@ if ($recovery_mode && $step === 'r4' && $_SERVER['REQUEST_METHOD'] === 'POST' &&
     <?php if ($step === 'complete'): ?>
         <div class="complete-box">
             <h2>INSTALLATION COMPLETE</h2>
-            <p>SnapSmack <?php echo $installer_version_label; ?> is ready.</p>
+            <p>SNAPSMACK <?php echo $installer_version_label; ?> is ready.</p>
 
             <?php /* SS-1076, acceptance point 3. The track decides what this
             site will ever be OFFERED, and until now nothing anywhere stated
@@ -2962,7 +2962,7 @@ if ($recovery_mode && $step === 'r4' && $_SERVER['REQUEST_METHOD'] === 'POST' &&
                 <div class="warn-box" style="margin-top:20px;text-align:left;">
                     <strong>Save your Break-Glass Card before logging in.</strong><br>
                     This signed, site-bound file is the recovery hatch if your password,
-                    authenticator, and recovery codes are all gone. SnapSmack does not keep
+                    authenticator, and recovery codes are all gone. SNAPSMACK does not keep
                     another copy. Store it offline and never reveal which site it opens.
                 </div>
                 <p>
@@ -2996,7 +2996,7 @@ if ($recovery_mode && $step === 'r4' && $_SERVER['REQUEST_METHOD'] === 'POST' &&
     <?php if ($recovery_mode && $step === 1): ?>
         <h2>Recovery Mode</h2>
         <div class="warn-box">
-            You are restoring an existing SnapSmack installation. This process will use your
+            You are restoring an existing SNAPSMACK installation. This process will use your
             database records to verify and relocate image files, regenerate missing thumbnails,
             and compute integrity checksums.
         </div>
@@ -3122,7 +3122,7 @@ if ($recovery_mode && $step === 'r4' && $_SERVER['REQUEST_METHOD'] === 'POST' &&
 
         // Begin streaming output
         header('Content-Type: text/html; charset=utf-8');
-        echo "<!DOCTYPE html><html><head><title>SnapSmack Recovery</title>";
+        echo "<!DOCTYPE html><html><head><title>SNAPSMACK Recovery</title>";
         echo "<style>body{background:#0e0e0e;color:#ccc;font-family:monospace;padding:30px;font-size:13px;line-height:1.7;}";
         echo ".success{color:#39FF14;} .info{color:#00bfff;} .warn{color:#ffaa00;} .error{color:#ff6b6b;}";
         echo "h2{color:#a0ff90;letter-spacing:2px;} h3{color:#eee;margin-top:24px;} hr{border-color:#333;margin:16px 0;}";

@@ -51,7 +51,7 @@ $images = $stmt->fetchAll();
 
 // --- PROGRESS UI ---
 // Basic HTML output for progress logging
-echo "<html><head><title>SnapSmack Backfill</title>";
+echo "<html><head><title>SNAPSMACK Backfill</title>";
 echo "<style>body{background:#1a1a1a;color:#ccc;font-family:monospace;padding:20px;} .success{color:#39FF14;} .info{color:#00bfff;} .warn{color:#ffaa00;}</style></head><body>";
 echo "<h2>MULTI-LAYOUT THUMBNAIL BACKFILL</h2>";
 echo "<p class='info'>GENERATING: t_ ({$square_size}x{$square_size} square) + a_ ({$aspect_long}px long side, aspect preserved) — overwrites old thumbnails in place</p><hr>";

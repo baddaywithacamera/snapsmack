@@ -50,7 +50,7 @@ $CRON_JOBS = [
         'tag' => '# snapsmack-version-check', 'schedule' => '0 */6 * * *',
         'human' => 'every 6 hours', 'script' => 'cron-version-check.php',
         'last_key' => 'last_update_check', 'status_key' => 'version_check_last_status',
-        'blurb' => 'Checks SMACK CENTRAL for a newer SnapSmack build and available skin updates.',
+        'blurb' => 'Checks SMACK CENTRAL for a newer SNAPSMACK build and available skin updates.',
     ],
     [
         'key' => 'pocket_album', 'verdict' => 'pocket_album', 'label' => 'POCKET ALBUM refresh',

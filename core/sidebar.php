@@ -92,7 +92,7 @@ foreach ($_section_map as $sec => $_sec_pages) {
 
 <div class="sidebar">
     <div class="sidebar-top">
-        <a href="smack-admin.php" class="sidebar-brand">SnapSmack</a>
+        <a href="smack-admin.php" class="sidebar-brand">SNAPSMACK</a>
 
         <nav class="sidebar-accordion">
 

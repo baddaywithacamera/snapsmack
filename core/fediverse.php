@@ -4555,7 +4555,7 @@ function sv_actor_doc(PDO $pdo, array &$settings): array {
         'id'                => $actor,
         'type'              => 'Person',
         'preferredUsername' => sv_handle($settings),
-        'name'              => html_entity_decode((string)((trim((string)($settings['fediverse_display_name'] ?? '')) !== '') ? $settings['fediverse_display_name'] : ($settings['site_name'] ?? 'SnapSmack')), ENT_QUOTES | ENT_HTML5),
+        'name'              => html_entity_decode((string)((trim((string)($settings['fediverse_display_name'] ?? '')) !== '') ? $settings['fediverse_display_name'] : ($settings['site_name'] ?? 'SNAPSMACK')), ENT_QUOTES | ENT_HTML5),
         'summary'           => sv_actor_summary($settings),
         'url'               => sv_profile_url($settings),
         'inbox'             => sv_inbox_url($settings),
@@ -5009,7 +5009,7 @@ function sv_follow_actor(PDO $pdo, array $settings, string $target): array {
     $moved_to = sv_activity_object_uri($doc['movedTo'] ?? null);
     if ($moved_to !== '') {
         return [false, 'That account has moved to ' . $moved_to
-            . '. SnapSmack did not transfer the follow automatically; inspect and follow the replacement explicitly.'];
+            . '. SNAPSMACK did not transfer the follow automatically; inspect and follow the replacement explicitly.'];
     }
     $inbox = (string)$doc['inbox'];
     if (!sv_url_is_public($inbox)) return [false, 'Actor inbox is not a public URL.'];

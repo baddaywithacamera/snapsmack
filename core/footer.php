@@ -28,7 +28,7 @@ $slots = [];
 // Display current year and site name, or use custom text
 $copy_mode = $settings['footer_slot_copyright'] ?? 'on';
 if ($copy_mode === 'on') {
-    $site_name = htmlspecialchars($settings['site_name'] ?? 'SnapSmack');
+    $site_name = htmlspecialchars($settings['site_name'] ?? 'SNAPSMACK');
     $home_url = defined('BASE_URL') ? BASE_URL : '/';
     $holder = trim((string)($settings['footer_copyright_holder'] ?? ''));
     $slots[] = "&copy; " . date("Y") . ' ' . ($holder === ''
@@ -42,7 +42,7 @@ if ($copy_mode === 'on') {
         // substituted before escaping, so the result is still safe.
         $custom = strtr($custom, [
             '{year}'      => date('Y'),
-            '{site_name}' => $settings['site_name'] ?? 'SnapSmack',
+            '{site_name}' => $settings['site_name'] ?? 'SNAPSMACK',
         ]);
         $slots[] = htmlspecialchars($custom);
     }
@@ -159,7 +159,7 @@ $_footer_lowercase = (($settings['footer_lowercase'] ?? '0') === '1');
 ?>
 <footer id="system-footer" class="h-card<?php echo $_footer_lowercase ? ' footer-lowercase' : ''; ?>">
     <span class="snapsmack-indieweb-properties" hidden aria-hidden="true">
-        <data class="p-name" value="<?php echo htmlspecialchars($settings['site_name'] ?? 'SnapSmack'); ?>"></data>
+        <data class="p-name" value="<?php echo htmlspecialchars($settings['site_name'] ?? 'SNAPSMACK'); ?>"></data>
         <a class="u-url" href="<?php echo htmlspecialchars(defined('BASE_URL') ? BASE_URL : '/'); ?>"></a>
         <?php if (!empty($settings['site_description'])): ?>
         <data class="p-note" value="<?php echo htmlspecialchars(strip_tags($settings['site_description'])); ?>"></data>
