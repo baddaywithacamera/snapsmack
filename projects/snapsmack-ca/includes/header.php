@@ -103,14 +103,14 @@ if ($_canonical_url === 'https://snapsmack.ca/') {
             '@context' => 'https://schema.org',
             '@type' => 'WebSite',
             '@id' => 'https://snapsmack.ca/#website',
-            'name' => 'SnapSmack',
+            'name' => 'SNAPSMACK',
             'url' => 'https://snapsmack.ca/',
             'description' => 'Free self-hosted photo publishing software.',
         ],
         [
             '@context' => 'https://schema.org',
             '@type' => 'SoftwareApplication',
-            'name' => 'SnapSmack',
+            'name' => 'SNAPSMACK',
             'applicationCategory' => 'MultimediaApplication',
             'operatingSystem' => 'Linux',
             'description' => 'Free self-hosted photo publishing software for independent photographers.',
@@ -203,7 +203,7 @@ echo json_encode($_schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         <a href="index.php" class="logo-lockup">
             <img src="<?php echo htmlspecialchars(ss_site_image_url('img/logo.png')); ?>" alt="SNAPSMACK" width="1024" height="1024">
             <div class="logo-text">
-                <div class="snap"><em>Snap</em><strong>Smack</strong></div>
+                <div class="snap"><em>SNAP</em><strong>SMACK</strong></div>
                 <?php
                 // Add future taglines here. The first is the non-JavaScript fallback.
                 $_site_taglines = [

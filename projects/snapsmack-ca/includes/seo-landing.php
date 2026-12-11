@@ -76,7 +76,7 @@ require_once __DIR__ . '/header.php';
         </div>
     </section>
 
-    <section class="seo-strip" aria-label="What SnapSmack is, in one screen">
+    <section class="seo-strip" aria-label="What SNAPSMACK is, in one screen">
         <div class="wrap">
 <?php require __DIR__ . '/strip.php'; ?>
         </div>
