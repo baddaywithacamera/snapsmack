@@ -63,6 +63,22 @@ def test_machine_local_settings_are_still_refused():
         raise AssertionError("a machine-local path was accepted as portable")
 
 
+def test_any_reserved_local_name_is_refused_even_if_unknown():
+    # A FUTURE machine-local setting this build has never heard of must still
+    # never be treated as portable, or it would be sent to the hub.
+    for name in ("local_cache_dir", "local_future_thing"):
+        try:
+            S.validate_portable(dict(FUTURE, **{name: "C:/a/path"}))
+        except ValueError as exc:
+            assert name in str(exc)
+        else:
+            raise AssertionError(f"reserved local name {name} was accepted as portable")
+
+
+def test_no_portable_setting_uses_the_reserved_local_prefix():
+    assert not [k for k in S.PORTABLE_DEFAULTS if k.startswith(S.LOCAL_PREFIX)]
+
+
 def test_profile_from_a_newer_tool_loads_and_saves_back_intact():
     site = "https://newer-tool.example"
     P.save({"name": "Newer", "site_url": site,
@@ -88,7 +104,9 @@ if __name__ == "__main__":
     test_unknown_keys_are_kept_not_refused()
     test_known_keys_stay_strict_alongside_unknown_ones()
     test_machine_local_settings_are_still_refused()
+    test_any_reserved_local_name_is_refused_even_if_unknown()
+    test_no_portable_setting_uses_the_reserved_local_prefix()
     test_profile_from_a_newer_tool_loads_and_saves_back_intact()
-    print("portable forward-compatibility: 4 checks PASS")
+    print("portable forward-compatibility: 6 checks PASS")
 
 # ===== SNAPSMACK EOF =====
