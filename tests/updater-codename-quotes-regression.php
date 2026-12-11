@@ -34,6 +34,9 @@ $fixtures = [
     'double quotes (shipping form)' => 'define("SNAPSMACK_VERSION_CODENAME", "OLD");',
     'mixed quotes and spacing' => 'define ( "SNAPSMACK_VERSION_CODENAME" , \'OLD\' );',
     'no codename yet' => '',
+    // A file that already holds two defines must come out with one: PHP 9
+    // makes the second define fatal.
+    'two defines already' => "define('SNAPSMACK_VERSION_CODENAME', 'OLD');\n// keep me\ndefine(\"SNAPSMACK_VERSION_CODENAME\", \"OLDER\");",
 ];
 try {
     foreach ($fixtures as $label => $definition) {
@@ -45,6 +48,7 @@ try {
             $check(str_contains($result, "define('SNAPSMACK_VERSION_CODENAME', '$name');"), "$label: current codename after $name");
             $check(str_contains($result, "define('SNAPSMACK_VERSION_SHORT', '0.7.974D');"), "$label: version also updated");
             $check(str_ends_with(trim($result), '// ===== SNAPSMACK EOF ====='), "$label: file ending preserved");
+            if (str_contains($definition, 'keep me')) $check(str_contains($result, '// keep me'), "$label: lines between defines survive");
         }
     }
     updater_set_version($db, '0.7.974D', 'Alpha 0.7.974D', "SAFE'; bad(); //");
