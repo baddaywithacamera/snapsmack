@@ -238,7 +238,7 @@ class SuybWindow(QMainWindow):
         self.nav_group = QButtonGroup(self); self.nav_group.setExclusive(True)
         self.pages = QStackedWidget()
         self.manage_page = ManagePage(self)
-        entries = (("Overview", "Your safety net", self._overview_page()),
+        entries = (("Launchpad", "Start here", self._overview_page()),
                    ("Restore", "Bring a site back", self._restore_page()),
                    ("Backups", "What you have", self._backups_page()),
                    ("Manage", "Backups in the cloud", self.manage_page),

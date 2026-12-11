@@ -19,6 +19,10 @@ Historical entries used a `0.7.9x` letter-suffix scheme. That scheme is retired.
 
 ---
 
+## 0.7.58 - 2026-12-10
+
+- Rename the Overview navigation item to Launchpad and its subtitle to Start here.
+
 ## 0.7.57 — 2026-12-09
 
 - **Verified media staging cleanup (SS-1871).** Removes the run's media staging directory only after the backup archive, verification, and any configured cloud upload verification succeed; retains staging and checkpoint on failure.
