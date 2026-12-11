@@ -81,8 +81,11 @@ function rs_validate_entries(array $doc, string $root): array
             $problems[] = "{$label}: unknown condition \"{$cond}\"";
         }
         $by = (string)($e['review_by'] ?? '');
-        if ($by !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $by)) {
-            $problems[] = "{$label}: review_by must be YYYY-MM-DD";
+        // A real calendar date, not just its shape (Muse 16284): 2027-13-99
+        // matched the pattern and would have sat in the list unnoticed.
+        if ($by !== '' && (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $by, $d)
+                || !checkdate((int)$d[2], (int)$d[3], (int)$d[1]))) {
+            $problems[] = "{$label}: review_by must be a real date, YYYY-MM-DD";
         }
     }
     return $problems;
