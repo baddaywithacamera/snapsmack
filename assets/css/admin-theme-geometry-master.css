@@ -5453,6 +5453,7 @@ input[type="text"].device-rename-input {
 .mosaic-editor-fields > .mosaic-shortcode-field { flex: 0 1 auto; }
 .mosaic-shortcode-field code { color: var(--accent); cursor: pointer; }
 .mosaic-picker-fields { gap: 10px; margin-bottom: 10px; }
+.mosaic-picker-row:hover { background: var(--hover-bg); } /* SS-1757: was an inline onmouseover */
 
 /* Categories and Albums share the same two-card editor layout. */
 .taxonomy-editor > .post-col-right {
