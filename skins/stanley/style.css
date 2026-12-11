@@ -455,6 +455,15 @@ body.stanley .ss-crossover-input:focus-visible {
     outline-offset: revert;
 }
 
+/* The search fields had the same yellow ring with its 3px gap: the extra box
+   Sean saw around the search box (STANLEY 0.7.20). The Other Side dialog opens
+   with its field focused, so there it was always on. Same fix as the crossover
+   box above: the classic search keeps the browser's own focus. */
+body.stanley .stanley-search-form input[type="search"]:focus-visible {
+    outline: revert;
+    outline-offset: revert;
+}
+
 .summary-title,
 .post-title {
     margin: var(--stanley-post-title-top) 0 0;

@@ -325,6 +325,15 @@ body.stanley.stanley-other-side-active .stanley-search-form :focus-visible {
     box-shadow: 0 0 0 .2rem rgba(108, 117, 125, .125);
 }
 
+/* Focus as the Kubrick 2024 search group shows it: the soft shadow, not the
+   classic side's yellow ring (STANLEY 0.7.20, the same two lines 0.7.15 gave
+   the crossover box). The shadow is repeated here because the field's own
+   inset shadow above outranks the group rule, so it never showed. */
+body.stanley.stanley-other-side-active .stanley-search-form input[type="search"]:focus-visible {
+    outline: 0;
+    box-shadow: 0 0 0 .2rem rgba(108, 117, 125, .125);
+}
+
 #stanley-2024-search {
     box-sizing: border-box;
     width: min(500px, calc(100% - 2rem));
