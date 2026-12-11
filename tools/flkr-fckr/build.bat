@@ -58,7 +58,7 @@ if errorlevel 1 (
 
 if not exist C:\snapsmack\flkr-fckr mkdir C:\snapsmack\flkr-fckr
 copy /Y dist\flkrfckr.exe C:\snapsmack\flkr-fckr\flkr-fckr.exe
-"%PYBIN%" ..\hub\trust-installed-exe.py C:\snapsmack\flkr-fckr\flkr-fckr.exe
+"%PYBIN%" ..\hub\trust-installed-exe.py C:\snapsmack\flkr-fckr\flkr-fckr.exe --version-from-exe --commit-from-git
 if errorlevel 1 exit /b 1
 
 echo.

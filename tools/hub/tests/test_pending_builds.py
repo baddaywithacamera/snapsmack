@@ -120,4 +120,62 @@ def test_record_installed_refuses_same_version_with_different_sha(tmp_path):
         builds.record_installed('sybu', '0.7.79', COMMIT)
 
 
+# ── SS-1891: known-build catalog and fingerprint identification ─────────────
+
+def test_catalog_seeds_from_existing_receipts_and_learns_each_record(tmp_path):
+    builds, target, _candidate, _digest = prepare(tmp_path)
+    builds.record_installed('sybu', '0.7.79', COMMIT)
+    first = hashlib.sha256(target.read_bytes()).hexdigest()
+    assert [(b['tool'], b['version'], b['sha256']) for b in builds.catalog()] == [('sybu', '0.7.79', first)]
+    # A fresh PendingBuilds over a state folder with receipts but no catalog seeds itself.
+    (tmp_path / 'protected' / 'catalog.json').unlink()
+    reopened = PendingBuilds(tmp_path / 'protected', builds.targets)
+    assert [b['sha256'] for b in reopened.catalog()] == [first]
+
+
+def test_identify_names_a_build_whose_record_was_overwritten(tmp_path):
+    builds, target, _candidate, _digest = prepare(tmp_path)
+    builds.record_installed('sybu', '0.7.79', COMMIT)
+    assert builds.identify('sybu')[0] == 'recorded'
+    old_bytes = target.read_bytes()
+    target.write_bytes(b'the next build')
+    builds.record_installed('sybu', '0.7.80', '2' * 40)
+    target.write_bytes(old_bytes)          # rolled back by hand; installed.json still says 0.7.80
+    state, record = builds.identify('sybu')
+    assert state == 'matched'
+    assert (record['version'], record['commit']) == ('0.7.79', COMMIT)
+
+
+def test_identify_reports_an_unknown_build_without_inventing_a_commit(tmp_path):
+    builds, target, _candidate, _digest = prepare(tmp_path)
+    builds.record_installed('sybu', '0.7.79', COMMIT)
+    target.write_bytes(b'built and installed with the record step skipped')
+    state, record = builds.identify('sybu')
+    assert state == 'unknown'
+    assert set(record) == {'sha256'}
+    assert builds.identify('suyb') == ('missing', None)
+
+
+def test_catalog_ignores_malformed_entries(tmp_path):
+    builds, _target, _candidate, _digest = prepare(tmp_path)
+    (tmp_path / 'protected').mkdir(exist_ok=True)
+    (tmp_path / 'protected' / 'catalog.json').write_text(
+        '{"builds": [{"tool": "sybu", "version": "0.7.1", "commit": "short", "sha256": "x"}]}', encoding='utf-8')
+    assert builds.catalog() == []
+
+
+def test_trust_installed_exe_refuses_without_version_and_commit(tmp_path):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        'trust_installed_exe', Path(__file__).resolve().parents[1] / 'trust-installed-exe.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    exe = tmp_path / 'tool.exe'
+    exe.write_bytes(b'x')
+    for argv in ([str(exe)], [str(exe), '--version', '0.1.0'], [str(exe), '--commit', COMMIT]):
+        with pytest.raises(SystemExit) as stopped:
+            module.main(argv)
+        assert stopped.value.code == 2
+
+
 # ===== SNAPSMACK EOF =====

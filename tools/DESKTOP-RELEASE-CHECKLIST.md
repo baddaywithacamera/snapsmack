@@ -19,12 +19,13 @@ CHECKED.
    Do not keep a previous-executable copy (Sean, 26 November 2026; this
    overrides the backup wording in AGENTS.md). Close only a process you
    started; never kill a tool by name, because Sean may have it open.
-7. **Trust and record.** Run both:
-   - `python tools/hub/trust-installed-exe.py <installed exe>`
-   - `python tools/hub/record-installed-build.py <slot> --version <v> --commit <sha> --sha256 <exe sha>`
+7. **Trust and record.** One command writes both the launch pin and the
+   build record (SS-1891); it refuses to run without a version and commit:
+   - `python tools/hub/trust-installed-exe.py <installed exe> --version <v> --commit <sha>`
 
-   SNAP HQ's tile must then show the new version and commit, not "build
-   unrecorded".
+   (`--version-from-exe` reads the exe's FileVersion; `--commit-from-git`
+   uses HEAD and refuses if tracked files differ from it.) SNAP HQ's tile
+   must then show the new version and commit, never "unknown build".
 8. **Screenshot refresh (SS-1892).** Capture the INSTALLED executable from
    step 6, not a source run, without taking over Sean's screen. Show the new
    build and the UI the release changed. Keep any redaction the previous

@@ -129,6 +129,7 @@ class PendingBuilds:
             if expected_runtime is not None:
                 receipt['runtime_sha256'] = expected_runtime
             _write_receipt(folder / 'pending.json', receipt)
+            self.add_to_catalog(receipt)
         finally:
             temp.unlink(missing_ok=True)
         return payload
@@ -142,6 +143,78 @@ class PendingBuilds:
         if receipt and target.is_file() and _digest(target) == receipt['sha256']:
             return receipt
         return None
+
+    # ── Known-build catalog (SS-1891) ──────────────────────────────────────
+    # Every build record HQ or the agent scripts ever write lands here, keyed
+    # by executable SHA-256, so an installed exe whose installed.json was
+    # skipped, overwritten or lost can still be named by its fingerprint. It
+    # cannot name a build nobody ever recorded; that one is reported unknown.
+
+    def _catalog_path(self):
+        return self.state_dir / 'catalog.json'
+
+    def _read_catalog(self):
+        try:
+            data = json.loads(self._catalog_path().read_text(encoding='utf-8'))
+        except FileNotFoundError:
+            return None
+        except (OSError, ValueError):
+            return []
+        builds = data.get('builds') if isinstance(data, dict) else None
+        return [b for b in (builds or []) if self._valid_entry(b)]
+
+    @staticmethod
+    def _valid_entry(entry):
+        return (isinstance(entry, dict) and isinstance(entry.get('tool'), str)
+                and re.fullmatch(r'[a-f0-9]{64}', str(entry.get('sha256', '')))
+                and re.fullmatch(r'[a-f0-9]{40}', str(entry.get('commit', '')))
+                and re.fullmatch(r'[0-9][a-zA-Z0-9.\-]{0,31}', str(entry.get('version', ''))))
+
+    def _seed_receipts(self):
+        seed = []
+        for slot in self.targets:
+            for name in ('installed', 'pending'):
+                try:
+                    receipt = self._receipt(slot, name)
+                except ValueError:
+                    receipt = None
+                if receipt:
+                    seed.append(receipt)
+        return seed
+
+    def catalog(self):
+        """All known builds. The first use seeds it from every receipt on disk."""
+        builds = self._read_catalog()
+        return builds if builds is not None else self.add_to_catalog()
+
+    def add_to_catalog(self, *receipts):
+        """Remember builds by (tool, sha256). Returns the whole catalog."""
+        with _slot_lock(self.state_dir / '_catalog'):
+            builds = self._read_catalog()
+            if builds is None:
+                builds, receipts = [], (*self._seed_receipts(), *receipts)
+            known = {(b['tool'], b['sha256']) for b in builds}
+            for receipt in receipts:
+                entry = {key: receipt.get(key) for key in ('tool', 'version', 'commit', 'sha256')}
+                if self._valid_entry(entry) and (entry['tool'], entry['sha256']) not in known:
+                    builds.append(entry)
+                    known.add((entry['tool'], entry['sha256']))
+            _write_receipt(self._catalog_path(), {'builds': builds})
+            return builds
+
+    def identify(self, slot):
+        """('recorded'|'matched', receipt), ('unknown', {'sha256'}) or ('missing', None)."""
+        receipt = self.installed(slot)
+        if receipt:
+            return 'recorded', receipt
+        target = self.targets[slot]
+        if not target.is_file():
+            return 'missing', None
+        actual = _digest(target)
+        for entry in self.catalog():
+            if entry['tool'] == slot and entry['sha256'] == actual:
+                return 'matched', entry
+        return 'unknown', {'sha256': actual}
 
     def apply(self, slot):
         folder = self._state(slot)
@@ -172,6 +245,7 @@ class PendingBuilds:
                 except PermissionError as exc:
                     raise ValueError(f'Windows refused to replace {slot}. Close it if it is running and try again. The build is still staged.') from exc
             _write_receipt(folder / 'installed.json', pending)
+            self.add_to_catalog(pending)
             (folder / 'pending.json').unlink(missing_ok=True)
             return pending
         finally:
@@ -205,6 +279,7 @@ class PendingBuilds:
             }
             path = folder / 'installed.json'
             _write_receipt(path, receipt)
+            self.add_to_catalog(receipt)
             return path
 
 

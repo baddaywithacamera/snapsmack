@@ -11,7 +11,7 @@ if errorlevel 1 goto fail
 set DEPLOY=C:\snapsmack\smackpress
 if not exist "%DEPLOY%" mkdir "%DEPLOY%"
 copy /y "dist\SmackPress.exe" "%DEPLOY%\SmackPress.exe"
-C:\dev\snapsmack\.python-build\python.exe ..\hub\trust-installed-exe.py "%DEPLOY%\SmackPress.exe"
+C:\dev\snapsmack\.python-build\python.exe ..\hub\trust-installed-exe.py "%DEPLOY%\SmackPress.exe" --version-from-exe --commit-from-git
 echo === Done: %DEPLOY%\SmackPress.exe ===
 goto end
 :fail

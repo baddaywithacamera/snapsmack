@@ -168,15 +168,17 @@ class ToolCard(QFrame):
             try:
                 builds = core._pending_builds()
                 pending = builds.pending(slot)
-                installed = builds.installed(slot)
-                if installed:
-                    detail += f" · {installed['version']} · {installed['commit'][:8]}"
-                elif self.exe:
-                    fallback = core._installed_exe_fallback(self.exe)
-                    if fallback:
-                        detail += f" · {fallback['version']} · exe {fallback['commit'][:8]}"
-                    else:
-                        detail += " · build unrecorded"
+                state, record = builds.identify(slot) if self.exe else ('missing', None)
+                if state == 'recorded':
+                    detail += f" · {record['version']} · {record['commit'][:8]}"
+                elif state == 'matched':
+                    detail += f" · {record['version']} · {record['commit'][:8]} · matched by fingerprint"
+                elif state == 'unknown':
+                    # Never show the exe's own hash in the commit slot (SS-1891).
+                    file_version = core._read_pe_version(self.exe)
+                    detail += " · ⚠ unknown build, not recorded"
+                    if file_version:
+                        detail += f" (file says {file_version})"
                 else:
                     detail += " · not installed"
                 if pending:

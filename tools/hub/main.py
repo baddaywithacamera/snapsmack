@@ -27,7 +27,7 @@ from PIL import Image, ImageTk
 
 from pending_builds import PendingBuilds
 
-BUILD_VERSION = "0.7.60"
+BUILD_VERSION = "0.7.61"
 
 # Ã¢â€â‚¬Ã¢â€â‚¬ shared plumbing (C:\snapsmack\_shared at runtime, ../_shared in source) Ã¢â€â‚¬Ã¢â€â‚¬
 def _add_shared_to_path():

@@ -1,5 +1,18 @@
 """Record an executable installed by an operator-run suite build as trusted.
 
+It writes BOTH records SNAP HQ reads: the launch pin (exe-pins.json) and the
+build record (tool-builds/<slot>/installed.json, plus the known-build
+catalog). It refuses to run without a version and a source commit (SS-1891):
+a trusted exe nobody can name is how HQ came to say "build unrecorded".
+
+usage:
+  trust-installed-exe.py <installed.exe> --version 0.7.80 --commit <40-hex>
+  trust-installed-exe.py <installed.exe> --version-from-exe --commit-from-git
+
+--version-from-exe reads the exe's own Windows FileVersion; --commit-from-git
+uses HEAD of the checkout it runs in and refuses if tracked files differ from
+it, because then HEAD is not what was built.
+
 SNAPSMACK_EOF_HEADER: last non-empty line must be # ===== SNAPSMACK EOF =====
 """
 
@@ -40,9 +53,57 @@ def trust(path: str) -> str:
     return digest.hexdigest()
 
 
+def _commit_from_git() -> str:
+    import subprocess
+    run = lambda *args: subprocess.run(["git", *args], capture_output=True, text=True)
+    head = run("rev-parse", "HEAD")
+    if head.returncode != 0:
+        raise ValueError("--commit-from-git: this is not a git checkout.")
+    if run("diff", "--quiet", "HEAD").returncode != 0:
+        raise ValueError("--commit-from-git: tracked files differ from HEAD, so HEAD is not "
+                         "what was built. Commit first or pass --commit.")
+    return head.stdout.strip()
+
+
+def main(argv=None) -> None:
+    import argparse
+    parser = argparse.ArgumentParser(description="Pin and record an installed SNAP HQ tool.")
+    parser.add_argument("exe")
+    version = parser.add_mutually_exclusive_group(required=True)
+    version.add_argument("--version")
+    version.add_argument("--version-from-exe", action="store_true")
+    commit = parser.add_mutually_exclusive_group(required=True)
+    commit.add_argument("--commit")
+    commit.add_argument("--commit-from-git", action="store_true")
+    args = parser.parse_args(argv)
+
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import main as hub  # noqa: E402  (slot table and build-record folder)
+
+    try:
+        exe = os.path.abspath(args.exe)
+        slot = hub._tool_slot(exe)
+        if exe.lower() == os.path.abspath(os.path.join(hub._R, "hub", "SNAP HQ.exe")).lower():
+            slot = "hub"
+        if not slot:
+            raise ValueError(f"{exe} is not a SNAP HQ launch path, so it cannot be recorded.")
+        ver = args.version or hub._read_pe_version(exe)
+        if not ver:
+            raise ValueError("--version-from-exe: the exe has no Windows FileVersion. Pass --version.")
+        sha = args.commit or _commit_from_git()
+        digest = trust(exe)
+        from pending_builds import PendingBuilds
+        targets = dict(hub._tool_launch_paths())
+        targets["hub"] = os.path.join(hub._R, "hub", "SNAP HQ.exe")
+        builds = PendingBuilds(hub._pending_builds().state_dir, targets)
+        path = builds.record_installed(slot, ver, sha, sha256=digest)
+    except (OSError, ValueError) as exc:
+        parser.exit(1, f"{exc}\n")
+    print(digest)
+    print(f"{slot} {ver} @ {sha[:9]} recorded at {path}.")
+
+
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        raise SystemExit("usage: trust-installed-exe.py <installed.exe>")
-    print(trust(sys.argv[1]))
+    main()
 
 # ===== SNAPSMACK EOF =====
