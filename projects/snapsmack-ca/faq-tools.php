@@ -41,7 +41,7 @@ $faq_qas = <<<'HTML'
 
             <div class="qa" id="q-tools-ai-record">
                 <h3>Can I turn off the AI edit record in SNAP SLAPPER?</h3>
-                <p>No. Generative Fill, AI Heal, and whole-image restoration are all written into the exported file&rsquo;s metadata &mdash; tool, purpose, region, how much of the frame, provider and model, the instruction sent, and when. There is no setting that disables it and none is coming. If you want to hide that a generative model touched a photograph, you will need a third-party tool to strip the metadata, and that is your decision to make in your software, not something ours will do for you. We&rsquo;re not driving your getaway car if you rob the pixel bank. Ordinary corrections &mdash; crop, levels, colour, sharpening, a non-generative clone &mdash; are recorded as ordinary edits and carry no AI flag.</p>
+                <p>No. Generative Fill, AI Heal, and whole-image restoration are all written into the exported file&rsquo;s metadata: tool, purpose, region, how much of the frame, provider and model, the instruction sent, and when. There is no setting that disables it and none is coming. If you want to hide that a generative model touched a photograph, you will need a third-party tool to strip the metadata, and that is your decision to make in your software, not something ours will do for you. We&rsquo;re not driving your getaway car if you rob the pixel bank. Ordinary corrections (crop, levels, colour, sharpening, a non-generative clone) are recorded as ordinary edits and carry no AI flag.</p>
             </div>
             <div class="qa" id="q-tools-ai">
                 <h3>The AI enrichment: whose key, whose data?</h3>
@@ -58,6 +58,10 @@ $faq_qas = <<<'HTML'
                 <p>Through SNAP HQ, which also keeps them updated. SNAP HQ itself comes with the closed beta. Releases are signed; if a download doesn't verify, don't run it, and <a href="bugger.php">tell us</a>.</p>
             </div>
 
+            <div class="qa" id="q-stability-comfy">
+                <h3>Why doesn't SNAPSMACK support Stability AI or ComfyUI?</h3>
+                <p>In December 2026 Stability AI moved its image API to ComfyUI and told us one day before the switch. Our prepaid image credits didn't carry over. We don't build on services that treat paying users that way, so neither will ever be added to SNAPSMACK.</p>
+            </div>
 HTML;
 if (defined('SNAPSMACK_FAQ_ASSEMBLY')) {
     return;
