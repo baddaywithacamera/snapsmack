@@ -8,7 +8,7 @@ Proves:
   * a legacy (pair-only) store migrates to max_long_edge = max(pair) (promote, never
     shrink) and the pair becomes symmetric,
   * normalization is idempotent (validate(validate(x)) == validate(x)),
-  * bounds and unknown-key guards still hold,
+  * bounds still hold, and an unknown key from a newer tool is kept (PM 16313),
   * defaults give the fleet standard 3840.
 
 Run: python tools/_shared/tests/test_snap_site_settings.py   (exit 0 = all pass)
@@ -77,12 +77,11 @@ def _checks():
             pass
     n += 1
 
-    # 7. Unknown key still rejected.
-    try:
-        S.validate_portable({"totally_made_up": 1})
-        raise AssertionError("expected ValueError for unknown key")
-    except ValueError:
-        pass
+    # 7. An unknown key comes from a NEWER tool: it is kept, not refused, so
+    #    an older build never crashes on a newer profile (PM 16313). The full
+    #    contract, including the save-back, is test_portable_forward_compat.py.
+    v = S.validate_portable({"totally_made_up": 1})
+    assert v["totally_made_up"] == 1, v
     n += 1
 
     # 8. Other fields untouched by the size change.

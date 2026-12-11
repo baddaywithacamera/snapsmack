@@ -143,7 +143,11 @@ def test_exe_entry_is_the_qt_launcher():
     assert "Analysis(\n    ['flkrfckr_launcher.py']" in spec
     assert "'tkinter'" in spec.split('excludes=')[1]
     assert "icon=os.path.join(_src, 'assets', 'icon.ico')" in spec
-    assert "version=os.path.join(_src, 'version_info.txt')" in spec
+    # Since b72d8d82c (29 Nov) the version resource is built by the shared
+    # desktop_version helper from main.py's BUILD_VERSION, still written to
+    # version_info.txt; the old literal version=os.path.join(...) line is gone.
+    assert re.search(r"version=_desktop_metadata\['windows_resource'\]\(_desktop_version, 'FLKR FCKR', "
+                     r"os\.path\.join\(_src, 'version_info\.txt'\)\)", spec)
     launcher = (APP_DIR / 'flkrfckr_launcher.py').read_text(encoding='utf-8')
     assert 'from flkrfckr_qt import run' in launcher
     assert not re.search(r'^\s*(import|from)\s+tkinter', launcher, re.M)
