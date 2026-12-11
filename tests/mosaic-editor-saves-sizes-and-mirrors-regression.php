@@ -18,6 +18,25 @@ declare(strict_types=1);
  */
 
 $root = dirname(__DIR__);
+
+// pdo_mysql, re-exec once if the default ini does not load it. Copied from
+// tests/smackpress-keeps-albums-it-was-not-told-about-regression.php, which
+// passes: the Windows php.exe here loads sqlite only, so without this every
+// connection threw "could not find driver" and the test reported "mariadbd
+// never answered" although the database was up. One re-exec, guarded by an
+// environment flag so it can never loop.
+if (!in_array('mysql', PDO::getAvailableDrivers(), true)) {
+    if (getenv('SNAPSMACK_PDO_MYSQL_REEXEC') === '1') {
+        fwrite(STDERR, "FAIL: pdo_mysql is not available even with -d extension=pdo_mysql.\n"
+            . "      This test runs against real MariaDB and will not fall back to sqlite.\n");
+        exit(1);
+    }
+    putenv('SNAPSMACK_PDO_MYSQL_REEXEC=1');
+    $code = 0;
+    passthru(escapeshellarg(PHP_BINARY) . ' -d extension=pdo_mysql ' . escapeshellarg(__FILE__), $code);
+    exit($code);
+}
+
 require_once $root . '/core/mosaic-contract.php';
 require_once $root . '/core/trusted-html.php';
 require_once $root . '/core/parser.php';

@@ -41,14 +41,19 @@
             75
         ]
     },
+    "admin-scripts-versioned-not-timestamped-regression.php": {
+        "assertions": 3,
+        "predicates": 2,
+        "thresholds": []
+    },
     "admin-taxonomy-labels-regression.php": {
         "assertions": 2,
         "predicates": 7,
         "thresholds": []
     },
     "agreed-rules-gate.php": {
-        "assertions": 28,
-        "predicates": 16,
+        "assertions": 34,
+        "predicates": 17,
         "thresholds": [
             2,
             2,
@@ -64,6 +69,11 @@
         "predicates": 0,
         "thresholds": []
     },
+    "ai-connection-window-regression.php": {
+        "assertions": 5,
+        "predicates": 3,
+        "thresholds": []
+    },
     "ai-vision-filename-regression.php": {
         "assertions": 11,
         "predicates": 7,
@@ -75,7 +85,7 @@
         "thresholds": []
     },
     "alfred-caption-controls-change-nothing-until-moved-regression.php": {
-        "assertions": 23,
+        "assertions": 25,
         "predicates": 15,
         "thresholds": [
             5
@@ -287,15 +297,22 @@
             2
         ]
     },
+    "asset-caption-lightbox-regression.php": {
+        "assertions": 15,
+        "predicates": 7,
+        "thresholds": []
+    },
     "asset-picker-field-modes.test.js": {
         "assertions": 18,
         "predicates": 9,
         "thresholds": []
     },
-    "asset-caption-lightbox-regression.php": {
-        "assertions": 15,
-        "predicates": 7,
-        "thresholds": []
+    "asset-picker-script-version-regression.php": {
+        "assertions": 6,
+        "predicates": 4,
+        "thresholds": [
+            5
+        ]
     },
     "asset-refetch-control-regression.php": {
         "assertions": 38,
@@ -402,6 +419,11 @@
             2
         ]
     },
+    "break-glass-retry-form-regression.php": {
+        "assertions": 10,
+        "predicates": 10,
+        "thresholds": []
+    },
     "brevo-test-send-regression.php": {
         "assertions": 11,
         "predicates": 0,
@@ -423,8 +445,8 @@
         ]
     },
     "caption-controls-change-nothing-until-moved-regression.php": {
-        "assertions": 19,
-        "predicates": 13,
+        "assertions": 22,
+        "predicates": 15,
         "thresholds": [
             3
         ]
@@ -529,10 +551,24 @@
             50
         ]
     },
+    "community-avatar-url-validated-regression.php": {
+        "assertions": 18,
+        "predicates": 5,
+        "thresholds": [
+            2
+        ]
+    },
     "community-block-reaches-skins-regression.php": {
         "assertions": 27,
         "predicates": 11,
         "thresholds": []
+    },
+    "community-comment-token-regression.php": {
+        "assertions": 28,
+        "predicates": 10,
+        "thresholds": [
+            64
+        ]
     },
     "community-dock-runtime-regression.php": {
         "assertions": 30,
@@ -638,6 +674,11 @@
         "predicates": 3,
         "thresholds": []
     },
+    "crossover-clean-taxonomy-labels-regression.php": {
+        "assertions": 12,
+        "predicates": 1,
+        "thresholds": []
+    },
     "csrf-public-endpoints-regression.php": {
         "assertions": 41,
         "predicates": 33,
@@ -660,11 +701,6 @@
     "custom-code-stepup-regression.php": {
         "assertions": 34,
         "predicates": 16,
-        "thresholds": []
-    },
-    "crossover-clean-taxonomy-labels-regression.php": {
-        "assertions": 12,
-        "predicates": 1,
         "thresholds": []
     },
     "declared-engine-reaches-skin-regression.php": {
@@ -807,6 +843,14 @@
             3,
             4,
             7
+        ]
+    },
+    "eof-marker-gate-regression.php": {
+        "assertions": 4,
+        "predicates": 2,
+        "thresholds": [
+            2,
+            2
         ]
     },
     "every-page-kind-renders-a-whole-document.php": {
@@ -1030,7 +1074,7 @@
     },
     "feed-rollback.test.js": {
         "assertions": 30,
-        "predicates": 14,
+        "predicates": 15,
         "thresholds": [
             8,
             8
@@ -1165,8 +1209,8 @@
         "thresholds": []
     },
     "forum-board-counter-regression.php": {
-        "assertions": 21,
-        "predicates": 8,
+        "assertions": 23,
+        "predicates": 7,
         "thresholds": []
     },
     "forum-body-newline-regression.php": {
@@ -1241,6 +1285,11 @@
     "galleria-square-crop-renders-regression.php": {
         "assertions": 27,
         "predicates": 14,
+        "thresholds": []
+    },
+    "gallery-full-edit-link-regression.php": {
+        "assertions": 7,
+        "predicates": 9,
         "thresholds": []
     },
     "gallery-unused-detection-regression.php": {
@@ -1454,6 +1503,11 @@
         "predicates": 9,
         "thresholds": []
     },
+    "gyss-media-url-regression.php": {
+        "assertions": 3,
+        "predicates": 4,
+        "thresholds": []
+    },
     "gyss-metadata-edits-are-audited-regression.php": {
         "assertions": 28,
         "predicates": 12,
@@ -1463,11 +1517,6 @@
             7,
             40
         ]
-    },
-    "gyss-media-url-regression.php": {
-        "assertions": 3,
-        "predicates": 4,
-        "thresholds": []
     },
     "headers-and-challenge-backup-regression.php": {
         "assertions": 5,
@@ -1736,14 +1785,16 @@
         "predicates": 14,
         "thresholds": []
     },
+    "legacy-archive-thumb-path-regression.php": {
+        "assertions": 16,
+        "predicates": 2,
+        "thresholds": [
+            2
+        ]
+    },
     "lightbox-after-tile-builders-strict-regression.php": {
         "assertions": 26,
         "predicates": 7,
-        "thresholds": []
-    },
-    "lightbox-loads-after-mosaic-browser.cjs": {
-        "assertions": 8,
-        "predicates": 8,
         "thresholds": []
     },
     "lightbox-click-and-glide-slop-browser.cjs": {
@@ -1758,6 +1809,11 @@
     "lightbox-keyboard-open-browser.cjs": {
         "assertions": 18,
         "predicates": 18,
+        "thresholds": []
+    },
+    "lightbox-loads-after-mosaic-browser.cjs": {
+        "assertions": 8,
+        "predicates": 8,
         "thresholds": []
     },
     "likes-no-hour-cap-regression.php": {
@@ -1776,8 +1832,8 @@
         "thresholds": []
     },
     "login-address-never-told-to-anonymous-http-regression.php": {
-        "assertions": 19,
-        "predicates": 8,
+        "assertions": 20,
+        "predicates": 9,
         "thresholds": [
             2,
             80,
@@ -1792,8 +1848,8 @@
         ]
     },
     "login-address-regression.php": {
-        "assertions": 49,
-        "predicates": 32,
+        "assertions": 51,
+        "predicates": 35,
         "thresholds": [
             30
         ]
@@ -1814,8 +1870,8 @@
         "thresholds": []
     },
     "longform-bucket-drag-shortcode.test.js": {
-        "assertions": 40,
-        "predicates": 11,
+        "assertions": 87,
+        "predicates": 26,
         "thresholds": []
     },
     "longform-columns-load-their-stylesheet-regression.php": {
@@ -1844,7 +1900,7 @@
         "thresholds": []
     },
     "longform-image-blocks-quick-rewrite.test.js": {
-        "assertions": 23,
+        "assertions": 25,
         "predicates": 4,
         "thresholds": [
             5
@@ -1856,20 +1912,20 @@
         "thresholds": []
     },
     "longform-image-caption-toggle.test.js": {
-        "assertions": 18,
+        "assertions": 20,
         "predicates": 9,
         "thresholds": [
             8
         ]
     },
     "longform-img-button-post-photos.test.js": {
-        "assertions": 36,
-        "predicates": 9,
+        "assertions": 59,
+        "predicates": 15,
         "thresholds": []
     },
     "longform-mosaic-picker-preview.test.js": {
-        "assertions": 26,
-        "predicates": 13,
+        "assertions": 28,
+        "predicates": 14,
         "thresholds": []
     },
     "longform-page-loads-the-engines-its-content-needs.php": {
@@ -1909,24 +1965,6 @@
         "predicates": 5,
         "thresholds": [
             14
-        ]
-    },
-    "media-library-tiles-mid-grey-regression.php": {
-        "assertions": 6,
-        "predicates": 8,
-        "thresholds": [
-            18
-        ]
-    },
-    "media-swap-keeps-old-file-until-new-is-in-place-regression.php": {
-        "assertions": 28,
-        "predicates": 5,
-        "thresholds": [
-            200,
-            404,
-            415,
-            500,
-            500
         ]
     },
     "media-cache-and-timeline-have-a-ceiling-regression.php": {
@@ -1986,6 +2024,24 @@
         "thresholds": [
             100,
             100
+        ]
+    },
+    "media-library-tiles-mid-grey-regression.php": {
+        "assertions": 6,
+        "predicates": 8,
+        "thresholds": [
+            18
+        ]
+    },
+    "media-swap-keeps-old-file-until-new-is-in-place-regression.php": {
+        "assertions": 28,
+        "predicates": 5,
+        "thresholds": [
+            200,
+            404,
+            415,
+            500,
+            500
         ]
     },
     "medium-thumb-column-and-size-regression.php": {
@@ -2071,13 +2127,18 @@
         ]
     },
     "mosaic-editor-saves-sizes-and-mirrors-regression.php": {
-        "assertions": 45,
-        "predicates": 12,
+        "assertions": 46,
+        "predicates": 13,
         "thresholds": [
             2,
             100,
             600
         ]
+    },
+    "mosaic-editor-warns-before-losing-edits.test.js": {
+        "assertions": 19,
+        "predicates": 3,
+        "thresholds": []
     },
     "mosaic-feed-next-page-regression.php": {
         "assertions": 2,
@@ -2125,6 +2186,23 @@
             69990,
             69990
         ]
+    },
+    "mosaic-lost-save-reply-no-duplicate-regression.php": {
+        "assertions": 29,
+        "predicates": 4,
+        "thresholds": [
+            2,
+            2,
+            4,
+            4,
+            50,
+            60
+        ]
+    },
+    "mosaic-picker-delegated-click.test.js": {
+        "assertions": 8,
+        "predicates": 8,
+        "thresholds": []
     },
     "mosaic-picker-rows-regression.php": {
         "assertions": 14,
@@ -2199,6 +2277,13 @@
             100,
             409,
             422
+        ]
+    },
+    "mosaic-save-confirms-and-ignores-repeat-presses.test.js": {
+        "assertions": 33,
+        "predicates": 9,
+        "thresholds": [
+            5
         ]
     },
     "mosaic-shuffle-render-regression.php": {
@@ -2313,6 +2398,13 @@
         "predicates": 3,
         "thresholds": []
     },
+    "next-item-engine.test.js": {
+        "assertions": 27,
+        "predicates": 3,
+        "thresholds": [
+            7
+        ]
+    },
     "nh-font-colour-regression.php": {
         "assertions": 5,
         "predicates": 5,
@@ -2344,21 +2436,21 @@
         "thresholds": []
     },
     "other-side-admin-regression.php": {
-        "assertions": 20,
-        "predicates": 17,
+        "assertions": 22,
+        "predicates": 19,
         "thresholds": [
             2,
             2
         ]
     },
     "other-side-alternates-regression.php": {
-        "assertions": 40,
-        "predicates": 31,
+        "assertions": 42,
+        "predicates": 33,
         "thresholds": []
     },
     "other-side-crossover-engine-regression.cjs": {
-        "assertions": 28,
-        "predicates": 31,
+        "assertions": 72,
+        "predicates": 68,
         "thresholds": [
             25,
             25,
@@ -2368,8 +2460,8 @@
         ]
     },
     "other-side-draft-diagnostics-regression.php": {
-        "assertions": 1,
-        "predicates": 0,
+        "assertions": 3,
+        "predicates": 2,
         "thresholds": []
     },
     "other-side-page-hooks-regression.php": {
@@ -2413,7 +2505,7 @@
         "thresholds": []
     },
     "paging-urls-keep-the-filter-regression.php": {
-        "assertions": 119,
+        "assertions": 125,
         "predicates": 47,
         "thresholds": [
             2,
@@ -2444,6 +2536,17 @@
             3,
             3,
             4
+        ]
+    },
+    "photo-social-values-regression.php": {
+        "assertions": 18,
+        "predicates": 1,
+        "thresholds": [
+            2,
+            3,
+            7,
+            12,
+            12
         ]
     },
     "photoblog-family-v2-regression.php": {
@@ -2499,17 +2602,6 @@
         "assertions": 1,
         "predicates": 0,
         "thresholds": []
-    },
-    "photo-social-values-regression.php": {
-        "assertions": 18,
-        "predicates": 1,
-        "thresholds": [
-            2,
-            3,
-            7,
-            12,
-            12
-        ]
     },
     "photogram-token-browser.cjs": {
         "assertions": 17,
@@ -2684,6 +2776,14 @@
             6
         ]
     },
+    "presentation-dimensions-unknown-regression.php": {
+        "assertions": 18,
+        "predicates": 2,
+        "thresholds": [
+            2,
+            3
+        ]
+    },
     "print-skin-image-scaling-regression.php": {
         "assertions": 3,
         "predicates": 5,
@@ -2756,13 +2856,6 @@
         "predicates": 17,
         "thresholds": []
     },
-    "public-search-json-regression.php": {
-        "assertions": 4,
-        "predicates": 2,
-        "thresholds": [
-            2
-        ]
-    },
     "public-repository-legacy-post-schema-regression.php": {
         "assertions": 4,
         "predicates": 8,
@@ -2773,6 +2866,13 @@
         "predicates": 24,
         "thresholds": [
             404
+        ]
+    },
+    "public-search-json-regression.php": {
+        "assertions": 4,
+        "predicates": 2,
+        "thresholds": [
+            2
         ]
     },
     "public-skin-css-self-heal-regression.php": {
@@ -2801,8 +2901,8 @@
         ]
     },
     "push-it-select-all-blogs-browser.cjs": {
-        "assertions": 14,
-        "predicates": 12,
+        "assertions": 17,
+        "predicates": 13,
         "thresholds": [
             3,
             27,
@@ -2812,8 +2912,8 @@
         ]
     },
     "rational-geo-archive-shares-the-header-lane-regression.php": {
-        "assertions": 17,
-        "predicates": 24,
+        "assertions": 20,
+        "predicates": 32,
         "thresholds": [
             8,
             8
@@ -2970,6 +3070,11 @@
             15
         ]
     },
+    "release-builder-skips-test-files-regression.php": {
+        "assertions": 5,
+        "predicates": 4,
+        "thresholds": []
+    },
     "release-demo-parity-gate-regression.php": {
         "assertions": 30,
         "predicates": 2,
@@ -2993,6 +3098,13 @@
             2,
             2,
             2
+        ]
+    },
+    "release-flow-remote-branches-regression.php": {
+        "assertions": 13,
+        "predicates": 8,
+        "thresholds": [
+            13
         ]
     },
     "release-gate-names-missing-browser-dependency-regression.php": {
@@ -3088,6 +3200,15 @@
         "assertions": 2,
         "predicates": 2,
         "thresholds": []
+    },
+    "run-suite-expected-failures-regression.php": {
+        "assertions": 31,
+        "predicates": 8,
+        "thresholds": [
+            2,
+            2,
+            3
+        ]
     },
     "sc-release-devtags-regression.php": {
         "assertions": 10,
@@ -3275,8 +3396,8 @@
         ]
     },
     "signature-site-graphics-regression.php": {
-        "assertions": 72,
-        "predicates": 46,
+        "assertions": 76,
+        "predicates": 53,
         "thresholds": [
             2,
             2,
@@ -3337,8 +3458,8 @@
         ]
     },
     "skin-help-restored-regression.php": {
-        "assertions": 27,
-        "predicates": 5,
+        "assertions": 29,
+        "predicates": 6,
         "thresholds": [
             183
         ]
@@ -3412,7 +3533,7 @@
     },
     "skin-packager-refuses-off-series-regression.php": {
         "assertions": 89,
-        "predicates": 45,
+        "predicates": 46,
         "thresholds": [
             2,
             2,
@@ -3427,6 +3548,13 @@
         "assertions": 24,
         "predicates": 9,
         "thresholds": []
+    },
+    "skin-pages-regression.php": {
+        "assertions": 27,
+        "predicates": 13,
+        "thresholds": [
+            20
+        ]
     },
     "skin-parity-ledger-regression.php": {
         "assertions": 7,
@@ -3459,8 +3587,8 @@
         ]
     },
     "skin-provenance-survives-disk-baseline-regression.php": {
-        "assertions": 36,
-        "predicates": 8,
+        "assertions": 37,
+        "predicates": 9,
         "thresholds": [
             2,
             2,
@@ -3625,8 +3753,8 @@
         "thresholds": []
     },
     "smack-central-update-fetches-only-what-it-installs-regression.php": {
-        "assertions": 32,
-        "predicates": 18,
+        "assertions": 34,
+        "predicates": 22,
         "thresholds": [
             5,
             1000
@@ -3651,6 +3779,13 @@
         "assertions": 6,
         "predicates": 6,
         "thresholds": []
+    },
+    "smackback-walk-skips-excluded-dirs-regression.php": {
+        "assertions": 6,
+        "predicates": 2,
+        "thresholds": [
+            2
+        ]
     },
     "smackcast-relay-regression.php": {
         "assertions": 97,
@@ -3723,7 +3858,7 @@
         "thresholds": []
     },
     "smacktalk-archive-tile-contract-regression.php": {
-        "assertions": 37,
+        "assertions": 38,
         "predicates": 8,
         "thresholds": [
             2,
@@ -3733,8 +3868,8 @@
         ]
     },
     "smacktalk-family-v2-regression.php": {
-        "assertions": 16,
-        "predicates": 22,
+        "assertions": 17,
+        "predicates": 25,
         "thresholds": [
             2,
             2
@@ -3867,6 +4002,26 @@
             500
         ]
     },
+    "ss-1875-fleet-login-address-regression.php": {
+        "assertions": 24,
+        "predicates": 22,
+        "thresholds": [
+            7,
+            7,
+            12,
+            12,
+            12,
+            200,
+            200,
+            200,
+            401
+        ]
+    },
+    "ss-1880-cover-rotation-square-regression.php": {
+        "assertions": 19,
+        "predicates": 5,
+        "thresholds": []
+    },
     "ss1284-updater-temp-dir-regression.php": {
         "assertions": 4,
         "predicates": 43,
@@ -3876,6 +4031,14 @@
         "assertions": 13,
         "predicates": 12,
         "thresholds": []
+    },
+    "stanley-0717-crossover-and-thumbs-regression.php": {
+        "assertions": 20,
+        "predicates": 18,
+        "thresholds": [
+            240,
+            600
+        ]
     },
     "stanley-cms-media-slot-regression.php": {
         "assertions": 1,
@@ -3893,7 +4056,7 @@
         "thresholds": []
     },
     "stanley-other-side-stylesheet-follows-skin-version-regression.php": {
-        "assertions": 5,
+        "assertions": 6,
         "predicates": 4,
         "thresholds": []
     },
@@ -3991,6 +4154,14 @@
         "predicates": 16,
         "thresholds": [
             20
+        ]
+    },
+    "strict-pages-get-owner-settings-regression.php": {
+        "assertions": 23,
+        "predicates": 35,
+        "thresholds": [
+            2,
+            3
         ]
     },
     "strict-path-asset-parity.php": {
@@ -4093,16 +4264,16 @@
         "thresholds": []
     },
     "telegram-mobile-skin-regression.php": {
-        "assertions": 45,
-        "predicates": 33,
+        "assertions": 49,
+        "predicates": 35,
         "thresholds": [
             2,
             2
         ]
     },
     "telegram-v2-render-regression.php": {
-        "assertions": 4,
-        "predicates": 4,
+        "assertions": 5,
+        "predicates": 7,
         "thresholds": []
     },
     "thomas-discover-ping-regression.cjs": {
@@ -4223,6 +4394,13 @@
         "predicates": 12,
         "thresholds": []
     },
+    "tool-test-dirs-keep-pytest-scratch-regression.php": {
+        "assertions": 6,
+        "predicates": 4,
+        "thresholds": [
+            20
+        ]
+    },
     "true-grit-endless-scroll-regression.php": {
         "assertions": 3,
         "predicates": 3,
@@ -4234,8 +4412,8 @@
         "thresholds": []
     },
     "trusted-html-regression.php": {
-        "assertions": 16,
-        "predicates": 13,
+        "assertions": 17,
+        "predicates": 14,
         "thresholds": [
             -23,
             2026
@@ -4287,9 +4465,11 @@
         "thresholds": []
     },
     "updater-codename-quotes-regression.php": {
-        "assertions": 14,
-        "predicates": 6,
-        "thresholds": []
+        "assertions": 20,
+        "predicates": 9,
+        "thresholds": [
+            2
+        ]
     },
     "updater-installer-cleanup-regression.php": {
         "assertions": 6,
@@ -4306,12 +4486,24 @@
             2
         ]
     },
+    "updater-rollback-is-honest-regression.php": {
+        "assertions": 27,
+        "predicates": 10,
+        "thresholds": [
+            5
+        ]
+    },
     "updater-signature-cannot-fail-open-regression.php": {
         "assertions": 25,
         "predicates": 5,
         "thresholds": [
             2
         ]
+    },
+    "upload-execution-guard-regression.php": {
+        "assertions": 7,
+        "predicates": 3,
+        "thresholds": []
     },
     "upload-scaledown-browser.cjs": {
         "assertions": 44,
@@ -4322,14 +4514,9 @@
             4
         ]
     },
-    "upload-execution-guard-regression.php": {
-        "assertions": 7,
-        "predicates": 3,
-        "thresholds": []
-    },
     "user-default-signature-regression.php": {
         "assertions": 32,
-        "predicates": 20,
+        "predicates": 23,
         "thresholds": [
             2,
             77,
@@ -4350,7 +4537,7 @@
         "thresholds": []
     },
     "version-series-gate-regression.php": {
-        "assertions": 55,
+        "assertions": 56,
         "predicates": 8,
         "thresholds": [
             2,
@@ -4379,8 +4566,8 @@
         ]
     },
     "wall-shortcode-never-points-at-a-missing-file.php": {
-        "assertions": 9,
-        "predicates": 8,
+        "assertions": 14,
+        "predicates": 16,
         "thresholds": []
     },
     "wall-tile-dimensions-regression.php": {
@@ -4405,89 +4592,6 @@
     "youtube-embed-regression.php": {
         "assertions": 7,
         "predicates": 8,
-        "thresholds": []
-    },
-    "community-comment-token-regression.php": {
-        "assertions": 28,
-        "predicates": 10,
-        "thresholds": [
-            64
-        ]
-    },
-    "gallery-full-edit-link-regression.php": {
-        "assertions": 7,
-        "predicates": 9,
-        "thresholds": []
-    },
-    "mosaic-editor-warns-before-losing-edits.test.js": {
-        "assertions": 19,
-        "predicates": 3,
-        "thresholds": []
-    },
-    "mosaic-lost-save-reply-no-duplicate-regression.php": {
-        "assertions": 29,
-        "predicates": 4,
-        "thresholds": [
-            2,
-            2,
-            4,
-            4,
-            50,
-            60
-        ]
-    },
-    "mosaic-save-confirms-and-ignores-repeat-presses.test.js": {
-        "assertions": 33,
-        "predicates": 9,
-        "thresholds": [
-            5
-        ]
-    },
-    "skin-pages-regression.php": {
-        "assertions": 27,
-        "predicates": 13,
-        "thresholds": [
-            20
-        ]
-    },
-    "next-item-engine.test.js": {
-        "assertions": 17,
-        "predicates": 3,
-        "thresholds": [
-            7
-        ]
-    },
-    "strict-pages-get-owner-settings-regression.php": {
-        "assertions": 23,
-        "predicates": 35,
-        "thresholds": [
-            2,
-            3
-        ]
-    },
-    "ai-connection-window-regression.php": {
-        "assertions": 3,
-        "predicates": 2,
-        "thresholds": []
-    },
-    "release-flow-remote-branches-regression.php": {
-        "assertions": 13,
-        "predicates": 8,
-        "thresholds": [13]
-    },
-    "break-glass-retry-form-regression.php": {
-        "assertions": 10,
-        "predicates": 10,
-        "thresholds": []
-    },
-    "ss-1880-cover-rotation-square-regression.php": {
-        "assertions": 16,
-        "predicates": 4,
-        "thresholds": []
-    },
-    "stanley-0717-crossover-and-thumbs-regression.php": {
-        "assertions": 20,
-        "predicates": 19,
         "thresholds": []
     }
 }
