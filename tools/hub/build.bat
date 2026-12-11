@@ -113,7 +113,7 @@ if errorlevel 1 (
     pause
     exit /b 1
 )
-"%BUILD_PYTHON%" trust-installed-exe.py "C:\snapsmack\snap_slapper\SNAP SLAPPER.exe"
+"%BUILD_PYTHON%" trust-installed-exe.py "C:\snapsmack\snap_slapper\SNAP SLAPPER.exe" --version-from-exe --commit-from-git
 if errorlevel 1 exit /b 1
 
 echo.
