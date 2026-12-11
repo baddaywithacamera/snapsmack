@@ -405,6 +405,17 @@ require_once __DIR__ . '/includes/header.php';
         </div>
     </section>
 
+    <section id="mission" aria-labelledby="mission-title">
+        <div class="wrap">
+            <div class="section-heading">
+                <p class="site-discovery-kicker">WHY</p>
+                <h2 id="mission-title">WHAT'S THE POINT OF SNAPSMACK?</h2>
+                <p class="lede">To give photographers back control of their art, and the respect they deserve. How are you free to create when nothing is free? Let's take it back.</p>
+                <p class="section-link"><a href="brass-tacks.php#q-the-point">Read the full answer &rarr;</a></p>
+            </div>
+        </div>
+    </section>
+
     <section id="was" aria-label="What was, and what can be again">
         <div class="wrap">
             <p class="site-discovery-kicker">When this baby hits 88 MPH, you're gonna see some serious shit.</p>
@@ -412,7 +423,7 @@ require_once __DIR__ . '/includes/header.php';
             <ul class="was-list">
                 <li><strong>The photoblog</strong><span>2003 to 2010. One photograph a day on one page, big, with the comments underneath and nothing else competing for the eye. Pixelpost, Photoblogs.org, a ring of people who looked at each other&rsquo;s work every morning and said so. It ran on your own domain, so when the ring dissolved, the work stayed put.</span><em>Again as <a href="features.php#modes">SMACKONEOUT</a></em></li>
                 <li><strong>Classic Instagram</strong><span>2010 to 2016. A square grid, three across, in the order you posted it, seen by the people who chose to follow you. Likes were a count, not a currency. No algorithm, no ads, no Reels, no shop tab, no video autoplaying between your photographs because a spreadsheet said it should.</span><em>Again as <a href="features.php#modes">GRAMOFSMACK</a></em></li>
-                <li><strong>Early blogging</strong><span>1999 onward. Blogger, then Greymatter in 2000 &mdash; Noah Grey was publishing his photographs with it from day one &mdash; then WordPress before it became a page builder. Writing with photographs in it, as long as you wanted, nobody&rsquo;s feed deciding whether it got read.</span><em>Again as <a href="features.php#modes">SMACKTALK</a></em></li>
+                <li><strong>Early blogging</strong><span>1999 onward. Blogger, then Greymatter in 2000 (Noah Grey was publishing his photographs with it from day one), then WordPress before it became a page builder. Writing with photographs in it, as long as you wanted, nobody&rsquo;s feed deciding whether it got read.</span><em>Again as <a href="features.php#modes">SMACKTALK</a></em></li>
                 <li><strong>Picasa Web Albums</strong><span>2006 to 2016. A free, friendly photo organizer that pushed your folders to the web as albums for friends and family. Send the link, no account needed to look, no &ldquo;suggested for you&rdquo; underneath. Friends and family, not followers: SMACKTHEMUP has no fediverse on purpose. Sharing simplified.</span><em>Again as <a href="features.php#modes">SMACKTHEMUP</a> + <a href="tool-snap-slapper.php">SNAP SLAPPER</a></em></li>
             </ul>
             <p class="was-closer">Everything was killed off, died off, or was walled off to prioritize profits over people.</p>
