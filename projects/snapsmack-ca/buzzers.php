@@ -176,6 +176,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
             <h3>Audit Register</h3>
             <ol>
+                <li><span class="idx-date">Dec 11</span><a href="#a073">A Database Password in Public History &mdash; Found and Changed</a></li>
                 <li><span class="idx-date">Dec 9</span><a href="#a071">Private Login Address &mdash; No Longer Shown to Signed-Out Visitors</a></li>
                 <li><span class="idx-date">Nov 28</span><a href="#a070">Updater, alert deduplication, and public write protections</a></li>
                 <li><span class="idx-date">Nov 17</span><a href="#a069">Step-Up and SNAP HQ &mdash; Attempt Limits and Device Expiry Now Enforced</a></li>
@@ -249,6 +250,14 @@ require_once __DIR__ . '/includes/header.php';
 
     <section class="posts">
         <div class="wrap">
+
+            <article class="post" id="a073">
+                <div class="post-meta"><span class="post-date">December 11, 2026</span><span class="post-tag">Closed by Changing the Password</span></div>
+                <h2>A Database Password in Public History &mdash; Found and Changed</h2>
+                <p>On 2 March 2026, one large commit that uploaded fonts and images also included a live site's database settings file, with its database password in plain text. Our repository is public, so anyone reading that commit could see the password. The settings file has been excluded from commits since May, but that did not remove the copy already in history. An AI agent found it on 11 December while reading old history for another reason, and the site's owner changed the password the same day. The old password no longer works.</p>
+                <p>We are not rewriting the public history: anyone who downloaded it already has the old password, and the protection that matters, a password that no longer works, is done. The report does not print the password. It also proposes a second commit check that refuses a file holding a secret, alongside the one added this week that refuses a file missing its end marker.</p>
+                <a class="report-link" href="secaudits/2026-12-11-073-iswa-database-password-in-public-history.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a>
+            </article>
 
             <article class="post" id="a071">
                 <div class="post-meta"><span class="post-date">December 9, 2026</span><span class="post-tag">High Finding Fixed in 0.7.1034D</span></div>

@@ -207,6 +207,12 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
 
             <div class="entry">
+                <div class="entry-top"><h3>OPAUDIT 049 &mdash; AI switched itself off every 30 days, and nobody asked for that</h3><span class="date">2026-12-11</span></div>
+                <p>Since August, every AI feature on every site stopped working 30 days after it was turned on, unless the owner pressed RENEW. An AI agent added that switch-off on its own; nobody asked for it and it was never put to the owner. The fix removes the 30-day clock: once AI is set up, it stays on until the owner turns it off. It rides the next core release, and AI comes back by itself on every affected site after that update.</p>
+                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-11-049-ai-30-day-switch-off-added-without-request.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
+            </div>
+
+            <div class="entry">
                 <div class="entry-top"><h3>OPAUDIT 047 &mdash; RATIONAL GEO photo information lost its map background</h3><span class="date">2026-12-05</span></div>
                 <p>Moving the map behind the photograph exposed a solid fill in the Info tray. This audit records the cause, the browser measurements and the remaining package and live checks.</p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-05-047-rational-geo-info-background.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
