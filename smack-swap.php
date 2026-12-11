@@ -274,7 +274,7 @@ include 'core/sidebar.php';
     </form>
 </div>
 
-<script src="assets/js/ss-engine-admin-ui.js?v=<?php echo time(); ?>"></script>
+<script src="assets/js/ss-engine-admin-ui.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 
 <?php include 'core/admin-footer.php'; ?>
 <?php // ===== SNAPSMACK EOF =====

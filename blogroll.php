@@ -130,7 +130,7 @@ if (file_exists(__DIR__ . '/' . $skin_path . '/skin-meta.php')) {
 }
 ?>
 
-<link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/public-facing.css?v=<?php echo time(); ?>">
+<link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/public-facing.css?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>">
 
 <body class="static-transmission is-blogroll">
     <div id="page-wrapper">

@@ -782,7 +782,7 @@ if (($settings['active_skin'] ?? '') === 'instant-camera') {
     </form>
 </div>
 
-<script src="assets/js/ss-engine-admin-ui.js?v=<?php echo time(); ?>"></script>
+<script src="assets/js/ss-engine-admin-ui.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <?php if ($ic_aspect !== ''): ?>
 <script src="<?php echo BASE_URL; ?>assets/js/ss-engine-scan-align.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <?php endif; ?>

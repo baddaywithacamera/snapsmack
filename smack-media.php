@@ -410,7 +410,7 @@ include 'core/sidebar.php';
     </div>
 </div>
 
-<script src="assets/js/ss-engine-media-library.js?v=<?php echo time(); ?>"></script>
+<script src="assets/js/ss-engine-media-library.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 
 <?php include 'core/admin-footer.php'; ?>
 <?php // ===== SNAPSMACK EOF =====

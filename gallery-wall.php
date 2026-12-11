@@ -124,7 +124,7 @@ try {
 
     <title>Floating Gallery | <?php echo htmlspecialchars($settings['site_name'] ?? 'SNAPSMACK'); ?></title>
 
-    <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/ss-engine-wall.css?v=<?php echo time(); ?>">
+    <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/ss-engine-wall.css?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>">
 
     <?php // Mobile gate. The wall is a desktop and large-tablet page; the server
           // already refuses phones by user agent and this is the fallback for the
@@ -153,7 +153,7 @@ try {
 </div>
 
 <div id="zoom-layer"></div>
-<script src="<?php echo BASE_URL; ?>assets/js/ss-engine-wall.js?v=<?php echo time(); ?>"></script>
+<script src="<?php echo BASE_URL; ?>assets/js/ss-engine-wall.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <?php include __DIR__ . '/core/footer-scripts.php'; ?>
 </body>
 </html>
