@@ -40,7 +40,7 @@ $tool_body = <<<'HTML'
             </ul>
 HTML;
 $tool_shots = [
-    ['sybu-uploading.png', 'Smack Your Batch Up publishing a batch of photographs', 'The queue running: each photograph sized, enriched if you asked, and posted in the order you set.'],
+    ['sybu-enrichment.png', 'SMACK YOUR BATCH UP 0.7.79: a posting queue of texture photos being enriched with titles, captions, alt text and tags.', 'The queue running: each photograph sized, enriched if you asked, and posted in the order you set.'],
     ['sybu-credentials.png', 'Smack Your Batch Up site credentials screen', 'Site profiles are shared with the rest of the suite through SNAP HQ; enter them once.']
 ];
 require_once __DIR__ . '/includes/tool-page.php';
