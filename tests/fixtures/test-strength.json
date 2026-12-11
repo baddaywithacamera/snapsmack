@@ -3202,7 +3202,7 @@
         "thresholds": []
     },
     "run-suite-expected-failures-regression.php": {
-        "assertions": 31,
+        "assertions": 33,
         "predicates": 8,
         "thresholds": [
             2,
@@ -4033,9 +4033,11 @@
         "thresholds": []
     },
     "stanley-0717-crossover-and-thumbs-regression.php": {
-        "assertions": 20,
-        "predicates": 18,
+        "assertions": 26,
+        "predicates": 20,
         "thresholds": [
+            12,
+            20,
             240,
             600
         ]

@@ -29,10 +29,30 @@ const fixture = path.join(temp, phpFixture);
 const first = path.join(temp, scripts[0]);
 const firstName = path.basename(scripts[0]);
 for (const file of required) fs.mkdirSync(path.dirname(path.join(temp, file)), { recursive: true });
+// WHERE THE DEPENDENCIES ACTUALLY ARE. This used to hard-code
+// ROOT/tools/browser-tests/node_modules, which exists only in a checkout that
+// ran npm ci there. In any other checkout (a worktree, a scratch clone) the
+// runner then failed its own dependency check before reaching the fixture,
+// and this test failed for that reason instead of the one it tests (Codex
+// 16288). Resolve @playwright/test the way this process can, and hand the
+// runner the node_modules folder it came from. If it cannot be resolved at
+// all, say so: that is a missing install, not a runner fault.
+function dependencyRoot() {
+  const local = path.join(root, 'tools/browser-tests/node_modules');
+  try {
+    const pkg = require.resolve('@playwright/test/package.json', {
+      paths: [path.join(root, 'tools/browser-tests'), ...(process.env.NODE_PATH || '').split(path.delimiter).filter(Boolean)],
+    });
+    return path.dirname(path.dirname(path.dirname(pkg)));
+  } catch {
+    assert.fail('@playwright/test cannot be resolved from ' + local + ' or NODE_PATH; run npm ci in tools/browser-tests');
+  }
+}
+const depsRoot = dependencyRoot();
 function run(deps = true) {
   return spawnSync(process.execPath, [path.join(runnerDir, 'run-regressions.cjs')], {
     encoding: 'utf8', timeout: 30000,
-    env: { ...process.env, NODE_PATH: deps ? path.join(root, 'tools/browser-tests/node_modules') : '' },
+    env: { ...process.env, NODE_PATH: deps ? depsRoot : '' },
   });
 }
 try {
