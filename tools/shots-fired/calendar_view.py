@@ -113,7 +113,9 @@ class MonthGrid(QWidget):
 
     day_clicked = Signal(object)
 
-    BOX_W, BOX_H, GAP = 26, 20, 4
+    # Sized so the count inside each box reads at the default window size
+    # (PM 16187): bold, one point larger than the window's normal text.
+    BOX_W, BOX_H, GAP = 34, 24, 4
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -191,11 +193,14 @@ class MonthGrid(QWidget):
                 p.setPen(TEXT)
                 p.drawText(cell.adjusted(6, 4, -6, -4), Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop,
                            f"{total} total")
-                self._paint_boxes(p, cell, entries, small)
+                box_font = QFont(self.font())
+                box_font.setBold(True)
+                box_font.setPointSizeF(box_font.pointSizeF() + 1)
+                self._paint_boxes(p, cell, entries, box_font)
         p.end()
 
     def _paint_boxes(self, p, cell, entries, font):
-        x0, y0 = cell.left() + 6, cell.top() + 24
+        x0, y0 = cell.left() + 6, cell.top() + 26
         per_row = max(1, int((cell.width() - 12 + self.GAP) // (self.BOX_W + self.GAP)))
         rows = max(1, int((cell.bottom() - 4 - y0 + self.GAP) // (self.BOX_H + self.GAP)))
         capacity = per_row * rows
