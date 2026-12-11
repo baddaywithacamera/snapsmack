@@ -400,7 +400,7 @@ require_once __DIR__ . '/includes/header.php';
                     <button type="button" class="door-shot-thumb" data-lightbox="<?php echo htmlspecialchars(ss_site_image_url('img/snapslapper-genfill-01-large.png')); ?>" data-lightbox-group="snapslapper" data-lightbox-caption="AI Heal: paint the defect, choose whether to send it"><img src="<?php echo htmlspecialchars(ss_site_image_url('img/snapslapper-genfill-01-thumb.png')); ?>" alt="AI Heal: paint the defect, choose whether to send it" width="480" height="270" loading="lazy"></button>
                     <button type="button" class="door-shot-thumb" data-lightbox="<?php echo htmlspecialchars(ss_site_image_url('img/snapslapper-library-large.png')); ?>" data-lightbox-group="snapslapper" data-lightbox-caption="The photo library"><img src="<?php echo htmlspecialchars(ss_site_image_url('img/snapslapper-library-thumb.png')); ?>" alt="The photo library" width="480" height="258" loading="lazy"></button>
                 </div>
-                <span class="door-shot-cap">SNAP SLAPPER &mdash; the free photo editor. Click screenshots to enlarge.</span>
+                <span class="door-shot-cap">SNAP SLAPPER, the free photo editor. Click screenshots to enlarge.</span>
             </div>
         </div>
     </section>
@@ -475,7 +475,7 @@ require_once __DIR__ . '/includes/header.php';
             <div class="running-late-layout">
                 <div class="running-late-copy">
                     <p>First and foremost, the software isn't ready yet. It not only has rough edges and some remaining security holes we're fixing, but it is not elegant. That is important. This software is built in the memory of a deceased friend who did everything elegantly and expected the same out of every tool he used. SNAPSMACK doesn't ship until it reaches the point where he would have enjoyed using it.</p>
-                    <p>We've had setbacks and are behind schedule, which happens in the real world, and we're sorry for that. But you've probably heard the words &quot;AI slop&quot; &mdash; and this isn't it. What it is, is lacking some polish and some of its wardrobe, as we're also 7 skins short of our launch target. We'll get there. <a href="https://baddaywithacamera.ca/rest-in-peace" target="_blank" rel="noopener">This is for Ray</a>. It will ship when it's what he would approve of.</p>
+                    <p>We've had setbacks and are behind schedule, which happens in the real world, and we're sorry for that. But you've probably heard the words &quot;AI slop&quot;, and this isn't it. What it is, is lacking some polish and some of its wardrobe, as we're also 7 skins short of our launch target. We'll get there. <a href="https://baddaywithacamera.ca/rest-in-peace" target="_blank" rel="noopener">This is for Ray</a>. It will ship when it's what he would approve of.</p>
                 </div>
                 <a class="running-late-media" href="ding-dong-bell.php"><img src="<?php echo htmlspecialchars(ss_site_image_url('img/opaudit-sample.png')); ?>" alt="Sample operability audit: OPAUDIT 027" width="1423" height="1800" loading="lazy"></a>
             </div>
@@ -505,10 +505,10 @@ require_once __DIR__ . '/includes/header.php';
             <div class="three-pillars-copy">
                 <p>SNAPSMACK is built on three pillars, in this order: <strong>Ethical. Secure. Functional.</strong> Nothing below gets to compromise anything above.</p>
                 <blockquote class="desktop-tools-quote">&ldquo;You're looking for three things, generally, in a person: intelligence, energy, and integrity. And if they don't have the last one, don't even bother with the first two.&rdquo;<br><cite>~&nbsp;Warren&nbsp;Buffett</cite></blockquote>
-                <p><strong>Ethical first.</strong> We could make SNAPSMACK more secure by taking control of your installs for you. We won't &mdash; that would be completely unethical. It is YOUR site and YOUR content. We do not have the right to step there.</p>
-                <p>Bluesky's AT protocol is more functional than ActivityPub. We use ActivityPub anyway. Bluesky was built with VC money, and it controls infrastructure chokepoints that WILL become chokepoints in the near future, when the VCs demand returns on their investments. And it would be unethical for us to build off-ramps for services like Flickr and Meta &mdash; services that monetize and control you &mdash; only to funnel you into another service that will try to do the same. We made a less functional but more ethical choice.</p>
-                <p><strong>Secure second.</strong> Having to punch in a TOTP code and create API key after API key feels like a massive burden that wrecks functionality. It isn't as bad as it feels &mdash; but it does slow a person down. Having your blog raped by hackers is a lot worse. SNAPSMACK was built partly in response to past bad experiences with insecure software. We put security ahead of convenience because we know from bitter personal experience what happens when you don't.</p>
-                <p><strong>Functional third.</strong> It still has to work, and work for everyone. We routinely say no to expensive features &mdash; video, third-party add-ons &mdash; that would slow the engine down and degrade the experience for all users.</p>
+                <p><strong>Ethical first.</strong> We could make SNAPSMACK more secure by taking control of your installs for you. We won't: that would be completely unethical. It is YOUR site and YOUR content. We do not have the right to step there.</p>
+                <p>Bluesky's AT protocol is more functional than ActivityPub. We use ActivityPub anyway. Bluesky was built with VC money, and it controls infrastructure chokepoints that WILL become chokepoints in the near future, when the VCs demand returns on their investments. And it would be unethical for us to build off-ramps for services like Flickr and Meta (services that monetize and control you) only to funnel you into another service that will try to do the same. We made a less functional but more ethical choice.</p>
+                <p><strong>Secure second.</strong> Having to punch in a TOTP code and create API key after API key feels like a massive burden that wrecks functionality. It isn't as bad as it feels, but it does slow a person down. Having your blog raped by hackers is a lot worse. SNAPSMACK was built partly in response to past bad experiences with insecure software. We put security ahead of convenience because we know from bitter personal experience what happens when you don't.</p>
+                <p><strong>Functional third.</strong> It still has to work, and work for everyone. We routinely say no to expensive features (video, third-party add-ons) that would slow the engine down and degrade the experience for all users.</p>
             </div>
         </div>
     </section>
@@ -572,7 +572,7 @@ require_once __DIR__ . '/includes/header.php';
             <div class="section-heading">
                 <p class="site-discovery-kicker">Real sites, running today</p>
                 <h2>One engine. No house style.</h2>
-                <p class="lede">Four of <?php echo $_skin_gallery_count; ?> free skins, running on real SNAPSMACK sites today &mdash; four completely different answers to what a photography website should look like. Hover for the numbers. <strong>All skins are free, always.</strong></p>
+                <p class="lede">Four of <?php echo $_skin_gallery_count; ?> free skins, running on real SNAPSMACK sites today: four completely different answers to what a photography website should look like. Hover for the numbers. <strong>All skins are free, always.</strong></p>
             </div>
             <div class="featured-skin-grid">
                 <?php foreach ($_featured_skins as $_featured_skin): ?>
@@ -603,7 +603,7 @@ require_once __DIR__ . '/includes/header.php';
             <div class="custodian-inner">
                 <p class="site-discovery-kicker">Why it&rsquo;s built this way</p>
                 <h2>Custodian, not landlord.</h2>
-                <blockquote class="custodian-quote">It&rsquo;s a blessing to be trusted with someone&rsquo;s most beautiful possessions. You honour them back. You don&rsquo;t monetize them.<cite>&mdash; Sean McCormick, who built this</cite></blockquote>
+                <blockquote class="custodian-quote">It&rsquo;s a blessing to be trusted with someone&rsquo;s most beautiful possessions. You honour them back. You don&rsquo;t monetize them.<cite>Sean McCormick, who built this</cite></blockquote>
                 <p>That one sentence is the whole design. Every rule below follows from it, and none of them are negotiable.</p>
             </div>
             <div class="custodian-points">
@@ -648,8 +648,8 @@ require_once __DIR__ . '/includes/header.php';
     <section id="respect">
         <div class="wrap">
             <h2>Respect Where It&rsquo;s Due</h2>
-            <p>SNAPSMACK&rsquo;s design owes a debt to <a href="https://github.com/pixelpost/pixelpost/wiki" target="_blank" rel="noopener">Pixelpost</a> &mdash; a photo blogging platform that quietly disappeared but never stopped being right about a few things. Its UI shaped a lot of what SNAPSMACK became.</p>
-            <p>And particular thanks to photographer, writer, and developer <a href="https://bsky.app/profile/thatnoahgrey.bsky.social" target="_blank" rel="noopener">Noah Grey</a> &mdash; creator of <a href="https://en.wikipedia.org/wiki/Greymatter_(software)" target="_blank" rel="noopener">Greymatter</a>, one of the earliest open-source blogging platforms &mdash; for proving that when the software you need doesn&rsquo;t exist, you build it. And for knowing, twenty-five years ago, that you honour the people who trust you with their work.</p>
+            <p>SNAPSMACK&rsquo;s design owes a debt to <a href="https://github.com/pixelpost/pixelpost/wiki" target="_blank" rel="noopener">Pixelpost</a>, a photo blogging platform that quietly disappeared but never stopped being right about a few things. Its UI shaped a lot of what SNAPSMACK became.</p>
+            <p>And particular thanks to photographer, writer, and developer <a href="https://bsky.app/profile/thatnoahgrey.bsky.social" target="_blank" rel="noopener">Noah Grey</a> (creator of <a href="https://en.wikipedia.org/wiki/Greymatter_(software)" target="_blank" rel="noopener">Greymatter</a>, one of the earliest open-source blogging platforms), for proving that when the software you need doesn&rsquo;t exist, you build it. And for knowing, twenty-five years ago, that you honour the people who trust you with their work.</p>
         </div>
     </section>
 
