@@ -12,14 +12,14 @@ $faq_slug    = 'faq-why';
 $faq_section = 'Why SNAPSMACK';
 $faq_lede    = 'Why it exists, where it came from, why it swears, and what the catch is.';
 $faq_qas = <<<'HTML'
+            <div class="qa" id="q-the-point">
+                <h3>What's the point of SNAPSMACK?</h3>
+                <p>To give photographers back control of their art, and the respect they deserve. We want you to own your art again. We want you to share it only in the ways that are comfortable for you, minding your privacy and dignity. We want to empower you to do it in a voice and style that are yours. And we want to help you keep the hands of others, including ours, out of your wallet. How are you free to create when nothing is free? It wasn't always like this. Let's take it back.</p>
+            </div>
+
             <div class="qa" id="q-biggest-best">
                 <h3>Is SNAPSMACK the biggest, best photoblogging software out there?</h3>
                 <p>More like we're the last man standing in the self-hosted photo blog category. Except that the man is technically a cyborg and his partners in crime are all waiting for their own cyborg bodies to ship. We're doing today what everyone else stopped doing some time ago, but boldly, and with false confidence.</p>
-            </div>
-
-            <div class="qa" id="q-the-point">
-                <h3>What's the point of SNAPSMACK?</h3>
-                <p>To take as much load off the photographer as possible, so sharing your work stays about the work. Running a blog should be a thrill for you, not kill you.</p>
             </div>
 
             <div class="qa" id="q-where-from">
