@@ -1006,13 +1006,12 @@ if ($action === 'stage_premigrate'
     }
 
     if (!$mig_extract['success']) {
-        $rb_error = '';
-        updater_rollback($stage_state['backup_file'] ?? '', $rb_error);
-        $flash_msg  = 'FAILED TO STAGE MIGRATION FILES. SYSTEM ROLLED BACK.';
+        $flash_msg  = 'FAILED TO STAGE MIGRATION FILES. NOTHING WAS ROLLED BACK AUTOMATICALLY. '
+                    . updater_recovery_steps($stage_state['backup_file'] ?? '');
         $flash_type = 'error';
         if ($wants_json) {
             header('Content-Type: application/json');
-            echo json_encode(['status' => 'error', 'stage' => 'premigrate', 'message' => $flash_msg, 'data' => ['rolled_back' => true]]);
+            echo json_encode(['status' => 'error', 'stage' => 'premigrate', 'message' => $flash_msg, 'data' => ['rolled_back' => false]]);
             exit;
         }
     } else {
@@ -1032,15 +1031,14 @@ if ($action === 'stage_premigrate'
         );
 
         if (!$migrate_result['success']) {
-            $rb_error = '';
-            updater_rollback($stage_state['backup_file'] ?? '', $rb_error);
-            $flash_msg  = 'PRE-MIGRATION FAILED — ROLLED BACK. Errors: ' . implode('; ', $migrate_result['errors']);
+            $flash_msg  = 'PRE-MIGRATION FAILED. NOTHING WAS ROLLED BACK AUTOMATICALLY. Errors: ' . implode('; ', $migrate_result['errors'])
+                        . '. ' . updater_recovery_steps($stage_state['backup_file'] ?? '');
             $flash_type = 'error';
-            $_SESSION['update_state']['log'][] = ['label' => 'Pre-migration failed — rolled back', 'status' => 'fail', 'detail' => implode('; ', $migrate_result['errors'])];
+            $_SESSION['update_state']['log'][] = ['label' => 'Pre-migration failed — not rolled back', 'status' => 'fail', 'detail' => implode('; ', $migrate_result['errors'])];
             $stage_state = $_SESSION['update_state'];
             if ($wants_json) {
                 header('Content-Type: application/json');
-                echo json_encode(['status' => 'error', 'stage' => 'premigrate', 'message' => $flash_msg, 'data' => ['rolled_back' => true]]);
+                echo json_encode(['status' => 'error', 'stage' => 'premigrate', 'message' => $flash_msg, 'data' => ['rolled_back' => false]]);
                 exit;
             }
         } else {
@@ -1123,11 +1121,10 @@ if ($action === 'stage_migrate'
     );
 
     if (!$migrate_result['success']) {
-        $rb_error = '';
-        updater_rollback($stage_state['backup_file'] ?? '', $rb_error);
-        $flash_msg  = 'MIGRATION FAILED. SYSTEM ROLLED BACK. Errors: ' . implode('; ', $migrate_result['errors']);
+        $flash_msg  = 'MIGRATION FAILED. NOTHING WAS ROLLED BACK AUTOMATICALLY. Errors: ' . implode('; ', $migrate_result['errors'])
+                    . '. ' . updater_recovery_steps($stage_state['backup_file'] ?? '');
         $flash_type = 'error';
-        $_SESSION['update_state']['log'][] = ['label' => 'Migrations failed — rolled back', 'status' => 'fail', 'detail' => implode('; ', $migrate_result['errors'])];
+        $_SESSION['update_state']['log'][] = ['label' => 'Migrations failed — not rolled back', 'status' => 'fail', 'detail' => implode('; ', $migrate_result['errors'])];
         $stage_state = $_SESSION['update_state'];
         if ($wants_json) {
             header('Content-Type: application/json');
@@ -1135,7 +1132,7 @@ if ($action === 'stage_migrate'
                 'status'  => 'error',
                 'stage'   => 'migrate',
                 'message' => $flash_msg,
-                'data'    => ['rollback_available' => false, 'rolled_back' => true],
+                'data'    => ['rollback_available' => false, 'rolled_back' => false],
             ]);
             exit;
         }
@@ -1446,11 +1443,9 @@ if ($action === 'stage_migrate_upload' && !empty($_SESSION['upload_migrate_pendi
         ];
         if (!$migrate_result['success']) {
             $migration_ok = false;
-            $rb_error = '';
-            updater_rollback($backup_file, $rb_error);
-            $flash_msg  = 'MIGRATION FAILED. SYSTEM ROLLED BACK.';
+            $flash_msg  = 'MIGRATION FAILED. NOTHING WAS ROLLED BACK AUTOMATICALLY. ' . updater_recovery_steps($backup_file);
             $flash_type = 'error';
-            $upload_steps[] = ['label' => 'Rollback', 'status' => 'ok', 'detail' => 'Restored from backup'];
+            $upload_steps[] = ['label' => 'Rollback', 'status' => 'fail', 'detail' => 'Not available: see the steps above'];
             updater_cleanup();
         }
     }
@@ -1591,17 +1586,11 @@ if (($action === 'cron_register' || $action === 'cron_remove') && $cron_supporte
 $version_job_registered = $cron_supported && cron_job_registered('# snapsmack-version-check', $vc_cron_script);
 
 // ── ACTION: ROLLBACK ──────────────────────────────────────────────────────────
-if ($action === 'rollback' && !empty($_SESSION['update_backup_file'])) {
-    $rb_error = '';
-    $ok = updater_rollback($_SESSION['update_backup_file'], $rb_error);
-    if ($ok) {
-        $flash_msg  = 'ROLLBACK COMPLETE. PREVIOUS VERSION RESTORED.';
-        $flash_type = 'success';
-        unset($_SESSION['update_backup_file']);
-    } else {
-        $flash_msg  = "ROLLBACK FAILED: {$rb_error}";
-        $flash_type = 'error';
-    }
+// The button is gone (SS-1162); a form posted from an old page still gets the
+// real steps instead of a rollback that cannot work.
+if ($action === 'rollback') {
+    $flash_msg  = 'AUTOMATIC ROLLBACK IS NOT AVAILABLE. ' . updater_recovery_steps((string)($_SESSION['update_backup_file'] ?? ''));
+    $flash_type = 'error';
 }
 
 // ── ACTION: SCHEMA RESYNC ─────────────────────────────────────────────────────
@@ -2036,14 +2025,7 @@ include 'core/sidebar.php';
             <?php endforeach; ?>
         </div>
         <?php if ($flash_type === 'error' && !empty($_SESSION['update_backup_file'])): ?>
-        <div class="update-warning">THE UPDATE ENCOUNTERED AN ERROR. You can attempt a rollback.</div>
-        <form method="POST">
-            <input type="hidden" name="csrf" value="<?php echo $csrf; ?>">
-            <button type="submit" name="action" value="rollback" class="btn-smack"
-                    onclick="return confirm('Restore from backup? This will overwrite all files changed by the failed update.');">
-                ROLLBACK TO PREVIOUS VERSION
-            </button>
-        </form>
+        <div class="update-warning">THE UPDATE DID NOT COMPLETE. <?php echo htmlspecialchars(updater_recovery_steps((string)$_SESSION['update_backup_file'])); ?></div>
         <?php endif; ?>
     </div>
     <?php endif; ?>
