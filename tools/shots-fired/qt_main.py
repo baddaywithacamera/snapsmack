@@ -70,7 +70,7 @@ class ShotsWindow(QMainWindow):
         layout.addWidget(self.notes)
         self.agenda = QTreeWidget()
         self.agenda.setAccessibleName("Scheduled posts")
-        self.agenda.setHeaderLabels(["Time", "Post", "Site"])
+        self.agenda.setHeaderLabels(["Site time", "Post", "Site"])
         self.agenda.setColumnWidth(0, 220)
         self.agenda.setColumnWidth(1, 370)
         self.agenda.itemDoubleClicked.connect(lambda item, column: self.move())
@@ -157,7 +157,7 @@ class ShotsWindow(QMainWindow):
         when = QDateTimeEdit(post.img_date, dialog)
         when.setCalendarPopup(True)
         when.setDisplayFormat("yyyy-MM-dd HH:mm")
-        when.setAccessibleName("New publication date and time")
+        when.setAccessibleName("New publication date and time in the site clock")
         body.addWidget(when)
         # The Tk agenda's layout (agenda.py), kept for Parkinson's: CANCEL on
         # the left, a large MOVE POST on the right, set apart so a mis-click

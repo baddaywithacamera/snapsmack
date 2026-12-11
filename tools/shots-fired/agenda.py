@@ -96,20 +96,17 @@ class AgendaView(tk.Frame):
         for p in posts:
             by_day.setdefault(p.img_date.date(), []).append(p)
 
-        today = datetime.date.today()
         for day in sorted(by_day):
-            self._day_header(day, today, len(by_day[day]))
+            self._day_header(day, len(by_day[day]))
             for p in sorted(by_day[day], key=lambda x: x.img_date):
                 self._post_row(p)
 
-    def _day_header(self, day: datetime.date, today: datetime.date, count: int) -> None:
-        rel = (day - today).days
-        when = "TODAY" if rel == 0 else ("TOMORROW" if rel == 1 else f"in {rel} days")
+    def _day_header(self, day: datetime.date, count: int) -> None:
         bar = tk.Frame(self._body, bg=ui.BG_MID)
         bar.pack(fill="x", padx=8, pady=(12, 0))
         tk.Label(bar, text=day.strftime(_DAY_FMT).upper(), bg=ui.BG_MID,
                  fg=ui.ACCENT, font=ui.FONT_BOLD).pack(side="left", padx=10, pady=6)
-        tk.Label(bar, text=f"{when}   •   {count} post{'s' if count != 1 else ''}",
+        tk.Label(bar, text=f"SITE TIME   •   {count} post{'s' if count != 1 else ''}",
                  bg=ui.BG_MID, fg=ui.FG_DIM, font=ui.FONT_SMALL).pack(side="right", padx=10)
 
     def _post_row(self, p: ScheduledPost) -> None:
@@ -156,7 +153,7 @@ class AgendaView(tk.Frame):
         date_var = tk.StringVar(value=p.img_date.strftime("%Y-%m-%d"))
         time_var = tk.StringVar(value=p.img_date.strftime("%H:%M"))
         ui.field(body, "NEW DATE  (YYYY-MM-DD)", date_var)
-        ui.field(body, "NEW TIME  (HH:MM, 24h)", time_var)
+        ui.field(body, "NEW TIME  (HH:MM, 24h, SITE TIME)", time_var)
 
         err = tk.Label(body, text="", bg=ui.BG_CARD, fg=ui.FG_ERR, font=ui.FONT_SMALL)
         err.pack(anchor="w", pady=(6, 0))
