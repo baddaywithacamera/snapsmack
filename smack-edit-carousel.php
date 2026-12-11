@@ -1165,11 +1165,11 @@ include 'core/sidebar.php';
 .ce-edit-img-btn:hover { background:rgba(0,0,0,.8); }
 </style>
 
-<script src="assets/js/ss-engine-admin-ui.js?v=<?php echo time(); ?>"></script>
+<script src="assets/js/ss-engine-admin-ui.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <script src="assets/js/smack-post-paragraphs.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <script src="assets/js/shortcode-toolbar.js"></script>
 <script src="assets/js/smack-longform-image-blocks.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
-<script src="assets/js/ss-engine-carousel-edit.js?v=<?php echo time(); ?>"></script>
+<script src="assets/js/ss-engine-carousel-edit.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <script>
 window.addEventListener('DOMContentLoaded', function () {
     if (typeof updateLabel === 'function') {

@@ -2453,7 +2453,7 @@ echo json_encode($modal_skins, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE);
 <script src="<?php echo BASE_URL; ?>assets/js/smack-asset-picker.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <?php endif; ?>
 
-<script src="<?php echo BASE_URL; ?>assets/js/ss-engine-font-preview.js?v=<?php echo time(); ?>"></script>
+<script src="<?php echo BASE_URL; ?>assets/js/ss-engine-font-preview.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <script>
 /* ── Skin screenshot carousel ───────────────────────────────────── */
 function ssNav(el, dir) {

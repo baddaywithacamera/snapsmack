@@ -1064,7 +1064,7 @@ include 'core/sidebar.php';
     </form>
 </div>
 
-<script src="assets/js/ss-engine-admin-ui.js?v=<?php echo time(); ?>"></script>
+<script src="assets/js/ss-engine-admin-ui.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <script>
     window.addEventListener('DOMContentLoaded', () => {
         if(typeof updateLabel === "function") {
@@ -1100,7 +1100,7 @@ include 'core/sidebar.php';
         </div>
     </div>
 </div>
-<script src="assets/js/ss-engine-ai.js?v=<?php echo time(); ?>"></script>
+<script src="assets/js/ss-engine-ai.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <?php endif; ?>
 <link rel="stylesheet" href="assets/css/ss-engine-ai-enrichment.css?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>">
 <script src="assets/js/ss-engine-ai-enrichment.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>

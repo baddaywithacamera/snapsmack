@@ -11,6 +11,7 @@
 # SnapSmack Changelog
 ## Unreleased
 
+- Admin and public pages no longer force the browser to re-download some scripts on every page load; they are cached until the next update. (SS-1714)
 - A self-update now leaves exactly one version codename line in core/constants.php, removing any duplicate that PHP 9 would refuse. (SS-1127)
 - A photograph with no stored width and height now takes its layout's intended fallback shape instead of rendering as a square. (SS-1117)
 - The legacy archive page now uses each photo's recorded thumbnail, falls back to a thumbnail actually on disk and then to the photo itself, so a missing thumbnail no longer shows an empty square. (SS-1374)
