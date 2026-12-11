@@ -150,7 +150,7 @@ if ($route === 'report' && $method === 'POST') {
                      message = CASE WHEN message = '' THEN ? ELSE message END,
                      set_by = 'auto'
                  WHERE id = 1"
-            )->execute(['Coordinated breach activity detected across the SnapSmack network.']);
+            )->execute(['Coordinated breach activity detected across the SNAPSMACK network.']);
 
             ob_start();
             na_ok(['received' => true]);
@@ -170,7 +170,7 @@ if ($route === 'report' && $method === 'POST') {
                      message = CASE WHEN message = '' THEN ? ELSE message END,
                      set_by = 'auto'
                  WHERE id = 1"
-            )->execute(['Elevated breach activity reported on the SnapSmack network. Monitor your site.']);
+            )->execute(['Elevated breach activity reported on the SNAPSMACK network. Monitor your site.']);
 
             ob_start();
             na_ok(['received' => true]);
