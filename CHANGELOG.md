@@ -12,6 +12,7 @@
 ## Unreleased
 
 - AI is a one-time setting again. Once you accept the cost and add a provider and key, AI stays on until you turn it off. The 30-day automatic switch-off and the RENEW button are gone. Sites where AI had switched itself off work again after this update, with nothing to renew.
+- Long-form and Static Pages now load the Media Library picker with the release version in its address, so a browser picks up the new picker after an update. (SS-1731)
 
 ## 0.7.1038D - opened
 
