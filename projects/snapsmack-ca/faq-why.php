@@ -14,7 +14,7 @@ $faq_lede    = 'Why it exists, where it came from, why it swears, and what the c
 $faq_qas = <<<'HTML'
             <div class="qa" id="q-the-point">
                 <h3>What's the point of SNAPSMACK?</h3>
-                <p>To give photographers back control of their art, and the respect they deserve. We want you to own your art again. We want you to share it only in the ways that are comfortable for you, minding your privacy and dignity. We want to empower you to do it in a voice and style that are yours. And we want to help you keep the hands of others, including ours, out of your wallet. How are you free to create when nothing is free? It wasn't always like this. Let's take it back.</p>
+                <p>To give photographers back control of their art, and the respect they deserve. They take your art. They take your agency. They take your money. They take your dignity. How are you free to create when nothing is free? We're taking it all back. We want you to own your art again. We want you to share it only in the ways that are comfortable for you, minding your privacy and dignity. We want to empower you to do it in a voice and style that are yours. And we want to help you keep the hands of others, including ours, out of your wallet. It wasn't always like this.</p>
             </div>
 
             <div class="qa" id="q-ai">
