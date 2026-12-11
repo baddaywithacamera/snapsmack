@@ -67,8 +67,7 @@ foreach ($_receipt_sources as $_receipt_source) {
 }
 unset($_receipt_source, $_receipt_domain, $_receipt_stats, $_receipt_url, $_receipt_count, $_receipt_since, $_receipt_since_override, $_receipt_since_label, $_receipt_date, $_receipt_sources, $_receipt_overrides);
 
-// Four rotating standouts from the production gallery. The total in the copy
-// comes from the gallery's live-site source list above, never a typed number.
+// Four rotating standouts from the production gallery.
 $_featured_skin_pool = [
     ['name' => 'SCROLL', 'image' => 'scroll-primary.png', 'domain' => 'usedcarparts.photoblogs.fyi', 'url' => 'https://usedcarparts.photoblogs.fyi'],
     ['name' => 'TILEZ', 'image' => 'tilez-primary.png', 'domain' => 'baddaywithacamera.ca', 'url' => 'https://baddaywithacamera.ca'],
@@ -80,7 +79,6 @@ $_featured_skin_pool = [
 ];
 shuffle($_featured_skin_pool);
 $_featured_skins = array_slice($_featured_skin_pool, 0, 4);
-$_skin_gallery_count = count($_skin_demo_sites);
 
 $page_title       = 'SNAPSMACK: Free, self-hosted photoblog software';
 $page_description = 'What is new is old again. Free, self-hosted photo blogging that gives back the single-photo blog, long-form posting, classic Insta and Picasa-style albums, on hardware you control. Your photos. Your voice. Your style. Your dignity.';
@@ -162,6 +160,11 @@ $page_css = <<<'CSS'
 
 
 /* --- WHAT WAS: the four things taken, and their names here --- */
+/* --- WHY --- */
+#mission { background: #25272a; color: var(--white); }
+#mission h2, #mission .site-discovery-kicker, #mission .section-link a { color: var(--white); }
+#mission .lede { color: #ddd; }
+
 #was { padding: 64px 0; background: #2a2a2a; color: #ddd; border-top: 8px solid var(--red); }
 #was .site-discovery-kicker { color: #F50A0A; }
 #was h2 { margin-bottom: 26px; color: var(--white); }
@@ -572,7 +575,7 @@ require_once __DIR__ . '/includes/header.php';
             <div class="section-heading">
                 <p class="site-discovery-kicker">Real sites, running today</p>
                 <h2>One engine. No house style.</h2>
-                <p class="lede">Four of <?php echo $_skin_gallery_count; ?> free skins, running on real SNAPSMACK sites today: four completely different answers to what a photography website should look like. Hover for the numbers. <strong>All skins are free, always.</strong></p>
+                <p class="lede">Four of 19 free skins, running on real SNAPSMACK sites today: four completely different answers to what a photography website should look like. Hover for the numbers. <strong>All skins are free, always.</strong></p>
             </div>
             <div class="featured-skin-grid">
                 <?php foreach ($_featured_skins as $_featured_skin): ?>
