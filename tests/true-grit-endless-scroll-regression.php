@@ -41,3 +41,5 @@ $html = (string) ob_get_clean();
 if (!$ok || str_contains($html, 'id="truegrit-sentinel"')) throw new RuntimeException('TRUE GRIT final archive page did not stop endless scrolling.');
 
 echo "true grit endless-scroll regression: ok\n";
+
+// ===== SNAPSMACK EOF =====

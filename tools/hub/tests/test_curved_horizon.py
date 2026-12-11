@@ -37,3 +37,4 @@ def test_zero_strength_is_visually_neutral():
     result = highbit.straighten_curved_horizon(image, points, 0.0, 1.0)
     assert np.allclose(result.pixels, pixels)
 
+# ===== SNAPSMACK EOF =====

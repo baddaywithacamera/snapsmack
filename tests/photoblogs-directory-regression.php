@@ -30,3 +30,5 @@ if ($failures) {
 }
 
 echo "photoblogs directory regression: ok\n";
+
+// ===== SNAPSMACK EOF =====

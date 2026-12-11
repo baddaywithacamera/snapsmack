@@ -141,3 +141,5 @@ class HdrDialog(QDialog):
         else:
             details = bytes(self.process.readAllStandardError()).decode("utf-8", "replace").strip()
             self._failed(details or f"Luminance HDR stopped with code {exit_code}.")
+
+# ===== SNAPSMACK EOF =====

@@ -41,3 +41,5 @@ def test_preferences_is_on_the_main_row_in_every_workspace_without_a_photo():
     finally:
         window.close()
         APP.processEvents()
+
+# ===== SNAPSMACK EOF =====

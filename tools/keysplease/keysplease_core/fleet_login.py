@@ -88,3 +88,5 @@ def rotate_fleet_login(
     except urllib.error.HTTPError as exc:
         body = exc.read().decode("utf-8", errors="replace")
         raise RuntimeError(f"Hub rejected rotation ({exc.code}): {body}") from exc
+
+# ===== SNAPSMACK EOF =====

@@ -91,3 +91,5 @@ function snapsmack_lightbox_after_tile_builders(array $scripts): array
     if ($moved !== [] && !in_array($moved[0], $kept, true)) $kept = array_merge($kept, $moved);
     return array_values($kept);
 }
+
+// ===== SNAPSMACK EOF =====

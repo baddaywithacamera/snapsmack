@@ -89,3 +89,5 @@ def test_short_diagonal_gradient_does_not_create_far_corner_wedge():
     assert mask.getpixel((0, 0)) == 0
     diagonal = [mask.getpixel((x, round(x * 299 / 399))) for x in range(400)]
     assert diagonal == sorted(diagonal)
+
+# ===== SNAPSMACK EOF =====

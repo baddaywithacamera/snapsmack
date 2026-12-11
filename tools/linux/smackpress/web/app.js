@@ -366,3 +366,5 @@ function wireEvents() {
 
 document.addEventListener("DOMContentLoaded", boot);
 /* ===== SNAPSMACK EOF ===== */
+
+// ===== SNAPSMACK EOF =====

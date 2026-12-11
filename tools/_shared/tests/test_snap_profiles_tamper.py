@@ -78,3 +78,5 @@ if __name__ == "__main__":
     finally:
         import shutil
         shutil.rmtree(_TMP, ignore_errors=True)
+
+# ===== SNAPSMACK EOF =====

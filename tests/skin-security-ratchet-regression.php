@@ -7,3 +7,5 @@ if($failed){fwrite(STDERR,json_encode($failed,JSON_PRETTY_PRINT|JSON_UNESCAPED_S
 $tmp=sys_get_temp_dir().'/snapsmack-strict-'.bin2hex(random_bytes(6));mkdir($tmp);
 try{file_put_contents($tmp.'/manifest.json','{"schema_version":1}');file_put_contents($tmp.'/layout.php',"<?php defined('SNAPSMACK_SKIN_RENDER') || exit; echo 'legacy';");if(snapsmack_skin_security_gate($tmp)===[])throw new RuntimeException('Schema-v1 skin escaped the strict gate.');}finally{foreach(glob($tmp.'/*')?:[] as $file)unlink($file);rmdir($tmp);}
 echo "Strict fleet skin security gate: PASS\n";
+
+// ===== SNAPSMACK EOF =====

@@ -39,3 +39,5 @@ unlink($fixtureRoot . '/trigrams/trigram-7-L.jpg');
 rmdir($fixtureRoot . '/trigrams');
 rmdir($fixtureRoot);
 echo "PASS: GRAM landing keeps post order, covers, count, frames, and carousels.\n";
+
+// ===== SNAPSMACK EOF =====

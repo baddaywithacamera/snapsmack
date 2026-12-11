@@ -13,3 +13,5 @@ foreach(['data-auto-advance="true"','data-auto-interval="5000"','data-row-height
 $photo=snapsmack_build_skin_view(['status'=>200,'kind'=>'photo','item'=>['img_title'=>'Photo','img_file'=>'/media/photo.jpg','img_description'=>snapsmack_trusted_html('<p>Description</p>')],'navigation'=>[]],$site);
 ob_start();$ok=snapsmack_render_strict_skin_template($dir,'layout.php',$photo);$html=(string)ob_get_clean();foreach(['snt-single','snt-frame-galleria','frame-mount','frame-border','frame-mat','frame-image','post-description'] as $hook)if(!$ok||!str_contains($html,$hook))throw new RuntimeException("SHOW N TELL photo route lost {$hook}.");
 echo "SHOW N TELL parity regression passed.\n";
+
+// ===== SNAPSMACK EOF =====

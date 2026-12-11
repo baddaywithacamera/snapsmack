@@ -78,3 +78,5 @@ foreach (['ss-masonry-item', 'data-w="3000"', 'data-h="2000"', 'id="justified-gr
 }
 
 echo "Public skin structure parity regression passed.\n";
+
+// ===== SNAPSMACK EOF =====

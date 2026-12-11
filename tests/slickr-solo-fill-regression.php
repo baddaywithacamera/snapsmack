@@ -18,3 +18,5 @@ ob_start();$ok=snapsmack_render_strict_skin_template($dir,'layout.php',$photo);$
 foreach(['sl-single-flow','sl-main-column','sl-photo-wrap','sl-description-block','sl-sidebar','sl-metadata-table'] as $hook)if(!$ok||!str_contains($html,$hook))throw new RuntimeException("SLICKR photo route lost its {$hook} presentation structure.");
 echo "PASS: slickr behavior is CMS-owned and its presentation contract is strict.
 ";
+
+// ===== SNAPSMACK EOF =====

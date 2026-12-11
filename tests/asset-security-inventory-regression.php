@@ -18,3 +18,5 @@ if(($dockAssets['styles'][0]??'')!=='/assets/css/ss-engine-social-dock.css?v=ass
 $boardAssets=snapsmack_merge_registered_assets(['scripts'=>[],'styles'=>[]],['styles'=>['asset:public:photochallenge-board-layouts','asset:public:photochallenge-board-embed']]);
 if(count($boardAssets['styles']??[])!==2||!str_contains($boardAssets['styles'][0]??'','photochallenge-board-layouts.css')||!str_contains($boardAssets['styles'][1]??'','photochallenge-board-embed.css'))throw new RuntimeException('The reusable Board component did not load its audited stylesheets.');
 echo "Complete JS/CSS security inventory regression passed.\n";
+
+// ===== SNAPSMACK EOF =====

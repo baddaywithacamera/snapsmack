@@ -145,3 +145,5 @@ foreach (["['au_palette'] ?? 'aurora'","['jt_palette'] ?? 'HARVEST'","['jt_mode'
 }
 
 echo "Specialized control authority regression passed.\n";
+
+// ===== SNAPSMACK EOF =====

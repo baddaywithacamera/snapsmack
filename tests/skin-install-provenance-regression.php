@@ -43,3 +43,5 @@ if ($failures) {
     exit(1);
 }
 echo "Skin install provenance regression checks passed.\n";
+
+// ===== SNAPSMACK EOF =====

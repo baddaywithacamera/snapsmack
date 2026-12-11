@@ -48,3 +48,5 @@ $dashboard = (string)file_get_contents(__DIR__ . '/../smack-admin.php');
 cc_expect(str_contains($dashboard, 'snapsmack_content_status_counts'), 'Dashboard bypasses the shared mode-aware counter');
 
 echo "PASS: content counts respect SMACKONEOUT and SMACKTALK post models.\n";
+
+// ===== SNAPSMACK EOF =====

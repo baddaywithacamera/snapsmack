@@ -808,3 +808,5 @@ function showHelp() {
 
 document.addEventListener("DOMContentLoaded", boot);
 /* ===== SNAPSMACK EOF ===== */
+
+// ===== SNAPSMACK EOF =====

@@ -61,3 +61,5 @@ def _checks():
 if __name__ == "__main__":
     count = _checks()
     print("OK — %d checks passed" % count)
+
+# ===== SNAPSMACK EOF =====

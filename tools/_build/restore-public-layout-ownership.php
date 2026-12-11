@@ -29,3 +29,5 @@ foreach ($skins as $skin) {
     file_put_contents($root . '/skins/' . $skin . '/layout.php', str_replace('{{BODY_CLASS}}', $skin . '-v2', $template) . "\n");
 }
 echo 'Restored layout ownership for ' . count($skins) . " public skins.\n";
+
+// ===== SNAPSMACK EOF =====

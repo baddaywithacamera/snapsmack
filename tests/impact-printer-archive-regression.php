@@ -84,3 +84,5 @@ $masonry = $render('masonry', 'cropped');
 foreach (['ss-scroll-wall archive-layout-masonry','class="ss-masonry-item"','/media/aspect.jpg'] as $needle) if (!str_contains($masonry,$needle)) throw new RuntimeException('IMPACT PRINTER masonry archive lost: '.$needle);
 
 echo "IMPACT PRINTER archive regression passed.\n";
+
+// ===== SNAPSMACK EOF =====

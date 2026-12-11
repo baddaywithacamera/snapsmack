@@ -33,3 +33,5 @@ foreach ($skins as $skin => [$cssFile, $soloHook, $gridHook]) {
 }
 
 echo "Print-skin image scaling regression passed.\n";
+
+// ===== SNAPSMACK EOF =====

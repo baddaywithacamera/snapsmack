@@ -192,3 +192,5 @@ if (!is_dir(dirname($destination)) && !mkdir(dirname($destination), 0775, true) 
 }
 file_put_contents($destination, $json);
 echo "Wrote {$destination} ({$ledger['skin_count']} skins)\n";
+
+// ===== SNAPSMACK EOF =====

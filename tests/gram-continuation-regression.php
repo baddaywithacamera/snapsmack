@@ -21,3 +21,5 @@ foreach ($checks as $relative => $needles) {
 }
 
 echo "GRAM walls keep requesting short continuation batches.\n";
+
+// ===== SNAPSMACK EOF =====

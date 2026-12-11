@@ -37,3 +37,4 @@ These items were deliberately deferred on October 8, 2026. They are not release 
 - Do not leave selectable catalogue entries that silently fall back in the browser.
 - Preserve licensing records and avoid third-party browser requests when adding faces.
 
+<!-- ===== SNAPSMACK EOF ===== -->

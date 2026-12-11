@@ -840,3 +840,5 @@ const HELP_TOPICS = [
 /* ── go ───────────────────────────────────────────────────────────────────*/
 document.addEventListener("DOMContentLoaded", () => { wireHeader(); boot(); });
 /* ===== SNAPSMACK EOF ===== */
+
+// ===== SNAPSMACK EOF =====

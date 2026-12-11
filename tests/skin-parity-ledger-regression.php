@@ -63,3 +63,5 @@ try {
     @unlink($first);
     @unlink($second);
 }
+
+// ===== SNAPSMACK EOF =====
