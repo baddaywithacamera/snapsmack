@@ -545,7 +545,7 @@ require_once __DIR__ . '/includes/header.php';
                     <span class="desktop-tools-platform">Platform: Windows</span>
                 </div>
                 <figure class="desktop-tools-shot">
-                    <button type="button" data-lightbox="<?php echo htmlspecialchars(ss_site_image_url('img/snap-hq-new.png')); ?>" data-lightbox-caption="SNAP HQ, mission control for the desktop suite" aria-label="Open a full-size screenshot of SNAP HQ"><img src="<?php echo htmlspecialchars(ss_site_image_url('img/snap-hq-new.png')); ?>" alt="SNAP HQ desktop suite launcher" width="1920" height="1000" loading="lazy"></button>
+                    <button type="button" data-lightbox="<?php echo htmlspecialchars(ss_site_image_url('img/snap-hq-0.7.60.png')); ?>" data-lightbox-caption="SNAP HQ, mission control for the desktop suite" aria-label="Open a full-size screenshot of SNAP HQ"><img src="<?php echo htmlspecialchars(ss_site_image_url('img/snap-hq-0.7.60.png')); ?>" alt="SNAP HQ 0.7.60, the local desktop headquarters, listing every SNAPSMACK desktop tool by group with its version." width="1322" height="764" loading="lazy"></button>
                     <figcaption>Mission control. Launches every tool in the suite and keeps your sites and keys in one place.</figcaption>
                 </figure>
             </div>
