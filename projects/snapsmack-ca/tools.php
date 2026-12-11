@@ -103,8 +103,8 @@ function ss_tool_card(?string $href, string $name, string $platform, string $sta
                     <p>The server side is built to use as little as possible, and the heavy work moves to your desktop or laptop: a ten-year-old machine still beats a shared host. The desktop tools are powerful, work offline in many cases, and are always free. No hidden tiers, no upsells.</p>
                     <p>Content management systems are old. Desktop applications are old. Using the second to drive the first is the one thing SNAPSMACK does that nobody else does. It just made sense. Put the work where the muscle is, not where the profit is.</p>
                 </div>
-                <a class="tools-hq-shot" href="<?php echo htmlspecialchars(ss_site_image_url('img/snap-hq-0.7.60.png')); ?>">
-                    <img src="<?php echo htmlspecialchars(ss_site_image_url('img/snap-hq-0.7.60.png')); ?>" alt="SNAP HQ 0.7.60, the local desktop headquarters, listing every SNAPSMACK desktop tool by group with its version." width="1322" height="764">
+                <a class="tools-hq-shot" href="<?php echo htmlspecialchars(ss_site_image_url('img/snap-hq-0.7.61.png')); ?>">
+                    <img src="<?php echo htmlspecialchars(ss_site_image_url('img/snap-hq-0.7.61.png')); ?>" alt="SNAP HQ 0.7.61, the local desktop headquarters, listing every SNAPSMACK desktop tool by group with its version." width="1322" height="764">
                 </a>
             </div>
         </div>
