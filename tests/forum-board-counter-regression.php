@@ -90,15 +90,17 @@ forum_counter_check(
 //    a separate deployable: its files belong on the host that serves
 //    snapsmack.ca/api/forum/, not on all 19 sites at a path nothing reads.
 $builder = (string)file_get_contents($root . '/tools/_build/build-release.php');
+// SS-1186 moved the skip list into one shared file: check what it does, and
+// separately that the builder still applies it (two checks, as before).
+require_once $root . '/tools/_build/release-file-filter.php';
 forum_counter_check(
-    (static function () use ($root, $builder): bool {
-        // SS-1186 moved the skip list into one shared file; check what it does.
-        require_once $root . '/tools/_build/release-file-filter.php';
-        return build_release_skip_reason('projects/forum/api/index.php') !== null
-            && str_contains($builder, 'build_release_skip_reason($file)');
-    })(),
-    'build-release.php no longer excludes projects/ from the release zip, so the forum server '
+    build_release_skip_reason('projects/forum/api/index.php') !== null,
+    'the release skip list no longer excludes projects/, so the forum server '
     . 'source would be copied onto every site in the fleet.'
+);
+forum_counter_check(
+    str_contains($builder, 'build_release_skip_reason($file)'),
+    'build-release.php no longer applies the release skip list to the files it zips.'
 );
 
 fwrite(STDOUT, "Forum board-counter regression passed.\n");
