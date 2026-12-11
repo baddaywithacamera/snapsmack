@@ -7,6 +7,15 @@ Missing or different = truncated/corrupted. Restore before saving.
 
 # SHOTS FIRED — Changelog
 
+## 0.1.3 — 2026-12-11
+
+### Fixed
+- Posts that have already gone live no longer show as scheduled. The list
+  asks each site for posts after the site's own clock, not the desktop's
+  (SS-1893).
+- Day headings keep TODAY, TOMORROW and "in N days", and now also say
+  SITE TIME. The Move dialog's time box says SITE TIME too.
+
 ## 0.1.0 — 2026-08-14
 
 ### Added
