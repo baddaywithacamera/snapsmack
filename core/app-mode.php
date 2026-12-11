@@ -69,7 +69,7 @@ if (!function_exists('snapsmack_require_app_mode')) {
         }
 
         http_response_code(409);
-        exit('This composer does not match the installed SnapSmack mode.');
+        exit('This composer does not match the installed SNAPSMACK mode.');
     }
 }
 

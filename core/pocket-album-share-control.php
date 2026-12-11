@@ -77,14 +77,14 @@ function snap_pocket_album_share_render(array $settings): void
     $key = snap_pocket_album_share_key();
     $nl  = "\n";
     echo '<div class="lens-input-wrapper">' . $nl
-       . '    <label>ALBUM SHARING <span class="field-tip" data-tip="Lets another SnapSmack'
+       . '    <label>ALBUM SHARING <span class="field-tip" data-tip="Lets another SNAPSMACK'
        . ' site show one of your albums inside a page of its own, with the POCKET ALBUM'
        . ' smackcode. Your own albums show on your own site either way.">&#9432;</span></label>' . $nl
        . '    <select name="settings[' . $key . ']">' . $nl
        . '        <option value="off"' . ($on ? '' : ' selected')
        . '>OFF &mdash; no other site may read this site&rsquo;s albums</option>' . $nl
        . '        <option value="on"' . ($on ? ' selected' : '')
-       . '>ON &mdash; other SnapSmack sites may read this site&rsquo;s albums</option>' . $nl
+       . '>ON &mdash; other SNAPSMACK sites may read this site&rsquo;s albums</option>' . $nl
        . '    </select>' . $nl
        . '    <p class="field-hint">Off by default. With it off, a request from another site'
        . ' gets a 404. This does not affect albums shown on this site.</p>' . $nl

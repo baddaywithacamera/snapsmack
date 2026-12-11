@@ -143,7 +143,7 @@ function sso_hub_fail(string $reason, ?array $spoke, bool $fedboard = false): vo
             <?php endif; ?>
             <div class="alert alert-error mt-20"><?php echo htmlspecialchars($reason); ?></div>
             <p style="color:var(--text-muted,#888); font-size:0.9rem; margin-top:15px;">
-                The spoke may be offline, or it may be running an older version of SnapSmack that doesn't
+                The spoke may be offline, or it may be running an older version of SNAPSMACK that doesn't
                 support SSO. You can still log in manually on that site, at its own login address
                 <?php if ($spoke): ?>
                     <?php /* SS-1677: each site has its own private login address,

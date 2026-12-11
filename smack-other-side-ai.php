@@ -37,7 +37,7 @@ function other_side_ai_draft_failure(string $reason, array $diagnostics): never
         $reason === 'draft_length' => 'Gemini returned an empty or oversized draft.',
         $status >= 400 => "Gemini request failed (HTTP {$status}).",
         $status === 200 => 'Gemini returned no draft text.',
-        default => 'SnapSmack could not get a response from Gemini. Check Settings → AI.',
+        default => 'SNAPSMACK could not get a response from Gemini. Check Settings → AI.',
     };
     // Do not include the provider's free-form message, request URL, or input.
     error_log('Other Side draft failed: ' . json_encode([

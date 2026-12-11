@@ -185,7 +185,7 @@ function snapsmack_send_recovery_email(
         : rtrim($site_url, '/') . '/' . SNAPSMACK_LOGIN_DEFAULT;
     $subject = "[{$site_name}] Your one-time recovery code";
     $body    = "Hi {$username},\n\n"
-             . "A one-time recovery code has been generated for your SnapSmack account at {$site_url}.\n\n"
+             . "A one-time recovery code has been generated for your SNAPSMACK account at {$site_url}.\n\n"
              . "Your recovery code is:\n\n"
              . "    {$code}\n\n"
              . "Go to {$login_url} and use the RECOVERY CODE tab to log in.\n"

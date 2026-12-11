@@ -75,7 +75,7 @@ $shortcodes = [
     [
         'syntax'  => '[btn href="" style="primary|secondary"]label[/btn]',
         'desc'    => 'Call-to-action button. <code>style</code> defaults to <code>primary</code>. Renders as a <code>&lt;span&gt;</code> if <code>href</code> is empty.',
-        'sample'  => '[btn href="https://snapsmack.ca" style="primary"]Download SnapSmack[/btn]',
+        'sample'  => '[btn href="https://snapsmack.ca" style="primary"]Download SNAPSMACK[/btn]',
     ],
 
     // --- LAYOUT ---
@@ -87,7 +87,7 @@ $shortcodes = [
     [
         'syntax'  => '[accent-grid cols="N"] [accent-card title=""]body[/accent-card] [/accent-grid]',
         'desc'    => 'N-column grid of cards with red left accent bar (2–4 cols). Good for "what this is not" style content.',
-        'sample'  => '[accent-grid cols="2"][accent-card title="Not a WordPress replacement"]Different problem, different tool. SnapSmack does one thing well.[/accent-card][accent-card title="Not a hosted service"]You run it. You own it. We just write the software.[/accent-card][/accent-grid]',
+        'sample'  => '[accent-grid cols="2"][accent-card title="Not a WordPress replacement"]Different problem, different tool. SNAPSMACK does one thing well.[/accent-card][accent-card title="Not a hosted service"]You run it. You own it. We just write the software.[/accent-card][/accent-grid]',
     ],
     [
         'syntax'  => '[feature-box title=""]item one|item two|item three[/feature-box]',
@@ -97,7 +97,7 @@ $shortcodes = [
     [
         'syntax'  => '[bio img="" name="" role=""]text[/bio]',
         'desc'    => 'Portrait photo + name + role + bio copy. <code>img</code> is optional — omit to show copy only.',
-        'sample'  => '[bio name="SEAN McCORMICK" role="Lead Developer"]Photographer, developer, dog owner. Building SnapSmack in the basement since 2024.[/bio]',
+        'sample'  => '[bio name="SEAN McCORMICK" role="Lead Developer"]Photographer, developer, dog owner. Building SNAPSMACK in the basement since 2024.[/bio]',
     ],
 ];
 

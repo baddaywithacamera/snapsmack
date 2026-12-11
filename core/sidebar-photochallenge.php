@@ -49,7 +49,7 @@ $_pc_active_class = static fn(string $page): string => $current_page === $page ?
 
 <div class="sidebar">
     <div class="sidebar-top">
-        <a href="smack-admin.php" class="sidebar-brand">SnapSmack</a>
+        <a href="smack-admin.php" class="sidebar-brand">SNAPSMACK</a>
 
         <nav class="sidebar-accordion">
             <div class="nav-section<?php echo $_pc_active === 'good-shit' ? ' open' : ''; ?>" data-section="good-shit">

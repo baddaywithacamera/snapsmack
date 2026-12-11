@@ -134,7 +134,7 @@ if ($verified) {
     $_SESSION['break_glass_fingerprint'] = $read['fingerprint'];
 }
 
-$site_name = break_glass_setting_get($pdo, 'site_name', 'SnapSmack');
+$site_name = break_glass_setting_get($pdo, 'site_name', 'SNAPSMACK');
 ?>
 <!doctype html>
 <html lang="en">

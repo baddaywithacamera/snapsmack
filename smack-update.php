@@ -378,7 +378,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $action === 'stage_extract_chunk') {
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="refresh" content="1;url=smack-update.php?action=stage_extract_chunk">
-<title>SnapSmack ― Extracting Update</title>
+<title>SNAPSMACK ― Extracting Update</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {

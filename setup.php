@@ -67,11 +67,11 @@ define('SETUP_RELEASE_PUBKEY', 'c72e35ffd5a6bcf7225f749b2a4320f21bde6f4c25302329
 define('SETUP_PHP_MINIMUM', '8.3.0');
 if (version_compare(PHP_VERSION, SETUP_PHP_MINIMUM, '<')) {
     http_response_code(500);
-    die('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>SnapSmack</title>'
+    die('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>SNAPSMACK</title>'
       . '<style>*{margin:0;padding:0;box-sizing:border-box}body{background:#0e0e0e;color:#d0d0d0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.6;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px}.wrap{width:100%;max-width:560px}h1{font-size:1.4rem;color:#a0ff90;letter-spacing:2px;text-transform:uppercase;margin-bottom:4px}h1 span{color:#555;font-weight:300}.sub{color:#555;font-size:.8rem;letter-spacing:1px;margin-bottom:32px}p{color:#999;margin-bottom:20px}strong{color:#d0d0d0}a{color:#a0ff90}</style>'
       . '</head><body><div class="wrap">'
       . '<h1>SNAPSMACK <span>SETUP</span></h1><p class="sub">Cannot install on this server</p>'
-      . '<p>SnapSmack needs <strong>PHP ' . SETUP_PHP_MINIMUM . '</strong> or newer. '
+      . '<p>SNAPSMACK needs <strong>PHP ' . SETUP_PHP_MINIMUM . '</strong> or newer. '
       . 'This server is running <strong>PHP ' . PHP_VERSION . '</strong>.</p>'
       . '<p>Nothing has been installed and nothing has been changed. Ask your host to '
       . 'move this site to a newer PHP version, then open this page again. Most hosts '
@@ -89,11 +89,11 @@ if (version_compare(PHP_VERSION, SETUP_PHP_MINIMUM, '<')) {
 if (is_dir($target_dir . '/core')
     && (file_exists($target_dir . '/core/parser.php') || file_exists($target_dir . '/core/db.php'))) {
     http_response_code(403);
-    die('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>SnapSmack</title>'
+    die('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>SNAPSMACK</title>'
       . '<style>*{margin:0;padding:0;box-sizing:border-box}body{background:#0e0e0e;color:#d0d0d0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.6;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px}.wrap{width:100%;max-width:560px}h1{font-size:1.4rem;color:#a0ff90;letter-spacing:2px;text-transform:uppercase;margin-bottom:4px}h1 span{color:#555;font-weight:300}.sub{color:#555;font-size:.8rem;letter-spacing:1px;margin-bottom:32px}p{color:#999;margin-bottom:20px}a{color:#a0ff90}.btn{display:inline-block;padding:10px 24px;background:#1a1a1a;color:#a0ff90;border:1px solid #333;font-size:.88rem;font-weight:600;text-transform:uppercase;letter-spacing:1px;cursor:pointer;border-radius:3px;text-decoration:none;margin-right:12px;margin-bottom:10px}.btn:hover{border-color:#a0ff90}</style>'
       . '</head><body><div class="wrap">'
       . '<h1>SNAPSMACK <span>SETUP</span></h1><p class="sub">Locked — already deployed</p>'
-      . '<p>SnapSmack is already installed on this server. The bootstrap deployer will not run on a live site.</p>'
+      . '<p>SNAPSMACK is already installed on this server. The bootstrap deployer will not run on a live site.</p>'
       . '<p>To recover a broken site, log in and use the <strong>Disaster</strong> page in the admin (Boring Ass Stuff &rarr; Disaster). You can safely delete setup.php and install.php.</p>'
       . '</div></body></html>');
 }
@@ -336,7 +336,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['deploy'])) {
     } elseif (!setup_has_sodium()) {
         // Checked here as well as in setup_verify, so a host that cannot
         // verify a package never downloads one in the first place.
-        $error = 'This server has no sodium PHP extension, so a downloaded release cannot have its Ed25519 signature verified — and SnapSmack will not install code it cannot prove came from us. Nothing has been downloaded. Ask your host to enable the sodium extension, or install by hand from snapsmack.ca/releases.';
+        $error = 'This server has no sodium PHP extension, so a downloaded release cannot have its Ed25519 signature verified — and SNAPSMACK will not install code it cannot prove came from us. Nothing has been downloaded. Ask your host to enable the sodium extension, or install by hand from snapsmack.ca/releases.';
     } else {
 
         // Step 1: Fetch release manifest
@@ -487,7 +487,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['deploy'])) {
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>SnapSmack Setup</title>
+    <title>SNAPSMACK Setup</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -602,7 +602,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['deploy'])) {
         <div class="error-box"><?php echo htmlspecialchars($error); ?></div>
     <?php endif; ?>
 
-    <h2>Deploy SnapSmack to this server</h2>
+    <h2>Deploy SNAPSMACK to this server</h2>
 
     <p>This script fetches the latest signed release from snapsmack.ca, verifies its checksum and signature, and installs it here. Once complete it hands off to the installer for database setup.</p>
 
@@ -629,7 +629,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['deploy'])) {
         </li>
     </ul>
 
-    <p class="method-note">SnapSmack needs PHP <?php echo htmlspecialchars(SETUP_PHP_MINIMUM); ?> or newer,
+    <p class="method-note">SNAPSMACK needs PHP <?php echo htmlspecialchars(SETUP_PHP_MINIMUM); ?> or newer,
         and this server is new enough. What we cannot check is whether your PHP has its latest
         <strong>security</strong> patches &mdash; those arrive as updates to the last number in the version,
         and your host controls them. Please confirm with your host that this server is on the
@@ -637,13 +637,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['deploy'])) {
         self-hosted site gets broken into.</p>
 
     <?php if (!$has_sodium): ?>
-        <div class="error-box">Sodium extension not found, so automatic installation is switched off. SnapSmack will not install a release whose signature it cannot check: the SHA-256 checksum arrives from the same place as the download, so on its own it proves nothing, and the Ed25519 signature is the part that proves where the package came from. Ask your host to enable the sodium PHP extension &mdash; or install by hand from snapsmack.ca/releases, below.</div>
+        <div class="error-box">Sodium extension not found, so automatic installation is switched off. SNAPSMACK will not install a release whose signature it cannot check: the SHA-256 checksum arrives from the same place as the download, so on its own it proves nothing, and the Ed25519 signature is the part that proves where the package came from. Ask your host to enable the sodium PHP extension &mdash; or install by hand from snapsmack.ca/releases, below.</div>
     <?php endif; ?>
 
     <?php if (($has_curl || $has_fopen) && $has_zip && $has_sodium): ?>
         <form method="post">
             <input type="hidden" name="deploy" value="1">
-            <button type="submit">Install SnapSmack</button>
+            <button type="submit">Install SNAPSMACK</button>
         </form>
         <p class="method-note">Downloads the latest signed release · verifies before extracting · self-deletes on success.</p>
     <?php else: ?>

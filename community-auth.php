@@ -294,11 +294,11 @@ if ($action === 'reset-confirm' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
 function community_send_verification_email(string $email, string $username, string $token, array $settings): void {
     $from      = $settings['community_email_from']      ?? $settings['site_email'] ?? '';
-    $from_name = $settings['community_email_from_name'] ?? ($settings['site_name'] ?? 'SnapSmack');
+    $from_name = $settings['community_email_from_name'] ?? ($settings['site_name'] ?? 'SNAPSMACK');
     $site_url  = rtrim($settings['site_url'] ?? '', '/');
     $link      = $site_url . '/community-auth.php?action=verify&token=' . urlencode($token);
 
-    $subject = "Verify your SnapSmack account";
+    $subject = "Verify your SNAPSMACK account";
     $body    = "Hi {$username},\r\n\r\n"
              . "Verify your email to activate your account:\r\n"
              . $link . "\r\n\r\n"
@@ -313,11 +313,11 @@ function community_send_verification_email(string $email, string $username, stri
 
 function community_send_reset_email(string $email, string $username, string $token, array $settings): void {
     $from      = $settings['community_email_from']      ?? $settings['site_email'] ?? '';
-    $from_name = $settings['community_email_from_name'] ?? ($settings['site_name'] ?? 'SnapSmack');
+    $from_name = $settings['community_email_from_name'] ?? ($settings['site_name'] ?? 'SNAPSMACK');
     $site_url  = rtrim($settings['site_url'] ?? '', '/');
     $link      = $site_url . '/community-auth.php?action=reset-confirm&token=' . urlencode($token);
 
-    $subject = "Reset your SnapSmack password";
+    $subject = "Reset your SNAPSMACK password";
     $body    = "Hi {$username},\r\n\r\n"
              . "Reset your password here:\r\n"
              . $link . "\r\n\r\n"
@@ -353,7 +353,7 @@ $reset_token_param = htmlspecialchars($_GET['token'] ?? '');
             'verify'        => 'Email Verification',
         ];
         echo htmlspecialchars($titles[$action] ?? 'Sign In');
-        echo ' | ' . htmlspecialchars($settings['site_name'] ?? 'SnapSmack');
+        echo ' | ' . htmlspecialchars($settings['site_name'] ?? 'SNAPSMACK');
         ?>
     </title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -505,7 +505,7 @@ $reset_token_param = htmlspecialchars($_GET['token'] ?? '');
 <div class="auth-wrap">
 
     <div class="auth-site-name">
-        <a href="/">&larr; <?php echo htmlspecialchars($settings['site_name'] ?? 'SnapSmack'); ?></a>
+        <a href="/">&larr; <?php echo htmlspecialchars($settings['site_name'] ?? 'SNAPSMACK'); ?></a>
     </div>
 
     <div class="auth-box">

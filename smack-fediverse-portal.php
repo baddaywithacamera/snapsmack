@@ -166,7 +166,7 @@ include 'core/sidebar.php';
             <a href="https://fediverse.info/people?topics=photography" target="_blank" rel="noopener nofollow">fediverse.info</a>
             runs a consent-first people directory &mdash; the cure for the empty-feed problem. You appear
             there <strong>only</strong> because your bio carries the <code>#fedi22</code> tag and you asked to be
-            listed; drop the tag and you're gone. Flip this ON and SnapSmack adds <code>#fedi22</code> plus
+            listed; drop the tag and you're gone. Flip this ON and SNAPSMACK adds <code>#fedi22</code> plus
             your topic tags to this blog's fediverse bio, refreshes it on the remotes, and submits your
             handle to the directory for you &mdash; they verify the tag straight off your profile. A switch
             you flip, never a default we flip.
@@ -196,7 +196,7 @@ include 'core/sidebar.php';
                 <a href="https://fediverse.info/people?topics=photography" target="_blank" rel="noopener nofollow">fediverse.info/people</a>.
                 If the auto-submit ever fails (it's their private endpoint &mdash; it can change), pasting your
                 handle into their <strong>ADD ME</strong> box does the same thing. Flip this OFF to delist:
-                SnapSmack pulls the tags, refreshes your profile, and sends the remove request too.
+                SNAPSMACK pulls the tags, refreshes your profile, and sends the remove request too.
             </p>
             <?php endif; ?>
         <?php endif; ?>
@@ -209,7 +209,7 @@ include 'core/sidebar.php';
             $relay_joined = ($sv_settings['photoblogs_relay_joined'] ?? '0') === '1';
             $relay_host   = parse_url(sv_relay_actor_url($sv_settings), PHP_URL_HOST) ?: 'photoblogs.fyi';
         ?>
-        <p class="dim mb-20">Join the SnapSmack network relay and this blog's LOCAL reader fills with public posts from every participating SnapSmack site — no following each one by hand. HOME remains the people this blog follows directly. No images are stored on the relay (photos load from the origin blog), and you keep federating directly regardless, so the relay is never a single point of failure.</p>
+        <p class="dim mb-20">Join the SNAPSMACK network relay and this blog's LOCAL reader fills with public posts from every participating SNAPSMACK site — no following each one by hand. HOME remains the people this blog follows directly. No images are stored on the relay (photos load from the origin blog), and you keep federating directly regardless, so the relay is never a single point of failure.</p>
         <?php if (!$sv_on): ?>
             <p class="dim">Enable Fediverse above first.</p>
         <?php elseif ($relay_joined): ?>

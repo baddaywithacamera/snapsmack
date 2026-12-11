@@ -16,7 +16,7 @@ $grid_nav_config = isset($grid_nav_config) && is_array($grid_nav_config)
     ? $grid_nav_config : [];
 $_gn_prefix = preg_replace('/[^a-z0-9_-]/i', '', $grid_nav_config['prefix'] ?? 'ss-grid');
 $_gn_observer = preg_replace('/[^a-z0-9_-]/i', '', $grid_nav_config['observer_class'] ?? ($_gn_prefix . '-profile'));
-$_gn_identity = (string)($grid_nav_config['identity'] ?? ($settings['photographer_name'] ?? ($settings['site_name'] ?? 'SnapSmack')));
+$_gn_identity = (string)($grid_nav_config['identity'] ?? ($settings['photographer_name'] ?? ($settings['site_name'] ?? 'SNAPSMACK')));
 $_gn_identity_url = (string)($grid_nav_config['identity_url'] ?? (defined('BASE_URL') ? BASE_URL : '/'));
 $_gn_links = is_array($grid_nav_config['links'] ?? null) ? $grid_nav_config['links'] : [];
 $_gn_always_visible = !empty($grid_nav_config['always_visible']);

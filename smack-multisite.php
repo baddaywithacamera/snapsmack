@@ -283,7 +283,7 @@ if (isset($_POST['register_spoke'])) {
         // Call the spoke's handshake endpoint
         $handshake_data = [
             'site_url' => BASE_URL,
-            'site_name' => $settings['site_name'] ?? 'SnapSmack Hub',
+            'site_name' => $settings['site_name'] ?? 'SNAPSMACK Hub',
             'token' => $spoke_token
         ];
 
@@ -1894,7 +1894,7 @@ include 'core/sidebar.php';
                 <div class="multisite-s03">
                     <h4>HUB MODE</h4>
                     <p class="multisite-s04">
-                        Manage and monitor multiple SnapSmack installations from a central dashboard.
+                        Manage and monitor multiple SNAPSMACK installations from a central dashboard.
                     </p>
                     <form method="POST" class="m-0">
                         <button type="submit" name="enable_hub" class="master-update-btn w-100">

@@ -933,7 +933,7 @@ class SnapSmackRecovery {
         }
 
         $this->streamProgress("Recovery Kit: {$manifest['site_name']} — exported {$manifest['export_date']}", 'info');
-        $this->streamProgress("SnapSmack version: {$manifest['snapsmack_version']}", 'info');
+        $this->streamProgress("SNAPSMACK version: {$manifest['snapsmack_version']}", 'info');
 
         // --- 0. PREFLIGHT, BEFORE ANYTHING IS OVERWRITTEN ---
         // SS-1428 + SS-1429. Until now the two lines above were the whole of
@@ -1299,12 +1299,12 @@ class SnapSmackRecovery {
         if ($here === '') {
             $here = $recorded;          // no constant: the record is all there is
         } elseif ($recorded !== '' && $recorded !== $here) {
-            $warnings[] = "This site runs SnapSmack {$here} but its settings still "
+            $warnings[] = "This site runs SNAPSMACK {$here} but its settings still "
                 . "record {$recorded}. The running code decides whether a kit's schema "
                 . 'can be read, so the check below uses ' . $here . '.';
         }
         if ($here === '') {
-            $refusals[] = 'This site does not report which SnapSmack version it '
+            $refusals[] = 'This site does not report which SNAPSMACK version it '
                 . 'runs, so the kit cannot be checked for schema compatibility. '
                 . 'Refusing rather than guessing.';
         }
@@ -1313,12 +1313,12 @@ class SnapSmackRecovery {
             $refusals[] = 'The version comparator is unavailable, so this kit cannot '
                 . 'be checked against this build. Refusing rather than guessing.';
         } elseif ($kitVersion === '') {
-            $refusals[] = 'The kit does not say which SnapSmack version produced it.';
+            $refusals[] = 'The kit does not say which SNAPSMACK version produced it.';
         } elseif ($here !== '' && snap_version_compare($kitVersion, $here, '>')) {
             // $here !== '' is kept only so this branch is skipped when the
             // refusal above has already fired; it is no longer the thing
             // deciding whether the check runs at all.
-            $refusals[] = "This kit was made by SnapSmack {$kitVersion} and this site runs "
+            $refusals[] = "This kit was made by SNAPSMACK {$kitVersion} and this site runs "
                 . "{$here}. A kit cannot be restored into an older build: it carries a "
                 . 'schema this one does not understand. Update this site first.';
         }
