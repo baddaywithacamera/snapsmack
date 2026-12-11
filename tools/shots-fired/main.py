@@ -26,7 +26,7 @@ shows "no scheduling API yet" while the rest of the fleet still loads.
 """
 
 
-BUILD_VERSION = "0.1.0"
+BUILD_VERSION = "0.1.3"
 
 # ---------------------------------------------------------------------------
 # Debug log — redirect stdout/stderr to a log file before any other import so
