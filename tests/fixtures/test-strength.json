@@ -3201,6 +3201,15 @@
         "predicates": 2,
         "thresholds": []
     },
+    "run-suite-expected-failures-regression.php": {
+        "assertions": 31,
+        "predicates": 8,
+        "thresholds": [
+            2,
+            2,
+            3
+        ]
+    },
     "sc-release-devtags-regression.php": {
         "assertions": 10,
         "predicates": 4,
