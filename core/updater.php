@@ -40,6 +40,7 @@ if (PHP_SAPI !== 'cli' && !empty($_SERVER['SCRIPT_FILENAME'])
 // Diagnostic logger — extraction-lifecycle troubleshooting trail (logs/updater.log).
 require_once __DIR__ . '/diaglog.php';
 require_once __DIR__ . '/version-series.php';
+require_once __DIR__ . '/updater-codename.php';
 
 // release-pubkey.php holds the Ed25519 public key for verifying release packages.
 // It is PUBLIC — safe to ship and commit; only the matching private key (held in
@@ -1802,21 +1803,7 @@ function updater_set_version(PDO $pdo, string $version_short, string $version_fu
                 "define('SNAPSMACK_VERSION_SHORT', '{$safe_short}');",
                 $content
             );
-            // Update codename if present, or add it after VERSION_SHORT
-            $codename_pattern = '/define\s*\(\s*([\'"])SNAPSMACK_VERSION_CODENAME\1\s*,\s*([\'"])(?:\\\\.|(?!\2).)*\2\s*\)\s*;/s';
-            if (preg_match($codename_pattern, $content)) {
-                $content = preg_replace(
-                    $codename_pattern,
-                    "define('SNAPSMACK_VERSION_CODENAME', '{$safe_codename}');",
-                    $content
-                );
-            } elseif ($safe_codename !== '') {
-                $content = preg_replace(
-                    "/(define\('SNAPSMACK_VERSION_SHORT',\s*'[^']*'\);)/",
-                    "$1\ndefine('SNAPSMACK_VERSION_CODENAME', '{$safe_codename}');",
-                    $content
-                );
-            }
+            $content = updater_set_codename_define($content, $safe_codename);
             file_put_contents($constants_file, $content);
         }
 
