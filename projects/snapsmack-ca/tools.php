@@ -19,7 +19,10 @@ $page_css = <<<'CSS'
 .why-desktop { padding: 48px 0 56px; }
 .why-desktop h2 { margin-bottom: 20px; }
 .why-desktop-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+.tools-hq-shot { display: block; align-self: start; border: 1px solid var(--border); }
+.tools-hq-shot img { display: block; width: 100%; height: auto; }
 .why-desktop-cols p { margin: 0; font-size: .98rem; line-height: 1.55; color: var(--dark-grey); }
+.why-desktop-cols p + p { margin-top: 1em; }
 @media (max-width: 850px) { .why-desktop-cols { grid-template-columns: 1fr; gap: 16px; } }
 .tool-group { scroll-margin-top: 80px; }
 .tool-group + .tool-group { border-top: 1px solid var(--border); }
@@ -34,8 +37,8 @@ $page_css = <<<'CSS'
 .tool-card-shot--none { display: grid; place-content: center; text-align: center; background: #1a1a1a; color: #666; font: 900 1.6rem/1.1 Arial Black, Arial, sans-serif; letter-spacing: -.02em; text-transform: uppercase; padding: 20px; }
 .tool-card-shot--none small { display: block; margin-top: 10px; color: #444; font: .62rem/1 "Courier New", monospace; letter-spacing: .1em; text-transform: uppercase; }
 .tool-card--plain { grid-template-rows: 1fr; }
-article.tool-card--plain h3::after { content: none; }
-article.tool-card--plain:hover { box-shadow: none; }
+article.tool-card h3::after { content: none; }
+article.tool-card:hover { box-shadow: none; }
 .tool-card-copy { padding: 20px 22px 24px; }
 .tool-card-copy .meta { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 8px; }
 .tool-card-copy .platform { color: var(--mid-grey); font: 700 .66rem/1.2 'Courier New', monospace; text-transform: uppercase; letter-spacing: .08em; }
@@ -92,9 +95,17 @@ function ss_tool_card(?string $href, string $name, string $platform, string $sta
             <p class="site-discovery-kicker">Why desktop</p>
             <h2>We said nothing here is new. This is the exception.</h2>
             <div class="why-desktop-cols">
-                <p>For twenty years developers have pretended a browser tab was all you needed to publish a website. It was tolerable in the early days of Web 2.0. It is not workable now. Hosting has consolidated, and you pay more every year for less: your host kills your processes before they finish, you never get the memory you need or the storage you want, and your large backup job never completes. Running a real archive on budget hosting under most current publishing systems is becoming impossible.</p>
-                <p>So SNAPSMACK does it the other way round. The server side is built to use as little as possible, and the heavy work moves to your desktop or laptop: a ten-year-old machine still beats a shared host. The desktop tools are powerful, work offline in many cases, and are always free. No hidden tiers, no upsells.</p>
-                <p>Content management systems are old. Desktop applications are old. Using the second to drive the first is the one thing SNAPSMACK does that nobody else does. It just made sense. Put the work where the muscle is, not where the profit is.</p>
+                <div>
+                    <p>For twenty years developers have pretended a browser tab was all you needed to publish a website. It was tolerable in the early days of Web 2.0. It is not workable now. Hosting has consolidated, and you pay more every year for less: your host kills your processes before they finish, you never get the memory you need or the storage you want, and your large backup job never completes. Running a real archive on budget hosting under most current publishing systems is becoming impossible.</p>
+                    <p>So SNAPSMACK does it the other way round.</p>
+                </div>
+                <div>
+                    <p>The server side is built to use as little as possible, and the heavy work moves to your desktop or laptop: a ten-year-old machine still beats a shared host. The desktop tools are powerful, work offline in many cases, and are always free. No hidden tiers, no upsells.</p>
+                    <p>Content management systems are old. Desktop applications are old. Using the second to drive the first is the one thing SNAPSMACK does that nobody else does. It just made sense. Put the work where the muscle is, not where the profit is.</p>
+                </div>
+                <a class="tools-hq-shot" href="<?php echo htmlspecialchars(ss_site_image_url('img/snap-hq-0.7.60.png')); ?>">
+                    <img src="<?php echo htmlspecialchars(ss_site_image_url('img/snap-hq-0.7.60.png')); ?>" alt="SNAP HQ 0.7.60, the local desktop headquarters, listing every SNAPSMACK desktop tool by group with its version." width="1322" height="764">
+                </a>
             </div>
         </div>
     </section>
@@ -109,7 +120,7 @@ function ss_tool_card(?string $href, string $name, string $platform, string $sta
             <div class="tool-cards">
                 <?php echo ss_tool_card('tool-snap-slapper.php', 'SNAP SLAPPER', 'Windows', 'Private alpha', 'A private photo library and a real non-destructive editor. Normal mode for most photographs, Advanced mode when one needs the whole bench. LEWKS you can see, change, and keep. Generative Fill and Expand put every AI edit on the record in the export.', 'snapslapper-editor-norm.png', 'SNAP SLAPPER editor in Normal mode'); ?>
                 <?php echo ss_tool_card('tool-cold-snap.php', 'COLD SNAP', 'Windows', 'Private alpha', 'Write posts and build BIGGIE photo essays with no connection, from a local cold-storage copy of your site. Sync when the internet comes back.', 'coldsnap-biggie.png', 'COLD SNAP 0.7.78: composing a photo post offline, with seven car-dashboard photos laid out in the visual editor.', 1032); ?>
-                <?php echo ss_tool_card(null, 'OH SNAP', 'Windows', 'Private alpha', 'Design a skin visually and apply it to a site.', null); ?>
+                <?php echo ss_tool_card(null, 'OH SNAP', 'Windows', 'Private alpha', 'Design a skin visually and apply it to a site.', 'oh-snap.png', 'OH SNAP 0.3.5, the SNAPSMACK skin designer: start a new offline skin or connect to a site, with saved site profiles below.', 1032); ?>
             </div>
         </div>
     </section>
