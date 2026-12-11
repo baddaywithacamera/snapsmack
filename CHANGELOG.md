@@ -11,6 +11,7 @@
 # SnapSmack Changelog
 ## Unreleased
 
+- A comment avatar address is now only shown when it is a normal web address or a picture on the site itself; anything else shows the commenter's initial instead. (SS-1106)
 - Admin and public pages no longer force the browser to re-download some scripts on every page load; they are cached until the next update. (SS-1714)
 - A self-update now leaves exactly one version codename line in core/constants.php, removing any duplicate that PHP 9 would refuse. (SS-1127)
 - A photograph with no stored width and height now takes its layout's intended fallback shape instead of rendering as a square. (SS-1117)

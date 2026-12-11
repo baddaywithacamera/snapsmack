@@ -49,6 +49,7 @@ if (empty($img['id'])) {
 
 require_once __DIR__ . '/community-session.php';
 require_once __DIR__ . '/secret-store.php'; // SECAUDIT 047
+require_once __DIR__ . '/skin-render-helpers.php'; // snap_escape_url() for avatar URLs (SS-1106)
 
 // --- GUARD: Bail silently if community migration hasn't been run yet ---
 if (!snap_community_ready()) return;
@@ -297,8 +298,14 @@ if (empty($GLOBALS['snapsmack_engine_css_emitted']['assets/css/ss-community.css'
             ?>
             <div class="ss-comment" data-comment-id="<?php echo (int)$c['id']; ?>">
                 <div class="ss-comment-meta">
-                    <?php if (!$is_guest && $c['avatar_url']): ?>
-                    <img src="<?php echo htmlspecialchars($c['avatar_url']); ?>"
+                    <?php
+                    // SS-1106: an avatar URL can come from a remote (fediverse) account.
+                    // Only http(s) or a same-site path is printed; anything else shows
+                    // the initial instead.
+                    $avatar_src = (!$is_guest && !empty($c['avatar_url'])) ? snap_escape_url($c['avatar_url']) : '';
+                    ?>
+                    <?php if ($avatar_src !== ''): ?>
+                    <img src="<?php echo $avatar_src; ?>"
                          alt="" class="ss-avatar" width="28" height="28" loading="lazy">
                     <?php else: ?>
                     <span class="ss-avatar-placeholder" aria-hidden="true"><?php echo $initial; ?></span>
@@ -337,8 +344,9 @@ if (empty($GLOBALS['snapsmack_engine_css_emitted']['assets/css/ss-community.css'
         <!-- Logged-in account form — shown in all modes when user is authenticated -->
         <form class="ss-comment-form" data-post-id="<?php echo $post_id; ?>">
             <div class="ss-comment-input-row">
-                <?php if ($community_user['avatar_url']): ?>
-                <img src="<?php echo htmlspecialchars($community_user['avatar_url']); ?>"
+                <?php $own_avatar_src = !empty($community_user['avatar_url']) ? snap_escape_url($community_user['avatar_url']) : ''; // SS-1106 ?>
+                <?php if ($own_avatar_src !== ''): ?>
+                <img src="<?php echo $own_avatar_src; ?>"
                      alt="" class="ss-avatar" width="28" height="28">
                 <?php else: ?>
                 <span class="ss-avatar-placeholder" aria-hidden="true">
