@@ -40,7 +40,7 @@ import restore_engine
 import secret_vault
 from _version import BUILD_VERSION
 from suyb_qt_common import (
-    STYLE, FitScrollArea, Relay, card as _card, engine_asker, label as _label,
+    AMBER, STYLE, FitScrollArea, Relay, card as _card, engine_asker, label as _label,
     run_in_thread, set_status,
 )
 from suyb_qt_audit import AuditPage
@@ -803,7 +803,8 @@ class SuybWindow(QMainWindow):
     def _render_cloud_status(self, message, warning):
         text = escape(message)
         if warning or message == "Cloud · None configured":
-            text = f'<a href="cloud-settings">{text}</a>'
+            # Qt rich text uses its own link colour instead of the status label's.
+            text = f'<a href="cloud-settings"><font color="{AMBER}">{text}</font></a>'
         set_status(self.cloud_connection, text, "warn" if warning or "None configured" in message else "good")
 
     def _confirm_cloud_preflight(self, names):
