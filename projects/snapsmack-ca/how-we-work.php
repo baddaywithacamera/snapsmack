@@ -13,7 +13,7 @@ $page_css = <<<'CSS'
 .how-we-work-copy p + p { margin-top: 1em; }
 .how-we-work-copy figure { margin: 1.5em 0; }
 .how-we-work-copy figure img { display: block; width: 100%; height: auto; }
-.how-we-work-copy figcaption { margin-top: .5em; }
+.how-we-work-copy figcaption { margin-top: .5em; font-size: .85em; font-style: italic; }
 CSS;
 
 require_once __DIR__ . '/includes/header.php';
