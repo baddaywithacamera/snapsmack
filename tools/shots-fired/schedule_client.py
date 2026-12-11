@@ -178,7 +178,8 @@ def _mode_message(resp) -> str:
 def list_scheduled(site, lookahead_days: int = 60) -> ListResult:
     """GET the site's future-dated posts. `site` is a fleet.Site.
 
-    Calls  GET {site}/smack-schedule.php?action=list&from=<now>&to=<now+N days>
+    Calls GET {site}/smack-schedule.php?action=list with the look-ahead limit.
+    The server supplies the lower bound on its publication clock.
     and expects  {"ok": true, "posts": [ {snap_id, img_title, img_date, ...}, ... ]}
     A site with no api_key never hits the network — it returns UNAUTHORIZED so the
     UI can prompt for a key. A 404 returns NOT_DEPLOYED (route not on this spoke)."""
@@ -187,9 +188,10 @@ def list_scheduled(site, lookahead_days: int = 60) -> ListResult:
                           message="no API key for this site")
 
     now = datetime.datetime.now()
+    # Match the public feed: the endpoint defaults to its own NOW() when
+    # no lower bound is sent. A desktop wall clock can include live posts.
     params = {
         "action": "list",
-        "from":   fmt_dt(now),
         "to":     fmt_dt(now + datetime.timedelta(days=max(1, lookahead_days))),
     }
     try:
