@@ -1388,7 +1388,7 @@ HTML
 
 $help_topics['ai-assistant'] = [
     'section'  => 'Settings',
-    'title'    => 'AI Assistant & the 30-Day Grace',
+    'title'    => 'AI Assistant',
     'icon'     => '&#x2728;',
     'role'     => 'admin',
     'content'  => <<<'HTML'
@@ -1436,27 +1436,9 @@ option and fills every selected missing field for each photo in a single AI call
 <p>Miss any one and the enrichment buttons don't render at all, and the endpoint reports
 "No AI provider configured." Set all three and reload — the buttons appear on their own.</p>
 
-<h4>The 30-Day Grace</h4>
-<p>Once enabled, AI runs for <strong>30 days</strong> and then <strong>switches itself off</strong>
-until renewed. This is a deliberate blast-radius cap: an uncapped key can run up a real bill, and
-across a fleet of sites that can compound fast. The clock means AI can never quietly bill forever —
-you have to actively renew, so you notice.</p>
-<p>Settings &rarr; AI shows the live status: <em>"AI active — renews in N days"</em>, or, once
-lapsed, a notice explaining it switched off and how to turn it back on.</p>
-
-<h4>Renewing</h4>
-<p>Two ways, either end:</p>
-<ul>
-<li><strong>On the site</strong> — click <strong>RENEW (30 DAYS)</strong> in Settings &rarr; AI. That extends the window another 30 days from now.</li>
-<li><strong>From a network hub</strong> — pushing the AI group in <strong>Fleet Settings Push</strong> gives every spoke its own fresh 30-day window.</li>
-</ul>
-<p>When AI has lapsed, any AI feature you invoke tells you plainly what happened and points you to
-renew — it won't fail silently.</p>
-
 <h4>Spoke Sovereignty</h4>
 <p>If your site is a spoke joined to someone else's hub, you always keep local control: you can turn
-AI off on your own site at any time regardless of the hub, and the 30-day cap still applies so a
-hub can't leave AI running on your account indefinitely.</p>
+AI off on your own site at any time regardless of the hub.</p>
 HTML
 ];
 
