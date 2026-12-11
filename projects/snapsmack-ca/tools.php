@@ -94,7 +94,7 @@ function ss_tool_card(?string $href, string $name, string $platform, string $sta
             <div class="why-desktop-cols">
                 <p>For twenty years developers have pretended a browser tab was all you needed to publish a website. It was tolerable in the early days of Web 2.0. It is not workable now. Hosting has consolidated, and you pay more every year for less: your host kills your processes before they finish, you never get the memory you need or the storage you want, and your large backup job never completes. Running a real archive on budget hosting under most current publishing systems is becoming impossible.</p>
                 <p>So SNAPSMACK does it the other way round. The server side is built to use as little as possible, and the heavy work moves to your desktop or laptop: a ten-year-old machine still beats a shared host. The desktop tools are powerful, work offline in many cases, and are always free. No hidden tiers, no upsells.</p>
-                <p>Content management systems are old. Desktop applications are old. Using the second to drive the first is the one thing SNAPSMACK does that nobody else does. It just made sense.</p>
+                <p>Content management systems are old. Desktop applications are old. Using the second to drive the first is the one thing SNAPSMACK does that nobody else does. It just made sense. Put the work where the muscle is, not where the profit is.</p>
             </div>
         </div>
     </section>
