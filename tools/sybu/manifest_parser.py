@@ -73,6 +73,8 @@ class ManifestEntry:
     caption:     str = ''       # AI/manual caption → posted as the post description (kept separate from title)
     alt:         str = ''       # accessibility ALT text → posted to img_alt (screen-reader description, distinct from caption)
     color_mode:  str = ''       # 'color' | 'bw' | '' — search/filter classification → img_color_mode (NOT a render change)
+    publish_at:  str = ''       # SITE time (UTC) 'YYYY-MM-DD HH:MM:SS'; '' = post now (schedule_plan)
+    publish_manual: bool = False  # True when this row's time was set by hand, not by the batch schedule
 
 
 @dataclass

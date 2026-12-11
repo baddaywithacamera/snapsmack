@@ -41,6 +41,8 @@ import sys
 import threading
 import time
 from dataclasses import asdict
+
+import schedule_plan
 from typing import Dict, List, Optional
 
 # The tool's own modules live one directory up (tools/sybu). app.py puts that on
@@ -242,6 +244,8 @@ class Engine:
             'caption': e.caption,
             'alt': getattr(e, 'alt', ''),
             'color_mode': getattr(e, 'color_mode', ''),
+            'publish_at': getattr(e, 'publish_at', ''),
+            'publish_manual': bool(getattr(e, 'publish_manual', False)),
             'selected': rs['selected'],
             'status': rs['status'],
             'message': rs['message'],
@@ -481,7 +485,33 @@ class Engine:
                 setattr(e, k, value)
         if 'orientation' in patch:
             e.orientation = _orient_to_api(patch['orientation'])
+        if 'publish_at' in patch:
+            value = (patch['publish_at'] or '').strip()
+            if not schedule_plan.valid_slot(value):
+                raise RuntimeError(f"Publish time must be YYYY-MM-DD HH:MM:SS (site time), not {value!r}.")
+            e.publish_at = value
+            e.publish_manual = bool(patch.get('publish_manual', False)) and value != ''
         return self._serialize_entry(index)
+
+    def apply_schedule(self, start, gap_seconds: int) -> list:
+        """start=None: everything posts now (manual times cleared too). Otherwise give
+        each selected row its slot; hand-set rows keep their time."""
+        if start is None:
+            for e in self.entries:
+                e.publish_at, e.publish_manual = '', False
+            return ['' for _ in self.entries]
+        rows = [(rs['selected'], getattr(e, 'publish_at', '') if getattr(e, 'publish_manual', False) else '')
+                for e, rs in zip(self.entries, self.rowstate)]
+        times = schedule_plan.plan(rows, start, gap_seconds)
+        for e, t in zip(self.entries, times):
+            e.publish_at = t
+            if not t:
+                e.publish_manual = False
+        return times
+
+    def clear_manual_times(self) -> None:
+        for e in self.entries:
+            e.publish_manual = False
 
     def set_selected(self, index: int, on: bool) -> None:
         if 0 <= index < len(self.rowstate):

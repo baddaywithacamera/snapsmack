@@ -485,6 +485,11 @@ class SnapSmackClient:
                 'img_ai_colors':        entry.colors, # space-separated hex codes from Gemini
                 'want_ids':             '1',          # success:<post_id>:<image_id>
             }
+            # Scheduled post: the site stores img_date and keeps the photo hidden
+            # (and unfederated) until then. No value = the site's now.
+            _publish_at = (getattr(entry, 'publish_at', '') or '').strip()
+            if _publish_at:
+                form_data['img_date'] = _publish_at
             if cat_id is not None:
                 form_data['cat_ids[]'] = str(cat_id)
             if album_id is not None:
@@ -722,7 +727,9 @@ def post_gram(conn: 'GramConnection', entry: ManifestEntry, image_folder: str,
         payload = {
             'title':          entry.title or '',
             'body':           _caption,
-            'post_date':      None,
+            # Scheduled gram: written to the post's created_at, which the feed and
+            # the fediverse sweep both wait for. None = the site's now.
+            'post_date':      (getattr(entry, 'publish_at', '') or '').strip() or None,
             'status':         'published',
             'post_type':      'single',
             'panorama_rows':  1,
