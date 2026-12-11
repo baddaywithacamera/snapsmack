@@ -1,0 +1,26 @@
+{
+    "about": "Read by tools/run-suite.php only, never by the release gate. Every listed test still runs. It is reported EXPECTED only while its condition holds and review_by has not passed; then it is red again. An entry whose test passes is STALE and makes the run red until it is deleted. Approved PM 16271.",
+    "entries": [
+        {
+            "test": "tests/agreed-rules-gate.php",
+            "reason": "the source still declares the last published version; the gate refuses it until the next build number is opened",
+            "ticket": "PM 16269 item 1",
+            "condition": "declared-version-is-tagged",
+            "review_by": "2027-01-08"
+        },
+        {
+            "test": "tests/git-hook-behaviour-regression.php",
+            "reason": "the hooks call python3, which on this Windows PC is the Microsoft Store stub; the test passes with a real python3 first on PATH",
+            "ticket": "SS-1863",
+            "condition": "python3-is-not-a-real-interpreter",
+            "review_by": "2027-01-08"
+        },
+        {
+            "test": "tests/skin-packager-refuses-off-series-regression.php",
+            "reason": "one check fails only from a git worktree outside the main checkout: the no-git default build folder differs from the git one",
+            "ticket": "SS-1897",
+            "condition": "worktree-outside-main-checkout",
+            "review_by": "2027-01-08"
+        }
+    ]
+}
