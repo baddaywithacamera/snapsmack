@@ -20,7 +20,7 @@ from typing import Dict, List, Optional
 
 import config as cfg_module
 
-BUILD_VERSION = "0.1.2"  # keep in step with main.py's shell version
+BUILD_VERSION = "0.1.3"  # keep in step with main.py's shell version
 
 # The engine + transport + fleet are guarded so a missing optional dep (requests,
 # a shared module) can never stop the shell from launching — it just reports why.

@@ -11,6 +11,10 @@ red / amber / grey / green — so a silently-dead cron is caught before it bites
 Versioning follows the SnapSmack desktop-family `0.7.x` convention;
 `bump_version.py` adds one patch for subsequent builds.
 
+## 0.7.14 — 2026-12-11
+
+Rebuilt from current dev source with no behaviour change, so SNAP HQ can name the installed build by its commit (SS-1891). The previous build was installed without a record.
+
 ## 0.7.13 — 2026-11-10
 
 0.7.13 was tagged "unbuilt" on 2026-09-14 (icon via iconphoto) and never built;
