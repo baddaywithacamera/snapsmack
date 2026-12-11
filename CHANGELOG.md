@@ -11,6 +11,8 @@
 # SnapSmack Changelog
 ## Unreleased
 
+- Long-form and Static Pages now load the Media Library picker with the release version in its address, so a browser picks up the new picker after an update. (SS-1731)
+
 ## 0.7.1038D - opened
 
 - Maintenance > Rebuild thumbnails now repairs missing square thumbnails for rotated long-form covers after the final batch. (SS-1880)

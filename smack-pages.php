@@ -413,7 +413,7 @@ include 'core/sidebar.php';
     </div>
 </div>
 
-<script src="assets/js/smack-asset-picker.js"></script>
+<script src="assets/js/smack-asset-picker.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <script src="assets/js/shortcode-toolbar.js"></script>
 <script src="assets/js/smack-longform-image-blocks.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <script src="assets/js/ss-engine-page-import.js"></script>
