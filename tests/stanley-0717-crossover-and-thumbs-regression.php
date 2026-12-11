@@ -19,13 +19,17 @@ $ok = static function (bool $cond, string $msg) use (&$fail): void {
 };
 
 $manifest = json_decode((string)file_get_contents($root . '/skins/stanley/manifest.json'), true);
-$ok(($manifest['version'] ?? '') === '0.7.17', 'manifest version is 0.7.17');
+// 0.7.18 (93170f2d3, b0e795985) deliberately made the crossover stronger, so
+// what this test protects is the 0.7.17 doubling as a FLOOR, not exact values.
+$ok(version_compare((string)($manifest['version'] ?? '0'), '0.7.17', '>='), 'manifest version is 0.7.17 or later');
 
 $layout = (string)file_get_contents($root . '/skins/stanley/layout.php');
 $ok(str_contains($layout, 'data-crossover-hint="Enter password to activate portal"'),
     'layout.php sets Enter password to activate portal hint attribute');
-$ok(str_contains($layout, 'data-crossover-tear-ms="240"') && str_contains($layout, 'data-crossover-snap-ms="600"'),
-    'layout.php sets doubled tear (240ms) and snap (600ms) durations');
+$tearMs = preg_match('/data-crossover-tear-ms="(\d+)"/', $layout, $tm) ? (int)$tm[1] : 0;
+$snapMs = preg_match('/data-crossover-snap-ms="(\d+)"/', $layout, $sm) ? (int)$sm[1] : 0;
+$ok($tearMs >= 240 && $snapMs >= 600,
+    "layout.php keeps tear >= 240ms and snap >= 600ms (the 0.7.17 doubling); now {$tearMs}/{$snapMs}");
 $ok(!str_contains($layout, '>Posted <?php') && !str_contains($layout, '>Updated <?php')
     && str_contains($layout, "!== (\$post['published_date_label']"),
     'layout.php keeps bare reference dates and avoids duplicating equal dates');
@@ -34,10 +38,10 @@ $style = (string)file_get_contents($root . '/skins/stanley/style.css');
 $ok(str_contains($style, 'body.stanley .ss-crossover-input') && str_contains($style, 'text-align: center;')
     && str_contains($style, 'body.stanley .ss-crossover-hint'),
     'style.css centers crossover input and styles hint on classic side');
-$ok(str_contains($style, 'contrast(1.52) saturate(.16)')
-    && str_contains($style, 'translateX(-20px)')
-    && str_contains($style, 'translateX(12px)'),
-    'style.css doubles manual tear/snap intensities scoped to body.stanley');
+preg_match_all('/contrast\(([0-9.]+)\)/', $style, $contrasts);
+$strongest = $contrasts[1] ? max(array_map('floatval', $contrasts[1])) : 0.0;
+$ok(str_contains($style, 'body.stanley') && $strongest >= 1.52,
+    "style.css keeps the manual tear at least as strong as the 0.7.17 doubling (contrast >= 1.52); strongest now {$strongest}");
 
 $other = (string)file_get_contents($root . '/skins/stanley/other-side.css');
 $ok(str_contains($other, 'body.stanley.stanley-other-side-active .stanley-post-summary .summary-thumb img')

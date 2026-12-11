@@ -153,6 +153,7 @@ $OPEN_BY_OMISSION = [
     'backup/config#GET'          => 'reads. Exposes cloud provider and folder id.',
     'backup/export#GET'          => 'reads A FULL SQL DUMP, held only by the owner consent flag. SUYB calls it with the scoped key -- do NOT gate naively.',
     'blogroll/list#GET'          => 'reads. Hub->spoke; gateable.',
+    'login-address#GET'          => 'reads the site\'s PRIVATE login address, on purpose, for any valid full, backup or tool key, so SUYB and HQ can find the login page (SS-1875, bbaccf4d4). Named by PM 16271, not judged safe: narrowing it to hub + SUYB keys is a limit and goes to Sean, with Muse\'s security read against SECAUDIT 071.',
 ];
 
 echo "\nNo endpoint joins the un-gated set without being named\n";
