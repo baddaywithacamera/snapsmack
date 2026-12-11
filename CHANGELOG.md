@@ -11,6 +11,8 @@
 # SnapSmack Changelog
 ## Unreleased
 
+- AI is a one-time setting again. Once you accept the cost and add a provider and key, AI stays on until you turn it off. The 30-day automatic switch-off and the RENEW button are gone. Sites where AI had switched itself off work again after this update, with nothing to renew.
+
 ## 0.7.1038D - opened
 
 - Maintenance > Rebuild thumbnails now repairs missing square thumbnails for rotated long-form covers after the final batch. (SS-1880)

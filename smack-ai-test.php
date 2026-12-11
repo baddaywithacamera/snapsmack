@@ -37,8 +37,6 @@ if (!snap_ai_active($has_form_credentials)) {
     $error = 'No provider or API key configured. Save your settings first.';
     if (!snap_ai_cost_accepted()) {
         $error = 'AI is disabled until you accept responsibility for AI provider costs in Settings → AI.';
-    } elseif ($has_form_credentials || snap_ai_configured()) {
-        $error = snap_ai_expired_message();
     }
     echo json_encode(['ok' => false, 'error' => $error]);
     exit;

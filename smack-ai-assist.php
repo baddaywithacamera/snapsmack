@@ -36,9 +36,7 @@ if (!snap_ai_active()) {
     echo json_encode([
         'ok'      => false,
         'status'  => snap_ai_status(),
-        'error'   => snap_ai_status() === 'expired'
-            ? snap_ai_expired_message()
-            : 'No AI provider configured. Set a provider, add its API key, and accept the cost in Settings → AI.',
+        'error'   => 'No AI provider configured. Set a provider, add its API key, and accept the cost in Settings → AI.',
     ]);
     exit;
 }
