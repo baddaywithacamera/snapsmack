@@ -13,6 +13,8 @@
 
 - A self-update now leaves exactly one version codename line in core/constants.php, removing any duplicate that PHP 9 would refuse. (SS-1127)
 - A photograph with no stored width and height now takes its layout's intended fallback shape instead of rendering as a square. (SS-1117)
+- The legacy archive page now uses each photo's recorded thumbnail, falls back to a thumbnail actually on disk and then to the photo itself, so a missing thumbnail no longer shows an empty square. (SS-1374)
+- SMACKBACK's integrity scan no longer walks folders it never checks, such as uploads. (SS-1377)
 - AI is a one-time setting again. Once you accept the cost and add a provider and key, AI stays on until you turn it off. The 30-day automatic switch-off and the RENEW button are gone. Sites where AI had switched itself off work again after this update, with nothing to renew.
 - Long-form and Static Pages now load the Media Library picker with the release version in its address, so a browser picks up the new picker after an update. (SS-1731)
 

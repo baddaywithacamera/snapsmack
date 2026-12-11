@@ -44,3 +44,5 @@ foreach ($checks as $label => $ok) {
     if (!$ok) $failed++;
 }
 exit($failed ? 1 : 0);
+
+// ===== SNAPSMACK EOF =====

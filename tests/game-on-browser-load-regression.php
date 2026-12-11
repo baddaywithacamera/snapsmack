@@ -14,3 +14,5 @@ if (!str_contains($engine, 'if (shown && !board.initialized)')
 }
 echo "PASS: game-on behavior is CMS-owned and its presentation contract is strict.
 ";
+
+// ===== SNAPSMACK EOF =====

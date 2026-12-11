@@ -255,3 +255,5 @@ def test_slider_before_first_render_keeps_committed_raw_adjustments():
     assert "elif self.raw_baseline:" in run, (
         "the developed-master delta path must stay; gating it on a canvas "
         "frame breaks the ordinary interactive RAW preview")
+
+# ===== SNAPSMACK EOF =====

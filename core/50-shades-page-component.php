@@ -110,3 +110,4 @@ echo snap_render_html(snap_render_component('archive-filters', [
 </main></div>
 <?php echo snap_render_html($view['before_assets'] ?? ''); ?><?php echo snap_render_html(snap_render_component('registered-assets', ['assets' => $view['site']['registered_assets'] ?? []])); ?><?php echo snap_render_html($view['site']['owner_custom_code'] ?? ''); ?>
 </body></html>
+<?php // ===== SNAPSMACK EOF =====

@@ -83,3 +83,4 @@ def build_command(executable, inputs, hdr_path, tiff_path, *, align="AIS",
     argv.extend(os.path.abspath(path) for path in inputs)
     return argv
 
+# ===== SNAPSMACK EOF =====

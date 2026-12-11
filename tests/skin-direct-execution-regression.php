@@ -56,3 +56,5 @@ if ($failures) {
     exit(1);
 }
 echo "Skin direct-execution regression passed ({$checked} guarded files).\n";
+
+// ===== SNAPSMACK EOF =====

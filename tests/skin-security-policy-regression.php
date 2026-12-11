@@ -118,3 +118,5 @@ PHP);
     foreach (glob($tmp . '/*') ?: [] as $file) unlink($file);
     rmdir($tmp);
 }
+
+// ===== SNAPSMACK EOF =====

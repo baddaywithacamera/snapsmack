@@ -10,3 +10,5 @@ foreach (['$all_posts', 'EXISTING LONGFORM POSTS LIST', '<h3>LONGFORM POSTS</h3>
 }
 
 echo "longform editor post-list regression: ok\n";
+
+// ===== SNAPSMACK EOF =====

@@ -612,3 +612,5 @@ function modalPrompt(title, text, initial) {
 
 document.addEventListener("DOMContentLoaded", boot);
 /* ===== SNAPSMACK EOF ===== */
+
+// ===== SNAPSMACK EOF =====

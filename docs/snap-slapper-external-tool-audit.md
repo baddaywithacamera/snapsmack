@@ -35,3 +35,5 @@ No external program's source tree, executable, presets, profiles, or licence-
 controlled data files were found vendored into SNAP SLAPPER. The build manifest
 contains no external-tool binaries. The notices added by this audit identify
 the three named optional programs without redistributing any part of them.
+
+<!-- ===== SNAPSMACK EOF ===== -->

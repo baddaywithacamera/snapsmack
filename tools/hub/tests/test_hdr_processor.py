@@ -41,3 +41,4 @@ def test_output_names_are_filesystem_safe(tmp_path):
     assert master.endswith("IMG__42___bracket-master.exr")
     assert edit.endswith("IMG__42___bracket-16bit.tif")
 
+# ===== SNAPSMACK EOF =====

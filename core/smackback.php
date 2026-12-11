@@ -406,9 +406,26 @@ function smackback_get_monitored_files(): array {
     $root  = SNAPSMACK_ROOT;
     $files = [];
 
-    $iter = new RecursiveIteratorIterator(
-        new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS)
-    );
+    // Never descend into an excluded directory: every file under it would be
+    // refused by smackback_should_monitor() anyway, and uploads/ alone can hold
+    // tens of thousands of files (SS-1377). Files still go through
+    // smackback_should_monitor(), so the result is unchanged.
+    $excluded = smackback_excluded_dirs();
+    $iter = new RecursiveIteratorIterator(new RecursiveCallbackFilterIterator(
+        new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
+        static function (SplFileInfo $current, $key, RecursiveDirectoryIterator $it) use ($root, $excluded): bool {
+            if (!$it->hasChildren()) {
+                return true;
+            }
+            $rel = ltrim(str_replace('\\', '/', substr($current->getPathname(), strlen($root))), '/') . '/';
+            foreach ($excluded as $dir) {
+                if (strpos($rel, $dir) === 0) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    ));
 
     foreach ($iter as $file) {
         /** @var SplFileInfo $file */
@@ -425,29 +442,15 @@ function smackback_get_monitored_files(): array {
 }
 
 /**
- * Determine if a given absolute path should be monitored.
+ * Directory prefixes (relative, forward slashes) SMACKBACK never monitors.
+ * smackback_should_monitor() refuses any file under them, and
+ * smackback_get_monitored_files() does not descend into them at all (SS-1377:
+ * the walk used to read the whole uploads tree and then throw it away).
  *
- * @param  string $abs_path  Absolute filesystem path.
- * @return bool
+ * @return string[]
  */
-function smackback_should_monitor(string $abs_path): bool {
+function smackback_excluded_dirs(): array {
     $root = SNAPSMACK_ROOT;
-
-    // Must be under webroot
-    if (strpos($abs_path, $root) !== 0) {
-        return false;
-    }
-
-    // Get relative path (forward slashes, no leading slash)
-    $rel = ltrim(str_replace('\\', '/', substr($abs_path, strlen($root))), '/');
-
-    // Extension check: only PHP, CSS, JS
-    $ext = strtolower(pathinfo($rel, PATHINFO_EXTENSION));
-    if (!in_array($ext, ['php', 'css', 'js'], true)) {
-        return false;
-    }
-
-    // ─── Excluded directories ───────────────────────────────────────────────
     $excluded_dirs = [
         'uploads/',
         'reference/',
@@ -500,6 +503,34 @@ function smackback_should_monitor(string $abs_path): bool {
         $excluded_dirs[] = 'core/tests/';
         $excluded_dirs[] = 'wip/';
     }
+    return $excluded_dirs;
+}
+
+/**
+ * Determine if a given absolute path should be monitored.
+ *
+ * @param  string $abs_path  Absolute filesystem path.
+ * @return bool
+ */
+function smackback_should_monitor(string $abs_path): bool {
+    $root = SNAPSMACK_ROOT;
+
+    // Must be under webroot
+    if (strpos($abs_path, $root) !== 0) {
+        return false;
+    }
+
+    // Get relative path (forward slashes, no leading slash)
+    $rel = ltrim(str_replace('\\', '/', substr($abs_path, strlen($root))), '/');
+
+    // Extension check: only PHP, CSS, JS
+    $ext = strtolower(pathinfo($rel, PATHINFO_EXTENSION));
+    if (!in_array($ext, ['php', 'css', 'js'], true)) {
+        return false;
+    }
+
+    // ─── Excluded directories (one list, shared with the walker: SS-1377) ───
+    $excluded_dirs = smackback_excluded_dirs();
     foreach ($excluded_dirs as $dir) {
         if (strpos($rel, $dir) === 0) {
             return false;

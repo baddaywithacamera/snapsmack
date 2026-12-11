@@ -33,3 +33,4 @@ foreach ($required as $needle) {
 
 echo "GYSS media URL regression: PASS\n";
 
+// ===== SNAPSMACK EOF =====

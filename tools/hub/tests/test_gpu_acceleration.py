@@ -32,3 +32,5 @@ def test_small_preview_stays_on_cpu(monkeypatch):
     source = np.zeros((32, 32, 3), dtype=np.float32)
     yy, xx = np.mgrid[:32, :32].astype(np.float32)
     assert gpu_acceleration.resample(source, xx, yy) is None
+
+# ===== SNAPSMACK EOF =====

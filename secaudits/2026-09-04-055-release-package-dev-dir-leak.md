@@ -121,3 +121,5 @@ clean for a release cycle; full manifest-sourced SMACKBACK baseline (Finding A's
 complete form) — tracked in the closeout spec, not blocking.
 
 <!-- SNAPSMACK EOF -->
+
+<!-- ===== SNAPSMACK EOF ===== -->

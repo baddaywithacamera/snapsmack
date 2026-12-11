@@ -235,3 +235,5 @@ async function boot() {
 
 document.addEventListener("DOMContentLoaded", boot);
 /* ===== SNAPSMACK EOF ===== */
+
+// ===== SNAPSMACK EOF =====

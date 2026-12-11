@@ -11,3 +11,5 @@ foreach ($checks as [$ok, $label]) {
     if (!$ok) $failed++;
 }
 exit($failed ? 1 : 0);
+
+// ===== SNAPSMACK EOF =====

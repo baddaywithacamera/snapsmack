@@ -37,3 +37,5 @@ def test_vignette_follows_frame_more_than_an_oval():
     side = changed.getpixel((0, 100))[0]
     assert abs(top - side) <= 2
     assert changed.getpixel((150, 100))[0] == 255
+
+# ===== SNAPSMACK EOF =====

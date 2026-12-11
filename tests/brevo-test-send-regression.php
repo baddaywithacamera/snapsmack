@@ -111,3 +111,5 @@ $options['settings']['brevo_api_key']='';
 check(!snapsmack_send_mail('owner@example.com','Test','Test',$options), 'Missing key must not fall back');
 check(!snapsmack_send_mail('invalid','Test','Test',$options), 'Invalid recipient rejected');
 echo "PASS Brevo-only transport acceptance, rejection and missing-key checks\n";
+
+// ===== SNAPSMACK EOF =====

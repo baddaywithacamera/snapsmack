@@ -113,3 +113,4 @@ class ExternalEditDialog(QDialog):
             self.edit_copy = os.path.abspath(path)
             self.path_label.setText(self.edit_copy)
 
+# ===== SNAPSMACK EOF =====

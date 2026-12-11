@@ -19,3 +19,5 @@ foreach ($checks as $label => $passed) {
     if (!$passed) $failed++;
 }
 exit($failed === 0 ? 0 : 1);
+
+// ===== SNAPSMACK EOF =====

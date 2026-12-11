@@ -424,3 +424,5 @@ def open_conversation_store(*, allow_offline_cache: bool = True):
         raise RuntimeError("TROLL_BOOTH_MARIADB_URL is not configured")
     path = Path(os.environ.get("TROLL_BOOTH_OFFLINE_CACHE", Path.home() / ".troll-booth" / "history.sqlite3"))
     return ConversationStore(path), "OFFLINE CACHE"
+
+# ===== SNAPSMACK EOF =====

@@ -27,3 +27,5 @@ foreach ($needles as $needle) {
     }
 }
 echo "SmackPress import boundary regression: PASS\n";
+
+// ===== SNAPSMACK EOF =====

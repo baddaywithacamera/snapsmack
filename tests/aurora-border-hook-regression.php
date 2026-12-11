@@ -22,3 +22,5 @@ foreach ($checks as $label => $passed) {
 }
 
 echo "PASS: AURORA animated border hook regression\n";
+
+// ===== SNAPSMACK EOF =====

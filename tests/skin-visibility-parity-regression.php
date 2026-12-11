@@ -38,3 +38,5 @@ $controllerFindings = snapsmack_skin_visibility_query_findings(
 );
 if ($controllerFindings !== []) throw new RuntimeException('CMS SMACKTALK controller has a public visibility query gap.');
 echo 'Visibility parity fixtures passed across ' . count($skins) . " skins ({$checks} decisions); query debt inventory is stable.\n";
+
+// ===== SNAPSMACK EOF =====

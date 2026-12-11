@@ -556,3 +556,4 @@ def test_heal_window_picks_up_what_preferences_saved(monkeypatch):
     dialog.close()
     app.processEvents()
 
+# ===== SNAPSMACK EOF =====

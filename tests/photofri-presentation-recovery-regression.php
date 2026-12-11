@@ -112,3 +112,5 @@ $expect(str_contains($controller, "if (\$homepageMode === 'static_page')")
     'Strict public routing no longer honours the configured static homepage.');
 
 echo "PhotoFri presentation recovery regression passed.\n";
+
+// ===== SNAPSMACK EOF =====

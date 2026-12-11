@@ -41,3 +41,5 @@ if (is_string($tracked) && trim($tracked) !== '') {
 }
 
 echo "PHP 8.3 runtime-floor regression passed.\n";
+
+// ===== SNAPSMACK EOF =====

@@ -209,3 +209,4 @@ class BoothStore:
                 (int(time.time()), actor, event, json.dumps(detail)),
             )
 
+# ===== SNAPSMACK EOF =====

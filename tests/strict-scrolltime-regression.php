@@ -19,3 +19,5 @@ $html.=snap_render_html(snap_render_component('registered-assets',['assets'=>[]]
 ob_start(); snapsmack_scrolltime_tag($GLOBALS['settings']); $html.=ob_get_clean();
 if (substr_count($html,'id="ss-scrolltime"') !== (int)$argv[4]) throw new Exception('Wrong tracker count: '.implode(' ',$argv));
 if ((int)$argv[4] && (!str_contains($html,'data-hit="'.$argv[3].'"') || !str_contains($html,'data-endpoint="https://example.com/blog/api.php?route=stats/dwell"'))) throw new Exception('Wrong hit or endpoint');
+
+// ===== SNAPSMACK EOF =====
