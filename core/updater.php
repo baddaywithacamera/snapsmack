@@ -1973,25 +1973,33 @@ function updater_reconcile_user_ini(): array {
 // ─── ROLLBACK ───────────────────────────────────────────────────────────────
 
 /**
- * Restore from a pre-update backup tar.gz file.
- * Returns true on success, false on failure.
+ * The honest way back after a failed update (SS-1162).
+ *
+ * Before an update the updater saves a copy of the DATABASE only
+ * (backups/pre-update_<version>_<time>.sql, see updater_create_backup()); site
+ * files are put back from the previous signed release package. There is no
+ * one-click rollback, so nothing may claim one. This returns the steps, naming
+ * the database copy when it exists.
+ */
+function updater_recovery_steps(string $backup_file): string {
+    $copy = ($backup_file !== '' && is_file($backup_file))
+        ? 'backups/' . basename($backup_file)
+        : 'the pre-update database copy in backups/';
+    return 'To go back: 1) put the previous version back by uploading its signed release package '
+         . 'under Manual update on this page; 2) only if the update had already changed the database, '
+         . "restore {$copy}, the copy taken just before the update.";
+}
+
+/**
+ * There is no automatic rollback (SS-1162). This used to unpack the pre-update
+ * file as a .tar.gz of the site, but that file is a SQL dump of the database,
+ * so every rollback failed, at the worst possible moment. It now refuses every
+ * file, restores nothing, and puts the real recovery steps in $error.
  */
 function updater_rollback(string $backup_file, string &$error = ''): bool {
-    $root = dirname(__DIR__);
-
-    if (!file_exists($backup_file)) {
-        $error = 'Backup file not found.';
-        return false;
-    }
-
-    try {
-        $phar = new PharData($backup_file);
-        $phar->extractTo($root, null, true); // overwrite existing files
-        return true;
-    } catch (\Exception $e) {
-        $error = 'Rollback extraction failed: ' . $e->getMessage();
-        return false;
-    }
+    $error = 'Automatic rollback is not available: the update keeps a copy of the database, '
+           . 'not of the site files. ' . updater_recovery_steps($backup_file);
+    return false;
 }
 
 
@@ -2586,7 +2594,8 @@ function updater_remove_known_orphans(string $installing_version): array {
  * Prune old pre-update backup files from the backups directory.
  *
  * Keeps only the $keep most recent files matching the pre-update backup
- * naming pattern (pre-update_*.sql, pre-update_*.sql.gz, pre-update_*.tar.gz).
+ * naming pattern (pre-update_*.sql, pre-update_*.sql.gz). Nothing has written a
+ * pre-update_*.tar.gz since the backup became database-only (SS-1162).
  * Everything older is deleted. Call this after every successful update so
  * backups don't pile up on shared hosting indefinitely.
  *
@@ -2600,7 +2609,6 @@ function updater_prune_backups(int $keep = 3): void {
     $files = array_merge(
         glob("{$dir}/pre-update_*.sql")    ?: [],
         glob("{$dir}/pre-update_*.sql.gz") ?: [],
-        glob("{$dir}/pre-update_*.tar.gz") ?: [],
         glob("{$dir}/pre-update_*.zip")    ?: []
     );
 
