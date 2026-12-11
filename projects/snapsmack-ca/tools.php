@@ -57,10 +57,10 @@ CSS;
 
 require_once __DIR__ . '/includes/header.php';
 
-function ss_tool_card(?string $href, string $name, string $platform, string $status, string $line, ?string $shot, string $alt = ''): string {
+function ss_tool_card(?string $href, string $name, string $platform, string $status, string $line, ?string $shot, string $alt = '', int $shot_height = 1080): string {
     $beta = (stripos($status, 'beta') !== false) ? ' status--beta' : '';
     $img  = $shot
-        ? '<div class="tool-card-shot"><img src="' . htmlspecialchars(ss_site_image_url('img/' . $shot)) . '" alt="' . htmlspecialchars($alt) . '" width="1920" height="1080" loading="lazy"></div>'
+        ? '<div class="tool-card-shot"><img src="' . htmlspecialchars(ss_site_image_url('img/' . $shot)) . '" alt="' . htmlspecialchars($alt) . '" width="1920" height="' . $shot_height . '" loading="lazy"></div>'
         : '';
     $tag = $href === null ? 'article' : 'a';
     $class = 'tool-card' . ($shot ? '' : ' tool-card--plain');
@@ -122,7 +122,7 @@ function ss_tool_card(?string $href, string $name, string $platform, string $sta
                 <p>Batch work belongs on a desktop, not in forty browser tabs.</p>
             </div>
             <div class="tool-cards">
-                <?php echo ss_tool_card('tool-sybu.php', 'SMACK YOUR BATCH UP', 'Windows', 'Private alpha', 'Load a shoot, reorder it, assign categories and albums, keep the EXIF copyright, and publish the entire batch. Optional AI writes the captions and tags while the queue runs.', 'sybu-uploading.png', 'Smack Your Batch Up publishing a batch of photographs'); ?>
+                <?php echo ss_tool_card('tool-sybu.php', 'SMACK YOUR BATCH UP', 'Windows', 'Private alpha', 'Load a shoot, reorder it, assign categories and albums, keep the EXIF copyright, and publish the entire batch. Optional AI writes the captions and tags while the queue runs.', 'sybu-enrichment.png', 'SMACK YOUR BATCH UP 0.7.79: a posting queue of texture photos being enriched with titles, captions, alt text and tags.', 1032); ?>
                 <?php echo ss_tool_card('tool-gyss.php', 'GET YOUR SHIT SORTED', 'Windows', 'Private alpha', 'An offline sorter for a whole blog. Repair missing titles, captions, alt text, tags and albums; reorder the feed; build carousels. Then push it back.', null); ?>
                 <?php echo ss_tool_card(null, 'SHOTS FIRED', 'Windows', 'Private alpha', 'See what is scheduled across your sites.', null); ?>
                 <?php echo ss_tool_card(null, 'SMACK YOUR MOUTH', 'Windows', 'Private alpha', 'Moderate comments and write replies from your desktop.', null); ?>
