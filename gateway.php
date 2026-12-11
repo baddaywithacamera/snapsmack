@@ -288,14 +288,14 @@ function px_e($s) { return htmlspecialchars((string)$s, ENT_QUOTES); }
               <span><?php echo px_e($fb_site['site_name']); ?><?php if ($fb_duplicate): ?><small><?php echo px_e($fb_host); ?></small><?php endif; ?></span>
             </a>
           <?php else: ?>
-            <span class="fb-item is-disabled" role="menuitem" aria-disabled="true" title="<?php echo !empty($fb_site['maintenance_mode']) ? 'In maintenance' : 'Offline, Fediverse or hub sign-in disabled, or needs SnapSmack 0.7.547'; ?>">
+            <span class="fb-item is-disabled" role="menuitem" aria-disabled="true" title="<?php echo !empty($fb_site['maintenance_mode']) ? 'In maintenance' : 'Offline, Fediverse or hub sign-in disabled, or needs SNAPSMACK 0.7.547'; ?>">
               <span><?php echo px_e($fb_site['site_name']); ?></span><?php if ($fb_duplicate): ?><small><?php echo px_e($fb_host); ?></small><?php endif; ?>
             </span>
           <?php endif; ?>
           <?php endforeach; ?>
         </div>
       </div>
-      <a class="fb-help" href="smack-help.php?topic=fedboard" aria-label="Help with FEDBOARD" title="Switch among the Fediverse accounts in this SnapSmack network.">?</a>
+      <a class="fb-help" href="smack-help.php?topic=fedboard" aria-label="Help with FEDBOARD" title="Switch among the Fediverse accounts in this SNAPSMACK network.">?</a>
       <?php endif; ?>
       <button class="sx-theme" aria-label="Toggle light/dark">&#9790;</button>
       <div class="sx-account">

@@ -261,7 +261,7 @@ $ver = defined('SNAPSMACK_VERSION_SHORT') ? SNAPSMACK_VERSION_SHORT : (defined('
   code{background:#20242c;padding:1px 5px;border-radius:4px}
 </style></head><body><div class="wrap">
 <h1>Post-Model Health Check</h1>
-<p class="sub"><?= htmlspecialchars($site ?: 'this site') ?> · SnapSmack <?= htmlspecialchars($ver) ?> · <?= htmlspecialchars(strtoupper($site_mode)) ?> mode · Audit 049 §5.3 preflight</p>
+<p class="sub"><?= htmlspecialchars($site ?: 'this site') ?> · SNAPSMACK <?= htmlspecialchars($ver) ?> · <?= htmlspecialchars(strtoupper($site_mode)) ?> mode · Audit 049 §5.3 preflight</p>
 <span class="safe">✓ Read-only — this page changed nothing. It only counted rows.</span>
 <table>
   <thead><tr><th>Check</th><th>Count</th><th>What it means</th></tr></thead>

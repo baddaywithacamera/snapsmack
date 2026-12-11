@@ -25,7 +25,7 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 // --- PROGRESS UI ---
-echo "<!DOCTYPE html><html><head><title>SnapSmack Checksum Backfill</title>";
+echo "<!DOCTYPE html><html><head><title>SNAPSMACK Checksum Backfill</title>";
 echo "<style>body{background:#1a1a1a;color:#ccc;font-family:monospace;padding:20px;font-size:13px;line-height:1.6;}";
 echo ".success{color:#39FF14;} .info{color:#00bfff;} .warn{color:#ffaa00;} .error{color:#ff6b6b;}";
 echo "h2{color:#a0ff90;letter-spacing:2px;} h3{color:#eee;margin-top:24px;} hr{border-color:#333;margin:16px 0;}</style></head><body>";

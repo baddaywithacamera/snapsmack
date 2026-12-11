@@ -89,7 +89,7 @@ function break_glass_generate(PDO $pdo, int $user_id): array {
     $card_id      = bin2hex(random_bytes(32));
     $generated_at = gmdate('Y-m-d\TH:i:s\Z');
     $site_url     = rtrim(break_glass_setting_get($pdo, 'site_url'), '/');
-    $site_name    = break_glass_setting_get($pdo, 'site_name', 'SnapSmack');
+    $site_name    = break_glass_setting_get($pdo, 'site_name', 'SNAPSMACK');
     // The address the login ACTUALLY answers at (SS-1677): /snap-in until the
     // owner chooses one. A value saved by the old Settings field never worked.
     require_once __DIR__ . '/login-address.php';
@@ -123,7 +123,7 @@ function break_glass_generate(PDO $pdo, int $user_id): array {
         'signature' => sodium_bin2hex($signature),
         'instructions' => [
             'Keep this file offline. Anyone holding it can take control of the named site.',
-            'Upload it to the SnapSmack web root without renaming it.',
+            'Upload it to the SNAPSMACK web root without renaming it.',
             'Visit /break-glass.php in a browser and confirm recovery.',
             'The card works once. Recovery revokes the password, 2FA, recovery codes, trusted devices, reset links, old sessions, and the card itself.',
         ],
@@ -338,7 +338,7 @@ function break_glass_consume(PDO $pdo, array $verified_payload): array {
         }
         if ($recipient !== '' && filter_var($recipient, FILTER_VALIDATE_EMAIL)) {
             require_once __DIR__ . '/mailer.php';
-            $site_name = break_glass_setting_get($pdo, 'site_name', 'SnapSmack');
+            $site_name = break_glass_setting_get($pdo, 'site_name', 'SNAPSMACK');
             snapsmack_send_mail(
                 $recipient,
                 "[{$site_name}] BREAK-GLASS CARD USED",

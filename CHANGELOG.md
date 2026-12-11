@@ -11,6 +11,8 @@
 # SnapSmack Changelog
 ## Unreleased
 
+- The product name now reads SNAPSMACK in every user-visible place in the CMS: admin page titles and sidebar, the help manual, installer and setup pages, emails, notices and the default site name. Code names, server headers and log lines are unchanged. (SS-1890)
+
 - AI is a one-time setting again. Once you accept the cost and add a provider and key, AI stays on until you turn it off. The 30-day automatic switch-off and the RENEW button are gone. Sites where AI had switched itself off work again after this update, with nothing to renew.
 
 ## 0.7.1038D - opened

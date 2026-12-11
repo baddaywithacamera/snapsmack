@@ -417,7 +417,7 @@ class SnapSmackExport {
         $header .= "-- Site UUID: " . $site_uuid . "\n";
         $header .= "-- Site mode: " . $site_mode . "\n";
         $header .= "-- ============================================================\n";
-        $header .= "-- WARNING: this is a SnapSmack '" . $site_mode . "'-mode database.\n";
+        $header .= "-- WARNING: this is a SNAPSMACK '" . $site_mode . "'-mode database.\n";
         $header .= "-- Restoring it onto a site running a DIFFERENT mode (photoblog /\n";
         $header .= "-- carousel / smacktalk) WILL break that site: it overwrites\n";
         $header .= "-- site_mode, the default skin, and imports wrong-shaped content.\n";

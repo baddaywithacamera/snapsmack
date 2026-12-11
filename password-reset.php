@@ -54,7 +54,7 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once 'core/csrf.php'; // SECAUDIT 048
 
 $settings = $pdo->query("SELECT setting_key, setting_val FROM snap_settings")->fetchAll(PDO::FETCH_KEY_PAIR);
-$site_name = $settings['site_name'] ?? 'SnapSmack';
+$site_name = $settings['site_name'] ?? 'SNAPSMACK';
 $site_url  = rtrim($settings['site_url'] ?? ('https://' . ($_SERVER['HTTP_HOST'] ?? 'localhost')), '/') . '/';
 
 $token   = trim($_GET['token'] ?? '');

@@ -426,7 +426,7 @@ include 'core/sidebar.php';
         <p class="dim mb-20">
             <?php if ($api_site_mode === 'carousel'): ?>This enables both SMACK YOUR BATCH UP and native posting
             from the Pixelix Pixelfed client. Add this site's address as an account in Pixelix;
-            SnapSmack handles its OAuth connection automatically.<?php else: ?>This enables the compatible offline tools
+            SNAPSMACK handles its OAuth connection automatically.<?php else: ?>This enables the compatible offline tools
             for this install mode. Pixelix posting is available only in GRAMOFSMACK.<?php endif; ?> These tools write new posts
             via the API. On a site that already holds
             content, posting stays blocked until you enable it here — a one-time opt-in

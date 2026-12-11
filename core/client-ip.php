@@ -348,9 +348,9 @@ function snap_ip_send_owner_ban_alert(
         $settings = snapsmack_mail_settings($pdo);
         $to = trim((string)($settings['admin_email'] ?? ''));
         if ($to === '') return;
-        $site = (string)($settings['site_name'] ?? 'SnapSmack');
+        $site = (string)($settings['site_name'] ?? 'SNAPSMACK');
         $url = rtrim((string)($settings['site_url'] ?? ''), '/');
-        $body = "SnapSmack blocked repeated failed administrator logins.\n\n"
+        $body = "SNAPSMACK blocked repeated failed administrator logins.\n\n"
               . "Site: {$site}\nAddress: {$ip}\nReason: {$reason}\nExpires (UTC): {$expires_at}\n\n"
               . "If this was you, use your current BREAK THE GLASS recovery card or remove the address in "
               . "Troll Control > IP Shield after reaching the site from another address.\n"

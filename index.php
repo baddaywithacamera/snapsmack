@@ -582,7 +582,7 @@ try {
                     $_strict_view
                 )) exit;
                 http_response_code(500);
-                echo '<!doctype html><meta charset="utf-8"><title>SnapSmack</title><p>Presentation unavailable.</p>';
+                echo '<!doctype html><meta charset="utf-8"><title>SNAPSMACK</title><p>Presentation unavailable.</p>';
                 exit;
         }
     }
@@ -883,7 +883,7 @@ try {
         $_strict_template = (string)($_template_map[$_public['kind'] ?? ''] ?? $_template_map['default'] ?? '');
         if ($_strict_template !== '' && snapsmack_render_strict_skin_template(__DIR__ . '/skins/' . $active_skin, $_strict_template, $_strict_view)) exit;
         http_response_code(500);
-        echo '<!doctype html><meta charset="utf-8"><title>SnapSmack</title><p>Presentation unavailable.</p>';
+        echo '<!doctype html><meta charset="utf-8"><title>SNAPSMACK</title><p>Presentation unavailable.</p>';
         exit;
     }
 

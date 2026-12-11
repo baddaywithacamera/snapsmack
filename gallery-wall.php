@@ -122,7 +122,7 @@ try {
     include 'core/meta.php';
     ?>
 
-    <title>Floating Gallery | <?php echo htmlspecialchars($settings['site_name'] ?? 'SnapSmack'); ?></title>
+    <title>Floating Gallery | <?php echo htmlspecialchars($settings['site_name'] ?? 'SNAPSMACK'); ?></title>
 
     <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/ss-engine-wall.css?v=<?php echo time(); ?>">
 

@@ -47,7 +47,7 @@ if (isset($_POST['gen_recovery_code'])) {
 
     if (!empty($_POST['email_recovery_code']) && !empty($user['email'])) {
         $settings_r  = $pdo->query("SELECT setting_key, setting_val FROM snap_settings")->fetchAll(PDO::FETCH_KEY_PAIR);
-        $site_name_r = $settings_r['site_name'] ?? 'SnapSmack';
+        $site_name_r = $settings_r['site_name'] ?? 'SNAPSMACK';
         $site_url_r  = rtrim($settings_r['site_url'] ?? ('https://' . ($_SERVER['HTTP_HOST'] ?? 'localhost')), '/') . '/';
         snapsmack_send_recovery_email($user['email'], $user['username'], $edit_recovery_code, $site_name_r, $site_url_r);
         $msg = "Recovery code generated and emailed to {$user['username']}.";

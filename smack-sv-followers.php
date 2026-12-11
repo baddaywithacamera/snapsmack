@@ -84,7 +84,7 @@ include 'core/sidebar.php';
                         &#9888; no scheduled job on this host<?php echo $sv_cron_last !== ''
                             ? ' — last run ' . htmlspecialchars($sv_cron_last) . ($sv_cron_ok ? '' : ' (stale)')
                             : ''; ?>
-                        <p class="dim">This host won&rsquo;t let SnapSmack schedule jobs itself. Deliveries
+                        <p class="dim">This host won&rsquo;t let SNAPSMACK schedule jobs itself. Deliveries
                             still run when the hub&rsquo;s CRONOMETER driver calls this site, or when you press
                             RUN FEDIVERSE JOBS NOW below. For fully automatic running, add this line in your
                             hosting panel&rsquo;s scheduler:

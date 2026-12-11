@@ -142,7 +142,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['gallery_action'])) {
             }
         } elseif ($action === 'remove') {
             if (in_array($slug, $protected_skins, true)) {
-                $gallery_err = 'This skin is required by SnapSmack and cannot be removed.';
+                $gallery_err = 'This skin is required by SNAPSMACK and cannot be removed.';
                 $result = ['success' => false];
             } else {
                 $result = skin_registry_remove($slug, $active);

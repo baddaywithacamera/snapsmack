@@ -233,7 +233,7 @@ if ($resource === 'handshake' && $method === 'POST') {
             'api_key_outbound' => $api_key_remote,  // we present this when calling hub (spoke→hub)
             'api_key_backup'   => $api_key_backup,  // hub presents this for backup-only pulls (0.7.261)
             'site_url'         => BASE_URL,
-            'site_name'        => $settings['site_name'] ?? 'SnapSmack',
+            'site_name'        => $settings['site_name'] ?? 'SNAPSMACK',
             'version'          => SNAPSMACK_VERSION,
         ]);
     } catch (\PDOException $e) {
@@ -1480,7 +1480,7 @@ if ($resource === 'backup' && $sub_action === 'config' && $method === 'GET') {
 
     ms_ok([
         'site_url'       => BASE_URL,
-        'site_name'      => $settings['site_name'] ?? 'SnapSmack',
+        'site_name'      => $settings['site_name'] ?? 'SNAPSMACK',
         'cloud_provider' => $cloud_provider,
         'cloud_folder_id'=> $settings['google_drive_folder_id'] ?? $settings['onedrive_folder_id'] ?? '',
         'version'        => SNAPSMACK_VERSION,
@@ -2285,7 +2285,7 @@ if ($resource === 'smackback' && $sub_action === 'report' && $method === 'POST')
         )->fetchAll(PDO::FETCH_KEY_PAIR);
 
         $to        = $coord_settings['admin_email'] ?? '';
-        $site_name = $coord_settings['site_name']  ?? 'SnapSmack Hub';
+        $site_name = $coord_settings['site_name']  ?? 'SNAPSMACK Hub';
         $site_url  = $coord_settings['site_url']   ?? '';
 
         if ($to) {
@@ -2626,7 +2626,7 @@ if ($resource === 'login-address' && $sub_action === 'commit' && $method === 'PO
         $to = (string)$pdo->query("SELECT email FROM snap_users WHERE user_role IN ('admin','owner') ORDER BY id ASC LIMIT 1")->fetchColumn();
     }
     if ($to !== '' && function_exists('snapsmack_send_mail')) {
-        $siteLabel = (string)($ls['site_name'] ?? 'your SnapSmack site');
+        $siteLabel = (string)($ls['site_name'] ?? 'your SNAPSMACK site');
         $subj = "[{$siteLabel}] Login address updated by hub";
         $msg  = "Your site's login address was updated by hub {$hubName} ({$hubUrl}) at "
               . gmdate('Y-m-d H:i:s', $nowTs) . " UTC.\n\n"

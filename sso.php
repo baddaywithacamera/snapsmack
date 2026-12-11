@@ -130,7 +130,7 @@ function sso_fail(string $reason, string $destination = 'admin'): void {
     // The login answers at this site's own address once one is chosen (SS-1677).
     require_once __DIR__ . '/core/login-address.php';
     header('Referrer-Policy: no-referrer');
-    $site_name = htmlspecialchars($settings['site_name'] ?? 'SnapSmack');
+    $site_name = htmlspecialchars($settings['site_name'] ?? 'SNAPSMACK');
     http_response_code(403);
     echo '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>SSO Failed — ' . $site_name . '</title>
     <style>body{background:#0a0a0a;color:#ccc;font-family:monospace;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;}

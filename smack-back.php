@@ -901,7 +901,7 @@ include 'core/sidebar.php';
     <div class="box" id="network-alert">
         <h3>NETWORK ALERT <span class="dim smackback-layer-label">(Layer 2 — Smack Central global)</span></h3>
         <p class="dim smackback-layer-intro">
-            Opt-in to the SnapSmack network alert system. If Smack Central detects a coordinated
+            Opt-in to the SNAPSMACK network alert system. If Smack Central detects a coordinated
             breach affecting multiple installs, it broadcasts a YELLOW alert to all opted-in sites.
             Entirely separate from your local SMACKBACK RED alerts — those never leave your server.
         </p>

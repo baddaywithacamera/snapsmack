@@ -118,7 +118,7 @@ function snapsmack_prepare_crop_circles(PDO $pdo, array $settings, array $manife
 
     $base = defined('BASE_URL') ? BASE_URL : '/';
     $model = [
-        'identity' => trim(str_replace('|', ' ', (string)($settings['scroll_masthead_lines'] ?? $settings['site_name'] ?? 'SnapSmack'))),
+        'identity' => trim(str_replace('|', ' ', (string)($settings['scroll_masthead_lines'] ?? $settings['site_name'] ?? 'SNAPSMACK'))),
         'home_url' => $base,
         'navigation' => $navigation,
         'search' => ['action' => $base, 'placeholder' => substr(trim((string)($settings['search_placeholder'] ?? 'Search or #tag…')), 0, 120)],
@@ -525,7 +525,7 @@ function snapsmack_prepare_public_footer(array $settings, array $manifest): arra
     $mode = static function (string $key) use ($settings): string {
         return (string)($settings[$key] ?? 'on');
     };
-    $site = (string)($settings['site_name'] ?? 'SnapSmack');
+    $site = (string)($settings['site_name'] ?? 'SNAPSMACK');
     // The site name's crossover reference (s0.t), so the footer swaps it like
     // the header does; '' on a skin without crossover.
     require_once __DIR__ . '/alternates.php';

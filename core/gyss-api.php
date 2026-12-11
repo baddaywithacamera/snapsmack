@@ -302,7 +302,7 @@ function gy_thumb_url(string $img_file, string $stored_thumb = ''): string {
 // =============================================================================
 if ($resource === 'ping' && $method === 'GET') {
     gy_ok([
-        'site_name' => $settings['site_name']   ?? 'SnapSmack',
+        'site_name' => $settings['site_name']   ?? 'SNAPSMACK',
         'tagline'   => $settings['site_tagline'] ?? '',
         'version'   => SNAPSMACK_VERSION,
         'base_url'  => BASE_URL,
