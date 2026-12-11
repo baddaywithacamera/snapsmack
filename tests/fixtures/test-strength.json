@@ -430,7 +430,7 @@
         "thresholds": []
     },
     "browser-release-runner-regression.cjs": {
-        "assertions": 14,
+        "assertions": 17,
         "predicates": 11,
         "thresholds": [
             2
