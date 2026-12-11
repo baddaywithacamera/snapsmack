@@ -52,6 +52,12 @@ rsx(rs_validate_entries(['entries' => [array_merge($good, ['test' => 'tests/miss
 rsx(rs_validate_entries(['entries' => [$good, $good]], $tmpRoot) !== [], 'a test listed twice is refused');
 rsx(rs_validate_entries(['entries' => [array_merge($good, ['review_by' => 'soon'])]], $tmpRoot) !== [],
     'review_by must be a date');
+foreach (['2027-13-01', '2027-02-30', '2027-00-10', '2027-01-32'] as $notADate) {
+    rsx(rs_validate_entries(['entries' => [array_merge($good, ['review_by' => $notADate])]], $tmpRoot) !== [],
+        "review_by {$notADate} is refused: it has the shape of a date but is not one");
+}
+rsx(rs_validate_entries(['entries' => [array_merge($good, ['review_by' => '2028-02-29'])]], $tmpRoot) === [],
+    'a real leap day (2028-02-29) is accepted');
 rsx(rs_validate_entries([], $tmpRoot) !== [], 'a file with no entries list is refused');
 
 echo "\nThe shipped list is valid and every entry is live work\n";
