@@ -4033,9 +4033,11 @@
         "thresholds": []
     },
     "stanley-0717-crossover-and-thumbs-regression.php": {
-        "assertions": 20,
-        "predicates": 18,
+        "assertions": 26,
+        "predicates": 20,
         "thresholds": [
+            12,
+            20,
             240,
             600
         ]
