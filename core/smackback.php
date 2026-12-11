@@ -2177,7 +2177,7 @@ function smackback_send_alert(array $tampered, array $missing, array $truncated 
          )"
     )->fetchAll(PDO::FETCH_KEY_PAIR);
 
-    $site_name  = $settings['site_name']  ?? 'Your SnapSmack Site';
+    $site_name  = $settings['site_name']  ?? 'Your SNAPSMACK Site';
     $site_url   = $settings['site_url']   ?? '';
     $admin_mail = $settings['admin_email'] ?? '';
     // SS-1173: a breach alert must reach EVERY admin, not one address. Collect the
@@ -2238,7 +2238,7 @@ Your admin interface is now in lockout mode. Log in to begin recovery:
 {$admin_url}/smack-back.php
 
 What to do:
-1. Log in to your SnapSmack admin
+1. Log in to your SNAPSMACK admin
 2. Review the affected files
 3. Restore them from the update server or run a full update
 4. Investigate how the files were modified (check FTP logs, hosting panel access logs)
@@ -2281,7 +2281,7 @@ TEXT;
  * @return void  Never returns — calls exit.
  */
 function smackback_render_breach(array $settings): void {
-    $site_name   = htmlspecialchars($settings['site_name']  ?? 'SnapSmack', ENT_QUOTES);
+    $site_name   = htmlspecialchars($settings['site_name']  ?? 'SNAPSMACK', ENT_QUOTES);
     $detected_at = htmlspecialchars($settings['smackback_breach_at'] ?? 'Unknown', ENT_QUOTES);
     $base_url    = rtrim($settings['site_url'] ?? '', '/');
 

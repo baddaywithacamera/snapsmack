@@ -78,7 +78,7 @@ function snapsmack_indieweb_photo_properties(array $img, array $settings): void 
     $desc = trim(strip_tags((string)($img['img_description'] ?? '')));
     $date = trim((string)($img['img_date'] ?? ''));
     $file = ltrim(str_replace('\\', '/', (string)($img['img_file'] ?? '')), '/');
-    $site = html_entity_decode((string)($settings['site_name'] ?? 'SnapSmack'), ENT_QUOTES | ENT_HTML5);
+    $site = html_entity_decode((string)($settings['site_name'] ?? 'SNAPSMACK'), ENT_QUOTES | ENT_HTML5);
 
     echo '<span class="snapsmack-indieweb-properties" hidden aria-hidden="true">';
     echo '<a class="u-url" href="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '"></a>';
@@ -103,7 +103,7 @@ function snapsmack_indieweb_longform_properties(array $post, array $settings): v
     $base = defined('BASE_URL') ? rtrim(BASE_URL, '/') . '/' : '/';
     $slug = trim((string)($post['slug'] ?? ''));
     $url  = $slug !== '' ? rtrim($base, '/') . '/' . rawurlencode($slug) : $base;
-    $site = html_entity_decode((string)($settings['site_name'] ?? 'SnapSmack'), ENT_QUOTES | ENT_HTML5);
+    $site = html_entity_decode((string)($settings['site_name'] ?? 'SNAPSMACK'), ENT_QUOTES | ENT_HTML5);
 
     echo '<span class="snapsmack-indieweb-properties" hidden aria-hidden="true">';
     echo '<a class="u-url" href="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '"></a>';

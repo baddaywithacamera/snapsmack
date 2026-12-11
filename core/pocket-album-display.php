@@ -296,7 +296,7 @@ function pocket_album_refresh_one(PDO $pdo, string $src, int $album, ?callable $
     $page = 1;
     while ($page <= POCKET_ALBUM_REFRESH_MAX_PAGES) {
         $url = $src . '/api.php?route=pocket-album&album=' . $album . '&page=' . $page;
-        $answer = snap_safe_remote_get($url, 'SnapSmack POCKET ALBUM/1.0 (+' . $src . ')',
+        $answer = snap_safe_remote_get($url, 'SNAPSMACK POCKET ALBUM/1.0 (+' . $src . ')',
                                       ['Accept: application/json']);
         if (!$answer['ok']) {
             $report['error'] = 'page ' . $page . ': ' . $answer['error'];

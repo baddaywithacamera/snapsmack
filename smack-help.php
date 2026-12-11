@@ -61,7 +61,7 @@ This is useful for diagnosing performance issues on shared hosting.</p>
 registered, you'll see the last fetch timestamp. If not, a registration button appears.</p>
 
 <h4>Update Notifications</h4>
-<p>When a new version of SnapSmack is available, a notification banner appears at the top
+<p>When a new version of SNAPSMACK is available, a notification banner appears at the top
 of the dashboard with a link to the System Updates page. The check runs automatically
 every 24 hours (or via cron if registered).</p>
 
@@ -77,7 +77,7 @@ $help_topics['new-post'] = [
     'icon'     => '&#x25B2;',
     'content'  => <<<'HTML'
 <h3>Creating a Transmission</h3>
-<p>Transmissions are the core content type in SnapSmack — each one is a photograph with
+<p>Transmissions are the core content type in SNAPSMACK — each one is a photograph with
 associated metadata, description, and technical details.</p>
 
 <h4>Image Upload</h4>
@@ -86,7 +86,7 @@ WebP. The system automatically reads EXIF metadata from JPEG files (camera, lens
 shutter speed, ISO, focal length, flash) and populates the fields for you.</p>
 
 <h4>Automatic Processing</h4>
-<p>On upload, SnapSmack performs several operations automatically:</p>
+<p>On upload, SNAPSMACK performs several operations automatically:</p>
 <ul>
     <li><strong>Orientation correction</strong> — reads EXIF rotation data and physically
     rotates the image so it displays correctly regardless of how the camera was held.</li>
@@ -483,7 +483,7 @@ $help_topics['signals'] = [
     'icon'     => '&#x25AC;',
     'content'  => <<<'HTML'
 <h3>Signal Moderation</h3>
-<p>Signals are what SnapSmack calls comments. All new signals are held in a pending queue
+<p>Signals are what SNAPSMACK calls comments. All new signals are held in a pending queue
 until you approve them.</p>
 
 <h4>Pending vs. Live</h4>
@@ -1078,7 +1078,7 @@ $help_topics['api-keys'] = [
     'content'  => <<<'HTML'
 <h3>Tool API Keys</h3>
 <p>Companion tools (SUYB, SYBU, Unzucker, Flkr Fckr, Oh Snap!, and others) authenticate
-with SnapSmack using their own per-tool 64-character hex key instead of a browser
+with SNAPSMACK using their own per-tool 64-character hex key instead of a browser
 session. The key is sent as an <code>Authorization: Bearer</code> request header. Each
 key is <em>scoped to its tool</em> — a SUYB key cannot act on SYBU's endpoints, and so on.
 Endpoints also accept a normal admin session cookie, so your browser-based admin access
@@ -1115,7 +1115,7 @@ type for the tool you are setting up:</p>
 <h4>Install Mode &amp; Your Key</h4>
 <p>Each posting key implies an install mode — a SYBU (Smack Your Batch Up) solo key is for a
 <strong>photoblog</strong> site, a gram key is for a <strong>carousel</strong> site, and so on.
-If you point a tool at a site that is in the <em>wrong</em> mode, SnapSmack now
+If you point a tool at a site that is in the <em>wrong</em> mode, SNAPSMACK now
 <strong>automatically switches the site to the mode the key needs</strong> and accepts the post,
 instead of refusing it — the key decides the mode, so you never get stuck on a cryptic error
 mid-batch. If a tool's endpoint could belong to more than one mode it can't guess, so it stops
@@ -1142,7 +1142,7 @@ $help_topics['akismet-spam'] = [
     'role'     => 'admin',
     'content'  => <<<'HTML'
 <h3>Akismet Spam Filter</h3>
-<p>SnapSmack integrates with <a href="https://akismet.com" target="_blank">Akismet</a>
+<p>SNAPSMACK integrates with <a href="https://akismet.com" target="_blank">Akismet</a>
 to automatically identify and reject spam comments. Akismet is a cloud service that
 checks submissions against a global spam database built from millions of sites.</p>
 
@@ -1157,7 +1157,7 @@ checks submissions against a global spam database built from millions of sites.<
 </ol>
 
 <h4>How It Works</h4>
-<p>When a visitor submits a comment, SnapSmack sends the comment text, author name, email,
+<p>When a visitor submits a comment, SNAPSMACK sends the comment text, author name, email,
 URL, IP address, and user-agent to Akismet's API. If Akismet classifies it as spam, the
 comment is silently rejected — the submitter sees a success message but the comment is
 never stored. This prevents spammers from learning they've been blocked and adjusting
@@ -1168,9 +1168,9 @@ their technique.</p>
 distributed to all connected spokes via the heartbeat. Each spoke checks its own comments
 independently against the shared key — no spam reaches any site in the network.</p>
 
-<h4>Akismet vs. SnapSmack's Own Spam Tools</h4>
+<h4>Akismet vs. SNAPSMACK's Own Spam Tools</h4>
 <p>Akismet handles content-based spam (gibberish, SEO links, bot-generated text). It works
-alongside — not instead of — SnapSmack's fingerprint bans, keyword filters, semantic
+alongside — not instead of — SNAPSMACK's fingerprint bans, keyword filters, semantic
 analysis, and SMACKATTACK network reputation. Use all layers together for best results.</p>
 HTML
 ];
@@ -1182,7 +1182,7 @@ $help_topics['fingerprints-bans'] = [
     'role'     => 'admin',
     'content'  => <<<'HTML'
 <h3>Fingerprints &amp; Troll Ban System</h3>
-<p>SnapSmack automatically collects a passive browser fingerprint from every commenter.
+<p>SNAPSMACK automatically collects a passive browser fingerprint from every commenter.
 This fingerprint is a hash of their browser characteristics (canvas, WebGL, screen resolution,
 timezone, language, etc.) and allows you to ban persistent trolls across IP changes, VPNs,
 and incognito browsing.</p>
@@ -1242,7 +1242,7 @@ $help_topics['shield-ban-sync'] = [
     'icon'     => '&#x1F6E1;',
     'role'     => 'admin',
     'content'  => <<<'HTML'
-<h3>SnapSmack Shield — Hub/Spoke Ban Sync</h3>
+<h3>SNAPSMACK Shield — Hub/Spoke Ban Sync</h3>
 <p>Shield Tier 1 lets the hub and all connected spokes share hashed ban lists automatically.
 When a troll gets banned on one site, that ban propagates to every site in your multisite
 installation on the next heartbeat sweep — without any manual action on your part.</p>
@@ -1299,7 +1299,7 @@ $help_topics['hub-permissions'] = [
     'content'  => <<<'HTML'
 <h3>Hub Permissions &amp; Network Authentication</h3>
 <p>When your site is connected to a hub as a spoke, the hub can do powerful things to it.
-SnapSmack puts you in control of exactly which of those things are allowed, and protects the
+SNAPSMACK puts you in control of exactly which of those things are allowed, and protects the
 sensitive actions with your password.</p>
 
 <h4>What This Site Lets Its Hub Do</h4>
@@ -1349,7 +1349,7 @@ $help_topics['bigwheel-pimpmobile'] = [
     'role'     => 'admin',
     'content'  => <<<'HTML'
 <h3>Big Wheel &amp; Pimpmobile Modes</h3>
-<p>SnapSmack ships in <strong>Big Wheel</strong> mode — a streamlined admin that shows only what
+<p>SNAPSMACK ships in <strong>Big Wheel</strong> mode — a streamlined admin that shows only what
 you need to start publishing right away. Everything is already set up with sensible defaults;
 you don't have to configure anything to get going.</p>
 
@@ -1482,7 +1482,7 @@ fields are plain text; no HTML.</p>
 normal immediately — no cache to flush, no restart required.</p>
 
 <h4>Hub Toggle (Multisite)</h4>
-<p>If you're running a SnapSmack multisite network, the <strong>Multisite Management</strong>
+<p>If you're running a SNAPSMACK multisite network, the <strong>Multisite Management</strong>
 page on the hub lets you toggle maintenance mode on individual spokes — or across the whole
 fleet at once — without logging into each site separately.</p>
 
@@ -1513,7 +1513,7 @@ $help_topics['smack-the-enemy'] = [
     'role'     => 'admin',
     'content'  => <<<'HTML'
 <h3>SMACKATTACK — Network Reputation</h3>
-<p>SMACKATTACK is an optional network-wide reputation system. Participating SnapSmack blogs
+<p>SMACKATTACK is an optional network-wide reputation system. Participating SNAPSMACK blogs
 share hashed fingerprint reports with a central server. The server scores each fingerprint based
 on how many trusted sites have reported it, and makes those scores available to all members.
 You can use them to auto-reject known trolls before they even get into your moderation queue.</p>
@@ -1572,11 +1572,11 @@ $help_topics['seo-settings'] = [
     'icon'     => '&#x1F50E;',
     'content'  => <<<'HTML'
 <h3>SEO Settings</h3>
-<p>SnapSmack keeps SEO deliberately basic — no keyword scoring, no bloat. The controls live
+<p>SNAPSMACK keeps SEO deliberately basic — no keyword scoring, no bloat. The controls live
 on <strong>Settings → Global Configuration</strong>.</p>
 <h4>Meta Description</h4>
 <p>A dedicated search-engine description for your homepage. Aim for ~150–160 characters. If
-left blank, SnapSmack falls back to your Site Description, then your tagline. Individual post
+left blank, SNAPSMACK falls back to your Site Description, then your tagline. Individual post
 pages use their own description automatically.</p>
 <h4>SEO Title Template</h4>
 <p>Controls the format of per-page browser titles. Use the tokens <code>{page}</code> (the
@@ -1647,7 +1647,7 @@ $help_topics['smackback'] = [
     'role'     => 'admin',
     'content'  => <<<'HTML'
 <h3>SMACKBACK — File Integrity Monitoring</h3>
-<p>SMACKBACK is automated sentinel software that ships in every SnapSmack install. It hashes
+<p>SMACKBACK is automated sentinel software that ships in every SNAPSMACK install. It hashes
 every PHP, CSS, and JavaScript file at install and update time, then re-verifies those hashes
 on every admin login, every cron run, and optionally on public page loads. If a file has been
 modified since the last known good state, SMACKBACK catches it and won't let it go quietly.</p>
@@ -1739,7 +1739,7 @@ treat it as an active compromise and act accordingly.</p>
 <h4>False Positives</h4>
 <p>SMACKBACK is designed to avoid false positives. Oh Snap! CSS customisations are written to
 the database, not to disk — they won't trigger SMACKBACK. Skin installs and updates via the
-Skin Gallery automatically refresh the file manifest before writing new files. SnapSmack
+Skin Gallery automatically refresh the file manifest before writing new files. SNAPSMACK
 updates refresh the manifest before cleanup. The Re-initialise Baseline button in SMACKBACK
 settings lets you re-hash from disk after any legitimate manual edit — use it carefully, and
 never during an active breach.</p>
@@ -1776,7 +1776,7 @@ so you don't need to re-scan every visit.</p>
 <h4>Network Alert — Layer 2 (Global SC Broadcast)</h4>
 <p>SMACKBACK's local detection is Layer 1 — RED alerts that never leave your server. Layer 2
 is the global network: Smack Central watches for coordinated breach activity across the
-SnapSmack install fleet and can broadcast a YELLOW advisory to every opted-in site.</p>
+SNAPSMACK install fleet and can broadcast a YELLOW advisory to every opted-in site.</p>
 <p>Layer 1 and Layer 2 are entirely separate. A local RED breach never triggers a global
 alert automatically, and a global YELLOW alert does not lock down your admin — it shows an
 advisory banner only.</p>
@@ -1863,7 +1863,7 @@ cluster as a false positive.</p>
 <h4>Privacy</h4>
 <p>GOBSMACKED is disclosed in the TWIG N BERRIES privacy policy on snapsmack.ca. If you
 participate in SMACKATTACK you should disclose that your site uses stylometric analysis
-in your own site's privacy policy. The SnapSmack Settings page includes a privacy policy
+in your own site's privacy policy. The SNAPSMACK Settings page includes a privacy policy
 field for this purpose.</p>
 
 <h4>Requirements</h4>
@@ -1879,7 +1879,7 @@ $help_topics['user-manager'] = [
     'role'     => 'admin',
     'content'  => <<<'HTML'
 <h3>User Management</h3>
-<p>SnapSmack supports multiple user accounts with two roles.</p>
+<p>SNAPSMACK supports multiple user accounts with two roles.</p>
 
 <h4>Roles</h4>
 <ul>
@@ -1930,7 +1930,7 @@ before requiring a new password and fresh 2FA enrolment.</p>
 
 <h4>Setting Up 2FA</h4>
 <p>Go to <strong>Settings → Two-Factor Auth</strong> and click <em>Set Up
-Two-Factor Authentication</em>. SnapSmack generates a secret key and displays it as a QR
+Two-Factor Authentication</em>. SNAPSMACK generates a secret key and displays it as a QR
 code. Open any TOTP-compatible authenticator app — Google Authenticator, Authy, 1Password,
 Bitwarden — and scan the code. Then enter the 6-digit code the app shows to confirm setup.</p>
 
@@ -1938,7 +1938,7 @@ Bitwarden — and scan the code. Then enter the 6-digit code the app shows to co
 manually into your app.</p>
 
 <h4>Recovery Codes</h4>
-<p>When you activate 2FA, SnapSmack generates eight one-time recovery codes. These codes
+<p>When you activate 2FA, SNAPSMACK generates eight one-time recovery codes. These codes
 let you log in if you ever lose access to your authenticator app. Each code works once and
 is removed after use.</p>
 <p><strong>Save your recovery codes somewhere safe — they are shown only once.</strong>
@@ -2030,7 +2030,7 @@ $help_topics['cron'] = [
     'content'  => <<<'HTML'
 <h3>Cron &amp; Jobs</h3>
 <p>One place to see and fix the scheduled jobs your site runs &mdash; from the CMS, no
-cPanel or SSH. Three jobs run on every SnapSmack site:</p>
+cPanel or SSH. Three jobs run on every SNAPSMACK site:</p>
 <ul>
     <li><strong>Fediverse delivery</strong> &mdash; sends your posts out and pulls followed
     accounts in. Runs every 10 minutes.</li>
@@ -2066,7 +2066,7 @@ cPanel or SSH. Three jobs run on every SnapSmack site:</p>
     wait one interval and look at the SCHEDULER row &mdash; a written line is a promise, a green
     row is proof.</li>
     <li><strong>UNREGISTER</strong> &mdash; removes this site's line. Only this site's: on a
-    server that hosts several SnapSmack sites under one user, every site's line carries the same
+    server that hosts several SNAPSMACK sites under one user, every site's line carries the same
     tag, and until 0.7.712D registering one site quietly replaced another's. Lines are now told
     apart by their script path.</li>
 </ul>
@@ -2093,7 +2093,7 @@ deleted categories/albums. These orphans accumulate naturally over time and are 
 but wasteful.</p>
 
 <h4>Optimize Tables</h4>
-<p>Runs MySQL's OPTIMIZE TABLE command on all SnapSmack tables. This defragments the
+<p>Runs MySQL's OPTIMIZE TABLE command on all SNAPSMACK tables. This defragments the
 data files and reclaims disk space after large deletions. Safe to run at any time.</p>
 
 <h4>Asset Sync</h4>
@@ -2119,11 +2119,11 @@ $help_topics['schema-recovery'] = [
     'role'     => 'admin',
     'content'  => <<<'HTML'
 <h3>Schema Recovery &amp; Auto-Discovery</h3>
-<p>SnapSmack automatically maintains your database structure by comparing it against a
+<p>SNAPSMACK automatically maintains your database structure by comparing it against a
 canonical schema file stored in the codebase.</p>
 
 <h4>How It Works</h4>
-<p>When you visit the System Updates page, SnapSmack runs a schema sync operation that:</p>
+<p>When you visit the System Updates page, SNAPSMACK runs a schema sync operation that:</p>
 <ul>
     <li>Reads the canonical schema definition from <code>database/schema/snapsmack_canonical.sql</code></li>
     <li>Checks your database against it using MySQL's INFORMATION_SCHEMA</li>
@@ -2133,7 +2133,7 @@ canonical schema file stored in the codebase.</p>
 </ul>
 
 <h4>Single Source of Truth</h4>
-<p>The canonical schema file is the single source of truth. When SnapSmack adds new tables
+<p>The canonical schema file is the single source of truth. When SNAPSMACK adds new tables
 (like fingerprint storage for troll banning), the developer adds them once to the canonical
 SQL file. Schema recovery then auto-discovers them on all installs — no manual sync needed.</p>
 
@@ -2188,11 +2188,11 @@ to full disaster recovery.</p>
     records and SHA-256 checksums. Reports missing files, orphaned records, and hash
     mismatches.</li>
     <li><strong>Source Archive</strong> — downloads a compressed archive (tar.gz) of the
-    SnapSmack codebase (code only, no uploaded images).</li>
+    SNAPSMACK codebase (code only, no uploaded images).</li>
 </ul>
 
 <h4>Portable export — not on this page any more</h4>
-<p>SnapSmack used to offer <em>WXR Export</em> and <em>JSON Export</em> here. It
+<p>SNAPSMACK used to offer <em>WXR Export</em> and <em>JSON Export</em> here. It
 does not any more, and that is deliberate. Both built a complete export of your
 entire site inside a single PHP request on your web host: every table read into
 memory, joined into one enormous string, and handed back. On a small site that
@@ -2264,7 +2264,7 @@ $help_topics['cloud-backup'] = [
 
 <h4>Linking a Provider</h4>
 <p>Click "Link" next to Google Drive or OneDrive. You will be redirected to the provider's
-consent screen to authorize SnapSmack. Once authorized, a refresh token is stored encrypted
+consent screen to authorize SNAPSMACK. Once authorized, a refresh token is stored encrypted
 in your database — you do not need to re-authorize each session.</p>
 
 <h4>Provider Status</h4>
@@ -2293,7 +2293,7 @@ $help_topics['updates'] = [
     'role'     => 'admin',
     'content'  => <<<'HTML'
 <h3>Update System</h3>
-<p>SnapSmack can update itself from the official update server. All update packages are
+<p>SNAPSMACK can update itself from the official update server. All update packages are
 cryptographically signed with Ed25519 to prevent tampering.</p>
 
 <h4>Checking for Updates</h4>
@@ -2375,7 +2375,7 @@ $help_topics['key-rotation'] = [
     'role'     => 'admin',
     'content'  => <<<'HTML'
 <h3>Signing Key Rotation</h3>
-<p>SnapSmack uses a two-tier Ed25519 signing system to protect update packages. Understanding
+<p>SNAPSMACK uses a two-tier Ed25519 signing system to protect update packages. Understanding
 the key hierarchy helps if you ever need to intervene manually.</p>
 
 <h4>Key Hierarchy</h4>
@@ -2408,7 +2408,7 @@ $help_topics['ip_shield'] = [
     'role'     => 'admin',
     'content'  => <<<'HTML'
 <h3>IP Shield & Login Security</h3>
-<p>SnapSmack has three layers of protection on the login endpoint.</p>
+<p>SNAPSMACK has three layers of protection on the login endpoint.</p>
 
 <h4>1. Non-Standard Login Path</h4>
 <p>Every site chooses its own private login address in Configuration &rarr; Security &rarr; Change Login Address.
@@ -2515,7 +2515,7 @@ aggregation system.</p>
 
 <h4>Adding a Peer</h4>
 <p>Provide a name, URL, optional description, optional category, and optional RSS feed URL.
-If an RSS feed is provided, SnapSmack will periodically check it for new content (via the
+If an RSS feed is provided, SNAPSMACK will periodically check it for new content (via the
 cron RSS fetcher).</p>
 
 <h4>Categories</h4>
@@ -2523,7 +2523,7 @@ cron RSS fetcher).</p>
 "Film Shooters", "Inspiration"). These display as sections on the public blogroll page.</p>
 
 <h4>RSS Fetching</h4>
-<p>When the RSS cron job is registered, SnapSmack checks each peer's feed hourly and
+<p>When the RSS cron job is registered, SNAPSMACK checks each peer's feed hourly and
 records the latest publication date. This lets you see at a glance who has posted
 recently. The fetcher does not import or display the actual content — it only tracks
 activity.</p>
@@ -2600,7 +2600,7 @@ $help_topics['privacy-policy'] = [
     'role'     => 'admin',
     'content'  => <<<'HTML'
 <h3>Privacy Policy Page</h3>
-<p>SnapSmack includes a built-in privacy policy page manager. When enabled, a link appears
+<p>SNAPSMACK includes a built-in privacy policy page manager. When enabled, a link appears
 in the public site footer and the policy is accessible at <code>/privacy-policy.php</code>.</p>
 
 <h4>Enabling It</h4>
@@ -2610,7 +2610,7 @@ enable box, write your content, and save. The footer link appears immediately.</
 <h4>What to Include</h4>
 <p>At minimum, your privacy policy should tell visitors:</p>
 <ul>
-    <li>What data your site collects (SnapSmack collects visit statistics using a daily-rotating hash — no IP addresses are stored).</li>
+    <li>What data your site collects (SNAPSMACK collects visit statistics using a daily-rotating hash — no IP addresses are stored).</li>
     <li>Whether you participate in SMACKATTACK (if so, ban hashes are shared with the network).</li>
     <li>Whether GOBSMACKED is active (if so, stylometric writing vectors are extracted from banned commenters' comment histories and shared with the network — raw text is never transmitted).</li>
     <li>Whether you use any third-party analytics or tracking scripts (configured in Smack Your Scripts Up!).</li>
@@ -2754,7 +2754,7 @@ $help_topics['downloads'] = [
     'icon'     => '&#x2913;',
     'content'  => <<<'HTML'
 <h3>Download System</h3>
-<p>SnapSmack can serve original-resolution image files for download. The system uses
+<p>SNAPSMACK can serve original-resolution image files for download. The system uses
 HMAC-SHA256 tokens to prevent URL guessing — download links are unique and time-limited.</p>
 
 <h4>Enabling Downloads</h4>
@@ -2795,7 +2795,7 @@ so feed readers can display thumbnails.</p>
 <code>https://yoursite.com/rss.php</code></p>
 
 <h4>Blogroll Integration</h4>
-<p>When other SnapSmack sites add your feed to their blogroll, the RSS fetcher tracks
+<p>When other SNAPSMACK sites add your feed to their blogroll, the RSS fetcher tracks
 your latest publication date, showing your peers when you last posted.</p>
 HTML
 ];
@@ -2806,29 +2806,29 @@ HTML
 
 $help_topics['what-snapsmack-is-not'] = [
     'section'  => 'System',
-    'title'    => 'What SnapSmack Is Not',
+    'title'    => 'What SNAPSMACK Is Not',
     'icon'     => '&#x2717;',
     'content'  => <<<'HTML'
-<h3>What SnapSmack Is Not</h3>
-<p>SnapSmack is a photoblogging platform. It is not a studio management system, a client
+<h3>What SNAPSMACK Is Not</h3>
+<p>SNAPSMACK is a photoblogging platform. It is not a studio management system, a client
 portal, or a commercial photography business tool.</p>
 
 <p>It will never include password-protected client galleries, booking systems, calendar
 integration, proofing workflows, watermarking, print ordering, or e-commerce. Photographers
 who need those features should use Pixieset, HoneyBook, or similar dedicated tools.</p>
 
-<p>SnapSmack is not professionally supported software. It is a personal project maintained
+<p>SNAPSMACK is not professionally supported software. It is a personal project maintained
 by one person. It works because it has to work for the person who built it. There is no
 support contract, no SLA, no guaranteed response time.</p>
 
-<p>SnapSmack is licensed under the SMACK PUBLIC LICENSE (SPL) 2.5 — public and free to
+<p>SNAPSMACK is licensed under the SMACK PUBLIC LICENSE (SPL) 2.5 — public and free to
 read, run, and self-host. See the licence for what you may and may not do with the
 source.</p>
 
 <p>This software was built by a photographer for photographers who want to own their work
 and their platform. If that's you, welcome.</p>
 
-<p>SnapSmack was built with a wish and a good AI tool (Claude AI) by someone who is not a
+<p>SNAPSMACK was built with a wish and a good AI tool (Claude AI) by someone who is not a
 programmer. What didn't stop him won't stop you if you need this and you're determined
 enough. You've even been given a head start. Good luck.</p>
 HTML
@@ -2844,7 +2844,7 @@ $help_topics['installer'] = [
     'content'  => <<<'HTML'
 <h3>First-Run Installer</h3>
 <p>The installer (<code>install.php</code>) guides you through setting up a fresh
-SnapSmack installation. It runs once and self-deletes on completion.</p>
+SNAPSMACK installation. It runs once and self-deletes on completion.</p>
 
 <h4>Before the installer: the deployer</h4>
 <p><code>setup.php</code> is the single file you upload to an empty directory to fetch and
@@ -2872,7 +2872,7 @@ common way a self-hosted site is broken into, and nobody but your host can fix i
 </ol>
 
 <h4>Safety</h4>
-<p>The installer refuses to run if SnapSmack is already installed (it checks for existing
+<p>The installer refuses to run if SNAPSMACK is already installed (it checks for existing
 settings in the database). It also rate-limits database connection attempts to prevent
 brute-force credential testing.</p>
 HTML
@@ -3060,7 +3060,7 @@ $help_topics['smack-up-your-backup'] = [
     'content'  => <<<'HTML'
 <h3>Smack Up Your Backup</h3>
 <p>Smack Up Your Backup (SUYB) is a standalone Windows/Linux desktop app that performs
-complete, verifiable backups of your SnapSmack blog. It downloads your recovery kit,
+complete, verifiable backups of your SNAPSMACK blog. It downloads your recovery kit,
 SQL database exports, and all media files via FTP, packages everything into a dated
 ZIP, and optionally uploads it to Google Drive or OneDrive.</p>
 
@@ -3108,7 +3108,7 @@ Enable "Minimize to system tray instead of closing" and "Launch SUYB when Window
 in Settings so it runs in the background without any manual intervention.</p>
 
 <h4>Oh Snap! API Keys</h4>
-<p>SUYB uses the standard SnapSmack admin login for authentication — no API key is needed.
+<p>SUYB uses the standard SNAPSMACK admin login for authentication — no API key is needed.
 The <strong>Oh Snap! API Keys</strong> page (Boring Ass Stuff → Oh Snap! API Keys) is for
 the Oh Snap skin designer desktop app, not for SUYB.</p>
 
@@ -3134,7 +3134,7 @@ $help_topics['flkr-fckr'] = [
     'content'  => <<<'HTML'
 <h3>FLKR FCKR — Flickr Import Tool</h3>
 <p>FLKR FCKR is a standalone Windows desktop tool that migrates your Flickr photo archive
-into SnapSmack. It runs entirely on your computer — not on your server — because server-side
+into SNAPSMACK. It runs entirely on your computer — not on your server — because server-side
 import of a large Flickr archive is not practical. A collection of a few thousand photos
 involves gigabytes of image data, hours of processing time, and hundreds of individual API
 calls. Running that inside a PHP request on a shared host would time out, exhaust memory,
@@ -3149,7 +3149,7 @@ stopped — no re-importing, no duplicates.</p>
 <ul>
     <li>Parses your Flickr data export (albums.json + per-photo JSON sidecars)</li>
     <li>Imports your albums, tags, titles, descriptions, dates, and GPS coordinates</li>
-    <li>Resizes images to SnapSmack's web-optimised dimensions, generates square and
+    <li>Resizes images to SNAPSMACK's web-optimised dimensions, generates square and
     aspect-ratio thumbnails</li>
     <li>Uploads all three versions (main image, square thumb, aspect thumb) via FTP to
     your server's media directory</li>
@@ -3234,7 +3234,7 @@ writing. Photographs are downloaded over validated public HTTPS links and Blogge
 links are upgraded to the original-quality asset where Blogger's CDN permits it. The app
 writes a readable reconciliation report when the run finishes.</p>
 
-<p>BLOGGER FLOGGER is inbound only. TAKE YOUR SHIT WITH YOU owns exports from SnapSmack.</p>
+<p>BLOGGER FLOGGER is inbound only. TAKE YOUR SHIT WITH YOU owns exports from SNAPSMACK.</p>
 HTML
 ];
 
@@ -3246,13 +3246,13 @@ $help_topics['smackpress'] = [
     'content'  => <<<'HTML'
 <h3>SMACKPRESS — WordPress &rarr; SMACKTALK Migration</h3>
 <p>SMACKPRESS is a standalone desktop workbench that moves your writing off WordPress and
-into SnapSmack as SMACKTALK longform posts &mdash; one considered post at a time. It is not a
+into SNAPSMACK as SMACKTALK longform posts &mdash; one considered post at a time. It is not a
 bulk importer and does not try to be. Migrating a writing archive is an editorial act, not a
 data dump: you re-read each piece, tidy it for its new home, decide what carries over, and
 publish it deliberately. SMACKPRESS gives you a three-pane cockpit to do exactly that, with
 your WordPress source on one side and your SMACKTALK draft on the other.</p>
 <p>It runs on your computer, not your server. It reads WordPress through a small companion
-plugin (read-only, over a WordPress Application Password) and writes to SnapSmack through the
+plugin (read-only, over a WordPress Application Password) and writes to SNAPSMACK through the
 authenticated SMACKPRESS API &mdash; so nothing touches your database directly and nothing is
 migrated until you press the button.</p>
 
@@ -3270,7 +3270,7 @@ migrated until you press the button.</p>
     new key of type <em>SMACKPRESS</em>. Copy it once &mdash; it is shown only that one time.
     The key is scoped to the migration endpoints only.</li>
     <li><strong>Configure the workbench</strong> &mdash; launch SMACKPRESS, open Settings, and
-    enter your WordPress URL / username / Application Password, your SnapSmack URL and the
+    enter your WordPress URL / username / Application Password, your SNAPSMACK URL and the
     SMACKPRESS key, and (optionally) an AI provider and key for the rewrite assist. Click
     <em>Test connections</em> to confirm both sides answer.</li>
 </ol>
@@ -3283,7 +3283,7 @@ migrated until you press the button.</p>
     <li><strong>Working Canvas (centre)</strong> &mdash; the top pane shows the original
     WordPress source (read-only); the bottom pane is your editable SMACKTALK draft. Between
     them sit <em>AI rewrite</em>, <em>Reset</em> (revert the draft to the raw WordPress body),
-    and <em>&rarr; SnapSmack</em> (the push).</li>
+    and <em>&rarr; SNAPSMACK</em> (the push).</li>
     <li><strong>Card Stack (right)</strong> &mdash; post metadata, a Tags field, a Category
     picker (pulled live from your SMACKTALK categories), the post's images with
     <em>Create mosaic from gallery</em>, the migration status, and <em>Hide WP post</em>.</li>
@@ -3299,14 +3299,14 @@ migrated until you press the button.</p>
     the result by hand.</li>
     <li>Set the <strong>tags</strong> and pick a <strong>category</strong> on the right.</li>
     <li>To bring images across, click <strong>Create mosaic from gallery</strong>. SMACKPRESS
-    downloads the post's WordPress images, ingests them into your SnapSmack <em>Gallery</em>
+    downloads the post's WordPress images, ingests them into your SNAPSMACK <em>Gallery</em>
     (the same place post images live natively), builds a mosaic, and drops a
     <code>[mosaic:ID]</code> smackcode into your draft. Move that smackcode to wherever you
     want the images to sit in the piece.</li>
-    <li>Press <strong>&rarr; SnapSmack</strong>. The post is created as a SMACKTALK longform
+    <li>Press <strong>&rarr; SNAPSMACK</strong>. The post is created as a SMACKTALK longform
     <strong>draft</strong> &mdash; nothing goes public automatically. The Navigator marks it
     migrated and records the new URL.</li>
-    <li>Open the draft in SnapSmack (the SMACKTALK longform editor), give it a final read, and
+    <li>Open the draft in SNAPSMACK (the SMACKTALK longform editor), give it a final read, and
     publish when you are happy with it.</li>
     <li>Optional: back in SMACKPRESS, click <strong>Hide WP post</strong> to set the WordPress
     original to private so the two do not both sit live.</li>
@@ -3321,14 +3321,14 @@ migrated until you press the button.</p>
     render exactly like native SMACKTALK post images and are reusable elsewhere on the site.</li>
 </ul>
 <p>Posts always arrive as <strong>drafts</strong>. SMACKPRESS is deliberate by design: you do
-the final read and hit publish inside SnapSmack, so nothing goes live until you say so.</p>
+the final read and hit publish inside SNAPSMACK, so nothing goes live until you say so.</p>
 
 <h4>Good to Know</h4>
 <ul>
     <li>The WordPress side is <strong>read-only</strong> apart from the optional
     <em>Hide WP post</em> action &mdash; SMACKPRESS never edits or deletes your WordPress
     content.</li>
-    <li>Migration status is tracked locally, so re-opening a migrated post shows its SnapSmack
+    <li>Migration status is tracked locally, so re-opening a migrated post shows its SNAPSMACK
     URL and you will not accidentally duplicate it.</li>
     <li>When a migration run is finished, revoke the SMACKPRESS API key from the API Keys page.</li>
 </ul>
@@ -3344,7 +3344,7 @@ $help_topics['multisite'] = [
     'role'     => 'admin',
     'content'  => <<<'HTML'
 <h3>Multisite Management</h3>
-<p>Multisite lets you run a fleet of SnapSmack installations from a single hub. One site
+<p>Multisite lets you run a fleet of SNAPSMACK installations from a single hub. One site
 acts as the hub; every other site connects as a spoke. Once connected, the hub can
 monitor all spokes, push content to them, and moderate their comments — all from
 one admin panel.</p>
@@ -3470,7 +3470,7 @@ $help_topics['fedboard'] = [
     'content'  => <<<'HTML'
 <h3>FEDBOARD</h3>
 <p>FEDBOARD lets you move between the Fediverse pages for the hub and every blog in your
-SnapSmack network. Each name in the selector is a separate Fediverse account belonging to that site.</p>
+SNAPSMACK network. Each name in the selector is a separate Fediverse account belonging to that site.</p>
 
 <h4>Switching sites</h4>
 <p>Open the selector at the top-right of the Fediverse page and choose a site. The list is always
@@ -3484,7 +3484,7 @@ and the Fediverse handle shown on the page.</p>
 
 <h4>Why a site may be unavailable</h4>
 <p>An unavailable site stays in its alphabetical place but cannot be selected. It may be offline, in
-maintenance, running an older version of SnapSmack, have its Fediverse connection disabled, or be
+maintenance, running an older version of SNAPSMACK, have its Fediverse connection disabled, or be
 configured not to allow hub sign-in.</p>
 
 <h4>Allowing hub sign-in</h4>
@@ -3668,7 +3668,7 @@ $help_topics['hub-update-push'] = [
     'role'     => 'admin',
     'content'  => <<<'HTML'
 <h3>Hub Update Push</h3>
-<p>When the hub is running a newer version of SnapSmack than one or more spokes, an
+<p>When the hub is running a newer version of SNAPSMACK than one or more spokes, an
 <strong>UPDATE</strong> button appears next to each out-of-date spoke in the fleet list.
 The <strong>UPDATE ALL BEHIND</strong> button at the top of the list handles the whole
 fleet in sequence with one click. When every spoke is current, the button becomes a greyed
@@ -3677,7 +3677,7 @@ fleet in sequence with one click. When every spoke is current, the button become
 <h4>What Happens When You Click UPDATE</h4>
 <p>The hub sends an authenticated instruction to the spoke's API. The spoke then:</p>
 <ol>
-    <li>Downloads the latest release package from the SnapSmack release server.</li>
+    <li>Downloads the latest release package from the SNAPSMACK release server.</li>
     <li>Verifies the Ed25519 cryptographic signature and SHA-256 checksum before extracting
     a single file. If either check fails the package is discarded and the update aborts.</li>
     <li>Acquires a maintenance lock so visitors see a brief maintenance notice rather than
@@ -3773,13 +3773,13 @@ $help_topics['server-files'] = [
 <p>If you connect to your server via FTP or SFTP, here is what every directory contains and whether you should ever touch it.</p>
 
 <h4>assets/</h4>
-<p>Global CSS, JavaScript, and font files that ship with SnapSmack. Also contains <code>site-images/</code> for the default avatar and a few interface graphics. Don't edit files here directly — they are overwritten on every update. Custom CSS belongs in your skin's style settings.</p>
+<p>Global CSS, JavaScript, and font files that ship with SNAPSMACK. Also contains <code>site-images/</code> for the default avatar and a few interface graphics. Don't edit files here directly — they are overwritten on every update. Custom CSS belongs in your skin's style settings.</p>
 
 <h4>core/</h4>
-<p>The engine. Authentication, database connection, skin rendering, API handlers, the updater — everything that makes SnapSmack run. You should never need to edit anything here. These files are overwritten on every update. If you find yourself wanting to change something in core, open a support request instead.</p>
+<p>The engine. Authentication, database connection, skin rendering, API handlers, the updater — everything that makes SNAPSMACK run. You should never need to edit anything here. These files are overwritten on every update. If you find yourself wanting to change something in core, open a support request instead.</p>
 
 <h4>data/</h4>
-<p>Runtime data created by SnapSmack as it runs. Not part of the release package — SnapSmack creates this directory on first use. Contains:</p>
+<p>Runtime data created by SNAPSMACK as it runs. Not part of the release package — SNAPSMACK creates this directory on first use. Contains:</p>
 <ul>
 <li><code>data/sessions/</code> — PHP login sessions, stored here instead of <code>/tmp</code> so your host's cron job can't log you out every 24 minutes. Protected by a deny-all <code>.htaccess</code> — not web-accessible.</li>
 <li><code>data/custom-head.html</code> — any custom HTML you've added via Admin → Settings → Head Scripts. Edit through the admin, not directly.</li>
@@ -3790,13 +3790,13 @@ $help_topics['server-files'] = [
 <p>Every photo you have ever posted. Organised as <code>img_uploads/YYYY/MM/</code> by upload date. Thumbnails live alongside originals. Back this directory up regularly — it is the only directory that cannot be restored from a package. Everything else can be reinstalled. Your photos cannot.</p>
 
 <h4>licenses/</h4>
-<p>Open source licenses for the fonts and JavaScript libraries bundled with SnapSmack. Required for legal compliance with the fonts you use. Do not delete.</p>
+<p>Open source licenses for the fonts and JavaScript libraries bundled with SNAPSMACK. Required for legal compliance with the fonts you use. Do not delete.</p>
 
 <h4>skins/</h4>
 <p>Installed themes. Each subdirectory is one skin. The base release ships with 50 SHADES OF NOAH GREY, NEW HORIZON, GALLERIA, RATIONAL GEO, and PHOTOGRAM (mobile). Additional skins can be installed from Smack Central → Skin Packager. To remove a skin, uninstall it through the admin — do not delete the directory manually while it is the active skin or you will get a 500 error.</p>
 
 <h4>Files in the Root</h4>
-<p>The PHP files in the root directory are SnapSmack's public-facing pages and admin screens — <code>index.php</code>, <code>smack-admin.php</code>, and so on. These are overwritten on every update. <code>install.php</code> self-deletes after a successful install; if it is still present, delete it manually. <code>.htaccess</code> handles URL rewriting and HTTPS redirection — do not delete it or your site will break.</p>
+<p>The PHP files in the root directory are SNAPSMACK's public-facing pages and admin screens — <code>index.php</code>, <code>smack-admin.php</code>, and so on. These are overwritten on every update. <code>install.php</code> self-deletes after a successful install; if it is still present, delete it manually. <code>.htaccess</code> handles URL rewriting and HTTPS redirection — do not delete it or your site will break.</p>
 HTML
 ];
 
@@ -3811,11 +3811,11 @@ $help_topics['fediverse-pixelfed'] = [
     'role'     => 'admin',
     'content'  => <<<'HTML'
 <h3>Fediverse &mdash; Pixelfed Client</h3>
-<p>Fediverse is SnapSmack's two-way fediverse layer. Your blog already federates
+<p>Fediverse is SNAPSMACK's two-way fediverse layer. Your blog already federates
 <em>out</em> as an ActivityPub actor &mdash; every photo you publish reaches followers on
 Pixelfed, Mastodon and the wider fediverse. The <strong>Pixelfed client</strong> is the
 other half: a standalone page (<code>gateway.php</code>) that lets you interact with that
-network from inside SnapSmack &mdash; follow people, like and comment, boost, search, send
+network from inside SNAPSMACK &mdash; follow people, like and comment, boost, search, send
 direct messages, and read your timelines &mdash; in an interface built to look and feel like
 Pixelfed itself.</p>
 <p><strong>Posting is not here.</strong> You publish photos the normal way, through the blog;
@@ -3883,7 +3883,7 @@ interacts exactly the way a carousel blog does.</p>
 <h4>Good to know</h4>
 <ul>
     <li>A remote account showing "0 followers" for you is a Pixelfed-side display quirk, not a
-    SnapSmack bug &mdash; your follow was accepted.</li>
+    SNAPSMACK bug &mdash; your follow was accepted.</li>
     <li>Some instances gate hashtag and account search behind a login; where a public lookup
     returns nothing, search falls back gracefully rather than erroring.</li>
     <li>Interactions need Fediverse enabled. If it is off, the buttons will tell you to switch
@@ -3900,7 +3900,7 @@ $help_topics['fediverse-thread'] = [
     'content'  => <<<'HTML'
 <h3>Comments &mdash; the whole thread, everywhere</h3>
 <p>One photograph can be looked at in three places: on your blog, on Pixelfed or Mastodon
-where a follower saw it, and inside another SnapSmack blog's FEDIVERSE reader. Before
+where a follower saw it, and inside another SNAPSMACK blog's FEDIVERSE reader. Before
 0.7.712D each place showed a different set of comments. Now:</p>
 <ul>
     <li><strong>Your blog</strong> is the source of truth &mdash; every approved comment,
@@ -3908,11 +3908,11 @@ where a follower saw it, and inside another SnapSmack blog's FEDIVERSE reader. B
     <li><strong>Other servers can pull the thread.</strong> Every post now carries a standard
     <code>replies</code> list (<code>/ap/note/i/N/replies</code>): the remote replies by their
     own addresses, and your local comments in full. Mastodon reads it when someone opens the
-    thread; SnapSmack's own reader reads it for any SnapSmack post &mdash; which is why the reader
-    used to show zero comments on a SnapSmack photograph (it only knew Pixelfed's API).</li>
+    thread; SNAPSMACK's own reader reads it for any SNAPSMACK post &mdash; which is why the reader
+    used to show zero comments on a SNAPSMACK photograph (it only knew Pixelfed's API).</li>
     <li><strong>Replies are passed on.</strong> When a public reply reaches your blog from
     another server, your blog forwards it to your followers (the ActivityPub inbox-forwarding
-    rule), so a Pixelfed follower sees a reply that came from, say, another SnapSmack blog.
+    rule), so a Pixelfed follower sees a reply that came from, say, another SNAPSMACK blog.
     Receivers verify the reply from where it was written; your blog never vouches for anyone
     else's words. A reply you hold for moderation is not forwarded.</li>
     <li><strong>Old comments go out once.</strong> Comments typed on the blog before 0.7.708D
@@ -3998,8 +3998,8 @@ removing the tag delists you.</p>
     <li>Fediverse &rarr; Federation must be ON (ROLL CALL rides your fediverse profile).</li>
     <li>In <strong>ROLL CALL</strong> on the Federation page, tick the checkbox and set your
     topics (comma-separated; <code>photography</code> is the default and is always sensible to
-    keep). SnapSmack sanitises them into valid hashtags.</li>
-    <li>SAVE ROLL CALL. SnapSmack appends <code>#fedi22</code> plus your topic tags to the
+    keep). SNAPSMACK sanitises them into valid hashtags.</li>
+    <li>SAVE ROLL CALL. SNAPSMACK appends <code>#fedi22</code> plus your topic tags to the
     blog's fediverse bio, immediately pushes a signed <em>Update(Actor)</em> so remotes'
     cached copies of your profile refresh, and <strong>submits your handle to the directory
     for you</strong>. Their server fetches your profile fresh, verifies the tag, and files you
@@ -4014,7 +4014,7 @@ removing the tag delists you.</p>
 
 <h4>Turning it off</h4>
 <p>Untick, SAVE ROLL CALL &mdash; the tags leave your bio, another <em>Update(Actor)</em>
-goes out, and SnapSmack sends the directory's <em>remove</em> request for you. Belt and
+goes out, and SNAPSMACK sends the directory's <em>remove</em> request for you. Belt and
 suspenders: their crawler also delists anyone whose bio no longer carries
 <code>#fedi22</code>, and the manual <em>remove me</em> link on their page always works.</p>
 
@@ -4290,7 +4290,7 @@ days, against a normal gap of 44 minutes.</p>
 
 <h4>Two more things it does</h4>
 <ul>
-    <li>Tells you whether anyone has started probing <em>SnapSmack specifically</em>, as
+    <li>Tells you whether anyone has started probing <em>SNAPSMACK specifically</em>, as
     distinct from the constant background noise every site on the internet receives.</li>
     <li>Sends an anonymous report, so an owner can pass on what they are seeing without putting
     their name to it.</li>
@@ -4459,7 +4459,7 @@ foreach ($help_topics as $slug => $ht) {
     <div class="help-nav">
         <div class="help-nav-header">
             <h2 class="help-nav-title">USER MANUAL</h2>
-            <p class="help-nav-subtitle">SnapSmack Documentation</p>
+            <p class="help-nav-subtitle">SNAPSMACK Documentation</p>
         </div>
 
         <!-- Search -->

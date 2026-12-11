@@ -24,7 +24,7 @@ if (!defined('BASE_URL')) {
 $active_skin = $settings['active_skin'] ?? 'scroll';
 snapsmack_apply_skin_settings($settings, $active_skin);
 $skin_view = snapsmack_prepare_skin_view($pdo, $settings, $active_skin);
-$site_name = $settings['site_name'] ?? 'SnapSmack';
+$site_name = $settings['site_name'] ?? 'SNAPSMACK';
 $page_title = 'EAT ME, CLAUDE';
 
 // Freeze the published set for the duration of one scrolling visit.

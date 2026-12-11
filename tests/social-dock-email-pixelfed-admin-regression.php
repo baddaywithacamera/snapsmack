@@ -105,7 +105,7 @@ foreach (['federation off' => [$offModel, $offHtml], 'federation on' => [$onMode
 }
 
 $check('admin help states the strict-skin artwork boundary',
-       str_contains($admin, 'Strict-skin docks always use SnapSmack\'s single outline glyph family'));
+       str_contains($admin, 'Strict-skin docks always use SNAPSMACK\'s single outline glyph family'));
 $appearanceDoc = (string)file_get_contents($root . '/core/social-dock-appearance.php');
 $check('the manifest key description states the strict-skin artwork boundary',
        str_contains($appearanceDoc, 'MANIFEST KEY DESCRIPTION — default_icon_style')

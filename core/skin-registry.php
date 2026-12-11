@@ -1082,7 +1082,7 @@ function skin_registry_remove(string $slug, string $active_skin): array {
     }
 
     if (in_array($slug, $protected, true)) {
-        return ['success' => false, 'message' => 'This skin is required by SnapSmack and cannot be removed.'];
+        return ['success' => false, 'message' => 'This skin is required by SNAPSMACK and cannot be removed.'];
     }
 
     if ($slug === $active_skin) {

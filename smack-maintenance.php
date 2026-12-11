@@ -1036,7 +1036,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $content = file_get_contents($htaccess_path);
 
             if (strpos($content, $htaccess_marker) === false) {
-                $issues[] = "SnapSmack rules block is <strong>missing</strong> (marker not found).";
+                $issues[] = "SNAPSMACK rules block is <strong>missing</strong> (marker not found).";
             } else {
                 // Check individual critical sections
                 $checks = [
@@ -1122,7 +1122,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $snapsmack_rules = "\n" . rtrim(file_get_contents($template_path)) . "\n";
 
             @file_put_contents($htaccess_path, $existing . $snapsmack_rules, LOCK_EX);
-            $repaired[] = "Root .htaccess SnapSmack rules regenerated";
+            $repaired[] = "Root .htaccess SNAPSMACK rules regenerated";
 
             // Rebuild the execution guard in every web-served upload directory,
             // using the shared canonical guard (img_uploads, media_assets, assets/img).
@@ -1324,7 +1324,7 @@ include 'core/sidebar.php';
 
         <div class="box box-flex">
             <h3>VAX INJECTOR</h3>
-            <p class="skin-desc-text">Apply a signed VAX database package sent to you by SnapSmack support. Paste the package code and its one-time token, then apply. The package's Ed25519 signature, token and expiry are verified before any SQL runs &mdash; an invalid, expired or already-used package is rejected. Works even while SMACKBACK is locked down.</p>
+            <p class="skin-desc-text">Apply a signed VAX database package sent to you by SNAPSMACK support. Paste the package code and its one-time token, then apply. The package's Ed25519 signature, token and expiry are verified before any SQL runs &mdash; an invalid, expired or already-used package is rejected. Works even while SMACKBACK is locked down.</p>
             <form method="POST" onsubmit="return confirm('Apply this VAX package to the live database? It runs signed SQL and cannot be undone.')">
                 <input type="hidden" name="action" value="apply_vax">
                 <label class="skin-desc-text" for="vax_pkg">Package code</label>
@@ -1388,7 +1388,7 @@ include 'core/sidebar.php';
     <div class="dash-grid dash-grid-2 mt-30">
         <div class="box box-flex">
             <h3>HTACCESS DIAGNOSTICS</h3>
-            <p class="skin-desc-text">Verifies that root and upload directory .htaccess files contain all required SnapSmack rules — HTTPS, clean URLs, security headers, PHP blocking, Probe Guard, caching, and compression.</p>
+            <p class="skin-desc-text">Verifies that root and upload directory .htaccess files contain all required SNAPSMACK rules — HTTPS, clean URLs, security headers, PHP blocking, Probe Guard, caching, and compression.</p>
             <form method="POST">
                 <input type="hidden" name="action" value="htaccess_check">
                 <button type="submit" class="btn-smack btn-block">RUN CHECK</button>
@@ -1397,8 +1397,8 @@ include 'core/sidebar.php';
 
         <div class="box box-flex">
             <h3>HTACCESS REPAIR</h3>
-            <p class="skin-desc-text">Strips any damaged SnapSmack block and writes a clean copy of all rules from <code>core/htaccess-template</code>. Preserves any non-SnapSmack rules added by your host. Restores upload directory PHP execution block.</p>
-            <form method="POST" onsubmit="return confirm('This will regenerate the SnapSmack .htaccess rules. Any manual edits inside the SnapSmack block will be replaced. Continue?')">
+            <p class="skin-desc-text">Strips any damaged SNAPSMACK block and writes a clean copy of all rules from <code>core/htaccess-template</code>. Preserves any non-SNAPSMACK rules added by your host. Restores upload directory PHP execution block.</p>
+            <form method="POST" onsubmit="return confirm('This will regenerate the SNAPSMACK .htaccess rules. Any manual edits inside the SNAPSMACK block will be replaced. Continue?')">
                 <input type="hidden" name="action" value="htaccess_repair">
                 <button type="submit" class="btn-smack btn-block">REPAIR</button>
             </form>
@@ -1415,7 +1415,7 @@ include 'core/sidebar.php';
 
         <div class="box box-flex">
             <h3>VIEW TEMPLATE</h3>
-            <p class="skin-desc-text">Shows the canonical <code>core/htaccess-template</code> file shipped with SnapSmack. This is what REPAIR writes into the live <code>.htaccess</code>.</p>
+            <p class="skin-desc-text">Shows the canonical <code>core/htaccess-template</code> file shipped with SNAPSMACK. This is what REPAIR writes into the live <code>.htaccess</code>.</p>
             <form method="POST">
                 <input type="hidden" name="action" value="htaccess_view_template">
                 <button type="submit" class="btn-smack btn-block">VIEW TEMPLATE</button>

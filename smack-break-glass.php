@@ -74,7 +74,7 @@ require_once __DIR__ . '/core/sidebar.php';
         <h3><?php echo $status === 'active' ? 'ROTATE CARD' : 'GENERATE CARD'; ?></h3>
         <p class="skin-desc-text">
             Generating a card immediately revokes every older card for this site. The download is
-            the only copy: SnapSmack keeps the public verification key, never the recovery file or
+            the only copy: SNAPSMACK keeps the public verification key, never the recovery file or
             a reusable private signing key.
         </p>
         <form method="post" autocomplete="off">
@@ -97,7 +97,7 @@ require_once __DIR__ . '/core/sidebar.php';
     <div class="box">
         <h3>WHEN EVERYTHING IS GONE</h3>
         <ol class="skin-desc-text">
-            <li>Upload <code><?php echo SNAP_BREAK_GLASS_FILENAME; ?></code> to the SnapSmack web root by FTP. Do not rename it.</li>
+            <li>Upload <code><?php echo SNAP_BREAK_GLASS_FILENAME; ?></code> to the SNAPSMACK web root by FTP. Do not rename it.</li>
             <li>Visit <code>/break-glass.php</code>.</li>
             <li>Verify the site and account shown, then type <code>BURN IT</code>.</li>
             <li>Set a new password and enrol 2FA again.</li>

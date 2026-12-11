@@ -41,7 +41,7 @@
  */
 function cron_capability_detail(): array {
     if (!function_exists('exec')) {
-        return ['state' => 'unverifiable', 'php_cli' => '', 'reason' => 'PHP exec() is disabled, so SnapSmack cannot inspect or manage local cron.'];
+        return ['state' => 'unverifiable', 'php_cli' => '', 'reason' => 'PHP exec() is disabled, so SNAPSMACK cannot inspect or manage local cron.'];
     }
     $out = []; $code = 1;
     @exec('crontab -l 2>&1', $out, $code);
@@ -55,7 +55,7 @@ function cron_capability_detail(): array {
             'php_cli' => '',
             'reason' => $missing
                 ? 'The crontab command is not available on this host.'
-                : 'The host did not allow SnapSmack to inspect the local crontab.',
+                : 'The host did not allow SNAPSMACK to inspect the local crontab.',
         ];
     }
     $php = trim((string)@exec('which php 2>&1'));
@@ -293,7 +293,7 @@ function cron_run_detached(string $php_cli, string $script_abs): bool {
  */
 function cron_register_job(string $schedule, string $script_abs, string $tag): array {
     list($ok, $php) = cron_capability();
-    if (!$ok) return [false, 'This host does not allow SnapSmack to manage cron — add the line manually (shown below).'];
+    if (!$ok) return [false, 'This host does not allow SNAPSMACK to manage cron — add the line manually (shown below).'];
     if (!is_file($script_abs)) return [false, 'Script not found: ' . $script_abs];
 
     $out = []; $code = 1;

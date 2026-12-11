@@ -53,7 +53,7 @@ if (!$running) {
 
 // --- STREAMING VERIFICATION OUTPUT ---
 header('Content-Type: text/html; charset=utf-8');
-echo "<!DOCTYPE html><html><head><title>SnapSmack Integrity Check</title>";
+echo "<!DOCTYPE html><html><head><title>SNAPSMACK Integrity Check</title>";
 echo "<style>body{background:#1a1a1a;color:#ccc;font-family:monospace;padding:20px;font-size:13px;line-height:1.6;}";
 echo ".ok{color:#39FF14;} .info{color:#00bfff;} .warn{color:#ffaa00;} .fail{color:#ff6b6b;}";
 echo "h2{color:#a0ff90;letter-spacing:2px;} h3{color:#eee;margin-top:24px;} hr{border-color:#333;margin:16px 0;}";

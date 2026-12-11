@@ -47,7 +47,7 @@ $settings = $pdo->query("SELECT setting_key, setting_val FROM snap_settings")
                 ->fetchAll(PDO::FETCH_KEY_PAIR);
 
 $admin_email = trim($settings['admin_email'] ?? $settings['site_email'] ?? '');
-$site_name   = $settings['site_name'] ?? 'SnapSmack';
+$site_name   = $settings['site_name'] ?? 'SNAPSMACK';
 
 if ($admin_email === '' || !filter_var($admin_email, FILTER_VALIDATE_EMAIL)) {
     http_response_code(500);

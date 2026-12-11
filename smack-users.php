@@ -51,7 +51,7 @@ if (isset($_POST['add_user'])) {
                 // Email the code if requested and an address was supplied.
                 if (!empty($_POST['email_recovery_code']) && !empty($new_email)) {
                     $settings_r  = $pdo->query("SELECT setting_key, setting_val FROM snap_settings")->fetchAll(PDO::FETCH_KEY_PAIR);
-                    $site_name_r = $settings_r['site_name'] ?? 'SnapSmack';
+                    $site_name_r = $settings_r['site_name'] ?? 'SNAPSMACK';
                     $site_url_r  = rtrim($settings_r['site_url'] ?? ('https://' . ($_SERVER['HTTP_HOST'] ?? 'localhost')), '/') . '/';
                     snapsmack_send_recovery_email($new_email, $new_user, $new_recovery_code, $site_name_r, $site_url_r);
                 }
@@ -77,7 +77,7 @@ if (isset($_POST['gen_code_for_user'])) {
 
             if (!empty($_POST['email_recovery_code']) && !empty($rc_user['email'])) {
                 $settings_r  = $pdo->query("SELECT setting_key, setting_val FROM snap_settings")->fetchAll(PDO::FETCH_KEY_PAIR);
-                $site_name_r = $settings_r['site_name'] ?? 'SnapSmack';
+                $site_name_r = $settings_r['site_name'] ?? 'SNAPSMACK';
                 $site_url_r  = rtrim($settings_r['site_url'] ?? ('https://' . ($_SERVER['HTTP_HOST'] ?? 'localhost')), '/') . '/';
                 snapsmack_send_recovery_email($rc_user['email'], $rc_user['username'], $new_recovery_code, $site_name_r, $site_url_r);
                 $msg = "Recovery code generated and emailed to {$rc_user['username']}.";

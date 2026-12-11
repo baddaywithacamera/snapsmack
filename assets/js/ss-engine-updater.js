@@ -35,7 +35,7 @@ var SnapUpdater = (function () {
         el.id = 'snap-updater-modal';
         el.setAttribute('role', 'dialog');
         el.setAttribute('aria-modal', 'true');
-        el.setAttribute('aria-label', 'SnapSmack Update');
+        el.setAttribute('aria-label', 'SNAPSMACK Update');
         el.innerHTML = [
             '<div class="su-overlay" onclick="SnapUpdater._overlayClick()"></div>',
             '<div class="su-dialog">',

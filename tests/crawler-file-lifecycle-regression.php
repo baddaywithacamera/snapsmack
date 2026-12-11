@@ -44,7 +44,7 @@ $llms = snapsmack_generate_llms([
     'site_url' => 'https://example.test',
     'installed_version' => '0.7.820D',
 ]);
-crawler_lifecycle_check(str_contains($llms, 'SnapSmack 0.7.820D'), 'llms.txt does not prefer the freshly stamped installed version');
+crawler_lifecycle_check(str_contains($llms, 'SNAPSMACK 0.7.820D'), 'llms.txt does not prefer the freshly stamped installed version');
 
 if ($failures) {
     fwrite(STDERR, "FAIL\n- " . implode("\n- ", $failures) . "\n");

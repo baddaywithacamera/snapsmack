@@ -10,7 +10,7 @@ echo json_encode([
     'id'          => './',
     'name'        => 'SMACK THAT APP UP',
     'short_name'  => 'SNAPSMACK',
-    'description' => "SnapSmack's phone-and-tablet posting interface.",
+    'description' => "SNAPSMACK's phone-and-tablet posting interface.",
     'start_url'   => './?source=pwa',
     'scope'       => './',
     'display'     => 'standalone',
