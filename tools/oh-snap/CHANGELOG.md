@@ -1,5 +1,9 @@
 <!-- SNAPSMACK_EOF_HEADER: preserve final EOF marker. -->
 
+# OH SNAP 0.3.6
+
+- Rebuilt from current dev source with no behaviour change, so SNAP HQ can name the installed build by its commit (SS-1891). The previous build was installed without a record.
+
 # OH SNAP 0.3.5
 
 - Fill the full window width and grow the Saved Profiles list vertically when the window is resized or maximized.
