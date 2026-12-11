@@ -56,7 +56,7 @@ from checkpoint import ImportCheckpoint        # noqa: E402
 from poster import FlkrDckrClient, run_import   # noqa: E402
 import snap_stepup                             # noqa: E402
 
-BUILD_VERSION = "0.7.26"   # mirrors main.py's BUILD_VERSION — bump_version.py bumps BOTH
+BUILD_VERSION = "0.7.27"   # mirrors main.py's BUILD_VERSION — bump_version.py bumps BOTH
 
 # Log level names carried in events, so the web UI can colour lines the same way
 # the tkinter palette did (accent = ok, warn = amber, err = red, dim = muted).

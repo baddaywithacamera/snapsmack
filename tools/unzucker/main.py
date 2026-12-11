@@ -14,7 +14,7 @@ creates posts through the SnapSmack admin API. No FTP required.
 # Missing or different = truncated/corrupted. Restore before saving.
 
 
-BUILD_VERSION = "0.7.40"  # ARCH-03: confirm dialog now names the real destination site, not "SnapSmack"
+BUILD_VERSION = "0.7.41"  # ARCH-03: confirm dialog now names the real destination site, not "SnapSmack"
 
 import os as _cli_os, sys as _cli_sys
 if "--cli" in _cli_sys.argv:
