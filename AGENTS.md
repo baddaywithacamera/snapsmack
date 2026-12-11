@@ -172,7 +172,8 @@ site, anything that spends money or sends mail, and any decision about what
 the product should do. Desktop tools are the exception: the assigned agent
 builds and installs them at the path SNAP HQ launches, after the parity gate
 passes, with the prior executable preserved as a backup. Sean never builds a
-desktop tool. He is a photographer now and was certified infrastructure staff
+desktop tool; the release steps, including the screenshot refresh, are in
+`tools/DESKTOP-RELEASE-CHECKLIST.md`. He is a photographer now and was certified infrastructure staff
 for years; explain findings plainly and never explain operations basics to
 him.
 
