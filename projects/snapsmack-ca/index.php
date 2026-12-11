@@ -413,7 +413,7 @@ require_once __DIR__ . '/includes/header.php';
             <div class="section-heading">
                 <p class="site-discovery-kicker">We're on a mission from God.</p>
                 <h2 id="mission-title">WHAT'S THE POINT OF SNAPSMACK?</h2>
-                <p class="lede">To give photographers back control of their art, and the respect they deserve. How are you free to create when nothing is free? Let's take it back.</p>
+                <p class="lede">To give photographers back control of their art, and the respect they deserve. They take your art. They take your agency. They take your money. They take your dignity. How are you free to create when nothing is free? We're taking it all back.</p>
                 <p class="section-link"><a href="brass-tacks.php#q-the-point">Read the full answer &rarr;</a></p>
             </div>
         </div>
