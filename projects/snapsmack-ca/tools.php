@@ -48,8 +48,8 @@ article.tool-card:hover { box-shadow: none; }
 .tool-card-copy h3::after { content: " \2192"; color: var(--red); }
 .tool-card-copy p { margin: 0; font-size: .9rem; line-height: 1.55; }
 .workshop { border-top: 8px solid var(--black); background: var(--light-grey); }
-.workshop-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin-top: 26px; background: var(--border); border: 1px solid var(--border); }
-.workshop-list a { display: block; padding: 18px 20px; background: var(--white); color: var(--black); }
+.workshop-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; margin-top: 26px; }
+.workshop-list a { display: block; padding: 18px 20px; border: 1px solid var(--border); background: var(--white); color: var(--black); }
 .workshop-list a strong { display: block; font: 900 .85rem/1.2 Arial Black, Arial, sans-serif; text-transform: uppercase; }
 .workshop-list a span { display: block; margin-top: 5px; color: var(--mid-grey); font-size: .82rem; line-height: 1.45; }
 .workshop-list a:hover { background: var(--white); text-decoration: none; box-shadow: inset 0 -4px 0 var(--red); }
