@@ -31,6 +31,7 @@ also carries his copy.
 """
 
 import json
+import logging
 import os
 from datetime import datetime, timezone
 
@@ -53,6 +54,9 @@ PORTABLE_DEFAULTS = {
 LOCAL_DEFAULTS = {"handoff_dir": ""}
 SHARPEN_VALUES = {"auto", "off", "low", "medium"}
 SIZE_MIN, SIZE_MAX = 320, 16384
+
+_log = logging.getLogger(__name__)
+_unknown_logged = set()
 
 
 def _bounded_int(value, minimum, maximum, field):
@@ -78,8 +82,25 @@ def validate_portable(values):
     raw = dict(values or {})
     out = dict(PORTABLE_DEFAULTS)
     unknown = set(raw) - set(out)
+    # A machine-local setting in the portable set is a writer's mistake, not a
+    # newer tool: portable values are sent to the hub and local paths never
+    # are. That stays a refusal.
+    local_leak = unknown & set(LOCAL_DEFAULTS)
+    if local_leak:
+        raise ValueError("machine-local setting(s) cannot be portable: "
+                         + ", ".join(sorted(local_leak)))
+    # Anything else unknown came from a NEWER tool (PM 16313). Refusing it made
+    # every older build crash at launch the day a newer one added a setting:
+    # FLKR FCKR 0.7.26 and UNZUCKER 0.7.40 on the named prompts of 24 Sep.
+    # Keep such values untouched and pass them through, so a profile this build
+    # saves back still carries them; only the keys this build knows are checked.
     if unknown:
-        raise ValueError("unknown portable setting(s): " + ", ".join(sorted(unknown)))
+        names = tuple(sorted(str(k) for k in unknown))
+        if names not in _unknown_logged:
+            _unknown_logged.add(names)
+            _log.warning("keeping portable setting(s) this build does not know: %s",
+                         ", ".join(names))
+    extras = {k: raw[k] for k in unknown}
     out.update(raw)
     out["prompt"] = str(out["prompt"] or "")
     presets = out.get("prompt_presets")
@@ -124,6 +145,7 @@ def validate_portable(values):
     out["export_sharpen"] = str(out["export_sharpen"] or "auto").lower()
     if out["export_sharpen"] not in SHARPEN_VALUES:
         raise ValueError("export_sharpen must be auto, off, low, or medium")
+    out.update(extras)
     return out
 
 
