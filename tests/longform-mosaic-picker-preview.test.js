@@ -90,7 +90,10 @@ test('THE FAULT: the picker row shows the saved mosaic\'s photos, in saved order
 
 test('clicking the row still inserts exactly the same saved shortcode', () => {
     const { els, sandbox, byId } = run([HALLOWEEN]);
-    assert.ok(els['mosaic-modal-list'].innerHTML.includes('onclick="insertMosaic(1)"'));
+    // SS-1757: the row carries its id for the list's delegated click listener,
+    // not an inline onclick.
+    assert.ok(els['mosaic-modal-list'].innerHTML.includes('data-mosaic-id="1"'));
+    assert.ok(!els['mosaic-modal-list'].innerHTML.includes('onclick='));
     const ta = byId('long-content');
     ta.value = 'before';
     ta.selectionStart = ta.selectionEnd = 6;
