@@ -44,6 +44,11 @@ foreach ($it as $file) {
         'says something works or runs on macOS' => '/\b(work|works|working|run|runs|running)\s+(fine\s+|perfectly\s+)?on\s+(macOS|Mac\b|a Mac\b|OS X)/i',
         'calls macOS compatibility accidental' => '/(by accident|accidental(ly)?)[^.]{0,80}\b(macOS|Mac\b)|\b(macOS|Mac\b)[^.]{0,80}(by accident|accidental(ly)?)/i',
         'claims macOS compatibility' => '/\b(macOS|Mac)\s+compatib/i',
+        // Muse 16318 / PM 16321: the wordings the first three patterns miss.
+        // A plain "not", "n't" (straight or curly) or "never" just before is an honest no, not a claim.
+        'says something is compatible with macOS' => '/(?<!not )(?<!n\'t )(?<!n’t )(?<!never )\bcompatible\s+with\s+(macOS|a Mac\b|Mac\b|OS X)/i',
+        'says something supports macOS' => '/(?<!not )(?<!n\'t )(?<!n’t )(?<!never )\b(supports?|supported\s+on)\s+(macOS|Mac\b|OS X)/i',
+        'says something is available for macOS' => '/(?<!not )(?<!n\'t )(?<!n’t )(?<!never )\bavailable\s+(for|on)\s+(macOS|a Mac\b|Mac\b|OS X)/i',
     ];
     foreach ($claims as $what => $pattern) {
         if (preg_match($pattern, $text, $m)) {
