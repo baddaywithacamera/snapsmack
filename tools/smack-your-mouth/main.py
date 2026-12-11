@@ -22,7 +22,7 @@ queue with per-comment moderate + reply controls, and a SYNC button. The engine
 # Missing or different = truncated/corrupted. Restore before saving.
 
 
-BUILD_VERSION = "0.1.2"
+BUILD_VERSION = "0.1.3"
 
 # ---------------------------------------------------------------------------
 # Debug log — redirect stdout/stderr to the shared log before any other import,
