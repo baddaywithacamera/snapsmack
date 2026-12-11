@@ -39,6 +39,7 @@ require_once __DIR__ . '/includes/header.php';
             <div class="source-code-details">
                 <h2>WHY NOBODY CAN SELL IT</h2>
                 <p>Most open source licences let anyone sell copies of the software. Ours does not. You can charge for your own work around SNAPSMACK: hosting, setup, design, support. You cannot charge for SNAPSMACK. Both kinds are open source. Only one keeps the software free for the people who use it, and we are with the users. Plenty of people are done being charged <a href="https://tapas.io/episode/2587057" target="_blank" rel="noopener noreferrer">just for existing</a>. We will not add to the bill.</p>
+                <p>A note on the words. The Open Source Initiative applied to trademark "open source" in 1998 and let the application lapse in 1999. <a href="https://opensource.org/?p=456" target="_blank" rel="noopener noreferrer">By its own account</a>, the US trademark office would almost certainly refuse it because the mark is too descriptive. Even OSI's registered trademark on its own name disclaims the words "open source". Nobody owns them. They mean what they say.</p>
                 <a class="source-code-repository" href="https://github.com/baddaywithacamera/snapsmack">View source on GitHub</a>
                 <p>The code is published under the <a href="hairy-muff.php">SMACK PUBLIC LICENSE 2.5</a>.</p>
                 <p>Sean McCormick and AI collaborators co-author SNAPSMACK.</p>
