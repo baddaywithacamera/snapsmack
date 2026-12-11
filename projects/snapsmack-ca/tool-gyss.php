@@ -40,7 +40,7 @@ $tool_body = <<<'HTML'
             </ul>
 HTML;
 $tool_shots = [
-
+    ['gyss-02-sort.png', 'GET YOUR SHIT SORTED: arranging a grid of building and street photographs before publishing, with the selected photo\'s details on the right.', 'Sorting photographs in the local library.']
 ];
 require_once __DIR__ . '/includes/tool-page.php';
 // ===== SNAPSMACK EOF =====

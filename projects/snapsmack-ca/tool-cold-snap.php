@@ -54,7 +54,7 @@ $tool_body = <<<'HTML'
             <p>BIGGIE already draws mosaics as real photographs while you write, with no shortcode text on screen. What&rsquo;s still in the workshop is the rest of the block set. <a href="coming-soon.php">See what&rsquo;s coming</a>.</p>
 HTML;
 $tool_shots = [
-
+    ['coldsnap-biggie.png', 'COLD SNAP 0.7.78: composing a photo post offline, with seven car-dashboard photos laid out in the visual editor.', 'Composing a photo post in BIGGIE.']
 ];
 require_once __DIR__ . '/includes/tool-page.php';
 // ===== SNAPSMACK EOF =====

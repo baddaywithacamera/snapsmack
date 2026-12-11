@@ -108,7 +108,7 @@ function ss_tool_card(?string $href, string $name, string $platform, string $sta
             </div>
             <div class="tool-cards">
                 <?php echo ss_tool_card('tool-snap-slapper.php', 'SNAP SLAPPER', 'Windows', 'Private alpha', 'A private photo library and a real non-destructive editor. Normal mode for most photographs, Advanced mode when one needs the whole bench. LEWKS you can see, change, and keep. Generative Fill and Expand put every AI edit on the record in the export.', 'snapslapper-editor-norm.png', 'SNAP SLAPPER editor in Normal mode'); ?>
-                <?php echo ss_tool_card('tool-cold-snap.php', 'COLD SNAP', 'Windows', 'Private alpha', 'Write posts and build BIGGIE photo essays with no connection, from a local cold-storage copy of your site. Sync when the internet comes back.', null); ?>
+                <?php echo ss_tool_card('tool-cold-snap.php', 'COLD SNAP', 'Windows', 'Private alpha', 'Write posts and build BIGGIE photo essays with no connection, from a local cold-storage copy of your site. Sync when the internet comes back.', 'coldsnap-biggie.png', 'COLD SNAP 0.7.78: composing a photo post offline, with seven car-dashboard photos laid out in the visual editor.', 1032); ?>
                 <?php echo ss_tool_card(null, 'OH SNAP', 'Windows', 'Private alpha', 'Design a skin visually and apply it to a site.', null); ?>
             </div>
         </div>
@@ -123,7 +123,7 @@ function ss_tool_card(?string $href, string $name, string $platform, string $sta
             </div>
             <div class="tool-cards">
                 <?php echo ss_tool_card('tool-sybu.php', 'SMACK YOUR BATCH UP', 'Windows', 'Private alpha', 'Load a shoot, reorder it, assign categories and albums, keep the EXIF copyright, and publish the entire batch. Optional AI writes the captions and tags while the queue runs.', 'sybu-enrichment.png', 'SMACK YOUR BATCH UP 0.7.79: a posting queue of texture photos being enriched with titles, captions, alt text and tags.', 1032); ?>
-                <?php echo ss_tool_card('tool-gyss.php', 'GET YOUR SHIT SORTED', 'Windows', 'Private alpha', 'An offline sorter for a whole blog. Repair missing titles, captions, alt text, tags and albums; reorder the feed; build carousels. Then push it back.', null); ?>
+                <?php echo ss_tool_card('tool-gyss.php', 'GET YOUR SHIT SORTED', 'Windows', 'Private alpha', 'An offline sorter for a whole blog. Repair missing titles, captions, alt text, tags and albums; reorder the feed; build carousels. Then push it back.', 'gyss-02-sort.png', 'GET YOUR SHIT SORTED: arranging a grid of building and street photographs before publishing, with the selected photo\'s details on the right.', 1032); ?>
                 <?php echo ss_tool_card(null, 'SHOTS FIRED', 'Windows', 'Private alpha', 'See what is scheduled across your sites.', null); ?>
                 <?php echo ss_tool_card(null, 'SMACK YOUR MOUTH', 'Windows', 'Private alpha', 'Moderate comments and write replies from your desktop.', null); ?>
             </div>
