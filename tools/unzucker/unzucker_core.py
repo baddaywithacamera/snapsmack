@@ -49,7 +49,7 @@ log = logging.getLogger('unzucker')
 
 # Kept in step with main.py's BUILD_VERSION. main.py imports tkinter at module
 # top, so the port must not import it just to read a string.
-BUILD_VERSION = "0.7.40"
+BUILD_VERSION = "0.7.41"
 
 GRID_COLS = 3   # Strictly three across. Always. (matches main.py)
 
