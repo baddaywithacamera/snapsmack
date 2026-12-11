@@ -17,6 +17,7 @@ import sys
 import threading
 import time
 from datetime import datetime
+from html import escape
 
 from PySide6.QtCore import QObject, Qt, Signal, QTimer, QUrl, QSettings
 from PySide6.QtGui import QAction, QDesktopServices, QIcon, QFont, QKeySequence
@@ -40,6 +41,7 @@ import secret_vault
 from _version import BUILD_VERSION
 from suyb_qt_common import (
     STYLE, FitScrollArea, Relay, card as _card, engine_asker, label as _label,
+    run_in_thread, set_status,
 )
 from suyb_qt_audit import AuditPage
 from suyb_qt_cloudsync import CloudSyncPage
@@ -110,6 +112,8 @@ class SuybWindow(QMainWindow):
         self.current_profile = None
         self.selected_profile_names = []
         self._cloud_file_id = ""
+        self._cloud_check_request = 0
+        self._cloud_preflight_active = False
         self._quitting = False
         self._build()
         self._build_tray()
@@ -132,7 +136,7 @@ class SuybWindow(QMainWindow):
         self._load_profiles(select=name)
 
     def busy(self):
-        return bool(self.engine)
+        return bool(self.engine) or self._cloud_preflight_active
 
     def notify(self, title, message, critical=False):
         self._tray_message(title, message, critical)
@@ -141,7 +145,7 @@ class SuybWindow(QMainWindow):
         names = [n for n in (names or []) if n]
         if not names:
             return False
-        if self.engine:
+        if self.busy():
             if not unattended:
                 QMessageBox.information(
                     self, "A job is already running",
@@ -238,6 +242,8 @@ class SuybWindow(QMainWindow):
         self.nav_group = QButtonGroup(self); self.nav_group.setExclusive(True)
         self.pages = QStackedWidget()
         self.manage_page = ManagePage(self)
+        self.settings_page = SettingsPage(self)
+        self.settings_page.cloudSettingsChanged.connect(self.refresh_cloud_status)
         entries = (("Launchpad", "Start here", self._overview_page()),
                    ("Restore", "Bring a site back", self._restore_page()),
                    ("Backups", "What you have", self._backups_page()),
@@ -247,7 +253,7 @@ class SuybWindow(QMainWindow):
                    ("Cloud Sync", "Copy between clouds", CloudSyncPage(self)),
                    ("SLAP HAPPY", "Back up SNAP SLAPPER", SlapHappyPage(self)),
                    ("Connection", "Site and destination", self._settings_page()),
-                   ("Settings", "Transfer, cloud, security", SettingsPage(self)))
+                   ("Settings", "Transfer, cloud, security", self.settings_page))
         self._page_widgets = []
         self._nav_buttons = []
         nav_host = QWidget(); nav = QVBoxLayout(nav_host); nav.setContentsMargins(0, 0, 0, 0); nav.setSpacing(2)
@@ -280,6 +286,12 @@ class SuybWindow(QMainWindow):
         self.connection = _label("Choose a site", "StatusWarn")
         self.connection.setWordWrap(False)
         hl.addWidget(self.connection)
+        self.cloud_connection = _label("Cloud · Checking…", "StatusWarn")
+        self.cloud_connection.setWordWrap(False)
+        self.cloud_connection.setTextFormat(Qt.RichText)
+        self.cloud_connection.setTextInteractionFlags(Qt.TextBrowserInteraction)
+        self.cloud_connection.linkActivated.connect(self._show_cloud_settings)
+        hl.addWidget(self.cloud_connection)
         help_btn = QPushButton("HELP · F1"); help_btn.clicked.connect(self._show_help); hl.addWidget(help_btn)
         test = QPushButton("Test connection"); test.clicked.connect(self._test_connection); hl.addWidget(test)
         ml.addWidget(header); ml.addWidget(self.pages, 1); shell.addWidget(main, 1)
@@ -500,7 +512,7 @@ class SuybWindow(QMainWindow):
             ("Finding your backups",
              "Open Backups to see packages in the selected site's working folder. Open backup folder shows the same files in Windows so you can copy or manage them there. Refresh rereads the folder. Manage shows the backups in your cloud."),
             ("Connections and sites",
-             "The Connection page stores the site name, URL, backup key, and local working folder. Test connection confirms that the selected site can provide a database export. Save connection after making changes.\n\n"
+             "The Connection page stores the site name, URL, backup key, and local working folder. Test connection checks the database export and the configured cloud destination. Save connection after making changes.\n\n"
              "+ Add site sets up a new site. Edit all details… opens every setting for the selected site. Duplicate copies it. Delete site… removes only SUYB's settings for that site on this computer; backups on disk or in the cloud are not touched."),
             ("The exit package (WordPress + Ghost)",
              "Tick Include exit package and each backup also carries an exit/ folder: TAKE YOUR SHIT WITH YOU's portable archive "
@@ -563,6 +575,7 @@ class SuybWindow(QMainWindow):
         if name:
             self._remember_last_profile(name)
         self.profileChanged.emit(self.current_profile)
+        self.refresh_cloud_status()
 
     @staticmethod
     def _remember_last_profile(name):
@@ -748,8 +761,10 @@ class SuybWindow(QMainWindow):
 
     def _test_connection(self):
         p = dict(self.current_profile or {})
-        if not p: return
-        self.connection.setText("Checking…"); self.connection.setObjectName("StatusWarn")
+        self.refresh_cloud_status()
+        if not p:
+            return
+        set_status(self.connection, "Checking…", "warn")
         def work():
             try:
                 key = self._resolved_key(p)
@@ -764,8 +779,97 @@ class SuybWindow(QMainWindow):
         threading.Thread(target=work, daemon=True).start()
 
     def _test_done(self, ok, message):
-        self.connection.setText(("● " if ok else "⚠ ") + message)
-        self.connection.setObjectName("StatusGood" if ok else "StatusWarn"); self.connection.style().unpolish(self.connection); self.connection.style().polish(self.connection)
+        set_status(self.connection, ("● " if ok else "⚠ ") + message, "good" if ok else "warn")
+
+    def _show_cloud_settings(self, _link=None):
+        self._show_page(self._page_widgets.index(self.settings_page))
+        self.settings_page.focus_cloud_credentials(self.current_profile or {})
+
+    def refresh_cloud_status(self):
+        destination = cloud_client.backup_destination(self.current_profile or {}, self._global_cloud())
+        self._cloud_check_request += 1
+        request = self._cloud_check_request
+        set_status(self.cloud_connection, "Cloud · Checking…", "warn")
+
+        def finish(status):
+            if request == self._cloud_check_request:
+                self._render_cloud_status(*status)
+
+        run_in_thread(
+            self.relay, lambda: cloud_client.check_backup_destination(destination), finish,
+            lambda _error: finish(("Cloud · Check failed", True)),
+        )
+
+    def _render_cloud_status(self, message, warning):
+        text = escape(message)
+        if warning or message == "Cloud · None configured":
+            text = f'<a href="cloud-settings">{text}</a>'
+        set_status(self.cloud_connection, text, "warn" if warning or "None configured" in message else "good")
+
+    def _confirm_cloud_preflight(self, names):
+        defaults = self._global_cloud()
+        profiles = {name: profile_manager.load_profile(name) or {} for name in names}
+        destinations = {name: cloud_client.backup_destination(profile, defaults)
+                        for name, profile in profiles.items()}
+        unique = dict.fromkeys(destinations.values())
+        if all(provider in ("", "none", "local", "disabled") for provider, _, _ in unique):
+            self._cloud_check_request += 1
+            self._render_cloud_status("Cloud · None configured", False)
+            return True
+        wait = QMessageBox(QMessageBox.Information, "Checking cloud destinations",
+                           "Checking cloud authorization before processing any files.",
+                           QMessageBox.Cancel, self)
+        results = None
+        waiting = True
+
+        def check():
+            return {destination: cloud_client.check_backup_destination(destination)
+                    for destination in unique}
+
+        def finish(value):
+            nonlocal results
+            if waiting:
+                results = value
+                wait.accept()
+
+        self._cloud_preflight_active = True
+        timer = QTimer(wait)
+        timer.setSingleShot(True)
+        timer.timeout.connect(lambda: finish({destination: ("Cloud · Check timed out", True)
+                                             for destination in unique}))
+        timer.start(20000)
+        run_in_thread(self.relay, check, finish,
+                      lambda _error: finish({destination: ("Cloud · Check failed", True)
+                                             for destination in unique}))
+        try:
+            wait.exec()
+        finally:
+            waiting = False
+            timer.stop()
+            self._cloud_preflight_active = False
+        if results is None:
+            return False
+
+        selected = (self.current_profile or {}).get("name")
+        if selected in destinations:
+            self._cloud_check_request += 1
+            self._render_cloud_status(*results[destinations[selected]])
+        failures = [(name, results[destination][0]) for name, destination in destinations.items()
+                    if results[destination][1]]
+        if not failures:
+            return True
+
+        lines = "\n".join(f"{name}: {message}" for name, message in failures)
+        decision = QMessageBox(QMessageBox.Warning, "Cloud destination is unavailable",
+                               "Cloud upload could fail for these sites:\n" + lines,
+                               QMessageBox.Cancel, self)
+        reconnect = decision.addButton("Cloud settings", QMessageBox.ActionRole)
+        proceed = decision.addButton("Continue anyway", QMessageBox.AcceptRole)
+        decision.exec()
+        if decision.clickedButton() is reconnect:
+            self.profile_combo.setCurrentText(failures[0][0])
+            self._show_cloud_settings()
+        return decision.clickedButton() is proceed
 
     def _global_cloud(self):
         return self.global_cloud()
@@ -798,31 +902,8 @@ class SuybWindow(QMainWindow):
                 QMessageBox.warning(self, "No working folder", message + "\n\nSet one on the Connection page.")
                 return None
             QMessageBox.warning(self, "Skipping sites", message)
-        gc = self._global_cloud()
-        unconfigured = []
-        for name in runnable:
-            profile = profile_manager.load_profile(name) or {}
-            if profile.get("backup_method") != "cloud":
-                continue
-            try:
-                client = cloud_client.get_cloud_client(profile, global_cloud=gc)
-            except Exception:
-                client = None
-            if not client:
-                unconfigured.append(name)
-        if unconfigured:
-            provider = gc.get("cloud_provider") or "none"
-            if provider == "google_drive":
-                why = ("The cloud is set to Google Drive but no credentials file is configured. "
-                       "Go to Settings → Global cloud, set the credentials JSON and save.")
-            else:
-                why = "No cloud provider is configured. Go to Settings → Global cloud and set a provider."
-            if QMessageBox.question(
-                    self, "Cloud not configured",
-                    f"{why}\n\nSites affected:\n• " + "\n• ".join(unconfigured)
-                    + "\n\nContinue with a local-only backup instead?",
-                    QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
-                return None
+        if not self._confirm_cloud_preflight(runnable):
+            return None
         return runnable
 
     def _check_interrupted_batch_job(self):
