@@ -161,7 +161,7 @@ $page_css = <<<'CSS'
 
 /* --- WHAT WAS: the four things taken, and their names here --- */
 /* --- WHY --- */
-#mission { background: #25272a; color: var(--white); }
+#mission { background: #5a5d61; color: var(--white); }
 #mission h2, #mission .site-discovery-kicker, #mission .section-link a { color: var(--white); }
 #mission .lede { color: #ddd; }
 
@@ -411,7 +411,7 @@ require_once __DIR__ . '/includes/header.php';
     <section id="mission" aria-labelledby="mission-title">
         <div class="wrap">
             <div class="section-heading">
-                <p class="site-discovery-kicker">WHY</p>
+                <p class="site-discovery-kicker">We're on a mission from God.</p>
                 <h2 id="mission-title">WHAT'S THE POINT OF SNAPSMACK?</h2>
                 <p class="lede">To give photographers back control of their art, and the respect they deserve. How are you free to create when nothing is free? Let's take it back.</p>
                 <p class="section-link"><a href="brass-tacks.php#q-the-point">Read the full answer &rarr;</a></p>
@@ -478,7 +478,7 @@ require_once __DIR__ . '/includes/header.php';
             <div class="running-late-layout">
                 <div class="running-late-copy">
                     <p>First and foremost, the software isn't ready yet. It not only has rough edges and some remaining security holes we're fixing, but it is not elegant. That is important. This software is built in the memory of a deceased friend who did everything elegantly and expected the same out of every tool he used. SNAPSMACK doesn't ship until it reaches the point where he would have enjoyed using it.</p>
-                    <p>We've had setbacks and are behind schedule, which happens in the real world, and we're sorry for that. But you've probably heard the words &quot;AI slop&quot;, and this isn't it. What it is, is lacking some polish and some of its wardrobe, as we're also 7 skins short of our launch target. We'll get there. <a href="https://baddaywithacamera.ca/rest-in-peace" target="_blank" rel="noopener">This is for Ray</a>. It will ship when it's what he would approve of.</p>
+                    <p>We've had setbacks and are behind schedule, which happens in the real world, and we're sorry for that. But you've probably heard the words &quot;AI slop&quot;, and this isn't it. What it is, is lacking some polish and some of its wardrobe, as we're also 6 skins short of our launch target. We'll get there. <a href="https://baddaywithacamera.ca/rest-in-peace" target="_blank" rel="noopener">This is for Ray</a>. It will ship when it's what he would approve of.</p>
                 </div>
                 <a class="running-late-media" href="ding-dong-bell.php"><img src="<?php echo htmlspecialchars(ss_site_image_url('img/opaudit-sample.png')); ?>" alt="Sample operability audit: OPAUDIT 027" width="1423" height="1800" loading="lazy"></a>
             </div>
@@ -575,7 +575,7 @@ require_once __DIR__ . '/includes/header.php';
             <div class="section-heading">
                 <p class="site-discovery-kicker">Real sites, running today</p>
                 <h2>One engine. No house style.</h2>
-                <p class="lede">Four of 19 free skins, running on real SNAPSMACK sites today: four completely different answers to what a photography website should look like. Hover for the numbers. <strong>All skins are free, always.</strong></p>
+                <p class="lede">Four of nineteen free skins, running on real SNAPSMACK sites today: four completely different answers to what a photography website should look like. Hover for the numbers. <strong>All skins are free, always.</strong></p>
             </div>
             <div class="featured-skin-grid">
                 <?php foreach ($_featured_skins as $_featured_skin): ?>
