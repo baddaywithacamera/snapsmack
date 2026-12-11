@@ -19,6 +19,11 @@ Historical entries used a `0.7.9x` letter-suffix scheme. That scheme is retired.
 
 ---
 
+## 0.7.59 - 2026-12-11
+
+- Show cloud authorization on the Launchpad and check it before starting or resuming an interactive backup.
+- Offer cloud settings or an explicit choice to continue after a failed preflight.
+
 ## 0.7.58 - 2026-12-10
 
 - Rename the Overview navigation item to Launchpad and its subtitle to Start here.
