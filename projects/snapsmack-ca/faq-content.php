@@ -41,7 +41,7 @@ $faq_qas = <<<'HTML'
             <div class="qa" id="q-artist">
                 <h3>I'm an artist, not a photographer. Can I use SNAPSMACK to share my paintings, drawings, or other non-photographic work?</h3>
                 <p>Yes, but you're not our target audience and we can't realistically support you: this is a small volunteer project. More importantly, you can't participate in our integrated web portals, photoblogs.fyi and PHOTOFRI.DAY. Those are photography communities and showing up with paintings is off-topic and unfair to the photographers who use them.</p>
-                <p>Here's the thing though: we get it. You have the same problems we had before we built this. So we're building DAPHNE (in honour of Anishinaabe painter Daphne Odjig (1919–2016)), a fork of SNAPSMACK rebuilt for visual artists, with the photography assumptions stripped out and the terminology generalized. For artists, by artists. It's not ready yet, but it's coming. Watch the repo.</p>
+                <p>Here's the thing though: we get it. You have the same problems we had before we built this. So we're building DAPHNE, in honour of Anishinaabe painter Daphne Odjig (1919–2016), a fork of SNAPSMACK rebuilt for visual artists, with the photography assumptions stripped out and the terminology generalized. For artists, by artists. It's not ready yet, but it's coming. Watch the repo.</p>
                 <p>In the meantime, everything is on GitHub under the Smack Public License. Fork it yourself if you're the right person to run it.</p>
             </div>
 
