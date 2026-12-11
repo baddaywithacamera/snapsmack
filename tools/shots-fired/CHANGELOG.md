@@ -7,6 +7,23 @@ Missing or different = truncated/corrupted. Restore before saving.
 
 # SHOTS FIRED — Changelog
 
+## 0.1.4 — 2026-12-11
+
+### Fixed
+- Posts already live no longer show as scheduled; the list uses each site's
+  own clock (SS-1893, first shipped in 0.1.3).
+
+### Changed
+- A month calendar replaces the long list. Your blogs are listed on the left,
+  each with its own colour. Each day shows one numbered box per blog that has
+  posts that day, in that blog's colour, plus the day's total.
+- Hover over a blog to brighten its boxes across the month; the others dim.
+- Click a day to list its posts with their site time, title and blog.
+- MOVE is now CHANGE PUBLISH DATE, using the same calendar date box, with
+  CANCEL on the left and CHANGE DATE on the right.
+- The footer counts sites with scheduled posts out of all sites checked, and
+  sites that could not be checked are listed under SITES NOT CHECKED.
+
 ## 0.1.1 — 2026-12-07
 
 ### Changed
