@@ -52,6 +52,11 @@ PORTABLE_DEFAULTS = {
     "export_sharpen": "auto",
 }
 LOCAL_DEFAULTS = {"handoff_dir": ""}
+# Every machine-local setting added from now on is named with this prefix
+# (Muse 16325, PM 16335). A portable key carrying it is refused by PATTERN, so
+# even a build that has never heard of a future local setting will not let it
+# travel to the hub. handoff_dir predates the rule and is refused by name.
+LOCAL_PREFIX = "local_"
 SHARPEN_VALUES = {"auto", "off", "low", "medium"}
 SIZE_MIN, SIZE_MAX = 320, 16384
 
@@ -85,7 +90,8 @@ def validate_portable(values):
     # A machine-local setting in the portable set is a writer's mistake, not a
     # newer tool: portable values are sent to the hub and local paths never
     # are. That stays a refusal.
-    local_leak = unknown & set(LOCAL_DEFAULTS)
+    local_leak = {k for k in unknown
+                  if k in LOCAL_DEFAULTS or str(k).startswith(LOCAL_PREFIX)}
     if local_leak:
         raise ValueError("machine-local setting(s) cannot be portable: "
                          + ", ".join(sorted(local_leak)))
