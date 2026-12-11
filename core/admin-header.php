@@ -117,7 +117,7 @@ ob_start();
              handler; the limits come from the one place the server reads too. */
           require_once __DIR__ . '/image-limits.php'; ?>
     <meta name="snapsmack-image-limits" content="<?php echo htmlspecialchars(snapsmack_image_limits_json(), ENT_QUOTES); ?>">
-    <script src="assets/js/ss-engine-upload-scaledown.js?v=<?php echo time(); ?>"></script>
+    <script src="assets/js/ss-engine-upload-scaledown.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
     <title><?php echo $page_title ?? 'Admin'; ?> | SNAPSMACK</title>
 
     <link rel="stylesheet" href="assets/css/admin-theme-geometry-master.css?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>">

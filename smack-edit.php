@@ -669,7 +669,7 @@ include 'core/sidebar.php';
 .palette-chip:hover { transform: scale(1.15); border-color: #aaa; }
 .range-val { color: #888; font-size: 0.85em; margin-left: 6px; }
 </style>
-<script src="assets/js/ss-engine-admin-ui.js?v=<?php echo time(); ?>"></script>
+<script src="assets/js/ss-engine-admin-ui.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <script>
     window.addEventListener('DOMContentLoaded', () => {
         if(typeof updateLabel === "function") {
