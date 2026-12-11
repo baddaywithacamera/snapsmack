@@ -27,6 +27,8 @@
  */
 
 
+require_once __DIR__ . '/release-file-filter.php';
+
 if (php_sapi_name() !== 'cli') {
     die("This tool must be run from the command line.\n");
 }
@@ -238,8 +240,13 @@ foreach ($files_to_include as $file) {
     // because every recent projects/ change was a .md or .pdf the extension
     // gate already dropped; 0.7.931D is the first with a .php and a .sql in
     // there, which is how this surfaced.
-    if (str_starts_with($file, 'projects/')) {
-        echo "  SKIP  {$file} (separate deployable, not part of a site)
+    // Everything else that is not part of a running site -- tests, desktop
+    // tools, SMACK CENTRAL, audit evidence, dev scratch -- is refused by one
+    // list shared with its regression test (SS-1186: a changed tests/*.php
+    // passed every gate here and would have shipped).
+    $skip_reason = build_release_skip_reason($file);
+    if ($skip_reason !== null) {
+        echo "  SKIP  {$file} ({$skip_reason})
 ";
         continue;
     }

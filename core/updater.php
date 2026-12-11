@@ -1802,19 +1802,24 @@ function updater_set_version(PDO $pdo, string $version_short, string $version_fu
                 "define('SNAPSMACK_VERSION_SHORT', '{$safe_short}');",
                 $content
             );
-            // Update codename if present, or add it after VERSION_SHORT
+            // Exactly ONE codename define afterwards: update the first in place,
+            // delete any further copies (a file that already held two kept two
+            // after every update, which PHP 9 makes fatal: SS-1127), or add one
+            // after VERSION_SHORT when there is none.
             $codename_pattern = '/define\s*\(\s*([\'"])SNAPSMACK_VERSION_CODENAME\1\s*,\s*([\'"])(?:\\\\.|(?!\2).)*\2\s*\)\s*;/s';
+            $codename_define  = "define('SNAPSMACK_VERSION_CODENAME', '{$safe_codename}');";
             if (preg_match($codename_pattern, $content)) {
-                $content = preg_replace(
-                    $codename_pattern,
-                    "define('SNAPSMACK_VERSION_CODENAME', '{$safe_codename}');",
-                    $content
+                $content = preg_replace_callback($codename_pattern, static fn() => $codename_define, $content, 1);
+                $first   = strpos($content, $codename_define) + strlen($codename_define);
+                $content = substr($content, 0, $first) . preg_replace(
+                    '/[ \t]*' . substr($codename_pattern, 1, -2) . '[ \t]*\R?/s', '', substr($content, $first)
                 );
             } elseif ($safe_codename !== '') {
                 $content = preg_replace(
                     "/(define\('SNAPSMACK_VERSION_SHORT',\s*'[^']*'\);)/",
                     "$1\ndefine('SNAPSMACK_VERSION_CODENAME', '{$safe_codename}');",
-                    $content
+                    $content,
+                    1
                 );
             }
             file_put_contents($constants_file, $content);

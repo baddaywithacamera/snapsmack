@@ -321,12 +321,30 @@ function snapsmack_grid_landing_items(SnapPublicRepository $repository, array $s
         $item['presentation_title'] = (string)($item['title'] ?? $item['img_title'] ?? '');
         // Layout engines need the photograph's native shape, but strict skins
         // may only print bounded presentation values prepared by the CMS.
-        $item['presentation_width'] = max(1, (int)($item['img_width'] ?? 3));
-        $item['presentation_height'] = max(1, (int)($item['img_height'] ?? 2));
+        [$item['presentation_width'], $item['presentation_height']] = snapsmack_presentation_dimensions($item, 3, 2);
         $item['is_carousel'] = (int)($item['image_count'] ?? 0) > 1;
     }
     unset($item);
     return $items;
+}
+
+/**
+ * A photograph's stored width and height, or the caller's fallback shape when
+ * either is unknown. Stored 0 (or missing) means UNKNOWN, as the shared render
+ * helpers already treat it; reading it as one pixel made such photographs
+ * render square (SS-1117). Both sides fall back together so a half-known
+ * size cannot produce a sliver.
+ *
+ * @return array{0:int,1:int}
+ */
+function snapsmack_presentation_dimensions(array $item, int $fallbackWidth, int $fallbackHeight): array
+{
+    $width = (int)($item['img_width'] ?? 0);
+    $height = (int)($item['img_height'] ?? 0);
+    if ($width <= 0 || $height <= 0) {
+        return [$fallbackWidth, $fallbackHeight];
+    }
+    return [$width, $height];
 }
 
 /** Choose the bounded grid source without discarding a whole-print scan. */
@@ -349,8 +367,7 @@ function snapsmack_justified_rows(array $items, array $settings, int $page): arr
     $row = [];
     $scaledWidth = 0.0;
     foreach ($items as $item) {
-        $width = max(1, (int)($item['img_width'] ?? 400));
-        $height = max(1, (int)($item['img_height'] ?? 400));
+        [$width, $height] = snapsmack_presentation_dimensions($item, 400, 400);
         $item['presentation_aspect'] = $width / $height;
         $item['presentation_flex'] = (int)round($item['presentation_aspect'] * 100);
         $row[] = $item;
@@ -581,8 +598,7 @@ function snapsmack_public_controller(SnapPublicRepository $repository, array $re
         if ($skin === 'glide') {
             $rows = array_fill(0, 9, []);
             foreach ($items as $index => $item) {
-                $width = max(1, (int)($item['img_width'] ?? 3));
-                $height = max(1, (int)($item['img_height'] ?? 2));
+                [$width, $height] = snapsmack_presentation_dimensions($item, 3, 2);
                 $item['presentation_aspect'] = $width . '/' . $height;
                 $items[$index] = $item;
                 $rows[$index % 9][] = $item;
