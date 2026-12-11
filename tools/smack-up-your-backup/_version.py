@@ -5,6 +5,6 @@
 # Last non-empty line of this file MUST match the line above.
 """
 
-BUILD_VERSION = "0.7.57"
+BUILD_VERSION = "0.7.58"
 
 # ===== SNAPSMACK EOF =====
