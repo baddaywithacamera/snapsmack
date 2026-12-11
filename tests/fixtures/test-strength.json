@@ -3413,8 +3413,9 @@
     },
     "site-never-claims-macos-desktop-support-regression.php": {
         "assertions": 1,
-        "predicates": 4,
+        "predicates": 5,
         "thresholds": [
+            6,
             20
         ]
     },
