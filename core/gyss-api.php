@@ -901,10 +901,7 @@ if ($resource === 'enrich-one' && $method === 'POST') {
     if (!is_array($data)) gy_err('JSON request body required');
     $id = (int)($data['id'] ?? 0);
     if ($id <= 0) gy_err('Valid image id required');
-    if (!snap_ai_active()) gy_err(
-        snap_ai_status() === 'expired' ? snap_ai_expired_message() : 'AI is not configured on this site.',
-        409
-    );
+    if (!snap_ai_active()) gy_err('AI is not configured on this site.', 409);
 
     $allowed_fields = ['title', 'caption', 'alt', 'tags', 'category', 'album', 'collection',
                        'colors', 'color_mode', 'ocr', 'content_warning'];
