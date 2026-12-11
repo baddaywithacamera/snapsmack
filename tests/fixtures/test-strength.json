@@ -3411,6 +3411,13 @@
             2
         ]
     },
+    "site-never-claims-macos-desktop-support-regression.php": {
+        "assertions": 1,
+        "predicates": 4,
+        "thresholds": [
+            20
+        ]
+    },
     "skin-control-migration-regression.php": {
         "assertions": 27,
         "predicates": 0,
