@@ -54,6 +54,23 @@ try {
     updater_set_version($db, '0.7.974D', 'Alpha 0.7.974D', "SAFE'; bad(); //");
     $result = file_get_contents($scratch . '/constants.php');
     $check(str_contains($result, "define('SNAPSMACK_VERSION_CODENAME', 'SAFE bad ');"), 'codename input remains sanitized');
+
+    // An empty codename adds no define where there was none (coverage Muse
+    // flagged as lost with the deleted standalone test, 16212).
+    file_put_contents($scratch . '/constants.php', $prefix . "// ===== SNAPSMACK EOF =====\n");
+    updater_set_version($db, '0.7.974D', 'Alpha 0.7.974D', '');
+    $result = file_get_contents($scratch . '/constants.php');
+    $check(substr_count($result, 'SNAPSMACK_VERSION_CODENAME') === 0, 'an empty codename adds no define');
+
+    // The rewritten file must load without a redefinition warning: starting
+    // from two defines, PHP 9 refuses the second (SS-1127).
+    file_put_contents($scratch . '/constants.php', $prefix . "define('SNAPSMACK_VERSION_CODENAME', 'OLD');\ndefine(\"SNAPSMACK_VERSION_CODENAME\", \"OLDER\");\n// ===== SNAPSMACK EOF =====\n");
+    updater_set_version($db, '0.7.974D', 'Alpha 0.7.974D', 'LOADS');
+    $probe = $scratch . '/probe.php';
+    file_put_contents($probe, '<?php require ' . var_export($scratch . '/constants.php', true) . '; echo SNAPSMACK_VERSION_CODENAME;');
+    $out = shell_exec(escapeshellarg(PHP_BINARY) . ' -d error_reporting=E_ALL -d display_errors=1 ' . escapeshellarg($probe) . ' 2>&1');
+    unlink($probe);
+    $check(trim((string)$out) === 'LOADS', 'rewritten constants.php loads cleanly: ' . trim((string)$out));
 } finally {
     unlink($scratch . '/rewrite.php');
     unlink($scratch . '/constants.php');
