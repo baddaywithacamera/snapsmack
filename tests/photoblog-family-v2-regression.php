@@ -113,3 +113,5 @@ foreach(['font-family:"Special Elite"','class="site-title-text"'] as $hook){
  if(!$trueGritOk||!str_contains($trueGritHtml,$hook))throw new RuntimeException("true-grit masthead lost {$hook}.");
 }
 echo "Photoblog schema-v2 family regression passed.\n";
+
+// ===== SNAPSMACK EOF =====

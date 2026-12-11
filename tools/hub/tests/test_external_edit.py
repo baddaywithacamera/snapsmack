@@ -35,3 +35,5 @@ def test_external_launch_is_argument_array_without_shell(monkeypatch, tmp_path):
     dialog._launch()
     assert seen["argv"] == [os.path.abspath(program), os.path.abspath(edit)]
     assert seen["kwargs"]["shell"] is False
+
+# ===== SNAPSMACK EOF =====

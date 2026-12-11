@@ -7,3 +7,5 @@ spec must bundle `../take-your-shit-with-you/*.py` (minus main.py/bump_version.p
 `schema/` into a `tyswy/` folder inside the exe** — `smackupyourbackup.spec` does this; if
 you regenerate the spec, keep that block or the frozen build says "engine not beside this
 build, exit package skipped".
+
+<!-- ===== SNAPSMACK EOF ===== -->

@@ -42,3 +42,5 @@ if ($failed) {
     exit(1);
 }
 echo "Normalized {$changed} skin PHP file(s).\n";
+
+// ===== SNAPSMACK EOF =====

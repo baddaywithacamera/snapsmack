@@ -7,3 +7,5 @@ $legacy=snapsmack_normalize_skin_manifest(['schema_version'=>1,'require_scripts'
 $bad=snapsmack_normalize_skin_manifest(['schema_version'=>99],'future');if(($bad['schema_version']??null)!==0)throw new RuntimeException('Unknown manifest schema was normalized as usable.');
 foreach(glob($root.'/skins/*/manifest.json')?:[] as $path){$m=json_decode((string)file_get_contents($path),true);if(($m['schema_version']??0)!==2)throw new RuntimeException(basename(dirname($path)).' is not schema v2.');}
 echo "Strict skin picker and manifest regression passed.\n";
+
+// ===== SNAPSMACK EOF =====

@@ -52,3 +52,5 @@ function snapsmack_skin_visibility_query_findings(string $path, string $relative
     }
     return $findings;
 }
+
+// ===== SNAPSMACK EOF =====

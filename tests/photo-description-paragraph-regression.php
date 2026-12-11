@@ -46,3 +46,5 @@ $fallbackOutput = preg_replace_callback(
 paragraph_check(str_contains((string)$fallbackOutput, '</div><p>Hussar was worth a stop. Well.</p><div'), 'No-DOM fallback did not wrap prose between CMS blocks.');
 
 echo "photo description paragraph regression: ok\n";
+
+// ===== SNAPSMACK EOF =====

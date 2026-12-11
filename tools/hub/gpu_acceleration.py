@@ -240,3 +240,5 @@ def blend(bottom, upper, upper_alpha, mode, opacity, mask):
         return np.ascontiguousarray(cp.asnumpy(out), dtype=np.float32), np.ascontiguousarray(cp.asnumpy(alpha), dtype=np.float32)
     except Exception:  # noqa: BLE001
         return None
+
+# ===== SNAPSMACK EOF =====

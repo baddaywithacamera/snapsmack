@@ -30,3 +30,5 @@ foreach (['<p>Leading prose.</p>', $frame, '<p>Trailing prose.</p>'] as $expecte
 }
 
 echo "Paragraph/image boundary regression: PASS\n";
+
+// ===== SNAPSMACK EOF =====

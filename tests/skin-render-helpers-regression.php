@@ -118,3 +118,5 @@ foreach (['snap_escape_html', 'snap_escape_attr', 'snap_escape_url', 'snap_rende
     if (!str_contains($policy, "'{$helper}'")) throw new RuntimeException("Template grammar omits helper: {$helper}");
 }
 echo "Approved skin render-helper regression passed.\n";
+
+// ===== SNAPSMACK EOF =====

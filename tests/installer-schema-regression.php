@@ -20,3 +20,5 @@ if ($count !== 1) {
 }
 
 echo "Installer canonical schema regression: PASS\n";
+
+// ===== SNAPSMACK EOF =====

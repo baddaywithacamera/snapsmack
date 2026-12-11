@@ -39,3 +39,5 @@ foreach(['smack-photogram','smack-photogram-feed'] as $handle)if(empty($inventor
 $onyx=json_decode((string)file_get_contents($root.'/skins/onyx/manifest.json'),true,512,JSON_THROW_ON_ERROR);
 if(empty($onyx['features']['fedistructure_only']))throw new RuntimeException('ONYX lost its service role.');
 echo "Special-role schema-v2 skin regression passed.\n";
+
+// ===== SNAPSMACK EOF =====

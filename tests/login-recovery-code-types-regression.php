@@ -20,3 +20,5 @@ if (!$totp || ($totp['_snapsmack_recovery_kind'] ?? '') !== 'totp') throw new Ru
 if (snapsmack_match_recovery_code($user, 'wrong-code') !== false) throw new RuntimeException('Invalid recovery code was accepted.');
 
 echo "login recovery code types regression: ok\n";
+
+// ===== SNAPSMACK EOF =====

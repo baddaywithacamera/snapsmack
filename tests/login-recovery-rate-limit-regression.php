@@ -31,3 +31,5 @@ recovery_limit_check(
 );
 
 echo "login recovery rate-limit regression: ok\n";
+
+// ===== SNAPSMACK EOF =====

@@ -365,3 +365,5 @@ test('offscreenMode silent (Option B) restores originals immediately when scroll
     assert.equal(tiles.every((t) => t._anchor.children.length === 0), true);
     ctrl.destroy();
 });
+
+// ===== SNAPSMACK EOF =====

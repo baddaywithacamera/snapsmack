@@ -84,3 +84,5 @@ return [
     'assets/css/ss-pixel.css' => ['signals' => ['concealment'], 'reviewer' => 'SECAUDIT-059', 'review' => 'Reviewed presentation-state visibility rules only; CSS is not used as an authorization boundary.'],
     'assets/css/ss-pixelfed-client.css' => ['signals' => ['concealment'], 'reviewer' => 'SECAUDIT-059', 'review' => 'Reviewed presentation-state visibility rules only; CSS is not used as an authorization boundary.'],
 ];
+
+// ===== SNAPSMACK EOF =====

@@ -17,3 +17,5 @@ if (str_contains($rss, 'SELECT * FROM snap_images WHERE img_status = \'published
     throw new RuntimeException('the old image-only feed query is still active');
 }
 echo "PASS: RSS emits one item per post and hides supporting media.\n";
+
+// ===== SNAPSMACK EOF =====

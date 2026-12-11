@@ -61,3 +61,5 @@ if (!str_contains($masonry, 'data-archive-layout="masonry"')
 }
 
 echo "50 Shades archive layout regression passed.\n";
+
+// ===== SNAPSMACK EOF =====

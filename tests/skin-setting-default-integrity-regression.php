@@ -112,3 +112,5 @@ if (($caseSettings['header_text_transform'] ?? null) !== 'lowercase') {
 }
 
 echo "skin setting default integrity regression: ok\n";
+
+// ===== SNAPSMACK EOF =====

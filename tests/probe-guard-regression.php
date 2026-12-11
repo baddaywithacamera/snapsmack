@@ -43,3 +43,5 @@ if ($failures) {
 }
 
 echo "probe-guard-regression: OK\n";
+
+// ===== SNAPSMACK EOF =====

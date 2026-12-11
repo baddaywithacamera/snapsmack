@@ -30,3 +30,5 @@ if (version_compare((string)($manifest['version'] ?? '0'), '0.2.71', '<')) {
 }
 echo "PASS: tilez behavior is CMS-owned and its presentation contract is strict.
 ";
+
+// ===== SNAPSMACK EOF =====

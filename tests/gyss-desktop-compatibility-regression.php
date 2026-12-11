@@ -37,3 +37,5 @@ if (strpos($server, 'snap_image_cat_map cm2 JOIN snap_categories c2 ON c2.id = c
 }
 
 echo "GYSS desktop compatibility regression: PASS\n";
+
+// ===== SNAPSMACK EOF =====

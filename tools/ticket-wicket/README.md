@@ -70,3 +70,5 @@ pretending.
 ## Tests
 
     .python-build/python.exe -m pytest tools/ticket-wicket/tests -q
+
+<!-- ===== SNAPSMACK EOF ===== -->
