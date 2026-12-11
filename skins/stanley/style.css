@@ -72,6 +72,15 @@ body.stanley :focus-visible {
     outline-offset: 3px;
 }
 
+/* The search field shows focus as soon as it is clicked, so the 3px gold
+   ring above read as a thick box around it. Search fields keep a visible
+   focus, as a thin outline in the skin's link blue (STANLEY 0.7.20, PM 16162).
+   Other keyboard focus keeps the gold ring. */
+body.stanley .stanley-search-form input[type="search"]:focus-visible {
+    outline: 1px solid var(--stanley-accent);
+    outline-offset: 0;
+}
+
 /* Kubrick's white sheet, enlarged for contemporary desktop displays. */
 #stanley-page {
     width: 1320px;

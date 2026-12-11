@@ -13,17 +13,15 @@
     </ul>
 </nav>
 <?php if (!empty($view['site']['sidebar']['search_url'])): ?>
-    <dialog id="stanley-2024-search" aria-labelledby="stanley-2024-search-title">
+    <dialog id="stanley-2024-search" aria-labelledby="stanley-2024-search-title" closedby="any">
         <header class="stanley-2024-search-header">
             <h2 id="stanley-2024-search-title">Search</h2>
             <form method="dialog" class="stanley-2024-search-dismiss"><button type="submit" aria-label="Close search">×</button></form>
         </header>
         <form role="search" method="get" class="stanley-search-form" action="<?php echo snap_escape_url($view['site']['sidebar']['search_url']); ?>">
             <label class="screen-reader-text" for="stanley-2024-search-field">Search for:</label>
-            <input type="search" id="stanley-2024-search-field" name="q" placeholder="Type keywords..." autofocus>
-            <button type="submit" aria-label="Search">
-                <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
-            </button>
+            <input type="search" id="stanley-2024-search-field" name="q" placeholder="Type keywords..." autofocus aria-describedby="stanley-2024-search-hint">
+            <p id="stanley-2024-search-hint" class="stanley-2024-search-hint">Press Enter to search</p>
         </form>
     </dialog>
 <?php endif; ?>

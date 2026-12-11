@@ -325,15 +325,30 @@ body.stanley.stanley-other-side-active .stanley-search-form :focus-visible {
     box-shadow: 0 0 0 .2rem rgba(108, 117, 125, .125);
 }
 
+/* A thin focus outline in the Other Side's own blue, not the classic 3px gold
+   ring from style.css (STANLEY 0.7.20, PM 16162). */
+body.stanley.stanley-other-side-active .stanley-search-form input[type="search"]:focus-visible,
+body.stanley #stanley-2024-search .stanley-search-form input[type="search"]:focus-visible {
+    outline: 1px solid #3f82b9;
+    outline-offset: 0;
+}
+
+/* The search dialog borrows the crossover portal box below (STANLEY 0.7.20,
+   PM 16161): the same paper, border, radius, shadow and backdrop, a centred
+   uppercase Oswald heading, one wide centred input and a grey hint line. No
+   blue button and no dividers: Enter submits, as the hint says. */
 #stanley-2024-search {
     box-sizing: border-box;
-    width: min(500px, calc(100% - 2rem));
+    width: min(560px, calc(100% - 2rem));
     max-width: none;
-    padding: 0;
+    padding: calc(1.75 * var(--stanley-2024-unit, 17px));
     background: #fff;
     color: #343a40;
     border: 1px solid #e9ecef;
-    border-radius: calc(.25 * var(--stanley-2024-unit, 17px));
+    border-radius: calc(.35 * var(--stanley-2024-unit, 17px));
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .22);
+    font-family: var(--stanley-2024-body-face);
+    text-align: center;
 }
 
 #stanley-2024-search::backdrop {
@@ -341,49 +356,66 @@ body.stanley.stanley-other-side-active .stanley-search-form :focus-visible {
 }
 
 .stanley-2024-search-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: calc(5 * var(--stanley-2024-unit, 17px) + 1px);
-    padding: var(--stanley-2024-unit, 17px);
-    border-bottom: 1px solid #dee2e6;
+    position: relative;
+    margin: 0 0 10px;
 }
 
 .stanley-2024-search-header h2 {
     margin: 0;
     color: #444;
-    font: 500 calc(1.5 * var(--stanley-2024-unit, 17px))/1.5 Oswald, Impact, sans-serif;
+    font: 500 calc(1.75 * var(--stanley-2024-unit, 17px))/1.4 Oswald, Impact, sans-serif;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+.stanley-2024-search-dismiss {
+    position: absolute;
+    top: calc(-.75 * var(--stanley-2024-unit, 17px));
+    right: calc(-.75 * var(--stanley-2024-unit, 17px));
+    margin: 0;
 }
 
 .stanley-2024-search-dismiss button {
     display: grid;
     place-items: center;
-    width: calc(3 * var(--stanley-2024-unit, 17px));
-    height: calc(3 * var(--stanley-2024-unit, 17px));
+    width: calc(2 * var(--stanley-2024-unit, 17px));
+    height: calc(2 * var(--stanley-2024-unit, 17px));
     padding: 0;
     background: transparent;
     border: 0;
     border-radius: 50%;
-    color: #000;
-    font: 24px/1 Arial, sans-serif;
+    color: #6c757d;
+    font: 22px/1 Arial, sans-serif;
     cursor: pointer;
 }
 
 #stanley-2024-search .stanley-search-form {
-    margin: 0;
-    padding: var(--stanley-2024-unit, 17px);
-}
-
-#stanley-2024-search .stanley-search-form button {
-    display: grid;
-    place-items: center;
-}
-
-#stanley-2024-search::after {
-    content: "";
     display: block;
-    height: calc(1.5 * var(--stanley-2024-unit, 17px));
-    border-top: 1px solid #dee2e6;
+    margin: 0;
+    padding: 0;
+}
+
+#stanley-2024-search .stanley-search-form input[type="search"] {
+    box-sizing: border-box;
+    width: 100%;
+    padding: calc(.55 * var(--stanley-2024-unit)) var(--stanley-2024-unit);
+    color: #495057;
+    background: #fff;
+    border: 1px solid #ced4da;
+    border-radius: .313rem;
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, .075);
+    font-family: var(--stanley-2024-body-face);
+    font-size: calc(1.125 * var(--stanley-2024-unit));
+    line-height: 1.5;
+    letter-spacing: .06em;
+    text-align: center;
+}
+
+.stanley-2024-search-hint {
+    margin: calc(.35 * var(--stanley-2024-unit, 17px)) 0 0;
+    font-size: calc(.813 * var(--stanley-2024-unit, 17px));
+    color: #6c757d;
+    text-align: center;
 }
 
 /* The crossover box on the Other Side uses the Kubrick 2024 search dialog's
