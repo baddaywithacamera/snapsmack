@@ -51,8 +51,10 @@ PHP;
     $cases = [
         ['first-use form inside window', 'form', '1', 3600, true, 'responding correctly'],
         ['saved connection inside window', 'saved', '1', 3600, true, 'responding correctly'],
-        ['form after expiry', 'form', '1', -3600, false, 'Renew it'],
-        ['saved connection after expiry', 'saved', '1', -3600, false, 'Renew it'],
+        // A stale ai_enabled_until from the removed 30-day auto-off must not
+        // switch AI off: AI is a one-time setting (Sean, 10 Dec 2026).
+        ['form with a stale 30-day stamp stays on', 'form', '1', -3600, true, 'responding correctly'],
+        ['saved connection with a stale 30-day stamp stays on', 'saved', '1', -3600, true, 'responding correctly'],
         ['form without consent', 'form', '0', 3600, false, 'accept responsibility'],
         ['saved connection without consent', 'saved', '0', 3600, false, 'accept responsibility'],
         ['no saved or supplied key', 'missing', '1', 3600, false, 'No provider or API key configured'],
