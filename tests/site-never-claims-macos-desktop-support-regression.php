@@ -50,6 +50,12 @@ foreach ($it as $file) {
         'says something supports macOS' => '/(?<!not )(?<!n\'t )(?<!n’t )(?<!never )\b(supports?|supported\s+on)\s+(macOS|Mac\b|OS X)/i',
         'says something is available for macOS' => '/(?<!not )(?<!n\'t )(?<!n’t )(?<!never )\bavailable\s+(for|on)\s+(macOS|a Mac\b|Mac\b|OS X)/i',
     ];
+    // The test-strength record counts the one preg_match() below, not the
+    // entries above, so it cannot see a pattern being deleted (Muse 16325).
+    // Holding the count here makes removing one turn this test red.
+    if ($pages === 1 && count($claims) < 6) {
+        $fail[] = 'the claim pattern list shrank to ' . count($claims) . ' (it holds at least 6)';
+    }
     foreach ($claims as $what => $pattern) {
         if (preg_match($pattern, $text, $m)) {
             $fail[] = "{$rel} {$what}: \"" . trim($m[0]) . '"';
