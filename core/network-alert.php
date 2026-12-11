@@ -491,7 +491,7 @@ function nalert_render_banner(string $status, string $message = ''): void {
     }
 
     $duration = ($status === 'yellow_fast') ? '2s' : '4s';
-    $raw_msg  = $message ?: 'SNAPSMACK network advisory active. Check your site\'s file integrity.';
+    $raw_msg  = $message ?: 'SnapSmack network advisory active. Check your site\'s file integrity.';
     $safe_msg = htmlspecialchars($raw_msg, ENT_QUOTES);
     // Dismiss key is a hash of status+message so a new SC broadcast resets the dismissal.
     $dismiss_key = 'nalert_dismissed_' . substr(md5($status . $raw_msg), 0, 12);
