@@ -47,3 +47,5 @@ foreach (['id="scroll-stage"','scroll-solo-photobox','id="infobox"','id="footer"
     if (!$ok || !str_contains($html, $needle)) throw new RuntimeException("SCROLL solo parity lost {$needle}.");
 }
 echo "Crop Circles and SCROLL solo parity: PASS\n";
+
+// ===== SNAPSMACK EOF =====

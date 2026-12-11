@@ -155,3 +155,4 @@ class BoothOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Ref
         self.tokens.pop(token.token, None)
         self.refresh_tokens.pop(token.token, None)
 
+# ===== SNAPSMACK EOF =====

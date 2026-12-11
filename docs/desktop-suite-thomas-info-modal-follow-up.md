@@ -8,3 +8,5 @@ Every SNAPSMACK desktop application must include both of these shared suite feat
 2. An information modal opened by `Ctrl+Shift+Z`, with the app name, build version, purpose, and relevant support or diagnostics information.
 
 The shortcut must work from every main application screen. The modal and Thomas treatment should come from one shared desktop module so behavior cannot drift between applications. Packaging checks must verify that the shared assets are present in every built executable.
+
+<!-- ===== SNAPSMACK EOF ===== -->

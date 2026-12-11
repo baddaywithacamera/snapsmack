@@ -44,3 +44,5 @@ def public_mariadb_settings() -> dict:
         return {key: data.get(key) for key in ("host", "port", "database", "user")}
     except (FileNotFoundError, json.JSONDecodeError):
         return {}
+
+# ===== SNAPSMACK EOF =====

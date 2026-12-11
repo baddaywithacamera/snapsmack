@@ -27,3 +27,5 @@ Read the PyInstaller TOC and confirm the **last** script entry is
 sits compressed inside `PYZ.pyz`, so searching the exe for a string finds
 nothing either way and proves nothing. Extract the module and look at its
 code object instead.
+
+<!-- ===== SNAPSMACK EOF ===== -->

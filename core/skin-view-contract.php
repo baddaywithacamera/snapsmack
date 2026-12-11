@@ -70,6 +70,37 @@ function snapsmack_view_row_fields(array $row, string $thumbStyle): array
     return $row;
 }
 
+/**
+ * Thumbnail path for the legacy archive page (archive.php), relative to the
+ * site root (SS-1374). The page used to rebuild "<folder>/thumbs/t_<file>" by
+ * string surgery on img_file and never read the recorded thumbnail columns,
+ * so a row stored any other way rendered an empty square, and str_replace
+ * removed every copy of the file name from the path, not just the last.
+ *
+ * Order: the recorded thumbnail of the requested style; the old derived path,
+ * but only when that file is really on disk (older rows have thumbnails but no
+ * recorded column); then snapsmack_view_row_fields()'s chain, which ends at the
+ * full-size photograph. Never a path that can only 404.
+ *
+ * @param array<string,mixed> $row
+ */
+function snapsmack_legacy_archive_thumb(array $row, string $thumbStyle, ?string $siteRoot = null): string
+{
+    $recorded = (string)($row[$thumbStyle === 'square' ? 'img_thumb_square' : 'img_thumb_aspect'] ?? '');
+    if ($recorded !== '') {
+        return ltrim($recorded, '/');
+    }
+    $full = ltrim((string)($row['img_file'] ?? ''), '/');
+    if ($full !== '') {
+        $folder = dirname($full);
+        $derived = ($folder === '.' ? '' : $folder . '/') . 'thumbs/' . ($thumbStyle === 'square' ? 't_' : 'a_') . basename($full);
+        if (is_file(rtrim($siteRoot ?? dirname(__DIR__), '/\\') . '/' . $derived)) {
+            return $derived;
+        }
+    }
+    return ltrim((string)snapsmack_view_row_fields($row, $thumbStyle)['thumb_url'], '/');
+}
+
 function snapsmack_build_skin_view(array $response, array $presentation = []): array
 {
     if (($response['kind'] ?? '') === 'single' && !empty($response['post']['created_at'])) {

@@ -42,3 +42,5 @@ if ($failures) {
     exit(1);
 }
 echo "All skin render paths are free of detected state mutation.\n";
+
+// ===== SNAPSMACK EOF =====

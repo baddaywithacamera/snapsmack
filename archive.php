@@ -22,6 +22,7 @@ require_once __DIR__ . '/core/db.php';
 require_once __DIR__ . '/core/parser.php';
 require_once __DIR__ . '/core/skin-settings.php';
 require_once __DIR__ . '/core/skin-view-model.php';
+require_once __DIR__ . '/core/skin-view-contract.php';
 
 // SMACKBACK: silent stat check on public page loads
 try {
@@ -855,12 +856,9 @@ if (file_exists(__DIR__ . '/' . $skin_path . '/skin-meta.php')) {
                         <div class="thumb-container cropped-item">
                             <?php
                                 $link = BASE_URL . htmlspecialchars($img['img_slug']);
-                                $full_img_path = ltrim($img['img_file'], '/');
-                                $filename = basename($full_img_path);
-                                $folder = str_replace($filename, '', $full_img_path);
-
-                                // Cropped mode uses a_ (aspect-preserved) thumbnails
-                                $thumb_url = BASE_URL . $folder . 'thumbs/a_' . $filename;
+                                // Cropped mode uses a_ (aspect-preserved) thumbnails: the
+                                // recorded one, else one really on disk, else the photo (SS-1374).
+                                $thumb_url = BASE_URL . snapsmack_legacy_archive_thumb($img, 'aspect');
 
                                 // Orientation class constrains aspect ratio clamping via CSS
                                 $orientation = (int)($img['img_orientation'] ?? 0);
@@ -888,12 +886,9 @@ if (file_exists(__DIR__ . '/' . $skin_path . '/skin-meta.php')) {
                         <div class="thumb-container">
                             <?php
                                 $link = BASE_URL . htmlspecialchars($img['img_slug']);
-                                $full_img_path = ltrim($img['img_file'], '/');
-                                $filename = basename($full_img_path);
-                                $folder = str_replace($filename, '', $full_img_path);
-
-                                // Square mode uses t_ (square-cropped) thumbnails
-                                $thumb_url = BASE_URL . $folder . 'thumbs/t_' . $filename;
+                                // Square mode uses t_ (square-cropped) thumbnails: the
+                                // recorded one, else one really on disk, else the photo (SS-1374).
+                                $thumb_url = BASE_URL . snapsmack_legacy_archive_thumb($img, 'square');
                             ?>
                             <a href="<?php echo $link; ?>" class="thumb-link" title="<?php echo htmlspecialchars($img['img_title']); ?>">
                                 <img src="<?php echo $thumb_url; ?>" alt="<?php echo snap_alt_attr($img['img_alt'] ?? null, $img['img_title'] ?? ''); ?>" loading="lazy">

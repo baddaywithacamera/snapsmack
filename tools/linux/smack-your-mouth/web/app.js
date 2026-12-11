@@ -403,3 +403,5 @@ function esc(s) {
 
 document.addEventListener("DOMContentLoaded", boot);
 /* ===== SNAPSMACK EOF ===== */
+
+// ===== SNAPSMACK EOF =====

@@ -44,3 +44,5 @@ try:
  assert a==b,'Interactive table changed'
  print('PASS: ambient full coverage and September geometry; interactive table unchanged')
 finally:c.close()
+
+# ===== SNAPSMACK EOF =====

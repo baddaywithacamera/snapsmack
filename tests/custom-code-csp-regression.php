@@ -15,3 +15,5 @@ try{$types=array_column(snapsmack_skin_security_findings($tmp),'type');if(!in_ar
 $back=(string)file_get_contents($root.'/smack-back.php');if(str_contains($back,'name="skin_allow_custom_js"')||str_contains($back,'save_skin_js_settings'))throw new RuntimeException('Skin JS bypass remains in the UI.');
 $scripts=(string)file_get_contents($root.'/smack-scripts.php');if(!str_contains($scripts,'owner_custom_code_enabled')||!str_contains($scripts,'csrf_verify()'))throw new RuntimeException('Owner custom-code control is not explicit and CSRF-protected.');
 echo "Owner custom-code and public CSP regression passed.\n";
+
+// ===== SNAPSMACK EOF =====

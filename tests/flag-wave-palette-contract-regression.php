@@ -24,3 +24,5 @@ foreach ($checks as $label => $passed) {
 }
 
 echo "PASS: flag-wave palette contract regression\n";
+
+// ===== SNAPSMACK EOF =====

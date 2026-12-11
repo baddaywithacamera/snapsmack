@@ -77,3 +77,5 @@ foreach (['img_exif', 'geo_url', 'FILTER_VALIDATE_FLOAT'] as $needle) {
 }
 
 echo "Remaining public control authority regression passed.\n";
+
+// ===== SNAPSMACK EOF =====

@@ -36,3 +36,5 @@ $expect(str_contains($shortcode_feed, "l.state = 'active' AND l.feed_status <> '
 
 if ($fail) { fwrite(STDERR, implode(PHP_EOL, $fail) . PHP_EOL); exit(1); }
 echo "directory feed regression: ok\n";
+
+// ===== SNAPSMACK EOF =====

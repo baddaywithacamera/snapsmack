@@ -88,3 +88,5 @@ function snapsmack_emit_public_csp(bool $ownerCustomCode=false): void
 {
     if(PHP_SAPI!=='cli'&&!headers_sent())header('Content-Security-Policy: '.snapsmack_public_csp($ownerCustomCode),true);
 }
+
+// ===== SNAPSMACK EOF =====

@@ -27,3 +27,5 @@ try {
 }
 
 echo "Strict skin render entrypoint regression passed.\n";
+
+// ===== SNAPSMACK EOF =====

@@ -120,3 +120,5 @@ contract is section 15 of:
 That document controls when this README and implementation disagree.
 
 <!-- SNAPSMACK_EOF -->
+
+<!-- ===== SNAPSMACK EOF ===== -->

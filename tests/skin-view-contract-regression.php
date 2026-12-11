@@ -29,3 +29,5 @@ foreach (['$pdo', '$_GET', '$_POST', '$_REQUEST', '$_SERVER', '$settings'] as $f
     if (str_contains($source, $forbidden)) throw new RuntimeException("View contract owns forbidden ambient authority: {$forbidden}");
 }
 echo "Bounded skin view-model contract regression passed.\n";
+
+// ===== SNAPSMACK EOF =====

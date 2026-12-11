@@ -121,3 +121,5 @@ rbr_expect(snap_render_html($legacy['html']) === '&lt;img src=x onerror=alert(1)
 
 echo 'Serialization/export/reconstruction inventory passed; forged wrappers rejected. PHP-file writers: '
     . implode(', ', array_keys($phpFileWriters)) . ".\n";
+
+// ===== SNAPSMACK EOF =====

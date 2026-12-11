@@ -26,3 +26,5 @@ if (!str_contains($recovery, 'Manifest-only entries') || !str_contains($recovery
     throw new RuntimeException('Recovery must not restore inventoried, unbundled skin code.');
 }
 echo "Skin security gate wiring regression: PASS\n";
+
+// ===== SNAPSMACK EOF =====

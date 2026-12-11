@@ -111,3 +111,5 @@ foreach (['style-src', 'font-src'] as $directive) {
 }
 
 echo "Public asset privacy regression passed.\n";
+
+// ===== SNAPSMACK EOF =====

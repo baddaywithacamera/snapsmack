@@ -44,3 +44,5 @@ if (!is_string($css) || !str_contains($css, '.snap-video-figure .snap-video') ||
 }
 
 echo "YouTube embed regression passed.\n";
+
+// ===== SNAPSMACK EOF =====

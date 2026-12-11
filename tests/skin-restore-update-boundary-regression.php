@@ -5,3 +5,5 @@ if(str_contains($export,"inventoryDirectory(\$skinDir")||str_contains($export,"'
 if(!str_contains($recovery,"str_starts_with(\$relTarget, 'skins/')")||!str_contains($recovery,'Rejected skin code in recovery archive'))throw new RuntimeException('Recovery can restore skin code.');
 if(!in_array('skins/',$protected['protected']??[],true)||!str_contains($updater,"str_starts_with(\$relative_path, 'skins/')"))throw new RuntimeException('Core updater can overwrite skin packages.');
 echo "Skin restore/update authority boundary regression passed.\n";
+
+// ===== SNAPSMACK EOF =====

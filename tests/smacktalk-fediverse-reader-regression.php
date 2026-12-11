@@ -51,3 +51,5 @@ if ($failures) {
 }
 
 echo "SMACKTALK Fediverse reader regression passed.\n";
+
+// ===== SNAPSMACK EOF =====

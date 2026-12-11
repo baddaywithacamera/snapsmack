@@ -29,3 +29,5 @@ foreach ($checks as $label => $passed) {
     if (!$passed) { fwrite(STDERR, "FAIL: {$label}\n"); exit(1); }
 }
 echo "PASS: public skin CSS self-heal is wired to the CMS compiler.\n";
+
+// ===== SNAPSMACK EOF =====

@@ -34,3 +34,5 @@ foreach ($profiles as $slug => $profile) {
 }
 
 echo "Restored layout ownership for " . count($profiles) . " grid skins.\n";
+
+// ===== SNAPSMACK EOF =====

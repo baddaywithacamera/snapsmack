@@ -45,3 +45,5 @@ foreach ($required as $needle) {
 }
 
 echo "GYSS category schema regression: PASS\n";
+
+// ===== SNAPSMACK EOF =====

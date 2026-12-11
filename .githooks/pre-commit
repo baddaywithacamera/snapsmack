@@ -65,6 +65,17 @@ if needs_skin_gate:
                 skin_policy_dirty.append(gate.stderr.strip() or gate.stdout.strip())
 blocked = blocked or bool(skin_policy_dirty)
 
+# SS-1176: the EOF marker is how a truncated file is caught. Every staged
+# source file must end with it (tools/check-eof.py --markers --staged checks
+# only that and null bytes; see GATE_EXCLUDED_PATTERNS there for what is left out).
+import os as _os
+eof_gate = subprocess.run(
+    [sys.executable, _os.path.join('tools', 'check-eof.py'), '--markers', '--staged'],
+    capture_output=True, text=True
+)
+eof_dirty = eof_gate.stdout.strip() if eof_gate.returncode != 0 else ''
+blocked = blocked or bool(eof_dirty)
+
 if null_dirty:
     print('\n\033[31m[pre-commit] NULL BYTES DETECTED — commit blocked\033[0m')
     print('Files with null bytes (Cowork VM edit artifact):')
@@ -89,6 +100,10 @@ if skin_policy_dirty:
 
 if not php_available:
     print('\n\033[33m[pre-commit] php not found in PATH — syntax check skipped\033[0m')
+
+if eof_dirty:
+    print('\n\033[31m[pre-commit] EOF MARKER MISSING — commit blocked\033[0m')
+    print(eof_dirty)
 
 if blocked:
     print('\nFix the issues above, re-stage, and commit.\n')

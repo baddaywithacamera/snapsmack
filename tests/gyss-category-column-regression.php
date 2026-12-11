@@ -28,3 +28,4 @@ if (strpos($server, 'PDO::PARAM_INT') === false) {
 
 echo "GYSS category-column regression: PASS\n";
 
+// ===== SNAPSMACK EOF =====

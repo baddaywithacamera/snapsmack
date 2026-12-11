@@ -80,3 +80,5 @@ if (!preg_match('/\.tg-sticky-nav-inner\s*\{[^}]*overflow:\s*visible/s', $css)) 
 }
 
 echo "Instant Camera opacity regression: PASS\n";
+
+// ===== SNAPSMACK EOF =====

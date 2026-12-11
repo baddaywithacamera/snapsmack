@@ -26,3 +26,5 @@ foreach ($profiles as $slug => $profile) {
     file_put_contents($root . '/skins/' . $slug . '/layout.php', strtr($template, $replace) . "\n");
 }
 echo 'Restored layout ownership for ' . count($profiles) . " SMACKTALK skins.\n";
+
+// ===== SNAPSMACK EOF =====

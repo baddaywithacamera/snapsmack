@@ -13,3 +13,5 @@ Generated with OpenAI's built-in image generation tool on 2026-08-31.
 `snap-hq.*` is the mark for the local launcher formerly called THE HUB. Its
 central aperture and four tool tiles distinguish the desktop headquarters from
 the online hub/spoke role.
+
+<!-- ===== SNAPSMACK EOF ===== -->
