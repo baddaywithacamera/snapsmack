@@ -1334,8 +1334,8 @@ if (archiveLayout) {
     }
 }());
 </script>
-<script src="assets/js/ss-ai-spendcap.js?v=<?php echo time(); ?>"></script>
-<script src="assets/js/ss-engine-admin-ui.js?v=<?php echo time(); ?>"></script>
+<script src="assets/js/ss-ai-spendcap.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
+<script src="assets/js/ss-engine-admin-ui.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <?php if ($og_picker_assets !== []): ?>
 <div id="ss-asset-picker-overlay" class="asset-picker-overlay d-none">
     <div class="asset-picker-modal">

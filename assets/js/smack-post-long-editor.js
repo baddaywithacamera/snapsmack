@@ -103,11 +103,12 @@ function openMosaicModal() {
             var more = (parseInt(m.photo_count, 10) || 0) - photos.length;
             if (more > 0) strip += '<span style="font-size:11px;color:var(--dim);align-self:center;">+' + more + '</span>';
             if (!strip) strip = '<span style="font-size:11px;color:var(--dim);">No photos</span>';
-            html += '<div class="mosaic-picker-row" data-mosaic-id="' + id + '" onclick="insertMosaic(' + id + ')" style="'
+            // SS-1757: no inline handlers. The list's one delegated click
+            // listener inserts the row's mosaic; the hover is CSS
+            // (.mosaic-picker-row:hover in admin-theme-geometry-master.css).
+            html += '<div class="mosaic-picker-row" data-mosaic-id="' + id + '" style="'
                   + 'cursor:pointer;padding:10px 14px;border:1px solid var(--border);border-radius:3px;'
-                  + 'margin-bottom:6px;transition:background .15s;"'
-                  + ' onmouseover="this.style.background=\'var(--hover-bg)\'"'
-                  + ' onmouseout="this.style.background=\'\'">'
+                  + 'margin-bottom:6px;transition:background .15s;">'
                   + '<div style="display:flex;justify-content:space-between;align-items:center;">'
                   + '<span style="font-size:13px;">' + mosaicEsc(m.title) + '</span>'
                   + '<code style="font-size:11px;color:var(--dim);">[mosaic:' + id + ']</code>'
@@ -136,6 +137,12 @@ function insertMosaic(id) {
     closeMosaicModal();
 }
 document.getElementById('mosaic-insert-btn').addEventListener('click', openMosaicModal);
+document.getElementById('mosaic-modal-list').addEventListener('click', function (e) {
+    var row = e.target.closest ? e.target.closest('.mosaic-picker-row') : null;
+    if (!row || !this.contains(row)) return;
+    var id = parseInt(row.getAttribute('data-mosaic-id'), 10) || 0;
+    if (id > 0) insertMosaic(id);
+});
 document.getElementById('mosaic-modal').addEventListener('click', function (e) {
     if (e.target === this) closeMosaicModal();
 });

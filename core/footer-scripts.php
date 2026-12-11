@@ -26,21 +26,21 @@
 
 <?php // --- CONSENT ENGINE (must load before any storage-writing scripts) --- ?>
 <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/ss-engine-consent.css">
-<script src="<?php echo BASE_URL; ?>assets/js/ss-engine-consent.js?v=<?php echo time(); ?>"></script>
+<script src="<?php echo BASE_URL; ?>assets/js/ss-engine-consent.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <?php include __DIR__ . '/consent-banner.php'; ?>
 
 <div id="hud" class="hud-msg"></div>
 
 <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/public-download-overlay.css">
 <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/ss-engine-comms.css">
-<script src="<?php echo BASE_URL; ?>assets/js/ss-engine-comms.js?v=<?php echo time(); ?>"></script>
+<script src="<?php echo BASE_URL; ?>assets/js/ss-engine-comms.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 
 <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/ss-engine-thomas.css">
-<script src="<?php echo BASE_URL; ?>assets/js/ss-engine-thomas.js?v=<?php echo time(); ?>"></script>
+<script src="<?php echo BASE_URL; ?>assets/js/ss-engine-thomas.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 
 <?php include __DIR__ . '/social-dock.php'; ?>
 <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/ss-engine-social-dock.css">
-<script src="<?php echo BASE_URL; ?>assets/js/ss-engine-social-dock.js?v=<?php echo time(); ?>"></script>
+<script src="<?php echo BASE_URL; ?>assets/js/ss-engine-social-dock.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 
 <?php include __DIR__ . '/sticky-header.php'; ?>
 <?php
