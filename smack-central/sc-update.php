@@ -45,7 +45,6 @@ if (!function_exists('sc_http_raw')) {
             curl_setopt_array($ch, $opts);
             $body = curl_exec($ch);
             $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            curl_close($ch);
             return ($body !== false && $code === 200) ? $body : false;
         }
         $ctx_opts = ['http' => ['timeout' => $timeout, 'user_agent' => 'SnapSmack-SC/1.0']];
@@ -84,7 +83,6 @@ if (!function_exists('sc_download_to_file')) {
             curl_setopt_array($ch, $opts);
             $ok   = curl_exec($ch);
             $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            curl_close($ch);
             fclose($fh);
             if ($ok === false || $code !== 200) { @unlink($dest); return false; }
             return true;

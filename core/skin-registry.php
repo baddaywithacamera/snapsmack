@@ -847,7 +847,6 @@ function skin_registry_install(string $slug, string $download_url, string $signa
         $zip_data  = curl_exec($ch);
         $http_code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $curl_err  = (string)curl_error($ch);
-        curl_close($ch);
         if ($http_code !== 200) $zip_data = false;
     } elseif (ini_get('allow_url_fopen')) {
         $zip_data = @file_get_contents($download_url);

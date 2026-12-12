@@ -128,7 +128,6 @@ function blogroll_push_one(array $spoke, array $hub_entries): bool {
     ]);
     $raw  = curl_exec($ch);
     $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
     if (!$raw || $code !== 200) return false;
     $d = json_decode($raw, true);
     return is_array($d) && ($d['ok'] ?? false);
