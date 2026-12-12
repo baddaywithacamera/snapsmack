@@ -4,6 +4,7 @@
  * Static inline styles extracted from smack-multisite.php (69 attributes, 0.7.1037D)
  * and smack-multisite-stats.php (26) + smack-multisite-blogroll.php (25) (0.7.1038D)
  * and smack-multisite-backup.php (30) + smack-photochallenge.php (30) (0.7.1039D).
+ * Added 28 Forum and 26 Cross-Post attributes in 0.7.1040D.
  */
 
 /*
@@ -175,5 +176,282 @@
 .main .photochallenge-s19 { display:flex !important; gap:5px !important; flex-wrap:wrap !important; }
 .main .photochallenge-s20 { width:100px !important; }
 .main .photochallenge-s21 { width:70px !important; }
+
+/* Forum and Cross-Post: former inline declarations keep precedence over theme rules. */
+
+.main .forum-avatar-image {
+    width:100% !important;
+    height:100% !important;
+    border-radius:4px !important;
+    object-fit:cover !important;
+}
+
+.main .forum-lockdown-banner {
+    grid-column:1 / -1 !important;
+    border:1px solid var(--danger, #cc2200) !important;
+    background:var(--danger, #2a0d05) !important;
+    margin-bottom:16px !important;
+}
+
+.main .forum-lockdown-inner {
+    padding:14px 16px !important;
+}
+
+.main .forum-lockdown-title {
+    color:var(--danger, #ff7a55) !important;
+    letter-spacing:.05em !important;
+}
+
+.main .forum-lockdown-copy {
+    font-size:0.85rem !important;
+    margin:6px 0 0 !important;
+}
+
+.main .forum-reauth-form {
+    margin-top:12px !important;
+    display:flex !important;
+    gap:10px !important;
+    flex-wrap:wrap !important;
+    align-items:flex-end !important;
+}
+
+.main .forum-reauth-hint {
+    font-size:0.72rem !important;
+}
+
+.main .forum-board-count {
+    margin-left: auto !important;
+}
+
+.main .forum-board-columns {
+    display:grid !important;
+    grid-template-columns:4px 1fr 100px 100px !important;
+    font-size:0.65rem !important;
+    text-transform:uppercase !important;
+    letter-spacing:1px !important;
+    padding:0 0 8px 0 !important;
+}
+
+.main .forum-board-column-label {
+    padding-left:20px !important;
+}
+
+.main .forum-section-label {
+    font-weight:400 !important;
+}
+
+.main .forum-thread-columns {
+    display:grid !important;
+    grid-template-columns:44px 1fr 64px 100px !important;
+    font-size:0.65rem !important;
+    text-transform:uppercase !important;
+    letter-spacing:1px !important;
+    padding:0 16px 10px !important;
+}
+
+.main .forum-thread-column-label {
+    padding-left:12px !important;
+}
+
+.main .forum-page-count {
+    font-size:0.75rem !important;
+    line-height:32px !important;
+}
+
+.main .forum-status-badge {
+    font-size:10px !important;
+    vertical-align:middle !important;
+    margin-right:8px !important;
+}
+
+.main .forum-inline-action {
+    display:inline !important;
+}
+
+.main .forum-reply-unavailable {
+    padding:24px !important;
+}
+
+.main .forum-compose-body {
+    width:100% !important;
+    resize:vertical !important;
+}
+
+.main .forum-form-actions {
+    display:flex !important;
+    gap:12px !important;
+    justify-content:flex-end !important;
+    margin-top:16px !important;
+}
+
+.main .forum-cancel-action {
+    line-height:36px !important;
+}
+
+.main .forum-board-sort {
+    width:100px !important;
+}
+
+.main .crosspost-result-group {
+    margin-bottom:15px !important;
+    padding-bottom:15px !important;
+    border-bottom:1px solid var(--border,#333) !important;
+}
+
+.main .crosspost-result-title {
+    font-weight:700 !important;
+    margin-bottom:8px !important;
+}
+
+.main .crosspost-result-list {
+    display:flex !important;
+    flex-wrap:wrap !important;
+    gap:10px !important;
+}
+
+.main .crosspost-result-link {
+    color:var(--accent,#aaa) !important;
+    font-size:0.75rem !important;
+}
+
+.main .crosspost-result-error {
+    color:var(--danger, #f44336) !important;
+    font-size:0.75rem !important;
+}
+
+.main .crosspost-target-panel {
+    position:sticky !important;
+    top:0 !important;
+    z-index:50 !important;
+    background:var(--bg,#0a0a0a) !important;
+}
+
+.main .crosspost-target-options {
+    display:flex !important;
+    flex-wrap:wrap !important;
+    align-items:center !important;
+    gap:20px !important;
+}
+
+.main .crosspost-option-heading {
+    font-size:0.75rem !important;
+    color:var(--text-muted,#888) !important;
+    letter-spacing:1px !important;
+    margin-bottom:8px !important;
+}
+
+.main .crosspost-spoke-options {
+    display:flex !important;
+    flex-wrap:wrap !important;
+    gap:8px !important;
+}
+
+.main .crosspost-spoke-option {
+    display:flex !important;
+    align-items:center !important;
+    gap:6px !important;
+    cursor:pointer !important;
+    padding:6px 12px !important;
+    border:1px solid var(--border,#333) !important;
+    border-radius:3px !important;
+    font-size:0.85rem !important;
+}
+
+.main .crosspost-status-options {
+    display:flex !important;
+    gap:8px !important;
+}
+
+.main .crosspost-status-option {
+    display:flex !important;
+    align-items:center !important;
+    gap:6px !important;
+    cursor:pointer !important;
+    font-size:0.85rem !important;
+}
+
+.main .crosspost-submit {
+    width:auto !important;
+    padding:8px 18px !important;
+}
+
+.main .crosspost-search-row {
+    margin-bottom:20px !important;
+    display:flex !important;
+    gap:10px !important;
+    align-items:center !important;
+}
+
+.main .crosspost-search-form {
+    display:flex !important;
+    gap:8px !important;
+    flex:1 !important;
+    margin:0 !important;
+}
+
+.main .crosspost-search-submit {
+    width:auto !important;
+    padding:8px 16px !important;
+}
+
+.main .crosspost-search-count {
+    font-size:0.85rem !important;
+    color:var(--text-muted,#888) !important;
+}
+
+.main .crosspost-image-grid {
+    display:grid !important;
+    grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)) !important;
+    gap:12px !important;
+    margin-bottom:20px !important;
+}
+
+.main .crosspost-image-option {
+    position:relative !important;
+    cursor:pointer !important;
+    display:block !important;
+}
+
+.main .crosspost-image-checkbox {
+    position:absolute !important;
+    top:8px !important;
+    left:8px !important;
+    z-index:2 !important;
+    width:18px !important;
+    height:18px !important;
+    cursor:pointer !important;
+}
+
+.main .crosspost-image-preview {
+    aspect-ratio:1 !important;
+    overflow:hidden !important;
+    background:var(--input-bg, #111) !important;
+}
+
+.main .crosspost-image-placeholder {
+    aspect-ratio:1 !important;
+    background:var(--input-bg, #111) !important;
+    display:flex !important;
+    align-items:center !important;
+    justify-content:center !important;
+    color:var(--text-muted, #444) !important;
+    font-size:2rem !important;
+}
+
+.main .crosspost-image-title {
+    font-size:0.75rem !important;
+    font-weight:700 !important;
+    line-height:1.3 !important;
+    overflow:hidden !important;
+    display:-webkit-box !important;
+    -webkit-line-clamp:2 !important;
+    -webkit-box-orient:vertical !important;
+}
+
+.main .crosspost-image-date {
+    font-size:0.7rem !important;
+    color:var(--text-muted,#666) !important;
+    margin-top:4px !important;
+}
 
 /* ===== SNAPSMACK EOF ===== */
