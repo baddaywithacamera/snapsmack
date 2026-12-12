@@ -57,6 +57,23 @@ def main() -> int:
     with open(sys.argv[1], 'r', encoding='utf-8', errors='replace') as fh:
         message = fh.read()
 
+    # PM room 16394/16396: no commit or merge adds style to code. The check
+    # lives in PHP so the test suite runs the same code on history.
+    import shutil, os
+    if shutil.which('php'):
+        styles = subprocess.run(
+            ['php', os.path.join('tools', 'check-added-styles.php'), '--staged',
+             '--message-file', sys.argv[1]],
+            capture_output=True, text=True)
+        if styles.returncode != 0:
+            # 1 = style added; anything else = the checker itself failed.
+            # Either way the commit stops (Muse 16412: fail closed).
+            print(styles.stdout or styles.stderr or
+                  '[commit-msg] the inline-style check could not run; commit stopped')
+            return 1
+    else:
+        print('[commit-msg] php not found in PATH; the inline-style check was skipped')
+
     # Everything up to the first blank line is the subject; comment lines that
     # git strips are not part of what anybody reads.
     body_lines = [l for l in message.splitlines() if not l.startswith('#')]
