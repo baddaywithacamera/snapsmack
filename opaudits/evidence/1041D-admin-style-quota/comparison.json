@@ -1,0 +1,448 @@
+{
+  "styles": [
+    "masthead-s01",
+    "masthead-s02",
+    "masthead-s03",
+    "masthead-s04",
+    "masthead-s05",
+    "masthead-s06",
+    "masthead-s07",
+    "masthead-s08",
+    "masthead-s09",
+    "masthead-s10",
+    "masthead-s11",
+    "masthead-s12",
+    "masthead-s13",
+    "masthead-s14",
+    "masthead-s15",
+    "mssettings-s01",
+    "mssettings-s02",
+    "mssettings-s03",
+    "mssettings-s04",
+    "mssettings-s05",
+    "mssettings-s06",
+    "mssettings-s07",
+    "mssettings-s08",
+    "mssettings-s09",
+    "mssettings-s10",
+    "multisite-blogroll-s23",
+    "multisite-blogroll-s24",
+    "multisite-blogroll-s25",
+    "multisite-blogroll-s26",
+    "multisite-blogroll-s27",
+    "multisite-blogroll-s28",
+    "quota-settings-s01",
+    "quota-settings-s02",
+    "quota-settings-s03",
+    "quota-settings-s04",
+    "quota-settings-s05",
+    "quota-settings-s06",
+    "quota-settings-s07",
+    "quota-settings-s08",
+    "quota-settings-s09",
+    "quota-settings-s10",
+    "quota-traffic-s01",
+    "quota-traffic-s02",
+    "quota-update-upload-s01",
+    "quota-update-upload-s02",
+    "twofa-s01",
+    "twofa-s02",
+    "twofa-s03",
+    "twofa-s04",
+    "twofa-s05"
+  ],
+  "captures": [
+    {
+      "file": "plain-mssettings-1024.png",
+      "before": "ed135227d75cf34389971f59d5045a5e1185c5778947f2eca1291796a252a684",
+      "after": "ed135227d75cf34389971f59d5045a5e1185c5778947f2eca1291796a252a684",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "plain-msblogroll-1024.png",
+      "before": "d5bc44f74c0e45001bfb3829c9223ae98437fe0497f1faacb91e83b409bae7fd",
+      "after": "d5bc44f74c0e45001bfb3829c9223ae98437fe0497f1faacb91e83b409bae7fd",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "plain-msstats-1024.png",
+      "before": "5574a0da231ed4e36f16b0d7634150465246facffa4bbbdd191d7087fa02ea7d",
+      "after": "5574a0da231ed4e36f16b0d7634150465246facffa4bbbdd191d7087fa02ea7d",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "plain-twofa-1024.png",
+      "before": "82f6d47e110accd9263e67693b2640aa6dc23505891452c201366fbbbe156dbe",
+      "after": "82f6d47e110accd9263e67693b2640aa6dc23505891452c201366fbbbe156dbe",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "plain-settings-1024.png",
+      "before": "0cead85e61b49069840989edc4d4e6ad4b8ac0dda2b432308f6aa119e4fb8be3",
+      "after": "0cead85e61b49069840989edc4d4e6ad4b8ac0dda2b432308f6aa119e4fb8be3",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "plain-traffic-1024.png",
+      "before": "50a963e6f6d045c9dc0a8c136504b7ea8921e6f866853731753ecfb0de6906f3",
+      "after": "50a963e6f6d045c9dc0a8c136504b7ea8921e6f866853731753ecfb0de6906f3",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "plain-update-1024.png",
+      "before": "ef126dfac29ce201c2d76222bc4b1a0cd1b985935f7e1b4d91136c61248ff24e",
+      "after": "ef126dfac29ce201c2d76222bc4b1a0cd1b985935f7e1b4d91136c61248ff24e",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "plain-mssettings-1440.png",
+      "before": "7191bceb97d7155269ab3920278e2c8c5e95312ca343885814951c49dce4b03a",
+      "after": "7191bceb97d7155269ab3920278e2c8c5e95312ca343885814951c49dce4b03a",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "plain-msblogroll-1440.png",
+      "before": "cbcfcd82fa8ccf09369e680713c155fb17513a0571cb07fee2767720e3b73686",
+      "after": "cbcfcd82fa8ccf09369e680713c155fb17513a0571cb07fee2767720e3b73686",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "plain-msstats-1440.png",
+      "before": "d12e255d1336087d0f6356d50a0638d4025e209f553665a7bb7c543d47f79e43",
+      "after": "d12e255d1336087d0f6356d50a0638d4025e209f553665a7bb7c543d47f79e43",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "plain-twofa-1440.png",
+      "before": "62d5b3ecbcd5e501e242a1e7cbef786d37f3f644ecc8ce2b73cb942a1acd131b",
+      "after": "62d5b3ecbcd5e501e242a1e7cbef786d37f3f644ecc8ce2b73cb942a1acd131b",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "plain-settings-1440.png",
+      "before": "9d80fadf457d0a77c5a16ae3382e7e2e47af20e9c212f3570a6331293d2ff928",
+      "after": "9d80fadf457d0a77c5a16ae3382e7e2e47af20e9c212f3570a6331293d2ff928",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "plain-traffic-1440.png",
+      "before": "ea5134df4d0c44b78f86fd445e8837c2f462426b9f50b1f6a77cacf0b555fe84",
+      "after": "ea5134df4d0c44b78f86fd445e8837c2f462426b9f50b1f6a77cacf0b555fe84",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "plain-update-1440.png",
+      "before": "70b8632b2d432162b63685e7c21287fdcb3b26a470fa94e7e7b4b234279a80a2",
+      "after": "70b8632b2d432162b63685e7c21287fdcb3b26a470fa94e7e7b4b234279a80a2",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "plain-mssettings-1920.png",
+      "before": "4192a1c799bef4c0e0ee74c262a3396215dac9860146d3d8b40124dbc0a527b0",
+      "after": "4192a1c799bef4c0e0ee74c262a3396215dac9860146d3d8b40124dbc0a527b0",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "plain-msblogroll-1920.png",
+      "before": "2128201a6ecd3e2b5f2b15d674890cd064e9bee564e539c4fe581cbb54132a54",
+      "after": "2128201a6ecd3e2b5f2b15d674890cd064e9bee564e539c4fe581cbb54132a54",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "plain-msstats-1920.png",
+      "before": "ac5880f5580fdb6b63996b3791e2ab101e2268455c1f1d181b90229c20b47b24",
+      "after": "ac5880f5580fdb6b63996b3791e2ab101e2268455c1f1d181b90229c20b47b24",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "plain-twofa-1920.png",
+      "before": "f51535d3c2cca17bc2939574c1558035a2137ea06315f8057df849a3a9e7909f",
+      "after": "f51535d3c2cca17bc2939574c1558035a2137ea06315f8057df849a3a9e7909f",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "plain-settings-1920.png",
+      "before": "5b81f6d6b2acca563df5c15f43c30aec95e0f02799de9ab7f51a28c9fb077740",
+      "after": "5b81f6d6b2acca563df5c15f43c30aec95e0f02799de9ab7f51a28c9fb077740",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "plain-traffic-1920.png",
+      "before": "d41024d0b488236f043fa5efcdb339db579ed47a6208218663981bd7aa4942a7",
+      "after": "d41024d0b488236f043fa5efcdb339db579ed47a6208218663981bd7aa4942a7",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "plain-update-1920.png",
+      "before": "acef469987b1a199985a9248fcb73b33b81f43dbe5c9a44e363eee7e4f525336",
+      "after": "acef469987b1a199985a9248fcb73b33b81f43dbe5c9a44e363eee7e4f525336",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "plain-twofa-setup-1024.png",
+      "before": "04b3c6419316bccc60d1910a3de68188694ecfc0ca9dbd3a35e4c77a7dcd8829",
+      "after": "04b3c6419316bccc60d1910a3de68188694ecfc0ca9dbd3a35e4c77a7dcd8829",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "plain-twofa-setup-1440.png",
+      "before": "11d12c8e5d468f8cd78678dd4613015928372fab3184bedbe7c476205a03faed",
+      "after": "11d12c8e5d468f8cd78678dd4613015928372fab3184bedbe7c476205a03faed",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "plain-twofa-setup-1920.png",
+      "before": "842b7f73cf5e1eb504ff0ea7c4e3ce195cdc53467603e21a525566e43a883cca",
+      "after": "842b7f73cf5e1eb504ff0ea7c4e3ce195cdc53467603e21a525566e43a883cca",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "populated-mssettings-1024.png",
+      "before": "bfd626a57d93d289a1e62e2bfaf12f973d8b0bf14de159d795a34b7e72d2104a",
+      "after": "bfd626a57d93d289a1e62e2bfaf12f973d8b0bf14de159d795a34b7e72d2104a",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "populated-msblogroll-1024.png",
+      "before": "aa0f2c2362cc226f1025b1498b9a32944834f3556c031346f9f614ba2d38a44d",
+      "after": "aa0f2c2362cc226f1025b1498b9a32944834f3556c031346f9f614ba2d38a44d",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "populated-msstats-1024.png",
+      "before": "69fadded7b5bab0d123c3cdb3492510a63cc37611bab472f5429e0ba27436811",
+      "after": "69fadded7b5bab0d123c3cdb3492510a63cc37611bab472f5429e0ba27436811",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "populated-masthead-1024.png",
+      "before": "0d1d12d59b594412fe56261d01de3e1395bebfe6909aaa96fbd7b6aed97b9c6c",
+      "after": "0d1d12d59b594412fe56261d01de3e1395bebfe6909aaa96fbd7b6aed97b9c6c",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "populated-twofa-1024.png",
+      "before": "82f6d47e110accd9263e67693b2640aa6dc23505891452c201366fbbbe156dbe",
+      "after": "82f6d47e110accd9263e67693b2640aa6dc23505891452c201366fbbbe156dbe",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "populated-settings-1024.png",
+      "before": "4d8445cce08c11e8cdeb71cddfc61c4bfd2b735b811e105dd71a07e48caf1944",
+      "after": "4d8445cce08c11e8cdeb71cddfc61c4bfd2b735b811e105dd71a07e48caf1944",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "populated-traffic-1024.png",
+      "before": "50a963e6f6d045c9dc0a8c136504b7ea8921e6f866853731753ecfb0de6906f3",
+      "after": "50a963e6f6d045c9dc0a8c136504b7ea8921e6f866853731753ecfb0de6906f3",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "populated-update-1024.png",
+      "before": "ef126dfac29ce201c2d76222bc4b1a0cd1b985935f7e1b4d91136c61248ff24e",
+      "after": "ef126dfac29ce201c2d76222bc4b1a0cd1b985935f7e1b4d91136c61248ff24e",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "populated-mssettings-1440.png",
+      "before": "ba82cfac0a8b490e112106e0577b8af8191f027dd67aaec5a0c6badf4c4a4678",
+      "after": "ba82cfac0a8b490e112106e0577b8af8191f027dd67aaec5a0c6badf4c4a4678",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "populated-msblogroll-1440.png",
+      "before": "8ca4680bbecc7a092831d1cfae2d3b5b033af2ca93bbd8a39bdd647eb32ca49c",
+      "after": "8ca4680bbecc7a092831d1cfae2d3b5b033af2ca93bbd8a39bdd647eb32ca49c",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "populated-msstats-1440.png",
+      "before": "888aec9b69f56f450891b888d6350533f1d7bbc54356747f89afe1a4cf8c174f",
+      "after": "888aec9b69f56f450891b888d6350533f1d7bbc54356747f89afe1a4cf8c174f",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "populated-masthead-1440.png",
+      "before": "655bf9180b1d84cd9ae20431f1a6a575cf2a413971ccbca1c7dd358c988d4286",
+      "after": "655bf9180b1d84cd9ae20431f1a6a575cf2a413971ccbca1c7dd358c988d4286",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "populated-twofa-1440.png",
+      "before": "62d5b3ecbcd5e501e242a1e7cbef786d37f3f644ecc8ce2b73cb942a1acd131b",
+      "after": "62d5b3ecbcd5e501e242a1e7cbef786d37f3f644ecc8ce2b73cb942a1acd131b",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "populated-settings-1440.png",
+      "before": "82a1af19903e254010b6004cf533494c6b3fd07ea69ebce2268b338030f57305",
+      "after": "82a1af19903e254010b6004cf533494c6b3fd07ea69ebce2268b338030f57305",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "populated-traffic-1440.png",
+      "before": "ea5134df4d0c44b78f86fd445e8837c2f462426b9f50b1f6a77cacf0b555fe84",
+      "after": "ea5134df4d0c44b78f86fd445e8837c2f462426b9f50b1f6a77cacf0b555fe84",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "populated-update-1440.png",
+      "before": "70b8632b2d432162b63685e7c21287fdcb3b26a470fa94e7e7b4b234279a80a2",
+      "after": "70b8632b2d432162b63685e7c21287fdcb3b26a470fa94e7e7b4b234279a80a2",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "populated-mssettings-1920.png",
+      "before": "12ed4ec929b3e10f5ef78ea446ad87d3cc0dc462a344a2a63db38246d27ccefe",
+      "after": "12ed4ec929b3e10f5ef78ea446ad87d3cc0dc462a344a2a63db38246d27ccefe",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "populated-msblogroll-1920.png",
+      "before": "d71ee38ca43ace0580e2d672c60e89ef4d13ce220d1bd246aa81a96690c67791",
+      "after": "d71ee38ca43ace0580e2d672c60e89ef4d13ce220d1bd246aa81a96690c67791",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "populated-msstats-1920.png",
+      "before": "f29f0909fa6420152399e9f31df2c1700b8d6ee51726261631cbba71d6b96414",
+      "after": "f29f0909fa6420152399e9f31df2c1700b8d6ee51726261631cbba71d6b96414",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "populated-masthead-1920.png",
+      "before": "aa0adcfc00b79579e7bc0f038295d9eb5d0325844dc64cc466534397a40e4655",
+      "after": "aa0adcfc00b79579e7bc0f038295d9eb5d0325844dc64cc466534397a40e4655",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "populated-twofa-1920.png",
+      "before": "f51535d3c2cca17bc2939574c1558035a2137ea06315f8057df849a3a9e7909f",
+      "after": "f51535d3c2cca17bc2939574c1558035a2137ea06315f8057df849a3a9e7909f",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "populated-settings-1920.png",
+      "before": "34beb1d62ea6002c758f94131cbd543c6d9f2a1924c8b41263b6ac02e599499c",
+      "after": "34beb1d62ea6002c758f94131cbd543c6d9f2a1924c8b41263b6ac02e599499c",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "populated-traffic-1920.png",
+      "before": "d41024d0b488236f043fa5efcdb339db579ed47a6208218663981bd7aa4942a7",
+      "after": "d41024d0b488236f043fa5efcdb339db579ed47a6208218663981bd7aa4942a7",
+      "computed_difference_count": 0
+    },
+    {
+      "file": "populated-update-1920.png",
+      "before": "acef469987b1a199985a9248fcb73b33b81f43dbe5c9a44e363eee7e4f525336",
+      "after": "acef469987b1a199985a9248fcb73b33b81f43dbe5c9a44e363eee7e4f525336",
+      "computed_difference_count": 0
+    }
+  ],
+  "styles_seen": [
+    "masthead-s01",
+    "masthead-s02",
+    "masthead-s03",
+    "masthead-s04",
+    "masthead-s05",
+    "masthead-s06",
+    "masthead-s07",
+    "masthead-s08",
+    "masthead-s09",
+    "masthead-s10",
+    "masthead-s11",
+    "masthead-s12",
+    "masthead-s13",
+    "masthead-s14",
+    "masthead-s15",
+    "mssettings-s01",
+    "mssettings-s02",
+    "mssettings-s03",
+    "mssettings-s04",
+    "mssettings-s05",
+    "mssettings-s06",
+    "mssettings-s07",
+    "mssettings-s08",
+    "mssettings-s09",
+    "mssettings-s10",
+    "multisite-blogroll-s23",
+    "multisite-blogroll-s24",
+    "multisite-blogroll-s25",
+    "multisite-blogroll-s26",
+    "multisite-blogroll-s27",
+    "multisite-blogroll-s28",
+    "quota-settings-s01",
+    "quota-settings-s02",
+    "quota-settings-s03",
+    "quota-settings-s04",
+    "quota-settings-s05",
+    "quota-settings-s06",
+    "quota-settings-s07",
+    "quota-settings-s08",
+    "quota-settings-s09",
+    "quota-settings-s10",
+    "quota-traffic-s01",
+    "quota-traffic-s02",
+    "quota-update-upload-s01",
+    "quota-update-upload-s02",
+    "twofa-s01",
+    "twofa-s02",
+    "twofa-s03",
+    "twofa-s04",
+    "twofa-s05"
+  ],
+  "styles_visible": [
+    "masthead-s01",
+    "masthead-s02",
+    "masthead-s03",
+    "masthead-s04",
+    "masthead-s05",
+    "masthead-s06",
+    "masthead-s07",
+    "masthead-s08",
+    "masthead-s09",
+    "masthead-s10",
+    "masthead-s11",
+    "masthead-s12",
+    "masthead-s13",
+    "masthead-s14",
+    "masthead-s15",
+    "mssettings-s01",
+    "mssettings-s02",
+    "mssettings-s03",
+    "mssettings-s04",
+    "mssettings-s05",
+    "mssettings-s06",
+    "mssettings-s07",
+    "mssettings-s08",
+    "mssettings-s09",
+    "mssettings-s10",
+    "multisite-blogroll-s23",
+    "multisite-blogroll-s24",
+    "multisite-blogroll-s25",
+    "multisite-blogroll-s26",
+    "multisite-blogroll-s27",
+    "multisite-blogroll-s28",
+    "quota-settings-s01",
+    "quota-settings-s02",
+    "quota-settings-s03",
+    "quota-settings-s04",
+    "quota-settings-s05",
+    "quota-settings-s06",
+    "quota-settings-s07",
+    "quota-settings-s08",
+    "quota-settings-s09",
+    "quota-settings-s10",
+    "quota-traffic-s01",
+    "quota-traffic-s02",
+    "quota-update-upload-s01",
+    "quota-update-upload-s02",
+    "twofa-s01",
+    "twofa-s02",
+    "twofa-s03",
+    "twofa-s04",
+    "twofa-s05"
+  ]
+}

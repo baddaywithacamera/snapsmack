@@ -2538,12 +2538,12 @@ include 'core/sidebar.php';
             <form method="POST" enctype="multipart/form-data">
                 <input type="hidden" name="csrf" value="<?php echo $csrf; ?>">
                 <div class="mb-14">
-                    <label style="font-size:0.78rem;opacity:0.6;display:block;margin-bottom:10px;">UPDATE PACKAGE (.ZIP)</label>
+                    <label class="quota-update-upload-s01">UPDATE PACKAGE (.ZIP)</label>
                     <label class="file-pick-btn" id="file-pick-label">
                         <input type="file" name="update_zip" accept=".zip" required id="upload-zip-input" class="update-s31">
                         <span id="file-pick-text">CHOOSE FILE</span>
                     </label>
-                    <span id="file-pick-name" style="display:block;margin-top:8px;font-size:0.78rem;opacity:0.5;font-family:monospace;">No file chosen</span>
+                    <span id="file-pick-name" class="quota-update-upload-s02">No file chosen</span>
                 </div>
                 <button type="submit" name="action" value="upload_zip" class="btn-smack mt-15"
                         onclick="return confirm('Apply update from uploaded zip? A backup will be created first.');">

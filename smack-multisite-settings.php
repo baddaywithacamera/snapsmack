@@ -434,7 +434,7 @@ require_once 'core/admin-header.php';
                 </div>
             </div>
             <button type="submit" name="push_downloads" class="mssettings-s10 btn-smack"
-                    
+
                     <?php echo empty($dl_spoke_ids) ? 'disabled title="No spokes selected above"' : ''; ?>>
                 PUSH TO SELECTED SPOKES
             </button>

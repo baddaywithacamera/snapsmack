@@ -505,4 +505,20 @@
 .main .twofa-s04 { flex: 1 !important; width: auto !important; margin-top: 0 !important; }
 .main .twofa-s05 { margin:0 0 4px !important; }
 
+/* Settings, traffic statistics and manual update: former inline styles. */
+#ai-spendcap-modal .quota-settings-s10 { display:flex !important; gap:10px !important; justify-content:flex-end !important; }
+#ai-spendcap-modal .quota-settings-s09 { margin:0 0 18px !important; line-height:1.5 !important; }
+#ai-spendcap-modal .quota-settings-s08 { margin:0 0 10px !important; line-height:1.5 !important; }
+#ai-spendcap-modal .quota-settings-s07 { margin:0 0 12px !important; }
+#ai-spendcap-modal .quota-settings-s06 { background:var(--color-panel,#2a2a2a) !important; color:var(--color-text,#eee) !important; max-width:440px !important; width:90% !important; padding:24px 26px !important; border-radius:10px !important; box-shadow:0 12px 40px rgba(0,0,0,.6) !important; }
+.main .quota-settings-s05 { font-size:0.8rem !important; display:block !important; margin-top:6px !important; }
+.main .quota-settings-s04 { font-size:0.78rem !important; display:block !important; margin-top:4px !important; }
+.main .quota-settings-s03 { display:flex !important; align-items:center !important; gap:8px !important; margin:4px 0 !important; }
+.main .quota-settings-s02 { flex:1 !important; font-family:monospace !important; }
+.main .quota-settings-s01 { display:flex !important; gap:8px !important; align-items:center !important; }
+.main .quota-traffic-s02 { width:auto !important; height:auto !important; margin-top:0 !important; padding:6px 16px !important; }
+.main .quota-traffic-s01 { width:auto !important; height:auto !important; margin-top:0 !important; padding:6px 16px !important; }
+.main .quota-update-upload-s02 { display:block !important; margin-top:8px !important; font-size:0.78rem !important; opacity:0.5 !important; font-family:monospace !important; }
+.main .quota-update-upload-s01 { font-size:0.78rem !important; opacity:0.6 !important; display:block !important; margin-bottom:10px !important; }
+
 /* ===== SNAPSMACK EOF ===== */

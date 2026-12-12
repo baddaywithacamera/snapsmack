@@ -19,7 +19,7 @@ same twice; nothing in the product changes.
 Result (compare.py):
 30/30 captures byte-identical; computed-style differences: 0
 moved classes: 36; drawn in some capture: 36; never drawn: 0
-  never drawn: 
+  never drawn:
 
 Left inline:
 - anything a script restyles: #mh-cover-img (masthead-crop.js), #copy-confirm
