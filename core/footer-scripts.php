@@ -49,10 +49,11 @@
 // on any page that included this file (e.g. slickr archive pages) even after the
 // option was turned off. Match sticky-header.php's own gate ('1' = on) so the
 // admin "Sticky header" toggle controls the behaviour everywhere, every skin.
-// SS-1028: built in core/public-config.php so strict pages print the same tags.
-require_once __DIR__ . '/public-config.php';
-echo snapsmack_sticky_header_engine_tags($settings ?? [], (string)BASE_URL, (string)time());
+if (($settings['sticky_header_enabled'] ?? '') === '1'):
 ?>
+<link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/ss-engine-sticky-header.css">
+<script src="<?php echo BASE_URL; ?>assets/js/ss-engine-sticky-header.js?v=<?php echo time(); ?>"></script>
+<?php endif; ?>
 
 <?php // --- SCROLL TIME tracker: emits only on GRAM landing / SMACKONEOUT archive --- ?>
 <?php if (function_exists('snapsmack_scrolltime_tag')) snapsmack_scrolltime_tag($settings); ?>
