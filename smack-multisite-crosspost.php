@@ -56,7 +56,6 @@ function ms_crosspost_call(string $site_url, string $api_key, string $route, arr
     $raw  = curl_exec($ch);
     $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $cerr = curl_error($ch);
-    curl_close($ch);
 
     if (!$raw) return ['ok' => false, 'error' => $cerr ?: 'No response'];
     $decoded = json_decode($raw, true);

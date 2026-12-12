@@ -113,7 +113,6 @@ function pushit_push(string $site_url, string $api_key, array $pairs): array {
     ]);
     $raw  = curl_exec($ch);
     $err  = curl_error($ch);
-    curl_close($ch);
     if ($err) return ['ok' => false, 'error' => $err];
     $json = json_decode($raw, true);
     return is_array($json) ? $json : ['ok' => false, 'error' => 'Bad response'];

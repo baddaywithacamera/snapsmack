@@ -258,7 +258,6 @@ function _asset_sync_http_get(string $url): string|false {
         ]);
         $body = curl_exec($ch);
         $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
         return ($body !== false && $code === 200) ? $body : false;
     }
 

@@ -54,7 +54,6 @@ function is_spam($author, $email, $body, $pdo) {
         CURLOPT_USERAGENT      => 'SnapSmack/' . (defined('SNAPSMACK_VERSION') ? SNAPSMACK_VERSION : '0'),
     ]);
     $response = curl_exec($ch);
-    curl_close($ch);
 
     // Akismet returns "true" in the body if the comment is spam.
     return (trim($response ?: '') === 'true');

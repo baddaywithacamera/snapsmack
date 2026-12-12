@@ -138,7 +138,6 @@ function snap_safe_remote_get(
     $ran = curl_exec($handle);
     $code = (int)curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
     $error = (string)curl_error($handle);
-    curl_close($handle);
 
     if ($overflowed) {
         return ['ok' => false, 'code' => $code, 'body' => '', 'error' => 'refused: response larger than ' . $maxBytes . ' bytes'];

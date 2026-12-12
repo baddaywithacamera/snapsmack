@@ -92,7 +92,6 @@ function pbdir_submit(array $settings, string $mode): array {
     $body = curl_exec($ch);
     $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
     $err  = curl_error($ch);
-    curl_close($ch);
 
     error_log('PBDIR ' . $mode . ' url=' . $url . ' http=' . $code
               . ($err !== '' ? ' curlerr=' . $err : '')
