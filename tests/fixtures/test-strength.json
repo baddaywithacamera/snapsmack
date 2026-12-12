@@ -192,6 +192,15 @@
             3528
         ]
     },
+    "archive-disabled-refused-on-strict-skins-regression.php": {
+        "assertions": 9,
+        "predicates": 3,
+        "thresholds": [
+            3,
+            11,
+            302
+        ]
+    },
     "archive-filter-row-regression.php": {
         "assertions": 68,
         "predicates": 33,
@@ -449,6 +458,16 @@
         "thresholds": [
             2
         ]
+    },
+    "calendar-recent-posts-follow-the-setting-regression.php": {
+        "assertions": 10,
+        "predicates": 10,
+        "thresholds": []
+    },
+    "calendar-starts-open-on-strict-skins-regression.php": {
+        "assertions": 6,
+        "predicates": 5,
+        "thresholds": []
     },
     "canonical-schema-column-syntax-regression.php": {
         "assertions": 5,
