@@ -11,6 +11,14 @@
 # SnapSmack Changelog
 ## Unreleased
 
+## 0.7.1040D - opened
+
+- In Archive Appearance, CALENDAR STARTS OPEN and RECENT POSTS LISTED now take effect on skins that use the shared calendar. The first month stays reachable when the calendar and recent posts overflow. (SS-1911, SS-1912)
+- Setting the default archive layout to DISABLED now closes the archive on strict photoblog skins.
+- CHAPLIN's saved thumbnail frame, spacing and masonry row height reach the archive again. CHAPLIN 0.2.40 ships separately through the skin registry.
+- Edit User now asks you to confirm a new password and lets you show or hide both fields.
+- The development updater recognizes numbered hotfixes and checks that development versions are well formed.
+
 ## 0.7.1039D - opened
 
 - **The Sticky header switch no longer reaches the newer skins.** Since 0.7.1016D, turning it on pinned whatever header a newer skin draws and made it see-through: on PARADE and INSTANT CAMERA that was the whole profile block (avatar, title, post count and bio), with the photos showing through it. The part of that change (SS-1028) that sent the sticky header to the newer skins is undone, so they show their own header again, as in 0.7.1015D. Classic pages are unchanged. See OPAUDIT 051.
