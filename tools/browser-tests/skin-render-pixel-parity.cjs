@@ -127,18 +127,30 @@ function safeName(value) {
   return value.replace(/[^a-z0-9_.-]+/gi, '-');
 }
 
-async function render(browser, file, viewport) {
+function environment(browser) {
+  return {
+    chrome: browser.version(),
+    os: os.release(),
+    platform: os.platform(),
+    arch: os.arch(),
+  };
+}
+
+async function render(browser, file, viewport, opts = {}) {
   if (!isFile(file)) {
     throw new Error(`Fixture file is missing: ${file}`);
   }
   const page = await browser.newPage({
     viewport: { width: viewport.width, height: viewport.height },
     deviceScaleFactor: 1,
+    locale: 'en-CA',
+    timezoneId: 'America/Edmonton',
   });
   try {
     // Generated fixtures are self-contained. Network access makes font and
     // tracker availability part of a release result, so refuse it here.
     await page.route(/^https?:\/\//, (route) => route.abort());
+    await page.clock.setFixedTime(opts.fixedTime || new Date('2026-10-01T18:00:00Z'));
     await page.goto(pathToFileURL(file).href, { waitUntil: 'load', timeout: 30000 });
     await page.addStyleTag({ content: [
       '*, *::before, *::after {',
@@ -325,9 +337,13 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(error && error.stack ? error.stack : error);
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  main().catch((error) => {
+    console.error(error && error.stack ? error.stack : error);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { render, widthsFor, DESKTOP_WIDTHS, PHONE_WIDTHS, environment };
 
 // ===== SNAPSMACK EOF =====
