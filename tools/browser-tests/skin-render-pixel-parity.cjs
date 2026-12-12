@@ -31,10 +31,14 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { pathToFileURL } = require('node:url');
+const { fileURLToPath, pathToFileURL } = require('node:url');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const { chromium } = require(path.join(__dirname, 'runtime.cjs'));
+const LOCALE = 'en-CA';
+const TIME_ZONE = 'America/Edmonton';
+const FIXED_TIME = '2026-10-01T18:00:00Z';
+const DEVICE_SCALE_FACTOR = 1;
 
 const DESKTOP_WIDTHS = [
   { name: 'reference', width: 1920, height: 1080 },
@@ -55,6 +59,27 @@ function isFile(file) {
   } catch {
     return false;
   }
+}
+
+function isWithin(directory, target) {
+  const relative = path.relative(directory, target);
+  return relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative);
+}
+
+function fixturePath(directory, file) {
+  const root = fs.realpathSync(directory);
+  const resolved = path.resolve(root, file);
+  if (!isWithin(root, resolved)) {
+    throw new Error(`Fixture path leaves its directory: ${file}`);
+  }
+  if (!isFile(resolved)) {
+    throw new Error(`Fixture file is missing: ${resolved}`);
+  }
+  const target = fs.realpathSync(resolved);
+  if (!isWithin(root, target)) {
+    throw new Error(`Fixture path leaves its directory: ${file}`);
+  }
+  return target;
 }
 
 function parseArgs(argv) {
@@ -112,6 +137,9 @@ function readIndex(directory) {
 }
 
 function widthsFor(skin) {
+  if (!/^[a-z0-9][a-z0-9-]*$/i.test(skin)) {
+    throw new Error(`Invalid skin name: ${skin}`);
+  }
   const manifestPath = path.join(ROOT, 'skins', skin, 'manifest.json');
   try {
     const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
@@ -137,21 +165,31 @@ function environment(browser) {
 }
 
 async function render(browser, file, viewport, opts = {}) {
-  if (!isFile(file)) {
-    throw new Error(`Fixture file is missing: ${file}`);
-  }
+  const directory = fs.realpathSync(opts.fixtureRoot || path.dirname(file));
+  const target = fixturePath(directory, path.resolve(file));
   const page = await browser.newPage({
     viewport: { width: viewport.width, height: viewport.height },
-    deviceScaleFactor: 1,
-    locale: 'en-CA',
-    timezoneId: 'America/Edmonton',
+    deviceScaleFactor: DEVICE_SCALE_FACTOR,
+    locale: LOCALE,
+    timezoneId: TIME_ZONE,
   });
   try {
     // Generated fixtures are self-contained. Network access makes font and
     // tracker availability part of a release result, so refuse it here.
     await page.route(/^https?:\/\//, (route) => route.abort());
-    await page.clock.setFixedTime(opts.fixedTime || new Date('2026-10-01T18:00:00Z'));
-    await page.goto(pathToFileURL(file).href, { waitUntil: 'load', timeout: 30000 });
+    await page.routeWebSocket(/.*/, (socket) => socket.close());
+    await page.route(/^file:/, async (route) => {
+      let allowed = false;
+      try {
+        fixturePath(directory, fileURLToPath(route.request().url()));
+        allowed = true;
+      } catch {
+        // Missing or out-of-directory file resources may not affect the render.
+      }
+      return allowed ? route.continue() : route.abort();
+    });
+    await page.clock.setFixedTime(opts.fixedTime || new Date(FIXED_TIME));
+    await page.goto(pathToFileURL(target).href, { waitUntil: 'load', timeout: 30000 });
     await page.addStyleTag({ content: [
       '*, *::before, *::after {',
       '  animation: none !important;',
@@ -160,14 +198,19 @@ async function render(browser, file, viewport, opts = {}) {
       '}',
     ].join('\n') });
     await page.evaluate(async () => {
-      const bounded = (promise, milliseconds) => Promise.race([
-        promise,
-        new Promise((resolve) => setTimeout(resolve, milliseconds)),
-      ]);
+      const bounded = async (promise, milliseconds, message) => {
+        let timeout;
+        try {
+          return await Promise.race([
+            promise,
+            new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error(message)), milliseconds); }),
+          ]);
+        } finally {
+          clearTimeout(timeout);
+        }
+      };
       if (document.fonts && document.fonts.ready) {
-        // A blocked remote @font-face can otherwise leave the release gate
-        // waiting forever. The fallback face is deterministic on both sides.
-        await bounded(document.fonts.ready, 250);
+        await bounded(document.fonts.ready, 250, 'Fixture fonts did not settle');
       }
       await bounded(Promise.all([...document.images].map(async (image) => {
         if (!image.complete) {
@@ -179,7 +222,7 @@ async function render(browser, file, viewport, opts = {}) {
         if (image.complete && image.naturalWidth > 0 && image.decode) {
           try { await image.decode(); } catch { /* screenshot records the failure */ }
         }
-      })), 2000);
+      })), 2000, 'Fixture images did not settle');
     });
     const brokenImages = await page.evaluate(() => [...document.images]
       .filter((image) => !image.complete || image.naturalWidth === 0)
@@ -227,8 +270,10 @@ async function compareFixtures(browser, baselineDir, candidateDir, evidenceDir =
         height: viewport.height,
       };
       try {
-        const before = await render(browser, path.join(baselineDir, beforeEntry.file), viewport);
-        const after = await render(browser, path.join(candidateDir, afterEntry.file), viewport);
+        const before = await render(browser, path.resolve(baselineDir, beforeEntry.file), viewport,
+          { fixtureRoot: baselineDir });
+        const after = await render(browser, path.resolve(candidateDir, afterEntry.file), viewport,
+          { fixtureRoot: candidateDir });
         row.baseline_sha256 = sha256(before.png);
         row.candidate_sha256 = sha256(after.png);
         row.baseline_broken_images = before.brokenImages;
@@ -259,6 +304,8 @@ async function compareFixtures(browser, baselineDir, candidateDir, evidenceDir =
     schema: 'snapsmack.skin-render-pixel-parity.v1',
     baseline_dir: baselineDir,
     candidate_dir: candidateDir,
+    environment: environment(browser),
+    render_settings: { locale: LOCALE, time_zone: TIME_ZONE, fixed_time: FIXED_TIME, device_scale_factor: DEVICE_SCALE_FACTOR },
     checked: results.length,
     unchanged: results.filter((row) => row.status === 'PASS').length,
     changed: results.filter((row) => row.status === 'DIFF').length,
@@ -291,6 +338,27 @@ async function selfTest(browser) {
     const same = await compareFixtures(browser, baseline, candidate);
     assert.equal(same.changed, 0, 'identical rendered fixtures must pass');
     assert.equal(same.errors, 0, 'identical rendered fixtures must be measurable');
+    assert.deepEqual(same.environment, environment(browser));
+    assert.deepEqual(widthsFor('photogram'), PHONE_WIDTHS);
+    assert.deepEqual(widthsFor('telegram'), PHONE_WIDTHS);
+    assert.throws(() => widthsFor('../outside'), /Invalid skin name/);
+
+    const testFile = path.join(candidate, 'clock.html');
+    const outside = path.join(root, 'outside.svg');
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30"><rect width="30" height="30" fill="red"/></svg>';
+    fs.writeFileSync(outside, svg);
+    fs.writeFileSync(path.join(candidate, 'inside.svg'), svg);
+    fs.writeFileSync(testFile, `<!doctype html><body><img src="inside.svg"><img src="../outside.svg"><script>
+      document.body.append(new Date().toISOString() + navigator.language
+        + Intl.DateTimeFormat().resolvedOptions().timeZone);
+      </script></body>`);
+    const fixed = await render(browser, testFile, PHONE_WIDTHS[0]);
+    const sameTime = await render(browser, testFile, PHONE_WIDTHS[0], { fixedTime: new Date(FIXED_TIME) });
+    const nextDay = await render(browser, testFile, PHONE_WIDTHS[0], { fixedTime: new Date('2026-10-02T18:00:00Z') });
+    assert.deepEqual(fixed.brokenImages, ['../outside.svg'], 'only fixture-local files may render');
+    assert.deepEqual(fixed.png, sameTime.png, 'the default fixed time is repeatable');
+    assert.notDeepEqual(fixed.png, nextDay.png, 'an explicit time changes painted text');
+    await assert.rejects(render(browser, outside, PHONE_WIDTHS[0], { fixtureRoot: candidate }), /leaves its directory/);
 
     writeFixture(candidate, 'body{color:#ff00ff!important}');
     const mutated = await compareFixtures(browser, baseline, candidate);
