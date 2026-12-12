@@ -73,6 +73,20 @@ $component = (string)@file_get_contents($root . '/core/chaplin-page-component.ph
 cof(str_contains($component, "\$chapPresent['justified_row_height']") && str_contains($component, "\$chapPresent['masonry_gap']"),
     'the packer reads those two keys from skin_presentation.chaplin');
 
+// Muse 16647, the phantom save: Archive Appearance showed 220 on a CHAPLIN
+// site that had never saved a row height while the wall drew 280, so saving
+// the form for any other reason stored 220 and shrank the wall. Run the admin
+// page's own line (the page needs a database, so the line is lifted out and
+// executed, not matched) and check it shows what the wall draws.
+$admin = (string)@file_get_contents($root . '/smack-appearance-archive.php');
+cof((bool)preg_match('/^\$current_row_h\s*=\s*(.+);\s*$/m', $admin, $line), 'Archive Appearance sets $current_row_h on one line');
+$adminShows = static function (array $settings, string $active_skin) use ($line): int {
+    return eval('return ' . ($line[1] ?? '0') . ';');
+};
+cof($adminShows([], 'chaplin') === $fresh['row'],
+    'unsaved, CHAPLIN: the slider shows what the wall draws (' . $adminShows([], 'chaplin') . ' vs ' . var_export($fresh['row'], true) . ')');
+cof($adminShows(['justified_row_height' => '220'], 'chaplin') === $sean['row'], 'saved 220, CHAPLIN: slider and wall agree');
+cof($adminShows([], 'true-grit') === 220, 'unsaved, any other skin: Archive Appearance\'s 220, unchanged');
 echo "\n  {$pass} passed, {$fail} failed\n";
 echo $fail === 0 ? "CHAPLIN owner frame and row height carry over: PASS\n" : "CHAPLIN owner frame and row height carry over: FAIL ({$fail}).\n";
 exit($fail === 0 ? 0 : 1);

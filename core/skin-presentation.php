@@ -390,8 +390,10 @@ function snapsmack_skin_presentation(array $settings, string $skinSlug): array
         // 220, the wall drew 280) and 0.2.39's masonry gap never reached the
         // packer. The owner's row height wins; 188D's 280 only when none is
         // saved (PM 16608: "wire it up").
+        if (!function_exists('snapsmack_archive_row_height_default')) require_once __DIR__ . '/skin-settings.php';
+        $chapRowDefault = snapsmack_archive_row_height_default('chaplin');
         $presentation['chaplin']['justified_row_height'] = array_key_exists('justified_row_height', $settings)
-            ? snapsmack_skin_int($settings, 'justified_row_height', 280, 80, 600) : 280;
+            ? snapsmack_skin_int($settings, 'justified_row_height', $chapRowDefault, 80, 600) : $chapRowDefault;
         $presentation['chaplin']['masonry_gap'] = is_numeric($presentation['options']['masonry_gap'] ?? null)
             ? snapsmack_declared_option_int($presentation['options'], 'masonry_gap', 2, 25) : 4;
 
