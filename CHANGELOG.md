@@ -11,6 +11,8 @@
 # SnapSmack Changelog
 ## Unreleased
 
+## 0.7.1039D - opened
+
 - A failed update no longer offers a ROLLBACK button that could never work, or claims "SYSTEM ROLLED BACK". It now shows the real way back: re-upload the previous signed release, and restore the named pre-update database copy only if the update had already changed the database. (SS-1162)
 - A comment avatar address is now only shown when it is a normal web address or a picture on the site itself; anything else shows the commenter's initial instead. (SS-1106)
 - Admin and public pages no longer force the browser to re-download some scripts on every page load; they are cached until the next update. (SS-1714)
@@ -21,6 +23,9 @@
 - The product name now reads SNAPSMACK in every user-visible place in the CMS: admin page titles and sidebar, the help manual, installer and setup pages, emails, notices and the default site name. Code names, user-agent and other headers, protocol values, database-dump headers and log lines are unchanged. New two-factor enrolments show SNAPSMACK in your authenticator app; existing entries are not affected. A network advisory banner you had dismissed may appear once more, because its wording changed. (SS-1890)
 - AI is a one-time setting again. Once you accept the cost and add a provider and key, AI stays on until you turn it off. The 30-day automatic switch-off and the RENEW button are gone. Sites where AI had switched itself off work again after this update, with nothing to renew.
 - Long-form and Static Pages now load the Media Library picker with the release version in its address, so a browser picks up the new picker after an update. (SS-1731)
+- From the hub you can now give every site in the fleet a private login address and set a date by which it must be changed. Each site's admin shows a warning in the seven days before that date; after it, signing in (password and code still required) goes to the page to choose a new address. (SS-1875)
+- Two-factor sign-in handles two unusual account states more strictly. (SS-1889)
+- Rows in the mosaic photo picker respond to clicks through one shared handler instead of inline code on each row. (SS-1757)
 
 ## 0.7.1038D - opened
 
