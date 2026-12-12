@@ -23,14 +23,29 @@ function rsx(bool $ok, string $what): void {
 }
 
 echo "Classification\n";
-$e = ['review_by' => '2027-01-08'];
+$e = ['review_by' => '2027-01-08', 'excuses' => ['the known reason']];
+$known = "GATE FAILED:\n  - the known reason, in full\n";
 rsx(rs_classify(true, null, false, '2026-12-11') === 'PASS', 'an unlisted pass is PASS');
 rsx(rs_classify(false, null, false, '2026-12-11') === 'FAIL', 'an unlisted failure is FAIL');
-rsx(rs_classify(false, $e, true, '2026-12-11') === 'EXPECTED', 'a listed failure with a live condition is EXPECTED');
+rsx(rs_classify(false, $e, true, '2026-12-11', $known) === 'EXPECTED', 'a listed failure with a live condition, failing for its listed reason, is EXPECTED');
 rsx(rs_classify(true, $e, true, '2026-12-11') === 'STALE', 'a listed test that PASSES is STALE, not quietly fine');
 rsx(rs_classify(false, $e, false, '2026-12-11') === 'FAIL_EXPIRED', 'once the condition stops holding, the failure is red again');
 rsx(rs_classify(false, $e, true, '2027-01-09') === 'FAIL_EXPIRED', 'after review_by, the failure is red again even if the condition holds');
-rsx(rs_classify(false, $e, true, '2027-01-08') === 'EXPECTED', 'review_by itself is still inside the window');
+rsx(rs_classify(false, $e, true, '2027-01-08', $known) === 'EXPECTED', 'review_by itself is still inside the window');
+// SS-1917: the reason, not only the exit code. 12 Dec: agreed-rules-gate sat
+// EXPECTED for its version line while it ALSO failed on 55 skin slugs.
+rsx(rs_classify(false, $e, true, '2026-12-11', $known . "  - CMS core now names 55 skin slugs, budget 54\n") === 'FAIL_UNEXCUSED',
+    'a listed test that ALSO fails for another reason is red');
+rsx(rs_classify(false, $e, true, '2026-12-11', "  - something else entirely\n") === 'FAIL_UNEXCUSED',
+    'a listed test failing only for another reason is red');
+rsx(rs_classify(false, $e, true, '2026-12-11', "Fatal error: nothing useful\n") === 'FAIL_UNEXCUSED',
+    'a failure with no readable failure line cannot be excused');
+rsx(rs_classify(false, $e, true, '2026-12-11') === 'FAIL_UNEXCUSED', 'with no output to read, a listed failure is not excused');
+$two = ['review_by' => '2027-01-08', 'excuses' => ['the known reason', 'a second known reason']];
+rsx(rs_classify(false, $two, true, '2026-12-11', $known) === 'STALE',
+    'an excused line that no longer appears makes the entry STALE');
+rsx(rs_classify(false, $e, true, '2026-12-11', "FAIL the known reason, as a FAIL line\n") === 'EXPECTED',
+    'FAIL lines are read as well as bullets');
 rsx(rs_classify(true, $e, false, '2026-12-11') === 'PASS', 'an expired entry whose test passes is PASS');
 
 echo "\nThe list is validated, never silently ignored\n";
@@ -39,7 +54,7 @@ mkdir($tmpRoot . '/tests', 0777, true);
 mkdir($tmpRoot . '/tools', 0777, true);
 mkdir($tmpRoot . '/core', 0777, true);
 file_put_contents($tmpRoot . '/tests/a.php', "<?php exit(0);\n");
-$good = ['test' => 'tests/a.php', 'reason' => 'r', 'ticket' => 't', 'condition' => 'declared-version-is-tagged', 'review_by' => '2027-01-08'];
+$good = ['test' => 'tests/a.php', 'reason' => 'r', 'ticket' => 't', 'condition' => 'declared-version-is-tagged', 'review_by' => '2027-01-08', 'excuses' => ['r']];
 rsx(rs_validate_entries(['entries' => [$good]], $tmpRoot) === [], 'a complete entry is accepted');
 foreach (['reason', 'ticket', 'condition', 'review_by'] as $field) {
     $bad = $good; unset($bad[$field]);
@@ -50,6 +65,10 @@ rsx(rs_validate_entries(['entries' => [array_merge($good, ['condition' => 'alway
 rsx(rs_validate_entries(['entries' => [array_merge($good, ['test' => 'tests/missing.php'])]], $tmpRoot) !== [],
     'an entry naming a test that does not exist is refused');
 rsx(rs_validate_entries(['entries' => [$good, $good]], $tmpRoot) !== [], 'a test listed twice is refused');
+foreach ([null, [], [''], [3]] as $badEx) {
+    rsx(rs_validate_entries(['entries' => [array_merge($good, ['excuses' => $badEx])]], $tmpRoot) !== [],
+        'an entry whose excuses are ' . json_encode($badEx) . ' is refused');
+}
 rsx(rs_validate_entries(['entries' => [array_merge($good, ['review_by' => 'soon'])]], $tmpRoot) !== [],
     'review_by must be a date');
 foreach (['2027-13-01', '2027-02-30', '2027-00-10', '2027-01-32'] as $notADate) {
@@ -83,16 +102,21 @@ rsx($holds === false, 'an unknown condition fails closed');
 
 echo "\nEnd to end: the runner on a temporary checkout\n";
 copy($root . '/tools/run-suite.php', $tmpRoot . '/tools/run-suite.php');
-file_put_contents($tmpRoot . '/tests/b.php', "<?php exit(1);\n");
+file_put_contents($tmpRoot . '/tests/b.php', "<?php echo \"  - known failure\\n\"; exit(1);\n");
+file_put_contents($tmpRoot . '/tests/c.php', "<?php echo \"  - known failure\\n  - a new failure\\n\"; exit(1);\n");
 $runSuite = static function (array $entries) use ($tmpRoot): array {
     file_put_contents($tmpRoot . '/tests/expected-failures.json', json_encode(['entries' => $entries]));
     $out = [];
     exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($tmpRoot . '/tools/run-suite.php') . ' 2>&1', $out, $code);
     return [$code, implode("\n", $out)];
 };
-$bEntry = ['test' => 'tests/b.php', 'reason' => 'known', 'ticket' => 'SS-0', 'condition' => 'declared-version-is-tagged', 'review_by' => '2099-01-01'];
+$bEntry = ['test' => 'tests/b.php', 'reason' => 'known', 'ticket' => 'SS-0', 'condition' => 'declared-version-is-tagged', 'review_by' => '2099-01-01', 'excuses' => ['known failure']];
 [$code, $out] = $runSuite([]);
 rsx($code === 1 && str_contains($out, 'FAIL      tests/b.php'), 'an unlisted failure makes the run red');
+[$code, $out] = $runSuite([$bEntry, array_merge($bEntry, ['test' => 'tests/c.php'])]);
+rsx($code === 1 && str_contains($out, 'FAIL      tests/c.php -- listed as expected, but ALSO fails') && str_contains($out, '- a new failure'),
+    'a listed test with a NEW failure line makes the run red and names that line (SS-1917)');
+unlink($tmpRoot . '/tests/c.php');
 [$code, $out] = $runSuite([$bEntry]);
 rsx($code === 0 && str_contains($out, 'EXPECTED  tests/b.php -- known') && str_contains($out, 'CLEAN'),
     'listed with a live condition, the run is CLEAN and the line says EXPECTED with its reason');
