@@ -16,3 +16,15 @@ after-0.2.37-gutter-20px-preview.jpg
   0.7.188D gap). That is an owner setting, not part of the skin change.
 
 Nothing on the site was changed. Not checked: an installed 0.2.37, 1440/1024 widths.
+
+12 Dec 2026, 00:10 MT, final 0.2.37 (9bb2f1b95): measured on the live
+acolourlesslife.ca/archive in a local browser, once as served (0.2.36) and
+once with skins/chaplin/style.css swapped for the branch file as it loaded.
+The site's saved GUTTER of 8px was left in place both times.
+
+                 gap   padding  rows      thumbnail filter
+  0.2.36 live    8px   0px      centred   grayscale(1) brightness(0.85)
+  0.2.37 branch  20px  20px     top       none
+
+Same at 1920, 1440 and 1024. Screenshots at 1440:
+  before-live-0.2.36-1440.png, after-0.2.37-9bb2f1b95-1440.png
