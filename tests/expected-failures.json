@@ -1,19 +1,26 @@
 {
-    "about": "Read by tools/run-suite.php only, never by the release gate. Every listed test still runs. It is reported EXPECTED only while its condition holds and review_by has not passed; then it is red again. An entry whose test passes is STALE and makes the run red until it is deleted. Approved PM 16271.",
+    "about": "Read by tools/run-suite.php only, never by the release gate. Every listed test still runs. It is reported EXPECTED only while its condition holds and review_by has not passed; then it is red again. An entry whose test passes is STALE and makes the run red until it is deleted. Approved PM 16271. SS-1917: each entry lists in \"excuses\" text from the exact failure line(s) it excuses; a listed test that prints any other failure line is FAIL, and one whose excused line no longer appears is STALE.",
     "entries": [
         {
             "test": "tests/agreed-rules-gate.php",
             "reason": "the source still declares the last published version; the gate refuses it until the next build number is opened",
             "ticket": "PM 16269 item 1",
             "condition": "declared-version-is-tagged",
-            "review_by": "2027-01-08"
+            "review_by": "2027-01-08",
+            "excuses": [
+                "which is IN SERVICE on the fleet. A deployed tag must never move.",
+                "That tag is PUBLISHED, not just deployed"
+            ]
         },
         {
             "test": "tests/skin-packager-refuses-off-series-regression.php",
             "reason": "one check fails only from a git worktree outside the main checkout: the no-git default build folder differs from the git one",
             "ticket": "SS-1897",
             "condition": "worktree-outside-main-checkout",
-            "review_by": "2027-01-08"
+            "review_by": "2027-01-08",
+            "excuses": [
+                "WITH GIT AND WITHOUT IT, the default is the SAME directory"
+            ]
         }
     ]
 }
