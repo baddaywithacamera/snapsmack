@@ -89,6 +89,13 @@ hook_git(['config', 'user.name', 'Hook Test'], $tmp);
 hook_git(['config', 'user.email', 'hook@example.invalid'], $tmp);
 hook_git(['config', 'commit.gpgsign', 'false'], $tmp);
 hook_git(['config', 'core.hooksPath', $root . '/.githooks'], $tmp);
+// commit-msg runs `php tools/check-added-styles.php --staged` from the
+// repository it is committing in (edf550774, 11 Dec) and stops the commit if
+// the checker cannot run, as it must. This throwaway repository had no copy,
+// so every commit here was refused before any rule was tested -- 18 failures
+// that sat for a day under an EXPECTED note blaming the python3 stub.
+mkdir($tmp . '/tools', 0775, true);
+copy($root . '/tools/check-added-styles.php', $tmp . '/tools/check-added-styles.php');
 
 /** Write a file inside the throwaway repository and stage it. */
 function hook_stage(string $tmp, string $relative, string $contents): void
@@ -202,7 +209,7 @@ if ($python === null) {
     // The gate asks tools/release-flow.php, which reads the skin inventory and
     // loads its demo-parity validator. Copy those release inputs so the
     // throwaway repository can answer for the same reason the real one can.
-    mkdir($tmp . '/tools', 0775, true);
+    if (!is_dir($tmp . '/tools')) mkdir($tmp . '/tools', 0775, true);
     copy($root . '/tools/release-flow.php', $tmp . '/tools/release-flow.php');
     mkdir($tmp . '/tools/_build', 0775, true);
     copy(

@@ -124,7 +124,12 @@ function snapsmack_archive_controls(array $settings, array $manifest, array $que
     $calendarOpen = false;
     if ($calendarEnabled) {
         if ($forceCalendarOpen) $calendarOpen = true;
-        elseif (isset($cookies['smack_archive_calendar'])) $calendarOpen = ($cookies['smack_archive_calendar'] === 'open');
+        // Only "open" or "closed" is a visitor's choice -- the only values
+        // the calendar ever writes. An absent cookie reaches here as '' from
+        // index.php, and isset('') is true, so every first-time visitor was
+        // treated as having closed it and the owner's STARTS OPEN never
+        // applied (Codex 16720, PM 16721).
+        elseif (in_array($cookies['smack_archive_calendar'] ?? null, ['open', 'closed'], true)) $calendarOpen = ($cookies['smack_archive_calendar'] === 'open');
         else $calendarOpen = !empty($settings['archive_calendar_default_open']);
     }
     $calendarEngine = in_array('smack-calendar', $requires, true)
