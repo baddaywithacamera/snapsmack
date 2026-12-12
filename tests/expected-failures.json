@@ -9,13 +9,6 @@
             "review_by": "2027-01-08"
         },
         {
-            "test": "tests/git-hook-behaviour-regression.php",
-            "reason": "the hooks call python3, which on this Windows PC is the Microsoft Store stub; the test passes with a real python3 first on PATH",
-            "ticket": "SS-1863",
-            "condition": "python3-is-not-a-real-interpreter",
-            "review_by": "2027-01-08"
-        },
-        {
             "test": "tests/skin-packager-refuses-off-series-regression.php",
             "reason": "one check fails only from a git worktree outside the main checkout: the no-git default build folder differs from the git one",
             "ticket": "SS-1897",
