@@ -229,6 +229,22 @@ echo json_encode($_schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
                     'You call the shots with your shots.',
                     'Chase your intrigue, not the algorithm.',
                     'Engagement photos, not bait.',
+                    'Gloves off. Elbows up. Camera out.',
+                    'Thomas lives here.',
+                    'Giving you 50 Shades of Grey.',
+                    'No algorithm. No plugins. No mercy.',
+                    'Pretty as a picture.',
+                    'For photographers first.',
+                    "Your camera doesn't matter. You do.",
+                    'Doubling your exposure.',
+                    'Picking up where Pixelpost left off.',
+                    'Where Greymatter still matters.',
+                    "Our roll is so big it won't fit in your camera.",
+                    'Helping you expose yourself in public.',
+                    'You take the shots and you call the shots.',
+                    'For the love of the craft.',
+                    'Be seen for what you see.',
+                    'Shutter closed. Eyes open.',
                 ];
                 ?>
                 <div class="tagline" data-ss-next-item-on-load="<?php echo htmlspecialchars(json_encode($_site_taglines), ENT_QUOTES, 'UTF-8'); ?>"><?php echo str_replace('blogging', '<em>blogging</em>', htmlspecialchars($_site_taglines[0], ENT_QUOTES, 'UTF-8')); ?></div>
