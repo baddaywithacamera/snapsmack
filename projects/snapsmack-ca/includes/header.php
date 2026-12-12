@@ -207,57 +207,62 @@ echo json_encode($_schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
                 <?php
                 // Add future taglines here. The first is the non-JavaScript fallback.
                 $_site_taglines = [
-                    'Photo blogging is back, bitchez.',
-                    'Be formal. Be freaky. Be yourself.',
-                    'Share your look. In your voice.',
-                    "Be the you Zuck said you couldn't.",
-                    'No gates. No filters. All you.',
-                    'From one photographer to all photographers.',
-                    'Because people are not a product.',
-                    "Want to own your shit? Here's your chance.",
-                    'Photos without the pretense.',
-                    'Spend your money on glass, not SaaS.',
-                    'Shoot hard. Share harder.',
-                    "It's time to lay your thang down.",
-                    "We won't make you stand on a street corner.",
-                    'Stop paying rent on your own art.',
-                    'Stop dancing for the feed.',
-                    'Point glass and chew bubblegum.',
-                    'Shoot the shit. Then share it.',
-                    'Want to meet the boss? Look in a mirror.',
-                    'Take your damn dignity back.',
-                    'You call the shots with your shots.',
-                    'Chase your intrigue, not the algorithm.',
-                    'Engagement photos, not bait.',
-                    'Gloves off. Elbows up. Camera out.',
-                    'Thomas lives here.',
-                    'Giving you 50 Shades of Grey.',
-                    'No algorithm. No plugins. No mercy.',
-                    'Pretty as a picture.',
-                    'For photographers first.',
-                    "Your camera doesn't matter. You do.",
-                    'Doubling your exposure.',
-                    'Picking up where Pixelpost left off.',
-                    'Where Greymatter still matters.',
-                    "Our roll is so big it won't fit in your camera.",
-                    'Helping you expose yourself in public.',
-                    'You take the shots and you call the shots.',
-                    'For the love of the craft.',
-                    'Be seen for what you see.',
-                    'Shutter closed. Eyes open.',
-                    'Lay it down and SMACK it around.',
-                    "Post it like it's 2004.",
-                    'Proudly Canadian. Proud to have you join us.',
+                    ['Photo blogging is back, bitchez.', 'blogging'],
+                    ['Be formal. Be freaky. Be yourself.', 'freaky'],
+                    ['Share your look. In your voice.', 'voice'],
+                    ["Be the you Zuck said you couldn't.", 'Zuck'],
+                    ['No gates. No filters. All you.', 'filters'],
+                    ['From one photographer to all photographers.', 'photographer'],
+                    ['Because people are not a product.', 'product'],
+                    ["Want to own your shit? Here's your chance.", 'shit'],
+                    ['Photos without the pretense.', 'pretense'],
+                    ['Spend your money on glass, not SaaS.', 'glass'],
+                    ['Shoot hard. Share harder.', 'harder'],
+                    ["It's time to lay your thang down.", 'thang'],
+                    ["We won't make you stand on a street corner.", 'corner'],
+                    ['Stop paying rent on your own art.', 'rent'],
+                    ['Stop dancing for the feed.', 'dancing'],
+                    ['Point glass and chew bubblegum.', 'bubblegum'],
+                    ['Shoot the shit. Then share it.', 'shit'],
+                    ['Want to meet the boss? Look in a mirror.', 'mirror'],
+                    ['Take your damn dignity back.', 'dignity'],
+                    ['You call the shots with your shots.', 'shots'],
+                    ['Chase your intrigue, not the algorithm.', 'algorithm'],
+                    ['Engagement photos, not bait.', 'bait'],
+                    ['Gloves off. Elbows up. Camera out.', 'Elbows'],
+                    ['Thomas lives here.', 'Thomas'],
+                    ['Giving you 50 Shades of Grey.', 'Grey'],
+                    ['No algorithm. No plugins. No mercy.', 'algorithm'],
+                    ['Pretty as a picture.', 'picture'],
+                    ['For photographers first.', 'first'],
+                    ["Your camera doesn't matter. You do.", 'You'],
+                    ['Doubling your exposure.', 'exposure'],
+                    ['Picking up where Pixelpost left off.', 'Pixelpost'],
+                    ['Where Greymatter still matters.', 'Greymatter'],
+                    ["Our roll is so big it won't fit in your camera.", 'roll'],
+                    ['Helping you expose yourself in public.', 'expose'],
+                    ['You take the shots and you call the shots.', 'shots'],
+                    ['For the love of the craft.', 'craft'],
+                    ['Be seen for what you see.', 'seen'],
+                    ['Shutter closed. Eyes open.', 'open'],
+                    ['Lay it down and SMACK it around.', 'SMACK'],
+                    ["Post it like it's 2004.", '2004'],
+                    ['Proudly Canadian. Proud to have you join us.', 'Canadian'],
                 ];
-                // Words shown in the brand red wherever they appear as whole
-                // words, in the first line printed here and in every line the
-                // rotation shows (Sean, 12 Dec). One list, read by both. The
-                // line itself stays plain text: the page and the script each
-                // wrap a listed word in a classed span, never raw HTML.
-                $_tagline_red_words = ['blogging', 'SMACK'];
-                $_tagline_red_pattern = '/\\b(' . implode('|', array_map(static fn($w) => preg_quote($w, '/'), $_tagline_red_words)) . ')\\b/';
+                // Each entry is the tagline, then the word shown in the brand red
+                // in that line only (Sean, 12 Dec, PM 16528). Every whole-word
+                // occurrence of it in that line is red, case-sensitive. The text
+                // stays plain: the page and the script each wrap the word in a
+                // classed span, never raw HTML.
+                $_tagline_texts = array_column($_site_taglines, 0);
+                $_tagline_red = [];
+                foreach ($_site_taglines as [$_t_text, $_t_red]) $_tagline_red[$_t_text] = [$_t_red];
+                $_tagline_first = htmlspecialchars($_tagline_texts[0], ENT_QUOTES, 'UTF-8');
+                foreach ($_tagline_red[$_tagline_texts[0]] as $_t_word) {
+                    $_tagline_first = preg_replace('/\\b(' . preg_quote(htmlspecialchars($_t_word, ENT_QUOTES, 'UTF-8'), '/') . ')\\b/', '<span class="tag-red">$1</span>', $_tagline_first);
+                }
                 ?>
-                <div class="tagline" data-ss-next-item-on-load="<?php echo htmlspecialchars(json_encode($_site_taglines), ENT_QUOTES, 'UTF-8'); ?>" data-ss-next-item-red="<?php echo htmlspecialchars(json_encode($_tagline_red_words), ENT_QUOTES, 'UTF-8'); ?>"><?php echo preg_replace($_tagline_red_pattern, '<span class="tag-red">$1</span>', htmlspecialchars($_site_taglines[0], ENT_QUOTES, 'UTF-8')); ?></div>
+                <div class="tagline" data-ss-next-item-on-load="<?php echo htmlspecialchars(json_encode($_tagline_texts), ENT_QUOTES, 'UTF-8'); ?>" data-ss-next-item-red="<?php echo htmlspecialchars(json_encode($_tagline_red), ENT_QUOTES, 'UTF-8'); ?>"><?php echo $_tagline_first; ?></div>
             </div>
         </a>
         <div class="header-right">
