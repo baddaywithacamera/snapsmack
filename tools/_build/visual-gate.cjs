@@ -133,7 +133,33 @@ function alternativeValue(o) {
   return null;
 }
 
-function controlVariants(skin, manifest) {
+// A range is tried at BOTH ends: a photo max width of 2560 changes nothing in
+// a 1440 window, and its minimum does. Every other type has one second value.
+function alternativeValues(o) {
+  const first = alternativeValue(o);
+  if (first === null) return [];
+  if (o.type !== 'range' && o.type !== 'range_numeric') return [first];
+  const other = String(Number(first) === Number(o.max) ? o.min : o.max);
+  return other !== String(o.default ?? '') && other !== first ? [first, other] : [first];
+}
+
+// tools/_build/visual-gate-controls.json, per skin, per control:
+//   {"with": {"chap_line_count": "3"}}  -- only shows when another control is
+//       set; both states are drawn with that one saved too.
+//   {"exempt": "reason"}                -- cannot show on a fixture page; the
+//       reason is printed on every run.
+function controlContext(skin) {
+  const file = path.join(__dirname, 'visual-gate-controls.json');
+  const all = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+  return all[skin] || {};
+}
+function saved(skin, values) {
+  const out = {};
+  for (const [k, v] of Object.entries(values)) { out[`${skin}__${k}`] = String(v); out[k] = String(v); }
+  return out;
+}
+
+function controlVariants(skin, manifest, context = {}) {
   const variants = [{ id: `${skin}--base`, skin, settings: {} }];
   const notChecked = [];
   for (const [key, o] of Object.entries(manifest.options || {})) {
@@ -144,13 +170,17 @@ function controlVariants(skin, manifest) {
     if (/_font$/.test(key) || /font-family/.test(String(o.property || ''))) {
       notChecked.push({ key, type: o.type || '', reason: 'font files are not loadable offline' }); continue;
     }
-    const alt = alternativeValue(o);
-    if (alt === null || !/^[a-z0-9_]+$/i.test(key)) { notChecked.push({ key, type: o.type || '', reason: 'no second value to try' }); continue; }
+    const alts = alternativeValues(o);
+    if (alts.length === 0 || !/^[a-z0-9_]+$/i.test(key)) { notChecked.push({ key, type: o.type || '', reason: 'no second value to try' }); continue; }
     // Stored as the CMS stores a skin option (skin__key) and, for the few
     // keys Global Vibe owns, bare as well; snapsmack_apply_skin_settings
     // folds the scoped copy onto the bare key either way.
-    variants.push({ id: `${skin}--opt--${key}`, skin, key, value: alt,
-      settings: { [`${skin}__${key}`]: alt, [key]: alt } });
+    const ctx = context[key] || {};
+    const withSaved = ctx.with && typeof ctx.with === 'object' ? ctx.with : null;
+    const baseId = withSaved ? `${skin}--ctx--${key}` : `${skin}--base`;
+    if (withSaved) variants.push({ id: baseId, skin, settings: saved(skin, withSaved) });
+    alts.forEach((alt, i) => variants.push({ id: `${skin}--opt--${key}` + (i ? `--${i}` : ''), skin, key, value: alt, baseId,
+      settings: saved(skin, { ...(withSaved || {}), [key]: alt }) }));
   }
   return { variants, notChecked };
 }
@@ -161,14 +191,13 @@ async function controls(args) {
   const skins = args.all
     ? fs.readdirSync(path.join(ROOT, 'skins')).filter((s) => fs.existsSync(path.join(ROOT, 'skins', s, 'manifest.json')))
     : args.skins;
-  const exemptFile = path.join(BASELINES, 'control-exemptions.json');
-  const exempt = fs.existsSync(exemptFile) ? JSON.parse(fs.readFileSync(exemptFile, 'utf8')) : {};
   const report = {}; let dead = 0;
   const browser = await chromium.launch({ headless: true });
   try {
     for (const skin of skins) {
       const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'skins', skin, 'manifest.json'), 'utf8'));
-      const { variants, notChecked } = controlVariants(skin, manifest);
+      const context = controlContext(skin);
+      const { variants, notChecked } = controlVariants(skin, manifest, context);
       const settingsFile = path.join(os.tmpdir(), `snapsmack-controls-${process.pid}-${skin}.json`);
       fs.writeFileSync(settingsFile, JSON.stringify({ variants }));
       let fixtures;
@@ -178,29 +207,48 @@ async function controls(args) {
         const vp = widths[Math.min(1, widths.length - 1)]; // 1440 on desktop skins
         const byVariant = {};
         for (const p of fixtures.pages) (byVariant[p.variant] ||= []).push(p);
+        const errors = [];
         const shots = async (id) => {
           const out = {};
           for (const p of byVariant[id] || []) {
-            const r = await render(browser, path.join(fixtures.dir, p.file), vp, { fixtureRoot: fixtures.dir });
-            out[p.kind] = r.png;
+            try {
+              const r = await render(browser, path.join(fixtures.dir, p.file), vp, { fixtureRoot: fixtures.dir });
+              if (r.brokenImages && r.brokenImages.length) errors.push(`${p.file}: broken image(s) ${r.brokenImages.join(', ')}`);
+              out[p.kind] = r.png;
+            } catch (e) {
+              errors.push(`${p.file}: ${e && e.message ? e.message : e}`);
+            }
           }
           return out;
         };
-        const base = await shots(`${skin}--base`);
-        if (Object.keys(base).length === 0) throw new Error(`${skin}: no base pages drawn`);
-        const rows = { changed: [], no_change: [], exempt: [], not_checked: notChecked };
-        for (const v of variants.slice(1)) {
-          const s = await shots(v.id);
+        const bases = { [`${skin}--base`]: await shots(`${skin}--base`) };
+        if (Object.keys(bases[`${skin}--base`]).length === 0) throw new Error(`${skin}: no base pages drawn`);
+        const rows = { changed: [], no_change: [], exempt: [], not_checked: notChecked, errors };
+        // A control passes if ANY of its tried values changes ANY page.
+        const byKey = new Map();
+        for (const v of variants) {
+          if (!v.key) continue;
+          bases[v.baseId] ||= await shots(v.baseId);
+          const base = bases[v.baseId]; const s = await shots(v.id);
           const changedOn = Object.keys(base).filter((k) => !s[k] || !s[k].equals(base[k]));
-          const row = { key: v.key, value: v.value, pages: changedOn };
-          if (changedOn.length) rows.changed.push(row);
-          else if (exempt[skin] && exempt[skin][v.key]) rows.exempt.push({ ...row, reason: exempt[skin][v.key] });
+          const prev = byKey.get(v.key) || { key: v.key, tried: [], pages: [] };
+          prev.tried.push(v.value); prev.pages = [...new Set([...prev.pages, ...changedOn])];
+          byKey.set(v.key, prev);
+        }
+        for (const row of byKey.values()) {
+          const ctx = context[row.key] || {};
+          if (ctx.with) row.with = ctx.with;
+          if (row.pages.length) rows.changed.push(row);
+          else if (ctx.exempt) rows.exempt.push({ ...row, reason: ctx.exempt });
           else { rows.no_change.push(row); dead++; }
         }
-        report[skin] = { width: vp.width, pages: Object.keys(base), ...rows };
+        if (errors.length) dead += errors.length;
+        report[skin] = { width: vp.width, pages: Object.keys(bases[`${skin}--base`]), ...rows };
         console.log(`${skin} @${vp.width}: ${rows.changed.length} change the page, ${rows.no_change.length} change nothing, `
           + `${rows.exempt.length} exempt, ${rows.not_checked.length} not checked`);
-        for (const r of rows.no_change) console.log(`    NO CHANGE  ${r.key} = ${r.value}`);
+        for (const r of rows.no_change) console.log(`    NO CHANGE  ${r.key} tried ${r.tried.join(', ')}` + (r.with ? ` with ${JSON.stringify(r.with)}` : ''));
+        for (const r of rows.exempt) console.log(`    EXEMPT     ${r.key}: ${r.reason}`);
+        for (const e of errors) console.log(`    ERROR      ${e}`);
       } finally {
         fs.rmSync(fixtures.dir, { recursive: true, force: true });
       }
@@ -212,7 +260,7 @@ async function controls(args) {
     fs.mkdirSync(args.evidence, { recursive: true });
     fs.writeFileSync(path.join(args.evidence, 'controls-report.json'), JSON.stringify(report, null, 2) + '\n');
   }
-  if (dead) fail(`${dead} control(s) change nothing on any fixture page (exempt one only with a reason in ${path.relative(ROOT, exemptFile)})`);
+  if (dead) fail(`${dead} control(s) change nothing on any fixture page, or a page failed to draw (context or exemption, with a reason, in tools/_build/visual-gate-controls.json)`);
 }
 
 async function main() {
@@ -315,6 +363,6 @@ async function main() {
 if (require.main === module) {
   main().catch((e) => { fail(e && e.message ? e.message : String(e)); });
 }
-module.exports = { hookScope, baselineTrailerProblems, alternativeValue, controlVariants };
+module.exports = { hookScope, baselineTrailerProblems, alternativeValue, alternativeValues, controlVariants };
 
 // ===== SNAPSMACK EOF =====

@@ -1,0 +1,9 @@
+{
+  "chaplin": {
+    "chap_line_2_width": { "with": { "chap_line_count": "2" } },
+    "chap_line_3_width": { "with": { "chap_line_count": "3" } },
+    "chap_line_gap": { "with": { "chap_line_count": "2" } },
+    "chap_flicker": { "exempt": "flicker is motion on the film canvas; the renderer stops motion, so no still frame can differ" },
+    "chap_scratch_freq": { "exempt": "scratches are drawn moving on the film canvas; the renderer stops motion, so no still frame can differ" }
+  }
+}
