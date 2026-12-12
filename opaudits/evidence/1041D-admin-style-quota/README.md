@@ -1,6 +1,6 @@
 # 1041D admin inline styles
 
-PM 16874 calls for the parked 36 moves to be carried forward after SCROLL, plus 14 more moves. The release counter reports 789 attributes in 1040D and in the SCROLL baseline (22b739b71), and 739 in this candidate.
+PM 16874 calls for the parked 36 moves to be carried forward after SCROLL, plus 14 more moves. The release counter reports 789 attributes in 1040D and in the SCROLL plus SS-1203 baseline (08f5b28fd), and 739 in this candidate.
 
 | Admin page | Static attributes moved |
 | --- | ---: |
