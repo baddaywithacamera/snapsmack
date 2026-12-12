@@ -31,13 +31,24 @@ if ($python === null) {
 // SS-1181: the gate also refuses a source file that is not UTF-8, naming the
 // byte and its offset. Run the real check on throwaway files, one carrying the
 // Windows-1252 em dash (0x97) that sat in a core controller until 28ab5a49e.
-if ($python !== null) {
+if ($python === null) {
+    // Said, not skipped: without python this whole check cannot run (Muse 16365).
+    $failures[] = 'SS-1181 UTF-8 check NOT RUN: no python found to load tools/check-eof.py';
+} else {
     $tmp = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'ss-eof-utf8-' . bin2hex(random_bytes(4));
     mkdir($tmp);
     $head = "<?php\n// SNAPSMACK_EOF_HEADER\n// x\n";
     $tail = "\n// ===== SNAPSMACK EOF =====\n";
-    file_put_contents($tmp . '/good.php', $head . "// an em dash \u{2014} in UTF-8" . $tail);
+    $goodBody = $head . "// an em dash \u{2014} and an e-acute \u{00E9} in UTF-8" . $tail;
+    file_put_contents($tmp . '/good.php', $goodBody);
     file_put_contents($tmp . '/bad.php', $head . "// an em dash \x97 in Windows-1252" . $tail);
+    // The valid case must really be multibyte UTF-8, not plain ASCII (Muse 16365).
+    if (!preg_match('/[\x80-\xff]/', $goodBody) || !mb_check_encoding($goodBody, 'UTF-8')) {
+        $failures[] = 'the valid test file is not multibyte UTF-8, so it proves nothing about UTF-8';
+    }
+    // Where the bad byte is: offset counted from 0, line counted from 1.
+    $badOffset = strlen($head . "// an em dash ");
+    $badLine = substr_count($head, "\n") + 1;
     $probe = $tmp . '/probe.py';
     file_put_contents($probe, implode("\n", [
         'import importlib.util, json, sys',
@@ -60,6 +71,9 @@ if ($python !== null) {
         $bad = implode(' ', $got['bad.php'] ?? []);
         if (!str_contains($bad, 'NOT UTF-8') || !str_contains($bad, '0x97')) {
             $failures[] = 'the gate let a non-UTF-8 file through, or did not name the byte (SS-1181): ' . $bad;
+        }
+        if (!str_contains($bad, "at offset {$badOffset} (line {$badLine})")) {
+            $failures[] = "the gate did not give the bad byte's place (expected offset {$badOffset}, line {$badLine}): " . $bad;
         }
     }
 }
