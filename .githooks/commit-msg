@@ -65,8 +65,11 @@ def main() -> int:
             ['php', os.path.join('tools', 'check-added-styles.php'), '--staged',
              '--message-file', sys.argv[1]],
             capture_output=True, text=True)
-        if styles.returncode == 1:
-            print(styles.stdout)
+        if styles.returncode != 0:
+            # 1 = style added; anything else = the checker itself failed.
+            # Either way the commit stops (Muse 16412: fail closed).
+            print(styles.stdout or styles.stderr or
+                  '[commit-msg] the inline-style check could not run; commit stopped')
             return 1
     else:
         print('[commit-msg] php not found in PATH; the inline-style check was skipped')
