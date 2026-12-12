@@ -656,6 +656,12 @@ try {
             'archive_layout_cookie'   => $_COOKIE['smack_archive_layout'] ?? '',
             'archive_calendar_cookie' => $_COOKIE['smack_archive_calendar'] ?? '',
         ], $_public_settings);
+        // The strict photoblog controller can answer with a redirect (a
+        // disabled archive goes home), the same way the SMACKTALK path does above.
+        if (!empty($_public['redirect'])) {
+            header('Location: ' . $_public['redirect'], true, (int)($_public['status'] ?? 302));
+            exit;
+        }
         if (($_public['status'] ?? 500) === 200) {
             snapsmack_public_redirect_resolved_slash($slash_location);
         }
