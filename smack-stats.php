@@ -375,14 +375,14 @@ $msg = $_GET['msg'] ?? '';
         <form method="post" class="stats-action-inline">
             <input type="hidden" name="action" value="toggle_stats">
             <input type="hidden" name="enabled" value="<?php echo $stats_enabled ? '0' : '1'; ?>">
-            <button type="submit" class="btn btn-small btn-smack" style="width:auto;height:auto;margin-top:0;padding:6px 16px;">
+            <button type="submit" class="quota-traffic-s01 btn btn-small btn-smack">
                 <?php echo $stats_enabled ? 'Disable Tracking' : 'Enable Tracking'; ?>
             </button>
         </form>
         <form method="post" class="stats-action-inline">
             <input type="hidden" name="action" value="toggle_exclude_admin">
             <input type="hidden" name="enabled" value="<?php echo $exclude_admin ? '0' : '1'; ?>">
-            <button type="submit" class="btn btn-small btn-smack" style="width:auto;height:auto;margin-top:0;padding:6px 16px;" title="<?php echo $exclude_admin ? 'Admin/editor page views are currently excluded from stats' : 'Admin/editor page views are currently counted in stats'; ?>">
+            <button type="submit" class="quota-traffic-s02 btn btn-small btn-smack" title="<?php echo $exclude_admin ? 'Admin/editor page views are currently excluded from stats' : 'Admin/editor page views are currently counted in stats'; ?>">
                 <?php echo $exclude_admin ? 'Exclude Admin: ON' : 'Exclude Admin: OFF'; ?>
             </button>
         </form>

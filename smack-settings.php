@@ -487,11 +487,11 @@ include 'core/sidebar.php';
                         </div>
                         <span class="dim text-0-75 mt-4 d-block">⊘ MANAGED BY NETWORK HUB</span>
                     <?php else: ?>
-                        <div style="display:flex;gap:8px;align-items:center;">
+                        <div class="quota-settings-s01">
                             <input type="text" name="settings[akismet_key]"
                                    value="<?php echo htmlspecialchars($settings['akismet_key'] ?? ''); ?>"
                                    placeholder="e.g. a1b2c3d4e5f6"
-                                   style="flex:1;font-family:monospace;">
+                                   class="quota-settings-s02">
                             <button type="button" id="akismet-test-btn" class="master-update-btn btn-mt-0 settings-s01">TEST KEY</button>
                         </div>
                         <span id="akismet-test-result" style="display:none;margin-top:4px;font-size:11px;"></span>
@@ -544,7 +544,7 @@ include 'core/sidebar.php';
                         $_dev_active = $_dev_until > time();
                     ?>
                     <label>DEV MODE — PAUSE CACHE <span class="field-tip" data-tip="Temporarily bypass the cache while you work on the site. Caching resumes automatically when the window ends — no need to switch it back.">ⓘ</span></label>
-                    <label class="checkbox-inline" style="display:flex;align-items:center;gap:8px;margin:4px 0;">
+                    <label class="quota-settings-s03 checkbox-inline">
                         <input type="checkbox" name="cache_dev_enable" value="1" <?php echo $_dev_active ? 'checked' : ''; ?>>
                         Pause caching for:
                     </label>
@@ -557,7 +557,7 @@ include 'core/sidebar.php';
                         <option value="604800">1 week</option>
                     </select>
                     <?php if ($_dev_active): ?>
-                        <span class="dim" style="font-size:0.78rem;display:block;margin-top:4px;">
+                        <span class="quota-settings-s04 dim">
                             ⏸ Caching paused until <?php echo htmlspecialchars(date('M j, Y g:i a', $_dev_until)); ?>.
                             Untick and save to resume now.
                         </span>
@@ -1102,7 +1102,7 @@ include 'core/sidebar.php';
                     </option>
                     <?php endforeach; ?>
                 </select>
-                <span class="dim" style="font-size:0.8rem; display:block; margin-top:6px;">
+                <span class="quota-settings-s05 dim">
                     Comments at or above this level are silently rejected. You still see them in Troll Control.
                 </span>
 
@@ -1198,20 +1198,19 @@ $_sc_capurl   = $_sc_caps[$_sc_provider] ?? '';
      data-provider="<?php echo htmlspecialchars($_sc_provider); ?>"
      style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,.65);
             align-items:center; justify-content:center;">
-  <div style="background:var(--color-panel,#2a2a2a); color:var(--color-text,#eee); max-width:440px;
-              width:90%; padding:24px 26px; border-radius:10px; box-shadow:0 12px 40px rgba(0,0,0,.6);">
-    <h3 style="margin:0 0 12px;">Set a spending cap first</h3>
-    <p style="margin:0 0 10px; line-height:1.5;">
+  <div class="quota-settings-s06">
+    <h3 class="quota-settings-s07">Set a spending cap first</h3>
+    <p class="quota-settings-s08">
       You've added a <strong><?php echo htmlspecialchars($_sc_label); ?></strong> API key. That service
       bills <strong>per use</strong> — an uncapped key can run up a surprise bill if something loops or the key leaks.
     </p>
-    <p style="margin:0 0 18px; line-height:1.5;">
+    <p class="quota-settings-s09">
       Please confirm you've set a spending / budget cap on your account.
       <?php if ($_sc_capurl): ?>
         <a href="<?php echo htmlspecialchars($_sc_capurl); ?>" target="_blank" rel="noopener">Where to set it →</a>
       <?php endif; ?>
     </p>
-    <div style="display:flex; gap:10px; justify-content:flex-end;">
+    <div class="quota-settings-s10">
       <button type="button" id="ai-spendcap-defer" class="btn-smack btn-smack--sm">DEFER 1 WEEK</button>
       <button type="button" id="ai-spendcap-confirm" class="btn-smack btn-smack--sm">CONFIRM</button>
     </div>
