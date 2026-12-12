@@ -3408,7 +3408,7 @@
             "security_signals": [],
             "security_review": null,
             "requires": [],
-            "purpose": "Admin quota stylesheet (0.7.1037D) Static inline styles extracted from smack-multisite.php (69 attributes, 0.7.1037D) and smack-multisite-stats.php (26) + smack-multisite-blogroll.php (25) (0.7.1038D)."
+            "purpose": "Admin quota stylesheet (0.7.1037D) Static inline styles extracted from smack-multisite.php (69 attributes, 0.7.1037D) and smack-multisite-stats.php (26) + smack-multisite-blogroll.php (25) (0.7.103..."
         },
         {
             "file": "assets/css/admin-theme-geometry-master.css",
