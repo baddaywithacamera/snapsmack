@@ -69,6 +69,8 @@ function generateFixtures(settingsFile) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snapsmack-visual-gate-'));
   const argv = [path.join(ROOT, 'tools', '_build', 'render-geometry-fixtures.php'), dir];
   if (settingsFile) argv.push(settingsFile);
+  const scripted = masonryScriptSkins();
+  if (scripted.length) argv.push('--engine-scripts=' + scripted.join(','));
   const php = spawnSync('php', argv, {
     cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
   });
@@ -76,6 +78,20 @@ function generateFixtures(settingsFile) {
   const index = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8'));
   if (!Array.isArray(index.pages) || index.pages.length === 0) throw new Error('fixture index lists no pages');
   return { dir, pages: index.pages, notCovered: Array.isArray(index.not_covered) ? index.not_covered : [] };
+}
+
+// SCRIPT-PACKED MASONRY WALLS the gate may draw with their real scripts:
+// only skins whose fixture wall matched the live wall and rendered the same
+// twice (Codex 16692/16695, PM 16694). Guarded like the references. Absent
+// = none, so every script-packed wall stays "not covered".
+const MASONRY_SCRIPTS_FILE = path.join(__dirname, 'visual-gate-masonry.json');
+function masonryScriptSkins() {
+  if (!fs.existsSync(MASONRY_SCRIPTS_FILE)) return [];
+  const list = JSON.parse(fs.readFileSync(MASONRY_SCRIPTS_FILE, 'utf8')).engine_scripts;
+  if (!Array.isArray(list) || list.some((s) => typeof s !== 'string' || !/^[a-z0-9-]+$/.test(s))) {
+    throw new Error('tools/_build/visual-gate-masonry.json: "engine_scripts" must be a list of skin slugs');
+  }
+  return list;
 }
 
 function baselineFile(skin, kind, width) {
@@ -101,7 +117,7 @@ function sameEnvironment(a, b) {
 // change skin x; anything every skin is drawn from -- core, the shared CSS and
 // JS, the fixture generator -- can change all of them (design 16565, item 6).
 const SHARED = [/^core\//, /^assets\/css\//, /^assets\/js\//, /^tools\/_build\/render-geometry-fixtures\.php$/,
-  /^tools\/_build\/fixture-head\.php$/, /^tools\/_build\/visual-gate\.cjs$/, /^tools\/browser-tests\/skin-render-pixel-parity\.cjs$/];
+  /^tools\/_build\/fixture-head\.php$/, /^tools\/_build\/visual-gate-masonry\.json$/, /^tools\/_build\/visual-gate\.cjs$/, /^tools\/browser-tests\/skin-render-pixel-parity\.cjs$/];
 function hookScope(staged) {
   // A staged reference image, environment or status is checked too (Muse
   // 16676 item 2): deleting a reference must not slip through with an empty
@@ -128,7 +144,7 @@ const REVIEW = /^\s*Visual-review:\s*Muse\s+\d+\b/im;
 // Guarded the same way: every reference image, the recorded environment, each
 // skin's status, and the control exemptions (Muse 16676 item 1) -- an
 // exemption is where a dead control would hide.
-const GUARDED = [/^tests\/visual-baselines\//, /^tools\/_build\/visual-gate-controls\.json$/];
+const GUARDED = [/^tests\/visual-baselines\//, /^tools\/_build\/visual-gate-controls\.json$/, /^tools\/_build\/visual-gate-masonry\.json$/];
 function baselineTrailerProblems(staged, message) {
   if (!staged.some((f) => GUARDED.some((re) => re.test(f)))) return [];
   const out = [];
