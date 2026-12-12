@@ -1409,8 +1409,8 @@
         "thresholds": []
     },
     "git-hook-behaviour-regression.php": {
-        "assertions": 51,
-        "predicates": 8,
+        "assertions": 53,
+        "predicates": 9,
         "thresholds": [
             15
         ]
@@ -3166,8 +3166,8 @@
         ]
     },
     "release-flow-regression.php": {
-        "assertions": 113,
-        "predicates": 61,
+        "assertions": 151,
+        "predicates": 62,
         "thresholds": [
             2,
             2,
@@ -4627,6 +4627,11 @@
             2,
             31
         ]
+    },
+    "visual-gate-rules.test.js": {
+        "assertions": 32,
+        "predicates": 5,
+        "thresholds": []
     },
     "wall-endless-scroll-regression.php": {
         "assertions": 44,
