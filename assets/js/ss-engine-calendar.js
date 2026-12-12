@@ -160,6 +160,44 @@
 
     // ── AJAX ───────────────────────────────────────────────────────────────
 
+    // SS-1912: RECENT POSTS LISTED. The owner's count (5-20, Archive
+    // Appearance) arrives as SMACK_CONFIG.calendar.postCount (public-config.php)
+    // and api-calendar.php already returns that many recent_posts. Since
+    // 0.7.159 this script asked for 5 and never drew the list.
+    function recentCount() {
+        var n = parseInt(cfg.postCount, 10);
+        if (isNaN(n)) n = 10;
+        return Math.max(5, Math.min(20, n));
+    }
+
+    function buildRecentBlock(posts) {
+        var wrap = document.createElement('div');
+        wrap.className = 'smack-cal-month smack-cal-recent';
+        var heading = document.createElement('div');
+        heading.className = 'smack-cal-month-name';
+        heading.textContent = 'Recent';
+        wrap.appendChild(heading);
+        var list = document.createElement('ul');
+        list.className = 'smack-cal-recent-list';
+        posts.slice(0, recentCount()).forEach(function (post) {
+            if (!post || typeof post.url !== 'string' || !/^(https?:\/\/|\/)/.test(post.url)) return;
+            var item = document.createElement('li');
+            var link = document.createElement('a');
+            link.href = post.url;
+            link.textContent = String(post.title || '');
+            item.appendChild(link);
+            if (post.date) {
+                var date = document.createElement('span');
+                date.className = 'smack-cal-recent-date';
+                date.textContent = String(post.date).slice(0, 10);
+                item.appendChild(date);
+            }
+            list.appendChild(item);
+        });
+        wrap.appendChild(list);
+        return wrap;
+    }
+
     function loadData() {
         if (isLoading) return;
         isLoading = true;
@@ -170,7 +208,7 @@
         var url = ENDPOINT
             + '?offset='  + encodeURIComponent(monthOffset)
             + '&months='  + encodeURIComponent(computedMonths)
-            + '&count=5';
+            + '&count='   + encodeURIComponent(recentCount());
 
         var xhr = new XMLHttpRequest();
         xhr.open('GET', url, true);
@@ -205,6 +243,9 @@
         data.months.forEach(function (monthData) {
             calBody.appendChild(buildMonthBlock(monthData, data.base_url));
         });
+        if (data.recent_posts && data.recent_posts.length) {
+            calBody.appendChild(buildRecentBlock(data.recent_posts));
+        }
 
         updateRangeHighlights();
     }
@@ -457,6 +498,17 @@
         // Open if server said open (data-attr already set by the inline
         // script in archive.php from the cookie).
         var initialState = document.documentElement.getAttribute('data-archive-calendar');
+        // SS-1911: strict skins print no data-archive-calendar. archive.php's
+        // ss-archive-state.js set it; the strict path never loads that script,
+        // so CALENDAR STARTS OPEN did nothing on every strict skin from
+        // CHAPLIN 0.2.17 (46f412a27) on -- the C button lit up and the panel
+        // stayed shut. The shared archive controls already print the server's
+        // resolved state (owner default, then the visitor's cookie) on the
+        // button itself, so read it there when the attribute is absent.
+        if (!initialState) {
+            var stateBtn = document.querySelector('[data-calendar-toggle]');
+            if (stateBtn && stateBtn.getAttribute('aria-pressed') === 'true') initialState = 'open';
+        }
         if (initialState === 'open') {
             open();
         }

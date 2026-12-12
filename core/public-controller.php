@@ -689,6 +689,14 @@ function snapsmack_public_controller(SnapPublicRepository $repository, array $re
             'comments' => $repository->approvedComments(null, (int)$item['id']), 'navigation' => $navigation];
     }
     if ($route === 'archive') {
+        // DEFAULT LAYOUT -> DISABLED turns the archive off. archive.php sends
+        // it home (archive.php:121) and so does the SMACKTALK controller; this
+        // photoblog strict path never checked, so CHAPLIN and every other
+        // strict photoblog skin kept serving /archive (PM 16620 item 4).
+        if (($settings['archive_layout'] ?? 'square') === 'none') {
+            return ['status' => 302, 'kind' => 'redirect', 'redirect' => defined('BASE_URL') ? BASE_URL : '/',
+                'navigation' => $navigation];
+        }
         $categoryId = max(0, (int)($request['category_id'] ?? 0));
         $albumId = max(0, (int)($request['album_id'] ?? 0));
         // SS-1290: the filter bar's f[] selections (core/archive-filter.php).
