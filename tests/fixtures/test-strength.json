@@ -460,13 +460,13 @@
         ]
     },
     "calendar-recent-posts-edges-browser.cjs": {
-        "assertions": 4,
+        "assertions": 5,
         "predicates": 2,
         "thresholds": []
     },
     "calendar-recent-posts-follow-the-setting-regression.php": {
         "assertions": 10,
-        "predicates": 10,
+        "predicates": 11,
         "thresholds": []
     },
     "calendar-starts-open-for-a-cookie-free-visitor-regression.php": {

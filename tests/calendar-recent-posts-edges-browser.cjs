@@ -52,6 +52,9 @@ const post = (url, i) => ({ title: `Photograph ${i}`, url, date: '2026-12-01' })
       `invalid links must not take slots; got ${JSON.stringify(r.links)}`);
     r = await draw(browser, [post('https://example.test/a', 1), post('//evil.example/b', 2), post('/c', 3)], 5);
     assert.deepEqual(r.links, ['https://example.test/a', '/c'], `"//host" must be refused; got ${JSON.stringify(r.links)}`);
+    // Muse 16784: "/\\host" is the same trap (browsers treat the backslash as a slash).
+    r = await draw(browser, [post('/\\evil.example/b', 1), post('/d', 2)], 5);
+    assert.deepEqual(r.links, ['/d'], `"/\\host" must be refused; got ${JSON.stringify(r.links)}`);
     r = await draw(browser, [post('javascript:alert(1)', 1), post('//evil.example/x', 2)], 5);
     assert.equal(r.blocks, 0, 'no post survived, so no "Recent" block may be drawn');
     r = await draw(browser, [post('/one', 1)], 5);
@@ -59,7 +62,7 @@ const post = (url, i) => ({ title: `Photograph ${i}`, url, date: '2026-12-01' })
   } finally {
     await browser.close();
   }
-  console.log('calendar recent posts edges: PASS (4 cases)');
+  console.log('calendar recent posts edges: PASS (5 cases)');
 })().catch((e) => { console.error('calendar recent posts edges: FAIL\n' + (e && e.message ? e.message : e)); process.exitCode = 1; });
 
 // ===== SNAPSMACK EOF =====
