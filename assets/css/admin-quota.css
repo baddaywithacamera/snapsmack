@@ -176,4 +176,55 @@
 .main .photochallenge-s20 { width:100px !important; }
 .main .photochallenge-s21 { width:70px !important; }
 
+/*
+ * 0.7.1040D (PM 16765, track 2, Claude Code): 36 static attributes from
+ * smack-multisite-settings.php (10), smack-multisite-blogroll.php (6),
+ * smack-masthead.php (15) and smack-2fa.php (5). Moved only where the element
+ * was drawn in the before/after captures; left inline: anything a script
+ * restyles (#mh-cover-img, #copy-confirm) and anything no capture draws.
+ */
+/* smack-multisite-settings.php (10) */
+.main .mssettings-s01 { margin-bottom:24px !important; font-size:0.85rem !important; }
+.main .mssettings-s02 { font-size:0.85rem !important; margin-bottom:16px !important; }
+.main .mssettings-s03 { display:block !important; font-size:0.7rem !important; letter-spacing:1.5px !important; text-transform:uppercase !important; opacity:0.5 !important; margin-bottom:10px !important; }
+.main .mssettings-s04 { display:flex !important; flex-direction:column !important; gap:8px !important; margin-bottom:14px !important; }
+.main .mssettings-s05 { display:flex !important; align-items:center !important; gap:10px !important; cursor:pointer !important; font-size:0.9rem !important; }
+.main .mssettings-s06 { width:auto !important; height:auto !important; padding:6px 16px !important; margin-top:0 !important; opacity:0.7 !important; font-size:0.8rem !important; }
+.main .mssettings-s07 { display:flex !important; gap:12px !important; flex-wrap:wrap !important; align-items:flex-end !important; margin-bottom:12px !important; }
+.main .mssettings-s08 { display:block !important; font-size:0.7rem !important; letter-spacing:1px !important; text-transform:uppercase !important; opacity:0.5 !important; margin-bottom:4px !important; }
+.main .mssettings-s09 { display:block !important; font-size:0.7rem !important; letter-spacing:1px !important; text-transform:uppercase !important; opacity:0.5 !important; margin-bottom:4px !important; }
+.main .mssettings-s10 { width:auto !important; height:auto !important; padding:8px 20px !important; margin-top:0 !important; }
+
+/* smack-multisite-blogroll.php (6) */
+.main .multisite-blogroll-s23 { display:flex !important; flex-wrap:wrap !important; gap:8px !important; }
+.main .multisite-blogroll-s24 { display:flex !important; align-items:center !important; gap:6px !important; cursor:pointer !important; padding:7px 14px !important; border:1px solid var(--border,#333) !important; border-radius:3px !important; font-size:0.85rem !important; }
+.main .multisite-blogroll-s25 { display:flex !important; align-items:center !important; gap:12px !important; margin-bottom:20px !important; }
+.main .multisite-blogroll-s26 { display:flex !important; align-items:center !important; gap:8px !important; cursor:pointer !important; font-size:0.85rem !important; }
+.main .multisite-blogroll-s27 { font-size:0.75rem !important; letter-spacing:1px !important; color:var(--text-muted,#888) !important; display:block !important; margin-bottom:6px !important; }
+.main .multisite-blogroll-s28 { max-width:300px !important; }
+
+/* smack-masthead.php (15) */
+.main .masthead-s01 { margin:0 0 18px !important; }
+.main .masthead-s02 { display:flex !important; align-items:center !important; gap:16px !important; margin-bottom:22px !important; }
+.main .masthead-s03 { font-size:0.85rem !important; }
+.main .masthead-s04 { height:48px !important; border-radius:4px !important; }
+.main .masthead-s05 { margin:0 0 22px !important; padding:18px !important; }
+.main .masthead-s06 { margin:0 0 12px !important; font-size:0.85rem !important; }
+.main .masthead-s07 { position:relative !important; width:100% !important; height:240px !important; overflow:hidden !important; background:var(--input-bg, #222) !important; border-radius:6px !important; cursor:grab !important; touch-action:none !important; user-select:none !important; }
+.main .masthead-s08 { position:absolute !important; inset:0 !important; pointer-events:none !important; background:linear-gradient(to bottom, rgba(0,0,0,0) 18%, rgba(0,0,0,.45) 62%, rgba(0,0,0,.82) 100%) !important; }
+.main .masthead-s09 { margin:14px 0 0 !important; display:flex !important; align-items:center !important; gap:18px !important; flex-wrap:wrap !important; }
+.main .masthead-s10 { display:flex !important; align-items:center !important; gap:10px !important; font-size:0.8rem !important; letter-spacing:.04em !important; }
+.main .masthead-s11 { width:200px !important; }
+.main .masthead-s12 { display:flex !important; gap:14px !important; align-items:end !important; margin-bottom:18px !important; flex-wrap:wrap !important; }
+.main .masthead-s13 { display:block !important; font-size:0.72rem !important; opacity:.7 !important; letter-spacing:.05em !important; }
+.main .masthead-s14 { display:block !important; font-size:0.72rem !important; opacity:.7 !important; letter-spacing:.05em !important; }
+.main .masthead-s15 { display:grid !important; grid-template-columns:repeat(auto-fill, minmax(140px,1fr)) !important; gap:10px !important; }
+
+/* smack-2fa.php (5) */
+.main .twofa-s01 { display: block !important; border: 4px solid var(--bg-elevated) !important; }
+.main .twofa-s02 { display: flex !important; gap: 12px !important; align-items: stretch !important; }
+.main .twofa-s03 { flex: 2 !important; width: auto !important; margin-top: 0 !important; }
+.main .twofa-s04 { flex: 1 !important; width: auto !important; margin-top: 0 !important; }
+.main .twofa-s05 { margin:0 0 4px !important; }
+
 /* ===== SNAPSMACK EOF ===== */
