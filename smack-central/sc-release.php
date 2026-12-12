@@ -541,8 +541,9 @@ function sc_audit_schema_completeness(string $schema_sql, string $zip_path): arr
  *                              first-release fallback).
  */
 function sc_build_release_zip(string $tag, string $zip_dest, array $include_files = [],
-                              string $distribution = 'blog'): array {
-    $url     = 'https://github.com/' . SNAPSMACK_GITHUB_REPO . '/archive/refs/tags/' . urlencode($tag) . '.zip';
+                              string $distribution = 'blog', string $source_commit = ''): array {
+    $source = $source_commit === '' ? 'refs/tags/' . urlencode($tag) : rawurlencode($source_commit);
+    $url     = 'https://github.com/' . SNAPSMACK_GITHUB_REPO . '/archive/' . $source . '.zip';
     $tmp_src = sys_get_temp_dir() . '/sc_gh_' . bin2hex(random_bytes(16)) . '.zip';
     // Stream to disk — the archive is ~220MB and buffering it in memory fatals a
     // shared host's memory_limit. See sc_download_to_file().
@@ -974,7 +975,9 @@ function sc_build_fedistructure_release(string $tag, string $version, string $ve
                                         string $track = 'stable', string $source_commit = ''): array {
     $zip_name = 'snapsmack-fedistructure-' . preg_replace('/[^a-zA-Z0-9._\-]/', '', $version) . '.zip';
     $zip_dest = rtrim(RELEASES_DIR, '/') . '/' . $zip_name;
-    $built = sc_build_release_zip($tag, $zip_dest, [], 'fedistructure');
+    $dev = snap_dev_release_parts($version);
+    $hotfix_commit = $dev !== null && $dev[3] > 0 ? $source_commit : '';
+    $built = sc_build_release_zip($tag, $zip_dest, [], 'fedistructure', $hotfix_commit);
     if (!$built['ok']) return $built;
     if ($track === 'dev') {
         $stamped = sc_stamp_package_version($zip_dest, $version, $version_full);
@@ -1752,6 +1755,8 @@ if ($action === 'build_dev' && $preflight_ok) {
         $dev_build_error = 'Invalid tag format.';
     } elseif (snap_dev_release_parts($version) === null) {
         $dev_build_error = 'Dev releases require a version such as 0.7.1040D or 0.7.1040D.1.';
+    } elseif (snap_dev_release_parts($version)[3] > 0 && $tag !== 'v' . $version) {
+        $dev_build_error = 'Hotfix tag must be v followed by the complete version.';
     } elseif ($version === '' || $version_full === '') {
         $dev_build_error = 'Version and Version Full are required.';
     } elseif (!str_ends_with($version_full, $version)) {
@@ -1773,8 +1778,12 @@ if ($action === 'build_dev' && $preflight_ok) {
             $dev_build_error = 'Could not resolve the selected tag to one source commit.';
         } elseif (snap_dev_release_parts($version)[3] > 0) {
             $published = json_decode((string)@file_get_contents(rtrim(RELEASES_DIR, '/') . '/latest-dev.json'), true);
-            if (!sc_hotfix_annotation_matches($version, $source_commit, $annotation, $published)) {
+            $repo_get = static fn (string $endpoint) => sc_github_get('repos/' . SNAPSMACK_GITHUB_REPO . '/' . $endpoint);
+            if (!sc_hotfix_annotation_matches($version, $source_commit, $annotation, $published)
+                || $annotation !== sc_hotfix_release_note($source_commit, $repo_get)) {
                 $dev_build_error = 'Hotfix tag must have a gate annotation matching the current published parent.';
+            } else {
+                $dev_build_error = sc_hotfix_chain_problem($published['source_commit'], $source_commit, $version, $repo_get);
             }
         }
     }
@@ -1784,7 +1793,8 @@ if ($action === 'build_dev' && $preflight_ok) {
         $zip_dest = rtrim(RELEASES_DIR, '/') . '/' . $zip_name;
 
         $dev_build_log[] = "→ DEV BUILD — downloading tag {$tag} from GitHub…";
-        $zip_result      = sc_build_release_zip($tag, $zip_dest, []);
+        $hotfix_commit   = snap_dev_release_parts($version)[3] > 0 ? $source_commit : '';
+        $zip_result      = sc_build_release_zip($tag, $zip_dest, [], 'blog', $hotfix_commit);
         $dev_build_log[] = '→ ' . $zip_result['msg'];
 
         if (!$zip_result['ok']) {
@@ -1924,8 +1934,24 @@ if ($action === 'build_dev' && $preflight_ok) {
                     'source_commit'         => $source_commit,
                 ];
                 $dev_json_path = rtrim(RELEASES_DIR, '/') . '/latest-dev.json';
-                file_put_contents($dev_json_path, json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+                $manifest_bytes = json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+                $manifest_tmp = $dev_json_path . '.tmp-' . bin2hex(random_bytes(8));
+                if (!is_string($manifest_bytes)
+                    || file_put_contents($manifest_tmp, $manifest_bytes, LOCK_EX) !== strlen($manifest_bytes)
+                    || !rename($manifest_tmp, $dev_json_path)) {
+                    if (is_file($manifest_tmp)) unlink($manifest_tmp);
+                    $dev_build_error = 'The development manifest could not be published.';
+                }
+            }
+
+            if (!$dev_build_error) {
                 $dev_build_log[] = "→ latest-dev.json written";
+                if ($hotfix_commit !== '') {
+                    $receipt = rtrim(RELEASES_DIR, '/') . '/dev-hotfix-' . $version . '.json';
+                    if (file_put_contents($receipt, $manifest_bytes, LOCK_EX) !== strlen($manifest_bytes)) {
+                        $dev_build_log[] = '→ WARNING: Could not save hotfix publication receipt.';
+                    }
+                }
 
                 // Update SS_PROMO_DEV_VERSION in site-version.php
                 $sv_path = '/var/www/snapsmack.ca/includes/site-version.php';

@@ -164,6 +164,64 @@ rel_expect(sc_hotfix_annotation_matches('0.7.1040D.1', $hotfixCandidate, $hotfix
     'publisher accepts the reviewed hotfix on the current released parent');
 rel_expect(!sc_hotfix_annotation_matches('0.7.1040D.1', str_repeat('c', 40), $hotfixAnnotation, $publishedBase),
     'publisher refuses a hotfix annotation for a different target');
+$parent = $publishedBase['source_commit'];
+$fix = str_repeat('e', 40);
+$metadata = [
+    ['filename' => 'CHANGELOG.md', 'status' => 'modified', 'patch' => "+## 0.7.1040D.1 — Hotfix\n"],
+    ['filename' => 'core/constants.php', 'status' => 'modified'],
+];
+$api = [
+    "compare/{$parent}...{$hotfixCandidate}" => [
+        'status' => 'ahead', 'merge_base_commit' => ['sha' => $parent], 'ahead_by' => 2, 'behind_by' => 0,
+        'commits' => [
+            ['sha' => $fix, 'parents' => [['sha' => $parent]]],
+            ['sha' => $hotfixCandidate, 'parents' => [['sha' => $fix]]],
+        ],
+    ],
+    "compare/{$parent}...{$fix}" => ['files' => [['filename' => 'core/affected.php']]],
+    "compare/{$fix}...{$hotfixCandidate}" => ['files' => $metadata],
+];
+$get = static function (string $endpoint) use (&$api): array|false {
+    return $api[$endpoint] ?? false;
+};
+$constantsFixture = static fn (string $version, bool $extra = false): array => [
+    'encoding' => 'base64',
+    'content' => base64_encode("<?php\ndefine('SNAPSMACK_VERSION_SHORT', '{$version}');\n"
+        . "define('SNAPSMACK_VERSION', 'Alpha {$version}');\n" . ($extra ? "define('OTHER', true);\n" : '')),
+];
+$api["contents/core/constants.php?ref={$fix}"] = $constantsFixture('0.7.1040D');
+$api["contents/core/constants.php?ref={$hotfixCandidate}"] = $constantsFixture('0.7.1040D.1');
+rel_expect(sc_hotfix_chain_problem($parent, $hotfixCandidate, '0.7.1040D.1', $get) === '',
+    'publisher accepts only the expected verified fix and metadata chain');
+rel_expect(str_contains(sc_hotfix_chain_problem($parent, $hotfixCandidate, '0.7.1040D.2', $get), 'changelog'),
+    'publisher names the missing version heading');
+$api["contents/core/constants.php?ref={$hotfixCandidate}"] = $constantsFixture('0.7.1040D.1', true);
+rel_expect(sc_hotfix_chain_problem($parent, $hotfixCandidate, '0.7.1040D.1', $get) !== '',
+    'publisher refuses unrelated constant changes');
+$api["contents/core/constants.php?ref={$hotfixCandidate}"] = $constantsFixture('0.7.1040D.1');
+rel_expect(sc_hotfix_chain_problem($parent, $hotfixCandidate, '0.7.1040D.2', $get) !== '',
+    'publisher refuses missing version heading');
+$api["compare/{$parent}...{$hotfixCandidate}"]['behind_by'] = 1;
+rel_expect(sc_hotfix_chain_problem($parent, $hotfixCandidate, '0.7.1040D.1', $get) !== '',
+    'publisher refuses a diverged hotfix chain');
+$api["compare/{$parent}...{$hotfixCandidate}"]['behind_by'] = 0;
+$api["compare/{$fix}...{$hotfixCandidate}"]['files'][0]['filename'] = 'core/unrelated.php';
+rel_expect(sc_hotfix_chain_problem($parent, $hotfixCandidate, '0.7.1040D.1', $get) !== '',
+    'publisher refuses unrelated changes on the release metadata commit');
+
+$noteCommit = str_repeat('1', 40);
+$noteTree = str_repeat('2', 40);
+$noteBlob = str_repeat('3', 40);
+$api['git/ref/notes/release-gates'] = ['object' => ['sha' => $noteCommit]];
+$api["git/commits/{$noteCommit}"] = ['tree' => ['sha' => $noteTree]];
+$api["git/trees/{$noteTree}?recursive=1"] = ['truncated' => false, 'tree' => [
+    ['type' => 'blob', 'path' => substr($hotfixCandidate, 0, 2) . '/' . substr($hotfixCandidate, 2), 'sha' => $noteBlob],
+]];
+$api["git/blobs/{$noteBlob}"] = ['encoding' => 'base64', 'content' => base64_encode(json_encode(['hotfix_gate' => $hotfixAnnotation]))];
+rel_expect(sc_hotfix_release_note($hotfixCandidate, $get) === $hotfixAnnotation,
+    'publisher reads the separately pushed note from its Git fan-out path');
+rel_expect(sc_hotfix_release_note(str_repeat('4', 40), $get) === null,
+    'publisher cannot substitute a different candidate note');
 $publishedBase['source_commit'] = str_repeat('d', 40);
 rel_expect(!sc_hotfix_annotation_matches('0.7.1040D.1', $hotfixCandidate, $hotfixAnnotation, $publishedBase),
     'publisher refuses a hotfix after its parent changes');

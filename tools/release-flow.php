@@ -913,7 +913,15 @@ if ($command === 'verify-hotfix-backmerge') {
     $raw = rf_fetch_public_manifest('https://snapsmack.ca/releases/latest-dev.json');
     $manifest = is_string($raw) ? json_decode($raw, true) : null;
     if (($manifest['version'] ?? '') !== $version || ($manifest['source_commit'] ?? '') !== $head) {
-        rf_fail('the hotfix must be the current published dev build');
+        $receipt = rf_fetch_public_manifest('https://snapsmack.ca/releases/dev-hotfix-' . rawurlencode($version) . '.json');
+        $manifest = is_string($receipt) ? json_decode($receipt, true) : null;
+    }
+    if (($manifest['version'] ?? '') !== $version
+        || ($manifest['source_commit'] ?? '') !== $head
+        || ($manifest['track'] ?? '') !== 'dev'
+        || !preg_match('/^[0-9a-f]{64}$/D', (string)($manifest['checksum_sha256'] ?? ''))
+        || !preg_match('/^[0-9a-f]{128}$/D', (string)($manifest['signature'] ?? ''))) {
+        rf_fail('could not verify the published hotfix or its release receipt');
     }
     $record = rf_existing_release_note($head)['hotfix_gate'] ?? [];
     rf_require_release_gate($head, 'hotfix');
