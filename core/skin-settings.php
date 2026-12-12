@@ -62,6 +62,19 @@ function snapsmack_skin_migrated_value(string $old, array $meta): string
  * needs the same table at render time, so it lives here once; the admin
  * page reads it from here, unchanged. Values exactly as they were.
  */
+/**
+ * JUSTIFIED ROW HEIGHT when the owner has never saved one, for the skin that
+ * draws it. CHAPLIN's masonry wall has drawn 280 since 188D; every other skin
+ * keeps Archive Appearance's long-standing 220. Archive Appearance shows this
+ * number and core/skin-presentation.php draws it, so the slider an owner sees
+ * is the height the wall uses, and saving the form for some other reason
+ * cannot quietly store a different height (Muse 16647).
+ */
+function snapsmack_archive_row_height_default(string $skin): int
+{
+    return $skin === 'chaplin' ? 280 : 220;
+}
+
 function snapsmack_archive_thumb_frame_shadows(): array
 {
     return [
