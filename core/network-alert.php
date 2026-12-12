@@ -108,7 +108,6 @@ function nalert_poll_sc(string $sc_url): ?string {
 
     $resp = curl_exec($ch);
     $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
 
     if (!$resp || $code !== 200) {
         return null;
@@ -283,7 +282,6 @@ function nalert_send_report(
 
     $resp = curl_exec($ch);
     $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
 
     if (!$resp || ($code !== 200 && $code !== 202)) {
         error_log("NETWORK ALERT: SC report failed — HTTP {$code}");
@@ -367,7 +365,6 @@ function nalert_register_push(string $sc_url): void {
 
     $resp = curl_exec($ch);
     $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
 
     if ($resp && $code === 200) {
         $data = json_decode($resp, true);
@@ -429,7 +426,6 @@ function nalert_unregister_push(string $sc_url): void {
 
     $resp = curl_exec($ch);
     $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
 
     if ($resp && $code === 200) {
         $data = json_decode($resp, true);
