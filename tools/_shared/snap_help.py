@@ -227,6 +227,7 @@ TOOL_HELP_TOPICS: dict[str, List[Topic]] = {
         ("What SYBU does", "Point it at a folder of photos. It drafts a title, caption, tags, category and album for each one, then posts the whole batch to your site in one go."),
         ("First run", "Pick a site you have already set up, then pick a folder of photos. Check the drafts it makes before anything posts."),
         ("Main actions", "Review the queue, fix any title or caption, then post the batch. Nothing posts until you say so."),
+        ("Scheduling", "Under WHEN TO PUBLISH, Now posts every selected photo at once. Schedule asks for a start time and a gap, for example one every 3 hours, and gives each selected photo its own time in the PUBLISH AT column. Click a time in the queue to give one photo its own time; the photos after it keep theirs. Reset times puts hand-set times back on the schedule. Times are site time, which is UTC; the line beside the start time shows the first post in Alberta time. Each post goes up straight away, dated for its time, and the site keeps it hidden until then. SHOTS FIRED shows the whole lineup."),
         ("Where your data lives", "The queue and the drafts live on your computer until you post. Posted photos live on your site."),
     ],
     "shots-fired": [

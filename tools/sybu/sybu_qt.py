@@ -7,14 +7,17 @@ import os
 import sys
 import threading
 
-from PySide6.QtCore import QObject, QPoint, QRect, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QDateTime, QObject, QPoint, QRect, QSize, Qt, QTimeZone, QTimer, Signal
 from PySide6.QtGui import QIcon, QPixmap
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QLayout, QSpacerItem,
     QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QHeaderView, QLabel,
     QLineEdit, QMainWindow, QMessageBox, QProgressBar, QPushButton, QScrollArea,
     QSizePolicy, QStackedWidget, QTableWidget, QTableWidgetItem, QTextEdit,
-    QPlainTextEdit, QStyledItemDelegate, QVBoxLayout, QWidget)
+    QPlainTextEdit, QStyledItemDelegate, QVBoxLayout, QWidget, QDateTimeEdit, QSpinBox)
 
+import datetime
+
+import schedule_plan
 import sybu_core
 
 # Kept explicit so the Qt shell never imports the legacy Tk entry point (which
@@ -194,6 +197,36 @@ class QueueTable(QTableWidget):
             self.moved.emit(src, dst)
 
 
+def _utc_picker():
+    """COLD SNAP's date picker: a QDateTimeEdit with the calendar popup, here in UTC."""
+    pick = QDateTimeEdit(); pick.setCalendarPopup(True)
+    pick.setTimeZone(QTimeZone.utc()) if hasattr(pick, "setTimeZone") else pick.setTimeSpec(Qt.UTC)
+    pick.setDisplayFormat("ddd d MMM yyyy  HH:mm"); pick.setMinimumWidth(190)
+    return pick
+
+
+def _next_hour_utc():
+    now = QDateTime.currentDateTimeUtc()
+    t = now.time()
+    return now.addSecs(3600 - t.minute() * 60 - t.second())
+
+
+def _qt_utc(slot):
+    d = datetime.datetime.strptime(slot, schedule_plan.SLOT_FORMAT)
+    return QDateTime.fromSecsSinceEpoch(int(d.replace(tzinfo=datetime.timezone.utc).timestamp()), QTimeZone.utc())
+
+
+def _slot(qdt):
+    q = qdt.toUTC(); d, t = q.date(), q.time()
+    return datetime.datetime(d.year(), d.month(), d.day(), t.hour(), t.minute()).strftime(schedule_plan.SLOT_FORMAT)
+
+
+def _alberta(qdt_utc):
+    tz = QTimeZone(b"America/Edmonton")
+    local = qdt_utc.toTimeZone(tz) if tz.isValid() else qdt_utc.toLocalTime()
+    return local.toString("ddd d MMM HH:mm")
+
+
 class Window(QMainWindow):
     def __init__(self):
         super().__init__(); self.engine = sybu_core.Engine(); self.bridge = Bridge(); self._gemini_manually_edited = False
@@ -255,25 +288,37 @@ class Window(QMainWindow):
         r=QHBoxLayout(); self.drive=QCheckBox("Attach Google Drive originals"); r.addWidget(self.drive); self.drive_check_btn=QPushButton("Check Drive"); self.drive_check_btn.setToolTip("Ask Google Drive whether this token and folder work. Needs no queue, no images and no blog connection."); self.drive_check_btn.clicked.connect(self._drive_check); r.addWidget(self.drive_check_btn); r.addStretch(1); validate=QPushButton("Validate queue"); validate.setToolTip("Check the queue titles, categories and albums. Does not check Google Drive."); validate.clicked.connect(self._validate); r.addWidget(validate); self.post_btn=QPushButton("POST"); self.post_btn.setObjectName("Primary"); self.post_btn.clicked.connect(lambda:self._post(None)); r.addWidget(self.post_btn); self.post_solo=QPushButton("POST SOLO"); self.post_solo.clicked.connect(lambda:self._post(False)); r.addWidget(self.post_solo); self.post_gram=QPushButton("POST GRAM"); self.post_gram.clicked.connect(lambda:self._post(True)); r.addWidget(self.post_gram); pl.addLayout(r)
         self.drive_status_line=label("Drive: Not connected", "Muted"); self.drive_status_line.setWordWrap(True); pl.addWidget(self.drive_status_line)
         self.drive.toggled.connect(self._drive_status_changed)
+        # When to publish (SYBU scheduling, PM 16191). Default Now: nothing changes
+        # for anyone who leaves it alone. Times are SITE time, UTC on every site.
+        when_row=QHBoxLayout(); when_row.addWidget(label("WHEN TO PUBLISH","Eyebrow"))
+        self.when=QComboBox(); self.when.addItems(["Now","Schedule"]); self.when.setToolTip("Now posts at once. Schedule dates each post so the site shows it at that time."); when_row.addWidget(self.when)
+        when_row.addWidget(label("Start at","Muted")); self.sched_start=_utc_picker(); self.sched_start.setDateTime(_next_hour_utc()); when_row.addWidget(self.sched_start)
+        when_row.addWidget(label("then one every","Muted")); self.sched_gap=QSpinBox(); self.sched_gap.setRange(1,999); self.sched_gap.setValue(3); when_row.addWidget(self.sched_gap)
+        self.sched_unit=QComboBox(); self.sched_unit.addItems(list(schedule_plan.UNITS)); self.sched_unit.setCurrentText("hours"); when_row.addWidget(self.sched_unit)
+        self.sched_clock=label("","Muted"); self.sched_clock.setWordWrap(False); when_row.addWidget(self.sched_clock); when_row.addStretch(1); pl.addLayout(when_row)
+        self.sched_summary=label("Nothing scheduled: selected posts go up now.","Muted"); self.sched_summary.setWordWrap(True); pl.addWidget(self.sched_summary)
+        self.when.currentTextChanged.connect(lambda *_: self._reschedule()); self.sched_unit.currentTextChanged.connect(lambda *_: self._reschedule())
+        self.sched_start.dateTimeChanged.connect(lambda *_: self._reschedule()); self.sched_gap.valueChanged.connect(lambda *_: self._reschedule())
         copyright_row=QHBoxLayout(); copyright_row.addWidget(label("COPYRIGHT FOR SOLO IMAGE EXIF", "Eyebrow")); self.copyright_text=QLineEdit(); self.copyright_text.setPlaceholderText("Optional. Empty adds no copyright text."); self.copyright_text.setToolTip("Written to SOLO JPEG metadata and the Drive copy only. Never appended to captions. GRAM uploads retain the source file metadata."); copyright_row.addWidget(self.copyright_text,1); pl.addLayout(copyright_row)
         l.addWidget(send)
         act,aa=card("Activity"); self.activity_card=act; self.log=QTextEdit(); self.log.setReadOnly(True); self.log.setMinimumHeight(72); aa.addWidget(self.log); l.addWidget(act,1); return page
 
     def _queue_page(self):
         page,l=self._page("Your posting queue","Edit the fields that matter. Selection, enrichment and posting all operate on this table.")
-        tools=FlowLayout(); allb=QPushButton("Select all"); allb.clicked.connect(lambda:self._select_all(True)); tools.addWidget(allb); none=QPushButton("Select none"); none.clicked.connect(lambda:self._select_all(False)); tools.addWidget(none); clear=QPushButton("Clear queue"); clear.clicked.connect(self._clear_queue); tools.addWidget(clear); up=QPushButton("▲ Move up"); up.setToolTip("Move the highlighted row up one. You can also drag a row."); up.clicked.connect(lambda:self._move_row(-1)); tools.addWidget(up); down=QPushButton("▼ Move down"); down.setToolTip("Move the highlighted row down one. You can also drag a row."); down.clicked.connect(lambda:self._move_row(1)); tools.addWidget(down); rnd=QPushButton("Randomize"); rnd.setToolTip("Shuffle the posting order."); rnd.clicked.connect(self._randomize); tools.addWidget(rnd); tools.addStretch(1); review=QPushButton("Review prompt…"); review.clicked.connect(self._review_prompt); tools.addWidget(review); enrich=QPushButton("ENRICH SELECTED"); enrich.setObjectName("Primary"); enrich.clicked.connect(self._enrich); tools.addWidget(enrich); self.qpost_btn=QPushButton("POST"); self.qpost_btn.clicked.connect(lambda:self._post(None)); tools.addWidget(self.qpost_btn); self.qpost_solo=QPushButton("POST SOLO"); self.qpost_solo.clicked.connect(lambda:self._post(False)); tools.addWidget(self.qpost_solo); self.qpost_gram=QPushButton("POST GRAM"); self.qpost_gram.clicked.connect(lambda:self._post(True)); tools.addWidget(self.qpost_gram); self.queue_count=label("0 images","Muted"); self.queue_count.setWordWrap(False); tools.addWidget(self.queue_count); l.addLayout(tools)
+        tools=FlowLayout(); allb=QPushButton("Select all"); allb.clicked.connect(lambda:self._select_all(True)); tools.addWidget(allb); none=QPushButton("Select none"); none.clicked.connect(lambda:self._select_all(False)); tools.addWidget(none); clear=QPushButton("Clear queue"); clear.clicked.connect(self._clear_queue); tools.addWidget(clear); up=QPushButton("▲ Move up"); up.setToolTip("Move the highlighted row up one. You can also drag a row."); up.clicked.connect(lambda:self._move_row(-1)); tools.addWidget(up); down=QPushButton("▼ Move down"); down.setToolTip("Move the highlighted row down one. You can also drag a row."); down.clicked.connect(lambda:self._move_row(1)); tools.addWidget(down); rnd=QPushButton("Randomize"); rnd.setToolTip("Shuffle the posting order."); rnd.clicked.connect(self._randomize); tools.addWidget(rnd); reset_times=QPushButton("Reset times"); reset_times.setToolTip("Put every hand-set publish time back on the batch schedule."); reset_times.clicked.connect(self._reset_row_times); tools.addWidget(reset_times); tools.addStretch(1); review=QPushButton("Review prompt…"); review.clicked.connect(self._review_prompt); tools.addWidget(review); enrich=QPushButton("ENRICH SELECTED"); enrich.setObjectName("Primary"); enrich.clicked.connect(self._enrich); tools.addWidget(enrich); self.qpost_btn=QPushButton("POST"); self.qpost_btn.clicked.connect(lambda:self._post(None)); tools.addWidget(self.qpost_btn); self.qpost_solo=QPushButton("POST SOLO"); self.qpost_solo.clicked.connect(lambda:self._post(False)); tools.addWidget(self.qpost_solo); self.qpost_gram=QPushButton("POST GRAM"); self.qpost_gram.clicked.connect(lambda:self._post(True)); tools.addWidget(self.qpost_gram); self.queue_count=label("0 images","Muted"); self.queue_count.setWordWrap(False); tools.addWidget(self.queue_count); l.addLayout(tools)
         batch_tags=QHBoxLayout(); batch_tags.addWidget(label("ADDITIONAL HASHTAGS FOR THIS IMPORT", "Eyebrow")); self.additional_tags=QLineEdit(); self.additional_tags.setPlaceholderText("e.g. #photofrifall #horsconcours"); self.additional_tags.setToolTip("Appended to every selected image when this queue is published. Not saved to the site profile or enrichment prompt."); batch_tags.addWidget(self.additional_tags,1); l.addLayout(batch_tags)
-        self.table=QueueTable(0,12); self.table.moved.connect(self._reorder); self.table.setHorizontalHeaderLabels(["USE","PREVIEW","FILE","TITLE","CAPTION","ALT TEXT","TAGS","COLOUR / B&W","ORIENTATION","CATEGORY","ALBUM","STATUS"]); self.table.verticalHeader().setVisible(False); self.table.setAlternatingRowColors(True); self.table.setShowGrid(False); self.table.setSelectionBehavior(QAbstractItemView.SelectRows); self.table.setSelectionMode(QAbstractItemView.SingleSelection); self.table.setWordWrap(True); self.table.horizontalHeader().setHighlightSections(False); self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
+        self.table=QueueTable(0,13); self.table.moved.connect(self._reorder); self.table.setHorizontalHeaderLabels(["USE","PREVIEW","FILE","TITLE","CAPTION","ALT TEXT","TAGS","COLOUR / B&W","ORIENTATION","CATEGORY","ALBUM","STATUS","PUBLISH AT (UTC)"]); self.table.verticalHeader().setVisible(False); self.table.setAlternatingRowColors(True); self.table.setShowGrid(False); self.table.setSelectionBehavior(QAbstractItemView.SelectRows); self.table.setSelectionMode(QAbstractItemView.SingleSelection); self.table.setWordWrap(True); self.table.horizontalHeader().setHighlightSections(False); self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
         # Text columns SHARE the width the window has; nothing dictates it. FILE
         # used to size to its longest filename and squeeze title/caption/alt to
         # nothing after an enrich. Rows grow to their wrapped text instead.
         for c in (2,3,4,5,6): self.table.horizontalHeader().setSectionResizeMode(c,QHeaderView.Stretch)
+        self.table.horizontalHeader().setSectionResizeMode(12,QHeaderView.Fixed); self.table.setColumnWidth(12,150)
         # One click on a text cell opens it for editing (the fields were "only for
         # show" - editing needed a double-click nobody found). Enter commits. The
         # edited value is what ENRICH/POST read; a row's drag still starts from the
         # preview or file cell.
         self.table.setEditTriggers(QAbstractItemView.SelectedClicked|QAbstractItemView.DoubleClicked|QAbstractItemView.EditKeyPressed|QAbstractItemView.AnyKeyPressed)
-        self.table.clicked.connect(lambda ix: self.table.edit(ix) if ix.column() in (3,4,5,6,9,10) else None)
+        self.table.clicked.connect(lambda ix: self.table.edit(ix) if ix.column() in (3,4,5,6,9,10) else (self._edit_row_time(ix.row()) if ix.column()==12 else None))
         self._words=WordsDelegate(self.table)
         for c in (3,4,5,6): self.table.setItemDelegateForColumn(c,self._words)
         self.table.setTextElideMode(Qt.ElideMiddle); self.table.setMinimumHeight(500); l.addWidget(self.table,1)
@@ -432,6 +477,7 @@ class Window(QMainWindow):
         self._load_thumbnails(self._thumb_generation, len(rows))
         self._fit_rows(); self._row_fit.start()
         self.queue_count.setText(f"{data['selected']} selected · {data['count']} images")
+        self._reschedule(sync=False)
 
     def _load_thumbnails(self, generation, count, row=0):
         if generation != getattr(self, '_thumb_generation', None) or row >= count:
@@ -681,14 +727,99 @@ class Window(QMainWindow):
             grams=getattr(self,'_site_grams',None)
             if grams is None: self._error("Connect to the blog first — it decides solo or gram."); return
         try:
-            self._sync_queue(); pf=self.engine.post_preflight(grams,self.drive.isChecked())
+            self._sync_queue(); times=self.engine.apply_schedule(self._schedule_start(),self._gap_seconds()); self._paint_publish_column(times); pf=self.engine.post_preflight(grams,self.drive.isChecked())
             extra=self.additional_tags.text().strip()
             tag_note=f"\n\nAdditional hashtags: {extra}" if extra else ""
-            if QMessageBox.question(self,"Confirm publish",f"Post {pf['count']} selected image(s) to {pf['dest']} as {'GRAM' if grams else 'SOLO'}?{tag_note}",QMessageBox.Yes|QMessageBox.No)!=QMessageBox.Yes:return
+            when_note=f"\n\nSCHEDULED: {schedule_plan.summary(times)}." if any(times) else "\n\nAll of them go up now."
+            drop_note=self.engine.schedule_drop_notice(getattr(self.engine,'last_schedule_dropped',[]))
+            if drop_note: self._say(drop_note); when_note+=f"\n\n{drop_note}"
+            if QMessageBox.question(self,"Confirm publish",f"Post {pf['count']} selected image(s) to {pf['dest']} as {'GRAM' if grams else 'SOLO'}?{when_note}{tag_note}",QMessageBox.Yes|QMessageBox.No)!=QMessageBox.Yes:return
             out=self.engine.post_start(grams,self.cat.currentText(),self.album.currentText(),self.orient.currentText(),"",self.copyright_text.text(),self.drive_folder.text(),ack_no_drive=True,ack_unknown_mode=True,drive_enabled=self.drive.isChecked(),additional_tags=extra)
             if out.get('needs_ack'): self._error("Google Drive is not connected."); return
             self.poll_seen['post']=0; self.progress.setValue(0); self.progress_text.setText(f"Publishing {pf['count']} image(s) to {pf['dest']}…"); self.stop_btn.setEnabled(True); self._fill_queue()
         except Exception as e:self._error(str(e))
+
+    # ── scheduling ─────────────────────────────────────────────────────────
+    def _schedule_start(self):
+        """The batch start as a naive UTC datetime, or None when posting now."""
+        if self.when.currentText() != "Schedule":
+            return None
+        q = self.sched_start.dateTime().toUTC()
+        d, t = q.date(), q.time()
+        return datetime.datetime(d.year(), d.month(), d.day(), t.hour(), t.minute())
+
+    def _gap_seconds(self):
+        return self.sched_gap.value() * schedule_plan.UNITS[self.sched_unit.currentText()]
+
+    def _reschedule(self, sync=True):
+        on = self.when.currentText() == "Schedule"
+        for w in (self.sched_start, self.sched_gap, self.sched_unit):
+            w.setEnabled(on)
+        first = self.sched_start.dateTime().toUTC()
+        self.sched_clock.setText(f"Site time (UTC). First post = {_alberta(first)} Alberta" if on else "")
+        if not hasattr(self, "table"):
+            return
+        if sync and self.table.rowCount():
+            self._sync_queue()
+        times = self.engine.apply_schedule(self._schedule_start(), self._gap_seconds())
+        self._paint_publish_column(times)
+        self.sched_summary.setText(schedule_plan.summary(times))
+        notice = self.engine.schedule_drop_notice(getattr(self.engine, 'last_schedule_dropped', []))
+        if notice:
+            self._say(notice)
+
+    def _paint_publish_column(self, times):
+        manual = [bool(getattr(e, "publish_manual", False)) for e in self.engine.entries]
+        for r in range(self.table.rowCount()):
+            t = times[r] if r < len(times) else ""
+            if t:
+                when = datetime.datetime.strptime(t, schedule_plan.SLOT_FORMAT).strftime("%a %d %b %H:%M")
+                text = when
+            else:
+                text = "now" if self.table.item(r, 0) and self.table.item(r, 0).checkState() == Qt.Checked else ""
+            item = self.table.item(r, 12)
+            if item is None:
+                item = QTableWidgetItem(); item.setFlags(item.flags() & ~Qt.ItemIsEditable); self.table.setItem(r, 12, item)
+            hand = bool(t) and r < len(manual) and manual[r]
+            font = item.font(); font.setItalic(hand); item.setFont(font)
+            item.setText(text)
+            item.setToolTip(("Set by hand. " if hand else "") + "Click to set this post's own time. Times are site time (UTC); Reset times puts it back on the batch schedule.")
+
+    def _edit_row_time(self, row):
+        if self.when.currentText() != "Schedule":
+            self._say("Choose Schedule under WHEN TO PUBLISH first. With Now, every post goes up at once.")
+            return
+        self._sync_queue()
+        e = self.engine.entries[row]
+        dlg = QDialog(self); dlg.setWindowTitle("Publish time"); lay = QVBoxLayout(dlg)
+        lay.addWidget(label(f"When should {e.file} go live? Site time (UTC).", "Muted"))
+        pick = _utc_picker()
+        current = getattr(e, "publish_at", "") or ""
+        if current:
+            pick.setDateTime(_qt_utc(current))
+        else:
+            pick.setDateTime(self.sched_start.dateTime())
+        lay.addWidget(pick)
+        clock = label("", "Muted"); lay.addWidget(clock)
+        pick.dateTimeChanged.connect(lambda *_: clock.setText(f"= {_alberta(pick.dateTime().toUTC())} Alberta"))
+        clock.setText(f"= {_alberta(pick.dateTime().toUTC())} Alberta")
+        buttons = QHBoxLayout(); cancel = QPushButton("CANCEL"); batch = QPushButton("USE BATCH TIME"); ok = QPushButton("SET TIME"); ok.setObjectName("Primary")
+        cancel.setDefault(True); cancel.setAutoDefault(True)
+        for b in (cancel, batch): buttons.addWidget(b)
+        buttons.addStretch(1); buttons.addWidget(ok); lay.addLayout(buttons)
+        choice = {"value": None}
+        cancel.clicked.connect(dlg.reject)
+        batch.clicked.connect(lambda: (choice.update(value=""), dlg.accept()))
+        ok.clicked.connect(lambda: (choice.update(value=_slot(pick.dateTime())), dlg.accept()))
+        if dlg.exec() != QDialog.Accepted or choice["value"] is None:
+            return
+        self.engine.update_entry(row, {"publish_at": choice["value"], "publish_manual": choice["value"] != ""})
+        self._reschedule()
+
+    def _reset_row_times(self):
+        self.engine.clear_manual_times()
+        self._reschedule()
+        self._say("Every post is back on the batch schedule.")
 
     def _auth_drive(self):
         try:
