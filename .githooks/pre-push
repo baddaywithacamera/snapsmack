@@ -36,7 +36,7 @@ import os
 import subprocess
 import sys
 
-TAG_REF = re.compile(r'^refs/tags/(v[0-9]+\.[0-9]+\.[0-9]+D?)$')
+TAG_REF = re.compile(r'^refs/tags/(v[0-9]+\.[0-9]+\.[0-9]+(?:D(?:\.[1-9][0-9]*)?)?)$')
 ZERO = re.compile(r'^0+$')
 
 
@@ -79,13 +79,18 @@ def main() -> int:
             capture_output=True, text=True, cwd=root
         )
         if resolved.returncode != 0:
-            problems.append(f'  {tag}: cannot resolve the commit it points at.')
+            reason = resolved.stderr.strip() or local_sha
+            problems.append(f'  {tag}: cannot resolve the commit it points at.\n      {reason}')
             continue
         commit = resolved.stdout.strip()
 
+        gate_args = ['php', 'tools/release-flow.php', 'gate-check', commit]
+        if 'D.' in tag:
+            gate_args.extend(['--tier=hotfix', tag[1:]])
+        else:
+            gate_args.append('--tier=dev' if tag.endswith('D') else '--tier=stable')
         gate = subprocess.run(
-            ['php', 'tools/release-flow.php', 'gate-check', commit,
-             '--tier=dev' if tag.endswith('D') else '--tier=stable'],
+            gate_args,
             capture_output=True, text=True, cwd=root
         )
         if gate.returncode != 0:
