@@ -25,6 +25,7 @@ $constants = file_get_contents($root . '/core/constants.php') ?: '';
 $changelog = file_get_contents($root . '/CHANGELOG.md') ?: '';
 $declaredLedger = file_get_contents($root . '/smack-central/release-identifier-declarations.ndjson') ?: '';
 require_once $root . '/smack-central/sc-release-sequence.php';
+require_once $root . '/tools/release-flow.php';
 
 rel_expect(str_contains($packager, "'assets/ASSET-INVENTORY.json'"),
     'release packages must include the runtime asset inventory used by the fail-closed skin policy');
@@ -44,7 +45,7 @@ rel_expect(!str_contains($notes, 'Always force-move the version tag on'),
     'working notes must not retain the stale force-move instruction');
 rel_expect(str_contains($packager, 'latest-fedistructure-dev.json'),
     'packager must publish a separate FEDISTRUCTURE dev manifest');
-rel_expect(str_contains($packager, 'Dev releases require matching D-suffixed tag and version.'),
+rel_expect(str_contains($packager, 'snap_dev_release_parts($version) === null'),
     'packager must reject non-D dev builds');
 rel_expect(str_contains($packager, 'Stable releases require a plain tag and version.'),
     'packager must reject D tags in the stable panel');
@@ -144,6 +145,113 @@ rel_expect(str_contains($packager, '$dev_build_notice = sc_dev_sequence_notice(s
     'dev packager must expose predecessor drift as a non-blocking operator notice');
 rel_expect(sc_dev_predecessor('0.7.837D') === '0.7.836D',
     'development predecessor must be calculated without skipping a number');
+rel_expect(sc_dev_predecessor('0.7.1040D.1') === '0.7.1040D'
+    && sc_dev_predecessor('0.7.1040D.2') === '0.7.1040D.1',
+    'a hotfix follows the previous hotfix or its regular development base');
+rel_expect(rf_release_state_refusal('0.7.1041', '0.7.1040D.2', '0.7.1040D.2') === '',
+    'the regular development sequence can continue after a packaged hotfix');
+rel_expect(rf_release_state_refusal('0.7.1041', '0.7.1040D.2', '0.7.1040D.1') !== '',
+    'the regular development sequence refuses an unpublished hotfix tag');
+$publishedBase = ['version' => '0.7.1040D', 'source_commit' => str_repeat('a', 40)];
+$hotfixCandidate = str_repeat('b', 40);
+$hotfixAnnotation = [
+    'version' => '0.7.1040D.1', 'commit' => $hotfixCandidate, 'parent' => $publishedBase['source_commit'],
+    'suite' => 'candidate', 'ticket' => 'SS-1911', 'eligibility_reference' => 'room 1',
+    'reviewer' => 'Muse', 'review_reference' => 'room 2', 'render_reference' => 'room 3',
+    'target_test' => 'tests/example.php',
+];
+rel_expect(sc_hotfix_annotation_matches('0.7.1040D.1', $hotfixCandidate, $hotfixAnnotation, $publishedBase),
+    'publisher accepts the reviewed hotfix on the current released parent');
+rel_expect(!sc_hotfix_annotation_matches('0.7.1040D.1', str_repeat('c', 40), $hotfixAnnotation, $publishedBase),
+    'publisher refuses a hotfix annotation for a different target');
+$parent = $publishedBase['source_commit'];
+$fix = str_repeat('e', 40);
+$metadata = [
+    ['filename' => 'CHANGELOG.md', 'status' => 'modified', 'patch' => "+## 0.7.1040D.1 — Hotfix\n"],
+    ['filename' => 'core/constants.php', 'status' => 'modified'],
+];
+$api = [
+    "compare/{$parent}...{$hotfixCandidate}" => [
+        'status' => 'ahead', 'merge_base_commit' => ['sha' => $parent], 'ahead_by' => 2, 'behind_by' => 0,
+        'commits' => [
+            ['sha' => $fix, 'parents' => [['sha' => $parent]]],
+            ['sha' => $hotfixCandidate, 'parents' => [['sha' => $fix]]],
+        ],
+    ],
+    "compare/{$parent}...{$fix}" => ['files' => [['filename' => 'core/affected.php']]],
+    "compare/{$fix}...{$hotfixCandidate}" => ['files' => $metadata],
+];
+$get = static function (string $endpoint) use (&$api): array|false {
+    return $api[$endpoint] ?? false;
+};
+$constantsFixture = static fn (string $version, bool $extra = false): array => [
+    'encoding' => 'base64',
+    'content' => base64_encode("<?php\ndefine('SNAPSMACK_VERSION_SHORT', '{$version}');\n"
+        . "define('SNAPSMACK_VERSION', 'Alpha {$version}');\n" . ($extra ? "define('OTHER', true);\n" : '')),
+];
+$api["contents/core/constants.php?ref={$fix}"] = $constantsFixture('0.7.1040D');
+$api["contents/core/constants.php?ref={$hotfixCandidate}"] = $constantsFixture('0.7.1040D.1');
+rel_expect(sc_hotfix_chain_problem($parent, $hotfixCandidate, '0.7.1040D.1', $get) === '',
+    'publisher accepts only the expected verified fix and metadata chain');
+rel_expect(str_contains(sc_hotfix_chain_problem($parent, $hotfixCandidate, '0.7.1040D.2', $get), 'changelog'),
+    'publisher names the missing version heading');
+$api["contents/core/constants.php?ref={$hotfixCandidate}"] = $constantsFixture('0.7.1040D.1', true);
+rel_expect(sc_hotfix_chain_problem($parent, $hotfixCandidate, '0.7.1040D.1', $get) !== '',
+    'publisher refuses unrelated constant changes');
+$api["contents/core/constants.php?ref={$hotfixCandidate}"] = $constantsFixture('0.7.1040D.1');
+rel_expect(sc_hotfix_chain_problem($parent, $hotfixCandidate, '0.7.1040D.2', $get) !== '',
+    'publisher refuses missing version heading');
+$api["compare/{$parent}...{$hotfixCandidate}"]['behind_by'] = 1;
+rel_expect(sc_hotfix_chain_problem($parent, $hotfixCandidate, '0.7.1040D.1', $get) !== '',
+    'publisher refuses a diverged hotfix chain');
+$api["compare/{$parent}...{$hotfixCandidate}"]['behind_by'] = 0;
+$api["compare/{$fix}...{$hotfixCandidate}"]['files'][0]['filename'] = 'core/unrelated.php';
+rel_expect(sc_hotfix_chain_problem($parent, $hotfixCandidate, '0.7.1040D.1', $get) !== '',
+    'publisher refuses unrelated changes on the release metadata commit');
+
+$noteCommit = str_repeat('1', 40);
+$noteTree = str_repeat('2', 40);
+$noteBlob = str_repeat('3', 40);
+$api['git/ref/notes/release-gates'] = ['object' => ['sha' => $noteCommit]];
+$api["git/commits/{$noteCommit}"] = ['tree' => ['sha' => $noteTree]];
+$api["git/trees/{$noteTree}?recursive=1"] = ['truncated' => false, 'tree' => [
+    ['type' => 'blob', 'path' => substr($hotfixCandidate, 0, 2) . '/' . substr($hotfixCandidate, 2), 'sha' => $noteBlob],
+]];
+$api["git/blobs/{$noteBlob}"] = ['encoding' => 'base64', 'content' => base64_encode(json_encode(['hotfix_gate' => $hotfixAnnotation]))];
+rel_expect(sc_hotfix_release_note($hotfixCandidate, $get) === $hotfixAnnotation,
+    'publisher reads the separately pushed note from its Git fan-out path');
+rel_expect(sc_hotfix_release_note(str_repeat('4', 40), $get) === null,
+    'publisher cannot substitute a different candidate note');
+$receiptDir = sys_get_temp_dir() . '/snap-hotfix-receipt-' . bin2hex(random_bytes(8));
+mkdir($receiptDir);
+$liveManifest = $receiptDir . '/latest-dev.json';
+$receipt = $receiptDir . '/dev-hotfix-0.7.1040D.1.json';
+$liveBytes = json_encode(['version' => '0.7.1040D.1', 'source_commit' => $hotfixCandidate]);
+try {
+    rel_expect(sc_write_dev_manifest_atomically($liveManifest, $liveBytes),
+        'the publisher can write the first live hotfix manifest');
+    mkdir($receipt);
+    rel_expect(sc_archive_live_hotfix_manifest($liveManifest) !== ''
+        && file_get_contents($liveManifest) === $liveBytes,
+        'an inaccessible receipt blocks supersession and leaves the live manifest readable');
+    rmdir($receipt);
+    rel_expect(sc_archive_live_hotfix_manifest($liveManifest) === ''
+        && file_get_contents($receipt) === $liveBytes,
+        'supersession preserves the exact currently published hotfix bytes');
+    rel_expect(sc_archive_live_hotfix_manifest($liveManifest) === '',
+        'a retry accepts an already preserved matching receipt');
+    rel_expect(sc_write_dev_manifest_atomically($liveManifest, '{"version":"0.7.1041D"}')
+        && file_get_contents($receipt) === $liveBytes,
+        'a new live manifest does not change preserved hotfix evidence');
+} finally {
+    if (is_dir($receipt)) rmdir($receipt);
+    if (is_file($receipt)) unlink($receipt);
+    if (is_file($liveManifest)) unlink($liveManifest);
+    rmdir($receiptDir);
+}
+$publishedBase['source_commit'] = str_repeat('d', 40);
+rel_expect(!sc_hotfix_annotation_matches('0.7.1040D.1', $hotfixCandidate, $hotfixAnnotation, $publishedBase),
+    'publisher refuses a hotfix after its parent changes');
 $skip_refusal = sc_dev_sequence_refusal('0.7.838D', false, false, ['0.7.836D']);
 rel_expect(str_contains($skip_refusal, 'RELEASE SEQUENCE WARNING 0.7.838D'),
     'an attempted skipped package must produce an explicit warning');

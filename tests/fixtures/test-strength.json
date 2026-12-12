@@ -459,9 +459,14 @@
             2
         ]
     },
+    "calendar-recent-posts-edges-browser.cjs": {
+        "assertions": 5,
+        "predicates": 2,
+        "thresholds": []
+    },
     "calendar-recent-posts-follow-the-setting-regression.php": {
         "assertions": 10,
-        "predicates": 10,
+        "predicates": 11,
         "thresholds": []
     },
     "calendar-starts-open-for-a-cookie-free-visitor-regression.php": {
@@ -3271,8 +3276,8 @@
         "thresholds": []
     },
     "run-suite-expected-failures-regression.php": {
-        "assertions": 33,
-        "predicates": 8,
+        "assertions": 42,
+        "predicates": 10,
         "thresholds": [
             2,
             2,
