@@ -2,7 +2,8 @@
  * SNAPSMACK - Admin quota stylesheet (0.7.1037D)
  *
  * Static inline styles extracted from smack-multisite.php (69 attributes, 0.7.1037D)
- * and smack-multisite-stats.php (26) + smack-multisite-blogroll.php (25) (0.7.1038D).
+ * and smack-multisite-stats.php (26) + smack-multisite-blogroll.php (25) (0.7.1038D)
+ * and smack-multisite-backup.php (30) + smack-photochallenge.php (30) (0.7.1039D).
  */
 
 /*
@@ -125,5 +126,54 @@
 .main .multisite-blogroll-s20 { padding:8px !important; text-align:center !important; }
 .main .multisite-blogroll-s21 { color:var(--success, #4CAF50) !important; font-size:0.75rem !important; }
 .main .multisite-blogroll-s22 { font-size:0.75rem !important; padding:3px 10px !important; }
+
+/* 0.7.1039D: smack-multisite-backup.php and smack-photochallenge.php */
+.main .msbackup-s01 { display:grid !important; grid-template-columns:repeat(4, 1fr) !important; gap:15px !important; margin-bottom:25px !important; }
+.main .msbackup-s02 { font-size:0.75rem !important; color:var(--text-muted,#888) !important; letter-spacing:2px !important; margin-top:5px !important; }
+.main .msbackup-s03 { font-size:0.85rem !important; color:var(--text-muted,#888) !important; text-align:right !important; }
+.main .msbackup-s04 { color:var(--text,#eee) !important; }
+.main .msbackup-s05 { width:100% !important; border-collapse:collapse !important; font-size:0.9rem !important; }
+.main .msbackup-s06 { text-align:left !important; padding:10px !important; color:var(--text-muted,#888) !important; }
+.main .msbackup-s07 { font-size:0.8rem !important; color:var(--text-muted,#888) !important; }
+.main .msbackup-s08 { color:inherit !important; text-decoration:none !important; }
+.main .msbackup-s09 { font-size:0.75rem !important; color:var(--danger, #f44336) !important; margin-top:3px !important; }
+.main .msbackup-s10 { display:inline-flex !important; align-items:center !important; gap:6px !important; }
+.main .msbackup-s11 { padding:10px !important; text-align:center !important; color:var(--text-muted,#888) !important; }
+.main .msbackup-s12 { color:var(--text-muted, #666) !important; }
+.main .msbackup-s13 { padding:10px !important; text-align:center !important; color:var(--text-muted,#888) !important; font-family:monospace !important; }
+.main .msbackup-s14 { font-size:0.75rem !important; padding:4px 10px !important; }
+.main .msbackup-s15 { color:var(--text-muted, #666) !important; font-size:0.8rem !important; }
+.main .msbackup-s16 { padding:0 10px 20px 10px !important; }
+.main .msbackup-s17 { border:1px solid var(--border,#333) !important; border-top:none !important; padding:15px !important; background:var(--input-bg,#111) !important; }
+.main .msbackup-s18 { margin:0 0 12px !important; font-size:0.85rem !important; color:var(--text-muted,#888) !important; letter-spacing:2px !important; }
+.main .msbackup-s19 { color:var(--danger, #f44336) !important; font-size:0.85rem !important; }
+.main .msbackup-s20 { color:var(--text-muted,#666) !important; font-size:0.85rem !important; }
+.main .msbackup-s21 { text-align:left !important; padding:6px 10px !important; color:var(--text-muted,#888) !important; }
+.main .msbackup-s22 { padding:6px 10px !important; color:var(--text-muted,#888) !important; }
+.main .msbackup-s23 { padding:6px 10px !important; text-align:center !important; }
+.main .msbackup-s24 { padding:6px 10px !important; text-align:center !important; font-family:monospace !important; color:var(--text-muted,#888) !important; }
+.main .msbackup-s25 { padding:6px 10px !important; text-align:center !important; color:var(--text-muted,#888) !important; }
+.main .msbackup-s26 { padding:6px 10px !important; color:var(--text-muted,#666) !important; font-size:0.8rem !important; }
+.main .photochallenge-s01 { display:flex !important; gap:10px !important; align-items:flex-start !important; cursor:pointer !important; margin-bottom:18px !important; }
+.main .photochallenge-s02 { margin-top:3px !important; flex:0 0 auto !important; }
+.main .photochallenge-s03 { width:90px !important; }
+.main .photochallenge-s04 { margin:12px 0 !important; }
+.main .photochallenge-s05 { display:inline-block !important; }
+.main .photochallenge-s06 { width:100% !important; border-collapse:collapse !important; margin-top:10px !important; }
+.main .photochallenge-s07 { text-align:left !important; }
+.main .photochallenge-s08 { margin:10px 0 !important; padding:10px !important; border:1px solid #444 !important; }
+.main .photochallenge-s09 { white-space:pre-wrap !important; }
+.main .photochallenge-s10 { width:100% !important; border-collapse:collapse !important; margin-top:16px !important; }
+.main .photochallenge-s11 { text-align:right !important; }
+.main .photochallenge-s12 { margin:8px 0 18px 22px !important; line-height:1.7 !important; }
+.main .photochallenge-s13 { width:70px !important; margin-left:6px !important; }
+.main .photochallenge-s14 { width:100% !important; border-collapse:collapse !important; }
+.main .photochallenge-s15 { padding:8px 6px !important; white-space:nowrap !important; }
+.main .photochallenge-s16 { padding:8px 6px !important; text-align:right !important; white-space:nowrap !important; }
+.main .photochallenge-s17 { display:inline !important; }
+.main .photochallenge-s18 { display:flex !important; gap:7px !important; flex-wrap:wrap !important; margin-bottom:14px !important; }
+.main .photochallenge-s19 { display:flex !important; gap:5px !important; flex-wrap:wrap !important; }
+.main .photochallenge-s20 { width:100px !important; }
+.main .photochallenge-s21 { width:70px !important; }
 
 /* ===== SNAPSMACK EOF ===== */
