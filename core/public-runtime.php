@@ -342,6 +342,7 @@ function snapsmack_public_runtime(PDO $pdo, array $input, array $settings): arra
     $photoPostCarousel = ($input['skin_manifest']['features']['photo_post_carousel'] ?? false) === true;
     $response = snapsmack_public_controller($repository, $request, $settings, $photoPostCarousel);
     if (isset($response['search_json'])) return $response;
+    if (!empty($response['redirect'])) return $response; // e.g. a disabled archive goes home
     $response = snapsmack_public_parse_page_content($pdo, $response);
     // Restores the dock include removed by 510b001b. The database stays in
     // core; registered-assets prints the trusted block outside comment panes.
@@ -632,10 +633,12 @@ function snapsmack_public_runtime(PDO $pdo, array $input, array $settings): arra
             $settings,
             is_array($input['skin_manifest'] ?? null) ? $input['skin_manifest'] : [],
             ['layout' => (string)($input['archive_layout_choice'] ?? '')],
-            [
+            // A cookie the visitor does not have is not passed at all: index.php
+            // supplies '' for an absent one, and '' is not a preference.
+            array_filter([
                 'smack_archive_layout'   => (string)($input['archive_layout_cookie'] ?? ''),
                 'smack_archive_calendar' => (string)($input['archive_calendar_cookie'] ?? ''),
-            ]
+            ], static fn(string $v): bool => $v !== '')
         );
         $response['archive_layouts'] = snapsmack_archive_layout_links(
             $_archiveControls['layouts'],

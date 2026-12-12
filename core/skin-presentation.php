@@ -384,6 +384,42 @@ function snapsmack_skin_presentation(array $settings, string $skinSlug): array
     }
     if ($skinSlug === 'chaplin') {
         $presentation += snapsmack_chaplin_presentation($presentation['options']);
+        // CHAPLIN's masonry packer (core/chaplin-page-component.php) reads these
+        // two from skin_presentation.chaplin. Neither was ever put there, so
+        // JUSTIFIED ROW HEIGHT was dead on CHAPLIN since SS-1569 (Sean saved
+        // 220, the wall drew 280) and 0.2.39's masonry gap never reached the
+        // packer. The owner's row height wins; 188D's 280 only when none is
+        // saved (PM 16608: "wire it up").
+        if (!function_exists('snapsmack_archive_row_height_default')) require_once __DIR__ . '/skin-settings.php';
+        if (!function_exists('load_skin_manifest')) require_once __DIR__ . '/skin-manifest.php';
+        $chapRowDefault = snapsmack_archive_row_height_default(load_skin_manifest($skinSlug));
+        $presentation['chaplin']['justified_row_height'] = array_key_exists('justified_row_height', $settings)
+            ? snapsmack_skin_int($settings, 'justified_row_height', $chapRowDefault, 80, 600) : $chapRowDefault;
+        $presentation['chaplin']['masonry_gap'] = is_numeric($presentation['options']['masonry_gap'] ?? null)
+            ? snapsmack_declared_option_int($presentation['options'], 'masonry_gap', 2, 25) : 4;
+
+        // THUMBNAIL FRAME, RESTORED ON CHAPLIN (0.2.40, PM 16609). Sean: "THERE IS
+        // AN ENTIRE LIST OF CHOICES IN THERE THAT DO NOT WORK WHEN SELECTED."
+        // Archive Appearance writes the chosen frame as a saved CSS rule aimed
+        // at .thumb-link / .fsog-thumb; SS-1569 (CHAPLIN 0.2.34) gave CHAPLIN's
+        // tiles 0.7.188D's markup, which has neither, so every preset stopped
+        // reaching the thumbnails. Bringing the old classes back would also
+        // bring page-archive.css's forced 3:2 crop and two engines that key on
+        // them. Instead the same preset table the admin uses is drawn here on
+        // CHAPLIN's own tiles, at render time, from the setting the owner saved:
+        // no re-save needed. A chosen frame IS the frame (it replaces CHAPLIN's
+        // own border and ring); "No Border" keeps CHAPLIN's own frame.
+        if (!function_exists('snapsmack_archive_thumb_frame_shadows')) require_once __DIR__ . '/skin-settings.php';
+        $framePresets = snapsmack_archive_thumb_frame_shadows();
+        $frameKey = (string)($settings['archive_thumb_frame'] ?? 'none');
+        $frameShadow = $framePresets[$frameKey] ?? 'none';
+        if ($frameShadow !== 'none') {
+            $overlay = "content:'';position:absolute;inset:0;pointer-events:none;box-sizing:border-box;box-shadow:" . $frameShadow . ';';
+            snapsmack_presentation_style($presentation, 'snapsmack-chaplin-archive-frame', [],
+                '#browse-grid .chap-archive-item .chap-thumb{border-width:0;box-shadow:none;}'
+                . '#browse-grid .chap-archive-item .chap-thumb::after{' . $overlay . '}'
+                . '#justified-grid .justified-row .justified-item::after{box-shadow:' . $frameShadow . ' !important;}');
+        }
     }
     // The justified (masonry) row settings, bounded, for any page component
     // that draws the 'justified-grid' component. Defaults are v0.7.600D

@@ -82,11 +82,23 @@ cac(
 // decides the count, and THUMBNAIL SIZE -- which can no longer change anything
 // -- is hidden rather than left as a dead control.
 $manifestJson = json_decode((string) @file_get_contents($root . '/skins/chaplin/manifest.json'), true);
-$hides = is_array($manifestJson['archive_hides'] ?? null) ? $manifestJson['archive_hides'] : [];
-cac('the manifest hides THUMBNAIL SIZE on CHAPLIN', in_array('thumb_size', $hides, true));
-cac('the manifest hides THUMBNAIL FRAME on CHAPLIN', in_array('archive_thumb_frame', $hides, true));
+// EXECUTED, not read: 0.2.39 checked the raw JSON and passed while the
+// manifest loader dropped the key, so nothing was ever hidden. Load it the
+// way Archive Appearance does and ask the same helper it asks.
+if (!defined('SNAPSMACK_SKIN_RENDER')) define('SNAPSMACK_SKIN_RENDER', true);
+require_once $root . '/core/skin-manifest.php';
+$loaded = snapsmack_load_manifest($root . '/skins/chaplin/manifest.json');
+cac('the loaded manifest hides THUMBNAIL SIZE on CHAPLIN', manifest_hides($loaded, 'thumb_size'));
+// THUMBNAIL FRAME is RESTORED on CHAPLIN (PM 16609), so it must stay visible.
+cac('the loaded manifest does NOT hide THUMBNAIL FRAME on CHAPLIN', !manifest_hides($loaded, 'archive_thumb_frame'));
 $admin = (string) @file_get_contents($root . '/smack-appearance-archive.php');
-cac('Archive Appearance reads the manifest hide list', strpos($admin, "\$manifest['archive_hides']") !== false);
+cac('Archive Appearance asks manifest_hides() for both', str_contains($admin, "manifest_hides(\$manifest, \$hide)") && str_contains($admin, "['thumb_size', 'archive_thumb_frame']"));
+cac('the loaded spacing sliders keep "readout": "none"',
+    ($loaded['options']['archive_gap']['readout'] ?? '') === 'none' && ($loaded['options']['masonry_gap']['readout'] ?? '') === 'none');
+// The owner's saved masonry frame must be able to win (PM 16604): CHAPLIN's
+// default overlay shadow is not !important.
+cac('the masonry overlay default does not override a saved frame (no !important on its shadow)',
+    (bool) preg_match('/\.justified-item::after\s*\{[^}]*box-shadow:\s*inset 0 0 0 var\(--masonry-border-width, 3px\) var\(--masonry-border-color, #666666\);/s', $css));
 cac(
     'the thumbnail grid fills the row from --grid-cols',
     (bool) preg_match('/\.chap-archive-grid\[class\*="archive-thumbs-"\]\s*\{[^}]*grid-template-columns:\s*repeat\(\s*var\(--grid-cols,\s*4\),\s*minmax\(0,\s*1fr\)\)/s', $css)

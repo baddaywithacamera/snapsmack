@@ -192,6 +192,15 @@
             3528
         ]
     },
+    "archive-disabled-refused-on-strict-skins-regression.php": {
+        "assertions": 9,
+        "predicates": 3,
+        "thresholds": [
+            3,
+            11,
+            302
+        ]
+    },
     "archive-filter-row-regression.php": {
         "assertions": 68,
         "predicates": 33,
@@ -228,8 +237,8 @@
         "thresholds": []
     },
     "archive-hides-and-quiet-sliders-regression.php": {
-        "assertions": 14,
-        "predicates": 18,
+        "assertions": 16,
+        "predicates": 19,
         "thresholds": [
             200
         ]
@@ -450,6 +459,32 @@
             2
         ]
     },
+    "calendar-recent-posts-follow-the-setting-regression.php": {
+        "assertions": 10,
+        "predicates": 10,
+        "thresholds": []
+    },
+    "calendar-starts-open-for-a-cookie-free-visitor-regression.php": {
+        "assertions": 8,
+        "predicates": 1,
+        "thresholds": [
+            3,
+            11
+        ]
+    },
+    "calendar-starts-open-on-strict-skins-regression.php": {
+        "assertions": 6,
+        "predicates": 5,
+        "thresholds": []
+    },
+    "calendar-top-reachable-browser.cjs": {
+        "assertions": 10,
+        "predicates": 2,
+        "thresholds": [
+            20,
+            100
+        ]
+    },
     "canonical-schema-column-syntax-regression.php": {
         "assertions": 5,
         "predicates": 16,
@@ -510,6 +545,18 @@
         "predicates": 12,
         "thresholds": [
             2
+        ]
+    },
+    "chaplin-owner-frame-and-row-height-carry-over-regression.php": {
+        "assertions": 18,
+        "predicates": 9,
+        "thresholds": [
+            4,
+            12,
+            13,
+            220,
+            220,
+            280
         ]
     },
     "client-ip-regression.php": {
@@ -1692,8 +1739,8 @@
         ]
     },
     "install-records-its-update-track.php": {
-        "assertions": 27,
-        "predicates": 10,
+        "assertions": 41,
+        "predicates": 14,
         "thresholds": []
     },
     "installer-configured-refusal-regression.php": {

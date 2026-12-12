@@ -990,8 +990,11 @@ body.archive-page #scroll-stage {
    it was static, and the saved THUMBNAIL FRAME rule (position: absolute;
    inset: 0) escaped to #justified-grid: every image's frame was drawn round
    the whole wall (PM 16557, measured live on acolourlesslife.ca). This rule
-   is more specific and also !important, so it replaces that saved rule on
-   CHAPLIN without the owner re-saving anything. */
+   is more specific than that saved rule. Its shadow is deliberately NOT
+   !important (CHAPLIN 0.2.40, PM 16604/16608): where the owner saved a
+   THUMBNAIL FRAME, that saved !important shadow wins and is drawn on each
+   image -- Sean's 1px white -- and only a site that never saved one gets
+   this default. 0.2.39 made it !important and replaced his choice. */
 #justified-grid .justified-row .justified-item {
   position: relative;
   outline: none;
@@ -1003,7 +1006,7 @@ body.archive-page #scroll-stage {
   inset: 0 !important;
   pointer-events: none !important;
   box-sizing: border-box !important;
-  box-shadow: inset 0 0 0 var(--masonry-border-width, 3px) var(--masonry-border-color, #666666) !important;
+  box-shadow: inset 0 0 0 var(--masonry-border-width, 3px) var(--masonry-border-color, #666666);
 }
 
 /* Grid: column count driven by --grid-cols (set from chap_archive_cols in skin-header.php) */
