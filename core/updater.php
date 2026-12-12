@@ -573,7 +573,6 @@ function _updater_ping_home(PDO $pdo, string $version, string $track): void {
                     CURLOPT_NOSIGNAL       => 1,
                 ]);
                 curl_exec($ch);
-                curl_close($ch);
             }
             return;
         }
@@ -594,7 +593,6 @@ function _updater_ping_home(PDO $pdo, string $version, string $track): void {
                 CURLOPT_NOSIGNAL       => 1,
             ]);
             curl_exec($ch);
-            curl_close($ch);
         }
     } catch (Throwable $e) {
         // Never surface ping errors — update check must not fail because of this
@@ -722,7 +720,6 @@ function updater_download(string $url, string &$error = ''): string|false {
         $ok = curl_exec($ch);
         $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $curl_err = curl_error($ch);
-        curl_close($ch);
         fclose($fp);
 
         if (!$ok || $http_code !== 200) {
@@ -2767,7 +2764,6 @@ function _updater_http_get(string $url, int $timeout = 20, int $attempts = 2): s
             ]);
             $body = curl_exec($ch);
             $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            curl_close($ch);
             if ($body !== false && $code === 200) return $body;
         }
         return false;

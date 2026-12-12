@@ -375,7 +375,6 @@ function ms_spoke_pull_roster(PDO $pdo, array $settings, bool $force = false): a
     ]);
     $raw  = curl_exec($ch);
     $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
     if (!$raw || $code !== 200) {
         $stamp(false, 'Hub roster request returned HTTP ' . $code);
         return $none;
@@ -443,7 +442,6 @@ function ms_pull_heartbeat(PDO $pdo, array $node): bool
     ]);
     $hb_raw  = curl_exec($ch);
     $hb_code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
 
     $hb = ($hb_raw && $hb_code === 200) ? json_decode((string)$hb_raw, true) : null;
     if (!is_array($hb) || empty($hb['ok'])) {

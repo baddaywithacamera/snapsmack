@@ -506,7 +506,6 @@ function _snap_ai_post(string $url, string $payload, array $headers): array {
     $body = curl_exec($ch);
     $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $err  = curl_error($ch);
-    curl_close($ch);
 
     if ($body === false || $err) {
         return ['ok' => false, 'text' => '', 'body' => '', 'error' => "cURL error: {$err}"];

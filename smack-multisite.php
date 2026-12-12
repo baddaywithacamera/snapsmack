@@ -303,7 +303,6 @@ if (isset($_POST['register_spoke'])) {
         $response = curl_exec($ch);
         $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $curl_err = curl_error($ch);
-        curl_close($ch);
 
         if ($http_code === 401) {
             $err = 'The spoke rejected the registration token. Generate a fresh token in Multisite Management on the spoke for this hub address.';
@@ -404,7 +403,6 @@ if (isset($_POST['ping']) && isset($_POST['ping_id'])) {
         ]);
         $hb_raw  = curl_exec($ch);
         $hb_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
 
         if ($hb_raw && $hb_code === 200) {
             $hb = json_decode($hb_raw, true);
@@ -504,7 +502,6 @@ if (isset($_POST['disconnect'])) {
         $dc_resp = curl_exec($ch);
         $dc_code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $dc_err  = curl_error($ch);
-        curl_close($ch);
 
         if ($dc_code === 200) {
             // Spoke confirmed: it deleted its record and cleared the keys. Safe
@@ -652,7 +649,6 @@ if (isset($_POST['set_spoke_track'])) {
                 $raw  = curl_exec($ch);
                 $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
                 $cerr = curl_error($ch);
-                curl_close($ch);
                 $data = json_decode((string)$raw, true);
 
                 // The track endpoint first shipped in 0.7.456. If an older
@@ -684,7 +680,6 @@ if (isset($_POST['set_spoke_track'])) {
                     $uraw  = curl_exec($uch);
                     $ucode = curl_getinfo($uch, CURLINFO_HTTP_CODE);
                     $ucerr = curl_error($uch);
-                    curl_close($uch);
                     $udata = json_decode((string)$uraw, true);
 
                     if (!$ucerr && $ucode === 200 && !empty($udata['ok'])) {
@@ -711,7 +706,6 @@ if (isset($_POST['set_spoke_track'])) {
                         $raw  = curl_exec($rch);
                         $code = curl_getinfo($rch, CURLINFO_HTTP_CODE);
                         $cerr = curl_error($rch);
-                        curl_close($rch);
                         $data = json_decode((string)$raw, true);
                     } else {
                         $update_detail = $ucerr ?: ($udata['error'] ?? ('HTTP ' . $ucode));
@@ -774,7 +768,6 @@ if ((isset($_POST['run_jobs']) || isset($_POST['run_jobs_all'])) && $multisite_r
         ]);
         $raw  = curl_exec($ch);
         $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
         $data   = json_decode((string)$raw, true);
         $ok     = ($code === 200 && !empty($data['ok']));
         $ok ? $job_ok++ : $job_fail++;
@@ -839,7 +832,6 @@ if (isset($_POST['push_update']) || isset($_POST['push_update_all'])) {
             $raw  = curl_exec($ch);
             $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
             $cerr = curl_error($ch);
-            curl_close($ch);
 
             $result = ['name' => $tn['site_name'] ?? $tn['site_url']];
             if ($cerr) {
@@ -919,7 +911,6 @@ if (isset($_POST['push_update']) || isset($_POST['push_update_all'])) {
                 $fraw  = curl_exec($fch);
                 $fcode = (int)curl_getinfo($fch, CURLINFO_HTTP_CODE);
                 $fcerr = curl_error($fch);
-                curl_close($fch);
                 $fdata = json_decode((string)$fraw, true);
 
                 if ($fcerr || $fcode !== 200 || empty($fdata['ok'])) {
@@ -981,7 +972,6 @@ if (isset($_POST['push_maintenance']) || isset($_POST['push_maintenance_all'])) 
             $raw  = curl_exec($ch);
             $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
             $cerr = curl_error($ch);
-            curl_close($ch);
 
             $result = ['name' => $tn['site_name'] ?? $tn['site_url'], 'id' => $tn['id']];
             if ($cerr || $code !== 200) {
@@ -1221,7 +1211,6 @@ if (isset($_POST['push_all_skins_all_spokes'])) {
                 $raw  = curl_exec($ch);
                 $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
                 $cerr = curl_error($ch);
-                curl_close($ch);
 
                 $result = ['name' => $tn['site_name'] ?? $tn['site_url']];
                 if ($cerr || $code !== 200) {
@@ -1522,7 +1511,6 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
                 $raw  = curl_exec($ch);
                 $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
                 $cerr = curl_error($ch);
-                curl_close($ch);
 
                 $result = ['name' => $tn['site_name'] ?? $tn['site_url']];
                 if ($cerr || $code !== 200) {
@@ -1573,7 +1561,6 @@ if (isset($_POST['verify_hub'])) {
         $raw       = curl_exec($ch);
         $code      = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $curl_err  = curl_error($ch);
-        curl_close($ch);
 
         if ($raw && $code === 200) {
             $hb = json_decode($raw, true);
@@ -1666,7 +1653,6 @@ if ($multisite_role === 'hub') {
         ]);
         $hb_raw  = curl_exec($hb_ch);
         $hb_code = curl_getinfo($hb_ch, CURLINFO_HTTP_CODE);
-        curl_close($hb_ch);
 
         if ($hb_raw && $hb_code === 200) {
             $hb = json_decode($hb_raw, true);

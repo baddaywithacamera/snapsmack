@@ -70,7 +70,6 @@ function smackback_hub_report(
     $result = curl_exec($ch);
     $code   = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $err    = curl_error($ch);
-    curl_close($ch);
 
     if (!$result || $code !== 200) {
         error_log("SMACKBACK: Hub breach report failed — HTTP {$code} {$err}");
@@ -2141,7 +2140,6 @@ function _smackback_download_zip(string $url, string $dest, string &$error = '')
     $ok        = curl_exec($ch);
     $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $curl_err  = curl_error($ch);
-    curl_close($ch);
     fclose($fp);
 
     if (!$ok || $http_code !== 200) {
