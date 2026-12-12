@@ -22,6 +22,7 @@
  *   node tools/_build/visual-gate.cjs update --skins a,b    write those skins' baselines
  *   node tools/_build/visual-gate.cjs update --all          write every baseline
  *   node tools/_build/visual-gate.cjs hook --message-file F  what .githooks/commit-msg runs
+ *   node tools/_build/visual-gate.cjs controls --skins a,b  every control drawn in two states
  *
  * FAILS CLOSED. A missing baseline, a fixture that will not generate, a render
  * error, a broken fixture image, a size change, or a browser/OS different from
@@ -54,7 +55,8 @@ function parseArgs(argv) {
     else if (argv[i] === '--message-file') out.messageFile = path.resolve(String(argv[++i] || ''));
     else throw new Error('Unknown argument: ' + argv[i]);
   }
-  if (!['check', 'update', 'hook'].includes(out.mode)) throw new Error('Usage: visual-gate.cjs check|update|hook [--skins a,b] [--all] [--evidence DIR] [--message-file F]');
+  if (out.mode === 'controls' && !out.all && !(out.skins && out.skins.length)) throw new Error('controls needs --skins a,b or --all');
+  if (!['check', 'update', 'hook', 'controls'].includes(out.mode)) throw new Error('Usage: visual-gate.cjs check|update|hook [--skins a,b] [--all] [--evidence DIR] [--message-file F]');
   if (out.mode === 'update' && !out.all && !(out.skins && out.skins.length)) {
     // Writing every baseline must be a deliberate act, never a default.
     throw new Error('update needs --skins a,b or --all');
@@ -62,9 +64,11 @@ function parseArgs(argv) {
   return out;
 }
 
-function generateFixtures() {
+function generateFixtures(settingsFile) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'snapsmack-visual-gate-'));
-  const php = spawnSync('php', [path.join(ROOT, 'tools', '_build', 'render-geometry-fixtures.php'), dir], {
+  const argv = [path.join(ROOT, 'tools', '_build', 'render-geometry-fixtures.php'), dir];
+  if (settingsFile) argv.push(settingsFile);
+  const php = spawnSync('php', argv, {
     cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
   });
   if (php.status !== 0) throw new Error('fixture generation failed: ' + (php.stderr || php.stdout || '').slice(0, 2000));
@@ -106,8 +110,114 @@ function baselineTrailerProblems(staged, message) {
   return out;
 }
 
+// TWO STATES OF EVERY CONTROL (Muse 16579: from day one). A control the
+// owner can move that changes nothing on any page is the fault Sean kept
+// finding by hand ("AN ENTIRE LIST OF CHOICES ... THAT DO NOT WORK").
+// For each manifest option this picks a second value, draws the skin with it
+// saved, and asks whether any page differs from the skin drawn with nothing
+// saved. Types it cannot pick a value for are reported NOT CHECKED, never
+// passed.
+function alternativeValue(o) {
+  const d = String(o.default ?? '');
+  if (o.type === 'select') {
+    if (!o.options || typeof o.options !== 'object') return null; // e.g. font lists filled at runtime
+    const alt = Object.keys(o.options).find((v) => v !== d);
+    return alt === undefined ? null : alt;
+  }
+  if (o.type === 'color') return d.toLowerCase() === '#ff00ff' ? '#00ff00' : '#ff00ff';
+  if (o.type === 'range' || o.type === 'range_numeric') {
+    const mx = Number(o.max), mn = Number(o.min);
+    if (!Number.isFinite(mx) || !Number.isFinite(mn)) return null;
+    return String(Number(d) === mx ? mn : mx);
+  }
+  return null;
+}
+
+function controlVariants(skin, manifest) {
+  const variants = [{ id: `${skin}--base`, skin, settings: {} }];
+  const notChecked = [];
+  for (const [key, o] of Object.entries(manifest.options || {})) {
+    if (!o || typeof o !== 'object') continue;
+    // A font choice cannot show offline: the renderer refuses the network, so
+    // every web font falls back to the same face and both states look alike.
+    // Reported as NOT CHECKED rather than as a dead control.
+    if (/_font$/.test(key) || /font-family/.test(String(o.property || ''))) {
+      notChecked.push({ key, type: o.type || '', reason: 'font files are not loadable offline' }); continue;
+    }
+    const alt = alternativeValue(o);
+    if (alt === null || !/^[a-z0-9_]+$/i.test(key)) { notChecked.push({ key, type: o.type || '', reason: 'no second value to try' }); continue; }
+    // Stored as the CMS stores a skin option (skin__key) and, for the few
+    // keys Global Vibe owns, bare as well; snapsmack_apply_skin_settings
+    // folds the scoped copy onto the bare key either way.
+    variants.push({ id: `${skin}--opt--${key}`, skin, key, value: alt,
+      settings: { [`${skin}__${key}`]: alt, [key]: alt } });
+  }
+  return { variants, notChecked };
+}
+
+async function controls(args) {
+  const { render, widthsFor } = require(RENDERER);
+  const { chromium } = require(path.join(ROOT, 'tools', 'browser-tests', 'runtime.cjs'));
+  const skins = args.all
+    ? fs.readdirSync(path.join(ROOT, 'skins')).filter((s) => fs.existsSync(path.join(ROOT, 'skins', s, 'manifest.json')))
+    : args.skins;
+  const exemptFile = path.join(BASELINES, 'control-exemptions.json');
+  const exempt = fs.existsSync(exemptFile) ? JSON.parse(fs.readFileSync(exemptFile, 'utf8')) : {};
+  const report = {}; let dead = 0;
+  const browser = await chromium.launch({ headless: true });
+  try {
+    for (const skin of skins) {
+      const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'skins', skin, 'manifest.json'), 'utf8'));
+      const { variants, notChecked } = controlVariants(skin, manifest);
+      const settingsFile = path.join(os.tmpdir(), `snapsmack-controls-${process.pid}-${skin}.json`);
+      fs.writeFileSync(settingsFile, JSON.stringify({ variants }));
+      let fixtures;
+      try { fixtures = generateFixtures(settingsFile); } finally { fs.rmSync(settingsFile, { force: true }); }
+      try {
+        const widths = widthsFor(skin);
+        const vp = widths[Math.min(1, widths.length - 1)]; // 1440 on desktop skins
+        const byVariant = {};
+        for (const p of fixtures.pages) (byVariant[p.variant] ||= []).push(p);
+        const shots = async (id) => {
+          const out = {};
+          for (const p of byVariant[id] || []) {
+            const r = await render(browser, path.join(fixtures.dir, p.file), vp, { fixtureRoot: fixtures.dir });
+            out[p.kind] = r.png;
+          }
+          return out;
+        };
+        const base = await shots(`${skin}--base`);
+        if (Object.keys(base).length === 0) throw new Error(`${skin}: no base pages drawn`);
+        const rows = { changed: [], no_change: [], exempt: [], not_checked: notChecked };
+        for (const v of variants.slice(1)) {
+          const s = await shots(v.id);
+          const changedOn = Object.keys(base).filter((k) => !s[k] || !s[k].equals(base[k]));
+          const row = { key: v.key, value: v.value, pages: changedOn };
+          if (changedOn.length) rows.changed.push(row);
+          else if (exempt[skin] && exempt[skin][v.key]) rows.exempt.push({ ...row, reason: exempt[skin][v.key] });
+          else { rows.no_change.push(row); dead++; }
+        }
+        report[skin] = { width: vp.width, pages: Object.keys(base), ...rows };
+        console.log(`${skin} @${vp.width}: ${rows.changed.length} change the page, ${rows.no_change.length} change nothing, `
+          + `${rows.exempt.length} exempt, ${rows.not_checked.length} not checked`);
+        for (const r of rows.no_change) console.log(`    NO CHANGE  ${r.key} = ${r.value}`);
+      } finally {
+        fs.rmSync(fixtures.dir, { recursive: true, force: true });
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+  if (args.evidence) {
+    fs.mkdirSync(args.evidence, { recursive: true });
+    fs.writeFileSync(path.join(args.evidence, 'controls-report.json'), JSON.stringify(report, null, 2) + '\n');
+  }
+  if (dead) fail(`${dead} control(s) change nothing on any fixture page (exempt one only with a reason in ${path.relative(ROOT, exemptFile)})`);
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
+  if (args.mode === 'controls') return controls(args);
   if (args.mode === 'hook') {
     const staged = spawnSync('git', ['diff', '--cached', '--name-only'], { cwd: ROOT, encoding: 'utf8' }).stdout
       .split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
@@ -205,6 +315,6 @@ async function main() {
 if (require.main === module) {
   main().catch((e) => { fail(e && e.message ? e.message : String(e)); });
 }
-module.exports = { hookScope, baselineTrailerProblems };
+module.exports = { hookScope, baselineTrailerProblems, alternativeValue, controlVariants };
 
 // ===== SNAPSMACK EOF =====
