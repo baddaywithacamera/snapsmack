@@ -731,6 +731,8 @@ class Window(QMainWindow):
             extra=self.additional_tags.text().strip()
             tag_note=f"\n\nAdditional hashtags: {extra}" if extra else ""
             when_note=f"\n\nSCHEDULED: {schedule_plan.summary(times)}." if any(times) else "\n\nAll of them go up now."
+            drop_note=self.engine.schedule_drop_notice(getattr(self.engine,'last_schedule_dropped',[]))
+            if drop_note: self._say(drop_note); when_note+=f"\n\n{drop_note}"
             if QMessageBox.question(self,"Confirm publish",f"Post {pf['count']} selected image(s) to {pf['dest']} as {'GRAM' if grams else 'SOLO'}?{when_note}{tag_note}",QMessageBox.Yes|QMessageBox.No)!=QMessageBox.Yes:return
             out=self.engine.post_start(grams,self.cat.currentText(),self.album.currentText(),self.orient.currentText(),"",self.copyright_text.text(),self.drive_folder.text(),ack_no_drive=True,ack_unknown_mode=True,drive_enabled=self.drive.isChecked(),additional_tags=extra)
             if out.get('needs_ack'): self._error("Google Drive is not connected."); return
@@ -762,6 +764,9 @@ class Window(QMainWindow):
         times = self.engine.apply_schedule(self._schedule_start(), self._gap_seconds())
         self._paint_publish_column(times)
         self.sched_summary.setText(schedule_plan.summary(times))
+        notice = self.engine.schedule_drop_notice(getattr(self.engine, 'last_schedule_dropped', []))
+        if notice:
+            self._say(notice)
 
     def _paint_publish_column(self, times):
         manual = [bool(getattr(e, "publish_manual", False)) for e in self.engine.entries]
