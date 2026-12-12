@@ -81,6 +81,14 @@ $check($count($diff('core/x.php', [], ['// e.g. <p ' . $attr('c:d') . '> is refu
 $check($count($diff('core/x.php', [], ['$' . $st . ' = trim($x);'])) === 0,
     'a PHP variable named $style was refused');
 
+$check($count($diff('core/monthly-activity-summary.php', [], ['$html .= \'<td ' . $attr('padding:8px') . '>\';'])) === 0,
+    'the outgoing email body (PM 16397 exemption) was refused');
+foreach (CAS_EXEMPT_FILES as $file => $reason) {
+    $check(strlen(trim($reason)) >= 20, "exempt file {$file} has no real reason");
+}
+$check(count(CAS_EXEMPT_FILES) === 1,
+    'the email exemption list changed size; each addition needs the PM\'s word and a reason');
+
 // --- the exception -----------------------------------------------------------
 $check(cas_trailer_reason("Subject\n\nInline-style: per-image aspect ratio from EXIF\n") !== null,
     'a reasoned Inline-style trailer was not accepted');
@@ -118,6 +126,6 @@ if ($failures) {
     fwrite(STDERR, "FAIL added-inline-style gate:\n  - " . implode("\n  - ", $failures) . "\n");
     exit(1);
 }
-echo "Added-inline-style gate holds: 9 kinds refused, 10 lawful changes pass, trailer and merge rules hold, hook wired, history clean.\n";
+echo "Added-inline-style gate holds: 9 kinds refused, 11 lawful changes pass, trailer and merge rules hold, hook wired, history clean.\n";
 
 // ===== SNAPSMACK EOF =====

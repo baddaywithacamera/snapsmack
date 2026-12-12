@@ -34,7 +34,8 @@ declare(strict_types=1);
  *
  * Not checked: CSS and QSS files (that is where style goes), tests/,
  * opaudits/, tools/browser-tests/, third-party code (*.min.js, vendor/,
- * node_modules/), Markdown, whole comment lines, and this file.
+ * node_modules/), Markdown, whole comment lines, this file, and the email
+ * bodies named in CAS_EXEMPT_FILES.
  *
  * WHERE IT RUNS. .githooks/commit-msg runs --staged on every commit and
  * merge. tests/added-inline-style-gate-regression.php runs --since on the
@@ -52,6 +53,16 @@ declare(strict_types=1);
 
 const CAS_TRAILER = '/^Inline-style:[ \t]*(\S.{9,})$/mi';
 
+/**
+ * Files exempt by name, each with its reason. PM room 16397: outgoing email
+ * bodies are the one genuine "must be inline" case, because mail clients
+ * strip external CSS. Nothing else gets a standing exemption; everything else
+ * uses the per-commit trailer.
+ */
+const CAS_EXEMPT_FILES = [
+    'core/monthly-activity-summary.php' => 'builds the HTML body of an outgoing email (PM 16397)',
+];
+
 /** True when a repository-relative path is code this rule reads. */
 function cas_path_checked(string $path): bool
 {
@@ -59,6 +70,7 @@ function cas_path_checked(string $path): bool
     if (preg_match('~(^|/)(tests|opaudits|node_modules|vendor)/~', $path)) return false;
     if (str_starts_with($path, 'tools/browser-tests/')) return false;
     if ($path === 'tools/check-added-styles.php') return false;
+    if (isset(CAS_EXEMPT_FILES[$path])) return false;
     if (preg_match('~\.min\.js$~i', $path)) return false;
     return (bool)preg_match('~\.(php|phtml|html?|js|mjs|cjs|py)$~i', $path);
 }
