@@ -296,7 +296,7 @@ if ($collections_rows !== 2) $collections_rows = 1;
 // Grid sizing
 $current_cols   = max(2, min(8, (int)($settings['_archive_appearance_cols'] ?? $settings['browse_cols'] ?? 4)));
 $current_gutter = (int)($settings['archive_gutter'] ?? 4);
-$current_row_h  = (int)($settings['justified_row_height'] ?? snapsmack_archive_row_height_default($active_skin));
+$current_row_h  = (int)($settings['justified_row_height'] ?? snapsmack_archive_row_height_default(is_array($manifest) ? $manifest : []));
 $masonry_use_thumbs = isset($settings['masonry_use_thumbs']) ? !empty($settings['masonry_use_thumbs']) : true;
 
 // Thumbnail size — backwards-compat with old pixel values

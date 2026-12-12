@@ -391,7 +391,8 @@ function snapsmack_skin_presentation(array $settings, string $skinSlug): array
         // packer. The owner's row height wins; 188D's 280 only when none is
         // saved (PM 16608: "wire it up").
         if (!function_exists('snapsmack_archive_row_height_default')) require_once __DIR__ . '/skin-settings.php';
-        $chapRowDefault = snapsmack_archive_row_height_default('chaplin');
+        if (!function_exists('load_skin_manifest')) require_once __DIR__ . '/skin-manifest.php';
+        $chapRowDefault = snapsmack_archive_row_height_default(load_skin_manifest($skinSlug));
         $presentation['chaplin']['justified_row_height'] = array_key_exists('justified_row_height', $settings)
             ? snapsmack_skin_int($settings, 'justified_row_height', $chapRowDefault, 80, 600) : $chapRowDefault;
         $presentation['chaplin']['masonry_gap'] = is_numeric($presentation['options']['masonry_gap'] ?? null)
