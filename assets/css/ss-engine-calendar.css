@@ -160,7 +160,11 @@
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    /* "safe": centred while the months fit, top-aligned once they overflow.
+       Plain "center" pushed the first month above the scroll box's top where
+       it could never be scrolled to: 6 months hid 163-403px of it at every
+       window size, and the recent-posts list made it routine (PM 16682). */
+    justify-content: safe center;
 }
 
 .smack-cal-loading-msg {
