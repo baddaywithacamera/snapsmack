@@ -1077,7 +1077,9 @@ body.archive-page #scroll-stage {
   position: relative;
   overflow: hidden;
   border: 3px solid #666666;
-  box-shadow: 0 0 0 8px #000000, 0 0 0 9px #555555;
+  /* Ring 6px out, as Sean's 0.7.188D capture shows it: a 5px band in the
+     canvas colour, then a 1px #666 line (CHAPLIN 0.2.38). */
+  box-shadow: 0 0 0 5px #0d0d0d, 0 0 0 6px #666666;
   display: block;
 }
 
@@ -1147,20 +1149,32 @@ body.archive-page #scroll-stage {
 .chap-archive-grid[class*="archive-thumbs-"] {
   grid-template-columns: repeat(var(--grid-cols, 4), minmax(0, var(--thumb-width, 250px)));
   justify-content: center;
+  align-items: center;
 }
 
-/* 0.7.188D spacing (CHAPLIN 0.2.37). The shared page-archive.css rule
-   .cropped-grid / .square-grid { padding: 0 } loads after this file and was
-   winning; 0.7.188D padded the grid by CHAPLIN's own archive gap, restated here
-   at a specificity the shared rule cannot beat. The gap between tiles is
-   CHAPLIN's own 0.7.188D 20px ALWAYS: Sean ruled on 11 Dec that spacing and
-   width belong to the theme (PM 16479), so the shared GUTTER setting
-   (--grid-gap) does not reach CHAPLIN's archive.
-   Portraits keep their full frame in the column and rows start at the top, as
-   in 0.7.188D (the 24-25 Nov vertical centring and 70% portrait width are gone). */
+/* The cropped grid was derived from 50 SHADES. Restore its narrower,
+   centred portrait tile while keeping the configured columns and frame. */
+.chap-archive-grid.cropped-grid {
+  justify-items: center;
+}
+.chap-archive-grid.cropped-grid > .chap-archive-item {
+  width: 100%;
+}
+.chap-archive-grid.cropped-grid > .chap-archive-item:has(.chap-thumb-portrait) {
+  width: 70%;
+}
+
+/* CHAPLIN 0.2.38: the spacing of Sean's own 0.7.188D capture
+   (projects/snapsmack-ca/img/chaplin-archive.png, 3 June), measured: 24px
+   between tiles both ways, the grid centred. The value is 0.7.188D's own
+   .rg-archive-grid gap. 0.2.37 used 20px and full-width, top-aligned tiles,
+   which was an unchecked reading of the stylesheet and not the capture
+   (OPAUDIT 052). The shared page-archive.css { padding: 0 } loads after this
+   file, so the padding is restated here at a specificity it cannot beat.
+   The shared GUTTER setting (--grid-gap) does not reach CHAPLIN (PM 16479). */
 .chap-archive-grid.cropped-grid,
 .chap-archive-grid.square-grid {
-  gap: var(--chap-archive-gap);
+  gap: 24px;
   padding: var(--chap-archive-gap);
 }
 
