@@ -248,6 +248,7 @@ echo json_encode($_schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
                     ['Lay it down and SMACK it around.', 'SMACK'],
                     ["Post it like it's 2004.", '2004'],
                     ['Proudly Canadian. Proud to have you join us.', 'Canadian'],
+                    ['Everyone is entitled to your opinion.', 'your'],
                 ];
                 // Each entry is the tagline, then the word shown in the brand red
                 // in that line only (Sean, 12 Dec, PM 16528). Every whole-word
