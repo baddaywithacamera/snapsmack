@@ -80,7 +80,7 @@ echo "\nTHE MESSAGE CARRIES WHAT SOMEBODY STUCK ACTUALLY NEEDS\n";
 // Fourth time today a comment of mine broke a check meant for code.
 eval(substr($src, (int)$fnAt, (int)strpos($src, 'function rf_browser_tests(') - (int)$fnAt));
 cx(function_exists('rf_browser_dependency_problem'), 'the checker loaded and is callable');
-$message = rf_browser_dependency_problem();
+$message = rf_browser_dependency_problem(sys_get_temp_dir() . '/snapsmack-no-checkout-' . bin2hex(random_bytes(8)));
 
 // This test file lives in tests/, so __DIR__ inside the eval'd copy is tests/,
 // not tools/ -- the path in the message will differ from the real one. That is

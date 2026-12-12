@@ -43,7 +43,7 @@ rg($src !== '', 'tools/release-flow.php was read');
 // Bounded on the function, not on a byte count: a fixed window measures
 // whatever has grown above it, which has caught me repeatedly.
 $body = (static function (string $s): string {
-    $at = strpos($s, 'function rf_tests(): void {');
+    $at = strpos($s, 'function rf_tests(');
     if ($at === false) return '';
     $end = strpos($s, "\n}", $at);
     return $end === false ? '' : substr($s, $at, $end - $at);
@@ -51,7 +51,7 @@ $body = (static function (string $s): string {
 rg($body !== '', 'rf_tests() was found');
 
 echo "\nTHE GATE'S GLOB IS THE WHOLE DIRECTORY\n";
-rg(str_contains($body, "/../tests/*.php"),
+rg(str_contains($body, "/tests/*.php"),
    "rf_tests() globs tests/*.php");
 // COMMENTS STRIPPED FIRST. The function's own comment explains the fault by
 // naming the old pattern, and a regex over the raw text matched that prose and
@@ -59,7 +59,7 @@ rg(str_contains($body, "/../tests/*.php"),
 // has broken a check that reads source: a test that cannot tell code from
 // prose is measuring the prose.
 $code = (string)preg_replace(['!/\*.*?\*/!s', '!//[^\n]*!'], '', $body);
-rg(str_contains($code, "/../tests/*.php"),
+rg(str_contains($code, "/tests/*.php"),
    'the CODE, with comments stripped, still globs the whole directory');
 rg(!preg_match('/tests\/\*[A-Za-z_-]+\.php/', $code),
    'and no narrower filename pattern is left in the code');
@@ -113,7 +113,7 @@ foreach ($includes as $inc) {
 }
 
 echo "\nTHE NODE TESTS ARE STILL RUN, SEPARATELY -- WIDENING PHP MUST NOT DROP THEM\n";
-rg(str_contains($src, 'rf_browser_tests();'), 'rf_tests() still calls the browser tests');
+rg(str_contains($src, 'rf_browser_tests($checkout);'), 'rf_tests() still calls the browser tests');
 rg(str_contains($src, 'browser-release-runner-regression.cjs'),
    'and the node runner is still named');
 
