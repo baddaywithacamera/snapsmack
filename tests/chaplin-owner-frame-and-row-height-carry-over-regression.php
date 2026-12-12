@@ -80,7 +80,11 @@ cof(str_contains($component, "\$chapPresent['justified_row_height']") && str_con
 // executed, not matched) and check it shows what the wall draws.
 $admin = (string)@file_get_contents($root . '/smack-appearance-archive.php');
 cof((bool)preg_match('/^\$current_row_h\s*=\s*(.+);\s*$/m', $admin, $line), 'Archive Appearance sets $current_row_h on one line');
+// The page loads the active skin's manifest into $manifest before this line
+// (snapsmack_load_manifest), so the lifted line runs with the real one.
 $adminShows = static function (array $settings, string $active_skin) use ($line): int {
+    if (!function_exists('load_skin_manifest')) require_once dirname(__DIR__) . '/core/skin-manifest.php';
+    $manifest = load_skin_manifest($active_skin);
     return eval('return ' . ($line[1] ?? '0') . ';');
 };
 cof($adminShows([], 'chaplin') === $fresh['row'],

@@ -633,10 +633,12 @@ function snapsmack_public_runtime(PDO $pdo, array $input, array $settings): arra
             $settings,
             is_array($input['skin_manifest'] ?? null) ? $input['skin_manifest'] : [],
             ['layout' => (string)($input['archive_layout_choice'] ?? '')],
-            [
+            // A cookie the visitor does not have is not passed at all: index.php
+            // supplies '' for an absent one, and '' is not a preference.
+            array_filter([
                 'smack_archive_layout'   => (string)($input['archive_layout_cookie'] ?? ''),
                 'smack_archive_calendar' => (string)($input['archive_calendar_cookie'] ?? ''),
-            ]
+            ], static fn(string $v): bool => $v !== '')
         );
         $response['archive_layouts'] = snapsmack_archive_layout_links(
             $_archiveControls['layouts'],

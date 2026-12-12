@@ -8,6 +8,7 @@
   "status": "stable",
   "features": {
     "canvas_width_option": "chap_photo_max_width",
+    "archive_row_height_default": 280,
         "supports_wall": false,
     "archive_layouts": [
       "square",

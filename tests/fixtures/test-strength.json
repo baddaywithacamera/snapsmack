@@ -464,6 +464,14 @@
         "predicates": 10,
         "thresholds": []
     },
+    "calendar-starts-open-for-a-cookie-free-visitor-regression.php": {
+        "assertions": 8,
+        "predicates": 1,
+        "thresholds": [
+            3,
+            11
+        ]
+    },
     "calendar-starts-open-on-strict-skins-regression.php": {
         "assertions": 6,
         "predicates": 5,
@@ -1731,8 +1739,8 @@
         ]
     },
     "install-records-its-update-track.php": {
-        "assertions": 27,
-        "predicates": 10,
+        "assertions": 41,
+        "predicates": 14,
         "thresholds": []
     },
     "installer-configured-refusal-regression.php": {
