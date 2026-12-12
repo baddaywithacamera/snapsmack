@@ -102,7 +102,16 @@ him the month.
   two published skin versions.
 - **Every archive page is endless scroll.** Pagination is never correct
   anywhere in this product. An archive stuck on page one is a defect.
-- **No static `style="..."` attributes.** Generated CSS is fine.
+- **Style lives in CSS files, never in executable code.** This has been the
+  rule from day one. No `style="..."` attributes, no `<style>` blocks in PHP
+  or templates, and no style values built in PHP, JavaScript or Python strings
+  (that includes `element.style` assignments and Qt `setStyleSheet` strings;
+  load a `.qss` file instead). Moving a style into some other wrong place does
+  not count as removing it. The only exception is a value that truly has to
+  be computed per item, such as one image's dimensions: the commit carries an
+  `Inline-style: <reason>` trailer, and Muse checks the reason. The commit-msg
+  hook and `tests/added-inline-style-gate-regression.php` refuse any commit
+  or merge that adds style to code without one.
 - **A strict skin holds presentation and no executable code.** The security
   ratchet refuses a function call, `BASE_URL` or a cast inside a layout. It is
   right. Put the logic in `core/` and let the skin print the result.
