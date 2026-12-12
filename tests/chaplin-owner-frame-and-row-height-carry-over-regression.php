@@ -8,11 +8,11 @@ declare(strict_types=1);
 /**
  * CHAPLIN 0.2.40: the owner's saved choices reach the archive.
  *
- * Sean, 12 Dec, after 0.2.39 went live: "borders are set to 1px white."
- * 0.2.39 gave CHAPLIN its own border width and colour, and his site-wide
- * THUMBNAIL FRAME (1px white) stopped reaching the page: the new options
- * showed the skin default. The options now declare that they take over that
- * setting ("inherit"), and an unsaved option carries the owner's old choice.
+ * Sean, 12 Dec: "THERE IS AN ENTIRE LIST OF CHOICES IN THERE THAT DO NOT
+ * WORK WHEN SELECTED." Archive Appearance's FRAME STYLE has drawn nothing on
+ * CHAPLIN's thumbnails since 0.2.34, and 0.2.39 overrode it in masonry. Core
+ * now draws the saved preset on CHAPLIN's own tiles at render time, from the
+ * same preset table the admin uses (PM 16609: restore, don't hide).
  *
  * Also found on the live site the same morning: JUSTIFIED ROW HEIGHT was dead
  * on CHAPLIN since SS-1569 -- he saved 220 and the wall drew 280 -- because
@@ -34,36 +34,34 @@ function cof(bool $ok, string $what): void {
     echo ($ok ? '  ok    ' : '  FAIL  ') . $what . "\n";
     $ok ? $pass++ : $fail++;
 }
-/** Run one site's settings through the real chain; return the CSS and the packer inputs. */
+/** Run one site's settings through the real chain; return the frame block and the packer inputs. */
 function cof_render(array $settings): array {
     snapsmack_apply_skin_settings($settings, 'chaplin');
     $p = snapsmack_skin_presentation($settings, 'chaplin');
-    $css = snapsmack_declared_skin_style('chaplin', $p['options']);
-    preg_match('/--masonry-border-width:\s*([^;}]+)/', $css, $w);
-    preg_match('/--masonry-border-color:\s*([^;}]+)/', $css, $c);
-    return ['width' => trim($w[1] ?? ''), 'color' => strtolower(trim($c[1] ?? '')),
-            'row' => $p['chaplin']['justified_row_height'] ?? null, 'gap' => $p['chaplin']['masonry_gap'] ?? null];
+    $frame = preg_match('/id="snapsmack-chaplin-archive-frame">([^<]*)/', (string)($p['style'] ?? ''), $m) ? $m[1] : '';
+    return ['frame' => $frame, 'row' => $p['chaplin']['justified_row_height'] ?? null, 'gap' => $p['chaplin']['masonry_gap'] ?? null];
 }
 
-echo "SEAN'S SAVED FRAME CARRIES OVER\n";
+echo "EVERY FRAME STYLE OPTION REACHES CHAPLIN'S THUMBNAILS AND MASONRY\n";
+$presets = snapsmack_archive_thumb_frame_shadows();
+cof(count($presets) === 13, count($presets) . ' presets in the one table Archive Appearance also uses');
+$missing = [];
+foreach ($presets as $key => $shadow) {
+    if ($key === 'none') continue;
+    $r = cof_render(['archive_thumb_frame' => $key]);
+    $ok = str_contains($r['frame'], '#browse-grid .chap-archive-item .chap-thumb::after{')
+        && str_contains($r['frame'], 'box-shadow:' . $shadow . ';')
+        && str_contains($r['frame'], '#justified-grid .justified-row .justified-item::after{box-shadow:' . $shadow . ' !important;}')
+        && str_contains($r['frame'], '.chap-thumb{border-width:0;box-shadow:none;}');
+    if (!$ok) $missing[] = $key;
+}
+cof($missing === [], 'all 12 frames draw on T thumbnails and M images, replacing CHAPLIN\'s own frame' . ($missing ? ' (missing: ' . implode(', ', $missing) . ')' : ''));
 $sean = cof_render(['archive_thumb_frame' => 'out_1px_white', 'justified_row_height' => '220']);
-cof($sean['width'] === '1px' && $sean['color'] === '#ffffff', "1px white saved -> border {$sean['width']} {$sean['color']}");
-$inner = cof_render(['archive_thumb_frame' => 'in_1px_white']);
-cof($inner['width'] === '1px' && $inner['color'] === '#ffffff', 'the inside preset of the same frame carries over the same');
-$double = cof_render(['archive_thumb_frame' => 'dbl_white']);
-cof($double['width'] === '3px' && $double['color'] === '#d4d4d4', 'a double white frame carries its 3px #d4d4d4');
-
-echo "\nA SITE THAT NEVER SAVED A FRAME KEEPS THE DEFAULT\n";
+cof(str_contains($sean['frame'], 'inset 0 0 0 1px #ffffff'), "Sean's saved \"1px Outside - White\" draws 1px white, with no re-save");
 $fresh = cof_render([]);
-cof($fresh['width'] === '3px' && $fresh['color'] === '#666666', 'no saved frame -> 3px #666666 (the 0.2.38 frame)');
-$none = cof_render(['archive_thumb_frame' => 'none']);
-cof($none['width'] === '3px' && $none['color'] === '#666666', '"No Border" saved -> the default, not a borderless page');
-$junk = cof_render(['archive_thumb_frame' => '<script>']);
-cof($junk['width'] === '3px' && $junk['color'] === '#666666', 'an unknown saved value is ignored');
-
-echo "\nTHE OWNER'S NEW CHOICE WINS ONCE SAVED\n";
-$saved = cof_render(['archive_thumb_frame' => 'out_1px_white', 'chaplin__masonry_border_width' => '5', 'chaplin__masonry_border_color' => '#333333']);
-cof($saved['width'] === '5px' && $saved['color'] === '#333333', 'saved CHAPLIN border settings beat the old frame');
+cof($fresh['frame'] === '', 'never saved: no frame block, CHAPLIN\'s own frame stays');
+cof(cof_render(['archive_thumb_frame' => 'none'])['frame'] === '', '"No Border": CHAPLIN\'s own frame stays');
+cof(cof_render(['archive_thumb_frame' => '<script>'])['frame'] === '', 'an unknown saved value draws nothing');
 
 echo "\nJUSTIFIED ROW HEIGHT AND THE MASONRY GAP REACH THE PACKER\n";
 cof($sean['row'] === 220, 'Sean\'s saved row height reaches CHAPLIN (' . var_export($sean['row'], true) . ')');

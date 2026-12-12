@@ -89,7 +89,8 @@ if (!defined('SNAPSMACK_SKIN_RENDER')) define('SNAPSMACK_SKIN_RENDER', true);
 require_once $root . '/core/skin-manifest.php';
 $loaded = snapsmack_load_manifest($root . '/skins/chaplin/manifest.json');
 cac('the loaded manifest hides THUMBNAIL SIZE on CHAPLIN', manifest_hides($loaded, 'thumb_size'));
-cac('the loaded manifest hides THUMBNAIL FRAME on CHAPLIN', manifest_hides($loaded, 'archive_thumb_frame'));
+// THUMBNAIL FRAME is RESTORED on CHAPLIN (PM 16609), so it must stay visible.
+cac('the loaded manifest does NOT hide THUMBNAIL FRAME on CHAPLIN', !manifest_hides($loaded, 'archive_thumb_frame'));
 $admin = (string) @file_get_contents($root . '/smack-appearance-archive.php');
 cac('Archive Appearance asks manifest_hides() for both', str_contains($admin, "manifest_hides(\$manifest, \$hide)") && str_contains($admin, "['thumb_size', 'archive_thumb_frame']"));
 cac('the loaded spacing sliders keep "readout": "none"',
