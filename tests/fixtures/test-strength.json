@@ -13,8 +13,8 @@
         ]
     },
     "added-inline-style-gate-regression.php": {
-        "assertions": 58,
-        "predicates": 2,
+        "assertions": 66,
+        "predicates": 3,
         "thresholds": [
             20
         ]

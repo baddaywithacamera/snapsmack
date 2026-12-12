@@ -53,6 +53,10 @@ $check($count($diff('assets/js/a.js', [], ['el.setAttribute("' . $st . '", v);']
     "setAttribute('style') in JS was not refused");
 $check($count($diff('assets/js/a.js', [], ['html += \'<div class="r" ' . $attr('w') . '>\';'])) === 1,
     'a style attribute inside a JS markup string was not refused');
+$check($count($diff('smack-x.php', [], ['<p ' . $st . '=color:red>x</p>'])) === 1,
+    'an UNQUOTED style attribute was not refused');
+$check($count($diff('assets/js/a.js', [], ['html += `<div class="r" ' . $st . '=\\`w\\`>`;'])) === 1,
+    'a backtick-quoted style attribute inside a JS template was not refused');
 $check($count($diff('tools/t/ui.py', [], ["lbl.setStyleSheet('color: #fff;')"])) === 1,
     'a Qt setStyleSheet with a style string was not refused');
 $check($count($diff('tools/t/ui.py', [], ['card.setStyleSheet('])) === 1,
@@ -107,6 +111,10 @@ $check(count($left) === 1 && $left[0]['key'] === $found[1]['key'],
 $hook = (string)@file_get_contents($root . '/.githooks/commit-msg');
 $check(str_contains($hook, 'check-added-styles.php') && str_contains($hook, '--staged'),
     '.githooks/commit-msg does not run tools/check-added-styles.php --staged');
+$check(str_contains($hook, 'styles.returncode != 0'),
+    '.githooks/commit-msg lets a commit through when the style checker itself fails');
+$check(cas_commit_problems(str_repeat('0', 40)) !== [],
+    'a commit the checker cannot read was passed as clean');
 
 // --- the repository's own history since the gate began -----------------------
 // 2026-12-12 02:50 UTC, when this gate was written. Older commits are older
@@ -126,6 +134,6 @@ if ($failures) {
     fwrite(STDERR, "FAIL added-inline-style gate:\n  - " . implode("\n  - ", $failures) . "\n");
     exit(1);
 }
-echo "Added-inline-style gate holds: 9 kinds refused, 11 lawful changes pass, trailer and merge rules hold, hook wired, history clean.\n";
+echo "Added-inline-style gate holds: 11 kinds refused, 11 lawful changes pass, trailer and merge rules hold, hook wired, history clean.\n";
 
 // ===== SNAPSMACK EOF =====
