@@ -170,7 +170,21 @@
         return Math.max(5, Math.min(20, n));
     }
 
+    // A post link the list may draw: an absolute http(s) URL or a site path.
+    // "//host" is a path in form only -- the browser reads it as another
+    // site -- so it is refused (Muse 16654, SS-1916).
+    function isPostLink(url) {
+        return typeof url === 'string' && /^(https?:\/\/|\/(?!\/))/.test(url);
+    }
+
+    // Returns null when no post survives, so no bare "Recent" heading is
+    // drawn. Invalid links are dropped BEFORE the owner's count is applied,
+    // so they cannot take a slot from a real post (SS-1916).
     function buildRecentBlock(posts) {
+        var usable = (posts || []).filter(function (post) {
+            return post && isPostLink(post.url);
+        }).slice(0, recentCount());
+        if (!usable.length) return null;
         var wrap = document.createElement('div');
         wrap.className = 'smack-cal-month smack-cal-recent';
         var heading = document.createElement('div');
@@ -179,8 +193,7 @@
         wrap.appendChild(heading);
         var list = document.createElement('ul');
         list.className = 'smack-cal-recent-list';
-        posts.slice(0, recentCount()).forEach(function (post) {
-            if (!post || typeof post.url !== 'string' || !/^(https?:\/\/|\/)/.test(post.url)) return;
+        usable.forEach(function (post) {
             var item = document.createElement('li');
             var link = document.createElement('a');
             link.href = post.url;
@@ -244,7 +257,8 @@
             calBody.appendChild(buildMonthBlock(monthData, data.base_url));
         });
         if (data.recent_posts && data.recent_posts.length) {
-            calBody.appendChild(buildRecentBlock(data.recent_posts));
+            var recent = buildRecentBlock(data.recent_posts);
+            if (recent) calBody.appendChild(recent);
         }
 
         updateRangeHighlights();
