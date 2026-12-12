@@ -1,3 +1,3 @@
 {
-  "engine_scripts": ["rational-geo", "tilez", "impact-printer"]
+  "engine_scripts": ["rational-geo", "impact-printer"]
 }
