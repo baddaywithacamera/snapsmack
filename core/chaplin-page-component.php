@@ -168,9 +168,16 @@ $chapOrnModel = ['pieces' => $chapPieces];
           ? $view['site']['skin_presentation']['chaplin'] : [];
       $chapRowH     = (int)($chapPresent['justified_row_height'] ?? 280);
       if ($chapRowH <= 0) { $chapRowH = 280; }
-      $chapGap      = 4;
+      // CHAPLIN 0.2.39: the owner's "Masonry Space Between Tiles" (manifest
+      // masonry_gap, default 4 = 188D's gap, never below 2 so per-image frames
+      // cannot touch), and the width the wall is actually drawn in: the
+      // archive box (1400) minus its 20px sides, 1360 -- the same box as the
+      // thumbnail grid. The packer used 1400 while the wall drew at 1600
+      // (Muse 16560 item 4).
+      $chapGap      = max(2, (int)($chapPresent['masonry_gap'] ?? 4));
       $chapRefW     = (int)($chapPresent['archive_max_width'] ?? 1400);
       if ($chapRefW <= 0) { $chapRefW = 1400; }
+      $chapRefW     = max(1, $chapRefW - 2 * 20);
 
       // 188D's row packer, unchanged in arithmetic.
       $chapRows = [];

@@ -77,36 +77,44 @@ cac(
     $cols_missing === []
 );
 
-// ── THUMBNAIL SIZE reaches the grid, per thumb style ────────────────────────
-// The widths must match what core resolves, or the admin preview and the page
-// disagree. Parsed out of snapsmack_archive_grid_metrics so a change there
-// fails here instead of drifting silently.
-$expected = [];
-if (preg_match("/'square'\s*=>\s*\[([^\]]*)\]/", $metrics, $m)) {
-    preg_match_all("/'(xs|s|m|l|xl)'\s*=>\s*(\d+)/", $m[1], $mm, PREG_SET_ORDER);
-    foreach ($mm as $row) $expected['square'][$row[1]] = (int) $row[2];
-}
-if (preg_match("/'cropped'\s*=>\s*\[([^\]]*)\]/", $metrics, $m)) {
-    preg_match_all("/'(xs|s|m|l|xl)'\s*=>\s*(\d+)/", $m[1], $mm, PREG_SET_ORDER);
-    foreach ($mm as $row) $expected['cropped'][$row[1]] = (int) $row[2];
-}
-
-cac('core thumbnail-size map parsed for both styles',
-    count($expected['square'] ?? []) === 5 && count($expected['cropped'] ?? []) === 5);
-
-$drift = [];
-foreach ($expected as $style => $steps) {
-    foreach ($steps as $step => $px) {
-        $pattern = '/\.chap-archive-grid\.' . $style . '-grid\.archive-thumbs-' . $step
-                 . '\s*\{[^}]*--thumb-width:\s*' . $px . 'px\s*;/';
-        if (!preg_match($pattern, $css)) {
-            $drift[] = "{$style}/{$step} should be {$px}px";
-        }
-    }
-}
+// ── CHAPLIN 0.2.39: the grid fills its box; size is hidden, not dead ────────
+// Sean (PM 16564): the tiles span the box the T/M/C controls dock to, COLUMNS
+// decides the count, and THUMBNAIL SIZE -- which can no longer change anything
+// -- is hidden rather than left as a dead control.
+$manifestJson = json_decode((string) @file_get_contents($root . '/skins/chaplin/manifest.json'), true);
+$hides = is_array($manifestJson['archive_hides'] ?? null) ? $manifestJson['archive_hides'] : [];
+cac('the manifest hides THUMBNAIL SIZE on CHAPLIN', in_array('thumb_size', $hides, true));
+cac('the manifest hides THUMBNAIL FRAME on CHAPLIN', in_array('archive_thumb_frame', $hides, true));
+$admin = (string) @file_get_contents($root . '/smack-appearance-archive.php');
+cac('Archive Appearance reads the manifest hide list', strpos($admin, "\$manifest['archive_hides']") !== false);
 cac(
-    'skin thumbnail widths match core\'s map' . ($drift ? ' (' . implode('; ', $drift) . ')' : ''),
-    $drift === []
+    'the thumbnail grid fills the row from --grid-cols',
+    (bool) preg_match('/\.chap-archive-grid\[class\*="archive-thumbs-"\]\s*\{[^}]*grid-template-columns:\s*repeat\(\s*var\(--grid-cols,\s*4\),\s*minmax\(0,\s*1fr\)\)/s', $css)
+);
+cac('no CHAPLIN rule still reads the hidden size (--thumb-width)', strpos($css, 'var(--thumb-width') === false);
+
+// ── NEVER TOUCHING (Sean, PM 16573: "No overlapping.") ───────────────────────
+// The ring is drawn outside each tile; the border sits inside it, so the ring
+// distance does not grow with the border width. Two rings meet at twice the
+// ring distance; the smallest gap the owner can pick must be larger.
+$ring = preg_match('/\.chap-thumb\s*\{[^}]*box-shadow:[^;]*0 0 0 (\d+)px var\(--masonry-border-color/s', $css, $rm) ? (int) $rm[1] : 0;
+$opts = is_array($manifestJson['options'] ?? null) ? $manifestJson['options'] : [];
+$gapMin = (int) ($opts['archive_gap']['min'] ?? 0);
+cac('the frame ring distance was found (' . $ring . 'px)', $ring > 0);
+cac("the thumbnail gap minimum ({$gapMin}) keeps two rings apart (> 2 x {$ring})", $ring > 0 && $gapMin > 2 * $ring);
+cac(
+    'the stylesheet repeats that minimum for a stored value below it',
+    (bool) preg_match('/gap:\s*max\(' . $gapMin . 'px,\s*var\(--ss-gap,\s*24px\)\)/', $css)
+);
+$mGapMin = (int) ($opts['masonry_gap']['min'] ?? 0);
+cac("the masonry gap minimum ({$mGapMin}) is above 0: its frames are inside each image", $mGapMin >= 1);
+cac(
+    'the masonry rows repeat that minimum',
+    (bool) preg_match('/gap:\s*max\(' . $mGapMin . 'px,\s*var\(--ss-gap/', $css)
+);
+cac(
+    'masonry draws its frame per image (the item is the overlay\'s positioned parent)',
+    (bool) preg_match('/#justified-grid \.justified-row \.justified-item\s*\{[^}]*position:\s*relative/s', $css)
 );
 
 // ── Responsive rules cap dense grids without enlarging sparse ones ──────────
@@ -140,16 +148,8 @@ cac(
 );
 
 // ── The grid still consumes the variables ───────────────────────────────────
-cac(
-    'the live grid rule lays out from --grid-cols and --thumb-width',
-    // SS-1569: ONE RULE BECAME TWO, and the assertion follows the real one.
-    // The base .chap-archive-grid keeps 188D's repeat(var(--grid-cols,4), 1fr).
-    // The owner's THUMBNAIL SIZE now applies through a BOUNDED track rule,
-    // .chap-archive-grid[class*="archive-thumbs-"], which is where
-    // --thumb-width lives. Asserting it on the base rule would pass only by
-    // accident and would not notice the bounded rule disappearing.
-    (bool) preg_match('/\.chap-archive-grid\[class\*="archive-thumbs-"\]\s*\{[^}]*grid-template-columns:\s*repeat\(\s*var\(--grid-cols[^}]*var\(--thumb-width/s', $css)
-);
+// (0.2.39: the bounded --thumb-width track is gone; the row-filling rule is
+// asserted above.)
 
 // ── No private copy of a control core already owns ──────────────────────────
 // NEW HORIZON's dead archive_layout dropdown is what this prevents.
