@@ -27,7 +27,8 @@ $check = static function (bool $ok, string $what) use (&$failures): void {
 
 // --- 1. the rule -------------------------------------------------------------
 $check(snapsmack_password_reset_refusal('', '') === null, 'blank and blank was refused (blank means retain current)');
-$check(snapsmack_password_reset_refusal('', 'leftover') === null, 'a blank new password with text in the confirmation was refused');
+$check(snapsmack_password_reset_refusal('', 'leftover') === 'You typed a confirmation but no new password. Nothing was saved.',
+    'a confirmation typed with no new password was allowed, or with the wrong message (PM 16420)');
 $check(snapsmack_password_reset_refusal('correct horse', 'correct horse') === null, 'two matching passwords were refused');
 $check(snapsmack_password_reset_refusal('correct horse', 'correct hrose') !== null, 'a typo in the confirmation was allowed');
 $check(snapsmack_password_reset_refusal('correct horse', '') !== null, 'a new password with an empty confirmation was allowed');
@@ -86,6 +87,10 @@ if ($start !== false && $end !== false) {
     $check(count($writes) === 1 && !str_contains($writes[0][0], 'password_hash'), 'a blank reset did not save the other fields, or touched the password');
     $check($err === null, 'a blank reset reported an error');
 
+    [$writes, $err] = $runSave($block, $base + ['password' => '', 'password_confirm' => 'meant to change it']);
+    $check($writes === [], 'a confirmation with no new password still WROTE to snap_users');
+    $check(is_string($err) && str_contains($err, 'no new password'), 'a confirmation with no new password showed no error');
+
     [$writes] = $runSave($block, $base + ['password' => '']);
     $check(count($writes) === 1, 'a form posted without the confirmation field (an older page in a tab) failed to save the other fields');
 }
@@ -101,6 +106,6 @@ if ($failures) {
     fwrite(STDERR, "FAIL edit-user password confirmation:\n  - " . implode("\n  - ", $failures) . "\n");
     exit(1);
 }
-echo "Edit User password confirmation holds: rule (6 cases), a mismatch writes nothing, a match saves the typed password, blank retains it, both fields toggle.\n";
+echo "Edit User password confirmation holds: rule (6 cases, confirm-only refused), a mismatch writes nothing, a match saves the typed password, blank retains it, both fields toggle.\n";
 
 // ===== SNAPSMACK EOF =====
