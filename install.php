@@ -1832,7 +1832,6 @@ HTACCESS;
             ]);
             $manifest_json = curl_exec($ch);
             $mcode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            curl_close($ch);
             if ($mcode !== 200) $manifest_json = false;
         }
 
@@ -1859,7 +1858,6 @@ HTACCESS;
                     ]);
                     $zip_bytes = curl_exec($ch2);
                     $zcode     = curl_getinfo($ch2, CURLINFO_HTTP_CODE);
-                    curl_close($ch2);
                     if ($zcode !== 200 || strlen((string)$zip_bytes) < 500) $zip_bytes = false;
                 }
 

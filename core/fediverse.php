@@ -1103,7 +1103,6 @@ function sv_fetch_ap(string $url, ?array $settings = null): ?array {
         $cerr  = curl_errno($ch);
         $cmsg  = curl_error($ch);
         $ctype = (string)curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
-        curl_close($ch);
         if ($body === false || $cerr !== 0) {
             return [null, 'transport error curl_errno=' . $cerr . ' (' . ($cmsg !== '' ? $cmsg : 'none') . ') http=' . $code];
         }
@@ -1331,7 +1330,6 @@ function sv_hub_search(PDO $pdo, array $settings, string $kind, string $term, in
     ]);
     $resp = curl_exec($ch);
     $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-    curl_close($ch);
     if ($resp === false || $code < 200 || $code >= 300) return null;
     if (strlen($resp) > 2097152) return null;
     $doc = json_decode($resp, true);
@@ -1360,7 +1358,6 @@ function sv_authed_get(string $url, string $token): ?array {
     ]);
     $body = curl_exec($ch);
     $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-    curl_close($ch);
     if ($body === false || $code < 200 || $code >= 300) return null;
     if (strlen($body) > 1048576) return null;
     $doc = json_decode($body, true);
@@ -1900,7 +1897,6 @@ function sv_deliver(array $settings, string $inbox_url, string $activity_json): 
     $code  = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
     $ctype = (string)curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
     $err   = curl_error($ch);
-    curl_close($ch);
     if ($code >= 200 && $code < 300) {
         // A real AP inbox ACKs a POST with an empty/tiny body (200/202). A full
         // HTML page back means the activity landed on a WEB PAGE — a stale or
@@ -4338,7 +4334,6 @@ function sv_rollcall_submit(array $settings, string $mode): array {
     $body = curl_exec($ch);
     $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
     $err  = curl_error($ch);
-    curl_close($ch);
 
     // Breadcrumb for post-mortem — same FEDIVERSE error_log convention used by
     // sv fetch/sig above. Captures the exact response so a "didn't take" save can
@@ -6204,7 +6199,6 @@ function sv_fetch_json(string $url, int $timeout = 12): ?array {
     ]);
     $body = curl_exec($ch);
     $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-    curl_close($ch);
     if ($body === false || $code < 200 || $code >= 300) return null;
     if (strlen($body) > 2097152) return null;   // 2MB
     $doc = json_decode($body, true);

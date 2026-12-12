@@ -134,7 +134,6 @@ function pbfeed_fetch(array $listing): array {
     $ok = curl_exec($ch);
     $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
     $err = curl_error($ch);
-    curl_close($ch);
     if ($code === 304) return [true, 304, '', $headers, 'not modified'];
     if ($ok === false || $code !== 200 || $body === '') return [false, $code, '', $headers, $err ?: 'HTTP ' . $code];
     return [true, $code, $body, $headers, 'ok'];

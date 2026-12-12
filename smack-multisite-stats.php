@@ -109,7 +109,6 @@ foreach ($spokes as $spoke) {
     ]);
     $raw  = curl_exec($ch);
     $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
 
     if (!$raw || $code !== 200) {
         $fetch_errors[] = $spoke['site_name'];

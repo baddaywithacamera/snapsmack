@@ -83,7 +83,6 @@ function snapsmack_send_mail(string $to, string $subject, string $body, array $o
         $resp = curl_exec($ch);
         $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $err  = curl_error($ch);
-        curl_close($ch);
 
         if ($code >= 200 && $code < 300) {
             return true;

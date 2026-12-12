@@ -54,7 +54,6 @@ function fedup_fetch(string $url): string|false {
         ]);
         $body = curl_exec($ch);
         $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
         return $body !== false && $code === 200 ? $body : false;
     }
     if (ini_get('allow_url_fopen')) {

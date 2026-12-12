@@ -1596,7 +1596,6 @@ if ($resource === 'posts' && $sub_action === 'create' && $method === 'POST') {
     ]);
     $img_binary = curl_exec($fetch_ch);
     $fetch_code = curl_getinfo($fetch_ch, CURLINFO_HTTP_CODE);
-    curl_close($fetch_ch);
 
     if (!$img_binary || $fetch_code !== 200) {
         ms_err('Could not fetch image from hub: HTTP ' . $fetch_code);
@@ -2684,7 +2683,6 @@ if ($resource === 'login-address' && $sub_action === 'rotate' && $method === 'PO
         $resp = curl_exec($ch);
         $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $err  = curl_error($ch);
-        curl_close($ch);
         $data = is_string($resp) ? json_decode($resp, true) : null;
         return ['code' => $code, 'err' => $err, 'data' => is_array($data) ? $data : []];
     };

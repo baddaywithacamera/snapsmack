@@ -51,7 +51,6 @@ function ms_post_call(string $site_url, string $api_key, string $route): ?array 
     ]);
     $raw  = curl_exec($ch);
     $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
 
     if (!$raw || $code !== 200) return null;
     $decoded = json_decode($raw, true);
