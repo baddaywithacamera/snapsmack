@@ -114,6 +114,42 @@
         return line;
     }
 
+    // Words the page lists in data-ss-next-item-red are shown in a span with
+    // class tag-red (snapsmack.ca's tagline, Sean 12 Dec). Built with DOM
+    // methods and textContent only: a line is never parsed as HTML.
+    function redWordsOf(box) {
+        var words;
+        try {
+            words = JSON.parse(box.getAttribute('data-ss-next-item-red') || '[]');
+        } catch (_) {
+            return [];
+        }
+        return Array.isArray(words) ? words.filter(function (w) {
+            return typeof w === 'string' && /^[A-Za-z0-9]+$/.test(w);
+        }) : [];
+    }
+
+    function writeLine(box, line, words) {
+        if (words.length === 0) {
+            box.textContent = line;
+            return;
+        }
+        var pattern = new RegExp('\\b(' + words.join('|') + ')\\b');
+        while (box.firstChild) box.removeChild(box.firstChild);
+        var parts = line.split(pattern);
+        for (var i = 0; i < parts.length; i++) {
+            if (parts[i] === '') continue;
+            if (i % 2 === 1) {
+                var span = document.createElement('span');
+                span.className = 'tag-red';
+                span.textContent = parts[i];
+                box.appendChild(span);
+            } else {
+                box.appendChild(document.createTextNode(parts[i]));
+            }
+        }
+    }
+
     var advanceByName = Object.create(null);
 
     function bindList(name) {
@@ -156,7 +192,7 @@
             })));
             if (lines.length === 0) continue;
             var line = nextOnLoad(lines);
-            if (line !== box.textContent) box.textContent = line;
+            if (line !== box.textContent || box.children.length === 0) writeLine(box, line, redWordsOf(box));
         }
 
         var buttons = document.querySelectorAll('[data-ss-next-item]');

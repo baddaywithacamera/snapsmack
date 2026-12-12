@@ -118,7 +118,7 @@ p:last-child { margin-bottom: 0; }
     text-transform: uppercase; letter-spacing: 0.04em;
     color: var(--dark-grey); margin-top: 4px;
 }
-.logo-text .tagline em { color: var(--red); font-style: normal; }
+.logo-text .tagline .tag-red { color: var(--red); font-style: normal; }
 
 /* --- NAVIGATION --- */
 /* HEADER NAV ONLY. These used to be bare `nav`/`nav a` and leaked into every
