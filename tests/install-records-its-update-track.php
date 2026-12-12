@@ -70,7 +70,7 @@ trk_test(function_exists('updater_track_for_version'),
 
 if (function_exists('updater_track_for_version')) {
     // A dev package subscribes to the dev line.
-    foreach (['0.7.973D', '0.7.184D', 'v0.7.973D', '1.0.0D', '0.7.1040D.1'] as $v) {
+    foreach (['0.7.973D', '0.7.184D', 'v0.7.973D', '1.0.0D', '0.7.1040D.1', 'v0.7.1040D.1'] as $v) {
         trk_test(updater_track_for_version($v) === 'dev', "a dev package ($v) did not choose the dev line");
     }
     // A stable package subscribes to stable.
@@ -92,6 +92,7 @@ if (function_exists('updater_track_for_version')) {
 
 $hotfixTransitions = [
     ['0.7.1040D', '0.7.1040D.1'],
+    ['0.7.1040D', 'v0.7.1040D.1'],
     ['0.7.1040D.1', '0.7.1040D.2'],
     ['0.7.1040D', '0.7.1040D.2'],
     ['0.7.1040D.1', '0.7.1041D'],
@@ -105,12 +106,24 @@ foreach ($hotfixTransitions as [$before, $after]) {
         "updater offered a downgrade from $after to $before");
 }
 foreach (['blog', 'fedistructure'] as $distribution) {
-    $manifest = json_encode(['version' => '0.7.1040D.1', 'distribution' => $distribution]);
     $fedistructure = $distribution === 'fedistructure';
-    trk_test(isset(updater_validate_release_response($manifest, 'stable', $fedistructure)['error']),
-        "the $distribution stable feed accepted a development hotfix");
-    trk_test(!isset(updater_validate_release_response($manifest, 'dev', $fedistructure)['error']),
-        "the $distribution development feed refused a development hotfix");
+    foreach (['0.7.1040D.1', 'v0.7.1040D.1'] as $version) {
+        $manifest = json_encode(['version' => $version, 'distribution' => $distribution]);
+        trk_test(isset(updater_validate_release_response($manifest, 'stable', $fedistructure)['error']),
+            "the $distribution stable feed accepted $version");
+        trk_test(!isset(updater_validate_release_response($manifest, 'dev', $fedistructure)['error']),
+            "the $distribution development feed refused $version");
+    }
+    foreach (['0.7.1040D.0', '0.7.1040D.01', '0.7.1040D.1.2', '0.7.1040d.1'] as $version) {
+        $manifest = json_encode(['version' => $version, 'distribution' => $distribution]);
+        foreach (['stable', 'dev'] as $track) {
+            trk_test(isset(updater_validate_release_response($manifest, $track, $fedistructure)['error']),
+                "the $distribution $track feed accepted malformed version $version");
+        }
+    }
+    $manifest = json_encode(['version' => '0.7.9d', 'distribution' => $distribution]);
+    trk_test(!isset(updater_validate_release_response($manifest, 'stable', $fedistructure)['error']),
+        "the $distribution stable feed refused a legacy lowercase d release");
 }
 
 // ── The installer must actually use it, and seed the row ───────────────────

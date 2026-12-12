@@ -466,8 +466,7 @@ const UPDATER_DEPRECATED_DIRS = [
  * Return true if the feed version belongs to the development track.
  */
 function updater_is_dev_version(string $v): bool {
-    return snap_dev_release_parts(strtoupper($v)) !== null
-        || (bool) preg_match('/\d[Dd]$/', trim($v));
+    return updater_track_for_version($v) === 'dev';
 }
 
 /**
@@ -497,9 +496,8 @@ function updater_is_dev_version(string $v): bool {
  * install already is and a wrong guess there changes nothing.
  */
 function updater_track_for_version(string $version): string {
-    $v = trim($version);
-    if ($v === '') return 'stable';
-    return snap_dev_release_parts($v) !== null || str_ends_with($v, 'D') ? 'dev' : 'stable';
+    $v = preg_replace('/^[vV](?=\d)/', '', trim($version));
+    return snap_dev_release_parts($v) !== null ? 'dev' : 'stable';
 }
 
 function updater_get_track(PDO $pdo): string {
@@ -642,6 +640,10 @@ function updater_validate_release_response(string $json, string $track, bool $is
     if (!is_array($data) || !is_string($data['version'] ?? null) || trim($data['version']) === '') {
         return ['error' => 'Invalid response from update server.'];
     }
+    $is_dev_version = updater_is_dev_version($data['version']);
+    if (!$is_dev_version && !preg_match('/^[vV]?\d+\.\d+\.\d+[a-z]?$/D', trim($data['version']))) {
+        return ['error' => 'Update server returned an invalid release version. Refusing.'];
+    }
     $remote_distribution = (string)($data['distribution'] ?? 'blog');
     $expected_distribution = $is_fedistructure ? 'fedistructure' : 'blog';
     if ($remote_distribution !== $expected_distribution) {
@@ -650,7 +652,7 @@ function updater_validate_release_response(string $json, string $track, bool $is
 
     // Stable-tracked sites must never receive a development version,
     // even if the server accidentally returns one.
-    if ($track === 'stable' && updater_is_dev_version($data['version'])) {
+    if ($track === 'stable' && $is_dev_version) {
         return ['error' => 'Update server returned a dev build on stable track. Refusing.'];
     }
 
