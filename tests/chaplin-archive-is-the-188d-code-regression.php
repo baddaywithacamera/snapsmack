@@ -158,7 +158,12 @@ $check('--last-row-ar-sum is published at all', str_contains($html, '--last-row-
 // size a short final row to match the rows above it.
 if (preg_match('/--last-row-ar-sum: ([0-9.]+)/', $html, $m)) {
     $expected = 0.0;
-    foreach ([1200 / 800, 800 / 1200, 1000 / 1000, 1600 / 900, 900 / 1600] as $ar) {
+    // CHAPLIN 0.2.39 (PM 16571 item 1): the packer packs for the width the wall
+    // is drawn at, the archive box's 1360 (1400 less its 20px sides), not 1400.
+    // At 280px rows the first four photographs already fill 1360
+    // (4.9444 x 280 + 3 gaps of 4 = 1396), so the last FULL row is those four;
+    // at 1400 it took five. The 188D arithmetic itself is unchanged.
+    foreach ([1200 / 800, 800 / 1200, 1000 / 1000, 1600 / 900] as $ar) {
         $expected += $ar;
     }
     $check(sprintf('  and it equals the last full row\'s aspect sum (%.4f)', $expected),
