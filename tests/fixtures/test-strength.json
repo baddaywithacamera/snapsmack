@@ -532,12 +532,13 @@
         ]
     },
     "chaplin-owner-frame-and-row-height-carry-over-regression.php": {
-        "assertions": 14,
-        "predicates": 8,
+        "assertions": 18,
+        "predicates": 9,
         "thresholds": [
             4,
             12,
             13,
+            220,
             220,
             280
         ]
