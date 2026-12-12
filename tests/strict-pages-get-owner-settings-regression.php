@@ -88,23 +88,6 @@ $check('a hostile site mode and calendar side arrive escaped, never as markup',
     !str_contains($hostile, '<script>x') && !str_contains($hostile, '<img') && substr_count($hostile, '<script') === 3
     && ($hcfg['calendar']['side'] ?? null) === '"><img src=x onerror=1>');
 
-echo "\n-- the sticky header (SS-1028) --\n";
-$offSticky = $render(['sticky_header_enabled' => '0', 'sticky_header_opacity' => '50'], ['config' => true]);
-$check('with the sticky header switched off, a strict page gets none of it',
-    !str_contains($offSticky, 'sticky-header') && !str_contains($offSticky, '--sticky-'));
-$onSticky = $render(['sticky_header_enabled' => '1', 'sticky_header_opacity' => '33', 'sticky_header_blur' => '7'], $engine + ['config' => true]);
-$check('switched on, a strict page gets the saved opacity and blur as variables, and the engine\'s stylesheet and script',
-    str_contains($onSticky, '--sticky-opacity: 0.33;') && str_contains($onSticky, '--sticky-blur: 7px;')
-    && str_contains($onSticky, 'assets/css/ss-engine-sticky-header.css"')
-    && str_contains($onSticky, 'assets/js/ss-engine-sticky-header.js?v=0.7.1015D"'));
-$wild = $render(['sticky_header_enabled' => '1', 'sticky_header_opacity' => '999', 'sticky_header_blur' => '-5'], ['config' => true]);
-$check('saved values outside the control\'s range are held to it', str_contains($wild, '--sticky-opacity: 1;') && str_contains($wild, '--sticky-blur: 0px;'));
-$check('a skin page (no config flag) gets no sticky header even when it is switched on',
-    !str_contains($render(['sticky_header_enabled' => '1'], $engine), 'sticky-header'));
-$check('classic pages print it through the same two functions',
-    str_contains((string)file_get_contents($root . '/core/sticky-header.php'), 'snapsmack_sticky_header_vars_style($settings')
-    && str_contains((string)file_get_contents($root . '/core/footer-scripts.php'), 'snapsmack_sticky_header_engine_tags($settings'));
-
 echo "\n-- wiring --\n";
 $index = (string)file_get_contents($root . '/index.php');
 $check('index.php flags both strict views (public and SMACKTALK)', substr_count($index, "'registered_assets' => \$_registered_skin_assets + ['config' => true]") === 2);

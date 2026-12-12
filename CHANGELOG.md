@@ -13,6 +13,7 @@
 
 ## 0.7.1039D - opened
 
+- **The Sticky header switch no longer reaches the newer skins.** Since 0.7.1016D, turning it on pinned whatever header a newer skin draws and made it see-through: on PARADE and INSTANT CAMERA that was the whole profile block (avatar, title, post count and bio), with the photos showing through it. The part of that change (SS-1028) that sent the sticky header to the newer skins is undone, so they show their own header again, as in 0.7.1015D. Classic pages are unchanged. See OPAUDIT 051.
 - A failed update no longer offers a ROLLBACK button that could never work, or claims "SYSTEM ROLLED BACK". It now shows the real way back: re-upload the previous signed release, and restore the named pre-update database copy only if the update had already changed the database. (SS-1162)
 - A comment avatar address is now only shown when it is a normal web address or a picture on the site itself; anything else shows the commenter's initial instead. (SS-1106)
 - Admin and public pages no longer force the browser to re-download some scripts on every page load; they are cached until the next update. (SS-1714)
