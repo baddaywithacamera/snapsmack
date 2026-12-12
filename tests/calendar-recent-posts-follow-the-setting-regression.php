@@ -27,7 +27,8 @@ crp(!str_contains($js, "'&count=5'"), 'the script no longer asks for a fixed 5')
 crp(str_contains($js, "'&count='   + encodeURIComponent(recentCount())"), 'it asks for the owner\'s count');
 crp((bool)preg_match('/function recentCount\(\)\s*\{[^}]*cfg\.postCount[^}]*Math\.max\(5, Math\.min\(20, n\)\)/s', $js), 'the count is the setting, held to the control\'s 5-20');
 crp(str_contains($js, 'calBody.appendChild(buildRecentBlock(data.recent_posts));'), 'the list is drawn under the months');
-crp(str_contains($js, 'link.textContent = String(post.title') && !preg_match('/buildRecentBlock[\s\S]{0,1500}innerHTML/', $js), 'titles go in as text, never as HTML');
+$recentFn = preg_match('/function buildRecentBlock\(posts\) \{([\s\S]*?)\n    function loadData/', $js, $rm) ? $rm[1] : '';
+crp($recentFn !== '' && str_contains($recentFn, 'link.textContent = String(post.title') && !str_contains($recentFn, 'innerHTML'), 'titles go in as text, never as HTML');
 echo $fail === 0 ? "Calendar recent posts follow the setting: PASS\n" : "Calendar recent posts follow the setting: FAIL ({$fail}).\n";
 exit($fail === 0 ? 0 : 1);
 
