@@ -205,6 +205,17 @@ def check_file(rel_path: str) -> list[str]:
     if null_count:
         issues.append(f"  NULL BYTES: {null_count} found")
 
+    # 1b. Not UTF-8 (SS-1181). Every source file here is UTF-8, and the usual
+    #     edit method (read as UTF-8, replace, write back) fails on one that is
+    #     not, so a stray Windows-1252 byte both breaks edits and survives
+    #     sweeps. Name the first bad byte and where it is; print nothing else.
+    try:
+        data.decode('utf-8')
+    except UnicodeDecodeError as exc:
+        line_no = data.count(b'\n', 0, exc.start) + 1
+        issues.append(f"  NOT UTF-8: byte 0x{data[exc.start]:02x} at offset {exc.start} (line {line_no}); "
+                      "replace that byte alone, do not re-encode the file")
+
     # 2. EOF marker (long form required)
     expected_marker = EOF_MARKERS[ext]
     lines = data.rstrip(b'\r\n').split(b'\n')
@@ -239,8 +250,9 @@ def staged_files() -> list[str]:
 
 
 def gate_issues(rel_path: str) -> list[str]:
-    """Only the null-byte and EOF-marker rules: what the commit gate enforces."""
-    return [i for i in check_file(rel_path) if 'NULL BYTES' in i or 'EOF MARKER' in i or i.startswith('  MISSING:')]
+    """The null-byte, EOF-marker and UTF-8 rules: what the commit gate enforces."""
+    return [i for i in check_file(rel_path)
+            if 'NULL BYTES' in i or 'EOF MARKER' in i or 'NOT UTF-8' in i or i.startswith('  MISSING:')]
 
 
 def main():
@@ -260,7 +272,7 @@ def main():
                 for issue in issues:
                     print(issue)
         if failed:
-            print(f"\n{len(failed)} file(s) missing the EOF marker or holding null bytes. "
+            print(f"\n{len(failed)} file(s) missing the EOF marker, holding null bytes or not UTF-8. "
                   "A truncated file is what the marker exists to catch: add the marker as the last line.")
             return 1
         return 0
