@@ -76,6 +76,15 @@ function rs_validate_entries(array $doc, string $root): array
         }
         if (isset($seen[$test])) { $problems[] = "{$label}: listed twice"; }
         $seen[$test] = true;
+        // SS-1917: an entry names the exact failure line(s) it excuses. On
+        // 12 Dec two tests sat EXPECTED under an old reason while failing for
+        // a new one (55 skin slugs in core; a hook test whose repository had
+        // lost a file), because only the exit code was ever looked at.
+        $excuses = $e['excuses'] ?? null;
+        if (!is_array($excuses) || $excuses === []
+            || array_filter($excuses, static fn($x): bool => !is_string($x) || trim($x) === '') !== []) {
+            $problems[] = "{$label}: \"excuses\" must list the failure line(s) it excuses, as text found in the test's output";
+        }
         $cond = (string)($e['condition'] ?? '');
         if ($cond !== '' && !in_array($cond, rs_condition_kinds(), true)) {
             $problems[] = "{$label}: unknown condition \"{$cond}\"";
@@ -145,32 +154,79 @@ function rs_condition_holds(string $kind, string $root): array
  * its condition holds; $today is YYYY-MM-DD. Returns one of PASS, FAIL,
  * EXPECTED, STALE, FAIL_EXPIRED.
  */
-function rs_classify(bool $passed, ?array $entry, bool $holds, string $today): string
+function rs_classify(bool $passed, ?array $entry, bool $holds, string $today, ?string $output = null): string
 {
     if ($entry === null) return $passed ? 'PASS' : 'FAIL';
     $live = $holds && $today <= (string)($entry['review_by'] ?? '0000-00-00');
     if (!$live) return $passed ? 'PASS' : 'FAIL_EXPIRED';
-    return $passed ? 'STALE' : 'EXPECTED';
+    if ($passed) return 'STALE';
+    // A listed failure is EXPECTED only if it fails for the listed reason and
+    // for nothing else (SS-1917). Without the output there is nothing to
+    // compare, so it cannot be excused.
+    if ($output === null) return 'FAIL_UNEXCUSED';
+    [$unexcused, $missing] = rs_excuse_check($output, (array)($entry['excuses'] ?? []));
+    if ($unexcused !== []) return 'FAIL_UNEXCUSED';
+    if ($missing !== []) return 'STALE';
+    return 'EXPECTED';
 }
 
-/** Run one test file with a hard time limit. Returns [exitCode, timedOut]. */
+/**
+ * The lines of a test's output that state a failure: a bullet ("  - ...")
+ * or a FAIL line ("FAIL ...", "  FAIL  ..."). Headers that only announce
+ * failures ("... FAILED:", "FAILED (2):") are not reasons and are skipped.
+ */
+function rs_failure_lines(string $output): array
+{
+    $out = [];
+    foreach (preg_split('/\R/', $output) ?: [] as $line) {
+        if (preg_match('/^\s*-\s+\S/', $line) || preg_match('/^\s*FAIL\s+\S/', $line)) $out[] = trim($line);
+    }
+    return $out;
+}
+
+/**
+ * [unexcused failure lines, excuses that matched nothing]. A failing test
+ * that prints no recognisable failure line has one unexcused line, its
+ * missing explanation, so an unreadable failure is never excused.
+ */
+function rs_excuse_check(string $output, array $excuses): array
+{
+    $lines = rs_failure_lines($output);
+    if ($lines === []) return [['(the test failed without a readable failure line)'], []];
+    $unexcused = array_values(array_filter($lines, static function (string $l) use ($excuses): bool {
+        foreach ($excuses as $x) if (is_string($x) && $x !== '' && str_contains($l, $x)) return false;
+        return true;
+    }));
+    $missing = array_values(array_filter($excuses, static function ($x) use ($lines): bool {
+        foreach ($lines as $l) if (is_string($x) && str_contains($l, $x)) return false;
+        return true;
+    }));
+    return [$unexcused, $missing];
+}
+
+/** Run one test file with a hard time limit. Returns [exitCode, timedOut, output]. */
 function rs_run_test(string $root, string $file, array $env): array
 {
     $null = PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null';
+    // The output is kept (stdout and stderr together, in a temp file so a
+    // chatty test cannot fill a pipe) because an expected failure is now
+    // judged by what the test SAYS failed, not only by its exit code.
+    $log = tempnam(sys_get_temp_dir(), 'ss-suite-');
     $proc = proc_open(
         [PHP_BINARY, $file],
-        [0 => ['file', $null, 'r'], 1 => ['file', $null, 'w'], 2 => ['file', $null, 'w']],
+        [0 => ['file', $null, 'r'], 1 => ['file', $log, 'w'], 2 => ['file', $log, 'a']],
         $pipes, $root, $env
     );
-    if (!is_resource($proc)) return [127, false];
+    $read = static function () use ($log): string { $o = (string)@file_get_contents($log); @unlink($log); return $o; };
+    if (!is_resource($proc)) return [127, false, $read()];
     $deadline = microtime(true) + RS_TIMEOUT_SECONDS;
     while (true) {
         $st = proc_get_status($proc);
-        if (!$st['running']) { proc_close($proc); return [(int)$st['exitcode'], false]; }
+        if (!$st['running']) { proc_close($proc); return [(int)$st['exitcode'], false, $read()]; }
         if (microtime(true) > $deadline) {
             proc_terminate($proc);
             proc_close($proc);
-            return [124, true];
+            return [124, true, $read()];
         }
         usleep(50000);
     }
@@ -205,12 +261,12 @@ function rs_main(array $argv): int
     sort($files);
     $today = date('Y-m-d');
     $conditionCache = [];
-    $tally = ['PASS' => 0, 'FAIL' => 0, 'EXPECTED' => 0, 'STALE' => 0, 'FAIL_EXPIRED' => 0];
+    $tally = ['PASS' => 0, 'FAIL' => 0, 'EXPECTED' => 0, 'STALE' => 0, 'FAIL_EXPIRED' => 0, 'FAIL_UNEXCUSED' => 0];
     $lines = [];
     foreach ($files as $path) {
         $rel = 'tests/' . basename($path);
         if ($filter !== '' && !str_contains($rel, $filter)) continue;
-        [$code, $timedOut] = rs_run_test($root, $path, $env);
+        [$code, $timedOut, $output] = rs_run_test($root, $path, $env);
         $entry = $byTest[$rel] ?? null;
         $holds = false; $why = '';
         if ($entry !== null) {
@@ -218,7 +274,7 @@ function rs_main(array $argv): int
             $conditionCache[$kind] ??= rs_condition_holds($kind, $root);
             [$holds, $why] = $conditionCache[$kind];
         }
-        $class = rs_classify($code === 0, $entry, $holds, $today);
+        $class = rs_classify($code === 0, $entry, $holds, $today, $output);
         $tally[$class]++;
         $note = $timedOut ? ' (timed out after ' . RS_TIMEOUT_SECONDS . 's)' : '';
         switch ($class) {
@@ -227,7 +283,15 @@ function rs_main(array $argv): int
             case 'EXPECTED':
                 $lines[] = "EXPECTED  {$rel} -- {$entry['reason']} [{$entry['ticket']}; {$why}; review by {$entry['review_by']}]"; break;
             case 'STALE':
-                $lines[] = "STALE     {$rel} passes while listed as expected -- delete its entry from tests/expected-failures.json"; break;
+                $lines[] = $code === 0
+                    ? "STALE     {$rel} passes while listed as expected -- delete its entry from tests/expected-failures.json"
+                    : "STALE     {$rel} no longer prints the failure its entry excuses -- update or delete the entry";
+                break;
+            case 'FAIL_UNEXCUSED':
+                [$unexcused] = rs_excuse_check($output, (array)($entry['excuses'] ?? []));
+                $lines[] = "FAIL      {$rel}{$note} -- listed as expected, but ALSO fails for a reason its entry does not excuse:";
+                foreach (array_slice($unexcused, 0, 5) as $u) $lines[] = "            {$u}";
+                break;
             case 'FAIL_EXPIRED':
                 $expiredWhy = $holds ? "review_by {$entry['review_by']} has passed" : $why;
                 $lines[] = "FAIL      {$rel}{$note} -- its expected-failure entry has EXPIRED ({$expiredWhy})"; break;
@@ -236,9 +300,9 @@ function rs_main(array $argv): int
 
     foreach ($lines as $line) echo $line . "\n";
     $ran = array_sum($tally);
-    $red = $tally['FAIL'] + $tally['STALE'] + $tally['FAIL_EXPIRED'];
+    $red = $tally['FAIL'] + $tally['STALE'] + $tally['FAIL_EXPIRED'] + $tally['FAIL_UNEXCUSED'];
     echo "\n{$ran} run: {$tally['PASS']} PASS, {$tally['EXPECTED']} EXPECTED, "
-        . ($tally['FAIL'] + $tally['FAIL_EXPIRED']) . " FAIL, {$tally['STALE']} STALE ENTRY.\n";
+        . ($tally['FAIL'] + $tally['FAIL_EXPIRED'] + $tally['FAIL_UNEXCUSED']) . " FAIL, {$tally['STALE']} STALE ENTRY.\n";
     echo $red === 0 ? "CLEAN: nothing failed that is not listed with a live reason.\n"
                     : "RED: {$red} to look at.\n";
     return $red === 0 ? 0 : 1;
