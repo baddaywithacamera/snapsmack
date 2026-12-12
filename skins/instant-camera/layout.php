@@ -43,7 +43,7 @@
 <div class="ic-scrim" aria-hidden="true"></div><div class="ic-panel" aria-hidden="true"></div>
 <div class="tg-content-wrap landing-feed">
 <?php if (($view['site']['skin_presentation']['options']['ic_profile_header'] ?? '') === '1'): ?>
-<header class="tg-profile">
+<header class="tg-profile" data-sticky-header="false">
 <?php if (!empty($view['site']['avatar_url'])): ?><div class="tg-profile-avatar"><img src="<?php echo snap_escape_url($view['site']['avatar_url']); ?>" alt=""></div><?php else: ?><div class="tg-profile-avatar tg-profile-avatar-initials"><?php echo snap_escape_html($view['site']['site_name']); ?></div><?php endif; ?>
 <div class="tg-profile-info"><div class="tg-profile-nameline"><h1 class="tg-profile-username"><?php echo snap_escape_html($view['site']['site_name']); ?></h1>
 <?php if (($view['site']['skin_presentation']['options']['ic_show_tagline'] ?? '') === '1' && !empty($view['site']['tagline'])): ?><span class="tg-profile-tagline-sep">/</span><p class="tg-profile-tagline"><?php echo snap_escape_html($view['site']['tagline']); ?></p><?php endif; ?>

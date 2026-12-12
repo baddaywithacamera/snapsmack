@@ -1,7 +1,7 @@
 {
     "schema_version": 2,
     "name": "52 PICKUP",
-    "version": "0.3.0",
+    "version": "0.3.1",
     "version_epoch": 1,
     "rebaselined_from": "1.4.18",
     "author": "Sean McCormick",
