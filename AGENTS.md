@@ -51,7 +51,9 @@ Temporary; Sean can revoke at any time.
   digest from the real engine.
 - For an assigned desktop-tool build, Codex builds and installs the verified
   executable at the path SNAP HQ launches after the built-executable parity
-  gate passes, preserving the prior executable as a backup. Codex must not
+  gate passes. No previous-exe backups for desktop tools; builds are
+  recoverable from git by recorded commit SHA (Sean, 26 November 2026,
+  restated 11 December). Codex must not
   sign, publish, deploy, install, or update a live site or shared service under
   this amendment.
 - Every Codex COLD SNAP diff requires Muse review. Codex posts the branch,
@@ -180,7 +182,9 @@ Promoting or publishing a core release, packaging a skin, deploying to any
 site, anything that spends money or sends mail, and any decision about what
 the product should do. Desktop tools are the exception: the assigned agent
 builds and installs them at the path SNAP HQ launches, after the parity gate
-passes, with the prior executable preserved as a backup. Sean never builds a
+passes. No previous-exe backups for desktop tools; builds are recoverable from
+git by recorded commit SHA (Sean, 26 November 2026, restated 11 December).
+Sean never builds a
 desktop tool; the release steps, including the screenshot refresh, are in
 `tools/DESKTOP-RELEASE-CHECKLIST.md`. He is a photographer now and was certified infrastructure staff
 for years; explain findings plainly and never explain operations basics to
