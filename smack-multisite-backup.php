@@ -194,14 +194,14 @@ include 'core/sidebar.php';
     <div class="box">
         <h3>FLEET HEALTH MATRIX</h3>
 
-        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:15px; margin-bottom:25px;">
+        <div class="msbackup-s01">
             <?php foreach (['ok' => 'HEALTHY', 'stale' => 'STALE', 'failed' => 'FAILED', 'unknown' => 'UNKNOWN'] as $key => $label): ?>
                 <div style="padding:20px; border:1px solid <?php echo $fleet_counts[$key] > 0 ? $health_color[$key] : 'var(--border,#333)'; ?>;
                             background:var(--input-bg,#111); text-align:center; border-radius:2px;">
                     <div style="font-size:2rem; font-weight:900; color:<?php echo $fleet_counts[$key] > 0 ? $health_color[$key] : 'var(--text-muted,#666)'; ?>;">
                         <?php echo $fleet_counts[$key]; ?>
                     </div>
-                    <div style="font-size:0.75rem; color:var(--text-muted,#888); letter-spacing:2px; margin-top:5px;">
+                    <div class="msbackup-s02">
                         <?php echo $label; ?>
                     </div>
                 </div>
@@ -209,8 +209,8 @@ include 'core/sidebar.php';
         </div>
 
         <?php if ($fleet_total_bytes > 0): ?>
-            <div style="font-size:0.85rem; color:var(--text-muted,#888); text-align:right;">
-                TOTAL FLEET DISK USAGE: <strong style="color:var(--text,#eee);"><?php echo human_bytes($fleet_total_bytes); ?></strong>
+            <div class="msbackup-s03">
+                TOTAL FLEET DISK USAGE: <strong class="msbackup-s04"><?php echo human_bytes($fleet_total_bytes); ?></strong>
             </div>
         <?php endif; ?>
     </div>
@@ -220,10 +220,10 @@ include 'core/sidebar.php';
         <h3>SPOKE BACKUP STATUS</h3>
 
         <div class="ox-auto">
-            <table style="width:100%; border-collapse:collapse; font-size:0.9rem;">
+            <table class="msbackup-s05">
                 <thead>
                     <tr class="border-b">
-                        <th style="text-align:left;   padding:10px; color:var(--text-muted,#888);">SPOKE</th>
+                        <th class="msbackup-s06">SPOKE</th>
                         <th class="cell-c">HEALTH</th>
                         <th class="cell-c">LAST BACKUP</th>
                         <th class="cell-c">SIZE</th>
@@ -242,18 +242,18 @@ include 'core/sidebar.php';
                         <tr style="border-bottom:1px solid var(--border,#333); <?php echo $is_drilling ? 'background:var(--hover-bg,rgba(255,255,255,0.03));' : ''; ?>">
                             <td class="p-10">
                                 <strong><?php echo htmlspecialchars($spoke['site_name'] ?? 'Unknown'); ?></strong>
-                                <div style="font-size:0.8rem; color:var(--text-muted,#888);">
-                                    <a href="<?php echo htmlspecialchars($spoke['site_url']); ?>" target="_blank" style="color:inherit; text-decoration:none;">
+                                <div class="msbackup-s07">
+                                    <a href="<?php echo htmlspecialchars($spoke['site_url']); ?>" target="_blank" class="msbackup-s08">
                                         <?php echo htmlspecialchars(preg_replace('~^https?://~i', '', $spoke['site_url'])); ?>
                                     </a>
                                 </div>
                                 <?php if ($is_offline): ?>
-                                    <div style="font-size:0.75rem; color:var(--danger, #f44336); margin-top:3px;">OFFLINE</div>
+                                    <div class="msbackup-s09">OFFLINE</div>
                                 <?php endif; ?>
                             </td>
 
                             <td class="p-10 text-center">
-                                <span style="display:inline-flex; align-items:center; gap:6px;">
+                                <span class="msbackup-s10">
                                     <span style="display:inline-block; width:12px; height:12px; border-radius:50%; background:<?php echo $color; ?>;"></span>
                                     <span style="color:<?php echo $color; ?>; font-size:0.8rem; font-weight:700;">
                                         <?php echo $health_label[$health]; ?>
@@ -261,19 +261,19 @@ include 'core/sidebar.php';
                                 </span>
                             </td>
 
-                            <td style="padding:10px; text-align:center; color:var(--text-muted,#888);">
+                            <td class="msbackup-s11">
                                 <?php
                                     if ($spoke['last_backup_at']) {
                                         echo '<span title="' . htmlspecialchars($spoke['last_backup_at']) . '">';
                                         echo htmlspecialchars(rel_time($spoke['last_backup_at']));
                                         echo '</span>';
                                     } else {
-                                        echo '<span style="color:var(--text-muted, #666);">never</span>';
+                                        echo '<span class="msbackup-s12">never</span>';
                                     }
                                 ?>
                             </td>
 
-                            <td style="padding:10px; text-align:center; color:var(--text-muted,#888); font-family:monospace;">
+                            <td class="msbackup-s13">
                                 <?php echo human_bytes((int)($spoke['last_backup_size'] ?? 0)); ?>
                             </td>
 
@@ -286,24 +286,23 @@ include 'core/sidebar.php';
                                     ];
                                     $icon = $dest_icons[strtolower($dest)] ?? '&#x2753;';
                                     echo $dest
-                                        ? '<span title="' . htmlspecialchars($dest) . '">' . $icon . ' <span style="font-size:0.8rem; color:var(--text-muted,#888);">' . htmlspecialchars(strtoupper($dest)) . '</span></span>'
-                                        : '<span style="color:var(--text-muted, #666);">—</span>';
+                                        ? '<span title="' . htmlspecialchars($dest) . '">' . $icon . ' <span class="msbackup-s07">' . htmlspecialchars(strtoupper($dest)) . '</span></span>'
+                                        : '<span class="msbackup-s12">—</span>';
                                 ?>
                             </td>
 
-                            <td style="padding:10px; text-align:center; color:var(--text-muted,#888); font-family:monospace;">
+                            <td class="msbackup-s13">
                                 <?php echo human_bytes((int)($spoke['disk_usage_bytes'] ?? 0)); ?>
                             </td>
 
                             <td class="p-10 text-center">
                                 <?php if ($spoke['status'] === 'active'): ?>
                                     <a href="smack-multisite-backup.php?node=<?php echo $spoke['id']; ?>#drill"
-                                       class="btn-clear <?php echo $is_drilling ? 'active' : ''; ?>"
-                                       style="font-size:0.75rem; padding:4px 10px;">
+                                       class="btn-clear <?php echo $is_drilling ? 'active' : ''; ?> msbackup-s14">
                                         <?php echo $is_drilling ? 'VIEWING' : 'VIEW'; ?>
                                     </a>
                                 <?php else: ?>
-                                    <span style="color:var(--text-muted, #666); font-size:0.8rem;">OFFLINE</span>
+                                    <span class="msbackup-s15">OFFLINE</span>
                                 <?php endif; ?>
                             </td>
                         </tr>
@@ -311,27 +310,27 @@ include 'core/sidebar.php';
                         <?php if ($is_drilling): ?>
                             <!-- INLINE DRILL-DOWN LOG -->
                             <tr>
-                                <td colspan="7" style="padding:0 10px 20px 10px;" id="drill">
-                                    <div style="border:1px solid var(--border,#333); border-top:none; padding:15px; background:var(--input-bg,#111);">
-                                        <h4 style="margin:0 0 12px; font-size:0.85rem; color:var(--text-muted,#888); letter-spacing:2px;">
+                                <td colspan="7" class="msbackup-s16" id="drill">
+                                    <div class="msbackup-s17">
+                                        <h4 class="msbackup-s18">
                                             BACKUP LOG — <?php echo htmlspecialchars(strtoupper($spoke['site_name'])); ?>
                                         </h4>
 
                                         <?php if ($drill_err): ?>
-                                            <p style="color:var(--danger, #f44336); font-size:0.85rem;"><?php echo htmlspecialchars($drill_err); ?></p>
+                                            <p class="msbackup-s19"><?php echo htmlspecialchars($drill_err); ?></p>
 
                                         <?php elseif (empty($drill_log)): ?>
-                                            <p style="color:var(--text-muted,#666); font-size:0.85rem;">No backup log entries found. Requires snap_backup_log table on the spoke.</p>
+                                            <p class="msbackup-s20">No backup log entries found. Requires snap_backup_log table on the spoke.</p>
 
                                         <?php else: ?>
                                             <table class="data-table">
                                                 <thead>
                                                     <tr class="border-b">
-                                                        <th style="text-align:left;   padding:6px 10px; color:var(--text-muted,#888);">DATE</th>
+                                                        <th class="msbackup-s21">DATE</th>
                                                         <th class="cell-c6">STATUS</th>
                                                         <th class="cell-c6">SIZE</th>
                                                         <th class="cell-c6">DESTINATION</th>
-                                                        <th style="text-align:left;   padding:6px 10px; color:var(--text-muted,#888);">NOTES</th>
+                                                        <th class="msbackup-s21">NOTES</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
@@ -340,21 +339,21 @@ include 'core/sidebar.php';
                                                         $entry_color  = $entry_status === 'ok' ? '#4CAF50' : ($entry_status === 'failed' ? '#f44336' : '#888');
                                                     ?>
                                                         <tr class="border-b-dim">
-                                                            <td style="padding:6px 10px; color:var(--text-muted,#888);">
+                                                            <td class="msbackup-s22">
                                                                 <?php echo htmlspecialchars(substr($entry['created_at'] ?? '', 0, 16)); ?>
                                                             </td>
-                                                            <td style="padding:6px 10px; text-align:center;">
+                                                            <td class="msbackup-s23">
                                                                 <span style="color:<?php echo $entry_color; ?>; font-weight:700; font-size:0.8rem;">
                                                                     <?php echo htmlspecialchars(strtoupper($entry_status)); ?>
                                                                 </span>
                                                             </td>
-                                                            <td style="padding:6px 10px; text-align:center; font-family:monospace; color:var(--text-muted,#888);">
+                                                            <td class="msbackup-s24">
                                                                 <?php echo human_bytes((int)($entry['size_bytes'] ?? 0)); ?>
                                                             </td>
-                                                            <td style="padding:6px 10px; text-align:center; color:var(--text-muted,#888);">
+                                                            <td class="msbackup-s25">
                                                                 <?php echo htmlspecialchars(strtoupper($entry['destination'] ?? '—')); ?>
                                                             </td>
-                                                            <td style="padding:6px 10px; color:var(--text-muted,#666); font-size:0.8rem;">
+                                                            <td class="msbackup-s26">
                                                                 <?php echo htmlspecialchars($entry['notes'] ?? ''); ?>
                                                             </td>
                                                         </tr>
