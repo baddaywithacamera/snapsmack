@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "name": "CHAPLIN",
-  "version": "0.2.38",
+  "version": "0.2.39",
   "author": "Sean McCormick",
   "support": "sean@baddaywithacamera.ca",
   "description": "Silent-film era. Near-black canvas, B&W photo treatment, Art Deco border system with ornament placement, animated film effects. Full-screen intertitle overlay for info and signals.",
@@ -511,8 +511,56 @@
       "selector": ":root",
       "property": "--chap-footer-color",
       "is_greyscale": true
+    },
+    "archive_gap": {
+      "admin_page": "archive",
+      "section": "ARCHIVE",
+      "type": "range",
+      "label": "Gap Between Thumbnails",
+      "readout": "none",
+      "default": "24",
+      "min": "14",
+      "max": "48",
+      "step": "2",
+      "unit": "px",
+      "selector": "#browse-grid.square-grid, #browse-grid.cropped-grid",
+      "property": "--ss-gap"
+    },
+    "masonry_gap": {
+      "admin_page": "archive",
+      "section": "ARCHIVE",
+      "type": "range",
+      "label": "Masonry Space Between Tiles",
+      "readout": "none",
+      "default": "4",
+      "min": "2",
+      "max": "25",
+      "unit": "px",
+      "selector": "#justified-grid",
+      "property": "--ss-gap"
+    },
+    "masonry_border_width": {
+      "section": "ARCHIVE",
+      "type": "range",
+      "label": "Thumbnail Border Width (px)",
+      "default": "3",
+      "min": "0",
+      "max": "6",
+      "unit": "px",
+      "selector": ":root",
+      "property": "--masonry-border-width"
+    },
+    "masonry_border_color": {
+      "section": "ARCHIVE",
+      "type": "color",
+      "label": "Thumbnail Border Colour",
+      "default": "#666666",
+      "selector": ":root",
+      "property": "--masonry-border-color",
+      "is_greyscale": true
     }
   },
+  "archive_hides": ["thumb_size", "archive_thumb_frame"],
   "admin_styling": "\r\n        .control-group-flex { display: flex; align-items: center; gap: 20px; }\r\n        .control-group-flex input { flex: 1; }\r\n        .active-val { width: 50px; text-align: right; font-family: monospace; }\r\n    ",
   "community_comments": "1",
   "community_likes": "1",
