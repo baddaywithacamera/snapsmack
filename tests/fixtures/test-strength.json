@@ -822,6 +822,13 @@
             640000
         ]
     },
+    "edit-user-password-confirm-regression.php": {
+        "assertions": 41,
+        "predicates": 10,
+        "thresholds": [
+            2
+        ]
+    },
     "engine-config-csp-browser.cjs": {
         "assertions": 10,
         "predicates": 7,
@@ -893,7 +900,7 @@
     },
     "extracted-js-behaviour-browser.cjs": {
         "assertions": 2,
-        "predicates": 25,
+        "predicates": 31,
         "thresholds": []
     },
     "fedboard-regression.php": {
