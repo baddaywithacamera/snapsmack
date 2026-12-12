@@ -42,6 +42,8 @@ A full `git revert` of `33c19c868` (`1054f5794`) was tried first. It failed two 
 
 Sean's ruling on the release, room 16469, December 11, 23:41: "MAKE THIS FUCKING FIX HAPPEN. BREAK RULES." On that waiver, two release steps were skipped for 0.7.1039D: the limit of 12 open branches (ten were archived; the count was then over by one) and the release tool's own second run of the full suite. The full suite had already passed on that exact commit (603 PASS, 0 FAIL, browser tests 58 of 58), Muse had reviewed it, and the admin screenshot gate had passed 15 of 15. The tag was made to the same format by hand and points at `cfc20baed`.
 
+Sean published 0.7.1039D from SMACK CENTRAL at 23:52 MT. Read back live at 23:58: both allinthewrist.photoblogs.fyi and fauxlaroid.fyi were already on 0.7.1039D, the sticky header code was gone from their pages, and after scrolling the profile block scrolled away with the page instead of staying pinned over the photos. Only the home page of each was checked.
+
 Until a site has 0.7.1039D, turning the Sticky Header switch off removes the pinned block on that site.
 
 ## Prevention
