@@ -457,6 +457,17 @@
         // Open if server said open (data-attr already set by the inline
         // script in archive.php from the cookie).
         var initialState = document.documentElement.getAttribute('data-archive-calendar');
+        // SS-1911: strict skins print no data-archive-calendar. archive.php's
+        // ss-archive-state.js set it; the strict path never loads that script,
+        // so CALENDAR STARTS OPEN did nothing on every strict skin from
+        // CHAPLIN 0.2.17 (46f412a27) on -- the C button lit up and the panel
+        // stayed shut. The shared archive controls already print the server's
+        // resolved state (owner default, then the visitor's cookie) on the
+        // button itself, so read it there when the attribute is absent.
+        if (!initialState) {
+            var stateBtn = document.querySelector('[data-calendar-toggle]');
+            if (stateBtn && stateBtn.getAttribute('aria-pressed') === 'true') initialState = 'open';
+        }
         if (initialState === 'open') {
             open();
         }
