@@ -189,21 +189,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_archive_appearan
         // grid and justified). out_ and in_ both read as a line at the edge; the
         // pre-987D outside/inside distinction could not survive the clip/under-image
         // problem and was never reliably visible. Double frame keeps 3/8/9px.
-        $thumb_frame_shadows = [
-            'none'          => 'none',
-            'out_1px_grey'  => 'inset 0 0 0 1px #666666',
-            'out_1px_white' => 'inset 0 0 0 1px #ffffff',
-            'out_1px_dark'  => 'inset 0 0 0 1px #333333',
-            'out_3px_grey'  => 'inset 0 0 0 3px #666666',
-            'out_3px_white' => 'inset 0 0 0 3px #ffffff',
-            'in_1px_grey'   => 'inset 0 0 0 1px #666666',
-            'in_1px_white'  => 'inset 0 0 0 1px #ffffff',
-            'in_3px_grey'   => 'inset 0 0 0 3px #666666',
-            'in_3px_white'  => 'inset 0 0 0 3px #ffffff',
-            'dbl_grey'      => 'inset 0 0 0 3px #666666, inset 0 0 0 8px #0d0d0d, inset 0 0 0 9px #666666',
-            'dbl_white'     => 'inset 0 0 0 3px #d4d4d4, inset 0 0 0 8px #0d0d0d, inset 0 0 0 9px #d4d4d4',
-            'dbl_dark'      => 'inset 0 0 0 3px #333333, inset 0 0 0 8px #0d0d0d, inset 0 0 0 9px #333333',
-        ];
+        // The preset table lives in core/skin-settings.php, shared with the
+        // CHAPLIN archive, which draws the same frames at render time.
+        $thumb_frame_shadows = snapsmack_archive_thumb_frame_shadows();
         $tfp = $_POST['settings']['archive_thumb_frame'] ?? 'none';
         if (!isset($thumb_frame_shadows[$tfp])) $tfp = 'none';
         $frameShadow = $thumb_frame_shadows[$tfp];
@@ -620,7 +608,7 @@ if (!isset($size_steps[$current_size])) $current_size = 'm';
         ];
         ?>
         <div class="box">
-            <h3>THUMBNAIL FRAME <span class="field-tip" data-tip="This setting can add thumbnail borders on 5 skins. They are 50 SHADES OF NOAH GREY, GALLERIA, IMPACT PRINTER, NEW HORIZON and TRUE GRIT. CHAPLIN hides it and has its own border controls. On the other 25 nothing will happen. On IMPACT PRINTER, it reaches square and cropped thumbnails. Masonry coverage across live sites has not been measured.">ⓘ</span></h3>
+            <h3>THUMBNAIL FRAME <span class="field-tip" data-tip="This setting can add thumbnail borders on 6 skins. They are 50 SHADES OF NOAH GREY, CHAPLIN, GALLERIA, IMPACT PRINTER, NEW HORIZON and TRUE GRIT. On the other 25 nothing will happen. On IMPACT PRINTER, it reaches square and cropped thumbnails. Masonry coverage across live sites has not been measured.">ⓘ</span></h3>
             <div class="dash-grid">
                 <div class="lens-input-wrapper">
                     <label>FRAME STYLE</label>

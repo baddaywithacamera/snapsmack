@@ -55,31 +55,30 @@ function snapsmack_skin_migrated_value(string $old, array $meta): string
 }
 
 /**
- * The value an unsaved skin option inherits from an older site-wide setting.
+ * THUMBNAIL FRAME presets: the setting value -> the frame's box-shadow.
  *
- * CHAPLIN 0.2.40 (PM 16604/16608). CHAPLIN's thumbnail border became its own
- * two options in 0.2.39, and the site-wide THUMBNAIL FRAME preset Sean had
- * saved (1px white) stopped reaching his archive: the new options showed the
- * skin default instead. A manifest option may name the setting it replaces:
- *
- *   "inherit": {"setting": "archive_thumb_frame",
- *               "values": {"out_1px_white": "1", ...}}
- *
- * Used only while the option itself has never been saved; the first save of
- * the option is the owner's new choice and wins from then on. Returns null
- * when nothing is inherited (no declaration, setting unsaved, or a saved value
- * the map does not name).
+ * MOVED from smack-appearance-archive.php (CHAPLIN 0.2.40, PM 16609), which
+ * kept this table inline to write the saved frame rule. The CHAPLIN archive
+ * needs the same table at render time, so it lives here once; the admin
+ * page reads it from here, unchanged. Values exactly as they were.
  */
-function snapsmack_skin_option_inherited(array $meta, array $settings): ?string
+function snapsmack_archive_thumb_frame_shadows(): array
 {
-    $inherit = $meta['inherit'] ?? null;
-    if (!is_array($inherit)) return null;
-    $source = $inherit['setting'] ?? null;
-    $map = $inherit['values'] ?? null;
-    if (!is_string($source) || !preg_match('/^[a-zA-Z0-9_-]{1,100}$/', $source) || !is_array($map)) return null;
-    $saved = $settings[$source] ?? null;
-    if (!is_scalar($saved) || !array_key_exists((string)$saved, $map) || !is_scalar($map[(string)$saved])) return null;
-    return (string)$map[(string)$saved];
+    return [
+        'none'          => 'none',
+        'out_1px_grey'  => 'inset 0 0 0 1px #666666',
+        'out_1px_white' => 'inset 0 0 0 1px #ffffff',
+        'out_1px_dark'  => 'inset 0 0 0 1px #333333',
+        'out_3px_grey'  => 'inset 0 0 0 3px #666666',
+        'out_3px_white' => 'inset 0 0 0 3px #ffffff',
+        'in_1px_grey'   => 'inset 0 0 0 1px #666666',
+        'in_1px_white'  => 'inset 0 0 0 1px #ffffff',
+        'in_3px_grey'   => 'inset 0 0 0 3px #666666',
+        'in_3px_white'  => 'inset 0 0 0 3px #ffffff',
+        'dbl_grey'      => 'inset 0 0 0 3px #666666, inset 0 0 0 8px #0d0d0d, inset 0 0 0 9px #666666',
+        'dbl_white'     => 'inset 0 0 0 3px #d4d4d4, inset 0 0 0 8px #0d0d0d, inset 0 0 0 9px #d4d4d4',
+        'dbl_dark'      => 'inset 0 0 0 3px #333333, inset 0 0 0 8px #0d0d0d, inset 0 0 0 9px #333333',
+    ];
 }
 
 function snapsmack_apply_skin_settings(array &$settings, string $skin_slug): void
@@ -198,11 +197,6 @@ function snapsmack_apply_skin_settings(array &$settings, string $skin_slug): voi
                 && str_starts_with((string)$bare_key, $legacy_owned_prefix)
                 && array_key_exists($bare_key, $settings)) {
                 // Preserve the skin's unambiguously owned pre-scope value.
-            } elseif (is_array($meta) && ($inherited = snapsmack_skin_option_inherited($meta, $settings)) !== null) {
-                // An option the owner never saved, taking over an older SITE
-                // setting that did the same job: the owner's choice carries
-                // over instead of being replaced by the skin default.
-                $settings[$bare_key] = $inherited;
             } elseif (is_array($meta) && array_key_exists('default', $meta)) {
                 $settings[$bare_key] = $meta['default'];
             } else {

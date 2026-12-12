@@ -322,8 +322,8 @@ function snapsmack_normalize_manifest_options(mixed $options, string $slug): arr
         'unit', 'uppercase', 'lowercase', 'capitalize',
         // CHAPLIN 0.2.40: 0.2.39's "readout": "none" (a slider with no number)
         // was dropped here with every other unknown field, so it never reached
-        // Archive Appearance. "inherit" is new: see snapsmack_skin_option_inherited().
-        'readout', 'inherit',
+        // Archive Appearance.
+        'readout',
     ];
     $normalized = [];
 

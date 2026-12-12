@@ -11,3 +11,13 @@ M-saved-1px-white-wins  candidate 0.2.40 skin: CHAPLIN's masonry overlay no
                         image).
 M-live-0.2.39           what is live now: 3px #666 per image.
 frame-options-sheet.png the four side by side, cropped.
+
+FRAME STYLE RESTORED (PM 16609, supersedes the ring choice above).
+frame-styles-T-1920.png / frame-styles-M-1920.png: every FRAME STYLE preset,
+T and M, on the live page with the 0.2.40 style.css and the frame block core
+generates for that preset (snapsmack_skin_presentation, executed).
+frames-measured.json: per preset, the measured ::after shadow and its width
+against the tile (318/318 in T, 281/281 in M = on each image). "none" in M
+shows 1px white only because the live page still carries the saved rule;
+a real "No Border" save removes it. Outside/inside presets draw alike: since
+987D every preset is an inset line at the image edge, by design.

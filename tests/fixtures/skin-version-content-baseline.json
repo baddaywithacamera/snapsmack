@@ -25,7 +25,7 @@
         "chaplin": {
             "version": "0.2.40",
             "files_sha256": "d3f25363719fed6ac977fc5918c1f64512520b6e2b92e15f7ec11a77ca369fb0",
-            "manifest_css_sha256": "2633599342344ba355da24682d4f212456a0ed63d2394e083ca3648ef5f9b93b"
+            "manifest_css_sha256": "cacdcd08466ceb27312b39f3f704f865595b9e477a1b195e1719608e36c7ae15"
         },
         "comrade": {
             "version": "0.1.1",
