@@ -810,8 +810,6 @@ a:hover { color: var(--sl-link-hover); }
   padding: 6px 12px;
   border: 1px solid var(--sl-header-border);
   border-radius: 999px;
-  isolation: isolate;
-  transform: translateZ(0);
   background: #f5f5f5;
   font-size: 13px;
   font-family: inherit;
@@ -819,6 +817,12 @@ a:hover { color: var(--sl-link-hover); }
   width: 170px;
   max-width: 38vw;
 }
+/* Stabilize the search-field outline on walls without changing solo-page text paint. */
+.slickr-v2:not(.sl-solo-page) .sl-search-input {
+  isolation: isolate;
+  transform: translateZ(0);
+}
+
 .sl-search-input:focus { outline: none; border-color: var(--sl-link); background: #fff; }
 
 /* Calendar toggle — box with a "C" in the corner (slide-over wired next) */
