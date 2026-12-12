@@ -227,6 +227,13 @@
         "predicates": 17,
         "thresholds": []
     },
+    "archive-hides-and-quiet-sliders-regression.php": {
+        "assertions": 14,
+        "predicates": 18,
+        "thresholds": [
+            200
+        ]
+    },
     "archive-item-info-and-comments-regression.php": {
         "assertions": 47,
         "predicates": 15,
@@ -467,10 +474,10 @@
     },
     "chaplin-archive-controls-regression.php": {
         "assertions": 4,
-        "predicates": 15,
+        "predicates": 18,
         "thresholds": [
-            5,
-            5,
+            2,
+            2,
             12
         ]
     },
@@ -4335,7 +4342,7 @@
     },
     "thumbnail-frame-names-the-skins-it-reaches-regression.php": {
         "assertions": 16,
-        "predicates": 16,
+        "predicates": 19,
         "thresholds": [
             30
         ]
