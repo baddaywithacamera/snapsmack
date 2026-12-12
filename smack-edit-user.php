@@ -67,6 +67,7 @@ if (isset($_POST['update_user'])) {
     $email = trim($_POST['email']);
     $role  = $_POST['user_role'];
     $pass  = trim($_POST['password']);
+    $pass_confirm = trim($_POST['password_confirm'] ?? '');
 
     // Conditionally update password only if a new one was provided.
     $sql = "UPDATE snap_users SET display_name = NULLIF(?, ''), email = ?, user_role = ? WHERE id = ?";
@@ -78,12 +79,18 @@ if (isset($_POST['update_user'])) {
         $params = [$display_name, $email, $role, password_hash($pass, PASSWORD_BCRYPT, ['cost' => 12]), $uid];
     }
 
-    $pdo->prepare($sql)->execute($params);
-    $msg = "User updated successfully.";
+    // PM room 16401 (Sean): a typed password must be typed twice. Blank still
+    // means "retain current". Checked here, not only in the browser, and the
+    // whole save is refused so nothing half-changes.
+    $err = snapsmack_password_reset_refusal($pass, $pass_confirm);
+    if ($err === null) {
+        $pdo->prepare($sql)->execute($params);
+        $msg = "User updated successfully.";
 
-    // Refresh user data to display updates.
-    $stmt->execute([$uid]);
-    $user = $stmt->fetch();
+        // Refresh user data to display updates.
+        $stmt->execute([$uid]);
+        $user = $stmt->fetch();
+    }
 }
 
 $page_title = "Edit User";
@@ -98,6 +105,9 @@ include 'core/sidebar.php';
 
     <?php if(isset($msg)): ?>
         <div class="alert alert-success"><?php echo htmlspecialchars($msg); ?></div>
+    <?php endif; ?>
+    <?php if (!empty($err)): ?>
+        <div class="alert alert-error"><?php echo htmlspecialchars($err); ?></div>
     <?php endif; ?>
 
     <?php if ($edit_recovery_code): ?>
@@ -133,8 +143,18 @@ include 'core/sidebar.php';
                 <option value="editor" <?php echo ($user['user_role'] == 'editor') ? 'selected' : ''; ?>>Editor</option>
             </select>
 
-            <label>RESET PASSWORD (LEAVE BLANK TO RETAIN CURRENT)</label>
-            <input type="password" name="password" placeholder="••••••••">
+            <label for="edit-user-password">RESET PASSWORD (LEAVE BLANK TO RETAIN CURRENT)</label>
+            <div class="pass-wrap">
+                <input type="password" id="edit-user-password" name="password" placeholder="••••••••" autocomplete="new-password">
+                <button type="button" class="pass-toggle" data-toggle-pass="edit-user-password">SHOW</button>
+            </div>
+
+            <label for="edit-user-password-confirm">CONFIRM PASSWORD</label>
+            <div class="pass-wrap">
+                <input type="password" id="edit-user-password-confirm" name="password_confirm" placeholder="••••••••" autocomplete="new-password" data-pass-confirm="edit-user-password">
+                <button type="button" class="pass-toggle" data-toggle-pass="edit-user-password-confirm">SHOW</button>
+            </div>
+            <div class="pass-match" data-pass-match-for="edit-user-password-confirm" role="status" hidden></div>
 
             <button type="submit" name="update_user" class="master-update-btn">SAVE CHANGES</button>
         </form>
@@ -165,5 +185,6 @@ include 'core/sidebar.php';
     </div>
 </div>
 
+<script src="assets/js/ss-password-fields.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <?php include 'core/admin-footer.php'; ?>
 <?php // ===== SNAPSMACK EOF =====
