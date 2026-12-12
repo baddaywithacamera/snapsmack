@@ -27,6 +27,8 @@ assert.equal(baselineTrailerProblems(['skins/chaplin/style.css'], 'U\n').length,
 const hook = fs.readFileSync(path.join(root, '.githooks', 'commit-msg'), 'utf8');
 assert.ok(hook.includes("os.path.join('tools', '_build', 'visual-gate.cjs'), 'hook'"), 'commit-msg runs the gate');
 assert.ok(/node not found in PATH; the visual gate could not run; commit stopped'\)\s*\n\s*return 1/.test(hook), 'no node: the commit stops');
+assert.ok(hook.includes("if not os.path.isfile(gate_tool):") && hook.includes("but tools/_build/visual-gate.cjs does not; the visual gate cannot run; commit stopped"),
+  'no gate tool: skipped only when there are no references either; references without the tool stop the commit');
 const { alternativeValue, controlVariants } = require(path.join(root, 'tools', '_build', 'visual-gate.cjs'));
 assert.equal(alternativeValue({ type: 'select', default: 'card', options: { card: 'Full', minimal: 'Title' } }), 'minimal', 'select: another listed value');
 assert.equal(alternativeValue({ type: 'select', default: '0', options: ['No', 'Yes'] }), '1', 'list select: the other index');
