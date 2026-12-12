@@ -459,6 +459,11 @@
             2
         ]
     },
+    "calendar-recent-posts-edges-browser.cjs": {
+        "assertions": 4,
+        "predicates": 2,
+        "thresholds": []
+    },
     "calendar-recent-posts-follow-the-setting-regression.php": {
         "assertions": 10,
         "predicates": 10,
