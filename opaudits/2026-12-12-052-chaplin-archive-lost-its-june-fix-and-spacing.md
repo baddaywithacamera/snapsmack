@@ -21,6 +21,14 @@ On Sean's ruling of December 11 that spacing and width belong to the theme, CHAP
 
 Measured on the live site with 0.2.37's stylesheet swapped in, the saved 8px GUTTER left in place: 20px gap, 20px padding, no filter, at 1920, 1440 and 1024. The evidence is in `opaudits/evidence/chaplin-0.2.37/`.
 
+## Correction: 0.2.37 aimed at the wrong target
+
+0.2.37 was built from the 0.7.188D CHAPLIN stylesheet as written, not from what Sean's 0.7.188D site actually showed. It removed the 70% portraits and the row centring (calling them additions 0.7.188D never had) and set a 20px gap with full-width, top-aligned tiles. That was an unchecked assumption. Sean, after it shipped: "Why fix one problem without bringing back another? your visual gate is fucked."
+
+His own capture of the CHAPLIN archive on 0.7.188D (`projects/snapsmack-ca/img/chaplin-archive.png`, 3 June) shows 70% portraits centred in their column, rows centred, 24px between tiles, and a frame ring 6px out. CHAPLIN 0.2.38 restores that: the 24-25 November portrait and centring rules (`f9ab2de68`, `73f9cf9fd`) verbatim, 0.7.188D's own `.rg-archive-grid` gap of 24px, and the ring as the capture shows it. Measured side by side with the capture in `opaudits/evidence/chaplin-0.2.38/`.
+
+Nothing compared a rendered CHAPLIN archive with that capture before either release. That check is the per-skin visual baseline in SS-1907.
+
 ## Lesson
 
 A repair that copies old code back must be checked against every later fix to the same code, not only against the fault being repaired. The June fix was the newer of the two, and the copy undid it.
