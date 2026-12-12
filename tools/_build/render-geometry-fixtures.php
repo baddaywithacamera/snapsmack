@@ -307,6 +307,7 @@ $nav = [
 
 $written = 0;
 $index = [];
+$gfNotCovered = [];
 foreach (glob($root . '/skins/*/layout.php') ?: [] as $file) {
     $skin = basename(dirname($file));
     $manifestFile = $root . '/skins/' . $skin . '/manifest.json';
@@ -340,7 +341,9 @@ foreach (glob($root . '/skins/*/layout.php') ?: [] as $file) {
     }
 
     foreach ($kinds as $name => $response) {
-        $sheets = gf_stylesheets($root, $skin, $manifest, $name);
+        // Every archive variant is an archive page and gets the archive sheet
+        // (Codex 16675: the masonry and square pages were skipping it).
+        $sheets = gf_stylesheets($root, $skin, $manifest, str_starts_with($name, 'archive') ? 'archive' : $name);
         $css = '';
         foreach ($sheets as $p) {
             $css .= "\n/* ===== " . $p . " ===== */\n" . (string)file_get_contents($root . '/' . $p);
@@ -413,6 +416,15 @@ foreach (glob($root . '/skins/*/layout.php') ?: [] as $file) {
         @snapsmack_render_strict_skin_template($root . '/skins/' . $skin, 'layout.php', $view);
         $html = (string)ob_get_clean();
         if (trim($html) === '') continue;
+        // A MASONRY PAGE ONLY WHERE THE SERVER LAYS THE WALL OUT. Fixtures
+        // carry no engine scripts, so a wall a script packs on a live site is
+        // unpacked markup here, not what a visitor sees (Code 16673, Muse
+        // 16677). Those skins get no masonry page and are listed instead.
+        if ($name === 'archive-masonry' && !str_contains($html, 'justified-row')) {
+            $gfNotCovered[] = ['skin' => $skin, 'variant' => $gfLabel, 'kind' => $name,
+                'reason' => 'the wall is packed by a script on a live page; fixtures run no engine scripts'];
+            continue;
+        }
 
         // The skin's own <link> tags point at a server that is not here. Drop
         // them and inline the resolved set instead, so the page is complete on
@@ -491,6 +503,7 @@ foreach (glob($root . '/skins/*/layout.php') ?: [] as $file) {
 
 file_put_contents($out . '/index.json', json_encode([
     'pages' => $index,
+    'not_covered' => $gfNotCovered,
 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 
 printf("%d pages written to %s\n", $written, $out);

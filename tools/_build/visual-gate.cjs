@@ -47,10 +47,11 @@ function fail(message) {
 }
 
 function parseArgs(argv) {
-  const out = { mode: argv[0] || '', skins: null, all: false, evidence: '', messageFile: '' };
+  const out = { mode: argv[0] || '', skins: null, all: false, evidence: '', messageFile: '', strict: false };
   for (let i = 1; i < argv.length; i++) {
     if (argv[i] === '--skins') out.skins = String(argv[++i] || '').split(',').map((s) => s.trim()).filter(Boolean);
     else if (argv[i] === '--all') out.all = true;
+    else if (argv[i] === '--strict') out.strict = true;
     else if (argv[i] === '--evidence') out.evidence = path.resolve(String(argv[++i] || ''));
     else if (argv[i] === '--message-file') out.messageFile = path.resolve(String(argv[++i] || ''));
     else throw new Error('Unknown argument: ' + argv[i]);
@@ -74,11 +75,22 @@ function generateFixtures(settingsFile) {
   if (php.status !== 0) throw new Error('fixture generation failed: ' + (php.stderr || php.stdout || '').slice(0, 2000));
   const index = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8'));
   if (!Array.isArray(index.pages) || index.pages.length === 0) throw new Error('fixture index lists no pages');
-  return { dir, pages: index.pages };
+  return { dir, pages: index.pages, notCovered: Array.isArray(index.not_covered) ? index.not_covered : [] };
 }
 
 function baselineFile(skin, kind, width) {
   return path.join(BASELINES, skin, `${kind}-${width}.png`);
+}
+
+function listBaselinePngs(skin) {
+  const dirs = skin ? [skin] : (fs.existsSync(BASELINES) ? fs.readdirSync(BASELINES).filter((d) => fs.statSync(path.join(BASELINES, d)).isDirectory()) : []);
+  const out = [];
+  for (const d of dirs) {
+    const dir = path.join(BASELINES, d);
+    if (!fs.existsSync(dir)) continue;
+    for (const f of fs.readdirSync(dir)) if (f.endsWith('.png')) out.push(path.join(dir, f));
+  }
+  return out;
 }
 
 function sameEnvironment(a, b) {
@@ -91,9 +103,20 @@ function sameEnvironment(a, b) {
 const SHARED = [/^core\//, /^assets\/css\//, /^assets\/js\//, /^tools\/_build\/render-geometry-fixtures\.php$/,
   /^tools\/_build\/fixture-head\.php$/, /^tools\/_build\/visual-gate\.cjs$/, /^tools\/browser-tests\/skin-render-pixel-parity\.cjs$/];
 function hookScope(staged) {
-  if (staged.some((f) => SHARED.some((re) => re.test(f)))) return { all: true, skins: [] };
-  const skins = [...new Set(staged.map((f) => (f.match(/^skins\/([^/]+)\//) || [])[1]).filter(Boolean))];
+  // A staged reference image, environment or status is checked too (Muse
+  // 16676 item 2): deleting a reference must not slip through with an empty
+  // scope. The recorded environment belongs to every skin.
+  if (staged.some((f) => SHARED.some((re) => re.test(f)) || f === 'tests/visual-baselines/environment.json')) return { all: true, skins: [] };
+  const skins = [...new Set(staged.map((f) => (f.match(/^(?:skins|tests\/visual-baselines)\/([^/]+)\//) || [])[1]).filter(Boolean))];
   return { all: false, skins };
+}
+
+// What the hook would render from. The renders read the working tree, so a
+// commit is refused while any of these has changes that are not staged
+// (Muse 16676 item 5): otherwise a tree nobody rendered could be committed.
+const RENDERED = [/^skins\//, /^tests\/visual-baselines\//, ...SHARED];
+function unstagedRenderedPaths(changed) {
+  return changed.filter((f) => RENDERED.some((re) => re.test(f)));
 }
 
 // A baseline may change only with the room order that authorised the new
@@ -102,8 +125,12 @@ function hookScope(staged) {
 // confirms that at review.
 const ORDER = /^\s*Visual-change:\s*room\s+\d+\b/im;
 const REVIEW = /^\s*Visual-review:\s*Muse\s+\d+\b/im;
+// Guarded the same way: every reference image, the recorded environment, each
+// skin's status, and the control exemptions (Muse 16676 item 1) -- an
+// exemption is where a dead control would hide.
+const GUARDED = [/^tests\/visual-baselines\//, /^tools\/_build\/visual-gate-controls\.json$/];
 function baselineTrailerProblems(staged, message) {
-  if (!staged.some((f) => /^tests\/visual-baselines\//.test(f))) return [];
+  if (!staged.some((f) => GUARDED.some((re) => re.test(f)))) return [];
   const out = [];
   if (!ORDER.test(message)) out.push('a baseline changed without a "Visual-change: room <n>" trailer naming the order for the new look');
   if (!REVIEW.test(message)) out.push('a baseline changed without a "Visual-review: Muse <n>" trailer naming Muse\'s review');
@@ -260,6 +287,10 @@ async function controls(args) {
     fs.mkdirSync(args.evidence, { recursive: true });
     fs.writeFileSync(path.join(args.evidence, 'controls-report.json'), JSON.stringify(report, null, 2) + '\n');
   }
+  const notChecked = Object.values(report).reduce((n, r) => n + r.not_checked.length, 0);
+  console.log(`controls: ${notChecked} control(s) NOT CHECKED. An exit code of 0 means no dead control was FOUND, not that every control works`
+    + (args.strict ? '; --strict fails on any not checked.' : '.'));
+  if (args.strict && notChecked && !dead) fail(`${notChecked} control(s) not checked (--strict)`);
   if (dead) fail(`${dead} control(s) change nothing on any fixture page, or a page failed to draw (context or exemption, with a reason, in tools/_build/visual-gate-controls.json)`);
 }
 
@@ -277,8 +308,17 @@ async function main() {
     if (!fs.existsSync(path.join(BASELINES, 'environment.json'))) {
       // Not armed until the first baselines are committed after Muse's
       // review of this runner. Say so every time rather than pass silently.
+      // But reference images without their environment is a disarmed gate,
+      // not an unarmed one: fail (Muse 16676 item 2).
+      if (listBaselinePngs().length) return fail('reference images exist but tests/visual-baselines/environment.json does not; the gate cannot be disarmed by removing it');
       console.log('[visual-gate] no baselines recorded yet (tests/visual-baselines/); the visual gate is not armed.');
       return;
+    }
+    const lines = (a) => spawnSync('git', a, { cwd: ROOT, encoding: 'utf8' }).stdout.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+    const dirty = unstagedRenderedPaths([...lines(['diff', '--name-only']), ...lines(['ls-files', '--others', '--exclude-standard'])]);
+    if (dirty.length) {
+      return fail('these files are changed or new but not staged, and the check renders what is on disk, not what is being committed:\n  '
+        + dirty.slice(0, 20).join('\n  ') + '\nStage them or set them aside, then commit again.');
     }
     args.mode = 'check';
     args.all = scope.all;
@@ -296,6 +336,12 @@ async function main() {
   try {
     const env = environment(browser);
     const envFile = path.join(BASELINES, 'environment.json');
+    if (args.mode === 'update' && !args.all && fs.existsSync(envFile)
+        && !sameEnvironment(JSON.parse(fs.readFileSync(envFile, 'utf8')), env)) {
+      // Other skins' references were recorded on another browser/OS; a
+      // partial update cannot re-label them (Muse 16676 item 3).
+      return fail('this browser/OS differs from the recorded one; only update --all may change the recorded environment');
+    }
     if (args.mode === 'check') {
       if (!fs.existsSync(envFile)) return fail(`no recorded environment (${path.relative(ROOT, envFile)}); baselines were never written`);
       const recorded = JSON.parse(fs.readFileSync(envFile, 'utf8'));
@@ -304,10 +350,11 @@ async function main() {
           + '  recorded: ' + JSON.stringify(recorded) + '\n  this run: ' + JSON.stringify(env));
       }
     }
-    let checked = 0; const problems = [];
+    let checked = 0; const problems = []; const toWrite = new Map(); const expected = new Set();
     for (const page of pages) {
       for (const vp of widthsFor(page.skin)) {
         const label = `${page.skin}/${page.kind}@${vp.width}`;
+        expected.add(path.resolve(baselineFile(page.skin, page.kind, vp.width)));
         let shot;
         try {
           shot = await render(browser, path.join(fixtures.dir, page.file), vp, { fixtureRoot: fixtures.dir });
@@ -318,12 +365,9 @@ async function main() {
           problems.push(`${label}: broken fixture image(s): ${shot.brokenImages.join(', ')}`); continue;
         }
         const file = baselineFile(page.skin, page.kind, vp.width);
+        expected.add(path.resolve(file));
         checked++;
-        if (args.mode === 'update') {
-          fs.mkdirSync(path.dirname(file), { recursive: true });
-          fs.writeFileSync(file, shot.png);
-          continue;
-        }
+        if (args.mode === 'update') { toWrite.set(file, shot.png); continue; }
         if (!fs.existsSync(file)) { problems.push(`${label}: no baseline (${path.relative(ROOT, file)})`); continue; }
         if (!fs.readFileSync(file).equals(shot.png)) {
           problems.push(`${label}: renders differently from its baseline`);
@@ -335,19 +379,35 @@ async function main() {
         }
       }
     }
+    // ORPHANS (Muse 16676 item 4): a reference with no page any more is never
+    // compared, so it is a failure, not clutter. On update they are removed.
+    const scopeSkins = args.all || !args.skins
+      ? (fs.existsSync(BASELINES) ? fs.readdirSync(BASELINES).filter((d) => fs.statSync(path.join(BASELINES, d)).isDirectory()) : [])
+      : args.skins;
+    const orphans = scopeSkins.flatMap((skin) => listBaselinePngs(skin)).filter((f) => !expected.has(path.resolve(f)));
+    if (args.mode === 'check') for (const o of orphans) problems.push(`${path.relative(ROOT, o)}: reference with no fixture page`);
+    for (const n of fixtures.notCovered.filter((n) => args.all || !args.skins || args.skins.includes(n.skin))) {
+      console.log(`  NOT COVERED ${n.skin}/${n.kind}: ${n.reason}`);
+    }
     if (args.mode === 'update') {
+      // NOTHING IS WRITTEN UNLESS THE WHOLE RUN WAS CLEAN (Muse 16676 item 3).
+      if (problems.length) {
+        for (const p of problems) console.error('  - ' + p);
+        return fail(`${problems.length} page render(s) failed; no reference, environment or status was written`);
+      }
+      for (const [file, png] of toWrite) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, png); }
+      for (const o of orphans) fs.rmSync(o, { force: true });
       fs.mkdirSync(BASELINES, { recursive: true });
       fs.writeFileSync(envFile, JSON.stringify(env, null, 2) + '\n');
       const skins = [...new Set(pages.map((p) => p.skin))];
       for (const skin of skins) {
-        const status = path.join(BASELINES, skin, 'status.json');
-        if (!fs.existsSync(status)) {
-          // Never claimed as approved: only Sean's own look, recorded by hand
-          // with its evidence, may say "sean-approved".
-          fs.writeFileSync(status, JSON.stringify({ status: 'accepted-as-is', note: 'rendered from this tree; not Sean-approved' }, null, 2) + '\n');
-        }
+        // New pixels never inherit an approval: every rewrite resets the skin
+        // to accepted-as-is. Only Sean's own look, recorded by hand with its
+        // evidence after this, may say "sean-approved" (Muse 16676 item 3).
+        fs.writeFileSync(path.join(BASELINES, skin, 'status.json'),
+          JSON.stringify({ status: 'accepted-as-is', note: 'rendered from this tree; not Sean-approved' }, null, 2) + '\n');
       }
-      console.log(`Visual gate: wrote ${checked} baselines for ${skins.length} skin(s).` + (problems.length ? ` ${problems.length} problem(s).` : ''));
+      console.log(`Visual gate: wrote ${toWrite.size} baselines for ${skins.length} skin(s)` + (orphans.length ? `, removed ${orphans.length} orphan(s)` : '') + '.');
     }
     if (problems.length) {
       for (const p of problems) console.error('  - ' + p);
@@ -363,6 +423,6 @@ async function main() {
 if (require.main === module) {
   main().catch((e) => { fail(e && e.message ? e.message : String(e)); });
 }
-module.exports = { hookScope, baselineTrailerProblems, alternativeValue, alternativeValues, controlVariants };
+module.exports = { hookScope, baselineTrailerProblems, unstagedRenderedPaths, alternativeValue, alternativeValues, controlVariants };
 
 // ===== SNAPSMACK EOF =====
