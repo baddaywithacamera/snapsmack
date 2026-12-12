@@ -88,6 +88,43 @@ The `tag-dev` helper rejects a skipped or reused number in the same version
 series. An unbuilt mistaken tag can be corrected under rule 4; a published tag
 must remain at its original commit.
 
+## Development hotfixes
+
+A development hotfix uses the same dev manifest, signed updater and SMACK CENTRAL
+Build Dev & Publish action as the regular development release. An updated
+updater must be published in a regular base before the first hotfix on that base.
+The 1039D updater orders 1039D.1 below 1039D, so the 1040D regular release is
+the first intended compatible base.
+
+Sean or the PM records eligibility in Brain Trust with the ticket and the last
+known-good behavior. The branch starts at the latest published dev tag. A
+hotfix restores a regression or removes a blocker Sean has identified. It
+includes the previous fixes on the same base, so updating from the base
+directly to the latest hotfix works. The next identifier is one higher than
+the latest published hotfix on that base. The annotated tag, both source version
+constants and the changelog identify the same version.
+
+The gate note binds the exact candidate and published parent and records the
+ticket, eligibility order, independent review, targeted regression and rendered
+comparison. The full suite can be reused only if the exact fix delta passed it
+on dev. A conflict, manual edit or any delta difference requires a full run.
+After publication, verify that dev contains the fix using patch-id or equivalent
+evidence before retiring the branch. Keep the regular dev version on dev and
+record the hotfix count on its base in the release history.
+
+Rollback (SS-1846) is a separate operation. Development discovery keeps moving
+forward using the published version order. A later rollback implementation
+must select an explicit signed artifact and verify its installation state. An
+older hotfix identifier stays immutable and is never reused to roll back.
+
+Run `tag-hotfix` from a checkout with the current release tooling. Point
+`--worktree` to the hotfix checkout, and provide the ticket, review,
+eligibility order, rendered evidence and targeted regression test. The
+command prepares the local tag and note. The owner pushes the note and tag
+together from the tooling checkout, then packages the tag in the dev panel.
+After publication and the back-merge, `verify-hotfix-backmerge <version>`
+checks that GitHub's dev contains the patch before the release branch is retired.
+
 ## Commands
 
 Use the guarded helper rather than hand-written Git release commands:

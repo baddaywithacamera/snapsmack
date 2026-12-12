@@ -2,20 +2,40 @@
 /**
  * SMACK CENTRAL - development release sequence advisory.
  *
- * This file is deliberately dependency-free so the refusal logic can be
- * regression-tested without loading the authenticated packager page.
+ * The refusal logic can be tested without loading the packager page.
  */
 
+require_once dirname(__DIR__) . '/core/version-series.php';
+
 function sc_dev_release_number(string $version): ?array {
-    $version = ltrim(trim($version), 'vV');
-    if (!preg_match('/^(\d+)\.(\d+)\.(\d+)D$/i', $version, $m)) return null;
-    return [(int)$m[1], (int)$m[2], (int)$m[3]];
+    return snap_dev_release_parts(strtoupper(ltrim(trim($version), 'vV')));
 }
 
 function sc_dev_predecessor(string $version): ?string {
     $parts = sc_dev_release_number($version);
     if ($parts === null || $parts[2] < 1) return null;
+    if ($parts[3] > 0) {
+        $base = implode('.', array_slice($parts, 0, 3)) . 'D';
+        return $parts[3] === 1 ? $base : $base . '.' . ($parts[3] - 1);
+    }
     return $parts[0] . '.' . $parts[1] . '.' . ($parts[2] - 1) . 'D';
+}
+
+/** Check the exact tag annotation against the latest published dev artifact. */
+function sc_hotfix_annotation_matches(string $version, string $commit, mixed $note, mixed $published): bool {
+    if (!is_array($note) || !is_array($published)
+        || ($note['version'] ?? null) !== $version
+        || ($note['commit'] ?? null) !== $commit
+        || ($published['version'] ?? null) !== sc_dev_predecessor($version)
+        || empty($published['source_commit'])
+        || ($note['parent'] ?? null) !== $published['source_commit']
+        || !in_array($note['suite'] ?? null, ['candidate', 'exact-dev-delta'], true)) {
+        return false;
+    }
+    foreach (['ticket', 'eligibility_reference', 'reviewer', 'review_reference', 'render_reference', 'target_test'] as $field) {
+        if (!is_string($note[$field] ?? null) || trim($note[$field]) === '') return false;
+    }
+    return true;
 }
 
 /**
