@@ -181,7 +181,7 @@ function sc_github_get(string $endpoint): array|false {
 }
 
 /** Resolve a tag to the exact commit GitHub will archive. */
-function sc_tag_commit(string $tag): string {
+function sc_tag_commit(string $tag, ?array &$annotation = null): string {
     $ref = sc_github_get('repos/' . SNAPSMACK_GITHUB_REPO . '/git/ref/tags/' . rawurlencode($tag));
     if (!is_array($ref) || !is_array($ref['object'] ?? null)) return '';
     $object = $ref['object'];
@@ -189,6 +189,8 @@ function sc_tag_commit(string $tag): string {
     if (($object['type'] ?? '') === 'tag' && !empty($object['sha'])) {
         $tag_object = sc_github_get('repos/' . SNAPSMACK_GITHUB_REPO . '/git/tags/' . rawurlencode((string)$object['sha']));
         if (is_array($tag_object) && ($tag_object['object']['type'] ?? '') === 'commit') {
+            $note = json_decode((string)($tag_object['message'] ?? ''), true);
+            $annotation = is_array($note) ? $note : null;
             return (string)($tag_object['object']['sha'] ?? '');
         }
     }
@@ -224,7 +226,7 @@ function sc_release_identifier_used(string $version): bool {
     $zip = rtrim(RELEASES_DIR, '/') . '/snapsmack-' . preg_replace('/[^a-zA-Z0-9._\-]/', '', $version) . '.zip';
     if (is_file($zip)) return true;
     try {
-        if (preg_match('/D$/i', $version)) {
+        if (sc_dev_release_number($version) !== null) {
             $s=sc_db()->prepare('SELECT COUNT(*) FROM sc_dev_builds WHERE version=?');$s->execute([$version]);
         } else {
             $s=sc_db()->prepare('SELECT COUNT(*) FROM sc_releases WHERE version=?');$s->execute([$version]);
@@ -406,16 +408,14 @@ function sc_list_dev_tags(): array {
         if (!is_array($data) || !$data) break;
         foreach (array_column($data, 'name') as $t) {
             // Keep only D-suffix dev tags (e.g. v0.7.184D).
-            if (preg_match('/^v?\d+\.\d+\.\d+D$/i', $t)) $tags[] = $t;
+            if (sc_dev_release_number($t) !== null) $tags[] = $t;
         }
         if (count($data) < 100) break;                  // last page
     }
 
-    // Sort descending — strip D suffix before numeric version_compare.
+    // Sort the regular dev base and its hotfixes together.
     usort($tags, function ($a, $b): int {
-        $na = preg_replace('/D$/i', '', ltrim($a, 'vV'));
-        $nb = preg_replace('/D$/i', '', ltrim($b, 'vV'));
-        return version_compare($nb, $na);
+        return sc_dev_release_number($b) <=> sc_dev_release_number($a);
     });
 
     return array_slice($tags, 0, 3);
@@ -915,6 +915,15 @@ function sc_stamp_package_version(string $zip_path, string $version, string $ver
         $zip->close();
         return ['ok' => false, 'msg' => 'Package version inputs or SMACKBACK manifest are missing.'];
     }
+    $dev = snap_dev_release_parts($version);
+    if ($dev !== null && $dev[3] > 0) {
+        $literal = preg_quote($version, '~');
+        if (!preg_match("~SNAPSMACK_VERSION_SHORT',\s*'{$literal}'~", $constants)
+            || !preg_match("~SNAPSMACK_VERSION',\s*'[^']*\b{$literal}'~", $constants)) {
+            $zip->close();
+            return ['ok' => false, 'msg' => 'Hotfix source version does not match the selected tag.'];
+        }
+    }
     $stamped = preg_replace(
         [
             "/define\\('SNAPSMACK_VERSION',\\s*'[^']+'\\)/",
@@ -1389,7 +1398,7 @@ if ($action === 'build' && $preflight_ok) {
     // Validate
     if (!preg_match('/^[a-zA-Z0-9._\-]+$/', $tag)) {
         $build_error = 'Invalid tag format.';
-    } elseif (preg_match('/D$/i', $tag) || preg_match('/D$/i', $version)) {
+    } elseif (sc_dev_release_number($tag) !== null || sc_dev_release_number($version) !== null) {
         $build_error = 'Stable releases require a plain tag and version. Use the BITCHIN panel for D builds.';
     } elseif (ltrim($tag, 'vV') !== $version) {
         $build_error = 'Stable tag and version do not match.';
@@ -1741,8 +1750,8 @@ if ($action === 'build_dev' && $preflight_ok) {
 
     if (!preg_match('/^[a-zA-Z0-9._\-]+$/', $tag)) {
         $dev_build_error = 'Invalid tag format.';
-    } elseif (!preg_match('/D$/i', $tag)) {
-        $dev_build_error = 'Dev releases require matching D-suffixed tag and version.';
+    } elseif (snap_dev_release_parts($version) === null) {
+        $dev_build_error = 'Dev releases require a version such as 0.7.1040D or 0.7.1040D.1.';
     } elseif ($version === '' || $version_full === '') {
         $dev_build_error = 'Version and Version Full are required.';
     } elseif (!str_ends_with($version_full, $version)) {
@@ -1758,9 +1767,15 @@ if ($action === 'build_dev' && $preflight_ok) {
     }
 
     if (!$dev_build_error) {
-        $source_commit = sc_tag_commit($tag);
+        $annotation = null;
+        $source_commit = sc_tag_commit($tag, $annotation);
         if (!preg_match('/^[0-9a-f]{40}$/i',$source_commit)) {
             $dev_build_error = 'Could not resolve the selected tag to one source commit.';
+        } elseif (snap_dev_release_parts($version)[3] > 0) {
+            $published = json_decode((string)@file_get_contents(rtrim(RELEASES_DIR, '/') . '/latest-dev.json'), true);
+            if (!sc_hotfix_annotation_matches($version, $source_commit, $annotation, $published)) {
+                $dev_build_error = 'Hotfix tag must have a gate annotation matching the current published parent.';
+            }
         }
     }
 
@@ -1976,6 +1991,14 @@ try {
 
 // Dev build history
 $dev_builds = [];
+$published_hotfix_counts = [];
+foreach (array_keys(sc_release_ledger()) as $released_version) {
+    $parts = snap_dev_release_parts((string)$released_version);
+    if ($parts !== null && $parts[3] > 0) {
+        $base = implode('.', array_slice($parts, 0, 3)) . 'D';
+        $published_hotfix_counts[$base] = ($published_hotfix_counts[$base] ?? 0) + 1;
+    }
+}
 try {
     $dev_builds = sc_db()->query(
         "SELECT id, version_full, git_tag, download_url, download_size, checksum_sha256, built_at
@@ -2409,6 +2432,9 @@ require __DIR__ . '/sc-layout-top.php';
               <a href="<?php echo htmlspecialchars($b['download_url']); ?>" target="_blank">
                 <?php echo htmlspecialchars($b['version_full']); ?>
               </a>
+              <?php if (isset($published_hotfix_counts[$b['version']])): ?>
+                <span class="sc-dim"> · <?php echo $published_hotfix_counts[$b['version']]; ?> hotfixes</span>
+              <?php endif; ?>
             </td>
             <td class="sc-dim sc-mono sc-release-tag-cell"><?php echo htmlspecialchars($b['git_tag']); ?></td>
             <td class="sc-dim sc-release-date-cell">
@@ -2718,9 +2744,9 @@ require __DIR__ . '/sc-layout-top.php';
                 .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
                 .then(function (data) {
                     if (!data.ok) throw new Error(data.error || 'proxy error');
-                    // Try with D suffix first, then bare version
-                    var entries = parseChangelog(data.content, versionBare + 'D');
-                    if (!entries.length) entries = parseChangelog(data.content, versionBare);
+                    var version = tag.replace(/^v/i, '');
+                    var entries = parseChangelog(data.content, version);
+                    if (!entries.length && versionBare !== version) entries = parseChangelog(data.content, versionBare);
                     if (!devClta.dataset.userEdited) {
                         if (entries && entries.length) {
                             devClta.value = entries.join('\n');

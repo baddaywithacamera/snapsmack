@@ -25,6 +25,7 @@ $constants = file_get_contents($root . '/core/constants.php') ?: '';
 $changelog = file_get_contents($root . '/CHANGELOG.md') ?: '';
 $declaredLedger = file_get_contents($root . '/smack-central/release-identifier-declarations.ndjson') ?: '';
 require_once $root . '/smack-central/sc-release-sequence.php';
+require_once $root . '/tools/release-flow.php';
 
 rel_expect(str_contains($packager, "'assets/ASSET-INVENTORY.json'"),
     'release packages must include the runtime asset inventory used by the fail-closed skin policy');
@@ -44,7 +45,7 @@ rel_expect(!str_contains($notes, 'Always force-move the version tag on'),
     'working notes must not retain the stale force-move instruction');
 rel_expect(str_contains($packager, 'latest-fedistructure-dev.json'),
     'packager must publish a separate FEDISTRUCTURE dev manifest');
-rel_expect(str_contains($packager, 'Dev releases require matching D-suffixed tag and version.'),
+rel_expect(str_contains($packager, 'snap_dev_release_parts($version) === null'),
     'packager must reject non-D dev builds');
 rel_expect(str_contains($packager, 'Stable releases require a plain tag and version.'),
     'packager must reject D tags in the stable panel');
@@ -144,6 +145,28 @@ rel_expect(str_contains($packager, '$dev_build_notice = sc_dev_sequence_notice(s
     'dev packager must expose predecessor drift as a non-blocking operator notice');
 rel_expect(sc_dev_predecessor('0.7.837D') === '0.7.836D',
     'development predecessor must be calculated without skipping a number');
+rel_expect(sc_dev_predecessor('0.7.1040D.1') === '0.7.1040D'
+    && sc_dev_predecessor('0.7.1040D.2') === '0.7.1040D.1',
+    'a hotfix follows the previous hotfix or its regular development base');
+rel_expect(rf_release_state_refusal('0.7.1041', '0.7.1040D.2', '0.7.1040D.2') === '',
+    'the regular development sequence can continue after a packaged hotfix');
+rel_expect(rf_release_state_refusal('0.7.1041', '0.7.1040D.2', '0.7.1040D.1') !== '',
+    'the regular development sequence refuses an unpublished hotfix tag');
+$publishedBase = ['version' => '0.7.1040D', 'source_commit' => str_repeat('a', 40)];
+$hotfixCandidate = str_repeat('b', 40);
+$hotfixAnnotation = [
+    'version' => '0.7.1040D.1', 'commit' => $hotfixCandidate, 'parent' => $publishedBase['source_commit'],
+    'suite' => 'candidate', 'ticket' => 'SS-1911', 'eligibility_reference' => 'room 1',
+    'reviewer' => 'Muse', 'review_reference' => 'room 2', 'render_reference' => 'room 3',
+    'target_test' => 'tests/example.php',
+];
+rel_expect(sc_hotfix_annotation_matches('0.7.1040D.1', $hotfixCandidate, $hotfixAnnotation, $publishedBase),
+    'publisher accepts the reviewed hotfix on the current released parent');
+rel_expect(!sc_hotfix_annotation_matches('0.7.1040D.1', str_repeat('c', 40), $hotfixAnnotation, $publishedBase),
+    'publisher refuses a hotfix annotation for a different target');
+$publishedBase['source_commit'] = str_repeat('d', 40);
+rel_expect(!sc_hotfix_annotation_matches('0.7.1040D.1', $hotfixCandidate, $hotfixAnnotation, $publishedBase),
+    'publisher refuses a hotfix after its parent changes');
 $skip_refusal = sc_dev_sequence_refusal('0.7.838D', false, false, ['0.7.836D']);
 rel_expect(str_contains($skip_refusal, 'RELEASE SEQUENCE WARNING 0.7.838D'),
     'an attempted skipped package must produce an explicit warning');
