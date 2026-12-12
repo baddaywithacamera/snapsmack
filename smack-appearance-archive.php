@@ -68,6 +68,20 @@ if (is_array($manifest)) {
     }
 }
 
+// CHAPLIN 0.2.39 (PM 16564/16571): a skin can HIDE a global archive control
+// that has no job on it, rather than show one that changes nothing (Sean: "Any
+// dead control left behind must be hidden"). Manifest-driven -- the active
+// skin lists the controls in "archive_hides" -- and limited to the controls
+// named here, never a skin-name list. A hidden control is not posted, and
+// its stored value is left exactly as it was.
+$archive_hideable = ['thumb_size', 'archive_thumb_frame'];
+$archive_hidden = [];
+if (is_array($manifest) && is_array($manifest['archive_hides'] ?? null)) {
+    foreach ($manifest['archive_hides'] as $hide) {
+        if (is_string($hide) && in_array($hide, $archive_hideable, true)) $archive_hidden[$hide] = true;
+    }
+}
+
 // --- POST HANDLER ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_archive_appearance'])) {
     // Skin controls retain the same signed-package boundary and scoped storage
@@ -234,11 +248,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_archive_appearan
             $grid_rule = '';
             $masonry_rule = '';
         }
-        $upsert_rule($blob, '/* arch_opt:grid_border */', $grid_rule);
-        $upsert_rule($blob, '/* arch_opt:masonry_border */', $masonry_rule);
+        // Hidden on this skin: the control was not on the form, so "not posted"
+        // must not read as "No Border" and delete the owner's saved frame.
+        if (!isset($archive_hidden['archive_thumb_frame'])) {
+            $upsert_rule($blob, '/* arch_opt:grid_border */', $grid_rule);
+            $upsert_rule($blob, '/* arch_opt:masonry_border */', $masonry_rule);
 
-        $pdo->prepare("REPLACE INTO snap_settings (setting_key, setting_val) VALUES ('custom_css_public', ?)")
-            ->execute([$blob]);
+            $pdo->prepare("REPLACE INTO snap_settings (setting_key, setting_val) VALUES ('custom_css_public', ?)")
+                ->execute([$blob]);
+        }
     }
     if ($archive_skin_values) {
         $skin_stmt = $pdo->prepare("INSERT INTO snap_settings (setting_key, setting_val) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_val = ?");
@@ -420,7 +438,8 @@ if (!isset($size_steps[$current_size])) $current_size = 'm';
                     <p style="margin:8px 0 0; font-size:0.78em; opacity:0.6;">Visitors who change these preferences have their choice cookied for a year.</p>
                 </div>
 
-                <?php if (!$skin_has_own_thumb_size): ?>
+                <?php if (isset($archive_hidden['thumb_size'])): ?>
+                <?php elseif (!$skin_has_own_thumb_size): ?>
                 <div class="lens-input-wrapper">
                     <label>THUMBNAIL SIZE <span class="field-tip" data-tip="Applies to square and cropped grid modes.">ⓘ</span></label>
                     <select name="settings[thumb_size]">
@@ -498,7 +517,17 @@ if (!isset($size_steps[$current_size])) $current_size = 'm';
             ?>
                 <div class="lens-input-wrapper">
                     <label><?php echo strtoupper($o['label']); ?></label>
-                    <?php if (($o['type'] ?? '') === 'range'): ?>
+                    <?php if (($o['type'] ?? '') === 'range' && ($o['readout'] ?? '') === 'none'): ?>
+                    <div class="flex-mid gap-12">
+                        <span>LESS</span>
+                        <input type="range" name="archive_skin_opt[<?php echo htmlspecialchars($k); ?>]"
+                               min="<?php echo htmlspecialchars((string)($o['min'] ?? 0)); ?>"
+                               max="<?php echo htmlspecialchars((string)($o['max'] ?? 100)); ?>"
+                               step="<?php echo htmlspecialchars((string)($o['step'] ?? 1)); ?>"
+                               value="<?php echo htmlspecialchars((string)$val); ?>">
+                        <span>MORE</span>
+                    </div>
+                    <?php elseif (($o['type'] ?? '') === 'range'): ?>
                     <div class="flex-mid gap-12">
                         <input type="range" name="archive_skin_opt[<?php echo htmlspecialchars($k); ?>]"
                                min="<?php echo htmlspecialchars((string)($o['min'] ?? 0)); ?>"
@@ -572,6 +601,7 @@ if (!isset($size_steps[$current_size])) $current_size = 'm';
     </div>
 
     <!-- ── ARCHIVE THUMB BORDERS ─────────────────────────────────────────── -->
+    <?php if (!isset($archive_hidden['archive_thumb_frame'])): ?>
     <div id="smack-skin-config-wrap">
         <?php
         $current_thumb_frame = $settings['archive_thumb_frame'] ?? 'none';
@@ -592,7 +622,7 @@ if (!isset($size_steps[$current_size])) $current_size = 'm';
         ];
         ?>
         <div class="box">
-            <h3>THUMBNAIL FRAME <span class="field-tip" data-tip="This setting can add thumbnail borders on 6 skins. They are 50 SHADES OF NOAH GREY, CHAPLIN, GALLERIA, IMPACT PRINTER, NEW HORIZON and TRUE GRIT. On the other 25 nothing will happen. On IMPACT PRINTER, it reaches square and cropped thumbnails. Masonry coverage across live sites has not been measured.">ⓘ</span></h3>
+            <h3>THUMBNAIL FRAME <span class="field-tip" data-tip="This setting can add thumbnail borders on 5 skins. They are 50 SHADES OF NOAH GREY, GALLERIA, IMPACT PRINTER, NEW HORIZON and TRUE GRIT. CHAPLIN hides it and has its own border controls. On the other 25 nothing will happen. On IMPACT PRINTER, it reaches square and cropped thumbnails. Masonry coverage across live sites has not been measured.">ⓘ</span></h3>
             <div class="dash-grid">
                 <div class="lens-input-wrapper">
                     <label>FRAME STYLE</label>
@@ -605,6 +635,7 @@ if (!isset($size_steps[$current_size])) $current_size = 'm';
             </div>
         </div>
     </div>
+    <?php endif; ?>
 
     <div class="form-action-row">
         <button type="submit" name="save_archive_appearance" class="master-update-btn">SAVE ARCHIVE APPEARANCE</button>

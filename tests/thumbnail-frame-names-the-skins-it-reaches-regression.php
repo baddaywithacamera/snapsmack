@@ -120,6 +120,19 @@ foreach ($skins as $slug) {
         }
     }
 }
+// CHAPLIN 0.2.39 (PM 16571): a skin whose manifest lists archive_thumb_frame
+// in "archive_hides" does not show this control, and replaces what it would
+// draw with its own border settings. It is not a skin the control reaches,
+// and the tip may name it only to say it hides the control.
+$hiding = [];
+foreach ($skins as $slug) {
+    $mf = json_decode((string)@file_get_contents($root . '/skins/' . $slug . '/manifest.json'), true);
+    if (is_array($mf['archive_hides'] ?? null) && in_array('archive_thumb_frame', $mf['archive_hides'], true)) {
+        $hiding[$slug] = true;
+        unset($reached[$slug]);
+    }
+}
+if ($hiding) echo "        hidden by the skin: " . implode(', ', array_keys($hiding)) . "\n";
 $reachedList = array_keys($reached);
 sort($reachedList);
 tf($reachedList !== [], 'the control reaches at least one skin, so this check is not vacuous');
@@ -156,6 +169,10 @@ tf($unnamed === [],
 $wronglyNamed = [];
 foreach ($skins as $slug) {
     if (isset($reached[$slug])) continue;
+    if (isset($hiding[$slug])) {
+        if (!str_contains(strtoupper($tip), $spoken($slug) . ' HIDES IT')) $wronglyNamed[] = $slug;
+        continue;
+    }
     if (str_contains(strtoupper($tip), $spoken($slug))) $wronglyNamed[] = $slug;
 }
 tf($wronglyNamed === [],

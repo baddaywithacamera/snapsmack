@@ -1,0 +1,77 @@
+[
+ [
+  "M-default-gap4",
+  1920,
+  {
+   "grid": "justified-grid",
+   "left": 280,
+   "right": 1640,
+   "tmc": 1640,
+   "tile": 281,
+   "frameSpaceH": 4,
+   "frameSpaceV": 4,
+   "border": "rgb(102, 102, 102) 0px 0px 0px 3px inset",
+   "afterParent": "281 wide vs item 281"
+  }
+ ],
+ [
+  "M-min-gap2",
+  1920,
+  {
+   "grid": "justified-grid",
+   "left": 280,
+   "right": 1640,
+   "tmc": 1640,
+   "tile": 283,
+   "frameSpaceH": 2,
+   "frameSpaceV": 2,
+   "border": "rgb(102, 102, 102) 0px 0px 0px 3px inset",
+   "afterParent": "283 wide vs item 283"
+  }
+ ],
+ [
+  "M-max-gap25",
+  1920,
+  {
+   "grid": "justified-grid",
+   "left": 280,
+   "right": 1640,
+   "tmc": 1640,
+   "tile": 268,
+   "frameSpaceH": 25,
+   "frameSpaceV": 25,
+   "border": "rgb(102, 102, 102) 0px 0px 0px 3px inset",
+   "afterParent": "268 wide vs item 268"
+  }
+ ],
+ [
+  "M-min-gap2-border6",
+  1920,
+  {
+   "grid": "justified-grid",
+   "left": 280,
+   "right": 1640,
+   "tmc": 1640,
+   "tile": 283,
+   "frameSpaceH": 2,
+   "frameSpaceV": 2,
+   "border": "rgb(102, 102, 102) 0px 0px 0px 6px inset",
+   "afterParent": "283 wide vs item 283"
+  }
+ ],
+ [
+  "M-min-gap2-border6-1024",
+  1024,
+  {
+   "grid": "justified-grid",
+   "left": 20,
+   "right": 1004,
+   "tmc": 1004,
+   "tile": 204,
+   "frameSpaceH": 2,
+   "frameSpaceV": 2,
+   "border": "rgb(102, 102, 102) 0px 0px 0px 6px inset",
+   "afterParent": "204 wide vs item 204"
+  }
+ ]
+]
