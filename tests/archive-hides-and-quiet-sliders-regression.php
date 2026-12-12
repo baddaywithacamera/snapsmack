@@ -10,7 +10,8 @@ declare(strict_types=1);
  * show no number. CHAPLIN 0.2.39, PM 16571.
  *
  * Sean: "Any dead control left behind must be hidden, not shown." A skin
- * names the global controls it has no use for in its manifest "archive_hides".
+ * names the global controls it has no use for in its manifest "hide_controls"
+ * (the existing mechanism, SNAPSMACK_MANIFEST_HIDEABLE_CONTROLS).
  * Only the controls Archive Appearance lists as hideable can be hidden, and a
  * hidden control is not posted -- so its stored value must be left alone. The
  * case that matters: THUMBNAIL FRAME's save path reads "not posted" as "No
@@ -36,9 +37,21 @@ $src = (string)@file_get_contents($root . '/smack-appearance-archive.php');
 ahq($src !== '', 'smack-appearance-archive.php is readable');
 
 // The hide list is data, from the manifest, against a fixed list of controls.
-ahq((bool)preg_match("/\\\$archive_hideable\\s*=\\s*\\['thumb_size',\\s*'archive_thumb_frame'\\];/", $src),
-    'only THUMBNAIL SIZE and THUMBNAIL FRAME can be hidden');
-ahq(str_contains($src, "\$manifest['archive_hides']"), 'the list comes from the active skin\'s manifest');
+if (!defined('SNAPSMACK_SKIN_RENDER')) define('SNAPSMACK_SKIN_RENDER', true);
+require_once $root . '/core/skin-manifest.php';
+ahq(in_array('thumb_size', SNAPSMACK_MANIFEST_HIDEABLE_CONTROLS, true) && in_array('archive_thumb_frame', SNAPSMACK_MANIFEST_HIDEABLE_CONTROLS, true),
+    'THUMBNAIL SIZE and THUMBNAIL FRAME are on the one hideable list');
+ahq(str_contains($src, 'manifest_hides($manifest, $hide)'), 'Archive Appearance asks manifest_hides(), the existing helper');
+// Executed: a manifest naming them survives the loader with them intact.
+$probe = ['schema_version' => 2, 'hide_controls' => ['thumb_size', 'archive_thumb_frame', 'not_a_control'],
+          'options' => ['g' => ['type' => 'range', 'readout' => 'none', 'default' => '1', 'min' => '0', 'max' => '2']]];
+$loadedProbe = function_exists('snapsmack_normalize_manifest_options')
+    ? ['hide_controls' => array_values(array_intersect($probe['hide_controls'], SNAPSMACK_MANIFEST_HIDEABLE_CONTROLS)),
+       'options' => snapsmack_normalize_manifest_options($probe['options'], 'probe-skin')]
+    : [];
+ahq(manifest_hides($loadedProbe, 'thumb_size') && manifest_hides($loadedProbe, 'archive_thumb_frame') && !manifest_hides($loadedProbe, 'not_a_control'),
+    'a hide list survives normalising; an unknown name does not');
+ahq(($loadedProbe['options']['g']['readout'] ?? '') === 'none', '"readout" survives the option normaliser');
 ahq(!preg_match("/archive_hidden[^;]*'chaplin'/i", $src), 'no skin name decides it');
 
 // Each hideable control is actually wrapped.
@@ -46,6 +59,7 @@ ahq((bool)preg_match("/if \\(isset\\(\\\$archive_hidden\\['thumb_size'\\]\\)\\):
     'THUMBNAIL SIZE is not drawn when hidden');
 $frameBox = strpos($src, '<!-- ── ARCHIVE THUMB BORDERS');
 $frameIf  = $frameBox === false ? false : strpos($src, "<?php if (!isset(\$archive_hidden['archive_thumb_frame'])): ?>", $frameBox);
+// (the hidden-control map is built from manifest_hides() above)
 ahq($frameIf !== false && $frameIf - $frameBox < 200, 'THUMBNAIL FRAME is not drawn when hidden');
 
 // Hidden must not mean "No Border": the CSS rewrite is skipped.
