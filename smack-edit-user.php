@@ -185,6 +185,7 @@ include 'core/sidebar.php';
     </div>
 </div>
 
+<link rel="stylesheet" href="assets/css/ss-password-fields.css?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>">
 <script src="assets/js/ss-password-fields.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <?php include 'core/admin-footer.php'; ?>
 <?php // ===== SNAPSMACK EOF =====
