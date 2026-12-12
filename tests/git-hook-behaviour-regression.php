@@ -192,7 +192,10 @@ function hook_prepush(string $python, string $hook, string $cwd, string $refs): 
 {
     $descriptors = [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']];
     $cmd = escapeshellarg($python) . ' ' . escapeshellarg($hook) . ' Github https://example.invalid/x.git';
-    $process = proc_open($cmd, $descriptors, $pipes, $cwd, ['SNAPSMACK_HOOK_SKIP_LFS' => '1'] + getenv());
+    // The fixture uses its own Git configuration. PHP on Windows can omit
+    // empty inherited environment values while keeping their numbered keys.
+    $environment = ['SNAPSMACK_HOOK_SKIP_LFS' => '1', 'GIT_CONFIG_COUNT' => '0'] + getenv();
+    $process = proc_open($cmd, $descriptors, $pipes, $cwd, $environment);
     if (!is_resource($process)) return [127, 'could not start the hook'];
     fwrite($pipes[0], $refs);
     fclose($pipes[0]);
@@ -211,6 +214,8 @@ if ($python === null) {
     // throwaway repository can answer for the same reason the real one can.
     if (!is_dir($tmp . '/tools')) mkdir($tmp . '/tools', 0775, true);
     copy($root . '/tools/release-flow.php', $tmp . '/tools/release-flow.php');
+    mkdir($tmp . '/core', 0775, true);
+    copy($root . '/core/version-series.php', $tmp . '/core/version-series.php');
     mkdir($tmp . '/tools/_build', 0775, true);
     copy(
         $root . '/tools/_build/release-demo-parity.php',
@@ -242,6 +247,9 @@ if ($python === null) {
     $check($code !== 0, 'pre-push let a release tag out over a commit with no release-gate note'
         . ' — this is exactly how v0.7.946, v0.7.947D and v0.7.948D were cut');
     $check(str_contains($out, 'v0.7.946'), 'the refusal does not name the tag it refused');
+    [$code, $out] = hook_prepush($python, $hook, $tmp, $refs('refs/tags/v0.7.1040D.1', $head));
+    $check($code !== 0 && str_contains($out, 'has no release-gate note'),
+        'pre-push did not gate a development hotfix without a release note: ' . $out);
 
     [$code] = hook_prepush($python, $hook, $tmp, $refs('refs/heads/dev', $head));
     $check($code === 0, 'pre-push blocked an ordinary branch push; it must gate tags, not work');
