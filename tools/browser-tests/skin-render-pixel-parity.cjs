@@ -228,7 +228,7 @@ async function render(browser, file, viewport, opts = {}) {
       .filter((image) => {
         // A closed lightbox can leave its image unset until a tile is opened.
         const unusedImage = !image.currentSrc && !image.getAttribute('src') && !image.getAttribute('srcset')
-          && image.closest('[hidden]');
+          && image.closest('[hidden]') && !image.checkVisibility();
         return !unusedImage && (!image.complete || image.naturalWidth === 0);
       })
       .map((image) => image.getAttribute('src') || '')
@@ -353,15 +353,16 @@ async function selfTest(browser) {
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30"><rect width="30" height="30" fill="red"/></svg>';
     fs.writeFileSync(outside, svg);
     fs.writeFileSync(path.join(candidate, 'inside.svg'), svg);
-    fs.writeFileSync(testFile, `<!doctype html><body><img src="inside.svg"><img src="../outside.svg">
-      <div hidden><img src=""></div><script>
+    fs.writeFileSync(testFile, `<!doctype html><style>#forced[hidden]{display:block}</style>
+      <body><img src="inside.svg"><img src="../outside.svg">
+      <div hidden><img src=""></div><div id="forced" hidden><img src=""></div><script>
       document.body.append(new Date().toISOString() + navigator.language
         + Intl.DateTimeFormat().resolvedOptions().timeZone);
       </script></body>`);
     const fixed = await render(browser, testFile, PHONE_WIDTHS[0]);
     const sameTime = await render(browser, testFile, PHONE_WIDTHS[0], { fixedTime: new Date(FIXED_TIME) });
     const nextDay = await render(browser, testFile, PHONE_WIDTHS[0], { fixedTime: new Date('2026-10-02T18:00:00Z') });
-    assert.deepEqual(fixed.brokenImages, ['../outside.svg'], 'deny outside files and ignore unused hidden images');
+    assert.deepEqual(fixed.brokenImages, ['', '../outside.svg'], 'deny outside files and detect visible unset images');
     assert.deepEqual(fixed.png, sameTime.png, 'the default fixed time is repeatable');
     assert.notDeepEqual(fixed.png, nextDay.png, 'an explicit time changes painted text');
     await assert.rejects(render(browser, outside, PHONE_WIDTHS[0], { fixtureRoot: candidate }), /leaves its directory/);
