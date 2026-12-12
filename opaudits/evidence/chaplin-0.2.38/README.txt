@@ -23,3 +23,19 @@ in place):
 side-by-side.png: reference | 0.2.38 at S | 0.2.38 at M.
 The capture's 206px tiles sit between sizes S (190) and M (250); the
 thumbnail-size control is kept, so tile size is the owner's choice.
+
+PM 16544 follow-up:
+- FRAME RING: searched the whole git history (all branches) for a CHAPLIN or
+  shared rule giving 0 0 0 5px #0d0d0d / 0 0 0 6px #666: none exists except
+  this commit. The June state (4e601d925) and 0.7.189 used fsog-* tiles with a
+  soft drop shadow; 0.7.188D's file has 8px/9px. So the ring value is MEASURED
+  from the capture, not restored from code.
+- TILE SIZE: side-by-side-210-vs-250.png = reference | 0.2.38 at 210px (the
+  capture's size; --thumb-width set in the test page only) | 0.2.38 at 250px
+  (size M, what the site uses now).
+- WHERE "M" COMES FROM: core/skin-view-model.php reads the thumb_size setting;
+  if it is missing, the default is 'm' (250px on CHAPLIN's cropped grid). A
+  legacy numeric value from 171 to 230 also maps to 'm', so a 210px value
+  from the 0.7.188D era would show as 250px today. Whether Sean ever saved
+  thumb_size, and when, is only in the site's database (Sean-only), so it is
+  NOT known whether M is his choice.
