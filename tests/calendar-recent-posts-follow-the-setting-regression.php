@@ -26,7 +26,10 @@ crp(str_contains($api, "'recent_posts' => \$recent_posts") && str_contains($api,
 crp(!str_contains($js, "'&count=5'"), 'the script no longer asks for a fixed 5');
 crp(str_contains($js, "'&count='   + encodeURIComponent(recentCount())"), 'it asks for the owner\'s count');
 crp((bool)preg_match('/function recentCount\(\)\s*\{[^}]*cfg\.postCount[^}]*Math\.max\(5, Math\.min\(20, n\)\)/s', $js), 'the count is the setting, held to the control\'s 5-20');
-crp(str_contains($js, 'calBody.appendChild(buildRecentBlock(data.recent_posts));'), 'the list is drawn under the months');
+// SS-1916: the block is built first and appended only when a post survives
+// (no bare "Recent" heading); calendar-recent-posts-edges-browser.cjs drives it.
+crp(str_contains($js, 'var recent = buildRecentBlock(data.recent_posts);')
+    && str_contains($js, 'if (recent) calBody.appendChild(recent);'), 'the list is drawn under the months');
 $recentFn = preg_match('/function buildRecentBlock\(posts\) \{([\s\S]*?)\n    function loadData/', $js, $rm) ? $rm[1] : '';
 crp($recentFn !== '' && str_contains($recentFn, 'link.textContent = String(post.title') && !str_contains($recentFn, 'innerHTML'), 'titles go in as text, never as HTML');
 echo $fail === 0 ? "Calendar recent posts follow the setting: PASS\n" : "Calendar recent posts follow the setting: FAIL ({$fail}).\n";
