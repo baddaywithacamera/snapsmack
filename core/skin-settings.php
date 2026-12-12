@@ -54,6 +54,46 @@ function snapsmack_skin_migrated_value(string $old, array $meta): string
     return (string) $value;
 }
 
+/**
+ * THUMBNAIL FRAME presets: the setting value -> the frame's box-shadow.
+ *
+ * MOVED from smack-appearance-archive.php (CHAPLIN 0.2.40, PM 16609), which
+ * kept this table inline to write the saved frame rule. The CHAPLIN archive
+ * needs the same table at render time, so it lives here once; the admin
+ * page reads it from here, unchanged. Values exactly as they were.
+ */
+/**
+ * JUSTIFIED ROW HEIGHT when the owner has never saved one, for the skin that
+ * draws it. CHAPLIN's masonry wall has drawn 280 since 188D; every other skin
+ * keeps Archive Appearance's long-standing 220. Archive Appearance shows this
+ * number and core/skin-presentation.php draws it, so the slider an owner sees
+ * is the height the wall uses, and saving the form for some other reason
+ * cannot quietly store a different height (Muse 16647).
+ */
+function snapsmack_archive_row_height_default(string $skin): int
+{
+    return $skin === 'chaplin' ? 280 : 220;
+}
+
+function snapsmack_archive_thumb_frame_shadows(): array
+{
+    return [
+        'none'          => 'none',
+        'out_1px_grey'  => 'inset 0 0 0 1px #666666',
+        'out_1px_white' => 'inset 0 0 0 1px #ffffff',
+        'out_1px_dark'  => 'inset 0 0 0 1px #333333',
+        'out_3px_grey'  => 'inset 0 0 0 3px #666666',
+        'out_3px_white' => 'inset 0 0 0 3px #ffffff',
+        'in_1px_grey'   => 'inset 0 0 0 1px #666666',
+        'in_1px_white'  => 'inset 0 0 0 1px #ffffff',
+        'in_3px_grey'   => 'inset 0 0 0 3px #666666',
+        'in_3px_white'  => 'inset 0 0 0 3px #ffffff',
+        'dbl_grey'      => 'inset 0 0 0 3px #666666, inset 0 0 0 8px #0d0d0d, inset 0 0 0 9px #666666',
+        'dbl_white'     => 'inset 0 0 0 3px #d4d4d4, inset 0 0 0 8px #0d0d0d, inset 0 0 0 9px #d4d4d4',
+        'dbl_dark'      => 'inset 0 0 0 3px #333333, inset 0 0 0 8px #0d0d0d, inset 0 0 0 9px #333333',
+    ];
+}
+
 function snapsmack_apply_skin_settings(array &$settings, string $skin_slug): void
 {
     // Keys owned exclusively by Global Vibe -- skin-scoped copies must never
