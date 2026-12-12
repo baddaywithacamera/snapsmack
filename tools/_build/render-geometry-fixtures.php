@@ -63,11 +63,21 @@ if (!is_dir($out) && !@mkdir($out, 0777, true) && !is_dir($out)) {
     exit(1);
 }
 
+// --engine-scripts (SS-1907, Codex 16675/16678): the masonry page carries the
+// skin's declared scripts plus the archive's runtime scripts, as a live page
+// does, so a wall a script packs is drawn packed. Only that page, and only in
+// this mode; every other page and every existing caller is unchanged.
+$gfEngineScripts = false;
+$gfSettingsFile = '';
+foreach (array_slice($argv, 2) as $gfArg) {
+    if ($gfArg === '--engine-scripts') $gfEngineScripts = true;
+    elseif ($gfSettingsFile === '') $gfSettingsFile = $gfArg;
+}
 $gfSettings = null;
-if (($argv[2] ?? '') !== '') {
-    $gfSettings = json_decode((string)@file_get_contents($argv[2]), true);
+if ($gfSettingsFile !== '') {
+    $gfSettings = json_decode((string)@file_get_contents($gfSettingsFile), true);
     if (!is_array($gfSettings)) {
-        fwrite(STDERR, "Settings file {$argv[2]} is not a JSON object of skin => settings\n");
+        fwrite(STDERR, "Settings file {$gfSettingsFile} is not a JSON object of skin => settings\n");
         exit(1);
     }
 }
@@ -78,6 +88,19 @@ if (($argv[2] ?? '') !== '') {
  * compiler also purges data/cache/pages/*.html in this checkout, which is the
  * same thing saving Smooth Your Skin does on a dev site.
  */
+/** snapsmack_archive_runtime_scripts() without loading all of public-runtime. */
+function snapsmack_gf_archive_runtime_scripts(): array {
+    if (!function_exists('snapsmack_archive_runtime_scripts')) {
+        $src = (string)file_get_contents(dirname(__DIR__, 2) . '/core/public-runtime.php');
+        if (!preg_match("#function snapsmack_archive_runtime_scripts\(\): array\s*\{\s*return (\[[^\]]*\]);#", $src, $m)) {
+            fwrite(STDERR, "Cannot read snapsmack_archive_runtime_scripts() from core/public-runtime.php\n");
+            exit(1);
+        }
+        return eval('return ' . $m[1] . ';');
+    }
+    return snapsmack_archive_runtime_scripts();
+}
+
 function gf_compiled_owner_css(string $skin, array $settings): string {
     $root = dirname(__DIR__, 2);
     require_once $root . '/core/skin-manifest.php';
@@ -376,6 +399,13 @@ foreach (glob($root . '/skins/*/layout.php') ?: [] as $file) {
             ? ['archive_layout' => $gfArchiveSettings['archive_layout'],
                'archive_thumb_style' => $gfArchiveSettings['archive_thumb_style'] ?? 'cropped']
             : [];
+        // Drawn without scripts first. A masonry page in --engine-scripts mode
+        // is drawn again WITH them only if the server did not lay the wall
+        // out: CHAPLIN's and GALLERIA's walls are server-packed and stay
+        // script-free (with scripts CHAPLIN's film canvas made two renders
+        // differ).
+        for ($gfPass = 0; $gfPass < 2; $gfPass++) {
+        $gfWithScripts = $gfPass === 1;
         $view = snapsmack_build_skin_view($response, $gfViewExtra + [
             'crop_circles' => [
                 // Shape taken from the component, not guessed: each group
@@ -396,7 +426,11 @@ foreach (glob($root . '/skins/*/layout.php') ?: [] as $file) {
             ],
             'site_name' => 'found textures', 'language' => 'en', 'direction' => 'ltr',
             'skin_style_url' => '', 'base_style_url' => '', 'skin_variant_url' => '',
-            'registered_assets' => [], 'owner_custom_code' => '', 'search_dock' => [],
+            'registered_assets' => $gfWithScripts
+                ? snapsmack_merge_registered_assets(snapsmack_skin_declared_assets($manifest),
+                    ['scripts' => snapsmack_gf_archive_runtime_scripts()])
+                : [],
+            'owner_custom_code' => '', 'search_dock' => [],
             // The CMS needs to know which skin it is resolving for: the
             // archive row's width cap is nominated per skin, and without
             // the slug every fixture fell back to main_canvas_width.
@@ -415,12 +449,15 @@ foreach (glob($root . '/skins/*/layout.php') ?: [] as $file) {
         ob_start();
         @snapsmack_render_strict_skin_template($root . '/skins/' . $skin, 'layout.php', $view);
         $html = (string)ob_get_clean();
+        if ($gfPass === 0 && $gfEngineScripts && $name === 'archive-masonry' && trim($html) !== '' && !str_contains($html, 'justified-row')) continue;
+        break;
+        }
         if (trim($html) === '') continue;
         // A MASONRY PAGE ONLY WHERE THE SERVER LAYS THE WALL OUT. Fixtures
         // carry no engine scripts, so a wall a script packs on a live site is
         // unpacked markup here, not what a visitor sees (Code 16673, Muse
         // 16677). Those skins get no masonry page and are listed instead.
-        if ($name === 'archive-masonry' && !str_contains($html, 'justified-row')) {
+        if ($name === 'archive-masonry' && !$gfEngineScripts && !str_contains($html, 'justified-row')) {
             $gfNotCovered[] = ['skin' => $skin, 'variant' => $gfLabel, 'kind' => $name,
                 'reason' => 'the wall is packed by a script on a live page; fixtures run no engine scripts'];
             continue;
@@ -456,6 +493,20 @@ foreach (glob($root . '/skins/*/layout.php') ?: [] as $file) {
         // below the repo -- a fixture that works in one output directory and
         // silently shows a skin with no ornaments in another is exactly the
         // kind of half-fix this file is full of warnings about.
+        if ($gfEngineScripts) {
+            // Registered assets arrive as /assets/...?v=<version>. Copy the file
+            // beside the fixture and point at it relatively, without the query,
+            // for scripts (src) and stylesheets (href) alike.
+            $html = preg_replace_callback('#(src|href)="/((?:skins|assets)/[^"?]+)(?:\?[^"]*)?"#', static function (array $m) use ($root, $out): string {
+                $src = $root . '/' . $m[2];
+                if (is_file($src)) {
+                    $dst = $out . '/' . $m[2];
+                    if (!is_dir(dirname($dst))) { @mkdir(dirname($dst), 0777, true); }
+                    if (!is_file($dst)) { @copy($src, $dst); }
+                }
+                return $m[1] . '="' . $m[2] . '"';
+            }, $html);
+        }
         if (preg_match_all('#src="(/(?:skins|assets)/[^"]+)"#', $html, $m)) {
             foreach (array_unique($m[1]) as $abs) {
                 $rel = ltrim($abs, '/');
