@@ -1767,8 +1767,21 @@ if ($action === 'build_dev' && $preflight_ok) {
         $dev_build_error = 'Invalid release date.';
     }
 
+    $dev_json_path = rtrim(RELEASES_DIR, '/') . '/latest-dev.json';
     if (!$dev_build_error) {
-        $dev_build_notice = sc_dev_sequence_notice(sc_db(), $version);
+        $dev_lock = @fopen($dev_json_path . '.lock', 'c');
+        if ($dev_lock === false || !flock($dev_lock, LOCK_EX | LOCK_NB)) {
+            if (is_resource($dev_lock)) fclose($dev_lock);
+            $dev_build_error = 'Could not lock development publishing. Check for another build in progress.';
+        } else {
+            register_shutdown_function(static function () use ($dev_lock): void { fclose($dev_lock); });
+            if (sc_release_identifier_used($version)) {
+                $dev_build_error = 'Release identifier was already used. Use the next version.';
+            } else {
+                $dev_build_error = sc_archive_live_hotfix_manifest($dev_json_path);
+                $dev_build_notice = sc_dev_sequence_notice(sc_db(), $version);
+            }
+        }
     }
 
     if (!$dev_build_error) {
@@ -1933,25 +1946,14 @@ if ($action === 'build_dev' && $preflight_ok) {
                     'canonical_schema_sig' => $dev_canonical_sig,
                     'source_commit'         => $source_commit,
                 ];
-                $dev_json_path = rtrim(RELEASES_DIR, '/') . '/latest-dev.json';
                 $manifest_bytes = json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
-                $manifest_tmp = $dev_json_path . '.tmp-' . bin2hex(random_bytes(8));
-                if (!is_string($manifest_bytes)
-                    || file_put_contents($manifest_tmp, $manifest_bytes, LOCK_EX) !== strlen($manifest_bytes)
-                    || !rename($manifest_tmp, $dev_json_path)) {
-                    if (is_file($manifest_tmp)) unlink($manifest_tmp);
+                if (!is_string($manifest_bytes) || !sc_write_dev_manifest_atomically($dev_json_path, $manifest_bytes)) {
                     $dev_build_error = 'The development manifest could not be published.';
                 }
             }
 
             if (!$dev_build_error) {
                 $dev_build_log[] = "→ latest-dev.json written";
-                if ($hotfix_commit !== '') {
-                    $receipt = rtrim(RELEASES_DIR, '/') . '/dev-hotfix-' . $version . '.json';
-                    if (file_put_contents($receipt, $manifest_bytes, LOCK_EX) !== strlen($manifest_bytes)) {
-                        $dev_build_log[] = '→ WARNING: Could not save hotfix publication receipt.';
-                    }
-                }
 
                 // Update SS_PROMO_DEV_VERSION in site-version.php
                 $sv_path = '/var/www/snapsmack.ca/includes/site-version.php';

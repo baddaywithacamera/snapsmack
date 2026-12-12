@@ -222,6 +222,33 @@ rel_expect(sc_hotfix_release_note($hotfixCandidate, $get) === $hotfixAnnotation,
     'publisher reads the separately pushed note from its Git fan-out path');
 rel_expect(sc_hotfix_release_note(str_repeat('4', 40), $get) === null,
     'publisher cannot substitute a different candidate note');
+$receiptDir = sys_get_temp_dir() . '/snap-hotfix-receipt-' . bin2hex(random_bytes(8));
+mkdir($receiptDir);
+$liveManifest = $receiptDir . '/latest-dev.json';
+$receipt = $receiptDir . '/dev-hotfix-0.7.1040D.1.json';
+$liveBytes = json_encode(['version' => '0.7.1040D.1', 'source_commit' => $hotfixCandidate]);
+try {
+    rel_expect(sc_write_dev_manifest_atomically($liveManifest, $liveBytes),
+        'the publisher can write the first live hotfix manifest');
+    mkdir($receipt);
+    rel_expect(sc_archive_live_hotfix_manifest($liveManifest) !== ''
+        && file_get_contents($liveManifest) === $liveBytes,
+        'an inaccessible receipt blocks supersession and leaves the live manifest readable');
+    rmdir($receipt);
+    rel_expect(sc_archive_live_hotfix_manifest($liveManifest) === ''
+        && file_get_contents($receipt) === $liveBytes,
+        'supersession preserves the exact currently published hotfix bytes');
+    rel_expect(sc_archive_live_hotfix_manifest($liveManifest) === '',
+        'a retry accepts an already preserved matching receipt');
+    rel_expect(sc_write_dev_manifest_atomically($liveManifest, '{"version":"0.7.1041D"}')
+        && file_get_contents($receipt) === $liveBytes,
+        'a new live manifest does not change preserved hotfix evidence');
+} finally {
+    if (is_dir($receipt)) rmdir($receipt);
+    if (is_file($receipt)) unlink($receipt);
+    if (is_file($liveManifest)) unlink($liveManifest);
+    rmdir($receiptDir);
+}
 $publishedBase['source_commit'] = str_repeat('d', 40);
 rel_expect(!sc_hotfix_annotation_matches('0.7.1040D.1', $hotfixCandidate, $hotfixAnnotation, $publishedBase),
     'publisher refuses a hotfix after its parent changes');
