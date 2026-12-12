@@ -124,6 +124,9 @@ command prepares the local tag and note. The owner pushes the note and tag
 together from the tooling checkout, then packages the tag in the dev panel.
 After publication and the back-merge, `verify-hotfix-backmerge <version>`
 checks that GitHub's dev contains the patch before the release branch is retired.
+Before replacing a published hotfix, the publisher atomically saves its live
+manifest as a versioned receipt. The next publication stops if that receipt
+cannot be saved, so an older hotfix remains verifiable after it is superseded.
 
 ## Commands
 

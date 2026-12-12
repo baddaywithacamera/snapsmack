@@ -119,6 +119,35 @@ function sc_hotfix_release_note(string $head, callable $github_get): ?array {
     return null;
 }
 
+function sc_write_dev_manifest_atomically(string $path, string $contents): bool {
+    $temporary = $path . '.tmp-' . bin2hex(random_bytes(8));
+    if (@file_put_contents($temporary, $contents, LOCK_EX) === strlen($contents)
+        && @rename($temporary, $path)) {
+        return true;
+    }
+    if (is_file($temporary)) @unlink($temporary);
+    return false;
+}
+
+/** Preserve the live hotfix as a receipt before a new build can replace it. */
+function sc_archive_live_hotfix_manifest(string $manifest_path): string {
+    if (!file_exists($manifest_path)) return '';
+    $current = @file_get_contents($manifest_path);
+    $manifest = is_string($current) ? json_decode($current, true) : null;
+    $version = $manifest['version'] ?? null;
+    $parts = is_string($version) ? snap_dev_release_parts($version) : null;
+    if ($parts === null) return 'Could not read the current development manifest.';
+    if ($parts[3] === 0) return '';
+
+    $receipt = dirname($manifest_path) . '/dev-hotfix-' . $version . '.json';
+    if (file_exists($receipt)) {
+        return @file_get_contents($receipt) === $current
+            ? '' : 'Existing hotfix publication receipt disagrees with the current manifest.';
+    }
+    return sc_write_dev_manifest_atomically($receipt, $current)
+        ? '' : 'Could not preserve the current hotfix publication receipt.';
+}
+
 /**
  * Describe missing predecessor evidence for the operator. This is advisory:
  * release packaging must remain available for the newest intended version.
