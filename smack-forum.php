@@ -193,7 +193,7 @@ function forum_avatar(string $name, string $domain = '', string $size = '',
         return '<div class="' . $cls . '" style="' . $bg . '">'
              . '<img src="' . htmlspecialchars($avatar_url) . '" '
              . 'alt="" loading="lazy" referrerpolicy="no-referrer" '
-             . 'style="width:100%;height:100%;border-radius:4px;object-fit:cover;" '
+             . 'class="forum-avatar-image" '
              . 'onerror="this.remove();">'
              . '<span class="forum-avatar__fallback">' . $initials . '</span>'
              . '</div>';
@@ -535,10 +535,10 @@ require 'core/sidebar.php';
   </div>
 
   <?php if ($forum_breach_lock): ?>
-  <div class="box" style="grid-column:1 / -1;border:1px solid var(--danger, #cc2200);background:var(--danger, #2a0d05);margin-bottom:16px;">
-    <div style="padding:14px 16px;">
-      <strong style="color:var(--danger, #ff7a55);letter-spacing:.05em;">&#9888; BREACH LOCKDOWN</strong>
-      <p class="dim" style="font-size:0.85rem;margin:6px 0 0;">
+  <div class="box forum-lockdown-banner">
+    <div class="forum-lockdown-inner">
+      <strong class="forum-lockdown-title">&#9888; BREACH LOCKDOWN</strong>
+      <p class="dim forum-lockdown-copy">
         File tampering detected on this install. Forum posting is locked.
         <?php if (reauth_window_active('forum')): ?>
           Your posting window is open for a few more minutes.
@@ -547,7 +547,7 @@ require 'core/sidebar.php';
         <?php endif; ?>
       </p>
       <?php if (!reauth_window_active('forum')): ?>
-      <form method="post" style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+      <form method="post" class="forum-reauth-form">
         <?php if (function_exists('csrf_field')) csrf_field(); ?>
         <input type="hidden" name="action" value="forum-reauth">
         <div class="lens-input-wrapper m-0">
@@ -555,7 +555,7 @@ require 'core/sidebar.php';
           <input type="password" name="reauth_password" autocomplete="current-password" required>
         </div>
         <div class="lens-input-wrapper m-0">
-          <label>2FA CODE <span class="dim" style="font-size:0.72rem;">(if enrolled)</span></label>
+          <label>2FA CODE <span class="dim forum-reauth-hint">(if enrolled)</span></label>
           <input type="text" name="reauth_totp" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="000000">
         </div>
         <button type="submit" class="btn-smack">CONFIRM IDENTITY</button>
@@ -607,7 +607,7 @@ require 'core/sidebar.php';
         <?php if ($forum_can_admin): ?>
         <a href="smack-forum.php?view=new-board" class="action-edit ml-auto">+ NEW BOARD</a>
         <?php else: ?>
-        <span class="box-title" style="margin-left: auto;"><?php echo count($cats); ?> BOARDS</span>
+        <span class="box-title forum-board-count"><?php echo count($cats); ?> BOARDS</span>
         <?php endif; ?>
       </div>
       <div class="box-body">
@@ -626,9 +626,9 @@ require 'core/sidebar.php';
         <?php else: ?>
 
         <!-- Column labels -->
-        <div class="dim" style="display:grid; grid-template-columns:4px 1fr 100px 100px; font-size:0.65rem; text-transform:uppercase; letter-spacing:1px; padding:0 0 8px 0;">
+        <div class="dim forum-board-columns">
           <span></span>
-          <span style="padding-left:20px;">Board</span>
+          <span class="forum-board-column-label">Board</span>
           <span class="text-center">Threads</span>
           <span class="text-center">Replies</span>
         </div>
@@ -694,7 +694,7 @@ require 'core/sidebar.php';
     ?>
     <div class="box grid-span-full">
       <div class="box-header">
-        <span class="box-title" style="font-weight:400;">
+        <span class="box-title forum-section-label">
           <a href="smack-forum.php" class="o-45 no-underline">FORUM</a>
           &nbsp;/&nbsp;<?php echo htmlspecialchars(strtoupper($cat_name)); ?>
         </span>
@@ -714,9 +714,9 @@ require 'core/sidebar.php';
         <?php else: ?>
 
         <!-- Column labels -->
-        <div class="dim" style="display:grid; grid-template-columns:44px 1fr 64px 100px; font-size:0.65rem; text-transform:uppercase; letter-spacing:1px; padding:0 16px 10px;">
+        <div class="dim forum-thread-columns">
           <span></span>
-          <span style="padding-left:12px;">Topic</span>
+          <span class="forum-thread-column-label">Topic</span>
           <span class="text-center">Replies</span>
           <span class="text-right">Activity</span>
         </div>
@@ -759,7 +759,7 @@ require 'core/sidebar.php';
           <?php if ($page > 1): ?>
             <a href="smack-forum.php?view=threads&cat=<?php echo $cat_id; ?>&page=<?php echo $page - 1; ?>" class="action-edit">&larr; Prev</a>
           <?php endif; ?>
-          <span class="dim" style="font-size:0.75rem; line-height:32px;">Page <?php echo $page; ?></span>
+          <span class="dim forum-page-count">Page <?php echo $page; ?></span>
           <?php if ($has_more): ?>
             <a href="smack-forum.php?view=threads&cat=<?php echo $cat_id; ?>&page=<?php echo $page + 1; ?>" class="action-edit">Next &rarr;</a>
           <?php endif; ?>
@@ -781,7 +781,7 @@ require 'core/sidebar.php';
     ?>
     <div class="box grid-span-full">
       <div class="box-header">
-        <span class="box-title" style="font-weight:400;">
+        <span class="box-title forum-section-label">
           <a href="smack-forum.php" class="o-45 no-underline">FORUM</a>
           &nbsp;/&nbsp;
           <a href="smack-forum.php?view=threads&cat=<?php echo (int)($thread['category_id'] ?? 0); ?>" class="o-45 no-underline">
@@ -811,8 +811,8 @@ require 'core/sidebar.php';
 
         <!-- Thread title -->
         <div class="forum-thread-title">
-          <?php if (!empty($thread['is_pinned'])): ?><span class="forum-badge forum-badge--pinned" style="font-size:10px; vertical-align:middle; margin-right:8px;">Pinned</span><?php endif; ?>
-          <?php if (!empty($thread['is_locked'])): ?><span class="forum-badge forum-badge--locked" style="font-size:10px; vertical-align:middle; margin-right:8px;">Locked</span><?php endif; ?>
+          <?php if (!empty($thread['is_pinned'])): ?><span class="forum-badge forum-badge--pinned forum-status-badge">Pinned</span><?php endif; ?>
+          <?php if (!empty($thread['is_locked'])): ?><span class="forum-badge forum-badge--locked forum-status-badge">Locked</span><?php endif; ?>
           <?php echo htmlspecialchars($thread['title']); ?>
         </div>
         <div class="forum-thread-meta">
@@ -838,20 +838,20 @@ require 'core/sidebar.php';
                 <?php if ($thread['display_name'] === $my_display || $is_mod): ?>
                 <div class="forum-post__actions">
                   <?php if ($is_mod): ?>
-                  <form method="post" action="smack-forum.php" style="display:inline;">
+                  <form method="post" action="smack-forum.php" class="forum-inline-action">
                     <input type="hidden" name="action"     value="pin-thread">
                     <input type="hidden" name="thread_id"  value="<?php echo (int)$thread['id']; ?>">
                     <input type="hidden" name="pin_value"  value="<?php echo $thread['is_pinned'] ? 0 : 1; ?>">
                     <button type="submit" class="action-edit"><?php echo $thread['is_pinned'] ? 'Unpin' : 'Pin'; ?></button>
                   </form>
-                  <form method="post" action="smack-forum.php" style="display:inline;">
+                  <form method="post" action="smack-forum.php" class="forum-inline-action">
                     <input type="hidden" name="action"     value="lock-thread">
                     <input type="hidden" name="thread_id"  value="<?php echo (int)$thread['id']; ?>">
                     <input type="hidden" name="lock_value" value="<?php echo $thread['is_locked'] ? 0 : 1; ?>">
                     <button type="submit" class="action-edit"><?php echo $thread['is_locked'] ? 'Unlock' : 'Lock'; ?></button>
                   </form>
                   <?php endif; ?>
-                  <form method="post" action="smack-forum.php" style="display:inline;"
+                  <form method="post" action="smack-forum.php" class="forum-inline-action"
                         onsubmit="return confirm('Delete this thread and all its replies?');">
                     <input type="hidden" name="action"     value="delete-thread">
                     <input type="hidden" name="thread_id"  value="<?php echo (int)$thread['id']; ?>">
@@ -887,7 +887,7 @@ require 'core/sidebar.php';
                 <span class="forum-post__time"><?php echo date('M j, Y \a\t g:ia', strtotime($r['created_at'])); ?></span>
                 <?php if ($r['display_name'] === $my_display || $is_mod): ?>
                 <div class="forum-post__actions">
-                  <form method="post" action="smack-forum.php" style="display:inline;"
+                  <form method="post" action="smack-forum.php" class="forum-inline-action"
                         onsubmit="return confirm('Delete this reply?');">
                     <input type="hidden" name="action"    value="delete-reply">
                     <input type="hidden" name="reply_id"  value="<?php echo (int)$r['id']; ?>">
@@ -949,7 +949,7 @@ require 'core/sidebar.php';
           </form>
         </div>
         <?php else: ?>
-          <div class="forum-empty" style="padding:24px;">
+          <div class="forum-empty forum-reply-unavailable">
             This thread is locked.
           </div>
         <?php endif; ?>
@@ -1019,7 +1019,7 @@ require 'core/sidebar.php';
               <?php endforeach; ?>
             </div>
             <textarea name="body" rows="10" placeholder="Describe your issue, question, or topic&#8230;"
-                      style="width:100%; resize:vertical;" required><?php echo htmlspecialchars($_POST['body'] ?? ''); ?></textarea>
+                      class="forum-compose-body" required><?php echo htmlspecialchars($_POST['body'] ?? ''); ?></textarea>
           </div>
 
           <div class="forum-attach">
@@ -1028,9 +1028,9 @@ require 'core/sidebar.php';
             <div class="forum-attach__hint">Up to 8 images, 10&nbsp;MB each. Screenshots welcome. To put one in the middle of your text, type <code>[img:1]</code> on its own line for the first image, <code>[img:2]</code> for the second, and so on. Anything you do not place appears underneath.</div>
           </div>
 
-          <div style="display:flex; gap:12px; justify-content:flex-end; margin-top:16px;">
+          <div class="forum-form-actions">
             <?php $back_url = $new_thread_cat ? "smack-forum.php?view=threads&cat={$new_thread_cat}" : 'smack-forum.php'; ?>
-            <a href="<?php echo $back_url; ?>" class="action-edit" style="line-height:36px;">CANCEL</a>
+            <a href="<?php echo $back_url; ?>" class="action-edit forum-cancel-action">CANCEL</a>
             <button type="submit" class="forum-new-btn">Post Thread</button>
           </div>
         </form>
@@ -1075,10 +1075,10 @@ require 'core/sidebar.php';
           </div>
           <div class="lens-input-wrapper">
             <label>SORT ORDER <span class="field-tip" data-tip="Lower numbers appear first. Default 0.">ⓘ</span></label>
-            <input type="number" name="cat_sort" min="0" value="<?php echo (int)($_POST['cat_sort'] ?? 0); ?>" style="width:100px;">
+            <input type="number" name="cat_sort" min="0" value="<?php echo (int)($_POST['cat_sort'] ?? 0); ?>" class="forum-board-sort">
           </div>
-          <div style="display:flex; gap:12px; justify-content:flex-end; margin-top:16px;">
-            <a href="smack-forum.php" class="action-edit" style="line-height:36px;">CANCEL</a>
+          <div class="forum-form-actions">
+            <a href="smack-forum.php" class="action-edit forum-cancel-action">CANCEL</a>
             <button type="submit" class="forum-new-btn">Create Board</button>
           </div>
         </form>
