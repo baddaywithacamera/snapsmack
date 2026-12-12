@@ -33,6 +33,12 @@ const SNAPSMACK_MANIFEST_HIDEABLE_CONTROLS = [
     'exif_display_toggle',
     'masthead_cover',
     'carousel_cosmetics',
+    // Archive Appearance (CHAPLIN 0.2.40): THUMBNAIL SIZE and THUMBNAIL FRAME,
+    // for a skin on which they can change nothing. 0.2.39 invented a second
+    // key for this ("archive_hides"); this loader dropped it, so it never hid
+    // anything. This list is the one mechanism.
+    'thumb_size',
+    'archive_thumb_frame',
 ];
 
 /**
@@ -314,6 +320,10 @@ function snapsmack_normalize_manifest_options(mixed $options, string $slug): arr
         'min_width', 'no_size_slider', 'options', 'property', 'rows', 'section',
         'selector', 'show_when', 'size', 'step', 'sz_key_override', 'type',
         'unit', 'uppercase', 'lowercase', 'capitalize',
+        // CHAPLIN 0.2.40: 0.2.39's "readout": "none" (a slider with no number)
+        // was dropped here with every other unknown field, so it never reached
+        // Archive Appearance. "inherit" is new: see snapsmack_skin_option_inherited().
+        'readout', 'inherit',
     ];
     $normalized = [];
 

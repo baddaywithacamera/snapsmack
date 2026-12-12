@@ -68,18 +68,16 @@ if (is_array($manifest)) {
     }
 }
 
-// CHAPLIN 0.2.39 (PM 16564/16571): a skin can HIDE a global archive control
-// that has no job on it, rather than show one that changes nothing (Sean: "Any
-// dead control left behind must be hidden"). Manifest-driven -- the active
-// skin lists the controls in "archive_hides" -- and limited to the controls
-// named here, never a skin-name list. A hidden control is not posted, and
-// its stored value is left exactly as it was.
-$archive_hideable = ['thumb_size', 'archive_thumb_frame'];
+// A skin can HIDE a global archive control that has no job on it, rather than
+// show one that changes nothing (Sean: "Any dead control left behind must be
+// hidden"). The skin lists it in its manifest "hide_controls", checked by
+// manifest_hides() against SNAPSMACK_MANIFEST_HIDEABLE_CONTROLS -- the same
+// mechanism other hideable controls use. A hidden control is not posted, and
+// its stored value is left exactly as it was. (CHAPLIN 0.2.40; 0.2.39's own
+// "archive_hides" key was dropped by the manifest loader and hid nothing.)
 $archive_hidden = [];
-if (is_array($manifest) && is_array($manifest['archive_hides'] ?? null)) {
-    foreach ($manifest['archive_hides'] as $hide) {
-        if (is_string($hide) && in_array($hide, $archive_hideable, true)) $archive_hidden[$hide] = true;
-    }
+foreach (['thumb_size', 'archive_thumb_frame'] as $hide) {
+    if (is_array($manifest) && manifest_hides($manifest, $hide)) $archive_hidden[$hide] = true;
 }
 
 // --- POST HANDLER ---

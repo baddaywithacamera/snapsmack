@@ -54,6 +54,34 @@ function snapsmack_skin_migrated_value(string $old, array $meta): string
     return (string) $value;
 }
 
+/**
+ * The value an unsaved skin option inherits from an older site-wide setting.
+ *
+ * CHAPLIN 0.2.40 (PM 16604/16608). CHAPLIN's thumbnail border became its own
+ * two options in 0.2.39, and the site-wide THUMBNAIL FRAME preset Sean had
+ * saved (1px white) stopped reaching his archive: the new options showed the
+ * skin default instead. A manifest option may name the setting it replaces:
+ *
+ *   "inherit": {"setting": "archive_thumb_frame",
+ *               "values": {"out_1px_white": "1", ...}}
+ *
+ * Used only while the option itself has never been saved; the first save of
+ * the option is the owner's new choice and wins from then on. Returns null
+ * when nothing is inherited (no declaration, setting unsaved, or a saved value
+ * the map does not name).
+ */
+function snapsmack_skin_option_inherited(array $meta, array $settings): ?string
+{
+    $inherit = $meta['inherit'] ?? null;
+    if (!is_array($inherit)) return null;
+    $source = $inherit['setting'] ?? null;
+    $map = $inherit['values'] ?? null;
+    if (!is_string($source) || !preg_match('/^[a-zA-Z0-9_-]{1,100}$/', $source) || !is_array($map)) return null;
+    $saved = $settings[$source] ?? null;
+    if (!is_scalar($saved) || !array_key_exists((string)$saved, $map) || !is_scalar($map[(string)$saved])) return null;
+    return (string)$map[(string)$saved];
+}
+
 function snapsmack_apply_skin_settings(array &$settings, string $skin_slug): void
 {
     // Keys owned exclusively by Global Vibe -- skin-scoped copies must never
@@ -170,6 +198,11 @@ function snapsmack_apply_skin_settings(array &$settings, string $skin_slug): voi
                 && str_starts_with((string)$bare_key, $legacy_owned_prefix)
                 && array_key_exists($bare_key, $settings)) {
                 // Preserve the skin's unambiguously owned pre-scope value.
+            } elseif (is_array($meta) && ($inherited = snapsmack_skin_option_inherited($meta, $settings)) !== null) {
+                // An option the owner never saved, taking over an older SITE
+                // setting that did the same job: the owner's choice carries
+                // over instead of being replaced by the skin default.
+                $settings[$bare_key] = $inherited;
             } elseif (is_array($meta) && array_key_exists('default', $meta)) {
                 $settings[$bare_key] = $meta['default'];
             } else {
