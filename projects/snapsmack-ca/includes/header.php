@@ -245,9 +245,19 @@ echo json_encode($_schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
                     'For the love of the craft.',
                     'Be seen for what you see.',
                     'Shutter closed. Eyes open.',
+                    'Lay it down and SMACK it around.',
+                    "Post it like it's 2004.",
+                    'Proudly Canadian. Proud to have you join us.',
                 ];
+                // Words shown in the brand red wherever they appear as whole
+                // words, in the first line printed here and in every line the
+                // rotation shows (Sean, 12 Dec). One list, read by both. The
+                // line itself stays plain text: the page and the script each
+                // wrap a listed word in a classed span, never raw HTML.
+                $_tagline_red_words = ['blogging', 'SMACK'];
+                $_tagline_red_pattern = '/\\b(' . implode('|', array_map(static fn($w) => preg_quote($w, '/'), $_tagline_red_words)) . ')\\b/';
                 ?>
-                <div class="tagline" data-ss-next-item-on-load="<?php echo htmlspecialchars(json_encode($_site_taglines), ENT_QUOTES, 'UTF-8'); ?>"><?php echo str_replace('blogging', '<em>blogging</em>', htmlspecialchars($_site_taglines[0], ENT_QUOTES, 'UTF-8')); ?></div>
+                <div class="tagline" data-ss-next-item-on-load="<?php echo htmlspecialchars(json_encode($_site_taglines), ENT_QUOTES, 'UTF-8'); ?>" data-ss-next-item-red="<?php echo htmlspecialchars(json_encode($_tagline_red_words), ENT_QUOTES, 'UTF-8'); ?>"><?php echo preg_replace($_tagline_red_pattern, '<span class="tag-red">$1</span>', htmlspecialchars($_site_taglines[0], ENT_QUOTES, 'UTF-8')); ?></div>
             </div>
         </a>
         <div class="header-right">
