@@ -823,8 +823,8 @@
         ]
     },
     "edit-user-password-confirm-regression.php": {
-        "assertions": 41,
-        "predicates": 10,
+        "assertions": 43,
+        "predicates": 11,
         "thresholds": [
             2
         ]

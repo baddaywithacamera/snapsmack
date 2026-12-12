@@ -5787,32 +5787,4 @@ input[type="text"].device-rename-input {
 .main .schema-s10 {border-top:1px solid var(--admin-border,#333)!important;}
 .main .schema-s11 {margin-top:24px!important;background:var(--admin-box-bg,#1a1a1a)!important;border:1px solid var(--admin-border,#333)!important;border-radius:6px!important;}
 
-/* Password fields with SHOW/HIDE and a confirmation (smack-edit-user.php,
-   PM room 16401). Same markup as the installer's .pass-wrap; colours from
-   the admin theme. */
-.pass-wrap { display: flex; gap: 8px; align-items: stretch; }
-.pass-wrap input { flex: 1; }
-.pass-toggle {
-    /* The admin themes colour elements one by one and share no colour
-       variables, so the button takes its colour from the text around it
-       and reads on every theme, light or dark. */
-    background: transparent;
-    border: 1px solid currentColor;
-    border-radius: 4px;
-    color: inherit;
-    opacity: 0.65;
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 1px;
-    padding: 0 14px;
-    cursor: pointer;
-    white-space: nowrap;
-}
-.pass-toggle:hover,
-.pass-toggle:focus-visible { opacity: 1; }
-.pass-match { margin-top: 6px; font-size: 0.8rem; font-weight: 600; }
-/* Chosen to read on both the white and the near-black admin themes. */
-.pass-match--ok { color: #3a9a50; }
-.pass-match--bad { color: #e04040; }
-
 /* ===== SNAPSMACK EOF ===== */

@@ -93,6 +93,8 @@ if ($start !== false && $end !== false) {
 // --- markup: no inline style, the shared script, both toggles ---------------
 $check(substr_count($page, 'data-toggle-pass="edit-user-password') === 2, 'Edit User does not have a SHOW/HIDE toggle on both fields');
 $check(str_contains($page, 'assets/js/ss-password-fields.js'), 'Edit User does not load assets/js/ss-password-fields.js');
+$check(str_contains($page, 'assets/css/ss-password-fields.css') && is_file($root . '/assets/css/ss-password-fields.css'),
+    'Edit User does not load assets/css/ss-password-fields.css, so the toggle and message are unstyled');
 $check(str_contains($page, 'name="password_confirm"'), 'Edit User has no confirmation field');
 
 if ($failures) {
