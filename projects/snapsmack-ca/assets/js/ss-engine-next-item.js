@@ -114,16 +114,19 @@
         return line;
     }
 
-    // Words the page lists in data-ss-next-item-red are shown in a span with
-    // class tag-red (snapsmack.ca's tagline, Sean 12 Dec). Built with DOM
-    // methods and textContent only: a line is never parsed as HTML.
-    function redWordsOf(box) {
-        var words;
+    // data-ss-next-item-red maps each line to the word(s) shown in a span with
+    // class tag-red in THAT line only (snapsmack.ca's tagline, Sean 12 Dec,
+    // PM 16528). Built with DOM methods and textContent only: a line is never
+    // parsed as HTML, and a word must be letters or digits.
+    function redWordsOf(box, line) {
+        var map;
         try {
-            words = JSON.parse(box.getAttribute('data-ss-next-item-red') || '[]');
+            map = JSON.parse(box.getAttribute('data-ss-next-item-red') || '{}');
         } catch (_) {
             return [];
         }
+        if (!map || typeof map !== 'object' || Array.isArray(map)) return [];
+        var words = Object.prototype.hasOwnProperty.call(map, line) ? map[line] : [];
         return Array.isArray(words) ? words.filter(function (w) {
             return typeof w === 'string' && /^[A-Za-z0-9]+$/.test(w);
         }) : [];
@@ -134,7 +137,7 @@
             box.textContent = line;
             return;
         }
-        var pattern = new RegExp('\\b(' + words.join('|') + ')\\b');
+        var pattern = new RegExp('\\b(' + words.join('|') + ')\\b', 'g');
         while (box.firstChild) box.removeChild(box.firstChild);
         var parts = line.split(pattern);
         for (var i = 0; i < parts.length; i++) {
@@ -192,7 +195,7 @@
             })));
             if (lines.length === 0) continue;
             var line = nextOnLoad(lines);
-            if (line !== box.textContent || box.children.length === 0) writeLine(box, line, redWordsOf(box));
+            if (line !== box.textContent || box.children.length === 0) writeLine(box, line, redWordsOf(box, line));
         }
 
         var buttons = document.querySelectorAll('[data-ss-next-item]');
