@@ -846,8 +846,8 @@
         ]
     },
     "eof-marker-gate-regression.php": {
-        "assertions": 7,
-        "predicates": 4,
+        "assertions": 11,
+        "predicates": 7,
         "thresholds": [
             2,
             2,
