@@ -15,13 +15,21 @@ On November 24, SS-1569 (`1c90067c2`, shipped as CHAPLIN 0.2.34) moved CHAPLIN's
 
 The admin tooltip still listed CHAPLIN as a skin the control reaches. The one test for this control (`archive-frame-rule-survives-recompile-regression.php`) checks that the saved CSS text survives a recompile, not that it matches any skin's markup. So the class rename passed every gate.
 
+## What 0.2.39 did, and why it was wrong
+
+CHAPLIN 0.2.39, on Sean's ruling "Borrow FSOG's controls", gave CHAPLIN 50 SHADES' border width and colour settings and hid THUMBNAIL FRAME on CHAPLIN instead of making it work. That was the wrong repair: the owner had a frame saved, and hiding the list did not make the choices in it work. Sean, the next morning: "THERE IS AN ENTIRE LIST OF CHOICES IN THERE THAT DO NOT WORK WHEN SELECTED."
+
+## Found after 0.2.39 shipped
+
+Three more faults, found on December 12 within an hour of 0.2.39 going live. Two of them were ours, introduced by 0.2.39.
+
+- **0.2.39 replaced Sean's saved frame.** He had THUMBNAIL FRAME saved as 1px white. 0.2.39 gave CHAPLIN its own border width and colour and hid the old control, but nothing carried his choice across, and CHAPLIN's masonry frame was made `!important`, which beat his saved rule. The archive showed our 3px #666 default. Sean: "borders are set to 1px white."
+- **Two 0.2.39 core changes would never have worked.** The skin manifest loader (`core/skin-manifest.php`) keeps only fields it knows and drops the rest with an error log. 0.2.39 added a new top-level key, `archive_hides`, and a new option field, `readout`. The loader dropped both, so Archive Appearance would have hidden nothing and shown numbers on the "no number" sliders. 0.2.39's tests read the raw manifest file instead of loading it, so they passed. The same file already records this trap for `min_images` and `version_epoch`. It also already had a hide mechanism, `hide_controls`, which 0.2.39 should have borrowed. Neither change was released (they are core), but both were merged to dev.
+- **JUSTIFIED ROW HEIGHT has been dead on CHAPLIN since SS-1569.** Sean saved 220; the wall drew 280. The masonry packer read the row height, and 0.2.39's masonry gap, from a place nothing ever filled.
+
 ## The fix
 
-CHAPLIN 0.2.39, on Sean's ruling "Borrow FSOG's controls":
-
-- CHAPLIN takes 50 SHADES' border width and colour settings. They drive the thumbnail border and the ring's colour; the defaults, 3px #666666, are the 0.2.38 frame. Masonry gets a per-image frame from the same settings, with each image positioned so its frame stays on that image.
-- THUMBNAIL FRAME is hidden on CHAPLIN (manifest `archive_hides`, read by Archive Appearance), rather than shown doing nothing. A hidden control is not posted, and the saved frame rule is left exactly as it was. CHAPLIN's more specific per-image rule replaces what it drew, so the whole-wall frame goes without Sean re-saving anything.
-- The tooltip no longer names CHAPLIN among the skins the control reaches, and the tooltip test now counts a skin that hides the control as one it does not reach.
+CHAPLIN 0.2.40 and the next regular core release (a 1039D sub-version cannot reach 1039D sites, Codex 16611) RESTORE THUMBNAIL FRAME on CHAPLIN instead of hiding it (PM 16609). Bringing back 0.2.33's tile classes would also bring the shared stylesheet's forced 3:2 crop and two scripts that key on those classes, so core draws the owner's saved preset on CHAPLIN's own tiles at render time, from the one preset table Archive Appearance uses (moved from the admin page into core, unchanged). Every one of the 12 frames draws on the thumbnails and on each masonry image, replacing CHAPLIN's own frame; "No Border" keeps CHAPLIN's own frame. Sean's saved 1px white works with no re-save. The skin package alone stops CHAPLIN's masonry frame overriding a saved one. THUMBNAIL SIZE, which has no job once columns fill the row, is hidden through the existing `hide_controls`; the loader keeps `readout`. The packer receives the owner's row height (280 only when none is saved) and the masonry gap. Every check is now executed through the same functions the site uses, not read from files.
 
 ## Lesson
 
