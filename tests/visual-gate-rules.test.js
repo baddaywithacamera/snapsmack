@@ -41,5 +41,14 @@ const cv = controlVariants('chaplin', { options: {
 assert.deepEqual(cv.variants.map((v) => v.id), ['chaplin--base', 'chaplin--opt--chap_nav_color'], 'a base and one state per checkable control');
 assert.deepEqual(cv.variants[1].settings, { chaplin__chap_nav_color: '#ff00ff', chap_nav_color: '#ff00ff' }, 'saved as the CMS saves a skin option');
 assert.deepEqual(cv.notChecked.map((n) => n.key).sort(), ['chap_title_font', 'logo'], 'fonts and images are reported, never passed');
+// Muse 16676 items 1, 2 and 5.
+const { unstagedRenderedPaths } = require(path.join(root, 'tools', '_build', 'visual-gate.cjs'));
+assert.equal(baselineTrailerProblems(['tools/_build/visual-gate-controls.json'], 'U\n').length, 2, 'an exemption change needs both trailers');
+assert.equal(baselineTrailerProblems(['tests/visual-baselines/environment.json'], 'U\n').length, 2, 'an environment change needs both trailers');
+assert.equal(baselineTrailerProblems(['tests/visual-baselines/chaplin/status.json'], 'U\n').length, 2, 'a status change needs both trailers');
+assert.deepEqual(hookScope(['tests/visual-baselines/chaplin/archive-1440.png']), { all: false, skins: ['chaplin'] }, 'a staged reference (even a deletion) is checked');
+assert.equal(hookScope(['tests/visual-baselines/environment.json']).all, true, 'the environment belongs to every skin');
+assert.deepEqual(unstagedRenderedPaths(['skins/chaplin/style.css', 'docs/x.md', 'core/a.php', 'tests/visual-baselines/chaplin/a.png']),
+  ['skins/chaplin/style.css', 'core/a.php', 'tests/visual-baselines/chaplin/a.png'], 'unstaged changes that would be rendered are named');
 console.log('visual gate rules: PASS');
 // ===== SNAPSMACK EOF =====
