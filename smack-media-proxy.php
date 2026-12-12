@@ -64,7 +64,6 @@ if (!is_string($body)) {
     $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
     $ctype = strtolower(trim(explode(';', (string)curl_getinfo($ch, CURLINFO_CONTENT_TYPE))[0]));
     $error = curl_errno($ch);
-    curl_close($ch);
     // FIVE IMAGE TYPES, AND VIDEO IS EXCLUDED ON PURPOSE. Sean's ruling as
     // revised on 2026-11-21: SNAPSMACK never caches, proxies, re-encodes,
     // stores or uploads video, and no post originating here carries video.

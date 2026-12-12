@@ -87,7 +87,7 @@ function snap_monthly_spoke_row(array $node, string $from, string $until): array
     $ch = curl_init($url);
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER=>true, CURLOPT_TIMEOUT=>12, CURLOPT_SSL_VERIFYPEER=>true,
         CURLOPT_HTTPHEADER=>['Authorization: Bearer ' . (string)$node['api_key_local'], 'Accept: application/json']]);
-    $raw = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+    $raw = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
     if (!$raw || $code !== 200) return $fallback;
     $body = json_decode($raw, true);
     if (!is_array($body) || empty($body['ok'])) return $fallback;

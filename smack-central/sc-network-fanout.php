@@ -74,7 +74,6 @@ function na_fanout(PDO $db, string $level, string $message, string $since): void
     foreach ($handles as $id => $ch) {
         $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_multi_remove_handle($mh, $ch);
-        curl_close($ch);
         if ($code === 200) {
             $stamp_ok->execute([$id]);
         } else {

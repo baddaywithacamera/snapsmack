@@ -76,7 +76,6 @@ if (
             CURLOPT_USERAGENT      => 'SnapSmack/' . (defined('SNAPSMACK_VERSION') ? SNAPSMACK_VERSION : '0'),
         ]);
         $body = curl_exec($ch);
-        curl_close($ch);
         if (trim($body) === 'valid') {
             $ok  = true;
             $msg = '✓ Valid Akismet key.';

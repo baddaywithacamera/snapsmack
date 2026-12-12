@@ -85,7 +85,6 @@ function ms_blogroll_call(string $site_url, string $api_key, string $route, stri
     curl_setopt_array($ch, $opts);
     $raw  = curl_exec($ch);
     $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
     if (!$raw || $code !== 200) return null;
     $decoded = json_decode($raw, true);
     return (is_array($decoded) && ($decoded['ok'] ?? false)) ? $decoded : null;
