@@ -273,6 +273,31 @@ $kinds = [
     ],
 ];
 
+// SS-1907: the pages a control can only show on. Without them the two-state
+// check had to call CHAPLIN's single-photo and masonry controls "unexplained".
+//
+// A single photograph, in the shape snapsmack_photo_response() returns
+// (core/public-controller.php): the item plus technical/albums/tags, its
+// comments, and first/previous/next/last destinations with their urls.
+$gfDest = static fn(array $i): array => $i + ['url' => '/' . $i['img_slug']];
+$kinds['photo'] = [
+    'kind' => 'photo', 'page_title' => $items[1]['title'],
+    'item' => $items[1] + [
+        'img_description' => 'A few words about this photograph, long enough to wrap once.',
+        'img_date' => '2026-11-01 12:00:00', 'allow_comments' => 0,
+        'technical' => [], 'albums' => [], 'tags' => [],
+    ],
+    'comments' => [], 'comments_enabled' => false,
+    'previous' => $gfDest($items[0]), 'next' => $gfDest($items[2]),
+    'first' => $gfDest($items[0]), 'last' => $gfDest($items[7]),
+];
+// The archive again with the visitor's other choices: the masonry wall, and
+// square tiles. Each is written only when the skin offers it (see below), so
+// a skin without a wall gets no page rather than a thumbnail grid named masonry.
+$kinds['archive-masonry'] = $kinds['archive'];
+$kinds['archive-square'] = $kinds['archive'];
+
+
 $nav = [
     ['label' => 'Home', 'url' => '/'],
     ['label' => 'Blogroll', 'url' => '/blogroll'],
@@ -325,11 +350,12 @@ foreach (glob($root . '/skins/*/layout.php') ?: [] as $file) {
         // Without them the harness drew the row with [ SHOW ALL ] and a
         // search field and no controls at all -- which is what the live
         // archives looked like, so a picture of it proved nothing.
-        if ($name === 'archive') {
-            $gfControls = snapsmack_archive_controls(
-                ['archive_layout' => 'thumbs', 'archive_calendar_enabled' => '1'],
-                $manifest
-            );
+        $gfArchiveSettings = ['archive_layout' => 'thumbs', 'archive_calendar_enabled' => '1'];
+        if ($name === 'archive-masonry') $gfArchiveSettings['archive_layout'] = 'masonry';
+        if ($name === 'archive-square') $gfArchiveSettings['archive_thumb_style'] = 'square';
+        if (str_starts_with($name, 'archive')) {
+            $gfControls = snapsmack_archive_controls($gfArchiveSettings, $manifest);
+            if ($name === 'archive-masonry' && $gfControls['active'] !== 'masonry') continue;
             $response['archive_layouts'] = snapsmack_archive_layout_links(
                 $gfControls['layouts'], 'https://example.test/', ['archive' => 'archive'], '');
             $response['archive_calendar'] = $gfControls['calendar'];
@@ -341,7 +367,13 @@ foreach (glob($root . '/skins/*/layout.php') ?: [] as $file) {
         // broken row in a screenshot. Give it real groups so a picture shows
         // the row a site actually gets, and so the row I wired into TRUE GRIT
         // is tested rather than assumed.
-        $view = snapsmack_build_skin_view($response, [
+        // The two new archive pages carry the visitor's layout and the tile
+        // shape as a site would; the original pages are left exactly as they were.
+        $gfViewExtra = in_array($name, ['archive-masonry', 'archive-square'], true)
+            ? ['archive_layout' => $gfArchiveSettings['archive_layout'],
+               'archive_thumb_style' => $gfArchiveSettings['archive_thumb_style'] ?? 'cropped']
+            : [];
+        $view = snapsmack_build_skin_view($response, $gfViewExtra + [
             'crop_circles' => [
                 // Shape taken from the component, not guessed: each group
                 // needs a `type` and `items`, and each item an `id`. My first
@@ -371,7 +403,7 @@ foreach (glob($root . '/skins/*/layout.php') ?: [] as $file) {
             // The skin nominates which of its own options is the content
             // width; the archive row caps itself with it.
             'skin_canvas_width_option' => (string)($manifest['features']['canvas_width_option'] ?? ''),
-            'skin_presentation' => snapsmack_skin_presentation($gfSkinSettings, $skin),
+            'skin_presentation' => snapsmack_skin_presentation($gfSkinSettings + $gfViewExtra, $skin),
             'footer' => [
                 'site_name' => 'found textures', 'site_url' => 'https://example.test/',
                 'slots' => [['kind' => 'copyright', 'year' => '2026', 'site_name' => 'found textures']],
