@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "name": "CHAPLIN",
-  "version": "0.2.39",
+  "version": "0.2.40",
   "author": "Sean McCormick",
   "support": "sean@baddaywithacamera.ca",
   "description": "Silent-film era. Near-black canvas, B&W photo treatment, Art Deco border system with ornament placement, animated film effects. Full-screen intertitle overlay for info and signals.",
@@ -543,6 +543,7 @@
       "section": "ARCHIVE",
       "type": "range",
       "label": "Thumbnail Border Width (px)",
+      "inherit": {"setting": "archive_thumb_frame", "values": {"out_1px_grey": "1", "out_1px_white": "1", "out_1px_dark": "1", "out_3px_grey": "3", "out_3px_white": "3", "in_1px_grey": "1", "in_1px_white": "1", "in_3px_grey": "3", "in_3px_white": "3", "dbl_grey": "3", "dbl_white": "3", "dbl_dark": "3"}},
       "default": "3",
       "min": "0",
       "max": "6",
@@ -554,13 +555,14 @@
       "section": "ARCHIVE",
       "type": "color",
       "label": "Thumbnail Border Colour",
+      "inherit": {"setting": "archive_thumb_frame", "values": {"out_1px_grey": "#666666", "out_1px_white": "#ffffff", "out_1px_dark": "#333333", "out_3px_grey": "#666666", "out_3px_white": "#ffffff", "in_1px_grey": "#666666", "in_1px_white": "#ffffff", "in_3px_grey": "#666666", "in_3px_white": "#ffffff", "dbl_grey": "#666666", "dbl_white": "#d4d4d4", "dbl_dark": "#333333"}},
       "default": "#666666",
       "selector": ":root",
       "property": "--masonry-border-color",
       "is_greyscale": true
     }
   },
-  "archive_hides": ["thumb_size", "archive_thumb_frame"],
+  "hide_controls": ["thumb_size", "archive_thumb_frame"],
   "admin_styling": "\r\n        .control-group-flex { display: flex; align-items: center; gap: 20px; }\r\n        .control-group-flex input { flex: 1; }\r\n        .active-val { width: 50px; text-align: right; font-family: monospace; }\r\n    ",
   "community_comments": "1",
   "community_likes": "1",

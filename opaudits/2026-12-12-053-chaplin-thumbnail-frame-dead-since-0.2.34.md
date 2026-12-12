@@ -23,6 +23,16 @@ CHAPLIN 0.2.39, on Sean's ruling "Borrow FSOG's controls":
 - THUMBNAIL FRAME is hidden on CHAPLIN (manifest `archive_hides`, read by Archive Appearance), rather than shown doing nothing. A hidden control is not posted, and the saved frame rule is left exactly as it was. CHAPLIN's more specific per-image rule replaces what it drew, so the whole-wall frame goes without Sean re-saving anything.
 - The tooltip no longer names CHAPLIN among the skins the control reaches, and the tooltip test now counts a skin that hides the control as one it does not reach.
 
+## Found after 0.2.39 shipped
+
+Three more faults, found on December 12 within an hour of 0.2.39 going live. Two of them were ours, introduced by 0.2.39.
+
+- **0.2.39 replaced Sean's saved frame.** He had THUMBNAIL FRAME saved as 1px white. 0.2.39 gave CHAPLIN its own border width and colour and hid the old control, but nothing carried his choice across, and CHAPLIN's masonry frame was made `!important`, which beat his saved rule. The archive showed our 3px #666 default. Sean: "borders are set to 1px white."
+- **Two 0.2.39 core changes would never have worked.** The skin manifest loader (`core/skin-manifest.php`) keeps only fields it knows and drops the rest with an error log. 0.2.39 added a new top-level key, `archive_hides`, and a new option field, `readout`. The loader dropped both, so Archive Appearance would have hidden nothing and shown numbers on the "no number" sliders. 0.2.39's tests read the raw manifest file instead of loading it, so they passed. The same file already records this trap for `min_images` and `version_epoch`. It also already had a hide mechanism, `hide_controls`, which 0.2.39 should have borrowed. Neither change was released (they are core), but both were merged to dev.
+- **JUSTIFIED ROW HEIGHT has been dead on CHAPLIN since SS-1569.** Sean saved 220; the wall drew 280. The masonry packer read the row height, and 0.2.39's masonry gap, from a place nothing ever filled.
+
+CHAPLIN 0.2.40 and the next core release fix all three. An unsaved CHAPLIN border option inherits the site's saved THUMBNAIL FRAME. CHAPLIN's masonry frame no longer overrides a saved one. CHAPLIN uses `hide_controls`, and the loader keeps `readout`. The packer receives the owner's row height (280 only when none is saved) and the masonry gap. Every check is now executed through the same functions the site uses, not read from files.
+
 ## Lesson
 
 Changing a skin's markup can kill any setting that targets the old markup, without a single test failing. Every control the admin shows for a skin needs a check that it changes the rendered page. That check is part of the SS-1907 visual-baseline design: render each shown control in two states and require the pixels to differ, or hide the control.

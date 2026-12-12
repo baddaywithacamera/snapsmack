@@ -384,6 +384,16 @@ function snapsmack_skin_presentation(array $settings, string $skinSlug): array
     }
     if ($skinSlug === 'chaplin') {
         $presentation += snapsmack_chaplin_presentation($presentation['options']);
+        // CHAPLIN's masonry packer (core/chaplin-page-component.php) reads these
+        // two from skin_presentation.chaplin. Neither was ever put there, so
+        // JUSTIFIED ROW HEIGHT was dead on CHAPLIN since SS-1569 (Sean saved
+        // 220, the wall drew 280) and 0.2.39's masonry gap never reached the
+        // packer. The owner's row height wins; 188D's 280 only when none is
+        // saved (PM 16608: "wire it up").
+        $presentation['chaplin']['justified_row_height'] = array_key_exists('justified_row_height', $settings)
+            ? snapsmack_skin_int($settings, 'justified_row_height', 280, 80, 600) : 280;
+        $presentation['chaplin']['masonry_gap'] = is_numeric($presentation['options']['masonry_gap'] ?? null)
+            ? snapsmack_declared_option_int($presentation['options'], 'masonry_gap', 2, 25) : 4;
     }
     // The justified (masonry) row settings, bounded, for any page component
     // that draws the 'justified-grid' component. Defaults are v0.7.600D

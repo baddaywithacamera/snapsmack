@@ -228,8 +228,8 @@
         "thresholds": []
     },
     "archive-hides-and-quiet-sliders-regression.php": {
-        "assertions": 14,
-        "predicates": 18,
+        "assertions": 16,
+        "predicates": 19,
         "thresholds": [
             200
         ]
@@ -510,6 +510,16 @@
         "predicates": 12,
         "thresholds": [
             2
+        ]
+    },
+    "chaplin-owner-frame-and-row-height-carry-over-regression.php": {
+        "assertions": 15,
+        "predicates": 4,
+        "thresholds": [
+            4,
+            12,
+            220,
+            280
         ]
     },
     "client-ip-regression.php": {
