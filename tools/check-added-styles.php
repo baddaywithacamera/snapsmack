@@ -91,7 +91,9 @@ function cas_line_hits(string $path, string $line): array
     // multi-line tag, so the attribute alone counts. In JS and Python, style=
     // is also an ordinary keyword argument, so only an attribute inside a tag
     // counts there.
-    $value = '\\\\?(["\'])(?:(?!\\1).){0,400}';
+    // Quoted with ", ' or a JS template backtick, or unquoted (HTML allows
+    // style=color:red with no quotes at all). Muse 16412 note (a).
+    $value = '(?:\\\\?(["\'`])(?:(?!\\1).){0,400}|(?=[^\s"\'`>])[^\s>]{1,400})';
     $attr = $markup
         ? '/(?<![$\w.-])style\s*=\s*' . $value . '/i'
         : '/<[a-z][\w-]*\b[^<>]*\s\Kstyle\s*=\s*' . $value . '/i';
@@ -195,13 +197,17 @@ function cas_git(array $args): array
  */
 function cas_commit_problems(string $sha, bool $onlyExcepted = false): array
 {
-    [, $parents] = cas_git(['rev-list', '--parents', '-n', '1', $sha]);
+    // Fail closed (Muse 16412 note b): a commit this cannot read is reported,
+    // never passed as clean.
+    $unreadable = [['file' => '(git)', 'line' => 'could not read commit ' . $sha, 'what' => 'checker could not run', 'key' => 'unreadable:' . $sha]];
+    [$pc, $parents] = cas_git(['rev-list', '--parents', '-n', '1', $sha]);
+    if ($pc !== 0) return $unreadable;
     $ids = preg_split('/\s+/', trim($parents));
     if (count($ids) < 2) return []; // root commit: nothing to compare with
     [, $message] = cas_git(['log', '-1', '--format=%B', $sha]);
     if (cas_trailer_reason($message) !== null) return [];
     [$code, $diff] = cas_git(['diff', '-U0', '--no-color', '--no-ext-diff', $ids[1], $sha]);
-    if ($code !== 0) return [];
+    if ($code !== 0) return $unreadable;
     $found = cas_diff_additions($diff);
     if (count($ids) > 2 && $found) {
         // A merge brings in commits that were each judged on their own, and
@@ -299,7 +305,9 @@ function cas_main(array $argv): int
     if (!empty($opts['--since'])) {
         $since = (int)$opts['--since'];
         $rev = !empty($opts['--rev']) ? (string)$opts['--rev'] : 'HEAD';
-        [$code, $log] = cas_git(['log', '--format=%H %ct', '-n', '2000', $rev]);
+        // Every commit since the gate began, however many (Muse 16412 note c):
+        // read by committer time, not capped at a count.
+        [$code, $log] = cas_git(['log', '--format=%H %ct', '--since=@' . $since, $rev]);
         if ($code !== 0) { fwrite(STDERR, $log . "\n"); return 2; }
         $bad = 0;
         foreach (array_filter(preg_split('/\r?\n/', trim($log))) as $row) {
