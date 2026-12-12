@@ -463,11 +463,11 @@ const UPDATER_DEPRECATED_DIRS = [
  * }
  */
 /**
- * Return true if a version string is a dev (D-suffixed) build.
- * e.g. '0.7.184D' → true, '0.7.184' → false.
+ * Return true if the feed version belongs to the development track.
  */
 function updater_is_dev_version(string $v): bool {
-    return (bool) preg_match('/\d[Dd]$/', trim($v));
+    return snap_dev_release_parts(strtoupper($v)) !== null
+        || (bool) preg_match('/\d[Dd]$/', trim($v));
 }
 
 /**
@@ -484,7 +484,7 @@ function updater_is_dev_version(string $v): bool {
  * version and stable is older. Stranded, silently, from install day.
  *
  * The installer does not need to ask. It already reads the package version,
- * and a dev package's version ends in D. Asking would turn a known fact into a
+ * and a dev package's version contains a D marker. Asking would turn a known fact into a
  * guess, and the question cannot be answered by somebody who has just unzipped
  * a file they were handed.
  *
@@ -499,7 +499,7 @@ function updater_is_dev_version(string $v): bool {
 function updater_track_for_version(string $version): string {
     $v = trim($version);
     if ($v === '') return 'stable';
-    return substr($v, -1) === 'D' ? 'dev' : 'stable';
+    return snap_dev_release_parts($v) !== null || str_ends_with($v, 'D') ? 'dev' : 'stable';
 }
 
 function updater_get_track(PDO $pdo): string {
@@ -634,8 +634,12 @@ function updater_fetch_release_info(bool $fast = false): array {
         return ['error' => 'Could not reach the update server. Check your internet connection.'];
     }
 
+    return updater_validate_release_response($json, $track, $is_fedistructure);
+}
+
+function updater_validate_release_response(string $json, string $track, bool $is_fedistructure): array {
     $data = json_decode($json, true);
-    if (!is_array($data) || empty($data['version'])) {
+    if (!is_array($data) || !is_string($data['version'] ?? null) || trim($data['version']) === '') {
         return ['error' => 'Invalid response from update server.'];
     }
     $remote_distribution = (string)($data['distribution'] ?? 'blog');
@@ -644,7 +648,7 @@ function updater_fetch_release_info(bool $fast = false): array {
         return ['error' => 'Update package distribution mismatch. Refusing.'];
     }
 
-    // Safety belt: stable-tracked sites must never receive a D-suffixed version,
+    // Stable-tracked sites must never receive a development version,
     // even if the server accidentally returns one.
     if ($track === 'stable' && updater_is_dev_version($data['version'])) {
         return ['error' => 'Update server returned a dev build on stable track. Refusing.'];
