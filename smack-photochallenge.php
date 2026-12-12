@@ -313,8 +313,8 @@ include 'core/sidebar.php';
             <?php csrf_field(); ?>
             <input type="hidden" name="action" value="save_settings">
 
-            <label style="display:flex; gap:10px; align-items:flex-start; cursor:pointer; margin-bottom:18px;">
-                <input type="checkbox" name="pc_enabled" value="1" <?php echo $pc_on ? 'checked' : ''; ?> style="margin-top:3px; flex:0 0 auto;">
+            <label class="photochallenge-s01">
+                <input type="checkbox" name="pc_enabled" value="1" <?php echo $pc_on ? 'checked' : ''; ?> class="photochallenge-s02">
                 <span><strong>RUN THE PHOTO CHALLENGE ON THIS BLOG</strong>
                     <span class="dim">(follow = join, unfollow = leave)</span></span>
             </label>
@@ -372,7 +372,7 @@ include 'core/sidebar.php';
             <div class="lens-input-wrapper">
                 <label>BOOST WEIGHT (SCORING)</label>
                 <input type="number" name="pc_boost_weight" min="0" max="20" step="1"
-                       value="<?php echo (int)pc_boost_weight($settings); ?>" style="width:90px;">
+                       value="<?php echo (int)pc_boost_weight($settings); ?>" class="photochallenge-s03">
                 <p class="dim">Score = likes + boosts &times; this weight. Set 0 to rank on likes alone.</p>
             </div>
 
@@ -540,7 +540,7 @@ include 'core/sidebar.php';
         </p>
         <p class="dim">Closes: <strong><?php echo $esc($win['end']); ?> UTC</strong></p>
         <?php if (in_array(($settings['photochallenge_window_mode'] ?? 'weekly'), ['weekly','extended'], true)): ?>
-        <form method="post" action="" style="margin:12px 0;">
+        <form method="post" action="" class="photochallenge-s04">
             <?php csrf_field(); ?>
             <input type="hidden" name="action" value="extend_window_24">
             <button type="submit" class="btn-smack">EXTEND 24 HOURS</button>
@@ -564,7 +564,7 @@ include 'core/sidebar.php';
     <div class="box mb-20">
         <h3>RECOVER MISSED ENTRIES</h3>
         <p class="dim">Checks both the live hashtag and every active participant&rsquo;s own outbox, imports qualifying posts, and queues their boosts. Anything it cannot process is retained in the failed-entry log. &ldquo;Queued&rdquo; does not claim that every remote server has displayed it yet.</p>
-        <form method="post" action="" id="pc-recover-form" style="display:inline-block;">
+        <form method="post" action="" id="pc-recover-form" class="photochallenge-s05">
             <?php csrf_field(); ?><input type="hidden" name="action" value="recover_entries">
             <button type="submit" class="btn-smack">FIND AND RECOVER</button>
         </form>
@@ -613,8 +613,8 @@ include 'core/sidebar.php';
         <p class="dim"><strong>No messages are sent from this page.</strong> Suggested DMs appear below for review only.</p>
         <?php if ($recovery_results): ?>
             <h4>LATEST RECOVERY RECEIPT</h4>
-            <table class="dim" style="width:100%; border-collapse:collapse; margin-top:10px;">
-                <thead><tr><th style="text-align:left;">POST</th><th style="text-align:left;">PUBLISHED</th><th style="text-align:left;">WHAT HAPPENED</th><th style="text-align:left;">DETAIL</th></tr></thead>
+            <table class="dim photochallenge-s06">
+                <thead><tr><th class="photochallenge-s07">POST</th><th class="photochallenge-s07">PUBLISHED</th><th class="photochallenge-s07">WHAT HAPPENED</th><th class="photochallenge-s07">DETAIL</th></tr></thead>
                 <tbody><?php foreach ($recovery_results as $item): ?>
                     <tr class="border-b">
                         <td class="p-8-6"><?php if (preg_match('#^https?://#i',(string)$item['post_url'])): ?><a href="<?php echo $esc($item['post_url']); ?>" target="_blank" rel="noopener"><?php echo $esc($item['actor_handle'] ?: 'post'); ?></a><?php else: ?><?php echo $esc($item['actor_handle'] ?: $item['object_id']); ?><?php endif; ?></td>
@@ -628,21 +628,21 @@ include 'core/sidebar.php';
         <?php if ($entry_dm_drafts): ?>
             <h4>DM DRAFTS &mdash; REVIEW ONLY</h4>
             <?php foreach ($entry_dm_drafts as $draft): ?>
-                <div style="margin:10px 0; padding:10px; border:1px solid #444;">
+                <div class="photochallenge-s08">
                     <strong><?php echo $esc($draft['handle'] ?: $draft['recipient']); ?></strong>
-                    <p style="white-space:pre-wrap;"><?php echo $esc($draft['body']); ?></p>
+                    <p class="photochallenge-s09"><?php echo $esc($draft['body']); ?></p>
                 </div>
             <?php endforeach; ?>
         <?php endif; ?>
         <?php if ($entry_failures): ?>
-        <table class="dim" style="width:100%; border-collapse:collapse; margin-top:16px;">
-            <thead><tr><th style="text-align:left;">ENTRY</th><th style="text-align:left;">PROBLEM</th><th style="text-align:left;">STATE</th><th>LAST SEEN</th></tr></thead>
+        <table class="dim photochallenge-s10">
+            <thead><tr><th class="photochallenge-s07">ENTRY</th><th class="photochallenge-s07">PROBLEM</th><th class="photochallenge-s07">STATE</th><th>LAST SEEN</th></tr></thead>
             <tbody><?php foreach ($entry_failures as $failure): ?>
                 <tr class="border-b">
                     <td class="p-8-6"><?php if (preg_match('#^https?://#i',(string)$failure['post_url'])): ?><a href="<?php echo $esc($failure['post_url']); ?>" target="_blank" rel="noopener"><?php echo $esc($failure['actor_handle'] ?: 'post'); ?></a><?php else: ?><?php echo $esc($failure['actor_handle'] ?: $failure['object_id']); ?><?php endif; ?></td>
                     <td class="p-8-6"><?php echo $esc(str_replace('_',' ',(string)$failure['reason'])); ?><?php if ($failure['last_error']): ?><br><small><?php echo $esc($failure['last_error']); ?></small><?php endif; ?></td>
                     <td class="p-8-6"><?php echo $esc($failure['state']); ?></td>
-                    <td class="p-8-6" style="text-align:right;"><?php echo $esc($failure['last_seen_at']); ?> UTC</td>
+                    <td class="p-8-6 photochallenge-s11"><?php echo $esc($failure['last_seen_at']); ?> UTC</td>
                 </tr>
             <?php endforeach; ?></tbody>
         </table>
@@ -661,7 +661,7 @@ include 'core/sidebar.php';
         </p>
         <?php if ($ranked): ?>
             <p class="dim">Current standings (top of this window):</p>
-            <ol style="margin:8px 0 18px 22px; line-height:1.7;">
+            <ol class="photochallenge-s12">
                 <?php foreach (array_slice($ranked, 0, 8) as $r): if (($r['rank'] ?? 0) < 1) continue; ?>
                     <li>
                         <strong><?php echo $esc($r['handle']); ?></strong>
@@ -682,7 +682,7 @@ include 'core/sidebar.php';
             <?php csrf_field(); ?>
             <input type="hidden" name="action" value="crown_week">
             <label class="dim">Places to crown:
-                <input type="number" name="pc_places" min="1" max="10" value="3" style="width:70px; margin-left:6px;">
+                <input type="number" name="pc_places" min="1" max="10" value="3" class="photochallenge-s13">
             </label>
             <button type="submit" class="btn-smack ml-10">CROWN</button>
         </form>
@@ -694,10 +694,10 @@ include 'core/sidebar.php';
         <?php if (!$hof): ?>
             <p class="dim">Empty. Crown a window to populate it.</p>
         <?php else: ?>
-            <table class="dim" style="width:100%; border-collapse:collapse;">
+            <table class="dim photochallenge-s14">
                 <?php foreach ($hof as $h): ?>
                     <tr class="border-b">
-                        <td style="padding:8px 6px; white-space:nowrap;">
+                        <td class="photochallenge-s15">
                             <code><?php echo $esc($h['week_key']); ?></code> #<?php echo (int)$h['place']; ?>
                         </td>
                         <td class="p-8-6">
@@ -708,8 +708,8 @@ include 'core/sidebar.php';
                                 &middot; <a href="<?php echo $esc($__psafe); ?>" target="_blank" rel="noopener">post</a>
                             <?php endif; ?>
                         </td>
-                        <td style="padding:8px 6px; text-align:right; white-space:nowrap;">
-                            <form method="post" action="" style="display:inline;">
+                        <td class="photochallenge-s16">
+                            <form method="post" action="" class="photochallenge-s17">
                                 <?php csrf_field(); ?>
                                 <input type="hidden" name="action" value="hof_toggle">
                                 <input type="hidden" name="hof_id" value="<?php echo (int)$h['id']; ?>">
@@ -728,7 +728,7 @@ include 'core/sidebar.php';
     <!-- ROSTER -->
     <div class="box">
         <h3>PARTICIPANTS</h3>
-        <form method="post" style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px;">
+        <form method="post" class="photochallenge-s18">
             <input type="hidden" name="action" value="block_domain">
             <input type="text" name="domain" placeholder="example.social" required>
             <input type="text" name="reason" placeholder="Reason">
@@ -739,7 +739,7 @@ include 'core/sidebar.php';
         <?php if (!$roster): ?>
             <p class="dim">No participants yet. They join by following this blog once the challenge is ON.</p>
         <?php else: ?>
-            <table class="dim" style="width:100%; border-collapse:collapse;">
+            <table class="dim photochallenge-s14">
                 <?php foreach ($roster as $p): $hc = (int)$p['horsconcours'] === 1; ?>
                     <tr class="border-b">
                         <td class="p-8-6">
@@ -748,17 +748,17 @@ include 'core/sidebar.php';
                         </td>
                         <td class="p-8-6"><span class="dim"><?php echo $esc($p['state']); ?></span></td>
                         <td class="p-8-6">
-                            <form method="post" style="display:flex;gap:5px;flex-wrap:wrap;">
+                            <form method="post" class="photochallenge-s19">
                                 <input type="hidden" name="action" value="participant_state">
                                 <input type="hidden" name="actor_url" value="<?php echo $esc($p['actor_url']); ?>">
                                 <select name="state"><option value="active">Active</option><option value="blocked">Block</option><option value="left">Remove</option></select>
-                                <input type="password" name="reauth_password" placeholder="Password" required style="width:100px;">
-                                <input type="text" name="reauth_totp" placeholder="2FA" style="width:70px;">
+                                <input type="password" name="reauth_password" placeholder="Password" required class="photochallenge-s20">
+                                <input type="text" name="reauth_totp" placeholder="2FA" class="photochallenge-s21">
                                 <button class="btn-smack" type="submit">APPLY</button>
                             </form>
                         </td>
-                        <td style="padding:8px 6px; text-align:right; white-space:nowrap;">
-                            <form method="post" action="" style="display:inline;">
+                        <td class="photochallenge-s16">
+                            <form method="post" action="" class="photochallenge-s17">
                                 <?php csrf_field(); ?>
                                 <input type="hidden" name="action" value="horsconcours">
                                 <input type="hidden" name="actor_url" value="<?php echo $esc($p['actor_url']); ?>">
