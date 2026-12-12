@@ -202,9 +202,9 @@ include 'core/sidebar.php';
         <div class="box">
             <h3>CROSS-POST RESULTS</h3>
             <?php foreach ($xp_results as $img_title => $spoke_results): ?>
-                <div style="margin-bottom:15px; padding-bottom:15px; border-bottom:1px solid var(--border,#333);">
-                    <div style="font-weight:700; margin-bottom:8px;"><?php echo htmlspecialchars($img_title); ?></div>
-                    <div style="display:flex; flex-wrap:wrap; gap:10px;">
+                <div class="crosspost-result-group">
+                    <div class="crosspost-result-title"><?php echo htmlspecialchars($img_title); ?></div>
+                    <div class="crosspost-result-list">
                         <?php foreach ($spoke_results as $spoke_name => $result): ?>
                             <div style="padding:8px 14px; border:1px solid <?php echo $result['ok'] ? '#4CAF50' : '#f44336'; ?>;
                                         border-radius:3px; font-size:0.8rem; display:flex; align-items:center; gap:8px;">
@@ -214,9 +214,9 @@ include 'core/sidebar.php';
                                 <span class="text-muted"><?php echo htmlspecialchars($spoke_name); ?></span>
                                 <?php if ($result['ok'] && $result['post_url']): ?>
                                     <a href="<?php echo htmlspecialchars($result['post_url']); ?>" target="_blank"
-                                       style="color:var(--accent,#aaa); font-size:0.75rem;">VIEW</a>
+                                       class="crosspost-result-link">VIEW</a>
                                 <?php elseif (!$result['ok']): ?>
-                                    <span style="color:var(--danger, #f44336); font-size:0.75rem;"><?php echo htmlspecialchars($result['error'] ?? 'Failed'); ?></span>
+                                    <span class="crosspost-result-error"><?php echo htmlspecialchars($result['error'] ?? 'Failed'); ?></span>
                                 <?php endif; ?>
                             </div>
                         <?php endforeach; ?>
@@ -235,15 +235,13 @@ include 'core/sidebar.php';
     <form method="POST" id="crosspost-form">
 
         <!-- TARGET OPTIONS (sticky top strip) -->
-        <div class="box" style="position:sticky; top:0; z-index:50; background:var(--bg,#0a0a0a);">
-            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:20px;">
+        <div class="box crosspost-target-panel">
+            <div class="crosspost-target-options">
                 <div>
-                    <div style="font-size:0.75rem; color:var(--text-muted,#888); letter-spacing:1px; margin-bottom:8px;">TARGET SPOKES</div>
-                    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                    <div class="crosspost-option-heading">TARGET SPOKES</div>
+                    <div class="crosspost-spoke-options">
                         <?php foreach ($spokes as $spoke): ?>
-                            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;
-                                          padding:6px 12px; border:1px solid var(--border,#333);
-                                          border-radius:3px; font-size:0.85rem;">
+                            <label class="crosspost-spoke-option">
                                 <input type="checkbox" name="spoke_ids[]" value="<?php echo $spoke['id']; ?>"
                                        class="tactical-checkbox m-0">
                                 <?php echo htmlspecialchars($spoke['site_name']); ?>
@@ -253,13 +251,13 @@ include 'core/sidebar.php';
                 </div>
 
                 <div>
-                    <div style="font-size:0.75rem; color:var(--text-muted,#888); letter-spacing:1px; margin-bottom:8px;">PUBLISH AS</div>
-                    <div style="display:flex; gap:8px;">
-                        <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:0.85rem;">
+                    <div class="crosspost-option-heading">PUBLISH AS</div>
+                    <div class="crosspost-status-options">
+                        <label class="crosspost-status-option">
                             <input type="radio" name="xp_status" value="draft" checked class="tactical-checkbox m-0">
                             DRAFT
                         </label>
-                        <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:0.85rem;">
+                        <label class="crosspost-status-option">
                             <input type="radio" name="xp_status" value="published" class="tactical-checkbox m-0">
                             PUBLISHED
                         </label>
@@ -267,8 +265,7 @@ include 'core/sidebar.php';
                 </div>
 
                 <div class="ml-auto">
-                    <button type="submit" name="xp_submit" value="1" class="btn-smack"
-                            style="width:auto; padding:8px 18px;"
+                    <button type="submit" name="xp_submit" value="1" class="btn-smack crosspost-submit"
                             onclick="return confirmCrossPost();">
                         CROSS-POST SELECTED
                     </button>
@@ -277,47 +274,46 @@ include 'core/sidebar.php';
         </div>
 
         <!-- SEARCH -->
-        <div style="margin-bottom:20px; display:flex; gap:10px; align-items:center;">
-            <form method="GET" style="display:flex; gap:8px; flex:1; margin:0;" id="search-form">
+        <div class="crosspost-search-row">
+            <form method="GET" class="crosspost-search-form" id="search-form">
                 <input type="text" name="s" value="<?php echo htmlspecialchars($search); ?>"
                        placeholder="SEARCH POSTS..." class="flex-1">
-                <button type="submit" class="btn-smack" style="width:auto; padding:8px 16px;">SCAN</button>
+                <button type="submit" class="btn-smack crosspost-search-submit">SCAN</button>
             </form>
-            <div style="font-size:0.85rem; color:var(--text-muted,#888);">
+            <div class="crosspost-search-count">
                 <?php echo $total; ?> POST<?php echo $total !== 1 ? 'S' : ''; ?>
             </div>
         </div>
 
         <!-- IMAGE GRID PICKER -->
-        <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:12px; margin-bottom:20px;">
+        <div class="crosspost-image-grid">
             <?php foreach ($hub_images_browse as $img): ?>
                 <?php
                     $thumb = $img['img_thumb_square'] ?: $img['img_thumb_aspect'] ?: $img['img_file'];
                 ?>
-                <label style="position:relative; cursor:pointer; display:block;">
+                <label class="crosspost-image-option">
                     <input type="checkbox" name="img_ids[]" value="<?php echo $img['id']; ?>"
-                           class="img-picker-cb" style="position:absolute; top:8px; left:8px; z-index:2; width:18px; height:18px; cursor:pointer;">
+                           class="img-picker-cb crosspost-image-checkbox">
 
                     <div class="img-picker-card" style="border:2px solid var(--border,#333); border-radius:3px; overflow:hidden; transition:border-color 0.15s;">
                         <?php if ($thumb): ?>
-                            <div style="aspect-ratio:1; overflow:hidden; background:var(--input-bg, #111);">
+                            <div class="crosspost-image-preview">
                                 <img src="/<?php echo htmlspecialchars(ltrim($thumb, '/')); ?>"
                                      loading="lazy"
                                      class="img-cover"
                                      alt="<?php echo htmlspecialchars($img['img_title']); ?>">
                             </div>
                         <?php else: ?>
-                            <div style="aspect-ratio:1; background:var(--input-bg, #111); display:flex; align-items:center; justify-content:center; color:var(--text-muted, #444); font-size:2rem;">
+                            <div class="crosspost-image-placeholder">
                                 &#x1F4F7;
                             </div>
                         <?php endif; ?>
 
                         <div class="p-8">
-                            <div style="font-size:0.75rem; font-weight:700; line-height:1.3; overflow:hidden;
-                                        display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">
+                            <div class="crosspost-image-title">
                                 <?php echo htmlspecialchars($img['img_title']); ?>
                             </div>
-                            <div style="font-size:0.7rem; color:var(--text-muted,#666); margin-top:4px;">
+                            <div class="crosspost-image-date">
                                 <?php echo htmlspecialchars(substr($img['img_date'] ?? '', 0, 10)); ?>
                             </div>
                         </div>
