@@ -78,6 +78,23 @@ server.listen(0, '127.0.0.1', async () => {
     p2.value = ''; p2.dispatchEvent(new Event('input'));
     t('install: an empty confirmation says nothing', msg.hidden === true, msg.hidden);
 
+    // ss-password-fields.js on Edit User (PM room 16401): both fields toggle,
+    // and the confirmation reports by class.
+    const e1 = document.getElementById('edit-user-password');
+    const e2 = document.getElementById('edit-user-password-confirm');
+    const eToggle = document.querySelector('[data-toggle-pass="edit-user-password-confirm"]');
+    eToggle.click();
+    t('edit user: SHOW reveals the confirmation field', e2.type === 'text' && eToggle.textContent === 'HIDE', e2.type + ' / ' + eToggle.textContent);
+    eToggle.click();
+    const eMsg = document.querySelector('[data-pass-match-for="edit-user-password-confirm"]');
+    e1.value = 'correct horse'; e2.value = 'correct hrose'; e2.dispatchEvent(new Event('input'));
+    t('edit user: a typo is reported', !eMsg.hidden && eMsg.className.includes('pass-match--bad'), eMsg.className + ' hidden=' + eMsg.hidden);
+    t('edit user: with no element.style', eMsg.getAttribute('style') === null, eMsg.getAttribute('style'));
+    e2.value = 'correct horse'; e1.dispatchEvent(new Event('input'));
+    t('edit user: a match is reported', !eMsg.hidden && eMsg.className.includes('pass-match--ok'), eMsg.className);
+    e2.value = ''; e2.dispatchEvent(new Event('input'));
+    t('edit user: an empty confirmation says nothing', eMsg.hidden === true, eMsg.hidden);
+
     // ss-install-forms.js -- the Break-Glass gate, now a class not element.style
     const link = document.getElementById('install-login-link');
     const saved = document.getElementById('break-glass-saved');

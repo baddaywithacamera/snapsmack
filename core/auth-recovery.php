@@ -229,4 +229,20 @@ function snapsmack_send_reset_email(
     }
     return snapsmack_send_mail($to, $subject, $body);
 }
+
+/**
+ * Why an admin password reset must be refused, or null to allow it.
+ * PM room 16401 (Sean): a new password is typed twice, so a typo cannot be
+ * saved unseen. A blank new password with a blank confirmation means "retain
+ * current". A confirmation typed with no new password is refused too (PM room
+ * 16420): the owner meant to change it and would otherwise get "saved" with
+ * the old password still in place. Both values arrive already trimmed.
+ */
+function snapsmack_password_reset_refusal(string $new, string $confirm): ?string
+{
+    if ($new === '' && $confirm !== '') return 'You typed a confirmation but no new password. Nothing was saved.';
+    if ($new === '') return null;
+    if (!hash_equals($new, $confirm)) return 'The two passwords do not match. Nothing was saved.';
+    return null;
+}
 // ===== SNAPSMACK EOF =====
