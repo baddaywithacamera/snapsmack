@@ -171,10 +171,10 @@
     }
 
     // A post link the list may draw: an absolute http(s) URL or a site path.
-    // "//host" is a path in form only -- the browser reads it as another
-    // site -- so it is refused (Muse 16654, SS-1916).
+    // "//host" and "/\\host" are paths in form only -- browsers read both as
+    // another site -- so they are refused (Muse 16654 and 16784, SS-1916).
     function isPostLink(url) {
-        return typeof url === 'string' && /^(https?:\/\/|\/(?!\/))/.test(url);
+        return typeof url === 'string' && /^(https?:\/\/|\/(?![\/\\]))/.test(url);
     }
 
     // Returns null when no post survives, so no bare "Recent" heading is
