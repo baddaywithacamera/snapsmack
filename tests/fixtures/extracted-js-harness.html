@@ -30,8 +30,16 @@
 <input type="checkbox" id="break-glass-saved" disabled>
 <a href="snap-in" id="install-login-link">Log In</a>
 
+<!-- smack-edit-user.php's reset fields (PM room 16401), as they now stand -->
+<input type="password" id="edit-user-password">
+<button type="button" data-toggle-pass="edit-user-password">SHOW</button>
+<input type="password" id="edit-user-password-confirm" data-pass-confirm="edit-user-password">
+<button type="button" data-toggle-pass="edit-user-password-confirm">SHOW</button>
+<div class="pass-match" data-pass-match-for="edit-user-password-confirm" hidden></div>
+
 <div id="out"></div>
 
+<script src="/assets/js/ss-password-fields.js"></script>
 <script src="/assets/js/ss-install-forms.js"></script>
 
 </body>

@@ -2485,6 +2485,7 @@ if ($recovery_mode && $step === 'r4' && $_SERVER['REQUEST_METHOD'] === 'POST' &&
     <?php // Installer form helpers, extracted to their own file 29 October 2026
           // (SS-1041): the SHOW/HIDE password toggles, the password-match check and
           // the Break-Glass gate. Wired by data attribute, so no onclick= either. ?>
+    <script src="assets/js/ss-password-fields.js" defer></script>
     <script src="assets/js/ss-install-forms.js" defer></script>
 </head>
 <body>

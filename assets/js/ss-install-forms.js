@@ -1,7 +1,8 @@
 /**
  * SNAPSMACK - Installer form helpers
  *
- * Was three inline scripts in install.php: the SHOW/HIDE password toggle, the
+ * Was three inline scripts in install.php: the SHOW/HIDE password toggle (now
+ * in ss-password-fields.js, shared with the admin), the
  * password-match check, and the gate that keeps the Log In link dead until the
  * Break-Glass Card has been downloaded and acknowledged. JavaScript does not
  * live in a PHP file. Extracted 29 October 2026, SS-1041.
@@ -22,19 +23,9 @@
 (function () {
     'use strict';
 
-    // SHOW / HIDE on a password field. The button names its field with
-    // data-toggle-pass, so the markup needs no inline handler.
-    function wirePasswordToggles() {
-        document.querySelectorAll('[data-toggle-pass]').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                var field = document.getElementById(this.getAttribute('data-toggle-pass'));
-                if (!field) return;
-                var hidden = field.type === 'password';
-                field.type = hidden ? 'text' : 'password';
-                this.textContent = hidden ? 'HIDE' : 'SHOW';
-            });
-        });
-    }
+    // SHOW / HIDE on a password field moved, unchanged, to
+    // assets/js/ss-password-fields.js (PM room 16401) so the admin's Edit User
+    // page runs the same code. install.php loads that file before this one.
 
     // Do the two admin passwords match? Blocks the submit until they do.
     function wirePasswordMatch() {
@@ -73,7 +64,6 @@
     }
 
     function wire() {
-        wirePasswordToggles();
         wirePasswordMatch();
         wireBreakGlassGate();
     }

@@ -3020,7 +3020,7 @@
             "family": "Shared front-end helpers (ss-*)",
             "vendor": false,
             "requires": [],
-            "purpose": "Installer form helpers Was three inline scripts in install.php: the SHOW/HIDE password toggle, the password-match check, and the gate that keeps the Log In link dead until the Break-Glass Card has ..."
+            "purpose": "Installer form helpers Was three inline scripts in install.php: the SHOW/HIDE password toggle (now in ss-password-fields.js, shared with the admin), the password-match check, and the gate that keep..."
         },
         {
             "file": "assets/js/ss-other-side-editor.js",
@@ -3047,6 +3047,24 @@
             "vendor": false,
             "requires": [],
             "purpose": "Switches the post editor text tabs and requests an alternate draft on an explicit owner click."
+        },
+        {
+            "file": "assets/js/ss-password-fields.js",
+            "owner": "cms",
+            "scope": "public",
+            "registry_handle": "asset:public:ss-password-fields",
+            "legacy_handle": null,
+            "callers": [
+                "install.php",
+                "smack-edit-user.php"
+            ],
+            "security_signals": [],
+            "security_review": null,
+            "enable": "loaded by the CMS where needed",
+            "family": "Shared front-end helpers (ss-*)",
+            "vendor": false,
+            "requires": [],
+            "purpose": "Password field helpers, shared by the installer and the admin SHOW / HIDE: the toggle that has been in the installer since SS-1041, moved here unchanged from assets/js/ss-install-forms.js so the ad..."
         },
         {
             "file": "assets/js/ss-pixel-theme.js",
@@ -3390,7 +3408,7 @@
             "security_signals": [],
             "security_review": null,
             "requires": [],
-            "purpose": "Admin quota stylesheet (0.7.1037D) Static inline styles extracted from smack-multisite.php (69 attributes)."
+            "purpose": "Admin quota stylesheet (0.7.1037D) Static inline styles extracted from smack-multisite.php (69 attributes, 0.7.1037D) and smack-multisite-stats.php (26) + smack-multisite-blogroll.php (25) (0.7.103..."
         },
         {
             "file": "assets/css/admin-theme-geometry-master.css",
@@ -4389,6 +4407,20 @@
             },
             "requires": [],
             "purpose": "GRAMOFSMACK phone/tablet composer."
+        },
+        {
+            "file": "assets/css/ss-password-fields.css",
+            "owner": "cms",
+            "scope": "admin",
+            "registry_handle": "asset:admin:ss-password-fields",
+            "legacy_handle": null,
+            "callers": [
+                "smack-edit-user.php"
+            ],
+            "security_signals": [],
+            "security_review": null,
+            "requires": [],
+            "purpose": "Password fields with SHOW/HIDE and a confirmation The admin half of assets/js/ss-password-fields.js: smack-edit-user.php's RESET PASSWORD and CONFIRM PASSWORD fields (PM room 16401)."
         },
         {
             "file": "assets/css/ss-pixel.css",
