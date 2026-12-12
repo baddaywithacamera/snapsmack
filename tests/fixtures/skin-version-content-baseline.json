@@ -23,9 +23,9 @@
             "manifest_css_sha256": "2d733a2c6caaec6f3de4ab3b8a714c4262f2505a934e76807d2bbab49e1e76c2"
         },
         "chaplin": {
-            "version": "0.2.38",
-            "files_sha256": "cbbe272663c724028488fa8e10e5e650c67cd875f40c56cbc85431d587260ca0",
-            "manifest_css_sha256": "2190dc5b444023c881326610eea180b36ba855b894adf87a232d0d1038841df0"
+            "version": "0.2.39",
+            "files_sha256": "af13e2eb497dc7c38baa926b3246641921f32cef0160f17389d3a691de415335",
+            "manifest_css_sha256": "cacdcd08466ceb27312b39f3f704f865595b9e477a1b195e1719608e36c7ae15"
         },
         "comrade": {
             "version": "0.1.1",
