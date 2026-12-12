@@ -12,6 +12,13 @@
             500
         ]
     },
+    "added-inline-style-gate-regression.php": {
+        "assertions": 66,
+        "predicates": 3,
+        "thresholds": [
+            20
+        ]
+    },
     "admin-content-preview-regression.php": {
         "assertions": 7,
         "predicates": 7,
@@ -4168,8 +4175,8 @@
         ]
     },
     "strict-pages-get-owner-settings-regression.php": {
-        "assertions": 23,
-        "predicates": 35,
+        "assertions": 18,
+        "predicates": 24,
         "thresholds": [
             2,
             3
