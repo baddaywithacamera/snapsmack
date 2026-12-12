@@ -140,17 +140,17 @@ include 'core/sidebar.php';
         <div class="alert alert-success">&gt; <?php echo htmlspecialchars($_GET['msg']); ?></div>
     <?php endif; ?>
 
-    <p class="dim" style="margin:0 0 18px;">Pick a photo for your profile masthead, then drag to position and zoom it. Leave it on automatic to use your newest landscape shot.</p>
+    <p class="masthead-s01 dim" >Pick a photo for your profile masthead, then drag to position and zoom it. Leave it on automatic to use your newest landscape shot.</p>
 
-    <div style="display:flex; align-items:center; gap:16px; margin-bottom:22px;">
-        <span style="font-size:0.85rem;"><strong>Current:</strong>
+    <div class="masthead-s02">
+        <span class="masthead-s03"><strong>Current:</strong>
             <?php echo $current_cover_id > 0 ? 'chosen photo' : 'Automatic (newest landscape)'; ?></span>
         <?php if ($current_cover_id > 0):
             $cf = $pdo->prepare("SELECT img_thumb_aspect, img_file FROM snap_images WHERE id=? LIMIT 1");
             $cf->execute([$current_cover_id]);
             $cr = $cf->fetch(PDO::FETCH_ASSOC);
             if ($cr): ?>
-                <img src="<?php echo BASE_URL . ltrim($cr['img_thumb_aspect'] ?: $cr['img_file'], '/'); ?>" style="height:48px; border-radius:4px;">
+                <img src="<?php echo BASE_URL . ltrim($cr['img_thumb_aspect'] ?: $cr['img_file'], '/'); ?>" class="masthead-s04">
             <?php endif; ?>
             <form method="post" class="m-0">
                 <input type="hidden" name="action" value="reset_cover">
@@ -161,20 +161,20 @@ include 'core/sidebar.php';
 
     <?php if ($cover_full_url !== ''): ?>
     <style>#mh-stage.mh-grabbing{cursor:grabbing;}</style>
-    <div class="box" style="margin:0 0 22px; padding:18px;">
-        <p style="margin:0 0 12px; font-size:0.85rem;"><strong>Position &amp; zoom</strong> &mdash; drag the cover to move it, slide to zoom in. This preview renders exactly like the live banner.</p>
-        <div id="mh-stage" style="position:relative; width:100%; height:240px; overflow:hidden; background:var(--input-bg, #222); border-radius:6px; cursor:grab; touch-action:none; user-select:none;">
+    <div class="masthead-s05 box" >
+        <p class="masthead-s06"><strong>Position &amp; zoom</strong> &mdash; drag the cover to move it, slide to zoom in. This preview renders exactly like the live banner.</p>
+        <div id="mh-stage" class="masthead-s07">
             <img id="mh-cover-img" src="<?php echo htmlspecialchars($cover_full_url, ENT_QUOTES); ?>" alt=""
                  style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:<?php echo $cover_pos_x; ?>% <?php echo $cover_pos_y; ?>%; transform-origin:<?php echo $cover_pos_x; ?>% <?php echo $cover_pos_y; ?>%; transform:scale(<?php echo number_format($cover_zoom / 100, 3); ?>); pointer-events:none;">
-            <div aria-hidden="true" style="position:absolute; inset:0; pointer-events:none; background:linear-gradient(to bottom, rgba(0,0,0,0) 18%, rgba(0,0,0,.45) 62%, rgba(0,0,0,.82) 100%);"></div>
+            <div aria-hidden="true" class="masthead-s08"></div>
         </div>
-        <form method="post" style="margin:14px 0 0; display:flex; align-items:center; gap:18px; flex-wrap:wrap;">
+        <form method="post" class="masthead-s09">
             <input type="hidden" name="action" value="save_cover_pos">
             <input type="hidden" name="pos_x" id="mh-pos-x" value="<?php echo $cover_pos_x; ?>">
             <input type="hidden" name="pos_y" id="mh-pos-y" value="<?php echo $cover_pos_y; ?>">
             <input type="hidden" name="zoom"  id="mh-zoom-val" value="<?php echo $cover_zoom; ?>">
-            <label style="display:flex; align-items:center; gap:10px; font-size:0.8rem; letter-spacing:.04em;">ZOOM
-                <input type="range" id="mh-zoom" min="100" max="300" step="1" value="<?php echo $cover_zoom; ?>" style="width:200px;">
+            <label class="masthead-s10">ZOOM
+                <input type="range" id="mh-zoom" min="100" max="300" step="1" value="<?php echo $cover_zoom; ?>" class="masthead-s11">
             </label>
             <button type="button" id="mh-recenter" class="btn-smack btn-smack--sm">Re-centre</button>
             <button type="submit" class="btn-smack btn-smack--sm">Save position</button>
@@ -182,9 +182,9 @@ include 'core/sidebar.php';
     </div>
     <?php endif; ?>
 
-    <form method="get" style="display:flex; gap:14px; align-items:end; margin-bottom:18px; flex-wrap:wrap;">
+    <form method="get" class="masthead-s12">
         <div>
-            <label style="display:block; font-size:0.72rem; opacity:.7; letter-spacing:.05em;">ALBUM</label>
+            <label class="masthead-s13">ALBUM</label>
             <select name="album" onchange="this.form.submit()">
                 <option value="0">All photos</option>
                 <?php foreach ($albums as $a): ?>
@@ -193,7 +193,7 @@ include 'core/sidebar.php';
             </select>
         </div>
         <div>
-            <label style="display:block; font-size:0.72rem; opacity:.7; letter-spacing:.05em;">SORT</label>
+            <label class="masthead-s14">SORT</label>
             <select name="sort" onchange="this.form.submit()">
                 <option value="recent" <?php echo $f_sort === 'recent' ? 'selected' : ''; ?>>Newest</option>
                 <option value="viewed" <?php echo $f_sort === 'viewed' ? 'selected' : ''; ?>>Most viewed</option>
@@ -204,7 +204,7 @@ include 'core/sidebar.php';
         <noscript><button type="submit" class="btn-smack btn-smack--sm">Apply</button></noscript>
     </form>
 
-    <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(140px,1fr)); gap:10px;">
+    <div class="masthead-s15">
         <?php if (empty($photos)): ?>
             <p class="dim">No photos found for this filter.</p>
         <?php else: foreach ($photos as $p):
