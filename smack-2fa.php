@@ -341,7 +341,7 @@ require_once 'core/sidebar.php';
             <div class="totp-qr-row">
                 <div>
                     <canvas id="totp-qr-canvas"
-                            style="display: block; border: 4px solid var(--bg-elevated);">
+                            class="twofa-s01">
                     </canvas>
                 </div>
                 <div>
@@ -362,9 +362,9 @@ require_once 'core/sidebar.php';
                            inputmode="numeric" autocomplete="one-time-code"
                            placeholder="000000" autofocus required>
                 </div>
-                <div style="display: flex; gap: 12px; align-items: stretch;">
-                    <button type="submit" class="master-update-btn" style="flex: 2; width: auto; margin-top: 0;">ACTIVATE 2FA</button>
-                    <a href="smack-2fa.php" class="btn-smack btn-danger" style="flex: 1; width: auto; margin-top: 0;">START OVER</a>
+                <div class="twofa-s02">
+                    <button type="submit" class="twofa-s03 master-update-btn" >ACTIVATE 2FA</button>
+                    <a href="smack-2fa.php" class="twofa-s04 btn-smack btn-danger" >START OVER</a>
                 </div>
             </form>
         </div>
@@ -379,7 +379,7 @@ require_once 'core/sidebar.php';
             <p class="setting-desc">Add a second layer of security to your account. After enabling, every login will require your password <em>plus</em> a 6-digit code from your authenticator app.</p>
             <div class="setting-desc mt-12">
                 <p class="m-0 mb-6">Any TOTP (RFC 6238) authenticator app works. Scan the QR or enter the key. Recommended:</p>
-                <p style="margin:0 0 4px;"><strong>Open-source (recommended):</strong>
+                <p class="twofa-s05"><strong>Open-source (recommended):</strong>
                     Aegis Authenticator (Android),
                     Ente Auth (iOS/Android/desktop),
                     2FAS (iOS/Android).</p>
