@@ -17,6 +17,7 @@ chdir($root);
 require_once __DIR__ . '/_build/release-demo-parity.php';
 require_once __DIR__ . '/_build/release-admin-pixels.php';   // SS-1780 admin screenshot gate
 require_once __DIR__ . '/_build/admin-inline-styles.php';   // PM 15105 admin inline-style quota
+require_once __DIR__ . '/../core/version-series.php';
 
 function rf_fail(string $message): never {
     fwrite(STDERR, "REFUSED: {$message}\n");
@@ -279,13 +280,18 @@ function rf_tag_target(string $tag): string {
  * refs after a bulk fetch: origin is what decides whether a tag is taken, and
  * the answer cannot be stale. Returns '' when the tag is free.
  */
-function rf_remote_tag_target(string $tag): string {
+function rf_remote_tag_target(string $tag, bool $peel = false): string {
     $ref = 'refs/tags/' . $tag;
-    exec('git ls-remote --tags Github ' . escapeshellarg($ref) . ' 2>&1', $lines, $code);
+    $patterns = $peel ? [$ref . '^{}', $ref] : [$ref];
+    exec('git ls-remote --tags Github ' . implode(' ', array_map('escapeshellarg', $patterns)) . ' 2>&1', $lines, $code);
     if ($code !== 0) {
         rf_fail('could not ask origin whether ' . $tag . ' exists: '
             . trim(implode("
 ", (array)$lines)));
+    }
+    if ($peel) {
+        $peeled = rf_parse_ls_remote_tag((array)$lines, $ref . '^{}');
+        if ($peeled !== '') return $peeled;
     }
     return rf_parse_ls_remote_tag((array)$lines, $ref);
 }
@@ -366,39 +372,41 @@ function rf_fetch_public_manifest(string $url): string|false {
 
 function rf_release_state_refusal(string $requested, string $latest_tagged, string $latest_packaged): string {
     $requested = rf_version($requested);
-    $latest_tagged = rf_version($latest_tagged);
-    $latest_packaged = rf_version($latest_packaged);
+    if (snap_dev_release_parts($latest_tagged) === null) $latest_tagged = rf_version($latest_tagged) . 'D';
+    if (snap_dev_release_parts($latest_packaged) === null) $latest_packaged = rf_version($latest_packaged) . 'D';
     $declarations = rf_release_declarations();
     if (isset($declarations[$requested])) {
         return "development identifier {$requested}D is already present in the append-only release ledger";
     }
     if ($latest_tagged !== $latest_packaged) {
-        return "highest tagged dev version is {$latest_tagged}D but highest packaged dev version is {$latest_packaged}D; "
+        return "highest tagged dev version is {$latest_tagged} but highest packaged dev version is {$latest_packaged}; "
             . 'package and deploy every existing tag in order before creating another tag';
     }
-    [$major, $minor, $patch] = array_map('intval', explode('.', $latest_packaged));
+    [$major, $minor, $patch] = snap_dev_release_parts($latest_packaged);
     $expected = "{$major}.{$minor}." . ($patch + 1);
     return $requested === $expected
         ? ''
-        : "next dev tag must be {$expected}D because {$latest_packaged}D is the highest packaged version";
+        : "next dev tag must be {$expected}D because {$latest_packaged} is the highest packaged version";
 }
 
 function rf_require_packaged_tag_alignment(string $requested): void {
-    $tags = rf_git(['tag', '--list', 'v*D']);
+    $tags = rf_git(['tag', '--list', 'v*D', 'v*D.*']);
     $latest_tagged = '';
     foreach (explode("\n", $tags) as $tag) {
-        if (!preg_match('/^v(\d+\.\d+\.\d+)D$/i', trim($tag), $m)) continue;
-        if ($latest_tagged === '' || version_compare($m[1], $latest_tagged, '>')) $latest_tagged = $m[1];
+        $version = substr(trim($tag), 1);
+        if (snap_dev_release_parts($version) === null) continue;
+        if ($latest_tagged === '' || snap_compare_release_versions($version, $latest_tagged)) {
+            $latest_tagged = $version;
+        }
     }
     if ($latest_tagged === '') rf_fail('could not determine the highest tagged development version');
 
     $raw = rf_fetch_public_manifest('https://snapsmack.ca/releases/latest-dev.json');
     $manifest = is_string($raw) ? json_decode($raw, true) : null;
     $latest_packaged = is_array($manifest) ? (string)($manifest['version'] ?? '') : '';
-    if (!preg_match('/^\d+\.\d+\.\d+D$/i', $latest_packaged)) {
+    if (snap_dev_release_parts($latest_packaged) === null) {
         rf_fail('could not verify the highest packaged development version; tagging fails closed');
     }
-    $latest_packaged = preg_replace('/D$/i', '', $latest_packaged);
     $refusal = rf_release_state_refusal($requested, $latest_tagged, $latest_packaged);
     if ($refusal !== '') rf_fail($refusal . '. No override exists.');
 }
@@ -422,6 +430,22 @@ function rf_release_gate_problem(string $head, string $tier = 'stable'): string 
     $raw = trim(implode("\n", $lines));
     $gate = json_decode($raw, true);
     if (!is_array($gate)) return "release-gate note for {$head} is not valid JSON";
+    if ($tier === 'hotfix') {
+        $record = $gate['hotfix_gate'] ?? [];
+        if (!is_array($record) || ($record['commit'] ?? '') !== $head
+            || !is_string($record['version'] ?? null)
+            || !is_string($record['parent'] ?? null)
+            || !preg_match('/^[0-9a-f]{40}$/D', $record['parent'])
+            || !in_array($record['suite'] ?? '', ['candidate', 'exact-dev-delta'], true)) {
+            return 'hotfix gate must bind the candidate, version, published parent and suite evidence';
+        }
+        foreach (['ticket', 'eligibility_reference', 'reviewer', 'review_reference', 'render_reference', 'target_test'] as $field) {
+            if (!is_string($record[$field] ?? null) || trim($record[$field]) === '') {
+                return "hotfix gate must cite {$field}";
+            }
+        }
+        return '';
+    }
     if ($tier === 'dev') return rf_dev_gate_problem($head, $gate['dev_gate'] ?? []);
     $required = [
         'commit' => $head,
@@ -634,8 +658,8 @@ function rf_require_release_gate(?string $commit = null, string $tier = 'stable'
  * node_modules: a half-finished or pruned install has the parent and not the
  * package, and that fails in exactly the same confusing way.
  */
-function rf_browser_dependency_problem(): string {
-    $dir = __DIR__ . '/browser-tests';
+function rf_browser_dependency_problem(?string $checkout = null): string {
+    $dir = ($checkout ?? dirname(__DIR__)) . '/tools/browser-tests';
     $pkg = $dir . '/node_modules/@playwright/test';
     if (is_dir($pkg)) return '';
     $has_parent = is_dir($dir . '/node_modules');
@@ -649,11 +673,12 @@ function rf_browser_dependency_problem(): string {
          . "  the runner test sets NODE_PATH itself. SS-1206.";
 }
 
-function rf_browser_tests(): void {
-    $problem = rf_browser_dependency_problem();
+function rf_browser_tests(?string $checkout = null): void {
+    $problem = rf_browser_dependency_problem($checkout);
     if ($problem !== '') rf_fail($problem);
-    rf_run(['node', __DIR__ . '/../tests/browser-release-runner-regression.cjs']);
-    rf_run(['node', __DIR__ . '/browser-tests/run-regressions.cjs']);
+    $checkout ??= dirname(__DIR__);
+    rf_run(['node', $checkout . '/tests/browser-release-runner-regression.cjs']);
+    rf_run(['node', $checkout . '/tools/browser-tests/run-regressions.cjs']);
 }
 
 /**
@@ -702,7 +727,7 @@ function rf_fleet_capture(string $phase, string $commit): array {
     ];
 }
 
-function rf_tests(): void {
+function rf_tests(?string $checkout = null): void {
     // EVERY TEST FILE, NOT THE ONES WHOSE NAMES HAPPEN TO SAY "regression".
     //
     // This globbed tests/*regression.php and therefore NEVER RAN TWENTY TEST
@@ -722,15 +747,78 @@ function rf_tests(): void {
     // *.php, not *.cjs: the node tests run in rf_browser_tests(). Helper
     // includes in tests/ use the .inc extension precisely so they are not
     // picked up here.
-    $tests = glob(__DIR__ . '/../tests/*.php') ?: [];
+    $checkout ??= dirname(__DIR__);
+    $tests = glob($checkout . '/tests/*.php') ?: [];
     if ($tests === []) rf_fail('no test files found in tests/ -- the suite glob is broken');
     foreach ($tests as $test) {
         rf_run([PHP_BINARY, $test]);
     }
-    rf_run([PHP_BINARY, '-l', __DIR__ . '/../smack-central/sc-release.php']);
-    rf_run([PHP_BINARY, '-l', __DIR__ . '/../core/updater.php']);
+    rf_run([PHP_BINARY, '-l', $checkout . '/smack-central/sc-release.php']);
+    rf_run([PHP_BINARY, '-l', $checkout . '/core/updater.php']);
     rf_run([PHP_BINARY, '-l', __FILE__]);
-    rf_browser_tests();
+    rf_browser_tests($checkout);
+}
+
+/** Resolve the live development package and bind it to its immutable source. */
+function rf_hotfix_parent(string $version): string {
+    $parts = snap_dev_release_parts($version);
+    if ($parts === null || $parts[3] === 0) rf_fail('expected a version such as 0.7.1040D.1');
+    $raw = rf_fetch_public_manifest('https://snapsmack.ca/releases/latest-dev.json');
+    $manifest = is_string($raw) ? json_decode($raw, true) : null;
+    $base = implode('.', array_slice($parts, 0, 3)) . 'D';
+    $previous = $parts[3] === 1 ? $base : $base . '.' . ($parts[3] - 1);
+    $parent = (string)($manifest['source_commit'] ?? '');
+    if (($manifest['version'] ?? '') !== $previous
+        || !preg_match('/^[a-f0-9]{40}$/D', $parent)
+        || rf_remote_tag_target('v' . $previous, true) !== $parent) {
+        rf_fail("the current published development package must be {$previous} with a matching GitHub tag");
+    }
+    $source = rf_git(['show', $parent . ':core/version-series.php']);
+    if (!str_contains($source, 'function snap_dev_release_parts(')) {
+        rf_fail('the published updater predates development hotfix support');
+    }
+    return $parent;
+}
+
+/** A candidate has one fix commit and one version/changelog commit. */
+function rf_hotfix_check_candidate(string $head, string $parent, string $version): string {
+    $chain = preg_split('/\R/', rf_git(['rev-list', '--parents', $parent . '..' . $head]));
+    if (count($chain) !== 2) rf_fail('a hotfix requires one fix and one release metadata commit');
+    [$candidate, $fix] = array_pad(explode(' ', $chain[0]), 2, '');
+    if ($chain[0] !== "{$head} {$fix}" || $candidate !== $head
+        || $chain[1] !== "{$fix} {$parent}") {
+        rf_fail('the hotfix must be a linear continuation of the published parent');
+    }
+    $metadata = rf_git(['diff', '--name-only', $fix, $head]);
+    if ($metadata !== "CHANGELOG.md\ncore/constants.php"
+        || rf_git(['diff', '--name-only', $parent, $fix, '--', 'core/constants.php', 'CHANGELOG.md']) !== '') {
+        rf_fail('only the final commit may change the version and changelog');
+    }
+    $constants = rf_git(['show', $head . ':core/constants.php']);
+    $previousConstants = rf_git(['show', $fix . ':core/constants.php']);
+    $versionDefinitions = "~(SNAPSMACK_VERSION(?:_SHORT)?',\s*')[^']*~";
+    if (preg_replace($versionDefinitions, '$1', $constants)
+        !== preg_replace($versionDefinitions, '$1', $previousConstants)) {
+        rf_fail('release metadata changed more than the two version literals in constants.php');
+    }
+    $literal = preg_quote($version, '~');
+    if (!preg_match("~SNAPSMACK_VERSION_SHORT',\s*'{$literal}'~", $constants)
+        || !preg_match("~SNAPSMACK_VERSION',\s*'[^']*\b{$literal}'~", $constants)) {
+        rf_fail('both source version constants must match the hotfix version');
+    }
+    return $fix;
+}
+
+/** Hash the exact Git diff bytes, including final whitespace and binary data. */
+function rf_hotfix_delta_hash(string $before, string $after): string {
+    $args = ['git', 'diff', '--binary', '--full-index', '--no-ext-diff', '--no-textconv', $before, $after];
+    $process = proc_open($args, [1 => ['pipe', 'w'], 2 => STDERR], $pipes);
+    if (!is_resource($process)) rf_fail('could not read the hotfix delta');
+    $hash = hash_init('sha256');
+    $size = hash_update_stream($hash, $pipes[1]);
+    fclose($pipes[1]);
+    if (proc_close($process) !== 0 || $size === 0) rf_fail('could not verify a nonempty hotfix delta');
+    return hash_final($hash);
 }
 
 // Requiring this file from a test must not run a command. When it is the
@@ -772,8 +860,23 @@ if ($command === 'gate-check') {
     $commit = rf_git(['rev-parse', $target . '^{commit}']);
     if ($commit === '') rf_fail("cannot resolve {$target} to a commit");
     $tierFlag = $argv[3] ?? '--tier=stable';
-    if (!in_array($tierFlag, ['--tier=dev', '--tier=stable'], true)) rf_fail('unknown release gate tier');
+    if (!in_array($tierFlag, ['--tier=dev', '--tier=stable', '--tier=hotfix'], true)) rf_fail('unknown release gate tier');
     rf_require_release_gate($commit, substr($tierFlag, 7));
+    if ($tierFlag === '--tier=hotfix') {
+        $version = $argv[4] ?? '';
+        $record = rf_existing_release_note($commit)['hotfix_gate'];
+        if ($record['version'] !== $version || $record['parent'] !== rf_hotfix_parent($version)) {
+            rf_fail('hotfix tag does not match the gate note or current published parent');
+        }
+        $tagRef = 'refs/tags/v' . $version;
+        $tagObject = rf_git(['cat-file', 'tag', $tagRef]);
+        [, $message] = array_pad(explode("\n\n", $tagObject, 2), 2, '');
+        $annotation = json_decode($message, true);
+        if ($annotation !== $record || rf_git(['rev-parse', $tagRef . '^{commit}']) !== $commit) {
+            rf_fail('annotated hotfix tag does not carry the exact gate note for its target');
+        }
+        rf_hotfix_check_candidate($commit, $record['parent'], $version);
+    }
     echo "release gate passes for {$commit}\n";
     exit(0);
 }
@@ -797,6 +900,113 @@ if ($command === 'push-dev') {
     rf_require_no_merged_remote_branches();
     rf_git(['push', 'Github', 'dev'], false);
     echo "DEV PUSH COMPLETE. No release tag or manifest was changed.\n";
+    exit(0);
+}
+
+if ($command === 'verify-hotfix-backmerge') {
+    $version = $argv[2] ?? '';
+    $parts = snap_dev_release_parts($version);
+    if ($parts === null || $parts[3] === 0) rf_fail('expected a hotfix version');
+    $tag = 'v' . $version;
+    $head = rf_remote_tag_target($tag, true);
+    if ($head === '') rf_fail('the hotfix tag is not on GitHub');
+    $raw = rf_fetch_public_manifest('https://snapsmack.ca/releases/latest-dev.json');
+    $manifest = is_string($raw) ? json_decode($raw, true) : null;
+    if (($manifest['version'] ?? '') !== $version || ($manifest['source_commit'] ?? '') !== $head) {
+        $receipt = rf_fetch_public_manifest('https://snapsmack.ca/releases/dev-hotfix-' . rawurlencode($version) . '.json');
+        $manifest = is_string($receipt) ? json_decode($receipt, true) : null;
+    }
+    if (($manifest['version'] ?? '') !== $version
+        || ($manifest['source_commit'] ?? '') !== $head
+        || ($manifest['track'] ?? '') !== 'dev'
+        || !preg_match('/^[0-9a-f]{64}$/D', (string)($manifest['checksum_sha256'] ?? ''))
+        || !preg_match('/^[0-9a-f]{128}$/D', (string)($manifest['signature'] ?? ''))) {
+        rf_fail('could not verify the published hotfix or its release receipt');
+    }
+    $record = rf_existing_release_note($head)['hotfix_gate'] ?? [];
+    rf_require_release_gate($head, 'hotfix');
+    if ($record['version'] !== $version) rf_fail('tag does not match the recorded hotfix');
+    $fix = rf_hotfix_check_candidate($head, $record['parent'], $version);
+    rf_git(['fetch', '--no-tags', 'Github', 'dev']);
+    if (rf_git(['merge-base', 'FETCH_HEAD', $fix]) !== $fix
+        && rf_git(['cherry', 'FETCH_HEAD', $fix, $record['parent']]) !== "- {$fix}") {
+        rf_fail('dev does not contain the hotfix commit or an equivalent patch-id');
+    }
+    echo "Verified {$version} fix {$fix} in dev. The hotfix branch can be retired.\n";
+    exit(0);
+}
+
+if ($command === 'tag-hotfix') {
+    $version = $argv[2] ?? '';
+    $tag = 'v' . $version;
+    $flags = [];
+    foreach (array_slice($argv, 3) as $arg) {
+        if (!preg_match('/^--([a-z-]+)=(.+)$/D', $arg, $match)) rf_fail("invalid option {$arg}");
+        $flags[$match[1]] = $match[2];
+    }
+    $checkout = realpath($flags['worktree'] ?? '.');
+    if ($checkout === false || !is_file($checkout . '/core/constants.php') || !chdir($checkout)) {
+        rf_fail('provide the development hotfix checkout with --worktree');
+    }
+    rf_require_clean();
+    if (!str_starts_with(rf_branch(), 'codex/hotfix-')) rf_fail('use a dedicated codex/hotfix- branch');
+    $parent = rf_hotfix_parent($version);
+    $head = rf_git(['rev-parse', 'HEAD']);
+    $fix = rf_hotfix_check_candidate($head, $parent, $version);
+    $changelog = rf_git(['show', $head . ':CHANGELOG.md']);
+    if (!preg_match('/^## ' . preg_quote($version, '/') . '(?:\s|$)/m', $changelog)) {
+        rf_fail("CHANGELOG.md has no versioned {$version} section");
+    }
+    if (rf_tag_target($tag) !== '' || rf_remote_tag_target($tag) !== '') rf_fail("tag {$tag} already exists");
+    $note = ['version' => $version, 'commit' => $head, 'parent' => $parent];
+    foreach (['ticket', 'eligibility-reference', 'reviewer', 'review-reference', 'render-reference', 'target-test'] as $flag) {
+        if (trim($flags[$flag] ?? '') === '') rf_fail("hotfix needs --{$flag}=...");
+        $note[str_replace('-', '_', $flag)] = $flags[$flag];
+    }
+    if (!preg_match('~^tests/[a-zA-Z0-9_.-]+\.php$~D', $note['target_test'])
+        || !is_file($note['target_test'])) {
+        rf_fail('the targeted check must be an existing PHP test in tests/');
+    }
+    rf_run([PHP_BINARY, 'tools/check-added-styles.php', '--commit', $fix]);
+    rf_run([PHP_BINARY, 'tools/check-added-styles.php', '--commit', $head]);
+    rf_run([PHP_BINARY, $note['target_test']]);
+    $note['suite'] = 'candidate';
+    $tested = $flags['tested-dev-commit'] ?? '';
+    if ($tested !== '' && ($flags['clean-cherry-pick'] ?? '') === 'yes') {
+        if (!preg_match('/^[a-f0-9]{40}$/D', $tested)) rf_fail('use a full tested commit SHA');
+        rf_git(['fetch', '--no-tags', 'Github', 'dev']);
+        rf_git(['merge-base', '--is-ancestor', $tested, 'FETCH_HEAD']);
+        rf_require_release_gate($tested, 'dev');
+        $taggedAfterSuite = false;
+        foreach (preg_split('/\R/', rf_git(['tag', '--points-at', $tested, '--list', 'v*D'])) as $testedTag) {
+            if (snap_dev_release_parts(substr($testedTag, 1)) !== null
+                && rf_remote_tag_target($testedTag, true) === $tested) {
+                $taggedAfterSuite = true;
+                break;
+            }
+        }
+        if ($taggedAfterSuite
+            && rf_hotfix_delta_hash($tested . '^', $tested) === rf_hotfix_delta_hash($parent, $fix)) {
+            $note['suite'] = 'exact-dev-delta';
+            $note['tested_dev_commit'] = $tested;
+        }
+    }
+    if ($note['suite'] === 'candidate') rf_tests($checkout);
+    rf_require_clean();
+    if (rf_git(['rev-parse', 'HEAD']) !== $head
+        || rf_hotfix_parent($version) !== $parent || rf_remote_tag_target($tag) !== '') {
+        rf_fail('published state changed during verification');
+    }
+    $gate = rf_existing_release_note($head);
+    $gate['hotfix_gate'] = $note;
+    rf_write_gate_note($head, $gate);
+    $subject = tempnam(sys_get_temp_dir(), 'rfhotfix');
+    if ($subject === false || file_put_contents($subject, json_encode($note, JSON_UNESCAPED_SLASHES)) === false) {
+        rf_fail('could not write the hotfix tag annotation');
+    }
+    rf_git(['tag', '-a', '-F', $subject, $tag, $head]);
+    unlink($subject);
+    echo "HOTFIX TAGGED LOCALLY: {$tag} at {$head}. Owner push and publish remain pending.\n";
     exit(0);
 }
 
@@ -1145,7 +1355,7 @@ if ($command === 'gate-note') {
 }
 
 rf_fail("unknown command; use status, gate-check, gate-note, fleet-before, "
-      . "fleet-after, push-dev, tag-dev [--no-push], or promote-stable\n"
+      . "fleet-after, push-dev, tag-dev [--no-push], tag-hotfix, verify-hotfix-backmerge, or promote-stable\n"
       . "  tag-dev --no-push  runs every gate and creates the tag LOCALLY, "
       . "leaving both pushes to Sean");
 // ===== SNAPSMACK EOF =====
