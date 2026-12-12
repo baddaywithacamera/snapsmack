@@ -27,5 +27,19 @@ assert.equal(baselineTrailerProblems(['skins/chaplin/style.css'], 'U\n').length,
 const hook = fs.readFileSync(path.join(root, '.githooks', 'commit-msg'), 'utf8');
 assert.ok(hook.includes("os.path.join('tools', '_build', 'visual-gate.cjs'), 'hook'"), 'commit-msg runs the gate');
 assert.ok(/node not found in PATH; the visual gate could not run; commit stopped'\)\s*\n\s*return 1/.test(hook), 'no node: the commit stops');
+const { alternativeValue, controlVariants } = require(path.join(root, 'tools', '_build', 'visual-gate.cjs'));
+assert.equal(alternativeValue({ type: 'select', default: 'card', options: { card: 'Full', minimal: 'Title' } }), 'minimal', 'select: another listed value');
+assert.equal(alternativeValue({ type: 'select', default: '0', options: ['No', 'Yes'] }), '1', 'list select: the other index');
+assert.equal(alternativeValue({ type: 'select', default: 'x' }), null, 'select without a list: cannot choose');
+assert.equal(alternativeValue({ type: 'range', default: '4', min: '2', max: '25' }), '25', 'range: the far end');
+assert.equal(alternativeValue({ type: 'range', default: '25', min: '2', max: '25' }), '2', 'range at max: the other end');
+assert.equal(alternativeValue({ type: 'color', default: '#d4d4d4' }), '#ff00ff', 'colour: magenta');
+assert.equal(alternativeValue({ type: 'image', default: '' }), null, 'image: not chosen');
+const cv = controlVariants('chaplin', { options: {
+  chap_nav_color: { type: 'color', default: '#d4d4d4' }, chap_title_font: { type: 'select', options: { A: 'A', B: 'B' }, default: 'A' },
+  logo: { type: 'image' } } });
+assert.deepEqual(cv.variants.map((v) => v.id), ['chaplin--base', 'chaplin--opt--chap_nav_color'], 'a base and one state per checkable control');
+assert.deepEqual(cv.variants[1].settings, { chaplin__chap_nav_color: '#ff00ff', chap_nav_color: '#ff00ff' }, 'saved as the CMS saves a skin option');
+assert.deepEqual(cv.notChecked.map((n) => n.key).sort(), ['chap_title_font', 'logo'], 'fonts and images are reported, never passed');
 console.log('visual gate rules: PASS');
 // ===== SNAPSMACK EOF =====
