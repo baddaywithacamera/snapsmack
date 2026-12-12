@@ -74,6 +74,27 @@ def main() -> int:
     else:
         print('[commit-msg] php not found in PATH; the inline-style check was skipped')
 
+    # SS-1907 (design 16565, Muse 16579, PM 16580): a change that can alter
+    # how a skin looks must render pixel-for-pixel as the committed baselines,
+    # and a baseline may only change with its room order and Muse's review in
+    # this message. The decisions live in tools/_build/visual-gate.cjs so a
+    # test can call them. It fails closed: a gate that cannot run stops the
+    # commit, like the style check above.
+    if shutil.which('node'):
+        visual = subprocess.run(
+            ['node', os.path.join('tools', '_build', 'visual-gate.cjs'), 'hook',
+             '--message-file', sys.argv[1]],
+            capture_output=True, text=True)
+        if visual.returncode != 0:
+            print(visual.stdout + visual.stderr or
+                  '[commit-msg] the visual gate could not run; commit stopped')
+            return 1
+        if visual.stdout.strip():
+            print(visual.stdout.strip())
+    else:
+        print('[commit-msg] node not found in PATH; the visual gate could not run; commit stopped')
+        return 1
+
     # Everything up to the first blank line is the subject; comment lines that
     # git strips are not part of what anybody reads.
     body_lines = [l for l in message.splitlines() if not l.startswith('#')]

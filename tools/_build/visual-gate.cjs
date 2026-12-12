@@ -21,6 +21,7 @@
  *   node tools/_build/visual-gate.cjs check [--skins a,b]   compare; exit 1 on any difference
  *   node tools/_build/visual-gate.cjs update --skins a,b    write those skins' baselines
  *   node tools/_build/visual-gate.cjs update --all          write every baseline
+ *   node tools/_build/visual-gate.cjs hook --message-file F  what .githooks/commit-msg runs
  *
  * FAILS CLOSED. A missing baseline, a fixture that will not generate, a render
  * error, a broken fixture image, a size change, or a browser/OS different from
@@ -45,14 +46,15 @@ function fail(message) {
 }
 
 function parseArgs(argv) {
-  const out = { mode: argv[0] || '', skins: null, all: false, evidence: '' };
+  const out = { mode: argv[0] || '', skins: null, all: false, evidence: '', messageFile: '' };
   for (let i = 1; i < argv.length; i++) {
     if (argv[i] === '--skins') out.skins = String(argv[++i] || '').split(',').map((s) => s.trim()).filter(Boolean);
     else if (argv[i] === '--all') out.all = true;
     else if (argv[i] === '--evidence') out.evidence = path.resolve(String(argv[++i] || ''));
+    else if (argv[i] === '--message-file') out.messageFile = path.resolve(String(argv[++i] || ''));
     else throw new Error('Unknown argument: ' + argv[i]);
   }
-  if (!['check', 'update'].includes(out.mode)) throw new Error('Usage: visual-gate.cjs check|update [--skins a,b] [--all] [--evidence DIR]');
+  if (!['check', 'update', 'hook'].includes(out.mode)) throw new Error('Usage: visual-gate.cjs check|update|hook [--skins a,b] [--all] [--evidence DIR] [--message-file F]');
   if (out.mode === 'update' && !out.all && !(out.skins && out.skins.length)) {
     // Writing every baseline must be a deliberate act, never a default.
     throw new Error('update needs --skins a,b or --all');
@@ -79,8 +81,51 @@ function sameEnvironment(a, b) {
   return ['chrome', 'os', 'platform', 'arch'].every((k) => String(a[k]) === String(b[k]));
 }
 
+// WHICH SKINS A COMMIT CAN CHANGE THE LOOK OF. A file under skins/<x>/ can
+// change skin x; anything every skin is drawn from -- core, the shared CSS and
+// JS, the fixture generator -- can change all of them (design 16565, item 6).
+const SHARED = [/^core\//, /^assets\/css\//, /^assets\/js\//, /^tools\/_build\/render-geometry-fixtures\.php$/,
+  /^tools\/_build\/fixture-head\.php$/, /^tools\/_build\/visual-gate\.cjs$/, /^tools\/browser-tests\/skin-render-pixel-parity\.cjs$/];
+function hookScope(staged) {
+  if (staged.some((f) => SHARED.some((re) => re.test(f)))) return { all: true, skins: [] };
+  const skins = [...new Set(staged.map((f) => (f.match(/^skins\/([^/]+)\//) || [])[1]).filter(Boolean))];
+  return { all: false, skins };
+}
+
+// A baseline may change only with the room order that authorised the new
+// look AND Muse's review of it in the same message (Muse requirement a, PM
+// 16580). The hook cannot check offline who wrote those room messages; Muse
+// confirms that at review.
+const ORDER = /^\s*Visual-change:\s*room\s+\d+\b/im;
+const REVIEW = /^\s*Visual-review:\s*Muse\s+\d+\b/im;
+function baselineTrailerProblems(staged, message) {
+  if (!staged.some((f) => /^tests\/visual-baselines\//.test(f))) return [];
+  const out = [];
+  if (!ORDER.test(message)) out.push('a baseline changed without a "Visual-change: room <n>" trailer naming the order for the new look');
+  if (!REVIEW.test(message)) out.push('a baseline changed without a "Visual-review: Muse <n>" trailer naming Muse\'s review');
+  return out;
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
+  if (args.mode === 'hook') {
+    const staged = spawnSync('git', ['diff', '--cached', '--name-only'], { cwd: ROOT, encoding: 'utf8' }).stdout
+      .split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    const message = args.messageFile ? fs.readFileSync(args.messageFile, 'utf8') : '';
+    const trailers = baselineTrailerProblems(staged, message);
+    if (trailers.length) return fail(trailers.join('; '));
+    const scope = hookScope(staged);
+    if (!scope.all && scope.skins.length === 0) return; // nothing that draws a page changed
+    if (!fs.existsSync(path.join(BASELINES, 'environment.json'))) {
+      // Not armed until the first baselines are committed after Muse's
+      // review of this runner. Say so every time rather than pass silently.
+      console.log('[visual-gate] no baselines recorded yet (tests/visual-baselines/); the visual gate is not armed.');
+      return;
+    }
+    args.mode = 'check';
+    args.all = scope.all;
+    args.skins = scope.all ? null : scope.skins;
+  }
   const { render, widthsFor, environment } = require(RENDERER);
   const { chromium } = require(path.join(ROOT, 'tools', 'browser-tests', 'runtime.cjs'));
   const fixtures = generateFixtures();
@@ -157,6 +202,9 @@ async function main() {
   }
 }
 
-main().catch((e) => { fail(e && e.message ? e.message : String(e)); });
+if (require.main === module) {
+  main().catch((e) => { fail(e && e.message ? e.message : String(e)); });
+}
+module.exports = { hookScope, baselineTrailerProblems };
 
 // ===== SNAPSMACK EOF =====
