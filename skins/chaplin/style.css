@@ -1081,17 +1081,19 @@ body.archive-page #scroll-stage {
   display: block;
 }
 
+/* No brightness filter (CHAPLIN 0.2.37). 0.7.210 (4e601d925, 6 June) took the
+   0.85 brightness off every CHAPLIN archive grid at the owner's request; SS-1569
+   copied 0.7.188D's CSS back on 24 Nov and brought it with it. Hover keeps its
+   scale, as the June fix did for the other grids. */
 .chap-thumb img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
-  filter: grayscale(100%) brightness(0.85);
-  transition: filter 0.3s ease, transform 0.3s ease;
+  transition: transform 0.3s ease;
 }
 
 .chap-archive-item:hover .chap-thumb img {
-  filter: grayscale(100%) brightness(1.05);
   transform: scale(1.02);
 }
 
@@ -1145,19 +1147,18 @@ body.archive-page #scroll-stage {
 .chap-archive-grid[class*="archive-thumbs-"] {
   grid-template-columns: repeat(var(--grid-cols, 4), minmax(0, var(--thumb-width, 250px)));
   justify-content: center;
-  align-items: center;
 }
 
-/* The cropped grid was derived from 50 SHADES. Restore its narrower,
-   centred portrait tile while keeping the configured columns and frame. */
-.chap-archive-grid.cropped-grid {
-  justify-items: center;
-}
-.chap-archive-grid.cropped-grid > .chap-archive-item {
-  width: 100%;
-}
-.chap-archive-grid.cropped-grid > .chap-archive-item:has(.chap-thumb-portrait) {
-  width: 70%;
+/* 0.7.188D spacing (CHAPLIN 0.2.37). The shared page-archive.css rule
+   .cropped-grid / .square-grid { padding: 0 } loads after this file and was
+   winning; 0.7.188D padded the grid by CHAPLIN's own archive gap, restated here
+   at a specificity the shared rule cannot beat. The gap between tiles is left
+   to the owner's GUTTER setting (--grid-gap): the owner wins over the skin.
+   Portraits keep their full frame in the column and rows start at the top, as
+   in 0.7.188D (the 24-25 Nov vertical centring and 70% portrait width are gone). */
+.chap-archive-grid.cropped-grid,
+.chap-archive-grid.square-grid {
+  padding: var(--chap-archive-gap);
 }
 
 .chap-archive-empty {
