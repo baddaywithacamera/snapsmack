@@ -136,4 +136,56 @@ def test_qt_window_schedules_the_queue(monkeypatch, tmp_path):
     assert 'Site time (UTC)' in w.sched_clock.text() and 'Alberta' in w.sched_clock.text()
     assert w.sched_summary.text().startswith('4 posts: first Sun 20 Dec 09:00')
 
+
+# SS-1895: a hand-set time that the schedule throws away is reported, not lost
+# without a word. Both cases failed silently on 0.7.80.
+
+def test_switching_to_now_reports_the_hand_set_times_it_clears():
+    e = _engine()
+    e.update_entry(1, {'publish_at': '2026-12-31 23:00:00', 'publish_manual': True})
+    e.apply_schedule(START, 3600)
+    assert e.last_schedule_dropped == []
+    assert e.apply_schedule(None, 3600) == ['', '', '']
+    assert e.last_schedule_dropped == [('img1.jpg', '2026-12-31 23:00:00', 'now')]
+    note = e.schedule_drop_notice(e.last_schedule_dropped)
+    assert 'img1.jpg (2026-12-31 23:00)' in note and 'Now' in note and 'will not bring it back' in note
+    # Said once: the time is gone, so switching again reports nothing new.
+    e.apply_schedule(None, 3600)
+    assert e.last_schedule_dropped == []
+
+
+def test_unticked_row_reports_the_hand_set_time_it_loses():
+    e = _engine()
+    e.update_entry(2, {'publish_at': '2026-12-24 18:00:00', 'publish_manual': True})
+    e.set_selected(2, False)
+    times = e.apply_schedule(START, 3600)
+    assert times[2] == ''
+    assert e.last_schedule_dropped == [('img2.jpg', '2026-12-24 18:00:00', 'unticked')]
+    note = e.schedule_drop_notice(e.last_schedule_dropped)
+    assert 'img2.jpg (2026-12-24 18:00)' in note and 'not ticked' in note
+    assert e.schedule_drop_notice([]) == ''
+
+
+def test_qt_window_says_so_when_now_clears_hand_set_times(monkeypatch, tmp_path):
+    monkeypatch.setenv('SNAPSMACK_HOME', str(tmp_path))
+    from PySide6.QtWidgets import QApplication, QTableWidgetItem
+    from PySide6.QtCore import Qt
+    import sybu_qt
+    app = QApplication.instance() or QApplication([])
+    w = sybu_qt.Window()
+    monkeypatch.setattr(w, 'engine', _engine(3))
+    said = []
+    monkeypatch.setattr(w, '_say', lambda text: said.append(str(text)))
+    w.table.setRowCount(3)
+    for r in range(3):
+        use = QTableWidgetItem(); use.setFlags(Qt.ItemIsEnabled | Qt.ItemIsUserCheckable); use.setCheckState(Qt.Checked)
+        w.table.setItem(r, 0, use)
+    w.when.setCurrentText('Schedule')
+    w._reschedule(sync=False)
+    w.engine.update_entry(0, {'publish_at': '2026-12-30 10:00:00', 'publish_manual': True})
+    said.clear()
+    w.when.setCurrentText('Now')
+    w._reschedule(sync=False)
+    assert any('img0.jpg (2026-12-30 10:00)' in line and 'Now' in line for line in said), said
+
 # ===== SNAPSMACK EOF =====

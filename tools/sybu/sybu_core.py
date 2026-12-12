@@ -495,19 +495,51 @@ class Engine:
 
     def apply_schedule(self, start, gap_seconds: int) -> list:
         """start=None: everything posts now (manual times cleared too). Otherwise give
-        each selected row its slot; hand-set rows keep their time."""
+        each selected row its slot; hand-set rows keep their time.
+
+        SS-1895: a hand-set time this call throws away is recorded in
+        last_schedule_dropped as (file, time, reason), reason 'now' (WHEN TO
+        PUBLISH is Now) or 'unticked' (the row is not ticked to post), so the
+        window can say so instead of losing it without a word."""
+        dropped = []
         if start is None:
             for e in self.entries:
+                if getattr(e, 'publish_manual', False) and getattr(e, 'publish_at', ''):
+                    dropped.append((e.file, e.publish_at, 'now'))
                 e.publish_at, e.publish_manual = '', False
+            self.last_schedule_dropped = dropped
             return ['' for _ in self.entries]
         rows = [(rs['selected'], getattr(e, 'publish_at', '') if getattr(e, 'publish_manual', False) else '')
                 for e, rs in zip(self.entries, self.rowstate)]
         times = schedule_plan.plan(rows, start, gap_seconds)
         for e, t in zip(self.entries, times):
+            if not t and getattr(e, 'publish_manual', False) and getattr(e, 'publish_at', ''):
+                dropped.append((e.file, e.publish_at, 'unticked'))
             e.publish_at = t
             if not t:
                 e.publish_manual = False
+        self.last_schedule_dropped = dropped
         return times
+
+    @staticmethod
+    def schedule_drop_notice(dropped) -> str:
+        """One plain line for the activity log about hand-set times just thrown
+        away (SS-1895). Empty when nothing was dropped."""
+        if not dropped:
+            return ''
+        def names(rows):
+            shown = ', '.join(f"{f} ({t[:16]})" for f, t, _ in rows[:3])
+            return shown + (f" and {len(rows) - 3} more" if len(rows) > 3 else '')
+        parts = []
+        now = [d for d in dropped if d[2] == 'now']
+        unticked = [d for d in dropped if d[2] == 'unticked']
+        if now:
+            parts.append(f"WHEN TO PUBLISH is Now, so the hand-set time on {names(now)} was cleared. "
+                         "Choosing Schedule again will not bring it back.")
+        if unticked:
+            parts.append(f"The hand-set time on {names(unticked)} was cleared because that post is not ticked. "
+                         "Ticking it again puts it on the batch schedule.")
+        return ' '.join(parts)
 
     def clear_manual_times(self) -> None:
         for e in self.entries:
