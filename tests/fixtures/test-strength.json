@@ -469,6 +469,14 @@
         "predicates": 5,
         "thresholds": []
     },
+    "calendar-top-reachable-browser.cjs": {
+        "assertions": 10,
+        "predicates": 2,
+        "thresholds": [
+            20,
+            100
+        ]
+    },
     "canonical-schema-column-syntax-regression.php": {
         "assertions": 5,
         "predicates": 16,
