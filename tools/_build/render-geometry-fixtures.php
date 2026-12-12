@@ -29,6 +29,21 @@ declare(strict_types=1);
  * anything added after that commit.
  *
  *   php tools/_build/render-geometry-fixtures.php <out-dir>
+ *   php tools/_build/render-geometry-fixtures.php <out-dir> <settings.json>
+ *
+ * The settings file may instead list several states of the same skins,
+ * {"variants": [{"id": "<file-prefix>", "skin": "<skin>", "settings": {...}}]},
+ * each written as <id>--<page>.html, so a whole skin's controls are drawn in
+ * one run.
+ *
+ * With a settings file ({"<skin>": {"<setting_key>": "<value>"}}) only the
+ * skins it names are drawn, each as a site with exactly those settings saved:
+ * the skin's option CSS is compiled by the CMS's own compiler
+ * (snapsmack_recompile_public_skin_css, against a throwaway in-memory
+ * database) and placed where core/meta.php prints it, and the same settings
+ * reach the skin's presentation. That is what lets SS-1907 draw a control in
+ * two states and see whether the page changes. Without the file, output is
+ * exactly as before.
  */
 
 $root = dirname(__DIR__, 2);
@@ -46,6 +61,36 @@ require_once $root . '/core/archive-controls.php';
 if (!is_dir($out) && !@mkdir($out, 0777, true) && !is_dir($out)) {
     fwrite(STDERR, "Cannot create {$out}\n");
     exit(1);
+}
+
+$gfSettings = null;
+if (($argv[2] ?? '') !== '') {
+    $gfSettings = json_decode((string)@file_get_contents($argv[2]), true);
+    if (!is_array($gfSettings)) {
+        fwrite(STDERR, "Settings file {$argv[2]} is not a JSON object of skin => settings\n");
+        exit(1);
+    }
+}
+
+/**
+ * The CSS a site with these saved settings would print in
+ * <style id="snapsmack-dynamic-css">, from the CMS's own compiler. The
+ * compiler also purges data/cache/pages/*.html in this checkout, which is the
+ * same thing saving Smooth Your Skin does on a dev site.
+ */
+function gf_compiled_owner_css(string $skin, array $settings): string {
+    $root = dirname(__DIR__, 2);
+    require_once $root . '/core/skin-manifest.php';
+    require_once $root . '/core/skin-settings.php';
+    require_once $root . '/core/skin-css-recompile.php';
+    $pdo = new PDO('sqlite::memory:');
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $pdo->exec('CREATE TABLE snap_settings (setting_key TEXT PRIMARY KEY, setting_val TEXT)');
+    $put = $pdo->prepare('INSERT OR REPLACE INTO snap_settings (setting_key, setting_val) VALUES (?, ?)');
+    $put->execute(['active_skin', $skin]);
+    foreach ($settings as $k => $v) $put->execute([(string)$k, (string)$v]);
+    snapsmack_recompile_public_skin_css($pdo, $skin);
+    return (string)$pdo->query("SELECT setting_val FROM snap_settings WHERE setting_key = 'custom_css_public'")->fetchColumn();
 }
 
 /**
@@ -242,6 +287,32 @@ foreach (glob($root . '/skins/*/layout.php') ?: [] as $file) {
     $manifestFile = $root . '/skins/' . $skin . '/manifest.json';
     if (!is_file($manifestFile)) continue;
     $manifest = json_decode((string)file_get_contents($manifestFile), true) ?: [];
+    // [file prefix, saved settings or null for "no settings file"]
+    $gfJobs = [];
+    if ($gfSettings === null) {
+        $gfJobs[] = [$skin, null];
+    } elseif (isset($gfSettings['variants']) && is_array($gfSettings['variants'])) {
+        foreach ($gfSettings['variants'] as $v) {
+            if (!is_array($v) || ($v['skin'] ?? '') !== $skin) continue;
+            $id = (string)($v['id'] ?? '');
+            if (!preg_match('/^[a-z0-9][a-z0-9_.-]{0,150}$/i', $id)) {
+                fwrite(STDERR, "Variant id {$id} is not a safe file prefix\n");
+                exit(1);
+            }
+            $gfJobs[] = [$id, is_array($v['settings'] ?? null) ? $v['settings'] : []];
+        }
+    } elseif (array_key_exists($skin, $gfSettings)) {
+        $gfJobs[] = [$skin, is_array($gfSettings[$skin]) ? $gfSettings[$skin] : []];
+    }
+    foreach ($gfJobs as [$gfLabel, $gfSkinSettings]) {
+    $gfOwnerCss = '';
+    if ($gfSkinSettings === null) {
+        $gfSkinSettings = [];
+    } else {
+        $gfOwnerCss = gf_compiled_owner_css($skin, $gfSkinSettings);
+        require_once $root . '/core/skin-settings.php';
+        snapsmack_apply_skin_settings($gfSkinSettings, $skin);
+    }
 
     foreach ($kinds as $name => $response) {
         $sheets = gf_stylesheets($root, $skin, $manifest, $name);
@@ -300,7 +371,7 @@ foreach (glob($root . '/skins/*/layout.php') ?: [] as $file) {
             // The skin nominates which of its own options is the content
             // width; the archive row caps itself with it.
             'skin_canvas_width_option' => (string)($manifest['features']['canvas_width_option'] ?? ''),
-            'skin_presentation' => snapsmack_skin_presentation([], $skin),
+            'skin_presentation' => snapsmack_skin_presentation($gfSkinSettings, $skin),
             'footer' => [
                 'site_name' => 'found textures', 'site_url' => 'https://example.test/',
                 'slots' => [['kind' => 'copyright', 'year' => '2026', 'site_name' => 'found textures']],
@@ -369,16 +440,21 @@ foreach (glob($root . '/skins/*/layout.php') ?: [] as $file) {
         // its lazy loading; this changes the fixture, not the product.
         $html = str_replace('loading="lazy"', 'loading="eager"', $html);
         $html = snapsmack_fixture_inline_styles($html, $css);
+        if ($gfOwnerCss !== '') {
+            // Where core/meta.php prints it: in the head, after the skin's sheets.
+            $html = preg_replace_callback('#</head>#i', static fn() => "<style id=\"snapsmack-dynamic-css\">\n" . $gfOwnerCss . "\n</style>\n</head>", $html, 1);
+        }
 
-        $target = $out . '/' . $skin . '--' . $name . '.html';
+        $target = $out . '/' . $gfLabel . '--' . $name . '.html';
         file_put_contents($target, $html);
         $index[] = [
-            'skin' => $skin, 'kind' => $name, 'file' => basename($target),
+            'skin' => $skin, 'variant' => $gfLabel, 'kind' => $name, 'file' => basename($target),
             'stylesheets' => $sheets,
             'skin_version' => (string)($manifest['version'] ?? ''),
         ];
         $written++;
     }
+    } // each settings variant
 }
 
 file_put_contents($out . '/index.json', json_encode([
