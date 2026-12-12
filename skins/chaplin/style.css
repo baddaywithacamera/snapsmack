@@ -1153,11 +1153,14 @@ body.archive-page #scroll-stage {
    .cropped-grid / .square-grid { padding: 0 } loads after this file and was
    winning; 0.7.188D padded the grid by CHAPLIN's own archive gap, restated here
    at a specificity the shared rule cannot beat. The gap between tiles is left
-   to the owner's GUTTER setting (--grid-gap): the owner wins over the skin.
+   to the owner's GUTTER setting (--grid-gap) when one is saved: the owner wins
+   over the skin. When none is saved, CHAPLIN's own 0.7.188D gap applies, not the
+   shared stylesheet's 50px fallback (PM 16382).
    Portraits keep their full frame in the column and rows start at the top, as
    in 0.7.188D (the 24-25 Nov vertical centring and 70% portrait width are gone). */
 .chap-archive-grid.cropped-grid,
 .chap-archive-grid.square-grid {
+  gap: var(--grid-gap, var(--chap-archive-gap));
   padding: var(--chap-archive-gap);
 }
 
