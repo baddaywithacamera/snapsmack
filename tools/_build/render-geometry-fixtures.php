@@ -67,10 +67,18 @@ if (!is_dir($out) && !@mkdir($out, 0777, true) && !is_dir($out)) {
 // skin's declared scripts plus the archive's runtime scripts, as a live page
 // does, so a wall a script packs is drawn packed. Only that page, and only in
 // this mode; every other page and every existing caller is unchanged.
+// --engine-scripts=a,b limits it to those skins (the visual gate's reviewed
+// allowlist); a skin outside the list keeps the script-free behaviour, which
+// for a script-packed wall means "not covered".
 $gfEngineScripts = false;
+$gfEngineSkins = null;
 $gfSettingsFile = '';
 foreach (array_slice($argv, 2) as $gfArg) {
     if ($gfArg === '--engine-scripts') $gfEngineScripts = true;
+    elseif (str_starts_with($gfArg, '--engine-scripts=')) {
+        $gfEngineScripts = true;
+        $gfEngineSkins = array_values(array_filter(array_map('trim', explode(',', substr($gfArg, 17)))));
+    }
     elseif ($gfSettingsFile === '') $gfSettingsFile = $gfArg;
 }
 $gfSettings = null;
@@ -449,7 +457,8 @@ foreach (glob($root . '/skins/*/layout.php') ?: [] as $file) {
         ob_start();
         @snapsmack_render_strict_skin_template($root . '/skins/' . $skin, 'layout.php', $view);
         $html = (string)ob_get_clean();
-        if ($gfPass === 0 && $gfEngineScripts && $name === 'archive-masonry' && trim($html) !== '' && !str_contains($html, 'justified-row')) continue;
+        if ($gfPass === 0 && $gfEngineScripts && ($gfEngineSkins === null || in_array($skin, $gfEngineSkins, true))
+            && $name === 'archive-masonry' && trim($html) !== '' && !str_contains($html, 'justified-row')) continue;
         break;
         }
         if (trim($html) === '') continue;
@@ -457,7 +466,7 @@ foreach (glob($root . '/skins/*/layout.php') ?: [] as $file) {
         // carry no engine scripts, so a wall a script packs on a live site is
         // unpacked markup here, not what a visitor sees (Code 16673, Muse
         // 16677). Those skins get no masonry page and are listed instead.
-        if ($name === 'archive-masonry' && !$gfEngineScripts && !str_contains($html, 'justified-row')) {
+        if ($name === 'archive-masonry' && !$gfWithScripts && !str_contains($html, 'justified-row')) {
             $gfNotCovered[] = ['skin' => $skin, 'variant' => $gfLabel, 'kind' => $name,
                 'reason' => 'the wall is packed by a script on a live page; fixtures run no engine scripts'];
             continue;
