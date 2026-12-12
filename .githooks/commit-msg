@@ -80,7 +80,16 @@ def main() -> int:
     # this message. The decisions live in tools/_build/visual-gate.cjs so a
     # test can call them. It fails closed: a gate that cannot run stops the
     # commit, like the style check above.
-    if shutil.which('node'):
+    # A repository without the gate (an older branch, or a hook test's
+    # throwaway repository) has nothing to check. But reference images with no
+    # gate tool beside them means the tool was removed: refuse, so deleting
+    # visual-gate.cjs cannot switch the check off.
+    gate_tool = os.path.join('tools', '_build', 'visual-gate.cjs')
+    if not os.path.isfile(gate_tool):
+        if os.path.isdir(os.path.join('tests', 'visual-baselines')):
+            print('[commit-msg] tests/visual-baselines/ exists but tools/_build/visual-gate.cjs does not; the visual gate cannot run; commit stopped')
+            return 1
+    elif shutil.which('node'):
         visual = subprocess.run(
             ['node', os.path.join('tools', '_build', 'visual-gate.cjs'), 'hook',
              '--message-file', sys.argv[1]],
