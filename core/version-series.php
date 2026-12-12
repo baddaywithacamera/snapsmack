@@ -56,6 +56,17 @@ declare(strict_types=1);
  * 8 Dec.
  */
 
+/**
+ * Parse a core development version as [major, minor, patch, hotfix].
+ * A regular development build has hotfix number zero.
+ */
+function snap_dev_release_parts(string $version): ?array {
+    if (preg_match('/^(\d+)\.(\d+)\.(\d+)D(?:\.([1-9]\d*))?$/D', trim($version), $parts) !== 1) {
+        return null;
+    }
+    return [(int)$parts[1], (int)$parts[2], (int)$parts[3], (int)($parts[4] ?? 0)];
+}
+
 // --- VERSION COMPARISON ---
 // Versions are standard three-part semver: 0.7.17, 0.7.18, etc.
 // Milestone map: 0.7.x = Alpha, 0.8.x = Closed Beta, 0.9.x = Open Beta, 1.0 = Stable.
@@ -99,6 +110,11 @@ function snap_compare_release_versions(string $v1, string $v2, string $op = '>')
     $normalise = function (string $v): string {
         // Strip non-numeric prefix (e.g. 'Alpha 0.7.182' → '0.7.182').
         $v = preg_replace('/^[^0-9]+/', '', $v);
+        $dev = snap_dev_release_parts($v);
+        if ($dev !== null && $dev[3] > 0) {
+            // Keep the legacy numeric value of D and sort its hotfixes after it.
+            return implode('.', array_slice($dev, 0, 3)) . '.4.' . $dev[3];
+        }
         if (preg_match('/^(\d+(?:\.\d+)*)([a-z])$/i', $v, $m)) {
             return $m[1] . '.' . (ord(strtolower($m[2])) - ord('a') + 1);
         }
