@@ -160,7 +160,11 @@
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    /* "safe": centred while the months fit, top-aligned once they overflow.
+       Plain "center" pushed the first month above the scroll box's top where
+       it could never be scrolled to: 6 months hid 163-403px of it at every
+       window size, and the recent-posts list made it routine (PM 16682). */
+    justify-content: safe center;
 }
 
 .smack-cal-loading-msg {
@@ -180,6 +184,36 @@
 
 .smack-cal-month {
     margin-bottom: 18px;
+}
+
+/* SS-1912: RECENT POSTS LISTED, under the months, in the panel's own type. */
+.smack-cal-recent-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.smack-cal-recent-list li {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--_cal-border);
+    font-size: 0.78em;
+    line-height: 1.35;
+}
+.smack-cal-recent-list a {
+    color: var(--_cal-text);
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.smack-cal-recent-list a:hover {
+    color: var(--_cal-active);
+}
+.smack-cal-recent-date {
+    flex: none;
+    color: var(--_cal-label);
 }
 
 .smack-cal-month-name {
