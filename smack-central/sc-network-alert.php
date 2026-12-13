@@ -18,7 +18,7 @@ $sc_read_only_poll = $_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['live'] ?? '
 require_once __DIR__ . '/sc-auth.php';
 require_once __DIR__ . '/sc-network-fanout.php';
 require_once __DIR__ . '/sc-network-signed-reports.php';
-require_once __DIR__ . '/sc-network-approved-fanout.php';
+require_once __DIR__ . '/sc-network-delivery.php';
 $sc_active_nav = 'sc-network-alert.php';
 $sc_page_title = 'Network Alert';
 
@@ -51,8 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit('Invalid request.');
     }
     if (isset($_POST['save_alert_settings']) || isset($_POST['reset_alert_settings'])
-        || isset($_POST['approve_reporting_key']) || isset($_POST['revoke_reporting_key'])
-        || isset($_POST['change_push_approvals'])) {
+        || isset($_POST['approve_reporting_key']) || isset($_POST['revoke_reporting_key'])) {
         $actor = (int)$_SESSION['sc_admin_id'];
         $password = is_string($_POST['stepup_password'] ?? null) ? $_POST['stepup_password'] : '';
         $code = is_string($_POST['stepup_totp'] ?? null) ? $_POST['stepup_totp'] : '';
@@ -67,11 +66,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $db->prepare('UPDATE sc_network_alert_reporting_sites SET revoked_at = UTC_TIMESTAMP(6) WHERE id = ? AND revoked_at IS NULL')
                         ->execute([(int)($_POST['reporting_site_id'] ?? 0)]);
                     $msg = 'Site reporting key revoked.';
-                } elseif (isset($_POST['change_push_approvals'])) {
-                    na_change_push_approvals(
-                        $db, $actor, (array)($_POST['approve_push'] ?? []), (array)($_POST['revoke_push'] ?? [])
-                    );
-                    $msg = 'Automatic push approvals updated.';
                 } else {
                     $settings = isset($_POST['reset_alert_settings']) ? na_preferred_settings() : [
                         'slow_threshold' => $_POST['slow_threshold'] ?? null,
@@ -98,7 +92,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $level = 'green';
         }
 
-        if (na_lock_alert_delivery($db)) {
+        if ($level === 'green') {
+            na_set_manual_alert($db, $level, $message, true);
+            $msg = 'Alert level set to GREEN. The clear was queued for push delivery.';
+            try {
+                na_deliver_queued_alerts($db);
+            } catch (Throwable $error) {
+                error_log('Network Alert: Green is active. Queued pushes will retry.');
+            }
+        } elseif (na_lock_alert_delivery($db)) {
             try {
                 $set_at = na_set_manual_alert($db, $level, $message);
                 na_fanout($db, $level, $message, (string)$set_at);
@@ -208,12 +210,29 @@ $settingLabels = [
 $settingChanges = $db->query(
     'SELECT actor_id, changed_at, old_values, new_values FROM sc_network_alert_settings_history ORDER BY id DESC LIMIT 25'
 )->fetchAll(PDO::FETCH_ASSOC);
-$approvedPushCount = count(na_approved_push_registrations($db));
+$beforeBroadcast = filter_var($_GET['before_broadcast'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: PHP_INT_MAX;
+$broadcastHistory = $db->prepare(
+    "SELECT o.id, o.level, o.delivery_mode, o.queued_at, o.finished_at, o.finish_reason, o.last_attempt_at, o.last_error,
+         EXISTS(SELECT 1 FROM sc_network_alert_delivery_history d
+                WHERE d.delivery_key = o.delivery_key AND d.outcome = 'delivered') AS accepted_push
+     FROM sc_network_alert_outbox o WHERE o.id < ? ORDER BY o.id DESC LIMIT 41"
+);
+$broadcastHistory->execute([$beforeBroadcast]);
+$recentPushes = $broadcastHistory->fetchAll(PDO::FETCH_ASSOC);
+$hasOlderBroadcasts = count($recentPushes) > 40;
+if ($hasOlderBroadcasts) {
+    array_pop($recentPushes);
+}
+$pushFinishLabels = [
+    'delivered' => 'Accepted by at least one recipient',
+    'manual_attempted_without_delivery' => 'Manual clear attempted without delivery',
+    'superseded_by_newer_level' => 'Superseded by a newer alert level',
+    'superseded_by_manual_level' => 'Superseded by an owner-set level',
+    'superseded_by_manual_clear' => 'Superseded by an owner clear',
+];
 $pendingPush = $db->query(
     'SELECT last_error FROM sc_network_alert_outbox WHERE finished_at IS NULL ORDER BY id LIMIT 1'
 )->fetchColumn();
-$pushApprovals = $db->query('SELECT subscriber_id, registration_hash FROM sc_network_alert_push_approvals')
-    ->fetchAll(PDO::FETCH_KEY_PAIR);
 $reportingSites = $db->query('SELECT id, site_url, revoked_at FROM sc_network_alert_reporting_sites ORDER BY site_url')
     ->fetchAll(PDO::FETCH_ASSOC);
 $accountHasTotp = sc_totp_is_enrolled($db, (int)$_SESSION['sc_admin_id']);
@@ -538,14 +557,47 @@ require __DIR__ . '/sc-layout-top.php';
       <button type="submit" class="sc-btn" name="reset_alert_settings" value="1" formnovalidate>Reset to preferred defaults</button>
     <?php endif; ?>
     </form>
-    <p>Approved automatic push destinations <?php echo $approvedPushCount; ?></p>
     <?php if ($pendingPush !== false && $pendingPush !== ''): ?>
       <p class="sc-alert sc-alert--warn" role="alert"><?php echo htmlspecialchars($pendingPush); ?></p>
     <?php elseif ($pendingPush !== false): ?>
-      <p>Automatic broadcast queued for delivery.</p>
+      <p>Broadcast queued for delivery.</p>
     <?php endif; ?>
-    <?php if ($approvedPushCount === 0): ?>
-      <p class="sc-alert sc-alert--warn" role="alert">No destinations are approved for automatic push. Opted-in sites can still poll for the current level.</p>
+    <?php if ($recentPushes): ?>
+      <details id="broadcast-record" <?php echo isset($_GET['before_broadcast']) ? 'open' : ''; ?>>
+        <summary>Broadcast record</summary>
+        <table>
+          <thead><tr><th>Level</th><th>Queued (UTC)</th><th>Result</th><th>Finished (UTC)</th></tr></thead>
+          <tbody>
+          <?php foreach ($recentPushes as $entry): ?>
+            <tr>
+              <td><?php echo htmlspecialchars($level_labels[$entry['level']]['label'] ?? $entry['level']); ?></td>
+              <td><?php echo htmlspecialchars($entry['queued_at']); ?></td>
+              <td>
+                <?php echo htmlspecialchars($pushFinishLabels[$entry['finish_reason']] ?? ($entry['finished_at'] ? 'Finished' : 'Pending')); ?>
+                <?php if (str_starts_with($entry['finish_reason'] ?? '', 'superseded_')): ?>
+                  <div><?php echo $entry['accepted_push']
+                      ? 'A recipient accepted a push that was already in flight.'
+                      : 'No accepted push recorded.'; ?></div>
+                <?php endif; ?>
+                <?php if ($entry['last_error'] !== ''): ?>
+                  <div><?php echo htmlspecialchars($entry['last_error']); ?>
+                    <?php if ($entry['last_attempt_at']): ?>
+                      <?php echo htmlspecialchars($entry['last_attempt_at']); ?> UTC
+                    <?php endif; ?>
+                  </div>
+                <?php endif; ?>
+              </td>
+              <td><?php echo htmlspecialchars($entry['finished_at'] ?? ''); ?></td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+        <?php if ($hasOlderBroadcasts): ?>
+          <a class="sc-btn" href="?before_broadcast=<?php echo (int)end($recentPushes)['id']; ?>#broadcast-record">
+            Older broadcasts
+          </a>
+        <?php endif; ?>
+      </details>
     <?php endif; ?>
     <?php if ($settingChanges): ?>
       <details>
@@ -612,31 +664,25 @@ require __DIR__ . '/sc-layout-top.php';
   </div>
 </div>
 
-<?php if ($accountHasTotp && $push_subs): ?>
+<?php if ($push_subs): ?>
 <div class="sc-box">
-  <div class="sc-box-header"><span class="sc-box-title">Automatic push recipients</span></div>
+  <div class="sc-box-header"><span class="sc-box-title">Registered push destinations</span></div>
   <div class="sc-box-body">
-    <p>Approve only sites you expect to receive automatic pushes. A site can receive alerts without sending reports.</p>
-    <form method="post">
-      <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($csrf); ?>">
+    <ul>
       <?php foreach ($push_subs as $target): ?>
-        <?php
-        $hash = na_push_registration_hash($target);
-        $previous = $pushApprovals[$target['id']] ?? null;
-        $approved = $previous === $hash;
-        ?>
-        <?php if ($approved || na_registered_push_host($target['site_url'], $target['push_url']) !== null): ?>
-        <p><label>
-          <input type="checkbox" name="<?php echo $approved ? 'revoke_push' : 'approve_push'; ?>[<?php echo (int)$target['id']; ?>]"
-                 value="<?php echo htmlspecialchars($hash); ?>">
-          <?php echo $approved ? 'Revoke' : 'Approve'; ?> <?php echo htmlspecialchars($target['push_url']); ?>
-        </label></p>
+        <?php $addressProblem = na_registered_push_problem($target['site_url'], $target['push_url']); ?>
+        <li>
+        <?php if ($addressProblem !== null): ?>
+          <strong><?php echo htmlspecialchars((string)parse_url($target['site_url'], PHP_URL_HOST)
+              ?: 'Registration #' . (int)$target['id']); ?></strong>
+          · <?php echo htmlspecialchars($addressProblem); ?>
+        <?php else: ?>
+          <?php echo htmlspecialchars($target['push_url']); ?>
+          · Last accepted push <?php echo htmlspecialchars($target['last_push_at'] ?? 'unrecorded'); ?>
         <?php endif; ?>
+        </li>
       <?php endforeach; ?>
-      <label>Password <input type="password" name="stepup_password" autocomplete="current-password" required></label>
-      <label>Authenticator code <input name="stepup_totp" inputmode="numeric" autocomplete="one-time-code" required></label>
-      <button type="submit" class="sc-btn" name="change_push_approvals" value="1">Save recipient approvals</button>
-    </form>
+    </ul>
   </div>
 </div>
 <?php endif; ?>

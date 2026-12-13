@@ -45,13 +45,13 @@ function na_log_delivery(
  * curl_multi — all requests fire concurrently. Short timeouts, fire-and-forget.
  * Auto-prunes subscribers with 5+ consecutive delivery failures.
  */
-function na_fanout(PDO $db, string $level, string $message, string $since, ?array $approved = null, ?string $key = null): int {
+function na_fanout(PDO $db, string $level, string $message, string $since, ?array $pinnedTargets = null, ?string $key = null): int {
     $key ??= bin2hex(random_bytes(32));
     na_log_delivery($db, $key, $level, $since, null, 'issued', null);
     if (!function_exists('curl_multi_init')) return 0;
 
     try {
-        $subs = $approved ?? $db->query(
+        $subs = $pinnedTargets ?? $db->query(
             "SELECT id, push_url, push_token FROM sc_push_subscribers WHERE push_failures < 5"
         )->fetchAll(PDO::FETCH_ASSOC);
     } catch (PDOException $e) { return 0; }
@@ -83,7 +83,7 @@ function na_fanout(PDO $db, string $level, string $message, string $since, ?arra
                 'User-Agent: SnapSmack-SC-Push/1.0',
             ],
         ]);
-        if ($approved !== null) {
+        if ($pinnedTargets !== null) {
             $registrations[(int)$sub['id']] = $sub['registration_hash'];
             $remaining = 65536;
             curl_setopt_array($ch, [
@@ -125,13 +125,15 @@ function na_fanout(PDO $db, string $level, string $message, string $since, ?arra
         $delivered += (int)$ok;
         na_log_delivery($db, $key, $level, $since, (int)$id, $ok ? 'delivered' : 'failed', $code);
         curl_multi_remove_handle($mh, $ch);
-        if ($approved !== null) {
+        if ($pinnedTargets !== null && $ok) {
             // A concurrent re-registration must not inherit the previous delivery outcome.
-            $outcome = $ok ? 'push_failures = 0, last_push_at = NOW()' : 'push_failures = push_failures + 1';
             $db->prepare(
-                "UPDATE sc_push_subscribers SET {$outcome}
+                "UPDATE sc_push_subscribers SET last_push_at = NOW()
                  WHERE id = ? AND SHA2(CONCAT_WS(CHAR(10), site_url, push_url, push_token), 256) = ?"
             )->execute([$id, $registrations[(int)$id]]);
+        } elseif ($pinnedTargets !== null) {
+            // Unattended sends do not apply the legacy manual failure cutoff.
+            continue;
         } elseif ($ok) {
             $stamp_ok->execute([$id]);
         } else {

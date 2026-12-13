@@ -350,11 +350,18 @@ function na_save_alert_settings(PDO $db, int $actorId, array $submitted): void {
     }
 }
 
-function na_enqueue_alert(PDO $db, string $level, string $message, string $since): void {
+function na_enqueue_alert(PDO $db, string $level, string $message, string $since, bool $manualClear = false): void {
     $db->prepare(
-        'INSERT INTO sc_network_alert_outbox (delivery_key, level, message, central_since, queued_at)
-         VALUES (?, ?, ?, ?, UTC_TIMESTAMP(6))'
-    )->execute([bin2hex(random_bytes(32)), $level, $message, $since]);
+        'INSERT INTO sc_network_alert_outbox (delivery_key, delivery_mode, level, message, central_since, queued_at)
+         VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(6))'
+    )->execute([bin2hex(random_bytes(32)), $manualClear ? 'manual_clear' : 'automatic', $level, $message, $since]);
+}
+
+function na_supersede_pending_alerts(PDO $db, string $reason): void {
+    $db->prepare(
+        'UPDATE sc_network_alert_outbox SET finished_at = UTC_TIMESTAMP(6), finish_reason = ?
+         WHERE finished_at IS NULL'
+    )->execute([$reason]);
 }
 
 /** Called inside the same transaction that records a new verified vote. */
@@ -394,6 +401,7 @@ function na_queue_verified_alert(PDO $db): ?string {
              set_at = CURRENT_TIMESTAMP WHERE id = 1"
         )->execute([$level, $message]);
         $since = (string)$db->query('SELECT set_at FROM sc_network_alert_state WHERE id = 1')->fetchColumn();
+        na_supersede_pending_alerts($db, 'superseded_by_newer_level');
     }
     na_enqueue_alert($db, $level, $message, $since);
     $db->exec('UPDATE sc_network_alert_control SET last_reaction_at = UTC_TIMESTAMP(6) WHERE id = 1');
@@ -402,9 +410,9 @@ function na_queue_verified_alert(PDO $db): ?string {
 
 /**
  * Clear the voting window on a manual Green without deleting received evidence.
- * Existing manual fan-out stays outside this transaction.
+ * A queued manual Green takes effect immediately and keeps its manual recipients.
  */
-function na_set_manual_alert(PDO $db, string $level, string $message): string {
+function na_set_manual_alert(PDO $db, string $level, string $message, bool $queueClear = false): string {
     $db->beginTransaction();
     try {
         na_lock_alert_control($db);
@@ -421,8 +429,11 @@ function na_set_manual_alert(PDO $db, string $level, string $message): string {
         } else {
             $db->exec('UPDATE sc_network_alert_control SET last_reaction_at = UTC_TIMESTAMP(6) WHERE id = 1');
         }
-        $db->exec('UPDATE sc_network_alert_outbox SET finished_at = UTC_TIMESTAMP(6) WHERE finished_at IS NULL');
+        na_supersede_pending_alerts($db, $level === 'green' ? 'superseded_by_manual_clear' : 'superseded_by_manual_level');
         $since = (string)$db->query('SELECT set_at FROM sc_network_alert_state WHERE id = 1')->fetchColumn();
+        if ($level === 'green' && $queueClear) {
+            na_enqueue_alert($db, $level, $message, $since, true);
+        }
         $db->commit();
         return $since;
     } catch (Throwable $error) {
