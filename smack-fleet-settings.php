@@ -165,6 +165,8 @@ function fleet_settings_rotate_login(PDO $pdo, array $settings, array $spokes, s
             CURLOPT_POST => true,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT => 8,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
             CURLOPT_HTTPHEADER => [
                 'Authorization: Bearer ' . (string)$spoke['api_key_local'],
                 'Content-Type: application/json',
