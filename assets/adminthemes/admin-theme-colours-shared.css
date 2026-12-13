@@ -1,0 +1,22 @@
+/* SNAPSMACK_EOF_HEADER
+ * Last non-empty line must be the CSS SNAPSMACK EOF marker.
+ */
+
+/* Signature preview colours stay consistent across the admin themes. */
+.signature-picker .asset-thumb-wrapper {
+    background-color: #111111;
+}
+
+.signature-picker .asset-thumb-wrapper .dim {
+    color: #bcbcbc;
+}
+
+.signature-picker--light .asset-thumb-wrapper:has(> img) {
+    background-color: #e4e4e4;
+}
+
+.signature-picker--light .asset-thumb-wrapper:has(> img) .dim {
+    color: #474747;
+}
+
+/* ===== SNAPSMACK EOF ===== */
