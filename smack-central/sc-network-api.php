@@ -12,8 +12,8 @@
  * Caller does not need to be registered — any SnapSmack install can report.
  * Data is non-sensitive (site name, IP, file paths, timestamps, hashes).
  *
- * Auto-escalation: if 5+ distinct IPs report within 2 hours and level is green/yellow_slow,
- * automatically escalates to yellow_fast. Sean can override at any time via sc-network-alert.php.
+ * Reports never change the alert level by themselves; the hub owner sets it in
+ * sc-network-alert.php.
  */
 
 // SNAPSMACK_EOF_HEADER
@@ -144,60 +144,10 @@ if ($route === 'report' && $method === 'POST') {
         $file_count,
     ]);
 
-    // ── Auto-escalation check ─────────────────────────────────────────────
-    // 5+ distinct IPs reporting within 2 hours → escalate to yellow_fast
-    $state     = na_get_state($db);
-    $current   = $state['level'];
-
-    if ($current !== 'yellow_fast') {
-        $distinct_stmt = $db->prepare(
-            "SELECT COUNT(DISTINCT request_ip) FROM sc_network_alert_reports
-             WHERE received_at > DATE_SUB(NOW(), INTERVAL 2 HOUR)"
-        );
-        $distinct_stmt->execute();
-        $distinct_ips = (int)$distinct_stmt->fetchColumn();
-
-        if ($distinct_ips >= 5) {
-            $db->prepare(
-                "UPDATE sc_network_alert_state
-                 SET level = 'yellow_fast',
-                     message = CASE WHEN message = '' THEN ? ELSE message END,
-                     set_by = 'auto'
-                 WHERE id = 1"
-            )->execute(['Coordinated breach activity detected across the SnapSmack network.']);
-
-            // Push escalation to all subscribers immediately
-            // Flush response first so the reporting install doesn't wait
-            $out = json_encode(['status' => 'ok', 'received' => true]);
-            header('Content-Length: ' . strlen($out));
-            echo $out;
-            if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
-            else flush();
-
-            $new_state = na_get_state($db);
-            na_fanout($db, $new_state['level'], $new_state['message'], $new_state['set_at']);
-            exit;
-
-        } elseif ($distinct_ips >= 2 && $current === 'green') {
-            $db->prepare(
-                "UPDATE sc_network_alert_state
-                 SET level = 'yellow_slow',
-                     message = CASE WHEN message = '' THEN ? ELSE message END,
-                     set_by = 'auto'
-                 WHERE id = 1"
-            )->execute(['Elevated breach activity reported on the SnapSmack network. Monitor your site.']);
-
-            $out = json_encode(['status' => 'ok', 'received' => true]);
-            header('Content-Length: ' . strlen($out));
-            echo $out;
-            if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
-            else flush();
-
-            $new_state = na_get_state($db);
-            na_fanout($db, $new_state['level'], $new_state['message'], $new_state['set_at']);
-            exit;
-        }
-    }
+    // The alert level is not changed here. A report is stored for the hub
+    // owner to read; only the owner's own control in sc-network-alert.php
+    // sets the level (PM room 16965, stage 1). Automatic escalation returns
+    // only when reports carry a verified site identity.
 
     na_ok(['received' => true]);
 }
