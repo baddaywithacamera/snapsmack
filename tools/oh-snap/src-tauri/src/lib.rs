@@ -161,6 +161,14 @@ fn validate_package_files(files: &[PackageFile]) -> Result<(), String> {
     if manifest["schema_version"] != 2 || manifest["security_policy"] != 2 || manifest["cms_controller"] != "public" || manifest["view_model"] != "snapsmack.public.v1" { return Err("Invalid schema-v2 skin contract.".into()); }
     let templates = manifest["templates"].as_object().ok_or("Missing skin templates.")?;
     if templates.get("default").and_then(|v| v.as_str()) != Some("layout.php") || templates.values().any(|v| v.as_str() != Some("layout.php")) { return Err("Invalid presentation template declaration.".into()); }
+    if manifest.get("crossover").is_some_and(|value| !value.is_boolean()) {
+        return Err("Other Side crossover must be a boolean.".into());
+    }
+    if manifest.get("crossover_theme").is_some_and(|value| {
+        manifest["crossover"] != true || !value.as_str().is_some_and(|name| !name.trim().is_empty() && name.chars().count() <= 80)
+    }) {
+        return Err("Other Side theme credit requires crossover and a name of at most 80 characters.".into());
+    }
     for field in ["require_scripts", "require_styles"] {
         if !manifest[field].as_array().is_some_and(|a| a.is_empty()) { return Err("This starter does not support additional engine dependencies.".into()); }
     }

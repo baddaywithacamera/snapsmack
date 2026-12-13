@@ -531,6 +531,28 @@ function snapsmack_prepare_public_footer(array $settings, array $manifest): arra
     // the header does; '' on a skin without crossover.
     require_once __DIR__ . '/alternates.php';
     $siteRef = (string)(snapsmack_crossover_site_refs($manifest)['title'] ?? '');
+    $themeName = mb_strtoupper((string)($manifest['name'] ?? $settings['active_skin'] ?? ''), 'UTF-8');
+    $crossover = [];
+    $otherThemeName = '';
+    if (snapsmack_crossover_enabled($manifest)) {
+        $crossover = ['variant' => 'retro-stable'];
+        $otherThemeName = trim((string)($manifest['crossover_theme'] ?? ''));
+        if ($themeName === 'STANLEY') {
+            // Keep installed layouts and stylesheets working during a core upgrade.
+            $crossover = [
+                'selector' => '#stanley-page',
+                'variant' => snapsmack_stanley_variant($settings),
+                'test' => ($settings['other_side_test_mode'] ?? '0') === '1',
+                'aliases' => [
+                    'active' => 'stanley-other-side-active',
+                    'tear' => 'stanley-reality-tear',
+                    'snap' => 'stanley-reality-snap',
+                    'manual' => 'stanley-reality-manual',
+                ],
+            ];
+            if ($otherThemeName === '') $otherThemeName = 'STANLEY 2024';
+        }
+    }
 
     if ($mode('footer_slot_copyright') === 'on') {
         $holder = $custom('footer_copyright_holder');
@@ -546,13 +568,11 @@ function snapsmack_prepare_public_footer(array $settings, array $manifest): arra
         $slots[] = ['kind' => 'text', 'slot' => 'email', 'text' => $text];
     }
     if ($mode('footer_slot_theme') === 'on') {
-        $name = mb_strtoupper((string)($manifest['name'] ?? $settings['active_skin'] ?? ''), 'UTF-8');
-        $theme = ['kind' => 'theme', 'slot' => 'theme', 'name' => $name];
-        if ($name === 'STANLEY' && snapsmack_crossover_enabled($manifest)) {
-            $theme['stanley_crossover'] = true;
-            if (str_starts_with(snapsmack_stanley_variant($settings), 'other-')) {
-                $theme['name'] = 'STANLEY 2024';
-            }
+        $theme = ['kind' => 'theme', 'slot' => 'theme', 'name' => $themeName];
+        if ($otherThemeName !== '') {
+            $theme['crossover_classic'] = $themeName;
+            $theme['crossover_other'] = $otherThemeName;
+            if (str_starts_with($crossover['variant'], 'other-')) $theme['name'] = $otherThemeName;
         }
         $slots[] = $theme;
     } elseif ($mode('footer_slot_theme') === 'custom' && ($text = $custom('footer_slot_theme_custom')) !== '') {
@@ -574,6 +594,7 @@ function snapsmack_prepare_public_footer(array $settings, array $manifest): arra
         'lowercase'   => (($settings['footer_lowercase'] ?? '0') === '1'),
         'site_name'   => $site,
         'site_name_ref' => $siteRef,
+        'crossover'    => $crossover,
         'site_url'    => defined('BASE_URL') ? BASE_URL : '/',
         'site_note'   => trim(strip_tags((string)($settings['site_description'] ?? ''))),
         'slots'       => $slots,
