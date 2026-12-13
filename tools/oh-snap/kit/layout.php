@@ -9,19 +9,19 @@
 <?php echo snap_render_html($view['site']['skin_presentation']['style'] ?? ''); ?>
 </head>
 <body class="ohsnap-skin">
-<header id="header"><div class="inside"><a class="logo-area site-title-text" data-preview-site href="<?php echo snap_route_url('home'); ?>"><?php echo snap_escape_html($view['site']['site_name'] ?? 'Photography'); ?></a><p class="tagline" data-preview-tagline><?php echo snap_escape_html($view['site']['tagline'] ?? ''); ?></p>
+<header id="header"><div class="inside"><a class="logo-area site-title-text" data-preview-site data-ref="<?php echo snap_escape_attr($view['site']['xref']['title'] ?? ''); ?>" href="<?php echo snap_route_url('home'); ?>"><?php echo snap_escape_html($view['site']['site_name'] ?? 'Photography'); ?></a><p class="tagline" data-preview-tagline data-ref="<?php echo snap_escape_attr($view['site']['xref']['tagline'] ?? ''); ?>"><?php echo snap_escape_html($view['site']['tagline'] ?? ''); ?></p>
 <?php echo snap_render_html(snap_render_component('navigation', ['items' => $view['response']['navigation'] ?? []])); ?>
 </div></header>
-<main id="scroll-stage">
+<main id="scroll-stage" data-ss-crossover-root>
 <?php if (($view['response']['kind'] ?? '') === 'photo' || ($view['response']['kind'] ?? '') === 'post' || ($view['response']['kind'] ?? '') === 'collection'): ?>
-<article class="single-post h-entry"><h1 class="photo-title-footer p-name" data-preview-title><?php echo snap_escape_html($view['response']['item']['title'] ?? $view['response']['item']['img_title'] ?? ''); ?></h1>
+<article class="single-post h-entry"><h1 class="photo-title-footer p-name" data-preview-title data-ref="<?php echo snap_escape_attr($view['response']['item']['xref']['title'] ?? ''); ?>"><?php echo snap_escape_html($view['response']['item']['title'] ?? $view['response']['item']['img_title'] ?? ''); ?></h1>
 <div id="photobox" class="post-image-wrap">
 <?php if (!empty($view['response']['item']['img_file']) || !empty($view['response']['item']['featured_image_path'])): ?><img data-preview-image class="post-image u-photo" src="<?php echo snap_escape_url($view['response']['item']['img_file'] ?? $view['response']['item']['featured_image_path']); ?>" alt="<?php echo snap_escape_attr($view['response']['item']['img_alt'] ?? $view['response']['item']['title'] ?? $view['response']['item']['img_title'] ?? ''); ?>"><?php endif; ?>
 </div>
 <div class="gram-strip">
 <?php foreach (($view['response']['photographs'] ?? []) as $photograph): ?><figure><a href="<?php echo snap_route_url('photo', ['slug' => $photograph['img_slug'] ?? '']); ?>"><img class="post-image" src="<?php echo snap_escape_url($photograph['img_file'] ?? $photograph['url'] ?? ''); ?>" alt="<?php echo snap_escape_attr($photograph['img_alt'] ?? $photograph['img_title'] ?? ''); ?>"></a></figure><?php endforeach; ?>
 </div>
-<div class="description entry-content e-content" data-preview-caption><?php echo snap_render_html($view['response']['item']['content'] ?? $view['response']['item']['description'] ?? $view['response']['item']['img_description'] ?? $view['response']['rendered_content'] ?? ''); ?></div>
+<div class="description entry-content e-content" data-preview-caption data-ref="<?php echo snap_escape_attr($view['response']['item']['xref']['body'] ?? ''); ?>"><?php echo snap_render_html($view['response']['item']['content'] ?? $view['response']['item']['description'] ?? $view['response']['item']['img_description'] ?? $view['response']['rendered_content'] ?? ''); ?></div>
 <nav id="infobox" aria-label="Photograph navigation">
 <?php if (!empty($view['response']['previous'])): ?><a href="<?php echo snap_escape_url($view['response']['previous']['url'] ?? snap_route_url('photo', ['slug' => $view['response']['previous']['img_slug'] ?? $view['response']['previous']['slug'] ?? ''])); ?>">Previous</a><?php endif; ?>
 <?php if (!empty($view['response']['next'])): ?><a href="<?php echo snap_escape_url($view['response']['next']['url'] ?? snap_route_url('photo', ['slug' => $view['response']['next']['img_slug'] ?? $view['response']['next']['slug'] ?? ''])); ?>">Next</a><?php endif; ?>
@@ -29,7 +29,7 @@
 <?php echo snap_render_html(snap_render_component('comments', ['items' => $view['response']['comments'] ?? []])); ?>
 </article>
 <?php elseif (($view['response']['kind'] ?? '') === 'page'): ?>
-<article class="static-transmission"><h1 class="static-page-title" data-preview-title><?php echo snap_escape_html($view['response']['item']['title'] ?? $view['response']['page_title'] ?? ''); ?></h1><div class="entry-content" data-preview-caption><?php echo snap_render_html($view['response']['item']['content'] ?? $view['response']['item']['description'] ?? $view['response']['rendered_content'] ?? ''); ?></div></article>
+<article class="static-transmission"><h1 class="static-page-title" data-preview-title data-ref="<?php echo snap_escape_attr($view['response']['item']['xref']['title'] ?? ''); ?>"><?php echo snap_escape_html($view['response']['item']['title'] ?? $view['response']['page_title'] ?? ''); ?></h1><div class="entry-content" data-preview-caption data-ref="<?php echo snap_escape_attr($view['response']['item']['xref']['body'] ?? ''); ?>"><?php echo snap_render_html($view['response']['item']['content'] ?? $view['response']['item']['description'] ?? $view['response']['rendered_content'] ?? ''); ?></div></article>
 <?php elseif (($view['response']['kind'] ?? '') === 'blogroll'): ?>
 <section class="static-transmission"><h1>Blogroll</h1><?php echo snap_render_html(snap_render_component('blogroll', ['groups' => $view['response']['blogroll_groups'] ?? []])); ?></section>
 <?php elseif (($view['response']['kind'] ?? '') === 'search'): ?>
