@@ -14,17 +14,42 @@
 // Last non-empty line of this file MUST match the line above.
 // Missing or different = truncated/corrupted. Restore before saving.
 
+$sc_read_only_poll = $_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['live'] ?? '') === '1';
 require_once __DIR__ . '/sc-auth.php';
 require_once __DIR__ . '/sc-network-fanout.php';
+require_once __DIR__ . '/sc-network-signed-reports.php';
+require_once __DIR__ . '/sc-network-approved-fanout.php';
 $sc_active_nav = 'sc-network-alert.php';
 $sc_page_title = 'Network Alert';
 
 $db  = sc_db();
 $msg = '';
+$csrf = $_SESSION['sc_network_alert_csrf'] ??= bin2hex(random_bytes(32));
+
+if ($sc_read_only_poll) {
+    $control = na_alert_control($db);
+    $recent = $db->prepare(
+        'SELECT COUNT(*) FROM sc_network_alert_reports
+         WHERE received_at >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL ? MINUTE)'
+    );
+    $recent->execute([(int)$control['window_minutes']]);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode([
+        'received' => (int)$recent->fetchColumn(),
+        'window_minutes' => (int)$control['window_minutes'],
+        'sites' => na_recent_verified_sites($db, $control),
+    ], JSON_THROW_ON_ERROR);
+    exit;
+}
 
 // ─── ACTIONS ──────────────────────────────────────────────────────────────────
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!is_string($_POST['csrf'] ?? null) || !hash_equals($csrf, $_POST['csrf'])) {
+        http_response_code(403);
+        exit('Invalid request.');
+    }
 
     // Set alert level + message
     if (isset($_POST['set_level'])) {
@@ -35,17 +60,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $level = 'green';
         }
 
-        $db->prepare(
-            "UPDATE sc_network_alert_state SET level = ?, message = ?, set_by = 'manual' WHERE id = 1"
-        )->execute([$level, $message]);
-
-        // Fan-out immediately to all push subscribers
-        $set_at = $db->query("SELECT set_at FROM sc_network_alert_state WHERE id = 1")->fetchColumn();
-        na_fanout($db, $level, $message, (string)$set_at);
-
-        $sub_count = (int)$db->query("SELECT COUNT(*) FROM sc_push_subscribers WHERE push_failures < 5")->fetchColumn();
-        $msg = 'Alert level set to ' . strtoupper($level) . '.'
-             . ($sub_count > 0 ? " Push sent to {$sub_count} subscriber(s)." : '');
+        if (na_lock_alert_delivery($db)) {
+            try {
+                $set_at = na_set_manual_alert($db, $level, $message);
+                na_fanout($db, $level, $message, (string)$set_at);
+                $sub_count = (int)$db->query("SELECT COUNT(*) FROM sc_push_subscribers WHERE push_failures < 5")
+                    ->fetchColumn();
+                $msg = 'Alert level set to ' . strtoupper($level) . '.'
+                     . ($sub_count > 0 ? " Push sent to {$sub_count} subscriber(s)." : '');
+            } finally {
+                na_unlock_alert_delivery($db);
+            }
+        } else {
+            $msg = 'A broadcast is in progress. Try the manual change again when it finishes.';
+        }
     }
 
     // Manual push to all subscribers without changing level
@@ -91,25 +119,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $msg = 'All reports marked reviewed.';
     }
 
-    // Manual auto-escalation check
-    if (isset($_POST['run_auto_check'])) {
-        $distinct_stmt = $db->prepare(
-            "SELECT COUNT(DISTINCT request_ip) FROM sc_network_alert_reports
-             WHERE received_at > DATE_SUB(NOW(), INTERVAL 2 HOUR)"
-        );
-        $distinct_stmt->execute();
-        $distinct_ips = (int)$distinct_stmt->fetchColumn();
-        $msg = "Auto-check: {$distinct_ips} distinct IP(s) reported in last 2 hours.";
-    }
-
-    // Clear old reports
-    if (isset($_POST['clear_old'])) {
-        $days = max(1, (int)($_POST['clear_days'] ?? 30));
-        $db->prepare(
-            "DELETE FROM sc_network_alert_reports WHERE received_at < DATE_SUB(NOW(), INTERVAL ? DAY)"
-        )->execute([$days]);
-        $msg = "Reports older than {$days} days cleared.";
-    }
 }
 
 // ─── LOAD DATA ─────────────────────────────────────────────────────────────────
@@ -123,7 +132,7 @@ if (!$state) {
 
 // Recent reports
 $reports = $db->query(
-    "SELECT * FROM sc_network_alert_reports ORDER BY received_at DESC LIMIT 100"
+    "SELECT * FROM sc_network_alert_reports ORDER BY (receipt_status = 'verified') DESC, received_at DESC, id DESC LIMIT 100"
 )->fetchAll();
 
 // Push subscriber stats
@@ -142,12 +151,49 @@ $unreviewed     = (int)$db->query("SELECT COUNT(*) FROM sc_network_alert_reports
 $last_24h       = (int)$db->query(
     "SELECT COUNT(*) FROM sc_network_alert_reports WHERE received_at > DATE_SUB(NOW(), INTERVAL 24 HOUR)"
 )->fetchColumn();
-$di_stmt = $db->prepare(
-    "SELECT COUNT(DISTINCT request_ip) FROM sc_network_alert_reports
-     WHERE received_at > DATE_SUB(NOW(), INTERVAL 2 HOUR)"
+$control = na_alert_control($db);
+$preferred = na_preferred_settings();
+$settingLabels = [
+    'slow_threshold' => 'Slow Yellow threshold',
+    'fast_threshold' => 'Fast Yellow threshold',
+    'window_minutes' => 'Voting window (minutes)',
+    'repeat_minutes' => 'Repeat interval (minutes)',
+    'owner_weighting' => 'Owner weighting',
+];
+$settingChanges = $db->query(
+    'SELECT actor_id, changed_at, old_values, new_values FROM sc_network_alert_settings_history ORDER BY id DESC LIMIT 25'
+)->fetchAll(PDO::FETCH_ASSOC);
+$approvedPushCount = count(na_approved_push_registrations($db));
+$verifiedSites = na_recent_verified_sites($db, $control);
+$recentReports = $db->prepare(
+    'SELECT COUNT(*) FROM sc_network_alert_reports
+     WHERE received_at >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL ? MINUTE)'
 );
-$di_stmt->execute();
-$distinct_2h = (int)$di_stmt->fetchColumn();
+$recentReports->execute([(int)$control['window_minutes']]);
+$recentCount = (int)$recentReports->fetchColumn();
+$archiveState = $db->query('SELECT last_run_at, last_error FROM sc_network_alert_archive_state WHERE id = 1')
+    ->fetch(PDO::FETCH_ASSOC);
+$archiveSite = is_string($_GET['archive_site'] ?? null) ? trim($_GET['archive_site']) : '';
+$beforeReceipt = filter_var($_GET['before_receipt'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: PHP_INT_MAX;
+$archived = [];
+$hasOlder = false;
+if ($archiveSite !== '' && strlen($archiveSite) <= 500) {
+    $archive = $db->prepare(
+        'SELECT * FROM (
+            SELECT id, site_name, request_ip, received_at, arrival_utc, receipt_status, reported_at, affected_files, file_hashes
+            FROM sc_network_alert_reports WHERE site_url = ? AND id < ?
+            UNION ALL
+            SELECT id, site_name, request_ip, received_at, arrival_utc, receipt_status, reported_at, affected_files, file_hashes
+            FROM sc_network_alert_receipt_archive WHERE site_url = ? AND id < ?
+         ) AS receipts ORDER BY id DESC LIMIT 101'
+    );
+    $archive->execute([$archiveSite, $beforeReceipt, $archiveSite, $beforeReceipt]);
+    $archived = $archive->fetchAll(PDO::FETCH_ASSOC);
+    $hasOlder = count($archived) > 100;
+    if ($hasOlder) {
+        array_pop($archived);
+    }
+}
 
 // Level display helpers
 $level_labels = [
@@ -200,8 +246,8 @@ require __DIR__ . '/sc-layout-top.php';
         <div class="sc-stat__label">Last 24h</div>
       </div>
       <div class="sc-stat">
-        <div class="sc-stat__val" style="<?php echo $distinct_2h >= 5 ? 'color:#ffcc00' : ($distinct_2h >= 2 ? 'color:#cc9900' : ''); ?>"><?php echo $distinct_2h; ?></div>
-        <div class="sc-stat__label">Distinct IPs (2h)</div>
+        <div class="sc-stat__val" id="network-alert-verified-count"><?php echo count($verifiedSites); ?></div>
+        <div class="sc-stat__label">Verified sites in active window</div>
       </div>
       <div class="sc-stat">
         <div class="sc-stat__val" style="color:#5c9cff;"><?php echo $push_sub_count; ?></div>
@@ -209,16 +255,15 @@ require __DIR__ . '/sc-layout-top.php';
       </div>
     </div>
 
-    <?php if ($distinct_2h >= 2 && $state['level'] !== 'yellow_fast'): ?>
-    <div class="sc-alert sc-alert--warn" style="margin-bottom:16px;">
-      &#9888; <?php echo $distinct_2h; ?> distinct IP(s) have reported in the last 2 hours.
-      <?php if ($distinct_2h >= 5): ?>
-        Auto-escalation threshold (5) reached &mdash; consider confirming yellow_fast.
-      <?php else: ?>
-        Auto-escalation threshold (5) not yet reached.
-      <?php endif; ?>
-    </div>
-    <?php endif; ?>
+    <h3>Recent reports</h3>
+    <p id="network-alert-receipts"><?php echo $recentCount; ?> receipts in the last
+      <?php echo (int)$control['window_minutes']; ?> minutes.</p>
+    <ul id="network-alert-verified-sites">
+      <?php foreach ($verifiedSites as $site): ?>
+        <li><?php echo htmlspecialchars($site['site_url']); ?> · <?php echo (int)$site['reports']; ?> verified reports</li>
+      <?php endforeach; ?>
+    </ul>
+    <p id="network-alert-live-status" class="sc-dim" role="status"></p>
   </div>
 </div>
 
@@ -227,6 +272,7 @@ require __DIR__ . '/sc-layout-top.php';
   <div class="sc-box-header"><span class="sc-box-title">Set Alert Level</span></div>
   <div class="sc-box-body">
     <form method="post">
+      <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($csrf); ?>">
       <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap;">
         <button type="submit" name="set_level" value="1"
                 onclick="this.form.querySelector('[name=level]').value='green'"
@@ -256,9 +302,6 @@ require __DIR__ . '/sc-layout-top.php';
       </div>
     </form>
 
-    <form method="post" style="margin-top:8px;">
-      <button type="submit" name="run_auto_check" value="1" class="sc-btn">Run Auto-Escalation Check</button>
-    </form>
   </div>
 </div>
 
@@ -268,6 +311,7 @@ require __DIR__ . '/sc-layout-top.php';
     <span class="sc-box-title">Breach Reports</span>
     <?php if ($unreviewed > 0): ?>
       <form method="post" style="display:inline;">
+      <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($csrf); ?>">
         <button type="submit" name="mark_all_reviewed" value="1" class="sc-btn sc-btn--sm">Mark All Reviewed</button>
       </form>
     <?php endif; ?>
@@ -302,8 +346,14 @@ require __DIR__ . '/sc-layout-top.php';
             <td style="padding:8px 16px;color:<?php echo $r['file_count'] > 0 ? '#cc9900' : '#555'; ?>;">
               <?php echo (int)$r['file_count']; ?>
             </td>
-            <td style="padding:8px 16px;color:#666;white-space:nowrap;"><?php echo htmlspecialchars($r['received_at']); ?></td>
+            <td style="padding:8px 16px;color:#666;white-space:nowrap;">
+              <?php echo htmlspecialchars($r['received_at']); ?>
+              <?php if ($r['reported_at'] !== null): ?>
+              <br>Reported <?php echo htmlspecialchars($r['reported_at']); ?>
+              <?php endif; ?>
+            </td>
             <td style="padding:8px 16px;">
+              <?php echo htmlspecialchars($r['receipt_status']); ?> ·
               <?php if ($r['reviewed']): ?>
                 <span style="color:#5a9a5a;font-size:0.8rem;">&#10003; reviewed</span>
               <?php else: ?>
@@ -313,6 +363,7 @@ require __DIR__ . '/sc-layout-top.php';
             <td style="padding:8px 16px;">
               <?php if (!$r['reviewed']): ?>
               <form method="post" style="display:inline;">
+      <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($csrf); ?>">
                 <input type="hidden" name="report_id" value="<?php echo (int)$r['id']; ?>">
                 <button type="submit" name="mark_reviewed" value="1" class="sc-btn sc-btn--sm">Review</button>
               </form>
@@ -333,6 +384,7 @@ require __DIR__ . '/sc-layout-top.php';
     <span class="sc-dim" style="font-size:0.8rem;"><?php echo $push_sub_count; ?> active<?php echo $push_fail_count > 0 ? " &bull; <span style=\"color:#e45735;\">{$push_fail_count} failed</span> (reset failures to re-enable)" : ''; ?></span>
     <?php if ($push_sub_count > 0 || $push_fail_count > 0): ?>
     <form method="post" style="display:inline;margin-left:auto;">
+      <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($csrf); ?>">
       <button type="submit" name="manual_push" value="1" class="sc-btn"
               <?php echo $push_sub_count === 0 ? 'disabled title="No active subscribers — reset failures first"' : ''; ?>>
         &#9654; Push Current Level Now
@@ -378,11 +430,13 @@ require __DIR__ . '/sc-layout-top.php';
             <td style="padding:8px 16px;white-space:nowrap;">
               <?php if ($s['push_failures'] > 0): ?>
               <form method="post" style="display:inline;">
+      <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($csrf); ?>">
                 <input type="hidden" name="sub_id" value="<?php echo (int)$s['id']; ?>">
                 <button type="submit" name="reset_sub_failures" value="1" class="sc-btn sc-btn--sm" title="Reset failure count to 0 — re-enables this subscriber">Reset</button>
               </form>
               <?php endif; ?>
               <form method="post" style="display:inline;margin-left:4px;" onsubmit="return confirm('Remove this subscriber?');">
+      <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($csrf); ?>">
                 <input type="hidden" name="sub_id" value="<?php echo (int)$s['id']; ?>">
                 <button type="submit" name="delete_sub" value="1" class="sc-btn sc-btn--sm sc-btn--danger">Remove</button>
               </form>
@@ -395,19 +449,85 @@ require __DIR__ . '/sc-layout-top.php';
   </div>
 </div>
 
-<!-- ── MAINTENANCE ────────────────────────────────────────────────────────── -->
 <div class="sc-box">
-  <div class="sc-box-header"><span class="sc-box-title">Maintenance</span></div>
+  <div class="sc-box-header"><span class="sc-box-title">Automatic alert settings</span></div>
   <div class="sc-box-body">
-    <form method="post" style="display:flex;align-items:center;gap:12px;"
-          onsubmit="return confirm('Delete old reports?');">
-      <label style="font-size:0.88rem;color:#aaa;">Clear reports older than</label>
-      <input type="number" name="clear_days" value="30" min="1" max="365" style="width:70px;">
-      <label style="font-size:0.88rem;color:#aaa;">days</label>
-      <button type="submit" name="clear_old" value="1" class="sc-btn">Clear Old Reports</button>
-    </form>
+    <table>
+      <thead><tr><th>Setting</th><th>Current</th><th>Preferred default</th></tr></thead>
+      <tbody>
+        <?php foreach ($settingLabels as $field => $label): ?>
+        <tr>
+          <th scope="row"><?php echo htmlspecialchars($label); ?></th>
+          <td><?php echo $field === 'owner_weighting' ? ((int)$control[$field] ? 'On' : 'Off') : (int)$control[$field]; ?></td>
+          <td><?php echo $field === 'owner_weighting' ? 'Off' : (int)$preferred[$field]; ?></td>
+        </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table>
+    <p>Approved automatic push destinations <?php echo $approvedPushCount; ?></p>
+    <?php if ($approvedPushCount === 0): ?>
+      <p class="sc-alert sc-alert--warn" role="alert">No destinations are approved for automatic push. Opted-in sites can still poll for the current level.</p>
+    <?php endif; ?>
+    <?php if ($settingChanges): ?>
+      <details>
+        <summary>Settings history</summary>
+        <?php foreach ($settingChanges as $change): ?>
+        <h4><?php echo htmlspecialchars($change['changed_at']); ?> UTC · Administrator <?php echo (int)$change['actor_id']; ?></h4>
+        <?php
+        $oldValues = json_decode($change['old_values'], true) ?? [];
+        $newValues = json_decode($change['new_values'], true) ?? [];
+        ?>
+        <ul>
+          <?php foreach ($settingLabels as $field => $label): ?>
+          <?php if (($oldValues[$field] ?? null) !== ($newValues[$field] ?? null)): ?>
+          <li><?php echo htmlspecialchars($label); ?> · <?php echo (int)($oldValues[$field] ?? 0); ?>
+              → <?php echo (int)($newValues[$field] ?? 0); ?></li>
+          <?php endif; ?>
+          <?php endforeach; ?>
+        </ul>
+        <?php endforeach; ?>
+      </details>
+    <?php endif; ?>
   </div>
 </div>
 
+<div class="sc-box">
+  <div class="sc-box-header"><span class="sc-box-title">Report history</span></div>
+  <div class="sc-box-body">
+    <?php if (!$archiveState || $archiveState['last_error'] !== ''): ?>
+      <p class="sc-alert sc-alert--warn" role="alert">
+        <?php echo htmlspecialchars($archiveState['last_error'] ?? 'The archive has not run yet. Source receipts are retained.'); ?>
+      </p>
+    <?php endif; ?>
+    <form method="get">
+      <label for="archive-site-url">Site address</label>
+      <input id="archive-site-url" name="archive_site" value="<?php echo htmlspecialchars($archiveSite); ?>" maxlength="500" required>
+      <button type="submit" class="sc-btn">Search reports</button>
+    </form>
+    <?php if ($archiveSite !== '' && !$archived): ?>
+      <p>No receipts match that address.</p>
+    <?php endif; ?>
+    <?php foreach ($archived as $receipt): ?>
+      <details>
+        <summary><?php echo htmlspecialchars(($receipt['arrival_utc'] ? $receipt['arrival_utc'] . ' UTC'
+          : $receipt['received_at']) . ' · ' . $receipt['receipt_status']); ?></summary>
+        <p><?php echo htmlspecialchars($receipt['site_name']); ?></p>
+        <p>Reported time <?php echo htmlspecialchars($receipt['reported_at'] ?? 'unavailable'); ?></p>
+        <p>Address seen by Central <?php echo htmlspecialchars($receipt['request_ip']); ?></p>
+        <pre><?php echo htmlspecialchars($receipt['affected_files'] ?? ''); ?></pre>
+        <?php if ($receipt['file_hashes']): ?>
+          <pre><?php echo htmlspecialchars($receipt['file_hashes']); ?></pre>
+        <?php endif; ?>
+      </details>
+    <?php endforeach; ?>
+    <?php if ($hasOlder): ?>
+      <a class="sc-btn" href="?<?php echo htmlspecialchars(http_build_query([
+          'archive_site' => $archiveSite, 'before_receipt' => end($archived)['id'],
+      ])); ?>">Older results</a>
+    <?php endif; ?>
+  </div>
+</div>
+
+<script src="assets/js/sc-network-alert-live.js" defer></script>
 <?php require __DIR__ . '/sc-layout-bottom.php'; ?>
 <?php // ===== SNAPSMACK EOF =====

@@ -8,12 +8,11 @@
  *   GET  ?route=status  — Returns current alert level for polling installs.
  *   POST ?route=report  — Receives breach report from a SnapSmack install.
  *
- * Rate limit on reports: max 3 POSTs per IP per hour (stored in sc_network_alert_reports).
+ * Valid reports are retained. Automatic reactions require an approved site signature.
  * Caller does not need to be registered — any SnapSmack install can report.
  * Data is non-sensitive (site name, IP, file paths, timestamps, hashes).
  *
- * Reports never change the alert level by themselves; the hub owner sets it in
- * sc-network-alert.php.
+ * The owner can set the alert level manually through sc-network-alert.php.
  */
 
 // SNAPSMACK_EOF_HEADER
@@ -74,24 +73,7 @@ if ($route === 'status' && $method === 'GET') {
 // Receives breach report from a SnapSmack install.
 
 if ($route === 'report' && $method === 'POST') {
-
-    // Use REMOTE_ADDR only — X-Forwarded-For is client-controlled and spoofable.
-    // Using it for rate limiting would let an attacker cycle fake IPs to bypass
-    // the limit and fabricate distinct-IP counts for false auto-escalation.
     $request_ip = substr(($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'), 0, 45);
-
-    // Rate limit: max 3 reports per IP per hour
-    $rate_stmt = $db->prepare(
-        "SELECT COUNT(*) FROM sc_network_alert_reports
-         WHERE request_ip = ? AND received_at > DATE_SUB(NOW(), INTERVAL 1 HOUR)"
-    );
-    $rate_stmt->execute([$request_ip]);
-    $rate_count = (int)$rate_stmt->fetchColumn();
-
-    if ($rate_count >= 3) {
-        na_err('Rate limit exceeded. Maximum 3 reports per hour per IP.', 429);
-    }
-
     $raw = file_get_contents('php://input');
     $body = is_string($raw) ? json_decode($raw, true) : null;
     if (!is_array($body)) {
@@ -104,13 +86,8 @@ if ($route === 'report' && $method === 'POST') {
     }
 
     try {
-        $db->beginTransaction();
-        na_store_report($db, $raw, $body, (string)($_SERVER['HTTP_X_SNAPSMACK_REPORT_SIGNATURE'] ?? ''), $receipt);
-        $db->commit();
+        na_receive_report($db, $raw, $body, (string)($_SERVER['HTTP_X_SNAPSMACK_REPORT_SIGNATURE'] ?? ''), $receipt);
     } catch (Throwable $error) {
-        if ($db->inTransaction()) {
-            $db->rollBack();
-        }
         error_log('Network Alert: failed to store a report receipt.');
         na_err('Report could not be stored.', 503);
     }
