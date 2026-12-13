@@ -2452,6 +2452,25 @@
             5
         ]
     },
+    "network-alert-push-receipt-regression.php": {
+        "assertions": 35,
+        "predicates": 3,
+        "thresholds": [
+            2,
+            2,
+            2,
+            2,
+            3,
+            50,
+            100,
+            200,
+            200,
+            200,
+            200,
+            401,
+            500
+        ]
+    },
     "new-horizon-about-two-column-regression.php": {
         "assertions": 5,
         "predicates": 23,
