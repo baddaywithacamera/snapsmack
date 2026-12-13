@@ -2213,4 +2213,65 @@ body:has(.htbs-single) {
     overflow: hidden;
 }
 
+/* Likes and comments */
+.galleria-v2 #htbs-pane-comments .ss-community {
+    color: var(--text-primary);
+    font-family: inherit;
+}
+.galleria-v2 #htbs-pane-comments .ss-community .ss-community-bar {
+    margin: 0 0 6px;
+    padding: 0;
+    border: 0;
+}
+.galleria-v2 #htbs-pane-comments .ss-community .ss-like-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-block-size: 36px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+    cursor: pointer;
+}
+.galleria-v2 #htbs-pane-comments .ss-community .ss-like-count {
+    font-size: inherit;
+    opacity: 1;
+}
+.galleria-v2 #htbs-pane-comments .ss-community .ss-like-icon svg { stroke: currentColor; }
+.galleria-v2 #htbs-pane-comments .ss-community .ss-like-btn.is-liked .ss-like-icon svg { fill: currentColor; }
+.galleria-v2 #htbs-pane-comments .ss-community .ss-like-btn:is(:hover, .is-liked) { color: var(--frame-color); }
+.galleria-v2 #htbs-pane-comments .ss-community .ss-like-btn:focus-visible {
+    outline: 2px solid var(--frame-color);
+    outline-offset: 3px;
+}
+.galleria-v2 #htbs-pane-comments .ss-community .ss-comment-guest-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15em), 1fr));
+    gap: 12px;
+    margin-block-end: 12px;
+}
+.galleria-v2 #htbs-pane-comments .ss-community :is(.ss-guest-name, .ss-guest-email) {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    padding: 6px 0;
+    border: 0;
+    border-block-end: 1px solid var(--text-secondary);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+}
+.galleria-v2 #htbs-pane-comments .ss-community :is(.ss-comment, .ss-comment-form, .ss-comment-textarea) {
+    border-color: var(--text-secondary);
+}
+.galleria-v2 #htbs-pane-comments .ss-community :is(.ss-comment-textarea, .ss-guest-name, .ss-guest-email):focus {
+    border-block-end-color: var(--frame-color);
+}
+
+.galleria-v2 #htbs-pane-comments .ss-community :is(.ss-comment-textarea, .ss-guest-name, .ss-guest-email)::placeholder {
+    color: var(--text-primary);
+    opacity: .78;
+}
+
 /* ===== SNAPSMACK EOF ===== */
