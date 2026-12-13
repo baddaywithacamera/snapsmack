@@ -116,7 +116,7 @@ $check($inline >= $INLINE_STYLE_BUDGET,
  * tools/_build/admin-inline-styles.php so release-flow measures the same
  * thing when it holds each release from 0.7.1033D to at least 50 fewer. */
 require_once $root . '/tools/_build/admin-inline-styles.php';
-$ADMIN_INLINE_STYLE_BUDGET = 739;   // 50 static attributes moved in the 0.7.1041D quota. This budget may only go down.
+$ADMIN_INLINE_STYLE_BUDGET = 737;   // SS-1702 removed two more attributes. This budget may only go down.
 [$adminInline, $adminPer] = admin_inline_style_count_dir($root);
 $adminTop = [];
 foreach (array_slice($adminPer, 0, 6, true) as $rel => $n) $adminTop[] = $rel . ' (' . $n . ')';

@@ -318,11 +318,14 @@ if (in_array($step, ['preview_login', 'confirm_login'], true)) {
             (string)$spoke['id'], $spoke['site_url'], $spoke['site_name'], $spoke['api_key_local'],
         ], $spokes);
         usort($fleet_recipients, static fn($left, $right) => strcmp($left[0], $right[0]));
-        $fleet_fingerprint = hash('sha256', serialize([
+        $fleet_plan = json_encode([
             $fleet_slug, $fleet_months, $fleet_recipients, $fleet_ls['login_slug'] ?? '',
             $settings['site_url'] ?? '',
-        ]));
-        if ($step === 'preview_login') {
+        ]);
+        $fleet_fingerprint = is_string($fleet_plan) ? hash('sha256', $fleet_plan) : '';
+        if ($fleet_fingerprint === '') {
+            $fleet_error = 'Could not prepare the rotation preview. Check the hub and blog settings.';
+        } elseif ($step === 'preview_login') {
             $fleet_nonce = bin2hex(random_bytes(24));
             $_SESSION['fleet_login_preview'] = [
                 'nonce' => $fleet_nonce, 'fingerprint' => $fleet_fingerprint, 'expires' => time() + 600,

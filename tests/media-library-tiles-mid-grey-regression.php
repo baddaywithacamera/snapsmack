@@ -49,9 +49,10 @@ $geometry = (string)file_get_contents($root . '/assets/css/admin-theme-geometry-
 preg_match('/\n\.asset-thumb-wrapper \{([^}]*)\}/', $geometry, $g);
 $check('the geometry file sets no colour on the tile (colour lives in the theme files)',
     isset($g[1]) && !preg_match('/background/', $g[1]));
-$check('the signature pickers keep their public-surface previews',
-    preg_match('/\.signature-picker--light \.asset-thumb-wrapper \{\s*background-color: #ffffff;/', $geometry) === 1
-    && preg_match('/\.signature-picker--dark \.asset-thumb-wrapper \{\s*background-color: #111111;/', $geometry) === 1);
+$signature_colours = (string)file_get_contents($root . '/assets/adminthemes/admin-theme-colours-shared.css');
+$check('the signature previews have their own colours without changing Media Library tiles',
+    preg_match('/\.signature-picker \.asset-thumb-wrapper \{\s*background-color: #111111;/', $signature_colours) === 1
+    && preg_match('/\.signature-picker--light \.asset-thumb-wrapper:has\(> img\) \{\s*background-color: #e4e4e4;/', $signature_colours) === 1);
 
 echo "\n";
 if ($fails) {
