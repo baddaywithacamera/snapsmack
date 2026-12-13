@@ -8,8 +8,8 @@
  * documented class boundary and swaps text on elements carrying data-ref.
  *
  * Contract:
- *   [data-stanley-variant="retro-flicker"]  base retro, briefly show other
- *   [data-stanley-variant="other-flicker"]  base other, briefly show retro
+ *   retro-flicker  start classic, briefly show Other Side
+ *   other-flicker  start on the Other Side, briefly show classic
  *   *-stable variants never glimpse; the FAUXLIVIA box still works
  *   retro-classic never glimpses and has no box (plain Kubrick, room 12221)
  *   [data-ref="p12.t"]  a reference crossover.php may hold an alternate for
@@ -35,7 +35,9 @@
  * SKIN, never this engine: data-crossover-label-retro / -other on the page
  * element, for the classic and the other side. No attribute, no label.
  *
- * Enable: declare "smack-crossover" in the skin manifest require_scripts
+ * Enable: declare "crossover": true in the skin manifest, mark a template
+ * container with data-ss-crossover-root, and render the shared footer.
+ * Optional "crossover_theme" supplies the alternate footer credit.
  * ("smack-other-side" is kept as an alias so an older skin manifest still
  * loads this engine).
  * Family: Skin engines (ss-engine-*) -- public-facing behaviour a skin can switch on
@@ -48,12 +50,15 @@
 document.addEventListener('DOMContentLoaded', function (scriptUrl) {
     'use strict';
 
-    const page = document.querySelector('#stanley-page[data-stanley-variant]');
+    const configElement = document.querySelector('[data-ss-crossover-config]');
+    if (!configElement) return;
+    const config = JSON.parse(configElement.dataset.ssCrossoverConfig);
+    const page = document.querySelector(config.selector || '[data-ss-crossover-root]');
     if (!page) return;
 
-    const variant = page.dataset.stanleyVariant || '';
+    const variant = config.variant;
     const productionEnabled = variant === 'retro-flicker' || variant === 'other-flicker';
-    const testMode = page.dataset.stanleyTest === '1';
+    const testMode = config.test === true;
     const boxEnabled = variant !== 'retro-classic';
     if (!productionEnabled && !testMode && !boxEnabled) return;
 
@@ -62,7 +67,10 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const body = document.body;
-    const themeCredit = document.querySelector('#stanley-footer [data-stanley-theme-credit]');
+    const themeCredit = document.querySelector('[data-ss-crossover-classic][data-ss-crossover-other]');
+    const visualTargets = new Set([page, body]);
+    page.classList.add('ss-crossover-root');
+    body.classList.add('ss-crossover-enabled');
     const baseIsOther = variant.startsWith('other-');
     const minimumDelay = 25 * 60 * 1000;
     const delayRange = 10 * 60 * 1000;
@@ -79,11 +87,22 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
         document.head.append(helper);
     }
 
+    function setVisualState(active, ...states) {
+        for (const state of states) {
+            const alias = config.aliases?.[state];
+            for (const element of visualTargets) {
+                element.classList.toggle('ss-crossover-' + state, active);
+                if (alias) element.classList.toggle(alias, active);
+            }
+        }
+    }
+
     function setOtherSide(active) {
         currentIsOther = active;
-        page.classList.toggle('stanley-other-side-active', active);
-        body.classList.toggle('stanley-other-side-active', active);
-        if (themeCredit) themeCredit.textContent = active ? 'STANLEY 2024' : 'STANLEY';
+        setVisualState(active, 'active');
+        if (themeCredit) {
+            themeCredit.textContent = active ? themeCredit.dataset.ssCrossoverOther : themeCredit.dataset.ssCrossoverClassic;
+        }
     }
 
     // --- REMEMBERING A CROSSING ----------------------------------------------
@@ -135,8 +154,7 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
         crossing = true;
         const startingSide = currentIsOther;
         const restoreFavicon = showObserverFavicon();
-        page.classList.add('stanley-reality-tear');
-        body.classList.add('stanley-reality-tear');
+        setVisualState(true, 'tear');
 
         window.setTimeout(function () {
             setOtherSide(!startingSide);
@@ -144,13 +162,11 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
 
         window.setTimeout(function () {
             setOtherSide(startingSide);
-            page.classList.add('stanley-reality-snap');
-            body.classList.add('stanley-reality-snap');
+            setVisualState(true, 'snap');
         }, 980);
 
         window.setTimeout(function () {
-            page.classList.remove('stanley-reality-tear', 'stanley-reality-snap');
-            body.classList.remove('stanley-reality-tear', 'stanley-reality-snap');
+            setVisualState(false, 'tear', 'snap');
             restoreFavicon();
             crossing = false;
             schedule();
@@ -233,20 +249,15 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
         const snapMs = Number(page.dataset.crossoverSnapMs) || 300;
         window.clearTimeout(manualSnapTimer);
         window.clearTimeout(manualClearTimer);
-        page.classList.remove('stanley-reality-snap');
-        body.classList.remove('stanley-reality-snap');
-        page.classList.add('stanley-reality-manual', 'stanley-reality-tear');
-        body.classList.add('stanley-reality-manual', 'stanley-reality-tear');
+        setVisualState(false, 'snap');
+        setVisualState(true, 'manual', 'tear');
 
         manualSnapTimer = window.setTimeout(function () {
-            page.classList.remove('stanley-reality-tear');
-            body.classList.remove('stanley-reality-tear');
-            page.classList.add('stanley-reality-snap');
-            body.classList.add('stanley-reality-snap');
+            setVisualState(false, 'tear');
+            setVisualState(true, 'snap');
         }, tearMs);
         manualClearTimer = window.setTimeout(function () {
-            page.classList.remove('stanley-reality-snap', 'stanley-reality-manual');
-            body.classList.remove('stanley-reality-snap', 'stanley-reality-manual');
+            setVisualState(false, 'snap', 'manual');
         }, snapMs);
     }
 

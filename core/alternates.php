@@ -442,8 +442,19 @@ function snapsmack_crossover_annotate_response(array $manifest, array $response)
             $response[$side]['xref'] = $refs('post', $response[$side]['id']);
         }
     }
-    if (($response['kind'] ?? '') === 'page' && is_array($response['item'] ?? null) && !empty($response['item']['id'])) {
-        $response['item']['xref'] = $refs('page', $response['item']['id']);
+    if (is_array($response['item'] ?? null) && !empty($response['item']['id'])) {
+        $id = $response['item']['id'];
+        switch ($response['kind'] ?? '') {
+            case 'page':
+                $response['item']['xref'] = $refs('page', $id);
+                break;
+            case 'post':
+                $response['item']['xref'] = $refs('post', $id);
+                break;
+            case 'photo':
+                $response['item']['xref'] = ['body' => snapsmack_alternate_ref('image', (string)(int)$id, 'caption')];
+                break;
+        }
     }
     if (is_array($response['navigation'] ?? null)) {
         $response['navigation'] = snapsmack_crossover_tag_navigation($response['navigation']);
