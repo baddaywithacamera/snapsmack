@@ -4174,9 +4174,11 @@
         "thresholds": []
     },
     "stanley-crossing-engine-wiring-regression.php": {
-        "assertions": 19,
-        "predicates": 10,
-        "thresholds": []
+        "assertions": 23,
+        "predicates": 12,
+        "thresholds": [
+            2024
+        ]
     },
     "stanley-home-page-image-regression.php": {
         "assertions": 40,
