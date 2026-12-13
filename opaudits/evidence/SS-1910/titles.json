@@ -1,0 +1,104 @@
+[
+  {
+    "width": 1920,
+    "kind": "about",
+    "header": {
+      "top": 0,
+      "bottom": 56,
+      "position": "relative"
+    },
+    "title": {
+      "x": 640,
+      "width": 640,
+      "size": "41.6px",
+      "font": "Cinzel",
+      "spacing": "10.4px",
+      "border": "1px"
+    }
+  },
+  {
+    "width": 1920,
+    "kind": "blogroll",
+    "header": {
+      "top": 0,
+      "bottom": 56,
+      "position": "relative"
+    },
+    "title": {
+      "x": 640,
+      "width": 640,
+      "size": "41.6px",
+      "font": "Cinzel",
+      "spacing": "10.4px",
+      "border": "1px"
+    }
+  },
+  {
+    "width": 1440,
+    "kind": "about",
+    "header": {
+      "top": 0,
+      "bottom": 56,
+      "position": "relative"
+    },
+    "title": {
+      "x": 400,
+      "width": 640,
+      "size": "41.6px",
+      "font": "Cinzel",
+      "spacing": "10.4px",
+      "border": "1px"
+    }
+  },
+  {
+    "width": 1440,
+    "kind": "blogroll",
+    "header": {
+      "top": 0,
+      "bottom": 56,
+      "position": "relative"
+    },
+    "title": {
+      "x": 400,
+      "width": 640,
+      "size": "41.6px",
+      "font": "Cinzel",
+      "spacing": "10.4px",
+      "border": "1px"
+    }
+  },
+  {
+    "width": 1024,
+    "kind": "about",
+    "header": {
+      "top": 0,
+      "bottom": 56,
+      "position": "relative"
+    },
+    "title": {
+      "x": 192,
+      "width": 640,
+      "size": "40.96px",
+      "font": "Cinzel",
+      "spacing": "10.24px",
+      "border": "1px"
+    }
+  },
+  {
+    "width": 1024,
+    "kind": "blogroll",
+    "header": {
+      "top": 0,
+      "bottom": 56,
+      "position": "relative"
+    },
+    "title": {
+      "x": 192,
+      "width": 640,
+      "size": "40.96px",
+      "font": "Cinzel",
+      "spacing": "10.24px",
+      "border": "1px"
+    }
+  }
+]

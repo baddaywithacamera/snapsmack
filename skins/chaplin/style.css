@@ -1239,8 +1239,8 @@ body.chaplin-v2 .static-content {
 /* Blogroll is a sibling page, not a child of .static-content. Give its
    heading the same reading lane; leave the wider peer-card canvas intact. */
 .blogroll-page-title {
-  max-width: 772px;
-  width: calc(100% - 48px);
+  width: max(0px, calc(min(100%, var(--static-content-width, 720px))
+    - 2 * var(--static-content-gutter, 40px)));
   font-size: clamp(1.8rem, 4vw, 2.6rem);
   line-height: 1.15;
   margin: 48px auto 28px;
