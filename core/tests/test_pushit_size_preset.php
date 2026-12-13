@@ -1,6 +1,6 @@
 <?php
 /**
- * Test for pushit_size_preset_vals() (smack-push-it.php) — the fleet image-size
+ * Test for pushit_size_preset_vals() (smack-fleet-settings.php) — the fleet image-size
  * preset -> settings map used by the "PUSH IMAGE SIZE TO FLEET" 4K button.
  *
  * Extracts the real function from source and evals it (no copy, can't drift).
@@ -13,7 +13,7 @@
  * Last non-empty line of this file MUST match the line above.
  */
 
-$src = file_get_contents(__DIR__ . '/../../smack-push-it.php');
+$src = file_get_contents(__DIR__ . '/../../smack-fleet-settings.php');
 if ($src === false || !preg_match('/\nfunction pushit_size_preset_vals\(.*?\n\}/s', $src, $m)) {
     fwrite(STDERR, "FAIL: could not extract pushit_size_preset_vals from source\n");
     exit(1);
@@ -60,7 +60,36 @@ check('all five keys present', $keys, [
     'max_long_edge', 'max_width_landscape',
 ]);
 
-if ($fail === 0) { echo "OK - 5 checks passed\n"; exit(0); }
+foreach (['fleet_settings_plan', 'fleet_settings_targets'] as $function) {
+    if (!preg_match('/\nfunction ' . $function . '\(.*?\n\}/s', $src, $m)) {
+        fwrite(STDERR, "FAIL: could not extract $function from source\n");
+        exit(1);
+    }
+    eval($m[0]);
+}
+$groups = [
+    'downloads' => ['download_link_required', 'download_default_mode'],
+    'footer' => ['footer_copyright_holder', 'hub_controls_footer'],
+];
+$settings = [
+    'download_link_required' => '1',
+    'download_default_mode' => 'all_posts',
+    'footer_copyright_holder' => 'Photo club',
+    'hub_controls_footer' => '1',
+    'network_push_downloads_spokes' => '["7"]',
+];
+[$hub, $payloads] = fleet_settings_plan($groups, $settings, ['downloads'], ['footer' => true], []);
+check('downloads does not change hub settings', $hub, []);
+check('downloads includes only its own fields', $payloads, [
+    'downloads' => ['download_link_required' => '1', 'download_default_mode' => 'all_posts'],
+]);
+$spokes = [['id' => 7], ['id' => 9], ['id' => 12]];
+check('current selections are the only recipients', fleet_settings_targets($spokes, ['9', '12']), [['id' => 9], ['id' => 12]]);
+[$hub, $payloads] = fleet_settings_plan($groups, $settings, [], ['footer' => false], []);
+check('release saves hub lock flag', $hub, ['hub_controls_footer' => '0']);
+check('release sends only the lock flag', $payloads, ['footer' => ['hub_controls_footer' => '0']]);
+
+if ($fail === 0) { echo "OK - 10 checks passed\n"; exit(0); }
 fwrite(STDERR, "$fail check(s) FAILED\n");
 exit(1);
 // ===== SNAPSMACK EOF =====
