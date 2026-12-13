@@ -110,7 +110,8 @@ try {
               'sc_network_alert_reporting_sites', 'sc_network_alert_approved_keys', 'sc_network_alert_report_votes',
               'sc_network_alert_control', 'sc_network_alert_outbox', 'sc_network_alert_settings_history',
               'sc_network_alert_receipt_archive', 'sc_network_alert_archive_state',
-              'sc_network_alert_push_approvals', 'sc_admin_totp', 'sc_admin_users'] as $table) {
+              'sc_network_alert_delivery_history',
+              'sc_admin_totp', 'sc_admin_users'] as $table) {
         if (!preg_match('/CREATE TABLE IF NOT EXISTS `' . $table . '`\s*\(.*?\) ENGINE=[^;]+;/s', $schema, $m)) {
             throw new RuntimeException("Missing table in Central canonical schema: {$table}");
         }
@@ -123,7 +124,7 @@ try {
     // Central's own files laid out as on the host; only the configuration and
     // the two routers are the fixture's.
     foreach (['sc-network-api.php', 'sc-db.php', 'sc-network-fanout.php', 'sc-network-signed-reports.php',
-              'sc-network-approved-fanout.php', 'sc-network-alert.php', 'sc-auth.php',
+              'sc-network-delivery.php', 'sc-network-alert.php', 'sc-auth.php',
               'sc-layout-top.php', 'sc-layout-bottom.php', 'sc-totp.php', 'sc-login.php', 'sc-login-guard.php',
               'sc-account-security.php', 'totp.php'] as $file) {
         copy($source . '/smack-central/' . $file, $tmp . '/www/smack-central/' . $file);
@@ -171,7 +172,7 @@ try {
 
     require_once $source . '/core/network-alert-reporting-key.php';
     require_once $source . '/smack-central/sc-network-signed-reports.php';
-    require_once $source . '/smack-central/sc-network-approved-fanout.php';
+    require_once $source . '/smack-central/sc-network-delivery.php';
     $i = 0;
     foreach ($handlers as $name => $file) {
         $router = "fixture-router-{$i}.php";
@@ -261,21 +262,16 @@ try {
         $sendVerified($base + 3);
         $sendVerified($base + 4);
         $assert("{$name}: four verified sites leave slow Yellow in place", $level()['level'] === 'yellow_slow');
-        $assert("{$name}: fifth verified site queues fast Yellow",
-            $sendVerified($base + 5) === 200 && $level()['level'] === 'yellow_fast');
-        $levels = $db->query('SELECT level FROM sc_network_alert_outbox WHERE finished_at IS NULL ORDER BY id')
-            ->fetchAll(PDO::FETCH_COLUMN);
-        $assert("{$name}: exactly one fan-out entry per transition", $levels === ['yellow_slow', 'yellow_fast']);
         $deliveries = [];
         $quote = static function (array $entry) use (&$deliveries): array {
             $deliveries[] = $entry;
             return ['targets' => 2, 'delivered' => 2];
         };
         $waiting = na_dispatch_alert_outbox($db, static fn(array $entry): array => ['targets' => 0, 'delivered' => 0]);
-        $assert("{$name}: zero approved targets leaves the first broadcast pending with a visible warning",
+        $assert("{$name}: zero registered targets leaves the first broadcast pending with a visible warning",
             $waiting === 0 && str_contains(
                 (string)$db->query('SELECT last_error FROM sc_network_alert_outbox ORDER BY id LIMIT 1')->fetchColumn(),
-                'No approved destination'
+                'No registered destination'
             ));
         $failedPush = na_dispatch_alert_outbox($db, static fn(array $entry): array => ['targets' => 2, 'delivered' => 0]);
         $assert("{$name}: no accepted delivery leaves the first broadcast queued for retry",
@@ -285,17 +281,28 @@ try {
             ));
         $interrupted = false;
         try {
-            na_dispatch_alert_outbox($db, static function (array $entry) use ($quote): void {
+            na_dispatch_alert_outbox($db, static function (array $entry) use ($quote, $sendVerified, $base): array {
                 $quote($entry);
+                if ($entry['level'] === 'yellow_slow') {
+                    if ($sendVerified($base + 5) !== 200) {
+                        throw new LogicException('Could not post the fifth verified fixture report.');
+                    }
+                    return ['targets' => 2, 'delivered' => 0];
+                }
                 throw new RuntimeException('Simulated worker restart');
             });
         } catch (RuntimeException $error) {
             $interrupted = true;
         }
-        $assert("{$name}: dispatch resumes in order with the same delivery identifier",
-            $interrupted && na_dispatch_alert_outbox($db, $quote) === 2
-            && array_column($deliveries, 'level') === ['yellow_slow', 'yellow_slow', 'yellow_fast']
-            && $deliveries[0]['delivery_key'] === $deliveries[1]['delivery_key']);
+        $assert("{$name}: a fifth verified site supersedes failed slow Yellow while the worker is running",
+            $level()['level'] === 'yellow_fast'
+            && $db->query("SELECT finish_reason FROM sc_network_alert_outbox WHERE level = 'yellow_slow'")->fetchColumn()
+                === 'superseded_by_newer_level'
+            && array_column($deliveries, 'level') === ['yellow_slow', 'yellow_fast']);
+        $assert("{$name}: fast Yellow resumes after restart with the same delivery identifier",
+            $interrupted && na_dispatch_alert_outbox($db, $quote) === 1
+            && array_column($deliveries, 'level') === ['yellow_slow', 'yellow_fast', 'yellow_fast']
+            && $deliveries[1]['delivery_key'] === $deliveries[2]['delivery_key']);
         $assert("{$name}: processed delivery entries do not run again", na_dispatch_alert_outbox($db, $quote) === 0);
 
         $previousReceipts = $stored();
@@ -336,33 +343,53 @@ try {
             $reuseDenied = true;
         }
         $assert("{$name}: a rotated key cannot be re-enrolled under an equivalent address", $reuseDenied);
-        na_set_manual_alert($db, 'green', '');
+        na_dispatch_alert_outbox($db, static fn(array $entry): array => ['targets' => 1, 'delivered' => 0]);
+        $clearModes = [];
+        $clearSent = na_dispatch_alert_outbox($db, static function (array $entry) use ($db, &$clearModes): array {
+            $clearModes[] = [$entry['level'], $entry['delivery_mode']];
+            if ($entry['level'] !== 'green') {
+                na_set_manual_alert($db, 'green', '', true);
+                return ['targets' => 1, 'delivered' => 0];
+            }
+            return ['targets' => 1, 'delivered' => 1];
+        });
+        $assert("{$name}: a stuck Yellow cannot block a manual Green from being delivered",
+            $clearSent === 1 && $level()['level'] === 'green'
+            && $clearModes === [['yellow_fast', 'automatic'], ['green', 'manual_clear']]);
+        $finished = $db->query('SELECT finish_reason, finished_at, last_error FROM sc_network_alert_outbox ORDER BY id DESC LIMIT 2')
+            ->fetchAll(PDO::FETCH_ASSOC);
+        $assert("{$name}: a superseded broadcast retains its reason, time and previous delivery error",
+            $finished[0]['finish_reason'] === 'delivered' && $finished[1]['finish_reason'] === 'superseded_by_manual_clear'
+            && $finished[1]['finished_at'] !== null && str_contains($finished[1]['last_error'], 'remains queued for retry'));
+        na_set_manual_alert($db, 'green', '', true);
+        $attempted = na_dispatch_alert_outbox($db, static fn(array $entry): array => ['targets' => 1, 'delivered' => 0]);
+        $assert("{$name}: a manual clear with no accepted delivery records its one attempt",
+            $attempted === 0 && na_dispatch_alert_outbox($db, $quote) === 0
+            && $db->query('SELECT finish_reason FROM sc_network_alert_outbox ORDER BY id DESC LIMIT 1')->fetchColumn()
+                === 'manual_attempted_without_delivery');
     }
     $pushUrl = 'https://example.com/network-alert-push.php';
     $db->prepare(
         'INSERT INTO sc_push_subscribers (site_url, push_url, push_token) VALUES (?, ?, ?)'
     )->execute(['https://example.com', $pushUrl, bin2hex(random_bytes(32))]);
     $subscriber = (int)$db->lastInsertId();
-    $assert('Recipient: a normal registered receiver is ineligible before owner approval',
-        na_approved_push_registrations($db) === []);
-    $registered = $db->prepare('SELECT site_url, push_url, push_token FROM sc_push_subscribers WHERE id = ?');
-    $registered->execute([$subscriber]);
-    $registrationHash = na_push_registration_hash($registered->fetch(PDO::FETCH_ASSOC));
-    na_change_push_approvals($db, 1, [$subscriber => $registrationHash], []);
-    $assert('Recipient: only the approved registration matches and the normal path validates',
-        count(na_approved_push_registrations($db)) === 1
-        && na_registered_push_host('https://example.com', $pushUrl) === 'example.com');
-    $db->prepare('UPDATE sc_push_subscribers SET push_token = ? WHERE id = ?')
+    // Stub DNS only. The fixture makes no outbound notification request.
+    $resolve = static fn(string $host): string => $host . ':443:93.184.216.34';
+    $registeredTargets = na_registered_push_targets($db, $resolve);
+    $assert('Recipient: a registered receiver is immediately eligible without owner approval',
+        array_column($registeredTargets['targets'], 'id') === [$subscriber]);
+    $db->prepare('UPDATE sc_push_subscribers SET push_token = ?, push_failures = 5 WHERE id = ?')
         ->execute([bin2hex(random_bytes(32)), $subscriber]);
-    $assert('Recipient: changing registration credentials requires renewed approval',
-        na_approved_push_registrations($db) === []);
-    $staleApprovalDenied = false;
-    try {
-        na_change_push_approvals($db, 1, [$subscriber => $registrationHash], []);
-    } catch (InvalidArgumentException $error) {
-        $staleApprovalDenied = true;
-    }
-    $assert('Recipient: stale approval cannot accept a changed registration', $staleApprovalDenied);
+    $changedTargets = na_registered_push_targets($db, $resolve);
+    $assert('Recipient: changing tokens and previous push failures do not affect automatic eligibility',
+        array_column($changedTargets['targets'], 'id') === [$subscriber]
+        && $changedTargets['targets'][0]['registration_hash'] !== $registeredTargets['targets'][0]['registration_hash']);
+    $db->prepare('UPDATE sc_push_subscribers SET push_url = ? WHERE id = ?')
+        ->execute(['https://example.com/outdated-notification-path', $subscriber]);
+    $invalidTargets = na_registered_push_targets($db, $resolve);
+    $assert('Recipient: the transport reports an invalid destination as failed instead of treating it as unregistered',
+        $invalidTargets['targets'] === [] && $invalidTargets['invalid'] === [$subscriber]);
+
 
     $original = $stored();
     $db->exec("UPDATE sc_network_alert_reports SET received_at = DATE_SUB(NOW(), INTERVAL 91 DAY) LIMIT 1");
@@ -402,6 +429,15 @@ try {
     $assert('Owner: console renders live counts, preferred defaults and the archive warning',
         str_contains($html, 'network-alert-verified-count') && str_contains($html, 'Preferred default')
         && str_contains($html, 'Archiving failed. Source receipts were retained.'));
+    $assert('Owner: a registered destination with a mismatched endpoint stays visible with its reason',
+        str_contains($html, 'example.com')
+        && str_contains($html, 'The registered push address must match this site’s Network Alert endpoint.')
+        && !str_contains($html, 'name="approve_push[' . $subscriber . ']"'));
+    $assert('Owner: the broadcast record shows superseded attempts and completion times',
+        str_contains($html, 'Superseded by an owner clear') && str_contains($html, 'Finished (UTC)')
+        && str_contains($html, 'Superseded by a newer alert level')
+        && str_contains($html, 'No accepted push recorded.'));
+
 
     require_once $source . '/smack-central/sc-totp.php';
     $assert('Central TOTP uses the existing CMS library',

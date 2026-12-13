@@ -173,11 +173,13 @@ CREATE TABLE IF NOT EXISTS `sc_network_alert_settings_history` (
 CREATE TABLE IF NOT EXISTS `sc_network_alert_outbox` (
     `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     `delivery_key` CHAR(64) NOT NULL,
+    `delivery_mode` ENUM('automatic','manual_clear') NOT NULL DEFAULT 'automatic',
     `level` VARCHAR(16) NOT NULL,
     `message` VARCHAR(500) NOT NULL,
     `central_since` VARCHAR(50) NOT NULL,
     `queued_at` DATETIME(6) NOT NULL,
     `finished_at` DATETIME(6) NULL,
+    `finish_reason` VARCHAR(64) NULL,
     `last_attempt_at` DATETIME(6) NULL,
     `last_error` VARCHAR(255) NOT NULL DEFAULT '',
     PRIMARY KEY (`id`),
@@ -226,15 +228,6 @@ CREATE TABLE IF NOT EXISTS `sc_push_subscribers` (
     PRIMARY KEY (`id`),
     UNIQUE KEY `uq_site_url` (`site_url`(255)),
     KEY `idx_push_failures` (`push_failures`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- Delivery approvals bind to the exact registered destination and token.
-CREATE TABLE IF NOT EXISTS `sc_network_alert_push_approvals` (
-    `subscriber_id` INT UNSIGNED NOT NULL,
-    `registration_hash` CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-    `approved_by` INT UNSIGNED NOT NULL,
-    `approved_at` DATETIME(6) NOT NULL,
-    PRIMARY KEY (`subscriber_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Append-only issuance and push outcomes; subscriber deletion does not erase the timeline.
