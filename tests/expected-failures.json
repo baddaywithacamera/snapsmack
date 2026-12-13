@@ -10,6 +10,9 @@
             "excuses": [
                 "which is IN SERVICE on the fleet. A deployed tag must never move.",
                 "That tag is PUBLISHED, not just deployed"
+            ],
+            "may_be_absent": [
+                "which is IN SERVICE on the fleet. A deployed tag must never move."
             ]
         },
         {
