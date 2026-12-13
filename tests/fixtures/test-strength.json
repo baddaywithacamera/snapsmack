@@ -1222,6 +1222,13 @@
             19
         ]
     },
+    "fleet-settings-confirmation-regression.php": {
+        "assertions": 12,
+        "predicates": 3,
+        "thresholds": [
+            2
+        ]
+    },
     "fleet-site-likes-regression.php": {
         "assertions": 21,
         "predicates": 11,
