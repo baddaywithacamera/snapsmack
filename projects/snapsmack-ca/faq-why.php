@@ -25,6 +25,18 @@ $faq_qas = <<<'HTML'
                 <p>My hands are on the keyboard for CSS, and I'm decent at it. I shape the visual design of the skins at the stylesheet level. Everything else (the architecture, the spec, the security posture, what ships and what doesn't) is the curation job. The code is AI. I say so up front: in the FAQ, in the licence and in the repo. I'd rather be honest.</p>
             </div>
 
+            <div class="qa" id="q-open-source">
+                <h3>Is SNAPSMACK really open source? It isn't OSI-approved.</h3>
+                <p>Yes, it's open source, by the plain meaning of the words: the source is open. All of it. The CMS, every skin, every desktop tool. No paid tier, no locked "pro" edition, nothing held back.</p>
+                <p>No, it isn't certified by the Open Source Initiative, and it never will be. Their definition requires that anyone be allowed to sell the software. Ours says nobody can, me included. That isn't a lower bar. It's a higher one.</p>
+                <p><strong>ETHICS. FIRST.</strong></p>
+                <p>Building this with AI trained on other people's work is marginal. I did it anyway, for the right reasons: to give it back to every photographer, free. Charging for it is where marginal becomes aiding and abetting. No bueno.</p>
+                <p>What comes from the commons goes back to the commons. Charging for SNAPSMACK would be selling something that was never ours to sell, and I won't be party to anyone else doing it either.</p>
+                <p>You can sell a service built on SNAPSMACK. You can't sell SNAPSMACK itself. There's no excuse for a packaging fee in the age of a free download. Use it, and you credit the crew and pass it on free. If that threatens your business model, that's not my problem.</p>
+                <p>Free as in speech. Free as in beer. Just fucking free for everyone.</p>
+                <p>The full terms are in the <a href="/licenses/SNAPSMACK-LICENSE.txt">SMACK PUBLIC LICENSE</a>.</p>
+            </div>
+
             <div class="qa" id="q-biggest-best">
                 <h3>Is SNAPSMACK the biggest, best photoblogging software out there?</h3>
                 <p>More like we're the last man standing in the self-hosted photo blog category. Except that the man is technically a cyborg and his partners in crime are all waiting for their own cyborg bodies to ship. We're doing today what everyone else stopped doing some time ago, but boldly, and with false confidence.</p>
