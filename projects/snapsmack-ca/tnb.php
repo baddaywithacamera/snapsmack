@@ -139,7 +139,7 @@ include __DIR__ . '/includes/header.php';
             </ul>
             <p>No post content, no visitor data, no admin credentials are included.</p>
 
-            <p><strong>Immediate push notifications:</strong> Enabling push notifications lets Smack Central contact your site directly the moment a coordinated breach is confirmed — instead of waiting for your site's next scheduled poll. When you enable this, your site registers with Smack Central by transmitting:</p>
+            <p><strong>Immediate push notifications:</strong> When Smack Central raises an alert, push notifications let it contact your site directly before its next scheduled poll. When you enable this, your site registers with Smack Central by transmitting:</p>
             <ul>
                 <li>Your site's URL and name.</li>
                 <li>A push token — a randomly generated 64-character string created locally on your server. It is never derived from your URL or any identifying information. Smack Central stores this token to authenticate incoming pushes so no third party can spoof a network alert to your site.</li>
