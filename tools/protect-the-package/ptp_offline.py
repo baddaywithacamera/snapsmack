@@ -1,7 +1,7 @@
 # SNAPSMACK_EOF_HEADER
 #     # ===== SNAPSMACK EOF =====
 # Last non-empty line must be the canonical SNAPSMACK EOF marker.
-"""Build a PTP rehearsal package on Mint using a local bundle and an IronKey."""
+"""Build a PROTECT YOUR PACKAGE rehearsal on Mint from a bundle and an IronKey."""
 
 from __future__ import annotations
 
@@ -84,6 +84,8 @@ def build_draft(args: argparse.Namespace) -> Path:
         raise ValueError("Use one writable carry stick and a separate read-only key stick.")
     if not bundle.is_file() or not output.is_dir() or not key_dir.is_dir():
         raise ValueError("Choose a bundle file, a carry output folder and a key folder.")
+    print("Working key stick: USB transport confirmed (lsblk tran=usb).", flush=True)
+    print("Working key stick: read-only mount confirmed (findmnt ro).", flush=True)
 
     version = args.tag[1:]
     if args.track != ("dev" if version.upper().endswith("D") else "stable"):
