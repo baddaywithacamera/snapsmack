@@ -363,11 +363,9 @@ include 'core/sidebar.php';
             <form method="POST">
                 <div class="multisite-blogroll-s04">
                     <div class="multisite-blogroll-s05">TARGET SPOKES</div>
-                    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                    <div class="multisite-blogroll-s23">
                         <?php foreach ($spokes as $spoke): ?>
-                            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;
-                                          padding:7px 14px; border:1px solid var(--border,#333);
-                                          border-radius:3px; font-size:0.85rem;">
+                            <label class="multisite-blogroll-s24">
                                 <input type="checkbox" name="spoke_ids[]" value="<?php echo $spoke['id']; ?>"
                                        class="tactical-checkbox m-0" checked>
                                 <?php echo htmlspecialchars($spoke['site_name']); ?>
@@ -396,20 +394,20 @@ include 'core/sidebar.php';
                 as its description by default. Hub-only &mdash; spokes cannot configure this.
             </p>
             <form method="POST">
-                <div style="display:flex; align-items:center; gap:12px; margin-bottom:20px;">
-                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.85rem;">
+                <div class="multisite-blogroll-s25">
+                    <label class="multisite-blogroll-s26">
                         <input type="checkbox" name="my_blogs_enabled" value="1"
                                <?php echo $my_blogs_enabled ? 'checked' : ''; ?>>
                         Enable My Blogs category in push
                     </label>
                 </div>
                 <div class="mb-20">
-                    <label style="font-size:0.75rem; letter-spacing:1px; color:var(--text-muted,#888); display:block; margin-bottom:6px;">
+                    <label class="multisite-blogroll-s27">
                         CATEGORY NAME
                     </label>
                     <input type="text" name="my_blogs_cat"
                            value="<?php echo htmlspecialchars($my_blogs_cat); ?>"
-                           style="max-width:300px;"
+                           class="multisite-blogroll-s28"
                            placeholder="My Blogs">
                 </div>
                 <?php if (!empty($spoke_nodes)): ?>
