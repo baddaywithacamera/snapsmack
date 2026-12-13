@@ -92,9 +92,38 @@ CREATE TABLE IF NOT EXISTS `sc_network_alert_reports` (
     `file_count`     SMALLINT UNSIGNED NOT NULL DEFAULT 0,
     `received_at`    TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `reviewed`       TINYINT(1)    NOT NULL DEFAULT 0,
+    `reported_at`    VARCHAR(64)  NULL,
+    `receipt_status` ENUM('unsigned','unverified','verified','replay') NOT NULL DEFAULT 'unsigned',
+    `report_id`      CHAR(32)     NULL,
+    `reporting_site_id` BIGINT UNSIGNED NULL,
     PRIMARY KEY (`id`),
     KEY `idx_request_ip_received` (`request_ip`, `received_at`),
     KEY `idx_received_at`         (`received_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Central approves reporting identities separately from the public push registry.
+CREATE TABLE IF NOT EXISTS `sc_network_alert_reporting_sites` (
+    `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `site_url` VARCHAR(500) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `public_key` CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `key_epoch` BIGINT UNSIGNED NOT NULL DEFAULT 1,
+    `approved_by` INT UNSIGNED NOT NULL,
+    `approved_at` DATETIME(6) NOT NULL,
+    `revoked_at` DATETIME(6) NULL,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_alert_reporting_url` (`site_url`),
+    UNIQUE KEY `uq_alert_reporting_public_key` (`public_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- A verified report ID remains seen after its full receipt moves to the archive.
+CREATE TABLE IF NOT EXISTS `sc_network_alert_report_votes` (
+    `site_id` BIGINT UNSIGNED NOT NULL,
+    `report_id` CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `key_epoch` BIGINT UNSIGNED NOT NULL,
+    `receipt_id` BIGINT UNSIGNED NOT NULL,
+    `arrived_at` DATETIME(6) NOT NULL,
+    PRIMARY KEY (`site_id`, `report_id`),
+    KEY `idx_alert_votes_arrival` (`arrived_at`, `site_id`, `receipt_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Network Alert: installs opted in to receive SC push notifications on breach

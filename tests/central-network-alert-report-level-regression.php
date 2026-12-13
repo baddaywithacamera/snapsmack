@@ -45,10 +45,14 @@ function central_report_port(): int {
 }
 
 /** POST a report as if it came from $ip; returns [HTTP status, decoded body]. */
-function central_report_post(int $port, string $router, string $ip, array $body): array {
+function central_report_post(int $port, string $router, string $ip, array $body, string $signature = ''): array {
+    $header = "Content-Type: application/json\r\nX-Fixture-Remote-Addr: {$ip}\r\n";
+    if ($signature !== '') {
+        $header .= "X-SnapSmack-Report-Signature: {$signature}\r\n";
+    }
     $context = stream_context_create(['http' => [
         'method' => 'POST', 'ignore_errors' => true, 'timeout' => 10,
-        'header' => "Content-Type: application/json\r\nX-Fixture-Remote-Addr: {$ip}\r\n",
+        'header' => $header,
         'content' => json_encode($body, JSON_THROW_ON_ERROR),
     ]]);
     $raw = (string)file_get_contents("http://127.0.0.1:{$port}/{$router}?route=report", false, $context);
@@ -108,7 +112,8 @@ try {
     $db->exec('CREATE DATABASE `central` CHARACTER SET utf8mb4');
     $db->exec('USE `central`');
     $schema = (string)file_get_contents($source . '/smack-central/schemas/sc-smackcent-canonical.sql');
-    foreach (['sc_network_alert_state', 'sc_network_alert_reports', 'sc_push_subscribers'] as $table) {
+    foreach (['sc_network_alert_state', 'sc_network_alert_reports', 'sc_push_subscribers',
+              'sc_network_alert_reporting_sites', 'sc_network_alert_report_votes'] as $table) {
         if (!preg_match('/CREATE TABLE IF NOT EXISTS `' . $table . '`\s*\(.*?\) ENGINE=[^;]+;/s', $schema, $m)) {
             throw new RuntimeException("Missing table in Central canonical schema: {$table}");
         }
@@ -120,7 +125,7 @@ try {
 
     // Central's own files laid out as on the host; only the configuration and
     // the two routers are the fixture's.
-    foreach (['sc-network-api.php', 'sc-db.php', 'sc-network-fanout.php'] as $file) {
+    foreach (['sc-network-api.php', 'sc-db.php', 'sc-network-fanout.php', 'sc-network-signed-reports.php'] as $file) {
         copy($source . '/smack-central/' . $file, $tmp . '/www/smack-central/' . $file);
     }
     copy($source . '/projects/snapsmack-ca/sc-network-api.php', $tmp . '/www/sc-network-api.php');
@@ -163,6 +168,7 @@ try {
         'affected_files' => ['index.php'], 'file_hashes' => ['index.php' => str_repeat('a', 64)],
     ];
 
+    require_once $source . '/core/network-alert-reporting-key.php';
     $i = 0;
     foreach ($handlers as $name => $file) {
         $router = "fixture-router-{$i}.php";
@@ -200,6 +206,40 @@ try {
         }
         $assert("{$name}: the per-address limit still refuses the fourth report in an hour",
             $codes === [200, 200, 200, 429]);
+
+        $signed = $report(200 + $i);
+        $signed['report_id'] = bin2hex(random_bytes(16));
+        $signed['detected_at'] = '2020-01-01T00:00:00+00:00';
+        $seed = random_bytes(SODIUM_CRYPTO_SIGN_SEEDBYTES);
+        $key = sodium_crypto_sign_publickey(sodium_crypto_sign_seed_keypair($seed));
+        $db->prepare(
+            'INSERT INTO sc_network_alert_reporting_sites (site_url, public_key, approved_by, approved_at)
+             VALUES (?, ?, 1, UTC_TIMESTAMP(6))'
+        )->execute([$signed['site_url'], bin2hex($key)]);
+        $signature = nalert_report_signature(
+            json_encode($signed, JSON_THROW_ON_ERROR),
+            $seed
+        );
+        $first = central_report_post($webPort, $router, '127.0.0.1', $signed, $signature);
+        $second = central_report_post($webPort, $router, '127.0.0.1', $signed, $signature);
+        $unverified = $signed;
+        $unverified['site_name'] = 'Different fixture metadata';
+        $third = central_report_post($webPort, $router, '127.0.0.1', $unverified, $signature);
+        $assert("{$name}: verified, repeated and unverified receipts are recorded successfully",
+            [$first[0], $second[0], $third[0]] === [200, 200, 200]);
+        $verify = $db->prepare('SELECT receipt_status, reported_at FROM sc_network_alert_reports WHERE report_id = ? ORDER BY id');
+        $verify->execute([$signed['report_id']]);
+        $receipts = $verify->fetchAll(PDO::FETCH_ASSOC);
+        $assert("{$name}: receipt statuses and original detection times are preserved",
+            array_column($receipts, 'receipt_status') === ['verified', 'replay', 'unverified']
+            && array_unique(array_column($receipts, 'reported_at')) === [$signed['detected_at']]);
+        $vote = $db->prepare(
+            'SELECT COUNT(*) FROM sc_network_alert_report_votes
+             WHERE report_id = ? AND arrived_at >= UTC_TIMESTAMP(6) - INTERVAL 1 MINUTE'
+        );
+        $vote->execute([$signed['report_id']]);
+        $assert("{$name}: a legitimate late report contributes exactly one vote by arrival time",
+            (int)$vote->fetchColumn() === 1);
     }
 } catch (Throwable $e) {
     fwrite(STDERR, $e->getMessage() . "\n");
