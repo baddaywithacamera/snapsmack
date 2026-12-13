@@ -256,18 +256,40 @@ echo json_encode($_schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
                     ['Point. Shoot. Share.', 'Share'],
                     ["Because being free shouldn't cost you.", 'free'],
                     ['Carrying the craft forward.', 'craft'],
+                    ['The photo first blogging platform.', 'photo first'],
+                    ['New tools to go back to the old ways.', 'old ways'],
+                    ['Shoot on manual, post on automatic.', ['manual', 'automatic']],
+                    ['You handle the shoot, we handle the shit.', ['shoot', 'shit']],
+                    ['Take back your art.', ['back', 'art']],
+                    ["We're here to show you off.", 'you'],
+                    ['Because photographers deserve respect.', 'respect'],
+                    ['Camera in your pocket, or happy to see us?', ['pocket', 'happy']],
+                    ['Longer exposure for your long exposures.', 'exposure'],
+                    ['The only feed here is your ego.', ['feed', 'ego']],
+                    ['Made by AI but powered by people.', 'people'],
+                    ['Be personal again. Globally.', 'personal'],
+                    ['Serving you as a guest, not an entrée.', 'guest'],
+                    ['Putting the depth back in your field.', 'depth'],
+                    ["It's the new print salon.", 'print salon'],
+                    ['Walk softly and carry a big lens.', ['softly', 'big lens']],
+                    ["We're here to... pimp you up.", 'pimp'],
+                    ['Spill the tea. Keep the receipts.', ['tea', 'receipts']],
+                    ['Make your photos slap.', 'slap'],
+                    ['We let you cook.', 'cook'],
+                    ["For when you're tired of the influencer LARP.", 'influencer LARP'],
                 ];
-                // Each entry is the tagline, then the word shown in the brand red
-                // in that line only (Sean, 12 Dec, PM 16528). Every whole-word
-                // occurrence of it in that line is red, case-sensitive. The text
-                // stays plain: the page and the script each wrap the word in a
-                // classed span, never raw HTML.
+                // Each line has one red word or phrase, or a list of them.
+                // Match whole words with the exact case in that line only.
                 $_tagline_texts = array_column($_site_taglines, 0);
                 $_tagline_red = [];
-                foreach ($_site_taglines as [$_t_text, $_t_red]) $_tagline_red[$_t_text] = [$_t_red];
+                foreach ($_site_taglines as [$_t_text, $_t_red]) $_tagline_red[$_t_text] = (array) $_t_red;
                 $_tagline_first = htmlspecialchars($_tagline_texts[0], ENT_QUOTES, 'UTF-8');
-                foreach ($_tagline_red[$_tagline_texts[0]] as $_t_word) {
-                    $_tagline_first = preg_replace('/\\b(' . preg_quote(htmlspecialchars($_t_word, ENT_QUOTES, 'UTF-8'), '/') . ')\\b/', '<span class="tag-red">$1</span>', $_tagline_first);
+                $_tagline_first_red = array_map(
+                    static fn(string $phrase): string => preg_quote(htmlspecialchars($phrase, ENT_QUOTES, 'UTF-8'), '/'),
+                    $_tagline_red[$_tagline_texts[0]]
+                );
+                if ($_tagline_first_red !== []) {
+                    $_tagline_first = preg_replace('/\\b(' . implode('|', $_tagline_first_red) . ')\\b/', '<span class="tag-red">$1</span>', $_tagline_first);
                 }
                 ?>
                 <div class="tagline" data-ss-next-item-on-load="<?php echo htmlspecialchars(json_encode($_tagline_texts), ENT_QUOTES, 'UTF-8'); ?>" data-ss-next-item-red="<?php echo htmlspecialchars(json_encode($_tagline_red), ENT_QUOTES, 'UTF-8'); ?>"><?php echo $_tagline_first; ?></div>
