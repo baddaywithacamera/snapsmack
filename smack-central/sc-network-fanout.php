@@ -23,11 +23,31 @@ if (!defined('SC_DB_HOST')) {
 if (function_exists('na_fanout')) return; // already loaded
 
 /**
+ * Audit write failure must not prevent an alert from reaching subscribers.
+ * Central's Schema Manager installs the canonical audit table independently.
+ */
+function na_log_delivery(
+    PDO $db, string $key, string $level, string $since, ?int $subscriber, string $outcome, ?int $httpCode
+): void {
+    try {
+        $db->prepare(
+            "INSERT INTO sc_network_alert_delivery_history
+             (delivery_key, level, central_since, subscriber_id, outcome, http_code, recorded_at_utc)
+             VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6))"
+        )->execute([$key, $level, $since, $subscriber, $outcome, $httpCode]);
+    } catch (PDOException $e) {
+        error_log('Network Alert: unable to record Central delivery history');
+    }
+}
+
+/**
  * Push current alert level to all registered subscribers in parallel.
  * curl_multi — all requests fire concurrently. Short timeouts, fire-and-forget.
  * Auto-prunes subscribers with 5+ consecutive delivery failures.
  */
 function na_fanout(PDO $db, string $level, string $message, string $since): void {
+    $key = bin2hex(random_bytes(32));
+    na_log_delivery($db, $key, $level, $since, null, 'issued', null);
     if (!function_exists('curl_multi_init')) return;
 
     try {
@@ -38,7 +58,12 @@ function na_fanout(PDO $db, string $level, string $message, string $since): void
 
     if (empty($subs)) return;
 
-    $payload = json_encode(['level' => $level, 'message' => $message, 'since' => $since]);
+    $payload = json_encode([
+        'level' => $level,
+        'message' => $message,
+        'since' => $since,
+        'delivery_key' => $key,
+    ]);
     $mh      = curl_multi_init();
     $handles = [];
 
@@ -72,7 +97,8 @@ function na_fanout(PDO $db, string $level, string $message, string $since): void
     $prune     = $db->prepare("DELETE FROM sc_push_subscribers WHERE id = ? AND push_failures >= 5");
 
     foreach ($handles as $id => $ch) {
-        $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        na_log_delivery($db, $key, $level, $since, (int)$id, $code === 200 ? 'delivered' : 'failed', $code);
         curl_multi_remove_handle($mh, $ch);
         if ($code === 200) {
             $stamp_ok->execute([$id]);

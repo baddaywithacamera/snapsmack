@@ -1,0 +1,862 @@
+{
+  "fixture_central_issue_clock": [
+    {
+      "level": "yellow_slow",
+      "fanout_unix_s": 1797120789.368866
+    },
+    {
+      "level": "yellow_fast",
+      "fanout_unix_s": 1797120790.540832
+    },
+    {
+      "level": "green",
+      "fanout_unix_s": 1797120791.77458
+    }
+  ],
+  "source_tree": "ca259da914c868e6171a972bc99b419d887d63e0",
+  "scope": "Synthetic reports and three receiver endpoint fixtures on loopback: two standard source, one FEDISTRUCTURE 0.7.1039D release. Club member build does not exist per SS-1909.",
+  "timestamp_note": "UTC. Harness observations are ms; application DB values are one-second and last-state fields.",
+  "synthetic_local_breaches": [
+    {
+      "receiver": "receiver1",
+      "injected_utc": "2026-12-13T00:13:05.604+00:00",
+      "local_breach_at_utc": "2026-12-13 00:13:05",
+      "detector_source": "synthetic detector input",
+      "application_diagnostic_utc": "2026-12-13T00:13:05+00:00"
+    },
+    {
+      "receiver": "receiver2",
+      "injected_utc": "2026-12-13T00:13:06.503+00:00",
+      "local_breach_at_utc": "2026-12-13 00:13:06",
+      "detector_source": "synthetic detector input",
+      "application_diagnostic_utc": "2026-12-13T00:13:06+00:00"
+    },
+    {
+      "receiver": "receiver3",
+      "injected_utc": "2026-12-13T00:13:07.375+00:00",
+      "local_breach_at_utc": "2026-12-13 00:13:07",
+      "detector_source": "synthetic detector input",
+      "application_diagnostic_utc": "2026-12-13T00:13:07+00:00"
+    }
+  ],
+  "cases": [
+    {
+      "fixture_central_transition_clock": [],
+      "expected": "green",
+      "synthetic_report_sent_utc": "2026-12-13T00:13:08.210+00:00",
+      "central_readback_utc": "2026-12-13T00:13:08.291+00:00",
+      "central_state": {
+        "level": "green",
+        "set_at": "2026-12-13 00:13:04",
+        "set_by": "manual"
+      },
+      "subscribers": [
+        {
+          "site_name": "fixture_failure",
+          "last_push_at": null,
+          "push_failures": 0
+        },
+        {
+          "site_name": "receiver1",
+          "last_push_at": null,
+          "push_failures": 0
+        },
+        {
+          "site_name": "receiver2",
+          "last_push_at": null,
+          "push_failures": 0
+        },
+        {
+          "site_name": "receiver3",
+          "last_push_at": null,
+          "push_failures": 0
+        }
+      ],
+      "central_audit_rows": [],
+      "receivers": [
+        {
+          "receiver": "receiver1",
+          "edition": "standard source",
+          "transport_clock": [],
+          "fixture_db_apply_clock": [],
+          "observed_utc": "2026-12-13T00:13:08.292+00:00",
+          "settings": {
+            "network_alert_status": "green"
+          },
+          "stored_receipt_rows": []
+        },
+        {
+          "receiver": "receiver2",
+          "edition": "FEDISTRUCTURE 0.7.1039D release schema + candidate migration and receiver",
+          "transport_clock": [],
+          "fixture_db_apply_clock": [],
+          "observed_utc": "2026-12-13T00:13:08.294+00:00",
+          "settings": {
+            "network_alert_status": "green"
+          },
+          "stored_receipt_rows": []
+        },
+        {
+          "receiver": "receiver3",
+          "edition": "standard source",
+          "transport_clock": [],
+          "fixture_db_apply_clock": [],
+          "observed_utc": "2026-12-13T00:13:08.295+00:00",
+          "settings": {
+            "network_alert_status": "green"
+          },
+          "stored_receipt_rows": []
+        }
+      ]
+    },
+    {
+      "fixture_central_transition_clock": [
+        {
+          "level": "yellow_slow",
+          "changed_at_utc": "2026-12-13 00:13:09.367992"
+        }
+      ],
+      "expected": "yellow_slow",
+      "synthetic_report_sent_utc": "2026-12-13T00:13:09.363+00:00",
+      "central_readback_utc": "2026-12-13T00:13:09.438+00:00",
+      "central_state": {
+        "level": "yellow_slow",
+        "set_at": "2026-12-13 00:13:09",
+        "set_by": "auto"
+      },
+      "subscribers": [
+        {
+          "site_name": "fixture_failure",
+          "last_push_at": null,
+          "push_failures": 1
+        },
+        {
+          "site_name": "receiver1",
+          "last_push_at": "2026-12-13 00:13:09",
+          "push_failures": 0
+        },
+        {
+          "site_name": "receiver2",
+          "last_push_at": "2026-12-13 00:13:09",
+          "push_failures": 0
+        },
+        {
+          "site_name": "receiver3",
+          "last_push_at": "2026-12-13 00:13:09",
+          "push_failures": 0
+        }
+      ],
+      "central_audit_rows": [
+        {
+          "delivery_key": "517a6ad61df25c99c536886271024a53ff7217832bb6ce62e85b4bb8dd429459",
+          "level": "yellow_slow",
+          "subscriber_id": null,
+          "outcome": "issued",
+          "http_code": null,
+          "recorded_at_utc": "2026-12-13 00:13:09.369802"
+        },
+        {
+          "delivery_key": "517a6ad61df25c99c536886271024a53ff7217832bb6ce62e85b4bb8dd429459",
+          "level": "yellow_slow",
+          "subscriber_id": 1,
+          "outcome": "delivered",
+          "http_code": 200,
+          "recorded_at_utc": "2026-12-13 00:13:09.410570"
+        },
+        {
+          "delivery_key": "517a6ad61df25c99c536886271024a53ff7217832bb6ce62e85b4bb8dd429459",
+          "level": "yellow_slow",
+          "subscriber_id": 2,
+          "outcome": "delivered",
+          "http_code": 200,
+          "recorded_at_utc": "2026-12-13 00:13:09.411692"
+        },
+        {
+          "delivery_key": "517a6ad61df25c99c536886271024a53ff7217832bb6ce62e85b4bb8dd429459",
+          "level": "yellow_slow",
+          "subscriber_id": 3,
+          "outcome": "delivered",
+          "http_code": 200,
+          "recorded_at_utc": "2026-12-13 00:13:09.412519"
+        },
+        {
+          "delivery_key": "517a6ad61df25c99c536886271024a53ff7217832bb6ce62e85b4bb8dd429459",
+          "level": "yellow_slow",
+          "subscriber_id": 4,
+          "outcome": "failed",
+          "http_code": 404,
+          "recorded_at_utc": "2026-12-13 00:13:09.413519"
+        }
+      ],
+      "receivers": [
+        {
+          "receiver": "receiver1",
+          "edition": "standard source",
+          "transport_clock": [
+            {
+              "receive_unix_s": 1797120789.377421,
+              "complete_unix_s": 1797120789.409268,
+              "http": 200
+            }
+          ],
+          "fixture_db_apply_clock": [
+            {
+              "level": "yellow_slow",
+              "applied_at_utc": "2026-12-13 00:13:09.406832"
+            }
+          ],
+          "observed_utc": "2026-12-13T00:13:09.439+00:00",
+          "settings": {
+            "network_alert_last_checked": "2026-12-13 00:13:09",
+            "network_alert_since": "2026-12-13 00:13:09",
+            "network_alert_status": "yellow_slow"
+          },
+          "stored_receipt_rows": [
+            {
+              "delivery_key": "517a6ad61df25c99c536886271024a53ff7217832bb6ce62e85b4bb8dd429459",
+              "level": "yellow_slow",
+              "received_at_utc": "2026-12-13 00:13:09.373398",
+              "applied_at_utc": "2026-12-13 00:13:09.407367"
+            }
+          ]
+        },
+        {
+          "receiver": "receiver2",
+          "edition": "FEDISTRUCTURE 0.7.1039D release schema + candidate migration and receiver",
+          "transport_clock": [
+            {
+              "receive_unix_s": 1797120789.37708,
+              "complete_unix_s": 1797120789.385157,
+              "http": 200
+            }
+          ],
+          "fixture_db_apply_clock": [
+            {
+              "level": "yellow_slow",
+              "applied_at_utc": "2026-12-13 00:13:09.382562"
+            }
+          ],
+          "observed_utc": "2026-12-13T00:13:09.441+00:00",
+          "settings": {
+            "network_alert_last_checked": "2026-12-13 00:13:09",
+            "network_alert_since": "2026-12-13 00:13:09",
+            "network_alert_status": "yellow_slow"
+          },
+          "stored_receipt_rows": [
+            {
+              "delivery_key": "517a6ad61df25c99c536886271024a53ff7217832bb6ce62e85b4bb8dd429459",
+              "level": "yellow_slow",
+              "received_at_utc": "2026-12-13 00:13:09.373498",
+              "applied_at_utc": "2026-12-13 00:13:09.383234"
+            }
+          ]
+        },
+        {
+          "receiver": "receiver3",
+          "edition": "standard source",
+          "transport_clock": [
+            {
+              "receive_unix_s": 1797120789.37724,
+              "complete_unix_s": 1797120789.385443,
+              "http": 200
+            }
+          ],
+          "fixture_db_apply_clock": [
+            {
+              "level": "yellow_slow",
+              "applied_at_utc": "2026-12-13 00:13:09.382562"
+            }
+          ],
+          "observed_utc": "2026-12-13T00:13:09.443+00:00",
+          "settings": {
+            "network_alert_last_checked": "2026-12-13 00:13:09",
+            "network_alert_since": "2026-12-13 00:13:09",
+            "network_alert_status": "yellow_slow"
+          },
+          "stored_receipt_rows": [
+            {
+              "delivery_key": "517a6ad61df25c99c536886271024a53ff7217832bb6ce62e85b4bb8dd429459",
+              "level": "yellow_slow",
+              "received_at_utc": "2026-12-13 00:13:09.373612",
+              "applied_at_utc": "2026-12-13 00:13:09.383208"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "fixture_central_transition_clock": [
+        {
+          "level": "yellow_slow",
+          "changed_at_utc": "2026-12-13 00:13:09.367992"
+        },
+        {
+          "level": "yellow_fast",
+          "changed_at_utc": "2026-12-13 00:13:10.539949"
+        }
+      ],
+      "expected": "yellow_fast",
+      "synthetic_report_sent_utc": "2026-12-13T00:13:10.512+00:00",
+      "central_readback_utc": "2026-12-13T00:13:10.599+00:00",
+      "central_state": {
+        "level": "yellow_fast",
+        "set_at": "2026-12-13 00:13:10",
+        "set_by": "auto"
+      },
+      "subscribers": [
+        {
+          "site_name": "fixture_failure",
+          "last_push_at": null,
+          "push_failures": 2
+        },
+        {
+          "site_name": "receiver1",
+          "last_push_at": "2026-12-13 00:13:10",
+          "push_failures": 0
+        },
+        {
+          "site_name": "receiver2",
+          "last_push_at": "2026-12-13 00:13:10",
+          "push_failures": 0
+        },
+        {
+          "site_name": "receiver3",
+          "last_push_at": "2026-12-13 00:13:10",
+          "push_failures": 0
+        }
+      ],
+      "central_audit_rows": [
+        {
+          "delivery_key": "517a6ad61df25c99c536886271024a53ff7217832bb6ce62e85b4bb8dd429459",
+          "level": "yellow_slow",
+          "subscriber_id": null,
+          "outcome": "issued",
+          "http_code": null,
+          "recorded_at_utc": "2026-12-13 00:13:09.369802"
+        },
+        {
+          "delivery_key": "517a6ad61df25c99c536886271024a53ff7217832bb6ce62e85b4bb8dd429459",
+          "level": "yellow_slow",
+          "subscriber_id": 1,
+          "outcome": "delivered",
+          "http_code": 200,
+          "recorded_at_utc": "2026-12-13 00:13:09.410570"
+        },
+        {
+          "delivery_key": "517a6ad61df25c99c536886271024a53ff7217832bb6ce62e85b4bb8dd429459",
+          "level": "yellow_slow",
+          "subscriber_id": 2,
+          "outcome": "delivered",
+          "http_code": 200,
+          "recorded_at_utc": "2026-12-13 00:13:09.411692"
+        },
+        {
+          "delivery_key": "517a6ad61df25c99c536886271024a53ff7217832bb6ce62e85b4bb8dd429459",
+          "level": "yellow_slow",
+          "subscriber_id": 3,
+          "outcome": "delivered",
+          "http_code": 200,
+          "recorded_at_utc": "2026-12-13 00:13:09.412519"
+        },
+        {
+          "delivery_key": "517a6ad61df25c99c536886271024a53ff7217832bb6ce62e85b4bb8dd429459",
+          "level": "yellow_slow",
+          "subscriber_id": 4,
+          "outcome": "failed",
+          "http_code": 404,
+          "recorded_at_utc": "2026-12-13 00:13:09.413519"
+        },
+        {
+          "delivery_key": "68c2ddb3f67abdbf0400569e2436e6a3b96cfb9161acb8da3acbbab4a24d6c52",
+          "level": "yellow_fast",
+          "subscriber_id": null,
+          "outcome": "issued",
+          "http_code": null,
+          "recorded_at_utc": "2026-12-13 00:13:10.541629"
+        },
+        {
+          "delivery_key": "68c2ddb3f67abdbf0400569e2436e6a3b96cfb9161acb8da3acbbab4a24d6c52",
+          "level": "yellow_fast",
+          "subscriber_id": 1,
+          "outcome": "delivered",
+          "http_code": 200,
+          "recorded_at_utc": "2026-12-13 00:13:10.573253"
+        },
+        {
+          "delivery_key": "68c2ddb3f67abdbf0400569e2436e6a3b96cfb9161acb8da3acbbab4a24d6c52",
+          "level": "yellow_fast",
+          "subscriber_id": 2,
+          "outcome": "delivered",
+          "http_code": 200,
+          "recorded_at_utc": "2026-12-13 00:13:10.574309"
+        },
+        {
+          "delivery_key": "68c2ddb3f67abdbf0400569e2436e6a3b96cfb9161acb8da3acbbab4a24d6c52",
+          "level": "yellow_fast",
+          "subscriber_id": 3,
+          "outcome": "delivered",
+          "http_code": 200,
+          "recorded_at_utc": "2026-12-13 00:13:10.575107"
+        },
+        {
+          "delivery_key": "68c2ddb3f67abdbf0400569e2436e6a3b96cfb9161acb8da3acbbab4a24d6c52",
+          "level": "yellow_fast",
+          "subscriber_id": 4,
+          "outcome": "failed",
+          "http_code": 404,
+          "recorded_at_utc": "2026-12-13 00:13:10.575957"
+        }
+      ],
+      "receivers": [
+        {
+          "receiver": "receiver1",
+          "edition": "standard source",
+          "transport_clock": [
+            {
+              "receive_unix_s": 1797120789.377421,
+              "complete_unix_s": 1797120789.409268,
+              "http": 200
+            },
+            {
+              "receive_unix_s": 1797120790.544764,
+              "complete_unix_s": 1797120790.571992,
+              "http": 200
+            }
+          ],
+          "fixture_db_apply_clock": [
+            {
+              "level": "yellow_slow",
+              "applied_at_utc": "2026-12-13 00:13:09.406832"
+            },
+            {
+              "level": "yellow_fast",
+              "applied_at_utc": "2026-12-13 00:13:10.569138"
+            }
+          ],
+          "observed_utc": "2026-12-13T00:13:10.601+00:00",
+          "settings": {
+            "network_alert_last_checked": "2026-12-13 00:13:10",
+            "network_alert_since": "2026-12-13 00:13:10",
+            "network_alert_status": "yellow_fast"
+          },
+          "stored_receipt_rows": [
+            {
+              "delivery_key": "517a6ad61df25c99c536886271024a53ff7217832bb6ce62e85b4bb8dd429459",
+              "level": "yellow_slow",
+              "received_at_utc": "2026-12-13 00:13:09.373398",
+              "applied_at_utc": "2026-12-13 00:13:09.407367"
+            },
+            {
+              "delivery_key": "68c2ddb3f67abdbf0400569e2436e6a3b96cfb9161acb8da3acbbab4a24d6c52",
+              "level": "yellow_fast",
+              "received_at_utc": "2026-12-13 00:13:10.544546",
+              "applied_at_utc": "2026-12-13 00:13:10.570011"
+            }
+          ]
+        },
+        {
+          "receiver": "receiver2",
+          "edition": "FEDISTRUCTURE 0.7.1039D release schema + candidate migration and receiver",
+          "transport_clock": [
+            {
+              "receive_unix_s": 1797120789.37708,
+              "complete_unix_s": 1797120789.385157,
+              "http": 200
+            },
+            {
+              "receive_unix_s": 1797120790.544799,
+              "complete_unix_s": 1797120790.571977,
+              "http": 200
+            }
+          ],
+          "fixture_db_apply_clock": [
+            {
+              "level": "yellow_slow",
+              "applied_at_utc": "2026-12-13 00:13:09.382562"
+            },
+            {
+              "level": "yellow_fast",
+              "applied_at_utc": "2026-12-13 00:13:10.569197"
+            }
+          ],
+          "observed_utc": "2026-12-13T00:13:10.603+00:00",
+          "settings": {
+            "network_alert_last_checked": "2026-12-13 00:13:10",
+            "network_alert_since": "2026-12-13 00:13:10",
+            "network_alert_status": "yellow_fast"
+          },
+          "stored_receipt_rows": [
+            {
+              "delivery_key": "517a6ad61df25c99c536886271024a53ff7217832bb6ce62e85b4bb8dd429459",
+              "level": "yellow_slow",
+              "received_at_utc": "2026-12-13 00:13:09.373498",
+              "applied_at_utc": "2026-12-13 00:13:09.383234"
+            },
+            {
+              "delivery_key": "68c2ddb3f67abdbf0400569e2436e6a3b96cfb9161acb8da3acbbab4a24d6c52",
+              "level": "yellow_fast",
+              "received_at_utc": "2026-12-13 00:13:10.544621",
+              "applied_at_utc": "2026-12-13 00:13:10.570069"
+            }
+          ]
+        },
+        {
+          "receiver": "receiver3",
+          "edition": "standard source",
+          "transport_clock": [
+            {
+              "receive_unix_s": 1797120789.37724,
+              "complete_unix_s": 1797120789.385443,
+              "http": 200
+            },
+            {
+              "receive_unix_s": 1797120790.544886,
+              "complete_unix_s": 1797120790.571505,
+              "http": 200
+            }
+          ],
+          "fixture_db_apply_clock": [
+            {
+              "level": "yellow_slow",
+              "applied_at_utc": "2026-12-13 00:13:09.382562"
+            },
+            {
+              "level": "yellow_fast",
+              "applied_at_utc": "2026-12-13 00:13:10.569122"
+            }
+          ],
+          "observed_utc": "2026-12-13T00:13:10.604+00:00",
+          "settings": {
+            "network_alert_last_checked": "2026-12-13 00:13:10",
+            "network_alert_since": "2026-12-13 00:13:10",
+            "network_alert_status": "yellow_fast"
+          },
+          "stored_receipt_rows": [
+            {
+              "delivery_key": "517a6ad61df25c99c536886271024a53ff7217832bb6ce62e85b4bb8dd429459",
+              "level": "yellow_slow",
+              "received_at_utc": "2026-12-13 00:13:09.373612",
+              "applied_at_utc": "2026-12-13 00:13:09.383208"
+            },
+            {
+              "delivery_key": "68c2ddb3f67abdbf0400569e2436e6a3b96cfb9161acb8da3acbbab4a24d6c52",
+              "level": "yellow_fast",
+              "received_at_utc": "2026-12-13 00:13:10.544744",
+              "applied_at_utc": "2026-12-13 00:13:10.569917"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "expected": "green after clearing",
+      "central_audit_rows": [
+        {
+          "delivery_key": "517a6ad61df25c99c536886271024a53ff7217832bb6ce62e85b4bb8dd429459",
+          "level": "yellow_slow",
+          "subscriber_id": null,
+          "outcome": "issued",
+          "http_code": null,
+          "recorded_at_utc": "2026-12-13 00:13:09.369802"
+        },
+        {
+          "delivery_key": "517a6ad61df25c99c536886271024a53ff7217832bb6ce62e85b4bb8dd429459",
+          "level": "yellow_slow",
+          "subscriber_id": 1,
+          "outcome": "delivered",
+          "http_code": 200,
+          "recorded_at_utc": "2026-12-13 00:13:09.410570"
+        },
+        {
+          "delivery_key": "517a6ad61df25c99c536886271024a53ff7217832bb6ce62e85b4bb8dd429459",
+          "level": "yellow_slow",
+          "subscriber_id": 2,
+          "outcome": "delivered",
+          "http_code": 200,
+          "recorded_at_utc": "2026-12-13 00:13:09.411692"
+        },
+        {
+          "delivery_key": "517a6ad61df25c99c536886271024a53ff7217832bb6ce62e85b4bb8dd429459",
+          "level": "yellow_slow",
+          "subscriber_id": 3,
+          "outcome": "delivered",
+          "http_code": 200,
+          "recorded_at_utc": "2026-12-13 00:13:09.412519"
+        },
+        {
+          "delivery_key": "517a6ad61df25c99c536886271024a53ff7217832bb6ce62e85b4bb8dd429459",
+          "level": "yellow_slow",
+          "subscriber_id": 4,
+          "outcome": "failed",
+          "http_code": 404,
+          "recorded_at_utc": "2026-12-13 00:13:09.413519"
+        },
+        {
+          "delivery_key": "68c2ddb3f67abdbf0400569e2436e6a3b96cfb9161acb8da3acbbab4a24d6c52",
+          "level": "yellow_fast",
+          "subscriber_id": null,
+          "outcome": "issued",
+          "http_code": null,
+          "recorded_at_utc": "2026-12-13 00:13:10.541629"
+        },
+        {
+          "delivery_key": "68c2ddb3f67abdbf0400569e2436e6a3b96cfb9161acb8da3acbbab4a24d6c52",
+          "level": "yellow_fast",
+          "subscriber_id": 1,
+          "outcome": "delivered",
+          "http_code": 200,
+          "recorded_at_utc": "2026-12-13 00:13:10.573253"
+        },
+        {
+          "delivery_key": "68c2ddb3f67abdbf0400569e2436e6a3b96cfb9161acb8da3acbbab4a24d6c52",
+          "level": "yellow_fast",
+          "subscriber_id": 2,
+          "outcome": "delivered",
+          "http_code": 200,
+          "recorded_at_utc": "2026-12-13 00:13:10.574309"
+        },
+        {
+          "delivery_key": "68c2ddb3f67abdbf0400569e2436e6a3b96cfb9161acb8da3acbbab4a24d6c52",
+          "level": "yellow_fast",
+          "subscriber_id": 3,
+          "outcome": "delivered",
+          "http_code": 200,
+          "recorded_at_utc": "2026-12-13 00:13:10.575107"
+        },
+        {
+          "delivery_key": "68c2ddb3f67abdbf0400569e2436e6a3b96cfb9161acb8da3acbbab4a24d6c52",
+          "level": "yellow_fast",
+          "subscriber_id": 4,
+          "outcome": "failed",
+          "http_code": 404,
+          "recorded_at_utc": "2026-12-13 00:13:10.575957"
+        },
+        {
+          "delivery_key": "5e2184476a3e37cc2324a875de7e011d20dfca549537f450123aca33a2205f1e",
+          "level": "green",
+          "subscriber_id": null,
+          "outcome": "issued",
+          "http_code": null,
+          "recorded_at_utc": "2026-12-13 00:13:11.775397"
+        },
+        {
+          "delivery_key": "5e2184476a3e37cc2324a875de7e011d20dfca549537f450123aca33a2205f1e",
+          "level": "green",
+          "subscriber_id": 1,
+          "outcome": "delivered",
+          "http_code": 200,
+          "recorded_at_utc": "2026-12-13 00:13:11.803446"
+        },
+        {
+          "delivery_key": "5e2184476a3e37cc2324a875de7e011d20dfca549537f450123aca33a2205f1e",
+          "level": "green",
+          "subscriber_id": 2,
+          "outcome": "delivered",
+          "http_code": 200,
+          "recorded_at_utc": "2026-12-13 00:13:11.804680"
+        },
+        {
+          "delivery_key": "5e2184476a3e37cc2324a875de7e011d20dfca549537f450123aca33a2205f1e",
+          "level": "green",
+          "subscriber_id": 3,
+          "outcome": "delivered",
+          "http_code": 200,
+          "recorded_at_utc": "2026-12-13 00:13:11.805484"
+        },
+        {
+          "delivery_key": "5e2184476a3e37cc2324a875de7e011d20dfca549537f450123aca33a2205f1e",
+          "level": "green",
+          "subscriber_id": 4,
+          "outcome": "failed",
+          "http_code": 404,
+          "recorded_at_utc": "2026-12-13 00:13:11.806283"
+        }
+      ],
+      "receivers": [
+        {
+          "receiver": "receiver1",
+          "edition": "standard source",
+          "transport_clock": [
+            {
+              "receive_unix_s": 1797120789.377421,
+              "complete_unix_s": 1797120789.409268,
+              "http": 200
+            },
+            {
+              "receive_unix_s": 1797120790.544764,
+              "complete_unix_s": 1797120790.571992,
+              "http": 200
+            },
+            {
+              "receive_unix_s": 1797120791.778997,
+              "complete_unix_s": 1797120791.782445,
+              "http": 200
+            }
+          ],
+          "fixture_db_apply_clock": [
+            {
+              "level": "yellow_slow",
+              "applied_at_utc": "2026-12-13 00:13:09.406832"
+            },
+            {
+              "level": "yellow_fast",
+              "applied_at_utc": "2026-12-13 00:13:10.569138"
+            },
+            {
+              "level": "green",
+              "applied_at_utc": "2026-12-13 00:13:11.781103"
+            }
+          ],
+          "observed_utc": "2026-12-13T00:13:11.823+00:00",
+          "settings": {
+            "network_alert_last_checked": "2026-12-13 00:13:11",
+            "network_alert_since": "2026-12-13 00:13:11",
+            "network_alert_status": "green"
+          },
+          "stored_receipt_rows": [
+            {
+              "delivery_key": "517a6ad61df25c99c536886271024a53ff7217832bb6ce62e85b4bb8dd429459",
+              "level": "yellow_slow",
+              "received_at_utc": "2026-12-13 00:13:09.373398",
+              "applied_at_utc": "2026-12-13 00:13:09.407367"
+            },
+            {
+              "delivery_key": "68c2ddb3f67abdbf0400569e2436e6a3b96cfb9161acb8da3acbbab4a24d6c52",
+              "level": "yellow_fast",
+              "received_at_utc": "2026-12-13 00:13:10.544546",
+              "applied_at_utc": "2026-12-13 00:13:10.570011"
+            },
+            {
+              "delivery_key": "5e2184476a3e37cc2324a875de7e011d20dfca549537f450123aca33a2205f1e",
+              "level": "green",
+              "received_at_utc": "2026-12-13 00:13:11.778813",
+              "applied_at_utc": "2026-12-13 00:13:11.781774"
+            }
+          ]
+        },
+        {
+          "receiver": "receiver2",
+          "edition": "FEDISTRUCTURE 0.7.1039D release schema + candidate migration and receiver",
+          "transport_clock": [
+            {
+              "receive_unix_s": 1797120789.37708,
+              "complete_unix_s": 1797120789.385157,
+              "http": 200
+            },
+            {
+              "receive_unix_s": 1797120790.544799,
+              "complete_unix_s": 1797120790.571977,
+              "http": 200
+            },
+            {
+              "receive_unix_s": 1797120791.779081,
+              "complete_unix_s": 1797120791.80184,
+              "http": 200
+            }
+          ],
+          "fixture_db_apply_clock": [
+            {
+              "level": "yellow_slow",
+              "applied_at_utc": "2026-12-13 00:13:09.382562"
+            },
+            {
+              "level": "yellow_fast",
+              "applied_at_utc": "2026-12-13 00:13:10.569197"
+            },
+            {
+              "level": "green",
+              "applied_at_utc": "2026-12-13 00:13:11.799633"
+            }
+          ],
+          "observed_utc": "2026-12-13T00:13:11.824+00:00",
+          "settings": {
+            "network_alert_last_checked": "2026-12-13 00:13:11",
+            "network_alert_since": "2026-12-13 00:13:11",
+            "network_alert_status": "green"
+          },
+          "stored_receipt_rows": [
+            {
+              "delivery_key": "517a6ad61df25c99c536886271024a53ff7217832bb6ce62e85b4bb8dd429459",
+              "level": "yellow_slow",
+              "received_at_utc": "2026-12-13 00:13:09.373498",
+              "applied_at_utc": "2026-12-13 00:13:09.383234"
+            },
+            {
+              "delivery_key": "68c2ddb3f67abdbf0400569e2436e6a3b96cfb9161acb8da3acbbab4a24d6c52",
+              "level": "yellow_fast",
+              "received_at_utc": "2026-12-13 00:13:10.544621",
+              "applied_at_utc": "2026-12-13 00:13:10.570069"
+            },
+            {
+              "delivery_key": "5e2184476a3e37cc2324a875de7e011d20dfca549537f450123aca33a2205f1e",
+              "level": "green",
+              "received_at_utc": "2026-12-13 00:13:11.778958",
+              "applied_at_utc": "2026-12-13 00:13:11.800276"
+            }
+          ]
+        },
+        {
+          "receiver": "receiver3",
+          "edition": "standard source",
+          "transport_clock": [
+            {
+              "receive_unix_s": 1797120789.37724,
+              "complete_unix_s": 1797120789.385443,
+              "http": 200
+            },
+            {
+              "receive_unix_s": 1797120790.544886,
+              "complete_unix_s": 1797120790.571505,
+              "http": 200
+            },
+            {
+              "receive_unix_s": 1797120791.779218,
+              "complete_unix_s": 1797120791.801835,
+              "http": 200
+            }
+          ],
+          "fixture_db_apply_clock": [
+            {
+              "level": "yellow_slow",
+              "applied_at_utc": "2026-12-13 00:13:09.382562"
+            },
+            {
+              "level": "yellow_fast",
+              "applied_at_utc": "2026-12-13 00:13:10.569122"
+            },
+            {
+              "level": "green",
+              "applied_at_utc": "2026-12-13 00:13:11.799643"
+            }
+          ],
+          "observed_utc": "2026-12-13T00:13:11.826+00:00",
+          "settings": {
+            "network_alert_last_checked": "2026-12-13 00:13:11",
+            "network_alert_since": "2026-12-13 00:13:11",
+            "network_alert_status": "green"
+          },
+          "stored_receipt_rows": [
+            {
+              "delivery_key": "517a6ad61df25c99c536886271024a53ff7217832bb6ce62e85b4bb8dd429459",
+              "level": "yellow_slow",
+              "received_at_utc": "2026-12-13 00:13:09.373612",
+              "applied_at_utc": "2026-12-13 00:13:09.383208"
+            },
+            {
+              "delivery_key": "68c2ddb3f67abdbf0400569e2436e6a3b96cfb9161acb8da3acbbab4a24d6c52",
+              "level": "yellow_fast",
+              "received_at_utc": "2026-12-13 00:13:10.544744",
+              "applied_at_utc": "2026-12-13 00:13:10.569917"
+            },
+            {
+              "delivery_key": "5e2184476a3e37cc2324a875de7e011d20dfca549537f450123aca33a2205f1e",
+              "level": "green",
+              "received_at_utc": "2026-12-13 00:13:11.779073",
+              "applied_at_utc": "2026-12-13 00:13:11.800281"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
