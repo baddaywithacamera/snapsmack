@@ -1,0 +1,348 @@
+{
+  "fixture_central_issue_clock": [
+    {
+      "level": "yellow_slow",
+      "fanout_unix_s": 1797120299.142749
+    },
+    {
+      "level": "yellow_fast",
+      "fanout_unix_s": 1797120300.278068
+    }
+  ],
+  "source_tree": "861ffc05c4b5b83bc92f886e921e44d0384e965c",
+  "scope": "Synthetic reports and three receiver endpoint fixtures on loopback: two standard source, one FEDISTRUCTURE 0.7.1039D release. Club member build does not exist per SS-1909.",
+  "timestamp_note": "UTC. Harness observations are ms; application DB values are one-second and last-state fields.",
+  "synthetic_local_breaches": [
+    {
+      "receiver": "receiver1",
+      "injected_utc": "2026-12-13T00:04:55.354+00:00",
+      "local_breach_at_utc": "2026-12-13 00:04:55",
+      "detector_source": "synthetic detector input",
+      "application_diagnostic_utc": "2026-12-13T00:04:55+00:00"
+    },
+    {
+      "receiver": "receiver2",
+      "injected_utc": "2026-12-13T00:04:56.253+00:00",
+      "local_breach_at_utc": "2026-12-13 00:04:56",
+      "detector_source": "synthetic detector input",
+      "application_diagnostic_utc": "2026-12-13T00:04:56+00:00"
+    },
+    {
+      "receiver": "receiver3",
+      "injected_utc": "2026-12-13T00:04:57.103+00:00",
+      "local_breach_at_utc": "2026-12-13 00:04:57",
+      "detector_source": "synthetic detector input",
+      "application_diagnostic_utc": "2026-12-13T00:04:57+00:00"
+    }
+  ],
+  "cases": [
+    {
+      "fixture_central_transition_clock": [],
+      "expected": "green",
+      "synthetic_report_sent_utc": "2026-12-13T00:04:57.924+00:00",
+      "central_readback_utc": "2026-12-13T00:04:58.033+00:00",
+      "central_state": {
+        "level": "green",
+        "set_at": "2026-12-13 00:04:54",
+        "set_by": "manual"
+      },
+      "subscribers": [
+        {
+          "site_name": "receiver1",
+          "last_push_at": null,
+          "push_failures": 0
+        },
+        {
+          "site_name": "receiver2",
+          "last_push_at": null,
+          "push_failures": 0
+        },
+        {
+          "site_name": "receiver3",
+          "last_push_at": null,
+          "push_failures": 0
+        }
+      ],
+      "receivers": [
+        {
+          "receiver": "receiver1",
+          "edition": "standard source",
+          "transport_clock": [],
+          "fixture_db_apply_clock": [],
+          "observed_utc": "2026-12-13T00:04:58.044+00:00",
+          "settings": {
+            "network_alert_status": "green"
+          },
+          "stored_receipt_rows": null
+        },
+        {
+          "receiver": "receiver2",
+          "edition": "FEDISTRUCTURE 0.7.1039D published ZIP",
+          "transport_clock": [],
+          "fixture_db_apply_clock": [],
+          "observed_utc": "2026-12-13T00:04:58.049+00:00",
+          "settings": {
+            "network_alert_status": "green"
+          },
+          "stored_receipt_rows": null
+        },
+        {
+          "receiver": "receiver3",
+          "edition": "standard source",
+          "transport_clock": [],
+          "fixture_db_apply_clock": [],
+          "observed_utc": "2026-12-13T00:04:58.054+00:00",
+          "settings": {
+            "network_alert_status": "green"
+          },
+          "stored_receipt_rows": null
+        }
+      ]
+    },
+    {
+      "fixture_central_transition_clock": [
+        {
+          "level": "yellow_slow",
+          "changed_at_utc": "2026-12-13 00:04:59.141901"
+        }
+      ],
+      "expected": "yellow_slow",
+      "synthetic_report_sent_utc": "2026-12-13T00:04:59.124+00:00",
+      "central_readback_utc": "2026-12-13T00:04:59.170+00:00",
+      "central_state": {
+        "level": "yellow_slow",
+        "set_at": "2026-12-13 00:04:59",
+        "set_by": "auto"
+      },
+      "subscribers": [
+        {
+          "site_name": "receiver1",
+          "last_push_at": "2026-12-13 00:04:59",
+          "push_failures": 0
+        },
+        {
+          "site_name": "receiver2",
+          "last_push_at": "2026-12-13 00:04:59",
+          "push_failures": 0
+        },
+        {
+          "site_name": "receiver3",
+          "last_push_at": "2026-12-13 00:04:59",
+          "push_failures": 0
+        }
+      ],
+      "receivers": [
+        {
+          "receiver": "receiver1",
+          "edition": "standard source",
+          "transport_clock": [
+            {
+              "receive_unix_s": 1797120299.148278,
+              "complete_unix_s": 1797120299.163995,
+              "http": 200
+            }
+          ],
+          "fixture_db_apply_clock": [
+            {
+              "level": "yellow_slow",
+              "applied_at_utc": "2026-12-13 00:04:59.161771"
+            }
+          ],
+          "observed_utc": "2026-12-13T00:04:59.180+00:00",
+          "settings": {
+            "network_alert_last_checked": "2026-12-13 00:04:59",
+            "network_alert_since": "2026-12-13 00:04:59",
+            "network_alert_status": "yellow_slow"
+          },
+          "stored_receipt_rows": null
+        },
+        {
+          "receiver": "receiver2",
+          "edition": "FEDISTRUCTURE 0.7.1039D published ZIP",
+          "transport_clock": [
+            {
+              "receive_unix_s": 1797120299.148451,
+              "complete_unix_s": 1797120299.15554,
+              "http": 200
+            }
+          ],
+          "fixture_db_apply_clock": [
+            {
+              "level": "yellow_slow",
+              "applied_at_utc": "2026-12-13 00:04:59.152184"
+            }
+          ],
+          "observed_utc": "2026-12-13T00:04:59.184+00:00",
+          "settings": {
+            "network_alert_last_checked": "2026-12-13 00:04:59",
+            "network_alert_since": "2026-12-13 00:04:59",
+            "network_alert_status": "yellow_slow"
+          },
+          "stored_receipt_rows": null
+        },
+        {
+          "receiver": "receiver3",
+          "edition": "standard source",
+          "transport_clock": [
+            {
+              "receive_unix_s": 1797120299.148224,
+              "complete_unix_s": 1797120299.155656,
+              "http": 200
+            }
+          ],
+          "fixture_db_apply_clock": [
+            {
+              "level": "yellow_slow",
+              "applied_at_utc": "2026-12-13 00:04:59.152183"
+            }
+          ],
+          "observed_utc": "2026-12-13T00:04:59.188+00:00",
+          "settings": {
+            "network_alert_last_checked": "2026-12-13 00:04:59",
+            "network_alert_since": "2026-12-13 00:04:59",
+            "network_alert_status": "yellow_slow"
+          },
+          "stored_receipt_rows": null
+        }
+      ]
+    },
+    {
+      "fixture_central_transition_clock": [
+        {
+          "level": "yellow_slow",
+          "changed_at_utc": "2026-12-13 00:04:59.141901"
+        },
+        {
+          "level": "yellow_fast",
+          "changed_at_utc": "2026-12-13 00:05:00.277343"
+        }
+      ],
+      "expected": "yellow_fast",
+      "synthetic_report_sent_utc": "2026-12-13T00:05:00.245+00:00",
+      "central_readback_utc": "2026-12-13T00:05:00.327+00:00",
+      "central_state": {
+        "level": "yellow_fast",
+        "set_at": "2026-12-13 00:05:00",
+        "set_by": "auto"
+      },
+      "subscribers": [
+        {
+          "site_name": "receiver1",
+          "last_push_at": "2026-12-13 00:05:00",
+          "push_failures": 0
+        },
+        {
+          "site_name": "receiver2",
+          "last_push_at": "2026-12-13 00:05:00",
+          "push_failures": 0
+        },
+        {
+          "site_name": "receiver3",
+          "last_push_at": "2026-12-13 00:05:00",
+          "push_failures": 0
+        }
+      ],
+      "receivers": [
+        {
+          "receiver": "receiver1",
+          "edition": "standard source",
+          "transport_clock": [
+            {
+              "receive_unix_s": 1797120299.148278,
+              "complete_unix_s": 1797120299.163995,
+              "http": 200
+            },
+            {
+              "receive_unix_s": 1797120300.28058,
+              "complete_unix_s": 1797120300.309264,
+              "http": 200
+            }
+          ],
+          "fixture_db_apply_clock": [
+            {
+              "level": "yellow_slow",
+              "applied_at_utc": "2026-12-13 00:04:59.161771"
+            },
+            {
+              "level": "yellow_fast",
+              "applied_at_utc": "2026-12-13 00:05:00.306242"
+            }
+          ],
+          "observed_utc": "2026-12-13T00:05:00.337+00:00",
+          "settings": {
+            "network_alert_last_checked": "2026-12-13 00:05:00",
+            "network_alert_since": "2026-12-13 00:05:00",
+            "network_alert_status": "yellow_fast"
+          },
+          "stored_receipt_rows": null
+        },
+        {
+          "receiver": "receiver2",
+          "edition": "FEDISTRUCTURE 0.7.1039D published ZIP",
+          "transport_clock": [
+            {
+              "receive_unix_s": 1797120299.148451,
+              "complete_unix_s": 1797120299.15554,
+              "http": 200
+            },
+            {
+              "receive_unix_s": 1797120300.280623,
+              "complete_unix_s": 1797120300.309409,
+              "http": 200
+            }
+          ],
+          "fixture_db_apply_clock": [
+            {
+              "level": "yellow_slow",
+              "applied_at_utc": "2026-12-13 00:04:59.152184"
+            },
+            {
+              "level": "yellow_fast",
+              "applied_at_utc": "2026-12-13 00:05:00.306253"
+            }
+          ],
+          "observed_utc": "2026-12-13T00:05:00.337+00:00",
+          "settings": {
+            "network_alert_last_checked": "2026-12-13 00:05:00",
+            "network_alert_since": "2026-12-13 00:05:00",
+            "network_alert_status": "yellow_fast"
+          },
+          "stored_receipt_rows": null
+        },
+        {
+          "receiver": "receiver3",
+          "edition": "standard source",
+          "transport_clock": [
+            {
+              "receive_unix_s": 1797120299.148224,
+              "complete_unix_s": 1797120299.155656,
+              "http": 200
+            },
+            {
+              "receive_unix_s": 1797120300.280679,
+              "complete_unix_s": 1797120300.309094,
+              "http": 200
+            }
+          ],
+          "fixture_db_apply_clock": [
+            {
+              "level": "yellow_slow",
+              "applied_at_utc": "2026-12-13 00:04:59.152183"
+            },
+            {
+              "level": "yellow_fast",
+              "applied_at_utc": "2026-12-13 00:05:00.306237"
+            }
+          ],
+          "observed_utc": "2026-12-13T00:05:00.348+00:00",
+          "settings": {
+            "network_alert_last_checked": "2026-12-13 00:05:00",
+            "network_alert_since": "2026-12-13 00:05:00",
+            "network_alert_status": "yellow_fast"
+          },
+          "stored_receipt_rows": null
+        }
+      ]
+    }
+  ]
+}

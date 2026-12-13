@@ -113,6 +113,20 @@ CREATE TABLE IF NOT EXISTS `sc_push_subscribers` (
     KEY `idx_push_failures` (`push_failures`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Append-only issuance and push outcomes; subscriber deletion does not erase the timeline.
+CREATE TABLE IF NOT EXISTS `sc_network_alert_delivery_history` (
+    `id`              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `delivery_key`    CHAR(64)        NOT NULL,
+    `level`           VARCHAR(16)     NOT NULL,
+    `central_since`   VARCHAR(50)     NOT NULL DEFAULT '',
+    `subscriber_id`   INT UNSIGNED    DEFAULT NULL,
+    `outcome`         ENUM('issued','delivered','failed') NOT NULL,
+    `http_code`       SMALLINT UNSIGNED DEFAULT NULL,
+    `recorded_at_utc` DATETIME(6)     NOT NULL,
+    PRIMARY KEY (`id`),
+    KEY `idx_network_alert_delivery_key` (`delivery_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `sc_dev_builds` (
     `id`              INT UNSIGNED  NOT NULL AUTO_INCREMENT,
     `version`         VARCHAR(20)   NOT NULL COMMENT 'Short version string e.g. 0.7.184D',

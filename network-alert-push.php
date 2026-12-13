@@ -43,39 +43,6 @@ if (!file_exists($cfg_path)) {
 }
 require_once $cfg_path;
 
-// ─── Rate limit by IP (10 pushes/min — SC should push at most once per event) ─
-
-try {
-    $ip = substr(($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'), 0, 45);
-
-    // We use snap_smackback_log as a lightweight rate-limit store if it exists,
-    // otherwise skip rate limiting (table created on SMACKBACK init).
-    $rl_ok = true;
-    try {
-        $rl = $pdo->prepare(
-            "SELECT COUNT(*) FROM snap_smackback_log
-             WHERE event_type = 'nalert_push' AND detail = ? AND created_at > DATE_SUB(NOW(), INTERVAL 1 MINUTE)"
-        );
-        $rl->execute([$ip]);
-        if ((int)$rl->fetchColumn() >= 10) {
-            $rl_ok = false;
-        }
-    } catch (PDOException $e) {
-        // Table may not exist on installs that haven't enabled SMACKBACK yet — skip.
-    }
-
-    if (!$rl_ok) {
-        http_response_code(429);
-        echo json_encode(['ok' => false, 'error' => 'Rate limit exceeded.']);
-        exit;
-    }
-} catch (Throwable $e) {
-    // DB not available — fail closed.
-    http_response_code(503);
-    echo json_encode(['ok' => false]);
-    exit;
-}
-
 // ─── Validate push token ──────────────────────────────────────────────────────
 
 try {
@@ -120,6 +87,25 @@ if (!$stored_token
     exit;
 }
 
+// Count only authenticated pushes that were applied and recorded.
+$ip = substr($_SERVER['REMOTE_ADDR'] ?? '', 0, 45);
+try {
+    $rate = $pdo->prepare(
+        "SELECT COUNT(*) FROM snap_network_alert_receipts
+         WHERE request_ip = ? AND received_at_utc > UTC_TIMESTAMP(6) - INTERVAL 1 MINUTE"
+    );
+    $rate->execute([$ip]);
+    if ((int)$rate->fetchColumn() >= 10) {
+        http_response_code(429);
+        echo json_encode(['ok' => false, 'error' => 'Rate limit exceeded.']);
+        exit;
+    }
+} catch (PDOException $e) {
+    http_response_code(503);
+    echo json_encode(['ok' => false]);
+    exit;
+}
+
 // ─── Parse push payload ───────────────────────────────────────────────────────
 
 $body = json_decode(file_get_contents('php://input'), true);
@@ -142,9 +128,36 @@ $message = substr(trim((string)($body['message'] ?? '')), 0, 500);
 $since   = substr(trim((string)($body['since']   ?? '')), 0, 50);
 $now     = date('Y-m-d H:i:s');
 
-// ─── Apply alert level immediately ───────────────────────────────────────────
+// Central supplies one key per transition. Older Central builds omit it.
+$delivery_key = $body['delivery_key'] ?? '';
+if (!is_string($delivery_key) || preg_match('/\A[0-9a-f]{64}\z/', $delivery_key) !== 1) {
+    $delivery_key = hash('sha256', json_encode([$level, $since, $message], JSON_INVALID_UTF8_SUBSTITUTE));
+}
+$received_at = DateTimeImmutable::createFromFormat(
+    'U.u',
+    sprintf('%.6F', $_SERVER['REQUEST_TIME_FLOAT'] ?? microtime(true))
+)->format('Y-m-d H:i:s.u');
 
+// Apply the alert and record its receipt as a single operation.
 try {
+    $pdo->beginTransaction();
+    $receipt = $pdo->prepare(
+        "INSERT INTO snap_network_alert_receipts
+         (delivery_key, level, central_since, request_ip, received_at_utc)
+         VALUES (?, ?, ?, ?, ?)"
+    );
+    try {
+        $receipt->execute([$delivery_key, $level, $since, $ip, $received_at]);
+    } catch (PDOException $e) {
+        if ((int)($e->errorInfo[1] ?? 0) !== 1062) {
+            throw $e;
+        }
+        $pdo->rollBack();
+        http_response_code(200);
+        echo json_encode(['ok' => true, 'level' => $level]);
+        exit;
+    }
+
     $upsert = $pdo->prepare(
         "INSERT INTO snap_settings (setting_key, setting_val) VALUES (?, ?)
          ON DUPLICATE KEY UPDATE setting_val = VALUES(setting_val)"
@@ -153,16 +166,14 @@ try {
     $upsert->execute(['network_alert_message',      $message]);
     $upsert->execute(['network_alert_since',        $since]);
     $upsert->execute(['network_alert_last_checked', $now]);
-
-    // Log the push event for rate limiting and audit
-    try {
-        $pdo->prepare(
-            "INSERT INTO snap_smackback_log (event_type, detail, created_at)
-             VALUES ('nalert_push', ?, NOW())"
-        )->execute([$ip]);
-    } catch (PDOException $e) { /* non-fatal */ }
-
+    $pdo->prepare(
+        "UPDATE snap_network_alert_receipts SET applied_at_utc = UTC_TIMESTAMP(6) WHERE delivery_key = ?"
+    )->execute([$delivery_key]);
+    $pdo->commit();
 } catch (PDOException $e) {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
     http_response_code(500);
     echo json_encode(['ok' => false]);
     exit;
