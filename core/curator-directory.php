@@ -94,7 +94,6 @@ function sc_curator_json_page(?string $cursor): array {
     $body = curl_exec($ch);
     $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
     $err = curl_error($ch);
-    curl_close($ch);
     if (!is_string($body) || $code !== 200) {
         throw new RuntimeException('directory HTTP ' . $code . ($err !== '' ? ': ' . $err : ''));
     }

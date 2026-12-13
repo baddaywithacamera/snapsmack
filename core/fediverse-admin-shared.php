@@ -640,7 +640,6 @@ function sc_fleet_call(string $site_url, string $api_key, string $route, string 
     }
     curl_setopt_array($ch, $opts);
     $raw = curl_exec($ch);
-    curl_close($ch);
     if (!$raw) return null;
     $decoded = json_decode($raw, true);
     return is_array($decoded) ? $decoded : null;

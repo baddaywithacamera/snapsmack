@@ -2484,6 +2484,11 @@
         "predicates": 5,
         "thresholds": []
     },
+    "no-deprecated-curl-close-regression.php": {
+        "assertions": 3,
+        "predicates": 0,
+        "thresholds": []
+    },
     "ohsnap-overrides-reach-the-page-regression.php": {
         "assertions": 17,
         "predicates": 17,

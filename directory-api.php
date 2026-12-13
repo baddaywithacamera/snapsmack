@@ -120,7 +120,6 @@ function pbdir_verify_site(string $site_url): ?array {
     ]);
     $body = curl_exec($ch);
     $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
     if ($body === false || $code !== 200) return null;
 
     $v = json_decode((string)substr((string)$body, 0, 20000), true);
