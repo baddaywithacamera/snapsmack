@@ -512,6 +512,19 @@
             4
         ]
     },
+    "central-network-alert-report-level-regression.php": {
+        "assertions": 16,
+        "predicates": 3,
+        "thresholds": [
+            4,
+            6,
+            6,
+            12,
+            50,
+            100,
+            200
+        ]
+    },
     "chaplin-archive-controls-regression.php": {
         "assertions": 4,
         "predicates": 18,

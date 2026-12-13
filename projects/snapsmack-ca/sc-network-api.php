@@ -11,7 +11,7 @@
  *   POST ?route=report  — Receives breach report from a SnapSmack install.
  *
  * Rate limit on reports: max 3 POSTs per IP per hour.
- * Auto-escalation: 5+ distinct IPs within 2 hours → yellow_fast.
+ * Reports never change the alert level by themselves; the hub owner sets it.
  *
  * SNAPSMACK_EOF_HEADER
  *     // ===== SNAPSMACK EOF =====
@@ -131,59 +131,10 @@ if ($route === 'report' && $method === 'POST') {
         $file_count,
     ]);
 
-    // ── Auto-escalation ───────────────────────────────────────────────────────
-    $state   = na_get_state($db);
-    $current = $state['level'];
-
-    if ($current !== 'yellow_fast') {
-        $distinct_stmt = $db->prepare(
-            "SELECT COUNT(DISTINCT request_ip) FROM sc_network_alert_reports
-             WHERE received_at > DATE_SUB(NOW(), INTERVAL 2 HOUR)"
-        );
-        $distinct_stmt->execute();
-        $distinct_ips = (int)$distinct_stmt->fetchColumn();
-
-        if ($distinct_ips >= 5) {
-            $db->prepare(
-                "UPDATE sc_network_alert_state
-                 SET level = 'yellow_fast',
-                     message = CASE WHEN message = '' THEN ? ELSE message END,
-                     set_by = 'auto'
-                 WHERE id = 1"
-            )->execute(['Coordinated breach activity detected across the SNAPSMACK network.']);
-
-            ob_start();
-            na_ok(['received' => true]);
-            $out = ob_get_clean();
-            echo $out;
-            if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
-            else { header('Content-Length: ' . strlen($out)); flush(); }
-
-            $new_state = na_get_state($db);
-            na_fanout($db, $new_state['level'], $new_state['message'], $new_state['set_at']);
-            exit;
-
-        } elseif ($distinct_ips >= 2 && $current === 'green') {
-            $db->prepare(
-                "UPDATE sc_network_alert_state
-                 SET level = 'yellow_slow',
-                     message = CASE WHEN message = '' THEN ? ELSE message END,
-                     set_by = 'auto'
-                 WHERE id = 1"
-            )->execute(['Elevated breach activity reported on the SNAPSMACK network. Monitor your site.']);
-
-            ob_start();
-            na_ok(['received' => true]);
-            $out = ob_get_clean();
-            echo $out;
-            if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
-            else { header('Content-Length: ' . strlen($out)); flush(); }
-
-            $new_state = na_get_state($db);
-            na_fanout($db, $new_state['level'], $new_state['message'], $new_state['set_at']);
-            exit;
-        }
-    }
+    // The alert level is not changed here. A report is stored for the hub
+    // owner to read; only the owner's own control in sc-network-alert.php
+    // sets the level (PM room 16965, stage 1). Automatic escalation returns
+    // only when reports carry a verified site identity.
 
     na_ok(['received' => true]);
 }
