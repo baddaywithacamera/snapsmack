@@ -178,6 +178,8 @@ CREATE TABLE IF NOT EXISTS `sc_network_alert_outbox` (
     `central_since` VARCHAR(50) NOT NULL,
     `queued_at` DATETIME(6) NOT NULL,
     `finished_at` DATETIME(6) NULL,
+    `last_attempt_at` DATETIME(6) NULL,
+    `last_error` VARCHAR(255) NOT NULL DEFAULT '',
     PRIMARY KEY (`id`),
     UNIQUE KEY `uq_alert_outbox_delivery` (`delivery_key`),
     KEY `idx_alert_outbox_pending` (`finished_at`, `id`)

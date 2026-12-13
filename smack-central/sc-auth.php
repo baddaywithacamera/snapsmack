@@ -51,7 +51,8 @@ if (isset($_SESSION['sc_expires_at']) && time() > $_SESSION['sc_expires_at']) {
     header('Location: sc-login.php' . ($redirect ? '?next=' . $redirect : ''));
     exit;
 }
-if (empty($_SESSION['sc_admin_factor_verified']) && sc_totp_is_enrolled(sc_db(), (int)$_SESSION['sc_admin_id'])) {
+$sc_factor_version = sc_totp_version(sc_db(), (int)$_SESSION['sc_admin_id']);
+if ($sc_factor_version !== null && $sc_factor_version !== ($_SESSION['sc_admin_factor_version'] ?? null)) {
     session_destroy();
     $redirect = urlencode($_SERVER['REQUEST_URI'] ?? '');
     header('Location: sc-login.php' . ($redirect ? '?next=' . $redirect : ''));

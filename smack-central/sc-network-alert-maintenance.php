@@ -35,9 +35,14 @@ try {
     if (!function_exists('curl_multi_init')) {
         throw new RuntimeException('cURL is required for Network Alert delivery.');
     }
-    $sent = na_dispatch_alert_outbox($db, static function (array $entry) use ($db): void {
-        na_fanout($db, $entry['level'], $entry['message'], $entry['central_since'],
-                  na_approved_push_targets($db), $entry['delivery_key']);
+    $sent = na_dispatch_alert_outbox($db, static function (array $entry) use ($db): array {
+        $targets = na_approved_push_targets($db);
+        return [
+            'targets' => count($targets),
+            'delivered' => $targets ? na_fanout(
+                $db, $entry['level'], $entry['message'], $entry['central_since'], $targets, $entry['delivery_key']
+            ) : 0,
+        ];
     });
     fwrite(STDOUT, "Processed {$sent} queued Network Alert broadcasts.\n");
 } catch (Throwable $error) {

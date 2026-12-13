@@ -54,21 +54,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!is_string($submittedCsrf) || !hash_equals($csrf, $submittedCsrf)) {
         http_response_code(403);
         $error = 'Reload the sign-in page and try again.';
+    } elseif (isset($_POST['cancel_factor'])) {
+        unset($_SESSION['sc_pending_factor']);
+        header('Location: sc-login.php?next=' . urlencode($next));
+        exit;
     } elseif (sc_login_is_locked($db, $ip)) {
         $error = 'Too many failed attempts. Please wait a few minutes and try again.';
     } else {
         $pending = $_SESSION['sc_pending_factor'] ?? null;
         $user = null;
-        $factorVerified = false;
+        $factor = null;
         $needsCode = false;
         if ($pending !== null) {
             $code = is_string($_POST['factor_code'] ?? null) ? $_POST['factor_code'] : '';
-            if (sc_totp_consume($db, (int)$pending['id'], $code, true)) {
+            $factor = sc_totp_consume_for_login($db, (int)$pending['id'], $code);
+            if ($factor !== null) {
                 $lookup = $db->prepare('SELECT id, username FROM sc_admin_users WHERE id = ?');
                 $lookup->execute([$pending['id']]);
                 $user = $lookup->fetch() ?: null;
                 $next = $pending['next'];
-                $factorVerified = true;
             }
         } else {
             $username = is_string($_POST['username'] ?? null) ? trim($_POST['username']) : '';
@@ -95,7 +99,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             unset($_SESSION['sc_pending_factor'], $_SESSION['sc_login_csrf']);
             $_SESSION['sc_admin_id'] = $user['id'];
             $_SESSION['sc_admin_name'] = $user['username'];
-            $_SESSION['sc_admin_factor_verified'] = $factorVerified;
+            $_SESSION['sc_admin_factor_version'] = $factor['version'] ?? null;
+            if (!empty($factor['recovered'])) {
+                $_SESSION['sc_admin_recovery_until'] = (int)$pending['expires'];
+            } else {
+                unset($_SESSION['sc_admin_recovery_until']);
+            }
             $_SESSION['sc_expires_at'] = time() + 28800;
             $db->prepare('UPDATE sc_admin_users SET last_login_at = NOW() WHERE id = ?')->execute([$user['id']]);
             header('Location: ' . $next);
@@ -137,6 +146,7 @@ $askingForCode = isset($_SESSION['sc_pending_factor']);
         <input id="factor-code" type="text" name="factor_code" autofocus autocomplete="one-time-code" required>
       </div>
       <button type="submit" class="sc-btn sc-btn--full">Verify and sign in</button>
+      <button type="submit" name="cancel_factor" value="1" class="sc-btn sc-btn--full" formnovalidate>Back to sign in</button>
       <?php else: ?>
       <div class="sc-field">
         <label for="username">Username</label>

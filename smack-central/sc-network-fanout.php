@@ -45,18 +45,18 @@ function na_log_delivery(
  * curl_multi — all requests fire concurrently. Short timeouts, fire-and-forget.
  * Auto-prunes subscribers with 5+ consecutive delivery failures.
  */
-function na_fanout(PDO $db, string $level, string $message, string $since, ?array $approved = null, ?string $key = null): void {
+function na_fanout(PDO $db, string $level, string $message, string $since, ?array $approved = null, ?string $key = null): int {
     $key ??= bin2hex(random_bytes(32));
     na_log_delivery($db, $key, $level, $since, null, 'issued', null);
-    if (!function_exists('curl_multi_init')) return;
+    if (!function_exists('curl_multi_init')) return 0;
 
     try {
         $subs = $approved ?? $db->query(
             "SELECT id, push_url, push_token FROM sc_push_subscribers WHERE push_failures < 5"
         )->fetchAll(PDO::FETCH_ASSOC);
-    } catch (PDOException $e) { return; }
+    } catch (PDOException $e) { return 0; }
 
-    if (empty($subs)) return;
+    if (empty($subs)) return 0;
 
     $payload = json_encode([
         'level' => $level,
@@ -109,14 +109,20 @@ function na_fanout(PDO $db, string $level, string $message, string $since, ?arra
         curl_multi_exec($mh, $running);
         curl_multi_select($mh, 0.5);
     } while ($running > 0);
+    $results = [];
+    while ($completed = curl_multi_info_read($mh)) {
+        $results[spl_object_id($completed['handle'])] = $completed['result'];
+    }
 
     $stamp_ok  = $db->prepare("UPDATE sc_push_subscribers SET push_failures = 0, last_push_at = NOW() WHERE id = ?");
     $stamp_err = $db->prepare("UPDATE sc_push_subscribers SET push_failures = push_failures + 1 WHERE id = ?");
     $prune     = $db->prepare("DELETE FROM sc_push_subscribers WHERE id = ? AND push_failures >= 5");
+    $delivered = 0;
 
     foreach ($handles as $id => $ch) {
         $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $ok = $code === 200 && curl_errno($ch) === 0;
+        $ok = $code === 200 && ($results[spl_object_id($ch)] ?? CURLE_FAILED_INIT) === CURLE_OK;
+        $delivered += (int)$ok;
         na_log_delivery($db, $key, $level, $since, (int)$id, $ok ? 'delivered' : 'failed', $code);
         curl_multi_remove_handle($mh, $ch);
         if ($approved !== null) {
@@ -135,5 +141,6 @@ function na_fanout(PDO $db, string $level, string $message, string $since, ?arra
     }
 
     curl_multi_close($mh);
+    return $delivered;
 }
 // ===== SNAPSMACK EOF =====

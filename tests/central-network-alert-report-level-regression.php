@@ -124,7 +124,8 @@ try {
     // the two routers are the fixture's.
     foreach (['sc-network-api.php', 'sc-db.php', 'sc-network-fanout.php', 'sc-network-signed-reports.php',
               'sc-network-approved-fanout.php', 'sc-network-alert.php', 'sc-auth.php',
-              'sc-layout-top.php', 'sc-layout-bottom.php', 'sc-totp.php', 'sc-login.php', 'sc-login-guard.php', 'totp.php'] as $file) {
+              'sc-layout-top.php', 'sc-layout-bottom.php', 'sc-totp.php', 'sc-login.php', 'sc-login-guard.php',
+              'sc-account-security.php', 'totp.php'] as $file) {
         copy($source . '/smack-central/' . $file, $tmp . '/www/smack-central/' . $file);
     }
     copy($source . '/projects/snapsmack-ca/sc-network-api.php', $tmp . '/www/sc-network-api.php');
@@ -266,9 +267,22 @@ try {
             ->fetchAll(PDO::FETCH_COLUMN);
         $assert("{$name}: exactly one fan-out entry per transition", $levels === ['yellow_slow', 'yellow_fast']);
         $deliveries = [];
-        $quote = static function (array $entry) use (&$deliveries): void {
+        $quote = static function (array $entry) use (&$deliveries): array {
             $deliveries[] = $entry;
+            return ['targets' => 2, 'delivered' => 2];
         };
+        $waiting = na_dispatch_alert_outbox($db, static fn(array $entry): array => ['targets' => 0, 'delivered' => 0]);
+        $assert("{$name}: zero approved targets leaves the first broadcast pending with a visible warning",
+            $waiting === 0 && str_contains(
+                (string)$db->query('SELECT last_error FROM sc_network_alert_outbox ORDER BY id LIMIT 1')->fetchColumn(),
+                'No approved destination'
+            ));
+        $failedPush = na_dispatch_alert_outbox($db, static fn(array $entry): array => ['targets' => 2, 'delivered' => 0]);
+        $assert("{$name}: no accepted delivery leaves the first broadcast queued for retry",
+            $failedPush === 0 && str_contains(
+                (string)$db->query('SELECT last_error FROM sc_network_alert_outbox ORDER BY id LIMIT 1')->fetchColumn(),
+                'remains queued for retry'
+            ));
         $interrupted = false;
         try {
             na_dispatch_alert_outbox($db, static function (array $entry) use ($quote): void {
@@ -296,6 +310,7 @@ try {
             $sendVerified($base + 7) === 200 && $level()['level'] === 'yellow_fast');
         na_save_alert_settings($db, 1, ['slow_threshold' => 1, 'fast_threshold' => 2, 'window_minutes' => 15,
             'repeat_minutes' => 5, 'owner_weighting' => 0]);
+        na_dispatch_alert_outbox($db, $quote);
         $db->beginTransaction();
         $earlyRepeat = na_queue_verified_alert($db);
         $db->commit();
@@ -330,11 +345,10 @@ try {
     $subscriber = (int)$db->lastInsertId();
     $assert('Recipient: a normal registered receiver is ineligible before owner approval',
         na_approved_push_registrations($db) === []);
-    $db->prepare(
-        'INSERT INTO sc_network_alert_push_approvals (subscriber_id, registration_hash, approved_by, approved_at)
-         SELECT id, SHA2(CONCAT_WS(CHAR(10), site_url, push_url, push_token), 256), 1, UTC_TIMESTAMP(6)
-         FROM sc_push_subscribers WHERE id = ?'
-    )->execute([$subscriber]);
+    $registered = $db->prepare('SELECT site_url, push_url, push_token FROM sc_push_subscribers WHERE id = ?');
+    $registered->execute([$subscriber]);
+    $registrationHash = na_push_registration_hash($registered->fetch(PDO::FETCH_ASSOC));
+    na_change_push_approvals($db, 1, [$subscriber => $registrationHash], []);
     $assert('Recipient: only the approved registration matches and the normal path validates',
         count(na_approved_push_registrations($db)) === 1
         && na_registered_push_host('https://example.com', $pushUrl) === 'example.com');
@@ -342,6 +356,13 @@ try {
         ->execute([bin2hex(random_bytes(32)), $subscriber]);
     $assert('Recipient: changing registration credentials requires renewed approval',
         na_approved_push_registrations($db) === []);
+    $staleApprovalDenied = false;
+    try {
+        na_change_push_approvals($db, 1, [$subscriber => $registrationHash], []);
+    } catch (InvalidArgumentException $error) {
+        $staleApprovalDenied = true;
+    }
+    $assert('Recipient: stale approval cannot accept a changed registration', $staleApprovalDenied);
 
     $original = $stored();
     $db->exec("UPDATE sc_network_alert_reports SET received_at = DATE_SUB(NOW(), INTERVAL 91 DAY) LIMIT 1");
@@ -431,6 +452,65 @@ try {
     [$code, $cookie] = $loginCall($loginUrl, $cookie, ['csrf' => $token, 'factor_code' => $recovery[1]]);
     $assert('Central sign-in accepts a fresh recovery code and completes the session',
         $code === 302 && $loginCall($localOwnerPage, $cookie)[0] === 200);
+    [, $otherCookie, $otherToken] = $loginCall($loginUrl, '');
+    [, $otherCookie, $otherToken] = $loginCall($loginUrl, $otherCookie, [
+        'csrf' => $otherToken, 'username' => 'fixture-owner', 'password' => $fixturePassword,
+    ]);
+    [, $otherCookie] = $loginCall($loginUrl, $otherCookie, ['csrf' => $otherToken, 'factor_code' => $recovery[2]]);
+    $assert('Central: an independent session with the original authenticator is signed in',
+        $loginCall($localOwnerPage, $otherCookie)[0] === 200);
+
+    $accountUrl = "http://127.0.0.1:{$webPort}/smack-central/sc-account-security.php";
+    [$code, $cookie, $token] = $loginCall($accountUrl, $cookie);
+    $oldVersion = sc_totp_version($db, 1);
+    [$code, $cookie, $token, $setupPage] = $loginCall($accountUrl, $cookie, [
+        'csrf' => $token, 'password' => $fixturePassword, 'start_setup' => '1',
+    ]);
+    preg_match('/<code>([A-Z2-7]{20})<\/code>/', $setupPage, $newSeed);
+    $assert('Central recovery: replacement setup leaves the enrolled factor active until confirmation',
+        $code === 200 && isset($newSeed[1]) && sc_totp_version($db, 1) === $oldVersion);
+    if (isset($newSeed[1])) {
+        [$code, $cookie, , $confirmed] = $loginCall($accountUrl, $cookie, [
+            'csrf' => $token, 'password' => $fixturePassword,
+            'confirm_setup' => '1', 'totp_code' => totp_code($newSeed[1]),
+        ]);
+        $assert('Central recovery: confirming the new factor replaces recovery codes and keeps this session',
+            $code === 200 && sc_totp_version($db, 1) !== $oldVersion
+            && str_contains($confirmed, 'Save these one-time recovery codes now.')
+            && !sc_totp_consume($db, 1, $recovery[3], true)
+            && $loginCall($localOwnerPage, $cookie)[0] === 200);
+        $assert('Central recovery: sessions verified against the old factor are invalidated',
+            $loginCall($localOwnerPage, $otherCookie)[0] === 302);
+
+        [, $cookie, $ownerToken] = $loginCall($localOwnerPage, $cookie);
+        $proposed = [
+            'csrf' => $ownerToken,
+            'save_alert_settings' => '1',
+            'slow_threshold' => '3',
+            'fast_threshold' => '6',
+            'window_minutes' => '30',
+            'repeat_minutes' => '0',
+        ];
+        $loginCall($localOwnerPage, $cookie, $proposed);
+        $assert('Owner writes reject a session without a fresh password and authenticator code',
+            (int)na_alert_control($db)['slow_threshold'] === 2);
+        $step = (int)$db->query('SELECT last_step FROM sc_admin_totp WHERE admin_id = 1')->fetchColumn();
+        $ownerCode = totp_code($newSeed[1], 0, ($step + 1) * 30);
+        $loginCall($localOwnerPage, $cookie, $proposed + [
+            'stepup_password' => $fixturePassword, 'stepup_totp' => $ownerCode,
+        ]);
+        $history = $db->query('SELECT actor_id, old_values, new_values FROM sc_network_alert_settings_history ORDER BY id DESC LIMIT 1')
+            ->fetch(PDO::FETCH_ASSOC);
+        $assert('Owner writes require fresh step-up and record the actor plus both settings values',
+            (int)na_alert_control($db)['slow_threshold'] === 3 && (int)$history['actor_id'] === 1
+            && json_decode($history['old_values'], true)['slow_threshold'] === 2
+            && json_decode($history['new_values'], true)['slow_threshold'] === 3);
+        $loginCall($localOwnerPage, $cookie, [
+            'csrf' => $ownerToken, 'reset_alert_settings' => '1',
+            'stepup_password' => $fixturePassword, 'stepup_totp' => $ownerCode,
+        ]);
+        $assert('Owner writes refuse reuse of the previous step-up code', (int)na_alert_control($db)['slow_threshold'] === 3);
+    }
 } catch (Throwable $e) {
     fwrite(STDERR, $e->getMessage() . "\n");
     $fails[] = $e->getMessage();
