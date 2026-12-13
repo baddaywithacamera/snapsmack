@@ -50,6 +50,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         http_response_code(403);
         exit('Invalid request.');
     }
+    if (isset($_POST['save_alert_settings']) || isset($_POST['reset_alert_settings'])
+        || isset($_POST['approve_reporting_key']) || isset($_POST['revoke_reporting_key'])) {
+        $actor = (int)$_SESSION['sc_admin_id'];
+        $password = is_string($_POST['stepup_password'] ?? null) ? $_POST['stepup_password'] : '';
+        $code = is_string($_POST['stepup_totp'] ?? null) ? $_POST['stepup_totp'] : '';
+        if (!sc_totp_stepup($db, $actor, $password, $code)) {
+            $msg = 'Enter your current password and a fresh authenticator code to make that change.';
+        } else {
+            try {
+                if (isset($_POST['approve_reporting_key'])) {
+                    na_approve_reporting_key($db, $actor, (string)($_POST['site_url'] ?? ''), (string)($_POST['public_key'] ?? ''));
+                    $msg = 'Site reporting key approved.';
+                } elseif (isset($_POST['revoke_reporting_key'])) {
+                    $db->prepare('UPDATE sc_network_alert_reporting_sites SET revoked_at = UTC_TIMESTAMP(6) WHERE id = ? AND revoked_at IS NULL')
+                        ->execute([(int)($_POST['reporting_site_id'] ?? 0)]);
+                    $msg = 'Site reporting key revoked.';
+                } else {
+                    $settings = isset($_POST['reset_alert_settings']) ? na_preferred_settings() : [
+                        'slow_threshold' => $_POST['slow_threshold'] ?? null,
+                        'fast_threshold' => $_POST['fast_threshold'] ?? null,
+                        'window_minutes' => $_POST['window_minutes'] ?? null,
+                        'repeat_minutes' => $_POST['repeat_minutes'] ?? null,
+                        'owner_weighting' => 0,
+                    ];
+                    na_save_alert_settings($db, $actor, $settings);
+                    $msg = 'Automatic alert settings saved.';
+                }
+            } catch (InvalidArgumentException $error) {
+                $msg = $error->getMessage();
+            }
+        }
+    }
 
     // Set alert level + message
     if (isset($_POST['set_level'])) {
@@ -164,6 +196,9 @@ $settingChanges = $db->query(
     'SELECT actor_id, changed_at, old_values, new_values FROM sc_network_alert_settings_history ORDER BY id DESC LIMIT 25'
 )->fetchAll(PDO::FETCH_ASSOC);
 $approvedPushCount = count(na_approved_push_registrations($db));
+$reportingSites = $db->query('SELECT id, site_url, revoked_at FROM sc_network_alert_reporting_sites ORDER BY site_url')
+    ->fetchAll(PDO::FETCH_ASSOC);
+$accountHasTotp = sc_totp_is_enrolled($db, (int)$_SESSION['sc_admin_id']);
 $verifiedSites = na_recent_verified_sites($db, $control);
 $recentReports = $db->prepare(
     'SELECT COUNT(*) FROM sc_network_alert_reports
@@ -452,18 +487,39 @@ require __DIR__ . '/sc-layout-top.php';
 <div class="sc-box">
   <div class="sc-box-header"><span class="sc-box-title">Automatic alert settings</span></div>
   <div class="sc-box-body">
+    <?php if (!$accountHasTotp): ?>
+      <p>Set up an authenticator in <a href="sc-account-security.php">Account security</a> to change these settings.</p>
+    <?php endif; ?>
+    <form method="post">
+    <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($csrf); ?>">
     <table>
       <thead><tr><th>Setting</th><th>Current</th><th>Preferred default</th></tr></thead>
       <tbody>
         <?php foreach ($settingLabels as $field => $label): ?>
         <tr>
           <th scope="row"><?php echo htmlspecialchars($label); ?></th>
-          <td><?php echo $field === 'owner_weighting' ? ((int)$control[$field] ? 'On' : 'Off') : (int)$control[$field]; ?></td>
+          <td>
+            <?php if ($field === 'owner_weighting'): ?>
+              <label><input type="checkbox" disabled> Off</label>
+            <?php elseif ($accountHasTotp): ?>
+              <input aria-label="<?php echo htmlspecialchars($label); ?>" type="number" name="<?php echo htmlspecialchars($field); ?>"
+                     value="<?php echo (int)$control[$field]; ?>" min="<?php echo $field === 'repeat_minutes' ? 0 : 1; ?>" required>
+            <?php else: ?>
+              <?php echo (int)$control[$field]; ?>
+            <?php endif; ?>
+          </td>
           <td><?php echo $field === 'owner_weighting' ? 'Off' : (int)$preferred[$field]; ?></td>
         </tr>
         <?php endforeach; ?>
       </tbody>
     </table>
+    <?php if ($accountHasTotp): ?>
+      <label>Password <input type="password" name="stepup_password" autocomplete="current-password" required></label>
+      <label>Authenticator code <input name="stepup_totp" inputmode="numeric" autocomplete="one-time-code" required></label>
+      <button type="submit" class="sc-btn" name="save_alert_settings" value="1">Save settings</button>
+      <button type="submit" class="sc-btn" name="reset_alert_settings" value="1" formnovalidate>Reset to preferred defaults</button>
+    <?php endif; ?>
+    </form>
     <p>Approved automatic push destinations <?php echo $approvedPushCount; ?></p>
     <?php if ($approvedPushCount === 0): ?>
       <p class="sc-alert sc-alert--warn" role="alert">No destinations are approved for automatic push. Opted-in sites can still poll for the current level.</p>
@@ -487,6 +543,48 @@ require __DIR__ . '/sc-layout-top.php';
         </ul>
         <?php endforeach; ?>
       </details>
+    <?php endif; ?>
+  </div>
+</div>
+
+<div class="sc-box">
+  <div class="sc-box-header"><span class="sc-box-title">Reporting sites</span></div>
+  <div class="sc-box-body">
+    <p>After restoring a site from an external backup, revoke its old reporting key here. Create a new key on the restored site and approve its public key. Give a copy of a site its own address and key before approving it.</p>
+    <?php if ($reportingSites): ?>
+    <ul>
+      <?php foreach ($reportingSites as $reporter): ?>
+      <li><?php echo htmlspecialchars($reporter['site_url']); ?> · <?php echo $reporter['revoked_at'] ? 'Revoked' : 'Approved'; ?></li>
+      <?php endforeach; ?>
+    </ul>
+    <?php endif; ?>
+    <?php if ($accountHasTotp): ?>
+    <form method="post">
+      <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($csrf); ?>">
+      <label>Site address <input type="url" name="site_url" maxlength="500" required></label>
+      <label>Public reporting key <input name="public_key" minlength="64" maxlength="64" required></label>
+      <label>Password <input type="password" name="stepup_password" autocomplete="current-password" required></label>
+      <label>Authenticator code <input name="stepup_totp" inputmode="numeric" autocomplete="one-time-code" required></label>
+      <button type="submit" class="sc-btn" name="approve_reporting_key" value="1">Approve reporting key</button>
+    </form>
+    <?php if (array_filter($reportingSites, static fn(array $site): bool => $site['revoked_at'] === null)): ?>
+    <form method="post">
+      <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($csrf); ?>">
+      <label>Site to revoke
+        <select name="reporting_site_id" required>
+          <option value="">Choose a site</option>
+          <?php foreach ($reportingSites as $reporter): ?>
+          <?php if ($reporter['revoked_at'] === null): ?>
+            <option value="<?php echo (int)$reporter['id']; ?>"><?php echo htmlspecialchars($reporter['site_url']); ?></option>
+          <?php endif; ?>
+          <?php endforeach; ?>
+        </select>
+      </label>
+      <label>Password <input type="password" name="stepup_password" autocomplete="current-password" required></label>
+      <label>Authenticator code <input name="stepup_totp" inputmode="numeric" autocomplete="one-time-code" required></label>
+      <button type="submit" class="sc-btn" name="revoke_reporting_key" value="1">Revoke reporting key</button>
+    </form>
+    <?php endif; ?>
     <?php endif; ?>
   </div>
 </div>

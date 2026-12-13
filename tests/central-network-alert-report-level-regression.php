@@ -110,7 +110,7 @@ try {
               'sc_network_alert_reporting_sites', 'sc_network_alert_approved_keys', 'sc_network_alert_report_votes',
               'sc_network_alert_control', 'sc_network_alert_outbox', 'sc_network_alert_settings_history',
               'sc_network_alert_receipt_archive', 'sc_network_alert_archive_state',
-              'sc_network_alert_push_approvals'] as $table) {
+              'sc_network_alert_push_approvals', 'sc_admin_totp'] as $table) {
         if (!preg_match('/CREATE TABLE IF NOT EXISTS `' . $table . '`\s*\(.*?\) ENGINE=[^;]+;/s', $schema, $m)) {
             throw new RuntimeException("Missing table in Central canonical schema: {$table}");
         }
@@ -124,7 +124,7 @@ try {
     // the two routers are the fixture's.
     foreach (['sc-network-api.php', 'sc-db.php', 'sc-network-fanout.php', 'sc-network-signed-reports.php',
               'sc-network-approved-fanout.php', 'sc-network-alert.php', 'sc-auth.php',
-              'sc-layout-top.php', 'sc-layout-bottom.php'] as $file) {
+              'sc-layout-top.php', 'sc-layout-bottom.php', 'sc-totp.php', 'sc-login-guard.php', 'totp.php'] as $file) {
         copy($source . '/smack-central/' . $file, $tmp . '/www/smack-central/' . $file);
     }
     copy($source . '/projects/snapsmack-ca/sc-network-api.php', $tmp . '/www/sc-network-api.php');
@@ -381,6 +381,22 @@ try {
     $assert('Owner: console renders live counts, preferred defaults and the archive warning',
         str_contains($html, 'network-alert-verified-count') && str_contains($html, 'Preferred default')
         && str_contains($html, 'Archiving failed. Source receipts were retained.'));
+
+    require_once $source . '/smack-central/sc-totp.php';
+    $assert('Central TOTP uses the existing CMS library',
+        hash_file('sha256', $source . '/core/totp.php') === hash_file('sha256', $source . '/smack-central/totp.php'));
+    $secret = totp_generate_secret();
+    $assert('Central TOTP enrollment remains inactive until a correct code is confirmed',
+        !sc_totp_is_enrolled($db, 1) && sc_totp_enroll($db, 1, $secret, 'wrong') === null
+        && !sc_totp_is_enrolled($db, 1));
+    $setupCode = totp_code($secret);
+    $recovery = sc_totp_enroll($db, 1, $secret, $setupCode);
+    $assert('Central TOTP returns eight recovery codes and rejects the already-used setup step',
+        is_array($recovery) && count($recovery) === 8 && sc_totp_is_enrolled($db, 1)
+        && !sc_totp_consume($db, 1, $setupCode));
+    $assert('Central TOTP permits each recovery code once for sign-in only',
+        !sc_totp_consume($db, 1, $recovery[0]) && sc_totp_consume($db, 1, $recovery[0], true)
+        && !sc_totp_consume($db, 1, $recovery[0], true));
 } catch (Throwable $e) {
     fwrite(STDERR, $e->getMessage() . "\n");
     $fails[] = $e->getMessage();

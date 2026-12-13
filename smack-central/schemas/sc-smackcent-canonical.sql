@@ -30,6 +30,15 @@ CREATE TABLE IF NOT EXISTS `sc_settings` (
     PRIMARY KEY (`setting_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `sc_admin_totp` (
+    `admin_id` INT UNSIGNED NOT NULL,
+    `secret` VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `recovery_codes` JSON NOT NULL,
+    `last_step` BIGINT NOT NULL,
+    `enrolled_at` DATETIME(6) NOT NULL,
+    PRIMARY KEY (`admin_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `sc_releases` (
     `id`              INT UNSIGNED  NOT NULL AUTO_INCREMENT,
     `version`         VARCHAR(20)   NOT NULL COMMENT 'Short version string e.g. 0.7.18',
