@@ -115,14 +115,26 @@ function boot(opts) {
     const favicon = { swaps: 0, restores: 0 };
     const listeners = {};
     const created = [];
-    const page = { dataset: Object.assign({ stanleyVariant: o.variant, stanleyTest: o.test }, o.labels || {}), classList: classList() };
+    const page = { dataset: o.labels || {}, classList: classList() };
+    const config = { variant: o.variant, test: o.test === '1' };
+    if (o.legacy !== false) {
+        config.selector = '#stanley-page';
+        config.aliases = { active: 'stanley-other-side-active', manual: 'stanley-reality-manual',
+            tear: 'stanley-reality-tear', snap: 'stanley-reality-snap' };
+    }
+    const configElement = { dataset: { ssCrossoverConfig: JSON.stringify(config) } };
     const body = { classList: classList(), append: (n) => created.push(n) };
-    const themeCredit = { textContent: o.variant.startsWith('other-') ? 'STANLEY 2024' : 'STANLEY' };
+    const [classic, other] = o.themes || ['STANLEY', 'STANLEY 2024'];
+    const themeCredit = { textContent: o.variant.startsWith('other-') ? other : classic,
+        dataset: { ssCrossoverClassic: classic, ssCrossoverOther: other } };
     const doc = {
         currentScript: { src: o.src }, body,
         head: { querySelector: () => null, querySelectorAll: () => [], append: (n) => created.push(n) },
-        querySelector: (s) => (s === '#stanley-page[data-stanley-variant]' ? page
-            : s === '#stanley-footer [data-stanley-theme-credit]' ? themeCredit : null),
+        querySelector: (s) => ({
+            '[data-ss-crossover-config]': configElement,
+            [config.selector || '[data-ss-crossover-root]']: page,
+            '[data-ss-crossover-classic][data-ss-crossover-other]': themeCredit,
+        })[s] || null,
         querySelectorAll: (s) => (s === '[data-ref], [data-excerpt-ref]' ? o.refs : s === 'img[data-caption-ref]' ? o.captions : []),
         dispatchEvent: (event) => (listeners[event.type] || []).forEach((handler) => handler(event)),
         addEventListener: (t, f) => { (listeners[t] = listeners[t] || []).push(f); },
@@ -354,6 +366,18 @@ function boot(opts) {
     labelled.box.open = false;
     labelled.open();
     ok(label.textContent === 'OTHER WORDS', 'once crossed, the box shows the skin\'s other-side label');
+    const externalTitle = el('p8.t', 'Original title');
+    const neutral = boot({ variant: 'retro-stable', legacy: false, themes: ['CLASSIC', 'ACCENT'],
+        refs: [externalTitle], fetchResult: { 'p8.t': { text: 'Other title' } } });
+    await neutral.type('FAUXLIVIA');
+    await neutral.advance(2000);
+    ok(neutral.page.classList.contains('ss-crossover-active') && neutral.body.classList.contains('ss-crossover-active'),
+        'a second skin uses the neutral state classes without compatibility aliases');
+    ok(neutral.themeCredit.textContent === 'ACCENT' && externalTitle.textContent === 'Other title',
+        'another skin crosses using its own theme credits and text');
+    await neutral.type('OLIVIA');
+    ok(neutral.themeCredit.textContent === 'CLASSIC' && !neutral.body.classList.contains('ss-crossover-active'),
+        'return restores the second skin and its credit');
     const unlabelled = boot({ refs: [el('p8.t', 'x')] });
     ok(unlabelled.box.children[0].children.length === 1 && unlabelled.box.children[0].children[0].className === 'ss-crossover-input',
         'a skin without the label attributes gets no label, as before');

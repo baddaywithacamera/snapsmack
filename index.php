@@ -689,6 +689,7 @@ try {
                 $_public['required_assets']
             );
         }
+        $_public = snapsmack_crossover_annotate_response($_active_manifest, $_public);
         http_response_code((int)($_public['status'] ?? 500));
         // A STRICT SKIN NEVER LOADS core/meta.php, so the stale-option-CSS repair
         // that lived in that head could never run here -- and four skins print only

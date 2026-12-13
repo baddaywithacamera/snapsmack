@@ -171,7 +171,7 @@ function snapsmack_normalize_skin_manifest(array $input, string $slug = ''): arr
         'archive_source',
         // SS-1774/1775. "1" asks the CMS for the Kubrick sidebar lists
         // (snapsmack_prepare_public_sidebar). Absent: no lists, no queries.
-        'sidebar_widgets',
+        'sidebar_widgets', 'crossover_theme',
     ];
     $array_keys = [
         'features', 'variants', 'allowed_fonts', 'require_scripts',
