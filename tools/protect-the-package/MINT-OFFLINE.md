@@ -1,4 +1,4 @@
-# PROTECT THE PACKAGE on the offline Mint laptop
+# PROTECT YOUR PACKAGE on the offline Mint laptop
 
 This kit packages and signs a test draft. The two manifests are marked **TEST DRAFT**. Native Mint, the physical IronKeys, and the online publication path are still to be verified. Do the first run with a disposable key.
 
@@ -17,7 +17,7 @@ The online machine prepares the data-only bundle and supplies the reviewed tag a
 ## First run with a disposable key
 
 1. While connected on Mint, install **Git** and **python3-nacl** from Software Manager, or run `sudo apt install git python3-nacl`. Extract this kit onto the Mint disk. Keep any ordinary carry and disposable USB paths handy in Files. Disconnect Ethernet and Wi-Fi before unlocking any actual key.
-2. Copy the included `mint-rehearsal.bundle` to the ordinary carry stick. Use a **different USB stick** for the test key. The checked-in application does not generate or save private keys. Sean creates the disposable key on the test stick himself with the following in Terminal, replacing the path inside the quotes. This prints only the disposable **public** key and refuses to overwrite an existing file.
+2. Copy the included `mint-rehearsal.bundle` to the ordinary carry stick. Use a **different USB stick** for the test key. Punch the IronKey code **before plugging it in**. Sean creates the disposable key on the test stick himself with the following in Terminal, replacing the path inside the quotes. This prints only the disposable **public** key and refuses to overwrite an existing file.
 
    ```bash
    python3 - "/media/YOURNAME/TEST_STICK" <<'PY'
@@ -32,7 +32,7 @@ The online machine prepares the data-only bundle and supplies the reviewed tag a
    PY
    ```
 
-3. Put the test key stick in read-only mode. The launcher requires the operating system's read-only mount flag. In Terminal, run `sudo mount -o remount,ro "/media/YOURNAME/TEST_STICK"`, then check with `findmnt -T "/media/YOURNAME/TEST_STICK" -o OPTIONS`. The list should show `ro`. Disable swap with `sudo swapoff -a` before starting the launcher. Keep the system from hibernating during signing.
+3. Set the IronKey to its own read-only mode. The launcher requires the operating system's read-only mount flag. Check with `findmnt -T "/media/YOURNAME/TEST_STICK" -o OPTIONS`. If you need to remount the test volume, run `sudo mount -o remount,ro "/media/YOURNAME/TEST_STICK"`. The list should show `ro`. Keep the key stick mounted only once and verify there is no second writable mount. Disable swap with `sudo swapoff -a` before starting the launcher and keep the laptop from hibernating during signing.
 4. In the extracted kit folder, run the command below. Replace both USB paths and `PUBLIC_HEX` with the disposable public key from step 2. There are no Git commands to run on the laptop.
 
    ```bash
@@ -44,7 +44,7 @@ The online machine prepares the data-only bundle and supplies the reviewed tag a
      --public-key PUBLIC_HEX --key-id mint-rehearsal --classical-draft --sequence 1
    ```
 
-5. The carry stick should now have a **ptp-draft-blog-0.0.1D** folder with the ZIP and both draft manifests. The key remains on the key stick. Eject both sticks in Files when finished. The output is disposable and must not be published.
+5. The launcher prints whether Mint sees the key stick as USB and whether its mount is read-only. Take a screenshot of the two confirmation lines if you want to share the result. The carry stick should now have a **ptp-draft-blog-0.0.1D** folder with the ZIP and both draft manifests. The key remains on the key stick. Eject both sticks in Files when finished. The output is disposable and must not be published.
 
 ## Before the first production signing
 
