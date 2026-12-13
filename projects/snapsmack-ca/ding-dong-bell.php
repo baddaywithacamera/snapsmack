@@ -207,6 +207,12 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
 
             <div class="entry">
+                <div class="entry-top"><h3>OPAUDIT 056 — “Fine” means “I did not look”</h3><span class="date">2026-11-27</span><span class="state">Open</span></div>
+                <p>A source review found controls that reported success without finishing their checks. The audit records the repairs and the open evidence gaps.</p>
+                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-11-27-056-fine-means-i-did-not-look.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
+            </div>
+
+            <div class="entry">
                 <div class="entry-top"><h3>OPAUDIT 055 — TILEZ header-button paint changed between browser runs</h3><span class="date">2026-12-12</span></div>
                 <p>Repeated Chromium renders isolated minor paint differences to TILEZ header buttons. The revised source passed repeatability and visual review.</p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-12-055-tilez-header-button-browser-repeatability.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>

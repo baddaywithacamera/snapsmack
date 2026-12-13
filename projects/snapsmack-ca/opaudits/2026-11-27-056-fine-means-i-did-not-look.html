@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- SNAPSMACK_EOF_HEADER: preserve the final SNAPSMACK EOF comment. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OPAUDIT 056 — “Fine” means “I did not look”</title>
+<link rel="stylesheet" href="_report.css">
+</head>
+<body>
+<main class="doc-report">
+<p class="doc-kicker">SnapSmack Operability Audit</p>
+<h1>OPAUDIT 056 — “Fine” means “I did not look”</h1>
+<p><strong>AI authorship:</strong> Claude Code, writing as the repository seat, drafted the original audit. Codex prepared OPAUDIT 056 for review.</p>
+<p><strong>Verification status:</strong> Source findings recorded on 27 November 2026. Installed fixes, live behavior and owner acceptance are unchecked in this revision.</p>
+<p>The November 27 source review found eight places where the software reported success, or stayed silent, despite an incomplete check. It also identified stale release records and four mistakes made by the author during the work, including two in tests.</p>
+<h2>What the review found</h2>
+<ul>
+<li>Recovery did not consistently enforce the restore destination boundary. The repair moved five restore paths onto the same containment check and gave operators a blocked count.</li>
+<li>The updater accepted packages when it could not verify their signatures. The documentation described a refusal even though the function reported success. The updater was changed to fail closed.</li>
+<li>The PROX VOX rollback could leave files added by an update behind and could stop partway through restoration. The source audit found no test of the path at the time.</li>
+<li>A partial mosaic update reset omitted fields. The repair preserves those fields.</li>
+<li>Ticket Wicket’s forum sync showed held tickets in its plan. Delivery behavior for those tickets was unchecked. A separate dry run reported 44 closures where the real sync closed one and found the other 43 already closed.</li>
+</ul>
+<p>The author also found a stale caller count, an incomplete inventory of photo references, a test that could pass with empty input and several false leads from searching tests by exact wording.</p>
+<h2>Follow-ups</h2>
+<p>The original audit records the recovery and updater fixes in 1009D and the mosaic fix in 1008D. The 1010D release later removed the version gate noted in the original draft. Fleet installation and current rollback behavior remain unchecked in this revision.</p>
+<p>The 13 December review base still lacked the named SECAUDIT 061 remediation document. The 1009D demonstration captures, the mapping for SECAUDIT 061 section 6 requirement 5, later review status and the worktree cleanup are unchecked. The audit remains open.</p>
+<p>Reported in Ticket Wicket under SS-1426, SS-1612, SS-1632, SS-1633, SS-1634, SS-1635, SS-1385, SS-1603 and SS-1636.</p>
+</main>
+</body>
+</html>
+<!-- ===== SNAPSMACK EOF ===== -->
