@@ -49,7 +49,7 @@
     "version_file": "smackpress/smackpress/__init__.py"
   },
   "blogger-flogger": {
-    "version": "0.1.0",
+    "version": "0.1.1",
     "version_file": "blogger-flogger/_version.py"
   },
   "fed-up": {
