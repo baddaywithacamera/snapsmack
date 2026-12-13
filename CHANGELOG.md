@@ -11,6 +11,8 @@
 # SnapSmack Changelog
 ## Unreleased
 
+- Yellow Alert now records when Central issues a push and when each receiver applies it. Run the 1041D database migration on each receiver before expecting Yellow pushes: updated receiver code returns HTTP 503 until its new table exists. Reconcile Central against its updated schema to record delivery history. When an older Central sends the same alert payload without a delivery key, a receiver records it once, even if a clear happened in between. (SS-1743)
+
 ## 0.7.1040D - opened
 
 - In Archive Appearance, CALENDAR STARTS OPEN and RECENT POSTS LISTED now take effect on skins that use the shared calendar. The first month stays reachable when the calendar and recent posts overflow. (SS-1911, SS-1912)
