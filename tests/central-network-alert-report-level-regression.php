@@ -170,7 +170,7 @@ try {
         'affected_files' => ['index.php'], 'file_hashes' => ['index.php' => str_repeat('a', 64)],
     ];
 
-    require_once $source . '/core/network-alert-reporting-key.php';
+    require_once $source . '/core/network-alert.php';
     require_once $source . '/smack-central/sc-network-signed-reports.php';
     require_once $source . '/smack-central/sc-network-delivery.php';
     require_once $source . '/smack-central/sc-network-push-registration.php';
@@ -465,9 +465,12 @@ echo json_encode([\$key, nalert_reporting_public_key(\$argv[1], \$key)]);
         && $lookup($address)['revoked_at'] === $revoked['revoked_at']
         && $lookup($address)['approved_at'] > $revoked['revoked_at']);
     $pending = $lookup($address);
-    [$code] = central_report_post($webPort, 'fixture-router-0.php', '192.0.2.1',
+    [$code, $response] = central_report_post($webPort, 'fixture-router-0.php', '192.0.2.1',
         ['site_url' => $address, 'key' => $replacementPublic], '', 'enroll-reporting-key');
-    $assert('Revocation: Central records the proven replacement but reports the site still revoked', $code === 403);
+    $assert('Revocation: Central records the proven replacement but reports the site still revoked',
+        $code === 403 && ($response['reason'] ?? null) === 'identity_revoked');
+    $assert('Push status: revoked enrollment has a specific notice',
+        nalert_registration_problem($code, $response, true) === 'Smack Central revoked this site identity.');
     $assert('Revocation: an old console view cannot restore a different key epoch',
         !na_restore_reporting_site($db, (int)$revoked['id'], (int)$revoked['key_epoch'], $revoked['revoked_at'], 1)
         && $lookup($address)['revoked_at'] === $revoked['revoked_at']);
@@ -521,6 +524,13 @@ echo json_encode([\$key, nalert_reporting_public_key(\$argv[1], \$key)]);
     $assert('Push binding: a current legacy token can refresh its own existing subscription',
         na_refresh_push_registration($db, $baseClone, $wrong['push_token']));
     $db->prepare('DELETE FROM sc_push_subscribers WHERE id = ?')->execute([$subscription['id']]);
+
+    $assert('Push status: refused registration uses local explanatory copy',
+        str_contains(nalert_registration_problem(422, ['status' => 'error', 'message' => 'Remote text']), 'refused registration')
+        && !str_contains(nalert_registration_problem(422, ['status' => 'error', 'message' => 'Remote text']), 'Remote text'));
+    $assert('Push status: transport failures remain retryable and are not called a refusal',
+        str_contains(nalert_registration_problem(0, null), 'retry automatically')
+        && str_contains(nalert_registration_problem(429, ['status' => 'error']), 'retry automatically'));
 
     $pushUrl = 'https://example.com/network-alert-push.php';
     $db->prepare(

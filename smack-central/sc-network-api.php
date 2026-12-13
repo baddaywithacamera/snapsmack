@@ -40,9 +40,13 @@ function na_ok(array $data = []): never {
     exit;
 }
 
-function na_err(string $msg, int $code = 400): never {
+function na_err(string $msg, int $code = 400, string $reason = ''): never {
     http_response_code($code);
-    echo json_encode(['status' => 'error', 'message' => $msg]);
+    $data = ['status' => 'error', 'message' => $msg];
+    if ($reason !== '') {
+        $data['reason'] = $reason;
+    }
+    echo json_encode($data);
     exit;
 }
 
@@ -95,7 +99,7 @@ if ($route === 'enroll-reporting-key' && $method === 'POST') {
         na_err('Reporting enrollment is temporarily unavailable.', 503);
     }
     if ($site['revoked_at'] !== null) {
-        na_err('Smack Central has revoked this site identity.', 403);
+        na_err('Smack Central has revoked this site identity.', 403, 'identity_revoked');
     }
     na_ok(['enrolled' => true]);
 }
