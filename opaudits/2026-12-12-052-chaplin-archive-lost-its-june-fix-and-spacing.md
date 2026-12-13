@@ -2,6 +2,10 @@
 
 # OPAUDIT 052 · CHAPLIN's archive went dim and its frames ran together
 
+**AI authorship:** Claude Code drafted this report. Codex prepared this edition.
+
+**Verification status:** Archive rendering was measured at 1920, 1440 and 1024 pixels. See OPAUDIT 053 for the later saved-frame and row-height fault.
+
 On December 11, Sean reported that CHAPLIN's archive on acolourlesslife.ca was dimmed and its frames ran together, and later that night: "chaplin still busted."
 
 ## What happened
@@ -32,5 +36,7 @@ Nothing compared a rendered CHAPLIN archive with that capture before either rele
 ## Lesson
 
 A repair that copies old code back must be checked against every later fix to the same code, not only against the fault being repaired. The June fix was the newer of the two, and the copy undid it.
+
+See [OPAUDIT 053](2026-12-12-053-chaplin-thumbnail-frame-dead-since-0.2.34.md) for the later saved-frame and masonry row-height issue.
 
 <!-- ===== SNAPSMACK EOF ===== -->
