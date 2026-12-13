@@ -510,6 +510,22 @@ $check($bannedHits === [],
     . implode(' | ', $bannedHits));
 
 
+/* RULE 6: shared engines define behaviour any skin can use (PM 17159). */
+require_once __DIR__ . '/engine-skin-identities.inc';
+try {
+    $engineIdentityExpected = json_decode(
+        file_get_contents(__DIR__ . '/fixtures/engine-skin-identities.json'),
+        true,
+        flags: JSON_THROW_ON_ERROR
+    );
+    if (!is_array($engineIdentityExpected)) throw new RuntimeException('Expected a file-by-file engine identity baseline.');
+    foreach (snapsmack_engine_skin_identity_errors(snapsmack_engine_skin_identities($root), $engineIdentityExpected) as $error) {
+        $check(false, $error);
+    }
+} catch (Throwable $error) {
+    $check(false, 'Shared engine identity check could not run: ' . $error->getMessage());
+}
+
 printf("agreed rules: %d inline styles (budget %d), %d admin inline styles (budget %d), %d CSS-in-PHP (budget %d), %d inline JS blocks left on the allowlist (limit 0 for any new one), %d data blocks exempt, version %s.
 ",
     $inline, $INLINE_STYLE_BUDGET, $adminInline, $ADMIN_INLINE_STYLE_BUDGET, count($cssInPhp), $CSS_IN_PHP_BUDGET,

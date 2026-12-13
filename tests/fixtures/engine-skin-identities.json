@@ -1,0 +1,36 @@
+{
+    "assets/css/ss-engine-scroll-wall.css": {
+        ".scroll-item-title": 3
+    },
+    "assets/js/ss-engine-alfred-archive.js": {
+        ".alfred-archive-grid": 1,
+        ".alfred-archive-tile": 1,
+        ".alfred-lb-caption": 1,
+        ".alfred-lb-close": 1,
+        ".alfred-lb-img": 1,
+        ".alfred-lb-next": 1,
+        ".alfred-lb-prev": 1,
+        "DOM literal alfred-archive-lightbox": 1,
+        "DOM literal alfred-lb-open": 1
+    },
+    "assets/js/ss-engine-cinema-overlay.js": {
+        "data-chaplin-scratch-freq": 1
+    },
+    "assets/js/ss-engine-comms.js": {
+        "data-glide-wall": 1
+    },
+    "assets/js/ss-engine-game-on.js": {
+        "data-game-on": 1
+    },
+    "assets/js/ss-engine-glide.js": {
+        ".glide-archive-item": 3,
+        ".glide-tile": 4,
+        ".glide-track": 2,
+        "data-glide-restored-focus": 5,
+        "data-glide-row": 2,
+        "data-glide-wall": 3
+    },
+    "assets/js/ss-engine-heuristic.js": {
+        "data-heuristic-memory": 1
+    }
+}
