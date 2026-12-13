@@ -277,6 +277,11 @@ echo json_encode($_schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
                     ['Make your photos slap.', 'slap'],
                     ['We let you cook.', 'cook'],
                     ["For when you're tired of the influencer LARP.", 'influencer LARP'],
+                    ['We make people stop and stare.', ['stop', 'stare']],
+                    ['Share it like you mean it.', 'mean'],
+                    ["It's only free when it frees you.", 'frees you'],
+                    ['Stop paying the photography tax.', 'photography tax'],
+                    ['Here for your art, not your wallet.', ['art', 'wallet']],
                 ];
                 // Each line has one red word or phrase, or a list of them.
                 // Match whole words with the exact case in that line only.
