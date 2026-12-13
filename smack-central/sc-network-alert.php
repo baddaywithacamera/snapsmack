@@ -51,7 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit('Invalid request.');
     }
     if (isset($_POST['save_alert_settings']) || isset($_POST['reset_alert_settings'])
-        || isset($_POST['approve_reporting_key']) || isset($_POST['revoke_reporting_key'])) {
+        || isset($_POST['revoke_reporting_key'])) {
         $actor = (int)$_SESSION['sc_admin_id'];
         $password = is_string($_POST['stepup_password'] ?? null) ? $_POST['stepup_password'] : '';
         $code = is_string($_POST['stepup_totp'] ?? null) ? $_POST['stepup_totp'] : '';
@@ -59,10 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $msg = 'Enter your current password and a fresh authenticator code to make that change.';
         } else {
             try {
-                if (isset($_POST['approve_reporting_key'])) {
-                    na_approve_reporting_key($db, $actor, (string)($_POST['site_url'] ?? ''), (string)($_POST['public_key'] ?? ''));
-                    $msg = 'Site reporting key approved.';
-                } elseif (isset($_POST['revoke_reporting_key'])) {
+                if (isset($_POST['revoke_reporting_key'])) {
                     $db->prepare('UPDATE sc_network_alert_reporting_sites SET revoked_at = UTC_TIMESTAMP(6) WHERE id = ? AND revoked_at IS NULL')
                         ->execute([(int)($_POST['reporting_site_id'] ?? 0)]);
                     $msg = 'Site reporting key revoked.';
@@ -625,23 +622,15 @@ require __DIR__ . '/sc-layout-top.php';
 <div class="sc-box">
   <div class="sc-box-header"><span class="sc-box-title">Reporting sites</span></div>
   <div class="sc-box-body">
-    <p>After restoring a site from an external backup, revoke its old reporting key here. Create a new key on the restored site and approve its public key. Give a copy of a site its own address and key before approving it.</p>
+    <p>Sites enroll their reporting keys automatically. Managed restores re-enroll at the same address. Copies at a new address enroll separately.</p>
     <?php if ($reportingSites): ?>
     <ul>
       <?php foreach ($reportingSites as $reporter): ?>
-      <li><?php echo htmlspecialchars($reporter['site_url']); ?> · <?php echo $reporter['revoked_at'] ? 'Revoked' : 'Approved'; ?></li>
+      <li><?php echo htmlspecialchars($reporter['site_url']); ?> · <?php echo $reporter['revoked_at'] ? 'Revoked' : 'Enrolled'; ?></li>
       <?php endforeach; ?>
     </ul>
     <?php endif; ?>
     <?php if ($accountHasTotp): ?>
-    <form method="post">
-      <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($csrf); ?>">
-      <label>Site address <input type="url" name="site_url" maxlength="500" required></label>
-      <label>Public reporting key <input name="public_key" minlength="64" maxlength="64" required></label>
-      <label>Password <input type="password" name="stepup_password" autocomplete="current-password" required></label>
-      <label>Authenticator code <input name="stepup_totp" inputmode="numeric" autocomplete="one-time-code" required></label>
-      <button type="submit" class="sc-btn" name="approve_reporting_key" value="1">Approve reporting key</button>
-    </form>
     <?php if (array_filter($reportingSites, static fn(array $site): bool => $site['revoked_at'] === null)): ?>
     <form method="post">
       <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($csrf); ?>">

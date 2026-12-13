@@ -220,7 +220,7 @@ try {
         $signed['detected_at'] = '2020-01-01T00:00:00+00:00';
         $seed = random_bytes(SODIUM_CRYPTO_SIGN_SEEDBYTES);
         $key = sodium_crypto_sign_publickey(sodium_crypto_sign_seed_keypair($seed));
-        na_approve_reporting_key($db, 1, $signed['site_url'], bin2hex($key));
+        na_store_reporting_key($db, 1, $signed['site_url'], bin2hex($key));
         $signature = nalert_report_signature(
             json_encode($signed, JSON_THROW_ON_ERROR),
             $seed
@@ -251,7 +251,7 @@ try {
             $payload['report_id'] = bin2hex(random_bytes(16));
             $seed = random_bytes(SODIUM_CRYPTO_SIGN_SEEDBYTES);
             $publicKey = sodium_crypto_sign_publickey(sodium_crypto_sign_seed_keypair($seed));
-            na_approve_reporting_key($db, 1, $payload['site_url'], bin2hex($publicKey));
+            na_store_reporting_key($db, 1, $payload['site_url'], bin2hex($publicKey));
             $signature = nalert_report_signature(json_encode($payload, JSON_THROW_ON_ERROR), $seed);
             return central_report_post($webPort, $router, '127.0.0.1', $payload, $signature)[0];
         };
@@ -335,10 +335,10 @@ try {
         $seenKey->execute([$signed['site_url']]);
         $previousKey = (string)$seenKey->fetchColumn();
         $rotatedKey = bin2hex(sodium_crypto_sign_publickey(sodium_crypto_sign_keypair()));
-        na_approve_reporting_key($db, 1, rtrim($signed['site_url'], '/'), $rotatedKey);
+        na_store_reporting_key($db, 1, rtrim($signed['site_url'], '/'), $rotatedKey);
         $reuseDenied = false;
         try {
-            na_approve_reporting_key($db, 1, $signed['site_url'], $previousKey);
+            na_store_reporting_key($db, 1, $signed['site_url'], $previousKey);
         } catch (InvalidArgumentException $error) {
             $reuseDenied = true;
         }
@@ -368,6 +368,86 @@ try {
             && $db->query('SELECT finish_reason FROM sc_network_alert_outbox ORDER BY id DESC LIMIT 1')->fetchColumn()
                 === 'manual_attempted_without_delivery');
     }
+    // A disposable reporting install answers Central's domain-separated proof.
+    $siteRoot = $tmp . '/www/proof-site';
+    mkdir($siteRoot . '/core', 0700, true);
+    foreach (['network-alert-reporting-key.php', 'enrollment-grant.php', 'diaglog.php'] as $file) {
+        copy($source . '/core/' . $file, $siteRoot . '/core/' . $file);
+    }
+    copy($source . '/network-alert-identity.php', $siteRoot . '/network-alert-identity.php');
+    file_put_contents($siteRoot . '/core/db.php', "<?php
+require __DIR__ . '/../../smack-central/sc-config.php';"
+        . "
+require __DIR__ . '/../../smack-central/sc-db.php';
+\$pdo = sc_db();
+");
+    file_put_contents($siteRoot . '/make-key.php', "<?php
+require __DIR__ . '/core/network-alert-reporting-key.php';"
+        . "
+\$key = nalert_new_reporting_key(\$argv[1]);"
+        . "
+echo json_encode([\$key, nalert_reporting_public_key(\$argv[1], \$key)]);
+");
+    $db->exec('CREATE TABLE snap_settings (setting_key VARCHAR(100) PRIMARY KEY, setting_val TEXT NOT NULL)');
+    $saveSite = static function (string $url, string $wrapped, bool $enabled = true) use ($db): void {
+        $db->prepare(
+            "INSERT INTO snap_settings (setting_key, setting_val)
+             VALUES ('site_url', ?), ('network_alert_reporting_key', ?), ('network_alert_send', ?)
+             ON DUPLICATE KEY UPDATE setting_val = VALUES(setting_val)"
+        )->execute([$url, $wrapped, $enabled ? '1' : '0']);
+    };
+    $makeKey = static function (string $address) use ($siteRoot): array {
+        $output = shell_exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($siteRoot . '/make-key.php')
+            . ' ' . escapeshellarg($address));
+        return json_decode((string)$output, true, flags: JSON_THROW_ON_ERROR);
+    };
+    $address = 'https://enrollment-fixture.example/';
+    [$wrapped, $public] = $makeKey($address);
+    $saveSite($address, $wrapped);
+    $lookup = static fn (string $url): ?array => na_reporting_site($db, na_reporting_identity($url));
+    $calls = 0;
+    $challenge = static function (string $url, string $key, string $nonce) use ($webPort, &$calls): ?string {
+        ++$calls;
+        $options = stream_context_create(['http' => [
+            'method' => 'POST', 'header' => "Content-Type: application/json
+",
+            'content' => json_encode(['nonce' => $nonce, 'key' => $key]), 'timeout' => 4,
+        ]]);
+        $response = @file_get_contents("http://127.0.0.1:{$webPort}/proof-site/network-alert-identity.php", false, $options);
+        return json_decode((string)$response, true)['proof'] ?? null;
+    };
+    $assert('Enrollment: the site publishes proof automatically and Central records no human approver',
+        na_enroll_reporting_key($db, $address, $public, $challenge)
+        && (int)$lookup($address)['approved_by'] === 0);
+    $original = $lookup($address);
+    $assert('Enrollment: the same current key and address require no repeat proof',
+        na_enroll_reporting_key($db, $address, $public, $challenge)
+        && $calls === 1 && $lookup($address)['key_epoch'] === $original['key_epoch']);
+    [$fresh, $freshPublic] = $makeKey($address);
+    $saveSite($address, $fresh, false);
+    $assert('Enrollment: opting out prevents proof for a new key and preserves the established identity',
+        !na_enroll_reporting_key($db, $address, $freshPublic, $challenge)
+        && $lookup($address)['public_key'] === $public);
+    $saveSite($address, $fresh);
+    $assert('Enrollment: a managed restore rotates the key on the same identity',
+        na_enroll_reporting_key($db, $address, $freshPublic, $challenge)
+        && $lookup($address)['id'] === $original['id']
+        && (int)$lookup($address)['key_epoch'] === 2);
+    $assert('Enrollment: proof for a retired key cannot reserve a second vote',
+        !na_enroll_reporting_key($db, $address, $public, $challenge)
+        && $lookup($address)['public_key'] === $freshPublic);
+    $clone = 'https://clone-enrollment-fixture.example/';
+    [$cloneWrapped, $clonePublic] = $makeKey($clone);
+    $saveSite($clone, $cloneWrapped);
+    $assert('Enrollment: a new site address has a distinct identity and its own key',
+        na_enroll_reporting_key($db, $clone, $clonePublic, $challenge)
+        && $lookup($clone)['id'] !== $original['id']);
+    [$addressProof, $addressKey] = $makeKey($clone);
+    $saveSite($clone, $addressProof);
+    $assert('Enrollment: a proof for a different site address is rejected',
+        !na_enroll_reporting_key($db, 'https://address-mismatch-fixture.example/', $addressKey, $challenge)
+        && $lookup('https://address-mismatch-fixture.example/') === null);
+
     $pushUrl = 'https://example.com/network-alert-push.php';
     $db->prepare(
         'INSERT INTO sc_push_subscribers (site_url, push_url, push_token) VALUES (?, ?, ?)'

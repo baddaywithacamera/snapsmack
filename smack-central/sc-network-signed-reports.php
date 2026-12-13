@@ -4,7 +4,7 @@ declare(strict_types=1);
 // SNAPSMACK_EOF_HEADER: the final line is the canonical EOF marker.
 
 /**
- * Authenticate the exact request bytes using the active owner-approved key.
+ * Authenticate the exact request bytes using the active enrolled key.
  * Receipt data stays separate from the verified site identity.
  */
 function na_verify_report(string $payload, array $report, string $signature, array $site): bool {
@@ -28,19 +28,13 @@ function na_verify_report(string $payload, array $report, string $signature, arr
     );
 }
 
-/**
- * Called after Central receives owner approval. Store the exact address the
- * site signs, but keep one identity across equivalent HTTPS addresses.
- */
-function na_approve_reporting_key(PDO $db, int $actorId, string $siteUrl, string $publicKey): void {
-    $siteUrl = trim($siteUrl);
-    $publicKey = strtolower(trim($publicKey));
+/** Keep one reporting identity across equivalent HTTPS addresses. */
+function na_reporting_identity(string $siteUrl): string {
     $parts = strlen($siteUrl) <= 500 && filter_var($siteUrl, FILTER_VALIDATE_URL) ? parse_url($siteUrl) : false;
-    if ($actorId <= 0 || !preg_match('/\A[0-9a-f]{64}\z/', $publicKey)
-        || !$parts || strtolower($parts['scheme'] ?? '') !== 'https' || empty($parts['host'])
+    if (!$parts || strtolower($parts['scheme'] ?? '') !== 'https' || empty($parts['host'])
         || isset($parts['user']) || isset($parts['pass'])
         || isset($parts['query']) || isset($parts['fragment']) || ($parts['port'] ?? 443) !== 443) {
-        throw new InvalidArgumentException('An approved HTTPS site address and a 64-digit public key are required.');
+        throw new InvalidArgumentException('An HTTPS site address is required.');
     }
     $path = rtrim($parts['path'] ?? '', '/');
     if (preg_match('#(?:^|/)\.{1,2}(?:/|$)|[\x00-\x20\\\\]#', rawurldecode($path))
@@ -51,7 +45,21 @@ function na_approve_reporting_key(PDO $db, int $actorId, string $siteUrl, string
         $decoded = rawurldecode($segment[0]);
         return preg_match('/^[a-z0-9._~-]$/i', $decoded) ? $decoded : strtoupper($segment[0]);
     }, $path);
-    $identity = hash('sha256', 'https://' . strtolower(rtrim($parts['host'], '.')) . $path);
+    return hash('sha256', 'https://' . strtolower(rtrim($parts['host'], '.')) . $path);
+}
+
+function na_reporting_site(PDO $db, string $identity): ?array {
+    $find = $db->prepare('SELECT * FROM sc_network_alert_reporting_sites WHERE site_identity = ?');
+    $find->execute([$identity]);
+    return $find->fetch(PDO::FETCH_ASSOC) ?: null;
+}
+
+/** Save a proven key. Automatic proof cannot overturn a newer enrollment. */
+function na_store_reporting_key(PDO $db, int $actorId, string $siteUrl, string $publicKey, ?array $before = null): void {
+    if (!preg_match('/\A[0-9a-f]{64}\z/', $publicKey)) {
+        throw new InvalidArgumentException('A 64-digit reporting key is required.');
+    }
+    $identity = na_reporting_identity($siteUrl);
     $db->beginTransaction();
     try {
         $find = $db->prepare('SELECT * FROM sc_network_alert_reporting_sites WHERE site_identity = ? FOR UPDATE');
@@ -61,6 +69,13 @@ function na_approve_reporting_key(PDO $db, int $actorId, string $siteUrl, string
             && $existing['revoked_at'] === null) {
             $db->commit();
             return;
+        }
+        if ($actorId === 0 && (($existing['key_epoch'] ?? null) !== ($before['key_epoch'] ?? null)
+            || ($existing['revoked_at'] ?? null) !== ($before['revoked_at'] ?? null))) {
+            throw new RuntimeException('Reporting enrollment changed during verification.');
+        }
+        if ($actorId === 0 && $existing && $existing['revoked_at'] !== null && $existing['public_key'] === $publicKey) {
+            throw new InvalidArgumentException('The reporting key was revoked.');
         }
         if ($existing) {
             $db->prepare(
@@ -88,6 +103,87 @@ function na_approve_reporting_key(PDO $db, int $actorId, string $siteUrl, string
         }
         throw $error;
     }
+}
+
+/** Ask only the reporting proof endpoint over pinned, public HTTPS. */
+function na_fetch_reporting_proof(string $siteUrl, string $key, string $nonce): ?string {
+    $base = rtrim($siteUrl, '/');
+    $host = na_registered_push_host($base, $base . '/network-alert-push.php');
+    if ($host === null || preg_match('/%(?:2f|5c|25)/i', $base) || !function_exists('curl_init')) {
+        return null;
+    }
+    $pin = na_public_push_pin($host);
+    if ($pin === null) {
+        return null;
+    }
+
+    // Use the validated authority and a fixed endpoint. Never return remote response bodies.
+    $url = 'https://' . $host . (parse_url($base, PHP_URL_PATH) ?? '') . '/network-alert-identity.php';
+    $body = '';
+    $request = curl_init($url);
+    curl_setopt_array($request, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => json_encode(['key' => $key, 'nonce' => $nonce], JSON_THROW_ON_ERROR),
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Accept: application/json'],
+        CURLOPT_RESOLVE => [$pin],
+        CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+        CURLOPT_PROXY => '',
+        CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_SSL_VERIFYHOST => 2,
+        CURLOPT_CONNECTTIMEOUT => 2,
+        CURLOPT_TIMEOUT => 3,
+        CURLOPT_WRITEFUNCTION => static function ($handle, string $chunk) use (&$body): int {
+            if (strlen($body) + strlen($chunk) > 256) {
+                return 0;
+            }
+            $body .= $chunk;
+            return strlen($chunk);
+        },
+    ]);
+    if (!curl_exec($request) || curl_getinfo($request, CURLINFO_RESPONSE_CODE) !== 200) {
+        return null;
+    }
+    $response = json_decode($body, true);
+    return is_string($response['proof'] ?? null) ? $response['proof'] : null;
+}
+
+function na_enroll_reporting_key(PDO $db, string $siteUrl, string $key, ?callable $challenge = null): bool {
+    if (!function_exists('sodium_crypto_sign_verify_detached') || !preg_match('/\A[0-9a-f]{64}\z/', $key)) {
+        return false;
+    }
+    $identity = na_reporting_identity($siteUrl);
+    $before = na_reporting_site($db, $identity);
+    if ($before && $before['public_key'] === $key && $before['site_url'] === $siteUrl && $before['revoked_at'] === null) {
+        return true;
+    }
+    $used = $db->prepare('SELECT 1 FROM sc_network_alert_approved_keys WHERE public_key = ?');
+    $used->execute([$key]);
+    if ($used->fetchColumn()) {
+        return false;
+    }
+    // Allow one in-flight proof per hostname so duplicate enrollments cannot fan out.
+    $lock = 'nalert-proof:' . substr(hash('sha256', strtolower((string)parse_url($siteUrl, PHP_URL_HOST))), 0, 51);
+    $acquire = $db->prepare('SELECT GET_LOCK(?, 0)');
+    $acquire->execute([$lock]);
+    if ((int)$acquire->fetchColumn() !== 1) {
+        return false;
+    }
+    try {
+        $nonce = bin2hex(random_bytes(32));
+        $challenge ??= 'na_fetch_reporting_proof';
+        $proof = $challenge($siteUrl, $key, $nonce);
+        if (!is_string($proof) || !preg_match('/\A[0-9a-f]{128}\z/', $proof)
+            || !sodium_crypto_sign_verify_detached(
+                hex2bin($proof), "SnapSmack Network Alert enrollment v1\n{$nonce}\n{$key}\n{$siteUrl}", hex2bin($key)
+            )) {
+            return false;
+        }
+    } finally {
+        $db->prepare('SELECT RELEASE_LOCK(?)')->execute([$lock]);
+    }
+    na_store_reporting_key($db, 0, $siteUrl, $key, $before);
+    return true;
 }
 
 /**

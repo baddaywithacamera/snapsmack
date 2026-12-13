@@ -154,6 +154,9 @@ function nalert_maybe_poll(): void {
             "SELECT setting_key, setting_val FROM snap_settings
              WHERE setting_key IN (
                  'network_alert_receive',
+                 'network_alert_send',
+                 'site_url',
+                 'network_alert_reporting_key',
                  'network_alert_last_checked',
                  'network_alert_push_unregister_pending',
                  'network_alert_push_enabled',
@@ -176,6 +179,10 @@ function nalert_maybe_poll(): void {
         nalert_register_push($sc_url);
     }
 
+    if (($rows['network_alert_send'] ?? '0') === '1') {
+        nalert_ensure_reporting_key($pdo, $rows['site_url'] ?? '', $rows['network_alert_reporting_key'] ?? '');
+    }
+
     // Only poll if receive is opted in
     if (($rows['network_alert_receive'] ?? '0') !== '1') {
         return;
@@ -191,6 +198,92 @@ function nalert_maybe_poll(): void {
     nalert_poll_sc($sc_url);
 }
 
+
+/** Prepare over the site's own reporting path. A failed enrollment never stops a receipt. */
+function nalert_ensure_reporting_key(PDO $db, string $siteUrl, string $wrapped, bool $reporting = false): string {
+    if ($db->inTransaction() || !str_starts_with(strtolower($siteUrl), 'https://') || !function_exists('curl_init')) {
+        return $wrapped;
+    }
+    try {
+        $public = nalert_reporting_public_key($siteUrl, $wrapped);
+        if ($public === null) {
+            $db->beginTransaction();
+            // Lock the existing site address row, including when no key exists yet.
+            $lock = $db->query("SELECT setting_val FROM snap_settings WHERE setting_key = 'site_url' FOR UPDATE");
+            if ($lock->fetchColumn() !== $siteUrl) {
+                $db->rollBack();
+                return $wrapped;
+            }
+            $current = $db->query(
+                "SELECT setting_val FROM snap_settings WHERE setting_key = 'network_alert_reporting_key'"
+            )->fetchColumn() ?: '';
+            $public = nalert_reporting_public_key($siteUrl, $current);
+            if ($public === null) {
+                $current = nalert_new_reporting_key($siteUrl);
+                $db->prepare(
+                    "INSERT INTO snap_settings (setting_key, setting_val) VALUES ('network_alert_reporting_key', ?)
+                     ON DUPLICATE KEY UPDATE setting_val = VALUES(setting_val)"
+                )->execute([$current]);
+                $public = nalert_reporting_public_key($siteUrl, $current);
+            }
+            $db->commit();
+            $wrapped = $current;
+        }
+        if ($public !== null) {
+            nalert_attempt_reporting_enrollment($db, $siteUrl, $public, $reporting);
+        }
+    } catch (Throwable $error) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        error_log('Network Alert: reporting enrollment preparation failed.');
+    }
+    return $wrapped;
+}
+
+function nalert_attempt_reporting_enrollment(PDO $db, string $siteUrl, string $public, bool $reporting): void {
+    $db->beginTransaction();
+    $db->query("SELECT setting_val FROM snap_settings WHERE setting_key = 'site_url' FOR UPDATE")->fetchColumn();
+    $state = $db->query(
+        "SELECT setting_key, setting_val FROM snap_settings
+         WHERE setting_key IN ('network_alert_reporting_enrolled_key', 'network_alert_reporting_attempt')"
+    )->fetchAll(PDO::FETCH_KEY_PAIR);
+    if (($state['network_alert_reporting_enrolled_key'] ?? '') === $public) {
+        $db->commit();
+        return;
+    }
+    $attempt = explode(':', $state['network_alert_reporting_attempt'] ?? '');
+    $now = time();
+    if ($attempt[0] === $public && $now - (int)($attempt[1] ?? 0) < ($reporting ? 10 : 1800)) {
+        $db->commit();
+        return;
+    }
+    $db->prepare(
+        "INSERT INTO snap_settings (setting_key, setting_val) VALUES ('network_alert_reporting_attempt', ?)
+         ON DUPLICATE KEY UPDATE setting_val = VALUES(setting_val)"
+    )->execute([$public . ':' . $now]);
+    $db->commit();
+
+    $request = curl_init(NALERT_SC_URL . '/smack-central/sc-network-api.php?route=enroll-reporting-key');
+    curl_setopt_array($request, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => json_encode(['site_url' => $siteUrl, 'key' => $public], JSON_THROW_ON_ERROR),
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Accept: application/json'],
+        CURLOPT_TIMEOUT => 6,
+        CURLOPT_CONNECTTIMEOUT => 2,
+        CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_SSL_VERIFYHOST => 2,
+    ]);
+    $body = curl_exec($request);
+    $response = is_string($body) ? json_decode($body, true) : null;
+    if (curl_getinfo($request, CURLINFO_RESPONSE_CODE) === 200 && ($response['enrolled'] ?? null) === true) {
+        $db->prepare(
+            "INSERT INTO snap_settings (setting_key, setting_val) VALUES ('network_alert_reporting_enrolled_key', ?)
+             ON DUPLICATE KEY UPDATE setting_val = VALUES(setting_val)"
+        )->execute([$public]);
+    }
+}
 
 // ─── BREACH REPORTING ─────────────────────────────────────────────────────────
 
@@ -277,7 +370,9 @@ function nalert_send_report(
         'Accept: application/json',
         'User-Agent: SnapSmack-NetworkAlert/' . (defined('SNAPSMACK_VERSION_SHORT') ? SNAPSMACK_VERSION_SHORT : '0'),
     ];
-    $seed = nalert_open_reporting_key($rows['site_url'] ?? '', $rows['network_alert_reporting_key'] ?? '');
+    $siteUrl = $rows['site_url'] ?? '';
+    $wrapped = nalert_ensure_reporting_key($pdo, $siteUrl, $rows['network_alert_reporting_key'] ?? '', true);
+    $seed = nalert_open_reporting_key($siteUrl, $wrapped);
     try {
         $signature = nalert_report_signature($payload, $seed);
     } finally {

@@ -8,7 +8,7 @@
  *   GET  ?route=status  — Returns current alert level for polling installs.
  *   POST ?route=report  — Receives breach report from a SnapSmack install.
  *
- * Valid reports are retained. Automatic reactions require an approved site signature.
+ * Valid reports are retained. Automatic reactions require an enrolled site signature.
  * Caller does not need to be registered — any SnapSmack install can report.
  * Data is non-sensitive (site name, IP, file paths, timestamps, hashes).
  *
@@ -24,6 +24,7 @@ require_once __DIR__ . '/sc-config.php';
 require_once __DIR__ . '/sc-db.php';
 require_once __DIR__ . '/sc-network-fanout.php';
 require_once __DIR__ . '/sc-network-signed-reports.php';
+require_once __DIR__ . '/sc-network-delivery.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, no-cache');
@@ -67,6 +68,28 @@ if ($route === 'status' && $method === 'GET') {
         'message' => $state['message'],
         'since'   => $state['set_at'],
     ]);
+}
+
+// A reporting site proves control of its public address and key before its first vote.
+if ($route === 'enroll-reporting-key' && $method === 'POST') {
+    $raw = file_get_contents('php://input', false, null, 0, 1025);
+    $body = is_string($raw) && strlen($raw) <= 1024 ? json_decode($raw, true) : null;
+    $siteUrl = $body['site_url'] ?? null;
+    $key = $body['key'] ?? null;
+    if (!is_string($siteUrl) || !is_string($key)) {
+        na_err('Invalid enrollment.', 422);
+    }
+    try {
+        if (!na_enroll_reporting_key($db, $siteUrl, $key)) {
+            na_err('Reporting identity could not be verified.', 422);
+        }
+    } catch (InvalidArgumentException $error) {
+        na_err('Reporting identity could not be verified.', 422);
+    } catch (Throwable $error) {
+        error_log('Network Alert: reporting enrollment did not complete.');
+        na_err('Reporting enrollment is temporarily unavailable.', 503);
+    }
+    na_ok(['enrolled' => true]);
 }
 
 // ─── POST ?route=report ────────────────────────────────────────────────────────
