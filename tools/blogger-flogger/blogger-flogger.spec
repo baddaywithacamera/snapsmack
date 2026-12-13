@@ -23,7 +23,9 @@ _desktop_metadata = _desktop_run_path(str(_desktop_path(SPECPATH).parent / '_bui
 _desktop_version = _desktop_metadata['read_python_version'](_desktop_path(SPECPATH) / '_version.py', 'BUILD_VERSION')
 
 exe = EXE(
-    pyz, a.scripts, a.binaries, a.datas, [], version=_desktop_metadata['windows_resource'](_desktop_version, 'BLOGGER FLOGGER'), name="blogger-flogger-0.1.0",
+    pyz, a.scripts, a.binaries, a.datas, [],
+    version=_desktop_metadata['windows_resource'](_desktop_version, 'BLOGGER FLOGGER'),
+    name=f"blogger-flogger-{_desktop_version}",
     debug=False, bootloader_ignore_signals=False, strip=False, upx=True,
     upx_exclude=[], runtime_tmpdir=None, console=False,
     disable_windowed_traceback=False, argv_emulation=False,
