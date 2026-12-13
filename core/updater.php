@@ -337,6 +337,7 @@ const UPDATER_KNOWN_MIGRATIONS = [
     'migrate-trigrams.sql',
     'migrate-posts-sort-order.sql',
     'migrate-network-alert-push.sql',
+    'migrate-network-alert-receipts.sql',
     'migrate-phone-home-spoke-rows.sql',
     'migrate-ohsnap-keys-type.sql',
     'migrate-create-missing-tables.sql',
