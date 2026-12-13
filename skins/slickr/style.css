@@ -817,6 +817,12 @@ a:hover { color: var(--sl-link-hover); }
   width: 170px;
   max-width: 38vw;
 }
+/* Stabilize the search-field outline on walls without changing solo-page text paint. */
+.slickr-v2:not(.sl-solo-page) .sl-search-input {
+  isolation: isolate;
+  transform: translateZ(0);
+}
+
 .sl-search-input:focus { outline: none; border-color: var(--sl-link); background: #fff; }
 
 /* Calendar toggle — box with a "C" in the corner (slide-over wired next) */

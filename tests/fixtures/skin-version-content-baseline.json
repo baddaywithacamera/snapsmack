@@ -113,8 +113,8 @@
             "manifest_css_sha256": "ed224763d773f545f51e8316978fd4f725d4a4057136a31fc0a1d0bba5afc139"
         },
         "slickr": {
-            "version": "0.9.0",
-            "files_sha256": "edaad915a42dc111a7070d63eabbcd9b7852d6be21d0977e89c020f6e260f6d3",
+            "version": "0.9.1",
+            "files_sha256": "accec0b367193905a7424f828d445f5f92b59c8daecafccface29bfc4652ee0d",
             "manifest_css_sha256": "00f4c68332312cba078d32b419a366b7bec518ec322a17748e5c1884bc7245df"
         },
         "sliders": {
@@ -143,8 +143,8 @@
             "manifest_css_sha256": "41641202478e045f1b0d07af8de887c11ca1747fb631a936e991caf6faacfcae"
         },
         "tilez": {
-            "version": "0.2.93",
-            "files_sha256": "fc80c7113ca7a7c406080b3ccf5f7f5737092ff711bc47bfa0692d33d49b69ec",
+            "version": "0.2.94",
+            "files_sha256": "a23dd3b116e28a8591dca578c07c7f2930026d02e94b54cc3c52eb40b72a84b3",
             "manifest_css_sha256": "b6054e45da01ebc1792bcce92bd77e4132023135e22ee4ba7b4e4e3157d51629"
         },
         "true-grit": {
