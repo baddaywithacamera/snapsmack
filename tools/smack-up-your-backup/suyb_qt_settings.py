@@ -38,8 +38,9 @@ import subprocess
 import sys
 from typing import Optional
 
-from PySide6.QtCore import QTime
+from PySide6.QtCore import QTime, Signal
 from PySide6.QtWidgets import (
+    QScrollArea,
     QButtonGroup, QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout,
     QHBoxLayout, QInputDialog, QLineEdit, QMessageBox, QPushButton,
     QRadioButton, QTimeEdit, QVBoxLayout, QWidget,
@@ -318,6 +319,7 @@ class HubDiscoveryDialog(QDialog):
 
 # ── The page ────────────────────────────────────────────────────────────────
 class SettingsPage(QWidget):
+    cloudSettingsChanged = Signal()
     def __init__(self, window):
         super().__init__()
         self.window_ref = window
@@ -854,6 +856,16 @@ class SettingsPage(QWidget):
                              self.profile_creds_status, self.profile_auth_btn,
                              lambda: self._edits["cloud_credentials_file"].text().strip())
 
+    def focus_cloud_credentials(self, profile):
+        per_site = bool(profile.get("cloud_credentials_file"))
+        field = self._edits["cloud_credentials_file"] if per_site else self.gc_creds_edit
+        auth = self.profile_auth_btn if per_site else self.auth_btn
+        target = auth if auth.isVisible() else field
+        target.setFocus()
+        scroll = self.findChild(QScrollArea)
+        if scroll is not None:
+            scroll.ensureWidgetVisible(target)
+
     def _authenticate_oauth_profile(self):
         self._run_oauth(self._edits["cloud_credentials_file"].text().strip(),
                         self.profile_creds_status, self.profile_auth_btn,
@@ -936,6 +948,7 @@ class SettingsPage(QWidget):
             _status(status, msg)
             if success:
                 revalidate()
+                self.cloudSettingsChanged.emit()
                 _offer_save_to_library(self, path)
                 _refresh_cred_combo(combo, path)
             auth_btn.setEnabled(True)
@@ -1002,6 +1015,7 @@ class SettingsPage(QWidget):
         except Exception as exc:
             _error(self, "Not saved", f"The defaults were NOT saved:\n{exc}")
             return
+        self.cloudSettingsChanged.emit()
         _info(self, "Saved", "Defaults for every site saved.")
 
     # ── Credential encryption ───────────────────────────────────────────
