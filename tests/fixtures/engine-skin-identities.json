@@ -13,11 +13,25 @@
         "DOM literal alfred-archive-lightbox": 1,
         "DOM literal alfred-lb-open": 1
     },
+    "assets/js/ss-engine-aurora-bg.js": {
+        ".au-aurora-bg": 1
+    },
+    "assets/js/ss-engine-aurora-wave.js": {
+        ".au-aurora-bg": 1,
+        ".pa-parade-bg": 1,
+        "JS selector alternation (?:aurora|parade)": 1,
+        "namespaced hook aurora:grid-updated": 1,
+        "namespaced hook parade:grid-updated": 1
+    },
     "assets/js/ss-engine-cinema-overlay.js": {
+        "JS global ChaplinFilm": 2,
         "data-chaplin-scratch-freq": 1
     },
     "assets/js/ss-engine-comms.js": {
         "data-glide-wall": 1
+    },
+    "assets/js/ss-engine-film.js": {
+        "JS global ChaplinFilm": 1
     },
     "assets/js/ss-engine-game-on.js": {
         "data-game-on": 1
@@ -32,5 +46,47 @@
     },
     "assets/js/ss-engine-heuristic.js": {
         "data-heuristic-memory": 1
+    },
+    "assets/js/ss-engine-image-fade-load.js": {
+        ".pg-post-image": 1
+    },
+    "assets/js/ss-engine-lightbox.js": {
+        ".pg-post-image": 1
+    },
+    "assets/js/ss-engine-photogram-feed.js": {
+        "DOM literal pg-feed-end": 1,
+        "DOM literal pg-feed-loading": 2,
+        "DOM literal pg-feed-sentinel": 4,
+        "DOM literal pg-grid": 1,
+        "DOM literal pg-grid-sentinel": 1
+    },
+    "assets/js/ss-engine-photogram.js": {
+        ".pg-feed-image-link": 2,
+        ".pg-feed-item": 2,
+        ".pg-feed-like-btn": 2,
+        ".pg-feed-like-count": 2,
+        ".pg-feed-solo-link": 1,
+        ".pg-nav-tab": 1,
+        ".pg-post-image-wrap": 1,
+        "DOM literal pg-comment-btn": 1,
+        "DOM literal pg-comments-sheet": 2,
+        "DOM literal pg-feed": 1,
+        "DOM literal pg-feed-end": 4,
+        "DOM literal pg-feed-loading": 6,
+        "DOM literal pg-feed-sentinel": 1,
+        "DOM literal pg-feed-sentinel-top": 1,
+        "DOM literal pg-heart-burst": 1,
+        "DOM literal pg-lightbox": 1,
+        "DOM literal pg-like-btn": 2,
+        "DOM literal pg-like-count": 1,
+        "DOM literal pg-open-comments": 1,
+        "DOM literal pg-sheet-backdrop": 1,
+        "DOM literal pg-sheet-body": 2,
+        "DOM literal pg-sheet-close": 1,
+        "DOM literal pg-sheet-handle": 1,
+        "DOM literal pg-sheet-input": 1,
+        "DOM literal pg-sheet-send": 1,
+        "data-pg-lightbox": 1,
+        "namespaced hook pg-feed-scroll:": 1
     }
 }

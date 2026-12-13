@@ -16,7 +16,11 @@ function snapsmack_engine_skin_identities(string $root): array
     if ($slugs === []) throw new RuntimeException('No skins found for the engine skin-identity scan.');
 
     $slug = '(?:' . implode('|', $slugs) . ')';
-    $token = $slug . '(?:-[a-z0-9_-]+)?';
+    // Existing shortened selectors are identities too. Match their full
+    // prefix so a generic word shared by several skins does not count.
+    $token = '(?:' . $slug . '(?:-[a-z0-9_-]+)?|(?:au-aurora|pa-parade|pg)-[a-z0-9_-]+)';
+    $domTokens = '~\A' . $token . '(?:\s+' . $token . ')*\z~i';
+    $namespace = '~\A' . $token . ':[a-z0-9_-]*\z~i';
     $hooks = '~(?:[.#]|(?<![a-z0-9_-])data-)' . $token . '(?![a-z0-9_-])~i';
     $attributePattern = '~\[(?:class|id|data-skin)\s*[*|^$\~]?=\s*["\']?(' . $token . ')["\']?\s*\]~i';
     $literal = '~\A' . $token . '\z~i';
@@ -59,10 +63,15 @@ REGEX;
             $text = stripcslashes($value);
             if (!$isCss) {
                 $scan($text);
+                if (preg_match($namespace, $text)) {
+                    $findings[] = 'namespaced hook ' . strtolower($text);
+                }
                 $prefix = substr($source, max(0, $string[0][1] - 90), min(90, $string[0][1]));
                 $domValue = preg_match('~(?:getElementById|classList\.(?:add|remove|toggle|contains|replace))\(\s*\z|\bclassName\s*=\s*\z~', $prefix);
-                if (($domValue || str_contains($text, '-')) && preg_match($literal, $text)) {
-                    $findings[] = 'DOM literal ' . strtolower($text);
+                if (($domValue || str_contains($text, '-')) && preg_match($domTokens, $text)) {
+                    foreach (preg_split('/\s+/', $text) as $part) {
+                        $findings[] = 'DOM literal ' . strtolower($part);
+                    }
                 }
             }
             if (preg_match('/[A-Z]/', $text) && preg_match($credit, $text)) {
@@ -71,6 +80,14 @@ REGEX;
         }
         if (!$isCss) {
             $code = preg_replace($lex, ' ', $source);
+            preg_match_all('~(?<![a-zA-Z0-9_$])ChaplinFilm(?![a-zA-Z0-9_$])~', $code, $globals);
+            foreach ($globals[0] as $global) $findings[] = 'JS global ' . $global;
+            // Aurora Wave derives a prefix from a regex naming both skins.
+            $skinAlternation = '(?:aurora|parade)';
+            $count = substr_count($code, $skinAlternation);
+            for ($index = 0; $index < $count; $index++) {
+                $findings[] = 'JS selector alternation ' . $skinAlternation;
+            }
             preg_match_all('~\bdataset\.([A-Za-z][A-Za-z0-9]*)\b~', $code, $dataKeys);
             foreach ($dataKeys[1] as $key) {
                 $attribute = strtolower(preg_replace('/([A-Z])/', '-$1', $key));
