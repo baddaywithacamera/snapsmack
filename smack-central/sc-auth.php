@@ -50,5 +50,7 @@ if (isset($_SESSION['sc_expires_at']) && time() > $_SESSION['sc_expires_at']) {
     header('Location: sc-login.php' . ($redirect ? '?next=' . $redirect : ''));
     exit;
 }
-$_SESSION['sc_expires_at'] = time() + SC_SESSION_LIFETIME;
+if (empty($sc_read_only_poll)) {
+    $_SESSION['sc_expires_at'] = time() + SC_SESSION_LIFETIME;
+}
 // ===== SNAPSMACK EOF =====

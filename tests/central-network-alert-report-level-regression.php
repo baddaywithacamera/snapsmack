@@ -2,14 +2,8 @@
 declare(strict_types=1);
 // SNAPSMACK_EOF_HEADER: keep the canonical last line.
 
-// Central network alert, stage 1 (PM room 16965): a breach report is still
-// accepted and stored, but no report changes the alert level by itself. Only
-// the hub owner's manual control does. Runs the real ?route=report over HTTP,
-// in BOTH handlers that carry it: smack-central/sc-network-api.php and the
-// separate web-root copy projects/snapsmack-ca/sc-network-api.php (the address
-// sites report to by default). Canonical Central schema, disposable MariaDB,
-// reports arriving from distinct addresses, the way the old automatic
-// escalation was triggered.
+// Verified receipt and reaction integration through both real handlers in a
+// disposable local MariaDB. No external subscribers or production signing keys.
 if (!in_array('mysql', PDO::getAvailableDrivers(), true)) {
     if (getenv('SNAPSMACK_CENTRAL_REPORT_REEXEC')) {
         fwrite(STDERR, "pdo_mysql is required.\n");
@@ -113,7 +107,10 @@ try {
     $db->exec('USE `central`');
     $schema = (string)file_get_contents($source . '/smack-central/schemas/sc-smackcent-canonical.sql');
     foreach (['sc_network_alert_state', 'sc_network_alert_reports', 'sc_push_subscribers',
-              'sc_network_alert_reporting_sites', 'sc_network_alert_report_votes'] as $table) {
+              'sc_network_alert_reporting_sites', 'sc_network_alert_approved_keys', 'sc_network_alert_report_votes',
+              'sc_network_alert_control', 'sc_network_alert_outbox', 'sc_network_alert_settings_history',
+              'sc_network_alert_receipt_archive', 'sc_network_alert_archive_state',
+              'sc_network_alert_push_approvals'] as $table) {
         if (!preg_match('/CREATE TABLE IF NOT EXISTS `' . $table . '`\s*\(.*?\) ENGINE=[^;]+;/s', $schema, $m)) {
             throw new RuntimeException("Missing table in Central canonical schema: {$table}");
         }
@@ -125,7 +122,9 @@ try {
 
     // Central's own files laid out as on the host; only the configuration and
     // the two routers are the fixture's.
-    foreach (['sc-network-api.php', 'sc-db.php', 'sc-network-fanout.php', 'sc-network-signed-reports.php'] as $file) {
+    foreach (['sc-network-api.php', 'sc-db.php', 'sc-network-fanout.php', 'sc-network-signed-reports.php',
+              'sc-network-approved-fanout.php', 'sc-network-alert.php', 'sc-auth.php',
+              'sc-layout-top.php', 'sc-layout-bottom.php'] as $file) {
         copy($source . '/smack-central/' . $file, $tmp . '/www/smack-central/' . $file);
     }
     copy($source . '/projects/snapsmack-ca/sc-network-api.php', $tmp . '/www/sc-network-api.php');
@@ -133,6 +132,7 @@ try {
         . "\ndefine('SC_DB_HOST', '127.0.0.1;port={$dbPort}');"
         . "\ndefine('SC_DB_NAME', 'central');"
         . "\ndefine('SC_DB_USER', 'root');"
+        . "\ndefine('SC_SESSION_NAME', 'sc_network_fixture');"
         . "\ndefine('SC_DB_PASS', " . var_export($password, true) . ");\n");
     // The built-in server always reports 127.0.0.1; the router lets each
     // fixture request arrive from its own address, as distinct sites would.
@@ -169,11 +169,16 @@ try {
     ];
 
     require_once $source . '/core/network-alert-reporting-key.php';
+    require_once $source . '/smack-central/sc-network-signed-reports.php';
+    require_once $source . '/smack-central/sc-network-approved-fanout.php';
     $i = 0;
     foreach ($handlers as $name => $file) {
         $router = "fixture-router-{$i}.php";
         $net = 50 + 10 * $i++;
         $db->exec('TRUNCATE TABLE sc_network_alert_reports');
+        $db->exec('TRUNCATE TABLE sc_network_alert_report_votes');
+        $db->exec('TRUNCATE TABLE sc_network_alert_control');
+        $db->exec('TRUNCATE TABLE sc_network_alert_outbox');
         $db->exec("UPDATE sc_network_alert_state SET level = 'green', set_by = 'manual' WHERE id = 1");
         $assert("{$name}: the fixture starts at Green", $level()['level'] === 'green');
 
@@ -199,23 +204,21 @@ try {
         $assert("{$name}: a manual Yellow Slow stays Yellow Slow under reports",
             $held['level'] === 'yellow_slow' && $held['set_by'] === 'manual');
 
-        // The per-address limit is unchanged: a fourth report in the hour is refused.
+        // A shared source address does not limit receipt of valid reports.
         $codes = [];
-        for ($n = 0; $n < 4; $n++) {
+        for ($n = 0; $n < 6; $n++) {
             [$codes[]] = central_report_post($webPort, $router, "203.0.113.{$net}", $report(99));
         }
-        $assert("{$name}: the per-address limit still refuses the fourth report in an hour",
-            $codes === [200, 200, 200, 429]);
+        $assert("{$name}: same-address receipts are accepted without an intake rate cap",
+            $codes === [200, 200, 200, 200, 200, 200]);
+        na_set_manual_alert($db, 'green', '');
 
         $signed = $report(200 + $i);
         $signed['report_id'] = bin2hex(random_bytes(16));
         $signed['detected_at'] = '2020-01-01T00:00:00+00:00';
         $seed = random_bytes(SODIUM_CRYPTO_SIGN_SEEDBYTES);
         $key = sodium_crypto_sign_publickey(sodium_crypto_sign_seed_keypair($seed));
-        $db->prepare(
-            'INSERT INTO sc_network_alert_reporting_sites (site_url, public_key, approved_by, approved_at)
-             VALUES (?, ?, 1, UTC_TIMESTAMP(6))'
-        )->execute([$signed['site_url'], bin2hex($key)]);
+        na_approve_reporting_key($db, 1, $signed['site_url'], bin2hex($key));
         $signature = nalert_report_signature(
             json_encode($signed, JSON_THROW_ON_ERROR),
             $seed
@@ -240,7 +243,144 @@ try {
         $vote->execute([$signed['report_id']]);
         $assert("{$name}: a legitimate late report contributes exactly one vote by arrival time",
             (int)$vote->fetchColumn() === 1);
+
+        $sendVerified = static function (int $site) use ($db, $report, $webPort, $router): int {
+            $payload = $report($site);
+            $payload['report_id'] = bin2hex(random_bytes(16));
+            $seed = random_bytes(SODIUM_CRYPTO_SIGN_SEEDBYTES);
+            $publicKey = sodium_crypto_sign_publickey(sodium_crypto_sign_seed_keypair($seed));
+            na_approve_reporting_key($db, 1, $payload['site_url'], bin2hex($publicKey));
+            $signature = nalert_report_signature(json_encode($payload, JSON_THROW_ON_ERROR), $seed);
+            return central_report_post($webPort, $router, '127.0.0.1', $payload, $signature)[0];
+        };
+        $base = 1000 * $i;
+        $assert("{$name}: one verified site stays Green", $level()['level'] === 'green');
+        $assert("{$name}: second verified site on the same address queues slow Yellow",
+            $sendVerified($base + 2) === 200 && $level()['level'] === 'yellow_slow');
+        $sendVerified($base + 3);
+        $sendVerified($base + 4);
+        $assert("{$name}: four verified sites leave slow Yellow in place", $level()['level'] === 'yellow_slow');
+        $assert("{$name}: fifth verified site queues fast Yellow",
+            $sendVerified($base + 5) === 200 && $level()['level'] === 'yellow_fast');
+        $levels = $db->query('SELECT level FROM sc_network_alert_outbox WHERE finished_at IS NULL ORDER BY id')
+            ->fetchAll(PDO::FETCH_COLUMN);
+        $assert("{$name}: exactly one fan-out entry per transition", $levels === ['yellow_slow', 'yellow_fast']);
+        $deliveries = [];
+        $quote = static function (array $entry) use (&$deliveries): void {
+            $deliveries[] = $entry;
+        };
+        $interrupted = false;
+        try {
+            na_dispatch_alert_outbox($db, static function (array $entry) use ($quote): void {
+                $quote($entry);
+                throw new RuntimeException('Simulated worker restart');
+            });
+        } catch (RuntimeException $error) {
+            $interrupted = true;
+        }
+        $assert("{$name}: dispatch resumes in order with the same delivery identifier",
+            $interrupted && na_dispatch_alert_outbox($db, $quote) === 2
+            && array_column($deliveries, 'level') === ['yellow_slow', 'yellow_slow', 'yellow_fast']
+            && $deliveries[0]['delivery_key'] === $deliveries[1]['delivery_key']);
+        $assert("{$name}: processed delivery entries do not run again", na_dispatch_alert_outbox($db, $quote) === 0);
+
+        $previousReceipts = $stored();
+        na_set_manual_alert($db, 'green', '');
+        $assert("{$name}: owner clear keeps receipt evidence and zeroes the voting window",
+            $stored() === $previousReceipts && na_recent_verified_sites($db, na_alert_control($db)) === []);
+        na_save_alert_settings($db, 1, ['slow_threshold' => 1, 'fast_threshold' => 2, 'window_minutes' => 15,
+            'repeat_minutes' => 0, 'owner_weighting' => 0]);
+        $assert("{$name}: configured slow threshold applies to a fresh site",
+            $sendVerified($base + 6) === 200 && $level()['level'] === 'yellow_slow');
+        $assert("{$name}: configured fast threshold applies to another site",
+            $sendVerified($base + 7) === 200 && $level()['level'] === 'yellow_fast');
+        na_save_alert_settings($db, 1, ['slow_threshold' => 1, 'fast_threshold' => 2, 'window_minutes' => 15,
+            'repeat_minutes' => 5, 'owner_weighting' => 0]);
+        $db->beginTransaction();
+        $earlyRepeat = na_queue_verified_alert($db);
+        $db->commit();
+        $db->exec('UPDATE sc_network_alert_control SET last_reaction_at = UTC_TIMESTAMP(6) - INTERVAL 6 MINUTE WHERE id = 1');
+        $db->beginTransaction();
+        $dueRepeat = na_queue_verified_alert($db);
+        $db->commit();
+        $assert("{$name}: configured repeat queues only after its interval",
+            $earlyRepeat === null && $dueRepeat === 'yellow_fast');
+        na_save_alert_settings($db, 1, na_preferred_settings());
+        $configured = array_intersect_key(na_alert_control($db), na_preferred_settings());
+        $assert("{$name}: reset restores preferred values",
+            array_map('intval', $configured) === na_preferred_settings());
+        $seenKey = $db->prepare('SELECT public_key FROM sc_network_alert_reporting_sites WHERE site_url = ?');
+        $seenKey->execute([$signed['site_url']]);
+        $previousKey = (string)$seenKey->fetchColumn();
+        $rotatedKey = bin2hex(sodium_crypto_sign_publickey(sodium_crypto_sign_keypair()));
+        na_approve_reporting_key($db, 1, rtrim($signed['site_url'], '/'), $rotatedKey);
+        $reuseDenied = false;
+        try {
+            na_approve_reporting_key($db, 1, $signed['site_url'], $previousKey);
+        } catch (InvalidArgumentException $error) {
+            $reuseDenied = true;
+        }
+        $assert("{$name}: a rotated key cannot be re-enrolled under an equivalent address", $reuseDenied);
+        na_set_manual_alert($db, 'green', '');
     }
+    $pushUrl = 'https://example.com/network-alert-push.php';
+    $db->prepare(
+        'INSERT INTO sc_push_subscribers (site_url, push_url, push_token) VALUES (?, ?, ?)'
+    )->execute(['https://example.com', $pushUrl, bin2hex(random_bytes(32))]);
+    $subscriber = (int)$db->lastInsertId();
+    $assert('Recipient: a normal registered receiver is ineligible before owner approval',
+        na_approved_push_registrations($db) === []);
+    $db->prepare(
+        'INSERT INTO sc_network_alert_push_approvals (subscriber_id, registration_hash, approved_by, approved_at)
+         SELECT id, SHA2(CONCAT_WS(CHAR(10), site_url, push_url, push_token), 256), 1, UTC_TIMESTAMP(6)
+         FROM sc_push_subscribers WHERE id = ?'
+    )->execute([$subscriber]);
+    $assert('Recipient: only the approved registration matches and the normal path validates',
+        count(na_approved_push_registrations($db)) === 1
+        && na_registered_push_host('https://example.com', $pushUrl) === 'example.com');
+    $db->prepare('UPDATE sc_push_subscribers SET push_token = ? WHERE id = ?')
+        ->execute([bin2hex(random_bytes(32)), $subscriber]);
+    $assert('Recipient: changing registration credentials requires renewed approval',
+        na_approved_push_registrations($db) === []);
+
+    $original = $stored();
+    $db->exec("UPDATE sc_network_alert_reports SET received_at = DATE_SUB(NOW(), INTERVAL 91 DAY) LIMIT 1");
+    $assert('Archive: old receipt moves intact to searchable archive',
+        na_archive_old_receipts($db) === 1 && $stored() === $original - 1
+        && (int)$db->query('SELECT COUNT(*) FROM sc_network_alert_receipt_archive')->fetchColumn() === 1);
+    $db->exec("UPDATE sc_network_alert_reports SET received_at = DATE_SUB(NOW(), INTERVAL 91 DAY) LIMIT 1");
+    $db->exec('RENAME TABLE sc_network_alert_receipt_archive TO unavailable_fixture_archive');
+    $failed = false;
+    try {
+        na_archive_old_receipts($db);
+    } catch (PDOException $error) {
+        $failed = true;
+    }
+    $assert('Archive: write failure preserves source receipt and records a warning',
+        $failed && $stored() === $original - 1
+        && $db->query('SELECT last_error FROM sc_network_alert_archive_state WHERE id = 1')->fetchColumn() !== '');
+    $db->exec('RENAME TABLE unavailable_fixture_archive TO sc_network_alert_receipt_archive');
+
+    // Ordinary authenticated owner session in this disposable fixture only.
+    $session = bin2hex(random_bytes(16));
+    $sessionDir = $tmp . '/www/smack-central/.sc-sessions';
+    mkdir($sessionDir, 0700, true);
+    $sessionPath = $sessionDir . '/sess_' . $session;
+    $expiration = time() + 600;
+    file_put_contents($sessionPath, "sc_admin_id|i:1;sc_expires_at|i:{$expiration};");
+    $owner = stream_context_create(['http' => [
+        'header' => "Cookie: sc_network_fixture={$session}\r\n",
+        'ignore_errors' => true,
+    ]]);
+    $localOwnerPage = "http://127.0.0.1:{$webPort}/smack-central/sc-network-alert.php";
+    $liveStatus = json_decode((string)file_get_contents($localOwnerPage . '?live=1', false, $owner), true);
+    $assert('Owner: live report window exposes receipt count and verified sites without extending the session',
+        isset($liveStatus['received'], $liveStatus['sites'])
+        && str_contains((string)file_get_contents($sessionPath), "sc_expires_at|i:{$expiration};"));
+    $html = (string)file_get_contents($localOwnerPage, false, $owner);
+    $assert('Owner: console renders live counts, preferred defaults and the archive warning',
+        str_contains($html, 'network-alert-verified-count') && str_contains($html, 'Preferred default')
+        && str_contains($html, 'Archiving failed. Source receipts were retained.'));
 } catch (Throwable $e) {
     fwrite(STDERR, $e->getMessage() . "\n");
     $fails[] = $e->getMessage();

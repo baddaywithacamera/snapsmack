@@ -10,8 +10,8 @@
  *   GET  ?route=status  — Returns current alert level for polling installs.
  *   POST ?route=report  — Receives breach report from a SnapSmack install.
  *
- * Rate limit on reports: max 3 POSTs per IP per hour.
- * Reports never change the alert level by themselves; the hub owner sets it.
+ * Valid reports are retained. Automatic reactions require an approved site signature.
+ * The owner can also set the level manually.
  *
  * SNAPSMACK_EOF_HEADER
  *     // ===== SNAPSMACK EOF =====
@@ -73,19 +73,7 @@ if ($route === 'status' && $method === 'GET') {
 // ─── POST ?route=report ────────────────────────────────────────────────────────
 
 if ($route === 'report' && $method === 'POST') {
-
     $request_ip = substr(($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'), 0, 45);
-
-    // Rate limit: max 3 reports per IP per hour
-    $rate_stmt = $db->prepare(
-        "SELECT COUNT(*) FROM sc_network_alert_reports
-         WHERE request_ip = ? AND received_at > DATE_SUB(NOW(), INTERVAL 1 HOUR)"
-    );
-    $rate_stmt->execute([$request_ip]);
-    if ((int)$rate_stmt->fetchColumn() >= 3) {
-        na_err('Rate limit exceeded.', 429);
-    }
-
     $raw = file_get_contents('php://input');
     $body = is_string($raw) ? json_decode($raw, true) : null;
     if (!is_array($body)) {
@@ -98,13 +86,8 @@ if ($route === 'report' && $method === 'POST') {
     }
 
     try {
-        $db->beginTransaction();
-        na_store_report($db, $raw, $body, (string)($_SERVER['HTTP_X_SNAPSMACK_REPORT_SIGNATURE'] ?? ''), $receipt);
-        $db->commit();
+        na_receive_report($db, $raw, $body, (string)($_SERVER['HTTP_X_SNAPSMACK_REPORT_SIGNATURE'] ?? ''), $receipt);
     } catch (Throwable $error) {
-        if ($db->inTransaction()) {
-            $db->rollBack();
-        }
         error_log('Network Alert: failed to store a report receipt.');
         na_err('Report could not be stored.', 503);
     }

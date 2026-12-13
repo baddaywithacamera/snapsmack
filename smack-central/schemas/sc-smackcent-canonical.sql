@@ -93,6 +93,7 @@ CREATE TABLE IF NOT EXISTS `sc_network_alert_reports` (
     `received_at`    TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `reviewed`       TINYINT(1)    NOT NULL DEFAULT 0,
     `reported_at`    VARCHAR(64)  NULL,
+    `arrival_utc`    DATETIME(6)  NULL,
     `receipt_status` ENUM('unsigned','unverified','verified','replay') NOT NULL DEFAULT 'unsigned',
     `report_id`      CHAR(32)     NULL,
     `reporting_site_id` BIGINT UNSIGNED NULL,
@@ -105,6 +106,7 @@ CREATE TABLE IF NOT EXISTS `sc_network_alert_reports` (
 CREATE TABLE IF NOT EXISTS `sc_network_alert_reporting_sites` (
     `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     `site_url` VARCHAR(500) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `site_identity` CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     `public_key` CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     `key_epoch` BIGINT UNSIGNED NOT NULL DEFAULT 1,
     `approved_by` INT UNSIGNED NOT NULL,
@@ -112,7 +114,17 @@ CREATE TABLE IF NOT EXISTS `sc_network_alert_reporting_sites` (
     `revoked_at` DATETIME(6) NULL,
     PRIMARY KEY (`id`),
     UNIQUE KEY `uq_alert_reporting_url` (`site_url`),
+    UNIQUE KEY `uq_alert_reporting_identity` (`site_identity`),
     UNIQUE KEY `uq_alert_reporting_public_key` (`public_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `sc_network_alert_approved_keys` (
+    `public_key` CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `site_id` BIGINT UNSIGNED NOT NULL,
+    `approved_by` INT UNSIGNED NOT NULL,
+    `approved_at` DATETIME(6) NOT NULL,
+    PRIMARY KEY (`public_key`),
+    KEY `idx_alert_key_history_site` (`site_id`, `approved_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- A verified report ID remains seen after its full receipt moves to the archive.
@@ -124,6 +136,69 @@ CREATE TABLE IF NOT EXISTS `sc_network_alert_report_votes` (
     `arrived_at` DATETIME(6) NOT NULL,
     PRIMARY KEY (`site_id`, `report_id`),
     KEY `idx_alert_votes_arrival` (`arrived_at`, `site_id`, `receipt_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Network Alert: preferred reaction settings and the manual clear watermark.
+CREATE TABLE IF NOT EXISTS `sc_network_alert_control` (
+    `id` TINYINT UNSIGNED NOT NULL,
+    `slow_threshold` INT UNSIGNED NOT NULL DEFAULT 2,
+    `fast_threshold` INT UNSIGNED NOT NULL DEFAULT 5,
+    `window_minutes` INT UNSIGNED NOT NULL DEFAULT 120,
+    `repeat_minutes` INT UNSIGNED NOT NULL DEFAULT 0,
+    `owner_weighting` TINYINT(1) NOT NULL DEFAULT 0,
+    `cleared_through_receipt` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    `cleared_at` DATETIME(6) NULL,
+    `last_reaction_at` DATETIME(6) NULL,
+    PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `sc_network_alert_settings_history` (
+    `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `actor_id` INT UNSIGNED NOT NULL,
+    `changed_at` DATETIME(6) NOT NULL,
+    `old_values` JSON NOT NULL,
+    `new_values` JSON NOT NULL,
+    PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `sc_network_alert_outbox` (
+    `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `delivery_key` CHAR(64) NOT NULL,
+    `level` VARCHAR(16) NOT NULL,
+    `message` VARCHAR(500) NOT NULL,
+    `central_since` VARCHAR(50) NOT NULL,
+    `queued_at` DATETIME(6) NOT NULL,
+    `finished_at` DATETIME(6) NULL,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_alert_outbox_delivery` (`delivery_key`),
+    KEY `idx_alert_outbox_pending` (`finished_at`, `id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `sc_network_alert_receipt_archive` (
+    `id` BIGINT UNSIGNED NOT NULL,
+    `site_name` VARCHAR(255) NOT NULL,
+    `site_url` VARCHAR(500) NOT NULL,
+    `request_ip` VARCHAR(45) NOT NULL,
+    `affected_files` JSON NULL,
+    `file_hashes` JSON NULL,
+    `file_count` SMALLINT UNSIGNED NOT NULL,
+    `received_at` TIMESTAMP NOT NULL,
+    `reviewed` TINYINT(1) NOT NULL,
+    `reported_at` VARCHAR(64) NULL,
+    `arrival_utc` DATETIME(6) NULL,
+    `receipt_status` ENUM('unsigned','unverified','verified','replay') NOT NULL,
+    `report_id` CHAR(32) NULL,
+    `reporting_site_id` BIGINT UNSIGNED NULL,
+    PRIMARY KEY (`id`),
+    KEY `idx_alert_archive_received` (`received_at`, `id`),
+    KEY `idx_alert_archive_site` (`site_url`(191), `id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `sc_network_alert_archive_state` (
+    `id` TINYINT UNSIGNED NOT NULL,
+    `last_run_at` DATETIME(6) NULL,
+    `last_error` VARCHAR(255) NOT NULL DEFAULT '',
+    PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Network Alert: installs opted in to receive SC push notifications on breach
@@ -140,6 +215,15 @@ CREATE TABLE IF NOT EXISTS `sc_push_subscribers` (
     PRIMARY KEY (`id`),
     UNIQUE KEY `uq_site_url` (`site_url`(255)),
     KEY `idx_push_failures` (`push_failures`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Delivery approvals bind to the exact registered destination and token.
+CREATE TABLE IF NOT EXISTS `sc_network_alert_push_approvals` (
+    `subscriber_id` INT UNSIGNED NOT NULL,
+    `registration_hash` CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `approved_by` INT UNSIGNED NOT NULL,
+    `approved_at` DATETIME(6) NOT NULL,
+    PRIMARY KEY (`subscriber_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Append-only issuance and push outcomes; subscriber deletion does not erase the timeline.
