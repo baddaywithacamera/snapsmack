@@ -50,6 +50,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         http_response_code(403);
         exit('Invalid request.');
     }
+    if (isset($_POST['restore_reporting_site'])) {
+        $actor = (int)$_SESSION['sc_admin_id'];
+        $revokedAt = is_string($_POST['reporting_revoked_at'] ?? null) ? $_POST['reporting_revoked_at'] : '';
+        $msg = na_restore_reporting_site(
+            $db, (int)($_POST['reporting_site_id'] ?? 0), (int)($_POST['reporting_key_epoch'] ?? 0), $revokedAt, $actor
+        ) ? 'Site reporting restored.' : 'The site changed since you opened the page. Check its current state.';
+    }
     if (isset($_POST['save_alert_settings']) || isset($_POST['reset_alert_settings'])
         || isset($_POST['revoke_reporting_key'])) {
         $actor = (int)$_SESSION['sc_admin_id'];
@@ -230,7 +237,7 @@ $pushFinishLabels = [
 $pendingPush = $db->query(
     'SELECT last_error FROM sc_network_alert_outbox WHERE finished_at IS NULL ORDER BY id LIMIT 1'
 )->fetchColumn();
-$reportingSites = $db->query('SELECT id, site_url, revoked_at FROM sc_network_alert_reporting_sites ORDER BY site_url')
+$reportingSites = $db->query('SELECT id, site_url, revoked_at, approved_at, key_epoch FROM sc_network_alert_reporting_sites ORDER BY site_url')
     ->fetchAll(PDO::FETCH_ASSOC);
 $accountHasTotp = sc_totp_is_enrolled($db, (int)$_SESSION['sc_admin_id']);
 $verifiedSites = na_recent_verified_sites($db, $control);
@@ -626,7 +633,21 @@ require __DIR__ . '/sc-layout-top.php';
     <?php if ($reportingSites): ?>
     <ul>
       <?php foreach ($reportingSites as $reporter): ?>
-      <li><?php echo htmlspecialchars($reporter['site_url']); ?> · <?php echo $reporter['revoked_at'] ? 'Revoked' : 'Enrolled'; ?></li>
+      <li>
+        <?php echo htmlspecialchars($reporter['site_url']); ?> ·
+        <?php if ($reporter['revoked_at'] === null): ?>
+          Enrolled
+        <?php else: ?>
+          <?php echo $reporter['approved_at'] > $reporter['revoked_at'] ? 'Revoked, new key presented' : 'Revoked'; ?>
+          <form method="post">
+            <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($csrf); ?>">
+            <input type="hidden" name="reporting_site_id" value="<?php echo (int)$reporter['id']; ?>">
+            <input type="hidden" name="reporting_key_epoch" value="<?php echo (int)$reporter['key_epoch']; ?>">
+            <input type="hidden" name="reporting_revoked_at" value="<?php echo htmlspecialchars($reporter['revoked_at']); ?>">
+            <button type="submit" class="sc-btn" name="restore_reporting_site" value="1">Restore reporting</button>
+          </form>
+        <?php endif; ?>
+      </li>
       <?php endforeach; ?>
     </ul>
     <?php endif; ?>

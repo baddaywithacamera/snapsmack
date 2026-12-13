@@ -65,8 +65,7 @@ function na_store_reporting_key(PDO $db, int $actorId, string $siteUrl, string $
         $find = $db->prepare('SELECT * FROM sc_network_alert_reporting_sites WHERE site_identity = ? FOR UPDATE');
         $find->execute([$identity]);
         $existing = $find->fetch(PDO::FETCH_ASSOC);
-        if ($existing && $existing['public_key'] === $publicKey && $existing['site_url'] === $siteUrl
-            && $existing['revoked_at'] === null) {
+        if ($existing && $existing['public_key'] === $publicKey && $existing['site_url'] === $siteUrl) {
             $db->commit();
             return;
         }
@@ -74,14 +73,11 @@ function na_store_reporting_key(PDO $db, int $actorId, string $siteUrl, string $
             || ($existing['revoked_at'] ?? null) !== ($before['revoked_at'] ?? null))) {
             throw new RuntimeException('Reporting enrollment changed during verification.');
         }
-        if ($actorId === 0 && $existing && $existing['revoked_at'] !== null && $existing['public_key'] === $publicKey) {
-            throw new InvalidArgumentException('The reporting key was revoked.');
-        }
         if ($existing) {
             $db->prepare(
                 'UPDATE sc_network_alert_reporting_sites
                  SET site_url = ?, public_key = ?, key_epoch = key_epoch + 1,
-                     approved_by = ?, approved_at = UTC_TIMESTAMP(6), revoked_at = NULL WHERE id = ?'
+                     approved_by = ?, approved_at = UTC_TIMESTAMP(6) WHERE id = ?'
             )->execute([$siteUrl, $publicKey, $actorId, $existing['id']]);
             $siteId = (int)$existing['id'];
         } else {
@@ -103,6 +99,20 @@ function na_store_reporting_key(PDO $db, int $actorId, string $siteUrl, string $
         }
         throw $error;
     }
+}
+
+/** Undo an administrator's revocation only for the exact state shown in the console. */
+function na_restore_reporting_site(PDO $db, int $id, int $epoch, string $revokedAt, int $actor): bool {
+    if ($id <= 0 || $epoch <= 0 || $actor <= 0 || $revokedAt === '') {
+        return false;
+    }
+    $restore = $db->prepare(
+        'UPDATE sc_network_alert_reporting_sites
+         SET revoked_at = NULL, key_epoch = key_epoch + 1, approved_by = ?, approved_at = UTC_TIMESTAMP(6)
+         WHERE id = ? AND key_epoch = ? AND revoked_at = ?'
+    );
+    $restore->execute([$actor, $id, $epoch, $revokedAt]);
+    return $restore->rowCount() === 1;
 }
 
 /** Ask only the reporting proof endpoint over pinned, public HTTPS. */
@@ -158,7 +168,7 @@ function na_enroll_reporting_key(PDO $db, string $siteUrl, string $key, ?callabl
     }
     $identity = na_reporting_identity($siteUrl);
     $before = na_reporting_site($db, $identity);
-    if ($before && $before['public_key'] === $key && $before['site_url'] === $siteUrl && $before['revoked_at'] === null) {
+    if ($before && $before['public_key'] === $key && $before['site_url'] === $siteUrl) {
         return true;
     }
     $used = $db->prepare('SELECT 1 FROM sc_network_alert_approved_keys WHERE public_key = ?');
