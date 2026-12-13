@@ -110,7 +110,7 @@ try {
               'sc_network_alert_reporting_sites', 'sc_network_alert_approved_keys', 'sc_network_alert_report_votes',
               'sc_network_alert_control', 'sc_network_alert_outbox', 'sc_network_alert_settings_history',
               'sc_network_alert_receipt_archive', 'sc_network_alert_archive_state',
-              'sc_network_alert_push_approvals', 'sc_admin_totp'] as $table) {
+              'sc_network_alert_push_approvals', 'sc_admin_totp', 'sc_admin_users'] as $table) {
         if (!preg_match('/CREATE TABLE IF NOT EXISTS `' . $table . '`\s*\(.*?\) ENGINE=[^;]+;/s', $schema, $m)) {
             throw new RuntimeException("Missing table in Central canonical schema: {$table}");
         }
@@ -124,7 +124,7 @@ try {
     // the two routers are the fixture's.
     foreach (['sc-network-api.php', 'sc-db.php', 'sc-network-fanout.php', 'sc-network-signed-reports.php',
               'sc-network-approved-fanout.php', 'sc-network-alert.php', 'sc-auth.php',
-              'sc-layout-top.php', 'sc-layout-bottom.php', 'sc-totp.php', 'sc-login-guard.php', 'totp.php'] as $file) {
+              'sc-layout-top.php', 'sc-layout-bottom.php', 'sc-totp.php', 'sc-login.php', 'sc-login-guard.php', 'totp.php'] as $file) {
         copy($source . '/smack-central/' . $file, $tmp . '/www/smack-central/' . $file);
     }
     copy($source . '/projects/snapsmack-ca/sc-network-api.php', $tmp . '/www/sc-network-api.php');
@@ -397,6 +397,40 @@ try {
     $assert('Central TOTP permits each recovery code once for sign-in only',
         !sc_totp_consume($db, 1, $recovery[0]) && sc_totp_consume($db, 1, $recovery[0], true)
         && !sc_totp_consume($db, 1, $recovery[0], true));
+
+    $fixturePassword = bin2hex(random_bytes(16));
+    $db->prepare('INSERT INTO sc_admin_users (id, username, password_hash) VALUES (1, ?, ?)')
+        ->execute(['fixture-owner', password_hash($fixturePassword, PASSWORD_DEFAULT)]);
+    $loginUrl = "http://127.0.0.1:{$webPort}/smack-central/sc-login.php?next=sc-network-alert.php";
+    $loginCall = static function (string $url, string $cookie, ?array $fields = null): array {
+        $options = [
+            'header' => "Cookie: {$cookie}\r\nContent-Type: application/x-www-form-urlencoded\r\n",
+            'method' => $fields === null ? 'GET' : 'POST',
+            'ignore_errors' => true,
+            'follow_location' => false,
+        ];
+        if ($fields !== null) {
+            $options['content'] = http_build_query($fields);
+        }
+        $body = (string)file_get_contents($url, false, stream_context_create(['http' => $options]));
+        foreach ($http_response_header ?? [] as $header) {
+            if (preg_match('/^Set-Cookie:\s*(sc_network_fixture=[a-zA-Z0-9,-]+)/i', $header, $match)) {
+                $cookie = $match[1];
+            }
+        }
+        preg_match('/name="csrf" value="([0-9a-f]{64})"/', $body, $token);
+        return [(int)substr($http_response_header[0] ?? '', 9, 3), $cookie, $token[1] ?? '', $body];
+    };
+    [$code, $cookie, $token] = $loginCall($loginUrl, '');
+    $assert('Central sign-in serves a fresh password form', $code === 200 && $cookie !== '' && $token !== '');
+    $passwordForm = ['csrf' => $token, 'username' => 'fixture-owner', 'password' => $fixturePassword];
+    [$code, $cookie, $token, $page] = $loginCall($loginUrl, $cookie, $passwordForm);
+    $assert('Central sign-in gates an enrolled account after its password',
+        $code === 200 && str_contains($page, 'Authenticator or recovery code')
+        && $loginCall($localOwnerPage, $cookie)[0] === 302);
+    [$code, $cookie] = $loginCall($loginUrl, $cookie, ['csrf' => $token, 'factor_code' => $recovery[1]]);
+    $assert('Central sign-in accepts a fresh recovery code and completes the session',
+        $code === 302 && $loginCall($localOwnerPage, $cookie)[0] === 200);
 } catch (Throwable $e) {
     fwrite(STDERR, $e->getMessage() . "\n");
     $fails[] = $e->getMessage();
