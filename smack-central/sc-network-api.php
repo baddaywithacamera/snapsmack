@@ -24,6 +24,7 @@ require_once __DIR__ . '/sc-config.php';
 require_once __DIR__ . '/sc-db.php';
 require_once __DIR__ . '/sc-network-fanout.php';
 require_once __DIR__ . '/sc-network-signed-reports.php';
+require_once __DIR__ . '/sc-network-push-registration.php';
 require_once __DIR__ . '/sc-network-delivery.php';
 
 header('Content-Type: application/json; charset=utf-8');
@@ -123,46 +124,31 @@ if ($route === 'report' && $method === 'POST') {
 // push_token, and push_url. Upserts on site_url — safe to re-call.
 
 if ($route === 'register' && $method === 'POST') {
-    $body = json_decode(file_get_contents('php://input'), true);
-    if (!is_array($body)) na_err('Invalid JSON.', 400);
-
-    $uid        = preg_replace('/[^a-f0-9]/', '', strtolower((string)($body['uid']        ?? '')));
-    $site_url   = substr(trim((string)($body['site_url']   ?? '')), 0, 500);
-    $site_name  = substr(trim((string)($body['site_name']  ?? '')), 0, 255);
-    $push_token = preg_replace('/[^a-f0-9]/', '', strtolower((string)($body['push_token'] ?? '')));
-    $push_url   = substr(trim((string)($body['push_url']   ?? '')), 0, 600);
-
-    // Validate
-    if (!filter_var($site_url, FILTER_VALIDATE_URL))  na_err('Invalid site_url.', 422);
-    if (strlen($push_token) !== 64)                   na_err('Invalid push_token (must be 64 hex chars).', 422);
-    if (!filter_var($push_url, FILTER_VALIDATE_URL))  na_err('Invalid push_url.', 422);
-    // push_url must be on the same host as site_url
-    if (parse_url($push_url, PHP_URL_HOST) !== parse_url($site_url, PHP_URL_HOST)) {
-        na_err('push_url host must match site_url host.', 422);
+    $raw = file_get_contents('php://input', false, null, 0, 8193);
+    $body = is_string($raw) && strlen($raw) <= 8192 ? json_decode($raw, true) : null;
+    if (!is_array($body)) {
+        na_err('Invalid registration data.', 400);
     }
-
     try {
-        $db->prepare(
-            "INSERT INTO sc_push_subscribers (uid, site_url, site_name, push_token, push_url)
-             VALUES (?, ?, ?, ?, ?)
-             ON DUPLICATE KEY UPDATE
-                 uid        = VALUES(uid),
-                 site_name  = VALUES(site_name),
-                 push_token = VALUES(push_token),
-                 push_url   = VALUES(push_url),
-                 push_failures = 0"
-        )->execute([
-            substr($uid, 0, 32),
-            $site_url,
-            $site_name,
-            $push_token,
-            $push_url,
-        ]);
-    } catch (PDOException $e) {
-        na_err('Registration failed.', 500);
+        if (array_key_exists('key', $body)) {
+            if (!na_register_verified_push($db, $body)) {
+                na_err('Could not verify the current push registration.', 422);
+            }
+            na_ok(['registered' => true, 'verified' => true]);
+        }
+        $siteUrl = $body['site_url'] ?? null;
+        $token = $body['push_token'] ?? null;
+        if (!is_string($siteUrl) || !is_string($token) || !preg_match('/\A[0-9a-f]{64}\z/', $token)
+            || !na_refresh_push_registration($db, rtrim($siteUrl, '/'), $token)) {
+            na_err('New registrations require an updated SnapSmack install.', 422);
+        }
+        na_ok(['registered' => true]);
+    } catch (InvalidArgumentException $error) {
+        na_err('Could not verify the current push registration.', 422);
+    } catch (Throwable $error) {
+        error_log('Network Alert: push registration did not complete.');
+        na_err('Registration temporarily unavailable.', 503);
     }
-
-    na_ok(['registered' => true]);
 }
 
 // ─── POST ?route=unregister ────────────────────────────────────────────────────

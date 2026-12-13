@@ -160,7 +160,8 @@ function nalert_maybe_poll(): void {
                  'network_alert_last_checked',
                  'network_alert_push_unregister_pending',
                  'network_alert_push_enabled',
-                 'network_alert_push_registered'
+                 'network_alert_push_registered',
+                 'network_alert_push_verified_key'
              )"
         )->fetchAll(PDO::FETCH_KEY_PAIR);
     } catch (PDOException $e) {
@@ -175,7 +176,10 @@ function nalert_maybe_poll(): void {
     // Auto-register push if enabled but not yet registered (covers stuck installs
     // that tried when the endpoint was broken, and hub-reset registrations).
     if (($rows['network_alert_push_enabled']    ?? '0') === '1'
-     && ($rows['network_alert_push_registered'] ?? '0') !== '1') {
+     && (($rows['network_alert_push_registered'] ?? '0') !== '1'
+        || ($rows['network_alert_push_verified_key'] ?? '') !== nalert_reporting_public_key(
+            $rows['site_url'] ?? '', $rows['network_alert_reporting_key'] ?? ''
+        ))) {
         nalert_register_push($sc_url);
     }
 
@@ -432,35 +436,53 @@ function nalert_register_push(string $sc_url): void {
             "SELECT setting_key, setting_val FROM snap_settings
              WHERE setting_key IN (
                  'network_alert_push_token',
-                 'network_alert_push_registered',
+                 'network_alert_push_enabled', 'network_alert_reporting_key',
                  'site_url', 'site_name', 'thomas_uid'
              )"
         )->fetchAll(PDO::FETCH_KEY_PAIR);
     } catch (PDOException $e) { return; }
 
-    // Generate token if missing
+    if (($rows['network_alert_push_enabled'] ?? '0') !== '1') {
+        return;
+    }
+
+    // Generate once even when two registration requests start together.
     $token = $rows['network_alert_push_token'] ?? '';
     if (!$token || strlen($token) !== 64) {
         $token = nalert_generate_push_token();
         try {
             $pdo->prepare(
                 "INSERT INTO snap_settings (setting_key, setting_val) VALUES ('network_alert_push_token', ?)
-                 ON DUPLICATE KEY UPDATE setting_val = VALUES(setting_val)"
+                 ON DUPLICATE KEY UPDATE setting_val = IF(CHAR_LENGTH(setting_val) = 64, setting_val, VALUES(setting_val))"
             )->execute([$token]);
+            $token = (string)$pdo->query(
+                "SELECT setting_val FROM snap_settings WHERE setting_key = 'network_alert_push_token'"
+            )->fetchColumn();
         } catch (PDOException $e) { return; }
     }
 
-    $site_url  = rtrim($rows['site_url']  ?? '', '/');
     $site_name = $rows['site_name'] ?? '';
-    $uid       = preg_replace('/[^a-f0-9]/', '', strtolower($rows['thomas_uid'] ?? ''));
-    $push_url  = $site_url . '/network-alert-push.php';
+    $uid       = substr(preg_replace('/[^a-f0-9]/', '', strtolower($rows['thomas_uid'] ?? '')), 0, 32);
 
+    $address = $rows['site_url'] ?? '';
+    $wrapped = nalert_ensure_reporting_key($pdo, $address, $rows['network_alert_reporting_key'] ?? '');
+    $key = nalert_reporting_public_key($address, $wrapped);
+    if ($key === null) {
+        return;
+    }
+    $attempt = $pdo->query(
+        "SELECT setting_val FROM snap_settings WHERE setting_key = 'network_alert_reporting_enrolled_key'"
+    )->fetchColumn();
+    if ($attempt !== $key) {
+        // A receiver already registered stays active while its identity is being verified.
+        return;
+    }
     $payload = json_encode([
+        'key'        => $key,
         'uid'        => $uid,
-        'site_url'   => $site_url,
+        'site_url'   => $address,
         'site_name'  => $site_name,
         'push_token' => $token,
-        'push_url'   => $push_url,
     ]);
 
     $ch = curl_init(rtrim($sc_url, '/') . '/sc-network-api.php?route=register');
@@ -486,9 +508,10 @@ function nalert_register_push(string $sc_url): void {
         if (!empty($data['registered'])) {
             try {
                 $pdo->prepare(
-                    "INSERT INTO snap_settings (setting_key, setting_val) VALUES ('network_alert_push_registered', '1')
-                     ON DUPLICATE KEY UPDATE setting_val = '1'"
-                )->execute();
+                    "INSERT INTO snap_settings (setting_key, setting_val)
+                     VALUES ('network_alert_push_registered', '1'), ('network_alert_push_verified_key', ?)
+                     ON DUPLICATE KEY UPDATE setting_val = VALUES(setting_val)"
+                )->execute([!empty($data['verified']) ? $key : '']);
             } catch (PDOException $e) { /* non-fatal */ }
         }
     }
