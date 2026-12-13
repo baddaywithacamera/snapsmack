@@ -16,6 +16,7 @@
 
 require_once __DIR__ . '/skin-manifest.php';
 require_once __DIR__ . '/public-favicon.php';
+require_once __DIR__ . '/public-skin-presentation.php';
 require_once __DIR__ . '/public-route-aliases.php';
 require_once __DIR__ . '/indieweb.php';
 if (!defined('SNAPSMACK_SKIN_RENDER')) define('SNAPSMACK_SKIN_RENDER', true);
@@ -545,7 +546,15 @@ function snapsmack_prepare_public_footer(array $settings, array $manifest): arra
         $slots[] = ['kind' => 'text', 'slot' => 'email', 'text' => $text];
     }
     if ($mode('footer_slot_theme') === 'on') {
-        $slots[] = ['kind' => 'theme', 'slot' => 'theme', 'name' => mb_strtoupper((string)($manifest['name'] ?? $settings['active_skin'] ?? ''), 'UTF-8')];
+        $name = mb_strtoupper((string)($manifest['name'] ?? $settings['active_skin'] ?? ''), 'UTF-8');
+        $theme = ['kind' => 'theme', 'slot' => 'theme', 'name' => $name];
+        if ($name === 'STANLEY' && snapsmack_crossover_enabled($manifest)) {
+            $theme['stanley_crossover'] = true;
+            if (str_starts_with(snapsmack_stanley_variant($settings), 'other-')) {
+                $theme['name'] = 'STANLEY 2024';
+            }
+        }
+        $slots[] = $theme;
     } elseif ($mode('footer_slot_theme') === 'custom' && ($text = $custom('footer_slot_theme_custom')) !== '') {
         $slots[] = ['kind' => 'text', 'slot' => 'theme', 'text' => $text];
     }

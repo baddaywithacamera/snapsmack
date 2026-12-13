@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 define('SNAPSMACK_SKIN_RENDER', true);
 require __DIR__ . '/../core/skin-render-helpers.php';
+require __DIR__ . '/../core/skin-view-model.php';
 
 $pass = 0;
 $fail = 0;
@@ -55,7 +56,9 @@ $render = function (string $variant, string $testMarker): string {
                     'other_side_stylesheet_url' => '/skins/stanley/other-side.css',
                 ],
             ],
-            'footer'            => [],
+            'footer'            => snapsmack_prepare_public_footer(
+                ['active_skin_variant' => $variant], load_skin_manifest('stanley')
+            ),
             'registered_assets' => ['scripts' => [], 'styles' => []],
         ],
         'response' => [
@@ -90,6 +93,10 @@ $check(strpos($retroTag, 'data-stanley-test="0"') !== false,
 // other-flicker, test on
 $other = $render('other-flicker', '1');
 $otherTag = $pageTag($other);
+$check(str_contains($retro, 'THEME: <span data-stanley-theme-credit>STANLEY</span>'),
+    'the classic start credits STANLEY');
+$check(str_contains($other, 'THEME: <span data-stanley-theme-credit>STANLEY 2024</span>'),
+    'the Other Side start credits STANLEY 2024 even before JavaScript runs');
 $check(strpos($otherTag, 'data-stanley-variant="other-flicker"') !== false,
     'other-flicker: #stanley-page carries data-stanley-variant="other-flicker"');
 $check(strpos($otherTag, 'data-stanley-test="1"') !== false,
