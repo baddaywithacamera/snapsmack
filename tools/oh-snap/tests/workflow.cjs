@@ -129,6 +129,16 @@ const server=http.createServer((req,res)=>{
         assert.match(await page.locator('#offline-mode option[value=GRAMOFSMACK]').textContent(),/SMACKTHEMUP/);
         for(const mode of ['SMACKONEOUT','GRAMOFSMACK','SMACKTALK']){
             await page.evaluate(mode=>{document.querySelector('#offline-mode').value=mode;enterOfflineProject();OhSnapProject.updateMetadata({skin_slug:'test-'+mode.toLowerCase()});},mode);
+            if(mode==='SMACKTALK') {
+                await page.evaluate(()=>{
+                    const control=document.querySelector('#skin-crossover');
+                    control.checked=true;
+                    control.dispatchEvent(new Event('change'));
+                    const theme=document.querySelector('#skin-crossover-theme');
+                    theme.value='Alternate Draft';
+                    theme.dispatchEvent(new Event('change'));
+                });
+            }
             await page.evaluate(()=>OhSnapProject.exportPackage());
             const pack=await page.evaluate(()=>window.__test.exports.at(-1));assert.ok(pack);
             const dir=path.join(out,mode);fs.mkdirSync(dir,{recursive:true});for(const file of pack.files)fs.writeFileSync(path.join(dir,file.path),file.content);

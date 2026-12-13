@@ -395,7 +395,8 @@ function enterOfflineProject(existing = null, create = true) {
     const project = create ? OhSnapProject.newProject({ mode: modeName, skin_slug: kit.skin_slug, base_css: kit.style_css, contract: { schema_version: window.OH_SNAP_CONTRACT.contract_schema, inventory_schema: window.OH_SNAP_CONTRACT.source_inventory_schema, source: 'bundled-server-contract' } }) : existing;
     OhSnapProject.restoreControls();
     OhSnapPreview.initOffline(previewFrame, project);
-    for(const [id,key] of [['skin-slug','skin_slug'],['skin-author','author'],['skin-version','skin_version']]) $(id).value=project[key] || (key==='skin_version'?'0.1.0':'');
+    for(const [id,key] of [['skin-slug','skin_slug'],['skin-author','author'],['skin-version','skin_version'],['skin-crossover-theme','crossover_theme']]) $(id).value=project[key] || (key==='skin_version'?'0.1.0':'');
+    $('skin-crossover').checked = project.crossover === true;
     $('fixture-site-name').value=project.preview_content?.site_name || '';
     $('fixture-post-title').value=project.preview_content?.posts?.[0]?.title || '';
     $('fixture-caption').value=project.preview_content?.posts?.[0]?.description || '';
@@ -407,7 +408,8 @@ function enterOfflineProject(existing = null, create = true) {
 
 $('btn-new-offline')?.addEventListener('click', () => enterOfflineProject());
 $('btn-resume-draft')?.addEventListener('click', () => {try{const draft=OhSnapProject.resumeDraft();if(draft)enterOfflineProject(draft,false);else showStatus('No saved draft yet. Create or open a project first.');}catch(err){showStatus(err.message,true);}});
-for(const [id,key] of [['skin-slug','skin_slug'],['skin-author','author'],['skin-version','skin_version']]) $(id)?.addEventListener('change',()=>OhSnapProject.updateMetadata({[key]:$(id).value}));
+for(const [id,key] of [['skin-slug','skin_slug'],['skin-author','author'],['skin-version','skin_version'],['skin-crossover-theme','crossover_theme']]) $(id)?.addEventListener('change',()=>OhSnapProject.updateMetadata({[key]:$(id).value}));
+$('skin-crossover')?.addEventListener('change', () => OhSnapProject.updateMetadata({ crossover: $('skin-crossover').checked }));
 $('btn-open-project')?.addEventListener('click', async () => {
     const loaded = await OhSnapProject.load();
     if (loaded) enterOfflineProject(loaded, false);
