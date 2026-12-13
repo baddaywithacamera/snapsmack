@@ -15,6 +15,7 @@ define('SC_SESSION_LIFETIME', 28800); // 8 hours
 
 require_once __DIR__ . '/sc-config.php';
 require_once __DIR__ . '/sc-db.php';
+require_once __DIR__ . '/sc-totp.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     // Dedicated session directory — isolated from the system session pool so
@@ -45,6 +46,12 @@ if (empty($_SESSION['sc_admin_id'])) {
 
 // Rolling expiry check — belt-and-suspenders on top of the dedicated save path.
 if (isset($_SESSION['sc_expires_at']) && time() > $_SESSION['sc_expires_at']) {
+    session_destroy();
+    $redirect = urlencode($_SERVER['REQUEST_URI'] ?? '');
+    header('Location: sc-login.php' . ($redirect ? '?next=' . $redirect : ''));
+    exit;
+}
+if (empty($_SESSION['sc_admin_factor_verified']) && sc_totp_is_enrolled(sc_db(), (int)$_SESSION['sc_admin_id'])) {
     session_destroy();
     $redirect = urlencode($_SERVER['REQUEST_URI'] ?? '');
     header('Location: sc-login.php' . ($redirect ? '?next=' . $redirect : ''));
