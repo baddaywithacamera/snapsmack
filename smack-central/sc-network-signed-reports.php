@@ -376,6 +376,13 @@ function na_queue_verified_alert(PDO $db): ?string {
     if ($level === null) {
         return null;
     }
+    if ($level === $state['level']) {
+        $pending = $db->prepare('SELECT 1 FROM sc_network_alert_outbox WHERE level = ? AND finished_at IS NULL LIMIT 1');
+        $pending->execute([$level]);
+        if ($pending->fetchColumn()) {
+            return null;
+        }
+    }
 
     $message = $state['message'];
     $since = (string)$state['set_at'];

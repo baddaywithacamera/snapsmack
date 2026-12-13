@@ -52,6 +52,67 @@ function na_approved_push_registrations(PDO $db): array {
     )->fetchAll(PDO::FETCH_ASSOC);
 }
 
+function na_push_registration_hash(array $registration): string {
+    return hash('sha256', implode("\n", [
+        $registration['site_url'],
+        $registration['push_url'],
+        $registration['push_token'],
+    ]));
+}
+
+/**
+ * Accept only the exact destination the owner saw when reviewing the roster.
+ * Destination approval does not enroll the installation as a reporter.
+ */
+function na_change_push_approvals(PDO $db, int $actor, array $approve, array $revoke): void {
+    if ($actor <= 0 || (!$approve && !$revoke)) {
+        throw new InvalidArgumentException('Select at least one push destination to approve or revoke.');
+    }
+    if (!na_lock_alert_delivery($db)) {
+        throw new InvalidArgumentException('A broadcast is in progress. Try the recipient change again when it finishes.');
+    }
+    try {
+        $db->beginTransaction();
+        $lookup = $db->prepare('SELECT site_url, push_url, push_token FROM sc_push_subscribers WHERE id = ? FOR UPDATE');
+        $save = $db->prepare(
+            'INSERT INTO sc_network_alert_push_approvals (subscriber_id, registration_hash, approved_by, approved_at)
+             VALUES (?, ?, ?, UTC_TIMESTAMP(6)) ON DUPLICATE KEY UPDATE
+             registration_hash = VALUES(registration_hash), approved_by = VALUES(approved_by), approved_at = VALUES(approved_at)'
+        );
+        foreach ($approve as $id => $expected) {
+            if ((int)$id <= 0 || !is_string($expected) || !preg_match('/\A[0-9a-f]{64}\z/', $expected)) {
+                throw new InvalidArgumentException('An approval is missing its reviewed registration.');
+            }
+            $lookup->execute([(int)$id]);
+            $registration = $lookup->fetch(PDO::FETCH_ASSOC);
+            if (!$registration || !hash_equals(na_push_registration_hash($registration), $expected)
+                || !preg_match('/\A[0-9a-f]{64}\z/', $registration['push_token'])
+                || na_registered_push_host($registration['site_url'], $registration['push_url']) === null) {
+                throw new InvalidArgumentException('A selected registration changed or has an unsupported address. Reload and review it again.');
+            }
+            $save->execute([(int)$id, $expected, $actor]);
+        }
+        $remove = $db->prepare('DELETE FROM sc_network_alert_push_approvals WHERE subscriber_id = ? AND registration_hash = ?');
+        foreach ($revoke as $id => $approvedHash) {
+            if ((int)$id <= 0 || !is_string($approvedHash) || !preg_match('/\A[0-9a-f]{64}\z/', $approvedHash)) {
+                throw new InvalidArgumentException('A revocation is missing its reviewed approval.');
+            }
+            $remove->execute([(int)$id, $approvedHash]);
+            if ($remove->rowCount() !== 1) {
+                throw new InvalidArgumentException('A selected approval changed. Reload the roster before revoking it.');
+            }
+        }
+        $db->commit();
+    } catch (Throwable $error) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        throw $error;
+    } finally {
+        na_unlock_alert_delivery($db);
+    }
+}
+
 function na_approved_push_targets(PDO $db): array {
     $candidates = na_approved_push_registrations($db);
     $approved = [];
@@ -83,9 +144,28 @@ function na_dispatch_alert_outbox(PDO $db, callable $deliver): int {
             'SELECT id, delivery_key, level, message, central_since FROM sc_network_alert_outbox
              WHERE finished_at IS NULL ORDER BY id LIMIT 20'
         )->fetchAll(PDO::FETCH_ASSOC);
-        $finish = $db->prepare('UPDATE sc_network_alert_outbox SET finished_at = UTC_TIMESTAMP(6) WHERE id = ?');
+        $finish = $db->prepare(
+            "UPDATE sc_network_alert_outbox SET finished_at = UTC_TIMESTAMP(6),
+             last_attempt_at = UTC_TIMESTAMP(6), last_error = '' WHERE id = ?"
+        );
+        $fail = $db->prepare(
+            'UPDATE sc_network_alert_outbox SET last_attempt_at = UTC_TIMESTAMP(6), last_error = ? WHERE id = ?'
+        );
         foreach ($pending as $entry) {
-            $deliver($entry);
+            try {
+                $result = $deliver($entry);
+            } catch (Throwable $error) {
+                $fail->execute(['The delivery worker stopped before an accepted push could be confirmed.', $entry['id']]);
+                throw $error;
+            }
+            if ($result['delivered'] < 1) {
+                $message = $result['targets'] < 1
+                    ? 'No approved destination was available. This broadcast remains queued.'
+                    : 'No destination accepted the alert. This broadcast remains queued for retry.';
+                $fail->execute([$message, $entry['id']]);
+                // Preserve broadcast order while an earlier transition needs attention.
+                break;
+            }
             $finish->execute([$entry['id']]);
             $count++;
         }
