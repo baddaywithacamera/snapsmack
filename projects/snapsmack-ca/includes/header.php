@@ -249,6 +249,13 @@ echo json_encode($_schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
                     ["Post it like it's 2004.", '2004'],
                     ['Proudly Canadian. Proud to have you join us.', 'Canadian'],
                     ['Everyone is entitled to your opinion.', 'opinion'],
+                    ['Helping you smack your batch up.', 'batch'],
+                    ['A healing brush for your soul.', 'soul'],
+                    ['Helping you share your perspective.', 'perspective'],
+                    ['For people who are negative by nature.', 'negative'],
+                    ['Point. Shoot. Share.', 'Share'],
+                    ["Because being free shouldn't cost you.", 'free'],
+                    ['Carrying the craft forward.', 'craft'],
                 ];
                 // Each entry is the tagline, then the word shown in the brand red
                 // in that line only (Sean, 12 Dec, PM 16528). Every whole-word
