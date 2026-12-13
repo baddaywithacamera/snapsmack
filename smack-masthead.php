@@ -160,7 +160,6 @@ include 'core/sidebar.php';
     </div>
 
     <?php if ($cover_full_url !== ''): ?>
-    <style>#mh-stage.mh-grabbing{cursor:grabbing;}</style>
     <div class="masthead-s05 box" >
         <p class="masthead-s06"><strong>Position &amp; zoom</strong> &mdash; drag the cover to move it, slide to zoom in. This preview renders exactly like the live banner.</p>
         <div id="mh-stage" class="masthead-s07">
