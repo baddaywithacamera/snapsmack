@@ -1775,7 +1775,11 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
                 case 'theme':
                     $themeName = trim((string)($slot['name'] ?? ''));
                     if ($themeName !== '') {
-                        $parts[] = 'THEME: ' . snap_escape_html($themeName);
+                        $name = snap_escape_html($themeName);
+                        if (!empty($slot['stanley_crossover'])) {
+                            $name = '<span data-stanley-theme-credit>' . $name . '</span>';
+                        }
+                        $parts[] = 'THEME: ' . $name;
                     }
                     break;
                 case 'powered':
