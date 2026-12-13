@@ -94,7 +94,7 @@ ox(str_contains($css, 'body.tilez-v2 .post-content') && str_contains($css, 'colo
 // old core min() gave now lives in the skin as max-width.
 ox(str_contains($css, 'width: min(var(--tilez-page), calc(100% - 48px)) !important;')
     && !str_contains($css, '--tilez-saved-post-width')
-    && (bool)preg_match('/\.post-inner\s*\{[^}]*max-width:\s*calc\(100% - 48px\)/', $css),
+    && (bool)preg_match('/\.post-inner\s*(?:,\s*\.comments-container:has\(> \.ss-community\)\s*)?\{[^}]*max-width:\s*calc\(100% - 48px\)/', $css),
     'tilez keeps the reviewed reading width, and caps a saved width at the page gutter');
 
 echo "\n{$pass} passed, {$fail} failed\n";
