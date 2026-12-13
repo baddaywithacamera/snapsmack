@@ -154,16 +154,13 @@ $overlay_end = strrpos($settings_page, "<?php endif; ?>\n<?php /* SS-1797: loade
 $script_at = strrpos($settings_page, '<script src="assets/js/smack-asset-picker.js');
 $check($overlay_end !== false && $script_at !== false && $script_at > $overlay_end,
     'smack-settings.php loads the picker script outside the library-only overlay block, so NONE is wired with an empty library');
-$css = str_replace("
-", "
-", (string)file_get_contents($root . '/assets/css/admin-theme-geometry-master.css'));
-$check(str_contains($css, ".signature-picker--light .asset-thumb-wrapper {
-    background-color: #ffffff;
-}")
-    && str_contains($css, ".signature-picker--dark .asset-thumb-wrapper {
-    background-color: #111111;
-}"),
-    'and the stylesheet paints the light grid white and the dark grid near-black, whatever the admin theme');
+$shared_colours_path = 'assets/adminthemes/admin-theme-colours-shared.css';
+$shared_colours = (string)file_get_contents($root . '/' . $shared_colours_path);
+$admin_header = (string)file_get_contents($root . '/core/admin-header.php');
+$check(str_contains($admin_header, $shared_colours_path)
+    && preg_match('/\.signature-picker \.asset-thumb-wrapper\s*\{\s*background-color:\s*#111111;/i', $shared_colours)
+    && preg_match('/\.signature-picker--light \.asset-thumb-wrapper:has\(> img\)\s*\{\s*background-color:\s*#e4e4e4;/i', $shared_colours),
+    'SS-1933: empty previews share the dark background and only an occupied light preview uses muted grey');
 
 // --- save, reload, render: a site graphic -----------------------------------
 $save($pdo, 'asset:2');
