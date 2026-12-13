@@ -20,7 +20,8 @@ $faq_qas = <<<'HTML'
 
             <div class="qa" id="q-smackback">
                 <h3>What is SMACKBACK?</h3>
-                <p>SMACKBACK is a file tamper and file system intrusion monitor. It's like an immune system for your CMS. It can trigger a response on your blog to alert you to it being screwed with. If enough of the network of blogs gets screwed with and notifies the main hub, the upstream version of SMACKBACK pushes out a Yellow Alert to all SNAPSMACK site operators to let them know a coordinated attack is possibly underway. That means backup, change passwords, rotate API keys, the works. We'd rather tell you in real time that you're getting hax0red than give you a lame apology two weeks after your work is destroyed.</p>
+                <p>SMACKBACK is a file tamper and file system intrusion monitor. It's like an immune system for your CMS. It can trigger a response on your blog to alert you to it being screwed with. When automatic alerts are enabled and enough blogs report, Smack Central pushes out a Yellow Alert to opted-in sites to warn of a possible coordinated attack. That means backup, change passwords, rotate API keys, the works. We'd rather tell you in real time that you're getting hax0red than give you a lame apology two weeks after your work is destroyed.</p>
+                <p><strong>Update, 13 December 2026.</strong> Automatic Yellow Alerts have been off since 12 December while we rebuild them to use signed reports. Smack Central still records reports. For now, the Central administrator can raise Yellow by hand. We’ll update this page when automatic alerts return.</p>
             </div>
 
             <div class="qa" id="q-why-security">

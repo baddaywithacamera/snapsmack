@@ -125,7 +125,8 @@ include __DIR__ . '/includes/header.php';
             </div>
 
             <h2>When you opt into Network Alert</h2>
-            <p>Network Alert is SNAPSMACK's coordinated breach warning system. If Smack Central detects a file-integrity breach affecting multiple installations simultaneously — suggesting a coordinated attack rather than an isolated incident — it broadcasts a YELLOW alert to all opted-in sites. Participation is entirely voluntary. You can receive alerts without sending anything.</p>
+            <p>Network Alert is SNAPSMACK's coordinated breach warning system. When automatic alerts are enabled, Smack Central broadcasts a YELLOW alert to opted-in sites after enough installations report file-integrity breaches that may indicate a coordinated attack. Participation is entirely voluntary. You can receive alerts without sending anything.</p>
+            <p><strong>Update, 13 December 2026.</strong> Automatic Yellow Alerts have been off since 12 December while we rebuild them to use signed reports. Smack Central still records reports. For now, the Central administrator can raise Yellow by hand. We’ll update this page when automatic alerts return.</p>
 
             <p><strong>Receiving alerts (polling):</strong> If you opt in to receive, your site periodically checks snapsmack.ca for the current alert level. This is a one-way read — your site asks, Smack Central responds, nothing is transmitted about your site in the process.</p>
 
