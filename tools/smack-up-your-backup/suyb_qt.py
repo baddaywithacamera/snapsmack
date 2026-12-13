@@ -393,6 +393,16 @@ class SuybWindow(QMainWindow):
         stats.addWidget(self.files_stats, 1); stats.addWidget(self.data_stats, 1); stats.addWidget(self.time_stats, 1)
         rl.addLayout(stats)
         self.progress_text = _label("Ready when you are.", "Muted"); rl.addWidget(self.progress_text); layout.addWidget(run)
+        self.backup_activity_bar = QProgressBar()
+        self.backup_activity_bar.setRange(0, 0)
+        self.backup_activity_bar.setTextVisible(False)
+        self.backup_activity_bar.setAccessibleName("Backup running")
+        self.backup_activity_bar.hide()
+        rl.addWidget(self.backup_activity_bar)
+        self.last_backup_activity = _label("", "Muted")
+        self.last_backup_activity.setTextFormat(Qt.PlainText)
+        self.last_backup_activity.hide()
+        rl.addWidget(self.last_backup_activity)
         activity, al = _card("Activity"); self.activity_card = activity
         self.log = QTextEdit(); self.log.setReadOnly(True); self.log.setMinimumHeight(72); self.log.setPlaceholderText("Backup activity will appear here in plain language.")
         # Activity owns the remaining page height. A stretch item after the card
@@ -1066,11 +1076,17 @@ class SuybWindow(QMainWindow):
         self.run_btn.setText("BACKUP IN PROGRESS…")
         self._backup_started = time.monotonic(); self._site_started = self._backup_started
         self._stats_site = ""; self._last_pct = 0.0; self._last_stats = None
+        self.progress.setValue(0)
+        self.progress_text.setText("Starting backup…")
         self.files_stats.setText("FILES\nReading inventory…"); self.data_stats.setText("DATA\nCalculating total…")
         self.time_stats.setText("TIME\nElapsed 0:00 · ETA calculating…"); self._clock.start()
         # A placeholder so busy() is true from this instant, before the worker
         # thread has built the first real engine.
         self.engine = _StartingEngine()
+        self._refresh_incomplete_banner()
+        self.backup_activity_bar.show()
+        self.last_backup_activity.show()
+        self._record_backup_activity("Starting backup")
         cloud_required = bool(global_cloud) or any(
             bool((profile_manager.load_profile(n) or {}).get("cloud_provider"))
             for n in names
@@ -1190,6 +1206,7 @@ class SuybWindow(QMainWindow):
     def _on_progress(self, _stage, message, pct):
         self._last_pct = max(0.0, min(1.0, float(pct)))
         self.progress.setValue(int(self._last_pct * 100)); self.progress_text.setText(message)
+        self._record_backup_activity(message)
         if self.tray:
             self.tray.setToolTip(
                 f"SMACK UP YOUR BACKUP — {int(self._last_pct * 100)}% — {message[:80]}")
@@ -1211,7 +1228,7 @@ class SuybWindow(QMainWindow):
             self._stats_site = site; self._site_started = time.monotonic()
         self._last_stats = (site, files_done, files_total, files_failed, bytes_done, bytes_total, bytes_failed)
         remaining_files = max(0, files_total - files_done)
-        self.files_stats.setText(f"FILES · {site}\n{files_done:,} complete · {remaining_files:,} remaining · {files_total:,} total" + (f" · {files_failed:,} failed" if files_failed else ""))
+        self.files_stats.setText(f"FILES · {site}\n{files_done:,} checked · {remaining_files:,} remaining · {files_total:,} total" + (f" · {files_failed:,} failed" if files_failed else ""))
         remaining_bytes = max(0, bytes_total - bytes_done)
         self.data_stats.setText(f"DATA CHECKED\n{self._fmt_bytes(bytes_done)} complete · {self._fmt_bytes(remaining_bytes)} remaining · {self._fmt_bytes(bytes_total)} total")
         self._refresh_stats()
@@ -1230,6 +1247,12 @@ class SuybWindow(QMainWindow):
 
     def _on_log(self, message):
         self.log.append(message)
+        if self.engine:
+            self._record_backup_activity(message)
+
+    def _record_backup_activity(self, message):
+        when = datetime.now().strftime("%H:%M:%S")
+        self.last_backup_activity.setText(f"Last activity at {when} · {message}")
 
     def _toggle_pause(self):
         if not self.engine or self._restoring:
@@ -1241,6 +1264,7 @@ class SuybWindow(QMainWindow):
             if self.tray_pause_action:
                 self.tray_pause_action.setText("Pause backup")
             self.progress_text.setText("Backup resumed.")
+            self.backup_activity_bar.show()
             self._clock.start()
             self._on_log("Backup resumed.")
         else:
@@ -1250,6 +1274,7 @@ class SuybWindow(QMainWindow):
             if self.tray_pause_action:
                 self.tray_pause_action.setText("Resume backup")
             self.progress_text.setText("Pausing safely after the current file…")
+            self.backup_activity_bar.hide()
             self._clock.stop()
             self._on_log("Pause requested — the current file will finish safely, then backup will wait.")
 
@@ -1271,6 +1296,7 @@ class SuybWindow(QMainWindow):
 
     def _backup_done(self, result):
         self._clock.stop()
+        self.backup_activity_bar.hide()
         self.engine = None; self._pause_requested = False
         unattended = self._unattended; self._unattended = False
         self.pause_btn.setEnabled(False); self.pause_btn.setText("PAUSE"); self.cancel_btn.setEnabled(False)
@@ -1309,6 +1335,7 @@ class SuybWindow(QMainWindow):
             refreshed = profile_manager.load_profile(self.current_profile["name"])
             if refreshed: self.current_profile = refreshed
         self._update_backup_selection()
+        self._refresh_incomplete_banner()
         schedule_page = self._page_widgets[5] if len(self._page_widgets) > 5 else None
         if schedule_page is not None and hasattr(schedule_page, "refresh"):
             schedule_page.refresh()
