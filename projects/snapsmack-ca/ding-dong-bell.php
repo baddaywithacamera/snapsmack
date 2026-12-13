@@ -207,6 +207,42 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
 
             <div class="entry">
+                <div class="entry-top"><h3>OPAUDIT 055 — TILEZ header-button paint changed between browser runs</h3><span class="date">2026-12-12</span></div>
+                <p>Repeated Chromium renders isolated minor paint differences to TILEZ header buttons. The revised source passed repeatability and visual review.</p>
+                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-12-055-tilez-header-button-browser-repeatability.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
+            </div>
+
+            <div class="entry">
+                <div class="entry-top"><h3>OPAUDIT 054 — SLICKR search paint changed between browser runs</h3><span class="date">2026-12-12</span></div>
+                <p>Repeated Chromium renders isolated minor paint differences to the SLICKR search field. The revised source passed repeatability and visual review.</p>
+                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-12-054-slickr-search-outline-browser-repeatability.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
+            </div>
+
+            <div class="entry">
+                <div class="entry-top"><h3>OPAUDIT 053 · CHAPLIN&#x27;s THUMBNAIL FRAME setting stopped working, and drew one frame round the whole masonry wall</h3><span class="date">2026-12-12</span></div>
+                <p>CHAPLIN stopped honoring a saved thumbnail frame and masonry row height. The repair is in source and awaits the signed skin package.</p>
+                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-12-053-chaplin-thumbnail-frame-dead-since-0.2.34.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
+            </div>
+
+            <div class="entry">
+                <div class="entry-top"><h3>OPAUDIT 052 · CHAPLIN&#x27;s archive went dim and its frames ran together</h3><span class="date">2026-12-12</span></div>
+                <p>CHAPLIN archive brightness, spacing and framing drifted from the owner reference. The report documents the measurements and the corrected reference.</p>
+                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-12-052-chaplin-archive-lost-its-june-fix-and-spacing.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
+            </div>
+
+            <div class="entry">
+                <div class="entry-top"><h3>OPAUDIT 051 · The sticky header switch pinned whole profile blocks on the newer skins</h3><span class="date">2026-12-11</span></div>
+                <p>A CHAPLIN control pinned whole profile blocks on other skins. The repair was verified live on two home pages.</p>
+                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-11-051-sticky-header-reached-strict-skins.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
+            </div>
+
+            <div class="entry">
+                <div class="entry-top"><h3>OPAUDIT 050 · The FAQ&#x27;s macOS line came back after it was corrected</h3><span class="date">2026-12-11</span></div>
+                <p>A stale macOS support line returned through later copies of the FAQ. The report traces the source correction and identifies the gap in the live publication record.</p>
+                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-11-050-faq-macos-line-came-back.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
+            </div>
+
+            <div class="entry">
                 <div class="entry-top"><h3>OPAUDIT 049 &mdash; AI switched itself off every 30 days, and nobody asked for that</h3><span class="date">2026-12-11</span></div>
                 <p>Since August, every AI feature on every site stopped working 30 days after it was turned on, unless the owner pressed RENEW. An AI agent added that switch-off on its own; nobody asked for it, and we found no record of it being put to Sean. The fix removes the 30-day clock: once AI is set up, it stays on until the owner turns it off. It rides the next core release, and AI comes back by itself on every affected site after that update.</p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-11-049-ai-30-day-switch-off-added-without-request.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>

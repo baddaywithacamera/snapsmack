@@ -2,6 +2,10 @@
 
 # OPAUDIT 053 · CHAPLIN's THUMBNAIL FRAME setting stopped working, and drew one frame round the whole masonry wall
 
+**AI authorship:** Claude Code drafted this report. Codex prepared this edition.
+
+**Verification status:** The fix is in CHAPLIN 0.2.40 source. The registry still serves 0.2.39. Publication and installed verification of 0.2.40 are unchecked.
+
 On December 12, Sean reported on acolourlesslife.ca: "the thumb border does not change when something different is selected. is it hardcoded?" In masonry view, one big frame was drawn around the whole block of images, and no image had a frame of its own.
 
 ## What happened
