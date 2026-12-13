@@ -544,6 +544,15 @@ img { display: block; max-width: 100%; }
     max-height:   var(--tile-img-size, 100%);
 }
 
+/* Full-size framed tiles fill the square; smaller frames keep their matte. */
+.pa-grid .pa-tile--framed[data-frame-size="100"] img {
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: cover;
+}
+
 /* ── Trigram row ──────────────────────────────────────────────────────────
    Trigram tiles are plain square tiles. No special CSS needed — L, M, R
    all inherit .pa-tile's aspect-ratio: 1/1 and sit in the grid normally.

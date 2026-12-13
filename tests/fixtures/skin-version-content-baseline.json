@@ -88,8 +88,8 @@
             "manifest_css_sha256": "d140a8d1a2446bb436bf161c5223d8a1e02ba36b7607318565a7d1a9acaa09b7"
         },
         "parade": {
-            "version": "0.9.0",
-            "files_sha256": "ea6c617f05c723af02aaa025021bec5b5469e7e48fbe0619cfe91e1b5bb7b244",
+            "version": "0.9.1",
+            "files_sha256": "9f7ac9e864cf7d0174466bcb49d777812501356b45af9fc8b97ec1a6f1ab152c",
             "manifest_css_sha256": "7f64db486bcd44c02be21e34863495cf96392b034484d80563a63d8ac125ec2d"
         },
         "photogram": {
