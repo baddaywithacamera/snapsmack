@@ -123,6 +123,7 @@ ob_start();
     <link rel="stylesheet" href="assets/css/admin-theme-geometry-master.css?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>">
     <link rel="stylesheet" href="assets/css/admin-quota.css?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>">
     <link rel="stylesheet" href="<?php echo $active_skin_path; ?>?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>">
+    <link rel="stylesheet" href="assets/adminthemes/admin-theme-colours-shared.css?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>">
     <?php if (!empty($GLOBALS['SNAPSMACK_APP_COMPOSER'])): ?>
     <link rel="manifest" href="pwa-manifest.php">
     <meta name="theme-color" content="#0b0c0d">
