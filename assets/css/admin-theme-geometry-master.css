@@ -3503,6 +3503,27 @@ input[type="text"].device-rename-input {
 /* --- SIGNAL CONTROL (COMMENTS PAGE LAYOUT) --- */
 .fleet-push-tagline { font-size: 0.95rem; }
 .fleet-push-help { font-size: 0.88rem; line-height: 1.7; }
+.fleet-settings-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr);
+    gap: 1rem;
+    align-items: start;
+}
+.fleet-settings-recipients {
+    position: sticky;
+    top: 1rem;
+}
+.fleet-settings-recipients .fleet-recipient-flag { text-align: center; }
+.fleet-select-all {
+    display: inline-flex;
+    align-items: baseline;
+    gap: .5em;
+}
+.fleet-select-all input { margin: 0; }
+@media (max-width: 1100px) {
+    .fleet-settings-layout { grid-template-columns: minmax(0, 1fr); }
+    .fleet-settings-recipients { position: static; }
+}
 
 .signal-control-header {
     display: flex;

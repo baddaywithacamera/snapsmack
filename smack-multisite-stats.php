@@ -527,8 +527,7 @@ include 'core/sidebar.php';
             <a href="smack-multisite-stats.php"    class="btn-clear active">STATS</a>
             <a href="smack-multisite-crosspost.php" class="btn-clear">CROSS-POST</a>
             <a href="smack-multisite-blogroll.php"  class="btn-clear">BLOGROLL</a>
-            <a href="smack-multisite-settings.php"  class="btn-clear">SETTINGS</a>
-            <a href="smack-push-it.php"              class="btn-clear">FLEET SETTINGS PUSH</a>
+            <a href="smack-fleet-settings.php" class="btn-clear">FLEET SETTINGS</a>
             <form method="POST" class="m-0">
                 <button type="submit" name="pull_current" value="1" class="btn-clear"
                         title="Fetch a live heartbeat from every spoke right now (updates the fediverse counts below)">PULL CURRENT</button>
