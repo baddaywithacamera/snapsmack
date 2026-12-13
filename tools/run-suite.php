@@ -85,6 +85,21 @@ function rs_validate_entries(array $doc, string $root): array
             || array_filter($excuses, static fn($x): bool => !is_string($x) || trim($x) === '') !== []) {
             $problems[] = "{$label}: \"excuses\" must list the failure line(s) it excuses, as text found in the test's output";
         }
+        // PM 16985: a test may print one of its excused lines only in some
+        // states (the agreed-rules gate prints "IN SERVICE" only once the fleet
+        // runs the declared version). "may_be_absent" names those lines, so
+        // their absence does not make the entry STALE. Each must also be in
+        // "excuses", and at least one excuse must stay required, so an entry
+        // can still go STALE when its real failure stops.
+        if (array_key_exists('may_be_absent', $e)) {
+            $optional = $e['may_be_absent'];
+            if (!is_array($optional) || $optional === []
+                || array_filter($optional, static fn($x): bool => !is_string($x) || !in_array($x, (array)$excuses, true)) !== []) {
+                $problems[] = "{$label}: \"may_be_absent\" must list lines that are also in \"excuses\"";
+            } elseif (is_array($excuses) && array_diff($excuses, $optional) === []) {
+                $problems[] = "{$label}: \"may_be_absent\" cannot cover every excuse; at least one must stay required";
+            }
+        }
         $cond = (string)($e['condition'] ?? '');
         if ($cond !== '' && !in_array($cond, rs_condition_kinds(), true)) {
             $problems[] = "{$label}: unknown condition \"{$cond}\"";
@@ -164,7 +179,8 @@ function rs_classify(bool $passed, ?array $entry, bool $holds, string $today, ?s
     // for nothing else (SS-1917). Without the output there is nothing to
     // compare, so it cannot be excused.
     if ($output === null) return 'FAIL_UNEXCUSED';
-    [$unexcused, $missing] = rs_excuse_check($output, (array)($entry['excuses'] ?? []));
+    [$unexcused, $missing] = rs_excuse_check($output, (array)($entry['excuses'] ?? []),
+        (array)($entry['may_be_absent'] ?? []));
     if ($unexcused !== []) return 'FAIL_UNEXCUSED';
     if ($missing !== []) return 'STALE';
     return 'EXPECTED';
@@ -187,9 +203,11 @@ function rs_failure_lines(string $output): array
 /**
  * [unexcused failure lines, excuses that matched nothing]. A failing test
  * that prints no recognisable failure line has one unexcused line, its
- * missing explanation, so an unreadable failure is never excused.
+ * missing explanation, so an unreadable failure is never excused. Excuses
+ * in $mayBeAbsent still excuse a line when it appears, but are never
+ * reported as matching nothing.
  */
-function rs_excuse_check(string $output, array $excuses): array
+function rs_excuse_check(string $output, array $excuses, array $mayBeAbsent = []): array
 {
     $lines = rs_failure_lines($output);
     if ($lines === []) return [['(the test failed without a readable failure line)'], []];
@@ -197,7 +215,8 @@ function rs_excuse_check(string $output, array $excuses): array
         foreach ($excuses as $x) if (is_string($x) && $x !== '' && str_contains($l, $x)) return false;
         return true;
     }));
-    $missing = array_values(array_filter($excuses, static function ($x) use ($lines): bool {
+    $missing = array_values(array_filter($excuses, static function ($x) use ($lines, $mayBeAbsent): bool {
+        if (in_array($x, $mayBeAbsent, true)) return false;
         foreach ($lines as $l) if (is_string($x) && str_contains($l, $x)) return false;
         return true;
     }));

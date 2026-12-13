@@ -44,6 +44,16 @@ rsx(rs_classify(false, $e, true, '2026-12-11') === 'FAIL_UNEXCUSED', 'with no ou
 $two = ['review_by' => '2027-01-08', 'excuses' => ['the known reason', 'a second known reason']];
 rsx(rs_classify(false, $two, true, '2026-12-11', $known) === 'STALE',
     'an excused line that no longer appears makes the entry STALE');
+// PM 16985: a line the test prints only in some states may be marked absent-ok.
+$opt = $two + ['may_be_absent' => ['a second known reason']];
+rsx(rs_classify(false, $opt, true, '2026-12-11', $known) === 'EXPECTED',
+    'an excuse marked may_be_absent does not make the entry STALE when its line is missing');
+rsx(rs_classify(false, $opt, true, '2026-12-11', $known . "  - a second known reason, now printed\n") === 'EXPECTED',
+    'an excuse marked may_be_absent still excuses its line when it does appear');
+rsx(rs_classify(false, $opt, true, '2026-12-11', "  - a second known reason only\n") === 'STALE',
+    'a REQUIRED excuse that no longer appears still makes the entry STALE');
+rsx(rs_classify(false, $opt, true, '2026-12-11', $known . "  - something new\n") === 'FAIL_UNEXCUSED',
+    'may_be_absent never excuses a line that no excuse names');
 rsx(rs_classify(false, $e, true, '2026-12-11', "FAIL the known reason, as a FAIL line\n") === 'EXPECTED',
     'FAIL lines are read as well as bullets');
 rsx(rs_classify(true, $e, false, '2026-12-11') === 'PASS', 'an expired entry whose test passes is PASS');
@@ -65,6 +75,15 @@ rsx(rs_validate_entries(['entries' => [array_merge($good, ['condition' => 'alway
 rsx(rs_validate_entries(['entries' => [array_merge($good, ['test' => 'tests/missing.php'])]], $tmpRoot) !== [],
     'an entry naming a test that does not exist is refused');
 rsx(rs_validate_entries(['entries' => [$good, $good]], $tmpRoot) !== [], 'a test listed twice is refused');
+foreach ([[], ['not one of its excuses'], [3], 'a string'] as $badOpt) {
+    rsx(rs_validate_entries(['entries' => [array_merge($good, ['may_be_absent' => $badOpt])]], $tmpRoot) !== [],
+        'may_be_absent ' . json_encode($badOpt) . ' is refused');
+}
+rsx(rs_validate_entries(['entries' => [array_merge($good, ['may_be_absent' => $good['excuses']])]], $tmpRoot) !== [],
+    'may_be_absent covering every excuse is refused: one must stay required');
+rsx(rs_validate_entries(['entries' => [array_merge($good, ['excuses' => array_merge($good['excuses'], ['only sometimes']),
+        'may_be_absent' => ['only sometimes']])]], $tmpRoot) === [],
+    'may_be_absent naming one of several excuses is accepted');
 foreach ([null, [], [''], [3]] as $badEx) {
     rsx(rs_validate_entries(['entries' => [array_merge($good, ['excuses' => $badEx])]], $tmpRoot) !== [],
         'an entry whose excuses are ' . json_encode($badEx) . ' is refused');

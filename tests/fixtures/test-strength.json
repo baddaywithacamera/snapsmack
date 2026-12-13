@@ -3300,7 +3300,7 @@
         "thresholds": []
     },
     "run-suite-expected-failures-regression.php": {
-        "assertions": 42,
+        "assertions": 49,
         "predicates": 10,
         "thresholds": [
             2,
