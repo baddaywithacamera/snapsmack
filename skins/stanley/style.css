@@ -832,4 +832,87 @@ a.logo-area,
 }
 .ss-feed-pager { text-align: center; padding: 16px; }
 .ss-feed-pager-link { display: inline-block; min-height: 44px; padding: 12px 20px; color: inherit; }
+/* Likes and comments */
+body.stanley #stanley-content .ss-community {
+    --stanley-community-face: var(--stanley-2024-body-face, 'Lucida Grande', Verdana, Arial, sans-serif);
+    margin-block-start: 32px;
+    color: var(--stanley-2024-ink, var(--stanley-ink));
+    font-family: var(--stanley-community-face);
+}
+body.stanley #stanley-content .ss-community .ss-community-bar {
+    margin: 0 0 6px;
+    padding: 0;
+    border: 0;
+}
+body.stanley #stanley-content .ss-community :is(.ss-like-btn, .ss-post-comments > summary) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-block-size: 36px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: 500 14px / 1.45 var(--stanley-community-face);
+    cursor: pointer;
+}
+body.stanley #stanley-content .ss-community .ss-like-count {
+    font-size: inherit;
+    opacity: 1;
+}
+body.stanley #stanley-content .ss-community .ss-like-icon svg { stroke: currentColor; }
+body.stanley #stanley-content .ss-community .ss-like-btn.is-liked .ss-like-icon svg { fill: currentColor; }
+body.stanley #stanley-content .ss-community .ss-post-comments > summary { gap: .35em; }
+body.stanley #stanley-content .ss-community .ss-post-comments > summary::-webkit-details-marker { display: none; }
+body.stanley #stanley-content .ss-community .ss-post-comments > summary::before {
+    content: "";
+    inline-size: .42em;
+    block-size: .42em;
+    margin-inline: .38em .55em;
+    border: solid currentColor;
+    border-width: 0 1px 1px 0;
+    transform: rotate(-45deg);
+}
+body.stanley #stanley-content .ss-community .ss-post-comments[open] > summary::before { transform: rotate(45deg); }
+body.stanley #stanley-content .ss-community .ss-post-comments[open] > summary { margin-block-end: 16px; }
+body.stanley #stanley-content .ss-community :is(.ss-like-btn.is-liked, .ss-like-btn:hover, .ss-post-comments > summary:hover) {
+    color: var(--stanley-2024-nav, var(--stanley-accent));
+}
+body.stanley #stanley-content .ss-community :is(.ss-like-btn, .ss-post-comments > summary):focus-visible {
+    outline: 2px solid var(--stanley-2024-nav, var(--stanley-accent));
+    outline-offset: 3px;
+}
+body.stanley #stanley-content .ss-community :is(.ss-comment-body, .ss-comments-empty, .ss-comment-textarea) {
+    font-family: var(--stanley-community-face);
+}
+body.stanley #stanley-content .ss-community :is(.ss-comment, .ss-comment-form) {
+    border-color: var(--stanley-2024-rule, #ddd);
+}
+
+body.stanley #stanley-content .ss-community .ss-comment-guest-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-block-end: 16px;
+}
+body.stanley #stanley-content .ss-community :is(.ss-guest-name, .ss-guest-email) {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    padding: 6px 0;
+    border: 0;
+    border-block-end: 1px solid var(--stanley-2024-rule, #ddd);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+}
+body.stanley #stanley-content .ss-community .ss-comment-textarea { border-block-end-color: var(--stanley-2024-rule, #ddd); }
+body.stanley #stanley-content .ss-community :is(.ss-comment-textarea, .ss-guest-name, .ss-guest-email):focus {
+    border-block-end-color: var(--stanley-2024-nav, var(--stanley-accent));
+}
+
+body.stanley #stanley-content .ss-community :is(.ss-comment-textarea, .ss-guest-name, .ss-guest-email)::placeholder {
+    color: var(--stanley-2024-ink, #666);
+    opacity: 1;
+}
+
 /* ===== SNAPSMACK EOF ===== */
