@@ -106,7 +106,7 @@ function na_store_reporting_key(PDO $db, int $actorId, string $siteUrl, string $
 }
 
 /** Ask only the reporting proof endpoint over pinned, public HTTPS. */
-function na_fetch_reporting_proof(string $siteUrl, string $key, string $nonce): ?string {
+function na_fetch_reporting_proof(string $siteUrl, string $key, string $nonce, ?string $registrationHash = null): ?string {
     $base = rtrim($siteUrl, '/');
     $host = na_registered_push_host($base, $base . '/network-alert-push.php');
     if ($host === null || preg_match('/%(?:2f|5c|25)/i', $base) || !function_exists('curl_init')) {
@@ -120,10 +120,14 @@ function na_fetch_reporting_proof(string $siteUrl, string $key, string $nonce): 
     // Use the validated authority and a fixed endpoint. Never return remote response bodies.
     $url = 'https://' . $host . (parse_url($base, PHP_URL_PATH) ?? '') . '/network-alert-identity.php';
     $body = '';
+    $payload = ['key' => $key, 'nonce' => $nonce];
+    if ($registrationHash !== null) {
+        $payload['push_registration_hash'] = $registrationHash;
+    }
     $request = curl_init($url);
     curl_setopt_array($request, [
         CURLOPT_POST => true,
-        CURLOPT_POSTFIELDS => json_encode(['key' => $key, 'nonce' => $nonce], JSON_THROW_ON_ERROR),
+        CURLOPT_POSTFIELDS => json_encode($payload, JSON_THROW_ON_ERROR),
         CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Accept: application/json'],
         CURLOPT_RESOLVE => [$pin],
         CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,

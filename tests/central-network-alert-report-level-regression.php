@@ -39,7 +39,7 @@ function central_report_port(): int {
 }
 
 /** POST a report as if it came from $ip; returns [HTTP status, decoded body]. */
-function central_report_post(int $port, string $router, string $ip, array $body, string $signature = ''): array {
+function central_report_post(int $port, string $router, string $ip, array $body, string $signature = '', string $route = 'report'): array {
     $header = "Content-Type: application/json\r\nX-Fixture-Remote-Addr: {$ip}\r\n";
     if ($signature !== '') {
         $header .= "X-SnapSmack-Report-Signature: {$signature}\r\n";
@@ -49,7 +49,7 @@ function central_report_post(int $port, string $router, string $ip, array $body,
         'header' => $header,
         'content' => json_encode($body, JSON_THROW_ON_ERROR),
     ]]);
-    $raw = (string)file_get_contents("http://127.0.0.1:{$port}/{$router}?route=report", false, $context);
+    $raw = (string)file_get_contents("http://127.0.0.1:{$port}/{$router}?route={$route}", false, $context);
     return [(int)substr($http_response_header[0] ?? '', 9, 3), json_decode($raw, true)];
 }
 
@@ -124,7 +124,7 @@ try {
     // Central's own files laid out as on the host; only the configuration and
     // the two routers are the fixture's.
     foreach (['sc-network-api.php', 'sc-db.php', 'sc-network-fanout.php', 'sc-network-signed-reports.php',
-              'sc-network-delivery.php', 'sc-network-alert.php', 'sc-auth.php',
+              'sc-network-delivery.php', 'sc-network-push-registration.php', 'sc-network-alert.php', 'sc-auth.php',
               'sc-layout-top.php', 'sc-layout-bottom.php', 'sc-totp.php', 'sc-login.php', 'sc-login-guard.php',
               'sc-account-security.php', 'totp.php'] as $file) {
         copy($source . '/smack-central/' . $file, $tmp . '/www/smack-central/' . $file);
@@ -173,6 +173,7 @@ try {
     require_once $source . '/core/network-alert-reporting-key.php';
     require_once $source . '/smack-central/sc-network-signed-reports.php';
     require_once $source . '/smack-central/sc-network-delivery.php';
+    require_once $source . '/smack-central/sc-network-push-registration.php';
     $i = 0;
     foreach ($handlers as $name => $file) {
         $router = "fixture-router-{$i}.php";
@@ -406,12 +407,15 @@ echo json_encode([\$key, nalert_reporting_public_key(\$argv[1], \$key)]);
     $saveSite($address, $wrapped);
     $lookup = static fn (string $url): ?array => na_reporting_site($db, na_reporting_identity($url));
     $calls = 0;
-    $challenge = static function (string $url, string $key, string $nonce) use ($webPort, &$calls): ?string {
+    $challenge = static function (string $url, string $key, string $nonce, ?string $registrationHash = null) use ($webPort, &$calls): ?string {
         ++$calls;
+        $proofRequest = ['nonce' => $nonce, 'key' => $key];
+        if ($registrationHash !== null) {
+            $proofRequest['push_registration_hash'] = $registrationHash;
+        }
         $options = stream_context_create(['http' => [
-            'method' => 'POST', 'header' => "Content-Type: application/json
-",
-            'content' => json_encode(['nonce' => $nonce, 'key' => $key]), 'timeout' => 4,
+            'method' => 'POST', 'header' => "Content-Type: application/json\r\n",
+            'content' => json_encode($proofRequest), 'timeout' => 4,
         ]]);
         $response = @file_get_contents("http://127.0.0.1:{$webPort}/proof-site/network-alert-identity.php", false, $options);
         return json_decode((string)$response, true)['proof'] ?? null;
@@ -447,6 +451,52 @@ echo json_encode([\$key, nalert_reporting_public_key(\$argv[1], \$key)]);
     $assert('Enrollment: a proof for a different site address is rejected',
         !na_enroll_reporting_key($db, 'https://address-mismatch-fixture.example/', $addressKey, $challenge)
         && $lookup('https://address-mismatch-fixture.example/') === null);
+
+    $saveSite($clone, $cloneWrapped, false);
+    $pushToken = bin2hex(random_bytes(32));
+    $db->prepare(
+        "INSERT INTO snap_settings (setting_key, setting_val)
+         VALUES ('network_alert_push_enabled', '1'), ('network_alert_push_token', ?)"
+    )->execute([$pushToken]);
+    $registration = ['site_url' => $clone, 'push_token' => $pushToken, 'key' => $clonePublic];
+    $baseClone = rtrim($clone, '/');
+    $existingSubscription = static function () use ($db, $baseClone): ?array {
+        $query = $db->prepare('SELECT * FROM sc_push_subscribers WHERE site_url = ?');
+        $query->execute([$baseClone]);
+        return $query->fetch(PDO::FETCH_ASSOC) ?: null;
+    };
+    $wrong = $registration;
+    $wrong['push_token'] = bin2hex(random_bytes(32));
+    foreach (array_values($handlers) as $index => $handler) {
+        $unsigned = $registration;
+        unset($unsigned['key']);
+        [$code] = central_report_post($webPort, "fixture-router-{$index}.php", '192.0.2.1', $unsigned, '', 'register');
+        $assert("Push binding: {$handler} requires proof for a new subscription", $code === 422);
+        [$code] = central_report_post($webPort, "fixture-router-{$index}.php", '192.0.2.1',
+            $registration + ['site_name' => []], '', 'register');
+        $assert("Push binding: {$handler} rejects an invalid verified request before transport", $code === 422);
+    }
+    $assert('Push binding: no new registration accepts a token the enrolled site does not hold',
+        !na_register_verified_push($db, $wrong, $challenge) && $existingSubscription() === null);
+    $assert('Push binding: a push-only installation proves its registration without enabling breach reporting',
+        na_register_verified_push($db, $registration, $challenge)
+        && $existingSubscription()['push_url'] === $baseClone . '/network-alert-push.php');
+    $subscription = $existingSubscription();
+    $assert('Push binding: a failed refresh cannot displace a live subscription',
+        !na_register_verified_push($db, $wrong, $challenge) && $existingSubscription() === $subscription);
+    $db->prepare("UPDATE snap_settings SET setting_val = ? WHERE setting_key = 'network_alert_push_token'")
+        ->execute([$wrong['push_token']]);
+    $assert('Push binding: a proven new token updates the existing subscription',
+        na_register_verified_push($db, $wrong, $challenge)
+        && $existingSubscription()['id'] === $subscription['id']
+        && $existingSubscription()['push_token'] === $wrong['push_token']);
+    $assert('Push binding: retired tokens cannot overwrite a newer subscription',
+        !na_refresh_push_registration($db, $baseClone, $pushToken)
+        && !na_register_verified_push($db, $registration, $challenge)
+        && $existingSubscription()['push_token'] === $wrong['push_token']);
+    $assert('Push binding: a current legacy token can refresh its own existing subscription',
+        na_refresh_push_registration($db, $baseClone, $wrong['push_token']));
+    $db->prepare('DELETE FROM sc_push_subscribers WHERE id = ?')->execute([$subscription['id']]);
 
     $pushUrl = 'https://example.com/network-alert-push.php';
     $db->prepare(

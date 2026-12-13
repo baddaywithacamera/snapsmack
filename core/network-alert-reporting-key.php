@@ -124,7 +124,7 @@ function nalert_sign_reporting_message(string $message, ?string $seed): ?string 
 }
 
 /** Sign only a domain-separated challenge for the current local address and key. */
-function nalert_reporting_proof(string $siteUrl, string $wrapped, string $key, string $nonce): ?string {
+function nalert_reporting_proof(string $siteUrl, string $wrapped, string $key, string $nonce, ?string $registrationHash = null): ?string {
     if (!preg_match('/\A[0-9a-f]{64}\z/', $key) || !preg_match('/\A[0-9a-f]{64}\z/', $nonce)) {
         return null;
     }
@@ -137,7 +137,10 @@ function nalert_reporting_proof(string $siteUrl, string $wrapped, string $key, s
         if (!hash_equals(bin2hex(sodium_crypto_sign_publickey($pair)), $key)) {
             return null;
         }
-        return nalert_sign_reporting_message("SnapSmack Network Alert enrollment v1\n{$nonce}\n{$key}\n{$siteUrl}", $seed);
+        $message = $registrationHash === null
+            ? "SnapSmack Network Alert enrollment v1\n{$nonce}\n{$key}\n{$siteUrl}"
+            : "SnapSmack Network Alert push registration v1\n{$nonce}\n{$key}\n{$siteUrl}\n{$registrationHash}";
+        return nalert_sign_reporting_message($message, $seed);
     } finally {
         sodium_memzero($seed);
         sodium_memzero($pair);
