@@ -19,6 +19,14 @@ function snapsmack_stanley_other_side_version_query(): string
     return $version === '' ? '' : '?v=' . rawurlencode($version);
 }
 
+// The retro-classic variant disables crossing. The *-stable variants disable only the random glimpse.
+function snapsmack_stanley_variant(array $settings): string
+{
+    $variant = $settings['active_skin_variant'] ?? 'retro-flicker';
+    return in_array($variant, ['retro-flicker', 'retro-stable', 'other-flicker', 'other-stable', 'retro-classic'], true)
+        ? $variant : 'retro-flicker';
+}
+
 function snapsmack_public_skin_presentation(string $skin, array $options, array $settings = []): array
 {
     $on = static fn(string $key): bool => array_key_exists($key, $options)
@@ -106,15 +114,7 @@ function snapsmack_public_skin_presentation(string $skin, array $options, array 
         'show_geo'=>$on('show_geo_link'), 'show_provenance'=>$on('show_provenance_footer'),
     ];
     if ($skin === 'stanley') {
-        $variant = $settings['active_skin_variant'] ?? 'retro-flicker';
-        // retro-classic (PM room 12195): the plain Kubrick STANLEY -- the retro
-        // look, never crosses, so no glimpse and no favicon swap (the engine
-        // only runs for the two *-flicker variants). It is a variant rather
-        // than a separate switch because the variant already IS the owner's
-        // crossover choice.
-        if (!in_array($variant, ['retro-flicker', 'retro-stable', 'other-flicker', 'other-stable', 'retro-classic'], true)) {
-            $variant = 'retro-flicker';
-        }
+        $variant = snapsmack_stanley_variant($settings);
 
         $aboutPhoto = $media('stanley_2024_about_photo');
         if ($aboutPhoto === '') {

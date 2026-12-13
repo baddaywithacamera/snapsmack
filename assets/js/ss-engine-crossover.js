@@ -62,6 +62,7 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const body = document.body;
+    const themeCredit = document.querySelector('#stanley-footer [data-stanley-theme-credit]');
     const baseIsOther = variant.startsWith('other-');
     const minimumDelay = 25 * 60 * 1000;
     const delayRange = 10 * 60 * 1000;
@@ -82,6 +83,7 @@ document.addEventListener('DOMContentLoaded', function (scriptUrl) {
         currentIsOther = active;
         page.classList.toggle('stanley-other-side-active', active);
         body.classList.toggle('stanley-other-side-active', active);
+        if (themeCredit) themeCredit.textContent = active ? 'STANLEY 2024' : 'STANLEY';
     }
 
     // --- REMEMBERING A CROSSING ----------------------------------------------

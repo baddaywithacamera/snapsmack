@@ -117,10 +117,12 @@ function boot(opts) {
     const created = [];
     const page = { dataset: Object.assign({ stanleyVariant: o.variant, stanleyTest: o.test }, o.labels || {}), classList: classList() };
     const body = { classList: classList(), append: (n) => created.push(n) };
+    const themeCredit = { textContent: o.variant.startsWith('other-') ? 'STANLEY 2024' : 'STANLEY' };
     const doc = {
         currentScript: { src: o.src }, body,
         head: { querySelector: () => null, querySelectorAll: () => [], append: (n) => created.push(n) },
-        querySelector: (s) => (s === '#stanley-page[data-stanley-variant]' ? page : null),
+        querySelector: (s) => (s === '#stanley-page[data-stanley-variant]' ? page
+            : s === '#stanley-footer [data-stanley-theme-credit]' ? themeCredit : null),
         querySelectorAll: (s) => (s === '[data-ref], [data-excerpt-ref]' ? o.refs : s === 'img[data-caption-ref]' ? o.captions : []),
         dispatchEvent: (event) => (listeners[event.type] || []).forEach((handler) => handler(event)),
         addEventListener: (t, f) => { (listeners[t] = listeners[t] || []).push(f); },
@@ -168,7 +170,7 @@ function boot(opts) {
         await tick();
     };
     const open = () => (listeners.keydown || []).forEach((f) => f({ ctrlKey: true, shiftKey: true, key: 'F', preventDefault() {} }));
-    return { page, body, doc, fetches, favicon, timers, advance, type, open, box, created, listeners, get now() { return now; } };
+    return { page, body, doc, fetches, favicon, timers, advance, type, open, box, created, listeners, themeCredit, get now() { return now; } };
 }
 
 (async () => {
@@ -186,6 +188,7 @@ function boot(opts) {
         removeAttribute(key) { delete this.attrs[key]; } };
     const e = boot({ refs: [title, bodyEl, excerpt, name, missing, bad, empty], captions: [caption],
         fetchResult: { 'p12.t': { text: 'Other title' }, 'p12.b': { html: '<p>Other <b>body</b></p>', excerpt: 'Other excerpt <literal>' }, 'c3.n': { text: 'Oranges', html: '<i>no</i>' }, 'x5.c': { text: 'Other caption' } } });
+    ok(e.themeCredit.textContent === 'STANLEY', 'the classic footer credits STANLEY');
     ok(e.fetches.length === 0, 'nothing is fetched at page load');
     ok(!!e.box && e.box.className === 'ss-crossover-box', 'the crossover box exists on a flicker variant');
     await e.type('fauxlivia');
@@ -197,6 +200,7 @@ function boot(opts) {
     ok(title.textContent === 'Original title' && !e.page.classList.contains('stanley-other-side-active'), 'nothing crosses before two seconds');
     await e.advance(1);
     ok(e.page.classList.contains('stanley-other-side-active') && e.body.classList.contains('stanley-other-side-active'), 'at two seconds, the page crosses');
+    ok(e.themeCredit.textContent === 'STANLEY 2024', 'the footer credit crosses with the page');
     ok(title.textContent === 'Other title', 'a title becomes its alternate');
     ok(bodyEl.innerHTML === '<p>Other <b>body</b></p>', 'a BODY reference takes its alternate as HTML');
     ok(excerpt.innerHTML === 'Other excerpt &lt;literal&gt;', 'a feed excerpt uses plain alternate excerpt text');
@@ -207,6 +211,7 @@ function boot(opts) {
     await e.advance(60 * 60 * 1000);
     ok(e.page.classList.contains('stanley-other-side-active') && title.textContent === 'Other title', 'it stays crossed (the glimpse never fires while crossed)');
     await e.type('OLIVIA');
+    ok(e.themeCredit.textContent === 'STANLEY', 'returning restores the classic footer credit');
     ok(title.innerHTML === 'Original title' && bodyEl.innerHTML === '<p>Original body</p>' && excerpt.innerHTML === 'Original excerpt' && name.innerHTML === 'Apples', 'OLIVIA restores every original exactly');
     ok(caption.getAttribute('data-caption') === 'Original caption', 'crossing back restores the Library caption');
     ok(!e.page.classList.contains('stanley-other-side-active') && e.favicon.restores === 1, 'and the class and the favicon');
@@ -308,6 +313,7 @@ function boot(opts) {
     }
     const next = boot({ consent: true, storage: store, refs: [el('p2.t', 'Title two')], fetchResult: { 'p2.t': { text: 'Other two' } } });
     ok(next.body.classList.contains('stanley-other-side-active'), 'the next page is on the other side as soon as it loads');
+    ok(next.themeCredit.textContent === 'STANLEY 2024', 'a remembered crossing updates the footer at startup');
     ok(next.fetches.length === 1, 'the next page fetches its own alternates at once');
     await next.advance(0);
     ok(next.body.classList.contains('stanley-other-side-active') && !next.body.classList.contains('stanley-reality-tear')
