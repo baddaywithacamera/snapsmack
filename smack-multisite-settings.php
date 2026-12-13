@@ -298,7 +298,7 @@ require_once 'core/admin-header.php';
     </div>
     <?php else: ?>
 
-    <p class="dim" style="margin-bottom:24px; font-size:0.85rem;">
+    <p class="mssettings-s01 dim" >
         Downloads and copyright holder can be sent to selected spokes. For other groups, use <a href="smack-push-it.php">Fleet Settings Push</a>.
     </p>
 
@@ -375,7 +375,7 @@ require_once 'core/admin-header.php';
     <!-- DOWNLOADS — custom spoke selector -->
     <div class="box">
         <h3>DOWNLOADS</h3>
-        <p class="dim" style="font-size:0.85rem;margin-bottom:16px;">
+        <p class="mssettings-s02 dim" >
             Push to selected spokes only. Selection is saved automatically.
         </p>
         <div class="dash-grid mb-16">
@@ -392,10 +392,10 @@ require_once 'core/admin-header.php';
         <!-- Spoke selector (saves independently) -->
         <form method="POST" class="mb-16">
             <input type="hidden" name="csrf" value="<?php echo $csrf; ?>">
-            <label style="display:block;font-size:0.7rem;letter-spacing:1.5px;text-transform:uppercase;opacity:0.5;margin-bottom:10px;">TARGET SPOKES</label>
-            <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
+            <label class="mssettings-s03">TARGET SPOKES</label>
+            <div class="mssettings-s04">
                 <?php foreach ($spokes as $spoke): ?>
-                <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:0.9rem;">
+                <label class="mssettings-s05">
                     <input type="checkbox" name="dl_spoke_ids[]"
                            value="<?php echo $spoke['id']; ?>"
                            <?php echo in_array((int)$spoke['id'], $dl_spoke_ids, true) ? 'checked' : ''; ?>>
@@ -404,8 +404,8 @@ require_once 'core/admin-header.php';
                 </label>
                 <?php endforeach; ?>
             </div>
-            <button type="submit" name="save_dl_spokes" class="btn-smack"
-                    style="width:auto;height:auto;padding:6px 16px;margin-top:0;opacity:0.7;font-size:0.8rem;">
+            <button type="submit" name="save_dl_spokes" class="mssettings-s06 btn-smack"
+                    >
                 SAVE SELECTION
             </button>
             <?php if (isset($push_results['dl_spokes']['saved'])): ?>
@@ -421,20 +421,20 @@ require_once 'core/admin-header.php';
         <?php endif; ?>
         <form method="POST">
             <input type="hidden" name="csrf" value="<?php echo $csrf; ?>">
-            <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-bottom:12px;">
+            <div class="mssettings-s07">
                 <div>
-                    <label style="display:block; font-size:0.7rem; letter-spacing:1px; text-transform:uppercase; opacity:0.5; margin-bottom:4px;">PASSWORD (to push)</label>
+                    <label class="mssettings-s08">PASSWORD (to push)</label>
                     <input type="password" name="reauth_password" autocomplete="off"
                            class="field-input">
                 </div>
                 <div>
-                    <label style="display:block; font-size:0.7rem; letter-spacing:1px; text-transform:uppercase; opacity:0.5; margin-bottom:4px;">2FA CODE (if enabled)</label>
+                    <label class="mssettings-s09">2FA CODE (if enabled)</label>
                     <input type="text" name="reauth_totp" inputmode="numeric" autocomplete="off"
                            class="field-input-120">
                 </div>
             </div>
-            <button type="submit" name="push_downloads" class="btn-smack"
-                    style="width:auto;height:auto;padding:8px 20px;margin-top:0;"
+            <button type="submit" name="push_downloads" class="mssettings-s10 btn-smack"
+
                     <?php echo empty($dl_spoke_ids) ? 'disabled title="No spokes selected above"' : ''; ?>>
                 PUSH TO SELECTED SPOKES
             </button>
