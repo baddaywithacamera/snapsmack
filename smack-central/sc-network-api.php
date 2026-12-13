@@ -90,6 +90,13 @@ if ($route === 'enroll-reporting-key' && $method === 'POST') {
         error_log('Network Alert: reporting enrollment did not complete.');
         na_err('Reporting enrollment is temporarily unavailable.', 503);
     }
+    $site = na_reporting_site($db, na_reporting_identity($siteUrl));
+    if (!$site || $site['public_key'] !== $key || $site['site_url'] !== $siteUrl) {
+        na_err('Reporting enrollment is temporarily unavailable.', 503);
+    }
+    if ($site['revoked_at'] !== null) {
+        na_err('Smack Central has revoked this site identity.', 403);
+    }
     na_ok(['enrolled' => true]);
 }
 

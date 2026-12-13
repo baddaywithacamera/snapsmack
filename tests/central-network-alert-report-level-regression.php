@@ -452,6 +452,30 @@ echo json_encode([\$key, nalert_reporting_public_key(\$argv[1], \$key)]);
         !na_enroll_reporting_key($db, 'https://address-mismatch-fixture.example/', $addressKey, $challenge)
         && $lookup('https://address-mismatch-fixture.example/') === null);
 
+    $revocation = $db->prepare(
+        'UPDATE sc_network_alert_reporting_sites SET revoked_at = UTC_TIMESTAMP(6) WHERE id = ?'
+    );
+    $revocation->execute([$original['id']]);
+    $revoked = $lookup($address);
+    [$replacement, $replacementPublic] = $makeKey($address);
+    $saveSite($address, $replacement);
+    $assert('Revocation: a newly proven key cannot restore voting automatically',
+        na_enroll_reporting_key($db, $address, $replacementPublic, $challenge)
+        && $lookup($address)['public_key'] === $replacementPublic
+        && $lookup($address)['revoked_at'] === $revoked['revoked_at']
+        && $lookup($address)['approved_at'] > $revoked['revoked_at']);
+    $pending = $lookup($address);
+    [$code] = central_report_post($webPort, 'fixture-router-0.php', '192.0.2.1',
+        ['site_url' => $address, 'key' => $replacementPublic], '', 'enroll-reporting-key');
+    $assert('Revocation: Central records the proven replacement but reports the site still revoked', $code === 403);
+    $assert('Revocation: an old console view cannot restore a different key epoch',
+        !na_restore_reporting_site($db, (int)$revoked['id'], (int)$revoked['key_epoch'], $revoked['revoked_at'], 1)
+        && $lookup($address)['revoked_at'] === $revoked['revoked_at']);
+    $assert('Revocation: an explicit administrator restore clears revocation and starts a fresh voting epoch',
+        na_restore_reporting_site($db, (int)$pending['id'], (int)$pending['key_epoch'], $pending['revoked_at'], 1)
+        && $lookup($address)['revoked_at'] === null
+        && (int)$lookup($address)['key_epoch'] === (int)$pending['key_epoch'] + 1);
+
     $saveSite($clone, $cloneWrapped, false);
     $pushToken = bin2hex(random_bytes(32));
     $db->prepare(
