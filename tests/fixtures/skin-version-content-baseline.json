@@ -38,8 +38,8 @@
             "manifest_css_sha256": "85c6797b236bae8cb65b0ebc1272b1f2480c2a7ddab219bfc921c68a8fb7a8be"
         },
         "galleria": {
-            "version": "0.9.0",
-            "files_sha256": "ce5942ef2786c8e03852498269f29ac9b8d64fbc411a201aaa0964645f4a7a5a",
+            "version": "0.9.1",
+            "files_sha256": "413382cb942f93d0c31dc2c526eae6b10fbf7a8d1549d1193f868a6b9d810bb8",
             "manifest_css_sha256": "82dd12ca562dc273ad9c02d53eb2d180c944ab7ba2833eacbb1bbfd189e89c8c"
         },
         "game-on": {
