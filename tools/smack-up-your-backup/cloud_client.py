@@ -542,7 +542,7 @@ class DriveClient:
         except Exception:
             return False
 
-    def test_connection(self) -> tuple:
+    def test_connection(self, *, probe_only: bool = False) -> tuple:
         """Lightweight auth + access check for the Settings 'Test' button.
         Builds the Drive service (validates the credentials) and, when a folder
         is configured, fetches its metadata — this catches the most common silent
@@ -550,6 +550,10 @@ class DriveClient:
         granted access to the target folder. Returns (ok: bool, msg: str)."""
         try:
             svc = self._svc()
+            if probe_only:
+                # The launchpad checks authorization without creating a folder.
+                svc.about().get(fields="user").execute()
+                return True, "Connected"
             fid  = self._folder()   # resolves + creates the app-owned folder if needed
             meta = svc.files().get(fileId=fid, fields="id,name").execute()
             return True, f"✓ Connected — backing up to '{meta.get('name', fid)}'"
@@ -1212,18 +1216,47 @@ class B2Client:
 # Factory
 # ---------------------------------------------------------------------------
 
+def backup_destination(profile: dict, global_cloud: Optional[dict] = None) -> tuple:
+    """Resolve the provider, credential path and folder used by a backup."""
+    defaults = global_cloud or {}
+    return (
+        str(profile.get("cloud_provider") or defaults.get("cloud_provider") or "none").strip().lower(),
+        profile.get("cloud_credentials_file") or defaults.get("cloud_credentials_file") or "",
+        profile.get("cloud_folder_id") or defaults.get("cloud_folder_id") or "",
+    )
+
+
+def check_backup_destination(destination: tuple) -> tuple:
+    """Return a short status and whether an interactive run should warn."""
+    provider, credentials, folder = destination
+    if provider in ("", "none", "local", "disabled"):
+        return "Cloud · None configured", False
+    if provider in ("backblaze_b2", "b2"):
+        return "Backblaze B2 · Cloud Sync only", True
+    if provider == "google_drive":
+        if not credentials:
+            return "Google Drive · Not connected", True
+        ok, _ = DriveClient(credentials, folder).test_connection(probe_only=True)
+        if ok:
+            return "Google Drive · Connected", False
+        return "Google Drive · Not connected or expired", True
+    if provider == "box":
+        if not credentials:
+            return "Box · Not connected", True
+        try:
+            BoxClient(credentials, folder).list_files()
+        except Exception:
+            return "Box · Not connected or expired", True
+        return "Box · Connected", False
+    return "Cloud · Destination unsupported", True
+
+
 def get_cloud_client(profile: dict, global_cloud: Optional[dict] = None):
     """Return a cloud client for a backup profile's configured provider, falling
     back to the global cloud config (profile settings win, global fills the gaps).
     Returns None when no usable cloud is configured (local/FTP-only profiles).
     Resolution mirrors backup_engine's own provider/creds derivation."""
-    gc       = global_cloud or {}
-    provider = (profile.get("cloud_provider")
-                or gc.get("cloud_provider") or "none")
-    creds    = (profile.get("cloud_credentials_file")
-                or gc.get("cloud_credentials_file") or "")
-    folder   = (profile.get("cloud_folder_id")
-                or gc.get("cloud_folder_id") or "")
+    provider, creds, folder = backup_destination(profile, global_cloud)
     if provider == "google_drive" and creds:
         return DriveClient(creds, folder)
     if provider == "box" and creds:
