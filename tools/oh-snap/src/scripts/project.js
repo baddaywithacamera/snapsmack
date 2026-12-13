@@ -34,7 +34,7 @@ const OhSnapProject = (() => {
             contract: context.contract || { schema_version: '1.0', source: 'bundled-snapshot' },
             base_css: context.base_css || '', user_css: '', overrides: {}, required_scripts: [], required_styles: [],
             preview_content: context.preview_content || previewContent(), created: now, modified: now,
-            skin_version: '0.1.0', author: 'OH SNAP user', ai_conversation: [],
+            skin_version: '0.1.0', author: 'OH SNAP user', crossover: false, crossover_theme: '', ai_conversation: [],
             generation_history: [], history_index: -1, validation_state: { errors: [], warnings: [] },
         };
     }
@@ -158,6 +158,10 @@ const OhSnapProject = (() => {
             templates: Object.fromEntries(['photo','post','archive','landing','page','search','hashtag','albums','collections','collection','blogroll','not_found','default'].map(kind => [kind, 'layout.php'])),
             features: {has_landing: true, post_modes: project.mode === 'SMACKTALK' ? ['longform'] : ['image'], carousel: project.mode === 'GRAMOFSMACK', instagram_mode: project.mode === 'GRAMOFSMACK', fedistructure_only: project.mode === 'FEDISTRUCTURE', community:['comments'], archive_layouts:['square']},
         };
+        if (project.crossover === true) {
+            manifest.crossover = true;
+            if (project.crossover_theme) manifest.crossover_theme = project.crossover_theme;
+        }
         const varCss = OhSnapPolicy.variablesCss(project.overrides || {}, mode.variables);
         const style = `${project.base_css || mode.shell_css}\n${varCss}\n${project.user_css || ''}\n/* ===== SNAPSMACK EOF ===== */\n`;
         const validation = { status: 'local-design-checks-passed', starter: 'OH SNAP 0.3.6 fixed presentation template; CMS-policy checked at build time', errors: [], warnings: report.warnings, contract_schema: window.OH_SNAP_CONTRACT.contract_schema, mode: project.mode };
@@ -236,7 +240,14 @@ const OhSnapProject = (() => {
     function browserOpen() { return new Promise((resolve, reject) => { const input = document.createElement('input'); input.type = 'file'; input.accept = '.ohsnap,application/json'; input.onchange = () => { const file = input.files?.[0]; if (!file) return resolve(null); const reader = new FileReader(); reader.onload = e => resolve(e.target.result); reader.onerror = () => reject(new Error('Could not read file')); reader.readAsText(file); }; input.click(); }); }
 
     function restoreControls() { if (project) applyProject(project); }
-    function updateMetadata(values) { if (!project) return; for(const key of ['skin_slug','skin_version','author']) if(typeof values[key]==='string')project[key]=values[key].trim(); window.markDirty?.(); }
+    function updateMetadata(values) {
+        if (!project) return;
+        for (const key of ['skin_slug', 'skin_version', 'author', 'crossover_theme']) {
+            if (typeof values[key] === 'string') project[key] = values[key].trim();
+        }
+        if (typeof values.crossover === 'boolean') project.crossover = values.crossover;
+        window.markDirty?.();
+    }
     function rememberConversation(user, assistant) { if (!project) return; project.ai_conversation=[...(project.ai_conversation || []),{role:'user',content:user},{role:'assistant',content:JSON.stringify(assistant)}].slice(-12); saveDraftNow(); }
     function resumeDraft() { const candidate=Object.values(allDrafts()).sort((a,b)=>String(b.modified).localeCompare(String(a.modified)))[0]; if (!candidate) return null; const loaded=migrate(candidate); validate(loaded); project=loaded; savedPath=null; restoreHistory(project.generation_history,project.history_index); updateProjectName(project.name); return clone(project); }
     return { newProject, setContext, current, updateProjectName, updatePreviewContent, applyGeneration, save, load, exportCss, validateProject, exportPackage, pushToSite, saveDraftNow, recordCheckpoint, undo, redo, restoreControls, rememberConversation, resumeDraft, updateMetadata };

@@ -1776,8 +1776,13 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
                     $themeName = trim((string)($slot['name'] ?? ''));
                     if ($themeName !== '') {
                         $name = snap_escape_html($themeName);
-                        if (!empty($slot['stanley_crossover'])) {
-                            $name = '<span data-stanley-theme-credit>' . $name . '</span>';
+                        if (!empty($slot['crossover_other'])) {
+                            // Keep the older cached engine working until its asset is refreshed.
+                            $legacyCredit = isset($footer['crossover']['selector']) ? ' data-stanley-theme-credit' : '';
+                            $name = '<span' . $legacyCredit
+                                . ' data-ss-crossover-classic="' . snap_escape_attr($slot['crossover_classic'] ?? '')
+                                . '" data-ss-crossover-other="' . snap_escape_attr($slot['crossover_other']) . '">'
+                                . $name . '</span>';
                         }
                         $parts[] = 'THEME: ' . $name;
                     }
@@ -1808,6 +1813,12 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
             $note = trim((string)($footer['site_note'] ?? ''));
             if ($note !== '') $card .= '<data class="p-note" value="' . snap_escape_attr($note) . '"></data>';
             $card .= '</span>';
+        }
+        if (!empty($footer['crossover'])) {
+            $config = json_encode($footer['crossover'], JSON_INVALID_UTF8_SUBSTITUTE);
+            if (is_string($config)) {
+                $card .= '<span hidden data-ss-crossover-config="' . snap_escape_attr($config) . '"></span>';
+            }
         }
         if ((string)($data['arrangement'] ?? '') === 'credit-lines') {
             // THE CREDIT LINES: the same footer, set as two centred lines in

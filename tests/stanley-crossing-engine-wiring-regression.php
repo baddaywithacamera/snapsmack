@@ -2,16 +2,9 @@
 /**
  * STANLEY crossing-engine wiring regression.
  *
- * The Other Side engine (assets/js/ss-engine-crossover.js) arms only when it
- * finds #stanley-page[data-stanley-variant]; it reads page.dataset.stanleyVariant
- * and page.dataset.stanleyTest. core/public-skin-presentation.php already
- * computes 'variant' and 'test_marker' for stanley, but skins/stanley/layout.php
- * printed neither onto #stanley-page, so the selector never matched and the
- * engine early-returned on every live page -- the crossing was dead fleet-wide.
- *
- * This asserts layout.php emits data-stanley-variant and data-stanley-test on
- * #stanley-page carrying exactly those prepared values, and that the engine's
- * documented selector/datasets still match what the layout prints.
+ * The installed template still emits the old attributes for cached engines.
+ * The shared footer provides the neutral engine with the same initial state,
+ * the existing template selector and the class aliases its stylesheet needs.
  */
 // SNAPSMACK_EOF_HEADER
 // Last non-empty line must be: // ===== SNAPSMACK EOF =====
@@ -57,7 +50,7 @@ $render = function (string $variant, string $testMarker): string {
                 ],
             ],
             'footer'            => snapsmack_prepare_public_footer(
-                ['active_skin_variant' => $variant], load_skin_manifest('stanley')
+                ['active_skin_variant' => $variant, 'other_side_test_mode' => $testMarker], load_skin_manifest('stanley')
             ),
             'registered_assets' => ['scripts' => [], 'styles' => []],
         ],
@@ -93,28 +86,29 @@ $check(strpos($retroTag, 'data-stanley-test="0"') !== false,
 // other-flicker, test on
 $other = $render('other-flicker', '1');
 $otherTag = $pageTag($other);
-$check(str_contains($retro, 'THEME: <span data-stanley-theme-credit>STANLEY</span>'),
+$check(str_contains($retro, 'data-ss-crossover-other="STANLEY 2024">STANLEY</span>'),
     'the classic start credits STANLEY');
-$check(str_contains($other, 'THEME: <span data-stanley-theme-credit>STANLEY 2024</span>'),
+$check(str_contains($other, 'data-ss-crossover-other="STANLEY 2024">STANLEY 2024</span>'),
     'the Other Side start credits STANLEY 2024 even before JavaScript runs');
 $check(strpos($otherTag, 'data-stanley-variant="other-flicker"') !== false,
     'other-flicker: #stanley-page carries data-stanley-variant="other-flicker"');
 $check(strpos($otherTag, 'data-stanley-test="1"') !== false,
     'other-flicker: #stanley-page carries data-stanley-test="1" when test_marker is 1');
 
-// The attributes must sit on the SAME element the engine selects, so the
-// engine's #stanley-page[data-stanley-variant] query matches.
+// The attributes still need to be on the same element for cached engines.
 $check(preg_match('/<div id="stanley-page"[^>]*\bdata-stanley-variant="[^"]+"/', $retro) === 1,
     'data-stanley-variant is on the #stanley-page element itself');
 
-// Tie the markup to the engine's documented contract (execute the contract,
-// don't just assert the markup's shape).
+// Verify the footer config that the shared engine consumes.
 $engine = (string)file_get_contents(__DIR__ . '/../assets/js/ss-engine-crossover.js');
-$check(strpos($engine, '#stanley-page[data-stanley-variant]') !== false,
-    'engine still selects #stanley-page[data-stanley-variant]');
-$check(strpos($engine, 'dataset.stanleyVariant') !== false
-    && strpos($engine, 'dataset.stanleyTest') !== false,
-    'engine still reads dataset.stanleyVariant and dataset.stanleyTest');
+preg_match('/data-ss-crossover-config="([^"]+)"/', $other, $configMatch);
+$config = json_decode(html_entity_decode($configMatch[1] ?? '', ENT_QUOTES, 'UTF-8'), true);
+$check(($config['selector'] ?? '') === '#stanley-page'
+    && ($config['aliases']['active'] ?? '') === 'stanley-other-side-active',
+    'the neutral config preserves installed templates and stylesheets');
+$check(($config['variant'] ?? '') === 'other-flicker' && ($config['test'] ?? false) === true
+    && str_contains($engine, '[data-ss-crossover-root]') && stripos($engine, 'stanley') === false,
+    'the shell provides the saved state to a skin-neutral engine');
 
 if ($fail > 0) {
     echo "STANLEY crossing-engine wiring regression: FAIL ({$fail}).\n";

@@ -26,18 +26,19 @@
     font: inherit;
     letter-spacing: .08em;
 }
-/* One visible tear and one settling frame on each manual boundary. */
+/* One visible tear and one settling frame on each manual boundary.
+   Keep ID-level specificity for skin pages that previously used an ID. */
 @media (prefers-reduced-motion: no-preference) {
-    body.stanley.stanley-reality-manual.stanley-reality-tear #stanley-page {
+    body.ss-crossover-enabled.ss-crossover-manual.ss-crossover-tear :is(#ss-crossover-root, .ss-crossover-root) {
         filter: contrast(1.26) saturate(.58);
         transform: translateX(-10px);
     }
 
-    body.stanley.stanley-reality-manual.stanley-reality-tear #stanley-page::before {
+    body.ss-crossover-enabled.ss-crossover-manual.ss-crossover-tear :is(#ss-crossover-root, .ss-crossover-root)::before {
         content: none;
     }
 
-    body.stanley.stanley-reality-manual.stanley-reality-tear::before {
+    body.ss-crossover-enabled.ss-crossover-manual.ss-crossover-tear::before {
         content: "";
         position: fixed;
         inset: 0;
@@ -49,7 +50,7 @@
         mix-blend-mode: normal;
     }
 
-    body.stanley.stanley-reality-manual.stanley-reality-snap #stanley-page {
+    body.ss-crossover-enabled.ss-crossover-manual.ss-crossover-snap :is(#ss-crossover-root, .ss-crossover-root) {
         transform: translateX(6px);
     }
 }
