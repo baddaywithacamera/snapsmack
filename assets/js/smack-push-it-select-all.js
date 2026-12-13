@@ -7,12 +7,14 @@
 (function () {
     var all = document.getElementById('push-spokes-all');
     if (!all) return;
+    var count = document.getElementById('fleet-selected-count');
     var rows = function () { return document.querySelectorAll('input[name="spoke_ids[]"]'); };
     function sync() {
         var boxes = rows(), ticked = 0;
         boxes.forEach(function (cb) { if (cb.checked) ticked++; });
         all.checked = boxes.length > 0 && ticked === boxes.length;
         all.indeterminate = ticked > 0 && ticked < boxes.length;
+        if (count) count.textContent = ticked + ' selected';
     }
     all.addEventListener('change', function () {
         rows().forEach(function (cb) { cb.checked = all.checked; });

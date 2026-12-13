@@ -32,6 +32,7 @@
 
 const SNAPSMACK_LOGIN_DEFAULT = 'snap-in';
 const SNAPSMACK_LOGIN_GRACE_DAYS = 30;
+const SNAPSMACK_FLEET_LOGIN_MIN_LENGTH = 12;
 
 /** The settings this feature reads, from the database, tolerating an old install. */
 function snapsmack_login_settings(PDO $pdo): array
@@ -306,14 +307,26 @@ function snapsmack_login_fleet_problem(string $slug, string $root, ?PDO $pdo = n
     if ($base !== '') return $base;
 
     $bare = str_replace('-', '', $slug);
-    if (strlen($bare) < 12 || in_array($slug, snapsmack_login_common_words(), true) || in_array($bare, snapsmack_login_common_words(), true)) {
-        return 'Fleet login addresses must be at least 12 non-hyphen characters and must not be a common word.';
+    if (strlen($bare) < SNAPSMACK_FLEET_LOGIN_MIN_LENGTH || in_array($slug, snapsmack_login_common_words(), true) || in_array($bare, snapsmack_login_common_words(), true)) {
+        return 'Fleet login addresses must be at least ' . SNAPSMACK_FLEET_LOGIN_MIN_LENGTH
+            . ' non-hyphen characters and must not be a common word.';
     }
     $hash = hash('sha256', $slug);
     if (in_array($hash, snapsmack_login_fleet_hashes($settings), true)) {
         return 'That address was recently used by this fleet. Generate a fresh address.';
     }
     return '';
+}
+
+/** Match the KEYS PLEASE suggestion format. The accepted minimum is separate. */
+function snapsmack_login_fleet_suggestion(): string
+{
+    $alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    $slug = '';
+    for ($i = 0; $i < 24; ++$i) {
+        $slug .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+    }
+    return $slug;
 }
 
 /** Apply a fleet login address to this site (hub or spoke) and record last-12 hash history. */
