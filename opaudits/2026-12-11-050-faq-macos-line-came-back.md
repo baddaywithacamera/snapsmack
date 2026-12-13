@@ -2,6 +2,10 @@
 
 # OPAUDIT 050 · The FAQ's macOS line came back after it was corrected
 
+**AI authorship:** Claude Code drafted this report. Codex prepared this edition.
+
+**Verification status:** Correction documented in source. The intervening live publication dates are unchecked.
+
 On December 11, Sean found this under Desktop Companion Apps in the snapsmack.ca FAQ: "The Linux builds have also been found to work on macOS, entirely by accident, but macOS remains unsupported." He said: "Linux builds working on mac crept in again."
 
 ## What the line was
