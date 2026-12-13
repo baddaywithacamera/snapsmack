@@ -19,6 +19,7 @@
 
 // Smack Central base URL — hardcoded, not user-configurable.
 define('NALERT_SC_URL', 'https://snapsmack.ca');
+require_once __DIR__ . '/network-alert-reporting-key.php';
 
 // ─── LOCAL STATE ─────────────────────────────────────────────────────────────
 
@@ -221,7 +222,8 @@ function nalert_send_report(
              WHERE setting_key IN (
                  'network_alert_send',
                  'site_name',
-                 'site_url'
+                 'site_url',
+                 'network_alert_reporting_key'
              )"
         )->fetchAll(PDO::FETCH_KEY_PAIR);
     } catch (PDOException $e) {
@@ -258,12 +260,34 @@ function nalert_send_report(
     }
 
     $payload = json_encode([
+        'report_id'      => bin2hex(random_bytes(16)),
         'site_name'      => $rows['site_name'] ?? '',
         'site_url'       => $rows['site_url']  ?? '',
         'affected_files' => $affected,
         'file_hashes'    => $file_hashes,
         'detected_at'    => date('c'),
     ]);
+
+    if (!is_string($payload)) {
+        error_log('Network Alert: SC report JSON could not be encoded.');
+        return;
+    }
+    $headers = [
+        'Content-Type: application/json',
+        'Accept: application/json',
+        'User-Agent: SnapSmack-NetworkAlert/' . (defined('SNAPSMACK_VERSION_SHORT') ? SNAPSMACK_VERSION_SHORT : '0'),
+    ];
+    $seed = nalert_open_reporting_key($rows['site_url'] ?? '', $rows['network_alert_reporting_key'] ?? '');
+    try {
+        $signature = nalert_report_signature($payload, $seed);
+    } finally {
+        if ($seed !== null) {
+            sodium_memzero($seed);
+        }
+    }
+    if ($signature !== null) {
+        $headers[] = 'X-SnapSmack-Report-Signature: ' . $signature;
+    }
 
     $ch = curl_init($sc_url . '/sc-network-api.php?route=report');
     curl_setopt_array($ch, [
@@ -273,11 +297,7 @@ function nalert_send_report(
         CURLOPT_TIMEOUT        => 8,
         CURLOPT_CONNECTTIMEOUT => 4,
         CURLOPT_SSL_VERIFYPEER => true,
-        CURLOPT_HTTPHEADER     => [
-            'Content-Type: application/json',
-            'Accept: application/json',
-            'User-Agent: SnapSmack-NetworkAlert/' . (defined('SNAPSMACK_VERSION_SHORT') ? SNAPSMACK_VERSION_SHORT : '0'),
-        ],
+        CURLOPT_HTTPHEADER     => $headers,
     ]);
 
     $resp = curl_exec($ch);

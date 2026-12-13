@@ -356,6 +356,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['save_settings'] ?? '') ===
     exit;
 }
 
+// CREATE OR ROTATE A REPORTING KEY. Central approval is separate.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['create_nalert_reporting_key'] ?? '') === '1') {
+    csrf_verify();
+    require_once 'core/reauth.php';
+    require_once 'core/network-alert-reporting-key.php';
+    $authorization = reauth_verify($pdo, $_POST['reauth_password'] ?? '', $_POST['reauth_totp'] ?? '');
+    $message = $authorization['error'] ?? '';
+    if ($authorization['ok']) {
+        try {
+            $key = nalert_new_reporting_key($settings['site_url'] ?? '');
+            $pdo->prepare(
+                "INSERT INTO snap_settings (setting_key, setting_val) VALUES ('network_alert_reporting_key', ?)
+                 ON DUPLICATE KEY UPDATE setting_val = VALUES(setting_val)"
+            )->execute([$key]);
+            $message = 'Reporting key created. Approve the public key in Smack Central before reports can count.';
+        } catch (Throwable $error) {
+            error_log('Network Alert: unable to create the local reporting key.');
+            $message = 'The reporting key could not be saved. Check that the site URL and libsodium are available.';
+        }
+    }
+    header('Location: smack-back.php?msg=' . urlencode($message) . '#network-alert');
+    exit;
+}
+
 // SAVE NETWORK ALERT SETTINGS
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['save_nalert'] ?? '') === '1') {
     require_once 'core/network-alert.php';
@@ -1005,6 +1029,29 @@ include 'core/sidebar.php';
             <div class="form-action-row">
                 <button type="submit" class="master-update-btn">SAVE NETWORK ALERT SETTINGS</button>
             </div>
+        </form>
+    </div>
+
+    <div class="box">
+        <h3>REPORT SIGNING</h3>
+        <?php $reportingPublicKey = nalert_reporting_public_key(
+            $settings['site_url'] ?? '', $settings['network_alert_reporting_key'] ?? ''
+        ); ?>
+        <?php if ($reportingPublicKey !== null): ?>
+        <p>Approve this public key for <?php echo htmlspecialchars($settings['site_url']); ?> in Smack Central.</p>
+        <p><code><?php echo htmlspecialchars($reportingPublicKey); ?></code></p>
+        <?php else: ?>
+        <p>Create a key and approve its public half in Smack Central so reports can count toward Yellow Alert.</p>
+        <?php endif; ?>
+        <form method="post" action="smack-back.php#network-alert">
+            <?php csrf_field(); ?>
+            <label for="reporting-password">Password</label>
+            <input id="reporting-password" type="password" name="reauth_password" autocomplete="current-password" required>
+            <label for="reporting-totp">Authenticator code</label>
+            <input id="reporting-totp" type="text" name="reauth_totp" inputmode="numeric" autocomplete="one-time-code" required>
+            <button type="submit" name="create_nalert_reporting_key" value="1" class="btn-smack">
+                <?php echo $reportingPublicKey === null ? 'Create reporting key' : 'Rotate reporting key'; ?>
+            </button>
         </form>
     </div>
 

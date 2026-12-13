@@ -24,6 +24,7 @@
 require_once __DIR__ . '/sc-config.php';
 require_once __DIR__ . '/sc-db.php';
 require_once __DIR__ . '/sc-network-fanout.php';
+require_once __DIR__ . '/sc-network-signed-reports.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, no-cache');
@@ -91,63 +92,28 @@ if ($route === 'report' && $method === 'POST') {
         na_err('Rate limit exceeded. Maximum 3 reports per hour per IP.', 429);
     }
 
-    // Parse body
-    $raw  = file_get_contents('php://input');
-    $body = json_decode($raw, true);
+    $raw = file_get_contents('php://input');
+    $body = is_string($raw) ? json_decode($raw, true) : null;
     if (!is_array($body)) {
         na_err('Invalid JSON body.', 400);
     }
 
-    $site_name = substr(trim((string)($body['site_name'] ?? '')), 0, 255);
-    $site_url  = substr(trim((string)($body['site_url']  ?? '')), 0, 500);
-
-    // Cap arrays and their string entries to bound storage size.
-    // 200 files per report is well above any realistic breach payload.
-    $affected_files_raw = $body['affected_files'] ?? null;
-    $file_hashes_raw    = $body['file_hashes']    ?? null;
-
-    $affected_files = null;
-    if (is_array($affected_files_raw)) {
-        $affected_files = array_slice($affected_files_raw, 0, 200);
-        $affected_files = array_map(fn($v) => substr((string)$v, 0, 500), $affected_files);
-    }
-
-    $file_hashes = null;
-    if (is_array($file_hashes_raw)) {
-        $file_hashes = array_slice($file_hashes_raw, 0, 200);
-        // Hashes are key→value pairs; preserve structure but cap values
-        $capped = [];
-        foreach ($file_hashes as $k => $v) {
-            $capped[substr((string)$k, 0, 500)] = substr((string)$v, 0, 128);
-        }
-        $file_hashes = $capped;
-    }
-
-    $file_count = is_array($affected_files) ? count($affected_files) : 0;
-
-    // Validate — at minimum we need something useful
-    if (empty($site_name) && empty($site_url) && $file_count === 0) {
+    $receipt = na_prepare_receipt($body, $request_ip);
+    if ($receipt === null) {
         na_err('Report contains no useful data.', 422);
     }
 
-    // Store
-    $db->prepare(
-        "INSERT INTO sc_network_alert_reports
-             (site_name, site_url, request_ip, affected_files, file_hashes, file_count)
-         VALUES (?, ?, ?, ?, ?, ?)"
-    )->execute([
-        $site_name,
-        $site_url,
-        $request_ip,
-        $affected_files !== null ? json_encode($affected_files) : null,
-        $file_hashes    !== null ? json_encode($file_hashes)    : null,
-        $file_count,
-    ]);
-
-    // The alert level is not changed here. A report is stored for the hub
-    // owner to read; only the owner's own control in sc-network-alert.php
-    // sets the level (PM room 16965, stage 1). Automatic escalation returns
-    // only when reports carry a verified site identity.
+    try {
+        $db->beginTransaction();
+        na_store_report($db, $raw, $body, (string)($_SERVER['HTTP_X_SNAPSMACK_REPORT_SIGNATURE'] ?? ''), $receipt);
+        $db->commit();
+    } catch (Throwable $error) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        error_log('Network Alert: failed to store a report receipt.');
+        na_err('Report could not be stored.', 503);
+    }
 
     na_ok(['received' => true]);
 }
