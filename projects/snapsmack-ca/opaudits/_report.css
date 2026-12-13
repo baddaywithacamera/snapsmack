@@ -88,4 +88,13 @@ table.meta td.k {
 tr, figure { break-inside: avoid; page-break-inside: avoid; }
 h1, h2, h3 { break-after: avoid; }
 figure img { max-width: 100%; height: auto; }
+@media screen {
+    .doc-report {
+        max-inline-size: 78ch;
+        margin-inline: auto;
+        padding: 36px 24px 56px;
+    }
+    .doc-report a { overflow-wrap: anywhere; }
+}
+
 /* ===== SNAPSMACK EOF ===== */

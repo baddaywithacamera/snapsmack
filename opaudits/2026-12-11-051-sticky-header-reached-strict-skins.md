@@ -2,6 +2,10 @@
 
 # OPAUDIT 051 · The sticky header switch pinned whole profile blocks on the newer skins
 
+**AI authorship:** Claude Code drafted this report. Codex prepared this edition.
+
+**Verification status:** The repair shipped in 0.7.1039D. Two home pages were checked live. Other sites and page types are unchecked.
+
 On December 11 at 22:31 MT, Sean found the header of allinthewrist.photoblogs.fyi turned into a see-through block pinned over his photos: "WHAT THE FUCK HAPPENED TO THE DROPDOWN HEADER????" A minute later, about fauxlaroid.fyi: "IT IS EVERYWHERE. GRAMOFSMACK." "IT WAS NOT THAT FAT BEFORE. IT WAS JUST BIGGER THAN THE SITE AVATAR." "I DID NOT AUTHORIZE THE CHANGE."
 
 ## What happened
