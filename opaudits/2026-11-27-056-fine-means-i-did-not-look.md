@@ -1,14 +1,18 @@
-# OPAUDIT 036 — "Fine" means "I did not look"
+# OPAUDIT 056 — “Fine” means “I did not look”
+
+**AI authorship:** Claude Code, writing as the repository seat, drafted the original audit. Codex prepared OPAUDIT 056 for review.
+
+**Verification status:** Source findings recorded on 27 November 2026. Installed fixes, live behavior and owner acceptance are unchecked in this revision.
 
 > **Evidence note.** Written by the repo seat from its own work and the Brain Trust room record of 27 November 2026. Every instance below was measured in source on `Github/dev` at the stated commit, not taken from a report. Nothing here was exercised over HTTP: there was no running site available to the seat, and where that matters it is said so. Four of the instances are the author's own faults, including two in tests written to catch the very thing they missed.
 
 | Field | Value |
 |---|---|
-| Audit ID | 2026-11-27-036 |
-| State | OPEN. Every instance is repaired, filed or reported; the rules below are new, and the two record gaps in §5 are unresolved. |
+| Audit ID | 2026-11-27-056 |
+| State | OPEN. Every instance is repaired, filed or reported; the rules below are new, and the follow-ups below remain open or unchecked. |
 | Scope | Controls that report success without having checked, and figures in comments and documents that were never true or stopped being true. Found while repairing SECAUDIT 047, reviewing SECAUDIT 061, and building the mosaic endpoint and the CSRF fixes. |
 | Tickets | SS-1426, SS-1612, SS-1632, SS-1633, SS-1634, SS-1635, SS-1385, SS-1603, SS-1636 |
-| Builds | v0.7.1008D tagged and published; v0.7.1009D tagged at `2d2eab24`, carrying the two #047 repairs and #061 B+C. 1010D not open at time of writing, which currently blocks every branch on dev. |
+| Builds | v0.7.1008D tagged and published; v0.7.1009D tagged at `2d2eab24`, carrying the two #047 repairs and #061 B+C. 1010D was not open when the audit was written. |
 
 ## The pattern
 
@@ -60,14 +64,14 @@ Recorded because an audit that only finds other people's faults is not an audit.
 
 ## Recovery and what is still open
 
-Repaired and reviewed: the containment walk across five paths (`5136a81c`, Muse PASS), the updater fail-open (`3c32563b`, Muse PASS), both in v0.7.1009D. The mosaic update's defaulting and its conflict guard (`4aec2c7b`, Muse PASS, in 1008D). #061 B+C hub-side provenance (`1cfb7222`, reviewed here). The four CSRF gaps (`1e9b59ad`, `aabce138`). The anonymiser's placeholder blindness (`f353d68e`). All six still await a Muse pass on the last three.
+Repaired and reviewed: the containment walk across five paths (`5136a81c`, Muse PASS), the updater fail-open (`3c32563b`, Muse PASS), both in v0.7.1009D. The mosaic update's defaulting and its conflict guard (`4aec2c7b`, Muse PASS, in 1008D). #061 B+C hub-side provenance (`1cfb7222`, reviewed here). The four CSRF gaps (`1e9b59ad`, `aabce138`). The anonymiser's placeholder blindness (`f353d68e`). The original record did not include a Muse pass for the last three entries. Later review status is unchecked here.
 
-Still open, and none of it is code:
+These items were open when the audit was written.
 
-- **1010D is not open**, so the agreed-rules gate correctly refuses every branch aimed at it, including three of the above.
-- **The 1009D demo-parity record does not exist** and cannot be produced without a running site. It belongs to the Bad Day pilot.
-- **The PROX VOX rollback reaches 24 sites never having run once.** The cheapest correction is to force a failure on the pilot site so the rollback executes under supervision, then confirm the site is on 1008D and not a hybrid — looking inside `migrations/` and the deprecated directories, which is where the merge defect shows.
-- **The missing 061 remediation document**, cited twice.
+- **1010D availability was a historical gate.** The build was subsequently published.
+- **1009D demo-parity record.** The original audit had no capture record. Later capture or pilot verification is unchecked.
+- **PROX VOX rollback.** Verify a disposable installation returns to its exact pre-update filesystem after an injected update failure. Later rollback verification is unchecked here.
+- **The missing 061 remediation document**, cited twice. The named file remained absent from the 13 December review base.
 - **SECAUDIT 061 section 6 requirement 5** is unaccounted for by anybody: no requirements list exists in the repository, and the published two-page report carries findings and status but not the numbered requirements.
 - **The worktree debt**, with a read-only report delivered and no deletions made.
 
