@@ -2546,7 +2546,7 @@ body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
     padding-top: var(--tilez-content-start);
 }
 .post-content { grid-area: essay; min-width: 0; }
-.comments-container {
+.comments-container:has(> .ss-community) {
     background: transparent;
     border: 0;
     margin: 0 auto;
@@ -2575,6 +2575,7 @@ body.tilez-v2 #system-footer a:hover { color: var(--tilez-footer-link-hover); }
     line-height: 1.45;
     cursor: pointer;
 }
+.comments-container .ss-like-btn { font-family: inherit; }
 .comments-container .ss-like-count { font-size: inherit; opacity: 1; }
 .comments-container .ss-like-icon svg { stroke: currentColor; }
 .comments-container .ss-like-btn.is-liked .ss-like-icon svg { fill: currentColor; }
