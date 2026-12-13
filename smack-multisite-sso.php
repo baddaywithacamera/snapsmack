@@ -96,7 +96,6 @@ curl_setopt_array($ch, [
 $raw  = curl_exec($ch);
 $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 $cerr = curl_error($ch);
-curl_close($ch);
 
 if (!$raw || $code !== 200) {
     fb_audit($pdo, 'hub', (string)$spoke['site_url'], $destination, 'unreachable', (int)($_SESSION['user_id'] ?? 0));

@@ -109,7 +109,6 @@ function sc_http_raw(string $url, array $extra_headers = [], int $timeout = 120)
         curl_setopt_array($ch, $opts);
         $body = curl_exec($ch);
         $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
         return ($body !== false && $code === 200) ? $body : false;
     }
     $ctx_opts = ['http' => ['timeout' => 120, 'user_agent' => 'SnapSmack-SC/0.7.3']];
@@ -144,7 +143,6 @@ if (!function_exists('sc_download_to_file')) {
             curl_setopt_array($ch, $opts);
             $ok   = curl_exec($ch);
             $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            curl_close($ch);
             fclose($fh);
             if ($ok === false || $code !== 200) { @unlink($dest); return false; }
             return true;

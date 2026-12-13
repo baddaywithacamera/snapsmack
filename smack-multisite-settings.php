@@ -56,7 +56,6 @@ function ms_settings_push(string $site_url, string $api_key, array $pairs): arra
     $raw  = curl_exec($ch);
     $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $err  = curl_error($ch);
-    curl_close($ch);
     if ($err)        return ['ok' => false, 'error' => $err];
     if ($code !== 200) return ['ok' => false, 'error' => "HTTP {$code}"];
     $decoded = json_decode($raw, true);
@@ -122,7 +121,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $csrf_valid && isset($_POST['push_f
             $resp = curl_exec($ch);
             $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
             $err  = curl_error($ch);
-            curl_close($ch);
             $data = is_string($resp) ? json_decode($resp, true) : null;
             return ['code' => $code, 'err' => $err, 'data' => is_array($data) ? $data : []];
         };

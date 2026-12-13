@@ -135,7 +135,6 @@ function setup_fetch_url($url) {
         curl_setopt($ch, CURLOPT_USERAGENT, SETUP_USER_AGENT);
         $data = curl_exec($ch);
         $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
         return ($code === 200 && $data !== false) ? $data : false;
     }
     if ($has_fopen) {

@@ -103,7 +103,6 @@ function snapsmack_font_fetch(string $family): bool {
         ]);
         $candidate = curl_exec($ch);
         $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        curl_close($ch);
         if ($status === 200 && is_string($candidate) && $candidate !== '') $bytes = $candidate;
     }
 
