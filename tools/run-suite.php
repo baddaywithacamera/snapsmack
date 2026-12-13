@@ -205,17 +205,19 @@ function rs_excuse_check(string $output, array $excuses): array
 }
 
 /** Run one test file with a hard time limit. Returns [exitCode, timedOut, output]. */
-function rs_run_test(string $root, string $file, array $env): array
+function rs_run_test(string $root, string $file): array
 {
     $null = PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null';
     // The output is kept (stdout and stderr together, in a temp file so a
     // chatty test cannot fill a pipe) because an expected failure is now
     // judged by what the test SAYS failed, not only by its exit code.
     $log = tempnam(sys_get_temp_dir(), 'ss-suite-');
+    // Let children inherit even empty values. On Windows, PHP drops them
+    // when it builds a new environment block from an explicit array.
     $proc = proc_open(
         [PHP_BINARY, $file],
         [0 => ['file', $null, 'r'], 1 => ['file', $log, 'w'], 2 => ['file', $log, 'a']],
-        $pipes, $root, $env
+        $pipes, $root, null
     );
     $read = static function () use ($log): string { $o = (string)@file_get_contents($log); @unlink($log); return $o; };
     if (!is_resource($proc)) return [127, false, $read()];
@@ -251,9 +253,11 @@ function rs_main(array $argv): int
     $byTest = [];
     foreach ($doc['entries'] as $e) { $byTest[$e['test']] = $e; }
 
-    $env = getenv();
-    if (trim((string)($env['SNAPSMACK_MARIADB_BIN'] ?? '')) === '' && is_dir(RS_MARIADB_FIXTURE)) {
-        $env['SNAPSMACK_MARIADB_BIN'] = RS_MARIADB_FIXTURE;
+    if (trim((string)getenv('SNAPSMACK_MARIADB_BIN')) === '' && is_dir(RS_MARIADB_FIXTURE)) {
+        if (!putenv('SNAPSMACK_MARIADB_BIN=' . RS_MARIADB_FIXTURE)) {
+            fwrite(STDERR, "FAIL: could not set SNAPSMACK_MARIADB_BIN for the test subprocesses.\n");
+            return 1;
+        }
         echo "SNAPSMACK_MARIADB_BIN set to the durable fixture for this run.\n";
     }
 
@@ -266,7 +270,7 @@ function rs_main(array $argv): int
     foreach ($files as $path) {
         $rel = 'tests/' . basename($path);
         if ($filter !== '' && !str_contains($rel, $filter)) continue;
-        [$code, $timedOut, $output] = rs_run_test($root, $path, $env);
+        [$code, $timedOut, $output] = rs_run_test($root, $path);
         $entry = $byTest[$rel] ?? null;
         $holds = false; $why = '';
         if ($entry !== null) {
