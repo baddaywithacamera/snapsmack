@@ -117,7 +117,8 @@
     // data-ss-next-item-red maps each line to the word(s) shown in a span with
     // class tag-red in THAT line only (snapsmack.ca's tagline, Sean 12 Dec,
     // PM 16528). Built with DOM methods and textContent only: a line is never
-    // parsed as HTML, and a word must be letters or digits.
+    // parsed as HTML. Accept words and phrases containing only ASCII letters,
+    // digits and single spaces so they can be used literally in the regex.
     function redWordsOf(box, line) {
         var map;
         try {
@@ -128,7 +129,7 @@
         if (!map || typeof map !== 'object' || Array.isArray(map)) return [];
         var words = Object.prototype.hasOwnProperty.call(map, line) ? map[line] : [];
         return Array.isArray(words) ? words.filter(function (w) {
-            return typeof w === 'string' && /^[A-Za-z0-9]+$/.test(w);
+            return typeof w === 'string' && /^[A-Za-z0-9]+(?: [A-Za-z0-9]+)*$/.test(w);
         }) : [];
     }
 
