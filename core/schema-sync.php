@@ -118,7 +118,37 @@ function snap_parse_canonical_schema(): array {
 }
 
 /**
- * Parse per-column type/nullable metadata from the canonical schema file.
+ * Split table definitions on commas outside quoted values and expressions.
+ */
+function snap_schema_split_definitions(string $body): array {
+    $pattern = <<<'SQL_PATTERN'
+~'(?:\\.|''|[^'\\])*'|"(?:\\.|""|[^"\\])*"|`(?:``|[^`])*`|--[^\n]*|/\*.*?\*/|[(),]|[^'"`(),/\-]+|.~s
+SQL_PATTERN;
+    preg_match_all($pattern, $body, $tokens);
+
+    $definitions = [];
+    $definition = '';
+    $depth = 0;
+    foreach ($tokens[0] as $token) {
+        if (str_starts_with($token, '--') || str_starts_with($token, '/*')) {
+            $definition .= ' ';
+            continue;
+        }
+        if ($token === ',' && $depth === 0) {
+            $definitions[] = trim($definition);
+            $definition = '';
+            continue;
+        }
+        if ($token === '(') $depth++;
+        if ($token === ')') $depth--;
+        $definition .= $token;
+    }
+    if (trim($definition) !== '') $definitions[] = trim($definition);
+    return $definitions;
+}
+
+/**
+ * Parse per-column metadata from the canonical schema file.
  * Returns [table_name => [col_name => ['def_sql'=>string, 'type'=>string, 'nullable'=>bool]]]
  * Used by snap_schema_sync() to replace the old hardcoded column-additions list.
  */
@@ -129,12 +159,12 @@ function snap_canonical_col_meta(): array {
     $sql = file_get_contents($path);
     if ($sql === false) return [];
     $sql = str_replace("\r\n", "\n", $sql);
-    $sql = preg_replace('/--[^\n]*/', '', $sql); // strip -- comments, not COMMENT '...'
+    $sql = preg_replace('/^[ \t]*--[^\n]*/m', '', $sql);
 
     $col_pat = '/^`?(\w+)`?\s+((?:INT|BIGINT|TINYINT|SMALLINT|MEDIUMINT|'
              . 'VARCHAR|CHAR|TEXT|MEDIUMTEXT|LONGTEXT|DECIMAL|FLOAT|DOUBLE|'
              . 'TIMESTAMP|DATETIME|DATE|TIME|YEAR|ENUM|SET|JSON|'
-             . 'BLOB|MEDIUMBLOB|LONGBLOB)\b.*)/i';
+             . 'BLOB|MEDIUMBLOB|LONGBLOB)\b.*)/is';
 
     $result = [];
     foreach (preg_split('/;\s*\n/', $sql) as $stmt) {
@@ -148,16 +178,21 @@ function snap_canonical_col_meta(): array {
         $body  = $m[2];
         $cols  = [];
 
-        foreach (explode("\n", $body) as $raw) {
-            $line = trim($raw, " \t,");
+        foreach (snap_schema_split_definitions($body) as $line) {
             if (!preg_match($col_pat, $line, $cm)) continue;
             $col_name = $cm[1];
+            $clauses = preg_replace("/\s+COMMENT\s+'(?:\\\\.|''|[^'\\\\])*'\s*$/is", '', $line);
             $cols[$col_name] = [
                 'def_sql'  => $line,
                 'type'     => snap_sync_col_type($line),
                 // An inline PRIMARY KEY implies NOT NULL, even without the clause.
-                'nullable' => !preg_match('/\bNOT\s+NULL\b|\bPRIMARY\s+KEY$/i', $line),
+                'nullable' => !preg_match('/\bNOT\s+NULL\b|\bPRIMARY\s+KEY$/i', $clauses),
             ];
+            // Old syncs could omit a literal default written on a continuation.
+            $lines = explode("\n", $clauses, 2);
+            if (isset($lines[1]) && preg_match("/\bDEFAULT\s+'((?:''|[^'])*)'/i", $lines[1], $default)) {
+                $cols[$col_name]['continued_default'] = str_replace("''", "'", $default[1]);
+            }
         }
 
         if ($cols) $result[$table] = $cols;
@@ -344,6 +379,33 @@ function snap_sync_col_type(string $input): string {
 }
 
 /**
+ * Tighten nullability only when no rows contain NULL. Strict mode prevents a
+ * concurrent insert from being silently coerced while the ALTER takes its lock.
+ * Return the number of NULL rows when no change was made.
+ */
+function snap_schema_sync_require_not_null(PDO $pdo, string $table, string $column, string $modify): int {
+    $count_query = "SELECT COUNT(*) FROM `{$table}` WHERE `{$column}` IS NULL";
+    $nulls = (int) $pdo->query($count_query)->fetchColumn();
+    if ($nulls > 0) return $nulls;
+
+    $mode = (string) $pdo->query('SELECT @@SESSION.sql_mode')->fetchColumn();
+    $needs_strict = !in_array('STRICT_ALL_TABLES', explode(',', $mode), true);
+    if ($needs_strict) {
+        $strict_mode = $mode === '' ? 'STRICT_ALL_TABLES' : $mode . ',STRICT_ALL_TABLES';
+        $pdo->exec('SET SESSION sql_mode = ' . $pdo->quote($strict_mode));
+    }
+    try {
+        $pdo->exec($modify);
+    } catch (PDOException $e) {
+        $nulls = (int) $pdo->query($count_query)->fetchColumn();
+        if ($nulls === 0) throw $e;
+    } finally {
+        if ($needs_strict) $pdo->exec('SET SESSION sql_mode = ' . $pdo->quote($mode));
+    }
+    return $nulls;
+}
+
+/**
  * Apply the canonical schema to the connected database.
  * Returns a report array (see file header).
  */
@@ -410,7 +472,7 @@ function snap_schema_sync(PDO $pdo): array {
         try {
             $sync_db   = $pdo->query('SELECT DATABASE()')->fetchColumn();
             $lcol_stmt = $pdo->prepare("
-                SELECT TABLE_NAME, COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE
+                SELECT TABLE_NAME, COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, COLUMN_DEFAULT
                 FROM INFORMATION_SCHEMA.COLUMNS
                 WHERE TABLE_SCHEMA = ?
                 ORDER BY TABLE_NAME, ORDINAL_POSITION
@@ -421,6 +483,7 @@ function snap_schema_sync(PDO $pdo): array {
                 $live_schema[$row['TABLE_NAME']][$row['COLUMN_NAME']] = [
                     'type'     => snap_sync_col_type($row['COLUMN_TYPE']),
                     'nullable' => ($row['IS_NULLABLE'] === 'YES'),
+                    'default'  => $row['COLUMN_DEFAULT'],
                 ];
             }
 
@@ -429,8 +492,7 @@ function snap_schema_sync(PDO $pdo): array {
 
                 foreach ($cols as $col => $meta) {
                     try {
-                        $def_sql = preg_replace('/\s+COMMENT\s+\'[^\']*\'/i', '', $meta['def_sql']);
-                        $def_sql = trim(preg_replace('/^`?' . preg_quote($col, '/') . '`?\s+/i', '', $def_sql));
+                        $def_sql = trim(preg_replace('/^`?' . preg_quote($col, '/') . '`?\s+/i', '', $meta['def_sql']));
 
                         if (!isset($live_schema[$tbl][$col])) {
                             // Column is missing — ADD it
@@ -439,9 +501,22 @@ function snap_schema_sync(PDO $pdo): array {
                         } else {
                             $live_t = $live_schema[$tbl][$col]['type'];
                             $live_n = $live_schema[$tbl][$col]['nullable'];
-                            if (!snap_types_equivalent($live_t, $meta['type']) || $live_n !== $meta['nullable']) {
-                                // Column exists but wrong type or nullability — MODIFY it
-                                $pdo->exec("ALTER TABLE `{$tbl}` MODIFY COLUMN `{$col}` {$def_sql}");
+                            $default_differs = isset($meta['continued_default'])
+                                && !in_array($live_schema[$tbl][$col]['default'],
+                                    [$meta['continued_default'], $pdo->quote($meta['continued_default'])], true);
+                            if (!snap_types_equivalent($live_t, $meta['type'])
+                                || $live_n !== $meta['nullable'] || $default_differs) {
+                                $modify = "ALTER TABLE `{$tbl}` MODIFY COLUMN `{$col}` {$def_sql}";
+                                if ($live_n && !$meta['nullable']) {
+                                    $nulls = snap_schema_sync_require_not_null($pdo, $tbl, $col, $modify);
+                                    if ($nulls > 0) {
+                                        $report['errors'][] = "SYNC {$tbl}.{$col}: {$nulls} rows contain NULL; "
+                                            . 'the column was left unchanged.';
+                                        continue;
+                                    }
+                                } else {
+                                    $pdo->exec($modify);
+                                }
                                 $why = [];
                                 if ($live_t !== $meta['type']) {
                                     $why[] = $live_t . ' → ' . $meta['type'];
@@ -449,6 +524,7 @@ function snap_schema_sync(PDO $pdo): array {
                                 if ($live_n !== $meta['nullable']) {
                                     $why[] = ($live_n ? 'nullable' : 'NOT NULL') . ' → ' . ($meta['nullable'] ? 'nullable' : 'NOT NULL');
                                 }
+                                if ($default_differs) $why[] = 'restored canonical default';
                                 $report['columns_added'][] = "[schema-sync] {$tbl}.{$col} (corrected: " . implode(', ', $why) . ")";
                             } else {
                                 $report['skipped'][] = "{$tbl}.{$col}";
