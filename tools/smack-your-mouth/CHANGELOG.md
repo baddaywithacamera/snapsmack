@@ -5,6 +5,13 @@
 
 Offline fleet comment moderation + replies. The inbound twin of COLD SNAP.
 
+## 0.1.4 — 2026-12-14
+
+### Changed
+- Unrelated settings saves preserve the site address and stored moderation key. Unreadable legacy keys remain available for recovery.
+
+---
+
 ## 0.1.3 — 2026-12-11
 
 Rebuilt from current dev source with no behaviour change, so SNAP HQ can name the installed build by its commit (SS-1891). The previous build was installed without a record.
