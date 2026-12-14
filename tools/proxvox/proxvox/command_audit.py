@@ -1,0 +1,101 @@
+"""PROX VOX executor records: secrets blanked, and an off-box copy. (SS-1615)
+
+Sean's rulings this module carries out:
+  - 28 Nov: every command is logged, with secret values blanked.
+  - audit.py: "logs go off-host, append-only, to the radio-station PC" and
+    "if the radio box is down, buffer locally and flush later, never drop".
+  - PM 17465 rule 4: logging is a record, never a gate. A share that is down
+    costs disk on this machine, never the command Sean asked for.
+
+THE APPEND-ONLY PROPERTY BELONGS TO THE SHARE, NOT TO THIS FILE. This code only
+ever opens the off-box file to append. What stops anything on the network from
+rewriting it is the share's own permission on the radio PC ("append data"
+only, no delete, no modify). If that share has not been created, the off-box
+copy is NOT in place, and status() says so in words rather than letting a
+working local log stand in for it.
+
+The share's folder is read from the PROXVOX_AUDIT_SHARE environment variable,
+or from the first line of audit-share.txt beside the PROX VOX install.
+
+# SNAPSMACK_EOF_HEADER
+# Last non-empty line must be the Python SNAPSMACK EOF marker.
+"""
+
+import json
+import os
+import re
+
+OFFBOX_FILE_NAME = "proxvox-audit.jsonl"
+SHARE_SETTING_FILE = "audit-share.txt"
+
+# A COPY of _SECRET_PATTERNS in server/proxvox_writer.py, which installs on the
+# host as one standalone file and cannot import this. tests/test_proxvox_executor
+# checks the two copies blank the same corpus identically, so they cannot drift.
+_SECRET_PATTERNS = (
+    (re.compile(r"(?i)(--password[= ])(\S+)"), r"\1(blanked)"),
+    (re.compile(r"(?i)\b((?:MYSQL_PWD|PGPASSWORD|PASSWORD|PASSWD|SECRET|TOKEN|API_KEY)=)(\S+)"), r"\1(blanked)"),
+    (re.compile(r"(?i)(identified\s+by\s+)('[^']*'|\"[^\"]*\"|\S+)"), r"\1(blanked)"),
+    (re.compile(r"(?i)(authorization:\s*(?:bearer|basic)\s+)(\S+)"), r"\1(blanked)"),
+    (re.compile(r"(?i)(--(?:token|api-key|secret)[= ])(\S+)"), r"\1(blanked)"),
+    (re.compile(r"(?i)(://[^/\s:@]+:)([^@\s/]+)(@)"), r"\1(blanked)\3"),
+)
+_MYSQL_CLIENT = re.compile(r"\b(mysql|mysqldump|mariadb|mariadb-dump|mysqladmin|mariadb-admin)\b[^;&|]*")
+_MYSQL_SHORT_PASSWORD = re.compile(r"(\s-p)(?!\s)(\S+)")
+
+
+def blank_secrets(text):
+    text = str(text or "")
+    for pattern, replacement in _SECRET_PATTERNS:
+        text = pattern.sub(replacement, text)
+    return _MYSQL_CLIENT.sub(
+        lambda m: _MYSQL_SHORT_PASSWORD.sub(r"\1(blanked)", m.group(0)), text)
+
+
+def configured_share(install_dir):
+    """The off-box folder, or '' when none is configured."""
+    value = os.environ.get("PROXVOX_AUDIT_SHARE", "").strip()
+    if value:
+        return value
+    try:
+        with open(os.path.join(str(install_dir), SHARE_SETTING_FILE), encoding="utf-8") as fh:
+            return fh.readline().strip()
+    except OSError:
+        return ""
+
+
+class OffboxSink:
+    """Appends records to the share. Returns True only when all are on it."""
+
+    def __init__(self, share_dir):
+        self.share_dir = str(share_dir or "")
+
+    @property
+    def path(self):
+        return os.path.join(self.share_dir, OFFBOX_FILE_NAME) if self.share_dir else ""
+
+    def __call__(self, records):
+        if not self.share_dir:
+            return False
+        data = "".join(json.dumps(r, sort_keys=True, separators=(",", ":")) + "\n"
+                       for r in records)
+        # Append mode only: this code never truncates, seeks or rewrites the
+        # off-box file. A failure here leaves the local buffer untouched
+        # (AuditBuffer.flush_to), so the records are retried, never lost.
+        with open(self.path, "a", encoding="utf-8", newline="\n") as fh:
+            fh.write(data)
+            fh.flush()
+            os.fsync(fh.fileno())
+        return True
+
+
+def flush_offbox(audit, install_dir):
+    """Push the local buffer off the box. Never raises; returns a plain status."""
+    share = configured_share(install_dir)
+    if not share:
+        return {"offbox": "NOT CONFIGURED", "pending": audit.unflushed()}
+    sent = audit.flush_to(OffboxSink(share))
+    pending = audit.unflushed()
+    return {"offbox": "OK" if pending == 0 else "PENDING", "sent": sent,
+            "pending": pending, "share": share}
+
+# ===== SNAPSMACK EOF =====
