@@ -48,7 +48,7 @@ function check(string $label, bool $ok, array &$failures): void {
     }
 }
 
-$src = (string)file_get_contents($root . '/smack-disaster.php');
+$src = (string)file_get_contents($root . '/smack-backup.php');
 
 // The handler only: everything from the import_recovery branch to the end of
 // that if block. Asserting against the whole file would let a match in the
