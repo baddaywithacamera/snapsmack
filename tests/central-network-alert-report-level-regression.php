@@ -111,7 +111,7 @@ try {
               'sc_network_alert_control', 'sc_network_alert_outbox', 'sc_network_alert_settings_history',
               'sc_network_alert_receipt_archive', 'sc_network_alert_archive_state',
               'sc_network_alert_delivery_history',
-              'sc_admin_totp', 'sc_admin_users'] as $table) {
+              'sc_admin_totp', 'sc_admin_users', 'sc_settings'] as $table) {
         if (!preg_match('/CREATE TABLE IF NOT EXISTS `' . $table . '`\s*\(.*?\) ENGINE=[^;]+;/s', $schema, $m)) {
             throw new RuntimeException("Missing table in Central canonical schema: {$table}");
         }
@@ -509,11 +509,12 @@ echo json_encode([\$key, nalert_reporting_public_key(\$argv[1], \$key)]);
         $unsigned = $registration;
         unset($unsigned['key']);
         [$code] = central_report_post($webPort, "fixture-router-{$index}.php", '192.0.2.1', $unsigned, '', 'register');
-        $assert("Push binding: {$handler} requires proof for a new subscription", $code === 422);
+        $assert("Push binding: {$handler} accepts an unsigned first registration during transition", $code === 200);
         [$code] = central_report_post($webPort, "fixture-router-{$index}.php", '192.0.2.1',
             $registration + ['site_name' => []], '', 'register');
         $assert("Push binding: {$handler} rejects an invalid verified request before transport", $code === 422);
     }
+    $db->prepare('DELETE FROM sc_push_subscribers WHERE site_url = ?')->execute([$baseClone]);
     $assert('Push binding: no new registration accepts a token the enrolled site does not hold',
         !na_register_verified_push($db, $wrong, $challenge) && $existingSubscription() === null);
     $assert('Push binding: a push-only installation proves its registration without enabling breach reporting',
@@ -529,12 +530,20 @@ echo json_encode([\$key, nalert_reporting_public_key(\$argv[1], \$key)]);
         && $existingSubscription()['id'] === $subscription['id']
         && $existingSubscription()['push_token'] === $wrong['push_token']);
     $assert('Push binding: retired tokens cannot overwrite a newer subscription',
-        !na_refresh_push_registration($db, $baseClone, $pushToken)
+        !na_register_legacy_push($db, ['site_url' => $baseClone, 'push_token' => $pushToken])
         && !na_register_verified_push($db, $registration, $challenge)
         && $existingSubscription()['push_token'] === $wrong['push_token']);
     $assert('Push binding: a current legacy token can refresh its own existing subscription',
-        na_refresh_push_registration($db, $baseClone, $wrong['push_token']));
+        na_register_legacy_push($db, ['site_url' => $baseClone, 'push_token' => $wrong['push_token']]));
     $db->prepare('DELETE FROM sc_push_subscribers WHERE id = ?')->execute([$subscription['id']]);
+    $assert('Push binding: an unsigned request cannot recreate a verified subscription after opt-out',
+        !na_register_legacy_push($db, ['site_url' => $baseClone, 'push_token' => $wrong['push_token']])
+        && $existingSubscription() === null);
+    $legacy = ['site_url' => 'https://legacy-transition.example', 'push_token' => $pushToken];
+    $replacementLegacy = ['site_url' => $legacy['site_url'], 'push_token' => $wrong['push_token']];
+    $assert('Push binding: legacy sites can rotate an unsigned token until their first verified registration',
+        na_register_legacy_push($db, $legacy) && na_register_legacy_push($db, $replacementLegacy));
+    $db->prepare('DELETE FROM sc_push_subscribers WHERE site_url = ?')->execute([$legacy['site_url']]);
 
     $assert('Push status: refused registration uses local explanatory copy',
         str_contains(nalert_registration_problem(422, ['status' => 'error', 'message' => 'Remote text']), 'refused registration')
