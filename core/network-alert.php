@@ -121,7 +121,7 @@ function nalert_poll_sc(string $sc_url): ?string {
 
     $valid   = ['green', 'yellow_slow', 'yellow_fast'];
     $level   = in_array($data['level'], $valid, true) ? $data['level'] : 'green';
-    $message = substr((string)($data['message'] ?? ''), 0, 500);
+    $message = mb_strcut((string)($data['message'] ?? ''), 0, 500, 'UTF-8');
     $since   = (string)($data['since'] ?? '');
     $now     = date('Y-m-d H:i:s');
 
@@ -134,6 +134,18 @@ function nalert_poll_sc(string $sc_url): ?string {
         $upsert->execute(['network_alert_message',      $message]);
         $upsert->execute(['network_alert_since',        $since]);
         $upsert->execute(['network_alert_last_checked', $now]);
+        if ($message !== '' && $since !== '') {
+            $key = hash('sha256', json_encode([$level, $since, $message], JSON_INVALID_UTF8_SUBSTITUTE));
+            $pdo->prepare(
+                "INSERT IGNORE INTO snap_network_alert_receipts
+                 (delivery_key, level, central_since, message, received_at_utc, applied_at_utc)
+                 SELECT ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6)
+                 WHERE NOT EXISTS (
+                     SELECT 1 FROM snap_network_alert_receipts
+                     WHERE level = ? AND central_since = ? AND message = ?
+                 )"
+            )->execute([$key, $level, $since, $message, $level, $since, $message]);
+        }
     } catch (PDOException $e) {
         error_log('NETWORK ALERT: Failed to save polled status — ' . $e->getMessage());
     }
