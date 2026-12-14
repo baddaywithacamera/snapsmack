@@ -16,7 +16,7 @@ The online machine prepares the data-only bundle and supplies the reviewed tag a
 
 ## First run with a disposable key
 
-1. While connected on Mint, install **Git** and **python3-nacl** from Software Manager, or run `sudo apt install git python3-nacl`. Extract this kit onto the Mint disk. Keep any ordinary carry and disposable USB paths handy in Files. Disconnect Ethernet and Wi-Fi before unlocking any actual key.
+1. While connected on Mint, install **Git**, **python3-nacl**, **php-cli**, and **php-zip** from Software Manager, or run `sudo apt install git python3-nacl php-cli php-zip`. Extract this kit onto the Mint disk. Keep any ordinary carry and disposable USB paths handy in Files. Disconnect Ethernet and Wi-Fi before unlocking any actual key.
 2. Copy the included `mint-rehearsal.bundle` to the ordinary carry stick. Use a **different USB stick** for the test key. Punch the IronKey code **before plugging it in**. Sean creates the disposable key on the test stick himself with the following in Terminal, replacing the path inside the quotes. This prints only the disposable **public** key and refuses to overwrite an existing file.
 
    ```bash
@@ -44,7 +44,7 @@ The online machine prepares the data-only bundle and supplies the reviewed tag a
      --public-key PUBLIC_HEX --key-id mint-rehearsal --classical-draft --sequence 1
    ```
 
-5. The launcher prints whether Mint sees the key stick as USB and whether its mount is read-only. Take a screenshot of the two confirmation lines if you want to share the result. The carry stick should now have a **ptp-draft-blog-0.0.1D** folder with the ZIP and both draft manifests. The key remains on the key stick. Eject both sticks in Files when finished. The output is disposable and must not be published.
+5. The launcher prints whether Mint sees the key stick as USB and whether its mount is read-only. Take a screenshot of the two confirmation lines if you want to share the result. The carry stick should now have a **ptp-draft-blog-0.0.1D** folder with the ZIP and both draft manifests. The key remains on the key stick. Continue with the skin draft in the [Mint rehearsal checklist](../../claude/mint-packager-rehearsal-checklist.txt) before ejecting the sticks. Keep both outputs for test verification only.
 
 ## Before the first production signing
 

@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -18,6 +19,7 @@ from nacl.signing import SigningKey
 
 from ptp_dual_output import DualReleaseMetadata, build_dual_manifests, write_dual_manifests
 from ptp_packager import build_release_from_git, resolve_git_commit
+from ptp_skins import package_skins
 
 
 def run(*command, env=None):
@@ -54,14 +56,19 @@ def read_hex(path: Path, lengths: tuple[int, ...]) -> bytes:
     return bytes.fromhex(text.decode("ascii"))
 
 
-def import_bundle(bundle: Path, repository: Path, tag: str, expected_commit: str) -> None:
+def import_bundle(bundle: Path, repository: Path, tag: str, expected_commit: str,
+                  *, authority_tag: str | None = None) -> None:
     """Import Git data into a scratch repository without checking out any code."""
     env = dict(os.environ, GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
     run("git", "init", "--bare", "--template=", str(repository), env=env)
     ref = f"refs/tags/{tag}"
+    refs = [ref]
+    if authority_tag is not None:
+        refs = list(dict.fromkeys([ref, f"refs/tags/{authority_tag}", "refs/heads/dev",
+                                   "refs/notes/release-gates"]))
     run("git", "-C", str(repository), "-c", f"core.hooksPath={os.devnull}",
         "-c", "protocol.allow=never", "-c", "protocol.file.allow=always",
-        "fetch", "--no-tags", "--", str(bundle), f"{ref}:{ref}", env=env)
+        "fetch", "--no-tags", "--", str(bundle), *(f"{name}:{name}" for name in refs), env=env)
     if resolve_git_commit(str(repository), ref) != expected_commit:
         raise ValueError("The bundle tag does not resolve to the reviewed commit.")
 
@@ -86,6 +93,10 @@ def build_draft(args: argparse.Namespace) -> Path:
         raise ValueError("Choose a bundle file, a carry output folder and a key folder.")
     print("Working key stick: USB transport confirmed (lsblk tran=usb).", flush=True)
     print("Working key stick: read-only mount confirmed (findmnt ro).", flush=True)
+
+    skin = getattr(args, "skin", None)
+    if skin:
+        return build_skin_draft(args, bundle, output, key_dir, carry)
 
     version = args.tag[1:]
     if args.track != ("dev" if version.upper().endswith("D") else "stable"):
@@ -135,6 +146,56 @@ def build_draft(args: argparse.Namespace) -> Path:
     return result_folder
 
 
+def build_skin_draft(args: argparse.Namespace, bundle: Path, output: Path,
+                     key_dir: Path, carry: str) -> Path:
+    if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", args.skin):
+        raise ValueError("Supply one skin slug.")
+    if args.pq_public_key is not None:
+        raise ValueError("The current skin installer verifies Ed25519. Choose --classical-draft.")
+    if not args.authority_tag or not re.fullmatch(r"v\d+\.\d+\.\d+D", args.authority_tag):
+        raise ValueError("Supply the reviewed development authority tag.")
+    if not args.authority_commit or not re.fullmatch(r"[0-9a-f]{40}", args.authority_commit):
+        raise ValueError("Supply the full reviewed authority commit SHA separately.")
+    if not args.skin_registry or not args.registry_sha256 or not re.fullmatch(r"[0-9a-f]{64}", args.registry_sha256):
+        raise ValueError("Supply the published skin registry snapshot and its separately verified SHA-256.")
+    registry = args.skin_registry.resolve(strict=True)
+    if not registry.is_file() or usb_mount(registry)[0] != carry:
+        raise ValueError("Place the registry snapshot on the carry stick.")
+
+    result_folder = output / f"ptp-draft-skin-{args.skin}-{args.tag[1:]}"
+    if result_folder.exists() or result_folder.is_symlink():
+        raise ValueError("That draft already exists. Choose another output folder.")
+    with tempfile.TemporaryDirectory(prefix=".ptp-stage-", dir=output) as scratch:
+        staged = Path(scratch)
+        repository = staged / "source.git"
+        import_bundle(bundle, repository, args.tag, args.commit, authority_tag=args.authority_tag)
+        if resolve_git_commit(str(repository), f"refs/tags/{args.authority_tag}") != args.authority_commit:
+            raise ValueError("The authority tag does not resolve to the separately reviewed commit.")
+        registry_bytes = registry.read_bytes()
+        if hashlib.sha256(registry_bytes).hexdigest() != args.registry_sha256:
+            raise ValueError("The registry snapshot does not match the reviewed SHA-256.")
+        snapshot = staged / "registry.json"
+        snapshot.write_bytes(registry_bytes)
+
+        secret = read_hex(key_dir / "release-ed25519.hex", (32, 64))
+        public = bytes(SigningKey(secret[:32]).verify_key)
+        if public.hex() != args.public_key.lower():
+            raise ValueError("The IronKey does not match the expected Ed25519 public key.")
+        payload = staged / "draft"
+        result = package_skins(
+            repo=str(repository), candidate=args.commit, slugs=[args.skin], registry_path=str(snapshot),
+            out_dir=str(payload), secret_key=secret, public_key=public, authority_tag=args.authority_tag,
+            log=lambda message: print(message, flush=True),
+        )
+        if not result.fragment_path or len(result.results) != 1 or not result.results[0].ok:
+            raise ValueError("The authority did not produce a verified skin draft.")
+        (payload / "TEST-DRAFT.txt").write_text(
+            "TEST DRAFT. Disposable signing key. Do not publish.\n", encoding="utf-8",
+        )
+        payload.rename(result_folder)
+    return result_folder
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bundle", type=Path, required=True)
@@ -150,9 +211,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--pq-key-id", default="release-slh-dsa-192s")
     parser.add_argument("--distribution", choices=("blog", "fedistructure"), default="blog")
     parser.add_argument("--track", choices=("dev", "stable"), default="dev")
-    parser.add_argument("--sequence", type=int, required=True)
+    parser.add_argument("--sequence", type=int)
+    parser.add_argument("--skin", help="Build an offline skin draft using the current skin format")
+    parser.add_argument("--authority-tag", help="Reviewed development authority tag for skin rules")
+    parser.add_argument("--authority-commit", help="Full SHA of the reviewed skin authority release")
+    parser.add_argument("--skin-registry", type=Path, help="Published skin registry snapshot on the carry stick")
+    parser.add_argument("--registry-sha256", help="Separately verified SHA-256 of the registry snapshot")
     parser.add_argument("--version-full")
     args = parser.parse_args(argv)
+    if args.sequence is None:
+        if not args.skin:
+            parser.error("--sequence is required for CMS drafts")
+        args.sequence = 1
 
     if sys.platform != "linux":
         parser.exit(2, "This rehearsal launcher requires Linux.\n")
@@ -163,7 +233,7 @@ def main(argv: list[str] | None = None) -> int:
         if len(Path("/proc/swaps").read_text(encoding="ascii").splitlines()) != 1:
             raise ValueError("Disable swap before opening private keys.")
         folder = build_draft(args)
-    except (ValueError, OSError, subprocess.SubprocessError, KeyError, IndexError) as error:
+    except (ValueError, OSError, RuntimeError, subprocess.SubprocessError, KeyError, IndexError) as error:
         parser.exit(2, f"Draft stopped: {error}\n")
     print(f"Test draft only. Output: {folder}")
     return 0
