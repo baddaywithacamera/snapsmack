@@ -430,7 +430,7 @@ class DeadlockTests(unittest.TestCase):
         self.assertEqual(
             stripped.count("if report_preflight(reader, publish) is None:"), 1)
         self.assertEqual(
-            stripped.count("if report_preflight(reader, events.put) is None:"), 1)
+            stripped.count("if report_preflight(reader, notes.append) is None:"), 1)
         # A CHECK FOR THE OLD MESSAGE TEXT USED TO SIT HERE AND IT MATCHED ITS
         # OWN EXPLANATION. upgrades_in_session's docstring QUOTES the old
         # refusal while describing why it is gone, and stripping `#` comments
