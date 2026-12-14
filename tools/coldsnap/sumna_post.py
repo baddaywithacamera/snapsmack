@@ -883,10 +883,11 @@ class SmacktalkPoster:
             try:
                 lookup = self.session.get(self._route("smackpress/media/signature-reference"),
                                           params={"sha256": digest.hexdigest()}, timeout=15)
-            except requests.RequestException:
-                lookup = None
-            if lookup is not None and lookup.status_code == 200:
-                found = lookup.json().get("image_id")
+                payload = lookup.json() if lookup.status_code == 200 else None
+            except (requests.RequestException, ValueError):
+                payload = None
+            if isinstance(payload, dict):
+                found = payload.get("image_id")
                 if type(found) is int and found > 0:
                     return found
 
