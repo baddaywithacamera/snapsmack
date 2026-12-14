@@ -478,18 +478,9 @@ def discover_hub(url, key, base_dir=""):
                 global_cloud=_global_cloud_from_cfg(),
                 hub_api_key=key,
             )
-            existing = set(profile_manager.list_profiles())
-            created = skipped = 0
-            names = []
-            for p in profiles:
-                name = p.get("name", "")
-                if name in existing:
-                    skipped += 1
-                    continue
-                profile_manager.save_profile(p)
-                existing.add(name)
-                created += 1
-                names.append(name)
+            names, skipped = hub_discovery.save_discovered_profiles(profiles, profile_manager)
+            created = len(names)
+            for name in names:
                 _log(jid, "Created profile: %s" % name)
             _progress(jid, "Done — created %d, skipped %d." % (created, skipped), 1.0)
             _finish(jid, result={"created": created, "skipped": skipped, "names": names})
