@@ -223,8 +223,17 @@ def load_profile(name: str) -> Optional[Dict]:
     sp = _shared()
     if sp:
         _migrate_once(sp)
-        c = sp.load_by_name(name)
-        return _canonical_to_sybu(c) if c else None
+        canonical = sp.load_by_name(name)
+        if not canonical:
+            return None
+        profile = _canonical_to_sybu(canonical)
+        if not profile["api_key"] and profile["url"]:
+            import snap_creds
+
+            secret_name = snap_creds.site_secret_name(profile["url"], "api_key")
+            if snap_creds.has(secret_name):
+                profile["secrets_unreadable"] = ["api_key"]
+        return profile
     return _legacy_load(name)
 
 
