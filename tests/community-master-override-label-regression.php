@@ -30,8 +30,8 @@ $check(str_contains($page, 'role="status"') && str_contains($page, 'aria-live="p
     'the changing warning is announced to assistive technology');
 $check(str_contains($page, "community_enabled'] ?? '1') === '1' ? 'hidden' : ''"),
     'the server renders the correct warning state before JavaScript runs');
-$check(substr_count($page, 'aria-describedby="community-master-warning"') >= 4,
-    'comments, identity, likes and verification controls name the override warning');
+$check(!str_contains($page, 'aria-describedby="community-master-warning"'),
+    'dependent controls never describe a hidden warning');
 $check(str_contains($script, "getElementById('community-master-toggle')")
     && str_contains($script, "getElementById('community-master-warning')"),
     'the external admin script binds the real master and warning elements');
