@@ -3387,7 +3387,7 @@ site that reports back to the hub).</p>
     fleet-wide totals, bot traffic visibility, daily sparkline, cross-fleet most-viewed
     images, per-site breakdown with top image thumbnails, and top referrers. Selectable
     time windows from 7 days to all time.</li>
-    <li><strong>Backup Dock</strong> — backup health overview for every site in the fleet.
+    <li><strong>Fleet Backups</strong> — backup health overview for every site in the fleet.
     See last backup date, size, and any sites that are overdue.</li>
     <li><strong>Blogroll Sync</strong> — keep blogrolls in sync across the fleet with push
     or pull modes.</li>
