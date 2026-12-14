@@ -107,6 +107,8 @@ class RestoreZipBoundsTests(unittest.TestCase):
             return path
 
         engine = restore_engine.RestoreEngine.__new__(restore_engine.RestoreEngine)
+        # Exercise archive inspection separately from the desktop refusal.
+        engine.site_restore_block_reason = ''
         engine.on_progress = lambda *a: None
         engine.on_log = lambda *a: None
         engine._cancelled = False
@@ -134,5 +136,30 @@ class RestoreZipBoundsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+def test_desktop_restore_refuses_before_reading_archive_or_connecting():
+    log = mock.Mock()
+    progress = mock.Mock()
+    engine = restore_engine.RestoreEngine({}, on_progress=progress, on_log=log)
+    with (
+        mock.patch.object(restore_engine.zipfile, "ZipFile") as zip_file,
+        mock.patch.object(restore_engine.cloud_module, "get_cloud_client") as cloud,
+        mock.patch.object(restore_engine.manifest_reader, "from_tar") as manifest,
+        mock.patch.object(restore_engine.transport, "make_client") as transport,
+    ):
+        results = (
+            engine.restore_from_zip("not-read.zip"),
+            engine.restore_from_cloud("not-downloaded", "not-written"),
+            engine.restore_from_kit("not-read.tar.gz", "not-scanned"),
+        )
+        for result in results:
+            assert result["success"] is False
+            assert "cannot import the site database" in result["errors"][0]
+        for action in (zip_file, cloud, manifest, transport):
+            action.assert_not_called()
+        assert progress.call_args_list == [mock.call(
+            'error', engine.site_restore_block_reason, 1.0
+        )] * 3
+
 
 # ===== SNAPSMACK EOF =====

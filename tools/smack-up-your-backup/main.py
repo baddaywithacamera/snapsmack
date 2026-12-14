@@ -1812,6 +1812,9 @@ class RestoreTab(tk.Frame):
         self._on_cloud_selected(file_id, name)
 
     def _start(self):
+        if RestoreEngine.site_restore_block_reason:
+            messagebox.showwarning("Desktop restore unavailable", RestoreEngine.site_restore_block_reason)
+            return
         profile = self._app.current_profile()
         if not profile:
             messagebox.showinfo("No profile", "Select a blog profile first.")
