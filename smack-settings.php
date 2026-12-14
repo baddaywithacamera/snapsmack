@@ -281,6 +281,12 @@ if (isset($_POST['save_settings'])) {
     unset($_POST['settings']['login_slug'], $_POST['settings']['login_slug_chosen_at'],
           $_POST['settings']['login_slug_deadline']);
 
+    if (array_key_exists('maintenance_mode', $_POST['settings'])) {
+        require_once __DIR__ . '/core/maintenance-mode-setting.php';
+        snap_save_maintenance_mode($pdo, $_POST['settings']['maintenance_mode']);
+        unset($_POST['settings']['maintenance_mode']);
+    }
+
     // Persist all settings, inserting or updating as needed.
     foreach ($_POST['settings'] as $key => $val) {
         $stmt = $pdo->prepare("INSERT INTO snap_settings (setting_key, setting_val) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_val = ?");
