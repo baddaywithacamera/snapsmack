@@ -133,7 +133,7 @@ foreach ($_section_map as $sec => $_sec_pages) {
                     </li>
                     <?php if ($_site_is_carousel): ?>
                     <li class="<?php echo ($current_page == 'smack-lt-gram.php') ? 'active' : ''; ?>">
-                        <a href="smack-lt-gram.php">Grid Lighttable</a>
+                        <a href="smack-lt-gram.php">Feed Order</a>
                     </li>
                     <li class="<?php echo ($current_page == 'smack-slicer.php') ? 'active' : ''; ?>">
                         <a href="smack-slicer.php">Panorama Slicer</a>
@@ -164,7 +164,7 @@ foreach ($_section_map as $sec => $_sec_pages) {
                         <a href="smack-media.php">Media Library</a>
                     </li>
                     <li class="<?php echo ($current_page == 'smack-gallery.php') ? 'active' : ''; ?>">
-                        <a href="smack-gallery.php">Post Photo Gallery</a>
+                        <a href="smack-gallery.php">Post Photos</a>
                     </li>
                     <?php endif; ?>
 
@@ -323,13 +323,13 @@ foreach ($_section_map as $sec => $_sec_pages) {
                         <a href="smack-community-settings.php">Community</a>
                     </li>
                     <li class="<?php echo ($current_page == 'smack-maintenance.php') ? 'active' : ''; ?>">
-                        <a href="smack-maintenance.php">Maintenance</a>
+                        <a href="smack-maintenance.php">Site Upkeep</a>
                     </li>
                     <li class="<?php echo ($current_page == 'smack-cron.php') ? 'active' : ''; ?>">
                         <a href="smack-cron.php">Cron &amp; Jobs</a>
                     </li>
                     <li class="<?php echo ($current_page == 'smack-fingerprints.php') ? 'active' : ''; ?>">
-                        <a href="smack-fingerprints.php">Troll Control</a>
+                        <a href="smack-fingerprints.php">Fingerprints &amp; Bans</a>
                     </li>
                     <li class="<?php echo in_array($current_page, ['smack-backup.php','smack-ftp.php','smack-verify.php']) ? 'active' : ''; ?>">
                         <a href="smack-backup.php">Backup &amp; Recovery</a>
@@ -355,7 +355,7 @@ foreach ($_section_map as $sec => $_sec_pages) {
                     </li>
                     <?php endif; // pimpmobile ?>
                     <li class="<?php echo ($current_page == 'smack-directory.php') ? 'active' : ''; ?>">
-                        <a href="smack-directory.php">Directory</a>
+                        <a href="smack-directory.php">Photoblogs Directory</a>
                     </li>
                 </ul>
             </div>
