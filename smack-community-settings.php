@@ -130,9 +130,16 @@ include 'core/sidebar.php';
                 <span class="toggle-label">COMMUNITY SYSTEM</span>
                 <span class="toggle-desc">Master switch. Turns off all community features site-wide.</span>
                 <input type="hidden"   name="community_enabled" value="0">
-                <input type="checkbox" name="community_enabled" value="1"
+                <input type="checkbox" id="community-master-toggle" name="community_enabled" value="1"
                     <?php echo ($settings['community_enabled'] ?? '1') === '1' ? 'checked' : ''; ?>>
             </label>
+
+            <div id="community-master-warning" class="alert alert-warning"
+                 role="status" aria-live="polite"
+                 <?php echo ($settings['community_enabled'] ?? '1') === '1' ? 'hidden' : ''; ?>>
+                COMMUNITY SYSTEM IS OFF. Comments, likes, and their saved options below are preserved,
+                but remain inactive until the master switch is turned on.
+            </div>
 
             <label class="toggle-row">
                 <span class="toggle-label">COMMENTS</span>
