@@ -77,8 +77,15 @@ set -eu
 # launcher refused (SS-1859). Measured with `git cat-file blob`, the bytes raw
 # serves: fa4abd868 writer 7d292d..., database f30fb09b.... The commit is in
 # dev through the integration merge, so it stays fetchable.
+#
+# SS-1615 (PM rooms 17465, 17475, 17697): the writer gains run-command, any
+# command as root on the host or in any container under the TOTP session.
+# WRITER_SHA256 is that writer (5a8819...); the stable-session writer 7d292d
+# joins the reviewed predecessors. WRITER_COMMIT is set in the commit after
+# the writer's own, because a commit cannot name itself. The database helper
+# is unchanged (f30fb09b) and is fetched from the same commit.
 WRITER_COMMIT=fa4abd868069b1ff4a7c10a8d06d4ca9832d8aac
-WRITER_SHA256=7d292d0b3ac1f65b0f435a0d89eaedc8259a14445689435f9a36ffc3e86af412
+WRITER_SHA256=5a881932b3d3694cbb9fea574c76f7bbd9433b1415d025a9a5fb606cd11b8439
 WRITER_URL="https://raw.githubusercontent.com/baddaywithacamera/snapsmack/${WRITER_COMMIT}/tools/proxvox/server/proxvox_writer.py"
 WRITER_PATH=/usr/local/sbin/proxvox-writer
 DB_SHA256=f30fb09b01eb573d138606c87b161cb4b56a5143b9e92a43c7d99f596e9e57af
@@ -141,7 +148,8 @@ upgrade_writer() {
         aedb64d94a21caaa09668685d639c87db3200d9d18e0778cbd53d09f1d485f1d|\
         18aa8c284eb9bbf5e64c6fa59323929f00bd3f7248ef107949e967e319e0712b|\
         a0b05f03a0b71afc2dd97341dd86ab93ec708e069d2d77837dd7f8847b533ae4|\
-        eeaf7a2d27208c35a1658b155ad130e4ec4a603eefc89291231f6c9e56f9d3d5)
+        eeaf7a2d27208c35a1658b155ad130e4ec4a603eefc89291231f6c9e56f9d3d5|\
+        7d292d0b3ac1f65b0f435a0d89eaedc8259a14445689435f9a36ffc3e86af412)
             ;;
         *) fail "the installed writer is not a reviewed predecessor" ;;
     esac

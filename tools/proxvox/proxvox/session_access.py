@@ -58,6 +58,13 @@ def run_request(session, request, read_sql):
         sha = hashlib.sha256(data).hexdigest()
         grant = client.mint_file_grant(target=target, path=path, sha256=sha)
         return writer.put_file(target, path, data, grant, request["expected"])
+    if operation == "run_command":
+        # SS-1615: any command as root, host or any container, for the whole
+        # window. Request: {"operation": "run_command", "target": "host" or a
+        # container id, "command": "...", "stdin_base64": optional}.
+        stdin = request.get("stdin_base64")
+        stdin_bytes = base64.b64decode(stdin, validate=True) if stdin else None
+        return client.run_command(str(request["target"]), request["command"], stdin_bytes)
     if operation == "shell":
         node = request["node"]
         target = request["target"]

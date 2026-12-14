@@ -55,6 +55,7 @@ SESSION_OPERATIONS = {
     "preview-maintenance", "issue-maintenance-nonce", "run-maintenance",
     "preview-db-update", "issue-db-update-nonce", "run-db-update",
     "signed-release-status", "issue-signed-release-nonce", "start-signed-release",
+    "run-command",
 }
 
 
@@ -129,6 +130,19 @@ class ScopedFileWriter:
                 or any(digit not in "0123456789abcdef" for digit in nonce)):
             raise Refused("the host did not issue a valid maintenance nonce")
         return self._session_request("run-maintenance", user, nonce=nonce, **plan)
+
+    def run_command(self, user, session, target, command, stdin_bytes=None):
+        """Any command as root on the host or in a container (SS-1615).
+
+        NO TIMEOUT for this one (PM 17465 rule 5): an archive or a dump runs as
+        long as it runs, and the 150 s used for the other operations would turn
+        a long job into a false failure.
+        """
+        body = dict(session=session, target=str(target), command=command)
+        if stdin_bytes:
+            body["stdin_base64"] = base64.b64encode(stdin_bytes).decode("ascii")
+        return self._send("run-command", [user], json.dumps(body).encode("utf-8"),
+                          timeout=None)
 
     def preview_db_update(self, user, session, plan):
         return self._session_request("preview-db-update", user, session=session, **plan)
@@ -241,7 +255,7 @@ class ScopedFileWriter:
             log_extra=details,
         )
 
-    def _send(self, op, args, stdin_bytes, log_extra=None):
+    def _send(self, op, args, stdin_bytes, log_extra=None, timeout=False):
         command = " ".join([op] + [shlex.quote(a) for a in args])
         detail = {"host": self.host, "account": self.account, "op": op}
         detail.update(log_extra or {})
@@ -254,7 +268,7 @@ class ScopedFileWriter:
         try:
             code, out, err = self._runner(
                 self.host, self.account, self.identity, command,
-                stdin_bytes, self.timeout)
+                stdin_bytes, self.timeout if timeout is False else timeout)
         except subprocess.TimeoutExpired:
             self.audit.record("file_write_failed", dict(detail, why="timed out"))
             raise Refused(
