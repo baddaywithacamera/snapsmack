@@ -399,13 +399,13 @@ HTML
 
 $help_topics['media-gallery'] = [
     'section'  => 'The Good Shit',
-    'title'    => 'Post Photo Gallery',
+    'title'    => 'Post Photos',
     'icon'     => '&#x25A6;',
     'content'  => <<<'HTML'
-<h3>Post Photo Gallery</h3>
-<p>The Post Photo Gallery is a visual digital asset manager for your entire transmission
-library. Unlike Manage Archive (which is a table), the gallery displays your images
-as a thumbnail grid with instant search, filtering, and inline editing.</p>
+<h3>Post Photos</h3>
+<p>Post Photos is a visual browser for your post image library. Unlike Manage Archive (which is
+a table), it displays your post images as a thumbnail grid with instant search, filtering, and
+inline editing. For reusable page and header assets, use Media Library.</p>
 
 <h4>Browsing &amp; Filtering</h4>
 <p>The filter bar at the top provides multiple ways to narrow your view:</p>
@@ -1356,14 +1356,14 @@ you don't have to configure anything to get going.</p>
 <p>Once you've got some posts under your belt, the admin will offer to unlock
 <strong>Pimpmobile</strong> mode. Pimpmobile is the full admin interface with everything visible:</p>
 <ul>
-    <li>Media Library &amp; Post Photo Gallery</li>
+    <li>Media Library &amp; Post Photos</li>
     <li>Blogroll network tools</li>
     <li>Community / Interaction settings</li>
     <li>Static Pages</li>
     <li>Desktop Tools</li>
     <li>Social Dock, custom CSS, custom scripts</li>
     <li>Archive, Solo, and Static appearance editors</li>
-    <li>User Manager, Maintenance, Troll Control</li>
+    <li>User Manager, Site Upkeep, Fingerprints &amp; Bans</li>
     <li>Backup &amp; Recovery, Cloud Backup, Disaster Recovery</li>
     <li>Traffic Stats, API Keys, Multisite Management</li>
 </ul>
@@ -1420,7 +1420,7 @@ copy carries all the detail these fields need). Always review what it wrote befo
 <h4>ALT text (accessibility)</h4>
 <p><strong>ALT text</strong> is a plain one-sentence description of what's in the photo, read aloud
 by screen readers and used by search engines. Every posting surface now has an ALT field —
-new post, edit, gram, carousel, the Post Photo Gallery quick-edit, and the Media Library — and SYBU
+new post, edit, gram, carousel, the Post Photos quick-edit, and the Media Library — and SYBU
 writes it on every batch. If you leave ALT blank, the site falls back to the photo's title so an
 image is never left with nothing. To backfill ALT (and any other missing field) across your existing
 library in one pass, use <strong>GYSS &rarr; Repair</strong>, which now includes a "Missing ALT text"
@@ -1536,7 +1536,7 @@ You choose your auto-ban threshold in the same Settings section:</p>
     <li><strong>Never</strong> — receive scores for information only; never auto-ban.</li>
 </ul>
 <p>Comments at or above your threshold are silently rejected. They still appear in
-<strong>Troll Control</strong> so you can review them.</p>
+<strong>Fingerprints &amp; Bans</strong> so you can review them.</p>
 
 <h4>Colour Dots in the Moderation Queue</h4>
 <p>When SMACKATTACK is enabled and you are in Pimpmobile mode, a coloured dot appears
@@ -1549,7 +1549,7 @@ to the network. Allow-votes reduce the fingerprint's score and can eventually cl
 This is how false positives get corrected without any central intervention.</p>
 
 <h4>Bans Feed the Network</h4>
-<p>When you ban a fingerprint or IP through Troll Control, the ban is automatically reported
+<p>When you ban a fingerprint or IP through Fingerprints &amp; Bans, the ban is automatically reported
 to the network. You don't need to do anything extra — it's wired into the same ban function
 that powers local bans.</p>
 
@@ -1842,7 +1842,7 @@ transmitted — sentence rhythm, punctuation habits, function word frequencies, 
 patterns. The original words are not recoverable from it.</p>
 
 <h4>How It Works</h4>
-<p>You don't need to do anything. When you ban a commenter through Troll Control and you are
+<p>You don't need to do anything. When you ban a commenter through Fingerprints &amp; Bans and you are
 connected to SMACKATTACK, GOBSMACKED automatically extracts the style vector and includes
 it in the ban report. The central server stores it and runs periodic clustering analysis to
 identify fingerprints that appear to be the same person across different accounts.</p>
@@ -2080,12 +2080,12 @@ HTML
 
 $help_topics['maintenance'] = [
     'section'  => 'Boring Ass Stuff',
-    'title'    => 'Maintenance',
+    'title'    => 'Site Upkeep',
     'icon'     => '&#x2692;',
     'role'     => 'admin',
     'content'  => <<<'HTML'
-<h3>Database &amp; Asset Maintenance</h3>
-<p>Housekeeping tools for keeping your installation healthy.</p>
+<h3>Site Upkeep</h3>
+<p>Database and asset housekeeping tools for keeping your installation healthy.</p>
 
 <h4>Purge Orphaned Mappings</h4>
 <p>Removes category and album associations that point to deleted transmissions or
@@ -2424,10 +2424,10 @@ before any login logic runs. Real browsers always send a UA string.</p>
 <p>Every failed login attempt is counted per IP in a 10-minute sliding window. After 5 failures,
 the IP is automatically banned for 7 days. Subsequent requests from that IP are blocked before
 any credential check runs.</p>
-<p>View and lift active bans in <strong>Troll Control &rarr; IP Shield</strong>.</p>
+<p>View and lift active bans in <strong>Fingerprints &amp; Bans &rarr; IP Shield</strong>.</p>
 
 <h4>If You Lock Yourself Out</h4>
-<p>If your own IP is auto-banned, lift it from the IP Shield tab in Troll Control, or run:
+<p>If your own IP is auto-banned, lift it from the IP Shield tab in Fingerprints &amp; Bans, or run:
 <code>DELETE FROM snap_ip_bans WHERE ip = 'YOUR.IP';</code> in your database console.</p>
 HTML
 ];
@@ -2451,7 +2451,7 @@ and returns a 403. Subsequent requests from the banned IP are rejected at the
 
 <h4>Managing Probe Bans</h4>
 <p>Probe bans land in the same <code>snap_ip_bans</code> table as login brute-force bans.
-You can view and lift them in <strong>Troll Control &rarr; IP Shield</strong>. Probe bans
+You can view and lift them in <strong>Fingerprints &amp; Bans &rarr; IP Shield</strong>. Probe bans
 are tagged with the path that triggered them, so you can see what was being scanned.</p>
 
 <h4>Adding or Removing Paths</h4>
@@ -3508,12 +3508,12 @@ HTML
 
 $help_topics['directory'] = [
     'section'  => 'FEDIVERSE',
-    'title'    => 'Directory — list on photoblogs.fyi',
+    'title'    => 'Photoblogs Directory — list on photoblogs.fyi',
     'icon'     => '&#x1F4D2;',
     'role'     => 'admin',
     'content'  => <<<'HTML'
-<h3>Directory</h3>
-<p>The Directory page opts this blog in to the <strong>photoblogs.fyi</strong> people-finder, so
+<h3>Photoblogs Directory</h3>
+<p>The Photoblogs Directory page opts this blog in to the <strong>photoblogs.fyi</strong> people-finder, so
 photographers and search engines can discover you by what you shoot. Every listing links back to your
 own site — your photos stay on your server and nothing is copied to the directory.</p>
 
