@@ -1748,15 +1748,18 @@ if ($action === 'purge_ghosts') {
 
 // ── ACTION: SAVE UPDATE TRACK ───────────────────────────────────────────────
 if ($action === 'save_update_track') {
-    $track = in_array(($_POST['update_track'] ?? ''), ['stable', 'dev'], true)
-        ? $_POST['update_track']
-        : 'stable';
-    $pdo->prepare("INSERT INTO snap_settings (setting_key, setting_val) VALUES ('update_track', ?)
-                   ON DUPLICATE KEY UPDATE setting_val = VALUES(setting_val)")
-        ->execute([$track]);
-    $update_track = $track;
-    $flash_msg    = 'Update Track saved.';
-    $flash_type   = 'success';
+    $raw_track = $_POST['update_track'] ?? '';
+    if (!in_array($raw_track, ['stable', 'dev'], true)) {
+        $flash_msg  = 'Invalid Update Track selected. No changes saved.';
+        $flash_type = 'error';
+    } else {
+        $pdo->prepare("INSERT INTO snap_settings (setting_key, setting_val) VALUES ('update_track', ?)
+                       ON DUPLICATE KEY UPDATE setting_val = VALUES(setting_val)")
+            ->execute([$raw_track]);
+        $update_track = $raw_track;
+        $flash_msg    = 'Update Track saved.';
+        $flash_type   = 'success';
+    }
 }
 
 // Retrieve completed update log (if we just finalized)
