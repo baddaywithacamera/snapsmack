@@ -655,11 +655,9 @@
         "thresholds": []
     },
     "community-master-override-label-regression.php": {
-        "assertions": 10,
+        "assertions": 19,
         "predicates": 14,
-        "thresholds": [
-            4
-        ]
+        "thresholds": []
     },
     "community-nav-section-regression.php": {
         "assertions": 12,
