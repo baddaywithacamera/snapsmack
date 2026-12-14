@@ -43,9 +43,13 @@ function na_ok(array $data = []): never {
     exit;
 }
 
-function na_err(string $msg, int $code = 400): never {
+function na_err(string $msg, int $code = 400, string $reason = ''): never {
     http_response_code($code);
-    echo json_encode(['status' => 'error', 'message' => $msg]);
+    $data = ['status' => 'error', 'message' => $msg];
+    if ($reason !== '') {
+        $data['reason'] = $reason;
+    }
+    echo json_encode($data);
     exit;
 }
 
@@ -119,6 +123,8 @@ if ($route === 'register' && $method === 'POST') {
             na_err('New registrations require an updated SnapSmack install.', 422);
         }
         na_ok(['registered' => true]);
+    } catch (NetworkAlertIdentityRevoked $error) {
+        na_err($error->getMessage(), 403, 'identity_revoked');
     } catch (InvalidArgumentException $error) {
         na_err('Could not verify the current push registration.', 422);
     } catch (Throwable $error) {

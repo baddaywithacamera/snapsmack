@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 // SNAPSMACK_EOF_HEADER: the final line is the canonical EOF marker.
 
+final class NetworkAlertIdentityRevoked extends DomainException {}
+
 /** Legacy clients can refresh an existing subscription using its current token. */
 function na_refresh_push_registration(PDO $db, string $siteUrl, string $token): bool {
     $db->beginTransaction();
@@ -39,9 +41,13 @@ function na_register_verified_push(PDO $db, array $payload, ?callable $challenge
     $site = na_reporting_site($db, $identity);
     $base = rtrim($siteUrl, '/');
     $pushUrl = $base . '/network-alert-push.php';
-    if (!$site || $site['site_url'] !== $siteUrl || $site['public_key'] !== $key || $site['revoked_at'] !== null
+    if (!$site || $site['site_url'] !== $siteUrl || $site['public_key'] !== $key
         || na_registered_push_host($base, $pushUrl) === null) {
         return false;
+    }
+
+    if ($site['revoked_at'] !== null) {
+        throw new NetworkAlertIdentityRevoked('Smack Central has revoked this site identity.');
     }
 
     $find = $db->prepare('SELECT id, site_url, push_token FROM sc_push_subscribers WHERE site_url = ?');

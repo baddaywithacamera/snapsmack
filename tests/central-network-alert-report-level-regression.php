@@ -457,6 +457,17 @@ echo json_encode([\$key, nalert_reporting_public_key(\$argv[1], \$key)]);
     );
     $revocation->execute([$original['id']]);
     $revoked = $lookup($address);
+    $revokedRegistration = [
+        'site_url' => $address, 'key' => $freshPublic, 'push_token' => bin2hex(random_bytes(32)),
+    ];
+    foreach (array_values($handlers) as $index => $handler) {
+        [$code, $response] = central_report_post(
+            $webPort, "fixture-router-{$index}.php", '192.0.2.1', $revokedRegistration, '', 'register'
+        );
+        $assert("Push status: {$handler} explains refusal for the unchanged revoked identity",
+            $code === 403 && ($response['reason'] ?? null) === 'identity_revoked'
+            && nalert_registration_problem($code, $response) === 'Smack Central revoked this site identity.');
+    }
     [$replacement, $replacementPublic] = $makeKey($address);
     $saveSite($address, $replacement);
     $assert('Revocation: a newly proven key cannot restore voting automatically',
