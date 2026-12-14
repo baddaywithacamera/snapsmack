@@ -99,11 +99,14 @@ def load() -> dict:
     cfg = configparser.ConfigParser()
     cfg.read(_config_path())
 
+    stored_key = cfg.get("auth", "api_key", fallback="")
+    api_key = _b64_load(stored_key)
     reply_author = cfg.get("moderation", "reply_author", fallback="").strip()
     data = {
         # Optional single-site connection (for a one-off site not in the fleet).
         "url":          cfg.get("site", "url", fallback=""),
-        "api_key":      _b64_load(cfg.get("auth", "api_key", fallback="")),
+        "api_key":      api_key,
+        "secrets_unreadable": ["api_key"] if stored_key and not api_key else [],
         # Display name used as the author of admin replies.
         "reply_author": reply_author if reply_author != "SnapSmack" else "",
         # UI prefs.
@@ -133,15 +136,21 @@ def save(data: dict) -> None:
 
     if not cfg.has_section("site"):
         cfg.add_section("site")
-    cfg.set("site", "url", data.get("url", ""))
+    if "url" in data:
+        cfg.set("site", "url", data["url"])
 
     if not cfg.has_section("auth"):
         cfg.add_section("auth")
-    cfg.set("auth", "api_key", _b64_save(data.get("api_key", "")))
+    if "api_key" in data:
+        key = data["api_key"]
+        unreadable = "api_key" in (data.get("secrets_unreadable") or ())
+        if key or not unreadable:
+            cfg.set("auth", "api_key", _b64_save(key))
 
     if not cfg.has_section("moderation"):
         cfg.add_section("moderation")
-    cfg.set("moderation", "reply_author", data.get("reply_author", ""))
+    if "reply_author" in data:
+        cfg.set("moderation", "reply_author", data["reply_author"])
 
     if not cfg.has_section("ui"):
         cfg.add_section("ui")
