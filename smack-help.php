@@ -3426,7 +3426,9 @@ $help_topics['schedule-prompt'] = [
     'role'     => 'admin',
     'content'  => <<<'HTML'
 <h3>SCHEDULE A PROMPT</h3>
-<p>This panel is on the <strong>PHOTO CHALLENGE</strong> page. It sets up a Photo-Friday
+<p>This panel is on the <strong>PHOTO CHALLENGE</strong> page (use <strong>Queue Contest Post</strong>
+and <strong>Queued Contest Posts</strong> at the top of that page to schedule or review prompts).
+It sets up a Photo-Friday
 in one step: you type the prompt word, pick the Friday, and upload the card image. The tool
 does the rest and drops the prompt for you at the time you choose — you do not have to be at
 your computer when it goes out.</p>
