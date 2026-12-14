@@ -3,7 +3,7 @@
 # Last non-empty line of this file MUST match the line above.
 # Missing or different = truncated/corrupted. Restore before saving.
 """
-PROTECT THE PACKAGE (PTP) — Core Release Packager (SS-1523).
+PROTECT YOUR PACKAGE (PTP) — Core Release Packager (SS-1523).
 
 Direct Python port of the packaging, exclusion, SMACKBACK manifest,
 tripwire, version-stamping, and SHA-256 checksum logic from
@@ -562,8 +562,8 @@ def sha256_file(path: str) -> str:
 
 def build_skin_package_stub(*_args, **_kwargs) -> None:
     """
-    Reserved extension point for skin packaging in PROTECT THE PACKAGE.
+    Reserved extension point for skin packaging in PROTECT YOUR PACKAGE.
     Left unimplemented until Sean decides whether skin packaging moves into PTP.
     """
-    raise NotImplementedError("Skin packaging in PROTECT THE PACKAGE is pending scope approval.")
+    raise NotImplementedError("Skin packaging in PROTECT YOUR PACKAGE is pending scope approval.")
 # ===== SNAPSMACK EOF =====

@@ -3,7 +3,7 @@
 # Last non-empty line of this file MUST match the line above.
 # Missing or different = truncated/corrupted. Restore before saving.
 """
-PROTECT THE PACKAGE (PTP) — Desktop Release Packager (SS-1523).
+PROTECT YOUR PACKAGE (PTP) — Desktop Release Packager (SS-1523).
 
 Launched from SNAP HQ. Builds SnapSmack core release ZIPs from a named Git
 tag or commit using the exact smack-central/sc-release.php exclusion and
@@ -64,11 +64,11 @@ except Exception:
     _DEFAULT_OUT = os.path.join(os.path.expanduser("~"), "snapsmack-ptp-out")
 
 
-APP_TITLE = "PROTECT THE PACKAGE"
+APP_TITLE = "PROTECT YOUR PACKAGE"
 
 
 class ProtectThePackageWindow(QMainWindow):
-    """Main desktop window for PROTECT THE PACKAGE (PTP)."""
+    """Main desktop window for PROTECT YOUR PACKAGE (PTP)."""
 
     def __init__(self) -> None:
         super().__init__()

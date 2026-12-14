@@ -1,48 +1,24 @@
-PROTECT THE PACKAGE rehearsal on the Dell Latitude
-Linux Mint XFCE. Use only the disposable Ed25519 rehearsal key.
+PROTECT YOUR PACKAGE on the Dell Latitude
+Use a disposable test key. Leave your real signing key and its IronKeys put away.
 
-1. With Mint online, install Git, python3-nacl, php-cli and php-zip.
-   Open Terminal in the extracted rehearsal kit. Its folder should contain
-   ptp_offline.py, ptp_packager.py, ptp_dual_output.py, ptp_signing.py,
-   ptp_slh_dsa.py, ptp_skins.py and ptp_skin_gate.php. Copy mint-rehearsal.bundle
-   and registry.json to the ordinary carry stick. Read MINT-OFFLINE.md to create
-   the disposable key and record its public key. The kit handoff must give you the
-   reviewed CMS tag and SHA, skin candidate tag and SHA, authority tag and SHA,
-   and the registry SHA-256. The skin bundle includes both skin tags, dev, and
-   the release-gates notes. The registry contains the previous TILEZ patch.
+1. Set up the Latitude. While Mint XFCE is online, open Terminal and run: sudo apt install git python3-nacl php-cli php-zip. Copy PROTECT-YOUR-PACKAGE-Mint-CMS-and-TILEZ-TEST-DRAFT.tar.gz from OneDrive Desktop / SnapSmack Mint / Protect the Package - offline rehearsal to the Latitude on an ordinary USB stick. In Thunar, extract it to the Latitude's disk. Put mint-rehearsal.bundle and registry.json on the writable carry stick. Turn off Wi-Fi and unplug Ethernet before making the key. Keep the old CMS-only kit as a reference and use the new CMS-and-TILEZ kit for this rehearsal.
 
-2. Disconnect Ethernet and Wi-Fi. Mount the separate disposable key stick
-   read-only and run sudo swapoff -a. In Terminal, run findmnt -T with your
-   mounted key folder as the argument. You should see ro in its OPTIONS.
-   Use the public key from your disposable key handoff in both commands.
+2. Make the test key. Insert a second blank USB stick. Use Thunar's location bar to find its path. Replace the sample path with that path. The command refuses to overwrite a key and prints only the public half.
 
-3. Build the CMS draft in Terminal. Substitute the actual paths and reviewed
-   values from the handoff.
+python3 -c 'import sys; from pathlib import Path; from nacl.signing import SigningKey; k=SigningKey.generate(); p=Path(sys.argv[1])/"release-ed25519.hex"; f=p.open("xb"); f.write(bytes(k).hex().encode()+bytes([10])); f.close(); print(bytes(k.verify_key).hex())' "/media/YOURNAME/TEST_STICK"
 
-   python3 ptp_offline.py --bundle /path/to/carry/mint-rehearsal.bundle \
-     --tag CMS_TAG --commit CMS_SHA --output /path/to/carry \
-     --key-dir /path/to/key --public-key TEST_PUBLIC_HEX \
-     --classical-draft --sequence 1
+3. Make only the test-key stick read-only. Run sudo mount -o remount,ro "/media/YOURNAME/TEST_STICK" and check findmnt -T "/media/YOURNAME/TEST_STICK" -o OPTIONS shows ro. The carry stick stays writable. Run sudo swapoff -a and keep the Latitude awake.
 
-   Terminal shows the USB and read-only checks, then Test draft only. Output:
-   In Files, the ptp-draft-blog-0.0.1D folder contains a ZIP and two JSON manifests
-   with test_draft set to true.
+4. Package the CMS draft. Open Terminal in the extracted kit folder. Replace the two stick paths and PUBLIC_HEX with the public key from step 2.
 
-4. Build the TILEZ draft with the same disposable key.
+python3 ptp_offline.py --bundle "/media/YOURNAME/CARRY/mint-rehearsal.bundle" --tag v0.0.1D --commit 6cca2d3ccb1cc6c5286ea0396cf5f9d5603a90d6 --output "/media/YOURNAME/CARRY" --key-dir "/media/YOURNAME/TEST_STICK" --public-key PUBLIC_HEX --key-id mint-rehearsal --classical-draft --sequence 1
 
-   python3 ptp_offline.py --bundle /path/to/carry/mint-rehearsal.bundle \
-     --tag SKIN_TAG --commit SKIN_SHA --output /path/to/carry \
-     --key-dir /path/to/key --public-key TEST_PUBLIC_HEX \
-     --classical-draft --skin tilez --authority-tag AUTHORITY_TAG --authority-commit AUTHORITY_SHA \
-     --skin-registry /path/to/carry/registry.json --registry-sha256 REGISTRY_SHA
+Terminal shows USB transport confirmed, read-only mount confirmed and Test draft only. The carry stick has ptp-draft-blog-0.0.1D with the CMS ZIP and two draft manifests.
 
-   Terminal shows the same two mount checks, then the authority and candidate,
-   PACK tilez with the next patch version, and Test draft only. Output:
-   In Files, ptp-draft-skin-tilez-0.7.1001D contains TEST-DRAFT.txt, registry-fragment.json,
-   and skins/ with the ZIP and any screenshots. The fragment lists the same
-   skin version and includes the signature. If a check fails, Terminal prints
-   Draft stopped and leaves no finished skin draft folder.
+5. Package the TILEZ draft in the same Terminal. Replace the same two stick paths and PUBLIC_HEX.
 
-5. Eject both sticks in Files. Return only the carry stick for local test
-   verification. Keep the disposable key stick separate. Keep both package
-   folders out of publication.
+python3 ptp_offline.py --bundle "/media/YOURNAME/CARRY/mint-rehearsal.bundle" --tag v0.7.1001D --commit 604713820fc8e1cb6c6f176ef3b96108b2e917eb --output "/media/YOURNAME/CARRY" --key-dir "/media/YOURNAME/TEST_STICK" --public-key PUBLIC_HEX --classical-draft --skin tilez --authority-tag v0.7.1000D --authority-commit 33ed873ba86d5237689b32347e63156137b64671 --skin-registry "/media/YOURNAME/CARRY/registry.json" --registry-sha256 5614fdb291522194b0b7ac53263739aec1f0ed2e3f7c9124a86851f5c37df837
+
+Terminal shows the two stick checks, Authority (rules), PACK tilez 0.2.91 and Test draft only. The carry stick has ptp-draft-skin-tilez-0.7.1001D with TEST-DRAFT.txt, registry-fragment.json and the skin ZIP in its skins folder.
+
+6. Bring back only the output. Eject both sticks. Bring the writable carry stick, the public key and any screenshot or failure text. Leave the test-key stick offline. We verify both signed drafts locally. If either command stops, record the first error. To retry, move an existing draft folder aside and keep the key stick read-only and swap off.

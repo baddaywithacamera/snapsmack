@@ -3,7 +3,7 @@
 # Last non-empty line of this file MUST match the line above.
 # Missing or different = truncated/corrupted. Restore before saving.
 """
-PROTECT THE PACKAGE (PTP) — OS Keyring Reader (SS-1523).
+PROTECT YOUR PACKAGE (PTP) — OS Keyring Reader (SS-1523).
 
 Reads signing keys from the OS keyring (Windows Credential Manager / DPAPI first;
 Linux Secret Service interface prepared for the Linux port). Never stores
@@ -27,7 +27,7 @@ _CRED_PERSIST_LOCAL_MACHINE = 2
 
 
 class KeyringBackend(ABC):
-    """Abstract OS keyring interface for PROTECT THE PACKAGE."""
+    """Abstract OS keyring interface for PROTECT YOUR PACKAGE."""
 
     @abstractmethod
     def available(self) -> bool:
@@ -104,7 +104,7 @@ class WindowsCredentialKeyring(KeyringBackend):
             CredentialBlobSize=len(raw),
             CredentialBlob=blob,
             Persist=_CRED_PERSIST_LOCAL_MACHINE,
-            UserName="SnapSmack PROTECT THE PACKAGE",
+            UserName="SnapSmack PROTECT YOUR PACKAGE",
         )
         return bool(ctypes.windll.advapi32.CredWriteW(ctypes.byref(cred), 0))
 
