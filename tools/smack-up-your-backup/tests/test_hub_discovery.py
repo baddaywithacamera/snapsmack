@@ -21,6 +21,8 @@ import os
 import sys
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 APP_DIR = Path(__file__).resolve().parents[1]
 if str(APP_DIR) not in sys.path:
@@ -56,10 +58,75 @@ class DiscoverySaveTests(unittest.TestCase):
         self.assertEqual(manager.saved["Owner name"]["backup_dir"], "keep-me")
         self.assertEqual(len(manager.saved), 4)
 
+    def test_new_sites_get_distinct_backup_folders_without_moving_saved_folders(self):
+        class Manager:
+            def __init__(self, saved):
+                self.saved = saved
+            def list_profiles(self): return list(self.saved)
+            def load_profile(self, name): return self.saved[name]
+            def save_profile(self, profile): self.saved[profile["name"]] = profile
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            hub = {"site_name": "Hub", "site_url": "https://hub.example"}
+            spokes = [
+                {"site_name": "A/B", "site_url": "https://a.example"},
+                {"site_name": "A:B", "site_url": "https://b.example"},
+                {"site_name": "Unique", "site_url": "https://unique.example"},
+            ]
+            custom = root / "A_B"
+            custom.mkdir()
+            before = {"name": "Existing", "backup_dir": str(custom)}
+            manager = Manager({"Existing": before.copy()})
+            incoming = build_profiles_from_spokes(hub, spokes, {}, str(root))
+            incoming[1]["backup_dir"] = str(root / "." / "A_B")
+            incoming[2]["backup_dir"] = str(root / "a_b" if os.name == "nt" else custom)
+            created, skipped = hub_discovery.save_discovered_profiles(incoming, manager)
+            self.assertEqual(created, ["Hub", "A/B", "A:B", "Unique"])
+            self.assertEqual(skipped, 0)
+            self.assertEqual(manager.saved["Existing"], before)
+            self.assertEqual(manager.saved["Unique"]["backup_dir"], str(root / "Unique"))
+            self.assertEqual(
+                len({hub_discovery._backup_dir_identity(p["backup_dir"]) for p in manager.saved.values()}),
+                len(manager.saved),
+            )
+            self.assertEqual(hub_discovery.save_discovered_profiles(incoming, manager), ([], 4))
+
+    def test_interrupted_save_reports_progress_and_retry_skips_committed_profiles(self):
+        class Manager:
+            saved = {}
+            fail = True
+            def list_profiles(self): return list(self.saved)
+            def load_profile(self, name): return self.saved[name]
+            def save_profile(self, profile):
+                if self.fail and profile["name"] == "Second":
+                    raise OSError("simulated private path")
+                self.saved[profile["name"]] = profile
+
+        profiles = [
+            {"name": "First", "site_url": "https://first.example"},
+            {"name": "Repeat", "site_url": "https://first.example/"},
+            {"name": "Second", "site_url": "https://second.example"},
+            {"name": "Third", "site_url": "https://third.example"},
+        ]
+        manager = Manager()
+        with self.assertRaises(hub_discovery.DiscoverySaveError) as error:
+            hub_discovery.save_discovered_profiles(profiles, manager)
+        self.assertEqual(error.exception.created, ["First"])
+        self.assertEqual(error.exception.skipped, 1)
+        self.assertEqual(error.exception.remaining, ["Second", "Third"])
+        self.assertIn("Saved 1, skipped 1, and did not finish 2", str(error.exception))
+        self.assertNotIn("simulated private path", str(error.exception))
+        first_saved = manager.saved["First"]
+        manager.fail = False
+        self.assertEqual(hub_discovery.save_discovered_profiles(profiles, manager), (["Second", "Third"], 2))
+        self.assertIs(manager.saved["First"], first_saved)
+
     def test_scheme_and_path_case_are_not_collapsed(self):
         identity = hub_discovery._site_identity
         self.assertNotEqual(identity("https://x.test/Blog"), identity("https://x.test/blog"))
         self.assertNotEqual(identity("http://x.test"), identity("https://x.test"))
+        self.assertEqual(identity("https://fixture-user:fixture-pass@x.test"), identity("https://x.test"))
 
 
 class _FakeDiscovery(HubDiscovery):
@@ -93,6 +160,30 @@ class DiscoverSpokesTests(unittest.TestCase):
         self.assertEqual(hub_info["site_name"], "Hub")
         self.assertEqual(hub_info["cloud_config"]["folder_id"], "FOLDER")
         self.assertEqual([s["site_name"] for s in spokes], ["A", "B"])
+
+    def test_removes_inline_credentials_from_hub_and_spoke_addresses(self):
+        discovery = _FakeDiscovery({
+            "site_url": "https://fixture-user:fixture-pass@hub.example:8443/base",
+            "multisite": {"nodes": [
+                {"role": "spoke", "site_url": "https://fixture-user:fixture-pass@spoke.example/blog",
+                 "api_key_backup": "synthetic-backup-key"},
+            ]},
+        })
+        hub, spokes = discovery.discover_spokes()
+        self.assertEqual(hub["site_url"], "https://hub.example:8443/base")
+        self.assertEqual(spokes[0]["site_url"], "https://spoke.example/blog")
+        self.assertEqual(spokes[0]["api_key_backup"], "synthetic-backup-key")
+
+    def test_malformed_authority_error_omits_inline_credentials(self):
+        with self.assertRaises(hub_discovery.DiscoveryError) as error:
+            HubDiscovery("https:///fixture-user:fixture-pass@hub.example/base")
+        self.assertEqual(str(error.exception), "Discovery received an invalid site URL.")
+
+    def test_optional_spoke_config_skips_invalid_address_without_a_request(self):
+        with patch.object(hub_discovery.requests, "get") as get:
+            discovery = HubDiscovery("https://hub.example", api_key="synthetic-key")
+            self.assertIsNone(discovery.fetch_spoke_backup_config("https:///invalid@host.example", "synthetic-key"))
+            get.assert_not_called()
 
     def test_empty_node_list_is_safe(self):
         payload = {"ok": True, "site_url": "https://hub.example", "multisite": {"nodes": []}}
@@ -129,6 +220,18 @@ class BuildProfilesTests(unittest.TestCase):
         return build_profiles_from_spokes(
             self.hub_info, self.spokes, spoke_configs={}, **kw
         )
+
+    def test_profile_fields_exclude_inline_credentials(self):
+        hub = {"site_url": "https://fixture-user:fixture-pass@hub.example/base"}
+        raw_spoke = "https://fixture-user:fixture-pass@spoke.example/blog"
+        profiles = build_profiles_from_spokes(
+            hub, [{"site_url": raw_spoke}], {raw_spoke: {"cloud_folder_id": "synthetic-folder"}},
+            default_backup_dir="backups",
+        )
+        self.assertEqual(profiles[1]["site_url"], "https://spoke.example/blog")
+        self.assertEqual(profiles[1]["name"], "spoke.example")
+        self.assertEqual(profiles[1]["cloud_folder_id"], "synthetic-folder")
+        self.assertNotIn("fixture-pass", str(profiles))
 
     def test_hub_profile_is_first(self):
         profiles = self._build(hub_api_key="HUBKEY")
