@@ -513,7 +513,7 @@
         ]
     },
     "central-network-alert-report-level-regression.php": {
-        "assertions": 86,
+        "assertions": 93,
         "predicates": 30,
         "thresholds": [
             2,
@@ -527,6 +527,7 @@
             6,
             8,
             12,
+            24,
             50,
             100,
             200,

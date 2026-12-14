@@ -551,6 +551,35 @@ echo json_encode([\$key, nalert_reporting_public_key(\$argv[1], \$key)]);
         && na_manual_alert_message('green', '') === 'Yellow Alert cleared by the SMACK CENTRAL administrator.'
         && na_manual_alert_message('green', 'Operator reason') === 'Yellow Alert cleared by the SMACK CENTRAL administrator. Operator reason');
 
+    na_set_manual_alert($db, 'green', '');
+    na_set_manual_alert($db, 'yellow_slow', 'Fixture');
+    $db->exec("UPDATE sc_network_alert_state SET set_at = CURRENT_TIMESTAMP - INTERVAL 25 HOUR WHERE id = 1");
+    $currentVotes = (int)$db->query('SELECT COALESCE(MAX(receipt_id), 0) FROM sc_network_alert_report_votes')->fetchColumn();
+    $db->prepare(
+        'INSERT INTO sc_network_alert_report_votes (site_id, report_id, key_epoch, receipt_id, arrived_at)
+         VALUES (?, ?, ?, ?, UTC_TIMESTAMP(6) - INTERVAL 1 HOUR)'
+    )->execute([$original['id'], bin2hex(random_bytes(16)), $pending['key_epoch'], $currentVotes + 1]);
+    $clear = static function (bool $fromLastReport = true) use ($db): bool {
+        $db->beginTransaction();
+        $result = na_queue_automatic_clear($db, $fromLastReport);
+        $db->commit();
+        return $result;
+    };
+    $assert('Automatic clear: the default is 24 hours and a newer verified report resets the clock',
+        (int)na_alert_control($db)['auto_clear_hours'] === 24 && !$clear() && $level()['level'] === 'yellow_slow');
+    $db->prepare('UPDATE sc_network_alert_report_votes SET arrived_at = UTC_TIMESTAMP(6) - INTERVAL 25 HOUR WHERE receipt_id = ?')
+        ->execute([$currentVotes + 1]);
+    $assert('Automatic clear: quiet Yellow queues one Green and preserves the reason and visible state',
+        $clear() && !$clear() && $level()['level'] === 'green'
+        && $db->query("SELECT message FROM sc_network_alert_outbox WHERE level = 'green' ORDER BY id DESC LIMIT 1")->fetchColumn()
+        === 'Yellow Alert cleared automatically. No new reports for 24 hours. Nobody reviewed the original reports. If you found a problem on your own site, it still needs fixing.');
+    na_set_manual_alert($db, 'yellow_slow', 'Fixture');
+    $db->exec("UPDATE sc_network_alert_state SET set_at = CURRENT_TIMESTAMP - INTERVAL 25 HOUR WHERE id = 1");
+    $db->prepare('UPDATE sc_network_alert_report_votes SET arrived_at = UTC_TIMESTAMP(6) - INTERVAL 1 HOUR WHERE receipt_id = ?')
+        ->execute([$currentVotes + 1]);
+    $assert('Automatic clear: maintenance can use alert age without the last-report clock', $clear(false));
+    $db->prepare('DELETE FROM sc_network_alert_report_votes WHERE receipt_id = ?')->execute([$currentVotes + 1]);
+
     $pushUrl = 'https://example.com/network-alert-push.php';
     $db->prepare(
         'INSERT INTO sc_push_subscribers (site_url, push_url, push_token) VALUES (?, ?, ?)'
