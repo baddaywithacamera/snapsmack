@@ -10,6 +10,8 @@ import os
 import sys
 import tempfile
 import unittest
+
+import pytest
 import zipfile
 from unittest import mock
 
@@ -134,5 +136,47 @@ class RestoreZipBoundsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+@pytest.mark.parametrize("source", ["kit", "zip", "cloud"])
+def test_media_upload_is_partial_and_never_claims_database_restore(tmp_path, source):
+    from types import SimpleNamespace
+
+    record = SimpleNamespace(bundled=False, restores_to="media/photo.jpg", size=23, checksum="")
+    manifest = SimpleNamespace(files={"photo": record}, directory_structure=["media"])
+    match = SimpleNamespace(strategy="matched", local_path=str(tmp_path / "photo.jpg"))
+    transport = mock.Mock()
+    transport.build_remote_index.return_value = {}
+    transport.upload_file.return_value = True
+    transport.get_remote_size.return_value = 23
+    progress = mock.Mock()
+    engine = restore_engine.RestoreEngine({}, on_progress=progress, on_log=mock.Mock())
+    package = tmp_path / "fixture.zip"
+    with zipfile.ZipFile(package, "w") as archive:
+        archive.writestr("kit.tar.gz", "fixture")
+    cloud = mock.Mock()
+    cloud.list_files.return_value = [{"id": "fixture", "name": package.name}]
+
+    with (
+        mock.patch.object(restore_engine.manifest_reader, "from_tar", return_value=manifest),
+        mock.patch.object(restore_engine.file_matcher, "match_manifest_to_local", return_value={"photo": match}),
+        mock.patch.object(restore_engine.transport, "make_client", return_value=transport),
+        mock.patch.object(restore_engine.cloud_module, "get_cloud_client", return_value=cloud),
+    ):
+        if source == "kit":
+            result = engine.restore_from_kit("fixture.tar.gz", str(tmp_path))
+        elif source == "zip":
+            result = engine.restore_from_zip(str(package))
+        else:
+            result = engine.restore_from_cloud("fixture", str(tmp_path))
+
+    assert result["success"] is False
+    assert result["media_restored"] is True
+    assert result["database_restored"] is False
+    assert result["uploaded"] == 1
+    assert "database was not restored" in result["database_notice"]
+    assert "Backup & Recovery" in result["database_notice"]
+    transport.upload_file.assert_called_once()
+    assert result["database_notice"] in progress.call_args.args[1]
+
 
 # ===== SNAPSMACK EOF =====

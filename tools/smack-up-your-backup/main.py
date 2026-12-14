@@ -38,7 +38,7 @@ from backup_engine import BackupEngine
 from cloud_sync_engine import CloudSyncEngine
 from coverage_engine import (CoverageEngine, CoverageReport,
                              COVERED, OVER_BACKED, NEVER_BACKED)
-from restore_engine import RestoreEngine
+from restore_engine import DATABASE_NOT_RESTORED, MEDIA_RESTORE_NOTICE, RestoreEngine
 from report_writer import write_txt, write_html
 
 
@@ -1854,6 +1854,10 @@ class RestoreTab(tk.Frame):
             t = threading.Thread(target=lambda: self._app.queue_msg(
                 ("restore_done", self._engine.restore_from_kit(kit, mdir))), daemon=True)
 
+        if not messagebox.askyesno("Restore files and media?", MEDIA_RESTORE_NOTICE):
+            self._engine = None
+            self._reset_buttons()
+            return
         t.start()
 
     def _cancel(self):
@@ -1876,17 +1880,18 @@ class RestoreTab(tk.Frame):
     def on_done(self, result: dict) -> None:
         self._reset_buttons()
         self._engine = None
-        if result.get("success"):
+        if result.get("media_restored"):
             self._prog_bar.set(1.0)
-            self._prog_lbl.configure(text="Restore complete.", fg=FG_OK)
+            self._prog_lbl.configure(text="Media restored. Database not restored.", fg=FG_WARN)
             self._log.append(
-                f"✓ Done — {result['uploaded']} uploaded, "
+                f"Media — {result['uploaded']} uploaded, "
                 f"{result['skipped']} skipped, {result['failed']} failed."
             )
         else:
-            self._prog_lbl.configure(text="Restore failed.", fg=FG_ERR)
+            self._prog_lbl.configure(text="Media restore incomplete. Database not restored.", fg=FG_ERR)
             for err in result.get("errors", [])[:10]:
                 self._log.append(f"✗ {err}")
+        self._log.append(result.get("database_notice", DATABASE_NOT_RESTORED))
 
 
 # ---------------------------------------------------------------------------
