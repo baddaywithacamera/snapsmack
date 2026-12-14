@@ -474,10 +474,24 @@ function na_supersede_pending_alerts(PDO $db, string $reason): void {
     )->execute([$reason]);
 }
 
+function na_automatic_yellow_message(int $count, int $minutes): string {
+    $window = $minutes % 3 === 0 ? rtrim(rtrim(number_format($minutes / 60, 2, '.', ''), '0'), '.') : "{$minutes}/60";
+    return "YELLOW ALERT. SMACK CENTRAL raised this alert automatically. {$count} SNAPSMACK sites reported changed files in the last {$window} hours. "
+        . 'Nobody has reviewed these reports. We do not know if your site is affected. Please check your site now.';
+}
+
+function na_manual_alert_message(string $level, string $reason): string {
+    $prefix = $level === 'green'
+        ? 'Yellow Alert cleared by the SMACK CENTRAL administrator.'
+        : 'YELLOW ALERT. Raised by the SMACK CENTRAL administrator.';
+    $reason = trim($reason);
+    return $reason === '' ? $prefix : $prefix . ' ' . mb_strcut($reason, 0, 499 - strlen($prefix), 'UTF-8');
+}
+
 /** Called inside the same transaction that records a new verified vote. */
 function na_queue_verified_alert(PDO $db): ?string {
     $settings = na_lock_alert_control($db);
-    $state = $db->query('SELECT level, message, set_at FROM sc_network_alert_state WHERE id = 1 FOR UPDATE')
+    $state = $db->query('SELECT level, message, set_at, set_by FROM sc_network_alert_state WHERE id = 1 FOR UPDATE')
         ->fetch(PDO::FETCH_ASSOC);
     if (!$state) {
         throw new RuntimeException('Network Alert state is unavailable.');
@@ -504,14 +518,16 @@ function na_queue_verified_alert(PDO $db): ?string {
     $message = $state['message'];
     $since = (string)$state['set_at'];
     if ($level !== $state['level']) {
-        $count = count($sites);
-        $message = "{$count} verified sites reported a file-integrity breach. Check your installation.";
+        $message = na_automatic_yellow_message(count($sites), (int)$settings['window_minutes']);
         $db->prepare(
             "UPDATE sc_network_alert_state SET level = ?, message = ?, set_by = 'auto',
              set_at = CURRENT_TIMESTAMP WHERE id = 1"
         )->execute([$level, $message]);
         $since = (string)$db->query('SELECT set_at FROM sc_network_alert_state WHERE id = 1')->fetchColumn();
         na_supersede_pending_alerts($db, 'superseded_by_newer_level');
+    } elseif ($state['set_by'] === 'auto') {
+        $message = na_automatic_yellow_message(count($sites), (int)$settings['window_minutes']);
+        $db->prepare('UPDATE sc_network_alert_state SET message = ?, set_at = set_at WHERE id = 1')->execute([$message]);
     }
     na_enqueue_alert($db, $level, $message, $since);
     $db->exec('UPDATE sc_network_alert_control SET last_reaction_at = UTC_TIMESTAMP(6) WHERE id = 1');

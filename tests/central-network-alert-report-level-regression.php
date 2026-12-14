@@ -543,6 +543,14 @@ echo json_encode([\$key, nalert_reporting_public_key(\$argv[1], \$key)]);
         str_contains(nalert_registration_problem(0, null), 'retry automatically')
         && str_contains(nalert_registration_problem(429, ['status' => 'error']), 'retry automatically'));
 
+    $assert('Alert wording: automatic Yellow reports the actual count and configured window',
+        na_automatic_yellow_message(4, 120) === 'YELLOW ALERT. SMACK CENTRAL raised this alert automatically. 4 SNAPSMACK sites reported changed files in the last 2 hours. Nobody has reviewed these reports. We do not know if your site is affected. Please check your site now.'
+        && str_contains(na_automatic_yellow_message(2, 31), '31/60 hours'));
+    $assert('Alert wording: manual Yellow and clear retain the operator reason and use the approved default',
+        na_manual_alert_message('yellow_slow', 'Operator text') === 'YELLOW ALERT. Raised by the SMACK CENTRAL administrator. Operator text'
+        && na_manual_alert_message('green', '') === 'Yellow Alert cleared by the SMACK CENTRAL administrator.'
+        && na_manual_alert_message('green', 'Operator reason') === 'Yellow Alert cleared by the SMACK CENTRAL administrator. Operator reason');
+
     $pushUrl = 'https://example.com/network-alert-push.php';
     $db->prepare(
         'INSERT INTO sc_push_subscribers (site_url, push_url, push_token) VALUES (?, ?, ?)'

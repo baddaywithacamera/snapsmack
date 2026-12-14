@@ -90,11 +90,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Set alert level + message
     if (isset($_POST['set_level'])) {
         $level   = $_POST['level']   ?? 'green';
-        $message = substr(trim($_POST['message'] ?? ''), 0, 500);
+        $reason = is_string($_POST['message'] ?? null) ? $_POST['message'] : '';
 
         if (!in_array($level, ['green', 'yellow_slow', 'yellow_fast'], true)) {
             $level = 'green';
         }
+
+        $message = na_manual_alert_message($level, $reason);
 
         if ($level === 'green') {
             na_set_manual_alert($db, $level, $message, true);
