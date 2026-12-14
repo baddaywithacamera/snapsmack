@@ -27,6 +27,21 @@ $action = $_POST['action'] ?? $_GET['action'] ?? '';
 // --- ACTION HANDLERS ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
+    if ($action === 'save_maintenance_mode') {
+        smack_require_admin();
+        require_once __DIR__ . '/core/maintenance-mode-setting.php';
+        if (!snap_save_maintenance_mode($pdo, $_POST['maintenance_mode'] ?? null)) {
+            http_response_code(400);
+            exit('Choose On or Off for Maintenance Mode.');
+        }
+
+        require_once __DIR__ . '/core/page-cache.php';
+        page_cache_purge_all();
+        $_SESSION['maintenance_mode_saved'] = true;
+        header('Location: smack-maintenance.php#maintenance-mode');
+        exit;
+    }
+
     // REGISTRY SYNC
     // Removes ghost entries in the mapping table for images that have been deleted.
     if ($action === 'sync_cats') {
@@ -1158,6 +1173,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $htaccess_view_content = $htaccess_view_content ?? '';
 $htaccess_view_label = $htaccess_view_label ?? '';
+$modeQuery = $pdo->query("SELECT setting_val FROM snap_settings WHERE setting_key = 'maintenance_mode'");
+$maintenanceMode = (string)$modeQuery->fetchColumn() === '1';
+if (isset($_SESSION['maintenance_mode_saved'])) {
+    $log[] = 'Maintenance Mode saved.';
+    unset($_SESSION['maintenance_mode_saved']);
+}
 $page_title = "System Maintenance";
 include 'core/admin-header.php';
 include 'core/sidebar.php';
@@ -1171,6 +1192,21 @@ include 'core/sidebar.php';
     <?php endforeach; ?>
 
     <div class="dash-grid">
+        <section class="box box-flex" id="maintenance-mode">
+            <h3>MAINTENANCE MODE</h3>
+            <p class="skin-desc-text">When on, visitors who are not logged in see your maintenance page. You can still use the admin. Edit the page title and message in <a href="smack-settings.php">Configuration</a>.</p>
+            <form method="POST">
+                <?php csrf_field(); ?>
+                <input type="hidden" name="action" value="save_maintenance_mode">
+                <label for="maintenance-mode-control">MAINTENANCE MODE</label>
+                <select id="maintenance-mode-control" name="maintenance_mode">
+                    <option value="0" <?php echo !$maintenanceMode ? 'selected' : ''; ?>>OFF — Site is live</option>
+                    <option value="1" <?php echo $maintenanceMode ? 'selected' : ''; ?>>ON — Show maintenance page</option>
+                </select>
+                <button type="submit" class="btn-save">SAVE MAINTENANCE MODE</button>
+            </form>
+        </section>
+
         <div class="box box-flex">
             <h3>CLEAN ORPHAN DATA</h3>
             <p class="skin-desc-text">Purges leftover category and album mappings for images that no longer exist. Fixes count mismatches without touching any files.</p>
