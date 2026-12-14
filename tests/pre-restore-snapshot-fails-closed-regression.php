@@ -162,7 +162,7 @@ echo "\nSTAGE 3 — WHAT THE PAGE PRINTS (the PM's 'test by rendering')\n";
 // A return value nobody renders is how SS-1427 and SS-1430 both happened. This
 // takes the real result above, pushes it through the page's own boundary and
 // the page's own template, and asserts on the banner the owner reads.
-$page = (string)file_get_contents($root . '/smack-disaster.php');
+$page = (string)file_get_contents($root . '/smack-backup.php');
 
 $tpl_start = strpos($page, '<?php if (isset($import_result)');
 $template  = '';
