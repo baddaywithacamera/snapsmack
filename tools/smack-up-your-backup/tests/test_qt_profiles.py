@@ -305,7 +305,7 @@ def test_hub_discovery_creates_profiles(isolated, monkeypatch):
             pass
 
     monkeypatch.setattr(hub_discovery, "HubDiscovery", FakeDisc)
-    profile_manager.save_profile(dict(profile_manager.new_profile_template(), name="S1"))
+    profile_manager.save_profile(dict(profile_manager.new_profile_template(), name="S1", site_url="https://s1.test/"))
 
     class App:
         current_profile = {"site_url": "https://hub.test", "api_key": "hk"}
@@ -319,6 +319,29 @@ def test_hub_discovery_creates_profiles(isolated, monkeypatch):
     assert "Skipped 1 existing" in dlg.status.text()
     assert sorted(profile_manager.list_profiles()) == ["Hub", "S1"]
     assert isolated[-1][1] == "Discovery complete"
+
+
+def test_two_hubs_same_named_sites_keep_separate_saved_profiles(isolated, tmp_path):
+    import hub_discovery
+    base = str(tmp_path / "backups")
+    for hub, site, key in [("https://hub-a.test", "https://site-a.test", "test-a"),
+                           ("https://hub-b.test", "https://site-b.test", "test-b")]:
+        candidates = hub_discovery.build_profiles_from_spokes(
+            {"site_url": hub, "site_name": "Hub", "cloud_config": {}},
+            [{"site_url": site, "site_name": "Same name", "api_key_backup": key}],
+            {}, base)
+        created, skipped = hub_discovery.save_discovered_profiles(candidates, profile_manager)
+        assert len(created) == 2 and skipped == 0
+        again, skipped = hub_discovery.save_discovered_profiles(candidates, profile_manager)
+        assert again == [] and skipped == 2
+    saved = [profile_manager.load_profile(n) for n in profile_manager.list_profiles()]
+    sites = {p["site_url"]: p for p in saved}
+    a, b = sites["https://site-a.test"], sites["https://site-b.test"]
+    assert a["backup_dir"] != b["backup_dir"]
+    assert a["api_key"] == "test-a" and b["api_key"] == "test-b"
+    assert a["discovered_from_hub"] == "https://hub-a.test"
+    assert b["discovered_from_hub"] == "https://hub-b.test"
+    assert len(saved) == 4
 
 
 def test_hub_discovery_requires_url_and_key(isolated):
