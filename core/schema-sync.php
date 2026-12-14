@@ -155,7 +155,8 @@ function snap_canonical_col_meta(): array {
             $cols[$col_name] = [
                 'def_sql'  => $line,
                 'type'     => snap_sync_col_type($line),
-                'nullable' => !preg_match('/\bNOT\s+NULL\b/i', $line),
+                // An inline PRIMARY KEY implies NOT NULL, even without the clause.
+                'nullable' => !preg_match('/\bNOT\s+NULL\b|\bPRIMARY\s+KEY$/i', $line),
             ];
         }
 
