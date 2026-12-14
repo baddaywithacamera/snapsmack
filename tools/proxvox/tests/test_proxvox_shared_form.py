@@ -53,7 +53,7 @@ class SynchronousThread:
         self.target()
 
 
-@pytest.mark.parametrize("scenario", ["revoke", "expire", "invalid_manifest"])
+@pytest.mark.parametrize("scenario", ["revoke", "expire", "invalid_manifest", "retry_host_check"])
 def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
     valid_manifest = scenario != "invalid_manifest"
     source = Path(__file__).resolve().parents[1]
@@ -77,6 +77,15 @@ def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
 
         def mainloop(self):
             assert "Preview The Artist" not in buttons
+            if scenario == "retry_host_check":
+                assert buttons["Authorize"].disabled
+                assert not buttons["Retry host check"].disabled
+                assert "Retry the host check" in variables[2].get()
+                client.authorize.assert_not_called()
+                buttons["Retry host check"].press()
+                self.poll()
+                assert buttons["Retry host check"].disabled
+                assert not buttons["Authorize"].disabled
             variables[0].set("fixture")
             variables[1].set("000000")
             buttons["Authorize"].press()
@@ -119,6 +128,9 @@ def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
     client, reader, writer = Mock(), Mock(), Mock()
     client.seconds_remaining.return_value = 18000
     writer.scope.return_value = {"owner_users": ["proxvox@pve"]}
+    prepare_host = Mock(return_value=[])
+    if scenario == "retry_host_check":
+        prepare_host.side_effect = [TimeoutError("fixture host timeout"), [], []]
     plan = Mock(return_value=[("fixture",)])
     if not valid_manifest:
         plan.side_effect = RuntimeError("fixture manifest is stale")
@@ -138,7 +150,7 @@ def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
         "ScopedFileWriter": Mock(return_value=writer),
         "WriteClient": Mock(return_value=client),
         "machine_guid": Mock(return_value="fixture"),
-        "prepare": Mock(return_value=[]),
+        "prepare": prepare_host,
         "publication_plan": plan,
         "publish_pages": publish,
         "run_pending_file": pending_run,

@@ -491,6 +491,7 @@ def run_form(signals, pending=None):
     channel_state = tk.StringVar(value="")
     channel = None
     host_ready = False
+    checking_host = False
     publication_ready = False
     fleet_ready = False
     selected_action = None
@@ -539,7 +540,7 @@ def run_form(signals, pending=None):
         threading.Thread(target=work, daemon=True).start()
 
     def poll():
-        nonlocal host_ready, publication_ready, fleet_ready, running
+        nonlocal host_ready, checking_host, publication_ready, fleet_ready, running
         nonlocal publication_complete, fleet_complete, repair_complete, writer_complete, selected_action, session
         info = channel.status() if channel is not None else None
         if isinstance(info, dict):
@@ -553,12 +554,15 @@ def run_form(signals, pending=None):
         while not events.empty():
             item = events.get()
             if isinstance(item, tuple) and item[0] == "ready":
+                checking_host = False
                 host_ready = True
                 publication_ready = item[1]
                 fleet_ready = item[2]
                 status.set("Ready for the owner to authorize.")
                 entries[0].state(["!disabled"])
                 entries[0].focus_set()
+            elif isinstance(item, tuple) and item[0] == "host-check-failed":
+                checking_host = False
             elif isinstance(item, tuple) and item[0] == "session":
                 session = item[1]
             elif item == "publication complete":
@@ -593,6 +597,7 @@ def run_form(signals, pending=None):
             remaining.set(f"Session remaining {hours:02}:{minutes:02}:{seconds:02}")
         authorization_state = ["!disabled"] if host_ready and not running and not session else ["disabled"]
         button.state(authorization_state)
+        retry_check.state(["disabled"] if checking_host or host_ready else ["!disabled"])
         for entry in entries:
             entry.state(authorization_state)
         state = ["!disabled"] if session and not running else ["disabled"]
@@ -698,17 +703,15 @@ def run_form(signals, pending=None):
         threading.Thread(target=work, daemon=True).start()
 
     def check_host():
-        audit = AuditBuffer(str(ROOT.parent / "audit-buffer.jsonl"))
-        reader = RootReadBroker(PVE_HOST, "proxvox-root-ro", audit)
         try:
-            # report_preflight emits both the refusal and SWITCHOVER_NOTICE,
-            # so there is nothing to say here. The notice used to be built in
-            # this scope, which tkinter makes unreachable from a test -- and
-            # it is the one sentence the PM's ruling is specifically about.
+            audit = AuditBuffer(str(ROOT.parent / "audit-buffer.jsonl"))
+            reader = RootReadBroker(PVE_HOST, "proxvox-root-ro", audit)
             if report_preflight(reader, events.put) is None:
+                events.put(("host-check-failed",))
                 return
         except Exception:
-            events.put("Could not verify the installed host files. Wait for confirmation.")
+            events.put("Could not verify the installed host files. Retry the host check.")
+            events.put(("host-check-failed",))
             return
         publish_ready = False
         if publication_sha:
@@ -724,10 +727,21 @@ def run_form(signals, pending=None):
             update_ready = False
         events.put(("ready", publish_ready, update_ready))
 
+    def start_host_check():
+        nonlocal checking_host
+        if checking_host or host_ready:
+            return
+        checking_host = True
+        retry_check.state(["disabled"])
+        status.set("Checking the installed host files...")
+        threading.Thread(target=check_host, daemon=True).start()
+
     actions = ttk.Frame(panel)
     actions.pack(anchor="w")
     button = ttk.Button(actions, text="Authorize", command=start, state="disabled")
     button.pack(side="left")
+    retry_check = ttk.Button(actions, text="Retry host check", command=start_host_check, state="disabled")
+    retry_check.pack(side="left", padx=(8, 8))
     publish_action = ttk.Button(actions, text="Publish SnapSmack.ca",
                                 command=lambda: use_session(publish_site=True), state="disabled")
     if publication_sha:
@@ -757,7 +771,7 @@ def run_form(signals, pending=None):
     window.protocol("WM_DELETE_WINDOW", lambda: status.set("Please wait for the authorized operation to finish.")
                     if running else use_session(end=True, close=True))
     channel = start_local_listener(access_session)
-    threading.Thread(target=check_host, daemon=True).start()
+    start_host_check()
     poll()
     window.mainloop()
 
