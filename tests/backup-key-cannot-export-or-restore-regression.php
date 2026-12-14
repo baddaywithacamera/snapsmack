@@ -41,39 +41,49 @@ $disaster = (string)@file_get_contents($root . '/smack-disaster.php');
 if ($disaster === '') {
     throw new RuntimeException('could not read smack-disaster.php');
 }
+$backup = (string)@file_get_contents($root . '/smack-backup.php');
+if ($backup === '') {
+    throw new RuntimeException('could not read smack-backup.php');
+}
 // Comments explain the fix and name the things being removed, so every match
 // below is against CODE. php_strip_whitespace keeps string literals.
-$code = (string)php_strip_whitespace($root . '/smack-disaster.php');
+$disasterCode = (string)php_strip_whitespace($root . '/smack-disaster.php');
+$code = (string)php_strip_whitespace($root . '/smack-backup.php');
 
 // ── 1. NO KEY PATH AT ALL ────────────────────────────────────────────────
-if (str_contains($code, 'SNAP_API_KEY_TYPES')) {
-    $failures[] = 'smack-disaster.php declares an accepted API key type again. '
-        . 'Any key it names can export the whole database and restore over the '
-        . 'live site without an admin session.';
+foreach (['smack-disaster.php' => $disasterCode, 'smack-backup.php' => $code] as $label => $strippedPage) {
+    if (str_contains($strippedPage, 'SNAP_API_KEY_TYPES')) {
+        $failures[] = "{$label} declares an accepted API key type again. "
+            . 'Any key it names can export the whole database and restore over the '
+            . 'live site without an admin session.';
+    }
+    if (preg_match('#api-auth\.php#', $strippedPage)) {
+        $failures[] = "{$label} includes core/api-auth.php, which returns "
+            . 'before session auth whenever a key validates';
+    }
+    if (str_contains($strippedPage, 'csrf_exempt(')) {
+        $failures[] = "csrf_exempt() is back on {$label}. It existed only "
+            . 'for the keyed export; with it the destructive import loses its token.';
+    }
+    if (str_contains($strippedPage, 'SNAP_API_AUTH')) {
+        $failures[] = "{$label} still branches on SNAP_API_AUTH, so a key "
+            . 'path is being catered for somewhere in it';
+    }
 }
-if (preg_match('#api-auth\.php#', $code)) {
-    $failures[] = 'smack-disaster.php includes core/api-auth.php, which returns '
-        . 'before session auth whenever a key validates';
-}
-if (str_contains($code, 'csrf_exempt(')) {
-    $failures[] = 'csrf_exempt() is back on smack-disaster.php. It existed only '
-        . 'for the keyed export; with it the destructive import loses its token.';
-}
-if (str_contains($code, 'SNAP_API_AUTH')) {
-    $failures[] = 'smack-disaster.php still branches on SNAP_API_AUTH, so a key '
-        . 'path is being catered for somewhere in it';
+if (!str_contains($disasterCode, 'auth-smack.php')) {
+    $failures[] = 'smack-disaster.php redirect stub no longer requires core/auth-smack.php';
 }
 
 // ── 2. THE SESSION GATE IS THE FIRST THING THAT RUNS ─────────────────────
 $authAt = strpos($code, 'auth-smack.php');
 if ($authAt === false) {
-    $failures[] = 'smack-disaster.php no longer requires core/auth-smack.php, so '
+    $failures[] = 'smack-backup.php no longer requires core/auth-smack.php, so '
         . 'nothing checks that the caller is an admin';
 }
 foreach (['export', 'import_recovery'] as $action) {
     $at = strpos($code, "'" . $action . "'");
     if ($at === false) {
-        $failures[] = "the '{$action}' handler is gone from smack-disaster.php; "
+        $failures[] = "the '{$action}' handler is gone from smack-backup.php; "
             . 'this test no longer covers what it claims to';
         continue;
     }
@@ -95,6 +105,10 @@ if (preg_match('/if\s*\(\s*!\s*defined\s*\(\s*[\'"]SNAP_API_AUTH/', $code)) {
 // were dropped, removing the key path would have moved the hole rather than
 // closed it.
 $auth = (string)@file_get_contents($root . '/core/auth-smack.php');
+if (!str_contains($auth, "'smack-backup.php'")) {
+    $failures[] = 'smack-backup.php has fallen out of the admin-only list in '
+        . 'core/auth-smack.php, so an editor session can now reach it';
+}
 if (!str_contains($auth, "'smack-disaster.php'")) {
     $failures[] = 'smack-disaster.php has fallen out of the admin-only list in '
         . 'core/auth-smack.php, so an editor session can now reach it';
