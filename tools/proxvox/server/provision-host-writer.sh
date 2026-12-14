@@ -84,7 +84,7 @@ set -eu
 # joins the reviewed predecessors. WRITER_COMMIT is set in the commit after
 # the writer's own, because a commit cannot name itself. The database helper
 # is unchanged (f30fb09b) and is fetched from the same commit.
-WRITER_COMMIT=fa4abd868069b1ff4a7c10a8d06d4ca9832d8aac
+WRITER_COMMIT=cd75b11c08cf788a70b478c4eceb02d291c5f0f3
 WRITER_SHA256=5a881932b3d3694cbb9fea574c76f7bbd9433b1415d025a9a5fb606cd11b8439
 WRITER_URL="https://raw.githubusercontent.com/baddaywithacamera/snapsmack/${WRITER_COMMIT}/tools/proxvox/server/proxvox_writer.py"
 WRITER_PATH=/usr/local/sbin/proxvox-writer
