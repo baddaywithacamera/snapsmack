@@ -116,11 +116,8 @@ if ($route === 'register' && $method === 'POST') {
             }
             na_ok(['registered' => true, 'verified' => true]);
         }
-        $siteUrl = $body['site_url'] ?? null;
-        $token = $body['push_token'] ?? null;
-        if (!is_string($siteUrl) || !is_string($token) || !preg_match('/\A[0-9a-f]{64}\z/', $token)
-            || !na_refresh_push_registration($db, rtrim($siteUrl, '/'), $token)) {
-            na_err('New registrations require an updated SnapSmack install.', 422);
+        if (!na_register_legacy_push($db, $body)) {
+            na_err('Could not verify the current push registration.', 422);
         }
         na_ok(['registered' => true]);
     } catch (NetworkAlertIdentityRevoked $error) {

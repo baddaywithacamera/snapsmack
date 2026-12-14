@@ -5,19 +5,52 @@ declare(strict_types=1);
 
 final class NetworkAlertIdentityRevoked extends DomainException {}
 
-/** Legacy clients can refresh an existing subscription using its current token. */
-function na_refresh_push_registration(PDO $db, string $siteUrl, string $token): bool {
+/** Permanent evidence that an address has used verified registration. */
+function na_lock_push_identity(PDO $db, string $identity): string {
+    $setting = 'network_alert_push_verified_' . $identity;
+    $db->prepare("INSERT IGNORE INTO sc_settings (setting_key, setting_val) VALUES (?, '0')")->execute([$setting]);
+    $find = $db->prepare('SELECT setting_val FROM sc_settings WHERE setting_key = ? FOR UPDATE');
+    $find->execute([$setting]);
+    return (string)$find->fetchColumn();
+}
+
+/** Older installs can register during transition until the site signs a registration. */
+function na_register_legacy_push(PDO $db, array $payload): bool {
+    $siteUrl = is_string($payload['site_url'] ?? null) ? rtrim(trim($payload['site_url']), '/') : '';
+    $token = $payload['push_token'] ?? null;
+    $pushUrl = $siteUrl . '/network-alert-push.php';
+    if (!is_string($token) || !preg_match('/\A[0-9a-f]{64}\z/', $token)
+        || na_registered_push_host($siteUrl, $pushUrl) === null) {
+        return false;
+    }
+    $identity = na_reporting_identity($siteUrl);
+    $name = is_string($payload['site_name'] ?? null) ? mb_strcut($payload['site_name'], 0, 255, 'UTF-8') : '';
+    $uid = is_string($payload['uid'] ?? null) ? substr(preg_replace('/[^a-f0-9]/', '', strtolower($payload['uid'])), 0, 32) : '';
     $db->beginTransaction();
     try {
-        $find = $db->prepare('SELECT id, push_token FROM sc_push_subscribers WHERE site_url = ? FOR UPDATE');
+        $verified = na_lock_push_identity($db, $identity) === '1';
+        $find = $db->prepare('SELECT id, site_url, push_token FROM sc_push_subscribers WHERE site_url = ? FOR UPDATE');
         $find->execute([$siteUrl]);
         $row = $find->fetch(PDO::FETCH_ASSOC);
-        $match = $row && hash_equals($row['push_token'], $token);
-        if ($match) {
+        if (($row && na_reporting_identity($row['site_url']) !== $identity)
+            || ($verified && (!$row || !hash_equals($row['push_token'], $token)))) {
+            $db->rollBack();
+            return false;
+        }
+        if ($verified) {
             $db->prepare('UPDATE sc_push_subscribers SET push_failures = 0 WHERE id = ?')->execute([$row['id']]);
+        } elseif ($row) {
+            $db->prepare(
+                'UPDATE sc_push_subscribers SET uid = ?, site_name = ?, push_token = ?, push_url = ?,
+                 push_failures = 0 WHERE id = ?'
+            )->execute([$uid, $name, $token, $pushUrl, $row['id']]);
+        } else {
+            $db->prepare(
+                'INSERT INTO sc_push_subscribers (uid, site_url, site_name, push_token, push_url) VALUES (?, ?, ?, ?, ?)'
+            )->execute([$uid, $siteUrl, $name, $token, $pushUrl]);
         }
         $db->commit();
-        return $match;
+        return true;
     } catch (Throwable $error) {
         $db->rollBack();
         throw $error;
@@ -73,6 +106,7 @@ function na_register_verified_push(PDO $db, array $payload, ?callable $challenge
             $db->rollBack();
             return false;
         }
+        na_lock_push_identity($db, $identity);
         $find = $db->prepare('SELECT id, site_url, push_token FROM sc_push_subscribers WHERE site_url = ? FOR UPDATE');
         $find->execute([$base]);
         $existing = $find->fetch(PDO::FETCH_ASSOC);
@@ -90,6 +124,8 @@ function na_register_verified_push(PDO $db, array $payload, ?callable $challenge
                 'INSERT INTO sc_push_subscribers (uid, site_url, site_name, push_token, push_url) VALUES (?, ?, ?, ?, ?)'
             )->execute([$uid, $base, $name, $token, $pushUrl]);
         }
+        $db->prepare("UPDATE sc_settings SET setting_val = '1' WHERE setting_key = ?")
+            ->execute(['network_alert_push_verified_' . $identity]);
         $db->commit();
         return true;
     } catch (Throwable $error) {
