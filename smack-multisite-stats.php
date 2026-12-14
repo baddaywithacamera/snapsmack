@@ -523,7 +523,7 @@ include 'core/sidebar.php';
             <a href="smack-multisite.php"          class="btn-clear">DASHBOARD</a>
             <a href="smack-multisite-comments.php" class="btn-clear">COMMENTS</a>
             <a href="smack-multisite-posts.php"    class="btn-clear">POSTS</a>
-            <a href="smack-multisite-backup.php"   class="btn-clear">BACKUP DOCK</a>
+            <a href="smack-multisite-backup.php"   class="btn-clear">FLEET BACKUPS</a>
             <a href="smack-multisite-stats.php"    class="btn-clear active">STATS</a>
             <a href="smack-multisite-crosspost.php" class="btn-clear">CROSS-POST</a>
             <a href="smack-multisite-blogroll.php"  class="btn-clear">BLOGROLL</a>
