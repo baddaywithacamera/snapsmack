@@ -714,8 +714,6 @@ def list_cloud_backups(profile_name):
 def start_restore(profile_name, source, zip_path="", file_id="", kit_path="", media_dir=""):
     """Restore from a local ZIP / cloud package / recovery kit (RestoreTab._start).
     Returns job_id."""
-    if RestoreEngine.site_restore_block_reason:
-        raise ValueError(RestoreEngine.site_restore_block_reason)
     profile = profile_manager.load_profile(profile_name)
     if not profile:
         raise ValueError("Select a blog profile first.")
