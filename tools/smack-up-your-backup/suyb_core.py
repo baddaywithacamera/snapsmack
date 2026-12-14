@@ -484,6 +484,12 @@ def discover_hub(url, key, base_dir=""):
                 _log(jid, "Created profile: %s" % name)
             _progress(jid, "Done — created %d, skipped %d." % (created, skipped), 1.0)
             _finish(jid, result={"created": created, "skipped": skipped, "names": names})
+        except hub_discovery.DiscoverySaveError as exc:
+            _log(jid, str(exc))
+            _finish(jid, result={
+                "created": len(exc.created), "skipped": exc.skipped,
+                "names": exc.created, "remaining": exc.remaining,
+            }, error=str(exc))
         except Exception as e:
             _log(jid, "\u2717 %s" % e)
             _finish(jid, error=str(e))

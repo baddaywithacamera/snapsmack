@@ -92,6 +92,36 @@ class DiscoverySaveTests(unittest.TestCase):
             )
             self.assertEqual(hub_discovery.save_discovered_profiles(incoming, manager), ([], 4))
 
+    def test_interrupted_save_reports_progress_and_retry_skips_committed_profiles(self):
+        class Manager:
+            saved = {}
+            fail = True
+            def list_profiles(self): return list(self.saved)
+            def load_profile(self, name): return self.saved[name]
+            def save_profile(self, profile):
+                if self.fail and profile["name"] == "Second":
+                    raise OSError("simulated private path")
+                self.saved[profile["name"]] = profile
+
+        profiles = [
+            {"name": "First", "site_url": "https://first.example"},
+            {"name": "Repeat", "site_url": "https://first.example/"},
+            {"name": "Second", "site_url": "https://second.example"},
+            {"name": "Third", "site_url": "https://third.example"},
+        ]
+        manager = Manager()
+        with self.assertRaises(hub_discovery.DiscoverySaveError) as error:
+            hub_discovery.save_discovered_profiles(profiles, manager)
+        self.assertEqual(error.exception.created, ["First"])
+        self.assertEqual(error.exception.skipped, 1)
+        self.assertEqual(error.exception.remaining, ["Second", "Third"])
+        self.assertIn("Saved 1, skipped 1, and did not finish 2", str(error.exception))
+        self.assertNotIn("simulated private path", str(error.exception))
+        first_saved = manager.saved["First"]
+        manager.fail = False
+        self.assertEqual(hub_discovery.save_discovered_profiles(profiles, manager), (["Second", "Third"], 2))
+        self.assertIs(manager.saved["First"], first_saved)
+
     def test_scheme_and_path_case_are_not_collapsed(self):
         identity = hub_discovery._site_identity
         self.assertNotEqual(identity("https://x.test/Blog"), identity("https://x.test/blog"))
