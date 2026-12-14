@@ -18,6 +18,30 @@
  */
 
 
+// SS-1414 (consolidated from smack-disaster.php in SS-1945). NO API KEY
+// REACHES THIS PAGE. SESSION ADMINS ONLY.
+//
+// smack-disaster.php used to accept the 'suyb' backup key as a Bearer token,
+// because core/api-auth.php takes an accepted key type and returns before
+// session auth ever runs. That made the KEY PATH MORE PERMISSIVE THAN THE
+// BROWSER PATH: a browser needed an admin session (smack-backup.php and
+// smack-disaster.php are in the admin-only list, core/auth-smack.php:321),
+// while a key needed nothing but the key. With it, an active backup key could
+// pull a full Recovery Kit -- the whole database including snap_users password
+// hashes and any 2FA secrets, plus media and skin -- and could drive
+// import_recovery, which RESTORES over the live site. No role check, and
+// csrf_exempt() removed the CSRF token from the import for the key path's sake.
+//
+// A backup key is now backup-only, which is what its name always promised.
+// Backups do not go through this page: SUYB builds its Recovery Kit
+// CLIENT-SIDE (tools/smack-up-your-backup/backup_engine.py:1147, "Recovery
+// kit built client-side") from the SQL dumps and media it fetches through
+// suyb-data.php.
+//
+// csrf_exempt() IS GONE WITH IT. It existed only so the keyed export could
+// work without a session token; with no key path there is nothing to exempt,
+// and both the export and the import now carry the token like every other
+// admin POST.
 require_once 'core/auth-smack.php';
 
 // SS-1945 (C2): smack-backup.php is in core/auth-smack.php's $_smack_exempt
@@ -44,11 +68,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'export') {
     // RECOVERY KIT EXPORT: Complete site backup with database, branding, media, and skin.
     if ($type === 'recovery_kit') {
         if ($_recovery_kit_breach_locked) {
-            $import_result = [
-                'success' => false,
-                'refused' => true,
-                'errors'  => ['Recovery Kit export is unavailable while a SMACKBACK breach lockdown is active. It will return when the breach is cleared.'],
-            ];
+            $_export_breach_error = 'Recovery Kit export is unavailable while a SMACKBACK breach lockdown is active. It will return when the breach is cleared.';
         } else {
             require_once 'core/export-engine.php';
             try {
@@ -189,7 +209,40 @@ if (isset($_POST['action']) && $_POST['action'] === 'export') {
 
 // --- RECOVERY KIT IMPORT ---
 if (isset($_POST['action']) && $_POST['action'] === 'import_recovery') {
+    // SECAUDIT 047 wanted the CSRF token on a session import, and had to make it
+    // conditional because the keyed export path could not supply one. SS-1414
+    // removed that path, so the condition is gone and the token is simply
+    // required -- of the export too, via core/auth-smack.php. (The recovery
+    // engine also blocks executable and traversal restore targets, so a forged
+    // import could not reach RCE even before this.)
     csrf_verify();
+
+    // SS-1430. THE MOST DESTRUCTIVE ACTION IN THE PRODUCT HAD THE WEAKEST GATE.
+    // This overwrites the database and the files, and it cannot be undone from
+    // here. Until now it asked for a CSRF token -- which every form on this
+    // page carries -- and a browser confirm() dialog, which is a line of
+    // JavaScript that any client can simply not run. A POST from a script,
+    // or a mis-clicked button on a page left open, reached the SQL.
+    //
+    // Two controls, both enforced HERE on the server, because a control that
+    // lives in the form is a suggestion:
+    //
+    //  1. PASSWORD PLUS TOTP, through the same reauth_verify() every other
+    //     consequential action uses (smack-api-keys.php, the fediverse admin
+    //     actions, schema sync). Not a new mechanism -- the shared one, so it
+    //     inherits the SS-1399 attempt budget and lockout rather than needing
+    //     its own.
+    //
+    //  2. A TYPED CONFIRMATION NAMING THIS SITE. Step-up proves who you are;
+    //     it does not prove you meant THIS site. An owner with several
+    //     installs open has the same password and the same authenticator for
+    //     all of them, so step-up alone cannot stop a kit going into the
+    //     wrong one -- and restoring site A's kit over site B is the exact
+    //     accident that has no undo. site_url is used rather than site_name
+    //     because two installs can share a name and cannot share a URL.
+    //
+    // Compared with hash_equals on the trimmed value: this is not a secret,
+    // but the comparison costs nothing and keeps one habit for all of them.
     require_once 'core/reauth.php';
 
     // Three-key outcome contract (SS-1427 / SS-1430):
@@ -268,6 +321,12 @@ include 'core/sidebar.php';
 
 <div class="main">
     <h2>BACKUP & RECOVERY</h2>
+
+    <?php if (!empty($_export_breach_error)): ?>
+    <div class="box">
+        <div class="alert">> <?php echo htmlspecialchars($_export_breach_error); ?></div>
+    </div>
+    <?php endif; ?>
 
     <?php if (isset($import_result) && is_array($import_result)): ?>
     <div class="box">
