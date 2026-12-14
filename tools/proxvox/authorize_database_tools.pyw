@@ -612,6 +612,7 @@ def run_form(signals, pending=None):
         authorization_state = ["!disabled"] if host_ready and not running and not session else ["disabled"]
         button.state(authorization_state)
         retry_check.state(["disabled"] if host_check_deadline is not None or host_ready else ["!disabled"])
+        cancel_check.state(["!disabled"] if host_check_deadline is not None else ["disabled"])
         for entry in entries:
             entry.state(authorization_state)
         state = ["!disabled"] if session and not running else ["disabled"]
@@ -733,8 +734,15 @@ def run_form(signals, pending=None):
                         pass
                     else:
                         publish_ready = True
-                update_ready = fleet_writer_package() is not None
                 ready = True
+                try:
+                    update_ready = fleet_writer_package() is not None
+                except HostCheckError as error:
+                    message = f"Ready to authorize. Fleet update unavailable. {error}"
+                except PermissionError:
+                    message = "Ready to authorize. Fleet update unavailable because its package cannot be read."
+                except OSError as error:
+                    message = f"Ready to authorize. Fleet update package check failed ({type(error).__name__})."
         except HostCheckError as error:
             message = str(error)
         except TimeoutError:
@@ -758,6 +766,7 @@ def run_form(signals, pending=None):
         attempt = host_check_id
         host_check_deadline = monotonic() + HOST_CHECK_TIMEOUT_SECONDS
         retry_check.state(["disabled"])
+        cancel_check.state(["!disabled"])
         status.set("Checking the installed host files...")
         try:
             threading.Thread(target=lambda: check_host(attempt), daemon=True).start()
@@ -765,12 +774,23 @@ def run_form(signals, pending=None):
             events.put(("host-check-result", attempt, "Could not start the host check. Retry the host check.",
                         False, False, False))
 
+    def cancel_host_check():
+        nonlocal host_check_deadline
+        if host_check_deadline is None:
+            return
+        host_check_deadline = None
+        cancel_check.state(["disabled"])
+        retry_check.state(["!disabled"])
+        status.set("Host check cancelled. Retry the host check when you are ready.")
+
     actions = ttk.Frame(panel)
     actions.pack(anchor="w")
     button = ttk.Button(actions, text="Authorize", command=start, state="disabled")
     button.pack(side="left")
     retry_check = ttk.Button(actions, text="Retry host check", command=start_host_check, state="disabled")
     retry_check.pack(side="left", padx=(8, 8))
+    cancel_check = ttk.Button(actions, text="Cancel host check", command=cancel_host_check, state="disabled")
+    cancel_check.pack(side="left", padx=(0, 8))
     publish_action = ttk.Button(actions, text="Publish SnapSmack.ca",
                                 command=lambda: use_session(publish_site=True), state="disabled")
     if publication_sha:

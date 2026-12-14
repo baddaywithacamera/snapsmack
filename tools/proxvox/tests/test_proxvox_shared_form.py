@@ -53,7 +53,7 @@ class SynchronousThread:
         self.target()
 
 
-@pytest.mark.parametrize("scenario", ["revoke", "expire", "invalid_manifest", "retry_host_check", "hung_host_check", "fleet_permission", "unreviewed_writer"])
+@pytest.mark.parametrize("scenario", ["revoke", "expire", "invalid_manifest", "retry_host_check", "hung_host_check", "cancel_host_check", "fleet_permission", "unreviewed_writer"])
 def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
     valid_manifest = scenario != "invalid_manifest"
     source = Path(__file__).resolve().parents[1]
@@ -63,7 +63,7 @@ def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
     preflight_failures = {
         "retry_host_check": "The host check timed out.",
         "hung_host_check": "The host check timed out.",
-        "fleet_permission": "could not read a required file or credential",
+        "cancel_host_check": "Host check cancelled.",
         "unreviewed_writer": "The installed writer is not a reviewed revision.",
     }
     clock = Mock(return_value=0)
@@ -71,7 +71,7 @@ def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
 
     class HostCheckThread(SynchronousThread):
         def start(self):
-            if scenario == "hung_host_check" and not deferred:
+            if scenario in ("hung_host_check", "cancel_host_check") and not deferred:
                 deferred.append(self.target)
             else:
                 super().start()
@@ -93,11 +93,19 @@ def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
 
         def mainloop(self):
             assert "Preview The Artist" not in buttons
-            if scenario == "hung_host_check":
+            if scenario in ("hung_host_check", "cancel_host_check"):
                 assert buttons["Authorize"].disabled
                 assert buttons["Retry host check"].disabled
-                clock.return_value = run_form.__globals__["HOST_CHECK_TIMEOUT_SECONDS"]
-                self.poll()
+                assert not buttons["Cancel host check"].disabled
+                if scenario == "hung_host_check":
+                    clock.return_value = run_form.__globals__["HOST_CHECK_TIMEOUT_SECONDS"]
+                    self.poll()
+                else:
+                    buttons["Cancel host check"].press()
+                assert buttons["Cancel host check"].disabled
+            if scenario == "fleet_permission":
+                assert not buttons["Authorize"].disabled
+                assert "package cannot be read" in variables[2].get()
             if scenario in preflight_failures:
                 assert buttons["Authorize"].disabled
                 assert not buttons["Retry host check"].disabled
@@ -107,7 +115,7 @@ def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
                 self.poll()
                 assert buttons["Retry host check"].disabled
                 assert not buttons["Authorize"].disabled
-            if scenario == "hung_host_check":
+            if scenario in ("hung_host_check", "cancel_host_check"):
                 deferred[0]()
                 self.poll()
                 assert not buttons["Authorize"].disabled
@@ -117,8 +125,9 @@ def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
             buttons["Authorize"].press()
             self.poll()
             assert variables[0].get() == variables[1].get() == ""
-            buttons["Restore updater on 23 sites"].press()
-            self.poll()
+            if scenario != "fleet_permission":
+                buttons["Restore updater on 23 sites"].press()
+                self.poll()
             assert buttons["Authorize"].disabled
             assert buttons["Restore updater on 23 sites"].disabled
             signals.selections.return_value = iter([approved])
@@ -160,7 +169,7 @@ def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
     if scenario == "unreviewed_writer":
         rejection = run_form.__globals__["HostCheckError"]("The installed writer is not a reviewed revision.")
         prepare_host.side_effect = [rejection, [], []]
-    if scenario == "hung_host_check":
+    if scenario in ("hung_host_check", "cancel_host_check"):
         prepare_host.side_effect = [[], TimeoutError("late stale failure"), []]
     fleet_package = Mock(return_value=b"writer")
     if scenario == "fleet_permission":
@@ -199,12 +208,15 @@ def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
 
     pending_run.assert_called_once_with(operation, "fixture-checkout", reader, writer, client)
     client.authorize.assert_called_once_with("proxvox@pve", "fixture", "000000", timeout=25)
-    assert [item[0] for item in repair_flow.mock_calls] == ["install", "package", "preflight", "restore"]
-    assert repair_flow.install.call_args.args == (reader, writer, client)
-    assert repair_flow.restore.call_args.args[:4] == (client, reader, writer, [("fixture",)])
+    if scenario == "fleet_permission":
+        assert not repair_flow.mock_calls
+    else:
+        assert [item[0] for item in repair_flow.mock_calls] == ["install", "package", "preflight", "restore"]
+        assert repair_flow.install.call_args.args == (reader, writer, client)
+        assert repair_flow.restore.call_args.args[:4] == (client, reader, writer, [("fixture",)])
     if valid_manifest:
         assert publish.call_args.args[:4] == (reader, writer, client, [("fixture",)])
-        assert plan.call_count == (3 if scenario == "fleet_permission" else 2)
+        assert plan.call_count == 2
     else:
         publish.assert_not_called()
         plan.assert_called_once_with("fixture", reader)
