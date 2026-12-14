@@ -2343,7 +2343,8 @@ falls back to SHA-256 checksum only. On any install that received 0.7.41 or late
 key is present and Ed25519 verification is fully enforced.</p>
 
 <h4>Update Track</h4>
-<p>The <strong>UPDATE TRACK</strong> setting in <em>Settings → Configuration</em> controls
+<p>The <strong>UPDATE TRACK</strong> setting in <em>Settings → Configuration</em> or on
+<em>System Updates</em> controls
 which release stream the updater offers:</p>
 <ul>
     <li><strong>BORING (default)</strong> — stable tagged releases only. This is the right
