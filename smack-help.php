@@ -1364,7 +1364,7 @@ you don't have to configure anything to get going.</p>
     <li>Social Dock, custom CSS, custom scripts</li>
     <li>Archive, Solo, and Static appearance editors</li>
     <li>User Manager, Site Upkeep, Fingerprints &amp; Bans</li>
-    <li>Backup &amp; Recovery, Cloud Backup, Disaster Recovery</li>
+    <li>Backup &amp; Recovery, Break the Glass, Cloud Backup</li>
     <li>Traffic Stats, API Keys, Multisite Management</li>
 </ul>
 
@@ -2161,16 +2161,25 @@ $help_topics['backup'] = [
     'role'     => 'admin',
     'content'  => <<<'HTML'
 <h3>Backup &amp; Recovery</h3>
-<p>The backup page is organised into four sections covering everything from quick exports
-to full disaster recovery.</p>
+<p>All routine backups and full disaster recovery now live together on the
+<strong>Backup &amp; Recovery</strong> page (the old <code>smack-disaster.php</code> URL
+redirects here).</p>
 
-<h4>Recovery Kit</h4>
+<h4>Recovery Kit &amp; Break-Glass Card</h4>
 <ul>
-    <li><strong>Export Recovery Kit</strong> — generates a single encrypted ZIP file containing
-    your database dump, settings, user credentials, and metadata. This is the fastest way to
-    do a full restore. The ZIP is password-protected with AES-256 encryption.</li>
-    <li><strong>Import Recovery Kit</strong> — upload a previously exported recovery kit ZIP
-    to restore your site. This overwrites the database with the kit's contents.</li>
+    <li><strong>Break-Glass Card</strong> — links to your signed, site-bound, one-use
+    emergency recovery card in case you lose your password, authenticator, and recovery
+    codes together.</li>
+    <li><strong>Export Recovery Kit</strong> — generates a <code>.tar.gz</code> archive
+    containing your full SQL dump plus a complete file manifest with SHA-256 checksums
+    for media, branding, and skin files (media files are inventoried, not bundled).</li>
+    <li><strong>Import Recovery Kit</strong> — upload a previously exported
+    <code>.tar.gz</code> Recovery Kit to restore your database and verify your file
+    inventory. Requires typing this site's address plus your account password and
+    6-digit authenticator code.</li>
+    <li><strong>During a SMACKBACK breach lockdown</strong> — Recovery Kit export and
+    import are unavailable until the breach is cleared in SMACKBACK Security; routine
+    SQL, schema, and source exports remain available.</li>
 </ul>
 
 <h4>Database Dumps</h4>

@@ -20,9 +20,52 @@
 
 require_once 'core/auth-smack.php';
 
+// SS-1945 (C2): smack-backup.php is in core/auth-smack.php's $_smack_exempt
+// breach-lockdown allowlist so routine exports stay reachable during a breach.
+// Recovery Kit export and import previously lived on smack-disaster.php (not
+// exempt), so keep them unavailable during an active SMACKBACK breach lockdown.
+$_recovery_kit_breach_locked = false;
+try {
+    $_sb_breach = $pdo->query(
+        "SELECT setting_key, setting_val FROM snap_settings
+         WHERE setting_key IN ('smackback_enabled', 'smackback_mode', 'smackback_status')"
+    )->fetchAll(PDO::FETCH_KEY_PAIR);
+    if (($_sb_breach['smackback_enabled'] ?? '0') === '1'
+        && ($_sb_breach['smackback_status'] ?? 'clean') === 'breach'
+        && ($_sb_breach['smackback_mode'] ?? 'lockout') !== 'alert') {
+        $_recovery_kit_breach_locked = true;
+    }
+} catch (PDOException $e) { /* non-fatal */ }
+
 // --- EXPORT & RECOVERY HANDLERS ---
 if (isset($_POST['action']) && $_POST['action'] === 'export') {
-    $type = $_POST['type'];
+    $type = $_POST['type'] ?? '';
+
+    // RECOVERY KIT EXPORT: Complete site backup with database, branding, media, and skin.
+    if ($type === 'recovery_kit') {
+        if ($_recovery_kit_breach_locked) {
+            $import_result = [
+                'success' => false,
+                'refused' => true,
+                'errors'  => ['Recovery Kit export is unavailable while a SMACKBACK breach lockdown is active. It will return when the breach is cleared.'],
+            ];
+        } else {
+            require_once 'core/export-engine.php';
+            try {
+                $exporter = new SnapSmackExport($pdo, __DIR__);
+                $kitPath  = $exporter->exportRecoveryKit();
+
+                header('Content-Type: application/x-gzip');
+                header('Content-Disposition: attachment; filename="' . basename($kitPath) . '"');
+                header('Content-Length: ' . filesize($kitPath));
+                readfile($kitPath);
+                unlink($kitPath);
+                exit;
+            } catch (Exception $e) {
+                die("RECOVERY_KIT_ERROR: " . $e->getMessage());
+            }
+        }
+    }
 
     // SQL EXTRACTION: Processes Full Dumps, Schemas, or User Keys.
     if (in_array($type, ['full', 'schema'])) {
@@ -144,6 +187,77 @@ if (isset($_POST['action']) && $_POST['action'] === 'export') {
     // downloading a truncated file that looks like a successful export.
 }
 
+// --- RECOVERY KIT IMPORT ---
+if (isset($_POST['action']) && $_POST['action'] === 'import_recovery') {
+    csrf_verify();
+    require_once 'core/reauth.php';
+
+    // Three-key outcome contract (SS-1427 / SS-1430):
+    //   success  bool   true ONLY for a completed import with no errors
+    //   refused  bool   true when nothing was attempted (gate/breach/preflight refusal)
+    //   errors   array  every reason, printed by both failure branches
+    $refuse = static function (string $why): array {
+        return [
+            'success' => false,
+            'refused' => true,
+            'errors'  => ['NOTHING WAS RESTORED — ' . $why],
+        ];
+    };
+
+    if ($_recovery_kit_breach_locked) {
+        $import_result = $refuse('Recovery Kit import is unavailable while a SMACKBACK breach lockdown is active. It will return when the breach is cleared.');
+    } else {
+        $restore_target = '';
+        try {
+            $target_stmt = $pdo->prepare(
+                "SELECT setting_val FROM snap_settings WHERE setting_key = 'site_url' LIMIT 1"
+            );
+            $target_stmt->execute();
+            $restore_target = trim((string)($target_stmt->fetchColumn() ?: ''));
+        } catch (PDOException $e) {
+            error_log('SnapSmack restore: site_url lookup failed - ' . $e->getMessage());
+        }
+        $typed_target = trim((string)($_POST['confirm_target'] ?? ''));
+        $ra = reauth_verify(
+            $pdo,
+            (string)($_POST['reauth_password'] ?? ''),
+            (string)($_POST['reauth_totp'] ?? '')
+        );
+
+        if (!$ra['ok']) {
+            $import_result = $refuse($ra['error']);
+        } elseif ($restore_target === '') {
+            $import_result = $refuse('this install has no site address recorded, so '
+                . 'the restore target cannot be confirmed. Set the site address in '
+                . 'settings first.');
+        } elseif (!hash_equals($restore_target, $typed_target)) {
+            $import_result = $refuse('the confirmation did not match this site '
+                . 'address exactly. Type it as it appears above.');
+        } elseif (empty($_FILES['recovery_file']['tmp_name'])) {
+            $import_result = $refuse('no recovery kit was uploaded.');
+        } else {
+            require_once 'core/recovery-engine.php';
+            try {
+                $recovery      = new SnapSmackRecovery($pdo, __DIR__);
+                $import_result = $recovery->importRecoveryKit($_FILES['recovery_file']['tmp_name']);
+                $import_result['success'] = empty($import_result['errors']);
+                $import_result['refused'] = !empty($import_result['refused']);
+            } catch (Throwable $e) {
+                $import_result = $refuse('the import failed: ' . $e->getMessage());
+            }
+        }
+    }
+}
+
+$restore_target_display = '';
+try {
+    $rt = $pdo->prepare("SELECT setting_val FROM snap_settings WHERE setting_key = 'site_url' LIMIT 1");
+    $rt->execute();
+    $restore_target_display = trim((string)($rt->fetchColumn() ?: ''));
+} catch (PDOException $e) {
+    $restore_target_display = '';
+}
+
 // Load FTP settings for last push information.
 $settings = $pdo->query("SELECT setting_key, setting_val FROM snap_settings")->fetchAll(PDO::FETCH_KEY_PAIR);
 
@@ -154,6 +268,124 @@ include 'core/sidebar.php';
 
 <div class="main">
     <h2>BACKUP & RECOVERY</h2>
+
+    <?php if (isset($import_result) && is_array($import_result)): ?>
+    <div class="box">
+        <?php
+        $__ok      = (($import_result['success'] ?? false) === true);
+        $__refused = !empty($import_result['refused']);
+        ?>
+        <?php if ($__refused): ?>
+            <div class="alert">> NOTHING WAS RESTORED — THIS SITE IS UNCHANGED<br>
+                <?php foreach (($import_result['errors'] ?? []) as $err): ?>
+                    <?php echo htmlspecialchars($err); ?><br>
+                <?php endforeach; ?>
+            </div>
+        <?php elseif ($__ok): ?>
+            <div class="alert">> RECOVERY KIT IMPORTED SUCCESSFULLY<br>
+                SQL statements: <?php echo $import_result['sql_imported'] ?? 0; ?><br>
+                Files restored: <?php echo $import_result['files_restored'] ?? 0; ?><br>
+                Checksums verified: <?php echo $import_result['checksum_ok'] ?? 0; ?><br>
+                <?php if (($import_result['checksum_fail'] ?? 0) > 0): ?>
+                    Checksum failures: <?php echo $import_result['checksum_fail']; ?><br>
+                <?php endif; ?>
+                <?php if (($import_result['not_bundled'] ?? 0) > 0): ?>
+                    Not bundled (restore via FTP/Cloud): <?php echo $import_result['not_bundled']; ?><br>
+                <?php endif; ?>
+                <?php if (($import_result['missing'] ?? 0) > 0): ?>
+                    Missing files: <?php echo $import_result['missing']; ?><br>
+                <?php endif; ?>
+            </div>
+        <?php else: ?>
+            <div class="alert">> RECOVERY KIT IMPORT COMPLETED WITH ERRORS<br>
+                SQL statements: <?php echo $import_result['sql_imported'] ?? 0; ?><br>
+                Files restored: <?php echo $import_result['files_restored'] ?? 0; ?><br>
+                <?php foreach (($import_result['errors'] ?? []) as $err): ?>
+                    ERROR: <?php echo htmlspecialchars($err); ?><br>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </div>
+    <?php endif; ?>
+
+    <!-- ============================================================
+         RECOVERY KIT & BREAK-GLASS — consolidated from smack-disaster.php
+         ============================================================ -->
+    <div class="dash-grid mt-30">
+
+        <div class="box box-flex">
+            <h3>BREAK-GLASS CARD</h3>
+            <p class="skin-desc-text">
+                The signed, site-bound, one-use recovery hatch for losing your password,
+                authenticator, and recovery codes together. Creating a replacement revokes
+                the previous card and requires password-plus-TOTP confirmation.
+            </p>
+            <a href="smack-break-glass.php" class="btn-smack btn-block">MANAGE BREAK-GLASS CARD</a>
+        </div>
+
+        <div class="box box-flex">
+            <h3>EXPORT RECOVERY KIT</h3>
+            <p class="skin-desc-text">
+                Full SQL dump plus a complete file manifest with SHA-256 checksums
+                for every media file, branding asset, and skin file. Media files are
+                inventoried (path, size, hash) but not bundled — use FTP or Cloud
+                Backup to push actual files separately.
+            </p>
+            <?php if ($_recovery_kit_breach_locked): ?>
+                <p class="skin-desc-text"><strong>Unavailable while a SMACKBACK breach lockdown is active.</strong> Returns when the breach is cleared.</p>
+            <?php endif; ?>
+            <form method="POST">
+                <input type="hidden" name="action" value="export">
+                <input type="hidden" name="type"   value="recovery_kit">
+                <button type="submit" class="btn-smack btn-block">DOWNLOAD RECOVERY KIT</button>
+            </form>
+        </div>
+
+        <div class="box box-flex">
+            <h3>IMPORT RECOVERY KIT</h3>
+            <p class="skin-desc-text">
+                Upload a previously exported .tar.gz to restore your database
+                and verify your file inventory. The SQL dump is imported directly;
+                media files listed in the manifest must be restored separately
+                via FTP or Cloud Backup.
+            </p>
+            <?php if ($_recovery_kit_breach_locked): ?>
+                <p class="skin-desc-text"><strong>Unavailable while a SMACKBACK breach lockdown is active.</strong> Returns when the breach is cleared.</p>
+            <?php endif; ?>
+            <form method="POST" enctype="multipart/form-data">
+                <input type="hidden" name="action" value="import_recovery">
+                <div class="file-upload-wrapper" onclick="document.getElementById('recovery-input').click()">
+                    <div class="file-custom-btn">SELECT FILE</div>
+                    <div class="file-name-display" id="recovery-name">SELECT .TAR.GZ FILE</div>
+                    <input type="file" name="recovery_file" id="recovery-input" accept=".tar.gz,.gz"
+                           class="file-input-hidden"
+                           onchange="document.getElementById('recovery-name').innerText = this.files[0].name;">
+                </div>
+                <label class="skin-desc-text" for="restore-target">
+                    TYPE THIS SITE'S ADDRESS TO CONFIRM THE TARGET:
+                    <strong><?php echo htmlspecialchars($restore_target_display, ENT_QUOTES); ?></strong>
+                </label>
+                <input type="text" name="confirm_target" id="restore-target"
+                       autocomplete="off" spellcheck="false" required
+                       placeholder="<?php echo htmlspecialchars($restore_target_display, ENT_QUOTES); ?>">
+
+                <label class="skin-desc-text" for="restore-pass">ACCOUNT PASSWORD</label>
+                <input type="password" name="reauth_password" id="restore-pass"
+                       autocomplete="current-password" required>
+
+                <label class="skin-desc-text" for="restore-totp">6-DIGIT AUTHENTICATOR CODE</label>
+                <input type="text" name="reauth_totp" id="restore-totp"
+                       inputmode="numeric" autocomplete="one-time-code"
+                       pattern="[0-9]{6}" maxlength="6" required>
+
+                <button type="submit" class="btn-smack btn-block"
+                        onclick="return confirm('This will overwrite your database and files. It cannot be undone from this page. Continue?');">
+                    IMPORT RECOVERY KIT
+                </button>
+            </form>
+        </div>
+
+    </div>
 
     <!-- ============================================================
          ROUTINE BACKUPS — Full SQL dump + Schema only

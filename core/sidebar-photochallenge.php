@@ -32,7 +32,7 @@ $_pc_sections = [
     'boring' => [
         'smack-settings.php', 'smack-users.php', 'smack-profile.php', 'smack-2fa.php',
         'smack-maintenance.php', 'smack-fingerprints.php', 'smack-backup.php',
-        'smack-disaster.php', 'smack-break-glass.php', 'smack-stats.php',
+        'smack-break-glass.php', 'smack-stats.php',
         'smack-update.php', 'smack-schema.php', 'smack-api-keys.php',
         'smack-back.php', 'smack-verify.php', 'smack-multisite.php', 'smack-cron.php',
     ],
@@ -127,7 +127,6 @@ $_pc_active_class = static fn(string $page): string => $current_page === $page ?
                     <li class="<?php echo $_pc_active_class('smack-cron.php'); ?>"><a href="smack-cron.php">Cron &amp; Jobs</a></li>
                     <li class="<?php echo $_pc_active_class('smack-fingerprints.php'); ?>"><a href="smack-fingerprints.php">Fingerprints &amp; Bans</a></li>
                     <li class="<?php echo $_pc_active_class('smack-backup.php'); ?>"><a href="smack-backup.php">Backup &amp; Recovery</a></li>
-                    <li class="<?php echo $_pc_active_class('smack-disaster.php'); ?>"><a href="smack-disaster.php">Disaster Recovery</a></li>
                     <li class="<?php echo $_pc_active_class('smack-break-glass.php'); ?>"><a href="smack-break-glass.php">Break the Glass</a></li>
                     <li class="<?php echo $_pc_active_class('smack-stats.php'); ?>"><a href="smack-stats.php">Traffic Stats</a></li>
                     <li class="<?php echo $_pc_active_class('smack-update.php'); ?>"><a href="smack-update.php">System Updates</a></li>

@@ -327,8 +327,8 @@ if (file_exists(__DIR__ . '/core/db.php')) {
                   . '</head><body><div class="wrap">'
                   . '<h1>SNAPSMACK <span>INSTALLER</span></h1><p class="sub">Locked — already installed</p>'
                   . '<p>SNAPSMACK is already running on this server. This installer is locked and will not run recovery or schema patches.</p>'
-                  . '<p>To recover a broken site, log in and use the <strong>Disaster</strong> page in the admin (Boring Ass Stuff &rarr; Disaster).</p>'
-                  . '<p><a href="smack-disaster.php" class="btn">Go to Disaster Recovery</a></p>'
+                  . '<p>To recover a broken site, log in and use the <strong>Backup &amp; Recovery</strong> page in the admin (Boring Ass Stuff &rarr; Backup &amp; Recovery).</p>'
+                  . '<p><a href="smack-backup.php" class="btn">Go to Backup &amp; Recovery</a></p>'
                   . '<p style="font-size:.8rem;color:#555">For security, install.php no longer opens recovery or runs database changes once a site is set up. You can safely delete install.php and setup.php.</p>'
                   . '</div></body></html>');
             }
