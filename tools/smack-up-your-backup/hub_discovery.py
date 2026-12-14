@@ -19,6 +19,7 @@ import os
 import sys
 import requests
 from typing import Dict, List, Optional, Tuple
+from urllib.parse import urlsplit, urlunsplit
 
 # Shared transport guard. This is the file SECAUDIT 037 named when it deferred
 # "refusing plaintext-http admin login", and that SECAUDIT 040 recorded as
@@ -47,12 +48,26 @@ class DiscoveryError(Exception):
     pass
 
 
+def _without_url_credentials(url: str) -> str:
+    """Keep endpoint addresses separate from discovery credentials."""
+    value = str(url or "").strip()
+    try:
+        parts = urlsplit(value)
+    except ValueError:
+        raise DiscoveryError("Discovery received an invalid site URL.") from None
+    if not parts.netloc and "@" in parts.path.lstrip("/").split("/", 1)[0]:
+        raise DiscoveryError("Discovery received an invalid site URL.")
+    if "@" not in parts.netloc:
+        return value
+    return urlunsplit(parts._replace(netloc=parts.netloc.rsplit("@", 1)[1]))
+
+
 class HubDiscovery:
     """Connects to a SnapSmack hub and discovers its spoke network."""
 
     def __init__(self, site_url: str, admin_user: str = "", admin_pass: str = "",
                  api_key: str = "", timeout: int = 30, login_slug: str = "snap-in"):
-        self.site_url = site_url.rstrip("/")
+        self.site_url = _without_url_credentials(site_url).rstrip("/")
         self.admin_user = admin_user
         self.admin_pass = admin_pass
         self.api_key = (api_key or "").strip()
@@ -144,7 +159,7 @@ class HubDiscovery:
         data = self.fetch_suyb_data()
 
         hub_info = {
-            "site_url":      data.get("site_url", self.site_url),
+            "site_url":      _without_url_credentials(data.get("site_url", self.site_url)),
             "site_name":     data.get("site_name", ""),
             "cloud_config":  data.get("cloud_config", {}),
             "backup_status": data.get("backup_status", {}),
@@ -153,7 +168,10 @@ class HubDiscovery:
         ms = data.get("multisite", {})
         all_nodes = ms.get("nodes", [])
         # Filter to spokes only — the hub itself is not a "spoke"
-        spokes = [n for n in all_nodes if n.get("role") == "spoke"]
+        spokes = [
+            dict(node, site_url=_without_url_credentials(node.get("site_url", "")))
+            for node in all_nodes if node.get("role") == "spoke"
+        ]
 
         return hub_info, spokes
 
@@ -164,7 +182,7 @@ class HubDiscovery:
         Returns dict with: site_url, site_name, cloud_provider, cloud_folder_id, version
         or None on failure.
         """
-        url = f"{spoke_url.rstrip('/')}/api.php?route=multisite/backup/config"
+        url = f"{_without_url_credentials(spoke_url).rstrip('/')}/api.php?route=multisite/backup/config"
         try:
             resp = requests.get(url, headers={
                 "Authorization": f"Bearer {api_key}",
@@ -218,11 +236,12 @@ def build_profiles_from_spokes(
 
     # Hub profile first
     hub_cloud = hub_info.get("cloud_config", {})
+    hub_url = _without_url_credentials(hub_info.get("site_url", ""))
     hub_tmpl = profile_manager.new_profile_template()
     hub_tmpl.update({
         "name":                   hub_info.get("site_name", "Hub"),
-        "site_url":               hub_info.get("site_url", ""),
-        "discovered_from_hub":    hub_info.get("site_url", ""),
+        "site_url":               hub_url,
+        "discovered_from_hub":    hub_url,
         "api_key":                hub_api_key,
         "backup_method":          "cloud",
         "cloud_provider":         gc.get("cloud_provider") or hub_cloud.get("provider") or "google_drive",
@@ -236,15 +255,16 @@ def build_profiles_from_spokes(
 
     # Spoke profiles
     for spoke in spokes:
-        url  = spoke.get("site_url", "").rstrip("/")
+        raw_url = spoke.get("site_url", "").rstrip("/")
+        url = _without_url_credentials(raw_url)
         name = spoke.get("site_name", "") or _name_from_url(url)
-        cfg  = spoke_configs.get(url, {})
+        cfg = spoke_configs.get(url, spoke_configs.get(raw_url, {}))
 
         tmpl = profile_manager.new_profile_template()
         tmpl.update({
             "name":                   name,
             "site_url":               url,
-            "discovered_from_hub":    hub_info.get("site_url", ""),
+            "discovered_from_hub":    hub_url,
             # 0.7.261: PREFER the least-privilege backup key (valid only on
             # multisite/backup/*). Fall back to the full api_key_local for spokes
             # that have not re-joined since the scoped-key release.
@@ -346,8 +366,7 @@ def resolve_cloud_config(global_cloud: Optional[Dict],
 
 def _site_identity(url):
     """Match site addresses without merging distinct schemes or install paths."""
-    from urllib.parse import urlsplit, urlunsplit
-    value = str(url or "").strip()
+    value = _without_url_credentials(url)
     parts = urlsplit(value)
     if not parts.scheme or not parts.netloc:
         return value.rstrip("/")
@@ -367,10 +386,14 @@ def save_discovered_profiles(profiles, manager):
     skipped = 0
     for profile in profiles:
         name = profile.get("name", "")
-        site = _site_identity(profile.get("site_url", ""))
+        url = _without_url_credentials(profile.get("site_url", ""))
+        site = _site_identity(url)
         if not name or not site or site in sites:
             skipped += 1
             continue
+        profile = dict(profile, site_url=url)
+        if "discovered_from_hub" in profile:
+            profile["discovered_from_hub"] = _without_url_credentials(profile["discovered_from_hub"])
         if name in names:
             base = name + " (" + _safe_dirname(site) + ")"
             name = base

@@ -60,6 +60,7 @@ class DiscoverySaveTests(unittest.TestCase):
         identity = hub_discovery._site_identity
         self.assertNotEqual(identity("https://x.test/Blog"), identity("https://x.test/blog"))
         self.assertNotEqual(identity("http://x.test"), identity("https://x.test"))
+        self.assertEqual(identity("https://fixture-user:fixture-pass@x.test"), identity("https://x.test"))
 
 
 class _FakeDiscovery(HubDiscovery):
@@ -93,6 +94,24 @@ class DiscoverSpokesTests(unittest.TestCase):
         self.assertEqual(hub_info["site_name"], "Hub")
         self.assertEqual(hub_info["cloud_config"]["folder_id"], "FOLDER")
         self.assertEqual([s["site_name"] for s in spokes], ["A", "B"])
+
+    def test_removes_inline_credentials_from_hub_and_spoke_addresses(self):
+        discovery = _FakeDiscovery({
+            "site_url": "https://fixture-user:fixture-pass@hub.example:8443/base",
+            "multisite": {"nodes": [
+                {"role": "spoke", "site_url": "https://fixture-user:fixture-pass@spoke.example/blog",
+                 "api_key_backup": "synthetic-backup-key"},
+            ]},
+        })
+        hub, spokes = discovery.discover_spokes()
+        self.assertEqual(hub["site_url"], "https://hub.example:8443/base")
+        self.assertEqual(spokes[0]["site_url"], "https://spoke.example/blog")
+        self.assertEqual(spokes[0]["api_key_backup"], "synthetic-backup-key")
+
+    def test_malformed_authority_error_omits_inline_credentials(self):
+        with self.assertRaises(hub_discovery.DiscoveryError) as error:
+            HubDiscovery("https:///fixture-user:fixture-pass@hub.example/base")
+        self.assertEqual(str(error.exception), "Discovery received an invalid site URL.")
 
     def test_empty_node_list_is_safe(self):
         payload = {"ok": True, "site_url": "https://hub.example", "multisite": {"nodes": []}}
@@ -129,6 +148,18 @@ class BuildProfilesTests(unittest.TestCase):
         return build_profiles_from_spokes(
             self.hub_info, self.spokes, spoke_configs={}, **kw
         )
+
+    def test_profile_fields_exclude_inline_credentials(self):
+        hub = {"site_url": "https://fixture-user:fixture-pass@hub.example/base"}
+        raw_spoke = "https://fixture-user:fixture-pass@spoke.example/blog"
+        profiles = build_profiles_from_spokes(
+            hub, [{"site_url": raw_spoke}], {raw_spoke: {"cloud_folder_id": "synthetic-folder"}},
+            default_backup_dir="backups",
+        )
+        self.assertEqual(profiles[1]["site_url"], "https://spoke.example/blog")
+        self.assertEqual(profiles[1]["name"], "spoke.example")
+        self.assertEqual(profiles[1]["cloud_folder_id"], "synthetic-folder")
+        self.assertNotIn("fixture-pass", str(profiles))
 
     def test_hub_profile_is_first(self):
         profiles = self._build(hub_api_key="HUBKEY")
