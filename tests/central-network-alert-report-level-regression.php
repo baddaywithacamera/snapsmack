@@ -562,32 +562,44 @@ echo json_encode([\$key, nalert_reporting_public_key(\$argv[1], \$key)]);
 
     na_set_manual_alert($db, 'green', '');
     na_set_manual_alert($db, 'yellow_slow', 'Fixture');
-    $db->exec("UPDATE sc_network_alert_state SET set_at = CURRENT_TIMESTAMP - INTERVAL 25 HOUR WHERE id = 1");
-    $currentVotes = (int)$db->query('SELECT COALESCE(MAX(receipt_id), 0) FROM sc_network_alert_report_votes')->fetchColumn();
-    $db->prepare(
-        'INSERT INTO sc_network_alert_report_votes (site_id, report_id, key_epoch, receipt_id, arrived_at)
-         VALUES (?, ?, ?, ?, UTC_TIMESTAMP(6) - INTERVAL 1 HOUR)'
-    )->execute([$original['id'], bin2hex(random_bytes(16)), $pending['key_epoch'], $currentVotes + 1]);
-    $clear = static function (bool $fromLastReport = true) use ($db): bool {
+    $db->exec("UPDATE sc_network_alert_control SET yellow_started_at = CURRENT_TIMESTAMP - INTERVAL 23 HOUR WHERE id = 1");
+    $started = na_alert_control($db)['yellow_started_at'];
+    $sendVerified(9051);
+    $sendVerified(9052);
+    $clear = static function () use ($db): bool {
         $db->beginTransaction();
-        $result = na_queue_automatic_clear($db, $fromLastReport);
+        $result = na_queue_automatic_clear($db);
         $db->commit();
         return $result;
     };
-    $assert('Automatic clear: the default is 24 hours and a newer verified report resets the clock',
-        (int)na_alert_control($db)['auto_clear_hours'] === 24 && !$clear() && $level()['level'] === 'yellow_slow');
-    $db->prepare('UPDATE sc_network_alert_report_votes SET arrived_at = UTC_TIMESTAMP(6) - INTERVAL 25 HOUR WHERE receipt_id = ?')
-        ->execute([$currentVotes + 1]);
-    $assert('Automatic clear: quiet Yellow queues one Green and preserves the reason and visible state',
+    $assert('Automatic clear: the configured default is 24 hours',
+        (int)na_alert_control($db)['auto_clear_hours'] === 24);
+    $assert('Automatic clear: manual Yellow remains active before 24 hours', !$clear() && $level()['level'] === 'yellow_slow');
+    $assert('Automatic clear: accepted verified reports do not extend an existing Yellow',
+        na_alert_control($db)['yellow_started_at'] === $started);
+    $db->exec("UPDATE sc_network_alert_control SET yellow_started_at = CURRENT_TIMESTAMP - INTERVAL 24 HOUR WHERE id = 1");
+    $assert('Automatic clear: exact age boundary queues Green with an explanation even while reports arrive',
         $clear() && !$clear() && $level()['level'] === 'green'
         && $db->query("SELECT message FROM sc_network_alert_outbox WHERE level = 'green' ORDER BY id DESC LIMIT 1")->fetchColumn()
-        === 'Yellow Alert cleared automatically. No new reports for 24 hours. Nobody reviewed the original reports. If you found a problem on your own site, it still needs fixing.');
-    na_set_manual_alert($db, 'yellow_slow', 'Fixture');
-    $db->exec("UPDATE sc_network_alert_state SET set_at = CURRENT_TIMESTAMP - INTERVAL 25 HOUR WHERE id = 1");
-    $db->prepare('UPDATE sc_network_alert_report_votes SET arrived_at = UTC_TIMESTAMP(6) - INTERVAL 1 HOUR WHERE receipt_id = ?')
-        ->execute([$currentVotes + 1]);
-    $assert('Automatic clear: maintenance can use alert age without the last-report clock', $clear(false));
-    $db->prepare('DELETE FROM sc_network_alert_report_votes WHERE receipt_id = ?')->execute([$currentVotes + 1]);
+        === 'Yellow Alert cleared automatically. 24 hours since the alert was raised. Nobody reviewed the original reports. If you found a problem on your own site, it still needs fixing.');
+    $db->beginTransaction();
+    $retry = na_queue_verified_alert($db);
+    $db->commit();
+    $assert('Automatic clear: worker ticks alone stay Green, next verified report raises a new Yellow',
+        $retry === null && $sendVerified(9053) === 200 && $level()['level'] === 'yellow_slow'
+        && na_alert_control($db)['yellow_started_at'] > $started);
+
+    $db->exec("UPDATE sc_network_alert_control SET yellow_started_at = CURRENT_TIMESTAMP - INTERVAL 24 HOUR WHERE id = 1");
+    $lastItem = (int)$db->query('SELECT MAX(id) FROM sc_network_alert_outbox')->fetchColumn();
+    $assert('Automatic clear: a verified report at expiry queues Green before a new qualifying Yellow',
+        $sendVerified(9054) === 200 && $level()['level'] === 'yellow_slow'
+        && $db->query('SELECT level FROM sc_network_alert_outbox WHERE id > ' . $lastItem . ' ORDER BY id')
+            ->fetchAll(PDO::FETCH_COLUMN) === ['green', 'yellow_slow']);
+    $started = na_alert_control($db)['yellow_started_at'];
+    $assert('Automatic clear: escalating to fast Yellow preserves the original timer',
+        $sendVerified(9055) === 200 && $level()['level'] === 'yellow_fast'
+        && na_alert_control($db)['yellow_started_at'] === $started);
+    na_set_manual_alert($db, 'green', '');
 
     $pushUrl = 'https://example.com/network-alert-push.php';
     $db->prepare(

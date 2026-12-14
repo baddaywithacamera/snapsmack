@@ -255,6 +255,7 @@ function na_receive_report(PDO $db, string $payload, array $report, string $sign
         if ($stored['verified']) {
             $db->exec('SAVEPOINT network_alert_reaction');
             try {
+                na_queue_automatic_clear($db, $stored['receipt_id']);
                 na_queue_verified_alert($db);
             } catch (PDOException $error) {
                 if (!$db->inTransaction()) {
@@ -411,7 +412,7 @@ function na_alert_control(PDO $db): array {
 
 function na_recent_verified_sites(PDO $db, array $settings): array {
     $query = $db->prepare(
-        'SELECT s.id, s.site_url, COUNT(*) AS reports, MAX(v.arrived_at) AS last_arrival
+        'SELECT s.id, s.site_url, COUNT(*) AS reports, MAX(v.arrived_at) AS last_arrival, MAX(v.receipt_id) AS last_receipt
          FROM sc_network_alert_report_votes v
          JOIN sc_network_alert_reporting_sites s ON s.id = v.site_id AND s.key_epoch = v.key_epoch
          WHERE s.revoked_at IS NULL AND v.receipt_id > ?
@@ -499,6 +500,10 @@ function na_queue_verified_alert(PDO $db): ?string {
         throw new RuntimeException('Network Alert state is unavailable.');
     }
     $sites = na_recent_verified_sites($db, $settings);
+    if ($state['level'] === 'green' && $state['set_by'] === 'auto'
+        && max([0, ...array_column($sites, 'last_receipt')]) <= (int)$settings['auto_cleared_through_receipt']) {
+        return null;
+    }
     $elapsed = 0;
     if ($settings['last_reaction_at'] !== null) {
         $clock = $db->prepare('SELECT TIMESTAMPDIFF(MINUTE, ?, UTC_TIMESTAMP(6))');
@@ -521,6 +526,7 @@ function na_queue_verified_alert(PDO $db): ?string {
     $since = (string)$state['set_at'];
     if ($level !== $state['level']) {
         $message = na_automatic_yellow_message(count($sites), (int)$settings['window_minutes']);
+        na_start_yellow_clock($db, $state);
         $db->prepare(
             "UPDATE sc_network_alert_state SET level = ?, message = ?, set_by = 'auto',
              set_at = CURRENT_TIMESTAMP WHERE id = 1"
@@ -539,48 +545,54 @@ function na_queue_verified_alert(PDO $db): ?string {
 /** A Green starts a fresh voting window while preserving every stored receipt. */
 function na_clear_voting_window(PDO $db): void {
     $db->exec(
-        'UPDATE sc_network_alert_control SET last_reaction_at = NULL, cleared_at = UTC_TIMESTAMP(6),
+        'UPDATE sc_network_alert_control SET last_reaction_at = NULL, yellow_started_at = NULL,
+         auto_cleared_through_receipt = 0, cleared_at = UTC_TIMESTAMP(6),
          cleared_through_receipt = (SELECT COALESCE(MAX(receipt_id), 0) FROM sc_network_alert_report_votes)
          WHERE id = 1'
     );
 }
 
-/** Evaluated under the same control lock taken by verified report intake. */
-function na_queue_automatic_clear(PDO $db, bool $fromLastReport = true): bool {
-    $settings = na_lock_alert_control($db);
-    $alert = $db->query(
-        'SELECT level, UNIX_TIMESTAMP() - UNIX_TIMESTAMP(set_at) AS age_seconds
-         FROM sc_network_alert_state WHERE id = 1 FOR UPDATE'
-    )->fetch(PDO::FETCH_ASSOC);
-    if (!$alert || $alert['level'] === 'green') {
-        return false;
+/** Keep the original Yellow start even if the warning changes severity. */
+function na_start_yellow_clock(PDO $db, array $state): void {
+    if ($state['level'] === 'green') {
+        $db->exec('UPDATE sc_network_alert_control SET yellow_started_at = CURRENT_TIMESTAMP WHERE id = 1');
+    } else {
+        $db->prepare(
+            'UPDATE sc_network_alert_control SET yellow_started_at = COALESCE(yellow_started_at, ?) WHERE id = 1'
+        )->execute([$state['set_at']]);
     }
-    $age = (int)$alert['age_seconds'];
-    if ($fromLastReport) {
-        $since = $db->prepare(
-            'SELECT TIMESTAMPDIFF(SECOND, MAX(arrived_at), UTC_TIMESTAMP(6))
-             FROM sc_network_alert_report_votes WHERE receipt_id > ?'
-        );
-        $since->execute([(int)$settings['cleared_through_receipt']]);
-        $reportAge = $since->fetchColumn();
-        if ($reportAge !== null && $reportAge !== false) {
-            $age = min($age, (int)$reportAge);
-        }
+}
+
+/** Evaluated under the same control lock taken by verified report intake. */
+function na_queue_automatic_clear(PDO $db, ?int $newReceiptId = null): bool {
+    $settings = na_lock_alert_control($db);
+    $check = $db->prepare(
+        'SELECT level, UNIX_TIMESTAMP() - UNIX_TIMESTAMP(COALESCE(?, set_at)) AS age_seconds
+         FROM sc_network_alert_state WHERE id = 1 FOR UPDATE'
+    );
+    $check->execute([$settings['yellow_started_at']]);
+    $alert = $check->fetch(PDO::FETCH_ASSOC);
+    $hours = (int)$settings['auto_clear_hours'];
+    if (!$alert || $alert['level'] === 'green' || (int)$alert['age_seconds'] < 3600 * $hours) {
+        return false;
     }
 
-    $hours = (int)$settings['auto_clear_hours'];
-    if ($age < 3600 * $hours) {
-        return false;
-    }
-    $reason = $fromLastReport ? "No new reports for {$hours} hours." : "{$hours} hours since the alert was raised.";
-    $message = "Yellow Alert cleared automatically. {$reason} Nobody reviewed the original reports. "
+    $message = "Yellow Alert cleared automatically. {$hours} hours since the alert was raised. Nobody reviewed the original reports. "
         . 'If you found a problem on your own site, it still needs fixing.';
     $db->prepare(
         "UPDATE sc_network_alert_state SET level = 'green', message = ?, set_by = 'auto',
          set_at = CURRENT_TIMESTAMP WHERE id = 1"
     )->execute([$message]);
     $when = (string)$db->query('SELECT set_at FROM sc_network_alert_state WHERE id = 1')->fetchColumn();
-    na_clear_voting_window($db);
+    // Keep the still-current votes for a fresh warning. A worker tick alone
+    // must not raise the same warning again without a new verified receipt.
+    $db->prepare(
+        'UPDATE sc_network_alert_control SET last_reaction_at = NULL, yellow_started_at = NULL,
+         auto_cleared_through_receipt = (
+             SELECT COALESCE(MAX(receipt_id), 0) FROM sc_network_alert_report_votes
+             WHERE (? IS NULL OR receipt_id < ?)
+         ) WHERE id = 1'
+    )->execute([$newReceiptId, $newReceiptId]);
     na_supersede_pending_alerts($db, 'superseded_by_automatic_clear');
     na_enqueue_alert($db, 'green', $message, $when);
     return true;
@@ -594,6 +606,11 @@ function na_set_manual_alert(PDO $db, string $level, string $message, bool $queu
     $db->beginTransaction();
     try {
         na_lock_alert_control($db);
+        if ($level !== 'green') {
+            $state = $db->query('SELECT level, set_at FROM sc_network_alert_state WHERE id = 1 FOR UPDATE')
+                ->fetch(PDO::FETCH_ASSOC);
+            na_start_yellow_clock($db, $state);
+        }
         $db->prepare(
             "UPDATE sc_network_alert_state SET level = ?, message = ?, set_by = 'manual',
              set_at = CURRENT_TIMESTAMP WHERE id = 1"

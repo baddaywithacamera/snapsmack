@@ -213,7 +213,7 @@ $settingLabels = [
     'window_minutes' => 'Voting window (minutes)',
     'repeat_minutes' => 'Repeat interval (minutes)',
     'owner_weighting' => 'Owner weighting',
-    'auto_clear_hours' => 'Clear after no verified reports (hours)',
+    'auto_clear_hours' => 'Clear after Yellow starts (hours)',
 ];
 $settingChanges = $db->query(
     'SELECT actor_id, changed_at, old_values, new_values FROM sc_network_alert_settings_history ORDER BY id DESC LIMIT 25'

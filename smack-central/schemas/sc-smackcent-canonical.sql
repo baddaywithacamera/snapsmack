@@ -156,6 +156,8 @@ CREATE TABLE IF NOT EXISTS `sc_network_alert_control` (
     `repeat_minutes` INT UNSIGNED NOT NULL DEFAULT 0,
     `owner_weighting` TINYINT(1) NOT NULL DEFAULT 0,
     `auto_clear_hours` INT UNSIGNED NOT NULL DEFAULT 24,
+    `yellow_started_at` DATETIME NULL,
+    `auto_cleared_through_receipt` BIGINT UNSIGNED NOT NULL DEFAULT 0,
     `cleared_through_receipt` BIGINT UNSIGNED NOT NULL DEFAULT 0,
     `cleared_at` DATETIME(6) NULL,
     `last_reaction_at` DATETIME(6) NULL,
