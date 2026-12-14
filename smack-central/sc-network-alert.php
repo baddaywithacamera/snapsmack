@@ -77,6 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'window_minutes' => $_POST['window_minutes'] ?? null,
                         'repeat_minutes' => $_POST['repeat_minutes'] ?? null,
                         'owner_weighting' => 0,
+                        'auto_clear_hours' => $_POST['auto_clear_hours'] ?? null,
                     ];
                     na_save_alert_settings($db, $actor, $settings);
                     $msg = 'Automatic alert settings saved.';
@@ -212,6 +213,7 @@ $settingLabels = [
     'window_minutes' => 'Voting window (minutes)',
     'repeat_minutes' => 'Repeat interval (minutes)',
     'owner_weighting' => 'Owner weighting',
+    'auto_clear_hours' => 'Clear after no verified reports (hours)',
 ];
 $settingChanges = $db->query(
     'SELECT actor_id, changed_at, old_values, new_values FROM sc_network_alert_settings_history ORDER BY id DESC LIMIT 25'

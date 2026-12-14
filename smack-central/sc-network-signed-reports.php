@@ -340,6 +340,7 @@ function na_preferred_settings(): array {
         'window_minutes' => 120,
         'repeat_minutes' => 0,
         'owner_weighting' => 0,
+        'auto_clear_hours' => 24,
     ];
 }
 
@@ -428,15 +429,16 @@ function na_recent_verified_sites(PDO $db, array $settings): array {
 function na_save_alert_settings(PDO $db, int $actorId, array $submitted): void {
     $settings = [];
     foreach (na_preferred_settings() as $field => $default) {
-        $value = filter_var($submitted[$field] ?? null, FILTER_VALIDATE_INT);
+        $input = $submitted[$field] ?? ($field === 'auto_clear_hours' ? $default : null);
+        $value = filter_var($input, FILTER_VALIDATE_INT);
         if ($value === false || $value < 0 || $value > 2147483647) {
             throw new InvalidArgumentException('Enter a valid whole number for each setting.');
         }
         $settings[$field] = $value;
     }
     if ($settings['slow_threshold'] < 1 || $settings['fast_threshold'] <= $settings['slow_threshold']
-        || $settings['window_minutes'] < 1 || $settings['owner_weighting'] !== 0) {
-        throw new InvalidArgumentException('Fast must exceed slow, and the window must be positive. Owner weighting is unavailable.');
+        || $settings['window_minutes'] < 1 || $settings['auto_clear_hours'] < 1 || $settings['owner_weighting'] !== 0) {
+        throw new InvalidArgumentException('Fast must exceed slow. The voting and clear windows must be positive. Owner weighting is unavailable.');
     }
     $db->beginTransaction();
     try {
@@ -445,7 +447,7 @@ function na_save_alert_settings(PDO $db, int $actorId, array $submitted): void {
         if ($before !== $settings) {
             $db->prepare(
                 'UPDATE sc_network_alert_control
-                 SET slow_threshold = ?, fast_threshold = ?, window_minutes = ?, repeat_minutes = ?, owner_weighting = ?
+                 SET slow_threshold = ?, fast_threshold = ?, window_minutes = ?, repeat_minutes = ?, owner_weighting = ?, auto_clear_hours = ?
                  WHERE id = 1'
             )->execute(array_values($settings));
             $db->prepare(
@@ -534,6 +536,56 @@ function na_queue_verified_alert(PDO $db): ?string {
     return $level;
 }
 
+/** A Green starts a fresh voting window while preserving every stored receipt. */
+function na_clear_voting_window(PDO $db): void {
+    $db->exec(
+        'UPDATE sc_network_alert_control SET last_reaction_at = NULL, cleared_at = UTC_TIMESTAMP(6),
+         cleared_through_receipt = (SELECT COALESCE(MAX(receipt_id), 0) FROM sc_network_alert_report_votes)
+         WHERE id = 1'
+    );
+}
+
+/** Evaluated under the same control lock taken by verified report intake. */
+function na_queue_automatic_clear(PDO $db, bool $fromLastReport = true): bool {
+    $settings = na_lock_alert_control($db);
+    $alert = $db->query(
+        'SELECT level, UNIX_TIMESTAMP() - UNIX_TIMESTAMP(set_at) AS age_seconds
+         FROM sc_network_alert_state WHERE id = 1 FOR UPDATE'
+    )->fetch(PDO::FETCH_ASSOC);
+    if (!$alert || $alert['level'] === 'green') {
+        return false;
+    }
+    $age = (int)$alert['age_seconds'];
+    if ($fromLastReport) {
+        $since = $db->prepare(
+            'SELECT TIMESTAMPDIFF(SECOND, MAX(arrived_at), UTC_TIMESTAMP(6))
+             FROM sc_network_alert_report_votes WHERE receipt_id > ?'
+        );
+        $since->execute([(int)$settings['cleared_through_receipt']]);
+        $reportAge = $since->fetchColumn();
+        if ($reportAge !== null && $reportAge !== false) {
+            $age = min($age, (int)$reportAge);
+        }
+    }
+
+    $hours = (int)$settings['auto_clear_hours'];
+    if ($age < 3600 * $hours) {
+        return false;
+    }
+    $reason = $fromLastReport ? "No new reports for {$hours} hours." : "{$hours} hours since the alert was raised.";
+    $message = "Yellow Alert cleared automatically. {$reason} Nobody reviewed the original reports. "
+        . 'If you found a problem on your own site, it still needs fixing.';
+    $db->prepare(
+        "UPDATE sc_network_alert_state SET level = 'green', message = ?, set_by = 'auto',
+         set_at = CURRENT_TIMESTAMP WHERE id = 1"
+    )->execute([$message]);
+    $when = (string)$db->query('SELECT set_at FROM sc_network_alert_state WHERE id = 1')->fetchColumn();
+    na_clear_voting_window($db);
+    na_supersede_pending_alerts($db, 'superseded_by_automatic_clear');
+    na_enqueue_alert($db, 'green', $message, $when);
+    return true;
+}
+
 /**
  * Clear the voting window on a manual Green without deleting received evidence.
  * A queued manual Green takes effect immediately and keeps its manual recipients.
@@ -547,11 +599,7 @@ function na_set_manual_alert(PDO $db, string $level, string $message, bool $queu
              set_at = CURRENT_TIMESTAMP WHERE id = 1"
         )->execute([$level, $message]);
         if ($level === 'green') {
-            $db->exec(
-                'UPDATE sc_network_alert_control SET last_reaction_at = NULL, cleared_at = UTC_TIMESTAMP(6),
-                 cleared_through_receipt = (SELECT COALESCE(MAX(receipt_id), 0) FROM sc_network_alert_report_votes)
-                 WHERE id = 1'
-            );
+            na_clear_voting_window($db);
         } else {
             $db->exec('UPDATE sc_network_alert_control SET last_reaction_at = UTC_TIMESTAMP(6) WHERE id = 1');
         }

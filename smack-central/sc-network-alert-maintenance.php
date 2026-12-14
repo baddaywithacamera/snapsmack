@@ -21,7 +21,9 @@ $failed = false;
 // that could not be queued at receipt time. Never remove or reclassify votes.
 try {
     $db->beginTransaction();
-    na_queue_verified_alert($db);
+    if (!na_queue_automatic_clear($db)) {
+        na_queue_verified_alert($db);
+    }
     $db->commit();
 } catch (Throwable $error) {
     if ($db->inTransaction()) {
