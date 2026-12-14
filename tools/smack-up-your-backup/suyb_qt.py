@@ -518,7 +518,7 @@ class SuybWindow(QMainWindow):
              "While a backup is running, the red X minimizes SUYB and the backup continues. Keep SUYB available from the taskbar; the Windows notification icon is only an optional convenience.\n\n"
              "If Windows restarts or the computer crashes, open SUYB again and choose RESUME when offered. Already downloaded and verified files are not downloaded again. START FRESH deliberately discards that run's saved progress."),
             ("Restoring a site",
-             "Open Restore and choose where the backup comes from: a local SUYB .zip package, a package in your backup cloud (Browse cloud…), or a recovery kit (.tar.gz) plus its media folder. Then choose REVIEW RESTORE and confirm. Restoring writes to the selected site, so check the site name and URL before confirming. CANCEL stops a restore in progress."),
+             "Use Backup & Recovery in the site's SnapSmack admin for a site restore. Desktop restore cannot import the database."),
             ("Finding your backups",
              "Open Backups to see packages in the selected site's working folder. Open backup folder shows the same files in Windows so you can copy or manage them there. Refresh rereads the folder. Manage shows the backups in your cloud."),
             ("Connections and sites",
@@ -1391,6 +1391,10 @@ class SuybWindow(QMainWindow):
         self._show_page(1)
 
     def _run_restore(self):
+        if restore_engine.RestoreEngine.site_restore_block_reason:
+            QMessageBox.warning(self, "Desktop restore unavailable",
+                                restore_engine.RestoreEngine.site_restore_block_reason)
+            return
         if self.engine:
             QMessageBox.information(self, "A job is already running", "Wait for the running backup or restore to finish.")
             return

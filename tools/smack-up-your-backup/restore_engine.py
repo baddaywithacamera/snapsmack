@@ -105,6 +105,13 @@ def extract_zip_bounded(zf: "zipfile.ZipFile", dest: str) -> None:
 
 
 class RestoreEngine:
+    # The desktop transfer code handles files only. A site restore must stop
+    # before it downloads or writes anything until it can also import the database.
+    site_restore_block_reason = (
+        "Desktop restore cannot import the site database. No files or database "
+        "records were changed. Use Backup & Recovery in the site's SnapSmack admin."
+    )
+
     def __init__(
         self,
         profile:      dict,
@@ -138,6 +145,8 @@ class RestoreEngine:
         byte is expanded, streamed out under the staging directory, and the
         staging directory is always removed afterwards — success or failure.
         """
+        if self.site_restore_block_reason:
+            return self._fail(self.site_restore_block_reason)
         import shutil
         import tempfile
         self._progress("extract", "Extracting backup package…", 0.02)
@@ -165,6 +174,8 @@ class RestoreEngine:
 
     def restore_from_cloud(self, file_id: str, local_download_dir: str) -> dict:
         """Download a backup ZIP from cloud then restore from it."""
+        if self.site_restore_block_reason:
+            return self._fail(self.site_restore_block_reason)
         self._progress("cloud_dl", "Connecting to cloud…", 0.01)
         cloud = cloud_module.get_cloud_client(self.profile, global_cloud=self.global_cloud)
         if not cloud:
@@ -196,6 +207,8 @@ class RestoreEngine:
         Restore from a recovery kit .tar.gz + a directory of local media files.
         media_dir is scanned for matching files using file_matcher.
         """
+        if self.site_restore_block_reason:
+            return self._fail(self.site_restore_block_reason)
         result = {
             "success":        False,
             "uploaded":       0,
