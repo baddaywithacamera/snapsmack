@@ -91,8 +91,8 @@ $check('both save paths (update and new post) store the box through the post\'s 
     && substr_count($editor, "snapsmack_post_alternates_save(\$pdo, (int)\$new_id, \$_POST, 'smack_autop_long');") === 1);
 $check('and show it back through the matching reverse converter', str_contains($editor, 'smack_reverse_autop_long((string)($xo_post_alt[$xo_post_key . \'.b\']'));
 $sidebar = $strip('core/sidebar.php');
-$check('the Boring Ass Stuff section lists the config only to an owner on a crossover skin',
-    preg_match('~data-section="boring"(?:(?!data-section=).)*?<\?php if \(\$_sidebar_crossover && smack_is_admin\(\)\): \?>\s*<li[^\n]*\n\s*<a href="smack-other-side\.php">Other Side Config</a>~s', $sidebar) === 1
+$check('the Pimp Your Ride section lists the config only to an owner on a crossover skin',
+    preg_match('~data-section="pimp"(?:(?!data-section=).)*?<\?php if \(\$_sidebar_crossover && smack_is_admin\(\)\): \?>\s*<li[^\n]*\n\s*<a href="smack-other-side\.php">Other Side Config</a>~s', $sidebar) === 1
     && substr_count($sidebar, '<a href="smack-other-side.php">') === 1
     && str_contains($sidebar, "\$_sidebar_crossover = (\$_sidebar_manifest['crossover'] ?? false) === true;"));
 
