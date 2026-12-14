@@ -1242,6 +1242,7 @@ CREATE TABLE IF NOT EXISTS `snap_network_alert_receipts` (
   `delivery_key`    char(64)       NOT NULL,
   `level`           varchar(16)    NOT NULL,
   `central_since`   varchar(50)    NOT NULL DEFAULT '',
+  `message`         varchar(500)   NOT NULL DEFAULT '',
   `request_ip`      varchar(45)    NOT NULL DEFAULT '',
   `received_at_utc` datetime(6)    NOT NULL,
   `applied_at_utc`  datetime(6)    DEFAULT NULL,

@@ -124,7 +124,7 @@ if ($level === null) {
     exit;
 }
 
-$message = substr(trim((string)($body['message'] ?? '')), 0, 500);
+$message = mb_strcut(trim((string)($body['message'] ?? '')), 0, 500, 'UTF-8');
 $since   = substr(trim((string)($body['since']   ?? '')), 0, 50);
 $now     = date('Y-m-d H:i:s');
 
@@ -143,11 +143,11 @@ try {
     $pdo->beginTransaction();
     $receipt = $pdo->prepare(
         "INSERT INTO snap_network_alert_receipts
-         (delivery_key, level, central_since, request_ip, received_at_utc)
-         VALUES (?, ?, ?, ?, ?)"
+         (delivery_key, level, central_since, message, request_ip, received_at_utc)
+         VALUES (?, ?, ?, ?, ?, ?)"
     );
     try {
-        $receipt->execute([$delivery_key, $level, $since, $ip, $received_at]);
+        $receipt->execute([$delivery_key, $level, $since, $message, $ip, $received_at]);
     } catch (PDOException $e) {
         if ((int)($e->errorInfo[1] ?? 0) !== 1062) {
             throw $e;

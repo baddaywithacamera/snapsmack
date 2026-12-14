@@ -460,6 +460,17 @@ $na_push_unregpend  = ($na_push_rows['network_alert_push_unregister_pending'] ??
 
 $na_push_error = $na_push_rows['network_alert_push_registration_error'] ?? '';
 
+$na_history = [];
+try {
+    $na_history = $pdo->query(
+        "SELECT level, central_since, message, MIN(received_at_utc) AS received_at_utc
+         FROM snap_network_alert_receipts
+         WHERE message <> '' AND applied_at_utc IS NOT NULL
+         GROUP BY level, central_since, message
+         ORDER BY received_at_utc DESC LIMIT 10"
+    )->fetchAll(PDO::FETCH_ASSOC);
+} catch (PDOException $error) { /* older installs may not have message history yet */ }
+
 $na_status_labels = [
     'green'       => '<span style="color:var(--success,#5a9a5a)">&#9679; Green — no advisory</span>',
     'yellow_slow' => '<span style="color:var(--warning, #cc9900)">&#9679; YELLOW (advisory) — network-wide alert active</span>',
@@ -931,6 +942,20 @@ include 'core/sidebar.php';
             </div>
             <?php endif; ?>
         </div>
+
+        <?php if ($na_history): ?>
+        <details>
+            <summary>Recent Network Alerts</summary>
+            <ul>
+            <?php foreach ($na_history as $receipt): ?>
+                <li>
+                    <p><?php echo htmlspecialchars($receipt['message'], ENT_QUOTES, 'UTF-8'); ?></p>
+                    <p class="dim">Received <?php echo htmlspecialchars($receipt['received_at_utc'], ENT_QUOTES, 'UTF-8'); ?> UTC</p>
+                </li>
+            <?php endforeach; ?>
+            </ul>
+        </details>
+        <?php endif; ?>
 
         <form method="post">
             <?php csrf_field(); ?>

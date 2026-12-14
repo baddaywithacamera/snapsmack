@@ -59,7 +59,7 @@
         "thresholds": []
     },
     "agreed-rules-gate.php": {
-        "assertions": 34,
+        "assertions": 39,
         "predicates": 17,
         "thresholds": [
             2,
@@ -2499,9 +2499,10 @@
         ]
     },
     "network-alert-push-receipt-regression.php": {
-        "assertions": 35,
-        "predicates": 3,
+        "assertions": 36,
+        "predicates": 4,
         "thresholds": [
+            2,
             2,
             2,
             2,
@@ -2593,8 +2594,8 @@
         "thresholds": []
     },
     "other-side-crossover-engine-regression.cjs": {
-        "assertions": 72,
-        "predicates": 68,
+        "assertions": 79,
+        "predicates": 77,
         "thresholds": [
             25,
             25,
@@ -3046,7 +3047,7 @@
     },
     "push-it-select-all-blogs-browser.cjs": {
         "assertions": 17,
-        "predicates": 13,
+        "predicates": 16,
         "thresholds": [
             3,
             27,
@@ -3541,7 +3542,7 @@
     },
     "signature-site-graphics-regression.php": {
         "assertions": 76,
-        "predicates": 53,
+        "predicates": 54,
         "thresholds": [
             2,
             2,
