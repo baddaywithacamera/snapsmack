@@ -72,6 +72,57 @@ def _img(path, color=(90, 120, 60)):
     Image.new("RGB", (200, 150), color).save(path, "JPEG")
 
 
+def test_closing_signature_reuses_a_destination_reference_without_uploading_again():
+    import hashlib
+
+    class ExistingSignatures(FakeSession):
+        def __init__(self):
+            super().__init__()
+            self.known = {}
+            self.lookups = []
+
+        def get(self, url, timeout=None, params=None):
+            if "smackpress/media/signature-reference" not in url:
+                return super().get(url, timeout, params)
+            digest = params["sha256"]
+            self.lookups.append(digest)
+            return FakeResp(200, {"image_id": self.known[digest]}) if digest in self.known else FakeResp(404)
+
+        def post(self, url, files=None, data=None, json=None, timeout=None):
+            if files and "smackpress/media/upload" in url:
+                handle = files["file"][1]
+                digest = hashlib.sha256(handle.read()).hexdigest()
+                handle.seek(0)
+                uploaded = super().post(url, files, data, json, timeout)
+                self.known[digest] = uploaded.json()["image_id"]
+                return uploaded
+            return super().post(url, files, data, json, timeout)
+
+    with tempfile.TemporaryDirectory() as folder:
+        signature = os.path.join(folder, "signature.png")
+        _img(signature)
+        one = ExistingSignatures()
+        two = ExistingSignatures()
+        for title in ("first", "second", "retry"):
+            draft = Draft(draft_id=title, title=title, kind=KIND_SMACKTALK, mode=MODE_SMACKTALK)
+            draft.images = [DraftImage(local_path=signature, is_signature=True)]
+            assert P.SmacktalkPoster("https://first.example", "key", session=one).sync_smacktalk(draft).ok
+            assert one.last_json["signature_image_id"] == 101
+            assert one.last_json["bucket_image_ids"] == [] and one.last_json["featured_image_id"] is None
+        assert one.uploads == 1 and len(set(one.lookups)) == 1
+
+        assert P.SmacktalkPoster("https://second.example", "key", session=two).sync_smacktalk(draft).ok
+        assert two.uploads == 1
+        _img(signature, color=(48, 28, 90))
+        assert P.SmacktalkPoster("https://first.example", "key", session=one).sync_smacktalk(draft).ok
+        assert one.uploads == 2 and one.last_json["signature_image_id"] == 102
+
+        draft.caption = "Photo body\n[img:bucket:1]"
+        assert P.SmacktalkPoster("https://first.example", "key", session=one).sync_smacktalk(draft).ok
+        assert one.last_json["bucket_image_ids"] == [103]
+        assert "[img:103]" in one.last_json["content"]
+
+
 def test_signature_block_fields_reach_post_request_and_preserve_unedited_posts():
     from coldsnap_qt import biggie
 
@@ -163,9 +214,9 @@ def _checks():
     assert page.validate() == [], page.validate()
     n += 1
 
-    # 2. Payload: bucket in upload order [101,102,103]; cover = the 2nd image's id (102).
+    # 2. The closing signature has its own reference outside the photo bucket.
     body = fake.last_json
-    assert body["bucket_image_ids"] == [101, 102, 103], body["bucket_image_ids"]
+    assert body["bucket_image_ids"] == [101, 102], body["bucket_image_ids"]
     assert body["featured_image_id"] == 102, body["featured_image_id"]
     assert body["title"] == "Photo Essay" and body["content"] == "the body text", body
     assert body["status"] == "published", body
