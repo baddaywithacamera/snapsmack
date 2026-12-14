@@ -104,6 +104,11 @@ def extract_zip_bounded(zf: "zipfile.ZipFile", dest: str) -> None:
                 out.write(chunk)
 
 
+DATABASE_RESTORE_GUIDANCE = "Use Backup & Recovery in the site's SnapSmack admin to restore the database."
+MEDIA_RESTORE_NOTICE = "This restores files and media only. The database will not be restored. " + DATABASE_RESTORE_GUIDANCE
+DATABASE_NOT_RESTORED = "The database was not restored. " + DATABASE_RESTORE_GUIDANCE
+
+
 class RestoreEngine:
     def __init__(
         self,
@@ -370,12 +375,16 @@ class RestoreEngine:
 
         ftp.disconnect()
 
-        result["success"] = result["failed"] == 0
-        status = "complete" if result["success"] else "completed with errors"
+        if self._cancelled:
+            result["errors"].append("Media restore cancelled.")
+        result["media_restored"] = result["failed"] == 0 and not result["errors"]
+        result["database_restored"] = False
+        result["database_notice"] = DATABASE_NOT_RESTORED
+        status = "finished" if result["media_restored"] else "incomplete"
         self._progress(
             "done",
-            f"Restore {status} — {result['uploaded']} uploaded, "
-            f"{result['skipped']} skipped, {result['failed']} failed.",
+            f"Media restore {status}. {result['uploaded']} uploaded, "
+            f"{result['skipped']} skipped, {result['failed']} failed. {DATABASE_NOT_RESTORED}",
             1.0,
         )
         return result
@@ -384,6 +393,9 @@ class RestoreEngine:
         if result is None:
             result = {"success": False, "uploaded": 0, "skipped": 0,
                       "failed": 0, "failed_files": [], "errors": []}
+        result["media_restored"] = False
+        result["database_restored"] = False
+        result["database_notice"] = DATABASE_NOT_RESTORED
         result["errors"].append(msg)
         self._log(f"ERROR: {msg}")
         self._progress("error", msg, 1.0)
