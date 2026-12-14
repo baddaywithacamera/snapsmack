@@ -115,7 +115,7 @@ $listed     = pbdir_is_listed($settings);
 $cur_topics = implode(', ', pbdir_topics($settings));
 $hub_host   = (string)parse_url(pbdir_hub_url($settings), PHP_URL_HOST);
 
-$page_title = 'Directory';
+$page_title = 'Photoblogs Directory';
 include 'core/admin-header.php';
 include 'core/sidebar.php';
 ?>
@@ -123,7 +123,7 @@ include 'core/sidebar.php';
 <div class="main">
 
     <div class="header-row header-row--ruled">
-        <h2>DIRECTORY</h2>
+        <h2>PHOTOBLOGS DIRECTORY</h2>
     </div>
 
     <?php if (isset($_GET['msg'])): ?>
