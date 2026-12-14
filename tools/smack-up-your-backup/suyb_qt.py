@@ -518,7 +518,7 @@ class SuybWindow(QMainWindow):
              "While a backup is running, the red X minimizes SUYB and the backup continues. Keep SUYB available from the taskbar; the Windows notification icon is only an optional convenience.\n\n"
              "If Windows restarts or the computer crashes, open SUYB again and choose RESUME when offered. Already downloaded and verified files are not downloaded again. START FRESH deliberately discards that run's saved progress."),
             ("Restoring a site",
-             "Use Backup & Recovery in the site's SnapSmack admin for a site restore. Desktop restore cannot import the database."),
+             "Open Restore and choose where the backup comes from: a local SUYB .zip package, a package in your backup cloud (Browse cloud…), or a recovery kit (.tar.gz) plus its media folder. Then choose REVIEW RESTORE and confirm. This restores files and media only. Restore the database through Backup & Recovery in the site admin. CANCEL stops a restore in progress."),
             ("Finding your backups",
              "Open Backups to see packages in the selected site's working folder. Open backup folder shows the same files in Windows so you can copy or manage them there. Refresh rereads the folder. Manage shows the backups in your cloud."),
             ("Connections and sites",
@@ -1391,10 +1391,6 @@ class SuybWindow(QMainWindow):
         self._show_page(1)
 
     def _run_restore(self):
-        if restore_engine.RestoreEngine.site_restore_block_reason:
-            QMessageBox.warning(self, "Desktop restore unavailable",
-                                restore_engine.RestoreEngine.site_restore_block_reason)
-            return
         if self.engine:
             QMessageBox.information(self, "A job is already running", "Wait for the running backup or restore to finish.")
             return
@@ -1421,7 +1417,7 @@ class SuybWindow(QMainWindow):
                 QMessageBox.warning(self, "Missing folder", "Choose a valid media folder."); return
             source = f"{os.path.basename(kit)} + {media}"
             work = lambda engine: engine.restore_from_kit(kit, media)
-        if QMessageBox.question(self, "Restore this site?", f"Restore {self.current_profile['name']} from:\n{source}?\n\nThis writes files and database content to the selected site.", QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+        if QMessageBox.question(self, "Restore this site?", f"Restore {self.current_profile['name']} from:\n{source}?\n\n{restore_engine.MEDIA_RESTORE_NOTICE}", QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
             return
         self.restore_btn.setEnabled(False); self.restore_btn.setText("RESTORING…"); self.restore_cancel_btn.setEnabled(True)
         self.restore_log.clear(); self.restore_progress.setValue(0); self.restore_text.setText("Starting restore…")
@@ -1459,21 +1455,24 @@ class SuybWindow(QMainWindow):
         self.restore_btn.setEnabled(True); self.restore_btn.setText("REVIEW RESTORE"); self.restore_cancel_btn.setEnabled(False)
         self.run_btn.setEnabled(bool(self.current_profile))
         result = result or {}
-        if result.get("success"):
+        database_notice = result.get("database_notice", restore_engine.DATABASE_NOT_RESTORED)
+        if result.get("media_restored"):
             self.restore_progress.setValue(100)
             summary = (f"{result.get('uploaded', 0)} uploaded, {result.get('skipped', 0)} skipped, "
                        f"{result.get('failed', 0)} failed.")
-            self.restore_text.setText("Restore complete. " + summary)
-            self.restore_log.append("✓ Done — " + summary)
-            QMessageBox.information(self, "Restore complete", "The site was restored and the operation completed successfully.\n\n" + summary)
+            self.restore_text.setText("Media restored. Database not restored. " + summary)
+            self.restore_log.append(summary)
+            self.restore_log.append(database_notice)
+            QMessageBox.information(self, "Media restored", summary + "\n\n" + database_notice)
         else:
-            self.restore_text.setText("Restore needs attention. Details are below.")
+            self.restore_text.setText("Media restore incomplete. Database not restored.")
+            self.restore_log.append(database_notice)
             for error in result.get("errors", [])[:10]:
                 self.restore_log.append(f"✗ {error}")
             if self._offer_certificate_change(result, self._run_restore):
                 return
             errors = "\n".join(result.get("errors", [])) or "The restore did not complete."
-            QMessageBox.warning(self, "Restore needs attention", errors[:1800])
+            QMessageBox.warning(self, "Restore needs attention", database_notice + "\n\n" + errors[:1800])
 
     # ── Certificates ─────────────────────────────────────────────────────
 

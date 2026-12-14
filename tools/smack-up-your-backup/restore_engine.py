@@ -104,14 +104,12 @@ def extract_zip_bounded(zf: "zipfile.ZipFile", dest: str) -> None:
                 out.write(chunk)
 
 
-class RestoreEngine:
-    # The desktop transfer code handles files only. A site restore must stop
-    # before it downloads or writes anything until it can also import the database.
-    site_restore_block_reason = (
-        "Desktop restore cannot import the site database. No files or database "
-        "records were changed. Use Backup & Recovery in the site's SnapSmack admin."
-    )
+DATABASE_RESTORE_GUIDANCE = "Use Backup & Recovery in the site's SnapSmack admin to restore the database."
+MEDIA_RESTORE_NOTICE = "This restores files and media only. The database will not be restored. " + DATABASE_RESTORE_GUIDANCE
+DATABASE_NOT_RESTORED = "The database was not restored. " + DATABASE_RESTORE_GUIDANCE
 
+
+class RestoreEngine:
     def __init__(
         self,
         profile:      dict,
@@ -145,8 +143,6 @@ class RestoreEngine:
         byte is expanded, streamed out under the staging directory, and the
         staging directory is always removed afterwards — success or failure.
         """
-        if self.site_restore_block_reason:
-            return self._fail(self.site_restore_block_reason)
         import shutil
         import tempfile
         self._progress("extract", "Extracting backup package…", 0.02)
@@ -174,8 +170,6 @@ class RestoreEngine:
 
     def restore_from_cloud(self, file_id: str, local_download_dir: str) -> dict:
         """Download a backup ZIP from cloud then restore from it."""
-        if self.site_restore_block_reason:
-            return self._fail(self.site_restore_block_reason)
         self._progress("cloud_dl", "Connecting to cloud…", 0.01)
         cloud = cloud_module.get_cloud_client(self.profile, global_cloud=self.global_cloud)
         if not cloud:
@@ -207,8 +201,6 @@ class RestoreEngine:
         Restore from a recovery kit .tar.gz + a directory of local media files.
         media_dir is scanned for matching files using file_matcher.
         """
-        if self.site_restore_block_reason:
-            return self._fail(self.site_restore_block_reason)
         result = {
             "success":        False,
             "uploaded":       0,
@@ -383,12 +375,16 @@ class RestoreEngine:
 
         ftp.disconnect()
 
-        result["success"] = result["failed"] == 0
-        status = "complete" if result["success"] else "completed with errors"
+        if self._cancelled:
+            result["errors"].append("Media restore cancelled.")
+        result["media_restored"] = result["failed"] == 0 and not result["errors"]
+        result["database_restored"] = False
+        result["database_notice"] = DATABASE_NOT_RESTORED
+        status = "finished" if result["media_restored"] else "incomplete"
         self._progress(
             "done",
-            f"Restore {status} — {result['uploaded']} uploaded, "
-            f"{result['skipped']} skipped, {result['failed']} failed.",
+            f"Media restore {status}. {result['uploaded']} uploaded, "
+            f"{result['skipped']} skipped, {result['failed']} failed. {DATABASE_NOT_RESTORED}",
             1.0,
         )
         return result
@@ -397,6 +393,9 @@ class RestoreEngine:
         if result is None:
             result = {"success": False, "uploaded": 0, "skipped": 0,
                       "failed": 0, "failed_files": [], "errors": []}
+        result["media_restored"] = False
+        result["database_restored"] = False
+        result["database_notice"] = DATABASE_NOT_RESTORED
         result["errors"].append(msg)
         self._log(f"ERROR: {msg}")
         self._progress("error", msg, 1.0)
