@@ -53,13 +53,29 @@ class SynchronousThread:
         self.target()
 
 
-@pytest.mark.parametrize("scenario", ["revoke", "expire", "invalid_manifest"])
+@pytest.mark.parametrize("scenario", ["revoke", "expire", "invalid_manifest", "retry_host_check", "hung_host_check", "cancel_host_check", "fleet_permission", "unreviewed_writer"])
 def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
     valid_manifest = scenario != "invalid_manifest"
     source = Path(__file__).resolve().parents[1]
     monkeypatch.syspath_prepend(str(source))
     run_form = runpy.run_path(str(source / "authorize_database_tools.pyw"))["run_form"]
     buttons, variables = {}, []
+    preflight_failures = {
+        "retry_host_check": "The host check timed out.",
+        "hung_host_check": "The host check timed out.",
+        "cancel_host_check": "Host check cancelled.",
+        "unreviewed_writer": "The installed writer is not a reviewed revision.",
+    }
+    clock = Mock(return_value=0)
+    deferred = []
+
+    class HostCheckThread(SynchronousThread):
+        def start(self):
+            if scenario in ("hung_host_check", "cancel_host_check") and not deferred:
+                deferred.append(self.target)
+            else:
+                super().start()
+
 
     def button(*args, **options):
         widget = Widget(*args, **options)
@@ -77,13 +93,41 @@ def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
 
         def mainloop(self):
             assert "Preview The Artist" not in buttons
+            if scenario in ("hung_host_check", "cancel_host_check"):
+                assert buttons["Authorize"].disabled
+                assert buttons["Retry host check"].disabled
+                assert not buttons["Cancel host check"].disabled
+                if scenario == "hung_host_check":
+                    clock.return_value = run_form.__globals__["HOST_CHECK_TIMEOUT_SECONDS"]
+                    self.poll()
+                else:
+                    buttons["Cancel host check"].press()
+                assert buttons["Cancel host check"].disabled
+            if scenario == "fleet_permission":
+                assert not buttons["Authorize"].disabled
+                assert "package cannot be read" in variables[2].get()
+            if scenario in preflight_failures:
+                assert buttons["Authorize"].disabled
+                assert not buttons["Retry host check"].disabled
+                assert preflight_failures[scenario] in variables[2].get()
+                client.authorize.assert_not_called()
+                buttons["Retry host check"].press()
+                self.poll()
+                assert buttons["Retry host check"].disabled
+                assert not buttons["Authorize"].disabled
+            if scenario in ("hung_host_check", "cancel_host_check"):
+                deferred[0]()
+                self.poll()
+                assert not buttons["Authorize"].disabled
+                assert variables[2].get() == "Ready for the owner to authorize."
             variables[0].set("fixture")
             variables[1].set("000000")
             buttons["Authorize"].press()
             self.poll()
             assert variables[0].get() == variables[1].get() == ""
-            buttons["Restore updater on 23 sites"].press()
-            self.poll()
+            if scenario != "fleet_permission":
+                buttons["Restore updater on 23 sites"].press()
+                self.poll()
             assert buttons["Authorize"].disabled
             assert buttons["Restore updater on 23 sites"].disabled
             signals.selections.return_value = iter([approved])
@@ -119,6 +163,17 @@ def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
     client, reader, writer = Mock(), Mock(), Mock()
     client.seconds_remaining.return_value = 18000
     writer.scope.return_value = {"owner_users": ["proxvox@pve"]}
+    prepare_host = Mock(return_value=[])
+    if scenario == "retry_host_check":
+        prepare_host.side_effect = [TimeoutError("fixture host timeout"), [], []]
+    if scenario == "unreviewed_writer":
+        rejection = run_form.__globals__["HostCheckError"]("The installed writer is not a reviewed revision.")
+        prepare_host.side_effect = [rejection, [], []]
+    if scenario in ("hung_host_check", "cancel_host_check"):
+        prepare_host.side_effect = [[], TimeoutError("late stale failure"), []]
+    fleet_package = Mock(return_value=b"writer")
+    if scenario == "fleet_permission":
+        fleet_package.side_effect = [PermissionError("fixture file denied"), b"writer"]
     plan = Mock(return_value=[("fixture",)])
     if not valid_manifest:
         plan.side_effect = RuntimeError("fixture manifest is stale")
@@ -132,18 +187,19 @@ def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
     for name, replacement in {
         "tk": SimpleNamespace(Tk=Window, StringVar=string_var),
         "ttk": SimpleNamespace(Frame=Widget, Label=Widget, Entry=Widget, Button=button),
-        "threading": SimpleNamespace(Thread=SynchronousThread),
+        "threading": SimpleNamespace(Thread=HostCheckThread),
+        "monotonic": clock,
         "AuditBuffer": Mock(),
         "RootReadBroker": Mock(return_value=reader),
         "ScopedFileWriter": Mock(return_value=writer),
         "WriteClient": Mock(return_value=client),
         "machine_guid": Mock(return_value="fixture"),
-        "prepare": Mock(return_value=[]),
+        "prepare": prepare_host,
         "publication_plan": plan,
         "publish_pages": publish,
         "run_pending_file": pending_run,
         "start_local_listener": Mock(),
-        "fleet_writer_package": Mock(return_value=b"writer"),
+        "fleet_writer_package": fleet_package,
         "fleet_sites": repair_flow.install,
         "fleet_file_repair": repair_flow,
     }.items():
@@ -152,9 +208,12 @@ def test_shared_form_preflights_and_reuses_session(monkeypatch, scenario):
 
     pending_run.assert_called_once_with(operation, "fixture-checkout", reader, writer, client)
     client.authorize.assert_called_once_with("proxvox@pve", "fixture", "000000", timeout=25)
-    assert [item[0] for item in repair_flow.mock_calls] == ["install", "package", "preflight", "restore"]
-    assert repair_flow.install.call_args.args == (reader, writer, client)
-    assert repair_flow.restore.call_args.args[:4] == (client, reader, writer, [("fixture",)])
+    if scenario == "fleet_permission":
+        assert not repair_flow.mock_calls
+    else:
+        assert [item[0] for item in repair_flow.mock_calls] == ["install", "package", "preflight", "restore"]
+        assert repair_flow.install.call_args.args == (reader, writer, client)
+        assert repair_flow.restore.call_args.args[:4] == (client, reader, writer, [("fixture",)])
     if valid_manifest:
         assert publish.call_args.args[:4] == (reader, writer, client, [("fixture",)])
         assert plan.call_count == 2
