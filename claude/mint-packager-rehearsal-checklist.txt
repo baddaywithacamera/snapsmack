@@ -1,0 +1,48 @@
+PROTECT THE PACKAGE rehearsal on the Dell Latitude
+Linux Mint XFCE. Use only the disposable Ed25519 rehearsal key.
+
+1. With Mint online, install Git, python3-nacl, php-cli and php-zip.
+   Open Terminal in the extracted rehearsal kit. Its folder should contain
+   ptp_offline.py, ptp_packager.py, ptp_dual_output.py, ptp_signing.py,
+   ptp_slh_dsa.py, ptp_skins.py and ptp_skin_gate.php. Copy mint-rehearsal.bundle
+   and registry.json to the ordinary carry stick. Read MINT-OFFLINE.md to create
+   the disposable key and record its public key. The kit handoff must give you the
+   reviewed CMS tag and SHA, skin candidate tag and SHA, authority tag and SHA,
+   and the registry SHA-256. The skin bundle includes both skin tags, dev, and
+   the release-gates notes. The registry contains the previous TILEZ patch.
+
+2. Disconnect Ethernet and Wi-Fi. Mount the separate disposable key stick
+   read-only and run sudo swapoff -a. In Terminal, run findmnt -T with your
+   mounted key folder as the argument. You should see ro in its OPTIONS.
+   Use the public key from your disposable key handoff in both commands.
+
+3. Build the CMS draft in Terminal. Substitute the actual paths and reviewed
+   values from the handoff.
+
+   python3 ptp_offline.py --bundle /path/to/carry/mint-rehearsal.bundle \
+     --tag CMS_TAG --commit CMS_SHA --output /path/to/carry \
+     --key-dir /path/to/key --public-key TEST_PUBLIC_HEX \
+     --classical-draft --sequence 1
+
+   Terminal shows the USB and read-only checks, then Test draft only. Output:
+   In Files, the ptp-draft-blog-0.0.1D folder contains a ZIP and two JSON manifests
+   with test_draft set to true.
+
+4. Build the TILEZ draft with the same disposable key.
+
+   python3 ptp_offline.py --bundle /path/to/carry/mint-rehearsal.bundle \
+     --tag SKIN_TAG --commit SKIN_SHA --output /path/to/carry \
+     --key-dir /path/to/key --public-key TEST_PUBLIC_HEX \
+     --classical-draft --skin tilez --authority-tag AUTHORITY_TAG --authority-commit AUTHORITY_SHA \
+     --skin-registry /path/to/carry/registry.json --registry-sha256 REGISTRY_SHA
+
+   Terminal shows the same two mount checks, then the authority and candidate,
+   PACK tilez with the next patch version, and Test draft only. Output:
+   In Files, ptp-draft-skin-tilez-0.7.1001D contains TEST-DRAFT.txt, registry-fragment.json,
+   and skins/ with the ZIP and any screenshots. The fragment lists the same
+   skin version and includes the signature. If a check fails, Terminal prints
+   Draft stopped and leaves no finished skin draft folder.
+
+5. Eject both sticks in Files. Return only the carry stick for local test
+   verification. Keep the disposable key stick separate. Keep both package
+   folders out of publication.
