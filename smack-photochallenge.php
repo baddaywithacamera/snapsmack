@@ -284,12 +284,13 @@ include 'core/sidebar.php';
 
     <div class="header-row header-row--ruled">
         <h2><?php echo $esc($pc_page_titles[$pc_admin_view]); ?> &mdash; PHOTOFRI.DAY</h2>
-        <nav aria-label="Photo Challenge views">
-            <a class="btn-smack<?php echo $pc_admin_view === 'dashboard' ? '' : ' btn-smack--dim'; ?>" href="smack-photochallenge.php">Contest &amp; Feed</a>
-            <a class="btn-smack<?php echo $pc_admin_view === 'queue' ? '' : ' btn-smack--dim'; ?>" href="smack-photochallenge-queue.php">Queue Contest Post</a>
-            <a class="btn-smack<?php echo $pc_admin_view === 'queued' ? '' : ' btn-smack--dim'; ?>" href="smack-photochallenge-queued.php">Queued Contest Posts</a>
-        </nav>
     </div>
+
+    <nav class="tab-selector" aria-label="Photo Challenge views">
+        <a class="btn-smack<?php echo $pc_admin_view === 'dashboard' ? '' : ' btn-secondary'; ?>" href="smack-photochallenge.php">Contest &amp; Feed</a>
+        <a class="btn-smack<?php echo $pc_admin_view === 'queue' ? '' : ' btn-secondary'; ?>" href="smack-photochallenge-queue.php">Queue Contest Post</a>
+        <a class="btn-smack<?php echo $pc_admin_view === 'queued' ? '' : ' btn-secondary'; ?>" href="smack-photochallenge-queued.php">Queued Contest Posts</a>
+    </nav>
 
     <?php if ($msg): ?>
         <div class="alert <?php echo $msg_ok ? 'alert-success' : 'alert-warn'; ?>">&gt; <?php echo $esc($msg); ?></div>
