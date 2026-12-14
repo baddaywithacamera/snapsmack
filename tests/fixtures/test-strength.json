@@ -59,7 +59,7 @@
         "thresholds": []
     },
     "agreed-rules-gate.php": {
-        "assertions": 34,
+        "assertions": 39,
         "predicates": 17,
         "thresholds": [
             2,
@@ -365,8 +365,8 @@
         "thresholds": []
     },
     "backup-key-cannot-export-or-restore-regression.php": {
-        "assertions": 27,
-        "predicates": 22,
+        "assertions": 30,
+        "predicates": 24,
         "thresholds": [
             3
         ]
@@ -2572,8 +2572,8 @@
         "thresholds": []
     },
     "other-side-crossover-engine-regression.cjs": {
-        "assertions": 72,
-        "predicates": 68,
+        "assertions": 79,
+        "predicates": 77,
         "thresholds": [
             25,
             25,
@@ -3025,7 +3025,7 @@
     },
     "push-it-select-all-blogs-browser.cjs": {
         "assertions": 17,
-        "predicates": 13,
+        "predicates": 16,
         "thresholds": [
             3,
             27,
@@ -3297,6 +3297,11 @@
             4
         ]
     },
+    "restore-log-prints-inside-the-page-regression.php": {
+        "assertions": 11,
+        "predicates": 11,
+        "thresholds": []
+    },
     "restore-requires-step-up-and-typed-target-regression.php": {
         "assertions": 57,
         "predicates": 62,
@@ -3520,7 +3525,7 @@
     },
     "signature-site-graphics-regression.php": {
         "assertions": 76,
-        "predicates": 53,
+        "predicates": 54,
         "thresholds": [
             2,
             2,
