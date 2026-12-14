@@ -154,6 +154,8 @@ if ($route === 'register' && $method === 'POST') {
             na_err('New registrations require an updated SnapSmack install.', 422);
         }
         na_ok(['registered' => true]);
+    } catch (NetworkAlertIdentityRevoked $error) {
+        na_err($error->getMessage(), 403, 'identity_revoked');
     } catch (InvalidArgumentException $error) {
         na_err('Could not verify the current push registration.', 422);
     } catch (Throwable $error) {
