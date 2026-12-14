@@ -1417,7 +1417,7 @@ class SuybWindow(QMainWindow):
                 QMessageBox.warning(self, "Missing folder", "Choose a valid media folder."); return
             source = f"{os.path.basename(kit)} + {media}"
             work = lambda engine: engine.restore_from_kit(kit, media)
-        if QMessageBox.question(self, "Restore this site?", f"Restore {self.current_profile['name']} from:\n{source}?\n\n{restore_engine.MEDIA_RESTORE_NOTICE}", QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+        if QMessageBox.question(self, "Restore files and media?", f"Restore {self.current_profile['name']} from:\n{source}?\n\n{restore_engine.MEDIA_RESTORE_NOTICE}", QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
             return
         self.restore_btn.setEnabled(False); self.restore_btn.setText("RESTORING…"); self.restore_cancel_btn.setEnabled(True)
         self.restore_log.clear(); self.restore_progress.setValue(0); self.restore_text.setText("Starting restore…")
