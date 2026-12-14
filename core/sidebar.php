@@ -215,7 +215,7 @@ foreach ($_section_map as $sec => $_sec_pages) {
                         <a href="smack-dms.php">Messages</a>
                     </li>
                     <li class="<?php echo ($current_page == 'smack-fediverse-portal.php') ? 'active' : ''; ?>">
-                        <a href="smack-fediverse-portal.php">Configuration</a>
+                        <a href="smack-fediverse-portal.php">Fediverse Settings</a>
                     </li>
                     <li class="<?php echo ($current_page == 'smack-relay-status.php') ? 'active' : ''; ?>">
                         <a href="smack-relay-status.php">Relay Status</a>
