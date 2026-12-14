@@ -432,6 +432,20 @@ if (($settings['site_mode'] ?? '') === 'smackthemup') {
     smackpress_error(409, 'SMACKTHEMUP publishes from SNAP SLAPPER (desktop) only — this API is not available for this mode.');
 }
 
+// Look up existing bytes before reconnecting a recurring closing signature.
+if ($sub === 'media/signature-reference' && $method === 'GET') {
+    $hash = $_GET['sha256'] ?? null;
+    if (!is_string($hash) || !preg_match('/\A[0-9a-f]{64}\z/', $hash)) {
+        smackpress_error(422, 'A SHA-256 image checksum is required.');
+    }
+    require_once __DIR__ . '/image-ingest.php';
+    $match = snap_ingest_find_exact_image($pdo, $hash);
+    if ($match === null) {
+        smackpress_error(404, 'No existing image with these bytes.');
+    }
+    smackpress_ok(['image_id' => $match['id']]);
+}
+
 // =====================================================================
 // ROUTE: POST smackpress/media/upload
 // =====================================================================

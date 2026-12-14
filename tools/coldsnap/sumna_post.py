@@ -29,6 +29,7 @@ Server-side items this build flags (see addendum):
 import html
 from itertools import groupby
 import logging
+import hashlib
 import os
 import re
 import sys
@@ -869,11 +870,27 @@ class SmacktalkPoster:
     def _route(self, route: str) -> str:
         return f"{self.base_url}/api.php?route={route}"
 
-    def _upload_one(self, im) -> int:
+    def _upload_one(self, im, *, find_existing_signature=False) -> int:
         """Upload one photo to the Gallery via smackpress/media/upload and return its
         snap_images id. Sizes/sharpens to the site's policy first; original untouched."""
         up = _upload_ready(im.local_path, self.policy)
-        im.uploaded_path = up   # runtime-only: the exact file that went over the wire
+        im.uploaded_path = up   # runtime-only: bytes identical to the site image
+        if find_existing_signature:
+            with open(up, "rb") as source:
+                digest = hashlib.sha256()
+                for chunk in iter(lambda: source.read(64 * 1024), b""):
+                    digest.update(chunk)
+            try:
+                lookup = self.session.get(self._route("smackpress/media/signature-reference"),
+                                          params={"sha256": digest.hexdigest()}, timeout=15)
+                payload = lookup.json() if lookup.status_code == 200 else None
+            except (requests.RequestException, ValueError):
+                payload = None
+            if isinstance(payload, dict):
+                found = payload.get("image_id")
+                if type(found) is int and found > 0:
+                    return found
+
         fh = open(up, "rb")
         try:
             # A COLD TAKE flip/crop is a JPEG derivative beside an untouched
@@ -900,7 +917,7 @@ class SmacktalkPoster:
             raise RuntimeError("media/upload did not return an image id")
         return image_id
 
-    def build_payload(self, draft, image_ids, cover_id, content=None) -> dict:
+    def build_payload(self, draft, image_ids, cover_id, content=None, *, signature_image_ids=None) -> dict:
         """The smackpress/posts JSON body. Split out so it's unit-testable without a
         network round-trip. Cover leads the bucket server-side (position 0).
         `content` overrides draft.caption once mosaic placeholders are resolved."""
@@ -930,8 +947,10 @@ class SmacktalkPoster:
         elif not draft.signature_enabled:
             payload["signature_image_id"] = 0
         else:
-            signature_id = next((int(image_ids[n]) for n, image in enumerate(draft.images)
-                                 if n < len(image_ids) and getattr(image, "is_signature", False)), None)
+            signature_ids = image_ids if signature_image_ids is None else signature_image_ids
+            signature_id = next((int(signature_ids[n]) for n, image in enumerate(draft.images)
+                                 if n < len(signature_ids) and signature_ids[n]
+                                 and getattr(image, "is_signature", False)), None)
             if signature_id is not None:
                 payload["signature_image_id"] = signature_id
             elif not draft.remote_post_id:
@@ -1458,7 +1477,7 @@ class SmacktalkPoster:
                 output.append(text + (block.get("sep") or "\n\n"))
         return "".join(output), verbatim
 
-    def _resolve_mosaics(self, content, image_ids, draft) -> Tuple[str, list]:
+    def _resolve_mosaics(self, content, image_ids, draft, *, closing_only=()) -> Tuple[str, list]:
         """Turn a [mosaic] placeholder in the body into a real [mosaic:ID] gallery of
         the essay's just-uploaded photos. One mosaic is created and reused for every
         placeholder in the body. Numeric [mosaic:123] tokens are untouched. Returns
@@ -1476,7 +1495,7 @@ class SmacktalkPoster:
             gallery_gap = _gap_value(match.group(4)) if match.group(4) is not None else gap
             if layout not in self._MOSAIC_LAYOUTS:
                 layout = 'asymmetric'
-            chosen = list(image_ids)
+            chosen = [iid for n, iid in enumerate(image_ids, 1) if n not in closing_only]
             site_weights = {}
             if selection:
                 positions = [int(value.strip()) for value in selection.split(',')]
@@ -1738,8 +1757,20 @@ class SmacktalkPoster:
                     draft, confirm_overwrite_fn=confirm_overwrite_fn)
                 if err_msg:
                     return SyncResult(False, message=err_msg, cancelled=was_cancelled)
+            inline_slots = {int(match.group(2)) for match in self._BUCKET_IMG_TOKEN.finditer(body_text)}
+            mosaic_slots = {
+                int(slot)
+                for match in self._MOSAIC_TOKEN.finditer(body_text)
+                for slot in (match.group(1) or "").split(",")
+                if slot.strip()
+            }
+            closing_only = {
+                n for n, image in enumerate(draft.images, 1)
+                if not is_page and getattr(image, "is_signature", False)
+                and not image.is_cover and n not in inline_slots and n not in mosaic_slots
+            }
             image_ids, cover_id = [], None
-            for im in draft.images:
+            for position, im in enumerate(draft.images, 1):
                 existing_id = int(getattr(im, "remote_image_id", 0) or 0)
                 if existing_id:
                     image_ids.append(existing_id)
@@ -1748,13 +1779,13 @@ class SmacktalkPoster:
                     continue
                 if not os.path.isfile(im.local_path):
                     return SyncResult(False, message=f"image missing: {im.local_path}")
-                iid = self._upload_one(im)
+                iid = self._upload_one(im, find_existing_signature=position in closing_only)
                 image_ids.append(iid)
                 if im.is_cover and cover_id is None:
                     cover_id = iid
             post_bucket_ids = [
-                image_id for im, image_id in zip(draft.images, image_ids)
-                if not getattr(im, "mosaic_only", False) or im.is_cover
+                image_id for position, (im, image_id) in enumerate(zip(draft.images, image_ids), 1)
+                if position not in closing_only and (not getattr(im, "mosaic_only", False) or im.is_cover)
             ]
             if cover_id is None and post_bucket_ids:
                 cover_id = post_bucket_ids[0]
@@ -1771,7 +1802,8 @@ class SmacktalkPoster:
                 content = re.sub(rf"(\[mosaic:\s*){original_id}(?=\s|\])",
                                  lambda match: match[1] + str(new_id), content, flags=re.I)
             if wire_mode != "verbatim":
-                content, new_mosaics = self._resolve_mosaics(content, image_ids, draft)
+                content, new_mosaics = self._resolve_mosaics(
+                    content, image_ids, draft, closing_only=closing_only)
                 content = self._resolve_bucket_images(content, image_ids)
                 if wire_mode == "authored" and new_mosaics:
                     content = self._standalone_mosaic_body(content)
@@ -1781,7 +1813,8 @@ class SmacktalkPoster:
 
             route = "smackpress/pages" if is_page else "smackpress/posts"
             payload = (self.build_page_payload(draft, content=content) if is_page
-                       else self.build_payload(draft, post_bucket_ids, cover_id, content=content))
+                       else self.build_payload(draft, post_bucket_ids, cover_id, content=content,
+                                               signature_image_ids=image_ids))
             r = self.session.post(self._route(route), json=payload,
                                   timeout=120)
             if r.status_code in (401, 403, 429):
