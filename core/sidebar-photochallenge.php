@@ -34,7 +34,7 @@ $_pc_sections = [
         'smack-maintenance.php', 'smack-fingerprints.php', 'smack-backup.php',
         'smack-disaster.php', 'smack-break-glass.php', 'smack-stats.php',
         'smack-update.php', 'smack-schema.php', 'smack-api-keys.php',
-        'smack-back.php', 'smack-multisite.php', 'smack-cron.php',
+        'smack-back.php', 'smack-verify.php', 'smack-multisite.php', 'smack-cron.php',
     ],
 ];
 $_pc_active = 'good-shit';
@@ -133,6 +133,7 @@ $_pc_active_class = static fn(string $page): string => $current_page === $page ?
                     <li class="<?php echo $_pc_active_class('smack-update.php'); ?>"><a href="smack-update.php">System Updates</a></li>
                     <li class="<?php echo $_pc_active_class('smack-schema.php'); ?>"><a href="smack-schema.php">Database Schema</a></li>
                     <li class="<?php echo $_pc_active_class('smack-back.php'); ?>"><a href="smack-back.php">SMACKBACK Security</a></li>
+                    <li class="<?php echo $_pc_active_class('smack-verify.php'); ?>"><a href="smack-verify.php">Verify Integrity</a></li>
                     <li class="<?php echo $_pc_active_class('smack-api-keys.php'); ?>"><a href="smack-api-keys.php">API Keys</a></li>
                     <li class="<?php echo $_pc_active_class('smack-multisite.php'); ?>"><a href="smack-multisite.php">Multisite Management</a></li>
                 </ul>

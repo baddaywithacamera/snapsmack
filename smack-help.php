@@ -2184,7 +2184,7 @@ to full disaster recovery.</p>
 
 <h4>Maintenance</h4>
 <ul>
-    <li><strong>Verify Integrity</strong> — scans all uploaded images against their database
+    <li><strong>Verify Integrity</strong> (also linked in <strong>Boring Ass Stuff</strong> beside <strong>SMACKBACK Security</strong>) — scans all uploaded images against their database
     records and SHA-256 checksums. Reports missing files, orphaned records, and hash
     mismatches.</li>
     <li><strong>Source Archive</strong> — downloads a compressed archive (tar.gz) of the
