@@ -1177,11 +1177,11 @@ HTML
 
 $help_topics['fingerprints-bans'] = [
     'section'  => 'Boring Ass Stuff',
-    'title'    => 'Fingerprints & Troll Bans',
+    'title'    => 'Fingerprints & Bans',
     'icon'     => '&#x1F511;',
     'role'     => 'admin',
     'content'  => <<<'HTML'
-<h3>Fingerprints &amp; Troll Ban System</h3>
+<h3>Fingerprints &amp; Bans</h3>
 <p>SNAPSMACK automatically collects a passive browser fingerprint from every commenter.
 This fingerprint is a hash of their browser characteristics (canvas, WebGL, screen resolution,
 timezone, language, etc.) and allows you to ban persistent trolls across IP changes, VPNs,
@@ -1194,7 +1194,7 @@ the comment. If the fingerprint (or IP or email) matches an entry in your ban li
 submission is silently rejected — the user sees a success message but the comment is never stored.</p>
 
 <h4>The Ban Manager</h4>
-<p>Navigate to <strong>Fingerprints &amp; Troll Bans</strong> in the admin sidebar to manage bans:</p>
+<p>Navigate to <strong>Fingerprints &amp; Bans</strong> in the admin sidebar to manage bans:</p>
 <ul>
     <li><strong>Banned Tab</strong> — shows all active bans. Click <em>Unban</em> to remove a ban.</li>
     <li><strong>Fingerprints Tab</strong> — search by fingerprint hash or IP. See comment counts per fingerprint.
@@ -1279,7 +1279,7 @@ on the next sync cycle.</p>
 entry tracks the ban type, SHA-256 hash, which spoke first reported it, the first and last seen
 timestamps, and a <strong>report count</strong> — how many distinct spokes have reported the same identifier.
 High report counts (3+ spokes) signal a confirmed cross-network threat.</p>
-<p>To view the registry, go to <strong>Fingerprints &amp; Troll Bans</strong> and click the <strong>Shared Bans</strong>
+<p>To view the registry, go to <strong>Fingerprints &amp; Bans</strong> and click the <strong>Shared Bans</strong>
 tab (visible on hub installs only). You can manually clear any entry — this sets it to <code>removed = 1</code>
 so it stops being distributed to spokes. The audit row is preserved for reference.</p>
 
@@ -4152,7 +4152,7 @@ grid reads as one panorama.</p>
 <h4>Two modes, chosen at the top of the page</h4>
 <ul>
     <li><strong>Triptych</strong> &mdash; makes three NEW draft single-image posts. Each square
-    is both the post image and its grid cover. Arrange them in the Grid Light Table, then
+    is both the post image and its grid cover. Arrange them in Feed Order, then
     publish, and the row reads as one picture.</li>
     <li><strong>Cover Slices (Trigram)</strong> &mdash; the slices become grid COVERS for three
     posts you already have. Those posts keep their own images; only what the grid shows
@@ -4161,7 +4161,7 @@ grid reads as one panorama.</p>
 
 <h4>Order matters</h4>
 <p>Three squares only read as one panorama if they sit next to each other, in the right order,
-on the same row. Check the arrangement in the Grid Light Table before publishing, because a
+on the same row. Check the arrangement in Feed Order before publishing, because a
 grid that reflows later will break the picture.</p>
 HTML
 ];
