@@ -78,7 +78,7 @@ require_once __DIR__ . '/includes/header.php';
     <section class="family-section family-neighbours">
         <div class="wrap family-copy">
             <p class="family-kicker">Good Neighbours</p>
-            <p><strong>Daniel Supernault (<a href="https://pixelfed.social/@dansup" target="_blank" rel="noopener">@dansup@pixelfed.social</a>) &mdash; Pixelfed.</strong> Somebody had to build the alternative to Instagram that doesn't treat your photos as bait, and dansup did it, and keeps doing it, mostly on grit and donations. Pixelfed is the only real alternative to Insta, and it's a big reason SNAPSMACK's photos have somewhere to go on the Fediverse. Thank you, Dan.</p>
+            <p><strong>Daniel Supernault (<a href="https://pixelfed.social/@dansup" target="_blank" rel="noopener"><!--email_off-->@dansup@pixelfed.social<!--/email_off--></a>) &mdash; Pixelfed.</strong> Somebody had to build the alternative to Instagram that doesn't treat your photos as bait, and dansup did it, and keeps doing it, mostly on grit and donations. Pixelfed is the only real alternative to Insta, and it's a big reason SNAPSMACK's photos have somewhere to go on the Fediverse. Thank you, Dan.</p>
             <p>SNAPSMACK lives next door to Pixelfed on the Fediverse, and we'd be ashamed to do that network dirty with sloppy code or half-assed protocol work. So we audit how we federate, and we publish what we find, failures included. Anything less disrespects dansup, and that's uncool.</p>
         </div>
     </section>
