@@ -1,6 +1,6 @@
 <?php
 /**
- * SNAPSMACK - Grid Lighttable (smack-lt-gram.php)
+ * SNAPSMACK - Feed Order (smack-lt-gram.php)
  *
  * Visual 3-column feed reorder tool for Grid (GramOfSmack) installs.
  * Shows all posts (published + draft + queued) as a live grid preview.
@@ -511,14 +511,14 @@ $draft_count = count(array_filter($posts, fn($p) => $p['status'] === 'draft'));
 $queued_count= count(array_filter($posts, fn($p) => $p['status'] === 'queued'));
 $three_on    = threeacross_enabled($pdo);
 
-$page_title = 'Grid Lighttable';
+$page_title = 'Feed Order';
 include 'core/admin-header.php';
 include 'core/sidebar.php';
 ?>
 
 <div class="main">
     <div class="header-row header-row--ruled">
-        <h2>GRID LIGHTTABLE
+        <h2>FEED ORDER
             <span class="ltg-count-badge"><?php echo $total; ?> post<?php echo $total !== 1 ? 's' : ''; ?></span>
             <?php if ($draft_count > 0): ?>
             <span class="ltg-count-badge ltg-count-badge--draft"><?php echo $draft_count; ?> draft<?php echo $draft_count !== 1 ? 's' : ''; ?></span>
