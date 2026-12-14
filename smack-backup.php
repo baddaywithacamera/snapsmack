@@ -290,6 +290,14 @@ if (isset($_POST['action']) && $_POST['action'] === 'import_recovery') {
             $import_result = $refuse('no recovery kit was uploaded.');
         } else {
             require_once 'core/recovery-engine.php';
+            // SS-1956. The engine prints its progress log as it goes
+            // (SnapSmackRecovery::streamProgress). This handler runs before
+            // admin-header.php, so those lines used to be the first bytes of
+            // the response -- ahead of <html>, outside .main, under the fixed
+            // sidebar. Hold them here and print them, unchanged, inside the
+            // import result box below. The installer streams inside its own
+            // page body and is not affected.
+            ob_start();
             try {
                 $recovery      = new SnapSmackRecovery($pdo, __DIR__);
                 $import_result = $recovery->importRecoveryKit($_FILES['recovery_file']['tmp_name']);
@@ -297,6 +305,8 @@ if (isset($_POST['action']) && $_POST['action'] === 'import_recovery') {
                 $import_result['refused'] = !empty($import_result['refused']);
             } catch (Throwable $e) {
                 $import_result = $refuse('the import failed: ' . $e->getMessage());
+            } finally {
+                $import_log = (string)ob_get_clean();
             }
         }
     }
@@ -363,6 +373,9 @@ include 'core/sidebar.php';
                     ERROR: <?php echo htmlspecialchars($err); ?><br>
                 <?php endforeach; ?>
             </div>
+        <?php endif; ?>
+        <?php if (($import_log ?? '') !== ''): ?>
+            <div class="restore-log"><?php echo $import_log; ?></div>
         <?php endif; ?>
     </div>
     <?php endif; ?>
