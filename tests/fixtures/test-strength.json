@@ -1463,6 +1463,11 @@
         "predicates": 19,
         "thresholds": []
     },
+    "fediverse-handles-survive-email-obfuscation-regression.php": {
+        "assertions": 2,
+        "predicates": 3,
+        "thresholds": []
+    },
     "fediverse-idle-tick-cheap-regression.php": {
         "assertions": 1,
         "predicates": 30,

@@ -50,7 +50,7 @@ $faq_qas = <<<'HTML'
 
             <div class="qa" id="q-join-photofriday">
                 <h3>How do I join PHOTOFRI.DAY?</h3>
-                <p>Follow @participate@photofri.day. It will follow you back.</p>
+                <p>Follow <!--email_off-->@participate@photofri.day<!--/email_off-->. It will follow you back.</p>
                 <p>Every Friday morning a new prompt appears as an image post in your global feed, or find it any time by looking at our profile. The post carries the hashtag for that week. Put that hashtag in your posts and our server boosts and reposts your image previews across the Fediverse, sending all traffic back to your profile on your own server instance.</p>
                 <p>Want to leave? Unfollow. You're out.</p>
                 <p>That's it.</p>
