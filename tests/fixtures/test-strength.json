@@ -59,7 +59,7 @@
         "thresholds": []
     },
     "agreed-rules-gate.php": {
-        "assertions": 34,
+        "assertions": 39,
         "predicates": 17,
         "thresholds": [
             2,
@@ -365,8 +365,8 @@
         "thresholds": []
     },
     "backup-key-cannot-export-or-restore-regression.php": {
-        "assertions": 27,
-        "predicates": 22,
+        "assertions": 30,
+        "predicates": 24,
         "thresholds": [
             3
         ]
@@ -1093,6 +1093,11 @@
     "fediverse-forward-feedback-regression.php": {
         "assertions": 2,
         "predicates": 19,
+        "thresholds": []
+    },
+    "fediverse-handles-survive-email-obfuscation-regression.php": {
+        "assertions": 2,
+        "predicates": 3,
         "thresholds": []
     },
     "fediverse-idle-tick-cheap-regression.php": {
@@ -2572,8 +2577,8 @@
         "thresholds": []
     },
     "other-side-crossover-engine-regression.cjs": {
-        "assertions": 72,
-        "predicates": 68,
+        "assertions": 79,
+        "predicates": 77,
         "thresholds": [
             25,
             25,
@@ -3025,7 +3030,7 @@
     },
     "push-it-select-all-blogs-browser.cjs": {
         "assertions": 17,
-        "predicates": 13,
+        "predicates": 16,
         "thresholds": [
             3,
             27,
@@ -3520,7 +3525,7 @@
     },
     "signature-site-graphics-regression.php": {
         "assertions": 76,
-        "predicates": 53,
+        "predicates": 54,
         "thresholds": [
             2,
             2,
