@@ -13,6 +13,7 @@ import queue
 import re
 import threading
 from threading import Lock
+from time import monotonic
 import tkinter as tk
 import urllib.error
 from tkinter import ttk
@@ -71,6 +72,13 @@ PACKAGE = (
     ("proxvox_writer.py", "proxvox-writer",
      STABLE_SESSION_WRITER, UPGRADABLE_WRITERS),
 )
+HOST_CHECK_TIMEOUT_SECONDS = 360
+
+
+class HostCheckError(RuntimeError):
+    """A locally authored preflight failure safe to display to the owner."""
+
+
 SITE_ROOT = "/var/www/sites/baddaywithacamera.ca"
 PUBLICATION_ROOT = "/var/www/snapsmack.ca/"
 PUBLICATION_PAGES = ("wotcha.php", "tool-snap-slapper.php", "faq-tools.php",
@@ -115,13 +123,13 @@ def prepare(reader):
     for local, remote, wanted, accepted in PACKAGE:
         data = (ROOT / local).read_bytes()
         if digest(data) != wanted:
-            raise RuntimeError("The staged package does not match the reviewed hashes.")
+            raise HostCheckError("The staged package does not match the reviewed hashes.")
         path = HOST_PATH + remote
         live = current_hash(reader, path)
         if live == wanted:
             continue
         if live not in accepted:
-            raise RuntimeError(
+            raise HostCheckError(
                 "The installed %s is not a reviewed revision this launcher "
                 "will upgrade from, so nothing is written. Installed %s; it "
                 "must be one of %s, or already %s."
@@ -248,7 +256,7 @@ def fleet_writer_package():
         return None
     content = path.read_bytes()
     if digest(content) != FLEET_WRITER:
-        raise RuntimeError("The PROX VOX fleet update files do not match the reviewed package.")
+        raise HostCheckError("The PROX VOX fleet update files do not match the reviewed package.")
     return content
 
 
@@ -491,7 +499,8 @@ def run_form(signals, pending=None):
     channel_state = tk.StringVar(value="")
     channel = None
     host_ready = False
-    checking_host = False
+    host_check_id = 0
+    host_check_deadline = None
     publication_ready = False
     fleet_ready = False
     selected_action = None
@@ -540,7 +549,7 @@ def run_form(signals, pending=None):
         threading.Thread(target=work, daemon=True).start()
 
     def poll():
-        nonlocal host_ready, checking_host, publication_ready, fleet_ready, running
+        nonlocal host_ready, host_check_deadline, publication_ready, fleet_ready, running
         nonlocal publication_complete, fleet_complete, repair_complete, writer_complete, selected_action, session
         info = channel.status() if channel is not None else None
         if isinstance(info, dict):
@@ -551,18 +560,23 @@ def run_form(signals, pending=None):
                                   % (info["restarts"], info["last_error"]))
             else:
                 channel_state.set("Local agent channel open.")
+        if host_check_deadline is not None and monotonic() >= host_check_deadline:
+            host_check_deadline = None
+            status.set("The host check timed out. Retry the host check.")
         while not events.empty():
             item = events.get()
-            if isinstance(item, tuple) and item[0] == "ready":
-                checking_host = False
-                host_ready = True
-                publication_ready = item[1]
-                fleet_ready = item[2]
-                status.set("Ready for the owner to authorize.")
-                entries[0].state(["!disabled"])
-                entries[0].focus_set()
-            elif isinstance(item, tuple) and item[0] == "host-check-failed":
-                checking_host = False
+            if isinstance(item, tuple) and item[0] == "host-check-result":
+                _, attempt, message, ready, publish_ready, update_ready = item
+                if host_check_deadline is None or attempt != host_check_id:
+                    continue
+                host_check_deadline = None
+                status.set(message)
+                if ready:
+                    host_ready = True
+                    publication_ready = publish_ready
+                    fleet_ready = update_ready
+                    entries[0].state(["!disabled"])
+                    entries[0].focus_set()
             elif isinstance(item, tuple) and item[0] == "session":
                 session = item[1]
             elif item == "publication complete":
@@ -597,7 +611,7 @@ def run_form(signals, pending=None):
             remaining.set(f"Session remaining {hours:02}:{minutes:02}:{seconds:02}")
         authorization_state = ["!disabled"] if host_ready and not running and not session else ["disabled"]
         button.state(authorization_state)
-        retry_check.state(["disabled"] if checking_host or host_ready else ["!disabled"])
+        retry_check.state(["disabled"] if host_check_deadline is not None or host_ready else ["!disabled"])
         for entry in entries:
             entry.state(authorization_state)
         state = ["!disabled"] if session and not running else ["disabled"]
@@ -702,39 +716,54 @@ def run_form(signals, pending=None):
 
         threading.Thread(target=work, daemon=True).start()
 
-    def check_host():
+    def check_host(attempt):
+        message = "Ready for the owner to authorize."
+        ready = publish_ready = update_ready = False
+        notes = []
         try:
             audit = AuditBuffer(str(ROOT.parent / "audit-buffer.jsonl"))
             reader = RootReadBroker(PVE_HOST, "proxvox-root-ro", audit)
-            if report_preflight(reader, events.put) is None:
-                events.put(("host-check-failed",))
-                return
-        except Exception:
-            events.put("Could not verify the installed host files. Retry the host check.")
-            events.put(("host-check-failed",))
-            return
-        publish_ready = False
-        if publication_sha:
-            try:
-                publication_plan(publication_sha, reader)
-            except Exception:
-                pass
+            if report_preflight(reader, notes.append) is None:
+                message = notes[-1]
             else:
-                publish_ready = True
-        try:
-            update_ready = fleet_writer_package() is not None
-        except RuntimeError:
-            update_ready = False
-        events.put(("ready", publish_ready, update_ready))
+                if publication_sha:
+                    try:
+                        publication_plan(publication_sha, reader)
+                    except (RuntimeError, OSError):
+                        pass
+                    else:
+                        publish_ready = True
+                update_ready = fleet_writer_package() is not None
+                ready = True
+        except HostCheckError as error:
+            message = str(error)
+        except TimeoutError:
+            message = "The host check timed out. Retry the host check."
+        except PermissionError:
+            message = "The host check could not read a required file or credential. Retry after access is restored."
+        except Refused as error:
+            if isinstance(error.__cause__, TimeoutError):
+                message = "The host check timed out. Retry the host check."
+            else:
+                message = "The host read broker refused the preflight check. Check the local PROX VOX audit."
+        except Exception as error:
+            message = f"The host check failed ({type(error).__name__}). Retry the host check."
+        events.put(("host-check-result", attempt, message, ready, publish_ready, update_ready))
 
     def start_host_check():
-        nonlocal checking_host
-        if checking_host or host_ready:
+        nonlocal host_check_id, host_check_deadline
+        if host_check_deadline is not None or host_ready:
             return
-        checking_host = True
+        host_check_id += 1
+        attempt = host_check_id
+        host_check_deadline = monotonic() + HOST_CHECK_TIMEOUT_SECONDS
         retry_check.state(["disabled"])
         status.set("Checking the installed host files...")
-        threading.Thread(target=check_host, daemon=True).start()
+        try:
+            threading.Thread(target=lambda: check_host(attempt), daemon=True).start()
+        except RuntimeError:
+            events.put(("host-check-result", attempt, "Could not start the host check. Retry the host check.",
+                        False, False, False))
 
     actions = ttk.Frame(panel)
     actions.pack(anchor="w")
