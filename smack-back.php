@@ -1016,7 +1016,9 @@ include 'core/sidebar.php';
                             <?php if ($na_push_enabled && $na_push_error !== ''): ?>
                                 <?php echo htmlspecialchars($na_push_error, ENT_QUOTES, 'UTF-8'); ?>
                             <?php else: ?>
-                                Request direct delivery of Smack Central alerts before the next scheduled poll.
+                                When enabled, Smack Central will push an alert directly to this site the moment
+                                a coordinated breach is detected across the network — instead of waiting up to
+                                30 minutes for the next poll.
                             <?php endif; ?>
                         </div>
                         <div class="smackback-privacy-box">
