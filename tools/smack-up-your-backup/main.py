@@ -1122,10 +1122,15 @@ class HubDiscoveryDialog(tk.Toplevel):
             return
 
         # Check for existing profiles to avoid duplicates
-        from hub_discovery import save_discovered_profiles
-        names, skipped = save_discovered_profiles(profiles, profile_manager)
+        from hub_discovery import DiscoverySaveError, save_discovered_profiles
+        try:
+            names, skipped = save_discovered_profiles(profiles, profile_manager)
+        except DiscoverySaveError as exc:
+            self.created_count += len(exc.created)
+            self._on_discovery_error(str(exc))
+            return
         created = len(names)
-        self.created_count = created
+        self.created_count += created
         msg = f"Done! Created {created} profile(s)."
         if skipped:
             msg += f" Skipped {skipped} existing."

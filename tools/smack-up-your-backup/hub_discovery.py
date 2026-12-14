@@ -48,6 +48,19 @@ class DiscoveryError(Exception):
     pass
 
 
+class DiscoverySaveError(DiscoveryError):
+    """A discovery save stopped after zero or more successful writes."""
+
+    def __init__(self, created, skipped, remaining):
+        self.created = created
+        self.skipped = skipped
+        self.remaining = remaining
+        super().__init__(
+            f"Discovery stopped while saving. Saved {len(created)}, skipped {skipped}, "
+            f"and did not finish {len(remaining)}. Retry discovery to save the rest."
+        )
+
+
 def _without_url_credentials(url: str) -> str:
     """Keep endpoint addresses separate from discovery credentials."""
     value = str(url or "").strip()
@@ -401,7 +414,8 @@ def save_discovered_profiles(profiles, manager):
             destinations.add(_backup_dir_identity(saved["backup_dir"]))
     created = []
     skipped = 0
-    for profile in profiles:
+    profiles = list(profiles)
+    for index, profile in enumerate(profiles):
         name = profile.get("name", "")
         url = _without_url_credentials(profile.get("site_url", ""))
         site = _site_identity(url)
@@ -434,7 +448,12 @@ def save_discovered_profiles(profiles, manager):
                     suffix += 1
                 profile["backup_dir"] = destination
             destinations.add(identity)
-        manager.save_profile(profile)
+        try:
+            manager.save_profile(profile)
+        except Exception:
+            remaining = [p.get("name", "") for p in profiles[index:]]
+            remaining[0] = name
+            raise DiscoverySaveError(created, skipped, remaining) from None
         names.add(name)
         sites.add(site)
         created.append(name)
