@@ -182,7 +182,11 @@ class HubDiscovery:
         Returns dict with: site_url, site_name, cloud_provider, cloud_folder_id, version
         or None on failure.
         """
-        url = f"{_without_url_credentials(spoke_url).rstrip('/')}/api.php?route=multisite/backup/config"
+        try:
+            site_url = _without_url_credentials(spoke_url).rstrip("/")
+        except DiscoveryError:
+            return None
+        url = f"{site_url}/api.php?route=multisite/backup/config"
         try:
             resp = requests.get(url, headers={
                 "Authorization": f"Bearer {api_key}",
@@ -374,14 +378,27 @@ def _site_identity(url):
                        parts.path.rstrip("/"), parts.query, parts.fragment))
 
 
+def _backup_dir_identity(path):
+    """Compare Windows aliases and resolve existing directory links."""
+    target = os.path.normcase(os.path.realpath(path))
+    if os.name == "nt":
+        target = os.sep.join(part.rstrip(" .") for part in target.split(os.sep))
+    return target
+
+
 def save_discovered_profiles(profiles, manager):
     """Add new sites only; preserve existing names, secrets and local settings."""
     names = set(manager.list_profiles())
     sites = set()
+    destinations = set()
     for name in names:
         saved = manager.load_profile(name)
-        if saved and saved.get("site_url"):
+        if not saved:
+            continue
+        if saved.get("site_url"):
             sites.add(_site_identity(saved["site_url"]))
+        if saved.get("backup_dir"):
+            destinations.add(_backup_dir_identity(saved["backup_dir"]))
     created = []
     skipped = 0
     for profile in profiles:
@@ -405,6 +422,18 @@ def save_discovered_profiles(profiles, manager):
             if profile.get("backup_dir"):
                 profile["backup_dir"] = os.path.join(
                     os.path.dirname(profile["backup_dir"]), _safe_dirname(name))
+        destination = profile.get("backup_dir")
+        if destination:
+            identity = _backup_dir_identity(destination)
+            if identity in destinations:
+                base = os.path.normpath(destination).rstrip(" .")
+                suffix = 2
+                while identity in destinations:
+                    destination = f"{base}-{suffix}"
+                    identity = _backup_dir_identity(destination)
+                    suffix += 1
+                profile["backup_dir"] = destination
+            destinations.add(identity)
         manager.save_profile(profile)
         names.add(name)
         sites.add(site)
