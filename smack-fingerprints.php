@@ -273,7 +273,7 @@ if ($is_hub) {
 
 <div class="main">
     <div class="header-row header-row--ruled">
-        <h2>FINGERPRINTS & BAN MANAGER</h2>
+        <h2>FINGERPRINTS &amp; BANS</h2>
         <span class="dim"><?php echo $active_bans; ?> moderation bans; <?php echo $active_ip_bans; ?> active IP bans</span>
     </div>
 
