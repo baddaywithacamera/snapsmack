@@ -63,5 +63,9 @@
   "log-flogger": {
     "version": "0.1.6",
     "version_file": "log-flogger/_version.py"
+  },
+  "protect-the-package": {
+    "version": "0.1.0",
+    "version_file": "protect-the-package/_version.py"
   }
 }
