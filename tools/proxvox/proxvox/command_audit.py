@@ -78,14 +78,57 @@ class OffboxSink:
             return False
         data = "".join(json.dumps(r, sort_keys=True, separators=(",", ":")) + "\n"
                        for r in records)
-        # Append mode only: this code never truncates, seeks or rewrites the
+        # Append only: this code never truncates, seeks or rewrites the
         # off-box file. A failure here leaves the local buffer untouched
         # (AuditBuffer.flush_to), so the records are retried, never lost.
-        with open(self.path, "a", encoding="utf-8", newline="\n") as fh:
+        _append_only(self.path, data.encode("utf-8"))
+        return True
+
+
+def _append_only(path, data):
+    """Append bytes asking for APPEND access and nothing more.
+
+    MEASURED, NOT ASSUMED (PM 17711): on a folder whose permission is
+    append-only, Python's open(path, "a") is refused, because it asks Windows
+    for full write access. The first record landed (creating the file) and the
+    second was refused -- the share would have taken one record and then
+    queued everything locally for ever. So on Windows the file is opened with
+    FILE_APPEND_DATA only, which is exactly what an append-only share grants.
+    """
+    if os.name != "nt":
+        with open(path, "ab") as fh:
             fh.write(data)
             fh.flush()
             os.fsync(fh.fileno())
-        return True
+        return
+    import ctypes
+    from ctypes import wintypes
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateFileW.restype = wintypes.HANDLE
+    kernel32.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD,
+                                     wintypes.LPVOID, wintypes.DWORD, wintypes.DWORD,
+                                     wintypes.HANDLE]
+    kernel32.WriteFile.argtypes = [wintypes.HANDLE, wintypes.LPCVOID, wintypes.DWORD,
+                                   ctypes.POINTER(wintypes.DWORD), wintypes.LPVOID]
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    FILE_APPEND_DATA, SYNCHRONIZE = 0x0004, 0x00100000
+    FILE_SHARE_READ, OPEN_ALWAYS = 0x1, 4
+    FILE_ATTRIBUTE_NORMAL, FILE_FLAG_WRITE_THROUGH = 0x80, 0x80000000
+    handle = kernel32.CreateFileW(str(path), FILE_APPEND_DATA | SYNCHRONIZE, FILE_SHARE_READ,
+                                  None, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_WRITE_THROUGH,
+                                  None)
+    if handle in (None, wintypes.HANDLE(-1).value):
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        written = wintypes.DWORD(0)
+        # WRITE-THROUGH stands in for fsync: FlushFileBuffers needs write
+        # access the share deliberately does not grant.
+        if not kernel32.WriteFile(handle, data, len(data), ctypes.byref(written), None):
+            raise ctypes.WinError(ctypes.get_last_error())
+        if written.value != len(data):
+            raise OSError("only %d of %d bytes reached the share" % (written.value, len(data)))
+    finally:
+        kernel32.CloseHandle(handle)
 
 
 def flush_offbox(audit, install_dir):
