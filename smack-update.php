@@ -113,14 +113,17 @@ $installed_version  = SNAPSMACK_VERSION_SHORT ?? '0.0';
 $installed_full     = SNAPSMACK_VERSION ?? 'Unknown';
 $installed_checksum = '';
 
+$update_track = 'stable';
 try {
-    $stmt = $pdo->prepare("SELECT setting_key, setting_val FROM snap_settings WHERE setting_key IN ('installed_version','installed_checksum')");
+    $stmt = $pdo->prepare("SELECT setting_key, setting_val FROM snap_settings WHERE setting_key IN ('installed_version','installed_checksum','update_track')");
     $stmt->execute();
     foreach ($stmt->fetchAll(PDO::FETCH_KEY_PAIR) as $k => $v) {
         if ($k === 'installed_version' && snap_version_compare($v, $installed_version, '>')) {
             $installed_version = $v;
         } elseif ($k === 'installed_checksum') {
             $installed_checksum = $v;
+        } elseif ($k === 'update_track' && in_array($v, ['stable', 'dev'], true)) {
+            $update_track = $v;
         }
     }
 } catch (PDOException $e) {}
@@ -1743,6 +1746,19 @@ if ($action === 'purge_ghosts') {
     }
 }
 
+// ── ACTION: SAVE UPDATE TRACK ───────────────────────────────────────────────
+if ($action === 'save_update_track') {
+    $track = in_array(($_POST['update_track'] ?? ''), ['stable', 'dev'], true)
+        ? $_POST['update_track']
+        : 'stable';
+    $pdo->prepare("INSERT INTO snap_settings (setting_key, setting_val) VALUES ('update_track', ?)
+                   ON DUPLICATE KEY UPDATE setting_val = VALUES(setting_val)")
+        ->execute([$track]);
+    $update_track = $track;
+    $flash_msg    = 'Update Track saved.';
+    $flash_type   = 'success';
+}
+
 // Retrieve completed update log (if we just finalized)
 $complete_log = null;
 if (!empty($_SESSION['update_complete_log'])) {
@@ -2278,6 +2294,33 @@ include 'core/sidebar.php';
         <?php endif; ?>
     </div>
     <?php endif; // $stage_state ?>
+
+    <!-- UPDATE TRACK -->
+    <div class="box update-section" id="update-track-panel">
+        <h3>UPDATE TRACK</h3>
+        <p class="dim text-sm mb-16">
+            Controls which update stream this site receives (same setting as Configuration).
+            <strong>Boring</strong> is the default &mdash; stable tagged releases only, recommended for production.
+            <strong>Bitchin'</strong> is opt-in &mdash; receives dev builds (D-suffixed versions) in addition to stable releases.
+            Changing this does not modify any installed files; it only affects what the updater offers next time it checks.
+        </p>
+        <form method="POST">
+            <input type="hidden" name="csrf" value="<?php echo $csrf; ?>">
+            <div class="lens-input-wrapper">
+                <label for="update_track">TRACK</label>
+                <select id="update_track" name="update_track">
+                    <option value="stable" <?php echo $update_track === 'stable' ? 'selected' : ''; ?>>BORING &mdash; Stable releases only (default)</option>
+                    <option value="dev"    <?php echo $update_track === 'dev'    ? 'selected' : ''; ?>>BITCHIN' &mdash; Dev + stable releases (opt-in)</option>
+                </select>
+                <?php if ($update_track === 'dev'): ?>
+                <p class="dim mt-10">
+                    &#9888; This site is on the dev track. It may receive builds with known issues. Flip back to Boring any time.
+                </p>
+                <?php endif; ?>
+            </div>
+            <button type="submit" name="action" value="save_update_track" class="btn-smack mt-15">SAVE UPDATE TRACK</button>
+        </form>
+    </div>
 
     <!-- SKIN UPDATES -->
     <?php if (!empty($cached_result['updated_skins'])): ?>
