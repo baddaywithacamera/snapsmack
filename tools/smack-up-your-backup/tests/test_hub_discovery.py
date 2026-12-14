@@ -36,6 +36,32 @@ from hub_discovery import (
 )
 
 
+class DiscoverySaveTests(unittest.TestCase):
+    def test_site_identity_preserves_saved_settings_and_reports_skips(self):
+        class Manager:
+            saved = {"Owner name": {"name": "Owner name", "site_url": "https://EXAMPLE.test/blog/", "backup_dir": "keep-me"}}
+            def list_profiles(self): return list(self.saved)
+            def load_profile(self, name): return self.saved[name]
+            def save_profile(self, profile): self.saved[profile["name"]] = profile
+        manager = Manager()
+        created, skipped = hub_discovery.save_discovered_profiles([
+            {"name": "Renamed", "site_url": "https://example.test/blog"},
+            {"name": "New", "site_url": "https://new.test"},
+            {"name": "Repeated", "site_url": "https://new.test/"},
+            {"name": "Owner name", "site_url": "https://different.test"},
+            {"name": "Other install", "site_url": "https://example.test/other"},
+        ], manager)
+        self.assertEqual(created, ["New", "Owner name (https___different.test)", "Other install"])
+        self.assertEqual(skipped, 2)
+        self.assertEqual(manager.saved["Owner name"]["backup_dir"], "keep-me")
+        self.assertEqual(len(manager.saved), 4)
+
+    def test_scheme_and_path_case_are_not_collapsed(self):
+        identity = hub_discovery._site_identity
+        self.assertNotEqual(identity("https://x.test/Blog"), identity("https://x.test/blog"))
+        self.assertNotEqual(identity("http://x.test"), identity("https://x.test"))
+
+
 class _FakeDiscovery(HubDiscovery):
     """HubDiscovery with the network call stubbed to a canned suyb-data payload."""
 

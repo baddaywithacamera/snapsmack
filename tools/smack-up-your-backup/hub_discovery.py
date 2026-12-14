@@ -222,6 +222,7 @@ def build_profiles_from_spokes(
     hub_tmpl.update({
         "name":                   hub_info.get("site_name", "Hub"),
         "site_url":               hub_info.get("site_url", ""),
+        "discovered_from_hub":    hub_info.get("site_url", ""),
         "api_key":                hub_api_key,
         "backup_method":          "cloud",
         "cloud_provider":         gc.get("cloud_provider") or hub_cloud.get("provider") or "google_drive",
@@ -243,6 +244,7 @@ def build_profiles_from_spokes(
         tmpl.update({
             "name":                   name,
             "site_url":               url,
+            "discovered_from_hub":    hub_info.get("site_url", ""),
             # 0.7.261: PREFER the least-privilege backup key (valid only on
             # multisite/backup/*). Fall back to the full api_key_local for spokes
             # that have not re-joined since the scoped-key release.
@@ -340,6 +342,51 @@ def resolve_cloud_config(global_cloud: Optional[Dict],
         "missing":          missing,
         "ready":            not missing,
     }
+
+
+def _site_identity(url):
+    """Match site addresses without merging distinct schemes or install paths."""
+    from urllib.parse import urlsplit, urlunsplit
+    value = str(url or "").strip()
+    parts = urlsplit(value)
+    if not parts.scheme or not parts.netloc:
+        return value.rstrip("/")
+    return urlunsplit((parts.scheme.lower(), parts.netloc.lower(),
+                       parts.path.rstrip("/"), parts.query, parts.fragment))
+
+
+def save_discovered_profiles(profiles, manager):
+    """Add new sites only; preserve existing names, secrets and local settings."""
+    names = set(manager.list_profiles())
+    sites = set()
+    for name in names:
+        saved = manager.load_profile(name)
+        if saved and saved.get("site_url"):
+            sites.add(_site_identity(saved["site_url"]))
+    created = []
+    skipped = 0
+    for profile in profiles:
+        name = profile.get("name", "")
+        site = _site_identity(profile.get("site_url", ""))
+        if not name or not site or site in sites:
+            skipped += 1
+            continue
+        if name in names:
+            base = name + " (" + _safe_dirname(site) + ")"
+            name = base
+            suffix = 2
+            while name in names:
+                name = base + " " + str(suffix)
+                suffix += 1
+            profile = dict(profile, name=name)
+            if profile.get("backup_dir"):
+                profile["backup_dir"] = os.path.join(
+                    os.path.dirname(profile["backup_dir"]), _safe_dirname(name))
+        manager.save_profile(profile)
+        names.add(name)
+        sites.add(site)
+        created.append(name)
+    return created, skipped
 
 
 def _safe_dirname(name: str) -> str:
