@@ -1203,7 +1203,7 @@ include 'core/sidebar.php';
                     <option value="0" <?php echo !$maintenanceMode ? 'selected' : ''; ?>>OFF — Site is live</option>
                     <option value="1" <?php echo $maintenanceMode ? 'selected' : ''; ?>>ON — Show maintenance page</option>
                 </select>
-                <button type="submit" class="btn-save">SAVE MAINTENANCE MODE</button>
+                <button type="submit" class="btn-smack btn-block">SAVE MAINTENANCE MODE</button>
             </form>
         </section>
 
