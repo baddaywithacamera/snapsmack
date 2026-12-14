@@ -204,14 +204,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_ftp_settings']))
     $settings = $pdo->query("SELECT setting_key, setting_val FROM snap_settings")->fetchAll(PDO::FETCH_KEY_PAIR);
 }
 
-$page_title = "FTP Backup Configuration";
+$page_title = "FTP Backup";
 include 'core/admin-header.php';
 include 'core/sidebar.php';
 ?>
 
 <div class="main">
     <div class="header-row">
-        <h2>FTP BACKUP & REMOTE PUSH</h2>
+        <h2>FTP BACKUP</h2>
     </div>
 
     <?php if (isset($msg)): ?>

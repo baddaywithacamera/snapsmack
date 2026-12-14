@@ -146,14 +146,14 @@ function rel_time(?string $dt): string {
     return date('Y-m-d', strtotime($dt));
 }
 
-$page_title = "Backup Dock";
+$page_title = "Fleet Backups";
 include 'core/admin-header.php';
 include 'core/sidebar.php';
 ?>
 
 <div class="main">
     <div class="header-row">
-        <h2>BACKUP DOCK</h2>
+        <h2>FLEET BACKUPS</h2>
         <div class="header-actions">
             <?php
                 $worst = 'ok';
@@ -174,7 +174,7 @@ include 'core/sidebar.php';
             <a href="smack-multisite.php"             class="btn-clear">DASHBOARD</a>
             <a href="smack-multisite-comments.php"    class="btn-clear">COMMENTS</a>
             <a href="smack-multisite-posts.php"       class="btn-clear">POSTS</a>
-            <a href="smack-multisite-backup.php"      class="btn-clear active">BACKUP DOCK</a>
+            <a href="smack-multisite-backup.php"      class="btn-clear active">FLEET BACKUPS</a>
             <a href="smack-multisite-stats.php"       class="btn-clear">STATS</a>
             <a href="smack-multisite-crosspost.php"   class="btn-clear">CROSS-POST</a>
                 <a href="smack-multisite-blogroll.php"    class="btn-clear">BLOGROLL</a>
