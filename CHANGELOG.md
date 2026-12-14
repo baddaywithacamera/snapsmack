@@ -11,7 +11,16 @@
 # SnapSmack Changelog
 ## Unreleased
 
+## 0.7.1041D - opened
+
 - Yellow Alert now records when Central issues a push and when each receiver applies it. Run the 1041D database migration on each receiver before expecting Yellow pushes: updated receiver code returns HTTP 503 until its new table exists. Reconcile Central against its updated schema to record delivery history. When an older Central sends the same alert payload without a delivery key, a receiver records it once, even if a clear happened in between. (SS-1743)
+
+- Backup & Recovery now includes the Recovery Kit controls and keeps the old Disaster Recovery address working. Recovery Kit restores accept existing inline primary keys and preserve multiline schema constraints and defaults without coercing stored NULLs. (SS-1945, SS-1949, SS-1950)
+- System Updates has an Update Track control. Maintenance Mode is available from both Configuration and Maintenance, and the fleet settings and photo challenge controls have clearer labels and navigation. (SS-1702, SS-1943, SS-1944)
+- Skin and editor updates include shared Other Side behavior, STANLEY footer credit, CHAPLIN heading alignment, TILEZ reading gutters, PARADE thumbnail proportions, and SLICKR photo metadata. (SS-1937, SS-1935, SS-1910, SS-1837, SS-1188, SS-1275)
+- The Media Library signature picker shows the saved preview correctly, and repeated imported signatures are kept separate from post photographs. The masthead crop cursor changes during a drag. (SS-1933, SS-1925)
+- Desktop backup and publishing tools preserve saved credentials, report incomplete operations, keep same-named sites distinct, and retain links from older COLD SNAP drafts. PROX VOX can retry a failed host check. (SS-1088, SS-1091, SS-1152, SS-1419, SS-1570, SS-1611, SS-1946, SS-1948)
+- Release tests now distinguish known failures from new failures and preserve the Windows test environment. Offline packaging and signature verification also gained reviewed updates. (SS-1917, SS-1936, SS-1523)
 
 ## 0.7.1040D - opened
 
