@@ -187,6 +187,11 @@
         "predicates": 5,
         "thresholds": []
     },
+    "archive-appearance-shows-its-own-refusal-regression.php": {
+        "assertions": 27,
+        "predicates": 14,
+        "thresholds": []
+    },
     "archive-canonical-url-regression.php": {
         "assertions": 36,
         "predicates": 6,
