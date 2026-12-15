@@ -85,7 +85,7 @@ def _solo_send(tmp_path, publish_at):
     client = poster.SnapSmackClient.__new__(poster.SnapSmackClient)
     client.base_url = 'https://example.invalid'
     client.session = Session()
-    result = client.post_image(entry, str(tmp_path), poster.SiteData(), export_sharpen='none')
+    result = client.post_image(entry, str(tmp_path), poster.SiteData(), export_sharpen='none', max_width_landscape=3840, max_height_portrait=3840)
     assert result.success, result.message
     return sent
 

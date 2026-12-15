@@ -36,7 +36,7 @@ def test_solo_actual_upload_keeps_caption_separate(tmp_path,caption,copyright_te
    sent.update(kw['data']);sent['exif']=piexif.load(kw['files']['img_file'][1].read())
    return SimpleNamespace(text='success',url=url,raise_for_status=lambda:None)
  client=poster.SnapSmackClient.__new__(poster.SnapSmackClient);client.base_url='https://example.invalid';client.session=Session()
- result=client.post_image(entry,str(tmp_path),poster.SiteData(),copyright_text=copyright_text,export_sharpen='none',drive_service=object())
+ result=client.post_image(entry,str(tmp_path),poster.SiteData(),copyright_text=copyright_text,export_sharpen='none',drive_service=object(),max_width_landscape=3840,max_height_portrait=3840)
  assert result.success,result.message
  assert sent['drive_exif']['0th'][piexif.ImageIFD.Copyright]==copyright_text.encode()
  assert piexif.ImageIFD.Artist not in sent['drive_exif']['0th']
