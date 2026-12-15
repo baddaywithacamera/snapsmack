@@ -378,6 +378,7 @@ class SnapSmackClient:
         drive_service=None,
         drive_folder_id:     str = '',
         copyright_text:      str = '',
+        keep_location:       bool = False,
         jpeg_quality:        int = 92,
         image_resize_enabled: bool = True,
         max_pixels: int = 0,
@@ -437,7 +438,8 @@ class SnapSmackClient:
             # ── 2. Build EXIF and embed during save (single step, reliable) ──
             exif_ok = True
             try:
-                exif_bytes = exif_writer.build_exif_bytes(entry.title, entry.tags, copyright_str, source=src_path)
+                exif_bytes = exif_writer.build_exif_bytes(entry.title, entry.tags, copyright_str, source=src_path,
+                                                          keep_location=keep_location)
                 img.save(web_path, exif=exif_bytes, **save_options)
             except Exception as e:
                 exif_ok = False
@@ -450,11 +452,17 @@ class SnapSmackClient:
                 try:
                     # Embed EXIF into a temp copy of the original for Drive
                     try:
-                        tmp_drive = exif_writer.embed(src_path, entry.title, entry.tags, copyright_text=copyright_str)
+                        tmp_drive = exif_writer.embed(src_path, entry.title, entry.tags, copyright_text=copyright_str,
+                                                      keep_location=keep_location)
                         upload_src = tmp_drive
                     except Exception as e:
                         upload_src = src_path
                         notes.append(f"EXIF skipped on Drive copy: {e}")
+                        if not keep_location:
+                            import snap_location
+                            upload_src = snap_location.without_location(src_path)
+                            if upload_src != src_path:
+                                tmp_drive = upload_src
 
                     import drive as drive_module
                     drive_url = drive_module.upload(
@@ -629,6 +637,7 @@ def run_batch(
     drive_service=None,
     drive_folder_id:     str = '',
     copyright_text:      str = '',
+    keep_location:       bool = False,
     jpeg_quality:        int = 92,
     image_resize_enabled: bool = True,
     max_pixels: int = 0,
@@ -658,6 +667,7 @@ def run_batch(
             drive_service=drive_service,
             drive_folder_id=drive_folder_id,
             copyright_text=copyright_text,
+            keep_location=keep_location,
             max_width_landscape=max_width_landscape,
             max_height_portrait=max_height_portrait,
             jpeg_quality=jpeg_quality,
@@ -714,11 +724,11 @@ def _resp_msg(r, default: str) -> str:
     return default
 
 
-def _gram_upload(conn: 'GramConnection', local_path: str) -> dict:
+def _gram_upload(conn: 'GramConnection', local_path: str, name: str = '') -> dict:
     """Upload one image to threeacross/gram/upload. Returns the server dict
     (path, thumb_square, thumb_aspect, width, height). Raises on failure."""
     with open(local_path, 'rb') as fh:
-        files = {'image': (os.path.basename(local_path), fh, _mime(local_path))}
+        files = {'image': (name or os.path.basename(local_path), fh, _mime(local_path))}
         r = conn.session.post(conn._api('threeacross/gram/upload'), files=files, timeout=120)
     if r.status_code in (401, 403, 429):
         raise RuntimeError(_resp_msg(r, 'Image upload rejected (key scope / consent / rate limit).'))
@@ -731,7 +741,8 @@ def _gram_upload(conn: 'GramConnection', local_path: str) -> dict:
 
 def post_gram(conn: 'GramConnection', entry: ManifestEntry, image_folder: str,
               drive_service=None, drive_folder_id: str = '',
-              download_link_required: bool = False) -> PostResult:
+              download_link_required: bool = False,
+              keep_location: bool = False) -> PostResult:
     """Post one POST-tab entry as its own single gram. Never raises — always
     returns a PostResult (same shape the solo path returns, so _poll_queue reads
     .entry / .success / .exif_ok / .message with no shim)."""
@@ -739,13 +750,19 @@ def post_gram(conn: 'GramConnection', entry: ManifestEntry, image_folder: str,
     local_path = os.path.join(image_folder, entry.file)
     if not os.path.isfile(local_path):
         return PostResult(entry, False, f"image not found: {local_path}")
+    send_path = local_path
     try:
+        # The place saved in a photograph goes out only when the owner ticked
+        # that for this site. The file on this computer is never changed.
+        if not keep_location:
+            import snap_location
+            send_path = snap_location.without_location(local_path)
         drive_url = ''
         if drive_service is not None:
             try:
                 import drive as drive_module
                 drive_url = drive_module.upload(
-                    service=drive_service, file_path=local_path,
+                    service=drive_service, file_path=send_path,
                     filename=os.path.basename(local_path),
                     folder_id=drive_folder_id or None)
             except Exception as exc:
@@ -760,7 +777,9 @@ def post_gram(conn: 'GramConnection', entry: ManifestEntry, image_folder: str,
                 "Post blocked: this site requires a Drive download link, but "
                 "Google Drive is not connected.")
 
-        up = _gram_upload(conn, local_path)
+        # A cleaned copy has a temporary name; the site is given the real one.
+        up = (_gram_upload(conn, local_path) if send_path == local_path
+              else _gram_upload(conn, send_path, os.path.basename(local_path)))
         controls = {
             'path':         up.get('path', ''),
             'thumb_square': up.get('thumb_square', ''),
@@ -806,6 +825,12 @@ def post_gram(conn: 'GramConnection', entry: ManifestEntry, image_folder: str,
     except Exception as e:
         log.error("GRAM ERROR %s: %s", entry.file, e)
         return PostResult(entry, False, str(e))
+    finally:
+        if send_path != local_path:
+            try:
+                os.unlink(send_path)
+            except OSError:
+                pass
 
     post_id   = int(data.get('post_id') or 0)
     split_ids = [int(x) for x in (data.get('split_post_ids') or [])]
@@ -835,6 +860,7 @@ def run_gram_batch(
     download_link_required: bool = False,
     cancel_event=None,
     completed_dir: str = '',
+    keep_location: bool = False,
 ) -> List[PostResult]:
     """Gram counterpart of run_batch — post each selected entry as its own single
     gram to a GRAMOFSMACK (carousel) site. Same enriched batch table (Gemini
@@ -849,7 +875,8 @@ def run_gram_batch(
             conn, entry, image_folder,
             drive_service=drive_service,
             drive_folder_id=drive_folder_id,
-            download_link_required=download_link_required)
+            download_link_required=download_link_required,
+            keep_location=keep_location)
         _archive_success(result, image_folder, completed_dir)
         results.append(result)
         if on_progress is not None:
