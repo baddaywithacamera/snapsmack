@@ -11,6 +11,7 @@
 # SnapSmack Changelog
 ## Unreleased
 
+- The site now tells a desktop tool the photograph size you chose, so a tool can read it from the site instead of keeping its own copy. (SS-1974)
 ## 0.7.1041D - opened
 
 - Yellow Alert now records when Central issues a push and when each receiver applies it. Run the 1041D database migration on each receiver before expecting Yellow pushes: updated receiver code returns HTTP 503 until its new table exists. Reconcile Central against its updated schema to record delivery history. When an older Central sends the same alert payload without a delivery key, a receiver records it once, even if a clear happened in between. (SS-1743)
