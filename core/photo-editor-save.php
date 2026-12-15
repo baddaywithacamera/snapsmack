@@ -71,13 +71,16 @@ if (!$src) {
 $new_w = imagesx($src);
 $new_h = imagesy($src);
 
-// Read the max image size from settings (respects user's configured limit)
-$max_stmt = $pdo->prepare("SELECT setting_val FROM snap_settings WHERE setting_key = 'max_image_size'");
-$max_stmt->execute();
-$max_size = (int)($max_stmt->fetchColumn() ?: 1900);
+// The owner's own size limit, the same rule every upload follows (SS-1974).
+// This read a setting nothing ever saved and fell back to 1900, so every edit
+// shrank the stored photograph.
+require_once __DIR__ . '/image-limits.php';
+$limit_settings = $pdo->query("SELECT setting_key, setting_val FROM snap_settings")->fetchAll(PDO::FETCH_KEY_PAIR);
+[$limit_w, $limit_h] = snapsmack_upload_size_limits($limit_settings);
+$max_size = $new_w >= $new_h ? $limit_w : $limit_h;
 
-// Scale down if larger than the configured max
-if ($new_w > $max_size || $new_h > $max_size) {
+// Scale down only if larger than that limit and the owner has resizing on.
+if (($limit_settings['image_resize_enabled'] ?? '1') !== '0' && max($new_w, $new_h) > $max_size) {
     if ($new_w >= $new_h) {
         $scale = $max_size / $new_w;
     } else {

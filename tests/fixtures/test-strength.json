@@ -4641,8 +4641,8 @@
         "thresholds": []
     },
     "upload-pages-follow-max-resolution-regression.php": {
-        "assertions": 4,
-        "predicates": 1,
+        "assertions": 9,
+        "predicates": 4,
         "thresholds": []
     },
     "upload-scaledown-browser.cjs": {
