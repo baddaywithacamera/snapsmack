@@ -2362,19 +2362,19 @@ include 'core/sidebar.php';
             <?php if (!empty($schema_resync_result['created'])): ?>
                 <div class="update-s20">TABLES CREATED:</div>
                 <?php foreach ($schema_resync_result['created'] as $t): ?>
-                    <code style="display:block;padding:2px 10px;font-size:0.75rem;opacity:0.85;">+ <?php echo htmlspecialchars($t); ?></code>
+                    <code class="quota-update-s01">+ <?php echo htmlspecialchars($t); ?></code>
                 <?php endforeach; ?>
             <?php endif; ?>
             <?php if (!empty($schema_resync_result['columns_added'])): ?>
                 <div class="update-s21">COLUMNS ADDED:</div>
                 <?php foreach ($schema_resync_result['columns_added'] as $c): ?>
-                    <code style="display:block;padding:2px 10px;font-size:0.75rem;opacity:0.85;">+ <?php echo htmlspecialchars($c); ?></code>
+                    <code class="quota-update-s01">+ <?php echo htmlspecialchars($c); ?></code>
                 <?php endforeach; ?>
             <?php endif; ?>
             <?php if (!empty($schema_resync_result['errors'])): ?>
                 <div class="update-s22">ERRORS:</div>
                 <?php foreach ($schema_resync_result['errors'] as $e): ?>
-                    <code style="display:block;padding:2px 10px;font-size:0.75rem;color:var(--danger, #c44);">&#10007; <?php echo htmlspecialchars($e); ?></code>
+                    <code class="quota-update-s02">&#10007; <?php echo htmlspecialchars($e); ?></code>
                 <?php endforeach; ?>
             <?php endif; ?>
         </div>
@@ -2384,7 +2384,7 @@ include 'core/sidebar.php';
             <strong>GHOST FILES DETECTED</strong> &mdash; Migration files on disk not part of any release.
             The updater skips them automatically, but they should be removed.<br><br>
             <?php foreach ($migration_status['ghosts'] as $g): ?>
-                <code style="display:block;margin-top:4px;font-size:0.8rem;" class="migration-ghost">&#9888; <?php echo htmlspecialchars($g); ?></code>
+                <code class="migration-ghost quota-update-s03">&#9888; <?php echo htmlspecialchars($g); ?></code>
             <?php endforeach; ?>
         </div>
         <?php endif; ?>
@@ -2510,19 +2510,19 @@ include 'core/sidebar.php';
                 <?php if (!empty($canonical_apply['created'])): ?>
                     <div class="update-s20">TABLES CREATED:</div>
                     <?php foreach ($canonical_apply['created'] as $t): ?>
-                        <code style="display:block;padding:2px 10px;font-size:0.75rem;color:var(--success, #0f0);">+ <?php echo htmlspecialchars($t); ?></code>
+                        <code class="quota-update-s04">+ <?php echo htmlspecialchars($t); ?></code>
                     <?php endforeach; ?>
                 <?php endif; ?>
                 <?php if (!empty($canonical_apply['columns_added'])): ?>
                     <div class="update-s21">COLUMNS ADDED:</div>
                     <?php foreach ($canonical_apply['columns_added'] as $c): ?>
-                        <code style="display:block;padding:2px 10px;font-size:0.75rem;color:var(--success, #0f0);">+ <?php echo htmlspecialchars($c); ?></code>
+                        <code class="quota-update-s04">+ <?php echo htmlspecialchars($c); ?></code>
                     <?php endforeach; ?>
                 <?php endif; ?>
                 <?php if (!empty($canonical_apply['errors'])): ?>
                     <div class="update-s22">ERRORS:</div>
                     <?php foreach ($canonical_apply['errors'] as $e): ?>
-                        <code style="display:block;padding:2px 10px;font-size:0.75rem;color:var(--danger, #c44);">&#10007; <?php echo htmlspecialchars($e); ?></code>
+                        <code class="quota-update-s02">&#10007; <?php echo htmlspecialchars($e); ?></code>
                     <?php endforeach; ?>
                 <?php endif; ?>
             </div>
@@ -2537,13 +2537,13 @@ include 'core/sidebar.php';
                 <?php if (!empty($canonical_diff['missing_tables'])): ?>
                     <div class="update-s28">MISSING TABLES:</div>
                     <?php foreach ($canonical_diff['missing_tables'] as $t): ?>
-                        <code style="display:block;padding:2px 10px;font-size:0.75rem;color:var(--warning, #fa0);">&#10007; <?php echo htmlspecialchars($t); ?></code>
+                        <code class="quota-update-s05">&#10007; <?php echo htmlspecialchars($t); ?></code>
                     <?php endforeach; ?>
                 <?php endif; ?>
                 <?php if (!empty($canonical_diff['missing_columns'])): ?>
                     <div class="update-s29">MISSING COLUMNS:</div>
                     <?php foreach ($canonical_diff['missing_columns'] as $item): ?>
-                        <code style="display:block;padding:2px 10px;font-size:0.75rem;color:var(--warning, #fa0);">
+                        <code class="quota-update-s05">
                             &#10007; <?php echo htmlspecialchars($item['table'] . '.' . $item['column']); ?>
                         </code>
                     <?php endforeach; ?>

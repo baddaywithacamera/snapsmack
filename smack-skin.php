@@ -1501,7 +1501,7 @@ if (!empty($google_families)) {
                                 $rn_num_id    = 'rnn-' . $k;
                                 $rn_val       = (int)$val;
                             ?>
-                                <div class="range-numeric-wrapper" style="display:flex;align-items:center;gap:8px;">
+                                <div class="range-numeric-wrapper quota-skin-s01">
                                     <input type="range" id="<?php echo $rn_slider_id; ?>"
                                         min="<?php echo (int)$o['min']; ?>"
                                         max="<?php echo (int)$o['max']; ?>"
@@ -2180,7 +2180,7 @@ if (!empty($google_families)) {
                                     UP TO DATE
                                 </span>
                                 <?php if (!empty($skin['download_url'])): ?>
-                                <form method="POST" style="display:inline;">
+                                <form method="POST" class="quota-skin-s02">
                                     <input type="hidden" name="csrf_token" value="<?php echo $_SESSION['csrf_token']; ?>">
                                     <input type="hidden" name="gallery_action" value="install">
                                     <input type="hidden" name="skin_slug" value="<?php echo htmlspecialchars($slug); ?>">
@@ -2194,7 +2194,7 @@ if (!empty($google_families)) {
                             <?php endif; ?>
 
                             <?php if ($skin['installed'] && $current_db_active !== $slug): ?>
-                                <form method="POST" style="display:inline;">
+                                <form method="POST" class="quota-skin-s02">
                                     <input type="hidden" name="csrf_token" value="<?php echo $_SESSION['csrf_token']; ?>">
                                     <input type="hidden" name="gallery_action" value="activate">
                                     <input type="hidden" name="skin_slug" value="<?php echo htmlspecialchars($slug); ?>">
@@ -2298,9 +2298,9 @@ if (!empty($google_families)) {
                 so they're hidden from the gallery above. Remove any you don't need — an idle skin is a live
                 <code>manifest.json</code> sitting on disk.
             </p>
-            <div style="display:flex; flex-direction:column; gap:8px;">
+            <div class="quota-skin-s03">
             <?php foreach ($cleanup_skins as $slug => $skin): ?>
-                <div style="display:flex; align-items:center; gap:12px; padding:8px 12px; border:1px solid var(--border,#2a2a2a); border-radius:6px;">
+                <div class="quota-skin-s04">
                     <span class="skin-s08"><?php echo htmlspecialchars($skin['name'] ?? $slug); ?></span>
                     <span class="skin-s09"><?php echo htmlspecialchars($slug); ?> &middot; v<?php echo htmlspecialchars($skin['version'] ?? '?'); ?></span>
                     <form method="POST" class="m-0">
@@ -2340,7 +2340,7 @@ if (!empty($google_families)) {
         <div id="sm-screenshots" style="display:flex;gap:4px;background:var(--input-bg, #000);"></div>
 
         <!-- Body -->
-        <div style="padding:24px;">
+        <div class="quota-skin-s05">
             <!-- Status badges -->
             <div id="sm-badges" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;"></div>
 

@@ -66,7 +66,7 @@ include 'core/sidebar.php';
                     </div>
                 </div>
                 <div class="lens-input-wrapper mt-14">
-                    <label style="display:flex; gap:10px; align-items:flex-start; cursor:pointer; font-weight:normal;">
+                    <label class="quota-fediverse-portal-s01">
                         <input type="checkbox" name="participation_ack" value="1" class="mt-3 flex-none">
                         <span class="dim">
                             <strong>The fediverse is a community, not a broadcast channel.</strong> Federating means
@@ -102,7 +102,7 @@ include 'core/sidebar.php';
                 <code id="sv-handle-preview" data-sv-domain="<?php echo htmlspecialchars($sv_dom); ?>"><?php echo htmlspecialchars($sv_handle_raw !== '' ? $sv_address : '@…@' . $sv_dom); ?></code>
             </p>
             <?php if ($sv_on && $sv_follower_count > 0): ?>
-            <label style="display:block; margin-bottom:10px;">
+            <label class="quota-fediverse-portal-s02">
                 <input type="checkbox" name="confirm_rename" value="1">
                 I understand this strands all <?php echo (int)$sv_follower_count; ?> follower(s).
             </label>
@@ -176,8 +176,8 @@ include 'core/sidebar.php';
         <?php else: ?>
             <form method="post" action="">
                 <input type="hidden" name="action" value="rollcall_save">
-                <label class="dim mb-20" style="display:flex; gap:10px; align-items:flex-start; cursor:pointer;">
-                    <input type="checkbox" name="rollcall_enabled" value="1" <?php echo $rc_on ? 'checked' : ''; ?> style="margin-top:3px; flex:0 0 auto;">
+                <label class="dim mb-20 quota-fediverse-portal-s03">
+                    <input type="checkbox" name="rollcall_enabled" value="1" <?php echo $rc_on ? 'checked' : ''; ?> class="quota-fediverse-portal-s04">
                     <span>CARRY THE DIRECTORY TAGS IN MY BIO (<code>#fedi22</code> + topics below)</span>
                 </label>
                 <div class="lens-input-wrapper">
@@ -270,7 +270,7 @@ include 'core/sidebar.php';
         <h4 class="fedportal-s01">MEMBERS</h4>
         <?php if (!$sc_subscribers): ?><p class="dim">No relay members yet.</p><?php endif; ?>
         <?php foreach ($sc_subscribers as $member): ?>
-            <form method="POST" style="display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap;">
+            <form method="POST" class="quota-fediverse-portal-s05">
                 <input type="hidden" name="action" value="smackcast_member">
                 <input type="hidden" name="subscriber_id" value="<?php echo (int)$member['id']; ?>">
                 <code><?php echo htmlspecialchars($member['actor_url']); ?></code>
@@ -445,7 +445,7 @@ include 'core/sidebar.php';
                 &middot; Next account action: <strong><?php echo htmlspecialchars((string)($sv_settings['curator_next_action_at'] ?? 'now')); ?></strong>
                 <?php if (!empty($sv_settings['curator_last_error'])): ?>&middot; Last error:
                     <?php echo htmlspecialchars((string)$sv_settings['curator_last_error']); ?><?php endif; ?></p>
-            <form method="POST" style="display:inline-block;margin-right:12px;">
+            <form method="POST" class="quota-fediverse-portal-s06">
                 <input type="hidden" name="action" value="curator_toggle">
                 <input type="hidden" name="enabled" value="<?php echo $curator_on ? '0' : '1'; ?>">
                 <input type="password" name="reauth_password" placeholder="Password" autocomplete="off" required>
@@ -453,7 +453,7 @@ include 'core/sidebar.php';
                 <button type="submit" class="btn-smack"><?php echo $curator_on ? 'PAUSE CURATOR' : 'START CURATOR'; ?></button>
             </form>
             <?php if ($curator_on): ?>
-            <form method="POST" style="display:inline-block;">
+            <form method="POST" class="quota-fediverse-portal-s07">
                 <input type="hidden" name="action" value="curator_run">
                 <input type="password" name="reauth_password" placeholder="Password" autocomplete="off" required>
                 <input type="text" name="reauth_totp" placeholder="2FA" inputmode="numeric" autocomplete="off">
@@ -498,12 +498,12 @@ include 'core/sidebar.php';
                     <strong><?php echo htmlspecialchars($sa['instance_host']); ?></strong><?php echo !empty($sa['username']) ? ' &middot; @' . htmlspecialchars($sa['username']) : ''; ?>
                 </td>
                 <td class="fedportal-s06">
-                    <form method="post" action="" style="display:inline; margin-right:6px;">
+                    <form method="post" action="" class="quota-fediverse-portal-s08">
                         <input type="hidden" name="action" value="test_search_account">
                         <input type="hidden" name="sa_id" value="<?php echo (int)$sa['id']; ?>">
                         <button type="submit" class="btn-smack">TEST</button>
                     </form>
-                    <form method="post" action="" style="display:inline;"
+                    <form method="post" action="" class="quota-fediverse-portal-s09"
                           onsubmit="return confirm('Remove this search account? The stored token is deleted — revoke it on the instance too if you want it dead there.');">
                         <input type="hidden" name="action" value="delete_search_account">
                         <input type="hidden" name="sa_id" value="<?php echo (int)$sa['id']; ?>">
@@ -529,10 +529,10 @@ include 'core/sidebar.php';
                 <input type="password" name="sa_token" placeholder="paste a read-scope token" class="fedportal-s08" autocomplete="new-password">
             </label>
             <div class="reauth-row fedportal-s09">
-                <label class="dim" style="display:block; margin-bottom:8px;">Confirm password:
+                <label class="dim quota-fediverse-portal-s10">Confirm password:
                     <input type="password" name="reauth_password" autocomplete="off" class="ml-6">
                 </label>
-                <label class="dim" style="display:block;">2FA code:
+                <label class="dim quota-fediverse-portal-s11">2FA code:
                     <input type="text" name="reauth_totp" inputmode="numeric" autocomplete="off" class="input-code ml-6">
                 </label>
             </div>
