@@ -1031,6 +1031,9 @@ class SnapSmack {
                 $id      = $matches[2];
                 $size    = $matches[3] ?? 'full';
                 $align   = $matches[4] ?? 'center';
+                // SS-1314: legacy "none" means no side was chosen, which is what
+                // an omitted alignment means too.
+                if (strcasecmp($align, 'none') === 0) $align = 'center';
                 $width   = isset($matches[5]) && $matches[5] !== ''
                     ? max(20, min(100, (int)$matches[5]))
                     : 100;

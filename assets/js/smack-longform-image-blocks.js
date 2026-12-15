@@ -32,7 +32,7 @@
     // ticking it again brings back the same words. Keyed by image, because
     // the cards are rebuilt 120ms after every edit.
     var captionDrafts = {};
-    var rx = /\[img:\s*(g)?\s*(\d+)(?:\s*\|\s*(small|wall|full))?(?:\s*\|\s*(left|center|right))?(?:\s*\|\s*(\d{1,3})(?:%)?)?(?:\s*\|\s*(decorative))?(?:\s*\|\s*r(90|180|270))?\s*\]/gi;
+    var rx = /\[img:\s*(g)?\s*(\d+)(?:\s*\|\s*(small|wall|full))?(?:\s*\|\s*(left|center|right|none))?(?:\s*\|\s*(\d{1,3})(?:%)?)?(?:\s*\|\s*(decorative))?(?:\s*\|\s*r(90|180|270))?\s*\]/gi;
 
     function clampWidth(value) {
         return Math.max(20, Math.min(100, Math.round(value)));
@@ -92,7 +92,8 @@
                 gallery: !!match[1],
                 id: parseInt(match[2], 10),
                 size: match[3] || 'full',
-                align: match[4] || 'center',
+                // SS-1314: legacy "none" is center, as core/parser.php renders it.
+                align: match[4] && match[4].toLowerCase() !== 'none' ? match[4] : 'center',
                 width: match[5] ? clampWidth(parseInt(match[5], 10)) : 100,
                 decorative: !!match[6],
                 rotation: Number(match[7] || 0)
