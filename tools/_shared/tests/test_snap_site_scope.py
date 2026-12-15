@@ -33,7 +33,6 @@ WIRED_CLIENTS = [
     "tools/take-your-shit-with-you/tyswy_client.py",
     "tools/shots-fired/schedule_client.py",
     "tools/smack-your-mouth/moderation_api.py",
-    "tools/_shared/snap_settings_sync.py",
     "tools/_shared/snap_discovery.py",
 ]
 
