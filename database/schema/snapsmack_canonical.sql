@@ -2002,4 +2002,16 @@ CREATE TABLE IF NOT EXISTS `snap_pocket_album_items` (
   KEY idx_album_posted (source_url, album_id, posted_on)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- SS-1974: what each photograph was before a larger original replaced it, so a
+-- wrong match can be undone. The old files stay on the site.
+CREATE TABLE IF NOT EXISTS `snap_photo_replacements` (
+  `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `image_id`   INT UNSIGNED NOT NULL,
+  `old_values` TEXT NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `undone_at`  DATETIME DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_image` (`image_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ===== SNAPSMACK EOF =====

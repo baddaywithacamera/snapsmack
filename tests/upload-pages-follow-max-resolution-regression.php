@@ -46,6 +46,26 @@ foreach ($pages as $page) {
     }
 }
 
+// EDIT IMAGE. It read a size setting nothing ever saved, and it posted to an
+// address inside core/, which the site refuses, so it could not save at all.
+$editor = (string)file_get_contents($root . '/core/photo-editor-save.php');
+preg_match_all('/^[ \t]*(?:\[\$limit_w,\s*\$limit_h\]|\$max_size)\s*=[^;]*;/m', $editor, $m);
+$check('Edit Image sets a size limit', $m[0] !== []);
+foreach ($cases as $name => [$limit_settings, $want]) {
+    $limit = static function (int $new_w, int $new_h) use ($m, $limit_settings): ?int {
+        $pdo = new class { public function prepare(string $q): object { return $this; } public function execute(): bool { return true; } public function fetchColumn(): false { return false; } };
+        $max_stmt = $pdo;
+        $max_size = null;
+        eval(implode("\n", $m[0]));
+        return $max_size;
+    };
+    $check("Edit Image, landscape: $name", $limit(5000, 3000) === $want[0]);
+    $check("Edit Image, portrait: $name", $limit(3000, 5000) === $want[1]);
+}
+$script = (string)file_get_contents($root . '/assets/js/ss-engine-photo-editor.js');
+$check('Edit Image posts somewhere', preg_match("/xhr\\.open\\('POST', '([^']+)'/", $script, $m) === 1);
+$check('and that address is outside core/ and exists', !str_starts_with($m[1] ?? 'core/', 'core/') && is_file($root . '/' . ($m[1] ?? '')));
+
 if ($fails) {
     fwrite(STDERR, count($fails) . " failure(s)\n");
     exit(1);
