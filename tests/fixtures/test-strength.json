@@ -160,8 +160,8 @@
         "thresholds": []
     },
     "archive-appearance-shows-its-own-refusal-regression.php": {
-        "assertions": 27,
-        "predicates": 14,
+        "assertions": 35,
+        "predicates": 16,
         "thresholds": []
     },
     "archive-canonical-url-regression.php": {
