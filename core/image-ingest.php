@@ -395,55 +395,45 @@ function snap_ingest_image(PDO $pdo, array $settings, array $file, array $opts =
         $orig_w = imagesx($src);
         $orig_h = imagesy($src);
 
-        if ($mime === 'image/jpeg')     { imagejpeg($src, $target_path, $jpeg_q); }
-        elseif ($mime === 'image/png')  { imagepng($src, $target_path, 8); }
-        else                            { imagewebp($src, $target_path, $jpeg_q); }
-
-        imagedestroy($src);
-        if ($mime == 'image/jpeg')      { $src = imagecreatefromjpeg($target_path); }
-        elseif ($mime == 'image/png')   { $src = imagecreatefrompng($target_path); }
-        else                            { $src = imagecreatefromwebp($target_path); }
-
         $thumb_dir = $thumb_full . '/';
 
         // --- CONDITIONAL RESIZE ---
-        $needs_resize = false;
+        // SS-1974: only when the owner has RESIZE OVERSIZED IMAGES on, as New
+        // Post has always done. This route used to shrink regardless.
         $d_w = $orig_w;
         $d_h = $orig_h;
-        if ($orig_w >= $orig_h) {
-            if ($orig_w > $max_w) {
-                $d_w = $max_w;
-                $d_h = round($orig_h * ($max_w / $orig_w));
-                $needs_resize = true;
-            }
-        } else {
-            if ($orig_h > $max_h) {
+        if (($settings['image_resize_enabled'] ?? '1') !== '0') {
+            if ($orig_w >= $orig_h) {
+                if ($orig_w > $max_w) {
+                    $d_w = $max_w;
+                    $d_h = (int)round($orig_h * ($max_w / $orig_w));
+                }
+            } elseif ($orig_h > $max_h) {
                 $d_h = $max_h;
-                $d_w = round($orig_w * ($max_h / $orig_h));
-                $needs_resize = true;
+                $d_w = (int)round($orig_w * ($max_h / $orig_h));
             }
         }
-
-        if ($needs_resize) {
+        if ($d_w !== $orig_w || $d_h !== $orig_h) {
             $d_img = imagecreatetruecolor($d_w, $d_h);
             if ($mime == 'image/png' || $mime == 'image/webp') {
                 imagealphablending($d_img, false);
                 imagesavealpha($d_img, true);
             }
             imagecopyresampled($d_img, $src, 0, 0, 0, 0, $d_w, $d_h, $orig_w, $orig_h);
-            if ($mime === 'image/jpeg')     { imagejpeg($d_img, $target_path, $jpeg_q); }
-            elseif ($mime === 'image/png')  { imagepng($d_img, $target_path, 8); }
-            else                            { imagewebp($d_img, $target_path, $jpeg_q); }
-            imagedestroy($d_img);
-
             imagedestroy($src);
-            if ($mime == 'image/jpeg')      { $src = imagecreatefromjpeg($target_path); }
-            elseif ($mime == 'image/png')   { $src = imagecreatefrompng($target_path); }
-            else                            { $src = imagecreatefromwebp($target_path); }
-
+            $src = $d_img;              // resized copy drives thumbnail generation
             $orig_w = $d_w;
             $orig_h = $d_h;
         }
+
+        // Every upload here is re-encoded, which drops anything hidden after the
+        // picture data. Once, after the resize: it used to be saved, reopened,
+        // resized and saved again, so a large photograph was compressed twice.
+        // With RE-COMPRESS ON UPLOAD off, at the quality New Post uses then.
+        $enc_q = (($settings['image_recompress_enabled'] ?? '1') !== '0') ? $jpeg_q : 95;
+        if ($mime === 'image/jpeg')     { imagejpeg($src, $target_path, $enc_q); }
+        elseif ($mime === 'image/png')  { imagesavealpha($src, true); imagepng($src, $target_path, 8); }
+        else                            { imagesavealpha($src, true); imagewebp($src, $target_path, $enc_q); }
 
         // Restore EXIF (with optional copyright embedding).
         if ($preserved_exif !== null) {
