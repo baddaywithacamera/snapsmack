@@ -102,7 +102,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_archive_appearan
             // SS-1965: the same guidance Skin Admin gives for this refusal
             // (smack-skin.php), and it is now printed on THIS page below,
             // so the owner who pressed SAVE here sees why nothing changed.
-            $_SESSION['gallery_flash'] = 'No archive setting was changed: ' . $reason
+            $_SESSION['archive_appearance_flash'] = 'No archive setting was changed: ' . $reason
                 . '. Use RECOVER THE INTEGRITY RECORD in Skin Admin to reinstall '
                 . 'the skin\'s signed package and restore the record.';
             header('Location: smack-appearance-archive.php');
@@ -263,12 +263,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_archive_appearan
     exit;
 }
 
-// SS-1965: pick up a refusal left by the POST handler above, exactly as Skin
+// SS-1965: pick up a refusal left by the POST handler above, the way Skin
 // Admin does (smack-skin.php), so it is shown here and not on some later page.
+// Its own key, not Skin Admin's gallery_flash: this page must neither show nor
+// clear a message that was left for Skin Admin.
 $archive_flash = '';
-if (isset($_SESSION['gallery_flash'])) {
-    $archive_flash = (string)$_SESSION['gallery_flash'];
-    unset($_SESSION['gallery_flash']);
+if (isset($_SESSION['archive_appearance_flash'])) {
+    $archive_flash = (string)$_SESSION['archive_appearance_flash'];
+    unset($_SESSION['archive_appearance_flash']);
 }
 
 $page_title = "Archive Appearance";
