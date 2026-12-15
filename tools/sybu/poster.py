@@ -376,6 +376,7 @@ class SnapSmackClient:
             web_path     = os.path.join(web_folder, new_filename)
 
             img = ImageOps.exif_transpose(PILImage.open(src_path))
+            icc_profile = img.info.get("icc_profile")
             before_size = img.size
             if image_resize_enabled:
                 # SNAP HQ defines a long-edge limit by orientation, matching the
@@ -398,16 +399,19 @@ class SnapSmackClient:
                 img = img.filter(ImageFilter.UnsharpMask(radius=1.4, percent=120, threshold=2))
 
             save_quality = max(50, min(100, int(jpeg_quality)))
+            save_options = {"quality": save_quality, "optimize": True}
+            if icc_profile:
+                save_options["icc_profile"] = icc_profile
 
             # ── 2. Build EXIF and embed during save (single step, reliable) ──
             exif_ok = True
             try:
                 exif_bytes = exif_writer.build_exif_bytes(entry.title, entry.tags, copyright_str)
-                img.save(web_path, quality=save_quality, optimize=True, exif=exif_bytes)
+                img.save(web_path, exif=exif_bytes, **save_options)
             except Exception as e:
                 exif_ok = False
                 notes.insert(0, f"⚠ EXIF FAILED: {e}")
-                img.save(web_path, quality=save_quality, optimize=True)  # save without EXIF as fallback
+                img.save(web_path, **save_options)  # save without EXIF as fallback
 
             # ── 3. Upload original to Google Drive ────────────────────
             drive_url = ''

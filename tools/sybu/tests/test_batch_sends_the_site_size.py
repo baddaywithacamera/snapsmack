@@ -18,7 +18,7 @@ import threading
 import time
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageCms
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if HERE not in sys.path:
@@ -32,8 +32,14 @@ import sybu_core   # noqa: E402
 def site():
     """A site that keeps the size of every photograph it is sent."""
     sizes = []
+    kept = []
 
     class Receiver(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(kept[0])
+
         def do_POST(self):
             body = self.rfile.read(int(self.headers['Content-Length']))
             mark = re.search(rb'boundary=([^;\r\n]+)', self.headers['Content-Type'].encode())[1]
@@ -41,6 +47,7 @@ def site():
                 if b'name="img_file"' in part:
                     picture = part.split(b'\r\n\r\n', 1)[1].rsplit(b'\r\n', 1)[0]
                     sizes.append(Image.open(io.BytesIO(picture)).size)
+                    kept.append(picture)
             self.send_response(200)
             self.end_headers()
             self.wfile.write(b'success')
@@ -54,12 +61,12 @@ def site():
     server.shutdown()
 
 
-def post_batch(monkeypatch, tmp_path, url, photos, profiles):
+def post_batch(monkeypatch, tmp_path, url, photos, profiles, expect='ok', icc_profile=None):
     """Press Post: the engine's own call, with only its saved profiles supplied."""
     monkeypatch.setattr(sybu_core.profile_manager, 'list_profiles', lambda: list(profiles))
     monkeypatch.setattr(sybu_core.profile_manager, 'load_profile', lambda name: profiles.get(name))
     for name, size in photos.items():
-        Image.new('RGB', size, 'grey').save(tmp_path / name)
+        Image.new('RGB', size, 'grey').save(tmp_path / name, icc_profile=icc_profile)
     engine = sybu_core.Engine()
     engine.client = poster.SnapSmackClient(url, 'test-key')
     engine.site_data = poster.SiteData()
@@ -75,7 +82,7 @@ def post_batch(monkeypatch, tmp_path, url, photos, profiles):
     deadline = time.time() + 60
     while time.time() < deadline and any(r['status'] == 'posting' for r in engine.rowstate):
         time.sleep(0.05)
-    assert [r['status'] for r in engine.rowstate] == ['ok'] * len(photos), engine.rowstate
+    assert [r['status'] for r in engine.rowstate] == [expect] * len(photos), engine.rowstate
 
 
 def profile(url, long_edge, **more):
@@ -95,6 +102,25 @@ def test_a_larger_photograph_comes_down_to_the_site_size_and_no_further(monkeypa
     url, sizes = site
     post_batch(monkeypatch, tmp_path, url, {'big.jpg': (5184, 3456)}, {'mine': profile(url, 3840)})
     assert sizes == [(3840, 2560)]
+
+
+@pytest.mark.parametrize('exif_fails', [False, True])
+def test_resized_batch_upload_keeps_embedded_colour(monkeypatch, tmp_path, site, exif_fails):
+    from urllib.request import urlopen
+
+    if exif_fails:
+        def no_exif(*args):
+            raise ValueError('EXIF fixture failure')
+        monkeypatch.setattr(poster.exif_writer, 'build_exif_bytes', no_exif)
+    url, sizes = site
+    icc = ImageCms.ImageCmsProfile(ImageCms.createProfile('sRGB')).tobytes()
+    post_batch(monkeypatch, tmp_path, url, {'wide.jpg': (1800, 1200)},
+               {'mine': profile(url, 1200)}, expect='warning' if exif_fails else 'ok',
+               icc_profile=icc)
+    assert sizes == [(1200, 800)]
+    with urlopen(url + '/kept/0.jpg', timeout=5) as response:
+        with Image.open(io.BytesIO(response.read())) as uploaded:
+            assert uploaded.info.get('icc_profile') == icc
 
 
 def test_the_size_belongs_to_the_site_being_posted_to(monkeypatch, tmp_path, site):
