@@ -1891,6 +1891,11 @@
             2
         ]
     },
+    "legacy-image-alignment-none-renders-regression.php": {
+        "assertions": 9,
+        "predicates": 9,
+        "thresholds": []
+    },
     "lightbox-after-tile-builders-strict-regression.php": {
         "assertions": 26,
         "predicates": 7,
@@ -1996,6 +2001,11 @@
     "longform-enrichment-image-browser.cjs": {
         "assertions": 18,
         "predicates": 12,
+        "thresholds": []
+    },
+    "longform-image-blocks-legacy-none.test.js": {
+        "assertions": 14,
+        "predicates": 4,
         "thresholds": []
     },
     "longform-image-blocks-quick-rewrite.test.js": {
