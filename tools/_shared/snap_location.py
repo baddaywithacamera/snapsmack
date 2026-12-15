@@ -35,6 +35,17 @@ def keeps_location(site_url: str) -> bool:
     return (profile.get('extras') or {}).get(SETTING) is True
 
 
+def remember(site_url: str, keep: bool) -> bool:
+    """Store one site's choice and return what is now stored."""
+    import snap_profiles
+    profile = snap_profiles.load_by_site(site_url or '')
+    if not profile:
+        raise RuntimeError('Save this site first.')
+    profile['extras'] = {**(profile.get('extras') or {}), SETTING: bool(keep)}
+    snap_profiles.save(profile)
+    return keeps_location(site_url)
+
+
 def has_location(path: str) -> bool:
     with open(path, 'rb') as f:
         data = f.read()
@@ -48,6 +59,8 @@ def without_location(path: str) -> str:
     taken out, so a tool stops instead of publishing it."""
     with open(path, 'rb') as f:
         data = f.read()
+    if not _is_picture(data):
+        return path
     clean = _blank(data)
     if clean == data and not _pillow_sees_location(path):
         return path
@@ -65,13 +78,25 @@ def without_location(path: str) -> str:
     return copy
 
 
+def _is_picture(data: bytes) -> bool:
+    return (data[:2] == b'\xff\xd8' or data[:8] == b'\x89PNG\r\n\x1a\n' or data[:4] in (b'II*\0', b'MM\0*')
+            or (data[:4] == b'RIFF' and data[8:12] == b'WEBP'))
+
+
 def _pillow_sees_location(path: str) -> bool:
     from PIL import Image
     try:
         with Image.open(path) as photo:
-            return bool(photo.getexif().get_ifd(GPS_POINTER))
-    except Exception:
-        return False
+            if photo.getexif().get_ifd(GPS_POINTER):
+                return True
+            # PNG and TIFF can also carry it as XMP text.
+            for held in list(photo.info.values()) + [getattr(photo, 'tag_v2', {}).get(700)]:
+                text = held.encode('utf-8', 'replace') if isinstance(held, str) else held
+                if photo.format in ('PNG', 'TIFF') and isinstance(text, (bytes, bytearray)) and _XMP.search(text):
+                    return True
+            return False
+    except Exception as e:
+        raise RuntimeError(os.path.basename(path) + ' could not be checked for a location, so it was not sent.') from e
 
 
 def _rewrite_without(path: str) -> None:
@@ -81,12 +106,15 @@ def _rewrite_without(path: str) -> None:
         if photo.format not in ('PNG', 'TIFF'):
             return
         kind, exif, keep = photo.format, photo.getexif(), {}
-        if GPS_POINTER in exif:
-            del exif[GPS_POINTER]
+        for tag in (GPS_POINTER, 700):     # 700 is a TIFF's XMP
+            if tag in exif:
+                del exif[tag]
         if photo.info.get('icc_profile'):
             keep['icc_profile'] = photo.info['icc_profile']
         photo.load()
-        photo.copy().save(path, kind, exif=exif.tobytes(), **keep)
+        clean = photo.copy()
+        clean.info = {}
+        clean.save(path, kind, exif=exif.tobytes(), **keep)
 
 
 def _blank(data: bytes) -> bytes:
