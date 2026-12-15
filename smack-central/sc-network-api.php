@@ -75,8 +75,8 @@ if ($route === 'status' && $method === 'GET') {
 if ($route === 'report' && $method === 'POST') {
 
     // Use REMOTE_ADDR only — X-Forwarded-For is client-controlled and spoofable.
-    // Using it for rate limiting would let an attacker cycle fake IPs to bypass
-    // the limit and fabricate distinct-IP counts for false auto-escalation.
+    // Using it here prevents an attacker from cycling fake headers to bypass
+    // the per-address rate limit.
     $request_ip = substr(($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'), 0, 45);
 
     // Rate limit: max 3 reports per IP per hour

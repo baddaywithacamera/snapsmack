@@ -6,7 +6,7 @@
  * - View and set the current alert level (green / yellow_slow / yellow_fast)
  * - Write the alert message shown in opted-in installs' admin panels
  * - Review incoming breach reports from the install network
- * - Monitor auto-escalation status
+ * - Count recent reporting sources to inform a manual level decision
  */
 
 // SNAPSMACK_EOF_HEADER
@@ -91,7 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $msg = 'All reports marked reviewed.';
     }
 
-    // Manual auto-escalation check
+    // Manual recent-source count check
     if (isset($_POST['run_auto_check'])) {
         $distinct_stmt = $db->prepare(
             "SELECT COUNT(DISTINCT request_ip) FROM sc_network_alert_reports
@@ -99,7 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         );
         $distinct_stmt->execute();
         $distinct_ips = (int)$distinct_stmt->fetchColumn();
-        $msg = "Auto-check: {$distinct_ips} distinct IP(s) reported in last 2 hours.";
+        $msg = "Report check: {$distinct_ips} distinct IP(s) reported in last 2 hours (manual decision only).";
     }
 
     // Clear old reports
@@ -213,9 +213,9 @@ require __DIR__ . '/sc-layout-top.php';
     <div class="sc-alert sc-alert--warn" style="margin-bottom:16px;">
       &#9888; <?php echo $distinct_2h; ?> distinct IP(s) have reported in the last 2 hours.
       <?php if ($distinct_2h >= 5): ?>
-        Auto-escalation threshold (5) reached &mdash; consider confirming yellow_fast.
+        5 or more distinct reporting IPs in the last 2 hours &mdash; consider setting yellow_fast manually.
       <?php else: ?>
-        Auto-escalation threshold (5) not yet reached.
+        Under 5 distinct reporting IPs in the last 2 hours (alert level is set manually).
       <?php endif; ?>
     </div>
     <?php endif; ?>
@@ -257,7 +257,7 @@ require __DIR__ . '/sc-layout-top.php';
     </form>
 
     <form method="post" style="margin-top:8px;">
-      <button type="submit" name="run_auto_check" value="1" class="sc-btn">Run Auto-Escalation Check</button>
+      <button type="submit" name="run_auto_check" value="1" class="sc-btn">Check Recent Report Count</button>
     </form>
   </div>
 </div>
