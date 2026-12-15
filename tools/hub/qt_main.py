@@ -22,7 +22,6 @@ import snap_discovery
 import snap_hq_gate
 import snap_profiles
 import snap_prompt_sync
-import snap_settings_sync
 import snap_site_settings
 
 
@@ -423,8 +422,7 @@ class PromptsDialog(QDialog):
         if not p: return
         portable = snap_site_settings.validate_portable(p.get("portable") or {})
         self.editor.setPlainText(portable.get("prompt", ""))
-        synced = (p.get("portable_sync") or {}).get("synced_at")
-        self.status.setText(("Offline copy — synced " + synced) if synced else "Not yet synced from the blog. PULL FROM BLOG fetches what the site has now.")
+        self.status.setText("Local copy. PULL FROM BLOG fetches the current prompt.")
 
     def _pull(self):
         p = self._current()
@@ -442,18 +440,11 @@ class PromptsDialog(QDialog):
         try:
             cached = snap_profiles.load_by_site(p["site_url"]) or dict(p)
             portable = snap_site_settings.validate_portable(dict(cached.get("portable") or {}, prompt=text))
-            # Blog first, so an older site that lacks the all-settings action
-            # can never stop the prompt itself from being saved.
             if not snap_prompt_sync.push(p, text, self.transport.push):
                 raise RuntimeError("The blog did not accept the prompt. Run DISCOVER FLEET, then try again.")
             cached["portable"] = portable; snap_profiles.save(cached)
             self.profiles[self.site.currentIndex()] = cached
-            try:
-                snap_settings_sync.save(p["site_url"], portable)
-                self.status.setText("\u2713 Prompt saved to the blog and to the shared profile.")
-            except Exception as sync_exc:
-                if "unknown action" not in str(sync_exc).lower(): raise
-                self.status.setText("\u2713 Prompt saved to the blog; shared profile updated on this computer.")
+            self.status.setText("Prompt saved to the blog and this computer.")
         except Exception as exc:
             self.status.setText("Prompt was not saved."); QMessageBox.critical(self, "Could not save this blog's prompt", str(exc))
 
