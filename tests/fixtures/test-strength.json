@@ -4650,6 +4650,11 @@
         "predicates": 3,
         "thresholds": []
     },
+    "upload-pages-follow-max-resolution-regression.php": {
+        "assertions": 4,
+        "predicates": 1,
+        "thresholds": []
+    },
     "upload-scaledown-browser.cjs": {
         "assertions": 44,
         "predicates": 22,
