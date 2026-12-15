@@ -73,6 +73,60 @@ class Bridge(QObject):
     restoreFinished = Signal(object)
 
 
+class BackupRunClock:
+    """Track active backup elapsed time, excluding paused intervals."""
+
+    def __init__(self) -> None:
+        self._started_at: float | None = None
+        self._paused_total: float = 0.0
+        self._paused_since: float | None = None
+        self._site_started_at: float | None = None
+        self._site_paused_total: float = 0.0
+
+    def start(self, now: float) -> None:
+        self._started_at = now
+        self._site_started_at = now
+        self._paused_total = 0.0
+        self._site_paused_total = 0.0
+        self._paused_since = None
+
+    def start_site(self, now: float) -> None:
+        self._site_started_at = now
+        self._site_paused_total = 0.0
+
+    def request_pause(self, now: float) -> None:
+        if self._started_at is not None and self._paused_since is None:
+            self._paused_since = now
+
+    def note_activity(self, now: float) -> None:
+        """File progress while pause was requested counts as active time."""
+        if self._paused_since is not None and now > self._paused_since:
+            self._paused_since = now
+
+    def resume(self, now: float) -> None:
+        if self._paused_since is not None:
+            delta = max(0.0, now - self._paused_since)
+            self._paused_total += delta
+            if self._site_started_at is not None:
+                self._site_paused_total += delta
+            self._paused_since = None
+
+    def finish(self, now: float) -> None:
+        self.resume(now)
+
+    def active_elapsed(self, now: float) -> float:
+        if self._started_at is None:
+            return 0.0
+        end = self._paused_since if self._paused_since is not None else now
+        return max(0.0, end - self._started_at - self._paused_total)
+
+    def site_elapsed(self, now: float) -> float:
+        if self._site_started_at is None:
+            return 0.0
+        end = self._paused_since if self._paused_since is not None else now
+        return max(0.0, end - self._site_started_at - self._site_paused_total)
+
+
 class SuybWindow(QMainWindow):
     # Page contract (suyb_qt_common): pages listen for the selected site here.
     profileChanged = Signal(object)
@@ -105,6 +159,7 @@ class SuybWindow(QMainWindow):
         self._unattended = False
         self._backup_started = None
         self._site_started = None
+        self._run_clock = BackupRunClock()
         self._stats_site = ""
         self._last_pct = 0.0
         self._last_stats = None
@@ -1074,7 +1129,9 @@ class SuybWindow(QMainWindow):
             self.tray.setToolTip("SMACK UP YOUR BACKUP — backup running")
         self._pause_requested = False
         self.run_btn.setText("BACKUP IN PROGRESS…")
-        self._backup_started = time.monotonic(); self._site_started = self._backup_started
+        now = time.monotonic()
+        self._backup_started = now; self._site_started = now
+        self._run_clock.start(now)
         self._stats_site = ""; self._last_pct = 0.0; self._last_stats = None
         self.progress.setValue(0)
         self.progress_text.setText("Starting backup…")
@@ -1204,6 +1261,7 @@ class SuybWindow(QMainWindow):
         })
 
     def _on_progress(self, _stage, message, pct):
+        self._run_clock.note_activity(time.monotonic())
         self._last_pct = max(0.0, min(1.0, float(pct)))
         self.progress.setValue(int(self._last_pct * 100)); self.progress_text.setText(message)
         self._record_backup_activity(message)
@@ -1224,8 +1282,11 @@ class SuybWindow(QMainWindow):
         return f"{hours}:{mins:02d}:{secs:02d}" if hours else f"{mins}:{secs:02d}"
 
     def _on_stats(self, site, files_done, files_total, files_failed, bytes_done, bytes_total, bytes_failed):
+        now = time.monotonic()
         if site != self._stats_site:
-            self._stats_site = site; self._site_started = time.monotonic()
+            self._stats_site = site; self._site_started = now
+            self._run_clock.start_site(now)
+        self._run_clock.note_activity(now)
         self._last_stats = (site, files_done, files_total, files_failed, bytes_done, bytes_total, bytes_failed)
         remaining_files = max(0, files_total - files_done)
         self.files_stats.setText(f"FILES · {site}\n{files_done:,} checked · {remaining_files:,} remaining · {files_total:,} total" + (f" · {files_failed:,} failed" if files_failed else ""))
@@ -1235,13 +1296,14 @@ class SuybWindow(QMainWindow):
 
     def _refresh_stats(self):
         if self._backup_started is None: return
-        elapsed = time.monotonic() - self._backup_started
+        now = time.monotonic()
+        elapsed = self._run_clock.active_elapsed(now)
         eta = (elapsed / self._last_pct * (1.0 - self._last_pct)) if self._last_pct > .01 else None
         detail = f"Elapsed {self._fmt_time(elapsed)}"
         detail += f" · ETA {self._fmt_time(eta)}" if eta is not None else " · ETA calculating…"
         if self._last_stats and self._site_started:
             _site, _fd, _ft, _ff, bd, _bt, _bf = self._last_stats
-            rate = bd / max(1.0, time.monotonic() - self._site_started)
+            rate = bd / max(1.0, self._run_clock.site_elapsed(now))
             if rate > 0: detail += f" · {self._fmt_bytes(rate)}/s checked"
         self.time_stats.setText("TIME\n" + detail)
 
@@ -1259,6 +1321,7 @@ class SuybWindow(QMainWindow):
             return
         if self._pause_requested:
             self._pause_requested = False
+            self._run_clock.resume(time.monotonic())
             self.engine.resume()
             self.pause_btn.setText("PAUSE")
             if self.tray_pause_action:
@@ -1269,6 +1332,7 @@ class SuybWindow(QMainWindow):
             self._on_log("Backup resumed.")
         else:
             self._pause_requested = True
+            self._run_clock.request_pause(time.monotonic())
             self.engine.pause()
             self.pause_btn.setText("RESUME")
             if self.tray_pause_action:
@@ -1296,6 +1360,7 @@ class SuybWindow(QMainWindow):
 
     def _backup_done(self, result):
         self._clock.stop()
+        self._run_clock.finish(time.monotonic())
         self.backup_activity_bar.hide()
         self.engine = None; self._pause_requested = False
         unattended = self._unattended; self._unattended = False
