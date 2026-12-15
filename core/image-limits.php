@@ -20,4 +20,27 @@ function snapsmack_image_limits_json(): string
 {
     return (string)json_encode(['maxEdge' => (int)SNAPSMACK_DISPLAY_MAX_EDGE, 'maxPixels' => (int)SNAPSMACK_MAX_DECODE_PIXELS]);
 }
+
+/**
+ * The largest stored size the owner chose, as [landscape width, portrait height].
+ *
+ * Moved here unchanged from core/image-ingest.php (SS-1974), so every upload
+ * page follows the same choice. New Post, the Gram composer and the carousel
+ * editor each had an older copy that never read MAX RESOLUTION, and stored a
+ * photo at the width and height fields after the owner had picked 4K.
+ *
+ * Full HD and 4K set the long edge for both orientations. 'custom' or unset
+ * keeps the width and height fields. Whether to resize at all is a separate
+ * setting (RESIZE OVERSIZED IMAGES) that this does not read.
+ */
+function snapsmack_upload_size_limits(array $settings): array
+{
+    $preset = strtolower(trim((string)($settings['image_max_resolution'] ?? '')));
+    if ($preset === 'fullhd') return [1920, 1920];
+    if ($preset === '4k') return [3840, 3840];
+    return [
+        (int)($settings['max_width_landscape'] ?? 2500),
+        (int)($settings['max_height_portrait'] ?? 1850),
+    ];
+}
 // ===== SNAPSMACK EOF =====

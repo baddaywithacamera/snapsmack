@@ -60,8 +60,8 @@ ini_set('memory_limit', '512M');
 $settings_stmt = $pdo->query("SELECT setting_key, setting_val FROM snap_settings");
 $settings      = $settings_stmt->fetchAll(PDO::FETCH_KEY_PAIR);
 $customize_level = $settings['tg_customize_level'] ?? 'per_grid';
-$max_w  = (int)($settings['max_width_landscape']  ?? 2500);
-$max_h  = (int)($settings['max_height_portrait']  ?? 1850);
+require_once __DIR__ . '/core/image-limits.php';
+[$max_w, $max_h] = snapsmack_upload_size_limits($settings);
 $jpeg_q = (int)($settings['jpeg_quality']         ?? 85);
 
 $msg  = '';
