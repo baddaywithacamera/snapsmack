@@ -48,7 +48,12 @@ def _connection():
 
 
 def refresh_all(timeout=25):
-    """Refresh every portable mirror. Existing cache survives any failure."""
+    """Refresh every portable mirror the hub knows about.
+
+    Saved settings survive any failure, and a site the hub says nothing about is
+    left exactly as it is. An empty answer used to replace every profile's prompts
+    and sizes with the built-in defaults (SS-1974).
+    """
     hub, key = _connection()
     try:
         reply = requests.get(hub + "/suyb-data.php",
@@ -62,11 +67,18 @@ def refresh_all(timeout=25):
     updated = []
     for profile in snap_profiles.list_profiles():
         site = (profile.get("site_url") or "").rstrip("/")
-        row = rows.get(site) or {}
-        profile["portable"] = snap_site_settings.validate_portable(row.get("settings") or {})
+        row = rows.get(site) if isinstance(rows, dict) else None
+        if not isinstance(row, dict) or not row.get("settings"):
+            continue
+        # What the hub sends is laid over what is saved, so a setting it does not
+        # mention is kept rather than reset.
+        profile["portable"] = snap_site_settings.validate_portable(
+            {**(profile.get("portable") or {}), **row["settings"]})
         profile["portable_sync"] = {"synced_at": synced, "hub_updated_at": row.get("updated_at")}
         snap_profiles.save(profile)
         updated.append(site)
+    if not updated:
+        raise SyncError("The hub sent no saved settings for any site, so nothing was changed.")
     return {"synced_at": synced, "sites": updated}
 
 
