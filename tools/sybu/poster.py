@@ -437,7 +437,7 @@ class SnapSmackClient:
             # ── 2. Build EXIF and embed during save (single step, reliable) ──
             exif_ok = True
             try:
-                exif_bytes = exif_writer.build_exif_bytes(entry.title, entry.tags, copyright_str)
+                exif_bytes = exif_writer.build_exif_bytes(entry.title, entry.tags, copyright_str, source=src_path)
                 img.save(web_path, exif=exif_bytes, **save_options)
             except Exception as e:
                 exif_ok = False
