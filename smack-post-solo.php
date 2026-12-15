@@ -371,8 +371,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['img_file'])) {
 
         list($orig_w, $orig_h) = getimagesize($target_path);
         $mime = mime_content_type($target_path);
-        $max_w = (int)($settings['max_width_landscape'] ?? 2500);
-        $max_h = (int)($settings['max_height_portrait'] ?? 1850);
+        require_once __DIR__ . '/core/image-limits.php';
+        [$max_w, $max_h] = snapsmack_upload_size_limits($settings);
         $jpeg_q = (int)($settings['jpeg_quality'] ?? 85);
 
         $src = null;
