@@ -61,8 +61,12 @@ def _site_scope(site_url):
     return snap_site_scope.header(site_url) if snap_site_scope else {}
 
 
-WEB_MAX_W = 1900
-WEB_MAX_H = 1425
+# SS-1974: there is deliberately NO built-in picture size here. This file used to
+# fall back to 1900 x 1425 when a caller did not say how large the site wants its
+# photographs. The rebuilt window never said, so for months every batch was shrunk
+# on the owner's computer while the site, the hub and SNAP HQ all said 3840. The
+# size is now a required argument: a caller that forgets it stops with an error
+# instead of quietly destroying the picture.
 
 
 # ---------------------------------------------------------------------------
@@ -343,12 +347,13 @@ class SnapSmackClient:
         drive_service=None,
         drive_folder_id:     str = '',
         copyright_text:      str = '',
-        max_width_landscape: int = WEB_MAX_W,
-        max_height_portrait: int = WEB_MAX_H,
         jpeg_quality:        int = 92,
         image_resize_enabled: bool = True,
         export_sharpen:      str = 'auto',
         download_link_required: bool = False,
+        *,
+        max_width_landscape: int,
+        max_height_portrait: int,
     ) -> PostResult:
         """
         Full workflow for one image. Returns PostResult — never raises.
@@ -581,14 +586,15 @@ def run_batch(
     drive_service=None,
     drive_folder_id:     str = '',
     copyright_text:      str = '',
-    max_width_landscape: int = WEB_MAX_W,
-    max_height_portrait: int = WEB_MAX_H,
     jpeg_quality:        int = 92,
     image_resize_enabled: bool = True,
     export_sharpen:      str = 'auto',
     download_link_required: bool = False,
     cancel_event=None,
     completed_dir:       str = '',
+    *,
+    max_width_landscape: int,
+    max_height_portrait: int,
 ) -> List[PostResult]:
     results = []
     total   = len(entries)
