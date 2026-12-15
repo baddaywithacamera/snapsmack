@@ -27,6 +27,7 @@ Server-side items this build flags (see addendum):
 
 
 import html
+import io
 from itertools import groupby
 import logging
 import hashlib
@@ -245,8 +246,47 @@ def photo_size_lines(poster, drafts) -> List[str]:
                 said = f"TOO BIG, over the site's {limit / 1e6:.0f} megapixels"
             else:
                 said = "sent whole" if sent == (w, h) else f"sent at {sent[0]}x{sent[1]}"
+                said += f", quality {policy['jpeg_quality']}" if sent != (w, h) else ""
             lines.append(f"{name}: {w}x{h}, {said}")
     return lines
+
+
+class StoredSizes:
+    """What the site really kept, measured after every upload (Sean, 15 Dec 2026).
+
+    `checked` counts photographs stored at the size that was sent. `notes` holds a
+    sentence for each one that was not, or that could not be read back."""
+
+    def __init__(self):
+        self.checked, self.notes = 0, []
+
+    def compare(self, name: str, sent_path: str, stored) -> None:
+        try:
+            sent = _upright_size(sent_path)
+            stored = tuple(stored() if callable(stored) else stored)
+            if min(stored) < 1:
+                raise ValueError("no size")
+        except Exception as exc:  # noqa: BLE001 - the upload itself succeeded
+            _log.warning("stored size not checked for %s: %s", name, exc)
+            self.notes.append(f"{name}: the size the site stored could not be checked.")
+            return
+        if stored == sent:
+            self.checked += 1
+        else:
+            self.notes.append(f"{name}: THE SITE STORED IT AT {stored[0]}x{stored[1]}, "
+                              f"NOT THE {sent[0]}x{sent[1]} THAT WAS SENT.")
+
+    def summary(self) -> str:
+        if self.notes:
+            return " ".join(self.notes)
+        return f"{self.checked} photo{'' if self.checked == 1 else 's'} stored at full sent size." if self.checked else ""
+
+
+def _measure_public(session, base_url: str, path: str) -> Tuple[int, int]:
+    reply = session.get(f"{base_url}/{path.lstrip('/')}", timeout=120)
+    reply.raise_for_status()
+    with Image.open(io.BytesIO(reply.content)) as picture:
+        return picture.size
 
 
 def size_source(poster) -> str:
@@ -596,6 +636,7 @@ class SoloPoster:
         # Resolve the destination's export sizing policy once (fleet default until
         # the site's portable settings are mirrored — see _export_policy).
         self.policy = _export_policy(_portable_from_site_data(site_data))
+        self.sizes = StoredSizes()
 
     def publishing_policy(self) -> dict:
         policy = self.conn.publishing_policy()
@@ -692,6 +733,8 @@ class SoloPoster:
                 img_id = int(body.split(":", 1)[1])
             except ValueError:
                 img_id = 0
+        self.sizes.compare(form["source_file"], _up, lambda: _measure_public(
+            self.conn.session, self.conn.base_url, self.conn.gallery_file(img_id)))
         if img_id:
             im.alt = draft.alt   # solo: the post's ALT is the image's ALT
             _produce_library(self.conn.base_url, draft, img_id,
@@ -714,6 +757,7 @@ class GramPoster:
         self.conn = conn
         # Same destination-aware sizing policy as solo posts.
         self.policy = _export_policy(_portable_from_site_data(site_data))
+        self.sizes = StoredSizes()
 
     def publishing_policy(self) -> dict:
         policy = self.conn.publishing_policy()
@@ -750,6 +794,8 @@ class GramPoster:
         data = r.json()
         if data.get("status") != "ok" or not data.get("path"):
             raise RuntimeError(data.get("error", "upload failed (no path returned)"))
+        self.sizes.compare(im.filename or os.path.basename(im.local_path), _up,
+                           lambda: _measure_public(self.conn.session, self.conn.base_url, data["path"]))
         return data
 
     @staticmethod
@@ -931,6 +977,7 @@ class SmacktalkPoster:
         # Same destination-aware sizing policy as solo/gram (per-site max_long_edge,
         # falling back to the fleet default). Resolved once per poster.
         self.policy = _export_policy(_portable_from_site_data(site_data))
+        self.sizes = StoredSizes()
 
     def publishing_policy(self, timeout: int = 15) -> dict:
         r = self.session.get(f"{self.base_url}/sybu-data.php", timeout=timeout)
@@ -994,6 +1041,9 @@ class SmacktalkPoster:
         image_id = int(data.get("image_id") or data.get("asset_id") or 0)
         if image_id <= 0:
             raise RuntimeError("media/upload did not return an image id")
+        # This door answers with a thumbnail; the photograph sits beside its folder.
+        self.sizes.compare(upload_name, up, lambda: _measure_public(
+            self.session, self.base_url, re.sub(r"/thumbs/[a-z]_([^/]+)$", r"/\1", data["thumb"])))
         return image_id
 
     def build_payload(self, draft, image_ids, cover_id, content=None, *, signature_image_ids=None) -> dict:
