@@ -1133,10 +1133,26 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
         // First, and without defer, so the globals exist before any engine.
         if (($assets['config'] ?? false) === true) {
             require_once __DIR__ . '/public-config.php';
-            $html .= snapsmack_public_config_markup(
-                is_array($GLOBALS['settings'] ?? null) ? $GLOBALS['settings'] : [],
-                defined('BASE_URL') ? (string)BASE_URL : '/',
-                defined('SNAPSMACK_VERSION_SHORT') ? (string)SNAPSMACK_VERSION_SHORT : '');
+            $_cfg_settings = is_array($GLOBALS['settings'] ?? null) ? $GLOBALS['settings'] : [];
+            $_cfg_base     = defined('BASE_URL') ? (string)BASE_URL : '/';
+            $_cfg_version  = defined('SNAPSMACK_VERSION_SHORT') ? (string)SNAPSMACK_VERSION_SHORT : '';
+            $html .= snapsmack_public_config_markup($_cfg_settings, $_cfg_base, $_cfg_version);
+            // SS-1028: the sticky header, when the owner switched it on. Classic
+            // pages get it from core/footer-scripts.php; strict pages never
+            // included that file, so the toggle did nothing on any strict skin.
+            // The engine itself skips a header marked data-sticky-header="false"
+            // or one the skin already pins, as it does on classic pages.
+            //
+            // Restored from 33c19c868 (0.7.1016D), which cfc20baed removed for
+            // every strict skin after it pinned GRAMOFSMACK's PARADE and INSTANT
+            // CAMERA profile blocks (PM 16428-16431). It now runs only for a skin
+            // whose manifest declares features.sticky_header_engine; index.php
+            // passes that as 'sticky_header'. Skins that do not declare it keep
+            // the 0.7.1039D behaviour exactly.
+            if (($assets['sticky_header'] ?? false) === true) {
+                $html .= snapsmack_sticky_header_vars_style($_cfg_settings)
+                    . snapsmack_sticky_header_engine_tags($_cfg_settings, $_cfg_base, $_cfg_version);
+            }
         }
         foreach(($assets['styles']??[]) as $url)$html.='<link rel="stylesheet" href="'.snap_escape_url($url).'">';
         foreach(($assets['scripts']??[]) as $url)$html.='<script src="'.snap_escape_url($url).'" defer></script>';
