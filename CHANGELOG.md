@@ -11,6 +11,13 @@
 # SnapSmack Changelog
 ## Unreleased
 
+## 0.7.1042D - opened
+
+- **Photographs are stored at the size you chose.** With MAX RESOLUTION set to 4K, New Post, the Gram composer, the carousel editor and anything posted by SMACK YOUR BATCH UP were still being stored at the older width and height limits: 2500 wide, or 1850 tall. They now follow your choice, as Gallery uploads already did. If you chose FULL HD, these pages now store 1920 instead of 2500. Photographs already stored are not changed by this update. (SS-1974)
+- RESIZE OVERSIZED IMAGES: OFF now applies to Gallery uploads, long-post and desktop-tool uploads, and photos added in the carousel editor. They were shrunk even with it off. Large Gallery uploads are also compressed once instead of twice, and follow RE-COMPRESS ON UPLOAD. (SS-1974)
+- Edit Image saves again, at your chosen size. Its save address was one the site itself refuses, so every save failed. (SS-1974)
+- A photograph that was stored too small can be given its full-size original. The post, address, title, comments and likes stay as they are. The site accepts only the same shape and a larger size, keeps the earlier file, and can undo it. It is done from the desktop with the batch tool's key. (SS-1974)
+
 ## 0.7.1041D - opened
 
 - Yellow Alert now records when Central issues a push and when each receiver applies it. Run the 1041D database migration on each receiver before expecting Yellow pushes: updated receiver code returns HTTP 503 until its new table exists. Reconcile Central against its updated schema to record delivery history. When an older Central sends the same alert payload without a delivery key, a receiver records it once, even if a clear happened in between. (SS-1743)
