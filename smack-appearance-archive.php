@@ -98,7 +98,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_archive_appearan
     if ($archive_skin_values) {
         $reason = null;
         if (!skin_registry_verify_installed_provenance($pdo, $active_skin, $reason)) {
-            $_SESSION['gallery_flash'] = 'No archive setting was changed: ' . $reason;
+            // SS-1965: the same guidance Skin Admin gives for this refusal
+            // (smack-skin.php), and it is now printed on THIS page below,
+            // so the owner who pressed SAVE here sees why nothing changed.
+            $_SESSION['gallery_flash'] = 'No archive setting was changed: ' . $reason
+                . '. Use RECOVER THE INTEGRITY RECORD in Skin Admin to reinstall '
+                . 'the skin\'s signed package and restore the record.';
             header('Location: smack-appearance-archive.php');
             exit;
         }
@@ -255,6 +260,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_archive_appearan
     exit;
 }
 
+// SS-1965: pick up a refusal left by the POST handler above, exactly as Skin
+// Admin does (smack-skin.php), so it is shown here and not on some later page.
+$archive_flash = '';
+if (isset($_SESSION['gallery_flash'])) {
+    $archive_flash = (string)$_SESSION['gallery_flash'];
+    unset($_SESSION['gallery_flash']);
+}
+
 $page_title = "Archive Appearance";
 include 'core/admin-header.php';
 include 'core/sidebar.php';
@@ -289,7 +302,6 @@ $view_thumbs_on        = (string)($settings['archive_view_thumbs_enabled'] ?? '1
 $view_masonry_on       = (string)($settings['archive_view_masonry_enabled'] ?? '1') !== '0';
 $calendar_default_open = !empty($settings['archive_calendar_default_open']);
 $calendar_months       = max(1, min(6, (int)($settings['calendar_months'] ?? 1)));
-if ($collections_rows !== 2) $collections_rows = 1;
 
 // Note: archive_border_style / archive_shadow_depth removed — were saved but never consumed.
 
@@ -317,7 +329,9 @@ if (!isset($size_steps[$current_size])) $current_size = 'm';
     <h2>ARCHIVE APPEARANCE</h2>
     <p class="dim mb-20">Controls how your image library looks to visitors. Layout mode, spacing, borders, and the floating gallery — your call, not the skin's.</p>
 
-    <?php if (isset($_GET['msg'])): ?>
+    <?php if ($archive_flash !== ''): ?>
+        <div class="alert" role="alert"><?php echo htmlspecialchars($archive_flash, ENT_QUOTES, 'UTF-8'); ?> <a href="smack-skin.php">Open Skin Admin</a></div>
+    <?php elseif (isset($_GET['msg'])): ?>
         <div class="alert alert-success">> ARCHIVE APPEARANCE SAVED</div>
     <?php endif; ?>
 
