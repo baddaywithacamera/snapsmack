@@ -287,29 +287,31 @@ class Engine:
         if limits['max_pixels'] and post[0] * post[1] > limits['max_pixels']:
             return (f"{shown(original)}\nTOO BIG: over the site's "
                     f"{limits['max_pixels'] / 1e6:.0f} megapixels")
-        return (f"{shown(original)}\nposts whole" if post == original
-                else f"{shown(original)}\nposts at {shown(post)}")
+        quality = (f", quality {limits['quality']}" if limits['quality']
+                   and entry.file.lower().endswith(('.jpg', '.jpeg')) else '')
+        return (f"{shown(original)}\nposts whole{quality}" if post == original
+                else f"{shown(original)}\nposts at {shown(post)}{quality}")
 
     def posting_limits(self) -> dict:
         """The size this batch will be posted at, and who said so."""
         url = getattr(self.client, 'base_url', '') if self.client else ''
         mode = (getattr(self.site_data, 'site_mode', '') or '').strip().lower() if self.site_data else ''
-        image = getattr(self.site_data, 'image', None) or {}
-        try:
-            size = {'max_width_landscape': int(image['max_width']),
-                    'max_height_portrait': int(image['max_height']),
-                    'image_resize_enabled': bool(image['resize'])}
-            source = 'site'
-        except (KeyError, TypeError, ValueError):
-            size, source = self.site_image_size(url)
+        import snap_image_size
+        report = snap_image_size.from_site(getattr(self.site_data, 'image', None))
+        if report:
+            size, source = report['size'], 'site'
+        else:
+            (size, source), report = self.site_image_size(url), {}
+        quality = report.get('quality')
         limit = (f"{size['max_width_landscape']} wide, {size['max_height_portrait']} tall"
                  if size['image_resize_enabled'] else 'no limit, resizing is off')
         said = {'site': 'from the site itself',
                 'profile': 'from the profile saved in SNAP HQ, because this site is too old to say',
                 'default': 'the built-in 4K default, because neither the site nor SNAP HQ says'}[source]
         return {'size': size, 'source': source, 'grams': mode == 'carousel',
-                'max_pixels': int(image.get('max_pixels') or 0),
-                'text': f"Posting size: {limit} ({said})."}
+                'max_pixels': report.get('max_pixels') or 0, 'quality': quality,
+                'text': f"Posting size: {limit} ({said})."
+                        + (f" JPEG quality {quality}, from the site." if quality else '')}
 
     def serialize_queue(self) -> dict:
         rows = [self._serialize_entry(i) for i in range(len(self.entries))]
@@ -1033,7 +1035,8 @@ class Engine:
         # rebuild never passed it, so posted files sat in upload (Sean, 2026-09-15).
         completed_dir = self.completed_dir_for(image_folder)
         limits = self.posting_limits()
-        image_size = {} if as_grams else {**limits['size'], 'max_pixels': limits['max_pixels']}
+        image_size = {} if as_grams else {**limits['size'], 'max_pixels': limits['max_pixels'],
+                                            **({'jpeg_quality': limits['quality']} if limits['quality'] else {})}
 
         # Batch COLOUR/B&W tag → color_mode on entries lacking one.
         batch_color = {'colour': 'color', 'color': 'color', 'b&w': 'bw', 'bw': 'bw'}.get(
@@ -1056,6 +1059,11 @@ class Engine:
                     self.rowstate[i]['sent_size'] = tuple(getattr(result, 'sent_size', ()) or ())
                     self.rowstate[i]['stored_size'] = tuple(getattr(result, 'stored_size', ()) or ())
                 size_ok = getattr(result, 'size_ok', True)
+                # A size that was never read back is not a pass (Muse 17942, PM 17948).
+                if result.success and not as_grams and not getattr(result, 'stored_size', ()):
+                    size_ok = False
+                    result.message += (" The size the site stored could not be checked."
+                                       " Look at the photograph on the site.")
                 if result.success:
                     status = 'ok' if result.exif_ok and size_ok else 'warning'
                     if self.recovery:

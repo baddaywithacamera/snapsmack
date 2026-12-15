@@ -160,8 +160,8 @@ def test_what_is_shown_is_what_is_sent_and_what_is_stored(monkeypatch, tmp_path,
     engine, before = post_batch(monkeypatch, tmp_path, url,
                                 {'land.jpg': (5184, 3456), 'port.jpg': (2560, 3840), 'land.png': (4000, 3000), 'small.jpg': (1200, 800)},
                                 {}, reports=reported(3840, 3840))
-    assert before == ['5184x3456\nposts at 3840x2560', '2560x3840\nposts whole',
-                      '4000x3000\nposts at 3840x2880', '1200x800\nposts whole']
+    assert before == ['5184x3456\nposts at 3840x2560, quality 85', '2560x3840\nposts whole, quality 85',
+                      '4000x3000\nposts at 3840x2880', '1200x800\nposts whole, quality 85']
     assert sizes == [(3840, 2560), (2560, 3840), (3840, 2880), (1200, 800)]
     after = [row['size'] for row in engine.serialize_queue()['rows']]
     assert after == ['5184x3456\nstored 3840x2560', '2560x3840\nstored 2560x3840',
@@ -200,7 +200,7 @@ def test_the_size_is_on_screen_in_the_real_window(monkeypatch, tmp_path, site):
     window.engine = engine
     window._fill_queue()
     assert window.table.horizontalHeaderItem(13).text() == 'SIZE'
-    assert window.table.item(0, 13).text() == '5184x3456\nposts at 3840x2560'
+    assert window.table.item(0, 13).text() == '5184x3456\nposts at 3840x2560, quality 85'
     assert 'from the site itself' in window.posting_size.text()
 
 
@@ -211,6 +211,28 @@ def test_a_photograph_over_the_site_limit_is_said_before_and_not_sent(monkeypatc
     assert before == ["5184x3456\nTOO BIG: over the site's 16 megapixels"]
     assert sizes == []
     assert 'NOT SENT. 5184x3456 is 17.9 megapixels' in engine.serialize_queue()['rows'][0]['message']
+
+
+def test_the_site_quality_is_used_and_a_bad_one_is_not(monkeypatch, tmp_path, site):
+    url, _ = site
+    seen = []
+    real = poster.SnapSmackClient.post_image
+    monkeypatch.setattr(poster.SnapSmackClient, 'post_image',
+                        lambda self, *a, **k: seen.append(k.get('jpeg_quality')) or real(self, *a, **k))
+    for sent, want in ((71, 71), (0, 92), (400, 92)):
+        seen.clear()
+        (tmp_path / str(sent)).mkdir()
+        post_batch(monkeypatch, tmp_path / str(sent), url, {'a.jpg': (1200, 800)}, {},
+                   reports={**reported(3840, 3840), 'jpeg_quality': sent})
+        assert seen == [want], sent
+
+
+def test_posted_is_not_green_when_the_stored_size_was_not_read_back(monkeypatch, tmp_path, site):
+    url, _ = site
+    monkeypatch.setattr(poster.SnapSmackClient, 'stored_size', lambda *a: ())
+    engine, _ = post_batch(monkeypatch, tmp_path, url, {'a.jpg': (1200, 800)}, {},
+                           reports=reported(3840, 3840), expect='warning')
+    assert 'could not be checked' in engine.serialize_queue()['rows'][0]['message']
 
 
 def test_a_caller_that_forgets_the_size_is_stopped():

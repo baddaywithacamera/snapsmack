@@ -69,21 +69,10 @@ def _site_scope(site_url):
 # instead of quietly destroying the picture.
 
 
-def posting_size(width: int, height: int, *, max_width_landscape: int,
-                 max_height_portrait: int, image_resize_enabled: bool = True) -> tuple:
-    """The size a photograph is posted at. The ONE place this is worked out: the
-    resize uses it and the queue shows it, so the two cannot disagree (SS-1974).
-
-    Landscape and square photographs follow the width limit, portraits the height
-    limit, as the site does. A smaller photograph is never enlarged.
-    """
-    if not image_resize_enabled:
-        return width, height
-    limit = int(max_width_landscape) if width >= height else int(max_height_portrait)
-    if limit <= 0 or max(width, height) <= limit:
-        return width, height
-    ratio = limit / float(max(width, height))
-    return max(1, round(width * ratio)), max(1, round(height * ratio))
+def posting_size(*args, **kwargs) -> tuple:
+    """The shared rule, used by both the resize and the queue (SS-1974)."""
+    import snap_image_size
+    return snap_image_size.posting_size(*args, **kwargs)
 
 
 # ---------------------------------------------------------------------------

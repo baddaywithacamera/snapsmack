@@ -296,7 +296,9 @@ class BatchRail(QWidget):
                 "Posting blocked — this site requires a valid Google Drive connection.")
             self.sync_status.setStyleSheet(f"color: {theme.DANGER};")
             return
-        if not confirm_post(self, url, len(ready), self.item_noun):
+        from sumna_post import photo_size_lines, size_source
+        if not confirm_post(self, url, len(ready), self.item_noun,
+                            photo_size_lines(poster, ready), size_source(poster)):
             self.sync_status.setText("Sending cancelled.")
             return
         self._sending = True
