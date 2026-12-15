@@ -449,9 +449,9 @@ include 'core/sidebar.php';
                                 <div class="item-details">
                                     <?php if ($item['thumb']): ?>
                                     <img src="<?php echo htmlspecialchars(BASE_URL . ltrim($item['thumb'], '/')); ?>"
-                                         style="width:40px;height:40px;object-fit:cover;border-radius:2px;flex-shrink:0;margin-right:10px;" alt="">
+                                         class="quota-collections-s01" alt="">
                                     <?php else: ?>
-                                    <div style="width:40px;height:40px;background:var(--card-bg);border-radius:2px;flex-shrink:0;margin-right:10px;display:flex;align-items:center;justify-content:center;">
+                                    <div class="quota-collections-s02">
                                         <span class="collections-s05"><?php echo 'img'; ?></span>
                                     </div>
                                     <?php endif; ?>
@@ -747,13 +747,13 @@ include 'core/sidebar.php';
                         <strong><?php echo htmlspecialchars($col['title']); ?></strong>
                         <code class="slug-display"><?php echo (int)$col['member_count']; ?> ITEM<?php echo $col['member_count'] != 1 ? 'S' : ''; ?></code>
                         <?php if (!empty($col['description'])): ?>
-                            <span class="dim" style="display:block;margin-top:4px;font-size:0.85em;"><?php echo htmlspecialchars($col['description']); ?></span>
+                            <span class="dim quota-collections-s03"><?php echo htmlspecialchars($col['description']); ?></span>
                         <?php endif; ?>
                     </div>
                 </div>
                 <div class="item-actions">
                     <a href="?edit=<?php echo $col['id']; ?>" class="action-edit">EDIT</a>
-                    <form method="POST" style="display:inline;" onsubmit="return confirm('DELETE COLLECTION?')">
+                    <form method="POST" class="quota-collections-s04" onsubmit="return confirm('DELETE COLLECTION?')">
                         <input type="hidden" name="action_delete" value="1">
                         <input type="hidden" name="collection_id" value="<?php echo $col['id']; ?>">
                         <button type="submit" class="action-delete collections-s10">DELETE</button>

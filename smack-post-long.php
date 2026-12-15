@@ -594,7 +594,7 @@ include 'core/sidebar.php';
                       class="longform-s04"
                       placeholder="Write something worth saying. Blank lines become paragraph breaks. Embed image smackcodes and MOSAIC panels inline."><?php echo htmlspecialchars($edit_content ?? ($edit_post['content'] ?? '')); ?></textarea>
             <section id="long-image-blocks" data-rotation-enabled="1" data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES); ?>" style="margin-top:18px;display:none;">
-                <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px;">
+                <div class="quota-post-long-s01">
                     <strong class="longform-s05">Image blocks</strong>
                     <span class="dim longform-s06">Drag a block edge or use its width slider. Text stays in the smackcode editor.</span>
                 </div>
@@ -713,12 +713,12 @@ include 'core/sidebar.php';
 
                 <!-- BUCKET PICKER (hidden until asked for) -->
                 <div id="bucket-picker" style="display:none;margin-top:12px;border:1px solid var(--border);border-radius:3px;padding:12px;background:var(--card-bg);">
-                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;">
+                    <div class="quota-post-long-s02">
                         <span class="longform-s09">MEDIA GALLERY</span>
                         <input type="text" id="bucket-search" placeholder="Search by name" class="longform-s10">
                         <button type="button" id="bucket-picker-close" class="longform-s11">×</button>
                     </div>
-                    <label style="display:flex;align-items:center;gap:7px;font-size:11px;color:var(--dim);margin:0 0 8px;cursor:pointer;">
+                    <label class="quota-post-long-s03">
                         <input type="checkbox" id="bucket-hide-used">
                         Hide photos used in any bucket
                     </label>
@@ -865,9 +865,9 @@ include 'core/sidebar.php';
                             <?php if ($featured_image_data): ?>
                                 <?php $cover_url = BASE_URL . ltrim(($featured_image_data['img_thumb_square'] ?: $featured_image_data['img_file']), '/'); ?>
                                 <img src="<?php echo htmlspecialchars($cover_url); ?>"
-                                     style="width:100%;max-width:200px;height:auto;border-radius:3px;border:1px solid var(--border);"
+                                     class="quota-post-long-s04"
                                      alt="">
-                                <span class="dim" style="display:block;font-size:11px;margin-top:4px;"><?php echo htmlspecialchars($featured_image_data['name'] ?? ''); ?></span>
+                                <span class="dim quota-post-long-s05"><?php echo htmlspecialchars($featured_image_data['name'] ?? ''); ?></span>
                                 <?php
                                 $fw = (int)($featured_image_data['img_width'] ?? 0);
                                 $fh = (int)($featured_image_data['img_height'] ?? 0);
@@ -877,9 +877,9 @@ include 'core/sidebar.php';
                                     $fo = (int)($featured_image_data['img_orientation'] ?? 0) === 2 ? 'SQUARE' : ((int)($featured_image_data['img_orientation'] ?? 0) === 1 ? 'PORTRAIT' : 'LANDSCAPE');
                                 }
                                 ?>
-                                <span style="display:inline-block;margin-top:4px;padding:3px 6px;border:1px solid var(--border);border-radius:2px;font-size:9px;font-weight:700;letter-spacing:.06em;"><?php echo $fo; ?></span>
+                                <span class="quota-post-long-s06"><?php echo $fo; ?></span>
                             <?php else: ?>
-                                <div style="width:100%;max-width:200px;height:80px;background:var(--card-bg);border:1px dashed var(--border);border-radius:3px;display:flex;align-items:center;justify-content:center;">
+                                <div class="quota-post-long-s07">
                                     <span class="dim longform-s15">NO COVER</span>
                                 </div>
                             <?php endif; ?>
@@ -890,10 +890,10 @@ include 'core/sidebar.php';
                             </button>
                             <button type="button" id="long-cover-remove" class="btn-smack-ghost btn-sm" style="<?php echo $featured_image_data ? '' : 'display:none;'; ?>">REMOVE</button>
                         </div>
-                        <label style="display:flex;align-items:flex-start;gap:8px;margin-top:10px;font-size:11px;line-height:1.35;">
+                        <label class="quota-post-long-s08">
                             <input type="checkbox" name="show_featured_image" value="1"
                                    <?php echo ($edit_post && (!array_key_exists('show_featured_image', $edit_post) || (int)$edit_post['show_featured_image'] === 1)) ? 'checked' : ''; ?>
-                                   style="margin-top:2px;">
+                                   class="quota-post-long-s09">
                             <span>ALSO SHOW THIS IMAGE AT THE TOP OF THE POST<br><span class="dim longform-s16">Leave unchecked to use it only on listings, cards and social previews.</span></span>
                         </label>
                         <?php
@@ -932,7 +932,7 @@ include 'core/sidebar.php';
                             <input type="hidden" name="cover_pos_x" id="lc-pos-x" value="<?php echo $cv_px; ?>">
                             <input type="hidden" name="cover_pos_y" id="lc-pos-y" value="<?php echo $cv_py; ?>">
                             <input type="hidden" name="cover_zoom"  id="lc-zoom-val" value="<?php echo $cv_z; ?>">
-                            <div style="display:flex;align-items:center;gap:10px;margin-top:6px;">
+                            <div class="quota-post-long-s10">
                                 <label style="font-size:11px;display:flex;align-items:center;gap:6px;">ZOOM
                                     <input type="range" id="lc-zoom" min="100" max="300" step="1" value="<?php echo $cv_z; ?>" style="width:120px;">
                                 </label>

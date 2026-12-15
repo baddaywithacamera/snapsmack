@@ -345,7 +345,7 @@ include 'core/sidebar.php';
 
     <div class="header-row header-row--ruled">
         <h2><?php echo $mosaic_id ? 'EDIT MOSAIC #' . $mosaic_id : 'NEW MOSAIC'; ?></h2>
-        <div style="display:flex;gap:8px;align-items:center;">
+        <div class="quota-mosaics-s01">
             <?php /* Built from a post, the way back is to THAT POST, not a mosaic
                      list — you came here to make something to drop into an essay,
                      and the shortcode is no use until you are back in it. */ ?>
@@ -357,8 +357,8 @@ include 'core/sidebar.php';
     </div>
 
     <?php if ($bucket_post_id): ?>
-    <div class="box" style="margin-bottom:14px;border-left:3px solid var(--accent);">
-        <p style="margin:0;font-size:12px;">
+    <div class="box quota-mosaics-s02">
+        <p class="quota-mosaics-s03">
             Building for <strong><?php echo htmlspecialchars($bucket_post_title); ?></strong> —
             the picker opens showing that post's bucket
             (<?php echo $bucket_count; ?> photo<?php echo $bucket_count === 1 ? '' : 's'; ?>).
@@ -463,7 +463,7 @@ include 'core/sidebar.php';
 
                 <!-- ASSET PICKER (hidden) -->
                 <div id="asset-picker" style="display:none;margin-top:12px;border:1px solid var(--border);border-radius:3px;padding:12px;background:var(--card-bg);">
-                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                    <div class="quota-mosaics-s04">
                         <span style="font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--dim);">CHOOSE PHOTOS</span>
                         <button type="button" onclick="togglePicker()" style="background:none;border:none;color:var(--dim);cursor:pointer;font-size:18px;line-height:1;">×</button>
                     </div>
@@ -505,13 +505,13 @@ include 'core/sidebar.php';
                              belong to two mosaics (a recurring motif, a reused cover), so
                              removing it from the picker outright would be a wall with no
                              door — and a vanished photo reads as a bug, not a rule. */ ?>
-                    <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim);margin-bottom:10px;cursor:pointer;">
+                    <label class="quota-mosaics-s05">
                         <input type="checkbox" id="picker-hide-used" style="width:16px;height:16px;">
                         Hide photos already used in another mosaic
                     </label>
 
                     <div id="picker-count" style="font-size:11px;color:var(--dim);margin-bottom:2px;"></div>
-                    <div style="font-size:11px;color:var(--dim);margin-bottom:8px;">Click a photo to pick it. <strong>Shift-click</strong> to grab everything between it and your last pick.</div>
+                    <div class="quota-mosaics-s06">Click a photo to pick it. <strong>Shift-click</strong> to grab everything between it and your last pick.</div>
                     <?php /* user-select:none — shift-click otherwise highlights the run of
                              tiles as text instead of selecting photos. */ ?>
                     <div id="asset-picker-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px;max-height:360px;overflow-y:auto;user-select:none;"></div>
@@ -534,7 +534,7 @@ include 'core/sidebar.php';
             <p id="mosaic-preview-status" class="dim" role="status"></p>
             <div class="mosaic-preview-wrap" id="mosaic-preview-wrap">
                 <div id="mosaic-preview" class="snap-mosaic">
-                    <p class="dim" style="text-align:center;padding:20px 0;margin:0;">Add images to see preview.</p>
+                    <p class="dim quota-mosaics-s07">Add images to see preview.</p>
                 </div>
             </div>
         </div>

@@ -522,4 +522,66 @@
 .main .quota-update-upload-s02 { display:block !important; margin-top:8px !important; font-size:0.78rem !important; opacity:0.5 !important; font-family:monospace !important; }
 .main .quota-update-upload-s01 { font-size:0.78rem !important; opacity:0.6 !important; display:block !important; margin-bottom:10px !important; }
 
+/* smack-skin.php (6) */
+.main .quota-skin-s01 { display:flex !important; align-items:center !important; gap:8px !important; }
+.main .quota-skin-s02 { display:inline !important; }
+.main .quota-skin-s03 { display:flex !important; flex-direction:column !important; gap:8px !important; }
+.main .quota-skin-s04 { display:flex !important; align-items:center !important; gap:12px !important; padding:8px 12px !important; border:1px solid var(--border,#2a2a2a) !important; border-radius:6px !important; }
+.main .quota-skin-s05 { padding:24px !important; }
+
+/* smack-mosaics.php (7) */
+.main .quota-mosaics-s01 { display:flex !important; gap:8px !important; align-items:center !important; }
+.main .quota-mosaics-s02 { margin-bottom:14px !important; border-left:3px solid var(--accent) !important; }
+.main .quota-mosaics-s03 { margin:0 !important; font-size:12px !important; }
+.main .quota-mosaics-s04 { display:flex !important; justify-content:space-between !important; align-items:center !important; margin-bottom:10px !important; }
+.main .quota-mosaics-s05 { display:flex !important; align-items:center !important; gap:8px !important; font-size:12px !important; color:var(--dim) !important; margin-bottom:10px !important; cursor:pointer !important; }
+.main .quota-mosaics-s06 { font-size:11px !important; color:var(--dim) !important; margin-bottom:8px !important; }
+.main .quota-mosaics-s07 { text-align:center !important; padding:20px 0 !important; margin:0 !important; }
+
+/* smack-update.php (9) */
+.main .quota-update-s01 { display:block !important; padding:2px 10px !important; font-size:0.75rem !important; opacity:0.85 !important; }
+.main .quota-update-s02 { display:block !important; padding:2px 10px !important; font-size:0.75rem !important; color:var(--danger, #c44) !important; }
+.main .quota-update-s03 { display:block !important; margin-top:4px !important; font-size:0.8rem !important; }
+.main .quota-update-s04 { display:block !important; padding:2px 10px !important; font-size:0.75rem !important; color:var(--success, #0f0) !important; }
+.main .quota-update-s05 { display:block !important; padding:2px 10px !important; font-size:0.75rem !important; color:var(--warning, #fa0) !important; }
+
+/* smack-fediverse-portal.php (11) */
+.main .quota-fediverse-portal-s01 { display:flex !important; gap:10px !important; align-items:flex-start !important; cursor:pointer !important; font-weight:normal !important; }
+.main .quota-fediverse-portal-s02 { display:block !important; margin-bottom:10px !important; }
+.main .quota-fediverse-portal-s03 { display:flex !important; gap:10px !important; align-items:flex-start !important; cursor:pointer !important; }
+.main .quota-fediverse-portal-s04 { margin-top:3px !important; flex:0 0 auto !important; }
+.main .quota-fediverse-portal-s05 { display:flex !important; gap:8px !important; align-items:center !important; margin:8px 0 !important; flex-wrap:wrap !important; }
+.main .quota-fediverse-portal-s06 { display:inline-block !important; margin-right:12px !important; }
+.main .quota-fediverse-portal-s07 { display:inline-block !important; }
+.main .quota-fediverse-portal-s08 { display:inline !important; margin-right:6px !important; }
+.main .quota-fediverse-portal-s09 { display:inline !important; }
+.main .quota-fediverse-portal-s10 { display:block !important; margin-bottom:8px !important; }
+.main .quota-fediverse-portal-s11 { display:block !important; }
+
+/* smack-edit-carousel.php (7) */
+.main .quota-edit-carousel-s01 { display:flex !important; align-items:baseline !important; justify-content:space-between !important; gap:12px !important; margin-bottom:10px !important; }
+.main .quota-edit-carousel-s02 { font-size:11px !important; }
+.main .quota-edit-carousel-s03 { gap:16px !important; }
+.main .quota-edit-carousel-s04 { width:100% !important; height:38px !important; padding:2px 4px !important; }
+.main .quota-edit-carousel-s05 { display:flex !important; align-items:center !important; justify-content:space-between !important; margin-bottom:16px !important; }
+.main .quota-edit-carousel-s06 { display:flex !important; gap:12px !important; align-items:center !important; }
+
+/* smack-collections.php (4) */
+.main .quota-collections-s01 { width:40px !important; height:40px !important; object-fit:cover !important; border-radius:2px !important; flex-shrink:0 !important; margin-right:10px !important; }
+.main .quota-collections-s02 { width:40px !important; height:40px !important; background:var(--card-bg) !important; border-radius:2px !important; flex-shrink:0 !important; margin-right:10px !important; display:flex !important; align-items:center !important; justify-content:center !important; }
+.main .quota-collections-s03 { display:block !important; margin-top:4px !important; font-size:0.85em !important; }
+.main .quota-collections-s04 { display:inline !important; }
+
+/* smack-post-long.php (10) */
+.main .quota-post-long-s01 { display:flex !important; align-items:baseline !important; justify-content:space-between !important; gap:12px !important; margin-bottom:10px !important; }
+.main .quota-post-long-s02 { display:flex !important; justify-content:space-between !important; align-items:center !important; margin-bottom:10px !important; gap:10px !important; }
+.main .quota-post-long-s03 { display:flex !important; align-items:center !important; gap:7px !important; font-size:11px !important; color:var(--dim) !important; margin:0 0 8px !important; cursor:pointer !important; }
+.main .quota-post-long-s04 { width:100% !important; max-width:200px !important; height:auto !important; border-radius:3px !important; border:1px solid var(--border) !important; }
+.main .quota-post-long-s05 { display:block !important; font-size:11px !important; margin-top:4px !important; }
+.main .quota-post-long-s06 { display:inline-block !important; margin-top:4px !important; padding:3px 6px !important; border:1px solid var(--border) !important; border-radius:2px !important; font-size:9px !important; font-weight:700 !important; letter-spacing:.06em !important; }
+.main .quota-post-long-s07 { width:100% !important; max-width:200px !important; height:80px !important; background:var(--card-bg) !important; border:1px dashed var(--border) !important; border-radius:3px !important; display:flex !important; align-items:center !important; justify-content:center !important; }
+.main .quota-post-long-s08 { display:flex !important; align-items:flex-start !important; gap:8px !important; margin-top:10px !important; font-size:11px !important; line-height:1.35 !important; }
+.main .quota-post-long-s09 { margin-top:2px !important; }
+.main .quota-post-long-s10 { display:flex !important; align-items:center !important; gap:10px !important; margin-top:6px !important; }
+
 /* ===== SNAPSMACK EOF ===== */

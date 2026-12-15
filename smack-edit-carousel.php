@@ -821,9 +821,9 @@ include 'core/sidebar.php';
                         </div>
                         <textarea data-post-prose id="desc" name="desc" placeholder="Post-level description. EXIF notes go per image below."><?php echo htmlspecialchars($post['description']); ?></textarea>
                         <section id="long-image-blocks" data-target="desc" data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES); ?>" style="margin-top:18px;display:none;">
-                            <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px;">
+                            <div class="quota-edit-carousel-s01">
                                 <strong style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;">Image blocks</strong>
-                                <span class="dim" style="font-size:11px;">Drag a block edge or use its width slider. Text stays in the smackcode editor.</span>
+                                <span class="dim quota-edit-carousel-s02">Drag a block edge or use its width slider. Text stays in the smackcode editor.</span>
                             </div>
                             <div id="long-image-block-list" style="display:grid;gap:12px;"></div>
                         </section>
@@ -931,7 +931,7 @@ include 'core/sidebar.php';
             <p class="skin-desc-text mb-16">
                 Applied to every image in this post.
             </p>
-            <div class="post-layout-grid" style="gap:16px;">
+            <div class="post-layout-grid quota-edit-carousel-s03">
                 <div class="flex-1">
                     <div class="lens-input-wrapper">
                         <label>IMAGE SIZE</label>
@@ -963,13 +963,13 @@ include 'core/sidebar.php';
                         <label>BORDER COLOUR</label>
                         <input type="color" name="post_border_color"
                                value="<?php echo htmlspecialchars($post['post_border_color'] ?? '#000000'); ?>"
-                               style="width:100%; height:38px; padding:2px 4px;">
+                               class="quota-edit-carousel-s04">
                     </div>
                     <div class="lens-input-wrapper">
                         <label>BACKGROUND COLOUR</label>
                         <input type="color" name="post_bg_color"
                                value="<?php echo htmlspecialchars($post['post_bg_color'] ?? '#ffffff'); ?>"
-                               style="width:100%; height:38px; padding:2px 4px;">
+                               class="quota-edit-carousel-s04">
                     </div>
                 </div>
             </div>
@@ -987,9 +987,9 @@ include 'core/sidebar.php';
              SECTION 2: IMAGE STRIP
              =================================================================== -->
         <div class="box mt-30">
-            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+            <div class="quota-edit-carousel-s05">
                 <h3 class="m-0">SOURCE ASSETS</h3>
-                <div style="display:flex; gap:12px; align-items:center;">
+                <div class="quota-edit-carousel-s06">
                     <span class="dim text-12 ls-1">
                         <?php echo count($post_images); ?> / 10 images
                     </span>
