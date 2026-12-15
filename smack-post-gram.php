@@ -27,6 +27,7 @@ require_once 'core/app-mode.php';
 require_once 'core/palette-extract.php';
 require_once 'core/snap-tags.php';
 require_once 'core/alt-text.php';
+require_once __DIR__ . '/core/image-icc.php';
 
 set_time_limit(600);
 ini_set('memory_limit', '512M');
@@ -225,6 +226,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_FILES['img_files'])) {
         $db_checksum     = null;
         $palette_json    = null;
 
+        $icc = snap_icc_read($target_path, $mime);
         if ($src) {
             // --- IMAGE-ENGINE TOGGLES ---
             // Size + compression are the user's to set; either can be turned OFF to pass
@@ -270,17 +272,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_FILES['img_files'])) {
                     imagesavealpha($d_img, true);
                 }
                 imagecopyresampled($d_img, $src, 0, 0, 0, 0, $d_w, $d_h, $orig_w, $orig_h);
-                if ($mime === 'image/jpeg') imagejpeg($d_img, $target_path, $enc_q);
-                elseif ($mime === 'image/png') imagepng($d_img, $target_path, 8);
-                else imagewebp($d_img, $target_path, $enc_q);
+                if (!snap_icc_encode($d_img, $target_path, $mime, $mime === 'image/png' ? 8 : $enc_q, $icc)) {
+                    unlink($target_path);
+                    $errors[] = 'File ' . ($i + 1) . ': ' . 'Could not save the processed photograph.';
+                    continue;
+                }
                 imagedestroy($src);
                 $src = $d_img;              // resized copy drives thumbnail generation
                 $orig_w = $d_w; $orig_h = $d_h;
             } elseif ($rotated) {
                 // No resize, but the pixels were physically rotated → bake it in.
-                if ($mime === 'image/jpeg') imagejpeg($src, $target_path, $enc_q);
-                elseif ($mime === 'image/png') imagepng($src, $target_path, 8);
-                else imagewebp($src, $target_path, $enc_q);
+                if (!snap_icc_encode($src, $target_path, $mime, $mime === 'image/png' ? 8 : $enc_q, $icc)) {
+                    unlink($target_path);
+                    $errors[] = 'File ' . ($i + 1) . ': ' . 'Could not save the processed photograph.';
+                    continue;
+                }
             }
             // else: pass-through — original bytes untouched.
 
@@ -300,9 +306,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_FILES['img_files'])) {
             }
             imagecopyresampled($sq_thumb, $src, 0, 0, $off_x, $off_y, $sq_size, $sq_size, $min_dim, $min_dim);
             $t_path = $thumb_dir_full . '/t_' . $new_file_name;
-            if ($mime === 'image/jpeg') imagejpeg($sq_thumb, $t_path, 82);
-            elseif ($mime === 'image/png') imagepng($sq_thumb, $t_path, 8);
-            else imagewebp($sq_thumb, $t_path, 78);
+            snap_icc_encode($sq_thumb, $t_path, $mime, $mime === 'image/png' ? 8 : ($mime === 'image/jpeg' ? 82 : 78), $icc);
             imagedestroy($sq_thumb);
             $db_thumb_square = $rel_dir . '/thumbs/t_' . $new_file_name;
 
@@ -317,9 +321,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_FILES['img_files'])) {
             }
             imagecopyresampled($a_thumb, $src, 0, 0, 0, 0, $a_w, $a_h, $orig_w, $orig_h);
             $a_path = $thumb_dir_full . '/a_' . $new_file_name;
-            if ($mime === 'image/jpeg') imagejpeg($a_thumb, $a_path, 82);
-            elseif ($mime === 'image/png') imagepng($a_thumb, $a_path, 8);
-            else imagewebp($a_thumb, $a_path, 78);
+            snap_icc_encode($a_thumb, $a_path, $mime, $mime === 'image/png' ? 8 : ($mime === 'image/jpeg' ? 82 : 78), $icc);
             imagedestroy($a_thumb);
             $db_thumb_aspect = $rel_dir . '/thumbs/a_' . $new_file_name;
 
