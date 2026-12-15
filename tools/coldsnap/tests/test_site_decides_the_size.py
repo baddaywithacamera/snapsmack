@@ -24,12 +24,18 @@ class Site:
     """A site that keeps exactly what it is sent, and says what it is told to say."""
 
     def __init__(self, image):
-        self.image, self.kept, self.headers = image, [], {}
+        self.image, self.kept, self.headers, self.shrunk = image, [], {}, None
+        self.upright = []   # a site turns a sideways photograph before it stores it
 
     def _reply(self, data):
         return SimpleNamespace(status_code=200, text=str(data), raise_for_status=lambda: None, json=lambda: data)
 
     def get(self, url, **_):
+        if "/img_uploads/" in url:
+            number = int(url.rsplit("/", 1)[1].split(".")[0])
+            out = io.BytesIO()
+            Image.new("RGB", self.shrunk or self.upright[number]).save(out, "PNG")
+            return SimpleNamespace(status_code=200, content=out.getvalue(), raise_for_status=lambda: None)
         return self._reply({"publishing_policy": {"image": self.image} if self.image else {}})
 
     def post(self, url, files=None, **_):
@@ -37,7 +43,10 @@ class Site:
             if name in ("file", "image", "img_file"):
                 with Image.open(io.BytesIO(part[1].read())) as im:
                     self.kept.append(im.size)
-        return self._reply({"status": "ok", "image_id": 7, "id": 7, "path": "x.jpg"})
+                    self.upright.append(im.size[::-1] if im.getexif().get(274, 1) == 6 else im.size)
+        number = len(self.kept) - 1
+        return self._reply({"status": "ok", "image_id": number + 1, "path": f"img_uploads/{number}.png",
+                            "thumb": f"img_uploads/thumbs/t_{number}.png"})
 
 
 @pytest.fixture
@@ -79,7 +88,26 @@ def test_every_photograph_leaves_at_the_size_the_site_reported(photos, kind, nam
     for im in photos.values():
         send(im)
     assert site.kept == want
+    assert (poster.sizes.checked, poster.sizes.notes) == (5, [])
     assert ("the site's own settings" in P.size_source(poster)) is (image is not None)
+
+
+@pytest.mark.parametrize("kind", ["long post", "gram"])
+def test_a_site_that_stores_it_smaller_is_named(photos, kind):
+    site = Site(report(3840, 3840))
+    site.shrunk = (1900, 1267)
+    if kind == "gram":
+        poster = P.GramPoster(P.SumnaConnection("https://fixture.test", "k"))
+        poster.conn.session, send = site, poster._upload_image
+    else:
+        poster = P.SmacktalkPoster("https://fixture.test", "k", session=site)
+        send = poster._upload_one
+    poster.publishing_policy()
+    send(photos["land.jpg"])
+    assert poster.sizes.notes == ["land.jpg: THE SITE STORED IT AT 1900x1267, NOT THE 3840x2560 THAT WAS SENT."]
+    site.get = lambda *a, **k: (_ for _ in ()).throw(OSError("offline"))
+    send(photos["small.jpg"])
+    assert "could not be checked" in poster.sizes.notes[-1] and poster.sizes.checked == 0
 
 
 def test_the_list_before_sending_says_what_is_sent(photos):
@@ -88,8 +116,8 @@ def test_the_list_before_sending_says_what_is_sent(photos):
     poster.publishing_policy()
     draft = SimpleNamespace(images=[*photos.values(), O.DraftImage(local_path="gone.jpg", filename="gone.jpg")])
     assert P.photo_size_lines(poster, [draft]) == [
-        "land.jpg: 5184x3456, sent at 3840x2560", "port.jpg: 3000x4000, sent at 2880x3840",
-        "turned.jpg: 3000x4000, sent at 2880x3840", "land.png: 3900x2600, sent at 3840x2560",
+        "land.jpg: 5184x3456, sent at 3840x2560, quality 77", "port.jpg: 3000x4000, sent at 2880x3840, quality 77",
+        "turned.jpg: 3000x4000, sent at 2880x3840, quality 77", "land.png: 3900x2600, sent at 3840x2560, quality 77",
         "small.jpg: 1200x800, sent whole", "gone.jpg: size unknown"]
 
 

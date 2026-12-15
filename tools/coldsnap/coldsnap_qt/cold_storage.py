@@ -752,8 +752,14 @@ class StorageMode(QWidget):
             return
         from .enrich_worker import EnrichWorker
         self._ai_worker = EnrichWorker(self.app_config() or {})
+        asked_for = self._sel
 
         def _done(_idx, meta):
+            if self._sel is not asked_for:
+                # Another photograph was picked while the AI was working. Its
+                # boxes must not be filled with words about this one.
+                self.ai_status.setText("You picked another photo, so the AI's words were not used.")
+                return
             if meta.get("title") and not self.title_edit.text().strip():
                 self.title_edit.setText(meta["title"])
             if meta.get("caption"):
@@ -777,6 +783,16 @@ class StorageMode(QWidget):
         conn = self._conn()
         if conn is None:
             return
+        # A photo's number only means something on its own site. Sent to another
+        # one it would rewrite whatever photograph has that number there.
+        owner, connected = self._asset_site(a), snap_home.site_key(conn.base_url)
+        if not owner or snap_home.site_key(owner) != connected:
+            self.save_status.setText("Not saved: wrong site")
+            QMessageBox.warning(
+                self, "Wrong site",
+                f"This photo is from {owner or 'a site COLD SNAP cannot name'}, but you are connected to {connected}.\n\n"
+                f"Nothing was saved. Pick {owner or 'its site'} at the top, then save again.")
+            return
         img_id = int(a["source_ref"][4:])
         fields = {
             "id": str(img_id),
@@ -788,6 +804,7 @@ class StorageMode(QWidget):
         self.save_btn.setEnabled(False)
         self.save_status.setText("Saving…")
         self.save_status.setStyleSheet(f"color: {theme.WARN};")
+        row = self.grid.currentItem()
         bridge = _SyncBridge()
         self._save_bridge = bridge
 
@@ -810,9 +827,11 @@ class StorageMode(QWidget):
             a.update({"title": fields["title"], "description": fields["description"],
                       "alt": fields["alt"], "color_mode": fields["color_mode"]})
             snap_library.upsert_asset(self._asset_site(a), a)
-            row = self.grid.currentItem()
-            if row is not None:
-                row.setText(fields["title"] or a.get("orig_name") or "")
+            try:
+                if row is not None:
+                    row.setText(fields["title"] or a.get("orig_name") or "")
+            except RuntimeError:
+                pass   # the grid was reloaded while saving; it already shows the new title
 
         def fail(msg):
             self.save_btn.setEnabled(True)
