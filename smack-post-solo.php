@@ -42,6 +42,7 @@ if (!defined('SNAP_API_AUTH')) {
 }
 require_once 'core/palette-extract.php';
 require_once 'core/image-exif-orientation.php';
+require_once __DIR__ . '/core/image-icc.php';
 require_once 'core/snap-tags.php';
 require_once 'core/ai-provider.php';
 require_once 'core/alt-text.php';
@@ -389,6 +390,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['img_file'])) {
         elseif ($mime == 'image/png') { $src = imagecreatefrompng($target_path); }
         elseif ($mime == 'image/webp') { $src = imagecreatefromwebp($target_path); }
 
+        $icc = snap_icc_read($target_path, $mime);
         if ($src) {
             // --- IMAGE-ENGINE TOGGLES ---
             // Size + compression are the photographer's to set. Either can be turned
@@ -447,18 +449,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['img_file'])) {
                 imagecopyresampled($d_img, $src, 0, 0, 0, 0, $d_w, $d_h, $orig_w, $orig_h);
 
                 // Replace original with resized version.
-                if ($mime === 'image/jpeg') { imagejpeg($d_img, $target_path, $enc_q); }
-                elseif ($mime === 'image/png') { imagepng($d_img, $target_path, 8); }
-                else { imagewebp($d_img, $target_path, $enc_q); }
+                if (!snap_icc_encode($d_img, $target_path, $mime, $mime === 'image/png' ? 8 : $enc_q, $icc)) {
+                    unlink($target_path);
+                    $post_error = 'Could not save the processed photograph.';
+                    goto render_form;
+                }
                 imagedestroy($src);
                 $src = $d_img;              // resized copy drives thumbnail generation
                 $orig_w = $d_w;
                 $orig_h = $d_h;
             } elseif ($rotated) {
                 // No resize, but the pixels were physically rotated → bake it in.
-                if ($mime === 'image/jpeg') { imagejpeg($src, $target_path, $enc_q); }
-                elseif ($mime === 'image/png') { imagepng($src, $target_path, 8); }
-                else { imagewebp($src, $target_path, $enc_q); }
+                if (!snap_icc_encode($src, $target_path, $mime, $mime === 'image/png' ? 8 : $enc_q, $icc)) {
+                    unlink($target_path);
+                    $post_error = 'Could not save the processed photograph.';
+                    goto render_form;
+                }
             }
             // else: pass-through — original file bytes untouched.
 
@@ -492,9 +498,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['img_file'])) {
 
             imagecopyresampled($sq_thumb, $src, 0, 0, $off_x, $off_y, $sq_size, $sq_size, $min_dim, $min_dim);
 
-            if ($mime === 'image/jpeg') { imagejpeg($sq_thumb, $thumb_dir . 't_' . $new_file_name, 82); }
-            elseif ($mime === 'image/png') { imagepng($sq_thumb, $thumb_dir . 't_' . $new_file_name, 8); }
-            else { imagewebp($sq_thumb, $thumb_dir . 't_' . $new_file_name, 78); }
+            snap_icc_encode($sq_thumb, $thumb_dir . 't_' . $new_file_name, $mime, $mime === 'image/png' ? 8 : ($mime === 'image/jpeg' ? 82 : 78), $icc);
             imagedestroy($sq_thumb);
 
             // --- ASPECT-PRESERVED THUMBNAIL (a_ prefix) ---
@@ -523,9 +527,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['img_file'])) {
 
             imagecopyresampled($a_thumb, $src, 0, 0, 0, 0, $a_w, $a_h, $orig_w, $orig_h);
 
-            if ($mime === 'image/jpeg') { imagejpeg($a_thumb, $thumb_dir . 'a_' . $new_file_name, 82); }
-            elseif ($mime === 'image/png') { imagepng($a_thumb, $thumb_dir . 'a_' . $new_file_name, 8); }
-            else { imagewebp($a_thumb, $thumb_dir . 'a_' . $new_file_name, 78); }
+            snap_icc_encode($a_thumb, $thumb_dir . 'a_' . $new_file_name, $mime, $mime === 'image/png' ? 8 : ($mime === 'image/jpeg' ? 82 : 78), $icc);
             imagedestroy($a_thumb);
 
             // --- MEDIUM THUMBNAIL (m_ prefix) ----------------------------
@@ -548,9 +550,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['img_file'])) {
                 imagesavealpha($m_thumb, true);
             }
             imagecopyresampled($m_thumb, $src, 0, 0, 0, 0, $m_w, $m_h, $orig_w, $orig_h);
-            if ($mime === 'image/jpeg') { imagejpeg($m_thumb, $thumb_dir . 'm_' . $new_file_name, 82); }
-            elseif ($mime === 'image/png') { imagepng($m_thumb, $thumb_dir . 'm_' . $new_file_name, 8); }
-            else { imagewebp($m_thumb, $thumb_dir . 'm_' . $new_file_name, 78); }
+            snap_icc_encode($m_thumb, $thumb_dir . 'm_' . $new_file_name, $mime, $mime === 'image/png' ? 8 : ($mime === 'image/jpeg' ? 82 : 78), $icc);
             imagedestroy($m_thumb);
 
             imagedestroy($src);

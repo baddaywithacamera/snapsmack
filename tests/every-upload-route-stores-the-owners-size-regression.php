@@ -20,6 +20,7 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
+require_once $root . '/core/image-icc.php';
 $needs = array_filter(['pdo_mysql', 'gd', 'curl', 'exif', 'fileinfo', 'mbstring'], static fn(string $x): bool => !extension_loaded($x));
 $flags = [];
 foreach ($needs as $extension) array_push($flags, '-d', "extension={$extension}");
@@ -151,6 +152,29 @@ try {
     $tall = $photo('tall.jpg', 3000, 4000);
     $flat = $photo('flat.png', 3900, 2600);
     $small = $photo('small.jpg', 1900, 1425);
+    // A real RGB ICC fixture, generated with Little CMS. Build the input
+    // segments here independently of the production encoder. Splitting the
+    // JPEG profile checks assembly of a multi-segment upload.
+    $icc = base64_decode('AAACTGxjbXMEQAAAbW50clJHQiBYWVogB+oADAAPAA0AFwAPYWNzcE1TRlQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPbWAAEAAAAA0y1sY21zAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALZGVzYwAAAQgAAAA2Y3BydAAAAUAAAABMd3RwdAAAAYwAAAAUY2hhZAAAAaAAAAAsclhZWgAAAcwAAAAUYlhZWgAAAeAAAAAUZ1hZWgAAAfQAAAAUclRSQwAAAggAAAAgZ1RSQwAAAggAAAAgYlRSQwAAAggAAAAgY2hybQAAAigAAAAkbWx1YwAAAAAAAAABAAAADGVuVVMAAAAaAAAAHABzAFIARwBCACAAYgB1AGkAbAB0AC0AaQBuAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAADAAAAAcAE4AbwAgAGMAbwBwAHkAcgBpAGcAaAB0ACwAIAB1AHMAZQAgAGYAcgBlAGUAbAB5WFlaIAAAAAAAAPbWAAEAAAAA0y1zZjMyAAAAAAABDEIAAAXe///zJQAAB5MAAP2Q///7of///aIAAAPcAADAblhZWiAAAAAAAABvoAAAOPUAAAOQWFlaIAAAAAAAACSfAAAPhAAAtsNYWVogAAAAAAAAYpcAALeHAAAY2XBhcmEAAAAAAAMAAAACZmYAAPKnAAANWQAAE9AAAApbY2hybQAAAAAAAwAAAACj1wAAVHsAAEzNAACZmgAAJmYAAA9c', true);
+    foreach ([$wide, $tall] as $jpeg) {
+        $segments = '';
+        foreach (str_split($icc, (int)ceil(strlen($icc) / 2)) as $index => $part) {
+            $segments .= "\xff\xe2" . pack('n', strlen($part) + 16) . "ICC_PROFILE\0"
+                . chr($index + 1) . "\x02" . $part;
+        }
+        $bytes = file_get_contents($jpeg);
+        file_put_contents($jpeg, substr_replace($bytes, $segments, 2, 0));
+    }
+    $pngProfile = "Test RGB\0\0" . gzcompress($icc);
+    $chunk = 'iCCP' . $pngProfile;
+    $bytes = file_get_contents($flat);
+    file_put_contents($flat, substr_replace($bytes, pack('N', strlen($pngProfile))
+        . $chunk . hash('crc32b', $chunk, true), 33, 0));
+    $profileOf = static function (int $id, string $mime) use ($pdo, $site): string {
+        $relative = $pdo->query("SELECT img_file FROM snap_images WHERE id={$id}")->fetchColumn();
+        return $relative ? snap_icc_read("$site/{$relative}", $mime) : '';
+    };
+
     $file = static fn(string $path): CURLFile => new CURLFile($path, str_ends_with($path, '.png') ? 'image/png' : 'image/jpeg', basename($path));
     $csrf = ['csrf_token' => str_repeat('a', 64)];
 
@@ -229,6 +253,7 @@ try {
             [$id, $said] = $route($name, $path);
             $got = $id ? $sizeOf($id) : 'nothing was stored';
             $check("{$name}: {$case} stores {$want}", $got === $want, "stored {$got}; the site said {$said}");
+            $check("{$name}: {$case} retains the JPEG colour profile", $id && $profileOf($id, 'image/jpeg') === $icc);
         }
     }
     // ── the site tells a desktop tool the same size it stores ────────────────
@@ -244,6 +269,7 @@ try {
     $set($old + ['image_max_resolution' => '4k']);
     [$id, $said] = $route('New Post with the batch tool key', $flat);
     $check('a PNG keeps its size too', $id && $sizeOf($id) === '3840x2560', $said);
+    $check('PNG resizing retains its colour profile', $id && $profileOf($id, 'image/png') === $icc);
 
     // ── the repair route: only ever larger, and reversible ───────────────────
     $set(['site_mode' => 'photoblog', 'active_skin' => 'new-horizon']);

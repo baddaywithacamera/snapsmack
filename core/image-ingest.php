@@ -20,6 +20,7 @@
 
 require_once __DIR__ . '/palette-extract.php';
 require_once __DIR__ . '/image-exif-orientation.php';
+require_once __DIR__ . '/image-icc.php';
 
 /**
  * Extract the raw EXIF APP1 segment bytes from a JPEG file.
@@ -385,6 +386,7 @@ function snap_ingest_image(PDO $pdo, array $settings, array $file, array $opts =
     elseif ($mime == 'image/png')   { $src = imagecreatefrompng($target_path); }
     elseif ($mime == 'image/webp')  { $src = imagecreatefromwebp($target_path); }
 
+    $icc = snap_icc_read($target_path, $mime);
     if ($src) {
         // --- EXIF ORIENTATION CORRECTION ---
         $rotated = $mime === 'image/jpeg' && snapsmack_apply_jpeg_orientation($src, $target_path);
@@ -431,9 +433,11 @@ function snap_ingest_image(PDO $pdo, array $settings, array $file, array $opts =
         // resized and saved again, so a large photograph was compressed twice.
         // With RE-COMPRESS ON UPLOAD off, at the quality New Post uses then.
         $enc_q = (($settings['image_recompress_enabled'] ?? '1') !== '0') ? $jpeg_q : 95;
-        if ($mime === 'image/jpeg')     { imagejpeg($src, $target_path, $enc_q); }
-        elseif ($mime === 'image/png')  { imagesavealpha($src, true); imagepng($src, $target_path, 8); }
-        else                            { imagesavealpha($src, true); imagewebp($src, $target_path, $enc_q); }
+        if ($mime !== 'image/jpeg') imagesavealpha($src, true);
+        if (!snap_icc_encode($src, $target_path, $mime, $mime === 'image/png' ? 8 : $enc_q, $icc)) {
+            unlink($target_path);
+            return ['ok' => false, 'error' => 'Could not save the processed photograph.'];
+        }
 
         // Restore EXIF (with optional copyright embedding).
         if ($preserved_exif !== null) {
@@ -456,9 +460,7 @@ function snap_ingest_image(PDO $pdo, array $settings, array $file, array $opts =
             imagesavealpha($sq_thumb, true);
         }
         imagecopyresampled($sq_thumb, $src, 0, 0, $off_x, $off_y, $sq_size, $sq_size, $min_dim, $min_dim);
-        if ($mime === 'image/jpeg')     { imagejpeg($sq_thumb, $thumb_dir . 't_' . $new_file_name, 82); }
-        elseif ($mime === 'image/png')  { imagepng($sq_thumb, $thumb_dir . 't_' . $new_file_name, 8); }
-        else                            { imagewebp($sq_thumb, $thumb_dir . 't_' . $new_file_name, 78); }
+        snap_icc_encode($sq_thumb, $thumb_dir . 't_' . $new_file_name, $mime, $mime === 'image/png' ? 8 : ($mime === 'image/jpeg' ? 82 : 78), $icc);
         imagedestroy($sq_thumb);
 
         // --- ASPECT-PRESERVED THUMBNAIL (a_ prefix): long side per constant ---
@@ -480,9 +482,7 @@ function snap_ingest_image(PDO $pdo, array $settings, array $file, array $opts =
             imagesavealpha($a_thumb, true);
         }
         imagecopyresampled($a_thumb, $src, 0, 0, 0, 0, $a_w, $a_h, $orig_w, $orig_h);
-        if ($mime === 'image/jpeg')     { imagejpeg($a_thumb, $thumb_dir . 'a_' . $new_file_name, 82); }
-        elseif ($mime === 'image/png')  { imagepng($a_thumb, $thumb_dir . 'a_' . $new_file_name, 8); }
-        else                            { imagewebp($a_thumb, $thumb_dir . 'a_' . $new_file_name, 78); }
+        snap_icc_encode($a_thumb, $thumb_dir . 'a_' . $new_file_name, $mime, $mime === 'image/png' ? 8 : ($mime === 'image/jpeg' ? 82 : 78), $icc);
         imagedestroy($a_thumb);
 
         // --- MEDIUM THUMBNAIL (m_ prefix): long side per constant ---------
@@ -508,9 +508,7 @@ function snap_ingest_image(PDO $pdo, array $settings, array $file, array $opts =
             imagesavealpha($m_thumb, true);
         }
         imagecopyresampled($m_thumb, $src, 0, 0, 0, 0, $m_w, $m_h, $orig_w, $orig_h);
-        if ($mime === 'image/jpeg')     { imagejpeg($m_thumb, $thumb_dir . 'm_' . $new_file_name, 82); }
-        elseif ($mime === 'image/png')  { imagepng($m_thumb, $thumb_dir . 'm_' . $new_file_name, 8); }
-        else                            { imagewebp($m_thumb, $thumb_dir . 'm_' . $new_file_name, 78); }
+        snap_icc_encode($m_thumb, $thumb_dir . 'm_' . $new_file_name, $mime, $mime === 'image/png' ? 8 : ($mime === 'image/jpeg' ? 82 : 78), $icc);
         imagedestroy($m_thumb);
 
         imagedestroy($src);
