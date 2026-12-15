@@ -116,6 +116,8 @@ function snapsmack_generate_thumbs(
         case IMAGETYPE_WEBP: $src = @imagecreatefromwebp($full); break;
         default: return false;
     }
+    require_once __DIR__ . '/image-icc.php';
+    $icc = snap_icc_read($full, $info['mime']);
     if (!$src) return false;
 
     $w = imagesx($src);
@@ -140,7 +142,7 @@ function snapsmack_generate_thumbs(
     $sq_img   = imagecreatetruecolor($sq_size, $sq_size);
     imagecopyresampled($sq_img, $src, 0, 0, $crop_x, $crop_y, $sq_size, $sq_size, $crop_dim, $crop_dim);
     $sq_rel = $thumb_dir_rel . '/t_' . $base;
-    imagejpeg($sq_img, rtrim($base_dir, '/') . '/' . $sq_rel, 85);
+    snap_icc_encode($sq_img, rtrim($base_dir, '/') . '/' . $sq_rel, 'image/jpeg', 85, $icc);
     unset($sq_img);
 
     // ── Aspect thumbnail (a_) ─────────────────────────────────────────────
@@ -158,7 +160,7 @@ function snapsmack_generate_thumbs(
     $asp_img = imagecreatetruecolor($asp_w, $asp_h);
     imagecopyresampled($asp_img, $src, 0, 0, 0, 0, $asp_w, $asp_h, $w, $h);
     $asp_rel = $thumb_dir_rel . '/a_' . $base;
-    imagejpeg($asp_img, rtrim($base_dir, '/') . '/' . $asp_rel, 85);
+    snap_icc_encode($asp_img, rtrim($base_dir, '/') . '/' . $asp_rel, 'image/jpeg', 85, $icc);
     unset($asp_img);
 
     unset($src);

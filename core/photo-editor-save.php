@@ -96,8 +96,14 @@ if (($limit_settings['image_resize_enabled'] ?? '1') !== '0' && max($new_w, $new
     $new_h = $scaled_h;
 }
 
-// Save as JPEG
-imagejpeg($src, $dest_path, 92);
+// The editor submits newly rendered pixels. Use the submitted colour profile,
+// never the previous photograph's profile.
+require_once __DIR__ . '/image-icc.php';
+$icc = snap_icc_read($tmp, $admit['mime']);
+if (!snap_icc_encode($src, $dest_path, 'image/jpeg', 92, $icc)) {
+    echo json_encode(['ok' => false, 'error' => 'Could not save the processed photograph.']);
+    exit;
+}
 
 // ── REGENERATE THUMBNAILS ────────────────────────────────────────────────
 if (!is_dir($thumb_dir)) {
@@ -111,7 +117,7 @@ $crop_dim = min($new_w, $new_h);
 $crop_x   = (int)(($new_w - $crop_dim) / 2);
 $crop_y   = (int)(($new_h - $crop_dim) / 2);
 imagecopyresampled($sq_thumb, $src, 0, 0, $crop_x, $crop_y, $sq_size, $sq_size, $crop_dim, $crop_dim);
-imagejpeg($sq_thumb, $thumb_dir . '/t_' . $base, 85);
+snap_icc_encode($sq_thumb, $thumb_dir . '/t_' . $base, 'image/jpeg', 85, $icc);
 imagedestroy($sq_thumb);
 
 // Aspect thumbnail (a_)
@@ -125,7 +131,7 @@ if ($new_w >= $new_h) {
 }
 $asp_thumb = imagecreatetruecolor($asp_w, $asp_h);
 imagecopyresampled($asp_thumb, $src, 0, 0, 0, 0, $asp_w, $asp_h, $new_w, $new_h);
-imagejpeg($asp_thumb, $thumb_dir . '/a_' . $base, 85);
+snap_icc_encode($asp_thumb, $thumb_dir . '/a_' . $base, 'image/jpeg', 85, $icc);
 imagedestroy($asp_thumb);
 
 imagedestroy($src);

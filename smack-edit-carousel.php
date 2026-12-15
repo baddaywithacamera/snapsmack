@@ -37,6 +37,7 @@ require_once 'core/auth-smack.php';
 require_once 'core/palette-extract.php';
 require_once 'core/snap-tags.php';
 require_once 'core/alt-text.php';
+require_once __DIR__ . '/core/image-icc.php';
 
 // $id is already validated by smack-edit.php before this file is included.
 // Resolve image ID → post ID.
@@ -463,6 +464,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $db_checksum     = null;
             $palette_json    = null;
 
+            $icc = snap_icc_read($target_path, $mime);
             if ($src) {
                 if ($mime === 'image/jpeg' && function_exists('exif_read_data')) {
                     $exif_orient = @exif_read_data($target_path, 'IFD0');
@@ -470,7 +472,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     if ($orientation == 3) $src = imagerotate($src, 180, 0);
                     elseif ($orientation == 6) $src = imagerotate($src, -90, 0);
                     elseif ($orientation == 8) $src = imagerotate($src, 90, 0);
-                    imagejpeg($src, $target_path, $jpeg_q);
+                    if (!snap_icc_encode($src, $target_path, 'image/jpeg', $jpeg_q, $icc)) {
+                        unlink($target_path);
+                        continue;
+                    }
                     imagedestroy($src);
                     $src = imagecreatefromjpeg($target_path);
                 }
@@ -485,9 +490,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $d_img = imagecreatetruecolor($d_w, $d_h);
                     if ($mime === 'image/png' || $mime === 'image/webp') { imagealphablending($d_img, false); imagesavealpha($d_img, true); }
                     imagecopyresampled($d_img, $src, 0, 0, 0, 0, $d_w, $d_h, $orig_w, $orig_h);
-                    if ($mime === 'image/jpeg') imagejpeg($d_img, $target_path, $jpeg_q);
-                    elseif ($mime === 'image/png') imagepng($d_img, $target_path, 8);
-                    else imagewebp($d_img, $target_path, $jpeg_q);
+                    if (!snap_icc_encode($d_img, $target_path, $mime, $mime === 'image/png' ? 8 : $jpeg_q, $icc)) {
+                        unlink($target_path);
+                        continue;
+                    }
                     imagedestroy($d_img); imagedestroy($src);
                     if ($mime === 'image/jpeg') $src = imagecreatefromjpeg($target_path);
                     elseif ($mime === 'image/png') $src = imagecreatefrompng($target_path);
@@ -500,9 +506,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($mime === 'image/png' || $mime === 'image/webp') { imagealphablending($sq_thumb, false); imagesavealpha($sq_thumb, true); }
                 imagecopyresampled($sq_thumb, $src, 0, 0, $off_x, $off_y, $sq_size, $sq_size, $min_dim, $min_dim);
                 $t_path = $thumb_dir_full . '/t_' . $new_file_name;
-                if ($mime === 'image/jpeg') imagejpeg($sq_thumb, $t_path, 82);
-                elseif ($mime === 'image/png') imagepng($sq_thumb, $t_path, 8);
-                else imagewebp($sq_thumb, $t_path, 78);
+                snap_icc_encode($sq_thumb, $t_path, $mime, $mime === 'image/png' ? 8 : ($mime === 'image/jpeg' ? 82 : 78), $icc);
                 imagedestroy($sq_thumb);
                 $db_thumb_square = $rel_dir . '/thumbs/t_' . $new_file_name;
 
@@ -514,9 +518,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($mime === 'image/png' || $mime === 'image/webp') { imagealphablending($a_thumb, false); imagesavealpha($a_thumb, true); }
                 imagecopyresampled($a_thumb, $src, 0, 0, 0, 0, $a_w, $a_h, $orig_w, $orig_h);
                 $a_path = $thumb_dir_full . '/a_' . $new_file_name;
-                if ($mime === 'image/jpeg') imagejpeg($a_thumb, $a_path, 82);
-                elseif ($mime === 'image/png') imagepng($a_thumb, $a_path, 8);
-                else imagewebp($a_thumb, $a_path, 78);
+                snap_icc_encode($a_thumb, $a_path, $mime, $mime === 'image/png' ? 8 : ($mime === 'image/jpeg' ? 82 : 78), $icc);
                 imagedestroy($a_thumb);
                 $db_thumb_aspect = $rel_dir . '/thumbs/a_' . $new_file_name;
 
