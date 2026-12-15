@@ -11,6 +11,8 @@
 # SnapSmack Changelog
 ## Unreleased
 
+- Photographs in Fleet Stats and Stats open a real page on blog-mode sites. They went to "Not found", because a photograph has no page of its own there; they now open the post or page that shows it. (SS-1981)
+
 ## 0.7.1042D - opened
 
 - **Photographs are stored at the size you chose.** With MAX RESOLUTION set to 4K, New Post, the Gram composer, the carousel editor and anything posted by SMACK YOUR BATCH UP were still being stored at the older width and height limits: 2500 wide, or 1850 tall. They now follow your choice, as Gallery uploads already did. If you chose FULL HD, these pages now store 1920 instead of 2500. Photographs already stored are not changed by this update. (SS-1974)
