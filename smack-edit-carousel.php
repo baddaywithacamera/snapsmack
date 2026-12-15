@@ -477,7 +477,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $orig_w = imagesx($src); $orig_h = imagesy($src);
 
                 $d_w = $orig_w; $d_h = $orig_h; $needs_resize = false;
-                if ($orig_w >= $orig_h && $orig_w > $max_w) { $d_w = $max_w; $d_h = round($orig_h * ($max_w / $orig_w)); $needs_resize = true; }
+                if (($settings['image_resize_enabled'] ?? '1') === '0') { /* RESIZE OVERSIZED IMAGES is off: keep the photograph whole */ }
+                elseif ($orig_w >= $orig_h && $orig_w > $max_w) { $d_w = $max_w; $d_h = round($orig_h * ($max_w / $orig_w)); $needs_resize = true; }
                 elseif ($orig_h > $orig_w && $orig_h > $max_h) { $d_h = $max_h; $d_w = round($orig_w * ($max_h / $orig_h)); $needs_resize = true; }
 
                 if ($needs_resize) {
