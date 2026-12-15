@@ -238,7 +238,7 @@ try {
         $c = curl_init("http://127.0.0.1:{$webPort}/sybu-data.php");
         curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_PROXY => '', CURLOPT_TIMEOUT => 30, CURLOPT_HTTPHEADER => ["Authorization: Bearer {$keys['sybu']}"]]);
         $image = json_decode((string)curl_exec($c), true)['publishing_policy']['image'] ?? [];
-        $check("the site reports its size to a desktop tool: {$case}", [$image['resize'] ?? null, $image['max_width'] ?? null, $image['max_height'] ?? null] === $want, (string)json_encode($image));
+        $check("the site reports its size to a desktop tool: {$case}", [$image['resize'] ?? null, $image['max_width'] ?? null, $image['max_height'] ?? null] === $want && ($image['max_pixels'] ?? 0) === 16000000, (string)json_encode($image));
     }
 
     $set($old + ['image_max_resolution' => '4k']);
