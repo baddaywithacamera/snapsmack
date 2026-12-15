@@ -1038,6 +1038,10 @@ class Engine:
         image_size = {} if as_grams else {**limits['size'], 'max_pixels': limits['max_pixels'],
                                             **({'jpeg_quality': limits['quality']} if limits['quality'] else {})}
 
+        # Read from the site's own profile at the moment of posting, so one
+        # site's choice can never be used for another.
+        keep_location = self.keeps_location()
+
         # Batch COLOUR/B&W tag → color_mode on entries lacking one.
         batch_color = {'colour': 'color', 'color': 'color', 'b&w': 'bw', 'bw': 'bw'}.get(
             (def_color or '').strip().lower(), '')
@@ -1097,7 +1101,8 @@ class Engine:
                     drive_folder_id=(drive_folder_id or '').strip(),
                     download_link_required=pf['drive_required'],
                     completed_dir=completed_dir,
-                    cancel_event=op.cancel)
+                    cancel_event=op.cancel,
+                    keep_location=keep_location)
             else:
                 results = poster_module.run_batch(
                     client=self.client, entries=sel_entries, image_folder=image_folder,
@@ -1110,6 +1115,7 @@ class Engine:
                     drive_folder_id=(drive_folder_id or '').strip(),
                     download_link_required=pf['drive_required'],
                     copyright_text=(copyright_text or '').strip(),
+                    keep_location=keep_location,
                     completed_dir=completed_dir,
                     cancel_event=op.cancel,
                     **image_size)
@@ -1671,6 +1677,22 @@ class Engine:
             'default_prompt_preset': default_preset,
             'selected_prompt_preset': selected_preset,
         }
+
+    def keeps_location(self) -> bool:
+        """Whether the connected site's own profile says to keep the place (SS-1998)."""
+        import snap_location
+        return snap_location.keeps_location(getattr(self.client, 'base_url', '') or '')
+
+    def profile_keep_location(self, name: str, keep=None) -> bool:
+        """Read, or with `keep` remember, one site's location choice. Off unless ticked."""
+        profile = profile_manager.load_profile(name) or {}
+        if keep is not None:
+            if not profile:
+                raise RuntimeError("Select a site before choosing this.")
+            profile['keep_location'] = bool(keep)
+            profile_manager.save_profile(profile)
+            profile = profile_manager.load_profile(name) or {}
+        return profile.get('keep_location') is True
 
     def profile_select_prompt(self, name: str, preset_name: str) -> dict:
         """Remember the selected named enrichment prompt for one site."""

@@ -64,7 +64,7 @@ def test_a_blank_copyright_box_keeps_the_one_in_the_file(tmp_path):
 
 def test_one_bad_value_does_not_cost_the_rest(tmp_path, monkeypatch):
     kept = {'0th': {I.Model: b'Canon EOS R5'}, 'Exif': {E.ISOSpeedRatings: 200, E.SceneType: 1, E.FNumber: 'bad'}}
-    monkeypatch.setattr(exif_writer, '_camera_data', lambda source: kept)
+    monkeypatch.setattr(exif_writer, '_camera_data', lambda *given: {**kept, 'GPS': {}})
     made = piexif.load(exif_writer.build_exif_bytes('T', '#a', '(c)', source='x'))
     assert made['0th'][I.Model] == b'Canon EOS R5' and made['Exif'][E.ISOSpeedRatings] == 200
 

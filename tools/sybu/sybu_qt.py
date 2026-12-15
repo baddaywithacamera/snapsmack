@@ -19,6 +19,7 @@ import datetime
 
 import schedule_plan
 import sybu_core
+import snap_location  # sybu_core has put the shared folder on the path
 
 # Kept explicit so the Qt shell never imports the legacy Tk entry point (which
 # redirects stdout/stderr and initializes Tk-only services at import time).
@@ -300,6 +301,9 @@ class Window(QMainWindow):
         self.when.currentTextChanged.connect(lambda *_: self._reschedule()); self.sched_unit.currentTextChanged.connect(lambda *_: self._reschedule())
         self.sched_start.dateTimeChanged.connect(lambda *_: self._reschedule()); self.sched_gap.valueChanged.connect(lambda *_: self._reschedule())
         copyright_row=QHBoxLayout(); copyright_row.addWidget(label("COPYRIGHT FOR SOLO IMAGE EXIF", "Eyebrow")); self.copyright_text=QLineEdit(); self.copyright_text.setPlaceholderText("Optional. Empty adds no copyright text."); self.copyright_text.setToolTip("Written to SOLO JPEG metadata and the Drive copy only. Never appended to captions. GRAM uploads retain the source file metadata."); copyright_row.addWidget(self.copyright_text,1); pl.addLayout(copyright_row)
+        # One choice per site, saved as soon as it is clicked (SS-1998).
+        self.keep_location=QCheckBox(snap_location.LABEL); self.keep_location.setToolTip(snap_location.EXPLAIN); self.keep_location.setEnabled(False)
+        self.keep_location.clicked.connect(self._keep_location_clicked); pl.addWidget(self.keep_location)
         l.addWidget(send)
         act,aa=card("Activity"); self.activity_card=act; self.log=QTextEdit(); self.log.setReadOnly(True); self.log.setMinimumHeight(72); aa.addWidget(self.log); l.addWidget(act,1); return page
 
@@ -386,7 +390,20 @@ class Window(QMainWindow):
         if self.additional_tags.text().strip():
             self.additional_tags.clear()
             self._say("Additional hashtags cleared: they belong to one import, not to the new site.")
-        p=self.engine.profile_apply_to_post(name); self.url.setText(p['url']); self.key.setText(p['api_key']); self.gemini.setText(p['gemini_api_key']); self._gemini_manually_edited=False; self.gcreds.setText(p['google_credentials']); self.drive_folder.setText(p['drive_folder_id']); self.folder.setText(p['image_folder']); self._set_prompt_state(p); self.drive.setChecked(p['drive_enabled']); self.copyright_text.setText(p.get('copyright_text','')); self._connect()
+        p=self.engine.profile_apply_to_post(name); self.url.setText(p['url']); self.key.setText(p['api_key']); self.gemini.setText(p['gemini_api_key']); self._gemini_manually_edited=False; self.gcreds.setText(p['google_credentials']); self.drive_folder.setText(p['drive_folder_id']); self.folder.setText(p['image_folder']); self._set_prompt_state(p); self.drive.setChecked(p['drive_enabled']); self.copyright_text.setText(p.get('copyright_text','')); self._show_keep_location(name); self._connect()
+
+    def _show_keep_location(self,name):
+        try: keep=self.engine.profile_keep_location(name)
+        except Exception: keep=False
+        self.keep_location.setEnabled(bool(name)); self.keep_location.setChecked(keep)
+
+    def _keep_location_clicked(self,keep):
+        name=self.profile.currentText()
+        try: saved=self.engine.profile_keep_location(name,keep)
+        except Exception as exc:
+            self._show_keep_location(name); self._say(f"That choice was not saved: {exc}"); return
+        self.keep_location.setChecked(saved)
+        self._say(f"{name}: the location saved in your photos will {'go out with them' if saved else 'be left out'}.")
 
     def _set_prompt_state(self,state):
         # Reloading the stored prompt discards any this-run-only edit, so the
