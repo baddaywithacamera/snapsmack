@@ -122,6 +122,24 @@ $publishing_policy = [
     'download_default_mode'  => (string)($publishing_rows['download_default_mode'] ?? 'per_post'),
 ];
 
+// SS-1974: the size this site stores photographs at, straight from the owner's
+// settings and by the same rule the upload pages use. A desktop tool had no way
+// to ask, so it relied on its own copy, and for months that copy was wrong.
+require_once 'core/image-limits.php';
+$image_rows = $pdo->query(
+    "SELECT setting_key, setting_val FROM snap_settings
+     WHERE setting_key IN ('image_max_resolution', 'max_width_landscape', 'max_height_portrait',
+                           'image_resize_enabled', 'image_recompress_enabled', 'jpeg_quality')"
+)->fetchAll(PDO::FETCH_KEY_PAIR);
+[$image_max_width, $image_max_height] = snapsmack_upload_size_limits($image_rows);
+$publishing_policy['image'] = [
+    'resize'       => (($image_rows['image_resize_enabled'] ?? '1') !== '0'),
+    'max_width'    => $image_max_width,
+    'max_height'   => $image_max_height,
+    'recompress'   => (($image_rows['image_recompress_enabled'] ?? '1') !== '0'),
+    'jpeg_quality' => (int)($image_rows['jpeg_quality'] ?? 85),
+];
+
 // ── The active skin, and the values it actually declares ────────────────────
 //
 // WHY, and WHY THIS SHAPE. COLD SNAP's BIGGIE preview had no way to learn what
