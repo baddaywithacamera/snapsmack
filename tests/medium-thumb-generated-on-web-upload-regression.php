@@ -168,6 +168,14 @@ if ($genBody === '') {
 // day are the ones without one and the backfill never stops growing. Both web
 // paths are checked the same way, and both for arity, because adding a column
 // to an INSERT and missing a placeholder is a fatal on every post.
+$encoder = (string)file_get_contents(dirname(__DIR__) . '/core/image-icc.php');
+$writers = 0;
+foreach (['jpeg', 'png', 'webp'] as $format) {
+    $writers += preg_match("/'image\/{$format}'\s*=>\s*image{$format}\(/", $encoder);
+}
+if ($writers !== 3) {
+    $failures[] = "the shared encoder has {$writers} of 3 format writers for the medium thumbnail";
+}
 foreach (['core/image-ingest.php', 'smack-post-solo.php'] as $pathFile) {
     $src = (string)@file_get_contents(dirname(__DIR__) . '/' . $pathFile);
     if ($src === '') {
@@ -175,17 +183,13 @@ foreach (['core/image-ingest.php', 'smack-post-solo.php'] as $pathFile) {
         continue;
     }
     // THE WRITE, not just the string. Checking that "'m_' . $new_file_name"
-    // appears anywhere passed a mutation that pointed imagejpeg at 'x_' and
+    // appears anywhere passed a mutation that pointed the encoder at 'x_' and
     // left the is_file guard and the recorded path reading m_: every post
-    // would then store a path to a file that was never written. All three
-    // encoders are required, because a PNG or WebP upload takes a different
-    // branch and would otherwise be the one that silently produces nothing.
-    $writes = preg_match_all(
-        '/image(?:jpeg|png|webp)\(\$m_thumb,\s*\$thumb_dir \. .m_./',
-        $src);
-    if ($writes !== 3) {
-        $failures[] = "{$pathFile} writes the medium thumbnail to an m_ path "
-            . "in {$writes} of its 3 encoder branches";
+    // would then store a path to a file that was never written. The production
+    // writer dispatches all three formats from the upload's MIME type.
+    if (!preg_match('/snap_icc_encode\(\$m_thumb,\s*\$thumb_dir \. \x27m_\x27 \. \$new_file_name,\s*\$mime,/',
+                    $src)) {
+        $failures[] = "{$pathFile} does not send the medium thumbnail to the shared encoder at an m_ path";
     }
     if (strpos($src, 'snap_medium_thumb_box(') === false) {
         $failures[] = "{$pathFile} repeats the geometry instead of calling the "
