@@ -231,6 +231,16 @@ try {
             $check("{$name}: {$case} stores {$want}", $got === $want, "stored {$got}; the site said {$said}");
         }
     }
+    // ── the site tells a desktop tool the same size it stores ────────────────
+    foreach ([['4K', $cases[0][1], [true, 3840, 3840]], ['Full HD', $cases[2][1], [true, 1920, 1920]],
+              ['CUSTOM', $cases[3][1], [true, 3000, 1850]], ['resizing off', $off, [false, 1900, 1425]]] as [$case, $settings, $want]) {
+        $set($settings);
+        $c = curl_init("http://127.0.0.1:{$webPort}/sybu-data.php");
+        curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_PROXY => '', CURLOPT_TIMEOUT => 30, CURLOPT_HTTPHEADER => ["Authorization: Bearer {$keys['sybu']}"]]);
+        $image = json_decode((string)curl_exec($c), true)['publishing_policy']['image'] ?? [];
+        $check("the site reports its size to a desktop tool: {$case}", [$image['resize'] ?? null, $image['max_width'] ?? null, $image['max_height'] ?? null] === $want, (string)json_encode($image));
+    }
+
     $set($old + ['image_max_resolution' => '4k']);
     [$id, $said] = $route('New Post with the batch tool key', $flat);
     $check('a PNG keeps its size too', $id && $sizeOf($id) === '3840x2560', $said);

@@ -969,7 +969,7 @@
         ]
     },
     "every-upload-route-stores-the-owners-size-regression.php": {
-        "assertions": 17,
+        "assertions": 18,
         "predicates": 5,
         "thresholds": [
             2,
