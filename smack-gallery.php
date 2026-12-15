@@ -515,7 +515,7 @@ include 'core/sidebar.php';
     <!-- ── UPLOAD (INJECT POST IMAGES) ──────────────────────────────────── -->
     <div class="box" id="gallery-upload-box">
         <h3>INJECT POST IMAGES</h3>
-        <p class="dim" style="font-size:12px;margin:-4px 0 12px;">
+        <p class="dim quota-gallery-s01">
             Uploads land here as post images (the Gallery). Drop several at once. For reusable page/header assets, use MEDIA LIBRARY instead.
         </p>
 
@@ -529,13 +529,13 @@ include 'core/sidebar.php';
             <input type="file" id="gal-file-input" accept="image/*" multiple class="file-input-hidden">
         </div>
 
-        <div class="gallery-upload-meta" style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <label for="gal-upload-status" style="font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--dim);">Status</label>
+        <div class="gallery-upload-meta quota-gallery-s02">
+            <label class="quota-gallery-s03" for="gal-upload-status">Status</label>
             <select id="gal-upload-status" class="gallery-select gallery-select--sm">
                 <option value="published">Published</option>
                 <option value="draft">Draft</option>
             </select>
-            <span id="gal-upload-msg" class="dim" style="font-size:12px;"></span>
+            <span id="gal-upload-msg" class="dim quota-gallery-s04"></span>
         </div>
     </div>
 

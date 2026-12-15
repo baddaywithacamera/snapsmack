@@ -1266,9 +1266,9 @@ include 'core/sidebar.php';
             <p class="skin-desc-text">Shuffles the running order of your published feed. Trigrams stay glued as a set &mdash; only each set's position moves, never its L/M/R order. This rewrites every post's position, so it's guarded: enter your password and 2FA code to fire it. (Use Restore below to undo.)</p>
             <form method="POST" onsubmit="return confirm('Randomize the whole feed order? Trigrams stay intact. You can restore chronological order afterward.');">
                 <input type="hidden" name="action" value="randomize_feed">
-                <div class="reauth-row" style="display:flex; gap:10px; margin:8px 0;">
+                <div class="reauth-row quota-maintenance-s01">
                     <label class="flex-1">PASSWORD<br><input type="password" name="reauth_password" autocomplete="off" class="w-100"></label>
-                    <label style="flex:0 0 120px;">2FA CODE<br><input type="text" name="reauth_totp" inputmode="numeric" autocomplete="off" class="w-100"></label>
+                    <label class="quota-maintenance-s02">2FA CODE<br><input type="text" name="reauth_totp" inputmode="numeric" autocomplete="off" class="w-100"></label>
                 </div>
                 <button type="submit" class="btn-smack btn-block">RANDOMIZE FEED</button>
             </form>
@@ -1279,9 +1279,9 @@ include 'core/sidebar.php';
             <p class="skin-desc-text">Puts the feed back in date order, newest first &mdash; undoes a randomize. Trigrams stay glued as whole rows. Same guard: password + 2FA required so it can't be hit by accident.</p>
             <form method="POST" onsubmit="return confirm('Restore the feed to chronological order (newest first)? Trigrams stay intact.');">
                 <input type="hidden" name="action" value="restore_chrono">
-                <div class="reauth-row" style="display:flex; gap:10px; margin:8px 0;">
+                <div class="reauth-row quota-maintenance-s01">
                     <label class="flex-1">PASSWORD<br><input type="password" name="reauth_password" autocomplete="off" class="w-100"></label>
-                    <label style="flex:0 0 120px;">2FA CODE<br><input type="text" name="reauth_totp" inputmode="numeric" autocomplete="off" class="w-100"></label>
+                    <label class="quota-maintenance-s02">2FA CODE<br><input type="text" name="reauth_totp" inputmode="numeric" autocomplete="off" class="w-100"></label>
                 </div>
                 <button type="submit" class="btn-smack btn-block">RESTORE ORDER</button>
             </form>
@@ -1364,11 +1364,11 @@ include 'core/sidebar.php';
             <form method="POST" onsubmit="return confirm('Apply this VAX package to the live database? It runs signed SQL and cannot be undone.')">
                 <input type="hidden" name="action" value="apply_vax">
                 <label class="skin-desc-text" for="vax_pkg">Package code</label>
-                <input type="text" id="vax_pkg" name="vax_pkg" autocomplete="off" spellcheck="false"
-                       placeholder="e.g. tsohn-captions-fix" style="width:100%;padding:8px;margin:4px 0 10px;box-sizing:border-box;font-family:monospace;">
+                <input class="quota-maintenance-s03" type="text" id="vax_pkg" name="vax_pkg" autocomplete="off" spellcheck="false"
+                       placeholder="e.g. tsohn-captions-fix">
                 <label class="skin-desc-text" for="vax_token">One-time token</label>
-                <input type="text" id="vax_token" name="vax_token" autocomplete="off" spellcheck="false"
-                       placeholder="32–128 character hex token" style="width:100%;padding:8px;margin:4px 0 10px;box-sizing:border-box;font-family:monospace;">
+                <input class="quota-maintenance-s03" type="text" id="vax_token" name="vax_token" autocomplete="off" spellcheck="false"
+                       placeholder="32–128 character hex token">
                 <button type="submit" class="btn-smack btn-block">APPLY VAX PACKAGE</button>
             </form>
         </div>
@@ -1462,7 +1462,7 @@ include 'core/sidebar.php';
     <?php if (!empty($htaccess_view_content)): ?>
     <div class="box mt-30">
         <h3><?php echo htmlspecialchars($htaccess_view_label); ?></h3>
-        <pre style="background:var(--input-bg, #0c0c0c);color:var(--text, #cfcfcf);padding:14px;border-radius:4px;overflow:auto;max-height:560px;font-family:monospace;font-size:12px;line-height:1.5;border:1px solid var(--border, #2a2a2a);"><?php echo htmlspecialchars($htaccess_view_content); ?></pre>
+        <pre class="quota-maintenance-s04"><?php echo htmlspecialchars($htaccess_view_content); ?></pre>
     </div>
     <?php endif; ?>
 </div>

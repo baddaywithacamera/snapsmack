@@ -111,16 +111,13 @@ include 'core/sidebar.php';
     <?php endif; ?>
 
     <?php if ($edit_recovery_code): ?>
-        <div class="box" style="border-color: var(--accent, #aaa);">
+        <div class="box quota-edit-user-s01">
             <h3>ONE-TIME RECOVERY CODE — COPY NOW</h3>
-            <p style="font-size:0.82rem; color:var(--text-muted,#888); margin-bottom:14px;">
+            <p class="quota-edit-user-s02">
                 This code is shown <strong>once only</strong> and cannot be retrieved again.
                 Hand it to <strong><?php echo htmlspecialchars($user['username']); ?></strong> securely.
             </p>
-            <div style="font-family: monospace; font-size: 1.4rem; letter-spacing: 3px;
-                        padding: 14px 20px; background: var(--input-bg,#111);
-                        border: 1px solid var(--border,#333); color: var(--text-primary,#eee);
-                        display: inline-block;">
+            <div class="quota-edit-user-s03">
                 <?php echo htmlspecialchars($edit_recovery_code); ?>
             </div>
         </div>
@@ -162,7 +159,7 @@ include 'core/sidebar.php';
 
     <div class="box">
         <h3>RECOVERY CODE</h3>
-        <p style="font-size:0.82rem; color:var(--text-muted,#888); margin-bottom:16px;">
+        <p class="quota-edit-user-s04">
             Generate a one-time recovery code for this user. They can use it at the login screen
             if they are locked out. The code is consumed on first use and they must set a new
             password immediately after.
@@ -170,9 +167,9 @@ include 'core/sidebar.php';
                 <br><span class="text-accent">A recovery code is currently set for this account.</span>
             <?php endif; ?>
         </p>
-        <form method="POST" style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+        <form class="quota-edit-user-s05" method="POST">
             <?php if (!empty($user['email'])): ?>
-                <label style="font-size:0.78rem; color:var(--text-muted,#888); cursor:pointer; display:flex; align-items:center; gap:6px;">
+                <label class="quota-edit-user-s06">
                     <input type="checkbox" name="email_recovery_code" value="1">
                     Email code to <?php echo htmlspecialchars($user['email']); ?>
                 </label>

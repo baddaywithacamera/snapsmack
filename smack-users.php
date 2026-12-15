@@ -131,16 +131,13 @@ include 'core/sidebar.php';
     <?php endif; ?>
 
     <?php if ($new_recovery_code): ?>
-        <div class="box" style="border-color: var(--accent, #aaa);">
+        <div class="box quota-users-s01">
             <h3>ONE-TIME RECOVERY CODE — COPY NOW</h3>
-            <p style="font-size:0.82rem; color:var(--text-muted,#888); margin-bottom:14px;">
+            <p class="quota-users-s02">
                 This code is shown <strong>once only</strong> and cannot be retrieved again.
                 Hand it to <strong><?php echo htmlspecialchars($new_recovery_username); ?></strong> securely.
             </p>
-            <div style="font-family: monospace; font-size: 1.4rem; letter-spacing: 3px;
-                        padding: 14px 20px; background: var(--input-bg,#111);
-                        border: 1px solid var(--border,#333); color: var(--text-primary,#eee);
-                        display: inline-block;">
+            <div class="quota-users-s03">
                 <?php echo htmlspecialchars($new_recovery_code); ?>
             </div>
         </div>
@@ -178,11 +175,11 @@ include 'core/sidebar.php';
             </div>
 
             <div class="lens-input-wrapper mt-10">
-                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                <label class="quota-users-s04">
                     <input type="checkbox" name="gen_recovery_code" id="gen_rc_new" value="1">
                     Generate a one-time recovery code for this user
                 </label>
-                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; margin-top:6px;" id="email_rc_row_new">
+                <label class="quota-users-s05" id="email_rc_row_new">
                     <input type="checkbox" name="email_recovery_code" value="1">
                     Also email the code to the user's address
                 </label>
@@ -212,7 +209,7 @@ include 'core/sidebar.php';
                     <a href="smack-edit-user.php?id=<?php echo $u['id']; ?>" class="action-edit">EDIT</a>
 
                     <!-- Recovery code generation inline form -->
-                    <form method="POST" style="display:inline; margin:0;">
+                    <form class="quota-users-s06" method="POST">
                         <input type="hidden" name="rc_uid" value="<?php echo $u['id']; ?>">
                         <button type="submit" name="gen_code_for_user"
                                 class="action-edit"
@@ -220,8 +217,8 @@ include 'core/sidebar.php';
                             RECOVERY CODE
                         </button>
                         <?php if (!empty($u['email'])): ?>
-                            <label style="font-size:0.7rem; color:var(--text-muted,#666); cursor:pointer; margin-left:4px;">
-                                <input type="checkbox" name="email_recovery_code" value="1" style="vertical-align:middle;">
+                            <label class="quota-users-s07">
+                                <input class="quota-users-s08" type="checkbox" name="email_recovery_code" value="1">
                                 email
                             </label>
                         <?php endif; ?>

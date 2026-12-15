@@ -583,25 +583,25 @@ include 'core/sidebar.php';
     <?php endif; ?>
 
     <?php if ($orphan_count > 0): ?>
-    <div class="box" style="border:1px solid var(--danger, #e45735);">
-        <h3 style="color:var(--danger, #e45735); margin-top:0;">
+    <div class="box quota-manage-s01">
+        <h3 class="quota-manage-s02">
             ⚠ <?php echo $orphan_count; ?> orphaned post<?php echo $orphan_count !== 1 ? 's' : ''; ?> in the database
         </h3>
-        <p style="font-size:0.85rem; opacity:0.75; max-width:640px;">
+        <p class="quota-manage-s03">
             Post records with no images — invisible in the grid, but still counted as content,
             which can block a fresh import into a site that looks empty. Purging removes the empty
             post rows and their trigram / collection references. Images are not affected.
             Requires your password and 2FA.
         </p>
-        <form method="POST"
+        <form class="quota-manage-s04" method="POST"
               onsubmit="return confirm('Purge <?php echo $orphan_count; ?> orphaned post(s)? This cannot be undone.');"
-              style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:0;">
+             >
             <?php if (function_exists('csrf_field')) csrf_field(); ?>
             <input type="hidden" name="purge_orphans" value="1">
-            <input type="password" name="reauth_password" placeholder="Password"
-                   autocomplete="current-password" required style="width:220px;">
-            <input type="text" name="reauth_totp" placeholder="2FA code" inputmode="numeric"
-                   autocomplete="one-time-code" maxlength="10" required style="width:110px;">
+            <input class="quota-manage-s05" type="password" name="reauth_password" placeholder="Password"
+                   autocomplete="current-password" required>
+            <input class="quota-manage-s06" type="text" name="reauth_totp" placeholder="2FA code" inputmode="numeric"
+                   autocomplete="one-time-code" maxlength="10" required>
             <button type="submit" class="btn-smack btn-danger">Purge Orphaned Posts</button>
         </form>
     </div>
@@ -837,8 +837,8 @@ include 'core/sidebar.php';
                             ?>
                             <img src="<?php echo htmlspecialchars($_src); ?>" class="archive-thumb">
                             <?php else: ?>
-                            <div class="archive-thumb archive-thumb--text" title="Text post — no cover image"
-                                 style="display:flex;align-items:center;justify-content:center;font-size:1.4rem;opacity:0.55;">✎</div>
+                            <div class="archive-thumb archive-thumb--text quota-manage-s07" title="Text post — no cover image"
+                                >✎</div>
                             <?php endif; ?>
                             </a>
 

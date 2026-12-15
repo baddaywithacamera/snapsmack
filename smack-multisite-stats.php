@@ -684,7 +684,7 @@ include 'core/sidebar.php';
         <?php if (!empty($fleet_daily) && $max_daily_views > 0): ?>
             <div class="mt-10">
                 <div class="multisite-stats-s02">DAILY FLEET TRAFFIC</div>
-                <div class="stats-sparkline" style="height:80px; display:flex; align-items:flex-end; gap:2px; width:100%; overflow:hidden;">
+                <div class="stats-sparkline quota-multisite-stats-s01">
                     <?php
                         $bar_width = 100 / max(count($fleet_daily), 1);
                         foreach ($fleet_daily as $date => $day):
@@ -709,7 +709,7 @@ include 'core/sidebar.php';
     <?php if (!empty($fleet_top_images)): ?>
     <div class="box">
         <h3>MOST VIEWED — FLEET WIDE</h3>
-        <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; margin-top:8px;">
+        <div class="quota-multisite-stats-s02">
             <?php foreach ($fleet_top_images as $fi):
                 $fi_title = htmlspecialchars($fi['title'] ?? 'Untitled');
                 $fi_site  = htmlspecialchars($fi['_site_name'] ?? '');
@@ -717,9 +717,8 @@ include 'core/sidebar.php';
                 $fi_url   = htmlspecialchars((string)($fi['page_url'] ?? ''));
                 $fi_views = number_format((int)($fi['views'] ?? 0));
             ?>
-                <a<?php if ($fi_url !== ''): ?> href="<?php echo $fi_url; ?>" target="_blank" rel="noopener"<?php else: ?> title="This photograph isn't in a published post"<?php endif; ?>
-                   style="display:block; border:1px solid var(--border,#333); background:var(--input-bg,#111);
-                          text-decoration:none; overflow:hidden; transition:border-color 0.15s;"
+                <a class="quota-multisite-stats-s03"<?php if ($fi_url !== ''): ?> href="<?php echo $fi_url; ?>" target="_blank" rel="noopener"<?php else: ?> title="This photograph isn't in a published post"<?php endif; ?>
+                  
                    onmouseover="this.style.borderColor='var(--text,#eee)'" onmouseout="this.style.borderColor='var(--border,#333)'">
                     <?php if ($fi_thumb): ?>
                         <div class="multisite-stats-s04">
@@ -727,12 +726,12 @@ include 'core/sidebar.php';
                                  loading="lazy" class="img-cover">
                         </div>
                     <?php else: ?>
-                        <div style="width:100%; aspect-ratio:1; background:var(--border,#333); display:flex; align-items:center; justify-content:center;">
+                        <div class="quota-multisite-stats-s04">
                             <span class="multisite-stats-s05">NO THUMB</span>
                         </div>
                     <?php endif; ?>
                     <div class="multisite-stats-s06">
-                        <div style="font-size:0.78rem; font-weight:700; color:var(--text,#eee); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:3px;"
+                        <div class="quota-multisite-stats-s05"
                              title="<?php echo $fi_title; ?>"><?php echo $fi_title; ?></div>
                         <div class="multisite-stats-s07"><?php echo $fi_site; ?></div>
                         <div class="multisite-stats-s08"><?php echo $fi_views; ?> views</div>
@@ -795,14 +794,14 @@ include 'core/sidebar.php';
                             <td class="multisite-stats-s16"><?php echo $bot_pct; ?>%</td>
                             <td class="p-10-8">
                                 <?php if ($top_img): ?>
-                                    <a<?php if (!empty($top_img['page_url'])): ?> href="<?php echo htmlspecialchars($top_img['page_url']); ?>" target="_blank" rel="noopener"<?php endif; ?>
-                                       style="display:flex; align-items:center; gap:8px; text-decoration:none; color:inherit;">
+                                    <a class="quota-multisite-stats-s06"<?php if (!empty($top_img['page_url'])): ?> href="<?php echo htmlspecialchars($top_img['page_url']); ?>" target="_blank" rel="noopener"<?php endif; ?>
+                                      >
                                         <?php if (!empty($top_img['thumb_url'])): ?>
-                                            <img src="<?php echo htmlspecialchars($top_img['thumb_url']); ?>"
+                                            <img class="quota-multisite-stats-s07" src="<?php echo htmlspecialchars($top_img['thumb_url']); ?>"
                                                  alt="" loading="lazy"
-                                                 style="width:36px; height:36px; object-fit:cover; border:1px solid var(--border,#333); flex-shrink:0;">
+                                                >
                                         <?php endif; ?>
-                                        <span style="font-size:0.78rem; color:var(--text-muted,#aaa); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:120px;"
+                                        <span class="quota-multisite-stats-s08"
                                               title="<?php echo htmlspecialchars($top_img['title'] ?? ''); ?>"><?php echo htmlspecialchars($top_img['title'] ?? '—'); ?></span>
                                     </a>
                                 <?php else: ?>
@@ -830,14 +829,14 @@ include 'core/sidebar.php';
     <?php if (!empty($top_referrers)): ?>
     <div class="box">
         <h3>TOP REFERRERS — FLEET WIDE</h3>
-        <div style="display:grid; gap:8px;">
+        <div class="quota-multisite-stats-s09">
             <?php
                 $max_ref = max($top_referrers);
                 foreach ($top_referrers as $ref => $count):
                     $share_pct = round(($count / $max_ref) * 100);
             ?>
-                <div style="display:flex; align-items:center; gap:12px; font-size:0.85rem;">
-                    <div style="min-width:180px; color:var(--text-muted,#888); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"
+                <div class="quota-multisite-stats-s10">
+                    <div class="quota-multisite-stats-s11"
                          title="<?php echo htmlspecialchars($ref); ?>">
                         <?php echo htmlspecialchars($ref ?: 'Direct / Unknown'); ?>
                     </div>
@@ -853,7 +852,7 @@ include 'core/sidebar.php';
 
     <!-- BROWSERS + OS -->
     <?php if (!empty($fleet_browsers) || !empty($fleet_os)): ?>
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+    <div class="quota-multisite-stats-s12">
 
         <?php if (!empty($fleet_browsers)): ?>
         <div class="box">
@@ -898,7 +897,7 @@ include 'core/sidebar.php';
 
     <!-- CATEGORIES + SEARCH TERMS -->
     <?php if (!empty($fleet_categories) || !empty($fleet_search_terms)): ?>
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+    <div class="quota-multisite-stats-s12">
 
         <?php if (!empty($fleet_categories)): ?>
         <div class="box">
@@ -969,7 +968,7 @@ include 'core/sidebar.php';
                             $int = $v > 0 ? min(1, round(($v / $fleet_peak_max), 2)) : 0;
                             $bg  = $v > 0 ? 'rgba(170,170,170,' . $int . ')' : 'transparent';
                         ?>
-                        <td style="padding:2px;" title="<?php echo $days_of_week[$d-1]; ?> <?php echo $h; ?>:00 — <?php echo number_format($v); ?> hits">
+                        <td class="quota-multisite-stats-s13" title="<?php echo $days_of_week[$d-1]; ?> <?php echo $h; ?>:00 — <?php echo number_format($v); ?> hits">
                             <div style="width:100%; height:18px; background:<?php echo $bg; ?>; border-radius:2px;"></div>
                         </td>
                         <?php endfor; ?>
@@ -986,7 +985,7 @@ include 'core/sidebar.php';
     <div class="box">
         <h3>COUNTRIES — FLEET WIDE</h3>
         <?php $max_co = max($fleet_countries); ?>
-        <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:8px; margin-top:8px;">
+        <div class="quota-multisite-stats-s14">
             <?php foreach ($fleet_countries as $country => $hits):
                 $pct = round(($hits / $max_co) * 100); ?>
             <div class="flex-mid gap-10 text-0-85">

@@ -584,4 +584,74 @@
 .main .quota-post-long-s09 { margin-top:2px !important; }
 .main .quota-post-long-s10 { display:flex !important; align-items:center !important; gap:10px !important; margin-top:6px !important; }
 
+/* smack-multisite-stats.php (15) */
+.main .quota-multisite-stats-s01 { height:80px !important; display:flex !important; align-items:flex-end !important; gap:2px !important; width:100% !important; overflow:hidden !important; }
+.main .quota-multisite-stats-s02 { display:grid !important; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)) !important; gap:12px !important; margin-top:8px !important; }
+.main .quota-multisite-stats-s03 { display:block !important; border:1px solid var(--border,#333) !important; background:var(--input-bg,#111) !important; text-decoration:none !important; overflow:hidden !important; transition:border-color 0.15s !important; }
+.main .quota-multisite-stats-s04 { width:100% !important; aspect-ratio:1 !important; background:var(--border,#333) !important; display:flex !important; align-items:center !important; justify-content:center !important; }
+.main .quota-multisite-stats-s05 { font-size:0.78rem !important; font-weight:700 !important; color:var(--text,#eee) !important; white-space:nowrap !important; overflow:hidden !important; text-overflow:ellipsis !important; margin-bottom:3px !important; }
+.main .quota-multisite-stats-s06 { display:flex !important; align-items:center !important; gap:8px !important; text-decoration:none !important; color:inherit !important; }
+.main .quota-multisite-stats-s07 { width:36px !important; height:36px !important; object-fit:cover !important; border:1px solid var(--border,#333) !important; flex-shrink:0 !important; }
+.main .quota-multisite-stats-s08 { font-size:0.78rem !important; color:var(--text-muted,#aaa) !important; overflow:hidden !important; text-overflow:ellipsis !important; white-space:nowrap !important; max-width:120px !important; }
+.main .quota-multisite-stats-s09 { display:grid !important; gap:8px !important; }
+.main .quota-multisite-stats-s10 { display:flex !important; align-items:center !important; gap:12px !important; font-size:0.85rem !important; }
+.main .quota-multisite-stats-s11 { min-width:180px !important; color:var(--text-muted,#888) !important; overflow:hidden !important; text-overflow:ellipsis !important; white-space:nowrap !important; }
+.main .quota-multisite-stats-s12 { display:grid !important; grid-template-columns:1fr 1fr !important; gap:20px !important; }
+.main .quota-multisite-stats-s13 { padding:2px !important; }
+.main .quota-multisite-stats-s14 { display:grid !important; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)) !important; gap:8px !important; margin-top:8px !important; }
+
+/* smack-manage.php (7) */
+.main .quota-manage-s01 { border:1px solid var(--danger, #e45735) !important; }
+.main .quota-manage-s02 { color:var(--danger, #e45735) !important; margin-top:0 !important; }
+.main .quota-manage-s03 { font-size:0.85rem !important; opacity:0.75 !important; max-width:640px !important; }
+.main .quota-manage-s04 { display:flex !important; gap:8px !important; align-items:center !important; flex-wrap:wrap !important; margin:0 !important; }
+.main .quota-manage-s05 { width:220px !important; }
+.main .quota-manage-s06 { width:110px !important; }
+.main .quota-manage-s07 { display:flex !important; align-items:center !important; justify-content:center !important; font-size:1.4rem !important; opacity:0.55 !important; }
+
+/* smack-change-password.php (6) */
+.main .quota-change-password-s01 { color:var(--text-muted, #888) !important; font-size:0.85rem !important; margin-bottom:20px !important; }
+.main .quota-change-password-s02 { margin-top:24px !important; padding:16px !important; background:rgba(160,255,144,0.04) !important; border:1px solid rgba(160,255,144,0.15) !important; border-radius:4px !important; font-size:0.82rem !important; color:var(--text-muted,#777) !important; line-height:1.6 !important; }
+.main .quota-change-password-s03 { color:var(--accent,#a0ff90) !important; }
+.main .quota-change-password-s04 { display:block !important; margin:10px 0 8px !important; font-family:monospace !important; font-size:0.88rem !important; color:var(--text-dim,#999) !important; word-break:break-all !important; }
+.main .quota-change-password-s05 { padding:6px 16px !important; font-size:0.78rem !important; margin-right:8px !important; }
+.main .quota-change-password-s06 { padding:6px 16px !important; font-size:0.78rem !important; background:transparent !important; border:1px solid var(--accent,#a0ff90) !important; color:var(--accent,#a0ff90) !important; }
+
+/* smack-edit-user.php (6) */
+.main .quota-edit-user-s01 { border-color:var(--accent, #aaa) !important; }
+.main .quota-edit-user-s02 { font-size:0.82rem !important; color:var(--text-muted,#888) !important; margin-bottom:14px !important; }
+.main .quota-edit-user-s03 { font-family:monospace !important; font-size:1.4rem !important; letter-spacing:3px !important; padding:14px 20px !important; background:var(--input-bg,#111) !important; border:1px solid var(--border,#333) !important; color:var(--text-primary,#eee) !important; display:inline-block !important; }
+.main .quota-edit-user-s04 { font-size:0.82rem !important; color:var(--text-muted,#888) !important; margin-bottom:16px !important; }
+.main .quota-edit-user-s05 { display:flex !important; align-items:center !important; gap:16px !important; flex-wrap:wrap !important; }
+.main .quota-edit-user-s06 { font-size:0.78rem !important; color:var(--text-muted,#888) !important; cursor:pointer !important; display:flex !important; align-items:center !important; gap:6px !important; }
+
+/* smack-users.php (8) */
+.main .quota-users-s01 { border-color:var(--accent, #aaa) !important; }
+.main .quota-users-s02 { font-size:0.82rem !important; color:var(--text-muted,#888) !important; margin-bottom:14px !important; }
+.main .quota-users-s03 { font-family:monospace !important; font-size:1.4rem !important; letter-spacing:3px !important; padding:14px 20px !important; background:var(--input-bg,#111) !important; border:1px solid var(--border,#333) !important; color:var(--text-primary,#eee) !important; display:inline-block !important; }
+.main .quota-users-s04 { display:flex !important; align-items:center !important; gap:8px !important; cursor:pointer !important; }
+.main .quota-users-s05 { display:flex !important; align-items:center !important; gap:8px !important; cursor:pointer !important; margin-top:6px !important; }
+.main .quota-users-s06 { display:inline !important; margin:0 !important; }
+.main .quota-users-s07 { font-size:0.7rem !important; color:var(--text-muted,#666) !important; cursor:pointer !important; margin-left:4px !important; }
+.main .quota-users-s08 { vertical-align:middle !important; }
+
+/* smack-maintenance.php (7) */
+.main .quota-maintenance-s01 { display:flex !important; gap:10px !important; margin:8px 0 !important; }
+.main .quota-maintenance-s02 { flex:0 0 120px !important; }
+.main .quota-maintenance-s03 { width:100% !important; padding:8px !important; margin:4px 0 10px !important; box-sizing:border-box !important; font-family:monospace !important; }
+.main .quota-maintenance-s04 { background:var(--input-bg, #0c0c0c) !important; color:var(--text, #cfcfcf) !important; padding:14px !important; border-radius:4px !important; overflow:auto !important; max-height:560px !important; font-family:monospace !important; font-size:12px !important; line-height:1.5 !important; border:1px solid var(--border, #2a2a2a) !important; }
+
+/* smack-pages.php (5) */
+.main .quota-pages-s01 { margin-top:18px !important; display:none !important; }
+.main .quota-pages-s02 { display:flex !important; align-items:baseline !important; justify-content:space-between !important; gap:12px !important; margin-bottom:10px !important; }
+.main .quota-pages-s03 { font-size:12px !important; letter-spacing:.06em !important; text-transform:uppercase !important; }
+.main .quota-pages-s04 { font-size:11px !important; }
+.main .quota-pages-s05 { display:grid !important; gap:12px !important; }
+
+/* smack-gallery.php (4) */
+.main .quota-gallery-s01 { font-size:12px !important; margin:-4px 0 12px !important; }
+.main .quota-gallery-s02 { margin-top:10px !important; display:flex !important; align-items:center !important; gap:10px !important; flex-wrap:wrap !important; }
+.main .quota-gallery-s03 { font-size:11px !important; text-transform:uppercase !important; letter-spacing:.6px !important; color:var(--dim) !important; }
+.main .quota-gallery-s04 { font-size:12px !important; }
+
 /* ===== SNAPSMACK EOF ===== */
