@@ -88,9 +88,39 @@ $check('a hostile site mode and calendar side arrive escaped, never as markup',
     !str_contains($hostile, '<script>x') && !str_contains($hostile, '<img') && substr_count($hostile, '<script') === 3
     && ($hcfg['calendar']['side'] ?? null) === '"><img src=x onerror=1>');
 
+echo "\n-- the sticky header (SS-1028), only for a skin that declares it --\n";
+// Restored from 33c19c868, removed with the delivery by cfc20baed. The delivery
+// now needs the skin's opt-in (features.sticky_header_engine), which index.php
+// passes as registered_assets.sticky_header.
+$optIn = ['config' => true, 'sticky_header' => true];
+$offSticky = $render(['sticky_header_enabled' => '0', 'sticky_header_opacity' => '50'], $optIn);
+$check('with the sticky header switched off, a strict page gets none of it',
+    !str_contains($offSticky, 'sticky-header') && !str_contains($offSticky, '--sticky-'));
+$onSticky = $render(['sticky_header_enabled' => '1', 'sticky_header_opacity' => '33', 'sticky_header_blur' => '7'], $engine + $optIn);
+$check('switched on, a declaring skin\'s strict page gets the saved opacity and blur as variables, and the engine\'s stylesheet and script',
+    str_contains($onSticky, '--sticky-opacity: 0.33;') && str_contains($onSticky, '--sticky-blur: 7px;')
+    && str_contains($onSticky, 'assets/css/ss-engine-sticky-header.css"')
+    && str_contains($onSticky, 'assets/js/ss-engine-sticky-header.js?v=0.7.1015D"'));
+$wild = $render(['sticky_header_enabled' => '1', 'sticky_header_opacity' => '999', 'sticky_header_blur' => '-5'], $optIn);
+$check('saved values outside the control\'s range are held to it', str_contains($wild, '--sticky-opacity: 1;') && str_contains($wild, '--sticky-blur: 0px;'));
+$undeclared = $render(['sticky_header_enabled' => '1', 'sticky_header_opacity' => '33'], $engine + ['config' => true]);
+$check('a skin that does not declare it (PARADE, INSTANT CAMERA and every other strict skin) gets none of it, even switched on: the cfc20baed behaviour',
+    !str_contains($undeclared, 'sticky-header') && !str_contains($undeclared, '--sticky-'));
+$check('a skin page (no config flag) gets no sticky header even when it is switched on',
+    !str_contains($render(['sticky_header_enabled' => '1'], $engine + ['sticky_header' => true]), 'sticky-header'));
+$check('classic pages print it through the same two functions',
+    str_contains((string)file_get_contents($root . '/core/sticky-header.php'), 'snapsmack_sticky_header_vars_style($settings')
+    && str_contains((string)file_get_contents($root . '/core/footer-scripts.php'), 'snapsmack_sticky_header_engine_tags($settings'));
+$declaring = [];
+foreach (glob($root . '/skins/*/manifest.json') ?: [] as $mf) {
+    $m = json_decode((string)file_get_contents($mf), true);
+    if (!empty($m['features']['sticky_header_engine'])) $declaring[] = basename(dirname($mf));
+}
+$check('no skin but CHAPLIN declares the strict-page sticky engine (found: ' . (implode(', ', $declaring) ?: 'none') . ')', array_diff($declaring, ['chaplin']) === []);
+
 echo "\n-- wiring --\n";
 $index = (string)file_get_contents($root . '/index.php');
-$check('index.php flags both strict views (public and SMACKTALK)', substr_count($index, "'registered_assets' => \$_registered_skin_assets + ['config' => true]") === 2);
+$check('index.php flags both strict views (public and SMACKTALK)', substr_count($index, "'registered_assets' => \$_registered_skin_assets + ['config' => true, 'sticky_header' => !empty(\$_active_manifest['features']['sticky_header_engine'])]") === 2);
 $check('the skin-page hook does not', str_contains($index, "'registered_assets' => snapsmack_skin_page_assets(\$_sp_manifest, \$_sp_slug),"));
 $meta = (string)file_get_contents($root . '/core/meta.php');
 $check('classic pages print through the same two functions, and no second copy of the old inline code remains',
