@@ -10,6 +10,7 @@ import os
 import shutil
 import tempfile
 import time
+from xml.etree import ElementTree
 
 from PIL import (Image, ImageFilter, ImageOps, ImageStat, PngImagePlugin,
                  TiffImagePlugin)
@@ -37,6 +38,31 @@ def fsync_file(path):
         os.fsync(handle.fileno())
 
 
+def _without_xmp_gps(xmp):
+    """Keep the rest of the packet when possible. Never emit unfiltered GPS."""
+    if not xmp:
+        return None
+    try:
+        root = ElementTree.fromstring(xmp)
+    except (ElementTree.ParseError, ValueError):
+        return None
+
+    def is_gps(name):
+        local_name = name.rsplit("}", 1)[-1].lower()
+        return local_name.startswith("gps") or local_name in {"latitude", "longitude", "altitude"}
+
+    if is_gps(root.tag):
+        return None
+    for parent in list(root.iter()):
+        for attr in list(parent.attrib):
+            if is_gps(attr):
+                del parent.attrib[attr]
+        for child in list(parent):
+            if is_gps(child.tag):
+                parent.remove(child)
+    return ElementTree.tostring(root, encoding="utf-8")
+
+
 def save_with_metadata(output, target, source_path, copyright_text="", strip_gps=False,
                        provenance_records=None, **options):
     """Atomically save a derivative while retaining source metadata."""
@@ -44,14 +70,16 @@ def save_with_metadata(output, target, source_path, copyright_text="", strip_gps
         raise ValueError("SNAP SLAPPER will not overwrite an original photograph.")
     with Image.open(source_path) as source:
         source_format = source.format
-        xmp = source.info.get("xmp")
+        xmp = source.info.get("xmp") or source.info.get("XML:com.adobe.xmp")
+        if isinstance(xmp, str):
+            xmp = xmp.encode("utf-8")
         oriented = ImageOps.exif_transpose(source)
         exif = oriented.getexif()
         if strip_gps and EXIF_GPS_INFO in exif:
             del exif[EXIF_GPS_INFO]
         if copyright_text and not str(exif.get(EXIF_COPYRIGHT, "")).strip():
             exif[EXIF_COPYRIGHT] = copyright_text.strip()
-        if exif:
+        if exif or strip_gps:
             options["exif"] = exif.tobytes()
         icc = source.info.get("icc_profile")
         if icc:
@@ -67,6 +95,8 @@ def save_with_metadata(output, target, source_path, copyright_text="", strip_gps
     if provenance_records:
         import slapper_provenance
         xmp = slapper_provenance.embed_xmp(xmp, provenance_records)
+    if strip_gps:
+        xmp = _without_xmp_gps(xmp)
     if xmp:
         if image_format in {"JPEG", "WEBP"}:
             options["xmp"] = xmp

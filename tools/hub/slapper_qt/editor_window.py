@@ -409,8 +409,11 @@ class _PublishPrepareJob(QRunnable):
 
     def run(self):
         temporary_dir = None
+        preview_dir = None
         try:
             temporary_dir = tempfile.mkdtemp(prefix="snap-slapper-blog-copy-")
+            if self.mode == "local":
+                preview_dir = tempfile.mkdtemp(prefix="snap-slapper-preview-")
             project_path = os.path.join(temporary_dir, "working-project.json")
             result_path = os.path.join(temporary_dir, "result.json")
             job_path = os.path.join(temporary_dir, "job.json")
@@ -421,7 +424,8 @@ class _PublishPrepareJob(QRunnable):
                 "result_path": result_path,
                 "profile": self.profile,
                 "copyright_text": self.copyright_text,
-                "destination": self.destination,
+                "destination": preview_dir or self.destination,
+                "mode": self.mode,
                 "filename_stem": self.filename_stem,
             })
             if getattr(sys, "frozen", False):
@@ -448,6 +452,7 @@ class _PublishPrepareJob(QRunnable):
             try:
                 self.signals.ready.emit(
                     self.token, (self.mode, self.profile, target, manifest_path, manifest))
+                preview_dir = None  # the receiver owns the preview
             except RuntimeError:
                 pass
         except Exception as error:  # noqa: BLE001
@@ -456,6 +461,8 @@ class _PublishPrepareJob(QRunnable):
             except RuntimeError:
                 pass
         finally:
+            if preview_dir:
+                shutil.rmtree(preview_dir, ignore_errors=True)
             if temporary_dir:
                 shutil.rmtree(temporary_dir, ignore_errors=True)
 
@@ -4547,17 +4554,6 @@ class EditorWindow(QMainWindow):
         if str(extras.get("site_mode") or extras.get("gyss_site_mode") or "").lower() == "smackthemup":
             self._publish_to_smackthemup(profile, filename_stem)
             return
-        try:
-            summary = publishing_contract.describe(profile)
-        except ValueError as exc:
-            QMessageBox.warning(self, "Blog Copy", str(exc))
-            return
-        answer = QMessageBox.question(
-            self, "Prepare local blog copy?",
-            summary + "\n\nThis prepares a local file only. It does not upload or publish.",
-            QMessageBox.Yes | QMessageBox.Cancel)
-        if answer != QMessageBox.Yes:
-            return
         from . import prefs
         settings = prefs.load()
         copyright_text = (settings["copyright_text"]
@@ -4598,10 +4594,10 @@ class EditorWindow(QMainWindow):
         upload_profile = dict(profile)
         upload_profile["extras"] = dict(upload_profile.get("extras") or {})
         upload_profile["extras"].update({
-            "max_image_width": 2500, "max_image_height": 2500,
-            "preferred_quality": 90, "preferred_extension": ".jpg",
-            "strip_gps": bool(settings["strip_gps"]),
+            "preferred_extension": ".jpg",
         })
+        upload_profile["extras"]["capabilities"] = dict(
+            upload_profile["extras"].get("capabilities") or {}, preferred_extension=".jpg")
         self._start_publish_prepare(
             upload_profile, copyright_text, destination=folder, mode="smackthemup",
             filename_stem=filename_stem)
@@ -4630,17 +4626,32 @@ class EditorWindow(QMainWindow):
 
     def _accept_publish_prepare(self, generation, payload, job):
         self._publish_jobs.discard(job)
-        if generation != self._publish_generation:
-            return
         mode, profile, target, manifest_path, manifest = payload
         if mode == "local":
-            self.status.showMessage(
-                f"Prepared {os.path.basename(target)} — ready in the local staging folder",
-                9000)
+            from . import publishing_contract
+            try:
+                if generation != self._publish_generation:
+                    return
+                summary = publishing_contract.copy_summary(manifest)
+                folder = publishing_contract.profile_policy(profile)["staging_dir"]
+                if not os.path.isdir(folder):
+                    raise ValueError("Configure this blog's upload folder in SNAP HQ first.")
+                answer = QMessageBox.question(
+                    self, "Save local blog copy?",
+                    f"{summary}\n\nUpload folder: {folder}",
+                    QMessageBox.Yes | QMessageBox.Cancel)
+                if answer == QMessageBox.Yes:
+                    saved = publishing_contract.stage_preview(target, manifest, folder)
+                    self.status.showMessage(f"Prepared {os.path.basename(saved)} — {summary}", 9000)
+            except (OSError, ValueError) as error:
+                QMessageBox.warning(self, "Blog Copy", str(error))
+            finally:
+                shutil.rmtree(os.path.dirname(target), ignore_errors=True)
             return
         from .smackthemup_dialog import SmackPublishDialog
         try:
-            SmackPublishDialog(self, profile, target, manifest).exec()
+            if generation == self._publish_generation:
+                SmackPublishDialog(self, profile, target, manifest).exec()
         finally:
             for temporary in (target, manifest_path):
                 try:

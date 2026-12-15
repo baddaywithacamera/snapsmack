@@ -1453,14 +1453,18 @@ class LibraryWindow(QMainWindow):
             2048, 0, 30000, 1)
         if not accepted:
             return
+        from . import prefs
+        settings = prefs.load()
         quality, accepted = QInputDialog.getInt(
-            self, "Batch Export", "JPEG quality:", 90, 40, 100, 1)
+            self, "Batch Export", "JPEG quality:", int(settings["export_quality"]), 40, 100, 1)
         if not accepted:
             return
         try:
             outputs = photo_manager.export_files(
                 paths, destination, max_size=max_size, quality=quality,
-                sharpen=True)
+                sharpen=True, strip_gps=bool(settings["strip_gps"]),
+                copyright_text=(settings["copyright_text"]
+                                if settings["add_copyright_if_missing"] else ""))
         except (OSError, ValueError) as exc:
             QMessageBox.warning(self, "Batch export failed", str(exc))
             return
