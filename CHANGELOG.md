@@ -17,6 +17,7 @@
 - RESIZE OVERSIZED IMAGES: OFF now applies to Gallery uploads, long-post and desktop-tool uploads, and photos added in the carousel editor. They were shrunk even with it off. Large Gallery uploads are also compressed once instead of twice, and follow RE-COMPRESS ON UPLOAD. (SS-1974)
 - Edit Image saves again, at your chosen size. Its save address was one the site itself refuses, so every save failed. (SS-1974)
 - A photograph that was stored too small can be given its full-size original. The post, address, title, comments and likes stay as they are. The site accepts only the same shape and a larger size, keeps the earlier file, and can undo it. It is done from the desktop with the batch tool's key. (SS-1974)
+- The site now tells a desktop tool the photograph size you chose, so a tool can read it from the site instead of keeping its own copy. (SS-1974)
 
 ## 0.7.1041D - opened
 
