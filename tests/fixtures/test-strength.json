@@ -577,6 +577,11 @@
             280
         ]
     },
+    "chaplin-page-title-size-wins-the-cascade-regression.php": {
+        "assertions": 19,
+        "predicates": 13,
+        "thresholds": []
+    },
     "client-ip-regression.php": {
         "assertions": 64,
         "predicates": 14,

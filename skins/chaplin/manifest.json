@@ -1,12 +1,13 @@
 {
   "schema_version": 2,
   "name": "CHAPLIN",
-  "version": "0.2.41",
+  "version": "0.2.40",
   "author": "Sean McCormick",
   "support": "sean@baddaywithacamera.ca",
   "description": "Silent-film era. Near-black canvas, B&W photo treatment, Art Deco border system with ornament placement, animated film effects. Full-screen intertitle overlay for info and signals.",
   "status": "stable",
   "features": {
+    "sticky_header_engine": true,
     "canvas_width_option": "chap_photo_max_width",
     "archive_row_height_default": 280,
         "supports_wall": false,

@@ -1223,8 +1223,12 @@ body.chaplin-v2 .static-content {
   text-align: left;
 }
 
-.static-page-title,
-.blogroll-page-title {
+/* Scoped to body.chaplin-v2 so it outranks assets/css/page-static.css, which
+   strict pages load after this file (core/public-runtime.php) and which sets
+   a fixed clamp() on .static-page-title. Without the scope that clamp won and
+   the PAGE TITLE size slider saved but changed nothing (SS-1026). */
+body.chaplin-v2 .static-page-title,
+body.chaplin-v2 .blogroll-page-title {
   font-family: var(--chap-page-title-font, var(--chap-heading-font));
   font-size: calc(var(--chap-page-title-size, 12) * 0.1rem);
   font-weight: 700;
@@ -1237,11 +1241,12 @@ body.chaplin-v2 .static-content {
 }
 
 /* Blogroll is a sibling page, not a child of .static-content. Give its
-   heading the same reading lane; leave the wider peer-card canvas intact. */
-.blogroll-page-title {
+   heading the same reading lane; leave the wider peer-card canvas intact.
+   Same scope as the rule above, so this one still follows it and its margins
+   keep winning, as they did when both were unscoped. */
+body.chaplin-v2 .blogroll-page-title {
   width: max(0px, calc(min(100%, var(--static-content-width, 720px))
     - 2 * var(--static-content-gutter, 40px)));
-  font-size: clamp(1.8rem, 4vw, 2.6rem);
   line-height: 1.15;
   margin: 48px auto 28px;
   padding: 0 0 20px;
