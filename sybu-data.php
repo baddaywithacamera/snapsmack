@@ -136,6 +136,7 @@ $publishing_policy['image'] = [
     'resize'       => (($image_rows['image_resize_enabled'] ?? '1') !== '0'),
     'max_width'    => $image_max_width,
     'max_height'   => $image_max_height,
+    'max_pixels'   => SNAPSMACK_MAX_DECODE_PIXELS,
     'recompress'   => (($image_rows['image_recompress_enabled'] ?? '1') !== '0'),
     'jpeg_quality' => (int)($image_rows['jpeg_quality'] ?? 85),
 ];
