@@ -268,4 +268,65 @@ function snap_used_image_ids(PDO $pdo): array {
     return $used;
 }
 
+/**
+ * Where a Gallery photo can be seen on this site (SS-1981).
+ *
+ * On a photoblog or a gram site every photo has a page at its own slug. On a
+ * SMACKTALK site it has none, so the link goes to the published post or page
+ * that shows it. A photo placed on its own beats the same photo in a mosaic,
+ * and a post beats a page. '' means nothing published shows it: print no link.
+ *
+ * @param array<int, string> $slugs image id => image slug
+ * @return array<int, string> image id => address
+ */
+function snap_image_public_urls(PDO $pdo, string $site_mode, string $base, array $slugs): array {
+    $base = rtrim($base, '/') . '/';
+    if ($site_mode !== 'smacktalk') {
+        return array_map(static fn($slug) => $base . ltrim((string)$slug, '/'), $slugs);
+    }
+    $urls = array_fill_keys(array_keys($slugs), '');
+    if (!$slugs) return $urls;
+
+    $bodies = [];
+    foreach ([
+        "SELECT slug, content, featured_image_id AS lead FROM snap_posts
+          WHERE status = 'published' AND created_at <= NOW() ORDER BY created_at DESC, id DESC",
+        "SELECT slug, content, image_asset AS lead FROM snap_pages WHERE is_active = 1 ORDER BY menu_order, id",
+    ] as $sql) {
+        try {
+            foreach ($pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC) as $row) $bodies[] = $row;
+        } catch (Throwable $e) { /* a table this install does not have shows nothing */ }
+    }
+    $mosaics = $assets = [];
+    try {
+        foreach ($pdo->query('SELECT id, asset_ids FROM snap_mosaics')->fetchAll(PDO::FETCH_KEY_PAIR) as $id => $list) {
+            $mosaics[(int)$id] = array_map('intval', (array)json_decode((string)$list, true));
+        }
+    } catch (Throwable $e) {}
+    try {
+        // [img:5] means media-library item 5 when there is one; [img:g5] is always the Gallery.
+        $assets = array_flip(array_map('intval', $pdo->query('SELECT id FROM snap_assets')->fetchAll(PDO::FETCH_COLUMN)));
+    } catch (Throwable $e) {}
+
+    $claim = static function (array $ids, string $slug) use (&$urls, $base): void {
+        foreach ($ids as $id) {
+            if (($urls[(int)$id] ?? null) === '') $urls[(int)$id] = $base . ltrim($slug, '/');
+        }
+    };
+    foreach ($bodies as $row) {
+        $content = (string)$row['content'];
+        preg_match_all('/\[img:\s*g\s*(\d+)/i', $content, $gallery);
+        preg_match_all('/\[img:\s*(\d+)/i', $content, $plain);
+        $placed = array_diff(snap_extract_body_image_ids($content), array_diff($plain[1], $gallery[1]));
+        foreach ($plain[1] as $id) if (!isset($assets[(int)$id])) $placed[] = (int)$id;
+        if (ctype_digit((string)$row['lead'])) $placed[] = (int)$row['lead'];
+        $claim($placed, (string)$row['slug']);
+    }
+    foreach ($bodies as $row) {
+        preg_match_all('/\[mosaic:\s*(\d+)\s*(?=[^\d\s,])/i', (string)$row['content'], $found);
+        foreach ($found[1] as $id) $claim($mosaics[(int)$id] ?? [], (string)$row['slug']);
+    }
+    return $urls;
+}
+
 // ===== SNAPSMACK EOF =====

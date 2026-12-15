@@ -144,7 +144,7 @@ foreach ($spokes as $spoke) {
             $img['thumb_url'] = '';
         }
         if (!empty($img['page_url']) && !str_starts_with($img['page_url'], $trusted_origin)) {
-            $img['page_url'] = '#';
+            $img['page_url'] = '';
         }
     }
     unset($img);
@@ -306,7 +306,11 @@ try {
         $hi_stmt->execute([$period]);
     }
     $base_url = rtrim(BASE_URL, '/');
-    foreach ($hi_stmt->fetchAll(PDO::FETCH_ASSOC) as $img) {
+    $hub_image_rows = $hi_stmt->fetchAll(PDO::FETCH_ASSOC);
+    require_once __DIR__ . '/core/bucket.php';
+    $hub_page_urls = snap_image_public_urls($pdo, (string)($settings['site_mode'] ?? 'photoblog'),
+        $base_url, array_column($hub_image_rows, 'img_slug', 'image_id'));
+    foreach ($hub_image_rows as $img) {
         if (!empty($img['img_thumb_aspect'])) {
             $thumb = $base_url . '/' . ltrim($img['img_thumb_aspect'], '/');
         } elseif (!empty($img['img_thumb_square'])) {
@@ -320,7 +324,7 @@ try {
             'title'     => $img['img_title'],
             'slug'      => $img['img_slug'],
             'thumb_url' => $thumb,
-            'page_url'  => $base_url . '/' . ltrim($img['img_slug'], '/'),
+            'page_url'  => $hub_page_urls[(int)$img['image_id']],
             'views'     => (int)$img['view_count'],
             '_site_name'=> $hub_name . ' (Hub)',
             '_site_url' => $base_url,
@@ -710,10 +714,10 @@ include 'core/sidebar.php';
                 $fi_title = htmlspecialchars($fi['title'] ?? 'Untitled');
                 $fi_site  = htmlspecialchars($fi['_site_name'] ?? '');
                 $fi_thumb = htmlspecialchars($fi['thumb_url'] ?? '');
-                $fi_url   = htmlspecialchars($fi['page_url'] ?? '#');
+                $fi_url   = htmlspecialchars((string)($fi['page_url'] ?? ''));
                 $fi_views = number_format((int)($fi['views'] ?? 0));
             ?>
-                <a href="<?php echo $fi_url; ?>" target="_blank" rel="noopener"
+                <a<?php if ($fi_url !== ''): ?> href="<?php echo $fi_url; ?>" target="_blank" rel="noopener"<?php else: ?> title="This photograph isn't in a published post"<?php endif; ?>
                    style="display:block; border:1px solid var(--border,#333); background:var(--input-bg,#111);
                           text-decoration:none; overflow:hidden; transition:border-color 0.15s;"
                    onmouseover="this.style.borderColor='var(--text,#eee)'" onmouseout="this.style.borderColor='var(--border,#333)'">
@@ -791,7 +795,7 @@ include 'core/sidebar.php';
                             <td class="multisite-stats-s16"><?php echo $bot_pct; ?>%</td>
                             <td class="p-10-8">
                                 <?php if ($top_img): ?>
-                                    <a href="<?php echo htmlspecialchars($top_img['page_url'] ?? '#'); ?>" target="_blank" rel="noopener"
+                                    <a<?php if (!empty($top_img['page_url'])): ?> href="<?php echo htmlspecialchars($top_img['page_url']); ?>" target="_blank" rel="noopener"<?php endif; ?>
                                        style="display:flex; align-items:center; gap:8px; text-decoration:none; color:inherit;">
                                         <?php if (!empty($top_img['thumb_url'])): ?>
                                             <img src="<?php echo htmlspecialchars($top_img['thumb_url']); ?>"
