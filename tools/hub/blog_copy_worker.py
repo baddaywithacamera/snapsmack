@@ -25,11 +25,16 @@ def main(argv=None):
     try:
         document = editor_engine.EditorDocument.load_project(
             project_path, trust_external_source=True)
+        profile = job["profile"]
+        report, policy_source = ({}, "Local export settings")
+        if job.get("mode"):
+            report, policy_source = publishing_contract.fetch_site_policy(profile, job["mode"])
         target, manifest_path, manifest = publishing_contract.prepare(
-            document, job["profile"],
+            document, profile,
             copyright_text=job.get("copyright_text", ""),
             destination_override=job.get("destination", ""),
-            filename_stem=job.get("filename_stem", ""))
+            filename_stem=job.get("filename_stem", ""),
+            report=report, policy_source=policy_source)
         photo_manager.atomic_json(result_path, {
             "ok": True,
             "target": target,

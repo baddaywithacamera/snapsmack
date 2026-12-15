@@ -51,11 +51,13 @@ if (!$key) stu_error('Wrong, expired, or revoked publishing scope.', 403);
 $pdo->prepare('UPDATE snap_ohsnap_keys SET last_used_at=NOW() WHERE id=?')->execute([(int)$key['id']]);
 
 if ($resource === 'capabilities' && $method === 'GET') {
+    require_once __DIR__ . '/image-limits.php';
     $cats=$pdo->query('SELECT id,cat_name AS name FROM snap_categories ORDER BY cat_name')->fetchAll(PDO::FETCH_ASSOC);
     $albums=$pdo->query('SELECT id,album_name AS name FROM snap_albums ORDER BY album_name')->fetchAll(PDO::FETCH_ASSOC);
     stu_reply(['ok'=>true,'site_mode'=>'smackthemup','scope'=>'smackthemup.publish','visibility'=>['public'],
         'individual_photos'=>true,'folder_album_batches'=>true,'idempotency'=>true,'federation'=>false,
-        'categories'=>$cats,'albums'=>$albums]);
+        'categories'=>$cats,'albums'=>$albums,
+        'publishing_policy'=>['image'=>snapsmack_upload_image_policy($settings)]]);
 }
 
 if ($resource === 'upload' && $method === 'POST') {

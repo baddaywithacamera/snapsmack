@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
 
 import snap_creds
 from . import smackthemup_publish
+from .publishing_contract import copy_summary
 
 
 def email_share_url(title, public_url):
@@ -54,7 +55,8 @@ class SmackPublishDialog(QDialog):
         outer.addWidget(heading)
         site = profile.get("name") or profile.get("site_url")
         note = QLabel(
-            f"Destination: {site}\nSMACKTHEMUP is public-only and does not federate.")
+            f"Destination: {site}\n{copy_summary(manifest)}\n"
+            "SMACKTHEMUP is public-only and does not federate.")
         note.setWordWrap(True)
         outer.addWidget(note)
 

@@ -131,15 +131,7 @@ $image_rows = $pdo->query(
      WHERE setting_key IN ('image_max_resolution', 'max_width_landscape', 'max_height_portrait',
                            'image_resize_enabled', 'image_recompress_enabled', 'jpeg_quality')"
 )->fetchAll(PDO::FETCH_KEY_PAIR);
-[$image_max_width, $image_max_height] = snapsmack_upload_size_limits($image_rows);
-$publishing_policy['image'] = [
-    'resize'       => (($image_rows['image_resize_enabled'] ?? '1') !== '0'),
-    'max_width'    => $image_max_width,
-    'max_height'   => $image_max_height,
-    'max_pixels'   => SNAPSMACK_MAX_DECODE_PIXELS,
-    'recompress'   => (($image_rows['image_recompress_enabled'] ?? '1') !== '0'),
-    'jpeg_quality' => (int)($image_rows['jpeg_quality'] ?? 85),
-];
+$publishing_policy['image'] = snapsmack_upload_image_policy($image_rows);
 
 // ── The active skin, and the values it actually declares ────────────────────
 //
