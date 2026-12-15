@@ -69,6 +69,23 @@ def _site_scope(site_url):
 # instead of quietly destroying the picture.
 
 
+def posting_size(width: int, height: int, *, max_width_landscape: int,
+                 max_height_portrait: int, image_resize_enabled: bool = True) -> tuple:
+    """The size a photograph is posted at. The ONE place this is worked out: the
+    resize uses it and the queue shows it, so the two cannot disagree (SS-1974).
+
+    Landscape and square photographs follow the width limit, portraits the height
+    limit, as the site does. A smaller photograph is never enlarged.
+    """
+    if not image_resize_enabled:
+        return width, height
+    limit = int(max_width_landscape) if width >= height else int(max_height_portrait)
+    if limit <= 0 or max(width, height) <= limit:
+        return width, height
+    ratio = limit / float(max(width, height))
+    return max(1, round(width * ratio)), max(1, round(height * ratio))
+
+
 # ---------------------------------------------------------------------------
 # Filename helper
 # ---------------------------------------------------------------------------
@@ -100,6 +117,9 @@ class PostResult:
     exif_ok:   bool = True  # False if EXIF embedding failed
     post_id:   int  = 0     # canonical snap_posts.id returned by the server
     image_id:  int  = 0     # canonical snap_images.id returned by the server
+    sent_size:   tuple = ()  # (width, height) that left this computer
+    stored_size: tuple = ()  # (width, height) of the file the site kept, measured from that file
+    size_ok:     bool = True # False when the site kept a different size than was sent
     archived_path: str = ''  # where the original went in completed/ (it may be renamed "name (2).jpg")
 
 
@@ -117,6 +137,7 @@ class SiteData:
     site_mode:       str                = ''   # 'photoblog' (solo) | 'carousel' (gram); '' = server didn't report
     download_link_required: bool        = False
     download_default_mode: str          = 'per_post'
+    image:           Dict               = field(default_factory=dict)  # the site's own photograph size; empty = the site is too old to say
 
 
 # ---------------------------------------------------------------------------
@@ -296,6 +317,8 @@ class SnapSmackClient:
                 data.download_link_required = bool(policy.get('download_link_required', False))
                 data.download_default_mode = str(
                     policy.get('download_default_mode', 'per_post') or 'per_post')
+                image = policy.get('image')
+                data.image = dict(image) if isinstance(image, dict) else {}
                 return data
             why = f"sybu-data.php returned HTTP {api_resp.status_code}"
         except Exception as e:
@@ -336,6 +359,25 @@ class SnapSmackClient:
 
         return data
 
+    def stored_size(self, image_id: int) -> tuple:
+        """Measure the photograph the site actually kept. () when it cannot be read;
+        that is reported as 'not checked', never as a pass."""
+        if not image_id:
+            return ()
+        try:
+            reply = self.session.get(f"{self.base_url}/sybu-images.php",
+                                     params={'page': 1, 'per': 50}, timeout=30)
+            row = next(i for i in reply.json()['images'] if int(i['id']) == int(image_id))
+            import io
+            from PIL import Image as PILImage
+            picture = self.session.get(f"{self.base_url}/{str(row['file']).lstrip('/')}", timeout=120)
+            picture.raise_for_status()
+            with PILImage.open(io.BytesIO(picture.content)) as img:
+                return tuple(img.size)
+        except Exception as exc:  # noqa: BLE001 - the post itself succeeded
+            log.warning("STORED SIZE NOT CHECKED for image %s: %s", image_id, exc)
+            return ()
+
     def post_image(
         self,
         entry:               ManifestEntry,
@@ -349,6 +391,7 @@ class SnapSmackClient:
         copyright_text:      str = '',
         jpeg_quality:        int = 92,
         image_resize_enabled: bool = True,
+        max_pixels: int = 0,
         export_sharpen:      str = 'auto',
         download_link_required: bool = False,
         *,
@@ -377,17 +420,16 @@ class SnapSmackClient:
 
             img = ImageOps.exif_transpose(PILImage.open(src_path))
             before_size = img.size
-            if image_resize_enabled:
-                # SNAP HQ defines a long-edge limit by orientation, matching the
-                # server pipeline: landscape/square use max width; portrait uses
-                # max height. Never enlarge a smaller photograph.
-                limit = (int(max_width_landscape) if img.width >= img.height
-                         else int(max_height_portrait))
-                if max(img.size) > limit:
-                    ratio = limit / float(max(img.size))
-                    img = img.resize(
-                        (max(1, round(img.width * ratio)),
-                         max(1, round(img.height * ratio))), PILImage.LANCZOS)
+            sent_size = posting_size(
+                img.width, img.height, max_width_landscape=max_width_landscape,
+                max_height_portrait=max_height_portrait,
+                image_resize_enabled=image_resize_enabled)
+            if max_pixels and sent_size[0] * sent_size[1] > max_pixels:
+                return PostResult(entry, False, (
+                    f"NOT SENT. {sent_size[0]}x{sent_size[1]} is {sent_size[0] * sent_size[1] / 1e6:.1f} megapixels "
+                    f"and this site takes at most {max_pixels / 1e6:.0f}."))
+            if sent_size != img.size:
+                img = img.resize(sent_size, PILImage.LANCZOS)
 
             sharpen = str(export_sharpen or 'auto').strip().lower()
             if sharpen == 'auto':
@@ -559,8 +601,16 @@ class SnapSmackClient:
                         session=self.session)
                 except Exception as exc:
                     log.warning("SHARED LIBRARY WRITE FAILED %s: %s", entry.file, exc)
+            stored_size = self.stored_size(image_id)
+            size_ok = not stored_size or tuple(stored_size) == tuple(sent_size)
+            if not size_ok:
+                msg = (f"THE SITE STORED IT AT {stored_size[0]}x{stored_size[1]}, NOT THE "
+                       f"{sent_size[0]}x{sent_size[1]} THAT WAS SENT. {msg}")
+                log.error("STORED SIZE DIFFERS %s: sent %s stored %s", entry.file, sent_size, stored_size)
             return PostResult(entry, True, msg, web_path=web_path, drive_url=drive_url,
-                              exif_ok=exif_ok, post_id=post_id, image_id=image_id)
+                              exif_ok=exif_ok, post_id=post_id, image_id=image_id,
+                              sent_size=tuple(sent_size), stored_size=tuple(stored_size),
+                              size_ok=size_ok)
 
         except requests.RequestException as e:
             log.error("POST NETWORK ERROR %s: %s", entry.file, e)
@@ -588,6 +638,7 @@ def run_batch(
     copyright_text:      str = '',
     jpeg_quality:        int = 92,
     image_resize_enabled: bool = True,
+    max_pixels: int = 0,
     export_sharpen:      str = 'auto',
     download_link_required: bool = False,
     cancel_event=None,
@@ -618,6 +669,7 @@ def run_batch(
             max_height_portrait=max_height_portrait,
             jpeg_quality=jpeg_quality,
             image_resize_enabled=image_resize_enabled,
+            max_pixels=max_pixels,
             export_sharpen=export_sharpen,
             download_link_required=download_link_required,
         )

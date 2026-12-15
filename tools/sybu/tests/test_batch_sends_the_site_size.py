@@ -11,6 +11,7 @@ SNAPSMACK_EOF_HEADER
 """
 import http.server
 import io
+import json
 import os
 import re
 import sys
@@ -28,33 +29,56 @@ import poster      # noqa: E402
 import sybu_core   # noqa: E402
 
 
+SHRINKS = [None]
+
+
 @pytest.fixture
 def site():
     """A site that keeps the size of every photograph it is sent."""
     sizes = []
+    kept = []          # the files the site holds, in order
+    sizes_kept = {}    # 'shrink_to': a site that stores smaller than it was sent
 
     class Receiver(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path.startswith('/sybu-images.php'):
+                rows = [{'id': n + 1, 'file': f'kept/{n}.jpg'} for n in range(len(kept))][::-1]
+                body = json.dumps({'ok': True, 'images': rows}).encode()
+            else:
+                body = kept[int(re.search(r'(\d+)\.jpg', self.path)[1])]
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(body)
+
         def do_POST(self):
             body = self.rfile.read(int(self.headers['Content-Length']))
             mark = re.search(rb'boundary=([^;\r\n]+)', self.headers['Content-Type'].encode())[1]
             for part in body.split(b'--' + mark):
                 if b'name="img_file"' in part:
                     picture = part.split(b'\r\n\r\n', 1)[1].rsplit(b'\r\n', 1)[0]
-                    sizes.append(Image.open(io.BytesIO(picture)).size)
+                    image = Image.open(io.BytesIO(picture))
+                    sizes.append(image.size)
+                    if sizes_kept.get('shrink_to'):
+                        image.thumbnail((sizes_kept['shrink_to'],) * 2)
+                        out = io.BytesIO()
+                        image.convert('RGB').save(out, 'JPEG')
+                        picture = out.getvalue()
+                    kept.append(picture)
             self.send_response(200)
             self.end_headers()
-            self.wfile.write(b'success')
+            self.wfile.write(f'success:{len(kept)}:{len(kept)}'.encode())
 
         def log_message(self, *_):
             pass
 
     server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Receiver)
     threading.Thread(target=server.serve_forever, daemon=True).start()
+    SHRINKS[0] = sizes_kept
     yield f'http://127.0.0.1:{server.server_port}', sizes
     server.shutdown()
 
 
-def post_batch(monkeypatch, tmp_path, url, photos, profiles):
+def post_batch(monkeypatch, tmp_path, url, photos, profiles, reports=None, expect='ok'):
     """Press Post: the engine's own call, with only its saved profiles supplied."""
     monkeypatch.setattr(sybu_core.profile_manager, 'list_profiles', lambda: list(profiles))
     monkeypatch.setattr(sybu_core.profile_manager, 'load_profile', lambda name: profiles.get(name))
@@ -62,7 +86,7 @@ def post_batch(monkeypatch, tmp_path, url, photos, profiles):
         Image.new('RGB', size, 'grey').save(tmp_path / name)
     engine = sybu_core.Engine()
     engine.client = poster.SnapSmackClient(url, 'test-key')
-    engine.site_data = poster.SiteData()
+    engine.site_data = poster.SiteData(image=reports or {})
     engine.entries = [poster.ManifestEntry(file=name, title=f'Photo {i}', tags='', colors='')
                       for i, name in enumerate(photos)]
     engine.rowstate = [{'selected': True, 'status': '', 'message': ''} for _ in photos]
@@ -71,11 +95,13 @@ def post_batch(monkeypatch, tmp_path, url, photos, profiles):
     monkeypatch.setattr(engine, 'post_preflight', lambda *_: {
         'blocked_enrichment': [], 'mode_state': 'ok', 'drive_required': False,
         'drive_missing': False, 'dest': url, 'tab_label': '', 'site_label': ''})
+    shown = [row['size'] for row in engine.serialize_queue()['rows']]
     engine.post_start(False, '', '', 'auto', '', '', '')
     deadline = time.time() + 60
     while time.time() < deadline and any(r['status'] == 'posting' for r in engine.rowstate):
         time.sleep(0.05)
-    assert [r['status'] for r in engine.rowstate] == ['ok'] * len(photos), engine.rowstate
+    assert [r['status'] for r in engine.rowstate] == [expect] * len(photos), engine.rowstate
+    return engine, shown
 
 
 def profile(url, long_edge, **more):
@@ -115,6 +141,76 @@ def test_resize_off_sends_the_photograph_whole(monkeypatch, tmp_path, site):
     post_batch(monkeypatch, tmp_path, url, {'a.jpg': (3840, 2560)},
                {'mine': profile(url, 1900, image_resize_enabled=False)})
     assert sizes == [(3840, 2560)]
+
+
+def reported(wide, tall, resize=True):
+    return {'resize': resize, 'max_width': wide, 'max_height': tall, 'recompress': True, 'jpeg_quality': 85}
+
+
+def test_the_site_decides_and_the_saved_profile_does_not(monkeypatch, tmp_path, site):
+    url, sizes = site
+    engine, _ = post_batch(monkeypatch, tmp_path, url, {'a.jpg': (3840, 2560), 'b.jpg': (2560, 3840)},
+                           {'mine': profile(url, 1900)}, reports=reported(3840, 3000))
+    assert sizes == [(3840, 2560), (2000, 3000)]
+    assert engine.posting_limits()['source'] == 'site' and 'from the site itself' in engine.posting_limits()['text']
+
+
+def test_what_is_shown_is_what_is_sent_and_what_is_stored(monkeypatch, tmp_path, site):
+    url, sizes = site
+    engine, before = post_batch(monkeypatch, tmp_path, url,
+                                {'land.jpg': (5184, 3456), 'port.jpg': (2560, 3840), 'land.png': (4000, 3000), 'small.jpg': (1200, 800)},
+                                {}, reports=reported(3840, 3840))
+    assert before == ['5184x3456\nposts at 3840x2560', '2560x3840\nposts whole',
+                      '4000x3000\nposts at 3840x2880', '1200x800\nposts whole']
+    assert sizes == [(3840, 2560), (2560, 3840), (3840, 2880), (1200, 800)]
+    after = [row['size'] for row in engine.serialize_queue()['rows']]
+    assert after == ['5184x3456\nstored 3840x2560', '2560x3840\nstored 2560x3840',
+                     '4000x3000\nstored 3840x2880', '1200x800\nstored 1200x800']
+
+
+def test_a_site_that_shrinks_the_photograph_is_reported_loudly(monkeypatch, tmp_path, site):
+    url, _ = site
+    SHRINKS[0]['shrink_to'] = 1900
+    engine, _ = post_batch(monkeypatch, tmp_path, url, {'a.jpg': (3840, 2560)}, {},
+                           reports=reported(3840, 3840), expect='warning')
+    row = engine.serialize_queue()['rows'][0]
+    assert 'STORED IT AT 1900x1267, NOT THE 3840x2560' in row['message']
+    assert row['size'] == '3840x2560\nstored 1900x1267'
+
+
+def test_the_window_says_when_the_size_did_not_come_from_the_site(monkeypatch, tmp_path, site):
+    url, _ = site
+    engine, _ = post_batch(monkeypatch, tmp_path, url, {'a.jpg': (3840, 2560)}, {'mine': profile(url, 2400)})
+    assert engine.posting_limits()['source'] == 'profile' and 'too old to say' in engine.posting_limits()['text']
+    monkeypatch.setattr(sybu_core.profile_manager, 'list_profiles', lambda: [])
+    assert engine.posting_limits()['source'] == 'default' and 'neither the site nor SNAP HQ' in engine.posting_limits()['text']
+
+
+def test_the_size_is_on_screen_in_the_real_window(monkeypatch, tmp_path, site):
+    monkeypatch.setenv('QT_QPA_PLATFORM', 'offscreen')
+    from PySide6.QtWidgets import QApplication
+    import sybu_qt
+    app = QApplication.instance() or QApplication([])  # noqa: F841
+    url, _ = site
+    engine, _ = post_batch(monkeypatch, tmp_path, url, {'a.jpg': (5184, 3456)}, {}, reports=reported(3840, 3840))
+    for key in ('sent_size', 'stored_size'):
+        engine.rowstate[0].pop(key)
+    window = sybu_qt.Window()
+    window.timer.stop()
+    window.engine = engine
+    window._fill_queue()
+    assert window.table.horizontalHeaderItem(13).text() == 'SIZE'
+    assert window.table.item(0, 13).text() == '5184x3456\nposts at 3840x2560'
+    assert 'from the site itself' in window.posting_size.text()
+
+
+def test_a_photograph_over_the_site_limit_is_said_before_and_not_sent(monkeypatch, tmp_path, site):
+    url, sizes = site
+    engine, before = post_batch(monkeypatch, tmp_path, url, {'a.jpg': (5184, 3456)}, {},
+                                reports={**reported(3840, 3840, resize=False), 'max_pixels': 16000000}, expect='error')
+    assert before == ["5184x3456\nTOO BIG: over the site's 16 megapixels"]
+    assert sizes == []
+    assert 'NOT SENT. 5184x3456 is 17.9 megapixels' in engine.serialize_queue()['rows'][0]['message']
 
 
 def test_a_caller_that_forgets_the_size_is_stopped():

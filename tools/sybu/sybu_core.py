@@ -251,7 +251,65 @@ class Engine:
             'message': rs['message'],
             'warning': self._warn_key(e) in self.enrichment_warnings,
         }
+        d['size'] = self._size_text(e, rs)
         return d
+
+    def _size_text(self, entry, state) -> str:
+        """What the SIZE column says (Sean, 15 Dec 2026: every photograph, and accurate)."""
+        path = os.path.join(self.image_folder or '', entry.file or '')
+        try:
+            stamp = os.path.getmtime(path)
+        except OSError:
+            stamp = None
+        if stamp is not None and state.get('_size_stamp') != stamp:
+            try:
+                from PIL import Image
+                with Image.open(path) as img:
+                    w, h = img.size
+                    turned = img.getexif().get(274, 1) in (5, 6, 7, 8)
+                state['_original'], state['_size_stamp'] = ((h, w) if turned else (w, h)), stamp
+            except Exception:  # noqa: BLE001
+                state['_original'], state['_size_stamp'] = None, stamp
+        original = state.get('_original')
+        if not original:
+            return 'SIZE UNKNOWN'
+        shown = lambda size: f"{size[0]}x{size[1]}"
+        if state.get('stored_size'):
+            return f"{shown(original)}\nstored {shown(state['stored_size'])}"
+        if state.get('sent_size'):
+            return f"{shown(original)}\nsent {shown(state['sent_size'])}\nstored size not checked"
+        if self.client is None:
+            return f"{shown(original)}\nconnect to see posting size"
+        limits = self.posting_limits()
+        post = poster_module.posting_size(*original, **limits['size'])
+        if limits['grams']:
+            return f"{shown(original)}\nsent as is; the site sizes grams"
+        if limits['max_pixels'] and post[0] * post[1] > limits['max_pixels']:
+            return (f"{shown(original)}\nTOO BIG: over the site's "
+                    f"{limits['max_pixels'] / 1e6:.0f} megapixels")
+        return (f"{shown(original)}\nposts whole" if post == original
+                else f"{shown(original)}\nposts at {shown(post)}")
+
+    def posting_limits(self) -> dict:
+        """The size this batch will be posted at, and who said so."""
+        url = getattr(self.client, 'base_url', '') if self.client else ''
+        mode = (getattr(self.site_data, 'site_mode', '') or '').strip().lower() if self.site_data else ''
+        image = getattr(self.site_data, 'image', None) or {}
+        try:
+            size = {'max_width_landscape': int(image['max_width']),
+                    'max_height_portrait': int(image['max_height']),
+                    'image_resize_enabled': bool(image['resize'])}
+            source = 'site'
+        except (KeyError, TypeError, ValueError):
+            size, source = self.site_image_size(url)
+        limit = (f"{size['max_width_landscape']} wide, {size['max_height_portrait']} tall"
+                 if size['image_resize_enabled'] else 'no limit, resizing is off')
+        said = {'site': 'from the site itself',
+                'profile': 'from the profile saved in SNAP HQ, because this site is too old to say',
+                'default': 'the built-in 4K default, because neither the site nor SNAP HQ says'}[source]
+        return {'size': size, 'source': source, 'grams': mode == 'carousel',
+                'max_pixels': int(image.get('max_pixels') or 0),
+                'text': f"Posting size: {limit} ({said})."}
 
     def serialize_queue(self) -> dict:
         rows = [self._serialize_entry(i) for i in range(len(self.entries))]
@@ -912,14 +970,16 @@ class Engine:
         return completed
 
     @staticmethod
-    def site_image_size(site_url: str) -> dict:
-        """The photograph size the owner saved for this site, for the poster (SS-1974).
+    def site_image_size(site_url: str) -> tuple:
+        """The photograph size saved in SNAP HQ for this site, and where it came from.
 
-        SNAP HQ keeps it with the site's other settings. It is looked up by the
-        address being posted to, not by the profile shown on screen, so a batch
-        can never carry another site's size. A site with nothing saved gets the
-        4K default both ways. The site applies its own limit after that.
+        Used only for a site too old to report its own size (posting_limits asks
+        the site first). It is looked up by the address being posted to, not by
+        the profile shown on screen, so a batch can never carry another site's
+        size. A site with nothing saved gets the 4K default both ways, and the
+        window says that is what it is. The site applies its own limit after that.
         """
+        source = 'default'
         size = {'max_width_landscape': 3840, 'max_height_portrait': 3840,
                 'image_resize_enabled': True}
 
@@ -935,8 +995,9 @@ class Engine:
                 for key in size:
                     if profile.get(key) not in (None, ''):
                         size[key] = profile[key]
+                        source = 'profile'
                 break
-        return size
+        return size, source
 
     def post_start(self, as_grams: bool, def_cat: str, def_album: str, def_orient: str,
                    def_color: str, copyright_text: str, drive_folder_id: str,
@@ -971,7 +1032,8 @@ class Engine:
         # `...\\completed` (poster._archive_success). The Tk window computed this; the Qt
         # rebuild never passed it, so posted files sat in upload (Sean, 2026-09-15).
         completed_dir = self.completed_dir_for(image_folder)
-        image_size = {} if as_grams else self.site_image_size(self.client.base_url)
+        limits = self.posting_limits()
+        image_size = {} if as_grams else {**limits['size'], 'max_pixels': limits['max_pixels']}
 
         # Batch COLOUR/B&W tag → color_mode on entries lacking one.
         batch_color = {'colour': 'color', 'color': 'color', 'b&w': 'bw', 'bw': 'bw'}.get(
@@ -990,8 +1052,12 @@ class Engine:
         def _target(op: Op):
             def on_progress(current, total, result):
                 i = id_to_index.get(id(result.entry))
+                if i is not None:
+                    self.rowstate[i]['sent_size'] = tuple(getattr(result, 'sent_size', ()) or ())
+                    self.rowstate[i]['stored_size'] = tuple(getattr(result, 'stored_size', ()) or ())
+                size_ok = getattr(result, 'size_ok', True)
                 if result.success:
-                    status = 'ok' if result.exif_ok else 'warning'
+                    status = 'ok' if result.exif_ok and size_ok else 'warning'
                     if self.recovery:
                         try:
                             self.recovery.mark_status(result.entry, 'ok')
@@ -1007,6 +1073,8 @@ class Engine:
                 op.events.append({'type': 'progress', 'index': i, 'current': current,
                                   'total': total, 'success': result.success,
                                   'status': status, 'message': result.message,
+                                  'size_ok': size_ok,
+                                  'size': self._size_text(result.entry, self.rowstate[i]) if i is not None else '',
                                   'file': result.entry.file})
 
             if as_grams:

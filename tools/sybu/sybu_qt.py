@@ -307,12 +307,18 @@ class Window(QMainWindow):
         page,l=self._page("Your posting queue","Edit the fields that matter. Selection, enrichment and posting all operate on this table.")
         tools=FlowLayout(); allb=QPushButton("Select all"); allb.clicked.connect(lambda:self._select_all(True)); tools.addWidget(allb); none=QPushButton("Select none"); none.clicked.connect(lambda:self._select_all(False)); tools.addWidget(none); clear=QPushButton("Clear queue"); clear.clicked.connect(self._clear_queue); tools.addWidget(clear); up=QPushButton("▲ Move up"); up.setToolTip("Move the highlighted row up one. You can also drag a row."); up.clicked.connect(lambda:self._move_row(-1)); tools.addWidget(up); down=QPushButton("▼ Move down"); down.setToolTip("Move the highlighted row down one. You can also drag a row."); down.clicked.connect(lambda:self._move_row(1)); tools.addWidget(down); rnd=QPushButton("Randomize"); rnd.setToolTip("Shuffle the posting order."); rnd.clicked.connect(self._randomize); tools.addWidget(rnd); reset_times=QPushButton("Reset times"); reset_times.setToolTip("Put every hand-set publish time back on the batch schedule."); reset_times.clicked.connect(self._reset_row_times); tools.addWidget(reset_times); tools.addStretch(1); review=QPushButton("Review prompt…"); review.clicked.connect(self._review_prompt); tools.addWidget(review); enrich=QPushButton("ENRICH SELECTED"); enrich.setObjectName("Primary"); enrich.clicked.connect(self._enrich); tools.addWidget(enrich); self.qpost_btn=QPushButton("POST"); self.qpost_btn.clicked.connect(lambda:self._post(None)); tools.addWidget(self.qpost_btn); self.qpost_solo=QPushButton("POST SOLO"); self.qpost_solo.clicked.connect(lambda:self._post(False)); tools.addWidget(self.qpost_solo); self.qpost_gram=QPushButton("POST GRAM"); self.qpost_gram.clicked.connect(lambda:self._post(True)); tools.addWidget(self.qpost_gram); self.queue_count=label("0 images","Muted"); self.queue_count.setWordWrap(False); tools.addWidget(self.queue_count); l.addLayout(tools)
         batch_tags=QHBoxLayout(); batch_tags.addWidget(label("ADDITIONAL HASHTAGS FOR THIS IMPORT", "Eyebrow")); self.additional_tags=QLineEdit(); self.additional_tags.setPlaceholderText("e.g. #photofrifall #horsconcours"); self.additional_tags.setToolTip("Appended to every selected image when this queue is published. Not saved to the site profile or enrichment prompt."); batch_tags.addWidget(self.additional_tags,1); l.addLayout(batch_tags)
-        self.table=QueueTable(0,13); self.table.moved.connect(self._reorder); self.table.setHorizontalHeaderLabels(["USE","PREVIEW","FILE","TITLE","CAPTION","ALT TEXT","TAGS","COLOUR / B&W","ORIENTATION","CATEGORY","ALBUM","STATUS","PUBLISH AT (UTC)"]); self.table.verticalHeader().setVisible(False); self.table.setAlternatingRowColors(True); self.table.setShowGrid(False); self.table.setSelectionBehavior(QAbstractItemView.SelectRows); self.table.setSelectionMode(QAbstractItemView.SingleSelection); self.table.setWordWrap(True); self.table.horizontalHeader().setHighlightSections(False); self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
+        self.table=QueueTable(0,14); self.table.moved.connect(self._reorder); self.table.setHorizontalHeaderLabels(["USE","PREVIEW","FILE","TITLE","CAPTION","ALT TEXT","TAGS","COLOUR / B&W","ORIENTATION","CATEGORY","ALBUM","STATUS","PUBLISH AT (UTC)","SIZE"]); self.table.verticalHeader().setVisible(False); self.table.setAlternatingRowColors(True); self.table.setShowGrid(False); self.table.setSelectionBehavior(QAbstractItemView.SelectRows); self.table.setSelectionMode(QAbstractItemView.SingleSelection); self.table.setWordWrap(True); self.table.horizontalHeader().setHighlightSections(False); self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
         # Text columns SHARE the width the window has; nothing dictates it. FILE
         # used to size to its longest filename and squeeze title/caption/alt to
         # nothing after an enrich. Rows grow to their wrapped text instead.
         for c in (2,3,4,5,6): self.table.horizontalHeader().setSectionResizeMode(c,QHeaderView.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(12,QHeaderView.Fixed); self.table.setColumnWidth(12,150)
+        # SIZE sits right after the file it describes, though it is column 13.
+        self.table.horizontalHeader().setSectionResizeMode(13,QHeaderView.Fixed); self.table.setColumnWidth(13,170)
+        # STATUS wraps too: one long message used to squeeze every other column shut.
+        self.table.horizontalHeader().setSectionResizeMode(11,QHeaderView.Fixed); self.table.setColumnWidth(11,170)
+        self.table.horizontalHeader().moveSection(self.table.horizontalHeader().visualIndex(13),3)
+        self.posting_size=label("","Muted"); self.posting_size.setWordWrap(True); l.addWidget(self.posting_size)
         # One click on a text cell opens it for editing (the fields were "only for
         # show" - editing needed a double-click nobody found). Enter commits. The
         # edited value is what ENRICH/POST read; a row's drag still starts from the
@@ -425,7 +431,7 @@ class Window(QMainWindow):
             if result.get('needs_insecure_ack'):
                 if QMessageBox.warning(self,"Insecure connection",result['reason'],QMessageBox.Ok|QMessageBox.Cancel)==QMessageBox.Ok: self._async("connect",lambda:self.engine.connect(self.url.text(),self.key.text(),True,True))
                 return
-            self._apply_site_mode(result.get('site_mode','')); self._set_link_indicator(self.status, "CMS", True); self.cat.clear(); self.cat.addItems(result['categories']); self.cat.setEditable(True); self.album.clear(); self.album.addItems(result['albums']); self.album.setEditable(True); self._say(f"Connected to {result['base_url']} · {result['site_mode'] or 'site mode unknown'}")
+            self._show_sizes(); self._apply_site_mode(result.get('site_mode','')); self._set_link_indicator(self.status, "CMS", True); self.cat.clear(); self.cat.addItems(result['categories']); self.cat.setEditable(True); self.album.clear(); self.album.addItems(result['albums']); self.album.setEditable(True); self._say(f"Connected to {result['base_url']} · {result['site_mode'] or 'site mode unknown'}")
         elif name in ("scan","manifest"):
             # Saved enrichment for this folder comes back on its own (the Tk window asked
             # first; the Qt window never called apply_resume at all, so a re-scan looked
@@ -461,12 +467,13 @@ class Window(QMainWindow):
             preview=QLabel(); preview.setAlignment(Qt.AlignCenter)
             preview.setText("Loading…")
             self.table.setCellWidget(r,1,preview); self.table.setRowHeight(r,118)
-            for c,k in ((2,'file'),(3,'title'),(4,'caption'),(5,'alt'),(6,'tags'),(9,'category'),(10,'album'),(11,'status')):
+            for c,k in ((2,'file'),(3,'title'),(4,'caption'),(5,'alt'),(6,'tags'),(9,'category'),(10,'album'),(11,'status'),(13,'size')):
                 text=str(row.get(k,""))
-                if k=='status': text={'pending':'pending','enriched':'enriched','posting':'','ok':'POSTED','warning':'POSTED (no EXIF)','error':'ERROR'}.get(row.get('status',''),row.get('status',''))
+                if k=='status': text={'pending':'pending','enriched':'enriched','posting':'','ok':'POSTED','warning':'POSTED — CHECK','error':'ERROR'}.get(row.get('status',''),row.get('status',''))
                 if k=='status' and row.get('status')=='error' and row.get('message'): text=f"ERROR: {row['message']}"
+                if k=='status' and row.get('status')=='warning' and row.get('message'): text=f"POSTED — CHECK: {row['message']}"
                 item=QTableWidgetItem(text)
-                if k in ('file','status'): item.setFlags(item.flags() & ~Qt.ItemIsEditable)
+                if k in ('file','status','size'): item.setFlags(item.flags() & ~Qt.ItemIsEditable)
                 self.table.setItem(r,c,item)
             colour=QComboBox(); colour.addItem("—",""); colour.addItem("Colour","color"); colour.addItem("B&W","bw"); colour.setFixedHeight(36)
             colour.setCurrentIndex(max(0,colour.findData(row.get('color_mode','')))); self.table.setCellWidget(r,7,self._centred_control(colour))
@@ -477,7 +484,17 @@ class Window(QMainWindow):
         self._load_thumbnails(self._thumb_generation, len(rows))
         self._fit_rows(); self._row_fit.start()
         self.queue_count.setText(f"{data['selected']} selected · {data['count']} images")
+        self._show_sizes()
         self._reschedule(sync=False)
+
+    def _show_sizes(self):
+        """Say what size photographs will be posted at, and who decided it. Called again
+        whenever the site changes, without refilling the rows, so edits are kept."""
+        self.posting_size.setText(str(self.engine.posting_limits()['text']) if self.engine.client is not None
+                                  else "Connect to a site to see the size photographs will be posted at.")
+        for r,row in enumerate(self.engine.serialize_queue()['rows']):
+            item=self.table.item(r,13)
+            if item is not None: item.setText(row.get('size',''))
 
     def _load_thumbnails(self, generation, count, row=0):
         if generation != getattr(self, '_thumb_generation', None) or row >= count:
@@ -887,8 +904,10 @@ class Window(QMainWindow):
         if r is None or r>=self.table.rowCount(): return
         item=self.table.item(r,11)
         if item is None: return
-        item.setText("POSTED" if ev.get('success') else f"ERROR: {ev.get('message','')}")
-        item.setForeground(Qt.GlobalColor.green if ev.get('success') else Qt.GlobalColor.red)
+        good=ev.get('success') and ev.get('size_ok',True)
+        item.setText("POSTED" if good else f"POSTED — CHECK: {ev.get('message','')}" if ev.get('success') else f"ERROR: {ev.get('message','')}")
+        item.setForeground(Qt.GlobalColor.green if good else Qt.GlobalColor.red)
+        if ev.get('size') and self.table.item(r,13): self.table.item(r,13).setText(ev['size'])
 
     def _stop(self):
         stopped=[]
