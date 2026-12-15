@@ -194,6 +194,9 @@ if ($table_exists) {
     ");
     $stmt->execute([$date_from, $date_to]);
     $t2_top_images = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    require_once __DIR__ . '/core/bucket.php';
+    $t2_image_urls = snap_image_public_urls($pdo, (string)($settings['site_mode'] ?? 'photoblog'),
+        BASE_URL, array_column($t2_top_images, 'img_slug', 'image_id'));
 
     // Views by category
     $stmt = $pdo->prepare("
@@ -543,7 +546,7 @@ $msg = $_GET['msg'] ?? '';
             <?php foreach ($t2_top_images as $ti): ?>
             <div class="stats-image-card">
                 <?php if (!empty($ti['img_file'])): ?>
-                <a href="<?php echo htmlspecialchars($ti['img_slug']); ?>">
+                <a<?php if ($t2_image_urls[(int)$ti['image_id']] !== ''): ?> href="<?php echo htmlspecialchars($t2_image_urls[(int)$ti['image_id']]); ?>"<?php endif; ?>>
                     <img src="/<?php echo ltrim(htmlspecialchars($ti['img_file']), '/'); ?>"
                          alt="<?php echo htmlspecialchars($ti['img_title'] ?? ''); ?>"
                          loading="lazy">

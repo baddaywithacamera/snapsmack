@@ -11,6 +11,7 @@
 # SnapSmack Changelog
 ## Unreleased
 
+- Photographs in Fleet Stats and Stats open a real page on blog-mode sites. They went to "Not found", because a photograph has no page of its own there; they now open the post or page that shows it. (SS-1981)
 - The site now tells a desktop tool the photograph size you chose, so a tool can read it from the site instead of keeping its own copy. (SS-1974)
 ## 0.7.1041D - opened
 
