@@ -16,11 +16,12 @@ import threading
 from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QComboBox, QPushButton,
-    QLineEdit, QMessageBox,
+    QLineEdit, QMessageBox, QCheckBox,
 )
 
 import config as cfg_module
 import profile_manager
+import snap_location
 
 from . import theme
 from .widgets import hint, field_label
@@ -162,6 +163,14 @@ class ConnectPanel(QWidget):
         self.help_btn.clicked.connect(self._show_help)
         top.addWidget(self.help_btn)
         col.addLayout(top)
+
+        # One choice per site, saved as soon as it is clicked and shared with
+        # SMACK YOUR BATCH UP (SS-1998).
+        self.keep_location = QCheckBox(snap_location.LABEL)
+        self.keep_location.setToolTip(snap_location.EXPLAIN)
+        self.keep_location.setEnabled(False)
+        self.keep_location.clicked.connect(self._keep_location_clicked)
+        col.addWidget(self.keep_location)
 
         # -- the expander ------------------------------------------------------
         self.details = QWidget()
@@ -564,6 +573,7 @@ class ConnectPanel(QWidget):
             self._reflect_status()
             return
         self.config["url"] = url
+        self._show_keep_location()
         self.config["api_key"] = key
         self.config["smackpress_key"] = self.press_edit.text().strip()
         try:
@@ -580,8 +590,24 @@ class ConnectPanel(QWidget):
             return
         self._reflect_status()
 
+    def _posting_site(self) -> str:
+        return (self.config.get("url") or self.url_edit.text() or "").strip()
+
+    def _show_keep_location(self):
+        site = self._posting_site()
+        self.keep_location.setEnabled(bool(self._match_profile(site)))
+        self.keep_location.setChecked(snap_location.keeps_location(site))
+
+    def _keep_location_clicked(self, keep):
+        try:
+            snap_location.remember(self._posting_site(), keep)
+        except Exception as exc:  # noqa: BLE001
+            QMessageBox.warning(self, "Not saved", f"That choice was not saved: {exc}")
+        self.keep_location.setChecked(snap_location.keeps_location(self._posting_site()))
+
     def _reflect_status(self):
-        url = (self.config.get("url") or self.url_edit.text() or "").strip()
+        self._show_keep_location()
+        url = self._posting_site()
         key = (self.config.get("api_key") or "").strip()
         if url and key:
             # "will post to", not "connected to" — nothing has been verified

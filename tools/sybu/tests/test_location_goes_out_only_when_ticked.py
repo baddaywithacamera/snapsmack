@@ -82,6 +82,41 @@ def test_a_place_that_cannot_be_taken_out_stops_the_post(tmp_path, monkeypatch):
         snap_location.without_location(source)
 
 
+def test_a_damaged_photograph_is_held_back(tmp_path):
+    (tmp_path / 'a.jpg').write_bytes(b'\xff\xd8\xff\xe0broken')
+    with pytest.raises(RuntimeError, match='was not sent'):
+        snap_location.without_location(str(tmp_path / 'a.jpg'))
+
+
+@pytest.mark.parametrize('name', ['a.png', 'a.tif'])
+def test_a_place_kept_only_as_xmp_is_taken_out(tmp_path, name):
+    from PIL import PngImagePlugin, TiffImagePlugin
+    xmp = XMP.split(b'\0', 1)[1]
+    if name == 'a.png':
+        extra = PngImagePlugin.PngInfo(); extra.add_itxt('XML:com.adobe.xmp', xmp.decode()); kept = {'pnginfo': extra}
+    else:
+        tags = TiffImagePlugin.ImageFileDirectory_v2(); tags[700] = xmp; tags.tagtype[700] = 1; kept = {'tiffinfo': tags}
+    picture = Image.effect_noise((90, 60), 60).convert('RGB'); picture.save(tmp_path / name, **kept)
+    copy = snap_location.without_location(str(tmp_path / name))
+    assert copy != str(tmp_path / name) and b'GPSLatitude' not in open(copy, 'rb').read()
+    assert seen(copy)[3] == picture.tobytes()
+    os.unlink(copy)
+
+
+@pytest.mark.parametrize('keep', [False, True])
+def test_the_solo_drive_copy_follows_the_choice_when_our_text_cannot_be_written(tmp_path, monkeypatch, keep):
+    import drive
+    source = photo(tmp_path / 'a.jpg'); sent = []
+    monkeypatch.setattr(drive, 'upload', lambda **k: sent.append(bool(seen(k['file_path'])[0])) or 'https://drive/x')
+    monkeypatch.setattr(exif_writer, 'embed', lambda *a, **k: (_ for _ in ()).throw(RuntimeError('no')))
+    client = poster.SnapSmackClient('https://x.test', 'k')
+    monkeypatch.setattr(client.session, 'post', lambda *a, **k: (_ for _ in ()).throw(RuntimeError('stop here')))
+    entry = poster.ManifestEntry(file='a.jpg', title='T', tags='', colors='')
+    client.post_image(entry, str(tmp_path), poster.SiteData(), drive_service=object(), keep_location=keep,
+                      max_width_landscape=3840, max_height_portrait=3840)
+    assert sent == [keep] and os.path.exists(source)
+
+
 def test_solo_leaves_the_place_out_unless_asked(tmp_path):
     source = photo(tmp_path / 'a.jpg')
     assert piexif.load(exif_writer.build_exif_bytes('T', '', '', source=source))['GPS'] == {}

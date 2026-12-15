@@ -107,12 +107,14 @@ def _site_scope(site_url):
 # frozen exe, one dir up under _shared/ in the dev tree (same shim sumna_resize uses).
 try:
     import snap_image_size
+    import snap_location
     import snap_site_settings
 except ImportError:  # pragma: no cover - dev-tree import shim
     _shared = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), '_shared')
     if _shared not in sys.path:
         sys.path.insert(0, _shared)
     import snap_image_size
+    import snap_location
     import snap_site_settings
 
 # SECAUDIT 054 F1 — the transport guard the other five tools already call
@@ -303,7 +305,15 @@ def _upright_size(path: str) -> Tuple[int, int]:
         return (h, w) if probe.getexif().get(274, 1) in (5, 6, 7, 8) else (w, h)
 
 
-def _upload_ready(local_path: str, policy: dict = None) -> str:
+def _upload_ready(local_path: str, policy: dict = None, site: str = "") -> str:
+    """The file that goes to `site`: sized for it, and without the place it was
+    taken unless the owner ticked that for this site (SS-1998). Raises when a
+    place is there and can't be taken out, so it is never sent by mistake."""
+    ready = _sized_for_upload(local_path, policy)
+    return ready if snap_location.keeps_location(site) else sumna_resize.without_location(ready)
+
+
+def _sized_for_upload(local_path: str, policy: dict = None) -> str:
     """Path to the size-capped, mild-sharpened derivative for upload, or the
     original path when it's already within policy. Never modifies the original;
     falls back to the original on any resize error so a post is never blocked."""
@@ -692,7 +702,10 @@ class SoloPoster:
         if album_id is not None:
             form["album_ids[]"] = str(album_id)
 
-        _up = _upload_ready(im.local_path, self.policy)  # size-cap + mild sharpen; original untouched
+        try:
+            _up = _upload_ready(im.local_path, self.policy, self.conn.base_url)  # size-cap + mild sharpen; original untouched
+        except Exception as e:  # noqa: BLE001 - said to the owner, nothing sent
+            return SyncResult(False, message=str(e))
         files = {"img_file": (form["source_file"], open(_up, "rb"), _mime(_up))}
         # Forward client thumbs so the server can skip its GD pass once wired.
         _opened = [files["img_file"][1]]
@@ -770,7 +783,7 @@ class GramPoster:
         Returns {path, thumb_square, thumb_aspect, width, height}."""
         opened = []
         try:
-            _up = _upload_ready(im.local_path, self.policy)  # size-cap + mild sharpen; original untouched
+            _up = _upload_ready(im.local_path, self.policy, self.conn.base_url)  # size-cap + mild sharpen; original untouched
             im.uploaded_path = _up   # runtime-only: the exact file that went over the wire
             fh = open(_up, "rb"); opened.append(fh)
             files = {"image": (os.path.basename(im.local_path), fh, _mime(_up))}
@@ -999,7 +1012,7 @@ class SmacktalkPoster:
     def _upload_one(self, im, *, find_existing_signature=False) -> int:
         """Upload one photo to the Gallery via smackpress/media/upload and return its
         snap_images id. Sizes/sharpens to the site's policy first; original untouched."""
-        up = _upload_ready(im.local_path, self.policy)
+        up = _upload_ready(im.local_path, self.policy, self.base_url)
         im.uploaded_path = up   # runtime-only: bytes identical to the site image
         if find_existing_signature:
             with open(up, "rb") as source:
