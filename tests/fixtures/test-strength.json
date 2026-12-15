@@ -3307,6 +3307,11 @@
             4
         ]
     },
+    "restore-log-prints-inside-the-page-regression.php": {
+        "assertions": 11,
+        "predicates": 11,
+        "thresholds": []
+    },
     "restore-requires-step-up-and-typed-target-regression.php": {
         "assertions": 57,
         "predicates": 62,
