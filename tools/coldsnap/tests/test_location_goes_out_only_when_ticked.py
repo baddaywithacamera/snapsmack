@@ -108,4 +108,24 @@ def test_a_place_that_cannot_be_taken_out_is_not_sent(tmp_path, store, monkeypat
     sent = []; solo, _, _ = posters(sent); solo._resolve_ids = lambda x: (None, None)
     result = solo.sync_solo(sumna_post.Draft(draft_id='1', kind='solo', mode='solo', title='T', images=[_image(photo(tmp_path / 'a.jpg'))]))
     assert sent == [] and 'was not sent' in result.message
+
+
+def test_ticking_the_box_saves_it_however_it_is_ticked(store, monkeypatch):
+    """A mouse, the keyboard and assistive software (which never clicks) all count."""
+    from PySide6.QtGui import QAccessible
+    from PySide6.QtWidgets import QApplication
+    app = QApplication.instance() or QApplication([])
+    from coldsnap_qt import connect_panel
+    monkeypatch.setattr(connect_panel.ConnectPanel, '_begin_async_load', lambda self: None)
+    panel = connect_panel.ConnectPanel()
+    panel._profile_cache = {'one': {'url': SITE}, 'two': {'url': 'https://two.test'}}; panel._profiles_loaded = True
+    panel.config = {'url': SITE, 'api_key': 'k'}; panel._reflect_status()
+    box = panel.keep_location
+    assert box.isEnabled() and not box.isChecked()
+    QAccessible.queryAccessibleInterface(box).actionInterface().doAction('Toggle')
+    assert box.isChecked() and snap_location.keeps_location(SITE)
+    panel.config['url'] = 'https://two.test'; panel._reflect_status()
+    assert not box.isChecked() and snap_location.keeps_location(SITE)
+    panel.config['url'] = SITE; panel._reflect_status(); box.click()
+    assert not box.isChecked() and not snap_location.keeps_location(SITE)
 # ===== SNAPSMACK EOF =====

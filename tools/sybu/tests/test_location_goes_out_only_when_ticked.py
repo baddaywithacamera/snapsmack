@@ -181,4 +181,31 @@ def test_only_a_real_yes_counts(store, value):
     store['one.test'] = {'name': 'one', 'site_url': 'https://one.test', 'extras': {'keep_location': value}}
     assert not snap_location.keeps_location('https://one.test')
     assert not snap_location.keeps_location('https://unknown.test') and not snap_location.keeps_location('')
+
+
+def test_ticking_the_box_saves_it_however_it_is_ticked(monkeypatch):
+    """A mouse, the keyboard and assistive software (which never clicks) all count."""
+    from PySide6.QtGui import QAccessible
+    from PySide6.QtWidgets import QApplication, QCheckBox
+    import sybu_qt
+    app = QApplication.instance() or QApplication([])
+    stored = {'one': False, 'two': False}
+    class Engine:
+        def profile_keep_location(self, name, keep=None):
+            if keep is not None:
+                stored[name] = keep
+            return stored[name]
+    said = []
+    window = SimpleNamespace(engine=Engine(), keep_location=QCheckBox('x'), profile=SimpleNamespace(currentText=lambda: 'one'), _say=said.append)
+    for name in ('_show_keep_location', '_set_keep_location', '_keep_location_changed'):
+        setattr(window, name, getattr(sybu_qt.Window, name).__get__(window))
+    window.keep_location.toggled.connect(window._keep_location_changed)
+    QAccessible.queryAccessibleInterface(window.keep_location).actionInterface().doAction('Toggle')
+    assert window.keep_location.isChecked() and stored == {'one': True, 'two': False}
+    window._show_keep_location('two')
+    assert not window.keep_location.isChecked() and stored == {'one': True, 'two': False}
+    window._show_keep_location('one'); window.keep_location.click()
+    assert stored == {'one': False, 'two': False} and len(said) == 2
+    source = open(sybu_qt.__file__, encoding='utf-8').read()
+    assert 'self.keep_location.toggled.connect(self._keep_location_changed)' in source
 # ===== SNAPSMACK EOF =====

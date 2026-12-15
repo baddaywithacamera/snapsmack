@@ -169,7 +169,9 @@ class ConnectPanel(QWidget):
         self.keep_location = QCheckBox(snap_location.LABEL)
         self.keep_location.setToolTip(snap_location.EXPLAIN)
         self.keep_location.setEnabled(False)
-        self.keep_location.clicked.connect(self._keep_location_clicked)
+        # `toggled`, not `clicked`: voice control and screen readers tick a box
+        # without a click, and it then showed a choice that was never saved.
+        self.keep_location.toggled.connect(self._keep_location_changed)
         col.addWidget(self.keep_location)
 
         # -- the expander ------------------------------------------------------
@@ -596,14 +598,17 @@ class ConnectPanel(QWidget):
     def _show_keep_location(self):
         site = self._posting_site()
         self.keep_location.setEnabled(bool(self._match_profile(site)))
+        # Showing the stored choice is not choosing it.
+        self.keep_location.blockSignals(True)
         self.keep_location.setChecked(snap_location.keeps_location(site))
+        self.keep_location.blockSignals(False)
 
-    def _keep_location_clicked(self, keep):
+    def _keep_location_changed(self, keep):
         try:
             snap_location.remember(self._posting_site(), keep)
         except Exception as exc:  # noqa: BLE001
             QMessageBox.warning(self, "Not saved", f"That choice was not saved: {exc}")
-        self.keep_location.setChecked(snap_location.keeps_location(self._posting_site()))
+        self._show_keep_location()
 
     def _reflect_status(self):
         self._show_keep_location()
