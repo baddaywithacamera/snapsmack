@@ -758,7 +758,7 @@ class SoloPoster:
 
     # Positive verification — pull the live post back and confirm it exists.
     def verify(self, draft: Draft) -> bool:
-        return _verify_by_title(self.conn, draft.title)
+        return _verify_solo(self.conn, draft)
 
 
 # ---------------------------------------------------------------------------
@@ -2085,22 +2085,32 @@ def _audit_list(conn: SumnaConnection):
 
 
 def _verify_by_post_id(conn: SumnaConnection, post_id: int):
-    """True/False if the audit list is available; None if it isn't."""
+    """True/False if the site lists posts by number; None if it doesn't.
+
+    The site's list names PHOTOGRAPHS (`snap_id`), not posts, so for a gram it
+    can't answer. Read as "no such post", that called a good post failed."""
     posts = _audit_list(conn)
-    if posts is None:
+    known = [p for p in (posts or []) if p.get("id") or p.get("post_id")]
+    if not known:
         return None
-    return any(int(p.get("id", 0)) == int(post_id) for p in posts)
+    return any(int(p.get("id") or p.get("post_id")) == int(post_id) for p in known)
 
 
-def _verify_by_title(conn: SumnaConnection, title: str) -> bool:
-    posts = _audit_list(conn)
-    if posts is None:
-        # Audit unavailable — solo create was already body-confirmed ("success").
+def _verify_solo(conn: SumnaConnection, draft) -> bool:
+    """Is the photograph just posted on the site's own list of published ones?
+
+    The list gives `snap_id` and `img_title`. COLD SNAP looked for `id` and
+    `title`, found neither, and told the owner a good post had failed."""
+    photos = _audit_list(conn)
+    if photos is None:
+        # List unavailable: the site had already answered "success".
         return True
-    t = (title or "").strip().lower()
-    if not t:
-        return True
-    return any((p.get("title") or "").strip().lower() == t for p in posts)
+    sent = int(getattr(draft, "remote_post_id", 0) or 0)
+    if sent:
+        return any(int(p.get("snap_id") or p.get("id") or 0) == sent for p in photos)
+    title = (draft.title or "").strip().lower()
+    return not title or any(
+        str(p.get("img_title") or p.get("title") or "").strip().lower() == title for p in photos)
 
 
 def _server_reason(body: str) -> str:
