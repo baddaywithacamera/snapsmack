@@ -48,7 +48,6 @@ try:
     import snap_prompt_sync
     import snap_home
     import snap_site_settings
-    import snap_settings_sync
     import snap_device_auth
     import snap_hq_gate
     import snap_stepup
@@ -1264,8 +1263,6 @@ class Hub(tk.Tk):
         bar.pack(fill="x", pady=(10, 0))
         tk.Button(bar, text="SAVE THIS BLOG", command=self._save_site_settings, bg=ACCENT, fg=BG,
                   relief="flat", font=("Segoe UI", 9, "bold")).pack(side="left", ipadx=10, ipady=4)
-        tk.Button(bar, text="GET CURRENT SETTINGS FROM BLOG", command=self._sync_site_settings,
-                  bg=FIELD, fg=INK, relief="flat").pack(side="left", padx=8, ipadx=8, ipady=4)
         self._site_status = tk.Label(bar, text="Choose a blog above", bg=CARD, fg=DIM,
                                      font=("Segoe UI", 9))
         self._site_status.pack(side="left", padx=8)
@@ -1332,8 +1329,7 @@ class Hub(tk.Tk):
         self._site_paths.configure(
             text=f"Images waiting to upload:\n  {paths['upload'] or 'Choose the main image folder above'}\n\n"
                  f"Completed uploads:\n  {paths['completed'] or 'Choose the main image folder above'}")
-        synced = (profile.get("portable_sync") or {}).get("synced_at")
-        self._site_status.configure(text=("OFFLINE COPY Ã¢â‚¬â€ synced " + synced if synced else "NOT YET SYNCED"), fg=DIM)
+        self._site_status.configure(text="Image settings saved on this computer", fg=DIM)
 
     def _browse_handoff(self):
         path = filedialog.askdirectory(parent=self, title="Choose handoff parent folder")
@@ -1378,48 +1374,24 @@ class Hub(tk.Tk):
             snap_site_settings.handoff_paths(profile["site_url"], create=True)
             portable = self._portable_form()
 
-            # The prompt has a long-established per-blog endpoint. Save it there
-            # first so an older hub that does not yet know the newer portable
-            # settings action cannot prevent the user's prompt from being saved.
+            # The owning blog is the source for its prompt.
             prompt_ok = snap_prompt_sync.push(
                 profile, portable.get("prompt", ""), self._prompt_push)
             if not prompt_ok:
                 raise RuntimeError(
                     "The blog did not accept the prompt. Use FIND MY BLOGS, then try again.")
 
-            # Keep the complete local profile current for every desktop tool,
-            # even while the fleet is rolling out the newer all-settings API.
+            # Keep workstation settings in the shared local profile.
             cached = snap_profiles.load_by_site(profile["site_url"]) or dict(profile)
             cached["portable"] = portable
             snap_profiles.save(cached)
 
-            try:
-                result = snap_settings_sync.save(profile["site_url"], portable)
-                states = ", ".join(r.get("status", "saved") for r in result.get("results", []))
-                self._site_status.configure(
-                    text="Ã¢Å“â€œ Prompt and blog settings saved" + (" Ã¢â‚¬â€ " + states if states else ""),
-                    fg=ACCENT)
-            except Exception as sync_exc:
-                # Compatibility mode is an expected rollout state, not a failed
-                # prompt save. The prompt is already live and all settings are in
-                # the shared desktop profile. Avoid the old "Unknown action" box.
-                if "unknown action" not in str(sync_exc).lower():
-                    raise
-                self._site_status.configure(
-                    text="Ã¢Å“â€œ Prompt saved to the blog; image settings saved on this computer",
-                    fg=ACCENT)
+            self._site_status.configure(
+                text="Prompt saved to the blog. Image settings saved on this computer.",
+                fg=ACCENT)
         except Exception as exc:
             self._site_status.configure(text="Prompt was not saved", fg="#ff5555")
             messagebox.showerror("Could not save this blog", str(exc), parent=self)
-
-    def _sync_site_settings(self):
-        try:
-            result = snap_settings_sync.refresh_all()
-            self._refresh_profiles()
-            self._site_status.configure(text="SYNCED " + result["synced_at"], fg=ACCENT)
-        except Exception as exc:
-            self._site_status.configure(text="OFFLINE Ã¢â‚¬â€ using last synchronized copy", fg="#ff5555")
-            messagebox.showerror("Sync failed", str(exc), parent=self)
 
     # Ã¢â€â‚¬Ã¢â€â‚¬ prompt sync Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
     # One WHOLE-POST AI prompt per blog (the single-call prompt that fills
