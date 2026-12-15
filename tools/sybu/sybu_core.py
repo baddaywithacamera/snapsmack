@@ -911,6 +911,33 @@ class Engine:
             return ''
         return completed
 
+    @staticmethod
+    def site_image_size(site_url: str) -> dict:
+        """The photograph size the owner saved for this site, for the poster (SS-1974).
+
+        SNAP HQ keeps it with the site's other settings. It is looked up by the
+        address being posted to, not by the profile shown on screen, so a batch
+        can never carry another site's size. A site with nothing saved gets the
+        4K default both ways. The site applies its own limit after that.
+        """
+        size = {'max_width_landscape': 3840, 'max_height_portrait': 3840,
+                'image_resize_enabled': True}
+
+        def host(url):
+            text = str(url or '').strip().lower()
+            text = text.split('://', 1)[-1].split('/', 1)[0]
+            return text[4:] if text.startswith('www.') else text
+
+        wanted = host(site_url)
+        for name in profile_manager.list_profiles():
+            profile = profile_manager.load_profile(name) or {}
+            if wanted and host(profile.get('url')) == wanted:
+                for key in size:
+                    if profile.get(key) not in (None, ''):
+                        size[key] = profile[key]
+                break
+        return size
+
     def post_start(self, as_grams: bool, def_cat: str, def_album: str, def_orient: str,
                    def_color: str, copyright_text: str, drive_folder_id: str,
                    ack_no_drive: bool = False, ack_unknown_mode: bool = False,
@@ -944,6 +971,7 @@ class Engine:
         # `...\\completed` (poster._archive_success). The Tk window computed this; the Qt
         # rebuild never passed it, so posted files sat in upload (Sean, 2026-09-15).
         completed_dir = self.completed_dir_for(image_folder)
+        image_size = {} if as_grams else self.site_image_size(self.client.base_url)
 
         # Batch COLOUR/B&W tag → color_mode on entries lacking one.
         batch_color = {'colour': 'color', 'color': 'color', 'b&w': 'bw', 'bw': 'bw'}.get(
@@ -1007,7 +1035,8 @@ class Engine:
                     download_link_required=pf['drive_required'],
                     copyright_text=(copyright_text or '').strip(),
                     completed_dir=completed_dir,
-                    cancel_event=op.cancel)
+                    cancel_event=op.cancel,
+                    **image_size)
             op.active_conn = None
             cancelled = op.cancel.is_set()
             failed = sum(1 for r in results if not r.success)

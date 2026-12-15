@@ -40,6 +40,7 @@ class DownloadPolicyGateTests(unittest.TestCase):
             Image.new("RGB", (8, 8), "red").save(os.path.join(root, "source.jpg"))
             result = client.post_image(
                 entry, root, poster.SiteData(),
+                max_width_landscape=3840, max_height_portrait=3840,
                 download_link_required=True)
         self.assertFalse(result.success)
         self.assertIn("requires a Drive download link", result.message)
