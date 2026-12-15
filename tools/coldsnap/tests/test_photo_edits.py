@@ -12,7 +12,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageCms
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -33,7 +33,8 @@ def main():
         for x in range(50, 100):
             for y in range(80):
                 image.putpixel((x, y), (0, 0, 255))
-        image.save(source)
+        profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+        image.save(source, icc_profile=profile)
         before = digest(source)
 
         draft_image = O.DraftImage(
@@ -46,6 +47,7 @@ def main():
         assert digest(source) == before, "source photograph changed"
         with Image.open(derived) as result:
             assert result.size == (70, 60), result.size
+            assert result.info.get("icc_profile") == profile
             # After mirroring, the left side is blue (allow JPEG tolerance).
             r, _g, b = result.getpixel((2, 2))
             assert b > r, (r, b)

@@ -77,20 +77,22 @@ def render_non_destructive(image) -> str:
 
     stamp = os.stat(source).st_mtime_ns
     token = hashlib.sha256(
-        repr((source, stamp, state)).encode("utf-8")).hexdigest()[:16]
+        repr((source, stamp, state, "icc-v1")).encode("utf-8")).hexdigest()[:16]
     folder = os.path.join(tempfile.gettempdir(), "coldsnap-photo-edits")
     os.makedirs(folder, exist_ok=True)
     target = os.path.join(folder, f"{getattr(image, 'asset_uuid', 'photo')}-{token}.jpg")
 
     if not os.path.isfile(target):
         with Image.open(source) as opened:
+            icc_profile = opened.info.get("icc_profile") or b""
             result = ImageOps.exif_transpose(opened).convert("RGB")
             if state[0]:
                 result = ImageOps.mirror(result)
             if state[1]:
                 result = ImageOps.flip(result)
             result = result.crop(_crop_box(result.width, result.height, state))
-            result.save(target, "JPEG", quality=95, optimize=True)
+            result.save(target, "JPEG", quality=95, optimize=True,
+                        icc_profile=icc_profile if icc_profile[16:20] == b"RGB " else None)
 
     with Image.open(target) as rendered:
         image.width, image.height = rendered.size
