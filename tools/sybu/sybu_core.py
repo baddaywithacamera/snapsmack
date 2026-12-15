@@ -282,8 +282,6 @@ class Engine:
             return f"{shown(original)}\nconnect to see posting size"
         limits = self.posting_limits()
         post = poster_module.posting_size(*original, **limits['size'])
-        if limits['grams']:
-            return f"{shown(original)}\nsent as is; the site sizes grams"
         if limits['max_pixels'] and post[0] * post[1] > limits['max_pixels']:
             return (f"{shown(original)}\nTOO BIG: over the site's "
                     f"{limits['max_pixels'] / 1e6:.0f} megapixels")
@@ -1035,7 +1033,7 @@ class Engine:
         # rebuild never passed it, so posted files sat in upload (Sean, 2026-09-15).
         completed_dir = self.completed_dir_for(image_folder)
         limits = self.posting_limits()
-        image_size = {} if as_grams else {**limits['size'], 'max_pixels': limits['max_pixels'],
+        image_size = {**limits['size'], 'max_pixels': limits['max_pixels'],
                                             **({'jpeg_quality': limits['quality']} if limits['quality'] else {})}
 
         # Read from the site's own profile at the moment of posting, so one
@@ -1064,7 +1062,7 @@ class Engine:
                     self.rowstate[i]['stored_size'] = tuple(getattr(result, 'stored_size', ()) or ())
                 size_ok = getattr(result, 'size_ok', True)
                 # A size that was never read back is not a pass (Muse 17942, PM 17948).
-                if result.success and not as_grams and not getattr(result, 'stored_size', ()):
+                if result.success and not getattr(result, 'stored_size', ()):
                     size_ok = False
                     result.message += (" The size the site stored could not be checked."
                                        " Look at the photograph on the site.")
@@ -1102,7 +1100,7 @@ class Engine:
                     download_link_required=pf['drive_required'],
                     completed_dir=completed_dir,
                     cancel_event=op.cancel,
-                    keep_location=keep_location)
+                    keep_location=keep_location, image_size=image_size)
             else:
                 results = poster_module.run_batch(
                     client=self.client, entries=sel_entries, image_folder=image_folder,

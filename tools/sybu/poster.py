@@ -739,10 +739,48 @@ def _gram_upload(conn: 'GramConnection', local_path: str, name: str = '') -> dic
     return data
 
 
+def _gram_file(path: str, size: dict) -> str:
+    """`path` when the site takes it whole, otherwise a temporary copy at the
+    site's size and quality, with the photograph's camera data and colours.
+
+    A gram is stored exactly as it is sent, and anything over the site's
+    megapixel limit is refused. SYBU used to send the original and say "the site
+    sizes grams", so a large photograph never posted (SS-1974)."""
+    rule = {k: size[k] for k in ('max_width_landscape', 'max_height_portrait', 'image_resize_enabled') if k in size}
+    with PILImage.open(path) as photo:
+        turned = photo.getexif().get(274, 1) in (5, 6, 7, 8)
+        width, height = photo.size[::-1] if turned else photo.size
+        sent = posting_size(width, height, **rule)
+        most = size.get('max_pixels') or 0
+        if most and sent[0] * sent[1] > most:
+            raise RuntimeError(f"NOT SENT. {sent[0]}x{sent[1]} is {sent[0] * sent[1] / 1e6:.1f} megapixels "
+                               f"and this site takes at most {most / 1e6:.0f}.")
+        if sent == (width, height):
+            return path
+        # The pixels and the camera's turn tag are both left as they were.
+        small = photo.resize(sent[::-1] if turned else sent, PILImage.LANCZOS)
+        if small.mode not in ('RGB', 'L'):
+            small = small.convert('RGB')
+        sharpen = str(size.get('export_sharpen') or 'auto').strip().lower()
+        if sharpen in ('auto', 'low'):
+            small = small.filter(ImageFilter.UnsharpMask(radius=1.0, percent=70, threshold=3))
+        elif sharpen == 'medium':
+            small = small.filter(ImageFilter.UnsharpMask(radius=1.4, percent=120, threshold=2))
+        keep = {k: photo.info[k] for k in ('exif', 'icc_profile') if photo.info.get(k)}
+        handle, copy = tempfile.mkstemp(prefix='gram_', suffix='.jpg')
+        os.close(handle)
+        try:
+            small.save(copy, 'JPEG', quality=max(50, min(100, int(size.get('jpeg_quality') or 92))), optimize=True, **keep)
+        except Exception:
+            os.unlink(copy)
+            raise
+        return copy
+
+
 def post_gram(conn: 'GramConnection', entry: ManifestEntry, image_folder: str,
               drive_service=None, drive_folder_id: str = '',
               download_link_required: bool = False,
-              keep_location: bool = False) -> PostResult:
+              keep_location: bool = False, image_size: dict = None) -> PostResult:
     """Post one POST-tab entry as its own single gram. Never raises — always
     returns a PostResult (same shape the solo path returns, so _poll_queue reads
     .entry / .success / .exif_ok / .message with no shim)."""
@@ -750,19 +788,25 @@ def post_gram(conn: 'GramConnection', entry: ManifestEntry, image_folder: str,
     local_path = os.path.join(image_folder, entry.file)
     if not os.path.isfile(local_path):
         return PostResult(entry, False, f"image not found: {local_path}")
-    send_path = local_path
+    send_path = drive_path = local_path
+    made = set()
     try:
         # The place saved in a photograph goes out only when the owner ticked
         # that for this site. The file on this computer is never changed.
         if not keep_location:
             import snap_location
-            send_path = snap_location.without_location(local_path)
+            drive_path = send_path = snap_location.without_location(local_path)
+            made.add(send_path)
+        # Google Drive keeps the full-size photograph; the site gets its own size.
+        if image_size:
+            send_path = _gram_file(send_path, image_size)
+            made.add(send_path)
         drive_url = ''
         if drive_service is not None:
             try:
                 import drive as drive_module
                 drive_url = drive_module.upload(
-                    service=drive_service, file_path=send_path,
+                    service=drive_service, file_path=drive_path,
                     filename=os.path.basename(local_path),
                     folder_id=drive_folder_id or None)
             except Exception as exc:
@@ -778,8 +822,13 @@ def post_gram(conn: 'GramConnection', entry: ManifestEntry, image_folder: str,
                 "Google Drive is not connected.")
 
         # A cleaned copy has a temporary name; the site is given the real one.
+        name = os.path.splitext(os.path.basename(local_path))[0] + os.path.splitext(send_path)[1]
         up = (_gram_upload(conn, local_path) if send_path == local_path
-              else _gram_upload(conn, send_path, os.path.basename(local_path)))
+              else _gram_upload(conn, send_path, name))
+        with PILImage.open(send_path) as sent:
+            sent_size = sent.size
+        # The site measures the file it kept and says so in its answer.
+        stored_size = (int(up.get('width') or 0), int(up.get('height') or 0))
         controls = {
             'path':         up.get('path', ''),
             'thumb_square': up.get('thumb_square', ''),
@@ -826,9 +875,9 @@ def post_gram(conn: 'GramConnection', entry: ManifestEntry, image_folder: str,
         log.error("GRAM ERROR %s: %s", entry.file, e)
         return PostResult(entry, False, str(e))
     finally:
-        if send_path != local_path:
+        for copy in made - {local_path}:
             try:
-                os.unlink(send_path)
+                os.unlink(copy)
             except OSError:
                 pass
 
@@ -847,7 +896,13 @@ def post_gram(conn: 'GramConnection', entry: ManifestEntry, image_folder: str,
                 session=conn.session)
         except Exception as exc:
             log.warning("SHARED LIBRARY WRITE FAILED %s: %s", entry.file, exc)
-    return PostResult(entry, True, 'Posted (gram)', post_id=canonical_id)
+    size_ok, said = True, 'Posted (gram)'
+    if all(stored_size) and stored_size != sent_size:
+        size_ok = False
+        said = (f"THE SITE STORED IT AT {stored_size[0]}x{stored_size[1]}, NOT THE "
+                f"{sent_size[0]}x{sent_size[1]} THAT WAS SENT. {said}")
+    return PostResult(entry, True, said, post_id=canonical_id, sent_size=sent_size,
+                      stored_size=stored_size if all(stored_size) else (), size_ok=size_ok)
 
 
 def run_gram_batch(
@@ -861,6 +916,7 @@ def run_gram_batch(
     cancel_event=None,
     completed_dir: str = '',
     keep_location: bool = False,
+    image_size: dict = None,
 ) -> List[PostResult]:
     """Gram counterpart of run_batch — post each selected entry as its own single
     gram to a GRAMOFSMACK (carousel) site. Same enriched batch table (Gemini
@@ -876,7 +932,7 @@ def run_gram_batch(
             drive_service=drive_service,
             drive_folder_id=drive_folder_id,
             download_link_required=download_link_required,
-            keep_location=keep_location)
+            keep_location=keep_location, image_size=image_size)
         _archive_success(result, image_folder, completed_dir)
         results.append(result)
         if on_progress is not None:
