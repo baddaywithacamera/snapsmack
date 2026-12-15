@@ -346,12 +346,12 @@ include 'core/sidebar.php';
                 </div>
             <?php endif; ?>
             <textarea id="page-content" name="content" rows="20"><?php echo htmlspecialchars($edit_page['content'] ?? ''); ?></textarea>
-            <section id="long-image-blocks" data-target="page-content" data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES); ?>" style="margin-top:18px;display:none;">
-                <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px;">
-                    <strong style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;">Image blocks</strong>
-                    <span class="dim" style="font-size:11px;">Drag a block edge or use its width slider. Text stays in the smackcode editor.</span>
+            <section class="quota-pages-s01" id="long-image-blocks" data-target="page-content" data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES); ?>">
+                <div class="quota-pages-s02">
+                    <strong class="quota-pages-s03">Image blocks</strong>
+                    <span class="dim quota-pages-s04">Drag a block edge or use its width slider. Text stays in the smackcode editor.</span>
                 </div>
-                <div id="long-image-block-list" style="display:grid;gap:12px;"></div>
+                <div class="quota-pages-s05" id="long-image-block-list"></div>
             </section>
 
             <div class="form-action-row">

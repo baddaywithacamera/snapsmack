@@ -9,8 +9,9 @@
 -->
 
 # SnapSmack Changelog
-## Unreleased
+## 0.7.1043D - opened
 
+- **Photographs keep their full colour.** Uploading a photograph from a phone or camera that records wide colour dropped its colour profile, so it looked duller on the site than it should. Every upload route now keeps the profile. Photographs already on a site are not changed. (SS-1982)
 - Photographs in Fleet Stats and Stats open a real page on blog-mode sites. They went to "Not found", because a photograph has no page of its own there; they now open the post or page that shows it. (SS-1981)
 
 ## 0.7.1042D - opened

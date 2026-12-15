@@ -62,7 +62,7 @@ include 'core/sidebar.php';
     </div>
 
     <div class="box">
-        <p style="color:var(--text-muted, #888); font-size:0.85rem; margin-bottom:20px;">
+        <p class="quota-change-password-s01">
             <?php if (!empty($_SESSION['break_glass_recovery'])): ?>
                 Your Break-Glass Card revoked the old password and every other login credential.
                 Set a new password now; next you will enrol two-factor authentication again.
@@ -85,13 +85,13 @@ include 'core/sidebar.php';
             <button type="submit" class="master-update-btn">SET PASSWORD &amp; CONTINUE</button>
         </form>
 
-        <div style="margin-top:24px; padding:16px; background:rgba(160,255,144,0.04); border:1px solid rgba(160,255,144,0.15); border-radius:4px; font-size:0.82rem; color:var(--text-muted,#777); line-height:1.6;">
-            <strong style="color:var(--accent,#a0ff90);">Skip the symbols. Use a passphrase.</strong><br>
+        <div class="quota-change-password-s02">
+            <strong class="quota-change-password-s03">Skip the symbols. Use a passphrase.</strong><br>
             Six random words are easier to remember and harder to crack than <code>P@ssw0rd123!</code><br>
-            <span style="display:block; margin:10px 0 8px; font-family:monospace; font-size:0.88rem; color:var(--text-dim,#999); word-break:break-all;" id="cp-phrase-display">floppypancakesdonotmakegoodsextoys</span>
-            <button type="button" class="master-update-btn" style="padding:6px 16px; font-size:0.78rem; margin-right:8px;"
+            <span class="quota-change-password-s04" id="cp-phrase-display">floppypancakesdonotmakegoodsextoys</span>
+            <button type="button" class="master-update-btn quota-change-password-s05"
                     onclick="snapSuggestPassphrase('new-password', 'cp-phrase-display')">Generate &amp; Fill</button>
-            <button type="button" class="master-update-btn" style="padding:6px 16px; font-size:0.78rem; background:transparent; border:1px solid var(--accent,#a0ff90); color:var(--accent,#a0ff90);"
+            <button type="button" class="master-update-btn quota-change-password-s06"
                     onclick="snapSuggestPassphrase(null, 'cp-phrase-display')">Just show me one</button>
         </div>
     </div>
