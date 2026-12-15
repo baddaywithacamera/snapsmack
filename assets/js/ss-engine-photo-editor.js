@@ -6,7 +6,7 @@
  * brightness, contrast, sharpen, black & white conversion.
  *
  * Usage: call SnapPhotoEditor.open(imgSrc, postId) to launch the overlay.
- * On save, POSTs the canvas blob to core/photo-editor-save.php which
+ * On save, POSTs the canvas blob to smack-photo-editor-save.php, which
  * writes the web copy and regenerates thumbnails.
  */
 
@@ -631,7 +631,7 @@ var SnapPhotoEditor = (function () {
             if (saveBtn) { saveBtn.textContent = 'Saving…'; saveBtn.disabled = true; }
 
             var xhr = new XMLHttpRequest();
-            xhr.open('POST', 'core/photo-editor-save.php');
+            xhr.open('POST', 'smack-photo-editor-save.php');
             xhr.onload = function () {
                 if (xhr.status === 200) {
                     try {

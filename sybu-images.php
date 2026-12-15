@@ -60,6 +60,7 @@ header('Content-Type: application/json; charset=utf-8');
 // idempotent ALTERs smack-post-solo.php and image-ingest.php already run.
 $pdo->exec("ALTER TABLE snap_images ADD COLUMN IF NOT EXISTS img_alt VARCHAR(500) NULL");
 $pdo->exec("ALTER TABLE snap_images ADD COLUMN IF NOT EXISTS img_color_mode VARCHAR(10) NOT NULL DEFAULT ''");
+$pdo->exec("ALTER TABLE snap_images ADD COLUMN IF NOT EXISTS img_source_file VARCHAR(255) NULL");
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // ── Field-scoped metadata update ─────────────────────────────────────────
@@ -69,6 +70,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         echo json_encode(['ok' => false, 'error' => 'id required']);
         exit;
     }
+
+    // SS-1974: put the full-size original behind a photograph that was stored
+    // too small, or put the earlier file back. It can only ever make a
+    // photograph larger; see core/photo-replace.php.
+    $action = (string)($_POST['action'] ?? '');
+    if ($action === 'replace_with_larger' || $action === 'undo_replacement') {
+        require_once 'core/photo-replace.php';
+        $settings = $pdo->query('SELECT setting_key, setting_val FROM snap_settings')->fetchAll(PDO::FETCH_KEY_PAIR);
+        $done = $action === 'undo_replacement'
+            ? snapsmack_undo_photo_replacement($pdo, $id)
+            : snapsmack_replace_with_larger($pdo, $settings, $id, $_FILES['img_file'] ?? []);
+        if (empty($done['ok'])) http_response_code((int)($done['code'] ?? 500));
+        unset($done['code']);
+        echo json_encode($done, JSON_UNESCAPED_SLASHES);
+        exit;
+    }
+
     $sets = [];
     $params = [];
     if (array_key_exists('title', $_POST)) {
@@ -119,7 +137,7 @@ $total = (int)$pdo->query('SELECT COUNT(*) FROM snap_images')->fetchColumn();
 
 $stmt = $pdo->prepare(
     'SELECT id, img_title, img_description, img_alt, img_color_mode, img_status,
-            img_date, modified_at, img_file, img_thumb_square, img_thumb_aspect,
+            img_date, modified_at, img_file, img_source_file, img_thumb_square, img_thumb_aspect,
             img_width, img_height, img_checksum
      FROM snap_images
      ORDER BY id DESC
@@ -141,6 +159,7 @@ foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
         'img_date'     => (string)$row['img_date'],
         'modified_at'  => (string)$row['modified_at'],
         'file'         => (string)$row['img_file'],
+        'source_file'  => (string)($row['img_source_file'] ?? ''),
         'thumb_square' => (string)($row['img_thumb_square'] ?? ''),
         'thumb_aspect' => (string)($row['img_thumb_aspect'] ?? ''),
         'width'        => (int)($row['img_width'] ?? 0),
