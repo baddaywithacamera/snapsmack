@@ -587,7 +587,8 @@
 /* smack-multisite-stats.php (15) */
 .main .quota-multisite-stats-s01 { height:80px !important; display:flex !important; align-items:flex-end !important; gap:2px !important; width:100% !important; overflow:hidden !important; }
 .main .quota-multisite-stats-s02 { display:grid !important; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)) !important; gap:12px !important; margin-top:8px !important; }
-.main .quota-multisite-stats-s03 { display:block !important; border:1px solid var(--border,#333) !important; background:var(--input-bg,#111) !important; text-decoration:none !important; overflow:hidden !important; transition:border-color 0.15s !important; }
+/* border is not !important: the card changes its colour on hover. */
+.main .quota-multisite-stats-s03 { display:block !important; border:1px solid var(--border,#333); background:var(--input-bg,#111) !important; text-decoration:none !important; overflow:hidden !important; transition:border-color 0.15s !important; }
 .main .quota-multisite-stats-s04 { width:100% !important; aspect-ratio:1 !important; background:var(--border,#333) !important; display:flex !important; align-items:center !important; justify-content:center !important; }
 .main .quota-multisite-stats-s05 { font-size:0.78rem !important; font-weight:700 !important; color:var(--text,#eee) !important; white-space:nowrap !important; overflow:hidden !important; text-overflow:ellipsis !important; margin-bottom:3px !important; }
 .main .quota-multisite-stats-s06 { display:flex !important; align-items:center !important; gap:8px !important; text-decoration:none !important; color:inherit !important; }
@@ -642,7 +643,8 @@
 .main .quota-maintenance-s04 { background:var(--input-bg, #0c0c0c) !important; color:var(--text, #cfcfcf) !important; padding:14px !important; border-radius:4px !important; overflow:auto !important; max-height:560px !important; font-family:monospace !important; font-size:12px !important; line-height:1.5 !important; border:1px solid var(--border, #2a2a2a) !important; }
 
 /* smack-pages.php (5) */
-.main .quota-pages-s01 { margin-top:18px !important; display:none !important; }
+/* display is not !important: smack-longform-image-blocks.js shows this panel. */
+.main .quota-pages-s01 { margin-top:18px !important; display:none; }
 .main .quota-pages-s02 { display:flex !important; align-items:baseline !important; justify-content:space-between !important; gap:12px !important; margin-bottom:10px !important; }
 .main .quota-pages-s03 { font-size:12px !important; letter-spacing:.06em !important; text-transform:uppercase !important; }
 .main .quota-pages-s04 { font-size:11px !important; }
