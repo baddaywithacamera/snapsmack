@@ -1,0 +1,118 @@
+{
+    "schema_version": 2,
+    "name": "BEATBOX",
+    "version": "0.1.0",
+    "author": "Sean McCormick",
+    "support": "sean@baddaywithacamera.ca",
+    "description": "Studio darkroom GRAMOFSMACK 1:1 grid with Musical Mayhem monochrome duotone background, spatial peak ripple, and docked hardware audio transport.",
+    "status": "development",
+    "modes": [
+        "carousel"
+    ],
+    "post_page": "gram",
+    "edit_page": "carousel",
+    "features": {
+        "supports_wall": false,
+        "masonry_supported": false,
+        "archive_layouts": [
+            "square"
+        ],
+        "supports_slider": false,
+        "has_landing": true,
+        "post_modes": [
+            "image"
+        ],
+        "instagram_mode": true,
+        "carousel": true,
+        "community": [
+            "likes",
+            "comments"
+        ]
+    },
+    "require_scripts": [
+        "smack-keyboard",
+        "smack-community",
+        "smack-carousel-view",
+        "smack-grid-nav",
+        "smack-grid-modal",
+        "smack-grid-lightbox",
+        "smack-organized-mayhem",
+        "smack-beatbox-viz",
+        "smack-progressive-reveal",
+        "smack-tag-infinite",
+        "smack-image-fade-load",
+        "smack-lightbox",
+        "smack-gram-search",
+        "asset:public:ss-engine-nav-dropdown"
+    ],
+    "community_comments": true,
+    "community_likes": true,
+    "default_archive_layout": "square",
+    "options": {
+        "bb_bg_mode": {
+            "section": "BEATBOX",
+            "type": "select",
+            "label": "Background Mode",
+            "default": "musical_mayhem",
+            "options": {
+                "musical_mayhem": "Musical Mayhem (monochrome + beat ripple)",
+                "organized_mayhem": "Quiet Monochrome (drifting only)",
+                "off": "Off (solid dark studio)"
+            }
+        },
+        "bb_rest_tone": {
+            "section": "BEATBOX",
+            "type": "select",
+            "label": "Resting Duotone",
+            "default": "cobalt_blue",
+            "options": {
+                "greyscale": "Dark Greyscale (silver)",
+                "cobalt_blue": "Cobalt Blue",
+                "safelight_red": "Safelight Red",
+                "amber": "Studio Amber"
+            }
+        },
+        "bb_peak_tone": {
+            "section": "BEATBOX",
+            "type": "select",
+            "label": "Peak Ripple Duotone",
+            "default": "safelight_red",
+            "options": {
+                "safelight_red": "Safelight Red",
+                "amber": "Studio Amber",
+                "cobalt_blue": "Cobalt Blue",
+                "greyscale": "Dark Greyscale",
+                "off": "Off (no colour shift)"
+            }
+        },
+        "bb_peak_threshold": {
+            "section": "BEATBOX",
+            "type": "text",
+            "label": "Peak Ripple Threshold (0.10-0.95)",
+            "default": "0.78"
+        },
+        "bb_playlist_json": {
+            "section": "BEATBOX",
+            "type": "text",
+            "label": "Playlist JSON ([{title,artist,src,art}])",
+            "default": "[]"
+        }
+    },
+    "security_policy": 2,
+    "cms_controller": "public",
+    "view_model": "snapsmack.public.v1",
+    "templates": {
+        "landing": "layout.php",
+        "photo": "layout.php",
+        "post": "layout.php",
+        "archive": "layout.php",
+        "page": "layout.php",
+        "search": "layout.php",
+        "hashtag": "layout.php",
+        "albums": "layout.php",
+        "collections": "layout.php",
+        "collection": "layout.php",
+        "not_found": "layout.php",
+        "default": "layout.php"
+    }
+}
