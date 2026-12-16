@@ -9,6 +9,10 @@
 -->
 
 # SnapSmack Changelog
+## 0.7.1044D - opened
+
+- The header on CHAPLIN has its side margin back, so the site name and menu no longer touch the window's edges at 1600 pixels wide or less. CHAPLIN ships separately through the skin registry.
+
 ## 0.7.1043D - opened
 
 - **Photographs keep their full colour.** Uploading a photograph from a phone or camera that records wide colour dropped its colour profile, so it looked duller on the site than it should. Every upload route now keeps the profile. Photographs already on a site are not changed. (SS-1982)
