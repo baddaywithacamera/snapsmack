@@ -46,6 +46,7 @@ PROFILES_DIR = LEGACY_PROFILES_DIR
 _SYBU_EXTRA_KEYS = (
     'google_credentials', 'drive_folder_id', 'drive_enabled', 'gemini_api_key',
     'copyright_text', 'default_category', 'default_album', 'default_orientation',
+    'keep_location',
 )
 
 
@@ -248,6 +249,10 @@ def save_profile(profile: Dict) -> None:
         if existing:
             canonical.setdefault('portable', existing.get('portable') or {})
             canonical.setdefault('portable_sync', existing.get('portable_sync') or {})
+            # A form that doesn't show this setting must not change it.
+            stored = (existing.get('extras') or {}).get('keep_location')
+            if stored is not None:
+                canonical['extras'].setdefault('keep_location', stored)
         sp.save(canonical)
         return
     os.makedirs(LEGACY_PROFILES_DIR, exist_ok=True)
