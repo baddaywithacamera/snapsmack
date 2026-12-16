@@ -772,6 +772,11 @@ $inventory = [
             'path'         => 'assets/js/ss-engine-full-monty.js',
             'has_settings' => false,
         ],
+        'smack-beatbox-viz' => [
+            'label'        => 'BEATBOX audio player & Musical Mayhem visualizer',
+            'path'         => 'assets/js/ss-engine-beatbox-viz.js',
+            'has_settings' => false,
+        ],
         'smack-organized-mayhem' => [
             'label'        => 'Organized Mayhem (infinite pannable tabletop of scattered prints)',
             'path'         => 'assets/js/ss-engine-organized-mayhem.js',

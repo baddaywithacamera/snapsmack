@@ -1,0 +1,45 @@
+<?php defined('SNAPSMACK_SKIN_RENDER') || exit; // SNAPSMACK_EOF_HEADER ?>
+<!doctype html><html lang="<?php echo snap_escape_attr($view['site']['language'] ?? 'en'); ?>" dir="<?php echo snap_escape_attr($view['site']['direction'] ?? 'ltr'); ?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?php echo snap_escape_html($view['response']['page_title'] ?? $view['site']['site_name'] ?? 'BEATBOX'); ?></title><link rel="stylesheet" href="<?php echo snap_escape_url($view['site']['base_style_url'] ?? ''); ?>"><link rel="stylesheet" href="<?php echo snap_escape_url($view['site']['skin_style_url'] ?? 'style.css'); ?>"><?php echo snap_render_html($view['site']['skin_custom_style'] ?? ''); ?><?php echo snap_render_html($view['site']['skin_presentation']['style'] ?? ''); ?></head>
+<body class="beatbox-v2 bb-rest-<?php echo snap_escape_attr($view['site']['skin_presentation']['options']['bb_rest_tone'] ?? 'cobalt_blue'); ?> bb-peak-<?php echo snap_escape_attr($view['site']['skin_presentation']['options']['bb_peak_tone'] ?? 'safelight_red'); ?>" data-beatbox data-bb-bg-mode="<?php echo snap_escape_attr($view['site']['skin_presentation']['options']['bb_bg_mode'] ?? 'musical_mayhem'); ?>" data-bb-peak-threshold="<?php echo snap_escape_attr($view['site']['skin_presentation']['options']['bb_peak_threshold'] ?? '0.78'); ?>" data-bb-loop="1" data-bb-tracks="<?php echo snap_escape_attr($view['site']['skin_presentation']['options']['bb_playlist_json'] ?? '[]'); ?>">
+<?php if (($view['site']['skin_presentation']['options']['bb_bg_mode'] ?? 'musical_mayhem') === 'musical_mayhem' || ($view['site']['skin_presentation']['options']['bb_bg_mode'] ?? 'musical_mayhem') === 'organized_mayhem'): ?>
+<div data-beatbox-bg aria-hidden="true"><div id="organized-mayhem" data-mayhem data-api-url="?ajax=mayhem" data-pan="0" data-ambient="1" data-initial-count="90" data-max-width="260" data-overlap-max="75" data-drift="slow" data-warp="subtle"></div><div class="bb-scrim"></div></div>
+<?php endif; ?>
+<header id="header"><div class="inside"><a class="logo-area site-title-text" href="<?php echo snap_route_url('home'); ?>"><?php echo snap_escape_html($view['site']['site_name'] ?? 'BEATBOX'); ?></a><?php if (!empty($view['site']['tagline'])): ?><p class="tagline"><?php echo snap_escape_html($view['site']['tagline']); ?></p><?php endif; ?><?php echo snap_render_html(snap_render_component('navigation', ['items' => $view['response']['navigation'] ?? []])); ?></div></header>
+<main id="scroll-stage">
+<?php if (($view['response']['kind'] ?? '') === 'photo' || ($view['response']['kind'] ?? '') === 'post' || ($view['response']['kind'] ?? '') === 'collection'): ?>
+<article class="single-post h-entry"><h1 class="photo-title-footer p-name"><?php echo snap_escape_html($view['response']['item']['title'] ?? $view['response']['item']['img_title'] ?? ''); ?></h1>
+<div id="photobox" class="post-image-wrap"><?php if (!empty($view['response']['item']['img_file']) || !empty($view['response']['item']['featured_image_path'])): ?><?php echo snap_render_html(snap_render_component('image', ['url' => $view['response']['item']['img_file'] ?? $view['response']['item']['featured_image_path'], 'alt' => $view['response']['item']['img_alt'] ?? $view['response']['item']['title'] ?? $view['response']['item']['img_title'] ?? '', 'class' => 'post-image u-photo'])); ?><?php endif; ?></div>
+<?php if (!empty($view['response']['photographs'])): ?><div class="gram-strip"><?php foreach ($view['response']['photographs'] as $photograph): ?><figure><a href="<?php echo snap_route_url('photo', ['slug' => $photograph['img_slug'] ?? '']); ?>"><?php echo snap_render_html(snap_render_component('image', ['url' => $photograph['img_file'] ?? $photograph['url'] ?? '', 'alt' => $photograph['img_alt'] ?? $photograph['img_title'] ?? '', 'class' => 'post-image'])); ?></a></figure><?php endforeach; ?></div><?php endif; ?>
+<div class="description entry-content e-content"><?php echo snap_render_html($view['response']['item']['content'] ?? $view['response']['item']['description'] ?? $view['response']['item']['img_description'] ?? $view['response']['rendered_content'] ?? ''); ?></div>
+<nav id="infobox" aria-label="Photograph navigation"><?php if (!empty($view['response']['previous'])): ?><a href="<?php echo snap_escape_url($view['response']['previous']['url'] ?? snap_route_url('photo', ['slug' => $view['response']['previous']['img_slug'] ?? $view['response']['previous']['slug'] ?? ''])); ?>">Previous</a><?php endif; ?><?php if (!empty($view['response']['next'])): ?><a href="<?php echo snap_escape_url($view['response']['next']['url'] ?? snap_route_url('photo', ['slug' => $view['response']['next']['img_slug'] ?? $view['response']['next']['slug'] ?? ''])); ?>">Next</a><?php endif; ?></nav>
+<?php echo snap_render_html(snap_render_component('comments', ['items' => $view['response']['comments'] ?? []])); ?>
+</article>
+<?php elseif (($view['response']['kind'] ?? '') === 'page'): ?>
+<article class="static-transmission"><h1 class="static-page-title"><?php echo snap_escape_html($view['response']['item']['title'] ?? $view['response']['page_title'] ?? ''); ?></h1><div class="entry-content"><?php echo snap_render_html($view['response']['item']['content'] ?? $view['response']['item']['description'] ?? $view['response']['rendered_content'] ?? ''); ?></div></article>
+<?php elseif (($view['response']['kind'] ?? '') === 'blogroll'): ?>
+<section class="static-transmission"><h1>Blogroll</h1><?php echo snap_render_html(snap_render_component('blogroll', ['groups' => $view['response']['blogroll_groups'] ?? []])); ?></section>
+<?php elseif (($view['response']['kind'] ?? '') === 'search'): ?>
+<section class="static-transmission"><h1><?php echo snap_escape_html($view['response']['page_title'] ?? 'Search'); ?></h1><div id="browse-grid" class="archive-grid"><?php foreach (($view['response']['results']['photographs'] ?? []) as $item): ?><article class="bb-tile thumb-container"><a href="<?php echo snap_escape_url($item['url'] ?? snap_route_url('photo', ['slug' => $item['img_slug'] ?? ''])); ?>"><?php echo snap_render_html(snap_render_component('image', ['url' => $item['img_thumb_square'] ?? $item['img_thumb_aspect'] ?? $item['img_file'] ?? '', 'alt' => $item['img_alt'] ?? $item['img_title'] ?? ''])); ?><h2><?php echo snap_escape_html($item['img_title'] ?? ''); ?></h2></a></article><?php endforeach; ?></div></section>
+<?php else: ?>
+<section id="browse-grid" class="archive-grid h-feed">
+<?php foreach (($view['response']['items'] ?? []) as $item): ?><article class="bb-tile thumb-container"><a href="<?php echo snap_escape_url($item['url'] ?? snap_route_url('photo', ['slug' => $item['img_slug'] ?? ''])); ?>"><?php if (!empty($item['img_thumb_square']) || !empty($item['img_thumb_aspect']) || !empty($item['img_file'])): ?><?php echo snap_render_html(snap_render_component('image', ['url' => $item['img_thumb_square'] ?? $item['img_thumb_aspect'] ?? $item['img_file'] ?? '', 'alt' => $item['img_alt'] ?? $item['img_title'] ?? ''])); ?><?php endif; ?><h2><?php echo snap_escape_html($item['img_title'] ?? $item['title'] ?? ''); ?></h2></a></article><?php endforeach; ?>
+</section>
+<?php if (!empty($view['response']['next_url'])): ?><p><a class="next-page" href="<?php echo snap_escape_url($view['response']['next_url']); ?>">More photographs</a></p><?php endif; ?>
+<?php endif; ?>
+</main>
+<footer id="system-footer" class="site-footer<?php if (!empty($view['site']['footer']['lowercase'])): ?> footer-lowercase<?php endif; ?>"><div id="footer" class="inside"><?php echo snap_render_html(snap_render_component('footer', ['footer' => $view['site']['footer'] ?? []])); ?></div></footer>
+<aside data-beatbox-bar aria-label="BEATBOX audio player">
+  <div class="bb-art" data-bb="art" aria-hidden="true"></div>
+  <div class="bb-meta"><div class="bb-t" data-bb="title">BEATBOX</div><div class="bb-a" data-bb="artist">Ready</div></div>
+  <button type="button" class="bb-btn" data-bb="prev" aria-label="Previous track">◀◀</button>
+  <button type="button" class="bb-btn" data-bb="play" data-playing="0" aria-label="Play">▶</button>
+  <button type="button" class="bb-btn" data-bb="next" aria-label="Next track">▶▶</button>
+  <div data-bb="prog" role="slider" aria-label="Track progress"><div data-bb="progfill"></div></div>
+  <span data-bb="time">0:00 / 0:00</span>
+  <div data-bb="vu" aria-hidden="true"></div>
+  <input type="range" min="0" max="100" value="80" data-bb="vol" aria-label="Volume">
+</aside>
+<?php echo snap_render_html(snap_render_component('registered-assets', ['assets' => $view['site']['registered_assets'] ?? []])); ?>
+<?php echo snap_render_html($view['site']['owner_custom_code'] ?? ''); ?>
+</body></html>
+<?php // ===== SNAPSMACK EOF ===== ?>

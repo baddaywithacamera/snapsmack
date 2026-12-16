@@ -1548,6 +1548,24 @@
             "purpose": "Footer Controller Manages animated footer panes: info, comments, and help."
         },
         {
+            "file": "assets/js/ss-engine-beatbox-viz.js",
+            "owner": "cms",
+            "scope": "public",
+            "registry_handle": "asset:public:ss-engine-beatbox-viz",
+            "legacy_handle": "smack-beatbox-viz",
+            "callers": [
+                "skins/beatbox/manifest.json",
+                "beatbox"
+            ],
+            "security_signals": [],
+            "security_review": null,
+            "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
+            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "vendor": false,
+            "requires": [],
+            "purpose": "BEATBOX audio player and Musical Mayhem monochrome duotone visualizer."
+        },
+        {
             "file": "assets/js/ss-engine-full-monty.js",
             "owner": "cms",
             "scope": "public",
