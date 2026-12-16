@@ -29,6 +29,7 @@ never guessed here — keeping this module a pure, testable transform.
 
 import hashlib
 import os
+import shutil
 import sys
 
 from PIL import Image
@@ -65,6 +66,18 @@ def _file_hash(path: str) -> str:
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def without_location(path: str) -> str:
+    """`path`, or a cached copy of it without the place it was taken."""
+    import snap_location
+    clean = snap_location.without_location(path)
+    if clean == path:
+        return path
+    kept = os.path.join(_cache_root(), _file_hash(clean)[:24] + "_noplace" + os.path.splitext(path)[1].lower())
+    shutil.move(clean, kept + ".tmp")
+    os.replace(kept + ".tmp", kept)
+    return kept
 
 
 def _cache_key(src_hash: str, max_long_edge: int, quality: int,
