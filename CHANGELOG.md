@@ -9,6 +9,10 @@
 -->
 
 # SnapSmack Changelog
+## 0.7.1043 - 2026-12-16 - RIGHT STUFF
+
+- Stable promotion of the matching tested 0.7.1043D source. It replaces 0.7.975 as the stable release; every change since then is listed in the development entries below.
+
 ## 0.7.1043D - opened
 
 - **Photographs keep their full colour.** Uploading a photograph from a phone or camera that records wide colour dropped its colour profile, so it looked duller on the site than it should. Every upload route now keeps the profile. Photographs already on a site are not changed. (SS-1982)
