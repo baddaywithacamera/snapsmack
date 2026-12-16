@@ -23,7 +23,7 @@
             "manifest_css_sha256": "2d733a2c6caaec6f3de4ab3b8a714c4262f2505a934e76807d2bbab49e1e76c2"
         },
         "chaplin": {
-            "version": "0.2.42",
+            "version": "0.2.40",
             "files_sha256": "275ade808aa97d8ce5338d10e37495e47fb0249c6861b73ac6a442c73b52aef7",
             "manifest_css_sha256": "cacdcd08466ceb27312b39f3f704f865595b9e477a1b195e1719608e36c7ae15"
         },
