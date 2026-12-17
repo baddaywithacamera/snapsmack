@@ -830,6 +830,7 @@ body.bb-modal-open { overflow: hidden; }
   font-size: 13px;
   color: var(--text-primary);
 }
+[data-music-bar][hidden] { display: none; }   /* no songs, no player */
 [data-music-bar] .bb-art {
   width: 38px;
   height: 38px;
