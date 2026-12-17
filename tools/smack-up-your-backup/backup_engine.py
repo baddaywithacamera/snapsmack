@@ -697,6 +697,8 @@ class BackupEngine:
                     f.write(f"Status:           Cancelled\n")
                 else:
                     f.write(f"Success:          {result.get('success', False)}\n")
+                if result.get("site_told"):
+                    f.write(f"Site told:        {result['site_told']}\n")
                 if result.get("errors"):
                     f.write("\nERRORS:\n")
                     for err in result["errors"]:
@@ -1458,9 +1460,6 @@ class BackupEngine:
         for err in non_fatal:
             self._log(f"⚠ {err}")
 
-        # ── Write session log file ────────────────────────────────────
-        self._write_log_file(backup_dir, file_token, timestamp, result)
-
         # A full SQL dump failure is FATAL: the backup cannot restore the database.
         sql_ok = not result.get("sql_full_failed")
         # Missing media is ALSO fatal to "clean": a backup that silently dropped photos
@@ -1499,6 +1498,11 @@ class BackupEngine:
             self._progress("done", "Backup completed with errors — check the log file.", 1.0)
             self._log(f"✗ Backup completed with {len(result['errors'])} error(s). See log file in {backup_dir}")
 
+        # ── Write session log file ────────────────────────────────────
+        # SS-2034: only now is it known whether the backup succeeded. Written before
+        # the verdict, every log said "Success: False", good backups included.
+        self._write_log_file(backup_dir, file_token, timestamp, result)
+
         # ── Report completion to the site (Multisite dashboard freshness) ─────
         # Best-effort: never let a reporting hiccup fail an otherwise-good backup.
         try:
@@ -1529,8 +1533,12 @@ class BackupEngine:
                 )
             http.report_backup_complete(status_str, size_b, dest)
             self._log(f"Reported backup status to site: {status_str}.")
+            result["site_told"] = status_str
         except Exception as e:
             self._log(f"Backup-complete ping failed (non-fatal): {e}")
+            result["site_told"] = f"no ({e})"
+        # Again, with whether the site was told: that is why a hub can show an old date.
+        self._write_log_file(backup_dir, file_token, timestamp, result)
 
         return result
 # ===== SNAPSMACK EOF =====
