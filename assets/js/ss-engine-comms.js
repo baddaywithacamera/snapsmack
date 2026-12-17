@@ -276,9 +276,6 @@ document.addEventListener('keydown', function(e) {
     // spacebar should control the slider, not navigate between posts.
     var sliderActive = ssSlider();
 
-    // A focused button or list keeps its own spacebar, or nobody can press it from the keyboard.
-    if (e.key === ' ' && (e.target.tagName === 'BUTTON' || e.target.tagName === 'SELECT')) return;
-
     // Spacebar must never scroll the page — preventDefault fires regardless
     // of whether SNAP_DATA is populated or a slider is active.
     if (e.key === ' ') e.preventDefault();

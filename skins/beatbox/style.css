@@ -585,6 +585,24 @@ body.bb-modal-open { overflow: hidden; }
     height: 100%;
 }
 
+/* A narrow window: the photo on top, its details underneath, and the pop-up scrolls. */
+@media (max-width: 760px) {
+    .bb-modal-frame {
+        width:      min(94vw, 560px);
+        max-width:  none;
+        height:     auto;
+        max-height: calc(100dvh - 84px);
+        overflow-y: auto;
+    }
+    .bb-modal-frame .bb-post-ig { display: block; height: auto; overflow: visible; }
+    .bb-modal-frame .bb-post-ig-image { width: 100%; height: auto; }
+    .bb-modal-frame .bb-post-ig-info { display: contents; }
+    .bb-modal-frame .bb-post-ig-body { overflow: visible; background: var(--bg-secondary); }
+    /* The way back stays in reach, however far down the details are scrolled. */
+    .bb-modal-frame .bb-post-ig-header { position: sticky; bottom: 0; z-index: 2; background: var(--bg-secondary); border-top: 1px solid var(--border-primary); }
+}
+
+
 .bb-post-ig .ss-comment-guest-fields {
     display: flex;
     flex-direction: column;
@@ -765,6 +783,14 @@ body.bb-modal-open { overflow: hidden; }
 }
 [data-music-bar] [data-bb="vu"] i[data-level="mid"] { background: var(--bb-accent); }
 [data-music-bar] [data-bb="vu"] i[data-level="peak"] { background: #d9534f; }
+/* A narrow window keeps the controls a visitor needs, above all Lights off, on the screen. */
+@media (max-width: 700px) {
+  [data-music-bar] { gap: 8px; padding: 0 10px; }
+  [data-music-bar] .bb-meta { flex: 1 1 60px; min-width: 0; }
+  [data-music-bar] .bb-btn { flex: 0 0 auto; white-space: nowrap; }
+  [data-music-bar] .bb-art, [data-music-bar] [data-bb="prog"], [data-music-bar] [data-bb="time"],
+  [data-music-bar] [data-bb="vu"], [data-music-bar] [data-bb="vol"] { display: none; }
+}
 [data-bb-tune] {
   position: fixed;
   left: 0; right: 0; bottom: 60px;
