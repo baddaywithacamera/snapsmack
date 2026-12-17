@@ -642,26 +642,7 @@ include 'core/sidebar.php';
 
 </div>
 
-<script>
-/* SS-2024: the expiry list offers only what the chosen key type accepts. The
-   server decides either way; this keeps the page from offering what it won't give. */
-(function () {
-    var type = document.getElementById('key-type');
-    var expiry = document.getElementById('key-expiry');
-    var note = document.getElementById('key-expiry-note');
-    if (!type || !expiry || !note) return;
-    function match() {
-        var chosen = type.options[type.selectedIndex];
-        var longest = expiry.querySelector('option[value="3m"]');
-        var standing = chosen.hasAttribute('data-standing');
-        longest.hidden = longest.disabled = !standing;
-        if (!standing && expiry.value === '3m') expiry.value = '4w';
-        note.textContent = chosen.getAttribute('data-expiry-note');
-    }
-    type.addEventListener('change', match);
-    match();
-})();
-</script>
+<script src="assets/js/smack-key-expiry.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 
 <?php include 'core/admin-footer.php'; ?>
 <?php // ===== SNAPSMACK EOF =====
