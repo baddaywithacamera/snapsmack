@@ -4170,7 +4170,7 @@
         ]
     },
     "ss-1880-cover-rotation-square-regression.php": {
-        "assertions": 19,
+        "assertions": 21,
         "predicates": 5,
         "thresholds": []
     },
