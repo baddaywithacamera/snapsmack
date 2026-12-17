@@ -11,7 +11,7 @@
  *
  * Supported providers:
  *   claude  — Anthropic Messages API (claude-sonnet-4-6)
- *   gemini  — Google Generative Language API (gemini-2.0-flash)
+ *   gemini  — Google Generative Language API (gemini-4-hydrogen)
  *   openai  — OpenAI Chat Completions (gpt-4o)
  *   deepseek — DeepSeek Chat Completions (deepseek-chat)
  *   kimi    — Moonshot Kimi Chat Completions (kimi-latest)
@@ -134,7 +134,7 @@ Available CSS variables for this skin:
     async function _callGemini(s, system, userMsg, image) {
         if (!s.gemini_key) throw new Error('Gemini API key not set. Open Settings.');
 
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(s.gemini_model || 'gemini-3.8-flash')}:generateContent`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(s.gemini_model || 'gemini-4-hydrogen')}:generateContent`;
 
         const res = await _fetch(url, {
             method: 'POST',
