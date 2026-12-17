@@ -58,7 +58,7 @@ class PinAgreementTests(unittest.TestCase):
 
     def test_the_launcher_and_the_provisioner_pin_the_same_writer(self):
         module = _launcher()
-        self.assertEqual(module.STABLE_SESSION_WRITER, _sh_value("WRITER_SHA256"),
+        self.assertEqual(module.EXECUTOR_WRITER, _sh_value("WRITER_SHA256"),
                          "the launcher and provision-host-writer.sh have drifted")
 
     def test_the_launcher_and_provisioner_accept_the_same_predecessors(self):
@@ -221,7 +221,7 @@ class DeadlockTests(unittest.TestCase):
         self.writer_path = self.module.HOST_PATH + "proxvox-writer"
 
     def _item(self, live, path=None):
-        return (path or self.writer_path, self.module.STABLE_SESSION_WRITER,
+        return (path or self.writer_path, self.module.EXECUTOR_WRITER,
                 live, b"bytes")
 
     def test_a_pending_writer_upgrade_does_NOT_block_authorization(self):
@@ -474,6 +474,9 @@ class UpgradePathTests(unittest.TestCase):
         self.assertEqual(set(module.UPGRADABLE_WRITERS), {
             module.OLD_WRITER, module.FIVE_HOUR_WRITER,
             module.FLEET_WRITER, module.PRE_TRANSACTION_WRITER,
+            # SS-1615: the stable-session writer is the one installed now,
+            # so it becomes a reviewed predecessor of the executor writer.
+            module.STABLE_SESSION_WRITER,
         })
         unknown = "9" * 64
         self.assertNotIn(unknown, module.UPGRADABLE_WRITERS)

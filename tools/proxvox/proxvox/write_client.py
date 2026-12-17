@@ -608,6 +608,35 @@ class WriteClient:
     def preview_db_update(self, plan):
         return self._host_operation("preview_db_update", plan)
 
+    #: Where audit-share.txt lives (the PROX VOX install folder). Set by the
+    #: desktop app; without it only PROXVOX_AUDIT_SHARE names the share.
+    install_dir = ""
+
+    def run_command(self, target, command, stdin_bytes=None):
+        """Run any command as root on the host or in a container (SS-1615).
+
+        The record is written locally and pushed off the box BEFORE the command
+        is sent, and again with the outcome. Neither push can stop the command:
+        logging is a record, never a gate (PM 17465 rule 4).
+        """
+        from .command_audit import blank_secrets, flush_offbox
+        detail = {"username": self._username, "target": str(target),
+                  "command": blank_secrets(command),
+                  "stdin_bytes": len(stdin_bytes or b"")}
+        self.audit.record("command_attempt", detail)
+        before = flush_offbox(self.audit, self.install_dir)
+        try:
+            result = self._host_operation("run_command", target, command, stdin_bytes)
+        except Exception as err:
+            self.audit.record("command_failed", dict(detail, why=str(err)[:300]))
+            flush_offbox(self.audit, self.install_dir)
+            raise
+        self.audit.record("command_result", dict(detail, **{
+            key: result.get(key) for key in
+            ("exit_code", "seconds", "stdout_bytes", "stderr_bytes")}))
+        after = flush_offbox(self.audit, self.install_dir)
+        return dict(result, offbox_before=before, offbox_after=after)
+
     def signed_release_status(self, site, version):
         return self._host_operation("signed_release_status", site, version)
 
