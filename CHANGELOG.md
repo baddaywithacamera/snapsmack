@@ -18,6 +18,7 @@
 - Sliders in skin settings show their real unit. Months, milliseconds, percentages and counts all used to say PX. Every control with an explanation now shows it, including Feed Rollback. (SS-2019)
 - The Collections pages show the same menu as the rest of the site, a properly styled cookie notice, and the F1 help. (SS-2021)
 - When you make a key, the expiry list shows only the lengths that key can have, with one line about the kind you chose. How long keys last hasn't changed. (SS-2024)
+- SLICKR 0.9.2: an album's name and photo count can be read again. They were white on a white page. SLICKR ships separately through the skin registry. (SS-2023)
 
 ## 0.7.1043D - opened
 
