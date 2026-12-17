@@ -27,9 +27,9 @@
   --bb-header: rgba(20, 20, 22, 0.88);
   /* The border meter, quiet to loud, and the dark edge beside its peak marker. The player
      reads these, so the marker always matches the ring. */
-  --bb-meter-low: #4cd97b;
+  --bb-meter-low: #209647;
   --bb-meter-mid: #ffe853;
-  --bb-meter-high: #ff3b30;
+  --bb-meter-high: #ff2418;
   --bb-meter-edge: #141416;
 }
 
@@ -306,10 +306,9 @@ h1 { font-size: var(--title-size); }
   /* A dark edge on both sides: the meter's red alone is too close to the border's grey. */
   --bb-pip-out: calc(var(--bb-pip-half) + min(2px, var(--bb-pip-half)));
   --bb-pip-at: clamp(var(--bb-pip-out), var(--bb-pip, 0%), calc(100% - var(--bb-pip-out)));
-  /* The meter's zones are fixed along each side, as on a VU meter: green to 45, yellow to 75, red to the
-     end. A quiet beat lights only green; red shows only when the level reaches it. */
-  --bb-zone-1: min(45%, var(--bb-bdr-len, 0%));
-  --bb-zone-2: min(75%, var(--bb-bdr-len, 0%));
+  /* The meter's colours are fixed along each side and blend: green, turning yellow between 35 and 55,
+     yellow, turning red between 65 and 85, red to the end. A quiet beat lights only green. The lit part
+     fades in from the border's grey at its start and back to it at its end. */
   /* The four peak markers, their dark edges, then the four sides of the ring. Each side starts as the
      grey of the border at its corner, and at silence every stop is at zero: no colour. */
   background:
@@ -353,30 +352,14 @@ h1 { font-size: var(--title-size); }
       var(--bb-meter-edge) calc(var(--bb-pip-at) - var(--bb-pip-out) + var(--bb-pip-fade)),
       var(--bb-meter-edge) calc(var(--bb-pip-at) + var(--bb-pip-out) - var(--bb-pip-fade)),
       transparent calc(var(--bb-pip-at) + var(--bb-pip-out))) left / var(--bb-thick, 5px) 100% no-repeat,
-    linear-gradient(to right,
-      #6a6d75 0%,
-      var(--bb-meter-low) min(var(--bb-soft, 40px), calc(var(--bb-bdr-len, 0%) * 0.4)),
-      var(--bb-meter-low) var(--bb-zone-1), var(--bb-meter-mid) var(--bb-zone-1),
-      var(--bb-meter-mid) var(--bb-zone-2), var(--bb-meter-high) var(--bb-zone-2),
-      var(--bb-meter-high) var(--bb-bdr-len, 0%), #6a6d75 var(--bb-bdr-len, 0%)) top / 100% var(--bb-thick, 5px) no-repeat,
-    linear-gradient(to bottom,
-      #6a6d75 0%,
-      var(--bb-meter-low) min(var(--bb-soft, 40px), calc(var(--bb-bdr-len, 0%) * 0.4)),
-      var(--bb-meter-low) var(--bb-zone-1), var(--bb-meter-mid) var(--bb-zone-1),
-      var(--bb-meter-mid) var(--bb-zone-2), var(--bb-meter-high) var(--bb-zone-2),
-      var(--bb-meter-high) var(--bb-bdr-len, 0%), #6a6d75 var(--bb-bdr-len, 0%)) right / var(--bb-thick, 5px) 100% no-repeat,
-    linear-gradient(to left,
-      #6a6d75 0%,
-      var(--bb-meter-low) min(var(--bb-soft, 40px), calc(var(--bb-bdr-len, 0%) * 0.4)),
-      var(--bb-meter-low) var(--bb-zone-1), var(--bb-meter-mid) var(--bb-zone-1),
-      var(--bb-meter-mid) var(--bb-zone-2), var(--bb-meter-high) var(--bb-zone-2),
-      var(--bb-meter-high) var(--bb-bdr-len, 0%), #6a6d75 var(--bb-bdr-len, 0%)) bottom / 100% var(--bb-thick, 5px) no-repeat,
-    linear-gradient(to top,
-      #6a6d75 0%,
-      var(--bb-meter-low) min(var(--bb-soft, 40px), calc(var(--bb-bdr-len, 0%) * 0.4)),
-      var(--bb-meter-low) var(--bb-zone-1), var(--bb-meter-mid) var(--bb-zone-1),
-      var(--bb-meter-mid) var(--bb-zone-2), var(--bb-meter-high) var(--bb-zone-2),
-      var(--bb-meter-high) var(--bb-bdr-len, 0%), #6a6d75 var(--bb-bdr-len, 0%)) left / var(--bb-thick, 5px) 100% no-repeat;
+    linear-gradient(to right, #6a6d75 0%, rgba(106,109,117,0) min(6%, calc(var(--bb-bdr-len, 0%) * 0.5)), rgba(106,109,117,0) max(min(6%, calc(var(--bb-bdr-len, 0%) * 0.5)), calc(var(--bb-bdr-len, 0%) - 5%)), #6a6d75 var(--bb-bdr-len, 0%)) top / 100% var(--bb-thick, 5px) no-repeat,
+    linear-gradient(to right, var(--bb-meter-low) 0%, var(--bb-meter-low) 35%, var(--bb-meter-mid) 55%, var(--bb-meter-mid) 65%, var(--bb-meter-high) 85%, var(--bb-meter-high) 100%) top / 100% var(--bb-thick, 5px) no-repeat,
+    linear-gradient(to bottom, #6a6d75 0%, rgba(106,109,117,0) min(6%, calc(var(--bb-bdr-len, 0%) * 0.5)), rgba(106,109,117,0) max(min(6%, calc(var(--bb-bdr-len, 0%) * 0.5)), calc(var(--bb-bdr-len, 0%) - 5%)), #6a6d75 var(--bb-bdr-len, 0%)) right / var(--bb-thick, 5px) 100% no-repeat,
+    linear-gradient(to bottom, var(--bb-meter-low) 0%, var(--bb-meter-low) 35%, var(--bb-meter-mid) 55%, var(--bb-meter-mid) 65%, var(--bb-meter-high) 85%, var(--bb-meter-high) 100%) right / var(--bb-thick, 5px) 100% no-repeat,
+    linear-gradient(to left, #6a6d75 0%, rgba(106,109,117,0) min(6%, calc(var(--bb-bdr-len, 0%) * 0.5)), rgba(106,109,117,0) max(min(6%, calc(var(--bb-bdr-len, 0%) * 0.5)), calc(var(--bb-bdr-len, 0%) - 5%)), #6a6d75 var(--bb-bdr-len, 0%)) bottom / 100% var(--bb-thick, 5px) no-repeat,
+    linear-gradient(to left, var(--bb-meter-low) 0%, var(--bb-meter-low) 35%, var(--bb-meter-mid) 55%, var(--bb-meter-mid) 65%, var(--bb-meter-high) 85%, var(--bb-meter-high) 100%) bottom / 100% var(--bb-thick, 5px) no-repeat,
+    linear-gradient(to top, #6a6d75 0%, rgba(106,109,117,0) min(6%, calc(var(--bb-bdr-len, 0%) * 0.5)), rgba(106,109,117,0) max(min(6%, calc(var(--bb-bdr-len, 0%) * 0.5)), calc(var(--bb-bdr-len, 0%) - 5%)), #6a6d75 var(--bb-bdr-len, 0%)) left / var(--bb-thick, 5px) 100% no-repeat,
+    linear-gradient(to top, var(--bb-meter-low) 0%, var(--bb-meter-low) 35%, var(--bb-meter-mid) 55%, var(--bb-meter-mid) 65%, var(--bb-meter-high) 85%, var(--bb-meter-high) 100%) left / var(--bb-thick, 5px) 100% no-repeat;
 }
 .bb-tile:hover, .thumb-container:hover {
   border-color: #3b3b44;

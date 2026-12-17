@@ -395,9 +395,11 @@
         ]
     },
     "beatbox-meter-zones-browser.cjs": {
-        "assertions": 8,
+        "assertions": 10,
         "predicates": 1,
         "thresholds": [
+            3,
+            3,
             6
         ]
     },

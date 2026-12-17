@@ -461,7 +461,7 @@ JS;
         $check('Safe limits keeps the swing too small to count as a flash, even on white', ($wall['swing'] ?? 1) > 0.05 && ($wall['swing'] ?? 1) < 0.095);
         $check('photographs out of view keep up while the level keeps moving', ($wall['waiting'] ?? 1) === 0);
         $check('a hard beat still takes a photograph all the way up', abs((float)($wall['hit'] ?? 0) - (float)($wall['boost'] ?? -9)) < 0.02);
-        $check("the peak marker at the top has the meter's red, dimmed", ($wall['pip'] ?? '') === 'rgb(196,49,42)');
+        $check("the peak marker at the top has the meter's red, dimmed", ($wall['pip'] ?? '') === 'rgb(196,32,24)');
         $mix = $res['mix'] ?? [];
         $check('music the visitor picks starts by itself, on a different song each time', ($mix['playing'] ?? '') === '1' && count($mix['starts'] ?? []) >= 4);
         $check('every song plays once before any repeats, and never twice running', ($mix['rounds'] ?? false) === true && ($mix['twice'] ?? true) === false);
