@@ -188,7 +188,7 @@ h1 { font-size: var(--title-size); }
     width: 77px;
     height: 77px;
     border-radius: 50%;
-    background: var(--border-primary);
+    background: var(--bb-avatar-back, var(--border-primary));
     flex-shrink: 0;
     overflow: hidden;
     display: flex;
@@ -517,6 +517,7 @@ h1 { font-size: var(--title-size); }
 .bb-back-btn:hover { opacity: 0.6; }
 
 .bb-post-ig-avatar {
+    background:    var(--bb-avatar-back, var(--border-primary));
     width:         32px;
     height:        32px;
     border-radius: 50%;
