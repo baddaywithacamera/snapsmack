@@ -395,8 +395,8 @@
         ]
     },
     "beatbox-player-and-musical-mayhem-regression.php": {
-        "assertions": 38,
-        "predicates": 12,
+        "assertions": 39,
+        "predicates": 14,
         "thresholds": [
             2,
             2,
@@ -404,7 +404,9 @@
             2,
             2,
             2,
+            3,
             4,
+            5,
             6,
             6,
             6,
@@ -418,7 +420,9 @@
             16,
             20,
             24,
+            25,
             28,
+            30,
             40,
             59,
             60,
@@ -4828,7 +4832,7 @@
         "predicates": 8,
         "thresholds": [
             2,
-            31
+            32
         ]
     },
     "wall-endless-scroll-regression.php": {

@@ -387,12 +387,43 @@ const dir = process.argv[3];
       return out;
     });
 
+    // A beat must not light a whole column. The same wall every run: fixed random numbers,
+    // and an outer column down each side, which is where the low sounds belong.
+    const strips = await page.evaluate(async () => {
+      let seed = 7;
+      Math.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+      const om = document.getElementById('organized-mayhem');
+      om.querySelectorAll('.om-card').forEach((c) => c.remove());
+      [0, 290, 430, 720, 860, 1150].forEach((x) => { for (let i = 0; i < 5; i++) {
+        const card = document.createElement('a');
+        card.className = 'om-card';
+        Object.assign(card.style, { position: 'absolute', top: (i * 125) + 'px', left: x + 'px', width: '125px', height: '122px' });
+        om.appendChild(card);
+      } });
+      document.getElementById('browse-grid').style.display = 'none';
+      await new Promise((r) => setTimeout(r, 300));
+      const out = { beats: 0, lit: 0, strips: 0 };
+      for (let i = 0; i < 30; i++) {
+        const was = new Set(document.querySelectorAll('.om-card.bb-hit'));
+        window.SmackMusic.hit(0, 0.9);
+        const lit = [...document.querySelectorAll('.om-card.bb-hit')].filter((c) => !was.has(c));
+        const cols = {};
+        lit.forEach((c) => { (cols[c.style.left] = cols[c.style.left] || []).push(parseInt(c.style.top, 10) / 125); });
+        const stacked = Object.values(cols).some((rows) => rows.some((n) => rows.includes(n + 1) && rows.includes(n + 2)));
+        if (lit.length) out.beats++;
+        out.lit += lit.length;
+        if (stacked) out.strips++;
+        await new Promise((r) => setTimeout(r, 260));
+      }
+      return out;
+    });
+
     // A computer that asks for less motion: no warning, no lights, no moving meter.
     const calmPage = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
     await calmPage.goto(origin + '/', { waitUntil: 'networkidle' });
     const calm = { warned: await calmPage.isVisible('[data-bb-warning]'), button: await calmPage.isVisible('[data-bb="lights"]') };
 
-    console.log(JSON.stringify({ first, initial, playingState, nextTitle, fx, lights, panel, wall, mix, gate, calm }));
+    console.log(JSON.stringify({ first, initial, playingState, nextTitle, fx, lights, panel, wall, mix, gate, strips, calm }));
   } finally {
     await browser.close();
     server.close();
@@ -432,6 +463,10 @@ JS;
         $check('picking one song plays that song, and a visitor who pauses stays paused', ($mix['single'] ?? '') === 'C' && ($mix['paused'] ?? '') === '0');
         $gate = $res['gate'] ?? [];
         $check('picked music plays behind the warning, and nothing lights until it is answered', ($gate['playing'] ?? '') === '1' && ($gate['warned'] ?? false) === true && ($gate['before'] ?? 1) === 0 && ($gate['after'] ?? 0) >= 1);
+        $strips = $res['strips'] ?? [];
+        $check('a beat lights several photographs, but not a strip of three down a column ('
+            . ($strips['strips'] ?? '?') . ' of ' . ($strips['beats'] ?? '?') . ' beats)',
+            ($strips['beats'] ?? 0) >= 25 && ($strips['lit'] ?? 0) >= 3 * ($strips['beats'] ?? 0) && ($strips['strips'] ?? 1) === 0);
         $calm = $res['calm'] ?? [];
         $check('a computer asking for less motion gets no warning and no lights button', ($calm['warned'] ?? true) === false && ($calm['button'] ?? true) === false);
         $lights = $res['lights'] ?? [];

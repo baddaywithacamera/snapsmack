@@ -725,6 +725,33 @@
             }).sort(function (a, b) { return b.turn - a.turn; }).map(function (x) { return x.card; });
         }
 
+        /** Would this photograph make a vertical strip of three or more with the ones already chosen? */
+        function makesStrip(card, chosen) {
+            var mid = function (c) { return { x: (c.r.left + c.r.right) / 2, y: (c.r.top + c.r.bottom) / 2, w: c.r.width, h: c.r.height }; };
+            var strip = [mid(card)], left = chosen.map(mid), grew = true;
+            while (grew && strip.length < 3) {
+                grew = false;
+                left = left.filter(function (other) {
+                    var touches = strip.some(function (one) {
+                        return Math.abs(one.x - other.x) < 0.5 * Math.min(one.w, other.w)
+                            && Math.abs(one.y - other.y) < 1.35 * Math.max(one.h, other.h);
+                    });
+                    if (touches) { strip.push(other); grew = true; }
+                    return !touches;
+                });
+            }
+            return strip.length >= 3;
+        }
+
+        /** Adds up to `many` of these to the chosen ones, in order, passing over any that would make a strip. */
+        function addPicks(chosen, list, many) {
+            var last = chosen.length + Math.max(0, many);
+            list.forEach(function (card) {
+                if (chosen.length < last && chosen.indexOf(card) < 0 && !makesStrip(card, chosen)) chosen.push(card);
+            });
+            return chosen;
+        }
+
         function lightPhotos(band, strength, now) {
             if (!bg || reducedMotion || lightsOff) return;
             if (now - lastLightAt < (100 - set.often) * 9) return;       // the owner's choice
@@ -748,9 +775,16 @@
             // REPEATS: up to half of a hit goes to photographs already answering this band,
             // so the same picture is seen to follow the music. Once one has answered
             // REPEATS beats in a row it waits for the others.
-            var keep = again.slice(0, Math.ceil(want / 2));
-            var picks = keep.concat(mine.slice(0, want - keep.length));
-            picks = picks.concat(again.slice(keep.length, keep.length + want - picks.length));
+            var picks = addPicks([], again, Math.ceil(want / 2));
+            addPicks(picks, mine, want - picks.length);
+            addPicks(picks, again, want - picks.length);
+            // Beside the tiles the wall is only a column or two wide, so the photographs of one
+            // band are a column, and a beat used to light it whole. In place of the third in a
+            // stack, take one from the next band; a stack only when nothing else is left.
+            addPicks(picks, rest, want - picks.length);
+            again.concat(mine).forEach(function (card) {
+                if (picks.length < want && picks.indexOf(card) < 0) picks.push(card);
+            });
             // Borrow only to reach the two that make a hit visible.
             if (picks.length < 2) picks = picks.concat(rest.concat(spent).slice(0, 2 - picks.length));
             // Most hits measure 0.4 and up, so stretch that range: soft must look soft.
