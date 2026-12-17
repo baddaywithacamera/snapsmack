@@ -3903,6 +3903,11 @@
         "predicates": 5,
         "thresholds": []
     },
+    "slickr-album-heading-is-readable-regression.php": {
+        "assertions": 5,
+        "predicates": 3,
+        "thresholds": []
+    },
     "slickr-collections-regression.php": {
         "assertions": 5,
         "predicates": 5,

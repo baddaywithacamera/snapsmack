@@ -113,8 +113,8 @@
             "manifest_css_sha256": "ed224763d773f545f51e8316978fd4f725d4a4057136a31fc0a1d0bba5afc139"
         },
         "slickr": {
-            "version": "0.9.1",
-            "files_sha256": "e48a12c63fd26c71e6dc15862cca9b2a76bedec45c865cb9c02f914d364946a9",
+            "version": "0.9.2",
+            "files_sha256": "7f6485cb39d389e4dc01b7a9cd14b4929d82fbefd5f79edf6ba4a69f9be7868e",
             "manifest_css_sha256": "00f4c68332312cba078d32b419a366b7bec518ec322a17748e5c1884bc7245df"
         },
         "sliders": {
