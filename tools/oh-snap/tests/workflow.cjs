@@ -53,6 +53,17 @@ const server=http.createServer((req,res)=>{
         await page.click('#btn-new-offline');
         await page.waitForFunction(()=>document.querySelector('#preview-frame').contentDocument?.querySelector('[data-preview-site]'));
         assert.equal(await page.locator('#preview-frame').getAttribute('sandbox'),'allow-same-origin');
+        // SS-2025: Help floated over Push and Settings. Every toolbar control must be the thing under its own middle and right edge.
+        for(const width of [1920,1440,1024]){
+            await page.setViewportSize({width,height:1000});
+            assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('.toolbar button')].filter(el=>{
+                const r=el.getBoundingClientRect();
+                return [r.left+r.width/2,r.right-3].some(x=>!el.contains(document.elementFromPoint(x,r.top+r.height/2)));
+            }).map(el=>el.id)),[],`Nothing may cover a toolbar button at ${width}.`);
+        }
+        await page.setViewportSize({width:1440,height:1000});
+        await page.click('#btn-help');assert.equal(await page.locator('#ohsnap-help-modal').isVisible(),true);
+        await page.keyboard.press('Escape');assert.equal(await page.locator('#ohsnap-help-modal').isVisible(),false);
         assert.deepEqual(await page.evaluate(()=>{
             const doc=document.querySelector('#preview-frame').contentDocument;
             return Object.entries(OhSnapPolicy.definitions(window.OH_SNAP_CONTRACT.modes.SMACKONEOUT.variables)).filter(([key,meta])=>getComputedStyle(doc.documentElement).getPropertyValue(key).trim()!==String(meta.default)+(meta.unit||'')).map(([key])=>key);
