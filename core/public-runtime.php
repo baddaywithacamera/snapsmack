@@ -1023,6 +1023,20 @@ function snapsmack_render_standalone_route(PDO $pdo, array $settings, string $ac
         }
         $response = snapsmack_public_runtime($pdo, $request + ['route_aliases' => $skinView['route_aliases'] ?? []], $settings);
 
+        // SS-2018: the blog-mode skins draw an archive from 'tiles', not 'items'.
+        // Without them a collection page had its name and no photographs.
+        if (($manifest['cms_controller'] ?? '') === 'smacktalk' && is_array($response['collection_heading'] ?? null)) {
+            require_once __DIR__ . '/smacktalk-public-controller.php';
+            $base = defined('BASE_URL') ? (string)BASE_URL : '/';
+            $response['tile_layout'] = snapsmack_smacktalk_archive_tile_layout($settings);
+            $response['tiles'] = array_map(static function (array $tile) use ($response): array {
+                // The same shape limits as the archive's own post tiles: 1 for square, else 2:3 to 3:2.
+                $ratio = $response['tile_layout'] === 'square' ? 1.0
+                    : max(2 / 3, min(3 / 2, $tile['width'] / $tile['height']));
+                return $tile + ['ratio' => number_format($ratio, 4, '.', '')];
+            }, snapsmack_smacktalk_photo_tiles((array)($response['items'] ?? []), $base));
+        }
+
         // SS-2021: the same steps, in the same order, as index.php's own
         // strict page. Skipping them cost these two pages the owner's menu,
         // the F1 help, and the cookie notice's stylesheet.
