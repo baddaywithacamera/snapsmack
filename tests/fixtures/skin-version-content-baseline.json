@@ -78,8 +78,8 @@
             "manifest_css_sha256": "4c4812372826badb0e74bb900f7d6658581ed279e41abfef7a3f164f73a8e329"
         },
         "new-horizon": {
-            "version": "0.9.0",
-            "files_sha256": "fb4ffb7945d8688a920efe4c84c561c505b4da37a09250cb6d6de9ee2b5c150a",
+            "version": "0.9.1",
+            "files_sha256": "17fd67f15ed3089bd61d06d42ddc372941ccdadfccbffdd9fa7db6ac2b700977",
             "manifest_css_sha256": "8115a330b3651845ceef7b1c8dfb3d19a4f7de8cb81dea5c486863dc50873d9a"
         },
         "onyx": {
