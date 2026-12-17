@@ -395,8 +395,8 @@
         ]
     },
     "backup-lists-a-skins-uploaded-images-regression.php": {
-        "assertions": 12,
-        "predicates": 5,
+        "assertions": 14,
+        "predicates": 8,
         "thresholds": [
             2
         ]

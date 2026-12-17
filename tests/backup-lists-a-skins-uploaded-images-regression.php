@@ -40,6 +40,14 @@ $check(!isset($list['uploads/.htaccess']) && !isset($list['core/db.php']), 'hidd
 $source = (string)file_get_contents($root . '/core/export-engine.php');
 $check(substr_count($source, "/uploads';") === 2, 'the recovery kit lists the same folder as the desktop backup');
 
+// The desktop backup asks for each listed file by name, and one refusal stops the backup.
+preg_match('/\$allowed = \[([^\]]+)\]/', (string)file_get_contents($root . '/suyb-export.php'), $m);
+preg_match_all("/'([^']+)'/", $m[1] ?? '', $roots);
+foreach (array_keys($list) as $key) {
+    $served = array_filter($roots[1], static fn(string $r): bool => str_starts_with($key, $r . '/'));
+    $check($served !== [], "{$key} is listed, so it must be handed over too");
+}
+
 foreach ($files as $f) @unlink("{$site}/{$f}");
 $dirs = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($site, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
 foreach ($dirs as $d) @rmdir($d->getPathname());
