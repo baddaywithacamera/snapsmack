@@ -41,6 +41,8 @@
  *     data-drift-ms          — ambient sway pace, ms; lower is faster    [11000]
  *     data-card-scale        — ambient print size, 0.4..1. Smaller asks for
  *                              more photographs so the backdrop stays covered  [1]
+ *     data-wall-image        — one extra image to show among the photographs [none]
+ *     data-wall-image-every  — about 1 in this many prints is that image     [20]
  *     data-loading-label     — loading verb (spec §6)             ["Placing"]
  *
  * Faults fail silently on the front end — no raw error leakage to the public
@@ -81,6 +83,8 @@
         var driftDelay   = clampInt(d.driftDelay, 0, 60000, 4000);
         var driftMs      = clampInt(d.driftMs, 1500, 30000, 11000);
         var cardScale    = clampFloat(d.cardScale, 0.4, 1, 1);
+        var wallImage    = d.wallImage || '';
+        var wallEvery    = clampInt(d.wallImageEvery, 2, 100, 20);
         var warpOn       = d.warp !== '0';
         var loadingLabel = d.loadingLabel || 'Placing';
         // Mode knobs (spec: one engine, two behaviours):
@@ -598,6 +602,19 @@
             return ambient ? Math.max(initialCount, Math.min(220, Math.round(initialCount / (cardScale * cardScale)))) : initialCount;
         }
 
+        // The owner's own image among the photographs: about 1 print in wallEvery, and at least
+        // one. A random place in each run of that many, so it never settles into a column.
+        function withWallImage(images) {
+            if (!wallImage || !images.length) return images;
+            var own = { title: '', src: wallImage, url: '#' }, out = [], run = wallEvery - 1;
+            for (var i = 0; i < images.length; i += run) {
+                var part = images.slice(i, i + run);
+                if (part.length === run || i === 0) part.splice(Math.floor(Math.random() * (part.length + 1)), 0, own);
+                out = out.concat(part);
+            }
+            return out;
+        }
+
         function reshuffle() {
             for (var key in regions) { if (!regions.hasOwnProperty(key)) continue; var cs = regions[key].cards; for (var i = 0; i < cs.length; i++) unmount(cs[i]); }
             regions = {}; cardCount = 0; poolIdx = 0;
@@ -605,7 +622,7 @@
             setProgress(0, initialCount);
             fetchPool(poolCount()).then(function (payload) {
                 var imgs = payload && payload.images;
-                pool = (imgs && imgs.length) ? imgs : pool;
+                pool = (imgs && imgs.length) ? withWallImage(imgs) : pool;
                 applyVitals(payload && payload.vitals);
                 if (ambient) { coverageMode = true; buildAmbientCoverage(); } else { build(); }
             }).catch(function (e) { fault('reshuffle', e); });
@@ -639,7 +656,7 @@
         // ── Go ───────────────────────────────────────────────────────────
         setProgress(0, initialCount);
         fetchPool(poolCount()).then(function (payload) {
-            pool = (payload && payload.images) || [];
+            pool = withWallImage((payload && payload.images) || []);
             if (!pool.length) { fault('empty pool', null); hideOverlay(); return; }
             applyVitals(payload && payload.vitals);
             if (ambient) { coverageMode = true; buildAmbientCoverage(); } else { build(); }
