@@ -527,7 +527,7 @@
 .main .quota-skin-s02 { display:inline !important; }
 .main .quota-skin-s03 { display:flex !important; flex-direction:column !important; gap:8px !important; }
 .main .quota-skin-s04 { display:flex !important; align-items:center !important; gap:12px !important; padding:8px 12px !important; border:1px solid var(--border,#2a2a2a) !important; border-radius:6px !important; }
-.main .quota-skin-s05 { padding:24px !important; }
+.quota-skin-s05 { padding:24px !important; }
 
 /* smack-mosaics.php (7) */
 .main .quota-mosaics-s01 { display:flex !important; gap:8px !important; align-items:center !important; }
@@ -780,8 +780,8 @@
 .main .post-long-q45-04 { font-size:11px !important; display:flex !important; align-items:center !important; gap:6px !important; }
 .main .post-long-q45-05 { width:120px !important; }
 .main .post-long-q45-06 { color:var(--danger, #cc4444) !important; border-color:var(--danger, #cc4444) !important; }
-.main .post-long-q45-07 { display:flex !important; justify-content:space-between !important; align-items:center !important; margin-bottom:14px !important; }
-.main .post-long-q45-08 { color:var(--link) !important; }
-.main .post-long-q45-10 { display:grid !important; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)) !important; gap:8px !important; max-height:480px !important; overflow-y:auto !important; }
+.post-long-q45-07 { display:flex !important; justify-content:space-between !important; align-items:center !important; margin-bottom:14px !important; }
+.post-long-q45-08 { color:var(--link) !important; }
+.post-long-q45-10 { display:grid !important; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)) !important; gap:8px !important; max-height:480px !important; overflow-y:auto !important; }
 
 /* ===== SNAPSMACK EOF ===== */
