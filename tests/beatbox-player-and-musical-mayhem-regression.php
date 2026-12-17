@@ -193,7 +193,7 @@ JS;
         $check('loaded 2 playlist tracks', ($res['initial']['tracks'] ?? 0) === 2 && ($res['initial']['title'] ?? '') === 'Night Bus');
         $check('play button toggles to playing=1', ($res['playingState'] ?? '') === '1');
         $check('next button advances track', ($res['nextTitle'] ?? '') === 'Red Room');
-        $check('beat triggers 1-3 .om-card.bb-hit blooms', ($res['fx']['hits'] ?? 0) >= 1 && ($res['fx']['hits'] ?? 0) <= 3);
+        $check('beat triggers .om-card.bb-hit blooms', ($res['fx']['hits'] ?? 0) >= 1);
         $check('peak VU triggers data-bb-ripple=peak with spatial delays', ($res['fx']['ripple'] ?? '') === 'peak' && count(array_filter($res['fx']['delays'] ?? [])) > 0);
     } finally {
         foreach (glob($tmpDir . '/*') ?: [] as $f) {

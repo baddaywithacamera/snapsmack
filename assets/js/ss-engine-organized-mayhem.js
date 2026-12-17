@@ -76,6 +76,7 @@
         var clusterSize  = clampInt(d.clusterSize, 2, 40, 9);
         var driftOn      = d.drift !== '0';
         var driftDelay   = clampInt(d.driftDelay, 0, 60000, 4000);
+        var driftMs      = clampInt(d.driftMs, 1500, 30000, 11000);
         var warpOn       = d.warp !== '0';
         var loadingLabel = d.loadingLabel || 'Placing';
         // Mode knobs (spec: one engine, two behaviours):
@@ -456,9 +457,9 @@
                     // fully covers the viewport, so NO region (re)generation runs.
                     if (budget.drift) {
                         var amp = Math.min(container.clientWidth, container.clientHeight) * 0.05;
-                        view.x = Math.sin(t / 11000) * amp;
-                        view.y = Math.cos(t / 13000) * amp;
-                        view.z = driftZ0 + (0.5 + 0.5 * Math.sin(t / 9000)) * 0.04;  // 1.00 → 1.04
+                        view.x = Math.sin(t / driftMs) * amp;
+                        view.y = Math.cos(t / Math.round(driftMs * 1.18)) * amp;
+                        view.z = driftZ0 + (0.5 + 0.5 * Math.sin(t / Math.round(driftMs * 0.82))) * 0.04;  // 1.00 → 1.04
                         renderView();
                     }
                 } else if (budget.drift && idle) {
