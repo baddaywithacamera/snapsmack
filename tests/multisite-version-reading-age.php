@@ -145,21 +145,13 @@ check('a spoke never heard from DOES still print its age line',
 check('THE DEFECT: a fresh reading and a seven-week-old one render differently',
       render_cell($cell, $fresh) !== render_cell($cell, $old));
 
-// ------------------------------------- A KNOWN LIMIT, PINNED SO IT IS VISIBLE
-// The UPDATE / UPDATE ALL path writes the new version over the WHOLE version
-// cell, which removes the age line with it. After a push the row shows a bare
-// version again until the page is reloaded.
-//
-// It is left that way on purpose. The code that does it lives inside the
-// 158-line inline <script> in smack-multisite.php that the agreed-rules gate
-// allowlists under SS-1041, and the gate's rule is explicit: an allowlisted
-// block is not maintained in place, it is moved to assets/js/ in full. That
-// block drives UPDATE ALL across the live fleet and cannot be verified here,
-// so it is not being rewritten for a label. This assertion records the limit;
-// when the block is extracted, the age line is refreshed there and this check
-// is replaced.
-check('the push path still replaces the whole cell (known, SS-1041 block)',
-      str_contains($page, '.textContent = String(res.to)'));
+// ------------------------------------------------- AFTER AN UPDATE FROM THE HUB
+// UPDATE / UPDATE ALL writes the new version over the whole version cell. The old
+// reading's age and arrow go with it, which is right: the site has just answered, and
+// a fresh row shows only its version. The script moved to assets/js/ with SS-2044.
+$updateScript = (string) file_get_contents($root . '/assets/js/smack-fleet-update.js');
+check('an update writes the new version over the old reading, age and arrow included',
+      substr_count($updateScript, '.textContent = String(res.to)') === 2);
 check('and the cell id it writes to is still on the td, so nothing else breaks',
       str_contains($page, 'id="spoke-ver-' . '<?php echo $n' . "['id']" . '; ?>"'));
 

@@ -2229,12 +2229,8 @@ include 'core/sidebar.php';
                                             if (snap_fleet_is_behind($n, $fleet_newest)) {
                                                 echo ' <span class="version-behind" title="Newest on its track: ' . htmlspecialchars(snap_fleet_target_version($n, $fleet_newest)) . '">&#x25B2;</span>';
                                             }
-                                            // KNOWN LIMIT: the UPDATE push below writes the new
-                                            // version over this whole cell, which takes the age
-                                            // line with it until the page is reloaded. The code
-                                            // that does it is inside the SS-1041 allowlisted
-                                            // inline script, which the agreed-rules gate says is
-                                            // moved to assets/js/ rather than edited in place.
+                                            // UPDATE writes the new version over this whole cell, age line
+                                            // and arrow included (assets/js/smack-fleet-update.js).
                                             // SS-1338, and the regression is mine from SS-1145. This
                                             // line printed under EVERY spoke. .version-age is display:block
                                             // and the VERSION column is narrow, so "read just now" wrapped
