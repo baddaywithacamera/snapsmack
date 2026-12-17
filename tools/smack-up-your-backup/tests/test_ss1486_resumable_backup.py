@@ -152,6 +152,10 @@ def test_kill_mid_media_resume_skips_completed_files_and_matches_clean_run(tmp_p
         assert list(clean_dir.glob("*_media_*"))
         return
     assert clean_res["success"] is (cloud_verification is not False)
+    # SS-2034: the log file says what the backup says, and whether the site was told.
+    log_text = next((clean_dir / "logs").glob("*.log")).read_text(encoding="utf-8")
+    assert f"Success:          {clean_res['success']}\n" in log_text
+    assert f"Site told:        {'clean' if clean_res['success'] else 'partial'}\n" in log_text
     assert clean_res["files_downloaded"] == 4
     assert len(clean_downloads) == 4
     assert bool(list(clean_dir.glob("*_media_*"))) is (cloud_verification is False)
