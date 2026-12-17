@@ -34,6 +34,24 @@ const OhSnapPolicy = (() => {
         if ((clean.match(/\{/g) || []).length !== (clean.match(/\}/g) || []).length) throw new Error('CSS braces are unbalanced.');
         return css;
     }
+    /**
+     * The stylesheet a connected site already serves (SS-2026). Only the
+     * preview draws it, in a frame that runs no scripts. "<" stays refused: it
+     * could close the preview's style tag and add markup. Comments may hold one,
+     * so the caller draws the returned text, which has none. Anything typed,
+     * AI-written or exported still goes through validateCss.
+     */
+    function validateSiteCss(css) {
+        if (typeof css !== 'string' || css.length > 1_000_000) throw new Error("The site's CSS is missing or larger than 1 MB.");
+        const clean = css.replace(/\/\*[\s\S]*?\*\//g, '');
+        if (clean.includes('<') || /@import\b/i.test(clean)) throw new Error("The site's CSS contains HTML or an import.");
+        for (const [, target] of clean.matchAll(/url\s*\(\s*["']?([^"')]*)/gi)) {
+            const scheme = /^\s*([a-z][a-z0-9+.-]*):/i.exec(target)?.[1].toLowerCase();
+            if (target.includes('\\') || (scheme && !['https', 'data', 'blob'].includes(scheme))) throw new Error("The site's CSS points to a file the preview may not open.");
+        }
+        if ((clean.match(/\{/g) || []).length !== (clean.match(/\}/g) || []).length) throw new Error("The site's CSS braces are unbalanced.");
+        return clean;
+    }
     function variablesCss(values, groups) {
         const normalized = normalizeOverrides(values, groups);
         return `:root {\n${Object.entries(normalized).map(([key,value]) => `  ${key}: ${value};`).join('\n')}\n}`;
@@ -41,6 +59,6 @@ const OhSnapPolicy = (() => {
     function validateDependencies(result) {
         if ((result.required_scripts || []).length || (result.required_styles || []).length) throw new Error('This starter supports CSS design. Extra engines need reviewed template hooks and cannot be added by an AI response. Ask for a CSS layout instead.');
     }
-    return { definitions, normalizeOverrides, validateCss, variablesCss, validateDependencies };
+    return { definitions, normalizeOverrides, validateCss, validateSiteCss, variablesCss, validateDependencies };
 })();
 // ===== SNAPSMACK EOF =====
