@@ -394,6 +394,13 @@
             3
         ]
     },
+    "beatbox-meter-zones-browser.cjs": {
+        "assertions": 8,
+        "predicates": 1,
+        "thresholds": [
+            6
+        ]
+    },
     "beatbox-player-and-musical-mayhem-regression.php": {
         "assertions": 40,
         "predicates": 16,
