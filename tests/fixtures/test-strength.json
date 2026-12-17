@@ -92,8 +92,8 @@
         "thresholds": []
     },
     "albums-and-collections-cards-regression.php": {
-        "assertions": 16,
-        "predicates": 12,
+        "assertions": 20,
+        "predicates": 16,
         "thresholds": [
             28,
             404

@@ -104,6 +104,23 @@ foreach (glob("{$root}/skins/*/layout.php") ?: [] as $layout) {
 }
 $check('fourteen skins were drawn, twice each', $drawn === 28);
 
+// SS-2021: the two pages with files of their own take the same steps as every
+// other page. They showed a menu of their own and an unstyled cookie notice.
+require_once $root . '/core/skin-settings.php';
+require_once $root . '/core/skin-view-model.php';
+require_once $root . '/core/public-runtime.php';
+$pdo->exec('CREATE TABLE snap_comments (id INTEGER, img_id INT, post_id INT, comment_author TEXT, comment_text TEXT, comment_date TEXT, is_approved INT, is_spam INT)');
+$menu = [['label' => 'Archive View', 'url' => '/archive', 'children' => []], ['label' => 'My Links', 'url' => '/blogroll', 'children' => []]];
+foreach (['collections' => ['view' => 'collections'], 'one collection' => ['view' => 'collection', 'slug' => 'best-sinks']] as $name => $request) {
+    ob_start();
+    $answered = snapsmack_render_standalone_route($pdo, ['site_name' => 'Example', 'site_tagline' => ''], 'glide', ['navigation' => $menu], $request);
+    $html = (string)ob_get_clean();
+    $check("{$name}: the skin answers", $answered);
+    $check("{$name}: the owner's own menu", str_contains($html, 'Archive View') && str_contains($html, 'My Links'));
+    $check("{$name}: the cookie notice has its stylesheet", str_contains($html, 'ss-engine-consent.css'));
+    $check("{$name}: the F1 help is there", str_contains($html, 'ss-engine-public-help.js'));
+}
+
 if ($fails) { echo "FAILED ({$fails})\n"; exit(1); }
 echo "SS-2018: albums and collections show their name, cover and link\n";
 // ===== SNAPSMACK EOF =====
