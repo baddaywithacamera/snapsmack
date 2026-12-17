@@ -62,7 +62,16 @@ STABLE_SESSION_WRITER = \
 #: writer is still refused, because "upgrade from whatever is there" would
 #: install over a file nobody has reviewed.
 PRE_TRANSACTION_WRITER = "eeaf7a2d27208c35a1658b155ad130e4ec4a603eefc89291231f6c9e56f9d3d5"
-UPGRADABLE_WRITERS = (OLD_WRITER, FIVE_HOUR_WRITER, FLEET_WRITER, PRE_TRANSACTION_WRITER)
+
+#: SS-1615, the executor: the stable-session writer plus run-command (any
+#: command as root, host or container, under the TOTP session; Sean 14 Dec,
+#: PM room 17465). What SHOULD be installed now. The stable-session writer
+#: above becomes a reviewed predecessor this launcher upgrades FROM, inside
+#: the next session Sean authorizes -- the same path that installed it.
+EXECUTOR_WRITER = \
+    "5a881932b3d3694cbb9fea574c76f7bbd9433b1415d025a9a5fb606cd11b8439"
+UPGRADABLE_WRITERS = (OLD_WRITER, FIVE_HOUR_WRITER, FLEET_WRITER, PRE_TRANSACTION_WRITER,
+                      STABLE_SESSION_WRITER)
 
 PACKAGE = (
     ("proxvox-pymysql.whl", "proxvox-pymysql.whl",
@@ -70,7 +79,7 @@ PACKAGE = (
     ("proxvox_database.py", "proxvox_database.py",
      "f30fb09b01eb573d138606c87b161cb4b56a5143b9e92a43c7d99f596e9e57af", ("-", "e04c639235c578cdd3767d21bb20b4208b865bc7f062fd438c84f204fd8702ff")),
     ("proxvox_writer.py", "proxvox-writer",
-     STABLE_SESSION_WRITER, UPGRADABLE_WRITERS),
+     EXECUTOR_WRITER, UPGRADABLE_WRITERS),
 )
 HOST_CHECK_TIMEOUT_SECONDS = 360
 
@@ -393,6 +402,7 @@ def authorize(user, password, otp, publish, retain):
         guid = machine_guid()
         client = WriteClient(f"https://{PVE_HOST}:8006", audit, guid, actual_guid=guid,
                              certificate_sha256=PVE_CERT, host_writer=writer)
+        client.install_dir = str(ROOT.parent)
         client.authorize(user, password, otp, timeout=25)
         password = otp = ""
         retain(client, reader, writer)

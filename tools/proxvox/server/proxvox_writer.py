@@ -8,9 +8,9 @@ obtained any other way cannot open a writer session. Each file write requires a
 host-issued, one-use nonce for the exact target, bytes and expected live hash.
 
 During that session the writer can replace regular files on the Proxmox host and
-its containers without a path allowlist. The unauthenticated rehearsal remains
-limited to the configured preview paths. This protocol does not run caller
-commands, delete files, or control Backblaze.
+its containers without a path allowlist, and run any command as root on the host
+or inside any container (run-command, SS-1615). The unauthenticated rehearsal
+remains limited to the configured preview paths.
 
 EVERY WRITE IS: verify the declared hash of what arrived, refuse if it does
 not match, back the old file up, write a temporary file beside it, fsync,
@@ -806,6 +806,111 @@ WRITE_SESSION_SECONDS = 24 * 60 * 60
 MAINTENANCE_LOCKS = "/run/proxvox/maintenance"
 ATTESTED_MAINTENANCE = {"preview-maintenance", "issue-maintenance-nonce", "run-maintenance"}
 ATTESTED_DATABASE = {"preview-db-update", "issue-db-update-nonce", "run-db-update"}
+
+# ── SS-1615: THE EXECUTOR ───────────────────────────────────────────────────
+# Sean, 14 Dec 2026 04:24Z (PM room 17465): "either build what i asked for or
+# toast the fucking thing ... just fucking build it." His standing rulings of
+# 22, 25 and 28 Nov: while a session he authorized with TOTP is open, any
+# command on the host and in any container, no allowlist, no per-action
+# prompt. So run-command takes ANY command, runs it as root, and has NO
+# timeout: a site archive or a database dump runs as long as it runs.
+#
+# THE ONLY REFUSAL is a command that names one of the four things Sean excluded
+# on 28 Nov: the Proxmox TFA file, the cluster auth key, the API token file,
+# and PROX VOX's own session and grant state. On the host a root shell can
+# reach those anyway; Sean has been told so in those words (PM 17475 c). This
+# refusal stops an agent naming them; it is not a sandbox and does not claim
+# to be one. Do not add to this list -- a new refusal goes to Sean first.
+ATTESTED_COMMAND = {"run-command"}
+EXECUTOR_EXCLUDED = (
+    "tfa.cfg",            # /etc/pve/priv/tfa.cfg
+    "authkey.key",        # /etc/pve/priv/authkey.key
+    "token.cfg",          # /etc/pve/priv/token.cfg
+    "/run/proxvox",       # write sessions, nonces, maintenance locks
+    "/var/lib/proxvox",   # spent grants and signed-release state
+)
+# The request carries the command and any stdin. This bounds the JSON read
+# from the SSH channel, the same job the other attested operations' limits do;
+# it matches the desktop pipe's own 12 MB message limit, so nothing that can
+# reach the desktop is refused here.
+EXECUTOR_REQUEST_MAX = 12 * 1024 * 1024
+
+# SECRET VALUES ARE BLANKED IN EVERY LOG LINE (Sean, 28 Nov). The command is
+# recorded so the record says what was done; a password typed into it is not.
+_SECRET_PATTERNS = (
+    (re.compile(r"(?i)(--password[= ])(\S+)"), r"\1(blanked)"),
+    (re.compile(r"(?i)\b((?:MYSQL_PWD|PGPASSWORD|PASSWORD|PASSWD|SECRET|TOKEN|API_KEY)=)(\S+)"), r"\1(blanked)"),
+    (re.compile(r"(?i)(identified\s+by\s+)('[^']*'|\"[^\"]*\"|\S+)"), r"\1(blanked)"),
+    (re.compile(r"(?i)(authorization:\s*(?:bearer|basic)\s+)(\S+)"), r"\1(blanked)"),
+    (re.compile(r"(?i)(--(?:token|api-key|secret)[= ])(\S+)"), r"\1(blanked)"),
+    (re.compile(r"(?i)(://[^/\s:@]+:)([^@\s/]+)(@)"), r"\1(blanked)\3"),
+)
+
+
+# `-pSECRET` is the MySQL/MariaDB client's password form, but `-p` is an
+# ordinary flag almost everywhere else (mkdir -p, cp -p), so it is blanked
+# only inside a MySQL/MariaDB client invocation.
+_MYSQL_CLIENT = re.compile(r"\b(mysql|mysqldump|mariadb|mariadb-dump|mysqladmin|mariadb-admin)\b[^;&|]*")
+_MYSQL_SHORT_PASSWORD = re.compile(r"(\s-p)(?!\s)(\S+)")
+
+
+def _blank_secrets(text):
+    text = str(text or "")
+    for pattern, replacement in _SECRET_PATTERNS:
+        text = pattern.sub(replacement, text)
+    return _MYSQL_CLIENT.sub(
+        lambda m: _MYSQL_SHORT_PASSWORD.sub(r"\1(blanked)", m.group(0)), text)
+
+
+def _executor_refusal(command):
+    """The one thing run-command refuses: naming an excluded file or state dir."""
+    lowered = command.lower()
+    for name in EXECUTOR_EXCLUDED:
+        if name in lowered:
+            return "the command names %s, which Sean excluded on 28 Nov" % name
+    return None
+
+
+def _executor_argv(target, command):
+    shell = ["/bin/sh", "-c", command]
+    if target == "host":
+        return shell
+    return _ct(_vmid(target)) + shell
+
+
+def _run_command(op, user, request):
+    expires = _check_write_session(user, request.get("session"))
+    target = str(request.get("target") or "")
+    command = request.get("command")
+    if not isinstance(command, str) or not command.strip():
+        raise Refused("run-command needs a command")
+    if target != "host":
+        _vmid(target)
+    refusal = _executor_refusal(command)
+    if refusal:
+        raise Refused(refusal)
+    stdin_b64 = request.get("stdin_base64")
+    try:
+        stdin_bytes = base64.b64decode(stdin_b64, validate=True) if stdin_b64 else b""
+    except (ValueError, TypeError) as err:
+        raise Refused("stdin_base64 is not valid base64") from err
+    blanked = _blank_secrets(command)
+    # THE INTENT IS DURABLE BEFORE THE COMMAND RUNS, so a command that takes
+    # the box down still left its record on disk.
+    _audit("command", {"user": user, "target": target, "command": blanked,
+                       "stdin_bytes": len(stdin_bytes)}, durable=True)
+    started = time.monotonic()
+    # NO timeout= HERE, deliberately (PM 17465 rule 5: no timeouts-as-limits).
+    proc = subprocess.run(_executor_argv(target, command), input=stdin_bytes,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
+    seconds = round(time.monotonic() - started, 3)
+    result = {"target": target, "exit_code": proc.returncode, "seconds": seconds,
+              "stdout_bytes": len(proc.stdout or b""), "stderr_bytes": len(proc.stderr or b""),
+              "session_expires_at": expires}
+    _audit("command_result", dict(result, user=user, command=blanked), durable=True)
+    return dict(result,
+                stdout_base64=base64.b64encode(proc.stdout or b"").decode("ascii"),
+                stderr_base64=base64.b64encode(proc.stderr or b"").decode("ascii"))
 SITE_CONFIG_MAX_BYTES = 65536
 
 
@@ -1129,6 +1234,7 @@ _AUDIT_RESULT_FIELDS = (
     "sha256_before", "sha256_after", "sha256_after_declared",
     "backup_path", "would_back_up", "verified",
     "task", "ran", "would_run",
+    "exit_code", "seconds", "stdout_bytes", "stderr_bytes",
 )
 
 
@@ -1542,7 +1648,7 @@ def _audit_command(command):
         args = shlex.split(str(command or ""), posix=True)
     except ValueError:
         return "(unparsable command)"
-    if args and (args[0] in ATTESTED_MAINTENANCE | ATTESTED_DATABASE | FLEET_OPERATIONS or args[0] in {
+    if args and (args[0] in ATTESTED_MAINTENANCE | ATTESTED_DATABASE | FLEET_OPERATIONS | ATTESTED_COMMAND or args[0] in {
         "authorize-write-session", "check-write-session", "revoke-write-session"
     }):
         return args[0]
@@ -1653,6 +1759,11 @@ def dispatch(command):
             raise Refused("The account cannot authorize a host writer session.")
         return _attested_database(op, args[1], _read_session_request(64 * 1024))
 
+    if op in ATTESTED_COMMAND and len(args) == 2:
+        if args[1] not in OWNER_USERS:
+            raise Refused("the account cannot authorize a host writer session")
+        return _run_command(op, args[1], _read_session_request(EXECUTOR_REQUEST_MAX))
+
     if op in FLEET_OPERATIONS and len(args) == 2:
         if args[1] not in OWNER_USERS:
             raise Refused("the account cannot authorize a host writer session")
@@ -1666,6 +1777,8 @@ def dispatch(command):
             "maintenance": sorted(MAINTENANCE),
             "attested_maintenance": ["chmod", "chown", "reload", "restart", "status"],
             "attested_database": ["row-update"],
+            "attested_command": {"targets": "host or any container",
+                                 "excluded_names": list(EXECUTOR_EXCLUDED)},
             "signed_release": {"version": FLEET_RELEASE, "sites": list(FLEET_SITES)},
             "owner_users": list(OWNER_USERS),
             "write_session_seconds": WRITE_SESSION_SECONDS,
