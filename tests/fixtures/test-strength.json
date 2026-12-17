@@ -4005,6 +4005,11 @@
         "predicates": 6,
         "thresholds": []
     },
+    "smackback-trusts-its-own-join-key-regression.php": {
+        "assertions": 29,
+        "predicates": 5,
+        "thresholds": []
+    },
     "smackback-walk-skips-excluded-dirs-regression.php": {
         "assertions": 6,
         "predicates": 2,
