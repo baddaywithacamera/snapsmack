@@ -86,6 +86,8 @@
           options: { grey: 'GREY', colour: 'ONE COLOUR', rgb: 'SLOW RGB' } },
         { key: 'hue', label: 'Tint colour', unit: '\u00b0', min: 0, max: 359, step: 1, def: 215, help: 'ONE COLOUR only: the place on the colour wheel. 0 red, 120 green, 240 blue.' },
         { key: 'cycle', label: 'RGB cycle', unit: ' s', min: 30, max: 600, step: 10, def: 90, help: 'SLOW RGB only: the time to go once through every colour.' },
+        { key: 'shuffle', label: 'Shuffle', def: 'on', help: 'ON plays the songs in a random order and starts on a random one. No song repeats until all have played. OFF plays them in your order.',
+          options: { on: 'ON', off: 'OFF' } },
         { key: 'safe', label: 'Safe limits', def: 'on', help: 'ON holds flashing to the measured limits. OFF lets every slider go all the way: the page can then flash more than three times a second, which can trigger seizures in some people.',
           options: { on: 'ON', off: 'OFF' } }
     ];
@@ -550,6 +552,42 @@
             }
         }
 
+        /**
+         * The order the songs play in. With Shuffle on, a fresh random one each time round,
+         * so every song plays before any repeats, and never the same song twice running.
+         */
+        var order = [];
+        var place = 0;
+        var dealtFor = '';
+        function deal(justPlayed) {
+            order = tracks.map(function (t, i) { return i; });
+            dealtFor = set.shuffle;
+            if (set.shuffle !== 'on') return;
+            for (var i = order.length - 1; i > 0; i--) {
+                var j = Math.floor(Math.random() * (i + 1)), held = order[i];
+                order[i] = order[j];
+                order[j] = held;
+            }
+            if (order.length > 1 && order[0] === justPlayed) order.push(order.shift());
+        }
+        function step(by, autoplay) {
+            if (dealtFor !== set.shuffle) {                     // the owner just changed it: carry on from this song
+                deal(-1);
+                if (set.shuffle === 'on') { order.splice(order.indexOf(idx), 1); order.unshift(idx); }
+                place = order.indexOf(idx);
+            }
+            var to = place + by;
+            if (to >= order.length) { deal(idx); to = 0; }
+            setTrack(order[to < 0 ? order.length - 1 : to], autoplay);
+        }
+        /** New music, chosen by the visitor: start straight away. Lights still wait for the warning. */
+        function setPlaylist(list) {
+            tracks = (Array.isArray(list) ? list : []).filter(function (t) { return t && isSafeAudioUrl(t.src || t.url || ''); });
+            [playBtn, prevBtn, nextBtn].forEach(function (b) { if (b) b.disabled = !tracks.length; });
+            deal(-1);
+            setTrack(order[0] || 0, true);
+        }
+
         function setTrack(newIndex, autoplay) {
             if (!tracks.length) {
                 if (titleEl) titleEl.textContent = 'No audio tracks loaded';
@@ -560,6 +598,7 @@
                 return;
             }
             idx = ((newIndex % tracks.length) + tracks.length) % tracks.length;
+            place = Math.max(0, order.indexOf(idx));
             var t = tracks[idx];
             var srcUrl = (t.src || t.url || '').trim();
             if (/^https?:\/\//i.test(srcUrl) && srcUrl.indexOf(location.origin) !== 0) {
@@ -828,8 +867,8 @@
 
         // Transport events
         if (playBtn) playBtn.addEventListener('click', toggle);
-        if (prevBtn) prevBtn.addEventListener('click', function () { setTrack(idx - 1, !audio.paused); });
-        if (nextBtn) nextBtn.addEventListener('click', function () { setTrack(idx + 1, !audio.paused); });
+        if (prevBtn) prevBtn.addEventListener('click', function () { step(-1, !audio.paused); });
+        if (nextBtn) nextBtn.addEventListener('click', function () { step(1, !audio.paused); });
 
         if (progEl) {
             progEl.addEventListener('click', function (e) {
@@ -866,7 +905,7 @@
 
         audio.addEventListener('ended', function () {
             if (tracks.length > 1) {
-                setTrack(idx + 1, true);
+                step(1, true);
             } else if (root.getAttribute('data-bb-loop') === '1') {
                 audio.currentTime = 0;
                 play();
@@ -882,14 +921,16 @@
         buildPanel();
         applySettings();
         updatePlayState(false);
-        setTrack(0, false);
+        deal(-1);
+        setTrack(order[0] || 0, false);
 
         window.SmackMusic = {
             play: play,
             pause: pause,
             toggle: toggle,
-            next: function () { setTrack(idx + 1, !audio.paused); },
-            prev: function () { setTrack(idx - 1, !audio.paused); },
+            next: function () { step(1, !audio.paused); },
+            prev: function () { step(-1, !audio.paused); },
+            setPlaylist: setPlaylist,
             setTrack: function (i, auto) { setTrack(i, !!auto); },
             hit: function (band, strength) { lightPhotos(band, clamp(strength, 0, 1), performance.now()); },
             level: function (share) { showRing(clamp(share, 0, 1), performance.now(), 16); },
