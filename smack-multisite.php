@@ -800,12 +800,13 @@ if (isset($_POST['push_update']) || isset($_POST['push_update_all'])) {
     } else {
         // Build list of spoke IDs to update
         if (isset($_POST['push_update_all'])) {
-            // All spokes that are behind the hub version (strictly older, not just different)
-            $stmt = $pdo->prepare("SELECT * FROM snap_multisite_nodes WHERE role = 'spoke' AND status = 'active' AND (software_version IS NULL OR software_version != ?)");
-            $stmt->execute([SNAPSMACK_VERSION_SHORT]);
-            $all_different = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            $target_nodes = array_filter($all_different, fn($n) =>
-                empty($n['software_version']) || snap_version_compare(SNAPSMACK_VERSION_SHORT, $n['software_version'], '>')
+            // SS-2031: every site older than the newest release on its OWN track, and
+            // any that never said what it runs. The hub's version has nothing to do with it.
+            require_once __DIR__ . '/core/fleet-releases.php';
+            $fleet_newest = snap_fleet_newest_releases($pdo, $settings);
+            $target_nodes = array_filter(
+                $pdo->query("SELECT * FROM snap_multisite_nodes WHERE role = 'spoke' AND status = 'active'")->fetchAll(PDO::FETCH_ASSOC),
+                fn($n) => empty($n['software_version']) || snap_fleet_is_behind($n, $fleet_newest)
             );
         } else {
             $spoke_id = (int)($_POST['spoke_id'] ?? 0);
@@ -1931,22 +1932,18 @@ include 'core/sidebar.php';
             <h3>CONNECTED SPOKES — <?php echo $connected_spoke_count; ?></h3>
 
             <?php
-                // Count spokes that are behind and active (eligible for bulk update)
-                $behind_count = count(array_filter($nodes, fn($n) =>
-                    $n['role'] === 'spoke' && $n['status'] === 'active' &&
-                    !empty($n['software_version']) &&
-                    snap_version_compare(SNAPSMACK_VERSION_SHORT, $n['software_version'], '>')
-                ));
-                // Same predicate as $behind_count, kept as IDs so the browser can walk
-                // them one request at a time instead of one 18-spoke server-side loop.
+                // SS-2031: behind the newest release on its own track. Kept as IDs so the
+                // browser can walk them one request at a time instead of one 18-spoke
+                // server-side loop; the count, the triangle and the button use the same test.
+                require_once __DIR__ . '/core/fleet-releases.php';
+                $fleet_newest = snap_fleet_newest_releases($pdo, $settings);
                 $behind_ids = array_values(array_map(
                     fn($n) => (int)$n['id'],
                     array_filter($nodes, fn($n) =>
-                        $n['role'] === 'spoke' && $n['status'] === 'active' &&
-                        !empty($n['software_version']) &&
-                        snap_version_compare(SNAPSMACK_VERSION_SHORT, $n['software_version'], '>')
+                        $n['role'] === 'spoke' && $n['status'] === 'active' && snap_fleet_is_behind($n, $fleet_newest)
                     )
                 ));
+                $behind_count = count($behind_ids);
             ?>
 
             <div id="update-progress-live" class="mb-6"></div>
@@ -2004,6 +2001,10 @@ include 'core/sidebar.php';
                                 UPDATE ALL BEHIND (<?php echo $behind_count; ?>)
                             </button>
                         </form>
+                    <?php elseif (snap_fleet_release_unknown($nodes, $fleet_newest)): ?>
+                        <button type="button" class="btn-smack multisite-s08" disabled title="The release server did not answer, so this page cannot say which sites are behind. Reload to try again.">
+                            NEWEST RELEASE NOT KNOWN
+                        </button>
                     <?php else: ?>
                         <button type="button" class="btn-smack multisite-s08" disabled>
                             ALL UP TO DATE
@@ -2342,8 +2343,8 @@ include 'core/sidebar.php';
                                                 : 'Reported ' . $ver_age['phrase'] . '.';
                                             echo '<span id="spoke-ver-val-' . (int)$n['id'] . '" class="version-value' . $ver_cls . '"'
                                                . ' title="' . htmlspecialchars($ver_ttl) . '">' . $ver_text . '</span>';
-                                            if ($spoke_ver && snap_version_compare(SNAPSMACK_VERSION_SHORT, $spoke_ver, '>')) {
-                                                echo ' <span class="version-behind" title="Behind hub version ' . htmlspecialchars(SNAPSMACK_VERSION_SHORT) . '">&#x25B2;</span>';
+                                            if (snap_fleet_is_behind($n, $fleet_newest)) {
+                                                echo ' <span class="version-behind" title="Newest on its track: ' . htmlspecialchars(snap_fleet_target_version($n, $fleet_newest)) . '">&#x25B2;</span>';
                                             }
                                             // KNOWN LIMIT: the UPDATE push below writes the new
                                             // version over this whole cell, which takes the age
@@ -2456,8 +2457,7 @@ include 'core/sidebar.php';
                                         </form>
                                         <?php endif; ?>
                                         <?php
-                                            $spoke_ver_action = $n['software_version'] ?? '';
-                                            if ($n['status'] === 'active' && $spoke_ver_action && snap_version_compare(SNAPSMACK_VERSION_SHORT, $spoke_ver_action, '>')):
+                                            if ($n['status'] === 'active' && snap_fleet_is_behind($n, $fleet_newest)):
                                         ?>
                                             <form method="POST" class="spoke-update-form" data-spoke-id="<?php echo $n['id']; ?>" data-spoke-name="<?php echo htmlspecialchars($n['site_name'] ?? $n['site_url']); ?>">
                                                 <input type="hidden" name="spoke_id" value="<?php echo $n['id']; ?>">

@@ -38,7 +38,7 @@ include 'core/sidebar.php';
     <div class="box mb-20">
         <h3>PUSH MODE — <?php echo $sv_pmode === 'manual' ? 'MANUAL' : 'AUTO'; ?></h3>
         <?php if ($sv_staged > 0): ?>
-        <p class="dim mb-20" style="font-weight:600;">
+        <p class="sv-tools-q45-01 dim mb-20">
             &#9679; <?php echo (int)$sv_staged; ?> post<?php echo $sv_staged === 1 ? '' : 's'; ?>
             staged, not yet pushed (new or edited since last push).
         </p>
@@ -117,8 +117,8 @@ include 'core/sidebar.php';
               onsubmit="return confirm('Queue these posts only for this existing follower?');">
             <input type="hidden" name="action" value="push_one_follower">
             <label class="dim d-block mb-12">Follower handle:
-                <input type="text" name="follower_handle" required
-                       placeholder="@user@example.social" style="width:280px; margin-left:6px;">
+                <input class="sv-tools-q45-02" type="text" name="follower_handle" required
+                       placeholder="@user@example.social">
             </label>
             <label class="dim d-block mb-12">Recent posts:
                 <input type="number" name="follower_post_count" min="1" max="500" value="12"
@@ -185,9 +185,9 @@ include 'core/sidebar.php';
             <input type="hidden" name="action" value="retract_stale_note">
             <label class="dim d-block mb-12">
                 Local Note path:
-                <input type="text" name="stale_note_path" required
+                <input class="sv-tools-q45-03" type="text" name="stale_note_path" required
                        pattern="ap/note/(p|i|l)/[1-9][0-9]*(~[2-9][0-9]*)?"
-                       placeholder="ap/note/p/1" style="width:240px; margin-left:6px;">
+                       placeholder="ap/note/p/1">
             </label>
             <button type="submit" class="btn-smack btn-danger" <?php echo $sv_on ? '' : 'disabled'; ?>>RETRACT THIS NOTE</button>
         </form>
@@ -209,7 +209,7 @@ include 'core/sidebar.php';
             <input type="hidden" name="action" value="convert_carousel">
             <label class="dim d-block mb-12">
                 Image IDs (comma-separated, in order):
-                <input type="text" name="cc_images" placeholder="e.g. 412, 413, 414" style="width:240px; margin-left:6px;">
+                <input class="sv-tools-q45-03" type="text" name="cc_images" placeholder="e.g. 412, 413, 414">
             </label>
             <label class="dim d-block mb-12">
                 Cover image ID (blank = first):

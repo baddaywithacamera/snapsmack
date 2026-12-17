@@ -122,6 +122,9 @@ $spokes = [
     ['id' => 4, 'software_version' => '',         'last_seen_ts' => ''],
     ['id' => 5, 'software_version' => '0.7.900D', 'last_seen_ts' => $now - 49 * 86400],
 ];
+// The page loads this just above the table (SS-2031). It must not need constants.php either.
+require_once $root . '/core/fleet-releases.php';
+$fleet_newest = ['stable' => '0.7.1043', 'dev' => '0.7.1045D'];
 $rendered = 0;
 foreach ($spokes as $n) {
     ob_start();

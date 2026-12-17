@@ -49,8 +49,8 @@ include 'core/sidebar.php';
             <p><?php echo htmlspecialchars($fleet_error, ENT_QUOTES, 'UTF-8'); ?></p>
         <?php else: ?>
             <p><strong><?php echo $fleet_breach_count; ?></strong> spoke<?php echo $fleet_breach_count === 1 ? '' : 's'; ?> last reported a breach.</p>
-            <div style="overflow-x:auto;">
-                <table style="width:100%;border-collapse:collapse;text-align:left;">
+            <div class="multisite-breaches-q45-01">
+                <table class="multisite-breaches-q45-02">
                     <thead><tr><th>Site</th><th>Connection</th><th>SMACKBACK</th><th>Last seen</th><th>Breach detected</th><th>Reported files</th></tr></thead>
                     <tbody>
                     <?php foreach ($fleet_nodes as $node):
@@ -65,7 +65,7 @@ include 'core/sidebar.php';
                             }
                         }
                     ?>
-                        <tr style="border-top:1px solid var(--border,#555);">
+                        <tr class="multisite-breaches-q45-03">
                             <td><?php echo htmlspecialchars($name, ENT_QUOTES, 'UTF-8'); ?><br><small class="dim"><?php echo htmlspecialchars((string)($node['site_url'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></small></td>
                             <td><?php echo htmlspecialchars((string)($node['status'] ?? 'unknown'), ENT_QUOTES, 'UTF-8'); ?></td>
                             <td><strong style="color:<?php echo $status === 'breach' ? 'var(--danger,#cc2200)' : 'inherit'; ?>"><?php echo htmlspecialchars(strtoupper($status), ENT_QUOTES, 'UTF-8'); ?></strong></td>

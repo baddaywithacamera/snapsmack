@@ -378,7 +378,6 @@ function snap_ingest_image(PDO $pdo, array $settings, array $file, array $opts =
         $gif_src = @imagecreatefromgif($target_path);
         if ($gif_src !== false) {
             @imagegif($gif_src, $target_path);
-            imagedestroy($gif_src);
         }
     }
 
@@ -422,7 +421,6 @@ function snap_ingest_image(PDO $pdo, array $settings, array $file, array $opts =
                 imagesavealpha($d_img, true);
             }
             imagecopyresampled($d_img, $src, 0, 0, 0, 0, $d_w, $d_h, $orig_w, $orig_h);
-            imagedestroy($src);
             $src = $d_img;              // resized copy drives thumbnail generation
             $orig_w = $d_w;
             $orig_h = $d_h;
@@ -461,7 +459,6 @@ function snap_ingest_image(PDO $pdo, array $settings, array $file, array $opts =
         }
         imagecopyresampled($sq_thumb, $src, 0, 0, $off_x, $off_y, $sq_size, $sq_size, $min_dim, $min_dim);
         snap_icc_encode($sq_thumb, $thumb_dir . 't_' . $new_file_name, $mime, $mime === 'image/png' ? 8 : ($mime === 'image/jpeg' ? 82 : 78), $icc);
-        imagedestroy($sq_thumb);
 
         // --- ASPECT-PRESERVED THUMBNAIL (a_ prefix): long side per constant ---
         $aspect_long = defined('SNAPSMACK_THUMB_ASPECT_LONG') ? SNAPSMACK_THUMB_ASPECT_LONG : 900;
@@ -483,7 +480,6 @@ function snap_ingest_image(PDO $pdo, array $settings, array $file, array $opts =
         }
         imagecopyresampled($a_thumb, $src, 0, 0, 0, 0, $a_w, $a_h, $orig_w, $orig_h);
         snap_icc_encode($a_thumb, $thumb_dir . 'a_' . $new_file_name, $mime, $mime === 'image/png' ? 8 : ($mime === 'image/jpeg' ? 82 : 78), $icc);
-        imagedestroy($a_thumb);
 
         // --- MEDIUM THUMBNAIL (m_ prefix): long side per constant ---------
         // SS-1386. The grids serve this to normal tiles and keep a_ for the
@@ -509,9 +505,7 @@ function snap_ingest_image(PDO $pdo, array $settings, array $file, array $opts =
         }
         imagecopyresampled($m_thumb, $src, 0, 0, 0, 0, $m_w, $m_h, $orig_w, $orig_h);
         snap_icc_encode($m_thumb, $thumb_dir . 'm_' . $new_file_name, $mime, $mime === 'image/png' ? 8 : ($mime === 'image/jpeg' ? 82 : 78), $icc);
-        imagedestroy($m_thumb);
 
-        imagedestroy($src);
 
         $db_thumb_square = $rel_dir . '/thumbs/t_' . $new_file_name;
         $db_thumb_aspect = $rel_dir . '/thumbs/a_' . $new_file_name;

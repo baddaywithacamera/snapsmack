@@ -135,7 +135,6 @@ if (!function_exists('trigram_slice_image')) {
             @mkdir($dest_dir, 0755, true);
         }
         if (!is_dir($dest_dir) || !is_writable($dest_dir)) {
-            imagedestroy($src);
             return ['ok' => false, 'error' => 'destination directory not writable: ' . $dest_dir];
         }
 
@@ -145,7 +144,6 @@ if (!function_exists('trigram_slice_image')) {
 
         foreach ($regions as $idx => [$rx, $ry, $rw, $rh]) {
             if ($rw < 1 || $rh < 1) {
-                imagedestroy($src);
                 return ['ok' => false, 'error' => 'degenerate slice region (cut points too close to an edge)'];
             }
 
@@ -158,7 +156,6 @@ if (!function_exists('trigram_slice_image')) {
 
             $dst = imagecreatetruecolor($out_size, $out_size);
             if (!$dst) {
-                imagedestroy($src);
                 return ['ok' => false, 'error' => 'could not allocate output canvas'];
             }
             // Flatten any source transparency onto white (covers are opaque JPEGs).
@@ -168,17 +165,14 @@ if (!function_exists('trigram_slice_image')) {
 
             $fname = $prefix . '-' . $labels[$idx] . '.jpg';
             $ok    = imagejpeg($dst, rtrim($dest_dir, '/') . '/' . $fname, max(1, min(100, $quality)));
-            imagedestroy($dst);
 
             if (!$ok) {
-                imagedestroy($src);
                 return ['ok' => false, 'error' => 'failed to write slice: ' . $fname];
             }
             $files[$labels[$idx]] = $fname;
             $slots[$idx + 1]      = $labels[$idx];
         }
 
-        imagedestroy($src);
         return ['ok' => true, 'files' => $files, 'slots' => $slots];
     }
 }

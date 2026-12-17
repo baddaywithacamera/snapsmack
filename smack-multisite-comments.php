@@ -226,8 +226,8 @@ include 'core/sidebar.php';
                             <div class="item-details">
                                 <div class="item-text">
                                     <!-- SPOKE SOURCE BADGE -->
-                                    <div style="font-size:0.75rem; color:var(--accent,#aaa); margin-bottom:6px; letter-spacing:1px;">
-                                        &#x25BA;&nbsp;<a href="<?php echo htmlspecialchars($c['_site_url']); ?>" target="_blank" style="color:inherit; text-decoration:none;">
+                                    <div class="multisite-comments-q45-01">
+                                        &#x25BA;&nbsp;<a class="multisite-comments-q45-02" href="<?php echo htmlspecialchars($c['_site_url']); ?>" target="_blank">
                                             <?php echo htmlspecialchars(strtoupper($c['_site_name'])); ?>
                                         </a>
                                     </div>
@@ -248,7 +248,7 @@ include 'core/sidebar.php';
                                     </div>
 
                                     <div class="item-actions">
-                                        <form method="POST" style="display:inline;">
+                                        <form class="multisite-comments-q45-03" method="POST">
                                             <input type="hidden" name="comment_id" value="<?php echo (int)$c['id']; ?>">
                                             <input type="hidden" name="node_id"    value="<?php echo (int)$c['_node_id']; ?>">
                                             <?php if ($filter_node > 0): ?>
@@ -256,7 +256,7 @@ include 'core/sidebar.php';
                                             <?php endif; ?>
                                             <button type="submit" name="action" value="approve" class="action-authorize">AUTHORIZE</button>
                                         </form>
-                                        <form method="POST" style="display:inline;" onsubmit="return confirm('Terminate this signal?');">
+                                        <form class="multisite-comments-q45-03" method="POST" onsubmit="return confirm('Terminate this signal?');">
                                             <input type="hidden" name="comment_id" value="<?php echo (int)$c['id']; ?>">
                                             <input type="hidden" name="node_id"    value="<?php echo (int)$c['_node_id']; ?>">
                                             <?php if ($filter_node > 0): ?>

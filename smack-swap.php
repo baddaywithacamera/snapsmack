@@ -132,7 +132,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['new_image'])) {
             if ($mime == 'image/png') { imagepng($t_dst, $save_thumb, 8); }
             elseif ($mime == 'image/webp') { imagewebp($t_dst, $save_thumb, 60); }
             else { imagejpeg($t_dst, $save_thumb, 70); }
-            imagedestroy($t_dst);
 
             // --- ASPECT-PRESERVED THUMBNAIL (a_ prefix) ---
             $aspect_long = defined('SNAPSMACK_THUMB_ASPECT_LONG') ? SNAPSMACK_THUMB_ASPECT_LONG : 900;
@@ -159,8 +158,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['new_image'])) {
             if ($mime == 'image/png') { imagepng($a_dst, $save_aspect, 8); }
             elseif ($mime == 'image/webp') { imagewebp($a_dst, $save_aspect, 60); }
             else { imagejpeg($a_dst, $save_aspect, 70); }
-            imagedestroy($a_dst);
-            imagedestroy($src);
 
             // Compute SHA-256 checksum for recovery verification.
             $file_checksum = hash_file('sha256', $new_path);

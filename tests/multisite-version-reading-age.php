@@ -85,7 +85,9 @@ $start = strpos($page, '<?php', $open + 40);
 $end   = strpos($page, '?>', (int)$start);
 $cell  = substr($page, (int)$start + 5, (int)$end - (int)$start - 5);
 
+require_once $root . '/core/fleet-releases.php';
 function render_cell(string $cell, array $n): string {
+    $fleet_newest = ['stable' => '0.7.1000', 'dev' => '0.7.1001D'];
     ob_start();
     eval($cell);
     return (string) ob_get_clean();
@@ -110,7 +112,7 @@ check('a fresh row does NOT print an age line under the version',
 check('but the fresh reading is still readable, in the tooltip',
       str_contains($h, 'Reported 2m ago.'));
 check('a fresh row is NOT marked stale', !str_contains($h, 'version-stale'));
-check('a fresh row still shows the behind-hub arrow', str_contains($h, 'version-behind'));
+check('a fresh row older than the newest release on its track shows the arrow', str_contains($h, 'version-behind'));
 // Muse's nit on 698ada27, and she is right about both ids. SS-1145's label
 // said these ids were "what the update JS can find". They are not: the only
 // id that script looks up is the TD's, spoke-ver-N (smack-multisite.php 2072

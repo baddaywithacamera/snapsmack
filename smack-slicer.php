@@ -56,8 +56,6 @@ $make_thumbs = function (string $abs, string $thumb_dir, string $rel_dir, string
     $a = 'a_' . $base . '.jpg';
     imagejpeg($thumb, $thumb_dir . '/' . $t, 82);
     imagejpeg($thumb, $thumb_dir . '/' . $a, 82);
-    imagedestroy($thumb);
-    imagedestroy($src);
     return [$rel_dir . '/thumbs/' . $t, $rel_dir . '/thumbs/' . $a];
 };
 

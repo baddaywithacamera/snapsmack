@@ -634,9 +634,9 @@ $drift_total  = count($drift_tables) + $drift_col_n;
             Pruning permanently DROPs the items above — irreversible, so back up first.
             Requires your password and 2FA.
         </div>
-        <form method="POST"
+        <form class="schema-q45-01" method="POST"
               onsubmit="return confirm('Permanently DROP the listed tables/columns? This cannot be undone.');"
-              style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:0;">
+             >
             <?php if (function_exists('csrf_field')) csrf_field(); ?>
             <input type="hidden" name="prune_schema" value="1">
             <input type="password" name="reauth_password" placeholder="Password"

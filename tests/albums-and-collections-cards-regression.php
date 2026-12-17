@@ -135,6 +135,11 @@ foreach ($neither as $skin) {
     $check("{$skin}, one collection: both photographs, and the unpublished one nowhere",
         $answered && str_contains($html, basename($shots[0])) && str_contains($html, basename($shots[1])) && !str_contains($html, 'secret'));
 }
+// SS-2029: these two pages have files of their own and never counted a visit.
+$runtime = (string)file_get_contents($root . '/core/public-runtime.php');
+$drawn_at = strpos($runtime, 'function snapsmack_render_standalone_route(');
+$check('a visit is counted, after the page is drawn and only then',
+    ($hit = strpos($runtime, 'snapsmack_log_hit(', $drawn_at)) !== false && $hit > strpos($runtime, 'include $layout;', $drawn_at));
 $entry = (string)file_get_contents($root . '/collection.php');
 $check('/collection/<name> is sent to the address the links use, before anything is drawn',
     ($to = strpos($entry, '/collection.php?slug=\' . rawurlencode($slug), true, 301)')) !== false && $to < strpos($entry, 'page_cache_serve_or_start'));

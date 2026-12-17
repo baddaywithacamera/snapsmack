@@ -9,6 +9,16 @@
 -->
 
 # SnapSmack Changelog
+## 0.7.1045D - opened
+
+- New Post no longer says MISSION FAILURE for a photograph it has posted. It happened on servers running PHP 8.5 that show PHP notices. (SS-1975)
+- When New Post refuses a photograph, the desktop tool that sent it gets the reason. It used to get a server error. (SS-1977)
+- The hub compares each site with the newest release on that site's own track. A stable site with the newest stable release is no longer shown as behind because the hub runs a development build. When the newest release isn't known, the page says so. (SS-2031)
+- Changing your password, or your login address, takes you back to the dashboard instead of a missing page. (SS-2000)
+- Visits to the Collections pages are counted in the statistics. (SS-2029)
+- Fleet Stats still shows a site's photographs and counts when the links to them can't be worked out. (SS-1996)
+- The SEARCH button on the Mosaics page looks like the other admin buttons. (SS-2037)
+
 ## 0.7.1044D - opened
 
 - The header on CHAPLIN has its side margin back, so the site name and menu no longer touch the window's edges at 1600 pixels wide or less. CHAPLIN ships separately through the skin registry.
