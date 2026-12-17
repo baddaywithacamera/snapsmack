@@ -86,6 +86,12 @@ $check('the chosen image and how often it shows reach the wall',
 $check('and not the photo grid', substr_count($wallHtml, 'band-logo.png') === 1);
 $check('an address outside this site is refused', !str_contains($wallPage(['wall_image' => 'https://example.test/x.png']), 'data-wall-image'));
 
+// A playlist must reach the page whole: a short text setting is cut at 500 characters.
+$long = json_encode(array_map(static fn(int $i): array => ['title' => "Song number {$i}", 'artist' => 'Studio Test',
+    'src' => "/uploads/audio/song-number-{$i}.mp3"], range(1, 30)));
+$check('a playlist of thirty songs reaches the page whole',
+    snapsmack_skin_presentation(['bb_playlist_json' => $long], 'beatbox')['options']['bb_playlist_json'] === $long);
+
 ob_start();
 include $root . '/skins/beatbox/layout.php';
 $html = (string)ob_get_clean();
