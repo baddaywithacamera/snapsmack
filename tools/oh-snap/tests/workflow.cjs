@@ -135,6 +135,31 @@ const server=http.createServer((req,res)=>{
             controlsApplyExternal({'--bg-page':'#123456'});window.__test.confirm=false;let writes=0;
             await OhSnapProject.pushToSite({pushVars:async()=>{writes++;}});window.__test.confirm=true;return writes;
         });assert.equal(writes,0);results.push('Cancelling a variable push sends no site write');
+        // SS-2026: a connected site's own stylesheet draws, and only that gets the looser check.
+        let turn=0;const connected=async(skin_slug,base_css,user_css='')=>page.evaluate(async args=>{
+            const placeholder=document.querySelector('#preview-placeholder');placeholder.classList.remove('hidden');
+            document.querySelector('#preview-frame').srcdoc='';window.ohsnapActiveVariables={};
+            OhSnapPreview.init(document.querySelector('#preview-frame'),{skin_slug:args.skin_slug,style_css:args.base_css,css_variables:{}});
+            OhSnapProject.setContext(args.skin_slug,{source:'connected',mode:'GRAMOFSMACK',base_css:args.base_css,preview_content:{site_name:'Fixture',posts:[{title:'One'}]},connected_source:{url:args.url,skin_slug:args.skin_slug}});
+            controlsSetUserCss(args.user_css);
+            await new Promise(resolve=>setTimeout(resolve,150));
+            const doc=document.querySelector('#preview-frame').contentDocument;
+            return {drawn:Boolean(doc?.querySelector('[data-preview-site]')),waiting:!placeholder.classList.contains('hidden'),message:placeholder.textContent.trim(),planted:Boolean(doc?.querySelector('[data-planted]')),errors:OhSnapProject.validateProject().errors};
+        },{skin_slug,base_css,user_css,url:`https://fixture-${++turn}.invalid`});
+        const skins=path.resolve(root,'../../skins'),undrawn=[];
+        for(const slug of fs.readdirSync(skins)){
+            const file=path.join(skins,slug,'style.css');if(!fs.existsSync(file))continue;
+            const seen=await connected(slug,fs.readFileSync(file,'utf8'));
+            if(!seen.drawn||seen.waiting||seen.errors.length)undrawn.push(slug+': '+seen.message+' '+seen.errors.join(' '));
+        }
+        assert.deepEqual(undrawn,[],'Every real skin must draw when a site is connected.');
+        for(const hostile of ['a{} </style><i data-planted></i><style>','a{} /* </style><i data-planted></i> ','@import "https://bad.invalid/a.css";','a{background:url(file:///c:/secret.png)}','a{background:url(java\\73 cript:1)}']){
+            const seen=await connected('hostile',hostile);assert.ok(!seen.drawn&&!seen.planted&&seen.errors.length,'Must be refused: '+hostile+' '+JSON.stringify(seen));
+            assert.match(seen.message,/can't be drawn/,'A refused preview says so.');
+        }
+        const closed=await connected('closed','a{} /* </style><i data-planted></i> */ b{}');assert.ok(closed.drawn&&!closed.planted,'A comment cannot plant markup.');
+        const typed=await connected('typed','a > b {}','a > b {}');assert.ok(typed.errors.length,'New CSS keeps the strict check.');
+        results.push('Every real skin draws when connected; hostile site CSS and loose new CSS are refused');
         const exports=[];
         assert.deepEqual(await page.locator('#offline-mode option').evaluateAll(options=>options.map(option=>option.value)),['SMACKONEOUT','GRAMOFSMACK','SMACKTALK']);
         assert.match(await page.locator('#offline-mode option[value=GRAMOFSMACK]').textContent(),/SMACKTHEMUP/);

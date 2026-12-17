@@ -1,5 +1,11 @@
 <!-- SNAPSMACK_EOF_HEADER: preserve final EOF marker. -->
 
+# OH SNAP 0.3.8
+
+- The preview draws again when you connect to a site. Since 26 October it had refused the styles of nearly every skin and stayed blank (SS-2026).
+- If a site's preview can't be drawn, it says why, and no longer leaves the previous site's preview on screen.
+- It shows the skin's styles on a sample page, not the site's own pages.
+
 # OH SNAP 0.3.7
 
 - Help (F1) has its own place in the toolbar. It used to float over the top right corner, covering the end of Push Variable Overrides and all of the Settings button (SS-2025).
