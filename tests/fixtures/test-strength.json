@@ -37,6 +37,14 @@
             150000
         ]
     },
+    "admin-entry-boxes-are-all-styled-regression.php": {
+        "assertions": 5,
+        "predicates": 5,
+        "thresholds": [
+            5,
+            18
+        ]
+    },
     "admin-inline-style-quota-regression.php": {
         "assertions": 53,
         "predicates": 14,

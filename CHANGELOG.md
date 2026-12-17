@@ -19,6 +19,7 @@
 - The Collections pages show the same menu as the rest of the site, a properly styled cookie notice, and the F1 help. (SS-2021)
 - When you make a key, the expiry list shows only the lengths that key can have, with one line about the kind you chose. How long keys last hasn't changed. (SS-2024)
 - SLICKR 0.9.2: an album's name and photo count can be read again. They were white on a white page. SLICKR ships separately through the skin registry. (SS-2023)
+- The new fleet login address box and the Mosaics search box look like every other box, in all the admin colour themes. They were plain grey.
 
 ## 0.7.1043D - opened
 
