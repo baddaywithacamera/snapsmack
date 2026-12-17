@@ -42,7 +42,7 @@ $inventory = require $root . '/core/manifest-inventory.php';
 foreach ($inventory['scripts'] ?? [] as $engine => $entry) {
     foreach ($entry['controls'] ?? [] as $key => $control) $sliders[$engine . ' ' . $key] = $control;
 }
-$sliders = array_filter($sliders, static fn($c) => ($c['type'] ?? '') === 'range' && !isset($c['unit']));
+$sliders = array_filter($sliders, static fn($c) => in_array($c['type'] ?? '', ['range', 'range_numeric'], true) && !isset($c['unit']));
 $wrong = array_filter($sliders, static function ($c): bool {
     $property = (string)($c['property'] ?? '');
     $pixels = preg_match('/\(px\)/i', $c['label']) === 1 || ($property !== '' && !str_starts_with($property, '--'));
@@ -50,10 +50,11 @@ $wrong = array_filter($sliders, static function ($c): bool {
 });
 $check(count($sliders) . ' real sliders name no unit', count($sliders) > 50);
 $check('none of them is called pixels wrongly: ' . implode(', ', array_keys($wrong)), $wrong === []);
+$check("AURORA's Wave Speed is a bare number", snapsmack_slider_unit($sliders['aurora au_wave_speed'] ?? ['label' => '(px)']) === ['', '']);
 $check('the engine sliders are among them', isset($sliders['smack-slider slider_speed']));
 
 $page = (string)file_get_contents($root . '/smack-skin.php');
-$check('both slider kinds on the page use it', substr_count($page, 'snapsmack_slider_unit($o)') === 2);
+$check('every slider kind on the page uses it', substr_count($page, 'snapsmack_slider_unit($o)') === 3);
 $hint = strpos($page, "if (!empty(\$o['hint']))");
 $last = strpos($page, "<input type=\"text\" name=\"skin_opt[<?php echo \$k; ?>]\"");
 $check('the explanation is printed once, after every kind of control',

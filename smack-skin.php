@@ -1497,7 +1497,7 @@ if (!empty($google_families)) {
                                     <span class="active-val"><?php echo strtoupper(htmlspecialchars($val)); ?><?php echo htmlspecialchars($display_unit[(string)$val === '1' ? 1 : 0]); ?></span>
                                 </div>
                             <?php elseif ($o['type'] === 'range_numeric'):
-                                $rn_unit      = $o['unit'] ?? 'px';
+                                $rn_unit      = $o['unit'] ?? strtolower(trim(snapsmack_slider_unit($o)[0]));
                                 $rn_slider_id = 'rns-' . $k;
                                 $rn_num_id    = 'rnn-' . $k;
                                 $rn_val       = (int)$val;

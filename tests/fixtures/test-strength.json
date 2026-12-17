@@ -3846,11 +3846,11 @@
         "thresholds": []
     },
     "skin-slider-units-and-explanations-regression.php": {
-        "assertions": 8,
-        "predicates": 8,
+        "assertions": 9,
+        "predicates": 9,
         "thresholds": [
             2,
-            2,
+            3,
             50
         ]
     },
