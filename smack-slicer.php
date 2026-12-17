@@ -394,9 +394,9 @@ include 'core/sidebar.php';
                 <input type="file" id="sl-file" name="source"
                        accept="image/jpeg,image/png,image/webp" style="display:none;">
                 <div class="sl-drop-icon">⊕</div>
-                <p style="margin:0; font-weight:600; letter-spacing:.5px;">
+                <p class="quota-slicer-m01">
                     DROP A WIDE IMAGE HERE or click to browse</p>
-                <p class="dim" style="margin:0; font-size:12px;">JPG · PNG · WebP</p>
+                <p class="dim quota-slicer-m02">JPG · PNG · WebP</p>
             </div>
 
             <div id="sl-editor" style="display:none;">
@@ -455,7 +455,7 @@ include 'core/sidebar.php';
                     <?php if ($pthumb): ?>
                         <img src="<?php echo htmlspecialchars($pthumb); ?>" alt="" loading="lazy">
                     <?php else: ?>
-                        <span style="display:block;height:80px;"></span>
+                        <span class="quota-slicer-m03"></span>
                     <?php endif; ?>
                     <span class="sl-pick-t"><?php echo htmlspecialchars($ptitle); ?></span>
                 </button>
