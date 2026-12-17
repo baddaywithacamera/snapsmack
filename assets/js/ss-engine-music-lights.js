@@ -20,6 +20,8 @@
  * light more than BIG_FLASH of the screen gets that area only once per gap, and in
  * between lights only as many photographs as fit, always at least one. The area counted
  * is the photographs that can be seen, not the ring or the small meter.
+ * The whole background also moves with the meter; its swing is held under SAFE_SWING, too
+ * small for even a white photograph to count as a flash, however fast it moves.
  * Off: the owner's own settings decide, all the way to the end of each slider.
  *
  * Activated by: require_scripts[] = 'smack-music-lights' in skin manifest.
@@ -43,6 +45,7 @@
     var SAFE_GAP = 350;       // ms: under three flashes a second
     var SAFE_BOOST = 200;     // percent: as bright as the flash measurements went
     var BIG_FLASH = 0.12;     // share of the screen that counts as a big flash
+    var SAFE_SWING = 0.09;    // of full light. WCAG 2.3.1 counts a change of 0.10 or more as a flash
     var RUN_LASTS = 1100;     // ms without a beat before a photograph's run of repeats is over
 
     /**
@@ -62,7 +65,9 @@
         { key: 'repeats', label: 'Repeats', unit: ' times', min: 1, max: 5, step: 1, def: 3, help: 'How many beats in a row the same photo can answer before others take over.' },
         { key: 'gap', label: 'Photo gap', unit: ' ms', min: 100, max: 1000, step: 10, def: 350, help: 'The shortest time before the same photo can light again. 1000 = one second. Safe limits holds this at 350 or more.' },
         { key: 'edge', label: 'Edge bias', unit: '%', min: 0, max: 100, step: 5, def: 60, help: 'How much the lit photos favour the edges of the page. 0 = even.' },
-        { key: 'rest', label: 'Rest', unit: '%', min: 8, max: 100, step: 1, def: 28, help: 'How bright the background is between beats.' },
+        { key: 'rest', label: 'Rest', unit: '%', min: 8, max: 100, step: 1, def: 28, help: 'The darkest the background gets: how it looks when the music is quiet.' },
+        { key: 'mid', label: 'Wall ceiling', unit: '%', min: 10, max: 100, step: 1, def: 70, help: 'The brightest the whole background gets with the border meter. Beats still take single photos above it.' },
+        { key: 'depth', label: 'Wall depth', unit: '%', min: 0, max: 100, step: 1, def: 70, help: 'How much of the way from Rest to Wall ceiling the background moves with the border meter. 0 = it stays at Rest. Safe limits holds the movement small.' },
         { key: 'boost', label: 'Boost', unit: '%', min: 100, max: 400, step: 5, def: 200, help: 'How bright a hard hit gets. 100 = the photo as it was taken. Safe limits stops this at 200.' },
         { key: 'rise', label: 'Rise', unit: ' ms', min: 0, max: 150, step: 5, def: 45, help: 'How long a photo takes to light up. 0 = at once.' },
         { key: 'fall', label: 'Fall', unit: ' ms', min: 100, max: 1800, step: 10, def: 450, help: 'How long a photo takes to fade out.' },
@@ -73,6 +78,7 @@
         { key: 'pip', label: 'Peak marker', def: 'on', help: 'A small marker that stays at the loudest recent point, then slides back.', options: { on: 'ON', off: 'OFF' } },
         { key: 'pipwidth', label: 'Marker width', unit: ' px', min: 2, max: 40, step: 1, def: 14, help: 'How long the marker is along the border.' },
         { key: 'pipedge', label: 'Marker edge', unit: '%', min: 0, max: 100, step: 5, def: 30, help: '0 = sharp ends. 100 = fades into the border at both ends.' },
+        { key: 'pipbright', label: 'Marker brightness', unit: '%', min: 30, max: 100, step: 5, def: 75, help: 'How bright the marker is. Its colour is the meter colour for how far along it sits: green, yellow, then red.' },
         { key: 'pipslide', label: 'Marker slide', unit: ' ms', min: 300, max: 8000, step: 100, def: 2500, help: 'How long the marker takes to slide all the way back.' },
         { key: 'size', label: 'Photo size', unit: '%', min: 40, max: 100, step: 1, def: 67, help: 'How big the background photos are. Changing it lays them out again.' },
         { key: 'float', label: 'Float speed', unit: '%', min: 15, max: 240, step: 5, def: 100, help: 'How fast the background drifts.' },
@@ -261,6 +267,12 @@
         // does not have to work out the style of every background photograph again.
         var tiles = document.getElementById('browse-grid') || root;
         var mayhem = bg ? bg.querySelector('[data-mayhem]') : null;
+        var wallHigh = 0;
+        var wallValue = '';
+        var wallOwed = 0;
+        var wallTurn = 0;
+        var inView = [];
+        var ring = 0;                                           // the meter's level as drawn, 0..1
         var FLOAT_MS = (mayhem && parseInt(mayhem.getAttribute('data-drift-ms'), 10)) || 3600;
         var visible = [];
         var visibleAt = -1e9;
@@ -287,9 +299,23 @@
         function safe() { return set.safe === 'on'; }
         function photoGap() { return safe() ? Math.max(SAFE_GAP, set.gap) : set.gap; }
 
+        // Screen brightness (0..1, as CSS uses it) to light, and back.
+        function toLight(v) { return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+        function fromLight(l) { return l <= 0.0031308 ? l * 12.92 : 1.055 * Math.pow(l, 1 / 2.4) - 0.055; }
+
+        /** The brightest the whole background may get with the meter at its top. */
+        function wallTop() {
+            var low = set.rest / 100;
+            var top = low + Math.max(0, set.mid / 100 - low) * set.depth / 100;
+            return safe() ? Math.min(top, fromLight(Math.min(1, toLight(low) + SAFE_SWING))) : top;
+        }
+
         function applySettings() {
             var put = function (el, name, value) { if (el) el.style.setProperty(name, value); };
             put(bg, '--bb-rest', (set.rest / 100).toFixed(2));
+            wallHigh = wallTop();
+            wallValue = '';
+            for (var n = 0; n < 7; n++) showWall(ring);
             put(bg, '--bb-rise', Math.round(set.rise) + 'ms');
             put(bg, '--bb-fall', Math.round(set.fall) + 'ms');
             put(bg, '--bb-boost', ((safe() ? Math.min(SAFE_BOOST, set.boost) : set.boost) / 100).toFixed(2));
@@ -302,6 +328,26 @@
             }
             visibleAt = -1e9;
             showTint();
+        }
+
+        /**
+         * The whole background, at the same level the ring is drawn from and in the same
+         * frame, so the photographs and the border cannot drift apart.
+         */
+        function showWall(level) {
+            if (!bg) return;
+            var low = set.rest / 100;
+            var value = (reducedMotion || lightsOff ? low : low + (wallHigh - low) * level).toFixed(3);
+            if (value === wallValue && !wallOwed) return;
+            // The photographs in view change in this very frame. The rest are off the page
+            // or behind the tiles, so they take turns, a sixth at a time: changing a hundred
+            // every frame cut the frame rate in half.
+            wallOwed = value === wallValue ? wallOwed - 1 : 6;    // turns until every one has this value
+            wallValue = value;
+            wallTurn = (wallTurn + 1) % 6;
+            var all = bg.getElementsByClassName('om-card');
+            inView.forEach(function (el) { el.style.setProperty('--bb-base', value); });
+            for (var i = wallTurn; i < all.length; i += 6) all[i].style.setProperty('--bb-base', value);
         }
 
         /** The owner's panel, built from SETTINGS. A page without [data-bb-tune] has no panel. */
@@ -419,6 +465,7 @@
             showPips(null);
             tiles.style.setProperty('--bb-bdr-len', '0%');
             tiles.style.setProperty('--bb-pip-w', '0px');
+            showWall(0);
             Array.prototype.forEach.call(document.querySelectorAll('.om-card.bb-hit'), function (el) {
                 el.classList.remove('bb-hit');
             });
@@ -451,7 +498,6 @@
         var freqData = null;
         var timeData = null;
         var rafId = 0;
-        var ring = 0;
         var hitAnalyser = null;
         var hitData = null;
         var gain = null;
@@ -608,6 +654,7 @@
             var big = Math.hypot(w, h) / 2;
             // Enough of it must show: 5000 square px of a full-size print, less for a smaller one.
             var least = 5000 * Math.pow(set.size / 100, 2);
+            inView = cards.filter(function (card) { return card.points > 0; }).map(function (card) { return card.el; });
             cards.forEach(function (card) {
                 card.area = card.points * STEP * STEP;
                 card.away = Math.hypot(card.r.left + card.r.width / 2 - w / 2, card.r.top + card.r.height / 2 - h / 2) / big;
@@ -687,12 +734,13 @@
         }
 
         function showRing(level, now, dt) {
-            ring = level;
             if (reducedMotion) return;
             if (lightsOff) level = 0;
             // BDR 70 shows the meter as measured; lower shortens it, higher fills it sooner.
             var len = clamp(level * (set.bdr <= 0 ? 0 : 0.3 + set.bdr / 100), 0, 1) * 100;
             tiles.style.setProperty('--bb-bdr-len', len.toFixed(1) + '%');
+            ring = len / 100;
+            showWall(ring);
             // The marker jumps to a new peak, waits a moment, then slides back.
             if (len >= peak) { peak = len; peakAt = now; }
             else if (now - peakAt > 250) peak = Math.max(len, peak - dt * 100 / set.pipslide);
@@ -700,6 +748,28 @@
             var wide = set.pip === 'on' && !lightsOff ? set.pipwidth * Math.min(1, peak / 10) : 0;
             tiles.style.setProperty('--bb-pip', peak.toFixed(1) + '%');
             tiles.style.setProperty('--bb-pip-w', wide.toFixed(1) + 'px');
+            tiles.style.setProperty('--bb-pip-colour', meterColour(peak / 100, set.pipbright / 100));
+        }
+
+        /**
+         * The meter's colour this far along its scale, from the stylesheet's own three, so
+         * the marker and the ring share one palette. Dimmed towards the dark edge beside it.
+         */
+        var palette = null;
+        function meterColour(at, bright) {
+            if (!palette) {
+                var css = getComputedStyle(tiles);
+                palette = ['--bb-meter-low', '--bb-meter-mid', '--bb-meter-high', '--bb-meter-edge'].map(function (name) {
+                    var hex = (css.getPropertyValue(name).trim().match(/^#([0-9a-f]{6})$/i) || [0, 'ffffff'])[1];
+                    return [0, 2, 4].map(function (i) { return parseInt(hex.substr(i, 2), 16); });
+                });
+            }
+            var turn = 0.65;                                    // where the ring is yellow
+            var from = at < turn ? palette[0] : palette[1], to = at < turn ? palette[1] : palette[2];
+            var part = at < turn ? at / turn : (at - turn) / (1 - turn);
+            return 'rgb(' + from.map(function (v, i) {
+                return Math.round(palette[3][i] + (v + (to[i] - v) * part - palette[3][i]) * bright);
+            }).join(',') + ')';
         }
 
         function showPips(bins) {
@@ -734,6 +804,7 @@
             timeAnalyser.getFloatTimeDomainData(timeData);
             var sq = 0;
             for (var s = 0; s < timeData.length; s++) sq += timeData[s] * timeData[s];
+            if (now - visibleAt > 500) findVisible(now);          // the wall needs to know what is in view, hits or not
             showRing(ringMeter(Math.sqrt(sq / timeData.length), dt, set.release), now, dt);
 
             hitAnalyser.getFloatTimeDomainData(hitData);
@@ -821,6 +892,7 @@
             prev: function () { setTrack(idx - 1, !audio.paused); },
             setTrack: function (i, auto) { setTrack(i, !!auto); },
             hit: function (band, strength) { lightPhotos(band, clamp(strength, 0, 1), performance.now()); },
+            level: function (share) { showRing(clamp(share, 0, 1), performance.now(), 16); },
             trackCount: function () { return tracks.length; }
         };
     }

@@ -388,8 +388,8 @@
         ]
     },
     "beatbox-player-and-musical-mayhem-regression.php": {
-        "assertions": 23,
-        "predicates": 7,
+        "assertions": 29,
+        "predicates": 8,
         "thresholds": [
             2,
             2,
@@ -399,11 +399,17 @@
             2,
             6,
             6,
+            6,
+            7,
             8,
+            12,
             16,
             20,
+            24,
             28,
-            340
+            100,
+            340,
+            400
         ]
     },
     "biggie-layout-parser-regression.php": {

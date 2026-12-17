@@ -23,6 +23,12 @@
   --font-family: Arial, sans-serif;
   --image-radius: 2px;
   --bb-accent: #e5a93c;
+  /* The border meter, quiet to loud, and the dark edge beside its peak marker. The player
+     reads these, so the marker always matches the ring. */
+  --bb-meter-low: #4cd97b;
+  --bb-meter-mid: #ffe853;
+  --bb-meter-high: #ff3b30;
+  --bb-meter-edge: #141416;
 }
 
 * { box-sizing: border-box; }
@@ -69,14 +75,31 @@ h1 { font-size: var(--title-size); }
   pointer-events: none;
   background: radial-gradient(circle at 50% 45%, rgba(17, 17, 18, 0.08) 0%, rgba(17, 17, 18, 0.36) 100%);
 }
+/* How far a hit has lifted this photograph: 0 = with the wall, 1 = full. Registered so it
+   can fade on its own while the wall underneath follows the music every frame. */
+@property --bb-lift {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+/* The wall's own brightness, which the player sets on each photograph from the meter. */
+@property --bb-base {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0.28;
+}
+
 /* The resting tint is a layer on each photograph that keeps its light and dark and
    replaces its colour. Grey is the same layer with no colour in it. It fades off a lit
    photograph, which then shows its own colours. */
 [data-music-bg] .om-card {
   --bb-card-e: 0;
   background: #0a0a0c;
-  filter: brightness(var(--bb-rest, 0.28));
-  transition: filter var(--bb-fall, 450ms) ease-out;
+  --bb-lift: 0;
+  --bb-base: var(--bb-rest, 0.28);
+  filter: brightness(calc(var(--bb-base, 0.28) + (var(--bb-boost, 2) - var(--bb-base, 0.28)) * var(--bb-lift)));
+  transition: --bb-lift var(--bb-fall, 450ms) ease-out;
 }
 [data-music-bg] .om-card img {
   transform: scale(1);
@@ -94,8 +117,8 @@ h1 { font-size: var(--title-size); }
 /* Most of the way up in the first frame or two: a hit has to land on the beat.
    The softest hit goes a quarter of the way from resting to full, a hard hit all the way. */
 [data-music-bg] .om-card.bb-hit {
-  filter: brightness(calc(var(--bb-rest, 0.28) + (var(--bb-boost, 2) - var(--bb-rest, 0.28)) * (0.25 + 0.75 * var(--bb-card-e))));
-  transition: filter var(--bb-rise, 45ms) cubic-bezier(0, 0.9, 0.3, 1);
+  --bb-lift: calc(0.25 + 0.75 * var(--bb-card-e));
+  transition: --bb-lift var(--bb-rise, 45ms) cubic-bezier(0, 0.9, 0.3, 1);
 }
 [data-music-bg] .om-card.bb-hit img {
   transform: scale(calc(1 + var(--bb-card-e) * 0.05 * var(--bb-boost, 2)));
@@ -157,53 +180,75 @@ nav li { position: relative; }
   pointer-events: none;
   --bb-pip-half: calc(var(--bb-pip-w, 0px) / 2);
   --bb-pip-fade: min(var(--bb-pip-edge, 2px), var(--bb-pip-half));
-  --bb-pip-at: clamp(var(--bb-pip-half), var(--bb-pip, 0%), calc(100% - var(--bb-pip-half)));
-  /* The four peak markers, then the four sides of the ring. Each side starts as the
+  /* A dark edge on both sides: the meter's red alone is too close to the border's grey. */
+  --bb-pip-out: calc(var(--bb-pip-half) + min(2px, var(--bb-pip-half)));
+  --bb-pip-at: clamp(var(--bb-pip-out), var(--bb-pip, 0%), calc(100% - var(--bb-pip-out)));
+  /* The four peak markers, their dark edges, then the four sides of the ring. Each side starts as the
      grey of the border at its corner, and at silence every stop is at zero: no colour. */
   background:
     linear-gradient(to right,
       transparent calc(var(--bb-pip-at) - var(--bb-pip-half)),
-      #ffffff calc(var(--bb-pip-at) - var(--bb-pip-half) + var(--bb-pip-fade)),
-      #ffffff calc(var(--bb-pip-at) + var(--bb-pip-half) - var(--bb-pip-fade)),
+      var(--bb-pip-colour, var(--bb-meter-high)) calc(var(--bb-pip-at) - var(--bb-pip-half) + var(--bb-pip-fade)),
+      var(--bb-pip-colour, var(--bb-meter-high)) calc(var(--bb-pip-at) + var(--bb-pip-half) - var(--bb-pip-fade)),
       transparent calc(var(--bb-pip-at) + var(--bb-pip-half))) top / 100% var(--bb-thick, 5px) no-repeat,
     linear-gradient(to bottom,
       transparent calc(var(--bb-pip-at) - var(--bb-pip-half)),
-      #ffffff calc(var(--bb-pip-at) - var(--bb-pip-half) + var(--bb-pip-fade)),
-      #ffffff calc(var(--bb-pip-at) + var(--bb-pip-half) - var(--bb-pip-fade)),
+      var(--bb-pip-colour, var(--bb-meter-high)) calc(var(--bb-pip-at) - var(--bb-pip-half) + var(--bb-pip-fade)),
+      var(--bb-pip-colour, var(--bb-meter-high)) calc(var(--bb-pip-at) + var(--bb-pip-half) - var(--bb-pip-fade)),
       transparent calc(var(--bb-pip-at) + var(--bb-pip-half))) right / var(--bb-thick, 5px) 100% no-repeat,
     linear-gradient(to left,
       transparent calc(var(--bb-pip-at) - var(--bb-pip-half)),
-      #ffffff calc(var(--bb-pip-at) - var(--bb-pip-half) + var(--bb-pip-fade)),
-      #ffffff calc(var(--bb-pip-at) + var(--bb-pip-half) - var(--bb-pip-fade)),
+      var(--bb-pip-colour, var(--bb-meter-high)) calc(var(--bb-pip-at) - var(--bb-pip-half) + var(--bb-pip-fade)),
+      var(--bb-pip-colour, var(--bb-meter-high)) calc(var(--bb-pip-at) + var(--bb-pip-half) - var(--bb-pip-fade)),
       transparent calc(var(--bb-pip-at) + var(--bb-pip-half))) bottom / 100% var(--bb-thick, 5px) no-repeat,
     linear-gradient(to top,
       transparent calc(var(--bb-pip-at) - var(--bb-pip-half)),
-      #ffffff calc(var(--bb-pip-at) - var(--bb-pip-half) + var(--bb-pip-fade)),
-      #ffffff calc(var(--bb-pip-at) + var(--bb-pip-half) - var(--bb-pip-fade)),
+      var(--bb-pip-colour, var(--bb-meter-high)) calc(var(--bb-pip-at) - var(--bb-pip-half) + var(--bb-pip-fade)),
+      var(--bb-pip-colour, var(--bb-meter-high)) calc(var(--bb-pip-at) + var(--bb-pip-half) - var(--bb-pip-fade)),
       transparent calc(var(--bb-pip-at) + var(--bb-pip-half))) left / var(--bb-thick, 5px) 100% no-repeat,
     linear-gradient(to right,
+      transparent calc(var(--bb-pip-at) - var(--bb-pip-out)),
+      var(--bb-meter-edge) calc(var(--bb-pip-at) - var(--bb-pip-out) + var(--bb-pip-fade)),
+      var(--bb-meter-edge) calc(var(--bb-pip-at) + var(--bb-pip-out) - var(--bb-pip-fade)),
+      transparent calc(var(--bb-pip-at) + var(--bb-pip-out))) top / 100% var(--bb-thick, 5px) no-repeat,
+    linear-gradient(to bottom,
+      transparent calc(var(--bb-pip-at) - var(--bb-pip-out)),
+      var(--bb-meter-edge) calc(var(--bb-pip-at) - var(--bb-pip-out) + var(--bb-pip-fade)),
+      var(--bb-meter-edge) calc(var(--bb-pip-at) + var(--bb-pip-out) - var(--bb-pip-fade)),
+      transparent calc(var(--bb-pip-at) + var(--bb-pip-out))) right / var(--bb-thick, 5px) 100% no-repeat,
+    linear-gradient(to left,
+      transparent calc(var(--bb-pip-at) - var(--bb-pip-out)),
+      var(--bb-meter-edge) calc(var(--bb-pip-at) - var(--bb-pip-out) + var(--bb-pip-fade)),
+      var(--bb-meter-edge) calc(var(--bb-pip-at) + var(--bb-pip-out) - var(--bb-pip-fade)),
+      transparent calc(var(--bb-pip-at) + var(--bb-pip-out))) bottom / 100% var(--bb-thick, 5px) no-repeat,
+    linear-gradient(to top,
+      transparent calc(var(--bb-pip-at) - var(--bb-pip-out)),
+      var(--bb-meter-edge) calc(var(--bb-pip-at) - var(--bb-pip-out) + var(--bb-pip-fade)),
+      var(--bb-meter-edge) calc(var(--bb-pip-at) + var(--bb-pip-out) - var(--bb-pip-fade)),
+      transparent calc(var(--bb-pip-at) + var(--bb-pip-out))) left / var(--bb-thick, 5px) 100% no-repeat,
+    linear-gradient(to right,
       #6a6d75 0%,
-      #4cd97b min(var(--bb-soft, 40px), calc(var(--bb-bdr-len, 0%) * 0.4)),
-      #ffe853 calc(var(--bb-bdr-len, 0%) * 0.65),
-      #ff3b30 var(--bb-bdr-len, 0%),
+      var(--bb-meter-low) min(var(--bb-soft, 40px), calc(var(--bb-bdr-len, 0%) * 0.4)),
+      var(--bb-meter-mid) calc(var(--bb-bdr-len, 0%) * 0.65),
+      var(--bb-meter-high) var(--bb-bdr-len, 0%),
       #6a6d75 calc(var(--bb-bdr-len, 0%) * 1.01)) top / 100% var(--bb-thick, 5px) no-repeat,
     linear-gradient(to bottom,
       #6a6d75 0%,
-      #4cd97b min(var(--bb-soft, 40px), calc(var(--bb-bdr-len, 0%) * 0.4)),
-      #ffe853 calc(var(--bb-bdr-len, 0%) * 0.65),
-      #ff3b30 var(--bb-bdr-len, 0%),
+      var(--bb-meter-low) min(var(--bb-soft, 40px), calc(var(--bb-bdr-len, 0%) * 0.4)),
+      var(--bb-meter-mid) calc(var(--bb-bdr-len, 0%) * 0.65),
+      var(--bb-meter-high) var(--bb-bdr-len, 0%),
       #6a6d75 calc(var(--bb-bdr-len, 0%) * 1.01)) right / var(--bb-thick, 5px) 100% no-repeat,
     linear-gradient(to left,
       #6a6d75 0%,
-      #4cd97b min(var(--bb-soft, 40px), calc(var(--bb-bdr-len, 0%) * 0.4)),
-      #ffe853 calc(var(--bb-bdr-len, 0%) * 0.65),
-      #ff3b30 var(--bb-bdr-len, 0%),
+      var(--bb-meter-low) min(var(--bb-soft, 40px), calc(var(--bb-bdr-len, 0%) * 0.4)),
+      var(--bb-meter-mid) calc(var(--bb-bdr-len, 0%) * 0.65),
+      var(--bb-meter-high) var(--bb-bdr-len, 0%),
       #6a6d75 calc(var(--bb-bdr-len, 0%) * 1.01)) bottom / 100% var(--bb-thick, 5px) no-repeat,
     linear-gradient(to top,
       #6a6d75 0%,
-      #4cd97b min(var(--bb-soft, 40px), calc(var(--bb-bdr-len, 0%) * 0.4)),
-      #ffe853 calc(var(--bb-bdr-len, 0%) * 0.65),
-      #ff3b30 var(--bb-bdr-len, 0%),
+      var(--bb-meter-low) min(var(--bb-soft, 40px), calc(var(--bb-bdr-len, 0%) * 0.4)),
+      var(--bb-meter-mid) calc(var(--bb-bdr-len, 0%) * 0.65),
+      var(--bb-meter-high) var(--bb-bdr-len, 0%),
       #6a6d75 calc(var(--bb-bdr-len, 0%) * 1.01)) left / var(--bb-thick, 5px) 100% no-repeat;
 }
 .bb-tile:hover, .thumb-container:hover {
