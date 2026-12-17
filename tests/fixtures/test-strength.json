@@ -3055,6 +3055,7 @@
         "predicates": 1,
         "thresholds": [
             2,
+            2,
             2
         ]
     },
