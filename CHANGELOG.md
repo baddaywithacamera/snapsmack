@@ -17,6 +17,7 @@
 - Changing your password, or your login address, takes you back to the dashboard instead of a missing page. (SS-2000)
 - Visits to the Collections pages are counted in the statistics. (SS-2029)
 - Fleet Stats still shows a site's photographs and counts when the links to them can't be worked out. (SS-1996)
+- The pop-up with a skin's details has its inner margin back. It was lost in 0.7.1042D.
 - The SEARCH button on the Mosaics page looks like the other admin buttons. (SS-2037)
 
 ## 0.7.1044D - opened

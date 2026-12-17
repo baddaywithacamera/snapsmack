@@ -2483,6 +2483,13 @@
             8
         ]
     },
+    "moved-admin-styles-reach-their-elements-regression.php": {
+        "assertions": 2,
+        "predicates": 6,
+        "thresholds": [
+            100
+        ]
+    },
     "multisite-bulk-push-version-verified-regression.php": {
         "assertions": 57,
         "predicates": 23,
