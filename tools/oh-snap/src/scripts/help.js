@@ -34,7 +34,6 @@
         btn.className = "btn";
         btn.textContent = "Help (F1)";
         btn.title = "Open OH SNAP Help (F1)";
-        btn.style.cssText = "position:fixed;top:12px;right:14px;z-index:9000;";
         document.body.appendChild(btn);
 
         const overlay = document.createElement("div");
@@ -110,6 +109,7 @@
         }
 
         btn.addEventListener("click", openHelp);
+        document.getElementById("btn-help")?.addEventListener("click", openHelp);
         closeBtn.addEventListener("click", closeHelp);
         search.addEventListener("input", () => render(search.value));
         document.addEventListener("keydown", (e) => {

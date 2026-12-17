@@ -450,6 +450,11 @@ input::placeholder { color: var(--text-2); }
 
 .toolbar-btn-icon { padding: 4px 7px; }
 
+/* The start screen has no toolbar, so its Help button floats in the corner.
+   The designer has its own Help button in the toolbar (SS-2025). */
+#ohsnap-help-btn { position: fixed; top: 12px; right: 14px; z-index: 9000; }
+#screen-app:not(.hidden) ~ #ohsnap-help-btn { display: none; }
+
 .project-name {
     font-size: 0.82rem;
     color: var(--text-0);
