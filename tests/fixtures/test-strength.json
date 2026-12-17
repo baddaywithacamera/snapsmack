@@ -4323,6 +4323,13 @@
         "predicates": 16,
         "thresholds": []
     },
+    "step-up-beside-another-site-names-this-site-regression.php": {
+        "assertions": 5,
+        "predicates": 5,
+        "thresholds": [
+            2
+        ]
+    },
     "strict-footer-and-option-css-regression.php": {
         "assertions": 44,
         "predicates": 16,

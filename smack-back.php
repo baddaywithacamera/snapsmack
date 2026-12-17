@@ -469,6 +469,8 @@ $flash_msg = $_GET['msg'] ?? '';
 // ─── PAGE RENDER ─────────────────────────────────────────────────────────────
 
 $page_title = 'SMACKBACK';
+require_once __DIR__ . '/core/reauth.php';
+$reauth_site = htmlspecialchars(reauth_site_name(), ENT_QUOTES, 'UTF-8');
 include 'core/admin-header.php';
 include 'core/sidebar.php';
 ?>
@@ -697,11 +699,11 @@ include 'core/sidebar.php';
                 <input type="hidden" name="smackback_hub_confirm_disable" value="1">
                 <div class="dash-grid mb-10">
                     <div class="lens-input-wrapper">
-                        <label>PASSWORD</label>
+                        <label>PASSWORD FOR <?php echo $reauth_site; ?></label>
                         <input type="password" name="reauth_password" autocomplete="current-password" required>
                     </div>
                     <div class="lens-input-wrapper">
-                        <label>2FA CODE <span class="dim text-0-75">(if enrolled)</span></label>
+                        <label>2FA CODE FOR <?php echo $reauth_site; ?> <span class="dim text-0-75">(if enrolled)</span></label>
                         <input type="text" name="reauth_totp" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="000000">
                     </div>
                 </div>

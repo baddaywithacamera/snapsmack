@@ -14,6 +14,7 @@
 - The header on CHAPLIN has its side margin back, so the site name and menu no longer touch the window's edges at 1600 pixels wide or less. CHAPLIN ships separately through the skin registry.
 - NEW HORIZON's archive photos no longer carry a hidden title in the browser's default blue. The title shows when you rest the pointer on a photo, as it did before. NEW HORIZON 0.9.1 ships separately through the skin registry. (SS-2013)
 - The Albums and Collections pages show each entry's cover again, and a click opens it. On thirteen skins they had been empty boxes with dead links. A collection's link also opens the collection instead of "Not found", and its photographs are drawn in the skin's own grid. (SS-2018)
+- Forms that ask about another site now say whose password and 2FA code they want. Adding a site to a hub asked only for "your 2FA code", and the new site's code was refused without saying why. (SS-2020)
 
 ## 0.7.1043D - opened
 

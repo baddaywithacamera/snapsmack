@@ -155,7 +155,8 @@ if (isset($_POST['gen_reg_token'])) {
         : ['ok' => false, 'error' => 'Enter the username you signed in with.'];
 
     if (!$ra['ok']) {
-        $err = 'Token generation blocked: ' . $ra['error'];
+        $err = 'Token generation blocked: ' . $ra['error']
+            . ' This form checks the username, password and 2FA code for ' . reauth_site_name() . ', not the hub\'s.';
     } else {
         // SECAUDIT 061 finding A. This used to mint a bare random token and
         // write it straight into snap_settings, which made the row BOTH the
@@ -259,7 +260,8 @@ if (isset($_POST['register_spoke'])) {
     $_reg_reject_reason  = '';
 
     if (!$_spoke_auth['ok']) {
-        $err = 'Spoke registration blocked: ' . $_spoke_auth['error'];
+        $err = 'Spoke registration blocked: ' . $_spoke_auth['error']
+            . ' This form checks the password and 2FA code for ' . reauth_site_name() . ', not the new spoke\'s.';
         $_reg_reject_reason = 'reauth_failed';
     } elseif (empty($spoke_url) || empty($spoke_token)) {
         $_hub_stepup_at = time();
@@ -1838,6 +1840,8 @@ $reg_token_valid   = $reg_token !== ''
     && hash_equals($_reg_digest, snap_enrollment_grant_digest($reg_token));
 
 $page_title = "Multisite Management";
+require_once __DIR__ . '/core/reauth.php';
+$reauth_site = htmlspecialchars(reauth_site_name(), ENT_QUOTES, 'UTF-8');
 include 'core/admin-header.php';
 include 'core/sidebar.php';
 ?>
@@ -2502,20 +2506,22 @@ include 'core/sidebar.php';
                 <p class="multisite-s18">
                     Ask the spoke admin to generate a token at their Multisite Management page and give it to you.
                     They will be asked which hub the grant is for &mdash; that is this site's address.
+                    The token is long, starts with <code>ssg1.</code>, works once and lasts 15 minutes.
                 </p>
 
                 <?php /* SS-1053: adding a spoke grants this hub admin-level access to
                          another site, so it needs the same step-up the token generator
                          has always had. It had none at all. */ ?>
-                <label>YOUR PASSWORD</label>
+                <label>PASSWORD FOR <?php echo $reauth_site; ?></label>
                 <input type="password" name="reauth_password" autocomplete="off" required>
 
-                <label>YOUR 2FA CODE</label>
+                <label>2FA CODE FOR <?php echo $reauth_site; ?></label>
                 <input type="text" name="reauth_totp" inputmode="numeric" autocomplete="off" required>
 
                 <p class="multisite-s18">
                     Adding a spoke gives this hub admin-level access to that site, so it
-                    asks for your password and 2FA code even on your own laptop.
+                    asks for your password and 2FA code even on your own laptop. Both are
+                    for this hub, <?php echo $reauth_site; ?>, not for the new spoke.
                 </p>
 
                 <button type="submit" name="register_spoke" class="master-update-btn">REGISTER SPOKE</button>
@@ -2842,17 +2848,17 @@ include 'core/sidebar.php';
                         </div>
                         <div class="reauth-row">
                             <div class="lens-input-wrapper">
-                                <label for="enrollment-username">USERNAME</label>
+                                <label for="enrollment-username">USERNAME ON <?php echo $reauth_site; ?></label>
                                 <input id="enrollment-username" type="text" name="reauth_username" autocomplete="username"
                                        value="<?php echo htmlspecialchars((string)($_SESSION['user_login'] ?? '')); ?>" required>
                             </div>
                             <div class="lens-input-wrapper">
-                                <label for="enrollment-password">PASSWORD</label>
+                                <label for="enrollment-password">PASSWORD FOR <?php echo $reauth_site; ?></label>
                                 <input id="enrollment-password" type="password" name="reauth_password"
                                        autocomplete="current-password" required>
                             </div>
                             <div class="lens-input-wrapper">
-                                <label for="enrollment-totp">2FA CODE</label>
+                                <label for="enrollment-totp">2FA CODE FOR <?php echo $reauth_site; ?></label>
                                 <input id="enrollment-totp" type="text" name="reauth_totp" inputmode="numeric"
                                        autocomplete="one-time-code" class="input-code" required>
                             </div>
