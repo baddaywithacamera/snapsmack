@@ -66,7 +66,7 @@ def saved_lewks():
 
 
 PROVIDERS = {
-    "GEMINI": ("gemini_api_key", "gemini-2.5-flash"),
+    "GEMINI": ("gemini_api_key", "gemini-4-hydrogen"),
     "KIMI": ("kimi_api_key", "moonshot-v1-8k"),
     "DEEPSEEK": ("deepseek_api_key", "deepseek-chat"),
     "CLAUDE": ("claude_api_key", "claude-sonnet-4-20250514"),
