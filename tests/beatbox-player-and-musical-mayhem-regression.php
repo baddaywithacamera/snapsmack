@@ -57,8 +57,9 @@ $view = [
             'style' => '',
             'options' => [
                 'bb_bg_mode' => 'musical_mayhem',
-                'bb_playlist_json' => $playlist,
             ],
+            // The Sound Library's songs, as core/skin-presentation.php hands them over.
+            'music' => ['count' => 2, 'tracks' => $playlist],
         ],
     ],
     'response' => [
@@ -87,11 +88,14 @@ $check('the chosen image and how often it shows reach the wall',
 $check('and not the photo grid', substr_count($wallHtml, 'band-logo.png') === 1);
 $check('an address outside this site is refused', !str_contains($wallPage(['wall_image' => 'https://example.test/x.png']), 'data-wall-image'));
 
-// A playlist must reach the page whole: a short text setting is cut at 500 characters.
+// Songs typed into the old playlist box, before the Sound Library, still reach the page, all of them.
 $long = json_encode(array_map(static fn(int $i): array => ['title' => "Song number {$i}", 'artist' => 'Studio Test',
     'src' => "/uploads/audio/song-number-{$i}.mp3"], range(1, 30)));
-$check('a playlist of thirty songs reaches the page whole',
-    snapsmack_skin_presentation(['bb_playlist_json' => $long], 'beatbox')['options']['bb_playlist_json'] === $long);
+$music = snapsmack_skin_presentation(['beatbox__bb_playlist_json' => $long], 'beatbox')['music'] ?? [];
+$check('thirty songs typed in the old box all reach the page',
+    ($music['count'] ?? 0) === 30 && count(json_decode($music['tracks'] ?? '[]', true)) === 30);
+$check('no songs, no player', !str_contains($wallPage([]), '<aside data-music-bar aria-label="BEATBOX audio player">')
+    && str_contains($wallPage([]), 'aria-label="BEATBOX audio player" hidden>'));
 
 ob_start();
 include $root . '/skins/beatbox/layout.php';
