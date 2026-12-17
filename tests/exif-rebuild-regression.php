@@ -17,6 +17,17 @@
  * (camera, aperture, iso…), so imported photos showed a blank INFO panel.
  */
 
+// SS-2017: the checks that turn real photographs ran only when PHP happened to
+// have GD and EXIF loaded, and were skipped without a word otherwise. Load what
+// is missing and run again; still missing is a failure below, never a skip.
+$needs = array_filter(['gd', 'mbstring', 'exif'], static fn(string $x): bool => !extension_loaded($x));
+if ($needs && getenv('SS2017_EXIF_REEXEC') === false) {
+    putenv('SS2017_EXIF_REEXEC=1');
+    $flags = implode(' ', array_map(static fn(string $x): string => "-d extension={$x}", $needs));
+    passthru(escapeshellarg(PHP_BINARY) . " {$flags} " . escapeshellarg(__FILE__), $code);
+    exit($code);
+}
+
 require_once __DIR__ . '/../core/image-ingest.php';
 
 $failures = [];
@@ -122,6 +133,8 @@ foreach (['smack-edit.php', 'smack-swap.php', 'smack-edit-carousel.php'] as $edi
 
 // Bake the stored transform once. Re-injecting the old tag would tell browsers
 // to rotate the main image a second time, although its derivatives are upright.
+exif_test(function_exists('imagecreatetruecolor') && function_exists('exif_read_data'),
+    'GD or EXIF is not loaded, so no photograph was turned');
 if (function_exists('imagecreatetruecolor') && function_exists('exif_read_data')) {
     foreach (['II' => ['v', 'V'], 'MM' => ['n', 'N']] as $order => [$short, $long]) {
         for ($orientation = 1; $orientation <= 8; $orientation++) {

@@ -20,9 +20,18 @@
 
 $root = dirname(__DIR__);
 
+// SS-2017: this used to print SKIP and exit 0, which the release run counts as a
+// pass, so no signature was checked. It fails now. PHP on Windows does not find
+// its own openssl.cnf; when none is set, the copy shipped beside PHP is used.
 if (!function_exists('openssl_pkey_new') || !function_exists('openssl_sign')) {
-    echo "SKIP: RFC-9421 regression — openssl not loaded (crypto not exercised here).\n";
-    exit(0);
+    fwrite(STDERR, "FAIL: RFC-9421 regression: openssl is not loaded. This test does not skip.\n");
+    exit(1);
+}
+$cnf = dirname(PHP_BINARY) . '/extras/ssl/openssl.cnf';
+if (getenv('OPENSSL_CONF') === false && is_file($cnf)) {
+    putenv('OPENSSL_CONF=' . $cnf);
+    passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__FILE__), $code);
+    exit($code);
 }
 
 require_once $root . '/core/fediverse.php';
@@ -34,7 +43,10 @@ $ok = static function (bool $cond, string $msg) use (&$failures): void {
 
 // ── one RSA keypair for the run ──────────────────────────────────────────────
 $kp = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
-if ($kp === false) { echo "SKIP: RFC-9421 regression — openssl keygen failed (no openssl.cnf?).\n"; exit(0); }
+if ($kp === false) {
+    fwrite(STDERR, "FAIL: RFC-9421 regression: openssl could not make a key (no openssl.cnf?). This test does not skip.\n");
+    exit(1);
+}
 openssl_pkey_export($kp, $priv);
 $pem = openssl_pkey_get_details($kp)['key'];
 

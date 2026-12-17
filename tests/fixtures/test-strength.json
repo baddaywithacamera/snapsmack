@@ -980,7 +980,7 @@
         ]
     },
     "exif-rebuild-regression.php": {
-        "assertions": 80,
+        "assertions": 82,
         "predicates": 8,
         "thresholds": [
             -110.6764,
@@ -3329,7 +3329,7 @@
         ]
     },
     "rfc9421-signature-regression.php": {
-        "assertions": 40,
+        "assertions": 42,
         "predicates": 0,
         "thresholds": []
     },
