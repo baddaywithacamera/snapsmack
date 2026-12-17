@@ -853,8 +853,19 @@ function snapsmack_public_controller(SnapPublicRepository $repository, array $re
     if ($route === 'collection') {
         $collections = array_values(array_filter($repository->publicCollections(), static fn(array $row): bool => ($row['slug'] ?? '') === $slug));
         if (!$collections) return ['status' => 404, 'kind' => 'not_found', 'navigation' => $navigation];
-        return ['status' => 200, 'kind' => 'collection', 'item' => $collections[0],
-            'photographs' => $repository->collectionPhotographs($slug), 'navigation' => $navigation];
+        // SS-2018. The skin's own archive grid, holding this collection's
+        // photographs under its name. No skin has a layout for a collection.
+        $items = $repository->collectionPhotographs((int)$collections[0]['id']);
+        $about = trim((string)($collections[0]['description'] ?? ''));
+        return ['status' => 200, 'kind' => 'archive', 'items' => $items,
+            // SLICKR names an album archive from 'album'; a collection reads the same there.
+            'album' => ['name' => (string)$collections[0]['title'],
+                'photo_count_display' => number_format(count($items)) . (count($items) === 1 ? ' photo' : ' photos'),
+                'view_count_display' => $about !== '' ? $about : 'collection'],
+            'collection_heading' => ['title' => (string)$collections[0]['title'],
+                'description' => $about],
+            'page_title' => (string)$collections[0]['title'], 'navigation' => $navigation,
+            'page' => 1, 'total_pages' => 1, 'has_more' => false, 'previous_page' => null, 'next_page' => null];
     }
     return ['status' => 404, 'kind' => 'not_found', 'navigation' => $navigation];
 }

@@ -379,6 +379,10 @@ function snapsmack_build_skin_view(array $response, array $presentation = []): a
             'layouts'       => (array)($response['archive_layouts'] ?? []),
             'calendar'      => (array)($response['archive_calendar'] ?? []),
         ]);
+        // SS-2018. A single collection is not filtered; its name goes there.
+        if (is_array($response['collection_heading'] ?? null)) {
+            $response['archive_controls'] = snap_render_component('collection-heading', $response['collection_heading']);
+        }
         unset($_archiveBase, $_archiveAliases, $_archiveMode, $_archiveOptions, $_archiveWidth, $_opt, $_candidate, $_archiveSelected, $_taxonomy);
     }
 

@@ -92,10 +92,11 @@
         "thresholds": []
     },
     "albums-and-collections-cards-regression.php": {
-        "assertions": 11,
-        "predicates": 5,
+        "assertions": 16,
+        "predicates": 12,
         "thresholds": [
-            28
+            28,
+            404
         ]
     },
     "alfred-caption-controls-change-nothing-until-moved-regression.php": {
