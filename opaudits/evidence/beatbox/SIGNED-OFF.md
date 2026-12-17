@@ -13,8 +13,7 @@ Two questions came up after the sign-off:
   the other GRAMOFSMACK skins do.
 - BEATBOX had its own plain header, not the header the GRAMOFSMACK skins share. The owner
   ruled on 2026-12-17: BEATBOX uses the family's classic header, unchanged, in its own
-  palette. Not built yet. Until it is, the family test fails on purpose and BEATBOX is not
-  merged.
+  palette. Built in skin 0.1.7, copied from THE GRID, with the same settings.
 
 ## The owner's new defaults, 2026-12-17, 12:30 MT
 
