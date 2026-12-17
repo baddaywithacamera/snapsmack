@@ -464,6 +464,11 @@ function snapsmack_skin_presentation(array $settings, string $skinSlug): array
         'url' => $wallImage,
         'every' => max(2, min(100, (int)($presentation['options']['wall_image_every'] ?? 20))),
     ];
+    // The owner's songs, for a skin that declares features.music_player.
+    require_once __DIR__ . '/sound-library.php';
+    $tracks = snap_sound_tracks($settings, $skinSlug);
+    $presentation['music'] = ['count' => count($tracks),
+        'tracks' => (string)json_encode($tracks, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE)];
     $declaredStyle = snapsmack_declared_skin_style($skinSlug, $presentation['options']);
     if ($declaredStyle !== '') {
         $existing = isset($presentation['style']) ? (string)$presentation['style'] : '';

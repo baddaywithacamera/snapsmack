@@ -2838,6 +2838,32 @@
             "purpose": "Social Profile Dock Engine 1."
         },
         {
+            "file": "assets/js/ss-engine-sound-library.js",
+            "owner": "cms",
+            "scope": "public",
+            "registry_handle": "asset:public:ss-engine-sound-library",
+            "legacy_handle": null,
+            "callers": [
+                "smack-sound-library.php",
+                "core/asset-security-reviews.php"
+            ],
+            "security_signals": [
+                "network"
+            ],
+            "security_review": {
+                "signals": [
+                    "network"
+                ],
+                "reviewer": "Claude Code (author; independent review requested in room)",
+                "review": "Same-origin XMLHttpRequest POSTs to smack-sound-library.php only, administrator page, token added by ss-engine-admin-csrf.js. No HTML sink: text from a song goes into input values and text nodes."
+            },
+            "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
+            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "vendor": false,
+            "requires": [],
+            "purpose": "Sound Library engine Drives smack-sound-library.php: uploads songs one after another with progress, plays them, and saves titles, artists and order."
+        },
+        {
             "file": "assets/js/ss-engine-sticky-header.js",
             "owner": "cms",
             "scope": "public",
