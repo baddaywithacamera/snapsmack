@@ -137,6 +137,8 @@ const dir = process.argv[3];
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   try {
     await page.goto(origin + '/', { waitUntil: 'networkidle' });
+    // Fold the settings away: open, they cover the photographs these checks light.
+    await page.evaluate(() => document.querySelector('[data-bb-tune] button').click());
 
     // Seed mock Organized Mayhem cards inside [data-mayhem]
     await page.evaluate(() => {
@@ -263,15 +265,53 @@ const dir = process.argv[3];
     await page.reload({ waitUntil: 'networkidle' });
     panel.kept = await boost();
     panel.warnedAgain = await page.isVisible('[data-bb-warning]');
+    await page.evaluate(() => document.querySelector('[data-bb-tune] button').click());
     await page.click('text=Reset to defaults');
+    await page.evaluate(() => document.querySelector('[data-bb-tune] button').click());
     panel.reset = await boost();
+
+    // The wall follows the border's own level; a beat still lifts one photograph to full.
+    const wall = await page.evaluate(async () => {
+      const om = document.getElementById('organized-mayhem');
+      om.textContent = '';
+      for (let i = 0; i < 6; i++) {
+        const card = document.createElement('a');
+        card.className = 'om-card';
+        Object.assign(card.style, { position: 'absolute', left: i * 130 + 'px', top: '560px', width: '110px', height: '110px' });
+        om.appendChild(card);
+      }
+      localStorage.setItem('ss_bb_lights_off', '0');
+      const set = (key, value) => { const el = document.querySelector('[data-bb-tune] [data-bb="' + key + '"]'); el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); };
+      const card = om.firstChild;
+      const base = () => parseFloat(getComputedStyle(card).getPropertyValue('--bb-base'));
+      const bright = () => parseFloat(getComputedStyle(card).filter.match(/brightness\(([\d.]+)/)[1]);
+      const at = (share) => { for (let i = 0; i < 7; i++) window.SmackMusic.level(share); return base(); };
+      const out = {};
+      set('bdr', 70); set('rest', 20); set('mid', 80); set('safe', 'off');
+      set('depth', 50); out.low = at(0); out.half = at(0.5); out.high = at(1);
+      out.border = parseFloat(document.getElementById('browse-grid').style.getPropertyValue('--bb-bdr-len'));
+      set('depth', 0); out.still = at(1);
+      set('depth', 100); set('mid', 100); set('safe', 'on'); out.safe = at(1);
+      const light = (v) => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      out.swing = light(out.safe) - light(at(0));
+      set('safe', 'off'); at(0.5); card.style.setProperty('--bb-card-e', '1'); card.classList.add('bb-hit');
+      await new Promise((r) => setTimeout(r, 200)); out.hit = bright(); out.boost = parseFloat(document.querySelector('[data-music-bg]').style.getPropertyValue('--bb-boost'));
+      // Photographs out of view take turns. While the level keeps moving, each still gets one.
+      for (let i = 0; i < 24; i++) { const c = document.createElement('a'); c.className = 'om-card'; Object.assign(c.style, { position: 'absolute', left: '-900px', top: '0', width: '50px', height: '50px' }); om.appendChild(c); }
+      const away = [...om.querySelectorAll('.om-card')].slice(6);
+      for (let i = 0; i < 12; i++) window.SmackMusic.level(0.5 + i / 40);
+      out.waiting = away.filter((c) => parseFloat(getComputedStyle(c).getPropertyValue('--bb-base')) < 0.5).length;
+      const pip = (share) => { set('pipslide', 300); window.SmackMusic.level(0); for (let i = 0; i < 400; i++) window.SmackMusic.level(share); return document.getElementById('browse-grid').style.getPropertyValue('--bb-pip-colour'); };
+      out.pip = pip(1);
+      return out;
+    });
 
     // A computer that asks for less motion: no warning, no lights, no moving meter.
     const calmPage = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
     await calmPage.goto(origin + '/', { waitUntil: 'networkidle' });
     const calm = { warned: await calmPage.isVisible('[data-bb-warning]'), button: await calmPage.isVisible('[data-bb="lights"]') };
 
-    console.log(JSON.stringify({ first, initial, playingState, nextTitle, fx, lights, panel, calm }));
+    console.log(JSON.stringify({ first, initial, playingState, nextTitle, fx, lights, panel, wall, calm }));
   } finally {
     await browser.close();
     server.close();
@@ -297,6 +337,14 @@ JS;
         $check('every setting in the panel has a name and a line of help', ($panel['count'] ?? 0) >= 28 && ($panel['unnamed'] ?? 1) === 0);
         $check('Safe limits on stops the boost at 2.00, off lets it go to 4.00', ($panel['safe'] ?? '') === '2.00' && ($panel['unsafe'] ?? '') === '4.00');
         $check('settings survive a reload, the warning does not come back, and Reset restores them', ($panel['kept'] ?? '') === '4.00' && ($panel['warnedAgain'] ?? true) === false && ($panel['reset'] ?? '') === '2.00');
+        $wall = $res['wall'] ?? [];
+        $near = static fn(string $key, float $want): bool => abs((float)($wall[$key] ?? -1) - $want) < 0.006;
+        $check('the wall moves from Rest to half way up at depth 50, with the border', $near('low', 0.20) && $near('half', 0.35) && $near('high', 0.50) && (float)($wall['border'] ?? 0) === 100.0);
+        $check('depth 0 leaves the wall still', $near('still', 0.20));
+        $check('Safe limits keeps the swing too small to count as a flash, even on white', ($wall['swing'] ?? 1) > 0.05 && ($wall['swing'] ?? 1) < 0.095);
+        $check('photographs out of view keep up while the level keeps moving', ($wall['waiting'] ?? 1) === 0);
+        $check('a hard beat still takes a photograph all the way up', abs((float)($wall['hit'] ?? 0) - (float)($wall['boost'] ?? -9)) < 0.02);
+        $check("the peak marker at the top has the meter's red, dimmed", ($wall['pip'] ?? '') === 'rgb(196,49,42)');
         $calm = $res['calm'] ?? [];
         $check('a computer asking for less motion gets no warning and no lights button', ($calm['warned'] ?? true) === false && ($calm['button'] ?? true) === false);
         $lights = $res['lights'] ?? [];
