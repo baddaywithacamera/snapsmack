@@ -391,7 +391,7 @@ h1 { font-size: var(--title-size); }
 }
 
 /* ---- Solo / Static / Footer ---- */
-.single-post, .static-transmission { max-width: 850px; margin-inline: auto; }
+.single-post, .bb-page { max-width: 850px; margin-inline: auto; }
 .post-image-wrap { margin-block: 24px; background: var(--bg-secondary); border: 1px solid var(--border-primary); padding: 10px; border-radius: var(--image-radius); }
 .post-image { width: 100%; object-fit: contain; }
 .gram-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--grid-gap); margin-block: 20px; }

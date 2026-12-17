@@ -346,7 +346,9 @@
         "text_sha256": "75ec59e7e974913df91acb6c0a8d731a22042c6cf6c2b996b473d07064f74beb"
     },
     "beatbox/page": {
-        "images": [],
+        "images": [
+            "/media_assets/about-hero.jpg"
+        ],
         "stylesheets": [
             "",
             "/skins/beatbox/style.css"
