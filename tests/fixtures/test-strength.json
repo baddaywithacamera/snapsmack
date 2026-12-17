@@ -2551,7 +2551,9 @@
     "multisite-version-reading-age.php": {
         "assertions": 40,
         "predicates": 23,
-        "thresholds": []
+        "thresholds": [
+            2
+        ]
     },
     "nav-landing-is-archive-regression.php": {
         "assertions": 42,
