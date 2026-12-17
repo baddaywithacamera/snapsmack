@@ -116,7 +116,7 @@ $check($inline >= $INLINE_STYLE_BUDGET,
  * tools/_build/admin-inline-styles.php so release-flow measures the same
  * thing when it holds each release from 0.7.1033D to at least 50 fewer. */
 require_once $root . '/tools/_build/admin-inline-styles.php';
-$ADMIN_INLINE_STYLE_BUDGET = 625;   // 1043D moved 58 more into admin-quota.css. This budget may only go down.
+$ADMIN_INLINE_STYLE_BUDGET = 563;   // 1044D moved 62 more into admin-quota.css. This budget may only go down.
 [$adminInline, $adminPer] = admin_inline_style_count_dir($root);
 $adminTop = [];
 foreach (array_slice($adminPer, 0, 6, true) as $rel => $n) $adminTop[] = $rel . ' (' . $n . ')';

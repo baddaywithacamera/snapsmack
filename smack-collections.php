@@ -441,11 +441,10 @@ include 'core/sidebar.php';
                             <p class="dim empty-notice" id="member-empty">No images yet. Pick from the search panel below — up to 100 per collection.</p>
                         <?php else: ?>
                             <?php foreach ($edit_items as $item): ?>
-                            <div class="recent-item member-row"
+                            <div class="recent-item member-row quota-collections-m01"
                                  data-type="image"
                                  data-id="<?php echo $item['image_id']; ?>"
-                                 draggable="true"
-                                 style="cursor:grab;">
+                                 draggable="true">
                                 <div class="item-details">
                                     <?php if ($item['thumb']): ?>
                                     <img src="<?php echo htmlspecialchars(BASE_URL . ltrim($item['thumb'], '/')); ?>"
@@ -465,11 +464,10 @@ include 'core/sidebar.php';
                                        onclick="removeMember('image',<?php echo $item['image_id']; ?>,this);return false;">REMOVE</a>
                                 </div>
                                 <div class="collections-s06">
-                                    <input type="text" class="member-caption-input"
+                                    <input type="text" class="member-caption-input quota-collections-m02"
                                            data-image-id="<?php echo $item['image_id']; ?>"
                                            value="<?php echo htmlspecialchars($item['caption'] ?? ''); ?>"
                                            placeholder="Caption (optional)"
-                                           style="width:100%;padding:4px 7px;border:1px solid var(--border);border-radius:3px;background:var(--input-bg);color:var(--text);font-size:11px;box-sizing:border-box;"
                                            onblur="saveCaption(this)">
                                 </div>
                             </div>
@@ -482,7 +480,7 @@ include 'core/sidebar.php';
                         <p class="dim collections-s08">SEARCH IMAGES TO ADD</p>
                         <input type="text" id="member-search" placeholder="Search image titles…" oninput="searchMembers(this.value)"
                                class="collections-s09">
-                        <div id="member-picker-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;max-height:280px;overflow-y:auto;"></div>
+                        <div class="quota-collections-m03" id="member-picker-grid"></div>
                     </div>
                 </div>
                 <?php else: ?>

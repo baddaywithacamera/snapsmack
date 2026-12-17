@@ -41,14 +41,14 @@ include 'core/sidebar.php';
             in their timeline. The blog stays home base — federation is syndication, not
             migration. Everyone who posts here posts as the blog: one site, one voice, one address.
         </p>
-        <p style="font-size:20px;"><code><?php echo htmlspecialchars($sv_address); ?></code>
+        <p class="quota-sv-followers-m01"><code><?php echo htmlspecialchars($sv_address); ?></code>
             <?php if ($sv_on): ?>
-                <span class="alert-success" style="padding:2px 10px; margin-left:10px;">LIVE</span>
+                <span class="alert-success quota-sv-followers-m02">LIVE</span>
             <?php else: ?>
                 <span class="dim ml-10">NOT FEDERATING</span>
             <?php endif; ?>
         </p>
-        <table class="admin-table" style="max-width:640px;">
+        <table class="admin-table quota-sv-followers-m03">
             <tr>
                 <td>WebFinger rewrite (.htaccess)</td>
                 <td><?php echo $sv_rewrite_ok
@@ -76,9 +76,9 @@ include 'core/sidebar.php';
                             : ' — awaiting first run'; ?>
                     <?php elseif ($sv_cron_supported): ?>
                         &#9888; not scheduled yet
-                        <form method="post" action="" style="display:inline; margin-left:8px;">
+                        <form class="quota-sv-followers-m04" method="post" action="">
                             <input type="hidden" name="action" value="register_cron">
-                            <button type="submit" class="btn-smack" style="padding:2px 10px;">SCHEDULE IT</button>
+                            <button type="submit" class="btn-smack quota-sv-followers-m05">SCHEDULE IT</button>
                         </form>
                     <?php else: ?>
                         &#9888; no scheduled job on this host<?php echo $sv_cron_last !== ''
@@ -171,7 +171,7 @@ include 'core/sidebar.php';
             retry backoff. Rows disappear on success; FAILED rows gave up after 8 tries and
             are kept for inspection.
         </p>
-        <table class="admin-table" style="max-width:420px;">
+        <table class="admin-table quota-sv-followers-m06">
             <tr><td>Queued</td><td><?php echo (int)$sv_q_queued; ?></td></tr>
             <tr><td>Failed</td><td><?php echo (int)$sv_q_failed; ?></td></tr>
             <tr><td>Last cron run</td><td><?php echo $sv_cron_last !== '' ? htmlspecialchars($sv_cron_last) : 'never'; ?></td></tr>

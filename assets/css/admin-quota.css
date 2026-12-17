@@ -656,4 +656,75 @@
 .main .quota-gallery-s03 { font-size:11px !important; text-transform:uppercase !important; letter-spacing:.6px !important; color:var(--dim) !important; }
 .main .quota-gallery-s04 { font-size:12px !important; }
 
+/* smack-lt-gram.php (13) */
+.main .quota-lt-gram-m01 { padding:3px 6px !important; }
+.main .quota-lt-gram-m02 { color:var(--success, #4ade80) !important; font-size:.85rem !important; }
+.main .quota-lt-gram-m03 { display:inline !important; }
+.main .quota-lt-gram-m04 { text-align:center !important; padding:60px 20px !important; color:var(--text-secondary) !important; }
+.main .quota-lt-gram-m05 { padding:10px 16px !important; font-size:0.78rem !important; color:var(--text-secondary) !important; line-height:1.5 !important; }
+.main .quota-lt-gram-m06 { color:var(--text-primary) !important; }
+.main .quota-lt-gram-m07 { color:var(--accent,#c8a96e) !important; }
+
+/* smack-fingerprints.php (1) */
+.main .quota-fingerprints-m01 { margin-left:4px !important; font-size:0.75em !important; opacity:0.6 !important; }
+
+/* smack-slicer.php (3) */
+.main .quota-slicer-m01 { margin:0 !important; font-weight:600 !important; letter-spacing:.5px !important; }
+.main .quota-slicer-m02 { margin:0 !important; font-size:12px !important; }
+.main .quota-slicer-m03 { display:block !important; height:80px !important; }
+
+/* smack-social-dock.php (7) */
+.main .quota-social-dock-m01 { padding:8px 0 !important; font-style:italic !important; opacity:.75 !important; }
+.main .quota-social-dock-m02 { font-size:.8em !important; }
+.main .quota-social-dock-m03 { width:50px !important; height:34px !important; border:1px solid var(--border, #ccc) !important; cursor:pointer !important; }
+.main .quota-social-dock-m04 { width:100px !important; font-family:monospace !important; }
+.main .quota-social-dock-m05 { flex:1 !important; }
+
+/* smack-sv-followers.php (6) */
+.main .quota-sv-followers-m01 { font-size:20px !important; }
+.main .quota-sv-followers-m02 { padding:2px 10px !important; margin-left:10px !important; }
+.main .quota-sv-followers-m03 { max-width:640px !important; }
+.main .quota-sv-followers-m04 { display:inline !important; margin-left:8px !important; }
+.main .quota-sv-followers-m05 { padding:2px 10px !important; }
+.main .quota-sv-followers-m06 { max-width:420px !important; }
+
+/* smack-update.php (1) */
+.main .quota-update-m01 { background:var(--input-bg, #666) !important; }
+
+/* smack-appearance-archive.php (8) */
+.main .quota-appearance-archive-m01 { display:flex !important; flex-direction:column !important; gap:6px !important; margin-top:4px !important; }
+.main .quota-appearance-archive-m02 { display:flex !important; align-items:center !important; gap:8px !important; font-size:0.85em !important; cursor:pointer !important; }
+.main .quota-appearance-archive-m03 { margin:8px 0 0 !important; font-size:0.78em !important; opacity:0.6 !important; }
+.main .quota-appearance-archive-m04 { min-width:24px !important; font-family:monospace !important; }
+.main .quota-appearance-archive-m05 { min-width:36px !important; font-family:monospace !important; }
+.main .quota-appearance-archive-m06 { min-width:44px !important; font-family:monospace !important; }
+
+/* smack-collections.php (3) */
+.main .quota-collections-m01 { cursor:grab !important; }
+.main .quota-collections-m02 { width:100% !important; padding:4px 7px !important; border:1px solid var(--border) !important; border-radius:3px !important; background:var(--input-bg) !important; color:var(--text) !important; font-size:11px !important; box-sizing:border-box !important; }
+.main .quota-collections-m03 { display:grid !important; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)) !important; gap:6px !important; max-height:280px !important; overflow-y:auto !important; }
+
+/* smack-2fa.php (4) */
+.main .quota-2fa-m01 { margin-top:18px !important; }
+.main .quota-2fa-m02 { font-size:0.8rem !important; word-break:break-all !important; max-width:320px !important; }
+.main .quota-2fa-m03 { white-space:nowrap !important; font-size:0.8rem !important; }
+
+/* smack-admin.php (5) */
+.main .quota-admin-m01 { display:inline !important; }
+.main .quota-admin-m02 { display:flex !important; gap:12px !important; align-items:center !important; }
+.main .quota-admin-m03 { margin-top:0 !important; white-space:nowrap !important; }
+
+/* smack-media.php (5) */
+.main .quota-media-m01 { width:42px !important; height:26px !important; flex:0 0 42px !important; padding:0 !important; cursor:pointer !important; vertical-align:middle !important; border:1px solid var(--border-color,#444) !important; }
+.main .quota-media-m02 { align-items:flex-start !important; gap:6px !important; }
+.main .quota-media-m03 { flex:1 !important; min-width:0 !important; }
+
+/* smack-edit.php (6) */
+.main .quota-edit-m01 { font-size:0.8rem !important; color:var(--text-muted,#888) !important; margin:4px 0 0 !important; }
+.main .quota-edit-m02 { display:flex !important; align-items:baseline !important; justify-content:space-between !important; gap:12px !important; margin-bottom:10px !important; }
+.main .quota-edit-m03 { font-size:12px !important; letter-spacing:.06em !important; text-transform:uppercase !important; }
+.main .quota-edit-m04 { font-size:11px !important; }
+.main .quota-edit-m05 { display:grid !important; gap:12px !important; }
+.main .quota-edit-m06 { color:var(--danger, #cc4444) !important; }
+
 /* ===== SNAPSMACK EOF ===== */
