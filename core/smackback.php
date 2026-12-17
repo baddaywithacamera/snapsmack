@@ -1913,6 +1913,8 @@ function smackback_rebless_file(string $relative_path): array {
  * is reported like a change to any other file. It is trusted only when all of
  * these hold, and is UNEXPECTED otherwise:
  *   - it is exactly that path, and not in the baseline yet;
+ *   - it is a real file, not a link to one somewhere else;
+ *   - only the site's own account can read or write it, as our code leaves it;
  *   - its contents are exactly what snap_enrollment_key_body() writes;
  *   - it was written within a minute of a join an administrator started with
  *     their password and 2FA, as recorded in snap_enrollment_audit.
@@ -1922,10 +1924,16 @@ function smackback_adopt_enrollment_key(string $rel): bool {
     if ($rel !== 'core/enrollment-key.php') return false;
     require_once __DIR__ . '/enrollment-grant.php';
     $abs = smackback_abs($rel);
+    clearstatcache(true, $abs);
+    $real = realpath($abs);
+    $here = realpath(SNAPSMACK_ROOT);
+    if ($real === false || $here === false || is_link($abs) || is_link(dirname($abs))
+        || str_replace('\\', '/', $real) !== str_replace('\\', '/', $here) . '/' . $rel) return false;
+    // Windows has no such permissions and reports a fixed number, so it can't be asked there.
+    if (DIRECTORY_SEPARATOR === '/' && (((int)@fileperms($abs)) & 0077) !== 0) return false;
     $body = is_file($abs) && filesize($abs) < 4096 ? (string)@file_get_contents($abs) : '';
     if (!preg_match("/^return '([0-9a-f]{64})';$/m", $body, $m)
         || !hash_equals(snap_enrollment_key_body($m[1]), $body)) return false;
-    clearstatcache(true, $abs);
     $written = (int)@filemtime($abs);
     try {
         // No baseline at all: one row would make every other file look unexpected.
@@ -1935,7 +1943,7 @@ function smackback_adopt_enrollment_key(string $rel): bool {
         if ((int)$known->fetchColumn() > 0) return false;
         $started = $pdo->query("SELECT stepup_at FROM snap_enrollment_audit
                                 WHERE event = 'issued' AND admin_id > 0 AND stepup_at IS NOT NULL
-                                ORDER BY id LIMIT 500")->fetchAll(PDO::FETCH_COLUMN);
+                                ORDER BY id DESC LIMIT 500")->fetchAll(PDO::FETCH_COLUMN);
     } catch (PDOException $e) {
         return false;
     }
