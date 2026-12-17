@@ -1017,25 +1017,34 @@ function snapsmack_render_standalone_route(PDO $pdo, array $settings, string $ac
     $level = ob_get_level();
     try {
         foreach (['public-repository', 'public-controller', 'skin-view-contract', 'skin-render-helpers',
-                  'trusted-html', 'asset-registry', 'skin-presentation', 'custom-code-policy'] as $file) {
+                  'trusted-html', 'asset-registry', 'skin-presentation', 'custom-code-policy',
+                  'alternates', 'skin-css-recompile'] as $file) {
             require_once __DIR__ . '/' . $file . '.php';
         }
         $response = snapsmack_public_runtime($pdo, $request + ['route_aliases' => $skinView['route_aliases'] ?? []], $settings);
 
-        // The controller builds the menu every other strict page shows. An
-        // earlier version replaced it with $skin_view['navigation'] here and
-        // the page came back with three items where /albums has six --
-        // Blogroll, Flkr Fckr and About all gone. Only fill it in if the
-        // controller gave nothing.
-        if (empty($response['navigation']) && !empty($skinView['navigation']) && is_array($skinView['navigation'])) {
+        // SS-2021: the same steps, in the same order, as index.php's own
+        // strict page. Skipping them cost these two pages the owner's menu,
+        // the F1 help, and the cookie notice's stylesheet.
+        if (!empty($skinView['navigation']) && is_array($skinView['navigation'])) {
             $response['navigation'] = $skinView['navigation'];
         }
+        if (!empty($skinView['about_url'])) $response['about_url'] = (string)$skinView['about_url'];
+        $assets = snapsmack_skin_declared_assets($manifest);
+        if (is_array($response['required_assets'] ?? null)) {
+            $assets = snapsmack_merge_registered_assets($assets, $response['required_assets']);
+        }
+        $response = snapsmack_crossover_annotate_response($manifest, $response);
+        snapsmack_public_css_refresh_if_stale($pdo, $activeSkin, $settings);
         $layout = dirname(__DIR__) . '/skins/' . $activeSkin . '/layout.php';
         if ((int)($response['status'] ?? 0) !== 200 || !is_file($layout)) return false;
         $view = snapsmack_build_skin_view($response, snapsmack_public_presentation(
             $pdo, $settings, $activeSkin, $manifest, $response['navigation'] ?? [],
-            snapsmack_skin_declared_assets($manifest)
-        ));
+            $assets + ['config' => true]
+        ) + [
+            'skin_canvas_width_option' => (string)($manifest['features']['canvas_width_option'] ?? ''),
+            'xref' => snapsmack_crossover_site_refs($manifest),
+        ]);
         if (!defined('SNAPSMACK_SKIN_RENDER')) define('SNAPSMACK_SKIN_RENDER', true);
         ob_start();
         include $layout;

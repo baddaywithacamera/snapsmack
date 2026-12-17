@@ -16,6 +16,7 @@
 - The Albums and Collections pages show each entry's cover again, and a click opens it. On thirteen skins they had been empty boxes with dead links. A collection's link also opens the collection instead of "Not found", and its photographs are drawn in the skin's own grid. (SS-2018)
 - Forms that ask about another site now say whose password and 2FA code they want. Adding a site to a hub asked only for "your 2FA code", and the new site's code was refused without saying why. (SS-2020)
 - Sliders in skin settings show their real unit. Months, milliseconds, percentages and counts all used to say PX. Every control with an explanation now shows it, including Feed Rollback. (SS-2019)
+- The Collections pages show the same menu as the rest of the site, a properly styled cookie notice, and the F1 help. (SS-2021)
 
 ## 0.7.1043D - opened
 
