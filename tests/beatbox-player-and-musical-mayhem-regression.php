@@ -171,6 +171,20 @@ const dir = process.argv[3];
     first.gone = !(await page.isVisible('[data-bb-warning]'));
     first.litAfter = await litNow();
 
+    // Shuffle is checked by itself further down; these checks want the owner's own order.
+    const shuffle = (on) => page.evaluate((on) => { const el = document.querySelector('[data-bb-tune] [data-bb="shuffle"]'); el.value = on ? 'on' : 'off'; el.dispatchEvent(new Event('input', { bubbles: true })); }, on);
+    await shuffle(false);
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.evaluate(() => {
+      const om = document.getElementById('organized-mayhem');
+      for (let i = 0; i < 8; i++) {
+        const card = document.createElement('a');
+        card.className = 'om-card';
+        Object.assign(card.style, { position: 'absolute', top: (i * 90) + 'px', left: (i * 100) + 'px', width: '180px', height: '180px' });
+        om.appendChild(card);
+      }
+    });
+
     const initial = await page.evaluate(() => ({
       vuBars: document.querySelectorAll('[data-bb="vu"] i').length,
       title: document.querySelector('[data-bb="title"]').textContent,
@@ -306,12 +320,33 @@ const dir = process.argv[3];
       return out;
     });
 
+    // Shuffle: picked music starts by itself, on a random song, and each plays once a round.
+    const mix = await page.evaluate(async () => {
+      const el = document.querySelector('[data-bb-tune] [data-bb="shuffle"]'); el.value = 'on'; el.dispatchEvent(new Event('input', { bubbles: true }));
+      const songs = ['A', 'B', 'C', 'D', 'E', 'F'].map((title) => ({ title, src: 'test-tone.wav' }));
+      const title = () => document.querySelector('[data-bb="title"]').textContent;
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const out = { starts: {}, rounds: true, twice: false };
+      for (let i = 0; i < 40; i++) { window.SmackMusic.setPlaylist(songs); out.starts[title()] = 1; }
+      await wait(150);
+      out.playing = document.querySelector('[data-bb="play"]').getAttribute('data-playing');
+      const heard = [title()];
+      for (let i = 0; i < 59; i++) { window.SmackMusic.next(); heard.push(title()); }
+      for (let i = 0; i < 60; i += 6) if (new Set(heard.slice(i, i + 6)).size !== 6) out.rounds = false;
+      for (let i = 1; i < 60; i++) if (heard[i] === heard[i - 1]) out.twice = true;
+      window.SmackMusic.setPlaylist([songs[2]]); out.single = title();
+      window.SmackMusic.pause(); await wait(100); window.SmackMusic.next(); await wait(150);
+      out.paused = document.querySelector('[data-bb="play"]').getAttribute('data-playing');
+      out.lights = localStorage.getItem('ss_bb_lights_off');
+      return out;
+    });
+
     // A computer that asks for less motion: no warning, no lights, no moving meter.
     const calmPage = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
     await calmPage.goto(origin + '/', { waitUntil: 'networkidle' });
     const calm = { warned: await calmPage.isVisible('[data-bb-warning]'), button: await calmPage.isVisible('[data-bb="lights"]') };
 
-    console.log(JSON.stringify({ first, initial, playingState, nextTitle, fx, lights, panel, wall, calm }));
+    console.log(JSON.stringify({ first, initial, playingState, nextTitle, fx, lights, panel, wall, mix, calm }));
   } finally {
     await browser.close();
     server.close();
@@ -345,6 +380,10 @@ JS;
         $check('photographs out of view keep up while the level keeps moving', ($wall['waiting'] ?? 1) === 0);
         $check('a hard beat still takes a photograph all the way up', abs((float)($wall['hit'] ?? 0) - (float)($wall['boost'] ?? -9)) < 0.02);
         $check("the peak marker at the top has the meter's red, dimmed", ($wall['pip'] ?? '') === 'rgb(196,49,42)');
+        $mix = $res['mix'] ?? [];
+        $check('music the visitor picks starts by itself, on a different song each time', ($mix['playing'] ?? '') === '1' && count($mix['starts'] ?? []) >= 4);
+        $check('every song plays once before any repeats, and never twice running', ($mix['rounds'] ?? false) === true && ($mix['twice'] ?? true) === false);
+        $check('picking one song plays that song, and a visitor who pauses stays paused', ($mix['single'] ?? '') === 'C' && ($mix['paused'] ?? '') === '0');
         $calm = $res['calm'] ?? [];
         $check('a computer asking for less motion gets no warning and no lights button', ($calm['warned'] ?? true) === false && ($calm['button'] ?? true) === false);
         $lights = $res['lights'] ?? [];
