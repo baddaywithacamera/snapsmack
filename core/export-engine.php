@@ -141,6 +141,17 @@ class SnapSmackExport {
             );
         }
 
+        // --- 5. SKIN IMAGES inventory (uploads/) ---
+        // Profile pictures and other images uploaded in a skin's settings. They were left
+        // out, so a restored site pointed at pictures it no longer had (SS-2042).
+        $skinImages = $this->baseDir . '/uploads';
+        if (is_dir($skinImages)) {
+            $manifest = $this->inventoryDirectory(
+                $skinImages, 'uploads',
+                $manifest, 'upload_files'
+            );
+        }
+
         // --- 6. DATABASE IMAGE MAP ---
         // Every img_file path from snap_images so the restore tool can cross-reference
         // FTP files against what the database actually expects, without parsing SQL.
@@ -255,6 +266,10 @@ class SnapSmackExport {
         $uploadsDir = $this->baseDir . '/img_uploads';
         if (is_dir($uploadsDir)) {
             $manifest = $this->inventoryDirectory($uploadsDir, 'img_uploads', $manifest, 'upload_files', false);
+        }
+        $skinImages = $this->baseDir . '/uploads';   // images uploaded in a skin's settings (SS-2042)
+        if (is_dir($skinImages)) {
+            $manifest = $this->inventoryDirectory($skinImages, 'uploads', $manifest, 'upload_files', false);
         }
 
         // Database image map — same as the kit; lets the client cross-reference
