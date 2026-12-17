@@ -337,7 +337,33 @@ const dir = process.argv[3];
       window.SmackMusic.setPlaylist([songs[2]]); out.single = title();
       window.SmackMusic.pause(); await wait(100); window.SmackMusic.next(); await wait(150);
       out.paused = document.querySelector('[data-bb="play"]').getAttribute('data-playing');
-      out.lights = localStorage.getItem('ss_bb_lights_off');
+      return out;
+    });
+
+    // Picking music must not get round the warning: it plays, and nothing lights until answered.
+    await page.evaluate(() => localStorage.removeItem('ss_bb_lights_off'));
+    await page.reload({ waitUntil: 'networkidle' });
+    const gate = await page.evaluate(async () => {
+      const om = document.getElementById('organized-mayhem');
+      for (let i = 0; i < 8; i++) {
+        const card = document.createElement('a');
+        card.className = 'om-card';
+        Object.assign(card.style, { position: 'absolute', top: (i * 90) + 'px', left: (i * 100) + 'px', width: '180px', height: '180px' });
+        om.appendChild(card);
+      }
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const strike = async () => {
+        let most = 0;
+        for (let i = 0; i < 8; i++) { window.SmackMusic.hit('bass', 1); most = Math.max(most, document.querySelectorAll('.om-card.bb-hit').length); await wait(60); }
+        return most;
+      };
+      window.SmackMusic.setPlaylist([{ title: 'A', src: 'test-tone.wav' }, { title: 'B', src: 'test-tone.wav' }]);
+      await wait(150);
+      const out = { playing: document.querySelector('[data-bb="play"]').getAttribute('data-playing'),
+        warned: !document.querySelector('[data-bb-warning]').hidden, before: await strike() };
+      document.querySelector('[data-bb-lights="on"]').click();
+      await wait(400);
+      out.after = await strike();
       return out;
     });
 
@@ -346,7 +372,7 @@ const dir = process.argv[3];
     await calmPage.goto(origin + '/', { waitUntil: 'networkidle' });
     const calm = { warned: await calmPage.isVisible('[data-bb-warning]'), button: await calmPage.isVisible('[data-bb="lights"]') };
 
-    console.log(JSON.stringify({ first, initial, playingState, nextTitle, fx, lights, panel, wall, mix, calm }));
+    console.log(JSON.stringify({ first, initial, playingState, nextTitle, fx, lights, panel, wall, mix, gate, calm }));
   } finally {
     await browser.close();
     server.close();
@@ -384,6 +410,8 @@ JS;
         $check('music the visitor picks starts by itself, on a different song each time', ($mix['playing'] ?? '') === '1' && count($mix['starts'] ?? []) >= 4);
         $check('every song plays once before any repeats, and never twice running', ($mix['rounds'] ?? false) === true && ($mix['twice'] ?? true) === false);
         $check('picking one song plays that song, and a visitor who pauses stays paused', ($mix['single'] ?? '') === 'C' && ($mix['paused'] ?? '') === '0');
+        $gate = $res['gate'] ?? [];
+        $check('picked music plays behind the warning, and nothing lights until it is answered', ($gate['playing'] ?? '') === '1' && ($gate['warned'] ?? false) === true && ($gate['before'] ?? 1) === 0 && ($gate['after'] ?? 0) >= 1);
         $calm = $res['calm'] ?? [];
         $check('a computer asking for less motion gets no warning and no lights button', ($calm['warned'] ?? true) === false && ($calm['button'] ?? true) === false);
         $lights = $res['lights'] ?? [];

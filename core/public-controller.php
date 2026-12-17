@@ -322,13 +322,13 @@ function snapsmack_trigram_landing_provider(array $items, ?string $publicRoot = 
 
 function snapsmack_grid_landing_items(SnapPublicRepository $repository, array $settings, string $skin, int $limit, int $offset = 0): array
 {
-    $gridFamily = ['the-grid','aurora','sudden-impact','parade','jive-turkey','heuristic','sliders'];
+    $gridFamily = ['the-grid','aurora','sudden-impact','parade','jive-turkey','heuristic','sliders','beatbox'];
     $items = in_array($skin, $gridFamily, true)
         ? $repository->carouselPostLanding($limit, $offset)
         : $repository->photographLanding($limit, $offset);
     if (in_array($skin, $gridFamily, true)) $items = snapsmack_trigram_landing_provider($items);
     $items = snapsmack_grid_frame_items($items, $settings, $skin);
-    $prefixes = ['the-grid'=>'tg','aurora'=>'au','sudden-impact'=>'tg','parade'=>'pa','jive-turkey'=>'jt','heuristic'=>'he','sliders'=>'tg'];
+    $prefixes = ['the-grid'=>'tg','aurora'=>'au','sudden-impact'=>'tg','parade'=>'pa','jive-turkey'=>'jt','heuristic'=>'he','sliders'=>'tg','beatbox'=>'bb'];
     $prefix = $prefixes[$skin] ?? 'tg';
     foreach ($items as &$item) {
         if (!empty($item['is_phantom'])) continue;
@@ -536,7 +536,7 @@ function snapsmack_public_controller(SnapPublicRepository $repository, array $re
 
     if ($route === 'resolve') {
         $item = $slug !== '' ? $repository->photographBySlug($slug) : null;
-        $gridModalSkins = ['the-grid', 'aurora', 'sudden-impact', 'parade', 'jive-turkey', 'heuristic', 'sliders'];
+        $gridModalSkins = ['the-grid', 'aurora', 'sudden-impact', 'parade', 'jive-turkey', 'heuristic', 'sliders', 'beatbox'];
         if ($item !== null && $photoPostCarousel) {
             return snapsmack_photogram_photo_response(
                 $repository, $item, $navigation, snapsmack_filmstrip_for($repository, $settings)
@@ -691,7 +691,7 @@ function snapsmack_public_controller(SnapPublicRepository $repository, array $re
     if ($route === 'photo') {
         $item = $slug !== '' ? $repository->photographBySlug($slug) : $repository->photographById($id);
         if ($item === null) return ['status' => 404, 'kind' => 'not_found', 'navigation' => $navigation];
-        $gridModalSkins = ['the-grid', 'aurora', 'sudden-impact', 'parade', 'jive-turkey', 'heuristic', 'sliders'];
+        $gridModalSkins = ['the-grid', 'aurora', 'sudden-impact', 'parade', 'jive-turkey', 'heuristic', 'sliders', 'beatbox'];
         $filmstrip = snapsmack_filmstrip_for($repository, $settings);
         if ($photoPostCarousel) {
             return snapsmack_photogram_photo_response(
