@@ -551,6 +551,15 @@ class SnapSmackClient:
                     files=files,
                     timeout=120,
                 )
+            if resp.status_code == 422:
+                # SS-1977: the site says why it refused the photograph. Show that, not
+                # "422 Client Error".
+                reason = _server_reason((resp.text or '').strip())
+                log.error("POST REFUSED %s — %s", entry.file, reason)
+                return PostResult(
+                    entry, False, f"Not posted — {reason}",
+                    web_path=web_path, drive_url=drive_url, exif_ok=exif_ok,
+                )
             resp.raise_for_status()
 
             # ── 6. VERIFY the server actually created the post ────────────
