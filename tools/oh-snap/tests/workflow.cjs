@@ -159,6 +159,12 @@ const server=http.createServer((req,res)=>{
         }
         const closed=await connected('closed','a{} /* </style><i data-planted></i> */ b{}');assert.ok(closed.drawn&&!closed.planted,'A comment cannot plant markup.');
         const typed=await connected('typed','a > b {}','a > b {}');assert.ok(typed.errors.length,'New CSS keeps the strict check.');
+        const reopened=await page.evaluate(async()=>{
+            controlsSetUserCss('');const url='https://reopen.invalid',make=(css,source='connected')=>({...OhSnapProject.current(),project_id:'reopen-'+source,source,base_css:css,modified:'2999-01-01T00:00:00Z',connected_source:{url}});
+            const open=async project=>{window.__test.files['reopen.ohsnap']=JSON.stringify(project);window.__test.openPath='reopen.ohsnap';window.__test.lastAlert='';let loaded=null;try{loaded=await OhSnapProject.load();}catch{}return Boolean(loaded)&&loaded.base_css===project.base_css;};
+            return [await open(make('a > b {}')),await open(make('a{}</style><i></i>')),await open(make('a > b {}','offline'))];
+        });
+        assert.deepEqual(reopened,[true,false,false],'A saved connected project reopens; hostile site CSS and loose offline CSS do not.');
         results.push('Every real skin draws when connected; hostile site CSS and loose new CSS are refused');
         const exports=[];
         assert.deepEqual(await page.locator('#offline-mode option').evaluateAll(options=>options.map(option=>option.value)),['SMACKONEOUT','GRAMOFSMACK','SMACKTALK']);

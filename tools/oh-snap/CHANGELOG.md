@@ -5,6 +5,8 @@
 - The preview draws again when you connect to a site. Since 26 October it had refused the styles of nearly every skin and stayed blank (SS-2026).
 - If a site's preview can't be drawn, it says why, and no longer leaves the previous site's preview on screen.
 - It shows the skin's styles on a sample page, not the site's own pages.
+- Saved projects and drafts for a connected site open again.
+- New installs use Gemini 4 Hydrogen. If you have saved Settings before, your own model stays until you change it.
 
 # OH SNAP 0.3.7
 
