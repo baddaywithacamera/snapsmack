@@ -784,4 +784,15 @@
 .post-long-q45-08 { color:var(--link) !important; }
 .post-long-q45-10 { display:grid !important; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)) !important; gap:8px !important; max-height:480px !important; overflow-y:auto !important; }
 
+/* Sound Library (smack-sound-library.php) */
+.sound-table td { padding: 8px 10px; }
+.sound-table input[type="text"] { margin: 0; }
+.sound-length { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sound-actions { white-space: nowrap; }
+.sound-table button { background: transparent; cursor: pointer; }
+#sound-progress { list-style: none; margin: 15px 0 0; padding: 0; }
+#sound-progress li { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+#sound-progress li span { flex: 0 1 320px; overflow-wrap: anywhere; }
+#sound-progress progress { flex: 1 1 auto; max-width: 320px; }
+
 /* ===== SNAPSMACK EOF ===== */
