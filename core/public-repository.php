@@ -1351,6 +1351,28 @@ final class SnapPublicRepository
         );
     }
 
+    /**
+     * The photograph columns behind album and collection covers, keyed by the
+     * cover_path those queries return. One query for the whole page: a thumbnail
+     * subquery per album is the shape that timed out on a large library.
+     */
+    public function coverImages(array $paths): array {
+        $paths = array_values(array_unique(array_filter(array_map('strval', $paths), static fn(string $p): bool => $p !== '')));
+        if (!$paths) return [];
+        $in = implode(',', array_fill(0, count($paths), '?'));
+        $covers = [];
+        foreach ($this->all(
+            "SELECT img_file,img_thumb_square,img_thumb_aspect FROM snap_images
+             WHERE img_file IN ({$in}) OR img_thumb_aspect IN ({$in})",
+            array_merge($paths, $paths)
+        ) as $row) {
+            foreach (['img_file', 'img_thumb_aspect'] as $key) {
+                if ((string)$row[$key] !== '') $covers[(string)$row[$key]] ??= $row;
+            }
+        }
+        return $covers;
+    }
+
     /** The four sorts collections.php has offered since 0.7.79. Carried over
      *  verbatim rather than reinvented: a visitor who bookmarked ?sort=oldest
      *  must get the same order from the skin-rendered page. */
