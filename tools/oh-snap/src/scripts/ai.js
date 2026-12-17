@@ -2,16 +2,16 @@
  * OH SNAP! — AI provider integration
  * v0.1.0
  *
- * Sends user messages to the configured AI provider and interprets the
- * response as CSS variable overrides for the active skin.
+ * A conversation with the configured AI provider about the open skin. The
+ * model answers in plain words and, when a change is wanted, sends it along.
  *
- * The system prompt instructs the model to respond ONLY with a JSON object
- * of CSS custom property overrides: { "--var-name": "value", ... }
- * No prose. No code fences. Just the object, ready to parse.
+ * Every answer is one JSON object, so the words and the change stay apart:
+ * { "reply": "...", "overrides": { "--name": "value" }, "user_css": "..." }
+ * The words are shown as text. A change is checked and the owner confirms it.
  *
  * Supported providers:
  *   claude  — Anthropic Messages API (claude-sonnet-4-6)
- *   gemini  — Google Generative Language API (gemini-2.0-flash)
+ *   gemini  — Google Generative Language API (gemini-4-hydrogen)
  *   openai  — OpenAI Chat Completions (gpt-4o)
  *   deepseek — DeepSeek Chat Completions (deepseek-chat)
  *   kimi    — Moonshot Kimi Chat Completions (kimi-latest)
@@ -31,27 +31,26 @@ const OhSnapAI = (() => {
     // System prompt sent to every provider.
     // The skin variable map is injected at call time so the model knows
     // exactly which properties it can control.
-    const _systemPromptBase = `You are Oh Snap!, the AI design assistant for SnapSmack skin designer.
-Your job is to help users modify the appearance of their photography website.
+    const _systemPromptBase = `You are the design assistant inside OH SNAP!, the SNAPSMACK skin designer.
+You talk with a photographer about how their website looks. They are not a programmer.
 
-When the user describes a change, respond with ONLY this raw JSON shape:
-{"overrides":{"--variable":"value"},"user_css":"optional safe CSS","required_scripts":[],"required_styles":[],"summary":"short description"}
-No explanation. No markdown. No code fences. Just the JSON object.
+Answer every message with ONLY one raw JSON object, no code fences:
+{"reply":"your answer in plain words","overrides":{"--variable":"value"},"user_css":"optional safe CSS","required_scripts":[],"required_styles":[],"summary":"short description of the change"}
 
-Example valid response:
-{"overrides":{"--bg-page":"#1a1a2e","--text-primary":"#e0e0ff"},"user_css":"","required_scripts":[],"required_styles":[],"summary":"Deep blue palette"}
+How to talk:
+- "reply" is always required. Write it as you would say it: short, plain English, no jargon.
+- If they ask a question, answer it in "reply" and leave overrides and user_css empty. Never change the design unless they asked for a change.
+- If they ask for a change, send it, and say in "reply" what it will look like. It isn't applied until they agree, so don't say it's done.
+- If a request is unclear, ask one short question in "reply" instead of guessing.
+- If you can't do something, say so plainly and say what you can do instead.
+- Asked what you are, use the facts under "About you". Don't guess at anything you aren't told.
 
-Rules:
-- Only use CSS custom properties from the list provided below.
-- Values must be valid CSS values for the property type.
-- Colors must be hex (#rrggbb) or rgb(). No color names.
-- If the user asks something that isn't a skin change, respond with {} and nothing else.
-- user_css may contain CSS only: never scripts, remote URLs, @import, or server code.
-- required_scripts and required_styles may contain ONLY exact handles from the shared library.
-- If you're not sure which variables to change, make your best judgment.
-- Design CSS for the supplied starter HTML. You can change grids, image sizing, typography, framing, spacing and responsive layout with selectors. Do not invent markup, classes or interactive features.
-- required_scripts and required_styles must be empty arrays in this version. Additional engines need separately reviewed template hooks.
-- user_css is additional CSS appended after the current design. Do not use url(), @import, backslash escapes, external fonts, HTML or JavaScript. Use system fonts and CSS gradients.
+Rules for changes:
+- overrides may only use the CSS custom properties listed below, with valid values for their type. If none are listed, use user_css instead.
+- user_css is added after the current design. CSS only: no scripts, HTML, url(), @import, backslash escapes, external fonts or remote addresses. Use system fonts and CSS gradients.
+- required_scripts and required_styles must be empty arrays in this version.
+- Use selectors that exist in the skin's CSS or the markup supplied. Don't invent markup, classes or interactive features.
+- The owner sees every change first and can refuse or undo it. You can't push anything to their site.
 
 Available CSS variables for this skin:
 `;
@@ -71,7 +70,7 @@ Available CSS variables for this skin:
      * @returns {Promise<Object>}    CSS variable overrides { '--var': 'val' }
      */
     let conversation = [];
-    async function send(userMessage, variables, library, referenceImage = null, project = null) {
+    async function send(userMessage, variables, library, referenceImage = null, project = null, situation = '') {
         const s        = OhSnapSettings.load();
         const provider = s.ai_provider;
 
@@ -81,9 +80,11 @@ Available CSS variables for this skin:
 
         conversation = (project?.ai_conversation || []).slice(-8);
         const snapshot = {mode:project?.mode, overrides:project?.overrides || {}, user_css:(project?.user_css || '').slice(-30000), base_css:(project?.base_css || '').slice(0,15000)};
-        const markup = project?.source === 'connected' ? 'Connected CSS study: use the declared variables; export CSS for review on the real site.' : ['photo','archive','page'].map(kind => window.OH_SNAP_CONTRACT.previews[kind]).join('\n').slice(0,22000);
+        const markup = ['photo','archive','page'].map(kind => window.OH_SNAP_CONTRACT.previews[kind]).join('\n').slice(0,22000);
         const systemPrompt = _systemPromptBase + _formatVariableList(variables)
-                           + '\n\nCurrent design:\n' + JSON.stringify(snapshot) + '\n\nActual starter markup:\n' + markup;
+                           + '\n\nAbout you:\nYou are running as ' + describe(s).label + '.'
+                           + '\n\nThis skin:\n' + (situation || 'A new skin, not connected to a site.')
+                           + '\n\nCurrent design:\n' + JSON.stringify(snapshot) + '\n\nMarkup of the sample page the preview shows:\n' + markup;
         const validate = async pending => {
             const result = await pending;
             result.overrides = OhSnapPolicy.normalizeOverrides(result.overrides || {}, variables);
@@ -127,14 +128,13 @@ Available CSS variables for this skin:
         const data = await res.json();
         if (!res.ok) throw new Error(data.error?.message || `Claude error ${res.status}`);
 
-        const text = data.content?.[0]?.text || '{}';
-        return _parseResult(text);
+        return _parseResult((data.content || []).map(part => part.text || '').join(''));
     }
 
     async function _callGemini(s, system, userMsg, image) {
         if (!s.gemini_key) throw new Error('Gemini API key not set. Open Settings.');
 
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(s.gemini_model || 'gemini-3.8-flash')}:generateContent`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(s.gemini_model || 'gemini-4-hydrogen')}:generateContent`;
 
         const res = await _fetch(url, {
             method: 'POST',
@@ -149,8 +149,7 @@ Available CSS variables for this skin:
         const data = await res.json();
         if (!res.ok) throw new Error(data.error?.message || `Gemini error ${res.status}`);
 
-        const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-        return _parseResult(text);
+        return _parseResult((data.candidates?.[0]?.content?.parts || []).filter(part => !part.thought).map(part => part.text || '').join(''));
     }
 
     async function _callOpenAI(s, system, userMsg, image) {
@@ -273,7 +272,11 @@ Available CSS variables for this skin:
 
         // Extract the first {...} block in case there's prose around it
         const match = clean.match(/\{[^]*\}/);
-        if (!match) throw new Error('AI returned no design JSON. Try again; the current design is unchanged.');
+        if (!match) {
+            if (clean.includes('{')) throw new Error('AI returned no design JSON. Try again; the current design is unchanged.');
+            // Some models answer a question in bare words. Words change nothing, so show them.
+            return { reply: clean.slice(0, 4000), overrides: {}, user_css: '', required_scripts: [], required_styles: [], summary: '' };
+        }
 
         try {
             const obj = JSON.parse(match[0]);
@@ -288,7 +291,7 @@ Available CSS variables for this skin:
             });
             const userCss = typeof obj.user_css === 'string' ? obj.user_css : '';
             const handles = value => Array.isArray(value) ? value.filter(x => typeof x === 'string') : [];
-            return { overrides: safe, user_css: userCss, required_scripts: handles(obj.required_scripts), required_styles: handles(obj.required_styles), summary: typeof obj.summary === 'string' ? obj.summary.slice(0,200) : 'AI design' };
+            return { reply: typeof obj.reply === 'string' ? obj.reply.trim().slice(0, 4000) : '', overrides: safe, user_css: userCss, required_scripts: handles(obj.required_scripts), required_styles: handles(obj.required_styles), summary: typeof obj.summary === 'string' ? obj.summary.slice(0,200) : 'AI design' };
         } catch {
             throw new Error('AI returned incomplete or invalid design JSON. Try a smaller change; the current design is unchanged.');
         }
@@ -360,7 +363,21 @@ Available CSS variables for this skin:
         return String(path || '').split('/').pop();
     }
 
-    return { send };
+    const NAMES = { claude: 'Claude', gemini: 'Gemini', openai: 'ChatGPT', deepseek: 'DeepSeek', kimi: 'Kimi', ollama: 'Ollama' };
+
+    /** Which AI is in use and whether it can answer, in words the panel can print. */
+    function describe(s = OhSnapSettings.load()) {
+        const name = NAMES[s.ai_provider];
+        if (!name) return { ready: false, label: 'no AI', text: 'AI is off. Choose one in Settings.' };
+        const model = s[`${s.ai_provider}_model`];
+        const label = `${name}, model ${model}`;
+        if (s.ai_provider === 'ollama') return { ready: true, label, text: `Using ${label}, on this computer.` };
+        return s[`${s.ai_provider}_key`]
+            ? { ready: true, label, text: `Using ${label}. Key saved.` }
+            : { ready: false, label, text: `${name} is chosen, but it has no key. Add one in Settings.` };
+    }
+
+    return { send, describe };
 
 })();
 // ===== SNAPSMACK EOF =====
