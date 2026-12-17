@@ -1192,11 +1192,14 @@
         ]
     },
     "feed-rollback.test.js": {
-        "assertions": 30,
-        "predicates": 15,
+        "assertions": 43,
+        "predicates": 19,
         "thresholds": [
+            3,
+            4,
             8,
-            8
+            8,
+            20
         ]
     },
     "fifty-shades-masthead-font-regression.php": {
