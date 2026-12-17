@@ -9,11 +9,18 @@
  *   background photographs, chosen only from the ones the visitor can see.
  * - Drives the level ring around each tile (--bb-bdr-len).
  *
- * FLASH SAFETY, in code and not adjustable: one band cannot hit twice, and one
- * photograph cannot light twice, within PHOTO_GAP. A hit that would light more
- * than BIG_FLASH of the screen gets that area only once per PHOTO_GAP; in between,
- * a hit lights only as many photographs as fit, and always at least one. The area
- * counted is the photographs that can be seen, not the ring or the small meter.
+ * THE BEAT DETECTOR IS NEW CODE, written for this engine from a prototype measured
+ * against recorded songs (December 2026). It is not a copy of a published library.
+ *
+ * FLASHING. This page can flash. Nothing lights until the visitor has answered the
+ * warning ([data-bb-warning]); their answer is kept in their browser, and a computer
+ * that asks for less motion counts as "lights off".
+ * SAFE LIMITS is the owner's switch. On: one band cannot hit twice, and one photograph
+ * cannot light twice, within SAFE_GAP; brightness stops at SAFE_BOOST; a hit that would
+ * light more than BIG_FLASH of the screen gets that area only once per gap, and in
+ * between lights only as many photographs as fit, always at least one. The area counted
+ * is the photographs that can be seen, not the ring or the small meter.
+ * Off: the owner's own settings decide, all the way to the end of each slider.
  *
  * Activated by: require_scripts[] = 'smack-beatbox-viz' in skin manifest.
  */
@@ -31,24 +38,68 @@
     var VOL_KEY = 'ss_bb_vol';
     var DARK_KEY = 'ss_bb_lights_off';
     var VU_BARS = 16;
-    var PHOTO_GAP = 350;      // ms, safety limit: under three flashes a second
+    var TUNE_KEY = 'ss_bb_tune';
+    var FOLD_KEY = 'ss_bb_tune_folded';
+    var SAFE_GAP = 350;       // ms: under three flashes a second
+    var SAFE_BOOST = 200;     // percent: as bright as the flash measurements went
     var BIG_FLASH = 0.12;     // share of the screen that counts as a big flash
+    var RUN_LASTS = 1100;     // ms without a beat before a photograph's run of repeats is over
+
+    /**
+     * Everything the owner can tune, in plain words. The panel is built from this
+     * list, so a setting cannot exist without a name, a unit and a line of help.
+     */
+    var SETTINGS = [
+        { key: 'mode', label: 'Mode', def: 'meter', help: 'SPECTRUM: each photo follows low, middle or high sounds. METER: low sounds and high sounds have their own areas. DISCO: any photo, any beat.',
+          options: { spectrum: 'SPECTRUM', meter: 'METER', disco: 'DISCO' } },
+        { key: 'lowend', label: 'Low end', def: 'outside', help: 'METER only: where the low sounds light up.',
+          options: { outside: 'OUTSIDE', inside: 'INSIDE' } },
+        { key: 'expand', label: 'Meter spread', unit: '%', min: 0, max: 200, step: 5, def: 100, help: 'METER only: how much more a hard hit spreads than a soft one. 0 = the same.' },
+        { key: 'often', label: 'How often', unit: '%', min: 0, max: 100, step: 1, def: 100, help: '100 = every beat the software hears. Lower skips more beats.' },
+        { key: 'sens', label: 'Sensitivity', unit: '%', min: 0, max: 100, step: 1, def: 65, help: 'Higher hears softer beats. 0 = none.' },
+        { key: 'gate', label: 'Silence gate', unit: ' dB', min: -90, max: -30, step: 1, def: -62, help: 'Sounds quieter than this never light anything.' },
+        { key: 'imgcount', label: 'Photos per hit', unit: '', min: 1, max: 24, step: 1, def: 8, help: 'The most photos a hard hit lights.' },
+        { key: 'repeats', label: 'Repeats', unit: ' times', min: 1, max: 5, step: 1, def: 3, help: 'How many beats in a row the same photo can answer before others take over.' },
+        { key: 'gap', label: 'Photo gap', unit: ' ms', min: 100, max: 1000, step: 10, def: 350, help: 'The shortest time before the same photo can light again. 1000 = one second. Safe limits holds this at 350 or more.' },
+        { key: 'edge', label: 'Edge bias', unit: '%', min: 0, max: 100, step: 5, def: 60, help: 'How much the lit photos favour the edges of the page. 0 = even.' },
+        { key: 'rest', label: 'Rest', unit: '%', min: 8, max: 100, step: 1, def: 28, help: 'How bright the background is between beats.' },
+        { key: 'boost', label: 'Boost', unit: '%', min: 100, max: 400, step: 5, def: 200, help: 'How bright a hard hit gets. 100 = the photo as it was taken. Safe limits stops this at 200.' },
+        { key: 'rise', label: 'Rise', unit: ' ms', min: 0, max: 150, step: 5, def: 45, help: 'How long a photo takes to light up. 0 = at once.' },
+        { key: 'fall', label: 'Fall', unit: ' ms', min: 100, max: 1800, step: 10, def: 450, help: 'How long a photo takes to fade out.' },
+        { key: 'bdr', label: 'Border strength', unit: '%', min: 0, max: 100, step: 1, def: 70, help: 'How strongly the border around each photo reacts to the sound.' },
+        { key: 'thick', label: 'Border thickness', unit: ' px', min: 1, max: 10, step: 1, def: 5, help: 'How thick the border is. It does not change how it reacts.' },
+        { key: 'release', label: 'Border release', unit: ' ms', min: 10, max: 600, step: 10, def: 50, help: 'How slowly the border drops after a loud sound.' },
+        { key: 'soft', label: 'Soft start', unit: ' px', min: 0, max: 120, step: 2, def: 40, help: 'How gradually the colour comes out of the grey at the corner.' },
+        { key: 'pip', label: 'Peak marker', def: 'on', help: 'A small marker that stays at the loudest recent point, then slides back.', options: { on: 'ON', off: 'OFF' } },
+        { key: 'pipwidth', label: 'Marker width', unit: ' px', min: 2, max: 40, step: 1, def: 14, help: 'How long the marker is along the border.' },
+        { key: 'pipedge', label: 'Marker edge', unit: '%', min: 0, max: 100, step: 5, def: 30, help: '0 = sharp ends. 100 = fades into the border at both ends.' },
+        { key: 'pipslide', label: 'Marker slide', unit: ' ms', min: 300, max: 8000, step: 100, def: 2500, help: 'How long the marker takes to slide all the way back.' },
+        { key: 'size', label: 'Photo size', unit: '%', min: 40, max: 100, step: 1, def: 67, help: 'How big the background photos are. Changing it lays them out again.' },
+        { key: 'float', label: 'Float speed', unit: '%', min: 15, max: 240, step: 5, def: 100, help: 'How fast the background drifts.' },
+        { key: 'tint', label: 'Background tint', def: 'grey', help: 'The colour of the resting background. Lit photos keep their own colours.',
+          options: { grey: 'GREY', colour: 'ONE COLOUR', rgb: 'SLOW RGB' } },
+        { key: 'hue', label: 'Tint colour', unit: '\u00b0', min: 0, max: 359, step: 1, def: 215, help: 'ONE COLOUR only: the place on the colour wheel. 0 red, 120 green, 240 blue.' },
+        { key: 'cycle', label: 'RGB cycle', unit: ' s', min: 30, max: 600, step: 10, def: 90, help: 'SLOW RGB only: the time to go once through every colour.' },
+        { key: 'safe', label: 'Safe limits', def: 'on', help: 'ON holds flashing to the measured limits. OFF lets every slider go all the way: the page can then flash more than three times a second, which can trigger seizures in some people.',
+          options: { on: 'ON', off: 'OFF' } }
+    ];
 
     /**
      * Beat detector. Feed it the 60 readings a second that makeListener returns.
-     * Silence gate: a band quieter than -62 dB never hits, whatever SENS says.
+     * Silence gate: a band quieter than gateDb never hits, whatever SENS says.
+     * gap is the shortest time in ms between two hits in the same band.
      * Returns the hits in that frame: [{band: 0 low | 1 mid | 2 high, strength: 0..1}].
      * SENS (0..1) changes the threshold only. Nothing about the display can silence a hit.
      */
     function makeBeatDetector(sampleRate) {
-        var HZ = sampleRate / 1024, GAP = 350;             // ms, the safety limit: per band, never lower
+        var HZ = sampleRate / 1024;
         var bands = [[40, 130], [300, 2500], [5000, 11000]].map(function (r) {
             return { lo: Math.max(1, Math.round(r[0] / HZ)), hi: Math.round(r[1] / HZ), flux: [], level: [], peak: -90, last: -1e9 };
         });
         var older = null, old = null;
         function db(v) { return -90 + v * 80 / 255; }
         function median(a) { var s = a.slice().sort(function (x, y) { return x - y; }); return s[s.length >> 1]; }
-        return function (frame, nowMs, sens) {
+        return function (frame, nowMs, sens, gap, gateDb) {
             var hits = [];
             bands.forEach(function (b, n) {
                 var rise = 0, power = 0, count = b.hi - b.lo + 1;
@@ -65,7 +116,7 @@
                 if (m < 2 || sens <= 0) return;
                 var med = median(f), mad = median(f.map(function (x) { return Math.abs(x - med); }));
                 var need = med + (6 - 4.5 * sens) * 1.4826 * mad + (5 - 3.5 * sens);
-                if (f[m] < need || f[m] < f[m - 1] || f[m] <= f[m + 1] || level < -62 || nowMs - b.last < GAP) return;
+                if (f[m] < need || f[m] < f[m - 1] || f[m] <= f[m + 1] || level < gateDb || nowMs - b.last < gap) return;
                 b.last = nowMs;
                 var jump = Math.max(level, b.level[m]) - Math.min.apply(null, b.level.slice(-8));
                 var loud = 1 + (Math.max(level, b.level[m]) - b.peak) / 16;          // 16 dB under the loudest is nothing
@@ -79,19 +130,19 @@
     /**
      * Border meter for BEATBOX. rms = square root of the mean square of
      * getFloatTimeDomainData, fftSize 1024, taken BEFORE the volume control.
-     * dt = milliseconds since the last call. Returns 0..1, the share of the ring lit.
+     * dt = milliseconds since the last call, release = how slowly it drops, in ms. Returns 0..1, the share of the ring lit.
      * The ring spans the track's own recent range, so it reaches both ends on real music.
      */
     function makeRingMeter() {
         var top = -20, bottom = -32, lit = 0;
-        return function (rms, dt) {
+        return function (rms, dt, release) {
             var db = 20 * Math.log10(Math.max(rms, 1e-5));
             top = db > top ? db : Math.max(-45, top - dt * 0.0015);   // loudest lately, falling 1.5 dB a second
             bottom = db < bottom ? db : bottom + dt * 0.004;          // quietest lately, rising 4 dB a second
             bottom = Math.min(top - 7, Math.max(top - 16, bottom));   // never a wider or narrower scale than this
             var want = db < -55 ? 0 : Math.max(0, Math.min(1, (db - bottom) / (top - bottom)));
             want = want * want * (3 - 2 * want);                       // spend less time in the middle
-            lit = want > lit ? want + (lit - want) * Math.exp(-dt / 12) : Math.max(want, lit * Math.exp(-dt / 50));
+            lit = want > lit ? want + (lit - want) * Math.exp(-dt / 12) : Math.max(want, lit * Math.exp(-dt / release));
             return lit < 0.01 ? 0 : lit;
         };
     }
@@ -205,64 +256,137 @@
         var volEl = bar.querySelector('[data-bb="vol"]');
         var lightsBtn = bar.querySelector('[data-bb="lights"]');
         var tuneBar = document.querySelector('[data-bb-tune]');
-        var modeEl = tuneBar ? tuneBar.querySelector('[data-bb="mode"]') : null;
-        var restEl = tuneBar ? tuneBar.querySelector('[data-bb="rest"]') : null;
-        var riseEl = tuneBar ? tuneBar.querySelector('[data-bb="rise"]') : null;
-        var fallEl = tuneBar ? tuneBar.querySelector('[data-bb="fall"]') : null;
-        var oftenEl = tuneBar ? tuneBar.querySelector('[data-bb="often"]') : null;
-        var imgCountEl = tuneBar ? tuneBar.querySelector('[data-bb="imgcount"]') : null;
-        var boostEl = tuneBar ? tuneBar.querySelector('[data-bb="boost"]') : null;
-        var sensEl = tuneBar ? tuneBar.querySelector('[data-bb="sens"]') : null;
-        var bdrEl = tuneBar ? tuneBar.querySelector('[data-bb="bdr"]') : null;
-        var readoutEl = tuneBar ? tuneBar.querySelector('[data-bb="readout"]') : null;
+        var warning = document.querySelector('[data-bb-warning]');
+        // The ring changes every frame. Kept on the grid, not the page, so the browser
+        // does not have to work out the style of every background photograph again.
+        var tiles = document.getElementById('browse-grid') || root;
+        var mayhem = bg ? bg.querySelector('[data-mayhem]') : null;
+        var FLOAT_MS = (mayhem && parseInt(mayhem.getAttribute('data-drift-ms'), 10)) || 3600;
+        var visible = [];
+        var visibleAt = -1e9;
+        var set = {};
+        var owned = {};
+        try { owned = JSON.parse(root.getAttribute('data-bb-settings') || '{}') || {}; } catch (e) {}
+        var kept = {};
+        if (tuneBar) { try { kept = JSON.parse(localStorage.getItem(TUNE_KEY) || '{}') || {}; } catch (e) {} }
 
-        function readNum(el, fallback, minV, maxV) {
-            if (!el) return fallback;
-            var v = parseFloat(el.value);
-            return isFinite(v) ? clamp(v, minV, maxV) : fallback;
+        function valid(item, value) {
+            if (item.options) return Object.prototype.hasOwnProperty.call(item.options, value) ? value : undefined;
+            var n = parseFloat(value);
+            return isFinite(n) ? clamp(n, item.min, item.max) : undefined;
         }
-        var bgMode = modeEl ? modeEl.value : 'spectrum';
-        var restPct = readNum(restEl, 28, 8, 100);
-        var riseMs = readNum(riseEl, 45, 20, 150);
-        var fallMs = readNum(fallEl, 450, 250, 1800);
-        var often = readNum(oftenEl, 100, 0, 100);
-        var imgCountMax = Math.round(readNum(imgCountEl, 8, 1, 24));
-        var brightBoost = readNum(boostEl, 125, 100, 200) / 100;
-        var sensitivity = readNum(sensEl, 65, 0, 100) / 100;
-        var bdrSens = readNum(bdrEl, 70, 0, 100) / 100;
-
-        function syncTuneCss() {
-            bgMode = modeEl ? modeEl.value : 'spectrum';
-            restPct = readNum(restEl, 28, 8, 100);
-            riseMs = readNum(riseEl, 45, 20, 150);
-            fallMs = readNum(fallEl, 450, 250, 1800);
-            often = readNum(oftenEl, 100, 0, 100);
-            imgCountMax = Math.round(readNum(imgCountEl, 8, 1, 24));
-            brightBoost = readNum(boostEl, 125, 100, 200) / 100;
-            sensitivity = readNum(sensEl, 65, 0, 100) / 100;
-            bdrSens = readNum(bdrEl, 70, 0, 100) / 100;
-            if (bg) {
-                bg.style.setProperty('--bb-rest', (restPct / 100).toFixed(2));
-                bg.style.setProperty('--bb-rise', Math.round(riseMs) + 'ms');
-                bg.style.setProperty('--bb-fall', Math.round(fallMs) + 'ms');
-                bg.style.setProperty('--bb-boost', brightBoost.toFixed(2));
-            }
-            if (readoutEl) {
-                readoutEl.textContent =
-                    bgMode.toUpperCase() + ' · REST ' + Math.round(restPct) +
-                    '% · RISE ' + Math.round(riseMs) + 'ms · FALL ' + Math.round(fallMs) +
-                    'ms · OFTEN ' + Math.round(often) + '% · IMG ' + imgCountMax +
-                    ' · BOOST ' + brightBoost.toFixed(2) + 'x · SENS ' + Math.round(sensitivity * 100) +
-                    '% · BDR ' + Math.round(bdrSens * 100) + '%';
-            }
+        function ownDefault(item) {
+            var v = valid(item, owned[item.key]);
+            return v === undefined ? item.def : v;
         }
-        syncTuneCss();
-        [modeEl, restEl, riseEl, fallEl, oftenEl, imgCountEl, boostEl, sensEl, bdrEl].forEach(function (el) {
-            if (el) {
-                el.addEventListener('input', syncTuneCss);
-                el.addEventListener('change', syncTuneCss);
-            }
+        SETTINGS.forEach(function (item) {
+            var v = valid(item, kept[item.key]);
+            set[item.key] = v === undefined ? ownDefault(item) : v;
         });
+
+        function safe() { return set.safe === 'on'; }
+        function photoGap() { return safe() ? Math.max(SAFE_GAP, set.gap) : set.gap; }
+
+        function applySettings() {
+            var put = function (el, name, value) { if (el) el.style.setProperty(name, value); };
+            put(bg, '--bb-rest', (set.rest / 100).toFixed(2));
+            put(bg, '--bb-rise', Math.round(set.rise) + 'ms');
+            put(bg, '--bb-fall', Math.round(set.fall) + 'ms');
+            put(bg, '--bb-boost', ((safe() ? Math.min(SAFE_BOOST, set.boost) : set.boost) / 100).toFixed(2));
+            put(bg, '--bb-tint-sat', set.tint === 'grey' ? '0%' : '70%');
+            put(root, '--bb-thick', set.thick + 'px');
+            put(root, '--bb-soft', set.soft + 'px');
+            put(root, '--bb-pip-edge', (set.pipwidth / 2 * set.pipedge / 100).toFixed(2) + 'px');
+            if (window.OrganizedMayhem && window.OrganizedMayhem.setOptions) {
+                window.OrganizedMayhem.setOptions({ driftMs: FLOAT_MS * 100 / set.float, cardScale: set.size / 100 });
+            }
+            visibleAt = -1e9;
+            showTint();
+        }
+
+        /** The owner's panel, built from SETTINGS. A page without [data-bb-tune] has no panel. */
+        function buildPanel() {
+            if (!tuneBar) return;
+            tuneBar.textContent = '';
+            var make = function (tag, parent, text) {
+                var el = document.createElement(tag);
+                if (text) el.textContent = text;
+                parent.appendChild(el);
+                return el;
+            };
+            var sync = [];
+            var resize = 0;
+            // The panel covers photographs, so it can be folded down to this one button.
+            var fold = make('button', tuneBar);
+            fold.type = 'button';
+            fold.className = 'bb-btn';
+            var showFold = function () {
+                var folded = tuneBar.hasAttribute('data-folded');
+                fold.textContent = folded ? 'Show settings' : 'Hide settings';
+                fold.setAttribute('aria-expanded', folded ? 'false' : 'true');
+                visibleAt = -1e9;
+            };
+            try { if (localStorage.getItem(FOLD_KEY) === '1') tuneBar.setAttribute('data-folded', ''); } catch (e) {}
+            showFold();
+            fold.addEventListener('click', function () {
+                var folded = tuneBar.toggleAttribute('data-folded');
+                try { localStorage.setItem(FOLD_KEY, folded ? '1' : '0'); } catch (e) {}
+                showFold();
+            });
+            SETTINGS.forEach(function (item) {
+                var wrap = make('label', tuneBar);
+                wrap.className = 'bb-tctrl';
+                wrap.title = item.help;
+                make('span', wrap, item.label);
+                var input = make(item.options ? 'select' : 'input', wrap);
+                input.setAttribute('data-bb', item.key);
+                input.setAttribute('aria-label', item.label + '. ' + item.help);
+                var out = null;
+                if (item.options) {
+                    Object.keys(item.options).forEach(function (value) { make('option', input, item.options[value]).value = value; });
+                } else {
+                    input.type = 'range';
+                    input.min = item.min; input.max = item.max; input.step = item.step;
+                    out = make('output', wrap);
+                }
+                var show = function () {
+                    input.value = String(set[item.key]);
+                    if (out) out.textContent = set[item.key] + item.unit;
+                };
+                sync.push(show);
+                show();
+                input.addEventListener('input', function () {
+                    var v = valid(item, input.value);
+                    if (v === undefined) return;
+                    set[item.key] = v;
+                    if (out) out.textContent = v + item.unit;
+                    try { localStorage.setItem(TUNE_KEY, JSON.stringify(set)); } catch (e) {}
+                    // Laying the photographs out again is slow: wait until the slider stops.
+                    clearTimeout(resize);
+                    if (item.key === 'size') resize = setTimeout(applySettings, 300);
+                    else applySettings();
+                });
+            });
+            var reset = make('button', tuneBar, 'Reset to defaults');
+            reset.type = 'button';
+            reset.className = 'bb-btn';
+            reset.addEventListener('click', function () {
+                SETTINGS.forEach(function (item) { set[item.key] = ownDefault(item); });
+                try { localStorage.removeItem(TUNE_KEY); } catch (e) {}
+                sync.forEach(function (show) { show(); });
+                applySettings();
+            });
+        }
+
+        // The resting tint. The turn through the colours is slow enough that no
+        // single step can be seen: at the fastest setting, 3 degrees of 360.
+        function showTint() {
+            if (!bg) return;
+            var hue = set.hue;
+            if (set.tint === 'rgb') hue = reducedMotion ? 0 : (Date.now() / 1000 / set.cycle * 360) % 360;
+            bg.style.setProperty('--bb-hue', hue.toFixed(1));
+        }
+        setInterval(function () { if (set.tint === 'rgb' && !document.hidden) showTint(); }, 250);
 
         var vuNodes = [];
         if (vuEl) {
@@ -285,28 +409,38 @@
         audio.volume = savedVol;
         if (volEl) volEl.value = String(Math.round(savedVol * 100));
 
-        // A visitor's own switch, kept in their browser. Only this button turns the
-        // lights back on: Play must not, or a visitor who needs them off would get
-        // them again every time they started the music.
-        var lightsOff = false;
-        try { lightsOff = localStorage.getItem(DARK_KEY) === '1'; } catch (e) {}
+        // A visitor's own choice, kept in their browser. Nothing lights until they have
+        // made it. Afterwards only the button changes it: Play must not turn the lights
+        // on, or a visitor who needs them off would get them every time they played music.
+        var chosen = null;
+        try { chosen = localStorage.getItem(DARK_KEY); } catch (e) {}
+        var lightsOff = chosen !== '0';
+        function putOut() {
+            showPips(null);
+            tiles.style.setProperty('--bb-bdr-len', '0%');
+            tiles.style.setProperty('--bb-pip-w', '0px');
+            Array.prototype.forEach.call(document.querySelectorAll('.om-card.bb-hit'), function (el) {
+                el.classList.remove('bb-hit');
+            });
+        }
+        function setLights(on) {
+            lightsOff = !on;
+            try { localStorage.setItem(DARK_KEY, on ? '0' : '1'); } catch (e) {}
+            if (warning) warning.hidden = true;
+            if (lightsOff) putOut();
+            showLightsButton();
+        }
         function showLightsButton() {
             if (!lightsBtn) return;
             lightsBtn.textContent = lightsOff ? 'Lights on' : 'Lights off';
             lightsBtn.hidden = !!reducedMotion;         // already off: the computer asks for no motion
         }
         showLightsButton();
-        if (lightsBtn) {
-            lightsBtn.addEventListener('click', function () {
-                lightsOff = !lightsOff;
-                if (lightsOff) showPips(null);
-                try { localStorage.setItem(DARK_KEY, lightsOff ? '1' : '0'); } catch (e) {}
-                showLightsButton();
-                if (!lightsOff) return;
-                root.style.setProperty('--bb-bdr-len', '0%');
-                Array.prototype.forEach.call(document.querySelectorAll('.om-card.bb-hit'), function (el) {
-                    el.classList.remove('bb-hit');
-                });
+        if (lightsBtn) lightsBtn.addEventListener('click', function () { setLights(lightsOff); });
+        if (warning) {
+            warning.hidden = chosen !== null || !!reducedMotion;
+            Array.prototype.forEach.call(warning.querySelectorAll('[data-bb-lights]'), function (el) {
+                el.addEventListener('click', function () { setLights(el.getAttribute('data-bb-lights') === 'on'); });
             });
         }
 
@@ -327,8 +461,8 @@
         var lastTickAt = 0;
         var lastLightAt = -1e9;
         var lastBigAt = -1e9;
-        var visible = [];
-        var visibleAt = -1e9;
+        var peak = 0;
+        var peakAt = -1e9;
 
         function ensureAnalyser() {
             if (analyser) return true;
@@ -472,10 +606,12 @@
                 }
             }
             var big = Math.hypot(w, h) / 2;
+            // Enough of it must show: 5000 square px of a full-size print, less for a smaller one.
+            var least = 5000 * Math.pow(set.size / 100, 2);
             cards.forEach(function (card) {
                 card.area = card.points * STEP * STEP;
                 card.away = Math.hypot(card.r.left + card.r.width / 2 - w / 2, card.r.top + card.r.height / 2 - h / 2) / big;
-                if (card.area >= 5000) visible.push(card);
+                if (card.area >= least) visible.push(card);
             });
             // SPECTRUM: a photograph keeps its band for as long as it is in view.
             var held = [0, 0, 0];
@@ -490,64 +626,84 @@
             // METER: thirds of what can be seen. Outside is low, inside is high.
             visible.slice().sort(function (a, b) { return b.away - a.away; }).forEach(function (card, n) {
                 card.zone = Math.min(2, Math.floor(n * 3 / visible.length));
+                if (set.lowend === 'inside') card.zone = 2 - card.zone;
+                card.outer = visible.length > 1 ? 1 - n / (visible.length - 1) : 1;     // 1 = the furthest out
             });
             return visible;
         }
 
+        /** A random order in which the outer photographs tend to come first, by EDGE BIAS. */
         function shuffle(list) {
-            for (var i = list.length - 1; i > 0; i--) {
-                var j = Math.floor(Math.random() * (i + 1));
-                var held = list[i]; list[i] = list[j]; list[j] = held;
-            }
-            return list;
+            return list.map(function (card) {
+                return { card: card, turn: Math.pow(Math.random(), 1 / Math.exp(set.edge / 100 * 4 * (card.outer - 0.5))) };
+            }).sort(function (a, b) { return b.turn - a.turn; }).map(function (x) { return x.card; });
         }
 
         function lightPhotos(band, strength, now) {
             if (!bg || reducedMotion || lightsOff) return;
-            if (now - lastLightAt < (100 - often) * 9) return;       // OFTEN, the owner's choice
+            if (now - lastLightAt < (100 - set.often) * 9) return;       // the owner's choice
+            var gap = photoGap();
             var ready = findVisible(now).filter(function (card) {
-                return !card.el.classList.contains('bb-hit') && now - (card.el.bbLitAt || -1e9) >= PHOTO_GAP;
+                var since = now - (card.el.bbLitAt || -1e9);
+                if (since > RUN_LASTS) card.el.bbRun = 0;
+                return !card.el.classList.contains('bb-hit') && since >= gap;
             });
             if (!ready.length) return;
-            var mine = [], rest = [];
+            var again = [], mine = [], rest = [], spent = [];
             shuffle(ready).forEach(function (card) {
-                var own = bgMode === 'disco' || (bgMode === 'meter' ? card.zone : card.el.bbBand) === band;
-                (own ? mine : rest).push(card);
+                var own = set.mode === 'disco' || (set.mode === 'meter' ? card.zone : card.el.bbBand) === band;
+                var run = card.el.bbRun || 0;
+                (run >= set.repeats ? spent : !own ? rest : run > 0 ? again : mine).push(card);
             });
-            var want = bgMode === 'meter' ? mine.length * strength * imgCountMax / 8 : imgCountMax * strength;
+            var count = again.length + mine.length;
+            var want = set.mode === 'meter' ? count * Math.pow(strength, set.expand / 100) * set.imgcount / 8 : set.imgcount * strength;
             // Keep some in hand: a photograph just lit cannot answer the next beat.
             want = Math.max(2, Math.min(Math.round(want), Math.floor(ready.length * 0.6)));
-            // Borrow from the other bands only to reach the two that make a hit visible.
-            var picks = mine.slice(0, want).concat(rest.slice(0, Math.max(0, 2 - mine.length)));
+            // REPEATS: up to half of a hit goes to photographs already answering this band,
+            // so the same picture is seen to follow the music. Once one has answered
+            // REPEATS beats in a row it waits for the others.
+            var keep = again.slice(0, Math.ceil(want / 2));
+            var picks = keep.concat(mine.slice(0, want - keep.length));
+            picks = picks.concat(again.slice(keep.length, keep.length + want - picks.length));
+            // Borrow only to reach the two that make a hit visible.
+            if (picks.length < 2) picks = picks.concat(rest.concat(spent).slice(0, 2 - picks.length));
             // Most hits measure 0.4 and up, so stretch that range: soft must look soft.
-            var shown = clamp((strength - 0.3) / 0.7, 0, 1).toFixed(3);
+            var shown = Math.pow(clamp((strength - 0.3) / 0.7, 0, 1), 0.6).toFixed(3);
             var room = window.innerWidth * window.innerHeight * BIG_FLASH;
-            var mayBeBig = now - lastBigAt >= PHOTO_GAP;
+            var mayBeBig = !safe() || now - lastBigAt >= SAFE_GAP;
             var area = 0;
             picks.forEach(function (card, n) {
                 if (n > 0 && !mayBeBig && area + card.area > room) return;
                 area += card.area;
                 var el = card.el;
                 el.bbLitAt = now;
+                el.bbRun = (el.bbRun || 0) + 1;
                 el.style.setProperty('--bb-card-e', shown);
                 el.classList.add('bb-hit');
-                setTimeout(function () { el.classList.remove('bb-hit'); }, Math.max(80, Math.round(riseMs + 40)));
+                setTimeout(function () { el.classList.remove('bb-hit'); }, Math.max(70, Math.round(set.rise + 40)));
             });
             if (area > room) lastBigAt = now;
             lastLightAt = now;
         }
 
-        function showRing(level) {
+        function showRing(level, now, dt) {
             ring = level;
             if (reducedMotion) return;
             if (lightsOff) level = 0;
             // BDR 70 shows the meter as measured; lower shortens it, higher fills it sooner.
-            var len = (clamp(level * (bdrSens <= 0.001 ? 0 : 0.3 + bdrSens), 0, 1) * 100).toFixed(1) + '%';
-            root.style.setProperty('--bb-bdr-len', len);
+            var len = clamp(level * (set.bdr <= 0 ? 0 : 0.3 + set.bdr / 100), 0, 1) * 100;
+            tiles.style.setProperty('--bb-bdr-len', len.toFixed(1) + '%');
+            // The marker jumps to a new peak, waits a moment, then slides back.
+            if (len >= peak) { peak = len; peakAt = now; }
+            else if (now - peakAt > 250) peak = Math.max(len, peak - dt * 100 / set.pipslide);
+            // It shrinks away over the last tenth, so nothing is left at the corner in silence.
+            var wide = set.pip === 'on' && !lightsOff ? set.pipwidth * Math.min(1, peak / 10) : 0;
+            tiles.style.setProperty('--bb-pip', peak.toFixed(1) + '%');
+            tiles.style.setProperty('--bb-pip-w', wide.toFixed(1) + 'px');
         }
 
         function showPips(bins) {
-            if (lightsOff) bins = null;
+            if (lightsOff || reducedMotion) bins = null;
             if (vuNodes.length) {
                 for (var i = 0; i < vuNodes.length; i++) {
                     var bVal = bins ? clamp(bins[i] / 255, 0, 1) : 0;
@@ -570,19 +726,19 @@
             lastTickAt = now;
             rafId = 0;
             if (audio.paused || !analyser) {
-                showRing(ringMeter(0, dt));
+                showRing(ringMeter(0, dt, set.release), now, dt);
                 showPips(null);
-                if (ring > 0 || !audio.paused) rafId = requestAnimationFrame(tick);
+                if (ring > 0 || peak > 0 || !audio.paused) rafId = requestAnimationFrame(tick);
                 return;
             }
             timeAnalyser.getFloatTimeDomainData(timeData);
             var sq = 0;
             for (var s = 0; s < timeData.length; s++) sq += timeData[s] * timeData[s];
-            showRing(ringMeter(Math.sqrt(sq / timeData.length), dt));
+            showRing(ringMeter(Math.sqrt(sq / timeData.length), dt, set.release), now, dt);
 
             hitAnalyser.getFloatTimeDomainData(hitData);
             listen(hitData, ctx.currentTime).forEach(function (reading) {
-                detect(reading.bins, reading.ms, sensitivity).forEach(function (hit) {
+                detect(reading.bins, reading.ms, set.sens / 100, photoGap(), set.gate).forEach(function (hit) {
                     lightPhotos(hit.band, hit.strength, now);
                 });
             });
@@ -652,6 +808,8 @@
             window.addEventListener(name, function () { visibleAt = -1e9; }, { passive: true });
         });
 
+        buildPanel();
+        applySettings();
         updatePlayState(false);
         setTrack(0, false);
 

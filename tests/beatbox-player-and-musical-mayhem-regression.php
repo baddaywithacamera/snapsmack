@@ -56,7 +56,6 @@ $view = [
             'style' => '',
             'options' => [
                 'bb_bg_mode' => 'musical_mayhem',
-                'bb_rest_tone' => 'cobalt_blue',
                 'bb_playlist_json' => $playlist,
             ],
         ],
@@ -154,6 +153,22 @@ const dir = process.argv[3];
       }
     });
 
+    // First visit: the warning is up, and nothing lights until it is answered.
+    const litNow = () => page.evaluate(async () => {
+      await new Promise((r) => setTimeout(r, 500));
+      window.SmackBeatbox.hit(0, 1);
+      return document.querySelectorAll('.om-card.bb-hit').length;
+    });
+    const first = { warned: await page.isVisible('[data-bb-warning]'), lit: await litNow() };
+    await page.click('[data-bb="play"]');
+    await page.waitForTimeout(150);
+    first.playing = await page.getAttribute('[data-bb="play"]', 'data-playing');
+    first.litPlaying = await litNow();
+    await page.click('[data-bb="play"]');
+    await page.click('[data-bb-lights="on"]');
+    first.gone = !(await page.isVisible('[data-bb-warning]'));
+    first.litAfter = await litNow();
+
     const initial = await page.evaluate(() => ({
       vuBars: document.querySelectorAll('[data-bb="vu"] i').length,
       title: document.querySelector('[data-bb="title"]').textContent,
@@ -231,7 +246,32 @@ const dir = process.argv[3];
     await page.click('[data-bb="lights"]');
     lights.on = await hitNow();
 
-    console.log(JSON.stringify({ initial, playingState, nextTitle, fx, lights }));
+    // The owner's panel: a setting is applied, survives a reload and can be put back.
+    const panel = {};
+    const boost = () => page.evaluate(() => document.querySelector('[data-beatbox-bg]').style.getPropertyValue('--bb-boost'));
+    const slide = (key, value) => page.evaluate(([key, value]) => {
+      const el = document.querySelector('[data-bb-tune] [data-bb="' + key + '"]');
+      el.value = value;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }, [key, value]);
+    panel.unnamed = await page.evaluate(() => [...document.querySelectorAll('[data-bb-tune] label')].filter((l) => !l.title || !l.querySelector('span').textContent).length);
+    panel.count = await page.locator('[data-bb-tune] label').count();
+    await slide('boost', 400);
+    panel.safe = await boost();
+    await slide('safe', 'off');
+    panel.unsafe = await boost();
+    await page.reload({ waitUntil: 'networkidle' });
+    panel.kept = await boost();
+    panel.warnedAgain = await page.isVisible('[data-bb-warning]');
+    await page.click('text=Reset to defaults');
+    panel.reset = await boost();
+
+    // A computer that asks for less motion: no warning, no lights, no moving meter.
+    const calmPage = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+    await calmPage.goto(origin + '/', { waitUntil: 'networkidle' });
+    const calm = { warned: await calmPage.isVisible('[data-bb-warning]'), button: await calmPage.isVisible('[data-bb="lights"]') };
+
+    console.log(JSON.stringify({ first, initial, playingState, nextTitle, fx, lights, panel, calm }));
   } finally {
     await browser.close();
     server.close();
@@ -250,6 +290,15 @@ JS;
         $check('the softest beat lights at least two photographs in view', ($res['fx']['least'] ?? 0) >= 2);
         $check('photographs behind the tiles are never chosen', ($res['fx']['hidden'] ?? 1) === 0);
         $check('no photograph lights twice within 350 ms, however fast the beats come', ($res['fx']['relit'] ?? 0) >= 2 && ($res['fx']['soonest'] ?? 0) >= 340);
+        $first = $res['first'] ?? [];
+        $check('a first visit shows the warning, and nothing lights before it is answered, even with music playing', ($first['warned'] ?? false) === true && ($first['lit'] ?? 1) === 0 && ($first['playing'] ?? '') === '1' && ($first['litPlaying'] ?? 1) === 0);
+        $check('choosing Lights on closes the warning and lets photographs light', ($first['gone'] ?? false) === true && ($first['litAfter'] ?? 0) >= 2);
+        $panel = $res['panel'] ?? [];
+        $check('every setting in the panel has a name and a line of help', ($panel['count'] ?? 0) >= 28 && ($panel['unnamed'] ?? 1) === 0);
+        $check('Safe limits on stops the boost at 2.00, off lets it go to 4.00', ($panel['safe'] ?? '') === '2.00' && ($panel['unsafe'] ?? '') === '4.00');
+        $check('settings survive a reload, the warning does not come back, and Reset restores them', ($panel['kept'] ?? '') === '4.00' && ($panel['warnedAgain'] ?? true) === false && ($panel['reset'] ?? '') === '2.00');
+        $calm = $res['calm'] ?? [];
+        $check('a computer asking for less motion gets no warning and no lights button', ($calm['warned'] ?? true) === false && ($calm['button'] ?? true) === false);
         $lights = $res['lights'] ?? [];
         $check('Lights off puts out every photograph and keeps them out', ($lights['before'] ?? 0) >= 2 && ($lights['cleared'] ?? 1) === 0 && ($lights['off'] ?? 1) === 0 && ($lights['label'] ?? '') === 'Lights on');
         $check('Lights off is remembered, and playing music does not turn them back on', ($lights['reloaded'] ?? 1) === 0 && ($lights['playing'] ?? '') === '1');
