@@ -488,7 +488,7 @@
         },
         "bb_playlist_json": {
             "section": "BEATBOX",
-            "type": "text",
+            "type": "textarea",
             "label": "Playlist JSON ([{title,artist,src,art}])",
             "default": "[]"
         }
