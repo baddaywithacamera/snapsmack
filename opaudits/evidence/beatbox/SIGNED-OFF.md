@@ -16,4 +16,16 @@ Two questions came up after the sign-off:
   palette. Not built yet. Until it is, the family test fails on purpose and BEATBOX is not
   merged.
 
+## The owner's new defaults, 2026-12-17, 12:30 MT
+
+He tuned the page himself and asked for these as the defaults. They replace the ones above.
+Read from his screenshot by the PM; every value is one its control allows.
+
+Meter spread 0%, Sensitivity 82%, Silence gate -90 dB, Repeats 5, Photo gap 100 ms, Edge bias
+85%, Rise 110 ms, Border strength 86%, Border thickness 3 px, Soft start 0 px, Marker width
+12 px, Marker edge 60%, Marker brightness 100%, Marker slide 1300 ms, Photo size 53%, Float
+speed 130%, Background tint SLOW RGB, RGB cycle 30 s. The others did not change.
+
+His screenshot had Safe limits OFF. The default stays ON until he answers.
+
 BEATBOX is not published. Publishing it is the owner's decision.
