@@ -484,7 +484,7 @@
             "max": "100",
             "step": "1",
             "unit": " photos",
-            "hint": "About one in this many photos in the background is that image. However few photos there are, it is always among them."
+            "hint": "About one in this many photos in the background is that image. It is always one of the photos the background is drawn from."
         },
         "bb_playlist_json": {
             "section": "BEATBOX",
