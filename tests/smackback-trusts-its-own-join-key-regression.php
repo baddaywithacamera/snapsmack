@@ -58,7 +58,7 @@ $check = static function (?string $body, int $late = 0, int $admin = 7, string $
             ->execute([$event, $admin, date('Y-m-d H:i:s', $join)]);
     }
     @unlink($file);
-    if ($body !== null) { file_put_contents($file, $body); touch($file, $join + $late); clearstatcache(); }
+    if ($body !== null) { file_put_contents($file, $body); chmod($file, 0600); touch($file, $join + $late); clearstatcache(); }
     return smackback_verify_all('test');
 };
 $alarm = static fn(array $r): bool => $r['status'] === 'breach' && $r['unexpected'] === ['core/enrollment-key.php'];
@@ -82,6 +82,46 @@ jk($alarm($check($good, 1, 7, 'rejected')), 'a join that was refused does not co
 jk($alarm($check($good . "echo 1;\n", 1)), 'the right key with code added after it is reported');
 jk($alarm($check("<?php\necho 1;\n" . substr($good, 6), 1)), 'the right key with code added before it is reported');
 jk($alarm($check("<?php\nreturn '" . str_repeat('a1', 32) . "';\n", 1)), 'a key file this site did not write is reported');
+
+// Another file dropped beside the real key: the key is trusted, the other file is not.
+file_put_contents($site . '/core/enrollment-key-2.php', $good);
+$r = $check($good, 1);
+jk($r['status'] === 'breach' && $r['unexpected'] === ['core/enrollment-key-2.php'], 'a second file beside the real key is reported, and only that one');
+unlink($site . '/core/enrollment-key-2.php');
+
+// A link at the right path to a perfect copy somewhere else.
+$elsewhere = $site . '-elsewhere.php';
+$check($good, 1);
+$pdo->exec("DELETE FROM snap_file_manifest WHERE file_path = 'core/enrollment-key.php'");
+rename($file, $elsewhere);
+if (@symlink($elsewhere, $file)) {
+    clearstatcache();
+    jk(smackback_adopt_enrollment_key('core/enrollment-key.php') === false, 'a link to a perfect copy is not trusted');
+    unlink($file);
+} else {
+    echo "NOT CHECKED here: this computer does not allow links.\n";
+}
+rename($elsewhere, $file);
+clearstatcache();
+if (DIRECTORY_SEPARATOR === '/') {
+    chmod($file, 0644);
+    clearstatcache();
+    jk(smackback_adopt_enrollment_key('core/enrollment-key.php') === false, 'a key other accounts can read is not trusted');
+    chmod($file, 0600);
+    clearstatcache();
+} else {
+    echo "NOT CHECKED here: Windows has no such permissions.\n";
+}
+jk(smackback_adopt_enrollment_key('core/enrollment-key.php') === true, 'control: the same file, in place and private, is trusted');
+
+// A site that has started hundreds of joins is judged by the newest ones.
+$check($good, 1);
+$pdo->exec("DELETE FROM snap_file_manifest WHERE file_path = 'core/enrollment-key.php'");
+$pdo->exec('DELETE FROM snap_enrollment_audit');
+$add = $pdo->prepare("INSERT INTO snap_enrollment_audit (event, admin_id, stepup_at) VALUES ('issued', 7, ?)");
+for ($i = 0; $i < 600; $i++) $add->execute([date('Y-m-d H:i:s', time() - 9000000 + $i * 1000)]);
+$add->execute([date('Y-m-d H:i:s', filemtime($file))]);
+jk(smackback_adopt_enrollment_key('core/enrollment-key.php') === true, 'the newest of 601 joins is still found');
 
 $check(null);
 $pdo->exec('DELETE FROM snap_file_manifest');
