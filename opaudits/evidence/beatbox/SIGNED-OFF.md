@@ -8,4 +8,10 @@ and markers in the meter's colours, 25% dimmer. A change that can be seen needs 
 after shown to the owner first. Shuffle was added later and changes nothing on screen except
 its own row in the settings panel.
 
+Two questions came up after the sign-off:
+- Clicking a photo opened a new page and stopped the music. It now opens over the page, as
+  the other GRAMOFSMACK skins do.
+- BEATBOX has its own plain header, not the header the GRAMOFSMACK skins share. The owner
+  decides that one. Until then the family test fails on purpose and BEATBOX is not merged.
+
 BEATBOX is not published. Publishing it is the owner's decision.

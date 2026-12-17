@@ -86,7 +86,7 @@
           options: { grey: 'GREY', colour: 'ONE COLOUR', rgb: 'SLOW RGB' } },
         { key: 'hue', label: 'Tint colour', unit: '\u00b0', min: 0, max: 359, step: 1, def: 215, help: 'ONE COLOUR only: the place on the colour wheel. 0 red, 120 green, 240 blue.' },
         { key: 'cycle', label: 'RGB cycle', unit: ' s', min: 30, max: 600, step: 10, def: 90, help: 'SLOW RGB only: the time to go once through every colour.' },
-        { key: 'shuffle', label: 'Shuffle', def: 'on', help: 'ON plays the songs in a random order and starts on a random one. No song repeats until all have played. OFF plays them in your order.',
+        { key: 'shuffle', label: 'Shuffle', def: 'on', help: 'ON plays the songs in a random order and starts on a random one. No song repeats until all have played. OFF plays them in your order. Either way, music a visitor picks starts by itself.',
           options: { on: 'ON', off: 'OFF' } },
         { key: 'safe', label: 'Safe limits', def: 'on', help: 'ON holds flashing to the measured limits. OFF lets every slider go all the way: the page can then flash more than three times a second, which can trigger seizures in some people.',
           options: { on: 'ON', off: 'OFF' } }

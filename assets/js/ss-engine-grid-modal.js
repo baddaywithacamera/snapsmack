@@ -204,6 +204,10 @@
         // where focus is in a field but the event was retargeted.
         if (isTypingTarget(e.target) || isTypingTarget(document.activeElement)) return;
 
+        // A button that has the focus keeps its own spacebar: a music player's
+        // Pause, or the overlay's own back button.
+        if (e.key === ' ' && e.target && (e.target.tagName || '').toUpperCase() === 'BUTTON') return;
+
         // SPACE GOES BACKWARD, the same direction as ArrowLeft, because that
         // is what ss-engine-comms.js:219 already does on a solo page and one
         // product should not disagree with itself. It is also the one choice

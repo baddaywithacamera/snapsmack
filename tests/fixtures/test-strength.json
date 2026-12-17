@@ -388,7 +388,7 @@
         ]
     },
     "beatbox-player-and-musical-mayhem-regression.php": {
-        "assertions": 32,
+        "assertions": 33,
         "predicates": 8,
         "thresholds": [
             2,
@@ -403,6 +403,8 @@
             6,
             6,
             7,
+            8,
+            8,
             8,
             8,
             12,
@@ -1703,7 +1705,7 @@
     },
     "hotkey-navigation-regression.php": {
         "assertions": 4,
-        "predicates": 5,
+        "predicates": 9,
         "thresholds": []
     },
     "hq-device-expiry-enforced-regression.php": {

@@ -23,6 +23,7 @@
   --font-family: Arial, sans-serif;
   --image-radius: 2px;
   --bb-accent: #e5a93c;
+  --bb-post-quiet: #b4b4bd;
   /* The border meter, quiet to loud, and the dark edge beside its peak marker. The player
      reads these, so the marker always matches the ring. */
   --bb-meter-low: #4cd97b;
@@ -277,6 +278,400 @@ nav li { position: relative; }
 .gram-strip img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
 #infobox { display: flex; justify-content: space-between; gap: 20px; margin-top: 28px; padding-block: 18px; border-top: 1px solid var(--border-primary); }
 #system-footer { position: relative; z-index: 2; border-top: 1px solid var(--border-primary); padding: 28px 0; color: var(--text-dim); font-size: 13px; }
+
+/* ---- A photograph, opened over the page so the music keeps playing ----
+   The GRAMOFSMACK pop-up, as THE GRID draws it, in this skin's colours. */
+.bb-tile--phantom { visibility: hidden; }
+/* ── Outer two-panel container ─────────────────────────────────────────── */
+.bb-post-ig {
+    display:         flex;
+    justify-content: center;
+    height:          100dvh;
+    overflow:        hidden;
+    background:      var(--post-bg, #000);
+}
+
+/* ── Left: image panel (fixed, never scrolls) ──────────────────────────── */
+.bb-post-ig-image {
+    /* The Grid is classic-IG: the image panel is ALWAYS 1:1 square.
+       Sized by container height; width derives from aspect-ratio. */
+    flex:            0 0 auto;
+    height:          100%;
+    aspect-ratio:    1 / 1;
+    min-width:       0;
+    display:         flex;
+    align-items:     center;
+    justify-content: center;
+    overflow:        hidden;
+    background:      var(--post-bg, #000);
+    position:        relative;
+    padding:         0;
+}
+
+.bb-post-ig-image .bb-single-img {
+    width:      100%;
+    height:     100%;
+    object-fit: contain;
+    display:    block;
+}
+
+/* Carousel fills the image panel */
+.bb-post-ig-image .bb-carousel-wrap {
+    width:    100%;
+    height:   100%;
+    position: relative;
+}
+
+.bb-post-ig-image .ss-slider,
+.bb-post-ig-image .slider-track {
+    height: 100%;
+}
+
+.bb-post-ig-image .slider-slide {
+    height:          100%;
+    display:         flex !important;
+    align-items:     center;
+    justify-content: center;
+    background:      var(--post-bg, #000);
+}
+
+.bb-post-ig-image .slider-slide img {
+    max-width:   100% !important;
+    max-height:  100% !important;
+    width:       auto !important;
+    height:      auto !important;
+    object-fit:  contain !important;
+}
+
+/* Framed slides inside the image panel */
+.bb-post-ig-image .bb-slide--framed img {
+    max-height: 100% !important;
+}
+
+/* Square crop (classic IG): the image fills the 1:1 panel, centre-cropped.
+   Per-image — set with the "Square crop" toggle in the gram composer. */
+.bb-post-ig-image .slider-slide.bb-crop--fill img {
+    width:      100% !important;
+    height:     100% !important;
+    max-width:  none !important;
+    max-height: none !important;
+    object-fit: cover !important;
+}
+.bb-post-ig-image .bb-single-img.bb-crop--fill {
+    object-fit: cover;
+}
+
+/* ── Right: info panel (scrollable) ────────────────────────────────────── */
+.bb-post-ig-info {
+    flex:           0 0 335px;
+    width:          335px;
+    border-left:    1px solid var(--border-primary);
+    background:     var(--bg-secondary);
+    display:        flex;
+    flex-direction: column;
+    overflow:       hidden;
+}
+
+/* Fixed header: back + avatar + site name */
+.bb-post-ig-header {
+    display:       flex;
+    align-items:   center;
+    gap:           10px;
+    padding:       14px 16px;
+    border-bottom: 1px solid var(--border-primary);
+    flex-shrink:   0;
+}
+
+.bb-back-btn {
+    background:  none;
+    border:      none;
+    cursor:      pointer;
+    color:       var(--text-primary);
+    font-size:   20px;
+    padding:     4px 8px 4px 0;
+    display:     flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.bb-back-btn:hover { opacity: 0.6; }
+
+.bb-post-ig-avatar {
+    width:         32px;
+    height:        32px;
+    border-radius: 50%;
+    object-fit:    cover;
+    flex-shrink:   0;
+}
+
+.bb-post-ig-avatar--initials {
+    /* No avatar: the first letter of the site's name. */
+    overflow:    hidden;
+    background:  #3b3b44;
+    color:       #fff;
+    font-size:   0;
+    font-weight: 600;
+    line-height: 32px;
+    text-align:  center;
+}
+.bb-post-ig-avatar--initials::first-letter { font-size: 15px; }
+
+.bb-post-ig-sitename {
+    font-size:     14px;
+    font-weight:   600;
+    color:         var(--text-primary);
+    flex:          1;
+    overflow:      hidden;
+    white-space:   nowrap;
+    text-overflow: ellipsis;
+}
+
+/* Scrollable body */
+.bb-post-ig-body {
+    flex:       1 1 0;
+    overflow-y: auto;
+    padding:    20px 22px;
+}
+
+/* IG-style caption block: bold username inline then caption text */
+.bb-post-caption-block {
+    margin-bottom: 12px;
+}
+
+.bb-post-ig-caption {
+    font-size:   14px;
+    color:       var(--text-primary);
+    line-height: 1.6;
+    margin:      0;
+}
+
+.bb-post-ig-caption-user {
+    font-weight:  600;
+    margin-right: 4px;
+}
+
+/* EXIF panel */
+.bb-exif-panel {
+    display:       flex;
+    flex-wrap:     wrap;
+    gap:           6px 16px;
+    padding:       10px 0;
+    border-top:    1px solid var(--border-primary);
+    border-bottom: 1px solid var(--border-primary);
+    margin-bottom: 12px;
+}
+/* No EXIF to show (phone/IG imports, GramOfSmack mode) → don't paint the bordered
+   strip as empty stray lines. PHP also skips emitting the panel when no image has
+   EXIF; this covers the carousel edge where only a later slide does. */
+.bb-exif-panel:empty { display: none; }
+
+.bb-exif-item {
+    display:        flex;
+    flex-direction: column;
+}
+
+.bb-exif-label {
+    font-size:      10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color:          var(--bb-post-quiet);
+}
+
+.bb-exif-value {
+    font-size: 13px;
+    color:     var(--text-primary);
+}
+
+/* Engagement bar — pinned between body and footer */
+.bb-post-ig-actions {
+    flex-shrink:  0;
+    border-top:   1px solid var(--border-primary);
+    padding:      10px 16px 8px;
+    background:   var(--bg-secondary);
+}
+
+.bb-post-ig-action-icons {
+    display:       flex;
+    gap:           16px;
+    margin-bottom: 6px;
+}
+
+.bb-action-btn {
+    background:  none;
+    border:      none;
+    padding:     0;
+    cursor:      pointer;
+    color:       var(--text-primary);
+    line-height: 1;
+    display:     flex;
+    align-items: center;
+}
+
+.bb-action-btn:hover { opacity: 0.6; }
+
+.bb-action-bookmark { margin-left: auto; }
+
+.bb-post-ig-date {
+    font-size:      10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color:          var(--bb-post-quiet);
+    margin:         0;
+}
+
+/* Community component — flush to body edges */
+.bb-community-wrap {
+    border-top: 1px solid var(--border-primary);
+    margin:     16px -16px 0;
+    padding:    0 16px;
+}
+
+/* ── Framed carousel slide (shared with grid tiles) ────────────────────── */
+.bb-slide--framed {
+    background:      var(--slide-bg, #000) !important;
+    display:         flex !important;
+    align-items:     center;
+    justify-content: center;
+    min-height:      280px;
+}
+
+.bb-slide--framed img {
+    width:      var(--slide-img-size, 100%) !important;
+    height:     auto !important;
+    max-height: 80vh !important;
+    object-fit: contain !important;
+    border:     var(--slide-border-w, 0px) solid var(--slide-border-c, transparent) !important;
+    box-shadow: var(--slide-shadow, none) !important;
+    box-sizing: border-box !important;
+    background: transparent !important;
+}
+
+.bb-modal-overlay {
+    position:        fixed;
+    /* The player stays uncovered, so the music can always be paused. */
+    inset:           0 0 60px 0;
+    z-index:         40;
+    display:         flex;
+    align-items:     center;
+    justify-content: center;
+}
+
+.bb-modal-overlay[hidden] { display: none; }
+
+/* Prevent grid scroll while modal is open */
+body.bb-modal-open { overflow: hidden; }
+
+.bb-modal-backdrop {
+    position:   absolute;
+    inset:      0;
+    /* POST VIEWER controls (colour + opacity); was hard-coded black 80%. */
+    background: color-mix(in srgb, var(--bb-post-viewer-backdrop-color, #000000) var(--bb-post-viewer-backdrop-opacity, 80%), transparent);
+}
+
+.bb-modal-frame {
+    position:      relative;
+    z-index:       1;
+    width:         auto;
+    max-width:     92vw;
+    /* The photo is square, so the height also has to leave room for the 335 px panel. */
+    height:        min(calc(100vh - 100px), 900px, calc(92vw - 335px));
+    border-radius: 4px;
+    overflow:      hidden;
+    box-shadow:    0 8px 40px rgba(0, 0, 0, 0.6);
+}
+
+/* Force the post layout to fill the frame (overrides 100dvh default) */
+.bb-modal-frame .bb-post-ig {
+    height: 100%;
+}
+
+.bb-post-ig .ss-comment-guest-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.bb-post-ig .ss-guest-name,
+.bb-post-ig .ss-guest-email,
+.bb-post-ig .ss-comment-textarea {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid var(--border-primary);
+    border-radius: 8px;
+    background: transparent;
+    padding: 9px 12px;
+    font-size: 13px;
+    font-family: inherit;
+    color: var(--text-primary);
+    transition: border-color 0.15s ease;
+}
+
+.bb-post-ig .ss-guest-name::placeholder,
+.bb-post-ig .ss-guest-email::placeholder,
+.bb-post-ig .ss-comment-textarea::placeholder {
+    color: var(--bb-post-quiet);
+}
+
+.bb-post-ig .ss-guest-name:focus,
+.bb-post-ig .ss-guest-email:focus,
+.bb-post-ig .ss-comment-textarea:focus {
+    outline: none;
+    border-color: var(--bb-accent);
+}
+
+.bb-post-ig .ss-comment-input-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.bb-post-ig .ss-comment-textarea {
+    resize: none;
+    line-height: 1.4;
+    min-height: 38px;
+}
+
+.bb-post-ig .ss-comment-input-row .ss-avatar-placeholder {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--border-primary);
+    color: var(--bb-post-quiet);
+    font-size: 13px;
+}
+
+.bb-post-ig .ss-comment-btns {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 8px;
+}
+
+.bb-post-ig .ss-comment-cancel,
+.bb-post-ig .ss-comment-submit {
+    border: none;
+    background: none;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 6px 12px;
+    border-radius: 8px;
+    transition: background 0.15s ease;
+}
+
+.bb-post-ig .ss-comment-cancel { color: var(--bb-post-quiet); }
+.bb-post-ig .ss-comment-submit { color: var(--bb-accent); }
+.bb-post-ig .ss-comment-submit:hover { background: rgba(229, 169, 60, 0.12); }
+
+.bb-post-ig .ss-comment-author {
+    font-size: 12px;
+    color: var(--bb-post-quiet);
+}
 
 /* ---- Docked Hardware Audio Player Bar ---- */
 [data-music-bar] {

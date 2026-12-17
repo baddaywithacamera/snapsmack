@@ -537,7 +537,7 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
         $html = (string)ob_get_clean();
     } elseif ($name === 'grid-photo-fragment') {
         $prefix = preg_replace('/[^a-z]/', '', strtolower((string)($data['prefix'] ?? 'tg')));
-        if (!in_array($prefix, ['tg', 'au', 'pa', 'jt', 'he'], true)) $prefix = 'tg';
+        if (!in_array($prefix, ['tg', 'au', 'pa', 'jt', 'he', 'bb'], true)) $prefix = 'tg';
         $item = is_array($data['item'] ?? null) ? $data['item'] : [];
         $site = is_array($data['site'] ?? null) ? $data['site'] : [];
         $comments = is_array($data['comments'] ?? null) ? $data['comments'] : [];
