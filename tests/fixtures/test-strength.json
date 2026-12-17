@@ -2735,6 +2735,11 @@
             40
         ]
     },
+    "owner-panel-never-reaches-a-visitor-regression.php": {
+        "assertions": 20,
+        "predicates": 4,
+        "thresholds": []
+    },
     "owner-sees-smackcodes-not-shortcodes-regression.php": {
         "assertions": 8,
         "predicates": 13,

@@ -44,6 +44,7 @@ $view = [
     'site' => [
         'site_name' => 'BEATBOX Test',
         'tagline' => 'Sound & Silver',
+        'viewer_is_owner' => true,   // the tuning panel is for the owner; a visitor's page has none
         'language' => 'en',
         'direction' => 'ltr',
         'base_style_url' => '',

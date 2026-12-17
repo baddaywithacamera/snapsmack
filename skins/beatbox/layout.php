@@ -44,7 +44,7 @@
   <p>The music plays either way. You can change this at any time with the button beside the volume.</p>
   <div class="bb-choices"><button type="button" data-bb-lights="on">Lights on</button><button type="button" data-bb-lights="off">Lights off</button></div>
 </section>
-<div data-bb-tune aria-label="BEATBOX tuning controls"></div>
+<?php if (!empty($view['site']['viewer_is_owner'])): ?><div data-bb-tune aria-label="BEATBOX tuning controls"></div><?php endif; ?>
 <aside data-music-bar aria-label="BEATBOX audio player">
   <div class="bb-art" data-bb="art" aria-hidden="true"></div>
   <div class="bb-meta"><div class="bb-t" data-bb="title">BEATBOX</div><div class="bb-a" data-bb="artist">Ready</div></div>
