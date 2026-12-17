@@ -61,6 +61,7 @@ const OhSnapSettings = (() => {
         const persisted = { ...updated };
         Object.keys(SESSION_SECRETS).forEach(key => delete persisted[key]);
         localStorage.setItem(STORE_KEY, JSON.stringify(persisted));
+        window.dispatchEvent(new Event('ohsnap-settings'));
         if (OhSnapVault.available()) {
             await Promise.all(Object.entries(SESSION_SECRETS).map(([name, value]) => value ? OhSnapVault.set(`ai:${name}`, value) : OhSnapVault.remove(`ai:${name}`)));
         }
@@ -77,6 +78,7 @@ const OhSnapSettings = (() => {
             const ready=names.find(name=>SESSION_SECRETS[name]);
             if(ready)localStorage.setItem(STORE_KEY,JSON.stringify({...preferences,ai_provider:ready.replace(/_key$/,'')}));
         }
+        window.dispatchEvent(new Event('ohsnap-settings'));
     }
 
     function get(key) {

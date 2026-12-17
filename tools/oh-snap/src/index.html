@@ -17,7 +17,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Content-Security-Policy"
           content="default-src 'self' tauri: https:; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost https: http://localhost:* http://127.0.0.1:*; img-src 'self' data: blob: https:;">
-    <title>OH SNAP! 0.3.8</title>
+    <title>OH SNAP! 0.3.9</title>
     <link rel="stylesheet" href="styles/main.css">
 </head>
 <body>
@@ -243,12 +243,17 @@
         <div class="ai-drawer-body" id="ai-drawer-body">
             <div class="ai-messages" id="ai-messages">
                 <div class="ai-msg ai-msg-system">
-                    Describe the layout, colours, typography or spacing you want. AI creates CSS for the reviewed skin starter. Manual design works offline. Add an API key and model in Settings to enable AI.
+                    Ask a question, or say what you'd like to change. You see every change before it's applied, and you can undo it.
                 </div>
+            </div>
+            <div class="ai-status" aria-live="polite">
+                <span id="ai-status"></span>
+                <button type="button" class="toolbar-btn" id="btn-ai-settings">Change AI</button>
+                <span id="ai-limits"></span>
             </div>
             <div class="ai-input-row">
                 <input type="file" id="ai-reference" accept="image/png,image/jpeg,image/webp" class="ai-reference" title="Optional reference image">
-                <input type="text" id="ai-input" class="ai-input" placeholder="Describe a change…">
+                <input type="text" id="ai-input" class="ai-input" placeholder="Ask a question or describe a change…" aria-label="Message to the AI">
                 <button type="button" class="btn btn-primary" id="btn-ai-send">Send</button>
             </div>
         </div>

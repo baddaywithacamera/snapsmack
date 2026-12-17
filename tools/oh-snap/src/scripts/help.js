@@ -20,6 +20,10 @@
             "Inspect, validate, render, export. Export still needs the normal review and signing before a skin can be used."
         ],
         [
+            "Talking to the AI",
+            "Open AI Assist at the bottom of the designer and write what you want, or ask a question. The line above the message box says which AI is answering, whether it has a key, and what it can do on this skin. You see every change before it is applied, and you can undo it. The AI never sends anything to your site. Choose the AI and its key in Settings (Ctrl and comma)."
+        ],
+        [
             "Where your data lives",
             "Skin projects live on your computer. Exported skins go through the normal review and signing step."
         ]
