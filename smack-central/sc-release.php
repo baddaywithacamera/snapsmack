@@ -639,6 +639,7 @@ function sc_build_release_zip(string $tag, string $zip_dest, array $include_file
         'screenshots/',
         'media_assets/',
         'secaudits/',
+        'claude/',   // agents' working notes (SS-2043)
         // opaudits/ was MISSING here, and it is the same fault as tests/ and
         // wip/ above. A 1,331 KB evidence screenshot committed on 2026-10-26
         // made the release zip a third larger overnight — 2,710 KB at 0.7.952D,
@@ -803,7 +804,7 @@ function sc_build_release_zip(string $tag, string $zip_dest, array $include_file
     // (or force-include) quietly re-shipping them — silence is how tests/ and
     // wip/ rode to 28 live installs for months.
     $dev_dir_tripwire = ['tests/', 'wip/', 'core/tests/', 'smack-central/', '_spec/',
-        'opaudits/', 'secaudits/'];
+        'opaudits/', 'secaudits/', 'claude/'];
     for ($i = 0; $i < $dst->numFiles; $i++) {
         $zrel = (string)$dst->getNameIndex($i);
         foreach ($dev_dir_tripwire as $ddt) {
@@ -1473,19 +1474,6 @@ if ($action === 'build' && $preflight_ok) {
                     } else {
                         $build_log[] = "→ WARNING: setup.php not found in zip — pubkey not injected";
                     }
-                    // Patch smack-central/sc-version.php with the correct version/codename.
-                    // Without this, SC's own update page shows stale version info after every pull.
-                    $sc_ver_content =
-                        "<?php\n/**\n * SMACK CENTRAL - Version constants\n *\n"
-                        . " * Auto-patched at build time by sc-release.php.\n"
-                        . " *\n * SNAPSMACK_EOF_HEADER\n"
-                        . " *     // ===== SNAPSMACK EOF =====\n */\n\n"
-                        . "define('SC_VERSION',  '" . addslashes($version) . "');\n"
-                        . "define('SC_CODENAME', '" . addslashes($codename) . "');\n"
-                        . "// ===== SNAPSMACK EOF =====\n";
-                    $patcher->deleteName('smack-central/sc-version.php');
-                    $patcher->addFromString('smack-central/sc-version.php', $sc_ver_content);
-                    $build_log[] = "→ sc-version.php patched ({$version} / {$codename})";
                     $patcher->close();
                 } else {
                     $build_log[] = "→ WARNING: could not open zip to patch setup.php — pubkey not injected";
@@ -1840,18 +1828,6 @@ if ($action === 'build_dev' && $preflight_ok) {
                     } else {
                         $dev_build_log[] = "→ WARNING: setup.php not found in zip — pubkey not injected";
                     }
-                    // Patch smack-central/sc-version.php — same as stable build.
-                    $sc_ver_content =
-                        "<?php\n/**\n * SMACK CENTRAL - Version constants\n *\n"
-                        . " * Auto-patched at build time by sc-release.php.\n"
-                        . " *\n * SNAPSMACK_EOF_HEADER\n"
-                        . " *     // ===== SNAPSMACK EOF =====\n */\n\n"
-                        . "define('SC_VERSION',  '" . addslashes($version) . "');\n"
-                        . "define('SC_CODENAME', '" . addslashes($codename) . "');\n"
-                        . "// ===== SNAPSMACK EOF =====\n";
-                    $patcher->deleteName('smack-central/sc-version.php');
-                    $patcher->addFromString('smack-central/sc-version.php', $sc_ver_content);
-                    $dev_build_log[] = "→ sc-version.php patched ({$version} / {$codename})";
                     $patcher->close();
                 }
             }

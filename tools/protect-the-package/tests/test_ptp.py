@@ -208,13 +208,9 @@ class TestProtectThePackage(unittest.TestCase):
             zip_bytes = destination.read_bytes()
             checksum = hashlib.sha256(zip_bytes).hexdigest()
             with zipfile.ZipFile(destination) as archive:
-                central_version = archive.read("smack-central/sc-version.php")
-                self.assertIn(b"define('SC_VERSION',  '0.7.1032D');", central_version)
-                self.assertIn(b"define('SC_CODENAME', 'Sean\\'s release');", central_version)
+                # SS-2043: nothing from Smack Central reaches a site.
+                self.assertEqual([], [n for n in archive.namelist() if n.startswith(("smack-central/", "claude/"))])
                 self.assertIn(b"b" * 64, archive.read("setup.php"))
-                self.assertNotIn("smack-central/sc-version.php", json.loads(
-                    archive.read("smackback-manifest.json")
-                )["files"])
                 self.assertEqual(schema, archive.read(schema_path))
             publication = Path(result.publication_dir)
             self.assertEqual(schema, (publication / "snapsmack_canonical.sql").read_bytes())
