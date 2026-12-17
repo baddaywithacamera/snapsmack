@@ -103,7 +103,7 @@
         "assertions": 23,
         "predicates": 21,
         "thresholds": [
-            28,
+            30,
             404
         ]
     },
@@ -898,7 +898,7 @@
         "predicates": 16,
         "thresholds": [
             19,
-            26
+            27
         ]
     },
     "documented-api-paths-reach-the-dispatcher-regression.php": {
@@ -2638,8 +2638,8 @@
         "thresholds": []
     },
     "organized-mayhem-restoration-regression.php": {
-        "assertions": 3,
-        "predicates": 4,
+        "assertions": 4,
+        "predicates": 6,
         "thresholds": []
     },
     "other-side-admin-regression.php": {
