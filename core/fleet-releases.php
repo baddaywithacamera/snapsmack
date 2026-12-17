@@ -70,6 +70,15 @@ function snap_fleet_is_behind(array $node, array $newest): bool
     return $has !== '' && $target !== '' && snap_compare_release_versions($target, $has, '>');
 }
 
+/**
+ * Did this site really run its jobs? It answers even when its list of sites could not be
+ * refreshed, and says so in "ran". A good answer alone is not a finished job.
+ */
+function snap_fleet_jobs_ran(int $http_code, mixed $answer): bool
+{
+    return $http_code === 200 && is_array($answer) && !empty($answer['ok']) && ($answer['ran'] ?? false) === true;
+}
+
 /** An active site whose track has no known newest release, so nobody can say. */
 function snap_fleet_release_unknown(array $nodes, array $newest): bool
 {
