@@ -50,6 +50,32 @@ function snapsmack_public_parse_request(array $input): array
     return $request;
 }
 
+/**
+ * SS-2018. An album or collection row as the card a skin draws: its name, the
+ * address that opens it and its cover. albums.php and collections.php gave their
+ * own pages these until 0b86227ff handed skins the bare rows, which have an
+ * album_name and a cover_path that only SLICKR reads. Those stay as they were.
+ */
+function snapsmack_cover_cards(SnapPublicRepository $repository, array $items, string $kind): array
+{
+    $covers = $repository->coverImages(array_column($items, 'cover_path'));
+    foreach ($items as &$item) {
+        $path = (string)($item['cover_path'] ?? '');
+        $name = (string)($item['title'] ?? $item['album_name'] ?? '');
+        $item['title'] = $item['img_title'] = $name;
+        $item['url'] = $kind === 'albums'
+            ? snap_route_url('archive', ['album' => (int)($item['id'] ?? 0)])
+            : snap_route_url('collection', ['slug' => (string)($item['slug'] ?? '')]);
+        $item['img_file'] = (string)($covers[$path]['img_file'] ?? $path);
+        foreach (['img_thumb_square', 'img_thumb_aspect'] as $thumb) {
+            $value = (string)($covers[$path][$thumb] ?? '');
+            $item[$thumb] = $value !== '' ? $value : null;
+        }
+    }
+    unset($item);
+    return $items;
+}
+
 function snapsmack_heuristic_map(string $raw): array
 {
     $map = [];
@@ -803,7 +829,7 @@ function snapsmack_public_controller(SnapPublicRepository $repository, array $re
             }
             unset($item);
         }
-        return ['status' => 200, 'kind' => 'albums', 'items' => $items, 'navigation' => $navigation];
+        return ['status' => 200, 'kind' => 'albums', 'items' => snapsmack_cover_cards($repository, $items, 'albums'), 'navigation' => $navigation];
     }
     if ($route === 'collections') {
         $sort = (string)($request['sort'] ?? '');
@@ -818,7 +844,7 @@ function snapsmack_public_controller(SnapPublicRepository $repository, array $re
             }
             unset($item);
         }
-        return ['status' => 200, 'kind' => 'collections', 'items' => $items,
+        return ['status' => 200, 'kind' => 'collections', 'items' => snapsmack_cover_cards($repository, $items, 'collections'),
             'sort' => $sort,
             'sort_options' => ['manual' => 'Manual', 'alphabetical' => 'A → Z',
                                'newest' => 'Newest', 'oldest' => 'Oldest'],
