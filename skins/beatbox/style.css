@@ -3,7 +3,7 @@
  * skins/beatbox/style.css
  *
  * Dark studio gallery + 1:1 square tiles + Musical Mayhem monochrome duotone
- * background with spatial peak ripple + docked hardware audio transport bar.
+ * background that lights up with the beat + docked hardware audio transport bar.
  */
 
 :root {
@@ -24,7 +24,6 @@
   --image-radius: 2px;
   --bb-accent: #e5a93c;
   --bb-tint-rest: #1d3557;
-  --bb-tint-peak: #8b1e24;
   --bb-mm-rest-op: 0.34;
   --bb-mm-hit-op: 0.85;
 }
@@ -97,11 +96,6 @@ h1 { font-size: var(--title-size); }
 [data-beatbox].bb-rest-safelight_red { --bb-tint-rest: #8b1e24; }
 [data-beatbox].bb-rest-amber { --bb-tint-rest: #8f5b18; }
 
-[data-beatbox].bb-peak-greyscale { --bb-tint-peak: #6e727a; }
-[data-beatbox].bb-peak-cobalt_blue { --bb-tint-peak: #1d3557; }
-[data-beatbox].bb-peak-safelight_red { --bb-tint-peak: #8b1e24; }
-[data-beatbox].bb-peak-amber { --bb-tint-peak: #8f5b18; }
-[data-beatbox].bb-peak-off { --bb-tint-peak: var(--bb-tint-rest); }
 
 /* ---- Header & Stage ---- */
 #header {
