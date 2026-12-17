@@ -1,6 +1,6 @@
 // SNAPSMACK_EOF_HEADER
-// BEATBOX's border meter has fixed zones along each side, as Sean ruled: green to 45%, yellow to
-// 75%, red to the end. A quiet beat lights only green, and red shows only when the level reaches it.
+// BEATBOX's border meter, as Sean ruled: fixed colours along each side that blend, green turning
+// yellow around 45%, yellow turning red around 75%, with smooth ends. A quiet beat lights only green.
 // Read from the pixels the real stylesheet draws, not from the stylesheet's text.
 const { chromium } = require('../tools/browser-tests/runtime.cjs');
 const fs = require('node:fs');
@@ -36,18 +36,27 @@ const css = fs.readFileSync(path.join(__dirname, '../skins/beatbox/style.css'), 
   const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 6);
   const failures = [];
   const check = (name, ok, got) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${ok ? '' : ' ' + JSON.stringify(got)}`); if (!ok) failures.push(name); };
-  let got = await at(100, [0.2, 0.44, 0.46, 0.74, 0.76, 0.98]);
-  check('full: green to 45%, yellow to 75%, red to the end', near(got[0], green) && near(got[1], green) && near(got[2], yellow) && near(got[3], yellow) && near(got[4], red) && near(got[5], red), got);
-  got = await at(40, [0.2, 0.38, 0.5, 0.9]);
+  const between = (c, a, b) => c.every((v, i) => v >= Math.min(a[i], b[i]) - 6 && v <= Math.max(a[i], b[i]) + 6) && !near(c, a) && !near(c, b);
+  let got = await at(100, [0.2, 0.45, 0.6, 0.75, 0.9, 0.99, 0.01]);
+  check('full: green, blending to yellow around 45%, yellow, blending to red around 75%, red',
+    near(got[0], green) && between(got[1], green, yellow) && near(got[2], yellow) && between(got[3], yellow, red) && near(got[4], red), got);
+  check('the ends are smooth: it fades in from grey at the start and back to grey at the end',
+    between(got[6], grey, green) && between(got[5], red, grey), got);
+  got = await at(40, [0.2, 0.3, 0.5, 0.9]);
   check('a quiet beat (40%) is all green, and the rest stays grey', near(got[0], green) && near(got[1], green) && near(got[2], grey) && near(got[3], grey), got);
-  got = await at(60, [0.2, 0.5, 0.58, 0.7]);
-  check('60%: green, then yellow, no red', near(got[0], green) && near(got[1], yellow) && near(got[2], yellow) && near(got[3], grey), got);
-  got = await at(0, [0.1, 0.5, 0.9]);
-  check('silence: no colour', got.every((c) => near(c, grey)), got);
+  got = await at(60, [0.2, 0.45, 0.7]);
+  check('60%: green, then turning yellow, no red', near(got[0], green) && between(got[1], green, yellow) && near(got[2], grey), got);
+  got = await at(0, [0.01, 0.1, 0.5, 0.9]);
+  check('silence: no colour anywhere', got.every((c) => near(c, grey)), got);
+  // The three colours, where each is pure, must be told apart: 3 to 1 between neighbours.
+  const lum = (c) => { const v = c.map((x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+  const ratio = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+  check('neighbouring colours are at least 3 to 1 apart (' + ratio(green, yellow).toFixed(2) + ', ' + ratio(yellow, red).toFixed(2) + ')',
+    ratio(green, yellow) >= 3 && ratio(yellow, red) >= 3, want);
   const engine = fs.readFileSync(path.join(__dirname, '../assets/js/ss-engine-music-lights.js'), 'utf8');
-  check('the peak marker uses the same zones', /var ZONES = \[0\.45, 0\.75\]/.test(engine) && /palette\[at < ZONES\[0\] \? 0 : at < ZONES\[1\] \? 1 : 2\]/.test(engine), '');
+  check('the peak marker uses the same blend', /var BLENDS = \[\[0\.35, 0\.55\], \[0\.65, 0\.85\]\]/.test(engine) && /BLENDS\[1\]\[0\]\) \/ \(BLENDS\[1\]\[1\] - BLENDS\[1\]\[0\]\)/.test(engine), '');
   await browser.close();
   if (failures.length) { console.error(`FAILED: ${failures.length}`); process.exit(1); }
-  console.log('PASS: the border meter has fixed zones.');
+  console.log('PASS: the border meter blends, as ruled.');
 })();
 // ===== SNAPSMACK EOF =====

@@ -825,11 +825,11 @@
         }
 
         /**
-         * The colour of the meter's zone at this point along it, from the stylesheet's own three, so
-         * the marker and the ring share one palette: green to 45, yellow to 75, red to the end.
-         * Dimmed towards the dark edge beside it.
+         * The meter's colour at this point along it, from the stylesheet's own three, so the marker and
+         * the ring share one palette: green, turning yellow between 35 and 55, yellow, turning red between
+         * 65 and 85, red. Dimmed towards the dark edge beside it.
          */
-        var ZONES = [0.45, 0.75], palette = null;
+        var BLENDS = [[0.35, 0.55], [0.65, 0.85]], palette = null;
         function meterColour(at, bright) {
             if (!palette) {
                 var css = getComputedStyle(tiles);
@@ -838,9 +838,13 @@
                     return [0, 2, 4].map(function (i) { return parseInt(hex.substr(i, 2), 16); });
                 });
             }
-            var zone = palette[at < ZONES[0] ? 0 : at < ZONES[1] ? 1 : 2];
-            return 'rgb(' + zone.map(function (v, i) {
-                return Math.round(palette[3][i] + (v - palette[3][i]) * bright);
+            var from = palette[0], to = palette[0], part = 0;
+            if (at >= BLENDS[1][1]) { from = to = palette[2]; }
+            else if (at > BLENDS[1][0]) { from = palette[1]; to = palette[2]; part = (at - BLENDS[1][0]) / (BLENDS[1][1] - BLENDS[1][0]); }
+            else if (at >= BLENDS[0][1]) { from = to = palette[1]; }
+            else if (at > BLENDS[0][0]) { from = palette[0]; to = palette[1]; part = (at - BLENDS[0][0]) / (BLENDS[0][1] - BLENDS[0][0]); }
+            return 'rgb(' + from.map(function (v, i) {
+                return Math.round(palette[3][i] + (v + (to[i] - v) * part - palette[3][i]) * bright);
             }).join(',') + ')';
         }
 
