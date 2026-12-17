@@ -72,6 +72,20 @@ $view = [
     ],
 ];
 
+// The owner's image in the wall: the saved setting has to reach the page, and only when there is one.
+$wallPage = static function (array $saved) use ($view, $root): string {
+    $view['site']['skin_presentation'] = snapsmack_skin_presentation($saved, 'beatbox');
+    ob_start();
+    include $root . '/skins/beatbox/layout.php';
+    return (string)ob_get_clean();
+};
+$check('no image in the wall until the owner chooses one', !str_contains($wallPage([]), 'data-wall-image'));
+$wallHtml = $wallPage(['wall_image' => 'uploads/skin-images/band-logo.png', 'wall_image_every' => '12']);
+$check('the chosen image and how often it shows reach the wall',
+    str_contains($wallHtml, 'data-wall-image="/uploads/skin-images/band-logo.png" data-wall-image-every="12"'));
+$check('and not the photo grid', substr_count($wallHtml, 'band-logo.png') === 1);
+$check('an address outside this site is refused', !str_contains($wallPage(['wall_image' => 'https://example.test/x.png']), 'data-wall-image'));
+
 ob_start();
 include $root . '/skins/beatbox/layout.php';
 $html = (string)ob_get_clean();

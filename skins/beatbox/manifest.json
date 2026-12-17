@@ -60,6 +60,25 @@
                 "off": "Off (solid dark studio)"
             }
         },
+        "wall_image": {
+            "section": "BEATBOX",
+            "type": "image",
+            "label": "Image in the Wall",
+            "default": "",
+            "accept": "image/jpeg,image/png,image/webp",
+            "hint": "One extra image that turns up among the photos in the moving background: a logo, a sponsor or album art. It lights up with the music like any photo there, and never shows in the photo grid. Empty = off."
+        },
+        "wall_image_every": {
+            "section": "BEATBOX",
+            "type": "range_numeric",
+            "label": "How Often It Shows",
+            "default": "20",
+            "min": "2",
+            "max": "100",
+            "step": "1",
+            "unit": " photos",
+            "hint": "About one in this many photos in the background is that image. It always shows at least once."
+        },
         "bb_playlist_json": {
             "section": "BEATBOX",
             "type": "text",

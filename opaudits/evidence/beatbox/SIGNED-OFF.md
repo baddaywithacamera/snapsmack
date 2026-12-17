@@ -28,4 +28,7 @@ speed 130%, Background tint SLOW RGB, RGB cycle 30 s. The others did not change.
 
 His screenshot had Safe limits OFF. The default stays ON until he answers.
 
+An owner can also put one image of their own in the wall (logo, sponsor, album art). It is off
+until they choose one, so the look above does not change.
+
 BEATBOX is not published. Publishing it is the owner's decision.
