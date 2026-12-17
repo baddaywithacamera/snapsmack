@@ -315,7 +315,7 @@ const dir = process.argv[3];
       const away = [...om.querySelectorAll('.om-card')].slice(6);
       for (let i = 0; i < 12; i++) window.SmackMusic.level(0.5 + i / 40);
       out.waiting = away.filter((c) => parseFloat(getComputedStyle(c).getPropertyValue('--bb-base')) < 0.5).length;
-      const pip = (share) => { set('pipslide', 300); window.SmackMusic.level(0); for (let i = 0; i < 400; i++) window.SmackMusic.level(share); return document.getElementById('browse-grid').style.getPropertyValue('--bb-pip-colour'); };
+      const pip = (share) => { set('pipslide', 300); set('pipbright', 75); window.SmackMusic.level(0); for (let i = 0; i < 400; i++) window.SmackMusic.level(share); return document.getElementById('browse-grid').style.getPropertyValue('--bb-pip-colour'); };
       out.pip = pip(1);
       return out;
     });
