@@ -208,21 +208,21 @@ include 'core/sidebar.php';
 
                                 <div class="item-text">
                                     <!-- SPOKE SOURCE BADGE -->
-                                    <div style="font-size:0.75rem; color:var(--accent,#aaa); margin-bottom:4px; letter-spacing:1px;">
-                                        &#x25BA;&nbsp;<a href="<?php echo htmlspecialchars($p['_site_url']); ?>" target="_blank" style="color:inherit; text-decoration:none;">
+                                    <div class="multisite-posts-q45-01">
+                                        &#x25BA;&nbsp;<a class="multisite-posts-q45-02" href="<?php echo htmlspecialchars($p['_site_url']); ?>" target="_blank">
                                             <?php echo htmlspecialchars(strtoupper($p['_site_name'])); ?>
                                         </a>
                                     </div>
 
                                     <div class="item-title">
-                                        <a href="<?php echo htmlspecialchars($p['post_url'] ?? '#'); ?>" target="_blank"
-                                           style="color:var(--text,#eee); text-decoration:none;">
+                                        <a class="multisite-posts-q45-03" href="<?php echo htmlspecialchars($p['post_url'] ?? '#'); ?>" target="_blank"
+                                          >
                                             <?php echo htmlspecialchars($p['title'] ?? 'Untitled'); ?>
                                         </a>
                                     </div>
 
                                     <?php if (!empty($p['description'])): ?>
-                                        <div class="item-desc" style="color:var(--text-muted,#888); font-size:0.9rem; margin:4px 0 8px;">
+                                        <div class="multisite-posts-q45-04 item-desc">
                                             <?php echo htmlspecialchars(mb_strimwidth($p['description'] ?? '', 0, 160, '…')); ?>
                                         </div>
                                     <?php endif; ?>
@@ -238,7 +238,7 @@ include 'core/sidebar.php';
                 </div>
 
                 <?php if (count($all_posts) >= ($per_spoke * count($spokes))): ?>
-                    <div style="text-align:center; padding:15px; color:var(--text-muted,#888); font-size:0.85rem;">
+                    <div class="multisite-posts-q45-05">
                         Showing <?php echo $per_spoke; ?> posts per spoke.
                         <a href="?<?php echo http_build_query(array_merge($_GET, ['limit' => min($per_spoke + 20, 50)])); ?>"
                            class="text-accent">LOAD MORE</a>

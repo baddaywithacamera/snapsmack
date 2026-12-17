@@ -90,7 +90,6 @@ if (($limit_settings['image_resize_enabled'] ?? '1') !== '0' && max($new_w, $new
     $scaled_h = (int)round($new_h * $scale);
     $scaled = imagecreatetruecolor($scaled_w, $scaled_h);
     imagecopyresampled($scaled, $src, 0, 0, 0, 0, $scaled_w, $scaled_h, $new_w, $new_h);
-    imagedestroy($src);
     $src = $scaled;
     $new_w = $scaled_w;
     $new_h = $scaled_h;
@@ -118,7 +117,6 @@ $crop_x   = (int)(($new_w - $crop_dim) / 2);
 $crop_y   = (int)(($new_h - $crop_dim) / 2);
 imagecopyresampled($sq_thumb, $src, 0, 0, $crop_x, $crop_y, $sq_size, $sq_size, $crop_dim, $crop_dim);
 snap_icc_encode($sq_thumb, $thumb_dir . '/t_' . $base, 'image/jpeg', 85, $icc);
-imagedestroy($sq_thumb);
 
 // Aspect thumbnail (a_)
 $asp_max = 600;
@@ -132,9 +130,7 @@ if ($new_w >= $new_h) {
 $asp_thumb = imagecreatetruecolor($asp_w, $asp_h);
 imagecopyresampled($asp_thumb, $src, 0, 0, 0, 0, $asp_w, $asp_h, $new_w, $new_h);
 snap_icc_encode($asp_thumb, $thumb_dir . '/a_' . $base, 'image/jpeg', 85, $icc);
-imagedestroy($asp_thumb);
 
-imagedestroy($src);
 
 // ── UPDATE DB ────────────────────────────────────────────────────────────
 $pdo->prepare("UPDATE snap_images SET img_width = ?, img_height = ?, img_thumb_square = ?, img_thumb_aspect = ? WHERE id = ?")

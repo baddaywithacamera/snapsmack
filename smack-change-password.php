@@ -19,7 +19,7 @@ require_once 'core/auth-recovery.php';
 
 // Must be reached via forced change — redirect away if not applicable.
 if (empty($_SESSION['force_password_change'])) {
-    header("Location: smack-dashboard.php");
+    header("Location: smack-admin.php");
     exit;
 }
 
@@ -45,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['totp_enrol_required'] = true;
             header("Location: smack-2fa.php?enrol=required&from=break-glass");
         } else {
-            header('Location: ' . ((($_SESSION['snapsmack_login_return'] ?? '') === 'app') ? 'app' : 'smack-dashboard.php?msg=password_changed'));
+            header('Location: ' . ((($_SESSION['snapsmack_login_return'] ?? '') === 'app') ? 'app' : 'smack-admin.php?msg=password_changed'));
         }
         exit;
     }

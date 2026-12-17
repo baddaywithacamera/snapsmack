@@ -105,7 +105,7 @@ include 'core/sidebar.php';
             }
         ?>
         <!-- ── SOLO CONTROLS (skin controls that only affect the solo photo page) ── -->
-        <p class="dim" style="margin:0 0 14px;">These affect the individual photo page only — its own header, image treatment, and nav bar. Site-wide skin controls stay under Smooth Your Skin.</p>
+        <p class="appearance-solo-q45-01 dim">These affect the individual photo page only — its own header, image treatment, and nav bar. Site-wide skin controls stay under Smooth Your Skin.</p>
         <?php
             // Group the solo controls by manifest section into their own sub-panels,
             // ordered HEADER → IMAGE → NAV → anything else.
@@ -165,7 +165,7 @@ include 'core/sidebar.php';
                             <?php endforeach; ?>
                         </select>
                         <?php if ($is_font): ?>
-                            <div class="font-preview" style="margin-top:8px;padding:10px 14px;background:rgba(128,128,128,0.08);border:1px solid rgba(128,128,128,0.2);border-radius:3px;">
+                            <div class="appearance-solo-q45-02 font-preview">
                                 <span style="display:block;font-family:<?php echo $val ? "'" . htmlspecialchars($val) . "'" : 'inherit'; ?>,sans-serif;font-size:16px;opacity:0.75;">The quick brown fox jumps over the lazy dog</span>
                             </div>
                             <?php if (empty($o['no_size_slider'])):
@@ -175,7 +175,7 @@ include 'core/sidebar.php';
                                 $sz_val = ($settings[$sz_key] ?? '') !== '' ? $settings[$sz_key] : ($sz['default'] ?? '1.0');
                             ?>
                             <div class="mt-12">
-                                <label style="display:block;font-size:0.7rem;letter-spacing:1.5px;text-transform:uppercase;opacity:0.5;margin-bottom:6px;">Font Size (<?php echo strtolower($sz_u); ?>)</label>
+                                <label class="appearance-solo-q45-03">Font Size (<?php echo strtolower($sz_u); ?>)</label>
                                 <div class="range-wrapper">
                                     <input type="range" name="settings[<?php echo $sz_key; ?>]" min="0.6" max="2.4" step="0.05"
                                         value="<?php echo htmlspecialchars($sz_val); ?>"

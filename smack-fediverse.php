@@ -278,7 +278,7 @@ include 'core/sidebar.php';
                                 </div>
 
                                 <?php foreach ($replies_by_parent[trim($c['ap_object_id'] ?? '')] ?? [] as $r): ?>
-                                    <div class="signal-body" style="margin-top:8px; padding-left:14px; border-left:2px solid var(--accent, #888);">
+                                    <div class="fediverse-q45-01 signal-body">
                                         <strong><?php echo htmlspecialchars($r['comment_author'] ?? ''); ?>:</strong>
                                         <?php echo nl2br(htmlspecialchars($r['comment_text'] ?? '')); ?>
                                     </div>
@@ -381,7 +381,7 @@ foreach (snap_media_cache_entries(snap_media_cache_dir()) as $sv_ce) {
     </div>
 
     <div class="box mt-30">
-        <h3>INBOX LOG <span style="opacity:0.6; font-size:0.8rem; letter-spacing:1px;">— DIAGNOSTIC</span></h3>
+        <h3>INBOX LOG <span class="fediverse-q45-02">— DIAGNOSTIC</span></h3>
         <p class="skin-desc-text">Every inbound fediverse activity and what happened to it — so a like or reply that never landed is visible instead of silently gone. <strong>REJECTED</strong> = signature failed (never got in); <strong>UNRESOLVED</strong> = we couldn't match the liked post to a local one; <strong>recorded</strong> = it worked. Newest first.</p>
         <?php if (!$inbox_log): ?>
             <p>Nothing logged yet. It fills the next time anything hits the inbox — like one of your posts from Pixelfed and refresh.</p>
@@ -396,7 +396,7 @@ foreach (snap_media_cache_entries(snap_media_cache_dir()) as $sv_ce) {
                             from <?php echo htmlspecialchars($fedi_handle((string)($ev['actor_url'] ?? ''))); ?>
                             — <span style="color:<?php echo $bad ? '#c55400' : 'var(--text,inherit)'; ?>; font-weight:600;"><?php echo htmlspecialchars((string)($ev['outcome'] ?? '')); ?></span>
                             <?php if (!empty($ev['object_ref'])): ?>
-                                <br><span class="signal-meta" style="word-break:break-all; opacity:0.7;"><?php echo htmlspecialchars((string)$ev['object_ref']); ?></span>
+                                <br><span class="fediverse-q45-03 signal-meta"><?php echo htmlspecialchars((string)$ev['object_ref']); ?></span>
                             <?php endif; ?>
                             <span class="signal-meta"><?php echo htmlspecialchars((string)($ev['received_at'] ?? '')); ?></span>
                         </div>
@@ -485,7 +485,7 @@ foreach (snap_media_cache_entries(snap_media_cache_dir()) as $sv_ce) {
                             <span class="signal-meta">since <?php echo htmlspecialchars($fw['followed_at'] ?? ''); ?></span>
                         </div>
                         <div class="item-actions">
-                            <form method="POST" style="display:inline;"
+                            <form class="fediverse-q45-04" method="POST"
                                   onsubmit="return confirm('Unfollow <?php echo htmlspecialchars($fw['actor_handle'] ?: 'this account'); ?>?');">
                                 <input type="hidden" name="action" value="unfollow">
                                 <input type="hidden" name="following_id" value="<?php echo (int)$fw['id']; ?>">

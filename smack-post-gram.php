@@ -277,7 +277,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_FILES['img_files'])) {
                     $errors[] = 'File ' . ($i + 1) . ': ' . 'Could not save the processed photograph.';
                     continue;
                 }
-                imagedestroy($src);
                 $src = $d_img;              // resized copy drives thumbnail generation
                 $orig_w = $d_w; $orig_h = $d_h;
             } elseif ($rotated) {
@@ -307,7 +306,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_FILES['img_files'])) {
             imagecopyresampled($sq_thumb, $src, 0, 0, $off_x, $off_y, $sq_size, $sq_size, $min_dim, $min_dim);
             $t_path = $thumb_dir_full . '/t_' . $new_file_name;
             snap_icc_encode($sq_thumb, $t_path, $mime, $mime === 'image/png' ? 8 : ($mime === 'image/jpeg' ? 82 : 78), $icc);
-            imagedestroy($sq_thumb);
             $db_thumb_square = $rel_dir . '/thumbs/t_' . $new_file_name;
 
             // Aspect thumbnail (a_)
@@ -322,10 +320,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_FILES['img_files'])) {
             imagecopyresampled($a_thumb, $src, 0, 0, 0, 0, $a_w, $a_h, $orig_w, $orig_h);
             $a_path = $thumb_dir_full . '/a_' . $new_file_name;
             snap_icc_encode($a_thumb, $a_path, $mime, $mime === 'image/png' ? 8 : ($mime === 'image/jpeg' ? 82 : 78), $icc);
-            imagedestroy($a_thumb);
             $db_thumb_aspect = $rel_dir . '/thumbs/a_' . $new_file_name;
 
-            imagedestroy($src);
 
             $db_checksum  = hash_file('sha256', $target_path);
             $palette      = snapsmack_extract_palette($target_path, 5);

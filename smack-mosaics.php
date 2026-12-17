@@ -454,7 +454,7 @@ include 'core/sidebar.php';
                              dragover handler, so the browser showed the no-entry cursor and
                              refused — indistinguishable from "drag is broken". Dropping on
                              open space now means "move to the end". */ ?>
-                    <div id="mosaic-selected" ondragover="dragOver(event)" ondrop="dragDropEnd(event)" style="display:flex;flex-wrap:wrap;gap:8px;min-height:80px;padding:12px;border:1px solid var(--border);border-radius:3px;background:var(--input-bg);margin-top:6px;"></div>
+                    <div class="mosaics-q45-01" id="mosaic-selected" ondragover="dragOver(event)" ondrop="dragDropEnd(event)"></div>
                 </div>
 
                 <div class="lens-input-wrapper mt-16">
@@ -464,8 +464,8 @@ include 'core/sidebar.php';
                 <!-- ASSET PICKER (hidden) -->
                 <div id="asset-picker" style="display:none;margin-top:12px;border:1px solid var(--border);border-radius:3px;padding:12px;background:var(--card-bg);">
                     <div class="quota-mosaics-s04">
-                        <span style="font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--dim);">CHOOSE PHOTOS</span>
-                        <button type="button" onclick="togglePicker()" style="background:none;border:none;color:var(--dim);cursor:pointer;font-size:18px;line-height:1;">×</button>
+                        <span class="mosaics-q45-02">CHOOSE PHOTOS</span>
+                        <button class="mosaics-q45-03" type="button" onclick="togglePicker()">×</button>
                     </div>
 
                     <?php /* SCOPE is the answer to "one endless scroll". Narrowing to a
@@ -506,15 +506,15 @@ include 'core/sidebar.php';
                              removing it from the picker outright would be a wall with no
                              door — and a vanished photo reads as a bug, not a rule. */ ?>
                     <label class="quota-mosaics-s05">
-                        <input type="checkbox" id="picker-hide-used" style="width:16px;height:16px;">
+                        <input class="mosaics-q45-04" type="checkbox" id="picker-hide-used">
                         Hide photos already used in another mosaic
                     </label>
 
-                    <div id="picker-count" style="font-size:11px;color:var(--dim);margin-bottom:2px;"></div>
+                    <div class="mosaics-q45-05" id="picker-count"></div>
                     <div class="quota-mosaics-s06">Click a photo to pick it. <strong>Shift-click</strong> to grab everything between it and your last pick.</div>
                     <?php /* user-select:none — shift-click otherwise highlights the run of
                              tiles as text instead of selecting photos. */ ?>
-                    <div id="asset-picker-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px;max-height:360px;overflow-y:auto;user-select:none;"></div>
+                    <div class="mosaics-q45-06" id="asset-picker-grid"></div>
                 </div>
 
             </div>
@@ -570,7 +570,7 @@ include 'core/sidebar.php';
         <input type="search" id="mosaic-search" name="q" maxlength="200" class="w-100"
                value="<?php echo htmlspecialchars($mosaic_search, ENT_QUOTES, 'UTF-8'); ?>"
                placeholder="489, [mosaic:489], or part of a title">
-        <button type="submit">SEARCH</button>
+        <button type="submit" class="btn-smack btn-auto">SEARCH</button>
         <?php if ($mosaic_search !== ''): ?>
             <a href="smack-mosaics.php" class="btn-secondary">CLEAR SEARCH</a>
             <p class="dim"><?php echo count($mosaics); ?> matching mosaic<?php echo count($mosaics) === 1 ? '' : 's'; ?>.</p>
@@ -597,8 +597,8 @@ include 'core/sidebar.php';
                         <strong><?php echo htmlspecialchars($m['title']); ?></strong>
                         <code class="slug-display"><?php echo $count; ?> IMAGE<?php echo $count !== 1 ? 'S' : ''; ?></code>
                         <div class="item-meta">
-                            <code onclick="navigator.clipboard.writeText(this.textContent)"
-                                  style="color:var(--accent);cursor:pointer;" title="Click to copy">[mosaic:<?php echo $m['id']; ?>]</code>
+                            <code class="mosaics-q45-07" onclick="navigator.clipboard.writeText(this.textContent)"
+                                  title="Click to copy">[mosaic:<?php echo $m['id']; ?>]</code>
                             &nbsp;·&nbsp;
                             Updated <?php echo date('M j, Y', strtotime($m['updated_at'])); ?>
                         </div>

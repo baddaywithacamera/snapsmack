@@ -1063,6 +1063,19 @@ function snapsmack_render_standalone_route(PDO $pdo, array $settings, string $ac
         ob_start();
         include $layout;
         ob_end_flush();
+        // SS-2029: count the visit, with the page types index.php uses: the Collections
+        // list is an archive, one collection is a page.
+        try {
+            require_once __DIR__ . '/stats-logger.php';
+            snapsmack_log_hit($pdo, $settings, [
+                'page_type' => ($request['view'] ?? '') === 'collections' ? 'archive' : 'page',
+                'page_slug' => ($request['slug'] ?? '') !== '' ? (string)$request['slug'] : null,
+            ]);
+            snapsmack_maybe_rollup($pdo);
+        } catch (Throwable $error) {
+            // The page has been sent. A visit that cannot be counted must not draw it twice.
+            error_log('SnapSmack visit not counted: ' . $error->getMessage());
+        }
         return true;
     } catch (Throwable $error) {
         // Logged, not shown: the caller falls back to its own page.

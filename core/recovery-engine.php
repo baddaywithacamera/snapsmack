@@ -616,7 +616,6 @@ class SnapSmackRecovery {
                     $this->prepAlpha($t_dst, $mime);
                     imagecopyresampled($t_dst, $src, 0, 0, $off_x, $off_y, $sq_size, $sq_size, $min_dim, $min_dim);
                     $this->saveImage($t_dst, $sq_abs, $mime);
-                    imagedestroy($t_dst);
                 }
 
                 // --- Aspect-preserved thumbnail (a_) ---
@@ -638,10 +637,8 @@ class SnapSmackRecovery {
                     $this->prepAlpha($a_dst, $mime);
                     imagecopyresampled($a_dst, $src, 0, 0, 0, 0, $a_w, $a_h, $w, $h);
                     $this->saveImage($a_dst, $asp_abs, $mime);
-                    imagedestroy($a_dst);
                 }
 
-                imagedestroy($src);
                 $generated++;
                 $batch_counter++;
                 $this->streamProgress("REGENERATED: t_ + a_ → " . $pi['basename'] . " [" . ($idx + 1) . "/{$total}]", 'ok');

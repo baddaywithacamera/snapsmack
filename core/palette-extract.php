@@ -75,7 +75,6 @@ function snapsmack_extract_palette(string $image_path, int $count = 5): array {
     $working_image = imagecreatetruecolor($working_width, $working_height);
 
     if (!$working_image) {
-        imagedestroy($image);
         return [];
     }
 
@@ -89,12 +88,9 @@ function snapsmack_extract_palette(string $image_path, int $count = 5): array {
         $working_width, $working_height,
         $original_width, $original_height
     )) {
-        imagedestroy($image);
-        imagedestroy($working_image);
         return [];
     }
 
-    imagedestroy($image);
 
     // Sample pixels and quantize to 4-bit buckets (16 levels per channel)
     $buckets = [];
@@ -140,7 +136,6 @@ function snapsmack_extract_palette(string $image_path, int $count = 5): array {
         }
     }
 
-    imagedestroy($working_image);
 
     // Return empty if no valid colours found
     if (empty($buckets)) {
