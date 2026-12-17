@@ -8,7 +8,7 @@
  *
  * Supported AI providers:
  *   claude   — Anthropic Claude (claude-sonnet-4-6)
- *   gemini   — Google Gemini (gemini-2.0-flash)
+ *   gemini   — Google Gemini (gemini-4-hydrogen)
  *   openai   — OpenAI (gpt-4o)
  *   deepseek — DeepSeek (deepseek-chat)
  *   kimi     — Moonshot Kimi (kimi-latest)
