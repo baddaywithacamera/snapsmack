@@ -135,13 +135,13 @@ function sso_hub_fail(string $reason, ?array $spoke, bool $fedboard = false): vo
         <div class="box">
             <?php if ($spoke): ?>
                 <h3><?php echo htmlspecialchars(strtoupper($spoke['site_name'])); ?></h3>
-                <p style="color:var(--text-muted,#888); margin-bottom:5px;">
+                <p class="multisite-sso-q45-01">
                     <a href="<?php echo htmlspecialchars($spoke['site_url']); ?>" target="_blank"
                        class="text-accent"><?php echo htmlspecialchars($spoke['site_url']); ?></a>
                 </p>
             <?php endif; ?>
             <div class="alert alert-error mt-20"><?php echo htmlspecialchars($reason); ?></div>
-            <p style="color:var(--text-muted,#888); font-size:0.9rem; margin-top:15px;">
+            <p class="multisite-sso-q45-02">
                 The spoke may be offline, or it may be running an older version of SNAPSMACK that doesn't
                 support SSO. You can still log in manually on that site, at its own login address
                 <?php if ($spoke): ?>

@@ -476,7 +476,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         unlink($target_path);
                         continue;
                     }
-                    imagedestroy($src);
                     $src = imagecreatefromjpeg($target_path);
                 }
                 $orig_w = imagesx($src); $orig_h = imagesy($src);
@@ -494,7 +493,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         unlink($target_path);
                         continue;
                     }
-                    imagedestroy($d_img); imagedestroy($src);
                     if ($mime === 'image/jpeg') $src = imagecreatefromjpeg($target_path);
                     elseif ($mime === 'image/png') $src = imagecreatefrompng($target_path);
                     else $src = imagecreatefromwebp($target_path);
@@ -507,7 +505,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 imagecopyresampled($sq_thumb, $src, 0, 0, $off_x, $off_y, $sq_size, $sq_size, $min_dim, $min_dim);
                 $t_path = $thumb_dir_full . '/t_' . $new_file_name;
                 snap_icc_encode($sq_thumb, $t_path, $mime, $mime === 'image/png' ? 8 : ($mime === 'image/jpeg' ? 82 : 78), $icc);
-                imagedestroy($sq_thumb);
                 $db_thumb_square = $rel_dir . '/thumbs/t_' . $new_file_name;
 
                 $al = 400;
@@ -519,10 +516,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 imagecopyresampled($a_thumb, $src, 0, 0, 0, 0, $a_w, $a_h, $orig_w, $orig_h);
                 $a_path = $thumb_dir_full . '/a_' . $new_file_name;
                 snap_icc_encode($a_thumb, $a_path, $mime, $mime === 'image/png' ? 8 : ($mime === 'image/jpeg' ? 82 : 78), $icc);
-                imagedestroy($a_thumb);
                 $db_thumb_aspect = $rel_dir . '/thumbs/a_' . $new_file_name;
 
-                imagedestroy($src);
                 $db_checksum  = hash_file('sha256', $target_path);
                 $palette      = snapsmack_extract_palette($target_path, 5);
                 $palette_json = !empty($palette) ? json_encode(['palette' => $palette]) : null;
@@ -824,10 +819,10 @@ include 'core/sidebar.php';
                         <textarea data-post-prose id="desc" name="desc" placeholder="Post-level description. EXIF notes go per image below."><?php echo htmlspecialchars($post['description']); ?></textarea>
                         <section id="long-image-blocks" data-target="desc" data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES); ?>" style="margin-top:18px;display:none;">
                             <div class="quota-edit-carousel-s01">
-                                <strong style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;">Image blocks</strong>
+                                <strong class="edit-carousel-q45-01">Image blocks</strong>
                                 <span class="dim quota-edit-carousel-s02">Drag a block edge or use its width slider. Text stays in the smackcode editor.</span>
                             </div>
-                            <div id="long-image-block-list" style="display:grid;gap:12px;"></div>
+                            <div class="edit-carousel-q45-02" id="long-image-block-list"></div>
                         </section>
                     </div>
 
@@ -1029,7 +1024,7 @@ include 'core/sidebar.php';
                         </span>
                         <span class="ce-pos-badge cp-pos-badge"><?php echo $pimg['sort_position'] + 1; ?></span>
                         <button type="button" class="ce-remove-btn cp-remove-btn" title="Remove from post">×</button>
-                        <button type="button" class="ce-split-btn" title="Pull out into its own separate post" style="position:absolute;top:6px;left:6px;width:24px;height:24px;border:0;border-radius:4px;background:rgba(0,0,0,0.55);color:var(--text, #fff);font-size:14px;line-height:1;cursor:pointer;" data-confirm="Pull this image out into its own separate post?">↗</button>
+                        <button type="button" class="edit-carousel-q45-03 ce-split-btn" title="Pull out into its own separate post" data-confirm="Pull this image out into its own separate post?">↗</button>
                         <button type="button" class="ce-edit-img-btn" title="Edit Image" onclick="SnapPhotoEditor.open('<?php echo htmlspecialchars($pimg['img_file'], ENT_QUOTES); ?>', <?php echo (int)$pimg['post_id']; ?>)">✎</button>
                     </div>
                     <div class="cp-item-label"><?php echo htmlspecialchars(basename($pimg['img_file'])); ?></div>

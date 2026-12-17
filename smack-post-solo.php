@@ -454,7 +454,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['img_file'])) {
                     $post_error = 'Could not save the processed photograph.';
                     goto render_form;
                 }
-                imagedestroy($src);
                 $src = $d_img;              // resized copy drives thumbnail generation
                 $orig_w = $d_w;
                 $orig_h = $d_h;
@@ -499,7 +498,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['img_file'])) {
             imagecopyresampled($sq_thumb, $src, 0, 0, $off_x, $off_y, $sq_size, $sq_size, $min_dim, $min_dim);
 
             snap_icc_encode($sq_thumb, $thumb_dir . 't_' . $new_file_name, $mime, $mime === 'image/png' ? 8 : ($mime === 'image/jpeg' ? 82 : 78), $icc);
-            imagedestroy($sq_thumb);
 
             // --- ASPECT-PRESERVED THUMBNAIL (a_ prefix) ---
             // Long side per SNAPSMACK_THUMB_ASPECT_LONG; native aspect ratio.
@@ -528,7 +526,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['img_file'])) {
             imagecopyresampled($a_thumb, $src, 0, 0, 0, 0, $a_w, $a_h, $orig_w, $orig_h);
 
             snap_icc_encode($a_thumb, $thumb_dir . 'a_' . $new_file_name, $mime, $mime === 'image/png' ? 8 : ($mime === 'image/jpeg' ? 82 : 78), $icc);
-            imagedestroy($a_thumb);
 
             // --- MEDIUM THUMBNAIL (m_ prefix) ----------------------------
             // SS-1386. THIS IS THE PATH SEAN ACTUALLY POSTS THROUGH: SYBU
@@ -551,9 +548,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['img_file'])) {
             }
             imagecopyresampled($m_thumb, $src, 0, 0, 0, 0, $m_w, $m_h, $orig_w, $orig_h);
             snap_icc_encode($m_thumb, $thumb_dir . 'm_' . $new_file_name, $mime, $mime === 'image/png' ? 8 : ($mime === 'image/jpeg' ? 82 : 78), $icc);
-            imagedestroy($m_thumb);
 
-            imagedestroy($src);
 
             // --- RECOVERY METADATA ---
             // Compute SHA-256 checksum and store relative thumb paths for disaster recovery.
@@ -770,6 +765,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['img_file'])) {
 }
 
 render_form:
+// SS-1977: a desktop tool or the composer's own upload needs the reason, not a page.
+// Drawing the page for a tool stopped with a 500, because a tool has no admin session,
+// so the tool never learned why its photograph was refused.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && (defined('SNAP_API_AUTH') || !empty($is_ajax_request))) {
+    http_response_code(422);
+    header('Content-Type: text/plain; charset=UTF-8');
+    echo !empty($post_error) ? $post_error
+        : 'No photograph arrived. This server accepts files up to ' . ini_get('upload_max_filesize')
+            . ' and whole uploads up to ' . ini_get('post_max_size') . '.';
+    exit;
+}
 // Load categories, albums, and collections for form selectors.
 $all_cats         = $pdo->query("SELECT * FROM snap_categories ORDER BY cat_name ASC")->fetchAll();
 $all_albums       = $pdo->query("SELECT * FROM snap_albums ORDER BY album_name ASC")->fetchAll();
@@ -786,7 +792,7 @@ include 'core/sidebar.php';
     </div>
 
     <?php if (!empty($post_error)): ?>
-        <div class="alert" style="background:rgba(204,68,68,0.15);border:1px solid rgba(204,68,68,0.4);color:var(--danger, #cc4444);padding:12px 16px;border-radius:4px;margin-bottom:16px;">
+        <div class="post-solo-q45-01 alert">
             <?php echo htmlspecialchars($post_error); ?>
         </div>
     <?php endif; ?>
@@ -845,7 +851,7 @@ include 'core/sidebar.php';
                     <div class="lens-input-wrapper">
                         <label>COLLECTIONS</label>
                         <?php if (empty($all_collections)): ?>
-                            <p style="font-size:0.8rem;color:var(--text-muted,#888);margin:4px 0 0;">No collections yet — create one under <a href="smack-collections.php" class="text-accent">Collections</a>.</p>
+                            <p class="post-solo-q45-02">No collections yet — create one under <a href="smack-collections.php" class="text-accent">Collections</a>.</p>
                         <?php else: ?>
                         <div class="custom-multiselect">
                             <div class="select-box" onclick="toggleDropdown('collection-items')">
@@ -903,11 +909,11 @@ include 'core/sidebar.php';
                         </div>
                         <textarea data-post-prose id="desc" name="desc" placeholder="Plain text. Blank lines become paragraph breaks."></textarea>
                         <section id="long-image-blocks" data-target="desc" data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES); ?>" style="margin-top:18px;display:none;">
-                            <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px;">
-                                <strong style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;">Image blocks</strong>
-                                <span class="dim" style="font-size:11px;">Drag a block edge or use its width slider. Text stays in the smackcode editor.</span>
+                            <div class="post-solo-q45-03">
+                                <strong class="post-solo-q45-04">Image blocks</strong>
+                                <span class="post-solo-q45-05 dim">Drag a block edge or use its width slider. Text stays in the smackcode editor.</span>
                             </div>
-                            <div id="long-image-block-list" style="display:grid;gap:12px;"></div>
+                            <div class="post-solo-q45-06" id="long-image-block-list"></div>
                         </section>
 
 
