@@ -1903,7 +1903,7 @@
         ]
     },
     "legacy-image-alignment-none-renders-regression.php": {
-        "assertions": 9,
+        "assertions": 16,
         "predicates": 9,
         "thresholds": []
     },
