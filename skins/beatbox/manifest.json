@@ -4,7 +4,7 @@
     "version": "0.1.1",
     "author": "Sean McCormick",
     "support": "sean@baddaywithacamera.ca",
-    "description": "Studio darkroom GRAMOFSMACK 1:1 grid with Musical Mayhem monochrome duotone background, spatial peak ripple, and docked hardware audio transport.",
+    "description": "Studio darkroom GRAMOFSMACK 1:1 grid with Musical Mayhem monochrome background that lights up with the beat, and docked hardware audio transport.",
     "status": "development",
     "modes": [
         "carousel"
@@ -55,7 +55,7 @@
             "label": "Background Mode",
             "default": "musical_mayhem",
             "options": {
-                "musical_mayhem": "Musical Mayhem (monochrome + beat ripple)",
+                "musical_mayhem": "Musical Mayhem (monochrome, lights on the beat)",
                 "organized_mayhem": "Quiet Monochrome (drifting only)",
                 "off": "Off (solid dark studio)"
             }
@@ -71,25 +71,6 @@
                 "safelight_red": "Safelight Red",
                 "amber": "Studio Amber"
             }
-        },
-        "bb_peak_tone": {
-            "section": "BEATBOX",
-            "type": "select",
-            "label": "Peak Ripple Duotone",
-            "default": "safelight_red",
-            "options": {
-                "safelight_red": "Safelight Red",
-                "amber": "Studio Amber",
-                "cobalt_blue": "Cobalt Blue",
-                "greyscale": "Dark Greyscale",
-                "off": "Off (no colour shift)"
-            }
-        },
-        "bb_peak_threshold": {
-            "section": "BEATBOX",
-            "type": "text",
-            "label": "Peak Ripple Threshold (0.10-0.95)",
-            "default": "0.78"
         },
         "bb_playlist_json": {
             "section": "BEATBOX",

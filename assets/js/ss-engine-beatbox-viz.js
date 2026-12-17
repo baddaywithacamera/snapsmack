@@ -11,7 +11,9 @@
  *
  * FLASH SAFETY, in code and not adjustable: one band cannot hit twice, and one
  * photograph cannot light twice, within PHOTO_GAP. A hit that would light more
- * than BIG_FLASH of the screen gets that area only once per PHOTO_GAP.
+ * than BIG_FLASH of the screen gets that area only once per PHOTO_GAP; in between,
+ * a hit lights only as many photographs as fit, and always at least one. The area
+ * counted is the photographs that can be seen, not the ring or the small meter.
  *
  * Activated by: require_scripts[] = 'smack-beatbox-viz' in skin manifest.
  */
@@ -33,9 +35,8 @@
     var BIG_FLASH = 0.12;     // share of the screen that counts as a big flash
 
     /**
-     * Beat detector for BEATBOX. Feed it one getByteFrequencyData frame per
-     * animation frame from an analyser set to fftSize 1024,
-     * smoothingTimeConstant 0, minDecibels -90, maxDecibels -10.
+     * Beat detector. Feed it the 60 readings a second that makeListener returns.
+     * Silence gate: a band quieter than -62 dB never hits, whatever SENS says.
      * Returns the hits in that frame: [{band: 0 low | 1 mid | 2 high, strength: 0..1}].
      * SENS (0..1) changes the threshold only. Nothing about the display can silence a hit.
      */
@@ -521,7 +522,7 @@
             var mayBeBig = now - lastBigAt >= PHOTO_GAP;
             var area = 0;
             picks.forEach(function (card, n) {
-                if (n >= 2 && !mayBeBig && area + card.area > room) return;
+                if (n > 0 && !mayBeBig && area + card.area > room) return;
                 area += card.area;
                 var el = card.el;
                 el.bbLitAt = now;

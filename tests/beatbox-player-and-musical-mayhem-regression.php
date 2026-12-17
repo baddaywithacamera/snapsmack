@@ -57,8 +57,6 @@ $view = [
             'options' => [
                 'bb_bg_mode' => 'musical_mayhem',
                 'bb_rest_tone' => 'cobalt_blue',
-                'bb_peak_tone' => 'safelight_red',
-                'bb_peak_threshold' => '0.78',
                 'bb_playlist_json' => $playlist,
             ],
         ],
