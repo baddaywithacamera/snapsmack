@@ -171,6 +171,23 @@
             "purpose": "Show the custom field for the selected footer slot mode."
         },
         {
+            "file": "assets/js/smack-key-expiry.js",
+            "owner": "cms",
+            "scope": "admin",
+            "registry_handle": "asset:admin:smack-key-expiry",
+            "legacy_handle": null,
+            "callers": [
+                "smack-api-keys.php"
+            ],
+            "security_signals": [],
+            "security_review": null,
+            "enable": "loaded by the CMS where needed",
+            "family": "Admin & tool scripts (smack-*) \u2014 the CMS back office",
+            "vendor": false,
+            "requires": [],
+            "purpose": "Key expiry choices (admin) SS-2024: the expiry list offers only what the chosen key type accepts."
+        },
+        {
             "file": "assets/js/smack-login.js",
             "owner": "cms",
             "scope": "admin",
@@ -227,7 +244,8 @@
                 "smack-pages.php",
                 "smack-post-long.php",
                 "smack-post-solo.php",
-                "core/asset-security-reviews.php"
+                "core/asset-security-reviews.php",
+                "core/longform-image-rotation.php"
             ],
             "security_signals": [
                 "html-sink",
@@ -395,7 +413,7 @@
             "registry_handle": "asset:admin:smack-push-it-select-all",
             "legacy_handle": null,
             "callers": [
-                "smack-push-it.php"
+                "smack-fleet-settings.php"
             ],
             "security_signals": [],
             "security_review": null,
@@ -3399,14 +3417,23 @@
         {
             "file": "assets/css/admin-quota.css",
             "owner": "cms",
-            "scope": "admin",
-            "registry_handle": "asset:admin:admin-quota",
+            "scope": "public",
+            "registry_handle": "asset:public:admin-quota",
             "legacy_handle": null,
             "callers": [
-                "core/admin-header.php"
+                "core/admin-header.php",
+                "core/asset-security-reviews.php"
             ],
-            "security_signals": [],
-            "security_review": null,
+            "security_signals": [
+                "concealment"
+            ],
+            "security_review": {
+                "signals": [
+                    "concealment"
+                ],
+                "reviewer": "Claude Code (author review; Muse requested)",
+                "review": "One rule: the image-blocks panel on smack-pages.php stays closed until its button opens it. The page itself requires sign-in; CSS is not used as an authorization boundary."
+            },
             "requires": [],
             "purpose": "Admin quota stylesheet (0.7.1037D) Static inline styles extracted from smack-multisite.php (69 attributes, 0.7.1037D) and smack-multisite-stats.php (26) + smack-multisite-blogroll.php (25) (0.7.103..."
         },
@@ -3972,6 +3999,7 @@
             "legacy_handle": "smack-crossover:css",
             "callers": [
                 "core/alternates.php",
+                "core/asset-registry.php",
                 "skins/stanley/manifest.json",
                 "stanley"
             ],
