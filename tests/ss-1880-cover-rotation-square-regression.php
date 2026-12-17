@@ -11,6 +11,15 @@ declare(strict_types=1);
  * Last non-empty line of this file MUST match the line above.
  */
 
+// GD is not loaded by default on every machine. This used to skip every check
+// that turns a photograph and still say ALL PASS (SS-2017). Load it and run
+// again; if it is still missing, that is a failure below, never a skip.
+if (!extension_loaded('gd') && getenv('SS1880_WITH_GD') === false) {
+    putenv('SS1880_WITH_GD=1');
+    passthru(escapeshellarg(PHP_BINARY) . ' -d extension=gd ' . escapeshellarg(__FILE__), $code);
+    exit($code);
+}
+
 $root = dirname(__DIR__);
 require_once $root . '/core/longform-image-rotation.php';
 
@@ -30,6 +39,7 @@ $bfSrc = (string)file_get_contents($root . '/backfill-thumbs.php');
 $ok(str_contains($bfSrc, 'snapsmack_repair_longform_rotation_squares(__DIR__)'),
     'backfill-thumbs.php routes longform-rotations repair through snapsmack_repair_longform_rotation_squares()');
 
+$ok(function_exists('imagecreatetruecolor'), 'GD is loaded, so a photograph can really be turned');
 if (function_exists('imagecreatetruecolor')) {
     $tag = 'ss1880_test_' . bin2hex(random_bytes(4));
     $srcRel = "img_uploads/{$tag}/cover.jpg";
@@ -57,7 +67,7 @@ if (function_exists('imagecreatetruecolor')) {
     @mkdir($sandbox . '/core', 0755, true);
     @mkdir($sandbox . '/img_uploads/longform-rotations/r270/img_uploads/post1', 0755, true);
     copy($root . '/backfill-thumbs.php', $sandbox . '/backfill-thumbs.php');
-    foreach (['longform-image-rotation.php', 'image-exif-orientation.php', 'image-admit.php', 'image-limits.php', 'thumb-generator.php'] as $coreFile) {
+    foreach (['longform-image-rotation.php', 'image-exif-orientation.php', 'image-admit.php', 'image-limits.php', 'image-icc.php', 'thumb-generator.php'] as $coreFile) {
         copy($root . '/core/' . $coreFile, $sandbox . '/core/' . $coreFile);
     }
     file_put_contents($sandbox . '/core/auth-smack.php', "<?php\n"

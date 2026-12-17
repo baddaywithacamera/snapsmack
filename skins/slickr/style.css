@@ -1021,6 +1021,19 @@ a:hover { color: var(--sl-link-hover); }
 .sl-album-dot {
     padding: 0 7px;
 }
+
+/* SS-2023: the cover cards use the same two classes for white text over a
+   photograph. In the page heading they take the page's own text colour. */
+.sl-album-head .sl-album-title,
+.sl-album-head .sl-album-count {
+    color: inherit;
+    text-shadow: none;
+}
+.sl-album-head .sl-album-count {
+    display: inline;
+    margin: 0;
+    font-size: inherit;
+}
 /* The navigation reads in capitals. Until the strict conversion the labels
    arrived already capitalised -- core/header.php printed HOME, ARCHIVE VIEW,
    BLOGROLL and strtoupper()'d page titles -- so this skin never needed the

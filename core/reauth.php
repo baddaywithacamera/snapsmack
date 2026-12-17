@@ -636,6 +636,19 @@ function reauth_verify(PDO $pdo, string $password, string $totp_code = '', ?int 
 }
 
 /**
+ * The site whose password and 2FA code a step-up checks: always this one.
+ *
+ * SS-2020. Beside a second site's address or token, "YOUR 2FA CODE" does not
+ * say which site's, and Sean typed the other one. Those forms name it with this.
+ */
+function reauth_site_name(): string {
+    $parts = parse_url(defined('BASE_URL') ? (string)BASE_URL : '');
+    $host = is_array($parts) ? (string)($parts['host'] ?? '') : '';
+    if ($host === '') return 'this site';
+    return $host . (isset($parts['port']) ? ':' . (int)$parts['port'] : '') . rtrim((string)($parts['path'] ?? ''), '/');
+}
+
+/**
  * Grant a time-boxed step-up window in the session (used by the forum breach
  * re-auth: a successful re-auth earns N minutes of posting permission).
  */

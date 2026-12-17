@@ -365,7 +365,7 @@ include 'core/sidebar.php';
                     <div class="lens-input-wrapper">
                         <label>COLLECTIONS</label>
                         <?php if (empty($all_collections)): ?>
-                            <p style="font-size:0.8rem;color:var(--text-muted,#888);margin:4px 0 0;">No collections yet — create one under <a href="smack-collections.php" class="text-accent">Collections</a>.</p>
+                            <p class="quota-edit-m01">No collections yet — create one under <a href="smack-collections.php" class="text-accent">Collections</a>.</p>
                         <?php else: ?>
                         <div class="custom-multiselect">
                             <div class="select-box" onclick="toggleDropdown('collection-items')">
@@ -415,11 +415,11 @@ include 'core/sidebar.php';
                         </div>
                         <textarea data-post-prose id="desc" name="desc" placeholder="Plain text. Blank lines become paragraph breaks."><?php echo htmlspecialchars($post['img_description']); ?></textarea>
                         <section id="long-image-blocks" data-target="desc" data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES); ?>" style="margin-top:18px;display:none;">
-                            <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px;">
-                                <strong style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;">Image blocks</strong>
-                                <span class="dim" style="font-size:11px;">Drag a block edge or use its width slider. Text stays in the smackcode editor.</span>
+                            <div class="quota-edit-m02">
+                                <strong class="quota-edit-m03">Image blocks</strong>
+                                <span class="dim quota-edit-m04">Drag a block edge or use its width slider. Text stays in the smackcode editor.</span>
                             </div>
-                            <div id="long-image-block-list" style="display:grid;gap:12px;"></div>
+                            <div class="quota-edit-m05" id="long-image-block-list"></div>
                         </section>
                     </div>
 
@@ -509,7 +509,7 @@ include 'core/sidebar.php';
                     </div>
 
                     <div class="lens-input-wrapper">
-                        <label>DOWNLOAD URL (EXTERNAL)<?php if (($settings['download_link_required'] ?? '0') === '1'): ?> <span style="color:var(--danger, #cc4444);">*</span><?php endif; ?></label>
+                        <label>DOWNLOAD URL (EXTERNAL)<?php if (($settings['download_link_required'] ?? '0') === '1'): ?> <span class="quota-edit-m06">*</span><?php endif; ?></label>
                         <input type="text" name="download_url" value="<?php echo htmlspecialchars($post['download_url'] ?? ''); ?>" placeholder="Google Drive, Dropbox, etc. Leave blank for local file.">
                     </div>
 

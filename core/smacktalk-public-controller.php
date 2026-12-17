@@ -284,7 +284,12 @@ function snapsmack_smacktalk_archive_tiles(PDO $pdo, string $base, int $category
     try {
         $images = (new SnapPublicRepository($pdo))->archivePhotographs(10000, 0, $categoryId, $albumId, $search);
     } catch (Throwable $e) { return []; }
+    return snapsmack_smacktalk_photo_tiles($images, $base);
+}
 
+/** The archive tiles for photographs already fetched: the archive's, or one collection's. */
+function snapsmack_smacktalk_photo_tiles(array $images, string $base): array
+{
     $tiles = [];
     foreach ($images as $image) {
         $full = ltrim((string)($image['img_file'] ?? ''), '/');

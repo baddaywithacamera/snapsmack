@@ -351,8 +351,7 @@ include 'core/sidebar.php';
                                        data-asset-id="<?php echo $a['id']; ?>">
                                 <span class="border-width-val"><?php echo $bw === 0 ? 'Off' : $bw . 'px'; ?></span>
                             </label>
-                            <input type="color" class="border-color"
-                                   style="width:42px;height:26px;flex:0 0 42px;padding:0;cursor:pointer;vertical-align:middle;border:1px solid var(--border-color,#444);"
+                            <input type="color" class="border-color quota-media-m01"
                                    value="<?php echo htmlspecialchars($bc); ?>"
                                    data-asset-id="<?php echo $a['id']; ?>"
                                    title="Border colour (applies everywhere this image is used)">
@@ -360,23 +359,21 @@ include 'core/sidebar.php';
                         </div>
 
                         <div class="asset-alt-control mt-6">
-                            <label class="border-label" style="align-items:flex-start;gap:6px;">ALT
-                                <input type="text" class="asset-alt-input" maxlength="500"
+                            <label class="border-label quota-media-m02">ALT
+                                <input type="text" class="asset-alt-input quota-media-m03" maxlength="500"
                                        value="<?php echo htmlspecialchars($a['asset_alt'] ?? '', ENT_QUOTES); ?>"
                                        placeholder="Accessibility description (screen readers)"
-                                       data-asset-id="<?php echo $a['id']; ?>"
-                                       style="flex:1;min-width:0;">
+                                       data-asset-id="<?php echo $a['id']; ?>">
                             </label>
                             <span class="alt-saved-note"></span>
                         </div>
 
                         <div class="asset-caption-control mt-6">
-                            <label class="border-label" style="align-items:flex-start;gap:6px;">CAPTION
-                                <input type="text" class="asset-caption-input" maxlength="500"
+                            <label class="border-label quota-media-m02">CAPTION
+                                <input type="text" class="asset-caption-input quota-media-m03" maxlength="500"
                                        value="<?php echo htmlspecialchars($a['asset_caption'] ?? '', ENT_QUOTES); ?>"
                                        placeholder="Display caption (shown in the image lightbox)"
-                                       data-asset-id="<?php echo $a['id']; ?>"
-                                       style="flex:1;min-width:0;">
+                                       data-asset-id="<?php echo $a['id']; ?>">
                             </label>
                             <span class="caption-saved-note"></span>
                         </div>

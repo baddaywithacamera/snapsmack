@@ -1,5 +1,24 @@
 <!-- SNAPSMACK_EOF_HEADER: preserve final EOF marker. -->
 
+# OH SNAP 0.3.9
+
+- AI Assist is a conversation. Ask it a question and it answers in words; ask for a change and it tells you what it will look like first. It remembers what you said before (SS-2027).
+- The panel says which AI and model are answering, whether a key is saved, and what can be done on the skin you have open.
+- The AI can change exactly what it could before. You still see and approve every change, and it can't send anything to your site.
+
+# OH SNAP 0.3.8
+
+- The preview draws again when you connect to a site. Since 26 October it had refused the styles of nearly every skin and stayed blank (SS-2026).
+- If a site's preview can't be drawn, it says why, and no longer leaves the previous site's preview on screen.
+- It shows the skin's styles on a sample page, not the site's own pages.
+- Saved projects and drafts for a connected site open again.
+- New installs use Gemini 4 Hydrogen. If you have saved Settings before, your own model stays until you change it.
+
+# OH SNAP 0.3.7
+
+- Help (F1) has its own place in the toolbar. It used to float over the top right corner, covering the end of Push Variable Overrides and all of the Settings button (SS-2025).
+- The window title shows the right version; 0.3.6 still said 0.3.5.
+
 # OH SNAP 0.3.6
 
 - Rebuilt from current dev source with no behaviour change, so SNAP HQ can name the installed build by its commit (SS-1891). The previous build was installed without a record.

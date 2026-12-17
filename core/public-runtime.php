@@ -1003,4 +1003,72 @@ function snapsmack_public_engine_assets(): array
         'styles' => ['asset:public:ss-engine-consent'],
     ];
 }
+/**
+ * Draw one public route with the active skin, for an entry file of its own.
+ * Moved from collections.php, where it was written for the Collections list
+ * (b79b02795); collection.php needs the same. Returns false, having printed
+ * nothing, when the skin cannot draw it, so the caller's own page still shows.
+ */
+function snapsmack_render_standalone_route(PDO $pdo, array $settings, string $activeSkin, array $skinView, array $request): bool
+{
+    require_once __DIR__ . '/skin-manifest.php';
+    $manifest = load_skin_manifest($activeSkin);
+    if (!in_array((string)($manifest['cms_controller'] ?? ''), ['smacktalk', 'public'], true)) return false;
+    $level = ob_get_level();
+    try {
+        foreach (['public-repository', 'public-controller', 'skin-view-contract', 'skin-render-helpers',
+                  'trusted-html', 'asset-registry', 'skin-presentation', 'custom-code-policy',
+                  'alternates', 'skin-css-recompile'] as $file) {
+            require_once __DIR__ . '/' . $file . '.php';
+        }
+        $response = snapsmack_public_runtime($pdo, $request + ['route_aliases' => $skinView['route_aliases'] ?? []], $settings);
+
+        // SS-2018: the blog-mode skins draw an archive from 'tiles', not 'items'.
+        // Without them a collection page had its name and no photographs.
+        if (($manifest['cms_controller'] ?? '') === 'smacktalk' && is_array($response['collection_heading'] ?? null)) {
+            require_once __DIR__ . '/smacktalk-public-controller.php';
+            $base = defined('BASE_URL') ? (string)BASE_URL : '/';
+            $response['tile_layout'] = snapsmack_smacktalk_archive_tile_layout($settings);
+            $response['tiles'] = array_map(static function (array $tile) use ($response): array {
+                // The same shape limits as the archive's own post tiles: 1 for square, else 2:3 to 3:2.
+                $ratio = $response['tile_layout'] === 'square' ? 1.0
+                    : max(2 / 3, min(3 / 2, $tile['width'] / $tile['height']));
+                return $tile + ['ratio' => number_format($ratio, 4, '.', '')];
+            }, snapsmack_smacktalk_photo_tiles((array)($response['items'] ?? []), $base));
+        }
+
+        // SS-2021: the same steps, in the same order, as index.php's own
+        // strict page. Skipping them cost these two pages the owner's menu,
+        // the F1 help, and the cookie notice's stylesheet.
+        if (!empty($skinView['navigation']) && is_array($skinView['navigation'])) {
+            $response['navigation'] = $skinView['navigation'];
+        }
+        if (!empty($skinView['about_url'])) $response['about_url'] = (string)$skinView['about_url'];
+        $assets = snapsmack_skin_declared_assets($manifest);
+        if (is_array($response['required_assets'] ?? null)) {
+            $assets = snapsmack_merge_registered_assets($assets, $response['required_assets']);
+        }
+        $response = snapsmack_crossover_annotate_response($manifest, $response);
+        snapsmack_public_css_refresh_if_stale($pdo, $activeSkin, $settings);
+        $layout = dirname(__DIR__) . '/skins/' . $activeSkin . '/layout.php';
+        if ((int)($response['status'] ?? 0) !== 200 || !is_file($layout)) return false;
+        $view = snapsmack_build_skin_view($response, snapsmack_public_presentation(
+            $pdo, $settings, $activeSkin, $manifest, $response['navigation'] ?? [],
+            $assets + ['config' => true]
+        ) + [
+            'skin_canvas_width_option' => (string)($manifest['features']['canvas_width_option'] ?? ''),
+            'xref' => snapsmack_crossover_site_refs($manifest),
+        ]);
+        if (!defined('SNAPSMACK_SKIN_RENDER')) define('SNAPSMACK_SKIN_RENDER', true);
+        ob_start();
+        include $layout;
+        ob_end_flush();
+        return true;
+    } catch (Throwable $error) {
+        // Logged, not shown: the caller falls back to its own page.
+        while (ob_get_level() > $level) ob_end_clean();
+        error_log('SnapSmack ' . (string)($request['view'] ?? '') . ' skin render failed: ' . $error->getMessage());
+        return false;
+    }
+}
 // ===== SNAPSMACK EOF =====

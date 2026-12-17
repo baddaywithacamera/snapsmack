@@ -339,16 +339,16 @@ include 'core/sidebar.php';
                 <h3>READY TO TAKE THE WHEEL?</h3>
                 <p>You've published <?php echo $count_pub; ?> posts — the full admin is standing by. Pimpmobile mode unlocks media management, community tools, custom CSS &amp; scripts, advanced backup options, traffic stats, and the full API. You can switch back any time.</p>
                 <div class="pimpmobile-offer-actions">
-                    <form method="POST" style="display:inline;">
+                    <form class="quota-admin-m01" method="POST">
                         <input type="hidden" name="pimpmobile_action" value="switch_to_pimpmobile">
                         <button type="submit" class="btn-smack">LET'S PIMP THIS RIDE</button>
                     </form>
-                    <form method="POST" style="display:inline;">
+                    <form class="quota-admin-m01" method="POST">
                         <input type="hidden" name="pimpmobile_action" value="decline_pimpmobile_offer">
                         <button type="submit" class="btn-smack btn-smack-ghost">NOT YET</button>
                     </form>
                     <?php if ($_pm_show_never): ?>
-                    <form method="POST" style="display:inline;">
+                    <form class="quota-admin-m01" method="POST">
                         <input type="hidden" name="pimpmobile_action" value="never_show_pimpmobile">
                         <button type="submit" class="btn-smack btn-smack-ghost">LEAVE ME ALONE</button>
                     </form>
@@ -380,9 +380,9 @@ include 'core/sidebar.php';
             echo strtoupper(implode(' — ', $_notices));
             ?>
         </div>
-        <div style="display:flex; gap:12px; align-items:center;">
+        <div class="quota-admin-m02">
             <a href="smack-update.php" class="btn-smack mt-0">VIEW UPDATES</a>
-            <a href="smack-admin.php?dismiss_update_notice=1" class="btn-smack-ghost" style="margin-top:0; white-space:nowrap;">DISMISS</a>
+            <a href="smack-admin.php?dismiss_update_notice=1" class="btn-smack-ghost quota-admin-m03">DISMISS</a>
         </div>
     </div>
     <?php endif; ?>

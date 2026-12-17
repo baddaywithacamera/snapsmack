@@ -296,7 +296,9 @@ class BatchRail(QWidget):
                 "Posting blocked — this site requires a valid Google Drive connection.")
             self.sync_status.setStyleSheet(f"color: {theme.DANGER};")
             return
-        if not confirm_post(self, url, len(ready), self.item_noun):
+        from sumna_post import photo_size_lines, size_source
+        if not confirm_post(self, url, len(ready), self.item_noun,
+                            photo_size_lines(poster, ready), size_source(poster)):
             self.sync_status.setText("Sending cancelled.")
             return
         self._sending = True
@@ -308,6 +310,9 @@ class BatchRail(QWidget):
 
         session, bridge = self.session, self._bridge
         confirm_fn = self._make_confirm_overwrite_fn()
+
+        from sumna_post import StoredSizes
+        poster.sizes = StoredSizes()
 
         def worker():
             engine = O.SyncEngine(session, poster,
@@ -330,7 +335,8 @@ class BatchRail(QWidget):
                 traceback.print_exc()
                 ok = -1
                 errors = [("Send interrupted", str(exc) or type(exc).__name__)]
-            bridge.finished.emit(ok, len(ready), {"errors": errors, "notices": notices})
+            bridge.finished.emit(ok, len(ready), {"errors": errors, "notices": notices,
+                                                  "sizes": poster.sizes})
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -387,9 +393,12 @@ class BatchRail(QWidget):
     def _send_done(self, ok: int, total: int, feedback):
         if isinstance(feedback, dict):
             errors = feedback["errors"]
-            notices = feedback["notices"]
+            notices = list(feedback["notices"])
+            sizes = feedback.get("sizes")
+            if sizes and sizes.summary():
+                notices.append(sizes.summary())
         else:
-            errors, notices = feedback, ()
+            errors, notices, sizes = feedback, (), None
         self._sending = False
         self.send_errors = errors
         self.send_error_btn.setVisible(bool(errors))
@@ -406,6 +415,8 @@ class BatchRail(QWidget):
         if errors:
             self.section.set_expanded(True)
         self.refresh_batches()
+        if sizes and sizes.notes:
+            QMessageBox.warning(self, "Check the photo sizes", "\n\n".join(sizes.notes))
 
     def _show_send_errors(self):
         if self.send_errors:

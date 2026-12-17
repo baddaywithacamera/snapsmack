@@ -1425,9 +1425,9 @@
         ],
         "paragraphs": 1,
         "links": 6,
-        "headings": 2,
-        "words": 5,
-        "text_sha256": "dd6096104df935370fdbcd8f4abcf65b18fdbebccdfa337d48ef682f11f0e48f"
+        "headings": 0,
+        "words": 4,
+        "text_sha256": "ba51ef8bfa8e46f0bcf5a8f6c075e6ac92ea2334a2c5cd40a7e1d4bdde0aefa7"
     },
     "new-horizon/landing": {
         "images": [
@@ -1441,9 +1441,9 @@
         ],
         "paragraphs": 1,
         "links": 3,
-        "headings": 2,
-        "words": 3,
-        "text_sha256": "3d863a239b4edadf2ec333b85734a8882044f0fb67cd4e06db1c6e2c2508dbc3"
+        "headings": 0,
+        "words": 2,
+        "text_sha256": "81deb358de21993496e2c3d038ee1c62e97d6b061affe4b4449272c79cf2d962"
     },
     "new-horizon/not_found": {
         "images": [],

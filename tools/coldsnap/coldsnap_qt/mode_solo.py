@@ -317,13 +317,16 @@ class SoloMode(QWidget):
             return
         self.ai_status.setText("Thinking… (Gemini)")
         bridge = self._ai_bridge
+        self._ai_for = img
+        # The site picked at the top, read now: the saved settings file can still
+        # name the one used before, and its categories would be offered instead.
+        site = ((self.app_config() or {}).get("url") or "").strip()
 
         def work():
             try:
                 import snap_enrich
                 import config as _cfg
                 data = _cfg.load()
-                site = (data.get("url") or "").strip()
                 cats, albums, cat_d, alb_d, etags = [], [], {}, {}, []
                 try:
                     import snap_library as lib
@@ -347,6 +350,9 @@ class SoloMode(QWidget):
         threading.Thread(target=work, daemon=True).start()
 
     def _apply_ai(self, meta: dict):
+        if getattr(self, "_ai_for", self._image_path) != self._image_path:
+            self.ai_status.setText("You picked another photo, so the AI's words were not used.")
+            return
         self._ai_meta = dict(meta or {})
         if meta.get("caption"):
             self.caption_edit.setPlainText(meta["caption"])

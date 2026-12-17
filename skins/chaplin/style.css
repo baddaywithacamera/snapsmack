@@ -211,7 +211,7 @@ small, .text-small { font-size: var(--font-scale-sm); color: var(--chap-ink-dim)
   max-width: var(--chap-photo-max-width, 1600px);
   width: 100%;
   margin: 0 auto;
-  padding: 0;
+  padding: 0 var(--space-xl);
   display: flex;
   justify-content: space-between;
   align-items: center;

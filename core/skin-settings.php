@@ -232,4 +232,27 @@ function snapsmack_apply_skin_settings(array &$settings, string $skin_slug): voi
         }
     }
 }
+/**
+ * What a settings slider writes after its number: [for any number, for 1].
+ *
+ * SS-2019: the page wrote PX whenever a control named no unit, so a months
+ * slider read "2PX". This is the label on the settings page only. The unit in
+ * the generated CSS is worked out where the CSS is written.
+ */
+function snapsmack_slider_unit(array $control): array {
+    if (isset($control['unit'])) {
+        $unit = strtoupper((string)$control['unit']);
+        return [$unit, $unit];
+    }
+    $label = (string)($control['label'] ?? '');
+    if (preg_match('/\(\s*(px|ms|%|months)\s*\)/i', $label, $named)) {
+        $unit = strtoupper($named[1]);
+        return $unit === 'MONTHS' ? [' MONTHS', ' MONTH'] : [$unit, $unit];
+    }
+    // No unit anywhere. An ordinary CSS property is written in pixels; a
+    // custom property or a plain setting is a bare number, such as a count.
+    $property = trim((string)($control['property'] ?? ''));
+    return $property !== '' && !str_starts_with($property, '--') ? ['PX', 'PX'] : ['', ''];
+}
+
 // ===== SNAPSMACK EOF =====

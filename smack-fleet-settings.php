@@ -516,6 +516,8 @@ $field_value = static function (string $key, string $value): string {
 // ─── PAGE RENDER ─────────────────────────────────────────────────────────────
 
 $page_title = 'Fleet Settings';
+require_once __DIR__ . '/core/reauth.php';
+$reauth_site = htmlspecialchars(reauth_site_name(), ENT_QUOTES, 'UTF-8');
 include 'core/admin-header.php';
 include 'core/sidebar.php';
 ?>
@@ -620,11 +622,11 @@ include 'core/sidebar.php';
         <?php endforeach; ?>
         <div class="dash-grid mb-16">
             <div class="lens-input-wrapper">
-                <label for="fleet-reauth-password">Password</label>
+                <label for="fleet-reauth-password">Hub password (<?php echo $reauth_site; ?>)</label>
                 <input id="fleet-reauth-password" type="password" name="reauth_password" autocomplete="new-password" required>
             </div>
             <div class="lens-input-wrapper">
-                <label for="fleet-reauth-totp">Authenticator code</label>
+                <label for="fleet-reauth-totp">Hub authenticator code (<?php echo $reauth_site; ?>)</label>
                 <input id="fleet-reauth-totp" type="text" name="reauth_totp" inputmode="numeric" autocomplete="one-time-code" required>
             </div>
         </div>
@@ -769,11 +771,11 @@ include 'core/sidebar.php';
             <input type="hidden" name="fleet_nonce" value="<?php echo $escape($fleet_nonce); ?>">
             <div class="dash-grid mb-16">
                 <div class="lens-input-wrapper">
-                    <label for="rotation-password">Password</label>
+                    <label for="rotation-password">Hub password (<?php echo $reauth_site; ?>)</label>
                     <input id="rotation-password" type="password" name="reauth_password" autocomplete="new-password" required>
                 </div>
                 <div class="lens-input-wrapper">
-                    <label for="rotation-totp">Authenticator code</label>
+                    <label for="rotation-totp">Hub authenticator code (<?php echo $reauth_site; ?>)</label>
                     <input id="rotation-totp" type="text" name="reauth_totp" inputmode="numeric" autocomplete="one-time-code" required>
                 </div>
             </div>

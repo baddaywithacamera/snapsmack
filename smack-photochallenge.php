@@ -276,6 +276,8 @@ $pc_page_titles = [
     'queued'    => 'QUEUED CONTEST POSTS',
 ];
 $page_title = $pc_page_titles[$pc_admin_view];
+require_once __DIR__ . '/core/reauth.php';
+$reauth_site = htmlspecialchars(reauth_site_name(), ENT_QUOTES, 'UTF-8');
 include 'core/admin-header.php';
 include 'core/sidebar.php';
 ?>
@@ -738,8 +740,8 @@ include 'core/sidebar.php';
             <input type="hidden" name="action" value="block_domain">
             <input type="text" name="domain" placeholder="example.social" required>
             <input type="text" name="reason" placeholder="Reason">
-            <input type="password" name="reauth_password" placeholder="Password" required>
-            <input type="text" name="reauth_totp" placeholder="2FA">
+            <input type="password" name="reauth_password" placeholder="Password for <?php echo $reauth_site; ?>" aria-label="Password for <?php echo $reauth_site; ?>" required>
+            <input type="text" name="reauth_totp" placeholder="2FA code for <?php echo $reauth_site; ?>" aria-label="2FA code for <?php echo $reauth_site; ?>">
             <button class="btn-smack" type="submit">BLOCK DOMAIN</button>
         </form>
         <?php if (!$roster): ?>

@@ -185,6 +185,12 @@ function snap_route_url_raw(string $route, array $parameters = []): string {
     if (($route === 'page' || $route === 'post' || $route === 'photo') && !empty($allowed['slug'])) {
         return snap_validate_url($base . rawurlencode($allowed['slug']));
     }
+    // SS-2018. One collection is served by collection.php, and this is the address
+    // collections.php has always written. /collection?slug=NAME reaches the front
+    // controller instead, which answers Not found.
+    if ($route === 'collection' && !empty($allowed['slug'])) {
+        return snap_validate_url($base . 'collection.php?slug=' . rawurlencode($allowed['slug']));
+    }
     if ($route === 'hashtag' && !empty($allowed['slug'])) {
         $allowed['tag'] = $allowed['slug'];
         unset($allowed['slug']);
@@ -843,6 +849,15 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
             ]);
         }
         $html .= '</a>';
+    } elseif ($name === 'collection-heading') {
+        // SS-2018. A collection's name, in the archive filter bar's frame and
+        // text style, so each skin places and colours it as it does that bar.
+        // The static-page title is taller than the bar on some skins.
+        $about = trim((string)($data['description'] ?? ''));
+        $html = '<div id="infobox" class="archive-filter-row"><div class="archive-filter-inner"><div class="nav-links"><div class="center">'
+            . '<span role="heading" aria-level="1"><strong>' . snap_escape_html((string)($data['title'] ?? '')) . '</strong></span>'
+            . ($about === '' ? '' : '<span class="sep">/</span><span class="collection-description">' . snap_escape_html($about) . '</span>')
+            . '</div></div></div></div>';
     } elseif ($name === 'archive-filters') {
         // The archive's own control row: SHOW ALL, the FILTER panel, the
         // search field and the layout toggles. It lived inside archive.php,

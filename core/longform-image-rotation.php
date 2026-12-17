@@ -11,7 +11,10 @@ require_once __DIR__ . '/image-exif-orientation.php';
 require_once __DIR__ . '/image-admit.php';
 require_once __DIR__ . '/thumb-generator.php';
 
-const SNAPSMACK_LONGFORM_IMAGE_PATTERN = '/\[img:\s*(g)?\s*(\d+)(?:\s*\|\s*(small|wall|full))?(?:\s*\|\s*(left|center|right))?(?:\s*\|\s*(\d{1,3})(?:%)?)?(?:\s*\|\s*(decorative))?(?:\s*\|\s*r(90|180|270))?\s*\]/i';
+// SS-1314: "none" is a legacy alignment still stored in old posts. It has to
+// match, or the whole token is printed to readers as text. core/parser.php and
+// assets/js/smack-longform-image-blocks.js both treat it as center.
+const SNAPSMACK_LONGFORM_IMAGE_PATTERN = '/\[img:\s*(g)?\s*(\d+)(?:\s*\|\s*(small|wall|full))?(?:\s*\|\s*(left|center|right|none))?(?:\s*\|\s*(\d{1,3})(?:%)?)?(?:\s*\|\s*(decorative))?(?:\s*\|\s*r(90|180|270))?\s*\]/i';
 
 /** A block rotation is a separate public derivative, never a new Gallery record. */
 function snapsmack_longform_rotated_path(string $source, int $angle): string

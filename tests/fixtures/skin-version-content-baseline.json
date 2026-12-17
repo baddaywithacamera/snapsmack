@@ -28,8 +28,8 @@
             "manifest_css_sha256": "dca4f8d6491580e5f749afde2f4f2c6775bd7bd4b325a71bf23a9c61bb797bf9"
         },
         "chaplin": {
-            "version": "0.2.41",
-            "files_sha256": "cffcf709e49d50f08b5bca65ea89591743e50ed2f93ba864a2ceebe01beb21bf",
+            "version": "0.2.40",
+            "files_sha256": "275ade808aa97d8ce5338d10e37495e47fb0249c6861b73ac6a442c73b52aef7",
             "manifest_css_sha256": "cacdcd08466ceb27312b39f3f704f865595b9e477a1b195e1719608e36c7ae15"
         },
         "comrade": {
@@ -83,8 +83,8 @@
             "manifest_css_sha256": "4c4812372826badb0e74bb900f7d6658581ed279e41abfef7a3f164f73a8e329"
         },
         "new-horizon": {
-            "version": "0.9.0",
-            "files_sha256": "fb4ffb7945d8688a920efe4c84c561c505b4da37a09250cb6d6de9ee2b5c150a",
+            "version": "0.9.1",
+            "files_sha256": "17fd67f15ed3089bd61d06d42ddc372941ccdadfccbffdd9fa7db6ac2b700977",
             "manifest_css_sha256": "8115a330b3651845ceef7b1c8dfb3d19a4f7de8cb81dea5c486863dc50873d9a"
         },
         "onyx": {
@@ -118,8 +118,8 @@
             "manifest_css_sha256": "ed224763d773f545f51e8316978fd4f725d4a4057136a31fc0a1d0bba5afc139"
         },
         "slickr": {
-            "version": "0.9.1",
-            "files_sha256": "e48a12c63fd26c71e6dc15862cca9b2a76bedec45c865cb9c02f914d364946a9",
+            "version": "0.9.2",
+            "files_sha256": "7f6485cb39d389e4dc01b7a9cd14b4929d82fbefd5f79edf6ba4a69f9be7868e",
             "manifest_css_sha256": "00f4c68332312cba078d32b419a366b7bec518ec322a17748e5c1884bc7245df"
         },
         "sliders": {

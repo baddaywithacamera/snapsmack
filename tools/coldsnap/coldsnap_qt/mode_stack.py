@@ -647,11 +647,12 @@ class StackMode(QWidget):
         tags = self.tags_edit.text().strip()
         kind = self._kind()
 
-        if self._editing_id:
-            session.delete_draft(self._editing_id)
+        # The draft being edited is replaced only once the new one is checked AND
+        # stored. It used to be deleted first, so one missing photo lost the post.
+        replaced = [self._editing_id] if self._editing_id else []
         if self._editing_group:
-            for d in session.group_drafts(self._editing_group):
-                session.delete_draft(d.draft_id)
+            replaced += [d.draft_id for d in session.group_drafts(self._editing_group)]
+        made = []
 
         if kind == "trigram":
             if not all(self._trig_slots) or len(self._trig_slots) != 3:
@@ -672,7 +673,7 @@ class StackMode(QWidget):
                     QMessageBox.warning(self, "Not ready", "\n".join(probs))
                     return
                 d.status = O.ST_READY if ready else O.ST_DRAFT
-                session.add_draft(d)
+                made.append(d)
         else:
             imgs = list(self._work_images)
             if not imgs:
@@ -689,7 +690,21 @@ class StackMode(QWidget):
                 QMessageBox.warning(self, "Not ready", "\n".join(probs))
                 return
             d.status = O.ST_READY if ready else O.ST_DRAFT
-            session.add_draft(d)
+            made.append(d)
+
+        stored = []
+        try:
+            for d in made:
+                stored.append(d)
+                session.add_draft(d)
+        except Exception as exc:  # noqa: BLE001 - a full disk must not cost the old draft
+            for d in stored:
+                session.delete_draft(d.draft_id)
+            QMessageBox.critical(self, "Not saved",
+                                 f"The draft could not be saved, so nothing was changed:\n\n{exc}")
+            return
+        for old_id in replaced:
+            session.delete_draft(old_id)
 
         if session.over_soft_limit():
             QMessageBox.information(

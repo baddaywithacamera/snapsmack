@@ -27,6 +27,7 @@ Server-side items this build flags (see addendum):
 
 
 import html
+import io
 from itertools import groupby
 import logging
 import hashlib
@@ -37,6 +38,7 @@ from typing import List, Optional, Tuple
 from urllib.parse import quote
 
 import requests
+from PIL import Image
 
 _log = logging.getLogger("coldsnap.library")
 
@@ -104,11 +106,15 @@ def _site_scope(site_url):
 # Canonical per-site settings contract. Bundled flat next to this module on the
 # frozen exe, one dir up under _shared/ in the dev tree (same shim sumna_resize uses).
 try:
+    import snap_image_size
+    import snap_location
     import snap_site_settings
 except ImportError:  # pragma: no cover - dev-tree import shim
     _shared = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), '_shared')
     if _shared not in sys.path:
         sys.path.insert(0, _shared)
+    import snap_image_size
+    import snap_location
     import snap_site_settings
 
 # SECAUDIT 054 F1 — the transport guard the other five tools already call
@@ -186,6 +192,30 @@ def _export_policy(portable=None) -> dict:
     }
 
 
+def _policy_from_site(data, current: dict) -> dict:
+    """The size and quality the destination itself reported, laid over `current`.
+
+    `data` is a sybu-data.php reply. A site older than 0.7.1042D does not say, and
+    then `current` is kept as it is (SS-1974)."""
+    publishing = data.get("publishing_policy") if isinstance(data, dict) else None
+    report = snap_image_size.from_site((publishing or {}).get("image")
+                                       if isinstance(publishing, dict) else None)
+    if not report:
+        return current
+    return {**current, "site": report,
+            "jpeg_quality": report["quality"] or current["jpeg_quality"]}
+
+
+def posted_size(width: int, height: int, policy: dict) -> Tuple[int, int]:
+    """The size a photograph goes out at. The upload and the window both ask here."""
+    site = policy.get("site")
+    if site:
+        return snap_image_size.posting_size(width, height, **site["size"])
+    edge = policy["max_long_edge"]
+    return snap_image_size.posting_size(width, height, max_width_landscape=edge,
+                                        max_height_portrait=edge)
+
+
 def _portable_from_site_data(site_data) -> dict:
     """Best-effort extraction of a portable settings dict from COLD SNAP's per-site
     data, tolerant of shape. Returns only keys the contract knows (so an unrelated
@@ -200,13 +230,104 @@ def _portable_from_site_data(site_data) -> dict:
         return {}
 
 
-def _upload_ready(local_path: str, policy: dict = None) -> str:
+def photo_size_lines(poster, drafts) -> List[str]:
+    """One line per photograph about to be sent: its size, and the size it goes out at."""
+    policy = getattr(poster, "policy", None) or _export_policy()
+    limit = (policy.get("site") or {}).get("max_pixels", 0)
+    lines = []
+    for draft in drafts:
+        for im in draft.images:
+            name = im.filename or os.path.basename(im.local_path or "")
+            try:
+                w, h = _upright_size(im.local_path)
+            except Exception:  # noqa: BLE001 - said, not hidden
+                lines.append(f"{name}: size unknown")
+                continue
+            sent = posted_size(w, h, policy)
+            if snap_image_size.too_big(sent, limit):
+                said = f"TOO BIG, over the site's {limit / 1e6:.0f} megapixels"
+            else:
+                said = "sent whole" if sent == (w, h) else f"sent at {sent[0]}x{sent[1]}"
+                said += f", quality {policy['jpeg_quality']}" if sent != (w, h) else ""
+            lines.append(f"{name}: {w}x{h}, {said}")
+    return lines
+
+
+class StoredSizes:
+    """What the site really kept, measured after every upload (Sean, 15 Dec 2026).
+
+    `checked` counts photographs stored at the size that was sent. `notes` holds a
+    sentence for each one that was not, or that could not be read back."""
+
+    def __init__(self):
+        self.checked, self.notes = 0, []
+
+    def compare(self, name: str, sent_path: str, stored) -> None:
+        try:
+            sent = _upright_size(sent_path)
+            stored = tuple(stored() if callable(stored) else stored)
+            if min(stored) < 1:
+                raise ValueError("no size")
+        except Exception as exc:  # noqa: BLE001 - the upload itself succeeded
+            _log.warning("stored size not checked for %s: %s", name, exc)
+            self.notes.append(f"{name}: the size the site stored could not be checked.")
+            return
+        if stored == sent:
+            self.checked += 1
+        else:
+            self.notes.append(f"{name}: THE SITE STORED IT AT {stored[0]}x{stored[1]}, "
+                              f"NOT THE {sent[0]}x{sent[1]} THAT WAS SENT.")
+
+    def summary(self) -> str:
+        if self.notes:
+            return " ".join(self.notes)
+        return f"{self.checked} photo{'' if self.checked == 1 else 's'} stored at full sent size." if self.checked else ""
+
+
+def _measure_public(session, base_url: str, path: str) -> Tuple[int, int]:
+    reply = session.get(f"{base_url}/{path.lstrip('/')}", timeout=120)
+    reply.raise_for_status()
+    with Image.open(io.BytesIO(reply.content)) as picture:
+        return picture.size
+
+
+def size_source(poster) -> str:
+    """Who decided the size, in words."""
+    if (getattr(poster, "policy", None) or {}).get("site"):
+        return "Sizes come from the site's own settings."
+    return ("This site is too old to say what size it stores photographs at, "
+            "so COLD SNAP is using 3840.")
+
+
+def _upright_size(path: str) -> Tuple[int, int]:
+    with Image.open(path) as probe:
+        w, h = probe.size
+        return (h, w) if probe.getexif().get(274, 1) in (5, 6, 7, 8) else (w, h)
+
+
+def _upload_ready(local_path: str, policy: dict = None, site: str = "") -> str:
+    """The file that goes to `site`: sized for it, and without the place it was
+    taken unless the owner ticked that for this site (SS-1998). Raises when a
+    place is there and can't be taken out, so it is never sent by mistake."""
+    ready = _sized_for_upload(local_path, policy)
+    return ready if snap_location.keeps_location(site) else sumna_resize.without_location(ready)
+
+
+def _sized_for_upload(local_path: str, policy: dict = None) -> str:
     """Path to the size-capped, mild-sharpened derivative for upload, or the
     original path when it's already within policy. Never modifies the original;
     falls back to the original on any resize error so a post is never blocked."""
     policy = policy or _export_policy()
+    edge = policy["max_long_edge"]
+    if policy.get("site"):
+        try:
+            w, h = _upright_size(local_path)
+        except Exception:
+            return local_path   # not a picture this tool can read: the site decides
+        sent = posted_size(w, h, policy)
+        edge = 0 if sent == (w, h) else max(sent)
     return sumna_resize.export_path(
-        local_path, policy["max_long_edge"],
+        local_path, edge,
         jpeg_quality=policy["jpeg_quality"], sharpen=policy["sharpen"])
 
 
@@ -321,6 +442,7 @@ class SumnaConnection:
         data = r.json()
         policy = data.get("publishing_policy") or {}
         return {
+            "image": policy.get("image"),
             "download_link_required": bool(policy.get("download_link_required", False)),
             "download_default_mode": str(
                 policy.get("download_default_mode", "per_post") or "per_post"),
@@ -524,9 +646,12 @@ class SoloPoster:
         # Resolve the destination's export sizing policy once (fleet default until
         # the site's portable settings are mirrored — see _export_policy).
         self.policy = _export_policy(_portable_from_site_data(site_data))
+        self.sizes = StoredSizes()
 
     def publishing_policy(self) -> dict:
-        return self.conn.publishing_policy()
+        policy = self.conn.publishing_policy()
+        self.policy = _policy_from_site({"publishing_policy": policy}, self.policy)
+        return policy
 
     def _resolve_ids(self, draft: Draft) -> Tuple[Optional[int], Optional[int]]:
         cat_id = album_id = None
@@ -577,7 +702,10 @@ class SoloPoster:
         if album_id is not None:
             form["album_ids[]"] = str(album_id)
 
-        _up = _upload_ready(im.local_path, self.policy)  # size-cap + mild sharpen; original untouched
+        try:
+            _up = _upload_ready(im.local_path, self.policy, self.conn.base_url)  # size-cap + mild sharpen; original untouched
+        except Exception as e:  # noqa: BLE001 - said to the owner, nothing sent
+            return SyncResult(False, message=str(e))
         files = {"img_file": (form["source_file"], open(_up, "rb"), _mime(_up))}
         # Forward client thumbs so the server can skip its GD pass once wired.
         _opened = [files["img_file"][1]]
@@ -618,6 +746,8 @@ class SoloPoster:
                 img_id = int(body.split(":", 1)[1])
             except ValueError:
                 img_id = 0
+        self.sizes.compare(form["source_file"], _up, lambda: _measure_public(
+            self.conn.session, self.conn.base_url, self.conn.gallery_file(img_id)))
         if img_id:
             im.alt = draft.alt   # solo: the post's ALT is the image's ALT
             _produce_library(self.conn.base_url, draft, img_id,
@@ -628,7 +758,7 @@ class SoloPoster:
 
     # Positive verification — pull the live post back and confirm it exists.
     def verify(self, draft: Draft) -> bool:
-        return _verify_by_title(self.conn, draft.title)
+        return _verify_solo(self.conn, draft)
 
 
 # ---------------------------------------------------------------------------
@@ -640,9 +770,12 @@ class GramPoster:
         self.conn = conn
         # Same destination-aware sizing policy as solo posts.
         self.policy = _export_policy(_portable_from_site_data(site_data))
+        self.sizes = StoredSizes()
 
     def publishing_policy(self) -> dict:
-        return self.conn.publishing_policy()
+        policy = self.conn.publishing_policy()
+        self.policy = _policy_from_site({"publishing_policy": policy}, self.policy)
+        return policy
 
     def _upload_image(self, im) -> dict:
         """POST one JPEG + its client thumbs to threeacross/gram/upload. Client
@@ -650,7 +783,7 @@ class GramPoster:
         Returns {path, thumb_square, thumb_aspect, width, height}."""
         opened = []
         try:
-            _up = _upload_ready(im.local_path, self.policy)  # size-cap + mild sharpen; original untouched
+            _up = _upload_ready(im.local_path, self.policy, self.conn.base_url)  # size-cap + mild sharpen; original untouched
             im.uploaded_path = _up   # runtime-only: the exact file that went over the wire
             fh = open(_up, "rb"); opened.append(fh)
             files = {"image": (os.path.basename(im.local_path), fh, _mime(_up))}
@@ -674,6 +807,8 @@ class GramPoster:
         data = r.json()
         if data.get("status") != "ok" or not data.get("path"):
             raise RuntimeError(data.get("error", "upload failed (no path returned)"))
+        self.sizes.compare(im.filename or os.path.basename(im.local_path), _up,
+                           lambda: _measure_public(self.conn.session, self.conn.base_url, data["path"]))
         return data
 
     @staticmethod
@@ -855,13 +990,17 @@ class SmacktalkPoster:
         # Same destination-aware sizing policy as solo/gram (per-site max_long_edge,
         # falling back to the fleet default). Resolved once per poster.
         self.policy = _export_policy(_portable_from_site_data(site_data))
+        self.sizes = StoredSizes()
 
     def publishing_policy(self, timeout: int = 15) -> dict:
         r = self.session.get(f"{self.base_url}/sybu-data.php", timeout=timeout)
         _raise_authorization(r, "long-form")
         r.raise_for_status()
-        policy = (r.json().get("publishing_policy") or {})
+        data = r.json()
+        policy = (data.get("publishing_policy") or {})
+        self.policy = _policy_from_site(data, self.policy)
         return {
+            "image": policy.get("image"),
             "download_link_required": bool(policy.get("download_link_required", False)),
             "download_default_mode": str(
                 policy.get("download_default_mode", "per_post") or "per_post"),
@@ -873,7 +1012,7 @@ class SmacktalkPoster:
     def _upload_one(self, im, *, find_existing_signature=False) -> int:
         """Upload one photo to the Gallery via smackpress/media/upload and return its
         snap_images id. Sizes/sharpens to the site's policy first; original untouched."""
-        up = _upload_ready(im.local_path, self.policy)
+        up = _upload_ready(im.local_path, self.policy, self.base_url)
         im.uploaded_path = up   # runtime-only: bytes identical to the site image
         if find_existing_signature:
             with open(up, "rb") as source:
@@ -915,6 +1054,9 @@ class SmacktalkPoster:
         image_id = int(data.get("image_id") or data.get("asset_id") or 0)
         if image_id <= 0:
             raise RuntimeError("media/upload did not return an image id")
+        # This door answers with a thumbnail; the photograph sits beside its folder.
+        self.sizes.compare(upload_name, up, lambda: _measure_public(
+            self.session, self.base_url, re.sub(r"/thumbs/[a-z]_([^/]+)$", r"/\1", data["thumb"])))
         return image_id
 
     def build_payload(self, draft, image_ids, cover_id, content=None, *, signature_image_ids=None) -> dict:
@@ -1943,22 +2085,32 @@ def _audit_list(conn: SumnaConnection):
 
 
 def _verify_by_post_id(conn: SumnaConnection, post_id: int):
-    """True/False if the audit list is available; None if it isn't."""
+    """True/False if the site lists posts by number; None if it doesn't.
+
+    The site's list names PHOTOGRAPHS (`snap_id`), not posts, so for a gram it
+    can't answer. Read as "no such post", that called a good post failed."""
     posts = _audit_list(conn)
-    if posts is None:
+    known = [p for p in (posts or []) if p.get("id") or p.get("post_id")]
+    if not known:
         return None
-    return any(int(p.get("id", 0)) == int(post_id) for p in posts)
+    return any(int(p.get("id") or p.get("post_id")) == int(post_id) for p in known)
 
 
-def _verify_by_title(conn: SumnaConnection, title: str) -> bool:
-    posts = _audit_list(conn)
-    if posts is None:
-        # Audit unavailable — solo create was already body-confirmed ("success").
+def _verify_solo(conn: SumnaConnection, draft) -> bool:
+    """Is the photograph just posted on the site's own list of published ones?
+
+    The list gives `snap_id` and `img_title`. COLD SNAP looked for `id` and
+    `title`, found neither, and told the owner a good post had failed."""
+    photos = _audit_list(conn)
+    if photos is None:
+        # List unavailable: the site had already answered "success".
         return True
-    t = (title or "").strip().lower()
-    if not t:
-        return True
-    return any((p.get("title") or "").strip().lower() == t for p in posts)
+    sent = int(getattr(draft, "remote_post_id", 0) or 0)
+    if sent:
+        return any(int(p.get("snap_id") or p.get("id") or 0) == sent for p in photos)
+    title = (draft.title or "").strip().lower()
+    return not title or any(
+        str(p.get("img_title") or p.get("title") or "").strip().lower() == title for p in photos)
 
 
 def _server_reason(body: str) -> str:

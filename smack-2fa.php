@@ -271,7 +271,7 @@ require_once 'core/sidebar.php';
             <button type="button" id="copy-recovery-codes-btn" class="btn-smack">Copy All Codes</button>
             <span id="copy-confirm" class="copy-confirm-msg">Copied.</span>
             <?php if ($new_break_glass_card): ?>
-            <p class="setting-desc" style="margin-top:18px;">
+            <p class="setting-desc quota-2fa-m01">
                 Your previous Break-Glass Card has been revoked. Download this replacement now
                 and keep it offline, separately from these codes.
             </p>
@@ -413,9 +413,9 @@ require_once 'core/sidebar.php';
                     <tbody>
                     <?php foreach ($trusted_devices as $td): ?>
                         <tr>
-                            <td style="font-size:0.8rem;word-break:break-all;max-width:320px;"><?php echo htmlspecialchars($td['device_hint'] ?: 'Unknown device'); ?></td>
-                            <td style="white-space:nowrap;font-size:0.8rem;"><?php echo htmlspecialchars(date('M j, Y', strtotime($td['created_at']))); ?></td>
-                            <td style="white-space:nowrap;font-size:0.8rem;"><?php echo htmlspecialchars(date('M j, Y', strtotime($td['expires_at']))); ?></td>
+                            <td class="quota-2fa-m02"><?php echo htmlspecialchars($td['device_hint'] ?: 'Unknown device'); ?></td>
+                            <td class="quota-2fa-m03"><?php echo htmlspecialchars(date('M j, Y', strtotime($td['created_at']))); ?></td>
+                            <td class="quota-2fa-m03"><?php echo htmlspecialchars(date('M j, Y', strtotime($td['expires_at']))); ?></td>
                             <td>
                                 <form method="POST" class="m-0">
                                     <input type="hidden" name="action" value="revoke_device">

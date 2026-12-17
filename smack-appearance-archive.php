@@ -407,12 +407,12 @@ if (!isset($size_steps[$current_size])) $current_size = 'm';
 
                 <div class="lens-input-wrapper">
                     <label>VISITOR CONTROLS</label>
-                    <div style="display:flex; flex-direction:column; gap:6px; margin-top:4px;">
-                        <label style="display:flex; align-items:center; gap:8px; font-size:0.85em; cursor:pointer;">
+                    <div class="quota-appearance-archive-m01">
+                        <label class="quota-appearance-archive-m02">
                             <input type="checkbox" name="settings[archive_show_layout_toggle]" value="1" <?php echo $show_layout_toggle ? 'checked' : ''; ?>>
                             ALLOW VISITORS TO TOGGLE THUMBS / MASONRY
                         </label>
-                        <label style="display:flex; align-items:center; gap:8px; font-size:0.85em; cursor:pointer;">
+                        <label class="quota-appearance-archive-m02">
                             <input type="checkbox" name="settings[archive_calendar_enabled]" value="1" <?php echo $calendar_enabled ? 'checked' : ''; ?>>
                             ENABLE CALENDAR PANEL (independent of layout)
                         </label>
@@ -421,7 +421,7 @@ if (!isset($size_steps[$current_size])) $current_size = 'm';
                             CALENDAR STARTS OPEN BY DEFAULT
                         </label>
                     </div>
-                    <p style="margin:8px 0 0; font-size:0.78em; opacity:0.6;">Visitors who change these preferences have their choice cookied for a year.</p>
+                    <p class="quota-appearance-archive-m03">Visitors who change these preferences have their choice cookied for a year.</p>
                 </div>
 
                 <?php if (isset($archive_hidden['thumb_size'])): ?>
@@ -450,7 +450,7 @@ if (!isset($size_steps[$current_size])) $current_size = 'm';
                                min="2" max="8" step="1"
                                value="<?php echo $current_cols; ?>"
                                oninput="this.nextElementSibling.textContent = this.value">
-                        <span style="min-width:24px; font-family:monospace;"><?php echo $current_cols; ?></span>
+                        <span class="quota-appearance-archive-m04"><?php echo $current_cols; ?></span>
                     </div>
                 </div>
 
@@ -462,7 +462,7 @@ if (!isset($size_steps[$current_size])) $current_size = 'm';
                                min="0" max="40" step="2"
                                value="<?php echo $current_gutter; ?>"
                                oninput="this.nextElementSibling.textContent = this.value + 'px'">
-                        <span style="min-width:36px; font-family:monospace;"><?php echo $current_gutter; ?>px</span>
+                        <span class="quota-appearance-archive-m05"><?php echo $current_gutter; ?>px</span>
                     </div>
                     <?php endif; ?>
                 </div>
@@ -474,7 +474,7 @@ if (!isset($size_steps[$current_size])) $current_size = 'm';
                                min="120" max="500" step="10"
                                value="<?php echo $current_row_h; ?>"
                                oninput="this.nextElementSibling.textContent = this.value + 'px'">
-                        <span style="min-width:44px; font-family:monospace;"><?php echo $current_row_h; ?>px</span>
+                        <span class="quota-appearance-archive-m06"><?php echo $current_row_h; ?>px</span>
                     </div>
                 </div>
 
@@ -569,7 +569,7 @@ if (!isset($size_steps[$current_size])) $current_size = 'm';
                                min="5" max="20" step="1"
                                value="<?php echo $cal_posts; ?>"
                                oninput="this.nextElementSibling.textContent = this.value">
-                        <span style="min-width:24px; font-family:monospace;"><?php echo $cal_posts; ?></span>
+                        <span class="quota-appearance-archive-m04"><?php echo $cal_posts; ?></span>
                     </div>
                 </div>
 

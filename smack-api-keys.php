@@ -488,19 +488,19 @@ include 'core/sidebar.php';
 
                     <div class="lens-input-wrapper">
                         <label>KEY TYPE</label>
-                        <select name="key_type">
-                            <option value="hub">THE HUB (FLEET SETUP &mdash; SETS UP EVERY TOOL)</option>
-                            <option value="ohsnap">OH SNAP! (SKIN DESIGNER)</option>
-                            <option value="smackpress">SMACKPRESS (WP MIGRATION)</option>
-                            <option value="bloggerflogger">BLOGGER FLOGGER (BLOGGER MIGRATION)</option>
-                            <option value="flkrfckr">FLKR FCKR (FLICKR IMPORT)</option>
-                            <option value="gyss">GET YOUR SHIT SORTED (PHOTO SORTER)</option>
-                            <option value="unzucker">UNZUCKER (INSTAGRAM IMPORT)</option>
-                            <option value="suyb">SUYB (SMACK UP YOUR BACKUP)</option>
-                            <option value="sybu">SYBU (SMACK YOUR BATCH UP)</option>
-                            <option value="tyswy">TYSWY (TAKE YOUR SHIT WITH YOU &mdash; READ-ONLY EXPORT)</option>
+                        <select name="key_type" id="key-type">
+                            <option value="hub" data-standing data-expiry-note="The tool stops working when this key expires, until you give it a new one. The longest is 3 months.">THE HUB (FLEET SETUP &mdash; SETS UP EVERY TOOL)</option>
+                            <option value="ohsnap" data-expiry-note="This key works until it expires or you revoke it. Pick 1 day for a single session. The longest is 4 weeks.">OH SNAP! (SKIN DESIGNER)</option>
+                            <option value="smackpress" data-expiry-note="For a one-time import. Pick the shortest that covers it. The longest is 4 weeks.">SMACKPRESS (WP MIGRATION)</option>
+                            <option value="bloggerflogger" data-expiry-note="For a one-time import. Pick the shortest that covers it. The longest is 4 weeks.">BLOGGER FLOGGER (BLOGGER MIGRATION)</option>
+                            <option value="flkrfckr" data-expiry-note="For a one-time import. Pick the shortest that covers it. The longest is 4 weeks.">FLKR FCKR (FLICKR IMPORT)</option>
+                            <option value="gyss" data-expiry-note="This key works until it expires or you revoke it. The longest is 4 weeks.">GET YOUR SHIT SORTED (PHOTO SORTER)</option>
+                            <option value="unzucker" data-expiry-note="For a one-time import. Pick the shortest that covers it. The longest is 4 weeks.">UNZUCKER (INSTAGRAM IMPORT)</option>
+                            <option value="suyb" data-standing data-expiry-note="The tool stops working when this key expires, until you give it a new one. The longest is 3 months.">SUYB (SMACK UP YOUR BACKUP)</option>
+                            <option value="sybu" data-standing data-expiry-note="The tool stops working when this key expires, until you give it a new one. The longest is 3 months.">SYBU (SMACK YOUR BATCH UP)</option>
+                            <option value="tyswy" data-standing data-expiry-note="The tool stops working when this key expires, until you give it a new one. The longest is 3 months.">TYSWY (TAKE YOUR SHIT WITH YOU &mdash; READ-ONLY EXPORT)</option>
                             <?php if (($settings['site_mode'] ?? '') === 'smackthemup'): ?>
-                            <option value="smackthemup_publish">SNAP SLAPPER (SMACKTHEMUP &mdash; PUBLISH ONLY)</option>
+                            <option value="smackthemup_publish" data-expiry-note="This key works until it expires or you revoke it. The longest is 4 weeks.">SNAP SLAPPER (SMACKTHEMUP &mdash; PUBLISH ONLY)</option>
                             <?php endif; ?>
                         </select>
                     </div>
@@ -514,14 +514,14 @@ include 'core/sidebar.php';
 
                     <div class="lens-input-wrapper mt-20">
                         <label>EXPIRES</label>
-                        <select name="expiry">
+                        <select name="expiry" id="key-expiry">
                             <option value="1d">1 day</option>
                             <option value="1w">1 week</option>
                             <option value="2w">2 weeks</option>
-                            <option value="4w" selected>4 weeks (max for import keys)</option>
-                            <option value="3m">3 months (backup keys only)</option>
+                            <option value="4w">4 weeks</option>
+                            <option value="3m" selected>3 months</option>
                         </select>
-                        <p class="field-hint">Import keys are one-shot &mdash; 4 weeks max. Backup &amp; standing keys (THE HUB / SMACK UP YOUR BACKUP / SMACK YOUR BATCH UP) get 3 months and default to it; choosing 3 months on any other key type falls back to 4 weeks.</p>
+                        <p class="field-hint" id="key-expiry-note" aria-live="polite">The longest is 3 months for THE HUB, SUYB, SYBU and TYSWY, and 4 weeks for every other key.</p>
                     </div>
 
                     <?php /* SS-1410. The password and 2FA boxes above this point
@@ -641,6 +641,8 @@ include 'core/sidebar.php';
     </div>
 
 </div>
+
+<script src="assets/js/smack-key-expiry.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 
 <?php include 'core/admin-footer.php'; ?>
 <?php // ===== SNAPSMACK EOF =====
