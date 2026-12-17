@@ -1,5 +1,11 @@
 <!-- SNAPSMACK_EOF_HEADER: preserve final EOF marker. -->
 
+# OH SNAP 0.3.9
+
+- AI Assist is a conversation. Ask it a question and it answers in words; ask for a change and it tells you what it will look like first. It remembers what you said before (SS-2027).
+- The panel says which AI and model are answering, whether a key is saved, and what can be done on the skin you have open.
+- The AI can change exactly what it could before. You still see and approve every change, and it can't send anything to your site.
+
 # OH SNAP 0.3.8
 
 - The preview draws again when you connect to a site. Since 26 October it had refused the styles of nearly every skin and stayed blank (SS-2026).

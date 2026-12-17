@@ -734,6 +734,20 @@ input::placeholder { color: var(--text-2); }
     align-self: flex-start;
 }
 
+/* Which AI is answering, and what it can do on this skin (SS-2027). */
+.ai-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 10px;
+    flex-shrink: 0;
+    padding: 6px 0;
+    color: var(--text-1);
+    font-size: 0.78rem;
+}
+
+.ai-msg-assistant { white-space: pre-wrap; }
+
 .ai-input-row {
     display: flex;
     gap: 8px;
