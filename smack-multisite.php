@@ -741,6 +741,7 @@ if (isset($_POST['set_spoke_track'])) {
 // site; run_jobs_all is the no-JS fallback that loops server-side. Same hub->spoke
 // key + endpoint pattern as push_update.
 if ((isset($_POST['run_jobs']) || isset($_POST['run_jobs_all'])) && $multisite_role === 'hub') {
+    require_once __DIR__ . '/core/fleet-releases.php';
     if (isset($_POST['run_jobs_all'])) {
         $job_nodes = $pdo->query(
             "SELECT id, site_url, site_name, api_key_local FROM snap_multisite_nodes
@@ -775,7 +776,7 @@ if ((isset($_POST['run_jobs']) || isset($_POST['run_jobs_all'])) && $multisite_r
         $raw  = curl_exec($ch);
         $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $data   = json_decode((string)$raw, true);
-        $ok     = ($code === 200 && !empty($data['ok']));
+        $ok     = snap_fleet_jobs_ran($code, $data);
         $ok ? $job_ok++ : $job_fail++;
         $roster = $data['roster'] ?? null;
         $job_results[] = [
@@ -794,7 +795,7 @@ if ((isset($_POST['run_jobs']) || isset($_POST['run_jobs_all'])) && $multisite_r
     }
     $msg = sprintf(
         'Ran fediverse jobs on %d spoke(s)%s — site-pickers refreshed.',
-        $job_ok, $job_fail ? " ($job_fail unreachable — retry those)" : ''
+        $job_ok, $job_fail ? " ($job_fail did not finish — retry those)" : ''
     );
 }
 

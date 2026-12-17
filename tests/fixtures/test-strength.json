@@ -1252,6 +1252,11 @@
             4
         ]
     },
+    "fleet-jobs-count-only-jobs-that-ran-regression.php": {
+        "assertions": 18,
+        "predicates": 2,
+        "thresholds": []
+    },
     "fleet-marker-guard-rejects-case-variants-regression.php": {
         "assertions": 18,
         "predicates": 4,
