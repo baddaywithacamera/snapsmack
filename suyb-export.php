@@ -17,7 +17,7 @@
  *                    client-side manifest/kit generation (Windows/Linux path)
  *   type=file      — Stream ONE inventoried media/asset file (param: path=) so SUYB
  *                    can pull the media library over HTTP with NO FTP/SFTP creds.
- *                    Path-safe: only files under media_assets/, img_uploads/, skins/,
+ *                    Path-safe: only files under media_assets/, img_uploads/, uploads/, skins/,
  *                    assets/img/ are served (string + realpath containment checks).
  *
  * Response:
@@ -56,7 +56,7 @@ if (!in_array($type, ['schema', 'full', 'kit', 'inventory', 'file'], true)) {
 
 // type=file — stream ONE inventoried media/asset file over HTTP, so SUYB can pull
 // the media library without FTP/SFTP credentials (the friction on a 24-site fleet).
-// Authenticated above by the 'suyb' scoped key. Path-safe: only files under the four
+// Authenticated above by the 'suyb' scoped key. Path-safe: only files under the
 // inventory roots may be served, checked BOTH as a string prefix (fast reject) AND by
 // realpath containment (defends against `..` and symlinks). Served as octet-stream so a
 // planted .html/.svg can never execute in a browser.
@@ -72,7 +72,7 @@ if ($type === 'file') {
         exit;
     }
     // The only roots the inventory exposes (see core/export-engine.php).
-    $allowed = ['media_assets', 'img_uploads', 'skins', 'assets/img'];
+    $allowed = ['media_assets', 'img_uploads', 'uploads', 'skins', 'assets/img'];
     $prefixOk = false;
     foreach ($allowed as $root) {
         if ($rel === $root || strpos($rel, $root . '/') === 0) { $prefixOk = true; break; }
