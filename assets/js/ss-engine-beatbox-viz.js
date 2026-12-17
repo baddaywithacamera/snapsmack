@@ -5,10 +5,13 @@
  * Self-contained HTML5 <audio> + Web Audio AnalyserNode engine.
  * - Renders & drives the docked hardware transport bar ([data-beatbox-bar])
  *   with an inline 16-bar micro-VU meter ([data-bb="vu"]).
- * - Drives Musical Mayhem ([data-beatbox-bg] .om-card):
- *     * Random 1-3 background print blooms (.bb-hit) on beat/bass hits
- *     * Spatial duotone peak ripple (data-bb-ripple="peak") when smoothed VU
- *       crosses peakThreshold, with cooldown so it never strobes.
+ * - Drives Musical Mayhem ([data-beatbox-bg] .om-card): each beat lights
+ *   background photographs, chosen only from the ones the visitor can see.
+ * - Drives the level ring around each tile (--bb-bdr-len).
+ *
+ * FLASH SAFETY, in code and not adjustable: one band cannot hit twice, and one
+ * photograph cannot light twice, within PHOTO_GAP. A hit that would light more
+ * than BIG_FLASH of the screen gets that area only once per PHOTO_GAP.
  *
  * Activated by: require_scripts[] = 'smack-beatbox-viz' in skin manifest.
  */
@@ -24,7 +27,119 @@
     'use strict';
 
     var VOL_KEY = 'ss_bb_vol';
+    var DARK_KEY = 'ss_bb_lights_off';
     var VU_BARS = 16;
+    var PHOTO_GAP = 350;      // ms, safety limit: under three flashes a second
+    var BIG_FLASH = 0.12;     // share of the screen that counts as a big flash
+
+    /**
+     * Beat detector for BEATBOX. Feed it one getByteFrequencyData frame per
+     * animation frame from an analyser set to fftSize 1024,
+     * smoothingTimeConstant 0, minDecibels -90, maxDecibels -10.
+     * Returns the hits in that frame: [{band: 0 low | 1 mid | 2 high, strength: 0..1}].
+     * SENS (0..1) changes the threshold only. Nothing about the display can silence a hit.
+     */
+    function makeBeatDetector(sampleRate) {
+        var HZ = sampleRate / 1024, GAP = 350;             // ms, the safety limit: per band, never lower
+        var bands = [[40, 130], [300, 2500], [5000, 11000]].map(function (r) {
+            return { lo: Math.max(1, Math.round(r[0] / HZ)), hi: Math.round(r[1] / HZ), flux: [], level: [], peak: -90, last: -1e9 };
+        });
+        var older = null, old = null;
+        function db(v) { return -90 + v * 80 / 255; }
+        function median(a) { var s = a.slice().sort(function (x, y) { return x - y; }); return s[s.length >> 1]; }
+        return function (frame, nowMs, sens) {
+            var hits = [];
+            bands.forEach(function (b, n) {
+                var rise = 0, power = 0, count = b.hi - b.lo + 1;
+                for (var i = b.lo; i <= b.hi; i++) {
+                    var d = db(frame[i]);
+                    if (older) rise += Math.max(0, d - db(older[i]));   // against two frames ago
+                    power += Math.pow(10, d / 10);
+                }
+                var level = 10 * Math.log10(power / count);
+                b.flux.push(rise / count); b.level.push(level);
+                if (b.flux.length > 92) { b.flux.shift(); b.level.shift(); }
+                b.peak = Math.max(level, b.peak - 0.03);                // loudest lately, falling about 2 dB a second
+                var f = b.flux, m = f.length - 2;                        // judge the frame before this one
+                if (m < 2 || sens <= 0) return;
+                var med = median(f), mad = median(f.map(function (x) { return Math.abs(x - med); }));
+                var need = med + (6 - 4.5 * sens) * 1.4826 * mad + (5 - 3.5 * sens);
+                if (f[m] < need || f[m] < f[m - 1] || f[m] <= f[m + 1] || level < -62 || nowMs - b.last < GAP) return;
+                b.last = nowMs;
+                var jump = Math.max(level, b.level[m]) - Math.min.apply(null, b.level.slice(-8));
+                var loud = 1 + (Math.max(level, b.level[m]) - b.peak) / 16;          // 16 dB under the loudest is nothing
+                hits.push({ band: n, strength: Math.max(0.1, Math.min(1, jump / 12, loud)) });
+            });
+            older = old; old = Uint8Array.from(frame);
+            return hits;
+        };
+    }
+
+    /**
+     * Border meter for BEATBOX. rms = square root of the mean square of
+     * getFloatTimeDomainData, fftSize 1024, taken BEFORE the volume control.
+     * dt = milliseconds since the last call. Returns 0..1, the share of the ring lit.
+     * The ring spans the track's own recent range, so it reaches both ends on real music.
+     */
+    function makeRingMeter() {
+        var top = -20, bottom = -32, lit = 0;
+        return function (rms, dt) {
+            var db = 20 * Math.log10(Math.max(rms, 1e-5));
+            top = db > top ? db : Math.max(-45, top - dt * 0.0015);   // loudest lately, falling 1.5 dB a second
+            bottom = db < bottom ? db : bottom + dt * 0.004;          // quietest lately, rising 4 dB a second
+            bottom = Math.min(top - 7, Math.max(top - 16, bottom));   // never a wider or narrower scale than this
+            var want = db < -55 ? 0 : Math.max(0, Math.min(1, (db - bottom) / (top - bottom)));
+            want = want * want * (3 - 2 * want);                       // spend less time in the middle
+            lit = want > lit ? want + (lit - want) * Math.exp(-dt / 12) : Math.max(want, lit * Math.exp(-dt / 50));
+            return lit < 0.01 ? 0 : lit;
+        };
+    }
+
+    /**
+     * Reads the sound 60 times a second by the music's clock, not the screen's.
+     * A slow or busy computer draws fewer frames; reading once per frame made the
+     * detector miss half the beats at 30 frames a second. Give it the analyser's
+     * latest samples and the audio clock; it returns every reading since last time.
+     * Each reading matches what an AnalyserNode (1024, no smoothing, -90 to -10 dB)
+     * would have reported at that moment.
+     */
+    function makeListener(sampleRate) {
+        var N = 1024, HOP = sampleRate / 60, win = new Float32Array(N), turn = new Uint16Array(N);
+        var cos = new Float32Array(N / 2), sin = new Float32Array(N / 2), re = new Float32Array(N), im = new Float32Array(N);
+        var next = -1;                                          // sample number the next reading ends on
+        for (var i = 0; i < N; i++) {
+            win[i] = 0.42 - 0.5 * Math.cos(2 * Math.PI * i / N) + 0.08 * Math.cos(4 * Math.PI * i / N);
+            for (var b = 0, v = i, t = 0; b < 10; b++, v >>= 1) t = (t << 1) | (v & 1);
+            turn[i] = t;
+            if (i < N / 2) { cos[i] = Math.cos(2 * Math.PI * i / N); sin[i] = -Math.sin(2 * Math.PI * i / N); }
+        }
+        function spectrum(x, from) {
+            var i, out = new Uint8Array(N / 2);
+            for (i = 0; i < N; i++) { re[turn[i]] = x[from + i] * win[i]; im[i] = 0; }
+            for (var size = 2; size <= N; size *= 2) {
+                for (var s = 0; s < N; s += size) {
+                    for (var k = 0; k < size / 2; k++) {
+                        var c = cos[k * N / size], d = sin[k * N / size], p = s + k, q = p + size / 2;
+                        var r = re[q] * c - im[q] * d, m = re[q] * d + im[q] * c;
+                        re[q] = re[p] - r; im[q] = im[p] - m; re[p] += r; im[p] += m;
+                    }
+                }
+            }
+            for (i = 0; i < N / 2; i++) {
+                var db = 20 * Math.log10(Math.max(1e-9, Math.hypot(re[i], im[i]) / N));
+                out[i] = Math.max(0, Math.min(255, Math.floor((db + 90) * 255 / 80)));
+            }
+            return out;
+        }
+        return function (samples, clock) {
+            var end = Math.round(clock * sampleRate), first = end - samples.length, readings = [];
+            if (next < first + N || next > end + HOP) next = end;   // first time, or away longer than the buffer
+            for (; next <= end; next += HOP) {
+                readings.push({ ms: next / sampleRate * 1000, bins: spectrum(samples, Math.max(0, Math.round(next) - N - first)) });
+            }
+            return readings;
+        };
+    }
 
     function clamp(v, lo, hi) {
         return v < lo ? lo : (v > hi ? hi : v);
@@ -73,8 +188,6 @@
             return t && isSafeAudioUrl(t.src || t.url || '');
         });
 
-        var peakThreshold = parseFloat(root.getAttribute('data-bb-peak-threshold') || '0.78');
-        if (!isFinite(peakThreshold) || peakThreshold <= 0.1 || peakThreshold >= 1) peakThreshold = 0.78;
         var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
         // Build hardware transport DOM cleanly if not pre-populated
@@ -89,12 +202,13 @@
         var timeEl = bar.querySelector('[data-bb="time"]');
         var vuEl = bar.querySelector('[data-bb="vu"]');
         var volEl = bar.querySelector('[data-bb="vol"]');
+        var lightsBtn = bar.querySelector('[data-bb="lights"]');
         var tuneBar = document.querySelector('[data-bb-tune]');
         var modeEl = tuneBar ? tuneBar.querySelector('[data-bb="mode"]') : null;
         var restEl = tuneBar ? tuneBar.querySelector('[data-bb="rest"]') : null;
         var riseEl = tuneBar ? tuneBar.querySelector('[data-bb="rise"]') : null;
         var fallEl = tuneBar ? tuneBar.querySelector('[data-bb="fall"]') : null;
-        var gapEl = tuneBar ? tuneBar.querySelector('[data-bb="gap"]') : null;
+        var oftenEl = tuneBar ? tuneBar.querySelector('[data-bb="often"]') : null;
         var imgCountEl = tuneBar ? tuneBar.querySelector('[data-bb="imgcount"]') : null;
         var boostEl = tuneBar ? tuneBar.querySelector('[data-bb="boost"]') : null;
         var sensEl = tuneBar ? tuneBar.querySelector('[data-bb="sens"]') : null;
@@ -109,22 +223,22 @@
         var bgMode = modeEl ? modeEl.value : 'spectrum';
         var restPct = readNum(restEl, 28, 8, 100);
         var riseMs = readNum(riseEl, 45, 20, 150);
-        var fallMs = readNum(fallEl, 650, 250, 1800);
-        var minGapMs = Math.max(350, readNum(gapEl, 350, 350, 900));
+        var fallMs = readNum(fallEl, 450, 250, 1800);
+        var often = readNum(oftenEl, 100, 0, 100);
         var imgCountMax = Math.round(readNum(imgCountEl, 8, 1, 24));
         var brightBoost = readNum(boostEl, 125, 100, 200) / 100;
-        var sensitivity = readNum(sensEl, 55, 0, 100) / 100;
+        var sensitivity = readNum(sensEl, 65, 0, 100) / 100;
         var bdrSens = readNum(bdrEl, 70, 0, 100) / 100;
 
         function syncTuneCss() {
             bgMode = modeEl ? modeEl.value : 'spectrum';
             restPct = readNum(restEl, 28, 8, 100);
             riseMs = readNum(riseEl, 45, 20, 150);
-            fallMs = readNum(fallEl, 650, 250, 1800);
-            minGapMs = Math.max(350, readNum(gapEl, 350, 350, 900));
+            fallMs = readNum(fallEl, 450, 250, 1800);
+            often = readNum(oftenEl, 100, 0, 100);
             imgCountMax = Math.round(readNum(imgCountEl, 8, 1, 24));
             brightBoost = readNum(boostEl, 125, 100, 200) / 100;
-            sensitivity = readNum(sensEl, 55, 0, 100) / 100;
+            sensitivity = readNum(sensEl, 65, 0, 100) / 100;
             bdrSens = readNum(bdrEl, 70, 0, 100) / 100;
             if (bg) {
                 bg.style.setProperty('--bb-rest', (restPct / 100).toFixed(2));
@@ -136,13 +250,13 @@
                 readoutEl.textContent =
                     bgMode.toUpperCase() + ' · REST ' + Math.round(restPct) +
                     '% · RISE ' + Math.round(riseMs) + 'ms · FALL ' + Math.round(fallMs) +
-                    'ms · GAP ' + Math.round(minGapMs) + 'ms · IMG ' + imgCountMax +
+                    'ms · OFTEN ' + Math.round(often) + '% · IMG ' + imgCountMax +
                     ' · BOOST ' + brightBoost.toFixed(2) + 'x · SENS ' + Math.round(sensitivity * 100) +
                     '% · BDR ' + Math.round(bdrSens * 100) + '%';
             }
         }
         syncTuneCss();
-        [modeEl, restEl, riseEl, fallEl, gapEl, imgCountEl, boostEl, sensEl, bdrEl].forEach(function (el) {
+        [modeEl, restEl, riseEl, fallEl, oftenEl, imgCountEl, boostEl, sensEl, bdrEl].forEach(function (el) {
             if (el) {
                 el.addEventListener('input', syncTuneCss);
                 el.addEventListener('change', syncTuneCss);
@@ -170,6 +284,30 @@
         audio.volume = savedVol;
         if (volEl) volEl.value = String(Math.round(savedVol * 100));
 
+        // A visitor's own switch, kept in their browser. Only this button turns the
+        // lights back on: Play must not, or a visitor who needs them off would get
+        // them again every time they started the music.
+        var lightsOff = false;
+        try { lightsOff = localStorage.getItem(DARK_KEY) === '1'; } catch (e) {}
+        function showLightsButton() {
+            if (!lightsBtn) return;
+            lightsBtn.textContent = lightsOff ? 'Lights on' : 'Lights off';
+            lightsBtn.hidden = !!reducedMotion;         // already off: the computer asks for no motion
+        }
+        showLightsButton();
+        if (lightsBtn) {
+            lightsBtn.addEventListener('click', function () {
+                lightsOff = !lightsOff;
+                try { localStorage.setItem(DARK_KEY, lightsOff ? '1' : '0'); } catch (e) {}
+                showLightsButton();
+                if (!lightsOff) return;
+                root.style.setProperty('--bb-bdr-len', '0%');
+                Array.prototype.forEach.call(document.querySelectorAll('.om-card.bb-hit'), function (el) {
+                    el.classList.remove('bb-hit');
+                });
+            });
+        }
+
         var idx = 0;
         var ctx = null;
         var analyser = null;
@@ -177,16 +315,18 @@
         var freqData = null;
         var timeData = null;
         var rafId = 0;
-        var vuSmooth = 0;
-        var bdrSmooth = 0;
-        var recentPeak = 0.25;
-        var recentFloor = 0.05;
-        var prevB = 0, prevM = 0, prevH = 0;
-        var fluxHist = [[], [], []];
-        var prevHit = [0, 0, 0];
-        var lastBeatAt = 0;
-        var lastRippleAt = 0;
-        var rippleTimer = 0;
+        var ring = 0;
+        var hitAnalyser = null;
+        var hitData = null;
+        var gain = null;
+        var listen = null;
+        var detect = null;
+        var ringMeter = makeRingMeter();
+        var lastTickAt = 0;
+        var lastLightAt = -1e9;
+        var lastBigAt = -1e9;
+        var visible = [];
+        var visibleAt = -1e9;
 
         function ensureAnalyser() {
             if (analyser) return true;
@@ -201,16 +341,29 @@
                 analyser.smoothingTimeConstant = 0.35;
                 timeAnalyser = ctx.createAnalyser();
                 timeAnalyser.fftSize = 1024;
+                hitAnalyser = ctx.createAnalyser();
+                hitAnalyser.fftSize = 32768;         // the last 0.7 s of sound, so a stutter loses nothing
+                // Every reading is taken before the volume control, so turning
+                // the music down does not turn the lights down.
+                gain = ctx.createGain();
+                gain.gain.value = audio.volume;
                 var src = ctx.createMediaElementSource(audio);
                 src.connect(analyser);
-                analyser.connect(timeAnalyser);
-                timeAnalyser.connect(ctx.destination);
+                src.connect(timeAnalyser);
+                src.connect(hitAnalyser);
+                src.connect(gain);
+                gain.connect(ctx.destination);
+                audio.volume = 1;
+                hitData = new Float32Array(hitAnalyser.fftSize);
+                listen = makeListener(ctx.sampleRate);
+                detect = makeBeatDetector(ctx.sampleRate);
                 freqData = new Uint8Array(analyser.frequencyBinCount);
                 timeData = new Float32Array(timeAnalyser.fftSize);
                 return true;
             } catch (e) {
                 analyser = null;
                 timeAnalyser = null;
+                hitAnalyser = null;
                 return false;
             }
         }
@@ -282,145 +435,117 @@
             else pause();
         }
 
-        function triggerBandCards(bandIdx, strength, count) {
-            if (!bg || reducedMotion) return;
-            var cards = bg.querySelectorAll('.om-card');
-            if (!cards.length) return;
-            var pool = [];
-            if (bgMode === 'disco') {
-                for (var i = 0; i < cards.length; i++) pool.push(cards[i]);
-            } else if (bgMode === 'meter') {
-                var cx = (window.innerWidth || 1280) * 0.5;
-                var cy = (window.innerHeight || 800) * 0.5;
-                var maxR = Math.sqrt(cx * cx + cy * cy) || 800;
-                for (var j = 0; j < cards.length; j++) {
-                    var rect = cards[j].getBoundingClientRect();
-                    var dx = (rect.left + rect.width * 0.5) - cx;
-                    var dy = (rect.top + rect.height * 0.5) - cy;
-                    var r = clamp(Math.sqrt(dx * dx + dy * dy) / maxR, 0, 1);
-                    // Outer = low (0), middle = mid (1), inner = high (2)
-                    var zone = r >= 0.62 ? 0 : (r >= 0.34 ? 1 : 2);
-                    if (zone === bandIdx) pool.push(cards[j]);
-                }
-            } else {
-                // SPECTRUM: fixed band assignment spread through the pile
-                for (var k = 0; k < cards.length; k++) {
-                    if ((k % 3) === bandIdx) pool.push(cards[k]);
-                }
-            }
-            if (!pool.length) pool = Array.prototype.slice.call(cards);
-            var energy = clamp(strength, 0.15, 1.0);
-            var targetCount = bgMode === 'meter'
-                ? Math.min(pool.length, Math.max(1, Math.round(pool.length * energy)))
-                : Math.min(pool.length, Math.max(1, count));
-            var holdMs = Math.max(80, Math.round(riseMs + 40));
-            for (var n = 0; n < targetCount; n++) {
-                var pick = pool[Math.floor(Math.random() * pool.length)];
-                if (!pick) continue;
-                pick.style.setProperty('--bb-card-e', energy.toFixed(3));
-                if (!pick.classList.contains('bb-hit')) {
-                    pick.classList.add('bb-hit');
-                    (function (el) {
-                        setTimeout(function () {
-                            el.classList.remove('bb-hit');
-                            el.style.removeProperty('--bb-card-e');
-                        }, holdMs);
-                    })(pick);
+        /**
+         * The photographs that can be seen right now. The pile is mostly behind
+         * the tiles, and its photographs overlap each other, so lighting any of
+         * them at random mostly lights nothing. Looks through a 24 px mesh of
+         * screen points and gives each point to the topmost photograph there.
+         */
+        function findVisible(now) {
+            if (now - visibleAt < 150) return visible;
+            visibleAt = now;
+            visible = [];
+            var STEP = 24;
+            var w = window.innerWidth, h = window.innerHeight;
+            var rectOf = function (el) { return el.getBoundingClientRect(); };
+            var onScreen = function (r) { return r.right > 0 && r.bottom > 0 && r.left < w && r.top < h; };
+            var covers = [bar].concat(Array.prototype.slice.call(document.querySelectorAll(
+                '#header, .bb-tile, .thumb-container, .post-image-wrap, .gram-strip img, [data-bb-tune]'
+            ))).map(rectOf).filter(onScreen);
+            var cards = [];
+            Array.prototype.forEach.call(bg.querySelectorAll('.om-card'), function (el, order) {
+                var r = rectOf(el);
+                if (onScreen(r)) cards.push({ el: el, r: r, order: order, z: parseInt(getComputedStyle(el).zIndex, 10) || 0, points: 0 });
+            });
+            cards.sort(function (a, b) { return b.z - a.z || b.order - a.order; });
+            var inside = function (r, x, y) { return x >= r.left && x < r.right && y >= r.top && y < r.bottom; };
+            for (var y = STEP / 2; y < h; y += STEP) {
+                for (var x = STEP / 2; x < w; x += STEP) {
+                    var hidden = false;
+                    for (var c = 0; c < covers.length && !hidden; c++) hidden = inside(covers[c], x, y);
+                    if (hidden) continue;
+                    for (var k = 0; k < cards.length; k++) {
+                        if (inside(cards[k].r, x, y)) { cards[k].points++; break; }
+                    }
                 }
             }
+            var big = Math.hypot(w, h) / 2;
+            cards.forEach(function (card) {
+                card.area = card.points * STEP * STEP;
+                card.away = Math.hypot(card.r.left + card.r.width / 2 - w / 2, card.r.top + card.r.height / 2 - h / 2) / big;
+                if (card.area >= 5000) visible.push(card);
+            });
+            // SPECTRUM: a photograph keeps its band for as long as it is in view.
+            var held = [0, 0, 0];
+            visible.forEach(function (card) {
+                if (card.el.bbBand !== undefined) held[card.el.bbBand]++;
+            });
+            visible.forEach(function (card) {
+                if (card.el.bbBand !== undefined) return;
+                card.el.bbBand = held.indexOf(Math.min.apply(null, held));
+                held[card.el.bbBand]++;
+            });
+            // METER: thirds of what can be seen. Outside is low, inside is high.
+            visible.slice().sort(function (a, b) { return b.away - a.away; }).forEach(function (card, n) {
+                card.zone = Math.min(2, Math.floor(n * 3 / visible.length));
+            });
+            return visible;
         }
 
-        function triggerDuotoneRipple() {
-            if (!bg || reducedMotion) return;
-            var now = Date.now();
-            if (now - lastRippleAt < Math.max(350, minGapMs)) return;
-            lastRippleAt = now;
-
-            var cards = bg.querySelectorAll('.om-card');
-            var cx = (window.innerWidth || 1280) * 0.5;
-            var cy = (window.innerHeight || 800) * 0.5;
-            var maxR = Math.sqrt(cx * cx + cy * cy) || 800;
-            for (var i = 0; i < cards.length; i++) {
-                var rect = cards[i].getBoundingClientRect();
-                var dx = (rect.left + rect.width * 0.5) - cx;
-                var dy = (rect.top + rect.height * 0.5) - cy;
-                var distRatio = clamp(Math.sqrt(dx * dx + dy * dy) / maxR, 0, 1);
-                cards[i].style.transitionDelay = Math.round(distRatio * 200) + 'ms';
+        function shuffle(list) {
+            for (var i = list.length - 1; i > 0; i--) {
+                var j = Math.floor(Math.random() * (i + 1));
+                var held = list[i]; list[i] = list[j]; list[j] = held;
             }
-            bg.setAttribute('data-bb-ripple', 'peak');
-            if (rippleTimer) clearTimeout(rippleTimer);
-            rippleTimer = setTimeout(function () {
-                bg.removeAttribute('data-bb-ripple');
-                for (var j = 0; j < cards.length; j++) {
-                    cards[j].style.transitionDelay = '';
-                }
-            }, Math.max(280, Math.round(fallMs * 0.6)));
+            return list;
         }
 
-        function medianAndMad(arr) {
-            if (!arr.length) return { med: 0, mad: 0 };
-            var sorted = arr.slice().sort(function (a, b) { return a - b; });
-            var midIdx = Math.floor(sorted.length / 2);
-            var med = sorted[midIdx];
-            var devs = [];
-            for (var i = 0; i < sorted.length; i++) devs.push(Math.abs(sorted[i] - med));
-            devs.sort(function (a, b) { return a - b; });
-            return { med: med, mad: devs[Math.floor(devs.length / 2)] || 0 };
+        function lightPhotos(band, strength, now) {
+            if (!bg || reducedMotion || lightsOff) return;
+            if (now - lastLightAt < (100 - often) * 9) return;       // OFTEN, the owner's choice
+            var ready = findVisible(now).filter(function (card) {
+                return !card.el.classList.contains('bb-hit') && now - (card.el.bbLitAt || -1e9) >= PHOTO_GAP;
+            });
+            if (!ready.length) return;
+            var mine = [], rest = [];
+            shuffle(ready).forEach(function (card) {
+                var own = bgMode === 'disco' || (bgMode === 'meter' ? card.zone : card.el.bbBand) === band;
+                (own ? mine : rest).push(card);
+            });
+            var want = bgMode === 'meter' ? mine.length * strength * imgCountMax / 8 : imgCountMax * strength;
+            // Keep some in hand: a photograph just lit cannot answer the next beat.
+            want = Math.max(2, Math.min(Math.round(want), Math.floor(ready.length * 0.6)));
+            // Borrow from the other bands only to reach the two that make a hit visible.
+            var picks = mine.slice(0, want).concat(rest.slice(0, Math.max(0, 2 - mine.length)));
+            var room = window.innerWidth * window.innerHeight * BIG_FLASH;
+            var mayBeBig = now - lastBigAt >= PHOTO_GAP;
+            var area = 0;
+            picks.forEach(function (card, n) {
+                if (n >= 2 && !mayBeBig && area + card.area > room) return;
+                area += card.area;
+                var el = card.el;
+                el.bbLitAt = now;
+                el.style.setProperty('--bb-card-e', strength.toFixed(3));
+                el.classList.add('bb-hit');
+                setTimeout(function () { el.classList.remove('bb-hit'); }, Math.max(80, Math.round(riseMs + 40)));
+            });
+            if (area > room) lastBigAt = now;
+            lastLightAt = now;
         }
 
-        function bandOnset(bandIdx, flux, rawBand) {
-            if (sensitivity <= 0.001 || rawBand <= 0.05) return 0;
-            var hist = fluxHist[bandIdx];
-            var stats = medianAndMad(hist);
-            hist.push(flux);
-            if (hist.length > 32) hist.shift();
-            var k = clamp(3.2 - sensitivity * 2.2, 0.9, 3.2);
-            var thresh = Math.max(0.035, stats.med + k * stats.mad);
-            if (flux <= thresh) return 0;
-            return clamp((flux - thresh) / Math.max(0.12, 0.40 - sensitivity * 0.20), 0.15, 1);
+        function showRing(level) {
+            ring = level;
+            if (reducedMotion) return;
+            if (lightsOff) level = 0;
+            // BDR 70 shows the meter as measured; lower shortens it, higher fills it sooner.
+            var len = (clamp(level * (bdrSens <= 0.001 ? 0 : 0.3 + bdrSens), 0, 1) * 100).toFixed(1) + '%';
+            root.style.setProperty('--bb-bdr-len', len);
         }
 
-        function applyVisualLevel(vuLevel, bassLevel, bins, midLevel, highLevel) {
-            var rawV = clamp(vuLevel, 0, 1);
-            var rawB = clamp(bassLevel, 0, 1);
-            var rawM = clamp(midLevel !== undefined ? midLevel : vuLevel * 0.85, 0, 1);
-            var rawH = clamp(highLevel !== undefined ? highLevel : vuLevel * 0.7, 0, 1);
-
-            var fB = Math.max(0, rawB - prevB); prevB = rawB;
-            var fM = Math.max(0, rawM - prevM); prevM = rawM;
-            var fH = Math.max(0, rawH - prevH); prevH = rawH;
-
-            var hitB = bandOnset(0, fB, rawB);
-            var hitM = bandOnset(1, fM, rawM);
-            var hitH = bandOnset(2, fH, rawH);
-
-            // Track's own recent range for full-swing border meter + fast ~220ms release
-            if (rawV > 0.005) {
-                recentPeak = rawV > recentPeak ? rawV : recentPeak * 0.992 + rawV * 0.008;
-                recentFloor = rawV < recentFloor ? rawV : recentFloor * 0.985 + rawV * 0.015;
-            }
-            var spanR = Math.max(0.12, recentPeak - recentFloor);
-            var rangedV = rawV <= 0.005 ? 0 : clamp((rawV - recentFloor) / spanR, 0, 1);
-            var bdrIn = (bdrSens <= 0.001 || rawV <= 0.005) ? 0 : clamp(rangedV * (0.35 + bdrSens * 0.85), 0, 1);
-            bdrSmooth = bdrIn > bdrSmooth ? bdrSmooth + (bdrIn - bdrSmooth) * 0.88 : bdrSmooth * 0.72;
-            if (bdrSmooth < 0.01) bdrSmooth = 0;
-
-            var peakHit = Math.max(hitB, hitM, hitH);
-            vuSmooth = peakHit > vuSmooth ? peakHit : vuSmooth * 0.58;
-
-            if (!reducedMotion) {
-                var bdrLen = Math.round(bdrSmooth * 100);
-                var targets = bg ? [root, bg] : [root];
-                for (var t = 0; t < targets.length; t++) {
-                    targets[t].style.setProperty('--bb-vu', vuSmooth.toFixed(3));
-                    targets[t].style.setProperty('--bb-bdr-len', bdrLen + '%');
-                    targets[t].style.setProperty('--bb-bdr-on', bdrSmooth > 0.01 ? '1' : '0');
-                }
-            }
-
+        function showPips(bins) {
             if (vuNodes.length) {
                 for (var i = 0; i < vuNodes.length; i++) {
-                    var bVal = bins ? clamp(bins[i] / 255, 0, 1) : clamp(vuSmooth * (0.65 + 0.35 * Math.sin((i + 1) * 0.6)), 0, 1);
+                    var bVal = bins ? clamp(bins[i] / 255, 0, 1) : 0;
                     var px = Math.round(3 + bVal * 17);
                     vuNodes[i].style.height = px + 'px';
                     if (bVal > 0.78) {
@@ -432,65 +557,36 @@
                     }
                 }
             }
-
-            var now = Date.now();
-            var capGap = Math.max(350, minGapMs);
-            var winBand = hitB >= hitM && hitB >= hitH ? 0 : (hitM >= hitH ? 1 : 2);
-            var winStrength = Math.max(hitB, hitM, hitH);
-            if (sensitivity > 0.001 && winStrength > 0.15 && winStrength > prevHit[winBand] && now - lastBeatAt >= capGap) {
-                lastBeatAt = now;
-                var hitCount = Math.max(1, Math.round(imgCountMax * winStrength));
-                triggerBandCards(winBand, winStrength, hitCount);
-            }
-            prevHit[0] = hitB; prevHit[1] = hitM; prevHit[2] = hitH;
-
-            if (sensitivity > 0.001 && (winStrength >= peakThreshold || rawV >= 0.90)) {
-                triggerDuotoneRipple();
-            }
         }
 
         function tick() {
-            if (audio.paused) {
-                rafId = 0;
-                if (vuSmooth > 0.01 || bdrSmooth > 0.01) {
-                    applyVisualLevel(0, 0, null, 0, 0);
-                    rafId = requestAnimationFrame(tick);
-                }
+            var now = performance.now();
+            var dt = clamp(now - lastTickAt, 1, 100);
+            lastTickAt = now;
+            rafId = 0;
+            if (audio.paused || !analyser) {
+                showRing(ringMeter(0, dt));
+                showPips(null);
+                if (ring > 0 || !audio.paused) rafId = requestAnimationFrame(tick);
                 return;
             }
-            var vu = 0;
-            var bass = 0;
-            var mid = 0;
-            var high = 0;
-            var barBins = null;
-            if (analyser && freqData) {
-                analyser.getByteFrequencyData(freqData);
-                if (timeAnalyser && timeData) {
-                    timeAnalyser.getFloatTimeDomainData(timeData);
-                    var sq = 0;
-                    for (var s = 0; s < timeData.length; s++) sq += timeData[s] * timeData[s];
-                    var rms = Math.sqrt(sq / timeData.length);
-                    var db = 20 * Math.log10(Math.max(rms, 1e-6));
-                    vu = clamp((db + 40) / 34, 0, 1);
-                }
-                var bassSum = 0;
-                var bassCount = Math.min(8, freqData.length);
-                for (var b = 0; b < bassCount; b++) bassSum += freqData[b];
-                bass = bassSum / (bassCount * 255);
-                var midSum = 0;
-                for (var m = 8; m < Math.min(24, freqData.length); m++) midSum += freqData[m];
-                mid = midSum / (16 * 255);
-                var highSum = 0;
-                for (var h = 24; h < Math.min(64, freqData.length); h++) highSum += freqData[h];
-                high = highSum / (40 * 255);
-                if (!timeAnalyser) vu = Math.max(bass, mid, high);
-                barBins = [];
-                var step = Math.max(1, Math.floor(freqData.length / VU_BARS));
-                for (var k = 0; k < VU_BARS; k++) {
-                    barBins.push(freqData[Math.min(freqData.length - 1, k * step)]);
-                }
-            }
-            applyVisualLevel(vu, bass, barBins, mid, high);
+            timeAnalyser.getFloatTimeDomainData(timeData);
+            var sq = 0;
+            for (var s = 0; s < timeData.length; s++) sq += timeData[s] * timeData[s];
+            showRing(ringMeter(Math.sqrt(sq / timeData.length), dt));
+
+            hitAnalyser.getFloatTimeDomainData(hitData);
+            listen(hitData, ctx.currentTime).forEach(function (reading) {
+                detect(reading.bins, reading.ms, sensitivity).forEach(function (hit) {
+                    lightPhotos(hit.band, hit.strength, now);
+                });
+            });
+
+            analyser.getByteFrequencyData(freqData);
+            var bins = [];
+            var step = Math.max(1, Math.floor(freqData.length / VU_BARS));
+            for (var k = 0; k < VU_BARS; k++) bins.push(freqData[Math.min(freqData.length - 1, k * step)]);
+            showPips(bins);
             rafId = requestAnimationFrame(tick);
         }
 
@@ -515,7 +611,8 @@
         if (volEl) {
             volEl.addEventListener('input', function () {
                 var v = clamp(parseFloat(volEl.value) / 100, 0, 1);
-                audio.volume = v;
+                if (gain) gain.gain.value = v;
+                else audio.volume = v;
                 try { localStorage.setItem(VOL_KEY, String(v)); } catch (e) {}
             });
         }
@@ -542,6 +639,10 @@
             }
         });
 
+        ['scroll', 'resize'].forEach(function (name) {
+            window.addEventListener(name, function () { visibleAt = -1e9; }, { passive: true });
+        });
+
         updatePlayState(false);
         setTrack(0, false);
 
@@ -552,7 +653,7 @@
             next: function () { setTrack(idx + 1, !audio.paused); },
             prev: function () { setTrack(idx - 1, !audio.paused); },
             setTrack: function (i, auto) { setTrack(i, !!auto); },
-            injectLevel: function (vu, bass) { applyVisualLevel(clamp(vu, 0, 1), clamp(bass || vu, 0, 1), null); },
+            hit: function (band, strength) { lightPhotos(band, clamp(strength, 0, 1), performance.now()); },
             trackCount: function () { return tracks.length; }
         };
     }

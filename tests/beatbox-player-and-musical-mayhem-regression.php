@@ -11,9 +11,8 @@ declare(strict_types=1);
  *  2. In real Chromium (Playwright), ss-engine-beatbox-viz.js:
  *     - builds the 16-bar micro-VU meter and loads tracks,
  *     - plays/pauses/skips tracks and persists volume,
- *     - triggers random 1-3 .om-card .bb-hit blooms on beat energy,
- *     - triggers spatial duotone peak ripple (data-bb-ripple="peak") with
- *       staggered transitionDelay when smoothed VU crosses threshold.
+ *     - lights at least two photographs in view on every beat, never one hidden
+ *       behind the tiles, and never the same one twice within 350 ms.
  */
 
 define('SNAPSMACK_SKIN_RENDER', true);
@@ -90,7 +89,12 @@ $pwMod = $root . '/tools/browser-tests/node_modules/playwright';
 if (!is_dir($pwMod)) {
     $pwMod = dirname($root) . '/snapsmack/tools/browser-tests/node_modules/playwright';
 }
-if (is_dir($pwMod)) {
+foreach (array_filter(explode(PATH_SEPARATOR, (string)getenv('NODE_PATH'))) as $nodePath) {
+    if (!is_dir($pwMod)) $pwMod = $nodePath . '/playwright';
+}
+if (!is_dir($pwMod)) {
+    echo "NOT CHECKED: Playwright was not found, so none of the browser checks ran.\n";
+} else {
     $tmpDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'beatbox-test-' . bin2hex(random_bytes(4));
     mkdir($tmpDir, 0777, true);
     try {
@@ -165,19 +169,71 @@ const dir = process.argv[3];
     await page.click('[data-bb="next"]');
     const nextTitle = await page.evaluate(() => document.querySelector('[data-bb="title"]').textContent);
 
-    // Beat bloom + duotone peak ripple
-    const fx = await page.evaluate(() => {
-      window.SmackBeatbox.injectLevel(0.5, 0.85);
-      const hits = document.querySelectorAll('[data-beatbox-bg] .om-card.bb-hit').length;
-      window.SmackBeatbox.injectLevel(0.98, 0.98);
-      window.SmackBeatbox.injectLevel(0.98, 0.98);
-      window.SmackBeatbox.injectLevel(0.98, 0.98);
-      const ripple = document.querySelector('[data-beatbox-bg]').getAttribute('data-bb-ripple');
-      const delays = [...document.querySelectorAll('[data-beatbox-bg] .om-card')].map((el) => el.style.transitionDelay);
-      return { hits, ripple, delays };
+    // A beat lights photographs the visitor can see, and only those.
+    const fx = await page.evaluate(async () => {
+      const om = document.getElementById('organized-mayhem');
+      om.textContent = '';
+      const tile = document.querySelector('.bb-tile').getBoundingClientRect();
+      const add = (name, left, top, size) => {
+        const card = document.createElement('a');
+        card.className = 'om-card ' + name;
+        Object.assign(card.style, { position: 'absolute', left: left + 'px', top: top + 'px', width: size + 'px', height: size + 'px' });
+        om.appendChild(card);
+      };
+      for (let i = 0; i < 20; i++) add('behind', tile.left + 20, tile.top + 20, 60);
+      for (let i = 0; i < 6; i++) add('open', i * 130, 560, 110);
+      await new Promise((r) => setTimeout(r, 250));
+      const lit = (name) => document.querySelectorAll('.om-card.' + name + '.bb-hit').length;
+      const times = new Map();
+      let soonest = Infinity;
+      const out = { hidden: 0, least: 99, hits: 0 };
+      const end = performance.now() + 2000;
+      new MutationObserver((list) => list.forEach((m) => {
+        const el = m.target, was = (m.oldValue || '').includes('bb-hit');
+        if (was || !el.classList.contains('bb-hit')) return;
+        const now = performance.now();
+        if (times.has(el)) soonest = Math.min(soonest, now - times.get(el));
+        times.set(el, now);
+      })).observe(om, { subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['class'] });
+      window.SmackBeatbox.hit(0, 0.2);
+      out.least = lit('open');
+      while (performance.now() < end) {
+        for (const band of [0, 1, 2]) window.SmackBeatbox.hit(band, 1);
+        out.hidden = Math.max(out.hidden, lit('behind'));
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+      out.soonest = Math.round(soonest);
+      out.relit = times.size;
+      return out;
     });
 
-    console.log(JSON.stringify({ initial, playingState, nextTitle, fx }));
+    // Lights off: the visitor's own switch, remembered, and Play does not undo it.
+    const hitNow = () => page.evaluate(async () => {
+      await new Promise((r) => setTimeout(r, 500));
+      window.SmackBeatbox.hit(0, 1);
+      return document.querySelectorAll('.om-card.bb-hit').length;
+    });
+    const lights = { before: await hitNow() };
+    await page.click('[data-bb="lights"]');
+    lights.cleared = await page.evaluate(() => document.querySelectorAll('.om-card.bb-hit').length);
+    lights.off = await hitNow();
+    lights.label = await page.textContent('[data-bb="lights"]');
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.evaluate(() => {
+      for (let i = 0; i < 6; i++) {
+        const card = document.createElement('a');
+        card.className = 'om-card';
+        Object.assign(card.style, { position: 'absolute', left: i * 130 + 'px', top: '560px', width: '110px', height: '110px' });
+        document.getElementById('organized-mayhem').appendChild(card);
+      }
+    });
+    await page.click('[data-bb="play"]');
+    lights.reloaded = await hitNow();
+    lights.playing = await page.getAttribute('[data-bb="play"]', 'data-playing');
+    await page.click('[data-bb="lights"]');
+    lights.on = await hitNow();
+
+    console.log(JSON.stringify({ initial, playingState, nextTitle, fx, lights }));
   } finally {
     await browser.close();
     server.close();
@@ -193,8 +249,13 @@ JS;
         $check('loaded 2 playlist tracks', ($res['initial']['tracks'] ?? 0) === 2 && ($res['initial']['title'] ?? '') === 'Night Bus');
         $check('play button toggles to playing=1', ($res['playingState'] ?? '') === '1');
         $check('next button advances track', ($res['nextTitle'] ?? '') === 'Red Room');
-        $check('beat triggers .om-card.bb-hit blooms', ($res['fx']['hits'] ?? 0) >= 1);
-        $check('peak VU triggers data-bb-ripple=peak with spatial delays', ($res['fx']['ripple'] ?? '') === 'peak' && count(array_filter($res['fx']['delays'] ?? [])) > 0);
+        $check('the softest beat lights at least two photographs in view', ($res['fx']['least'] ?? 0) >= 2);
+        $check('photographs behind the tiles are never chosen', ($res['fx']['hidden'] ?? 1) === 0);
+        $check('no photograph lights twice within 350 ms, however fast the beats come', ($res['fx']['relit'] ?? 0) >= 2 && ($res['fx']['soonest'] ?? 0) >= 340);
+        $lights = $res['lights'] ?? [];
+        $check('Lights off puts out every photograph and keeps them out', ($lights['before'] ?? 0) >= 2 && ($lights['cleared'] ?? 1) === 0 && ($lights['off'] ?? 1) === 0 && ($lights['label'] ?? '') === 'Lights on');
+        $check('Lights off is remembered, and playing music does not turn them back on', ($lights['reloaded'] ?? 1) === 0 && ($lights['playing'] ?? '') === '1');
+        $check('the same button turns them on again', ($lights['on'] ?? 0) >= 2);
     } finally {
         foreach (glob($tmpDir . '/*') ?: [] as $f) {
             @unlink($f);
