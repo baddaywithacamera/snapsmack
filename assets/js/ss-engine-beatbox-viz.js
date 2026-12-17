@@ -617,6 +617,10 @@
             });
         }
 
+        // Music can also be started or stopped from a keyboard or headset.
+        audio.addEventListener('play', function () { updatePlayState(true); startLoop(); });
+        audio.addEventListener('pause', function () { updatePlayState(false); });
+
         audio.addEventListener('timeupdate', function () {
             if (!isFinite(audio.duration) || audio.duration <= 0) return;
             var pct = clamp((audio.currentTime / audio.duration) * 100, 0, 100);
