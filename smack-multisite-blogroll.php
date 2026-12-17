@@ -330,7 +330,7 @@ include 'core/sidebar.php';
         <?php if (!empty($push_results)): ?>
             <div class="box">
                 <h3>PUSH RESULTS</h3>
-                <div style="display:flex; flex-wrap:wrap; gap:10px;">
+                <div class="multisite-blogroll-q45-01">
                     <?php foreach ($push_results as $sat_name => $r): ?>
                         <div style="padding:10px 16px; border:1px solid <?php echo $r['ok'] ? '#4CAF50' : '#f44336'; ?>;
                                     border-radius:3px; font-size:0.85rem;">
@@ -465,8 +465,8 @@ include 'core/sidebar.php';
                         <tr class="border-b-dim">
                             <td class="p-8"><?php echo htmlspecialchars($entry['peer_name']); ?></td>
                             <td class="multisite-blogroll-s13">
-                                <a href="<?php echo htmlspecialchars($entry['peer_url']); ?>" target="_blank"
-                                   style="color:inherit;"><?php echo htmlspecialchars(preg_replace('~^https?://~i', '', $entry['peer_url'])); ?></a>
+                                <a class="multisite-blogroll-q45-02" href="<?php echo htmlspecialchars($entry['peer_url']); ?>" target="_blank"
+                                  ><?php echo htmlspecialchars(preg_replace('~^https?://~i', '', $entry['peer_url'])); ?></a>
                             </td>
                             <td class="multisite-blogroll-s14">
                                 <?php echo htmlspecialchars($entry['category'] ?? '—'); ?>
@@ -513,8 +513,8 @@ include 'core/sidebar.php';
                             <tr class="border-b-dim">
                                 <td class="p-8"><?php echo htmlspecialchars($entry['peer_name']); ?></td>
                                 <td class="multisite-blogroll-s18">
-                                    <a href="<?php echo htmlspecialchars($entry['peer_url']); ?>" target="_blank"
-                                       style="color:inherit;"><?php echo htmlspecialchars(preg_replace('~^https?://~i', '', $entry['peer_url'])); ?></a>
+                                    <a class="multisite-blogroll-q45-02" href="<?php echo htmlspecialchars($entry['peer_url']); ?>" target="_blank"
+                                      ><?php echo htmlspecialchars(preg_replace('~^https?://~i', '', $entry['peer_url'])); ?></a>
                                 </td>
                                 <td class="multisite-blogroll-s19">
                                     <?php echo htmlspecialchars($entry['category'] ?? '—'); ?>
@@ -523,7 +523,7 @@ include 'core/sidebar.php';
                                     <?php if ($already_have): ?>
                                         <span class="multisite-blogroll-s21">&#x2713; HAVE IT</span>
                                     <?php else: ?>
-                                        <form method="POST" style="margin:0; display:inline;">
+                                        <form class="multisite-blogroll-q45-03" method="POST">
                                             <input type="hidden" name="peer_name" value="<?php echo htmlspecialchars($entry['peer_name']); ?>">
                                             <input type="hidden" name="peer_url"  value="<?php echo htmlspecialchars($entry['peer_url']); ?>">
                                             <input type="hidden" name="peer_rss"  value="<?php echo htmlspecialchars($entry['peer_rss'] ?? ''); ?>">

@@ -308,10 +308,10 @@ include 'core/sidebar.php';
 
         <?php if (!empty($shield_nodes)): ?>
         <div class="mt-20">
-            <h4 style="margin-bottom:10px; font-size:0.85em; letter-spacing:0.05em; color:var(--text-muted,#888);">SPOKE SYNC STATUS</h4>
+            <h4 class="community-settings-q45-01">SPOKE SYNC STATUS</h4>
             <table class="admin-table w-100">
                 <tbody>
-                <tr style="font-weight:bold; font-size:0.85em;">
+                <tr class="community-settings-q45-02">
                     <td>Spoke</td>
                     <td>Status</td>
                     <td>Last Sync</td>
@@ -337,7 +337,7 @@ include 'core/sidebar.php';
         <?php endif; ?>
 
         <?php if ($shield_ban_count > 0): ?>
-        <p style="margin-top:16px; font-size:0.9em;">
+        <p class="community-settings-q45-03">
             <strong><?php echo $shield_ban_count; ?></strong> shared ban<?php echo $shield_ban_count !== 1 ? 's' : ''; ?> in hub registry.
             <a href="smack-fingerprints.php" class="ml-8">View Shared Bans →</a>
         </p>

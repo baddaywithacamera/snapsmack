@@ -39,6 +39,8 @@ class ParseResult:
     posts:  List[ParsedPost] = field(default_factory=list)
     errors: List[str]        = field(default_factory=list)
     stats:  dict             = field(default_factory=dict)
+    source_files: List[str]  = field(default_factory=list)   # posts files read, with their post counts
+    unread_files: List[str]  = field(default_factory=list)   # posts files that could not be read
 
 
 # ---------------------------------------------------------------------------
@@ -100,19 +102,33 @@ def parse(export_folder: str) -> ParseResult:
     if 'your_instagram_activity' in json_path:
         export_root = json_path.split('your_instagram_activity')[0]
 
-    # Load JSON
-    try:
-        with open(json_path, 'r', encoding='utf-8') as f:
-            raw = json.load(f)
-    except json.JSONDecodeError as e:
-        result.errors.append(f"Malformed JSON in posts_1.json: {e}")
-        return result
-    except OSError as e:
-        result.errors.append(f"Cannot read posts_1.json: {e}")
-        return result
-
-    if not isinstance(raw, list):
-        result.errors.append("posts_1.json is not a JSON array.")
+    # SS-2036: a large export can be split: posts_1.json, posts_2.json and on. Read every
+    # one, in number order, and name any that cannot be read. Nothing is skipped quietly.
+    folder = os.path.dirname(json_path)
+    names = sorted((n for n in os.listdir(folder) if re.fullmatch(r'posts_\d+\.json', n)),
+                   key=lambda n: int(n[6:-5]))
+    raw = []
+    read = []
+    for name in names:
+        try:
+            with open(os.path.join(folder, name), 'r', encoding='utf-8') as f:
+                part = json.load(f)
+        except json.JSONDecodeError as e:
+            result.errors.append(f"Malformed JSON in {name}: {e} — none of its posts were read.")
+            result.unread_files.append(name)
+            continue
+        except OSError as e:
+            result.errors.append(f"Cannot read {name}: {e} — none of its posts were read.")
+            result.unread_files.append(name)
+            continue
+        if not isinstance(part, list):
+            result.errors.append(f"{name} is not a JSON array — none of its posts were read.")
+            result.unread_files.append(name)
+            continue
+        read.append(f"{name} ({len(part)} posts)")
+        raw.extend(part)
+    result.source_files = read
+    if not read:
         return result
 
     # Parse each post

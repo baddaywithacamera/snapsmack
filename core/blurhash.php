@@ -139,10 +139,8 @@ function snapsmack_ensure_image_blurhash(PDO $pdo, array $img): string {
         $sw = imagesx($src); $sh = imagesy($src);
         $small = imagecreatetruecolor(32, 32);
         imagecopyresampled($small, $src, 0, 0, 0, 0, 32, 32, $sw, $sh);
-        imagedestroy($src);
 
         $hash = snapsmack_blurhash_encode($small, 4, 3);
-        imagedestroy($small);
         if ($hash === '') return '';
 
         $pdo->prepare("UPDATE snap_images SET blurhash = ? WHERE id = ?")->execute([$hash, $id]);

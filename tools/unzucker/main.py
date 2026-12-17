@@ -14,7 +14,7 @@ creates posts through the SnapSmack admin API. No FTP required.
 # Missing or different = truncated/corrupted. Restore before saving.
 
 
-BUILD_VERSION = "0.7.41"  # ARCH-03: confirm dialog now names the real destination site, not "SnapSmack"
+BUILD_VERSION = "0.7.42"  # ARCH-03: confirm dialog now names the real destination site, not "SnapSmack"
 
 import os as _cli_os, sys as _cli_sys
 if "--cli" in _cli_sys.argv:
@@ -1655,6 +1655,13 @@ class App(tk.Tk):
             messagebox.showerror("Empty export", "No valid posts found in the export.")
             return
 
+        if result.unread_files:
+            messagebox.showwarning(
+                "Some posts were not read",
+                "This export keeps its posts in more than one file, and these could not be read:\n\n"
+                + "\n".join(result.unread_files)
+                + "\n\nThe posts in them will be missing from this import.")
+
         self._posts = result.posts
 
         # ── Job state: check for an existing save for this folder ────
@@ -1736,7 +1743,7 @@ class App(tk.Tk):
         self._prog_lbl.configure(text=f"{uploaded_count} / {len(self._posts)}")
         resume_note = f"  ({uploaded_count} already uploaded)" if resume else ""
         self._set_status(
-            f"Parsed {s['total_posts']} posts.{resume_note} "
+            f"Parsed {s['total_posts']} posts from {len(result.source_files)} file(s).{resume_note} "
             f"Right-click a cell to exclude or start a trigram group. "
             f"Ctrl+click 3 posts to group them.",
             FG_MAIN
@@ -1744,7 +1751,7 @@ class App(tk.Tk):
         log.info(
             f"[{self._job.job_name}] Parsed {s['total_posts']} posts "
             f"({s['carousel_posts']} carousel, {s['single_posts']} single, "
-            f"{s['total_images']} images) from {export_folder}"
+            f"{s['total_images']} images) from {export_folder}: {', '.join(result.source_files)}"
             + (f" — resuming, {uploaded_count} already done" if resume else "")
         )
         self._save_config()

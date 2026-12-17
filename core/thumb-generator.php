@@ -276,8 +276,6 @@ function snapsmack_generate_fedi_bake(
     }
 
     $ok = imagejpeg($dst, $out_full, 88);
-    imagedestroy($dst);
-    imagedestroy($src);
     return $ok ? $out_rel : false;
 }
 // ===== SNAPSMACK EOF =====

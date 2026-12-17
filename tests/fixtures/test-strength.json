@@ -56,6 +56,13 @@
             75
         ]
     },
+    "admin-pages-link-to-files-that-exist-regression.php": {
+        "assertions": 2,
+        "predicates": 1,
+        "thresholds": [
+            100
+        ]
+    },
     "admin-scripts-versioned-not-timestamped-regression.php": {
         "assertions": 3,
         "predicates": 2,
@@ -100,8 +107,8 @@
         "thresholds": []
     },
     "albums-and-collections-cards-regression.php": {
-        "assertions": 23,
-        "predicates": 21,
+        "assertions": 24,
+        "predicates": 24,
         "thresholds": [
             30,
             404
@@ -1262,6 +1269,15 @@
         "assertions": 1,
         "predicates": 5,
         "thresholds": []
+    },
+    "fleet-behind-uses-each-sites-own-track-regression.php": {
+        "assertions": 17,
+        "predicates": 3,
+        "thresholds": [
+            2,
+            2,
+            4
+        ]
     },
     "fleet-marker-guard-rejects-case-variants-regression.php": {
         "assertions": 18,
@@ -2501,6 +2517,13 @@
             8
         ]
     },
+    "moved-admin-styles-reach-their-elements-regression.php": {
+        "assertions": 2,
+        "predicates": 6,
+        "thresholds": [
+            100
+        ]
+    },
     "multisite-bulk-push-version-verified-regression.php": {
         "assertions": 57,
         "predicates": 23,
@@ -2600,6 +2623,11 @@
     "new-horizon-variant-regression.php": {
         "assertions": 2,
         "predicates": 3,
+        "thresholds": []
+    },
+    "new-post-tells-the-truth-about-an-upload-regression.php": {
+        "assertions": 8,
+        "predicates": 5,
         "thresholds": []
     },
     "next-item-engine.test.js": {
@@ -4010,6 +4038,13 @@
         "assertions": 6,
         "predicates": 6,
         "thresholds": []
+    },
+    "smackback-trusts-its-own-join-key-regression.php": {
+        "assertions": 40,
+        "predicates": 6,
+        "thresholds": [
+            600
+        ]
     },
     "smackback-walk-skips-excluded-dirs-regression.php": {
         "assertions": 6,

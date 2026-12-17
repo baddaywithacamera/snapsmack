@@ -598,7 +598,7 @@ include 'core/sidebar.php';
                     <strong class="longform-s05">Image blocks</strong>
                     <span class="dim longform-s06">Drag a block edge or use its width slider. Text stays in the smackcode editor.</span>
                 </div>
-                <div id="long-image-block-list" style="display:grid;gap:12px;"></div>
+                <div class="post-long-q45-01" id="long-image-block-list"></div>
             </section>
             <?php if ($xo_editor_enabled): ?>
                 </div>
@@ -689,8 +689,8 @@ include 'core/sidebar.php';
                      a later post save keeps the bucket and the text in step. */ ?>
             <input type="hidden" name="bucket_image_ids" id="bucket-image-ids"
                    value="<?php echo htmlspecialchars(json_encode(snap_bucket_ids($pdo, $bucket_post_id_form)), ENT_QUOTES); ?>">
-                <div id="bucket-selected"
-                     style="display:flex;flex-wrap:wrap;gap:8px;min-height:76px;padding:12px;border:1px solid var(--border);border-radius:3px;background:var(--input-bg);"></div>
+                <div class="post-long-q45-02" id="bucket-selected"
+                    ></div>
 
                 <?php /* Two quiet controls in the form's own compact idiom, NOT two
                          full-width slabs. ADD sits left; SAVE sits right, apart from
@@ -726,7 +726,7 @@ include 'core/sidebar.php';
                     <div class="longform-s13">Click a photo to pick it. <strong>Shift-click</strong> to grab everything between it and your last pick.</div>
                     <?php /* user-select:none — shift-click otherwise highlights the run of
                              tiles as text instead of selecting photos. */ ?>
-                    <div id="bucket-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px;max-height:340px;overflow-y:auto;user-select:none;"></div>
+                    <div class="post-long-q45-03" id="bucket-grid"></div>
                 </div>
         </div>
 
@@ -933,8 +933,8 @@ include 'core/sidebar.php';
                             <input type="hidden" name="cover_pos_y" id="lc-pos-y" value="<?php echo $cv_py; ?>">
                             <input type="hidden" name="cover_zoom"  id="lc-zoom-val" value="<?php echo $cv_z; ?>">
                             <div class="quota-post-long-s10">
-                                <label style="font-size:11px;display:flex;align-items:center;gap:6px;">ZOOM
-                                    <input type="range" id="lc-zoom" min="100" max="300" step="1" value="<?php echo $cv_z; ?>" style="width:120px;">
+                                <label class="post-long-q45-04">ZOOM
+                                    <input class="post-long-q45-05" type="range" id="lc-zoom" min="100" max="300" step="1" value="<?php echo $cv_z; ?>">
                                 </label>
                                 <button type="button" id="lc-recenter" class="btn-smack-ghost btn-sm">RE-CENTRE</button>
                             </div>
@@ -953,8 +953,8 @@ include 'core/sidebar.php';
                         </div>
                         <div class="lens-input-wrapper mt-10">
                             <a href="?delete=<?php echo (int)$edit_post['id']; ?>&t=<?php echo urlencode(csrf_token()); ?>"
-                               class="btn-reset btn-cancel-block"
-                               style="color:var(--danger, #cc4444);border-color:var(--danger, #cc4444);"
+                               class="post-long-q45-06 btn-reset btn-cancel-block"
+                              
                                onclick="return confirm('PURGE THIS TRANSMISSION? This cannot be undone.')">PURGE</a>
                         </div>
                     <?php endif; ?>
@@ -977,7 +977,7 @@ include 'core/sidebar.php';
 <!-- MOSAIC INSERT MODAL -->
 <div id="mosaic-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:9000;overflow-y:auto;">
     <div class="longform-s17">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <div class="post-long-q45-07">
             <span class="longform-s18">INSERT MOSAIC PANEL</span>
             <button type="button" onclick="closeMosaicModal()" class="longform-s19">×</button>
         </div>
@@ -988,7 +988,7 @@ include 'core/sidebar.php';
             <?php /* Carries ?post= so the builder opens narrowed to THIS post's
                      bucket. Without it the builder has no idea which essay you
                      came from and can only offer the whole Gallery. */ ?>
-            Don't see the one you want? <a href="smack-mosaics.php?new=1<?php echo $edit_post ? '&amp;post=' . (int)$edit_post['id'] : ''; ?>" target="_blank" style="color:var(--link);">Build a new mosaic →</a>
+            Don't see the one you want? <a class="post-long-q45-08" href="smack-mosaics.php?new=1<?php echo $edit_post ? '&amp;post=' . (int)$edit_post['id'] : ''; ?>" target="_blank">Build a new mosaic →</a>
         </p>
     </div>
 </div>
@@ -996,7 +996,7 @@ include 'core/sidebar.php';
 <!-- GALLERY IMAGE PICKER MODAL (snap_images / POST images) -->
 <div id="gallery-pick-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:9002;overflow-y:auto;">
     <div class="box gallery-picker-panel">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <div class="post-long-q45-07">
             <span id="gallery-pick-title" class="longform-s18">INSERT IMAGE FROM GALLERY</span>
             <button type="button" id="gallery-pick-close" class="longform-s19">×</button>
         </div>
@@ -1024,10 +1024,10 @@ include 'core/sidebar.php';
             <button type="button" class="gallery-orientation-filter" data-orientation="LANDSCAPE" aria-pressed="false">LANDSCAPE</button>
             <button type="button" class="gallery-orientation-filter" data-orientation="SQUARE" aria-pressed="false">SQUARE</button>
         </div>
-        <div id="gallery-pick-grid"
+        <div class="post-long-q45-10" id="gallery-pick-grid"
              data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES); ?>"
              data-post-id="<?php echo $edit_post ? (int)$edit_post['id'] : 0; ?>"
-             style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;max-height:480px;overflow-y:auto;"></div>
+            ></div>
         <p id="gallery-pick-empty" class="dim" style="font-size:12px;padding:10px;display:none;">
             No images in the Gallery yet. <a href="smack-gallery.php" target="_blank" class="longform-s27">Upload some →</a>
         </p>

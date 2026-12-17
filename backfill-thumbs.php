@@ -131,7 +131,6 @@ foreach ($images as $img) {
     } else {
         imagewebp($t_dst, $square_path, 78);
     }
-    imagedestroy($t_dst);
 
     // --- ASPECT-PRESERVED THUMBNAIL ---
     // 400px on the long side, preserves aspect ratio for cropped and masonry layouts
@@ -172,10 +171,8 @@ foreach ($images as $img) {
     } else {
         imagewebp($a_dst, $aspect_path, 78);
     }
-    imagedestroy($a_dst);
 
     // Free source image resource
-    imagedestroy($src);
 
     $processed++;
     echo "<span class='success'>PROCESSED:</span> t_ + a_ → " . $path_info['basename'] . "<br>";

@@ -1265,8 +1265,14 @@ if ($resource === 'stats' && $sub_action === 'daily' && $method === 'GET') {
             $img_rows = $img_stmt->fetchAll(PDO::FETCH_ASSOC);
             $base = rtrim(BASE_URL, '/');
             require_once __DIR__ . '/bucket.php';
-            $page_urls = snap_image_public_urls($pdo, (string)$pdo->query("SELECT setting_val FROM snap_settings WHERE setting_key = 'site_mode'")->fetchColumn(),
-                $base, array_column($img_rows, 'img_slug', 'image_id'));
+            // SS-1996: without these links the list still has its photographs and counts.
+            $page_urls = [];
+            try {
+                $page_urls = snap_image_public_urls($pdo, (string)$pdo->query("SELECT setting_val FROM snap_settings WHERE setting_key = 'site_mode'")->fetchColumn(),
+                    $base, array_column($img_rows, 'img_slug', 'image_id'));
+            } catch (Throwable $e) {
+                error_log('SnapSmack fleet stats: photo links unavailable: ' . $e->getMessage());
+            }
             foreach ($img_rows as $img) {
                 // Prefer aspect-ratio thumb, fallback to square, fallback to constructed path
                 if (!empty($img['img_thumb_aspect'])) {
@@ -1282,7 +1288,7 @@ if ($resource === 'stats' && $sub_action === 'daily' && $method === 'GET') {
                     'title'     => $img['img_title'],
                     'slug'      => $img['img_slug'],
                     'thumb_url' => $thumb,
-                    'page_url'  => $page_urls[(int)$img['image_id']],
+                    'page_url'  => $page_urls[(int)$img['image_id']] ?? '',
                     'views'     => (int)$img['view_count'],
                 ];
             }

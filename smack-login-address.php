@@ -91,7 +91,7 @@ include 'core/sidebar.php';
                 address in their site profile. A Break-Glass card printed before today shows the old
                 address; the card still works for recovery, and a new card shows this one.
             </p>
-            <a href="smack-dashboard.php" class="master-update-btn">CONTINUE</a>
+            <a href="smack-admin.php" class="master-update-btn">CONTINUE</a>
         <?php else: ?>
             <p class="dim">
                 <?php if ($chosen): ?>
