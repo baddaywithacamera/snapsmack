@@ -1870,8 +1870,8 @@
         ]
     },
     "key-expiry-choices-match-the-server-regression.php": {
-        "assertions": 7,
-        "predicates": 12,
+        "assertions": 9,
+        "predicates": 14,
         "thresholds": [
             8
         ]
