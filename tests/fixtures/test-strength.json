@@ -2532,6 +2532,11 @@
             10
         ]
     },
+    "new-horizon-archive-tile-has-no-hidden-title-regression.php": {
+        "assertions": 8,
+        "predicates": 5,
+        "thresholds": []
+    },
     "new-horizon-variant-regression.php": {
         "assertions": 2,
         "predicates": 3,

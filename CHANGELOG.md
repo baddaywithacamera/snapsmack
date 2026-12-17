@@ -12,6 +12,7 @@
 ## 0.7.1044D - opened
 
 - The header on CHAPLIN has its side margin back, so the site name and menu no longer touch the window's edges at 1600 pixels wide or less. CHAPLIN ships separately through the skin registry.
+- NEW HORIZON's archive photos no longer carry a hidden title in the browser's default blue. The title shows when you rest the pointer on a photo, as it did before. NEW HORIZON 0.9.1 ships separately through the skin registry. (SS-2013)
 
 ## 0.7.1043D - opened
 
