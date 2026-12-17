@@ -1482,7 +1482,7 @@ if (!empty($google_families)) {
                                     <?php endif; ?>
                                 </div>
                             <?php elseif ($o['type'] === 'range'):
-                                $display_unit = strtoupper($o['unit'] ?? 'px');
+                                $display_unit = snapsmack_slider_unit($o);
                             ?>
                                 <?php if ($inherits_archive_columns): ?>
                                     <input type="hidden" name="inherited_archive_columns[<?php echo htmlspecialchars($k); ?>]" value="<?php echo htmlspecialchars($val); ?>">
@@ -1492,8 +1492,9 @@ if (!empty($google_families)) {
                                         min="<?php echo $o['min']; ?>" max="<?php echo $o['max']; ?>"
                                         step="<?php echo $o['step'] ?? '1'; ?>"
                                         value="<?php echo htmlspecialchars($val); ?>"
-                                        oninput="this.nextElementSibling.innerText = this.value + '<?php echo $display_unit; ?>'">
-                                    <span class="active-val"><?php echo strtoupper(htmlspecialchars($val)); ?><?php echo $display_unit; ?></span>
+                                        data-unit="<?php echo htmlspecialchars($display_unit[0]); ?>" data-unit-one="<?php echo htmlspecialchars($display_unit[1]); ?>"
+                                        oninput="this.nextElementSibling.innerText = this.value + (this.value === '1' ? this.dataset.unitOne : this.dataset.unit)">
+                                    <span class="active-val"><?php echo strtoupper(htmlspecialchars($val)); ?><?php echo htmlspecialchars($display_unit[(string)$val === '1' ? 1 : 0]); ?></span>
                                 </div>
                             <?php elseif ($o['type'] === 'range_numeric'):
                                 $rn_unit      = $o['unit'] ?? 'px';
@@ -1620,9 +1621,6 @@ if (!empty($google_families)) {
                                        accept="<?php echo htmlspecialchars($img_accept); ?>"
                                        style="display:none;"
                                        onchange="document.getElementById('skinimg-name-<?php echo $k; ?>').innerText = (this.files[0] ? this.files[0].name : 'SELECT FILE')">
-                                <?php if (!empty($o['hint'])): ?>
-                                <p class="dim field-hint mt-4"><?php echo htmlspecialchars(strtoupper($o['hint'])); ?></p>
-                                <?php endif; ?>
                             <?php elseif ($o['type'] === 'asset'): ?>
                                 <?php
                                 $asset_input_id = 'skinasset-' . preg_replace('/[^a-z0-9_-]/i', '', $k);
@@ -1652,11 +1650,11 @@ if (!empty($google_families)) {
                             <?php elseif ($o['type'] === 'textarea'): ?>
                                 <?php // SS-1781: multi-line owner text (e.g. TURDPRESS jokes, one per line). ?>
                                 <textarea name="skin_opt[<?php echo htmlspecialchars($k); ?>]" rows="<?php echo max(3, min(20, (int)($o['rows'] ?? 8))); ?>"><?php echo htmlspecialchars((string)$val); ?></textarea>
-                                <?php if (!empty($o['hint'])): ?>
-                                <p class="dim field-hint mt-4"><?php echo htmlspecialchars(strtoupper($o['hint'])); ?></p>
-                                <?php endif; ?>
                             <?php else: ?>
                                 <input type="text" name="skin_opt[<?php echo $k; ?>]" value="<?php echo htmlspecialchars($val); ?>">
+                            <?php endif; ?>
+                            <?php if (!empty($o['hint'])): // SS-2019: every kind of control, not only images and text boxes ?>
+                                <p class="dim field-hint mt-4"><?php echo htmlspecialchars(strtoupper($o['hint'])); ?></p>
                             <?php endif; ?>
                         </div>
                     <?php endforeach; ?>
@@ -1730,7 +1728,7 @@ if (!empty($google_families)) {
                         <label><?php echo strtoupper(htmlspecialchars($o['label'] ?? $k)); ?></label>
                         <?php if (($o['type'] ?? '') === 'range'):
                             $step = $o['step'] ?? '1';
-                            $display_unit2 = strtoupper($o['unit'] ?? 'px');
+                            $display_unit = snapsmack_slider_unit($o);
                         ?>
                             <div class="range-wrapper">
                                 <input type="range" name="skin_opt[<?php echo htmlspecialchars($k); ?>]"
@@ -1738,8 +1736,9 @@ if (!empty($google_families)) {
                                     max="<?php echo htmlspecialchars($o['max'] ?? 100); ?>"
                                     step="<?php echo htmlspecialchars($step); ?>"
                                     value="<?php echo htmlspecialchars($val); ?>"
-                                    oninput="this.nextElementSibling.innerText = this.value + '<?php echo $display_unit2; ?>'">
-                                <span class="active-val"><?php echo htmlspecialchars($val); ?><?php echo $display_unit2; ?></span>
+                                    data-unit="<?php echo htmlspecialchars($display_unit[0]); ?>" data-unit-one="<?php echo htmlspecialchars($display_unit[1]); ?>"
+                                    oninput="this.nextElementSibling.innerText = this.value + (this.value === '1' ? this.dataset.unitOne : this.dataset.unit)">
+                                <span class="active-val"><?php echo htmlspecialchars($val); ?><?php echo htmlspecialchars($display_unit[(string)$val === '1' ? 1 : 0]); ?></span>
                             </div>
                         <?php elseif (($o['type'] ?? '') === 'select'): ?>
                             <select name="skin_opt[<?php echo htmlspecialchars($k); ?>]">

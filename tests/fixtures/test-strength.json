@@ -3845,6 +3845,15 @@
         "predicates": 6,
         "thresholds": []
     },
+    "skin-slider-units-and-explanations-regression.php": {
+        "assertions": 8,
+        "predicates": 8,
+        "thresholds": [
+            2,
+            2,
+            50
+        ]
+    },
     "skin-status-vocabulary-regression.php": {
         "assertions": 2,
         "predicates": 4,
