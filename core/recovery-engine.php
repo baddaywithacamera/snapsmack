@@ -859,6 +859,11 @@ class SnapSmackRecovery {
             require_once __DIR__ . '/upload-execution-guard.php';
             snapsmack_write_upload_execution_guard($this->baseDir . '/img_uploads');
         }
+        // The same guard where a skin's uploaded images were restored (SS-2042).
+        if (is_dir($this->baseDir . '/uploads') && !file_exists($this->baseDir . '/uploads/.htaccess')) {
+            require_once __DIR__ . '/upload-execution-guard.php';
+            snapsmack_write_upload_execution_guard($this->baseDir . '/uploads');
+        }
     }
 
     // =================================================================

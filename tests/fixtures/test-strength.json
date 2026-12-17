@@ -394,6 +394,13 @@
             3
         ]
     },
+    "backup-lists-a-skins-uploaded-images-regression.php": {
+        "assertions": 12,
+        "predicates": 5,
+        "thresholds": [
+            2
+        ]
+    },
     "biggie-layout-parser-regression.php": {
         "assertions": 4,
         "predicates": 3,
