@@ -109,17 +109,22 @@ function snap_enrollment_key(bool $create = false): string {
     if (!$create) return '';
 
     $key = bin2hex(random_bytes(32));
-    $body = "<?php\n"
+    $body = snap_enrollment_key_body($key);
+    // LOCK_EX so two concurrent issuances cannot write half a file each.
+    if (@file_put_contents($path, $body, LOCK_EX) === false) return '';
+    @chmod($path, 0600);
+    return $key;
+}
+
+/** Exactly what the key file holds, so SMACKBACK can tell it from anything else. */
+function snap_enrollment_key_body(string $key): string {
+    return "<?php\n"
         . "// SNAPSMACK fleet enrollment MAC key. Generated on first use.\n"
         . "// NOT a database value on purpose -- see core/enrollment-grant.php\n"
         . "// and SECAUDIT 061. Keep it out of backups shared broadly, out of\n"
         . "// tickets and out of the forum. Replacing it invalidates any grant\n"
         . "// not yet consumed; it does not affect existing fleet keys.\n"
         . "return '" . $key . "';\n";
-    // LOCK_EX so two concurrent issuances cannot write half a file each.
-    if (@file_put_contents($path, $body, LOCK_EX) === false) return '';
-    @chmod($path, 0600);
-    return $key;
 }
 
 /** One canonical form for an origin, so binding compares like with like. */

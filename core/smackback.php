@@ -1443,6 +1443,8 @@ function smackback_verify_all(string $source = 'unknown'): array {
                     $forbidden[] = $rel;
                 } elseif (smackback_is_dev_dir($rel)) {
                     $dev_dirs[] = $rel;
+                } elseif (smackback_adopt_enrollment_key($rel)) {
+                    continue;   // written by this site when it started a hub join
                 } else {
                     $unexpected[] = $rel;
                 }
@@ -1900,6 +1902,50 @@ function smackback_rebless_file(string $relative_path): array {
     }
     error_log("SMACKBACK: re-blessed {$rel} (origin=rebless) via admin step-up");
     return ['ok' => true, 'message' => "Re-blessed {$rel} — its current contents are now the trusted baseline."];
+}
+
+/**
+ * Trust the key file this site writes when an administrator starts a hub join.
+ *
+ * That file appears after the baseline was taken, so the next daily check called
+ * it an intruder and locked the admin of a site that had only joined its hub.
+ * It is not simply ignored: it is added to the baseline, so a later change to it
+ * is reported like a change to any other file. It is trusted only when all of
+ * these hold, and is UNEXPECTED otherwise:
+ *   - it is exactly that path, and not in the baseline yet;
+ *   - its contents are exactly what snap_enrollment_key_body() writes;
+ *   - it was written within a minute of a join an administrator started with
+ *     their password and 2FA, as recorded in snap_enrollment_audit.
+ */
+function smackback_adopt_enrollment_key(string $rel): bool {
+    global $pdo;
+    if ($rel !== 'core/enrollment-key.php') return false;
+    require_once __DIR__ . '/enrollment-grant.php';
+    $abs = smackback_abs($rel);
+    $body = is_file($abs) && filesize($abs) < 4096 ? (string)@file_get_contents($abs) : '';
+    if (!preg_match("/^return '([0-9a-f]{64})';$/m", $body, $m)
+        || !hash_equals(snap_enrollment_key_body($m[1]), $body)) return false;
+    clearstatcache(true, $abs);
+    $written = (int)@filemtime($abs);
+    try {
+        // No baseline at all: one row would make every other file look unexpected.
+        if ((int)$pdo->query('SELECT COUNT(*) FROM snap_file_manifest')->fetchColumn() === 0) return false;
+        $known = $pdo->prepare('SELECT COUNT(*) FROM snap_file_manifest WHERE file_path = ?');
+        $known->execute([$rel]);
+        if ((int)$known->fetchColumn() > 0) return false;
+        $started = $pdo->query("SELECT stepup_at FROM snap_enrollment_audit
+                                WHERE event = 'issued' AND admin_id > 0 AND stepup_at IS NOT NULL
+                                ORDER BY id LIMIT 500")->fetchAll(PDO::FETCH_COLUMN);
+    } catch (PDOException $e) {
+        return false;
+    }
+    foreach ($started as $at) {
+        if (abs($written - (int)strtotime((string)$at)) <= 60) {
+            $done = smackback_rebless_file($rel);
+            return !empty($done['ok']);
+        }
+    }
+    return false;
 }
 
 /**

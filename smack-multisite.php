@@ -210,6 +210,10 @@ if (isset($_POST['gen_reg_token'])) {
                 'stepup_at'    => (int)($_issued['claims']['stepup_at'] ?? 0),
                 'remote_addr'  => (string)($_SERVER['REMOTE_ADDR'] ?? ''),
             ]);
+            // The first join writes a key file. Tell SMACKBACK now, while the administrator
+            // is known to be here, or its next daily check locks this site over it.
+            require_once 'core/smackback.php';
+            smackback_adopt_enrollment_key('core/enrollment-key.php');
 
             $msg = 'Enrollment grant generated for '
                 . htmlspecialchars((string)($_issued['claims']['hub'] ?? ''))
