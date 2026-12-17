@@ -11,7 +11,9 @@ its own row in the settings panel.
 Two questions came up after the sign-off:
 - Clicking a photo opened a new page and stopped the music. It now opens over the page, as
   the other GRAMOFSMACK skins do.
-- BEATBOX has its own plain header, not the header the GRAMOFSMACK skins share. The owner
-  decides that one. Until then the family test fails on purpose and BEATBOX is not merged.
+- BEATBOX had its own plain header, not the header the GRAMOFSMACK skins share. The owner
+  ruled on 2026-12-17: BEATBOX uses the family's classic header, unchanged, in its own
+  palette. Not built yet. Until it is, the family test fails on purpose and BEATBOX is not
+  merged.
 
 BEATBOX is not published. Publishing it is the owner's decision.
