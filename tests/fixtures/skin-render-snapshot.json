@@ -303,6 +303,105 @@
         "words": 28,
         "text_sha256": "ce8f3a0b4ef76f019eccbecc228ff04335b26dddfa45f27fa44997c1181f32c4"
     },
+    "beatbox/archive": {
+        "images": [
+            "/media/first-square-crop.jpg",
+            "/media/second-square-crop.jpg"
+        ],
+        "stylesheets": [
+            "",
+            "/skins/beatbox/style.css"
+        ],
+        "paragraphs": 2,
+        "links": 3,
+        "headings": 2,
+        "words": 4,
+        "text_sha256": "125bf465102fa58b56582ac7fa76b76b133682c4e9c6f18122a0808d4196174b"
+    },
+    "beatbox/landing": {
+        "images": [
+            "/media/first-square-crop.jpg",
+            "/media/second-square-crop.jpg"
+        ],
+        "stylesheets": [
+            "",
+            "/skins/beatbox/style.css"
+        ],
+        "paragraphs": 2,
+        "links": 3,
+        "headings": 2,
+        "words": 4,
+        "text_sha256": "125bf465102fa58b56582ac7fa76b76b133682c4e9c6f18122a0808d4196174b"
+    },
+    "beatbox/not_found": {
+        "images": [],
+        "stylesheets": [
+            "",
+            "/skins/beatbox/style.css"
+        ],
+        "paragraphs": 2,
+        "links": 1,
+        "headings": 0,
+        "words": 3,
+        "text_sha256": "95d16d5b0acb435351b44a6f68f25e76aa65357a374146505120d6c2de1471a8"
+    },
+    "beatbox/page": {
+        "images": [],
+        "stylesheets": [
+            "",
+            "/skins/beatbox/style.css"
+        ],
+        "paragraphs": 3,
+        "links": 1,
+        "headings": 1,
+        "words": 6,
+        "text_sha256": "28f4f34ed694bfda6808695a23b1472cb529bb9fe6e94ffdc45c6531eba75f81"
+    },
+    "beatbox/photo": {
+        "images": [
+            "/media/first-full.jpg"
+        ],
+        "stylesheets": [
+            "",
+            "/skins/beatbox/style.css"
+        ],
+        "paragraphs": 3,
+        "links": 1,
+        "headings": 1,
+        "words": 10,
+        "text_sha256": "06aacc7017cedb8b1ad6668589e55faec0dd2eb05792113a9287b13de7d588f3"
+    },
+    "beatbox/post": {
+        "images": [
+            "/media/first-full.jpg",
+            "/media/second-full.jpg"
+        ],
+        "stylesheets": [
+            "",
+            "/skins/beatbox/style.css"
+        ],
+        "paragraphs": 4,
+        "links": 3,
+        "headings": 1,
+        "words": 9,
+        "text_sha256": "4140ba906c1f0c327e2f045549da8f641ddabc8761299aefdb9dfd8b4ccc7798"
+    },
+    "beatbox/post-mixed": {
+        "images": [
+            "/media/first-full.jpg",
+            "/media/inline.jpg",
+            "/media/second-full.jpg"
+        ],
+        "stylesheets": [
+            "",
+            "/skins/beatbox/style.css"
+        ],
+        "paragraphs": 6,
+        "links": 3,
+        "headings": 1,
+        "words": 28,
+        "text_sha256": "cc45987e26612be5dadda90653a48a9eab66afc762a8126407498f4e7c9299b4"
+    },
     "chaplin/archive": {
         "images": [
             "/media/first-whole-print.jpg",

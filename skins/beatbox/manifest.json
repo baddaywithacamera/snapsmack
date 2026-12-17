@@ -1,0 +1,87 @@
+{
+    "schema_version": 2,
+    "name": "BEATBOX",
+    "version": "0.1.3",
+    "author": "Sean McCormick",
+    "support": "sean@baddaywithacamera.ca",
+    "description": "Studio darkroom GRAMOFSMACK 1:1 grid with Musical Mayhem monochrome background that lights up with the beat, and docked hardware audio transport.",
+    "status": "development",
+    "modes": [
+        "carousel"
+    ],
+    "post_page": "gram",
+    "edit_page": "carousel",
+    "features": {
+        "supports_wall": false,
+        "masonry_supported": false,
+        "archive_layouts": [
+            "square"
+        ],
+        "supports_slider": false,
+        "has_landing": true,
+        "post_modes": [
+            "image"
+        ],
+        "instagram_mode": true,
+        "carousel": true,
+        "community": [
+            "likes",
+            "comments"
+        ]
+    },
+    "require_scripts": [
+        "smack-keyboard",
+        "smack-community",
+        "smack-carousel-view",
+        "smack-grid-nav",
+        "smack-grid-modal",
+        "smack-grid-lightbox",
+        "smack-organized-mayhem",
+        "smack-music-lights",
+        "smack-progressive-reveal",
+        "smack-tag-infinite",
+        "smack-image-fade-load",
+        "smack-lightbox",
+        "smack-gram-search",
+        "asset:public:ss-engine-nav-dropdown"
+    ],
+    "community_comments": true,
+    "community_likes": true,
+    "default_archive_layout": "square",
+    "options": {
+        "bb_bg_mode": {
+            "section": "BEATBOX",
+            "type": "select",
+            "label": "Background Mode",
+            "default": "musical_mayhem",
+            "options": {
+                "musical_mayhem": "Musical Mayhem (monochrome, lights on the beat)",
+                "organized_mayhem": "Quiet Monochrome (drifting only)",
+                "off": "Off (solid dark studio)"
+            }
+        },
+        "bb_playlist_json": {
+            "section": "BEATBOX",
+            "type": "text",
+            "label": "Playlist JSON ([{title,artist,src,art}])",
+            "default": "[]"
+        }
+    },
+    "security_policy": 2,
+    "cms_controller": "public",
+    "view_model": "snapsmack.public.v1",
+    "templates": {
+        "landing": "layout.php",
+        "photo": "layout.php",
+        "post": "layout.php",
+        "archive": "layout.php",
+        "page": "layout.php",
+        "search": "layout.php",
+        "hashtag": "layout.php",
+        "albums": "layout.php",
+        "collections": "layout.php",
+        "collection": "layout.php",
+        "not_found": "layout.php",
+        "default": "layout.php"
+    }
+}

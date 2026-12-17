@@ -772,6 +772,11 @@ $inventory = [
             'path'         => 'assets/js/ss-engine-full-monty.js',
             'has_settings' => false,
         ],
+        'smack-music-lights' => [
+            'label'        => 'Music Lights (audio player, and background photographs that light with the beat)',
+            'path'         => 'assets/js/ss-engine-music-lights.js',
+            'has_settings' => false,
+        ],
         'smack-organized-mayhem' => [
             'label'        => 'Organized Mayhem (infinite pannable tabletop of scattered prints)',
             'path'         => 'assets/js/ss-engine-organized-mayhem.js',

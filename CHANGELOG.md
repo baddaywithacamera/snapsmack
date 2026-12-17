@@ -11,6 +11,7 @@
 # SnapSmack Changelog
 ## 0.7.1045D - opened
 
+- A new engine plays music and lights background photographs on the beat. BEATBOX, a skin still in development, is the first to use it. Visitors see a warning about flashing lights, and nothing lights until they answer it.
 - New Post no longer says MISSION FAILURE for a photograph it has posted. It happened on servers running PHP 8.5 that show PHP notices. (SS-1975)
 - When New Post refuses a photograph, the desktop tool that sent it gets the reason. It used to get a server error. (SS-1977)
 - The hub compares each site with the newest release on that site's own track. A stable site with the newest stable release is no longer shown as behind because the hub runs a development build. When the newest release isn't known, the page says so. (SS-2031)

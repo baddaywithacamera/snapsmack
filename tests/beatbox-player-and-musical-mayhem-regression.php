@@ -1,0 +1,320 @@
+<?php
+// SNAPSMACK_EOF_HEADER: last non-empty line must be the SNAPSMACK EOF comment.
+declare(strict_types=1);
+
+/**
+ * BEATBOX skin + Music Player + Musical Mayhem end-to-end regression.
+ *
+ * Verifies:
+ *  1. Strict layout.php renders [data-music], [data-music-bg] + [data-mayhem],
+ *     [data-music-bar] hardware transport, and 1:1 grid tiles across public views.
+ *  2. In real Chromium (Playwright), ss-engine-music-lights.js:
+ *     - builds the 16-bar micro-VU meter and loads tracks,
+ *     - plays/pauses/skips tracks and persists volume,
+ *     - lights at least two photographs in view on every beat, never one hidden
+ *       behind the tiles, and never the same one twice within 350 ms.
+ */
+
+define('SNAPSMACK_SKIN_RENDER', true);
+$root = dirname(__DIR__);
+if (!defined('BASE_URL')) {
+    define('BASE_URL', '/');
+}
+
+require_once $root . '/core/trusted-html.php';
+require_once $root . '/core/skin-render-helpers.php';
+require_once $root . '/core/skin-view-contract.php';
+require_once $root . '/core/skin-presentation.php';
+require_once $root . '/core/public-controller.php';
+
+$failures = [];
+$check = static function (string $what, bool $ok) use (&$failures): void {
+    printf("  [%s] %s\n", $ok ? 'ok' : 'FAIL', $what);
+    if (!$ok) {
+        $failures[] = $what;
+    }
+};
+
+$playlist = json_encode([
+    ['title' => 'Night Bus', 'artist' => 'Studio Test', 'src' => 'test-tone.wav'],
+    ['title' => 'Red Room', 'artist' => 'Studio Test', 'src' => 'test-tone.wav'],
+]);
+
+$view = [
+    'site' => [
+        'site_name' => 'BEATBOX Test',
+        'tagline' => 'Sound & Silver',
+        'language' => 'en',
+        'direction' => 'ltr',
+        'base_style_url' => '',
+        'skin_style_url' => 'style.css',
+        'skin_custom_style' => '',
+        'footer' => ['lowercase' => false],
+        'registered_assets' => ['scripts' => [], 'styles' => []],
+        'owner_custom_code' => '',
+        'skin_presentation' => [
+            'style' => '',
+            'options' => [
+                'bb_bg_mode' => 'musical_mayhem',
+                'bb_playlist_json' => $playlist,
+            ],
+        ],
+    ],
+    'response' => [
+        'kind' => 'archive',
+        'page_title' => 'Archive',
+        'navigation' => [],
+        'items' => [
+            ['id' => 1, 'img_slug' => 'p1', 'img_title' => 'Frame One', 'img_alt' => 'Frame One', 'img_thumb_square' => 'p1.jpg'],
+            ['id' => 2, 'img_slug' => 'p2', 'img_title' => 'Frame Two', 'img_alt' => 'Frame Two', 'img_thumb_square' => 'p2.jpg'],
+            ['id' => 3, 'img_slug' => 'p3', 'img_title' => 'Frame Three', 'img_alt' => 'Frame Three', 'img_thumb_square' => 'p3.jpg'],
+        ],
+    ],
+];
+
+ob_start();
+include $root . '/skins/beatbox/layout.php';
+$html = (string)ob_get_clean();
+
+echo "BEATBOX PHP render:\n";
+$check('renders data-music root', str_contains($html, 'data-music'));
+$check('renders data-music-bg with data-mayhem', str_contains($html, 'data-music-bg') && str_contains($html, 'data-mayhem'));
+$check('renders data-music-bar transport', str_contains($html, 'data-music-bar') && str_contains($html, 'data-bb="vu"'));
+$check('renders 1:1 grid tiles', str_contains($html, 'class="bb-tile thumb-container"'));
+
+$pwMod = $root . '/tools/browser-tests/node_modules/playwright';
+if (!is_dir($pwMod)) {
+    $pwMod = dirname($root) . '/snapsmack/tools/browser-tests/node_modules/playwright';
+}
+foreach (array_filter(explode(PATH_SEPARATOR, (string)getenv('NODE_PATH'))) as $nodePath) {
+    if (!is_dir($pwMod)) $pwMod = $nodePath . '/playwright';
+}
+if (!is_dir($pwMod)) {
+    echo "NOT CHECKED: Playwright was not found, so none of the browser checks ran.\n";
+} else {
+    $tmpDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'beatbox-test-' . bin2hex(random_bytes(4));
+    mkdir($tmpDir, 0777, true);
+    try {
+        // Minimal 1-second 8kHz mono PCM WAV
+        $sampleRate = 8000;
+        $numSamples = 8000;
+        $dataSize = $numSamples;
+        $wav = 'RIFF' . pack('V', 36 + $dataSize) . 'WAVEfmt ' . pack('VvvVVvv', 16, 1, 1, $sampleRate, $sampleRate, 1, 8)
+            . 'data' . pack('V', $dataSize) . str_repeat("\x80", $dataSize);
+        file_put_contents($tmpDir . '/test-tone.wav', $wav);
+        copy($root . '/skins/beatbox/style.css', $tmpDir . '/style.css');
+        copy($root . '/assets/js/ss-engine-music-lights.js', $tmpDir . '/ss-engine-music-lights.js');
+        $testHtml = str_replace(
+            '</body></html>',
+            '<script src="ss-engine-music-lights.js"></script></body></html>',
+            $html
+        );
+        file_put_contents($tmpDir . '/index.html', $testHtml);
+
+        $js = <<<'JS'
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const { chromium } = require(process.argv[2]);
+const dir = process.argv[3];
+
+(async () => {
+  const mime = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.wav': 'audio/wav' };
+  const server = http.createServer((req, res) => {
+    const clean = (req.url || '/').split('?')[0];
+    const rel = clean === '/' ? 'index.html' : clean.replace(/^\/+/, '');
+    const file = path.join(dir, rel);
+    if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+      res.writeHead(404).end();
+      return;
+    }
+    res.setHeader('Content-Type', mime[path.extname(file)] || 'application/octet-stream');
+    fs.createReadStream(file).pipe(res);
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    await page.goto(origin + '/', { waitUntil: 'networkidle' });
+
+    // Seed mock Organized Mayhem cards inside [data-mayhem]
+    await page.evaluate(() => {
+      const om = document.getElementById('organized-mayhem');
+      for (let i = 0; i < 8; i++) {
+        const card = document.createElement('a');
+        card.className = 'om-card';
+        card.style.position = 'absolute';
+        card.style.top = (i * 90) + 'px';
+        card.style.left = (i * 100) + 'px';
+        card.style.width = '180px';
+        card.style.height = '180px';
+        om.appendChild(card);
+      }
+    });
+
+    // First visit: the warning is up, and nothing lights until it is answered.
+    const litNow = () => page.evaluate(async () => {
+      await new Promise((r) => setTimeout(r, 500));
+      window.SmackMusic.hit(0, 1);
+      return document.querySelectorAll('.om-card.bb-hit').length;
+    });
+    const first = { warned: await page.isVisible('[data-bb-warning]'), lit: await litNow() };
+    await page.click('[data-bb="play"]');
+    await page.waitForTimeout(150);
+    first.playing = await page.getAttribute('[data-bb="play"]', 'data-playing');
+    first.litPlaying = await litNow();
+    await page.click('[data-bb="play"]');
+    await page.click('[data-bb-lights="on"]');
+    first.gone = !(await page.isVisible('[data-bb-warning]'));
+    first.litAfter = await litNow();
+
+    const initial = await page.evaluate(() => ({
+      vuBars: document.querySelectorAll('[data-bb="vu"] i').length,
+      title: document.querySelector('[data-bb="title"]').textContent,
+      tracks: window.SmackMusic ? window.SmackMusic.trackCount() : 0,
+    }));
+
+    await page.click('[data-bb="play"]');
+    await page.waitForTimeout(150);
+    const playingState = await page.evaluate(() => document.querySelector('[data-bb="play"]').getAttribute('data-playing'));
+
+    await page.click('[data-bb="next"]');
+    const nextTitle = await page.evaluate(() => document.querySelector('[data-bb="title"]').textContent);
+
+    // A beat lights photographs the visitor can see, and only those.
+    const fx = await page.evaluate(async () => {
+      const om = document.getElementById('organized-mayhem');
+      om.textContent = '';
+      const tile = document.querySelector('.bb-tile').getBoundingClientRect();
+      const add = (name, left, top, size) => {
+        const card = document.createElement('a');
+        card.className = 'om-card ' + name;
+        Object.assign(card.style, { position: 'absolute', left: left + 'px', top: top + 'px', width: size + 'px', height: size + 'px' });
+        om.appendChild(card);
+      };
+      for (let i = 0; i < 20; i++) add('behind', tile.left + 20, tile.top + 20, 60);
+      for (let i = 0; i < 6; i++) add('open', i * 130, 560, 110);
+      await new Promise((r) => setTimeout(r, 250));
+      const lit = (name) => document.querySelectorAll('.om-card.' + name + '.bb-hit').length;
+      const times = new Map();
+      let soonest = Infinity;
+      const out = { hidden: 0, least: 99, hits: 0 };
+      const end = performance.now() + 2000;
+      new MutationObserver((list) => list.forEach((m) => {
+        const el = m.target, was = (m.oldValue || '').includes('bb-hit');
+        if (was || !el.classList.contains('bb-hit')) return;
+        const now = performance.now();
+        if (times.has(el)) soonest = Math.min(soonest, now - times.get(el));
+        times.set(el, now);
+      })).observe(om, { subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['class'] });
+      window.SmackMusic.hit(0, 0.2);
+      out.least = lit('open');
+      while (performance.now() < end) {
+        for (const band of [0, 1, 2]) window.SmackMusic.hit(band, 1);
+        out.hidden = Math.max(out.hidden, lit('behind'));
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+      out.soonest = Math.round(soonest);
+      out.relit = times.size;
+      return out;
+    });
+
+    // Lights off: the visitor's own switch, remembered, and Play does not undo it.
+    const hitNow = () => page.evaluate(async () => {
+      await new Promise((r) => setTimeout(r, 500));
+      window.SmackMusic.hit(0, 1);
+      return document.querySelectorAll('.om-card.bb-hit').length;
+    });
+    const lights = { before: await hitNow() };
+    await page.click('[data-bb="lights"]');
+    lights.cleared = await page.evaluate(() => document.querySelectorAll('.om-card.bb-hit').length);
+    lights.off = await hitNow();
+    lights.label = await page.textContent('[data-bb="lights"]');
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.evaluate(() => {
+      for (let i = 0; i < 6; i++) {
+        const card = document.createElement('a');
+        card.className = 'om-card';
+        Object.assign(card.style, { position: 'absolute', left: i * 130 + 'px', top: '560px', width: '110px', height: '110px' });
+        document.getElementById('organized-mayhem').appendChild(card);
+      }
+    });
+    await page.click('[data-bb="play"]');
+    lights.reloaded = await hitNow();
+    lights.playing = await page.getAttribute('[data-bb="play"]', 'data-playing');
+    await page.click('[data-bb="lights"]');
+    lights.on = await hitNow();
+
+    // The owner's panel: a setting is applied, survives a reload and can be put back.
+    const panel = {};
+    const boost = () => page.evaluate(() => document.querySelector('[data-music-bg]').style.getPropertyValue('--bb-boost'));
+    const slide = (key, value) => page.evaluate(([key, value]) => {
+      const el = document.querySelector('[data-bb-tune] [data-bb="' + key + '"]');
+      el.value = value;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }, [key, value]);
+    panel.unnamed = await page.evaluate(() => [...document.querySelectorAll('[data-bb-tune] label')].filter((l) => !l.title || !l.querySelector('span').textContent).length);
+    panel.count = await page.locator('[data-bb-tune] label').count();
+    await slide('boost', 400);
+    panel.safe = await boost();
+    await slide('safe', 'off');
+    panel.unsafe = await boost();
+    await page.reload({ waitUntil: 'networkidle' });
+    panel.kept = await boost();
+    panel.warnedAgain = await page.isVisible('[data-bb-warning]');
+    await page.click('text=Reset to defaults');
+    panel.reset = await boost();
+
+    // A computer that asks for less motion: no warning, no lights, no moving meter.
+    const calmPage = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+    await calmPage.goto(origin + '/', { waitUntil: 'networkidle' });
+    const calm = { warned: await calmPage.isVisible('[data-bb-warning]'), button: await calmPage.isVisible('[data-bb="lights"]') };
+
+    console.log(JSON.stringify({ first, initial, playingState, nextTitle, fx, lights, panel, calm }));
+  } finally {
+    await browser.close();
+    server.close();
+  }
+})();
+JS;
+        file_put_contents($tmpDir . '/run.cjs', $js);
+        $cmd = 'node ' . escapeshellarg($tmpDir . '/run.cjs') . ' ' . escapeshellarg($pwMod) . ' ' . escapeshellarg($tmpDir);
+        $out = shell_exec($cmd);
+        $res = json_decode((string)$out, true);
+        echo "BEATBOX browser:\n";
+        $check('built 16 micro-VU bars', ($res['initial']['vuBars'] ?? 0) === 16);
+        $check('loaded 2 playlist tracks', ($res['initial']['tracks'] ?? 0) === 2 && ($res['initial']['title'] ?? '') === 'Night Bus');
+        $check('play button toggles to playing=1', ($res['playingState'] ?? '') === '1');
+        $check('next button advances track', ($res['nextTitle'] ?? '') === 'Red Room');
+        $check('the softest beat lights at least two photographs in view', ($res['fx']['least'] ?? 0) >= 2);
+        $check('photographs behind the tiles are never chosen', ($res['fx']['hidden'] ?? 1) === 0);
+        $check('no photograph lights twice within 350 ms, however fast the beats come', ($res['fx']['relit'] ?? 0) >= 2 && ($res['fx']['soonest'] ?? 0) >= 340);
+        $first = $res['first'] ?? [];
+        $check('a first visit shows the warning, and nothing lights before it is answered, even with music playing', ($first['warned'] ?? false) === true && ($first['lit'] ?? 1) === 0 && ($first['playing'] ?? '') === '1' && ($first['litPlaying'] ?? 1) === 0);
+        $check('choosing Lights on closes the warning and lets photographs light', ($first['gone'] ?? false) === true && ($first['litAfter'] ?? 0) >= 2);
+        $panel = $res['panel'] ?? [];
+        $check('every setting in the panel has a name and a line of help', ($panel['count'] ?? 0) >= 28 && ($panel['unnamed'] ?? 1) === 0);
+        $check('Safe limits on stops the boost at 2.00, off lets it go to 4.00', ($panel['safe'] ?? '') === '2.00' && ($panel['unsafe'] ?? '') === '4.00');
+        $check('settings survive a reload, the warning does not come back, and Reset restores them', ($panel['kept'] ?? '') === '4.00' && ($panel['warnedAgain'] ?? true) === false && ($panel['reset'] ?? '') === '2.00');
+        $calm = $res['calm'] ?? [];
+        $check('a computer asking for less motion gets no warning and no lights button', ($calm['warned'] ?? true) === false && ($calm['button'] ?? true) === false);
+        $lights = $res['lights'] ?? [];
+        $check('Lights off puts out every photograph and keeps them out', ($lights['before'] ?? 0) >= 2 && ($lights['cleared'] ?? 1) === 0 && ($lights['off'] ?? 1) === 0 && ($lights['label'] ?? '') === 'Lights on');
+        $check('Lights off is remembered, and playing music does not turn them back on', ($lights['reloaded'] ?? 1) === 0 && ($lights['playing'] ?? '') === '1');
+        $check('the same button turns them on again', ($lights['on'] ?? 0) >= 2);
+    } finally {
+        foreach (glob($tmpDir . '/*') ?: [] as $f) {
+            @unlink($f);
+        }
+        @rmdir($tmpDir);
+    }
+}
+
+if ($failures !== []) {
+    fwrite(STDERR, "FAIL: " . count($failures) . " check(s) failed.\n");
+    exit(1);
+}
+echo "PASS: beatbox player and Musical Mayhem regression.\n";
+
+// ===== SNAPSMACK EOF =====
