@@ -2,109 +2,395 @@
  * SNAPSMACK — BEATBOX skin styles (GRAMOFSMACK)
  * skins/beatbox/style.css
  *
- * Layer 1 (LED EQ tile borders) is rendered ENTIRELY here from the live band
- * amplitude custom properties (--bb-b0..--bb-b4) that ss-engine-beatbox-viz.js
- * writes onto [data-beatbox-grid] each frame. No per-tile JS. Each of the 15
- * positions in a band-cycle (3 columns x 5 bands) reads its row's band var and its
- * column's VU threshold; brightness builds continuously via clamp()+color-mix().
- *
- * SNAPSMACK_EOF_HEADER
- *     / * ===== SNAPSMACK EOF ===== * /
- * Last non-empty line of this file MUST be the SNAPSMACK EOF comment.
- * Missing or different = truncated/corrupted. Restore before saving.
+ * Dark studio gallery + 1:1 square tiles + Musical Mayhem monochrome duotone
+ * background that lights up with the beat + docked hardware audio transport bar.
  */
 
-/* ---- palette tokens (mirror beatbox-config.json; class set on the carrier) ---- */
-[data-beatbox]{
-  --bb-g-on:#00FF41; --bb-g-off:#003B0F;   /* col 1 — green  (thr .25) */
-  --bb-y-on:#FFD700; --bb-y-off:#3B2F00;   /* col 2 — yellow (thr .55) */
-  --bb-r-on:#FF2020; --bb-r-off:#3B0000;   /* col 3 — red    (thr .80) */
-  --bb-intensity:0.3;
-  --bb-bg:#111111;
-  --bb-tile-gap:3px;
-  --bb-border:2px;
+:root {
+  --bg-page: #111112;
+  --bg-secondary: #18181a;
+  --bg-chrome: #141416;
+  --text-bright: #f4f4f6;
+  --text-primary: #d4d4d8;
+  --text-dim: #8b8b94;
+  --text-link: #e5a93c;
+  --border-primary: #27272c;
+  --grid-gap: 12px;
+  --content-width: 1120px;
+  --content-lh: 1.65;
+  --title-size: 30px;
+  --grid-columns: 3;
+  --font-family: Arial, sans-serif;
+  --image-radius: 2px;
+  --bb-accent: #e5a93c;
 }
-[data-beatbox].bb-pal-neon{ --bb-g-on:#00E5FF;--bb-g-off:#04313A; --bb-y-on:#FF00E5;--bb-y-off:#3A0034; --bb-r-on:#7C4DFF;--bb-r-off:#1B1140; }
-[data-beatbox].bb-pal-fire{ --bb-g-on:#FFE24D;--bb-g-off:#3A3300; --bb-y-on:#FF8A00;--bb-y-off:#3A2000; --bb-r-on:#FF1E1E;--bb-r-off:#3A0000; }
-[data-beatbox].bb-pal-ice{  --bb-g-on:#CFFAFE;--bb-g-off:#0B3A40; --bb-y-on:#67E8F9;--bb-y-off:#083A44; --bb-r-on:#3B82F6;--bb-r-off:#0A1E4A; }
 
-.beatbox, body.beatbox{ background:var(--bb-bg); color:#e8e8e8; }
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body {
+  margin: 0;
+  padding-bottom: 76px;
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-family);
+  line-height: var(--content-lh);
+  overflow-wrap: anywhere;
+}
+a { color: var(--text-link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--bb-accent); outline-offset: 3px; }
+img { display: block; max-width: 100%; height: auto; border-radius: var(--image-radius); }
+figure { margin: 0; }
+h1, h2, h3 { color: var(--text-bright); line-height: 1.15; }
+h1 { font-size: var(--title-size); }
 
-/* ---- layer stacking ---- */
-[data-beatbox-bg]{ position:fixed; inset:0; z-index:0; display:grid;
-  grid-template-columns:repeat(var(--bb-cols,8),1fr); grid-auto-rows:1fr; gap:0;
-  pointer-events:none; opacity:0; transition:opacity .4s ease; }
-[data-beatbox-bg].bb-collage-on{ opacity:1; }
-[data-beatbox-viz]{ position:fixed; inset:0; z-index:1; width:100%; height:100%;
-  pointer-events:none; opacity:0; transition:opacity .4s ease; }
-[data-beatbox-viz].bb-viz-on{ opacity:1; }
-.bb-content{ position:relative; z-index:2; }
+/* ---- Musical Mayhem monochrome duotone background ---- */
+[data-music-bg] {
+  position: fixed;
+  inset: 0 0 60px 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--bg-page);
+}
+[data-music-bg] [data-mayhem] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+[data-music-bg]::after {
+  content: none;
+}
+[data-music-bg] .bb-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, rgba(17, 17, 18, 0.08) 0%, rgba(17, 17, 18, 0.36) 100%);
+}
+/* The resting tint is a layer on each photograph that keeps its light and dark and
+   replaces its colour. Grey is the same layer with no colour in it. It fades off a lit
+   photograph, which then shows its own colours. */
+[data-music-bg] .om-card {
+  --bb-card-e: 0;
+  background: #0a0a0c;
+  filter: brightness(var(--bb-rest, 0.28));
+  transition: filter var(--bb-fall, 450ms) ease-out;
+}
+[data-music-bg] .om-card img {
+  transform: scale(1);
+  transition: transform var(--bb-fall, 450ms) ease-out;
+}
+[data-music-bg] .om-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: hsl(var(--bb-hue, 215) var(--bb-tint-sat, 0%) 50%);
+  mix-blend-mode: color;
+  opacity: 1;
+  transition: opacity var(--bb-fall, 450ms) ease-out;
+}
+/* Most of the way up in the first frame or two: a hit has to land on the beat.
+   The softest hit goes a quarter of the way from resting to full, a hard hit all the way. */
+[data-music-bg] .om-card.bb-hit {
+  filter: brightness(calc(var(--bb-rest, 0.28) + (var(--bb-boost, 2) - var(--bb-rest, 0.28)) * (0.25 + 0.75 * var(--bb-card-e))));
+  transition: filter var(--bb-rise, 45ms) cubic-bezier(0, 0.9, 0.3, 1);
+}
+[data-music-bg] .om-card.bb-hit img {
+  transform: scale(calc(1 + var(--bb-card-e) * 0.05 * var(--bb-boost, 2)));
+  transition: transform var(--bb-rise, 45ms) cubic-bezier(0, 0.9, 0.3, 1);
+}
+[data-music-bg] .om-card.bb-hit::after {
+  opacity: 0;
+  transition: opacity var(--bb-rise, 45ms) linear;
+}
 
-/* ---- Layer 3 collage tiles ---- */
-.bb-ctile{ width:100%; height:100%; background-size:cover; background-position:center;
-  opacity:var(--bb-rest-op,.15);
-  filter:saturate(var(--bb-rest-sat,20%)) brightness(.6);
-  transform:scale(1); transform-origin:center center;
-  transition:transform .3s ease-out, filter .3s ease-out, opacity .3s ease-out;
-  will-change:transform,filter,opacity; }
-.bb-ctile.bb-hit{ opacity:1; filter:saturate(140%) brightness(1.25);
-  transform:scale(var(--bb-hit-scale,1.05));
-  transition:transform .04s ease-out, filter .04s ease-out; }  /* fast attack; slow decay on class-remove */
+/* ---- Header & Stage ---- */
+#header {
+  position: relative;
+  z-index: 4;
+  background: rgba(20, 20, 22, 0.88);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border-primary);
+  padding: 22px 24px;
+}
+.inside, #scroll-stage, #system-footer {
+  width: min(100% - 48px, var(--content-width));
+  margin-inline: auto;
+}
+#header .inside { width: 100%; max-width: var(--content-width); }
+.site-title-text { color: var(--text-bright); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+.tagline { color: var(--text-dim); margin: 4px 0 14px; font-size: 14px; }
+nav ul { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; list-style: none; padding: 0; margin: 10px 0 0; }
+nav li { position: relative; }
+#scroll-stage { position: relative; z-index: 2; min-height: 60vh; padding-block: 32px 110px; }
 
-/* ---- Layer 1 EQ tile grid ---- */
-[data-beatbox-grid]{ display:grid; grid-template-columns:repeat(3,1fr); gap:var(--bb-tile-gap,3px);
-  --bb-b0:0; --bb-b1:0; --bb-b2:0; --bb-b3:0; --bb-b4:0; }
-[data-beatbox-grid] .bb-tile{ position:relative; aspect-ratio:1/1; overflow:hidden;
-  background-size:cover; background-position:center; border-radius:2px;
-  border:var(--bb-border,2px) solid var(--bb-r-off);
-  /* per-position amp + threshold + colour set by the nth-child rules below */
-  --amp:0; --thr:0.25; --on:var(--bb-r-on); --off:var(--bb-r-off);
-  --lit:clamp(0, calc((var(--amp) - var(--thr)) / (1 - var(--thr))), 1);
-  border-color:color-mix(in srgb, var(--on) calc(var(--lit)*100%), var(--off));
-  box-shadow:
-    0 0 calc(var(--lit) * var(--bb-intensity) * 26px) color-mix(in srgb, var(--on) calc(var(--lit)*100%), transparent),
-    inset 0 0 calc(var(--lit) * var(--bb-intensity) * 14px) color-mix(in srgb, var(--on) calc(var(--lit)*70%), transparent); }
+/* ---- 1:1 Square Photo Grid (clean gallery mats, zero neon borders) ---- */
+#browse-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+  gap: var(--grid-gap);
+  margin-block: 24px;
+}
+.bb-tile, .thumb-container {
+  position: relative;
+  min-width: 0;
+  background: #6a6d75;
+  border: 1px solid #484a50;
+  border-radius: var(--image-radius);
+  padding: var(--bb-thick, 5px);
+  overflow: hidden;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+.bb-tile a, .thumb-container a {
+  position: relative;
+  z-index: 2;
+  display: block;
+  background: #141416;
+}
+.bb-tile::before, .thumb-container::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  --bb-pip-half: calc(var(--bb-pip-w, 0px) / 2);
+  --bb-pip-fade: min(var(--bb-pip-edge, 2px), var(--bb-pip-half));
+  --bb-pip-at: clamp(var(--bb-pip-half), var(--bb-pip, 0%), calc(100% - var(--bb-pip-half)));
+  /* The four peak markers, then the four sides of the ring. Each side starts as the
+     grey of the border at its corner, and at silence every stop is at zero: no colour. */
+  background:
+    linear-gradient(to right,
+      transparent calc(var(--bb-pip-at) - var(--bb-pip-half)),
+      #ffffff calc(var(--bb-pip-at) - var(--bb-pip-half) + var(--bb-pip-fade)),
+      #ffffff calc(var(--bb-pip-at) + var(--bb-pip-half) - var(--bb-pip-fade)),
+      transparent calc(var(--bb-pip-at) + var(--bb-pip-half))) top / 100% var(--bb-thick, 5px) no-repeat,
+    linear-gradient(to bottom,
+      transparent calc(var(--bb-pip-at) - var(--bb-pip-half)),
+      #ffffff calc(var(--bb-pip-at) - var(--bb-pip-half) + var(--bb-pip-fade)),
+      #ffffff calc(var(--bb-pip-at) + var(--bb-pip-half) - var(--bb-pip-fade)),
+      transparent calc(var(--bb-pip-at) + var(--bb-pip-half))) right / var(--bb-thick, 5px) 100% no-repeat,
+    linear-gradient(to left,
+      transparent calc(var(--bb-pip-at) - var(--bb-pip-half)),
+      #ffffff calc(var(--bb-pip-at) - var(--bb-pip-half) + var(--bb-pip-fade)),
+      #ffffff calc(var(--bb-pip-at) + var(--bb-pip-half) - var(--bb-pip-fade)),
+      transparent calc(var(--bb-pip-at) + var(--bb-pip-half))) bottom / 100% var(--bb-thick, 5px) no-repeat,
+    linear-gradient(to top,
+      transparent calc(var(--bb-pip-at) - var(--bb-pip-half)),
+      #ffffff calc(var(--bb-pip-at) - var(--bb-pip-half) + var(--bb-pip-fade)),
+      #ffffff calc(var(--bb-pip-at) + var(--bb-pip-half) - var(--bb-pip-fade)),
+      transparent calc(var(--bb-pip-at) + var(--bb-pip-half))) left / var(--bb-thick, 5px) 100% no-repeat,
+    linear-gradient(to right,
+      #6a6d75 0%,
+      #4cd97b min(var(--bb-soft, 40px), calc(var(--bb-bdr-len, 0%) * 0.4)),
+      #ffe853 calc(var(--bb-bdr-len, 0%) * 0.65),
+      #ff3b30 var(--bb-bdr-len, 0%),
+      #6a6d75 calc(var(--bb-bdr-len, 0%) * 1.01)) top / 100% var(--bb-thick, 5px) no-repeat,
+    linear-gradient(to bottom,
+      #6a6d75 0%,
+      #4cd97b min(var(--bb-soft, 40px), calc(var(--bb-bdr-len, 0%) * 0.4)),
+      #ffe853 calc(var(--bb-bdr-len, 0%) * 0.65),
+      #ff3b30 var(--bb-bdr-len, 0%),
+      #6a6d75 calc(var(--bb-bdr-len, 0%) * 1.01)) right / var(--bb-thick, 5px) 100% no-repeat,
+    linear-gradient(to left,
+      #6a6d75 0%,
+      #4cd97b min(var(--bb-soft, 40px), calc(var(--bb-bdr-len, 0%) * 0.4)),
+      #ffe853 calc(var(--bb-bdr-len, 0%) * 0.65),
+      #ff3b30 var(--bb-bdr-len, 0%),
+      #6a6d75 calc(var(--bb-bdr-len, 0%) * 1.01)) bottom / 100% var(--bb-thick, 5px) no-repeat,
+    linear-gradient(to top,
+      #6a6d75 0%,
+      #4cd97b min(var(--bb-soft, 40px), calc(var(--bb-bdr-len, 0%) * 0.4)),
+      #ffe853 calc(var(--bb-bdr-len, 0%) * 0.65),
+      #ff3b30 var(--bb-bdr-len, 0%),
+      #6a6d75 calc(var(--bb-bdr-len, 0%) * 1.01)) left / var(--bb-thick, 5px) 100% no-repeat;
+}
+.bb-tile:hover, .thumb-container:hover {
+  border-color: #3b3b44;
+  transform: translateY(-1px);
+}
+.bb-tile img, .thumb-container img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+}
+.bb-tile h2, .thumb-container h2 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 10px 0 2px;
+  letter-spacing: -0.01em;
+}
 
-/* column → colour + VU threshold */
-[data-beatbox-grid] .bb-tile:nth-child(3n+1){ --on:var(--bb-g-on); --off:var(--bb-g-off); --thr:0.25; }
-[data-beatbox-grid] .bb-tile:nth-child(3n+2){ --on:var(--bb-y-on); --off:var(--bb-y-off); --thr:0.55; }
-[data-beatbox-grid] .bb-tile:nth-child(3n+3){ --on:var(--bb-r-on); --off:var(--bb-r-off); --thr:0.80; }
-/* row → band (row % 5); 15 tiles = one full 5-row band cycle */
-[data-beatbox-grid] .bb-tile:nth-child(15n+1),[data-beatbox-grid] .bb-tile:nth-child(15n+2),[data-beatbox-grid] .bb-tile:nth-child(15n+3){ --amp:var(--bb-b0); }   /* highs  */
-[data-beatbox-grid] .bb-tile:nth-child(15n+4),[data-beatbox-grid] .bb-tile:nth-child(15n+5),[data-beatbox-grid] .bb-tile:nth-child(15n+6){ --amp:var(--bb-b1); }   /* hi-mid */
-[data-beatbox-grid] .bb-tile:nth-child(15n+7),[data-beatbox-grid] .bb-tile:nth-child(15n+8),[data-beatbox-grid] .bb-tile:nth-child(15n+9){ --amp:var(--bb-b2); }   /* mids   */
-[data-beatbox-grid] .bb-tile:nth-child(15n+10),[data-beatbox-grid] .bb-tile:nth-child(15n+11),[data-beatbox-grid] .bb-tile:nth-child(15n+12){ --amp:var(--bb-b3); } /* lo-mid */
-[data-beatbox-grid] .bb-tile:nth-child(15n+13),[data-beatbox-grid] .bb-tile:nth-child(15n+14),[data-beatbox-grid] .bb-tile:nth-child(15n+15){ --amp:var(--bb-b4); } /* bass   */
+/* ---- Solo / Static / Footer ---- */
+.single-post, .static-transmission { max-width: 850px; margin-inline: auto; }
+.post-image-wrap { margin-block: 24px; background: var(--bg-secondary); border: 1px solid var(--border-primary); padding: 10px; border-radius: var(--image-radius); }
+.post-image { width: 100%; object-fit: contain; }
+.gram-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--grid-gap); margin-block: 20px; }
+.gram-strip img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
+#infobox { display: flex; justify-content: space-between; gap: 20px; margin-top: 28px; padding-block: 18px; border-top: 1px solid var(--border-primary); }
+#system-footer { position: relative; z-index: 2; border-top: 1px solid var(--border-primary); padding: 28px 0; color: var(--text-dim); font-size: 13px; }
 
-/* ---- player bar (docked, always visible) ---- */
-[data-beatbox-bar]{ position:fixed; left:0; right:0; bottom:0; z-index:50; height:60px;
-  display:flex; align-items:center; gap:14px; padding:0 16px;
-  background:#0a0a0a; border-top:1px solid #262626; box-shadow:0 -6px 24px rgba(0,0,0,.6);
-  font-family:"Work Sans",Helvetica,Arial,sans-serif; font-size:12px; color:#e8e8e8; }
-[data-beatbox-bar] .bb-art{ width:40px; height:40px; border-radius:4px; flex:0 0 auto; background:#222; background-size:cover; }
-[data-beatbox-bar] .bb-meta{ flex:0 0 150px; min-width:110px; }
-[data-beatbox-bar] .bb-meta .bb-t{ font-weight:700; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-[data-beatbox-bar] .bb-meta .bb-a{ color:#8a8a8a; }
-[data-beatbox-bar] button{ background:#1c1c1c; border:1px solid #333; color:#e8e8e8; border-radius:6px; padding:8px 12px; cursor:pointer; font:inherit; }
-[data-beatbox-bar] button:hover{ background:#262626; }
-[data-beatbox-bar] [data-bb="play"]{ background:var(--bb-g-on,#00FF41); color:#000; border-color:var(--bb-g-on,#00FF41); font-weight:800; min-width:44px; }
-[data-beatbox-bar] [data-bb="play"][data-playing="1"]::after{ content:"❚❚"; }
-[data-beatbox-bar] [data-bb="play"][data-playing="0"]::after,[data-beatbox-bar] [data-bb="play"]:not([data-playing])::after{ content:"▶"; }
-[data-beatbox-bar] [data-bb="prog"]{ flex:1 1 auto; height:6px; background:#242424; border-radius:3px; position:relative; cursor:pointer; min-width:60px; }
-[data-beatbox-bar] [data-bb="progfill"]{ position:absolute; left:0; top:0; bottom:0; width:0; background:var(--bb-g-on,#00FF41); border-radius:3px; }
-[data-beatbox-bar] select{ background:#1c1c1c; color:#e8e8e8; border:1px solid #333; border-radius:6px; padding:6px; font:inherit; }
-[data-beatbox-bar] input[type=range]{ width:80px; accent-color:var(--bb-g-on,#00FF41); }
+/* ---- Docked Hardware Audio Player Bar ---- */
+[data-music-bar] {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  height: 60px;
+  background: rgba(18, 18, 20, 0.96);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--border-primary);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 18px;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+[data-music-bar] .bb-art {
+  width: 38px;
+  height: 38px;
+  border-radius: 2px;
+  background: #232327;
+  background-size: cover;
+  background-position: center;
+  border: 1px solid var(--border-primary);
+  flex: 0 0 auto;
+}
+[data-music-bar] .bb-meta { flex: 0 1 190px; min-width: 110px; overflow: hidden; }
+[data-music-bar] .bb-t { font-weight: 600; color: var(--text-bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-music-bar] .bb-a { font-size: 11px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-music-bar] .bb-btn {
+  background: #1c1c20;
+  border: 1px solid #2d2d34;
+  color: var(--text-bright);
+  border-radius: 4px;
+  padding: 6px 10px;
+  cursor: pointer;
+  font: inherit;
+  line-height: 1;
+}
+[data-music-bar] .bb-btn:hover:not(:disabled) { background: #27272d; }
+[data-music-bar] .bb-btn:disabled { opacity: 0.45; cursor: default; }
+[data-music-bar] [data-bb="play"] {
+  background: var(--bb-accent);
+  color: #111112;
+  border-color: var(--bb-accent);
+  font-weight: 700;
+  min-width: 38px;
+}
+[data-music-bar] [data-bb="prog"] {
+  flex: 1 1 auto;
+  height: 6px;
+  background: #25252b;
+  border-radius: 3px;
+  position: relative;
+  cursor: pointer;
+  min-width: 70px;
+}
+[data-music-bar] [data-bb="progfill"] {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  background: var(--bb-accent);
+  border-radius: 3px;
+}
+[data-music-bar] [data-bb="time"] {
+  font-variant-numeric: tabular-nums;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+[data-music-bar] [data-bb="vu"] {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 20px;
+  padding: 0 4px;
+}
+[data-music-bar] [data-bb="vu"] i {
+  display: block;
+  width: 3px;
+  height: 4px;
+  background: #52525e;
+  border-radius: 1px;
+  transition: height 60ms linear, background-color 120ms ease;
+}
+[data-music-bar] [data-bb="vu"] i[data-level="mid"] { background: var(--bb-accent); }
+[data-music-bar] [data-bb="vu"] i[data-level="peak"] { background: #d9534f; }
+[data-bb-tune] {
+  position: fixed;
+  left: 0; right: 0; bottom: 60px;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  max-height: 40vh;
+  overflow-y: auto;
+  padding: 6px 16px;
+  background: rgba(16, 16, 19, 0.96);
+  border-top: 1px solid var(--border-primary);
+  font-size: 12px;
+  color: var(--text-primary);
+}
+[data-bb-tune] .bb-tctrl { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; }
+[data-bb-tune] .bb-tctrl select { background: #1c1c20; color: var(--text-bright); border: 1px solid #5c5c68; border-radius: 3px; font-size: 12px; padding: 3px 4px; }
+[data-bb-tune] .bb-tctrl input { width: 84px; accent-color: var(--bb-accent); }
+[data-bb-tune] .bb-tctrl output { min-width: 5.5ch; font-family: ui-monospace, Consolas, monospace; color: var(--text-bright); }
+[data-bb-tune] .bb-btn { background: #1c1c20; border: 1px solid #5c5c68; color: var(--text-bright); border-radius: 4px; padding: 5px 10px; font: inherit; cursor: pointer; }
 
-/* ---- photosensitivity interstitial ---- */
-[data-beatbox-warn]{ position:fixed; inset:0; z-index:100; display:none; align-items:center; justify-content:center;
-  background:rgba(0,0,0,.92); padding:24px; }
-[data-beatbox-warn].bb-warn-show{ display:flex; }
-[data-beatbox-warn] .bb-warn-box{ max-width:480px; background:#141414; border:1px solid #333; border-radius:12px; padding:30px; text-align:center; }
-[data-beatbox-warn] h2{ font-family:"Source Sans Pro",sans-serif; letter-spacing:2px; margin:0 0 6px; color:#FF2020; text-transform:uppercase; }
-[data-beatbox-warn] p{ color:#c4c4c4; line-height:1.6; font-size:14px; }
-[data-beatbox-warn] .bb-warn-row{ display:flex; gap:12px; justify-content:center; margin-top:22px; }
+[data-bb-tune][data-folded] { left: auto; right: 18px; padding: 0; background: none; border: 0; }
+[data-bb-tune][data-folded] > :not(:first-child) { display: none; }
 
-@media (prefers-reduced-motion: reduce){ [data-beatbox]{ --bb-intensity:0 !important; } }
-@media (max-width:720px){ [data-beatbox-bar] .bb-meta{ flex-basis:96px; } }
+/* ---- The warning before any lights ---- */
+[data-bb-warning] {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 60;
+  width: min(460px, calc(100% - 48px));
+  transform: translate(-50%, -50%);
+  padding: 26px 28px;
+  background: #18181a;
+  border: 1px solid #5c5c68;
+  border-radius: 6px;
+  color: var(--text-bright);
+  font-size: 16px;
+  line-height: 1.5;
+}
+[data-bb-warning][hidden] { display: none; }
+[data-bb-warning] h2 { margin: 0 0 10px; font-size: 20px; }
+[data-bb-warning] p { margin: 0 0 12px; }
+[data-bb-warning] .bb-choices { display: flex; gap: 12px; margin-top: 18px; }
+[data-bb-warning] button {
+  flex: 1 1 0;
+  min-height: 48px;
+  background: #27272d;
+  color: #ffffff;
+  border: 1px solid #8b8b94;
+  border-radius: 4px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+[data-bb-warning] button:hover { background: #3a3a43; }
+[data-music-bar] [data-bb="vol"] { width: 72px; accent-color: var(--bb-accent); }
 
+@media (max-width: 720px) {
+  :root { --grid-columns: 2; }
+  [data-music-bar] .bb-meta { flex-basis: 96px; }
+  [data-music-bar] [data-bb="vol"], [data-music-bar] .bb-ctrl, [data-music-bar] [data-bb="vu"] { display: none; }
+}
+@media (max-width: 440px) {
+  #browse-grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-music-bg] .om-card, [data-music-bg] .om-card img, [data-music-bg] .om-card::after { transition: none !important; }
+}
 /* ===== SNAPSMACK EOF ===== */
