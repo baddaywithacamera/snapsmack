@@ -1,7 +1,7 @@
 {
     "schema_version": 2,
     "name": "BEATBOX",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "author": "Sean McCormick",
     "support": "sean@baddaywithacamera.ca",
     "description": "Studio darkroom GRAMOFSMACK 1:1 grid with Musical Mayhem monochrome background that lights up with the beat, and docked hardware audio transport.",
@@ -37,7 +37,7 @@
         "smack-grid-modal",
         "smack-grid-lightbox",
         "smack-organized-mayhem",
-        "smack-beatbox-viz",
+        "smack-music-lights",
         "smack-progressive-reveal",
         "smack-tag-infinite",
         "smack-image-fade-load",

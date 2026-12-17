@@ -1,11 +1,11 @@
 /**
- * SNAPSMACK — BEATBOX Audio Player & Musical Mayhem Engine
- * assets/js/ss-engine-beatbox-viz.js
+ * SNAPSMACK — Music Lights: audio player and lights that follow the music
+ * assets/js/ss-engine-music-lights.js
  *
  * Self-contained HTML5 <audio> + Web Audio AnalyserNode engine.
- * - Renders & drives the docked hardware transport bar ([data-beatbox-bar])
+ * - Renders & drives the docked hardware transport bar ([data-music-bar])
  *   with an inline 16-bar micro-VU meter ([data-bb="vu"]).
- * - Drives Musical Mayhem ([data-beatbox-bg] .om-card): each beat lights
+ * - Drives Musical Mayhem ([data-music-bg] .om-card): each beat lights
  *   background photographs, chosen only from the ones the visitor can see.
  * - Drives the level ring around each tile (--bb-bdr-len).
  *
@@ -22,7 +22,7 @@
  * is the photographs that can be seen, not the ring or the small meter.
  * Off: the owner's own settings decide, all the way to the end of each slider.
  *
- * Activated by: require_scripts[] = 'smack-beatbox-viz' in skin manifest.
+ * Activated by: require_scripts[] = 'smack-music-lights' in skin manifest.
  */
 
 /**
@@ -128,7 +128,7 @@
     }
 
     /**
-     * Border meter for BEATBOX. rms = square root of the mean square of
+     * Border meter. rms = square root of the mean square of
      * getFloatTimeDomainData, fftSize 1024, taken BEFORE the volume control.
      * dt = milliseconds since the last call, release = how slowly it drops, in ms. Returns 0..1, the share of the ring lit.
      * The ring spans the track's own recent range, so it reaches both ends on real music.
@@ -211,8 +211,8 @@
             var script = document.querySelector('script[data-bb-playlist]');
             if (script) raw = script.textContent || '';
         }
-        if (!raw && window.SMACK_CONFIG && window.SMACK_CONFIG.beatbox && Array.isArray(window.SMACK_CONFIG.beatbox.tracks)) {
-            return window.SMACK_CONFIG.beatbox.tracks;
+        if (!raw && window.SMACK_CONFIG && window.SMACK_CONFIG.music && Array.isArray(window.SMACK_CONFIG.music.tracks)) {
+            return window.SMACK_CONFIG.music.tracks;
         }
         if (!raw) return [];
         try {
@@ -231,11 +231,11 @@
     }
 
     function init() {
-        var root = document.querySelector('[data-beatbox]');
-        var bar = document.querySelector('[data-beatbox-bar]');
+        var root = document.querySelector('[data-music]');
+        var bar = document.querySelector('[data-music-bar]');
         if (!root || !bar) return;
 
-        var bg = document.querySelector('[data-beatbox-bg]');
+        var bg = document.querySelector('[data-music-bg]');
         var tracks = parseTracks(root).filter(function (t) {
             return t && isSafeAudioUrl(t.src || t.url || '');
         });
@@ -507,7 +507,7 @@
         function setTrack(newIndex, autoplay) {
             if (!tracks.length) {
                 if (titleEl) titleEl.textContent = 'No audio tracks loaded';
-                if (artistEl) artistEl.textContent = 'BEATBOX';
+                if (artistEl) artistEl.textContent = '';
                 if (playBtn) playBtn.disabled = true;
                 if (prevBtn) prevBtn.disabled = true;
                 if (nextBtn) nextBtn.disabled = true;
@@ -523,7 +523,7 @@
             }
             audio.src = srcUrl;
             if (titleEl) titleEl.textContent = String(t.title || 'Untitled Track');
-            if (artistEl) artistEl.textContent = String(t.artist || 'BEATBOX');
+            if (artistEl) artistEl.textContent = String(t.artist || '');
             if (artEl) {
                 artEl.style.backgroundImage = t.art && isSafeAudioUrl(t.art) ? 'url("' + encodeURI(t.art) + '")' : '';
             }
@@ -813,7 +813,7 @@
         updatePlayState(false);
         setTrack(0, false);
 
-        window.SmackBeatbox = {
+        window.SmackMusic = {
             play: play,
             pause: pause,
             toggle: toggle,
