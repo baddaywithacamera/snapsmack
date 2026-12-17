@@ -5796,4 +5796,15 @@ input[type="text"].device-rename-input {
 .main .schema-s10 {border-top:1px solid var(--admin-border,#333)!important;}
 .main .schema-s11 {margin-top:24px!important;background:var(--admin-box-bg,#1a1a1a)!important;border:1px solid var(--admin-border,#333)!important;border-radius:6px!important;}
 
+/* Sound Library (smack-sound-library.php) */
+.sound-table td { padding: 8px 10px; }
+.sound-table input[type="text"] { margin: 0; }
+.sound-length { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sound-actions { white-space: nowrap; }
+.sound-table button { background: transparent; cursor: pointer; }
+#sound-progress { list-style: none; margin: 15px 0 0; padding: 0; }
+#sound-progress li { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+#sound-progress li span { flex: 0 1 320px; overflow-wrap: anywhere; }
+#sound-progress progress { flex: 1 1 auto; max-width: 320px; }
+
 /* ===== SNAPSMACK EOF ===== */

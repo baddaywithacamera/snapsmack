@@ -687,6 +687,15 @@ class SnapSmackRecovery {
             $this->streamProgress("snap_assets table not found — skipping media assets.", 'warn');
             return compact('restored', 'in_place', 'missing', 'blocked', 'refused', 'errors');
         }
+        // The Sound Library's songs are assets too, listed in the settings.
+        require_once __DIR__ . '/sound-library.php';
+        try {
+            foreach (snap_sound_songs(snap_sound_settings($this->pdo)) ?? [] as $song) {
+                if (isset($song['file'])) $assets[] = ['id' => 0, 'asset_path' => SNAP_SOUND_DIR . '/' . $song['file']];
+            }
+        } catch (PDOException $e) {
+            $this->streamProgress('Settings could not be read: songs not checked.', 'warn');
+        }
 
         foreach ($assets as $asset) {
             // SECAUDIT 047. snap_assets comes out of the kit's SQL dump just as
@@ -711,7 +720,7 @@ class SnapSmackRecovery {
                 $flat_file = rtrim($flatDir, '/') . '/' . basename($asset['asset_path']);
                 if (file_exists($flat_file)) {
                     // SS-1806: same admission check as a Media Library upload.
-                    $admit = $this->admitImage($flat_file);
+                    $admit = $this->admitFile($flat_file, (string)$asset['asset_path']);
                     if (empty($admit['ok'])) {
                         $refused++;
                         $errors[] = 'Refused ' . basename($asset['asset_path']) . ': ' . $admit['error'];
@@ -858,6 +867,11 @@ class SnapSmackRecovery {
         if (!file_exists($htaccess)) {
             require_once __DIR__ . '/upload-execution-guard.php';
             snapsmack_write_upload_execution_guard($this->baseDir . '/img_uploads');
+        }
+        // The same guard where the Sound Library's songs were restored.
+        if (is_dir($this->baseDir . '/media_assets/music') && !file_exists($this->baseDir . '/media_assets/music/.htaccess')) {
+            require_once __DIR__ . '/upload-execution-guard.php';
+            snapsmack_write_upload_execution_guard($this->baseDir . '/media_assets/music');
         }
     }
 
@@ -1109,7 +1123,7 @@ class SnapSmackRecovery {
             // admission check before it is copied, as an upload would.
             if (str_starts_with($relTarget, 'img_uploads/') || str_starts_with($relTarget, 'media_assets/')
                 || in_array(strtolower(pathinfo($relTarget, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)) {
-                $admit = $this->admitImage($sourcePath);
+                $admit = $this->admitFile($sourcePath, $relTarget);
                 if (empty($admit['ok'])) {
                     $result['errors'][] = "Refused {$restoreTo}: " . $admit['error'];
                     $this->streamProgress('REFUSED: ' . htmlspecialchars($restoreTo) . ' (' . $admit['error'] . ')', 'warn');
@@ -1438,6 +1452,13 @@ class SnapSmackRecovery {
     private function admitImage(string $path): array {
         require_once __DIR__ . '/image-admit.php';
         return snapsmack_image_admit($path);
+    }
+
+    /** The check an upload of this file would have had: the Sound Library's for its songs, else the image one. */
+    private function admitFile(string $path, string $target): array {
+        require_once __DIR__ . '/sound-library.php';
+        return preg_match('~^' . preg_quote(SNAP_SOUND_DIR, '~') . '/[a-f0-9]{32}\.mp3$~D', $target)
+            ? snap_sound_check_mp3($path) : $this->admitImage($path);
     }
 
     private function loadImage(string $path, string $mime) {
