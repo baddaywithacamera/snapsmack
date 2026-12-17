@@ -154,6 +154,34 @@
             "purpose": "Asset Picker Visual media library picker shared between the static-page hero field (smack-pages.php) and the shortcode toolbar image button."
         },
         {
+            "file": "assets/js/smack-fleet-update.js",
+            "owner": "cms",
+            "scope": "admin",
+            "registry_handle": "asset:admin:smack-fleet-update",
+            "legacy_handle": null,
+            "callers": [
+                "smack-multisite.php",
+                "core/asset-security-reviews.php"
+            ],
+            "security_signals": [
+                "html-sink",
+                "network"
+            ],
+            "security_review": {
+                "signals": [
+                    "html-sink",
+                    "network"
+                ],
+                "reviewer": "Claude Code (mover; independent review requested in room)",
+                "review": "MOVED from the inline script in smack-multisite.php, with a fourth count added. One same-origin POST per site to the page it is on, CSRF handled by ss-engine-admin-csrf.js as before. Markup is fixed text and numbers; site names and reasons go through esc()."
+            },
+            "enable": "loaded by the CMS where needed",
+            "family": "Admin & tool scripts (smack-*) \u2014 the CMS back office",
+            "vendor": false,
+            "requires": [],
+            "purpose": "the hub's UPDATE ALL BEHIND run Reads the sites to update from data-behind-ids on #update-all-form, updates them one at a time and shows the progress in #update-progress-live."
+        },
+        {
             "file": "assets/js/smack-globalvibe-footer.js",
             "owner": "cms",
             "scope": "admin",

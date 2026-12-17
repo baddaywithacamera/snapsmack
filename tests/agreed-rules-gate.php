@@ -116,7 +116,7 @@ $check($inline >= $INLINE_STYLE_BUDGET,
  * tools/_build/admin-inline-styles.php so release-flow measures the same
  * thing when it holds each release from 0.7.1033D to at least 50 fewer. */
 require_once $root . '/tools/_build/admin-inline-styles.php';
-$ADMIN_INLINE_STYLE_BUDGET = 504;   // 1045D moved 59 more into admin-quota.css. This budget may only go down.
+$ADMIN_INLINE_STYLE_BUDGET = 499;   // 1045D moved 59 more into admin-quota.css. This budget may only go down.
 [$adminInline, $adminPer] = admin_inline_style_count_dir($root);
 $adminTop = [];
 foreach (array_slice($adminPer, 0, 6, true) as $rel => $n) $adminTop[] = $rel . ' (' . $n . ')';
@@ -394,7 +394,6 @@ $JS_IN_PHP_ALLOWLIST = [
     'smack-update.php#8834460c0891fea1' => 'SS-1041 (40 lines, was line 2546)',
     // smack-multisite.php -- 2 block(s), 157 lines
     'smack-multisite.php#9a13d58dd2b3cfb5' => 'SS-1041 (59 lines, was line 1563)',
-    'smack-multisite.php#b59e3cc6edd1ace5' => 'SS-1041 (138 lines, was line 1625)',
     // smack-settings.php -- 3 block(s), 107 lines
     'smack-settings.php#c21c2f77b86f83fb' => 'SS-1041 (38 lines, was line 1225)',
     'smack-settings.php#53316a828540bd68' => 'SS-1041 (26 lines, was line 1266)',

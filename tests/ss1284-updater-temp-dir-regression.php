@@ -172,6 +172,7 @@ ss1284(
 // that let strathmore.pics reach LOCKOUT unnoticed. Assert the CONSUMER.
 
 $board = (string) @file_get_contents($root . '/smack-multisite.php');
+$board .= (string) @file_get_contents($root . '/assets/js/smack-fleet-update.js');   // its progress script
 ss1284('smack-multisite.php is readable', $board !== '');
 
 ss1284(
