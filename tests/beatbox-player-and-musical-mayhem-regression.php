@@ -6,9 +6,9 @@ declare(strict_types=1);
  * BEATBOX skin + Music Player + Musical Mayhem end-to-end regression.
  *
  * Verifies:
- *  1. Strict layout.php renders [data-beatbox], [data-beatbox-bg] + [data-mayhem],
- *     [data-beatbox-bar] hardware transport, and 1:1 grid tiles across public views.
- *  2. In real Chromium (Playwright), ss-engine-beatbox-viz.js:
+ *  1. Strict layout.php renders [data-music], [data-music-bg] + [data-mayhem],
+ *     [data-music-bar] hardware transport, and 1:1 grid tiles across public views.
+ *  2. In real Chromium (Playwright), ss-engine-music-lights.js:
  *     - builds the 16-bar micro-VU meter and loads tracks,
  *     - plays/pauses/skips tracks and persists volume,
  *     - lights at least two photographs in view on every beat, never one hidden
@@ -77,9 +77,9 @@ include $root . '/skins/beatbox/layout.php';
 $html = (string)ob_get_clean();
 
 echo "BEATBOX PHP render:\n";
-$check('renders data-beatbox root', str_contains($html, 'data-beatbox'));
-$check('renders data-beatbox-bg with data-mayhem', str_contains($html, 'data-beatbox-bg') && str_contains($html, 'data-mayhem'));
-$check('renders data-beatbox-bar transport', str_contains($html, 'data-beatbox-bar') && str_contains($html, 'data-bb="vu"'));
+$check('renders data-music root', str_contains($html, 'data-music'));
+$check('renders data-music-bg with data-mayhem', str_contains($html, 'data-music-bg') && str_contains($html, 'data-mayhem'));
+$check('renders data-music-bar transport', str_contains($html, 'data-music-bar') && str_contains($html, 'data-bb="vu"'));
 $check('renders 1:1 grid tiles', str_contains($html, 'class="bb-tile thumb-container"'));
 
 $pwMod = $root . '/tools/browser-tests/node_modules/playwright';
@@ -103,10 +103,10 @@ if (!is_dir($pwMod)) {
             . 'data' . pack('V', $dataSize) . str_repeat("\x80", $dataSize);
         file_put_contents($tmpDir . '/test-tone.wav', $wav);
         copy($root . '/skins/beatbox/style.css', $tmpDir . '/style.css');
-        copy($root . '/assets/js/ss-engine-beatbox-viz.js', $tmpDir . '/ss-engine-beatbox-viz.js');
+        copy($root . '/assets/js/ss-engine-music-lights.js', $tmpDir . '/ss-engine-music-lights.js');
         $testHtml = str_replace(
             '</body></html>',
-            '<script src="ss-engine-beatbox-viz.js"></script></body></html>',
+            '<script src="ss-engine-music-lights.js"></script></body></html>',
             $html
         );
         file_put_contents($tmpDir . '/index.html', $testHtml);
@@ -156,7 +156,7 @@ const dir = process.argv[3];
     // First visit: the warning is up, and nothing lights until it is answered.
     const litNow = () => page.evaluate(async () => {
       await new Promise((r) => setTimeout(r, 500));
-      window.SmackBeatbox.hit(0, 1);
+      window.SmackMusic.hit(0, 1);
       return document.querySelectorAll('.om-card.bb-hit').length;
     });
     const first = { warned: await page.isVisible('[data-bb-warning]'), lit: await litNow() };
@@ -172,7 +172,7 @@ const dir = process.argv[3];
     const initial = await page.evaluate(() => ({
       vuBars: document.querySelectorAll('[data-bb="vu"] i').length,
       title: document.querySelector('[data-bb="title"]').textContent,
-      tracks: window.SmackBeatbox ? window.SmackBeatbox.trackCount() : 0,
+      tracks: window.SmackMusic ? window.SmackMusic.trackCount() : 0,
     }));
 
     await page.click('[data-bb="play"]');
@@ -208,10 +208,10 @@ const dir = process.argv[3];
         if (times.has(el)) soonest = Math.min(soonest, now - times.get(el));
         times.set(el, now);
       })).observe(om, { subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ['class'] });
-      window.SmackBeatbox.hit(0, 0.2);
+      window.SmackMusic.hit(0, 0.2);
       out.least = lit('open');
       while (performance.now() < end) {
-        for (const band of [0, 1, 2]) window.SmackBeatbox.hit(band, 1);
+        for (const band of [0, 1, 2]) window.SmackMusic.hit(band, 1);
         out.hidden = Math.max(out.hidden, lit('behind'));
         await new Promise((r) => requestAnimationFrame(r));
       }
@@ -223,7 +223,7 @@ const dir = process.argv[3];
     // Lights off: the visitor's own switch, remembered, and Play does not undo it.
     const hitNow = () => page.evaluate(async () => {
       await new Promise((r) => setTimeout(r, 500));
-      window.SmackBeatbox.hit(0, 1);
+      window.SmackMusic.hit(0, 1);
       return document.querySelectorAll('.om-card.bb-hit').length;
     });
     const lights = { before: await hitNow() };
@@ -248,7 +248,7 @@ const dir = process.argv[3];
 
     // The owner's panel: a setting is applied, survives a reload and can be put back.
     const panel = {};
-    const boost = () => page.evaluate(() => document.querySelector('[data-beatbox-bg]').style.getPropertyValue('--bb-boost'));
+    const boost = () => page.evaluate(() => document.querySelector('[data-music-bg]').style.getPropertyValue('--bb-boost'));
     const slide = (key, value) => page.evaluate(([key, value]) => {
       const el = document.querySelector('[data-bb-tune] [data-bb="' + key + '"]');
       el.value = value;

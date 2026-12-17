@@ -45,7 +45,7 @@ h1, h2, h3 { color: var(--text-bright); line-height: 1.15; }
 h1 { font-size: var(--title-size); }
 
 /* ---- Musical Mayhem monochrome duotone background ---- */
-[data-beatbox-bg] {
+[data-music-bg] {
   position: fixed;
   inset: 0 0 60px 0;
   z-index: 0;
@@ -53,16 +53,16 @@ h1 { font-size: var(--title-size); }
   pointer-events: none;
   background: var(--bg-page);
 }
-[data-beatbox-bg] [data-mayhem] {
+[data-music-bg] [data-mayhem] {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-[data-beatbox-bg]::after {
+[data-music-bg]::after {
   content: none;
 }
-[data-beatbox-bg] .bb-scrim {
+[data-music-bg] .bb-scrim {
   position: absolute;
   inset: 0;
   z-index: 3;
@@ -72,17 +72,17 @@ h1 { font-size: var(--title-size); }
 /* The resting tint is a layer on each photograph that keeps its light and dark and
    replaces its colour. Grey is the same layer with no colour in it. It fades off a lit
    photograph, which then shows its own colours. */
-[data-beatbox-bg] .om-card {
+[data-music-bg] .om-card {
   --bb-card-e: 0;
   background: #0a0a0c;
   filter: brightness(var(--bb-rest, 0.28));
   transition: filter var(--bb-fall, 450ms) ease-out;
 }
-[data-beatbox-bg] .om-card img {
+[data-music-bg] .om-card img {
   transform: scale(1);
   transition: transform var(--bb-fall, 450ms) ease-out;
 }
-[data-beatbox-bg] .om-card::after {
+[data-music-bg] .om-card::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -93,15 +93,15 @@ h1 { font-size: var(--title-size); }
 }
 /* Most of the way up in the first frame or two: a hit has to land on the beat.
    The softest hit goes a quarter of the way from resting to full, a hard hit all the way. */
-[data-beatbox-bg] .om-card.bb-hit {
+[data-music-bg] .om-card.bb-hit {
   filter: brightness(calc(var(--bb-rest, 0.28) + (var(--bb-boost, 2) - var(--bb-rest, 0.28)) * (0.25 + 0.75 * var(--bb-card-e))));
   transition: filter var(--bb-rise, 45ms) cubic-bezier(0, 0.9, 0.3, 1);
 }
-[data-beatbox-bg] .om-card.bb-hit img {
+[data-music-bg] .om-card.bb-hit img {
   transform: scale(calc(1 + var(--bb-card-e) * 0.05 * var(--bb-boost, 2)));
   transition: transform var(--bb-rise, 45ms) cubic-bezier(0, 0.9, 0.3, 1);
 }
-[data-beatbox-bg] .om-card.bb-hit::after {
+[data-music-bg] .om-card.bb-hit::after {
   opacity: 0;
   transition: opacity var(--bb-rise, 45ms) linear;
 }
@@ -232,7 +232,7 @@ nav li { position: relative; }
 #system-footer { position: relative; z-index: 2; border-top: 1px solid var(--border-primary); padding: 28px 0; color: var(--text-dim); font-size: 13px; }
 
 /* ---- Docked Hardware Audio Player Bar ---- */
-[data-beatbox-bar] {
+[data-music-bar] {
   position: fixed;
   left: 0;
   right: 0;
@@ -249,7 +249,7 @@ nav li { position: relative; }
   font-size: 13px;
   color: var(--text-primary);
 }
-[data-beatbox-bar] .bb-art {
+[data-music-bar] .bb-art {
   width: 38px;
   height: 38px;
   border-radius: 2px;
@@ -259,10 +259,10 @@ nav li { position: relative; }
   border: 1px solid var(--border-primary);
   flex: 0 0 auto;
 }
-[data-beatbox-bar] .bb-meta { flex: 0 1 190px; min-width: 110px; overflow: hidden; }
-[data-beatbox-bar] .bb-t { font-weight: 600; color: var(--text-bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-[data-beatbox-bar] .bb-a { font-size: 11px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-[data-beatbox-bar] .bb-btn {
+[data-music-bar] .bb-meta { flex: 0 1 190px; min-width: 110px; overflow: hidden; }
+[data-music-bar] .bb-t { font-weight: 600; color: var(--text-bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-music-bar] .bb-a { font-size: 11px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-music-bar] .bb-btn {
   background: #1c1c20;
   border: 1px solid #2d2d34;
   color: var(--text-bright);
@@ -272,16 +272,16 @@ nav li { position: relative; }
   font: inherit;
   line-height: 1;
 }
-[data-beatbox-bar] .bb-btn:hover:not(:disabled) { background: #27272d; }
-[data-beatbox-bar] .bb-btn:disabled { opacity: 0.45; cursor: default; }
-[data-beatbox-bar] [data-bb="play"] {
+[data-music-bar] .bb-btn:hover:not(:disabled) { background: #27272d; }
+[data-music-bar] .bb-btn:disabled { opacity: 0.45; cursor: default; }
+[data-music-bar] [data-bb="play"] {
   background: var(--bb-accent);
   color: #111112;
   border-color: var(--bb-accent);
   font-weight: 700;
   min-width: 38px;
 }
-[data-beatbox-bar] [data-bb="prog"] {
+[data-music-bar] [data-bb="prog"] {
   flex: 1 1 auto;
   height: 6px;
   background: #25252b;
@@ -290,7 +290,7 @@ nav li { position: relative; }
   cursor: pointer;
   min-width: 70px;
 }
-[data-beatbox-bar] [data-bb="progfill"] {
+[data-music-bar] [data-bb="progfill"] {
   position: absolute;
   left: 0;
   top: 0;
@@ -299,21 +299,21 @@ nav li { position: relative; }
   background: var(--bb-accent);
   border-radius: 3px;
 }
-[data-beatbox-bar] [data-bb="time"] {
+[data-music-bar] [data-bb="time"] {
   font-variant-numeric: tabular-nums;
   font-family: ui-monospace, Consolas, monospace;
   font-size: 11px;
   color: var(--text-dim);
   white-space: nowrap;
 }
-[data-beatbox-bar] [data-bb="vu"] {
+[data-music-bar] [data-bb="vu"] {
   display: flex;
   align-items: flex-end;
   gap: 2px;
   height: 20px;
   padding: 0 4px;
 }
-[data-beatbox-bar] [data-bb="vu"] i {
+[data-music-bar] [data-bb="vu"] i {
   display: block;
   width: 3px;
   height: 4px;
@@ -321,8 +321,8 @@ nav li { position: relative; }
   border-radius: 1px;
   transition: height 60ms linear, background-color 120ms ease;
 }
-[data-beatbox-bar] [data-bb="vu"] i[data-level="mid"] { background: var(--bb-accent); }
-[data-beatbox-bar] [data-bb="vu"] i[data-level="peak"] { background: #d9534f; }
+[data-music-bar] [data-bb="vu"] i[data-level="mid"] { background: var(--bb-accent); }
+[data-music-bar] [data-bb="vu"] i[data-level="peak"] { background: #d9534f; }
 [data-bb-tune] {
   position: fixed;
   left: 0; right: 0; bottom: 60px;
@@ -380,17 +380,17 @@ nav li { position: relative; }
   cursor: pointer;
 }
 [data-bb-warning] button:hover { background: #3a3a43; }
-[data-beatbox-bar] [data-bb="vol"] { width: 72px; accent-color: var(--bb-accent); }
+[data-music-bar] [data-bb="vol"] { width: 72px; accent-color: var(--bb-accent); }
 
 @media (max-width: 720px) {
   :root { --grid-columns: 2; }
-  [data-beatbox-bar] .bb-meta { flex-basis: 96px; }
-  [data-beatbox-bar] [data-bb="vol"], [data-beatbox-bar] .bb-ctrl, [data-beatbox-bar] [data-bb="vu"] { display: none; }
+  [data-music-bar] .bb-meta { flex-basis: 96px; }
+  [data-music-bar] [data-bb="vol"], [data-music-bar] .bb-ctrl, [data-music-bar] [data-bb="vu"] { display: none; }
 }
 @media (max-width: 440px) {
   #browse-grid { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-beatbox-bg] .om-card, [data-beatbox-bg] .om-card img, [data-beatbox-bg] .om-card::after { transition: none !important; }
+  [data-music-bg] .om-card, [data-music-bg] .om-card img, [data-music-bg] .om-card::after { transition: none !important; }
 }
 /* ===== SNAPSMACK EOF ===== */

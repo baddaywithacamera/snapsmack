@@ -1,8 +1,8 @@
 <?php defined('SNAPSMACK_SKIN_RENDER') || exit; // SNAPSMACK_EOF_HEADER ?>
 <!doctype html><html lang="<?php echo snap_escape_attr($view['site']['language'] ?? 'en'); ?>" dir="<?php echo snap_escape_attr($view['site']['direction'] ?? 'ltr'); ?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?php echo snap_escape_html($view['response']['page_title'] ?? $view['site']['site_name'] ?? 'BEATBOX'); ?></title><link rel="stylesheet" href="<?php echo snap_escape_url($view['site']['base_style_url'] ?? ''); ?>"><link rel="stylesheet" href="<?php echo snap_escape_url($view['site']['skin_style_url'] ?? 'style.css'); ?>"><?php echo snap_render_html($view['site']['skin_custom_style'] ?? ''); ?><?php echo snap_render_html($view['site']['skin_presentation']['style'] ?? ''); ?></head>
-<body class="beatbox-v2" data-beatbox data-bb-bg-mode="<?php echo snap_escape_attr($view['site']['skin_presentation']['options']['bb_bg_mode'] ?? 'musical_mayhem'); ?>" data-bb-loop="1" data-bb-tracks="<?php echo snap_escape_attr($view['site']['skin_presentation']['options']['bb_playlist_json'] ?? '[]'); ?>">
+<body class="beatbox-v2" data-music data-bb-bg-mode="<?php echo snap_escape_attr($view['site']['skin_presentation']['options']['bb_bg_mode'] ?? 'musical_mayhem'); ?>" data-bb-loop="1" data-bb-tracks="<?php echo snap_escape_attr($view['site']['skin_presentation']['options']['bb_playlist_json'] ?? '[]'); ?>">
 <?php if (($view['site']['skin_presentation']['options']['bb_bg_mode'] ?? 'musical_mayhem') === 'musical_mayhem' || ($view['site']['skin_presentation']['options']['bb_bg_mode'] ?? 'musical_mayhem') === 'organized_mayhem'): ?>
-<div data-beatbox-bg aria-hidden="true"><div id="organized-mayhem" data-mayhem data-api-url="?ajax=mayhem" data-pan="0" data-ambient="1" data-initial-count="90" data-max-width="260" data-overlap-max="75" data-drift="1" data-drift-ms="3600" data-card-scale="0.67" data-warp="subtle"></div><div class="bb-scrim"></div></div>
+<div data-music-bg aria-hidden="true"><div id="organized-mayhem" data-mayhem data-api-url="?ajax=mayhem" data-pan="0" data-ambient="1" data-initial-count="90" data-max-width="260" data-overlap-max="75" data-drift="1" data-drift-ms="3600" data-card-scale="0.67" data-warp="subtle"></div><div class="bb-scrim"></div></div>
 <?php endif; ?>
 <header id="header"><div class="inside"><a class="logo-area site-title-text" href="<?php echo snap_route_url('home'); ?>"><?php echo snap_escape_html($view['site']['site_name'] ?? 'BEATBOX'); ?></a><?php if (!empty($view['site']['tagline'])): ?><p class="tagline"><?php echo snap_escape_html($view['site']['tagline']); ?></p><?php endif; ?><?php echo snap_render_html(snap_render_component('navigation', ['items' => $view['response']['navigation'] ?? []])); ?></div></header>
 <main id="scroll-stage">
@@ -35,7 +35,7 @@
   <div class="bb-choices"><button type="button" data-bb-lights="on">Lights on</button><button type="button" data-bb-lights="off">Lights off</button></div>
 </section>
 <div data-bb-tune aria-label="BEATBOX tuning controls"></div>
-<aside data-beatbox-bar aria-label="BEATBOX audio player">
+<aside data-music-bar aria-label="BEATBOX audio player">
   <div class="bb-art" data-bb="art" aria-hidden="true"></div>
   <div class="bb-meta"><div class="bb-t" data-bb="title">BEATBOX</div><div class="bb-a" data-bb="artist">Ready</div></div>
   <button type="button" class="bb-btn" data-bb="prev" aria-label="Previous track">◀◀</button>
