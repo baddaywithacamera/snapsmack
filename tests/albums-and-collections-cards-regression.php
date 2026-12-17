@@ -121,6 +121,24 @@ foreach (['collections' => ['view' => 'collections'], 'one collection' => ['view
     $check("{$name}: the F1 help is there", str_contains($html, 'ss-engine-public-help.js'));
 }
 
+// The skins left out of the two list pages still draw ONE collection: a link in
+// the owner's menu or a post reaches it. The six blog-mode skins read different
+// tiles, and for a day they showed the name with no photographs under it.
+$shots = ['skins/game-on/screenshot-primary.png', 'skins/game-on/screenshot-secondary.png'];
+$check('two real picture files to stand in for photographs', is_file($root . '/' . $shots[0]) && is_file($root . '/' . $shots[1]));
+$pdo->exec("UPDATE snap_images SET img_file='{$shots[0]}',img_thumb_square=NULL,img_thumb_aspect=NULL WHERE id=1");
+$pdo->exec("UPDATE snap_images SET img_file='{$shots[1]}',img_thumb_square=NULL,img_thumb_aspect=NULL WHERE id=7");
+foreach ($neither as $skin) {
+    ob_start();
+    $answered = snapsmack_render_standalone_route($pdo, ['site_name' => 'Example', 'site_tagline' => ''], $skin, ['navigation' => $menu], ['view' => 'collection', 'slug' => 'best-sinks']);
+    $html = (string)ob_get_clean();
+    $check("{$skin}, one collection: both photographs, and the unpublished one nowhere",
+        $answered && str_contains($html, basename($shots[0])) && str_contains($html, basename($shots[1])) && !str_contains($html, 'secret'));
+}
+$entry = (string)file_get_contents($root . '/collection.php');
+$check('/collection/<name> is sent to the address the links use, before anything is drawn',
+    ($to = strpos($entry, '/collection.php?slug=\' . rawurlencode($slug), true, 301)')) !== false && $to < strpos($entry, 'page_cache_serve_or_start'));
+
 if ($fails) { echo "FAILED ({$fails})\n"; exit(1); }
 echo "SS-2018: albums and collections show their name, cover and link\n";
 // ===== SNAPSMACK EOF =====

@@ -100,8 +100,8 @@
         "thresholds": []
     },
     "albums-and-collections-cards-regression.php": {
-        "assertions": 20,
-        "predicates": 16,
+        "assertions": 23,
+        "predicates": 21,
         "thresholds": [
             28,
             404
@@ -985,7 +985,7 @@
         ]
     },
     "every-upload-route-stores-the-owners-size-regression.php": {
-        "assertions": 18,
+        "assertions": 20,
         "predicates": 5,
         "thresholds": [
             2,
@@ -2195,8 +2195,8 @@
         ]
     },
     "medium-thumb-generated-on-web-upload-regression.php": {
-        "assertions": 26,
-        "predicates": 20,
+        "assertions": 27,
+        "predicates": 21,
         "thresholds": [
             3,
             400,

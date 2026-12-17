@@ -48,6 +48,14 @@ if ($slug === '') {
 }
 
 $settings    = $pdo->query("SELECT setting_key, setting_val FROM snap_settings")->fetchAll(PDO::FETCH_KEY_PAIR);
+
+// /collection/<name> is one folder deeper than the photographs' own addresses,
+// so every one of them broke there. Send it to the address every link uses.
+if (preg_match('#/collection/[^/]+/?$#', (string)parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH))) {
+    header('Location: ' . rtrim((string)($settings['site_url'] ?? '/'), '/') . '/collection.php?slug=' . rawurlencode($slug), true, 301);
+    exit;
+}
+
 require_once __DIR__ . '/core/maintenance-gate.php';
 require_once __DIR__ . '/core/page-cache.php';
 page_cache_serve_or_start($settings);
