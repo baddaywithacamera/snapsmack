@@ -24,6 +24,7 @@
   --image-radius: 2px;
   --bb-accent: #e5a93c;
   --bb-post-quiet: #b4b4bd;
+  --bb-header: rgba(20, 20, 22, 0.88);
   /* The border meter, quiet to loud, and the dark edge beside its peak marker. The player
      reads these, so the marker always matches the ring. */
   --bb-meter-low: #4cd97b;
@@ -131,25 +132,145 @@ h1 { font-size: var(--title-size); }
 }
 
 /* ---- Header & Stage ---- */
-#header {
-  position: relative;
-  z-index: 4;
-  background: rgba(20, 20, 22, 0.88);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--border-primary);
-  padding: 22px 24px;
-}
 .inside, #scroll-stage, #system-footer {
   width: min(100% - 48px, var(--content-width));
   margin-inline: auto;
 }
-#header .inside { width: 100%; max-width: var(--content-width); }
-.site-title-text { color: var(--text-bright); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
-.tagline { color: var(--text-dim); margin: 4px 0 14px; font-size: 14px; }
-nav ul, .nav-menu { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; list-style: none; padding: 0; margin: 10px 0 0; }
-/* Space between the items, and no character. */
-.nav-menu .sep { display: none; }
-nav li { position: relative; }
+/* The GRAMOFSMACK profile header and sticky menu, as THE GRID draws them, in this skin's colours. */
+.bb-sticky-nav {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--bb-header);
+    border-bottom: 1px solid var(--border-primary);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+.bb-sticky-nav-inner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 0 24px;
+    height: 40px;
+    overflow: hidden;
+}
+.bb-sticky-nav-links {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.bb-sticky-nav-links a {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--bb-post-quiet);
+    text-decoration: none;
+    letter-spacing: 0.2px;
+    text-transform: var(--nav-text-transform, none);
+    transition: color 0.15s;
+}
+.bb-sticky-nav-links a:hover,
+.bb-sticky-nav-links a.active {
+    color: var(--text-primary);
+    opacity: 1;
+}
+.bb-profile {
+    padding: 30px 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 32px;
+    border-bottom: 1px solid var(--border-primary);
+}
+.bb-profile-avatar {
+    width: 77px;
+    height: 77px;
+    border-radius: 50%;
+    background: var(--border-primary);
+    flex-shrink: 0;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.bb-profile-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.bb-profile-avatar-initials {
+    font-size: 28px;
+    font-weight: 300;
+    color: var(--bb-post-quiet);
+    text-transform: uppercase;
+}
+.bb-profile-info { flex: 0 1 auto; min-width: 0; }
+.bb-profile-nameline {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 10px;
+}
+.bb-profile-username {
+    font-size:   var(--blog-title-size, 20px);
+    font-weight: var(--blog-title-weight, 300);
+    font-family: var(--blog-title-font, inherit);
+    margin: 0;
+    color: var(--text-primary);
+}
+.bb-profile-tagline-sep {
+    font-size: var(--blog-title-size, 20px);
+    font-weight: 300;
+    color: var(--bb-post-quiet);
+    line-height: 1;
+}
+.bb-profile-tagline {
+    font-size:   var(--tagline-size, 16px);
+    font-weight: var(--tagline-weight, 300);
+    font-family: var(--tagline-font, inherit);
+    color: var(--tagline-color, var(--bb-post-quiet));
+    margin: 0;
+}
+.bb-profile-stats {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 10px;
+}
+.bb-profile-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+.bb-profile-stat-num {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--post-count-color, var(--text-primary));
+}
+.bb-profile-stat-label {
+    font-size: 14px;
+    color: var(--post-count-color, var(--bb-post-quiet));
+}
+.bb-profile-bio {
+    margin:      8px 0 0;
+    font-size:   14px;
+    line-height: 1.5;
+    color:       var(--bb-post-quiet);
+    max-width:   480px;
+}
+.bb-profile-avatar--zoom { cursor: zoom-in; }
+.bb-sticky-nav-links > li + li::before {
+    content: "|";
+    margin-right: 20px;
+}
+/* No profile picture: the first letter of the site's name. */
+.bb-profile-avatar-initials { display: block; width: 100%; overflow: hidden; text-align: center; font-size: 0; line-height: 77px; }
+.bb-profile-avatar-initials::first-letter { font-size: 30px; }
+.bb-profile { position: relative; z-index: 4; padding-inline: 24px; background: var(--bb-header); backdrop-filter: blur(10px); }
+.bb-sticky-nav { backdrop-filter: blur(10px); }
+.bb-sticky-nav-links > li { position: relative; }
 #scroll-stage { position: relative; z-index: 2; min-height: 60vh; padding-block: 32px 110px; }
 
 /* ---- 1:1 Square Photo Grid (clean gallery mats, zero neon borders) ---- */

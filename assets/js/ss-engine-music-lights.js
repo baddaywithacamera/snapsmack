@@ -671,7 +671,7 @@
             var rectOf = function (el) { return el.getBoundingClientRect(); };
             var onScreen = function (r) { return r.right > 0 && r.bottom > 0 && r.left < w && r.top < h; };
             var covers = [bar].concat(Array.prototype.slice.call(document.querySelectorAll(
-                '#header, .bb-tile, .thumb-container, .post-image-wrap, .gram-strip img, [data-bb-tune]'
+                '#header, .bb-profile, .bb-sticky-nav, .bb-tile, .thumb-container, .post-image-wrap, .gram-strip img, [data-bb-tune]'
             ))).map(rectOf).filter(onScreen);
             var cards = [];
             Array.prototype.forEach.call(bg.querySelectorAll('.om-card'), function (el, order) {
