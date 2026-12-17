@@ -56,10 +56,6 @@ h1 { font-size: var(--title-size); }
   overflow: hidden;
   pointer-events: none;
   background: var(--bg-page);
-  --bb-vu: 0;
-  --bb-bass: 0;
-  --bb-mid: 0;
-  --bb-high: 0;
 }
 [data-beatbox-bg] [data-mayhem] {
   position: absolute;
@@ -81,15 +77,16 @@ h1 { font-size: var(--title-size); }
   --bb-card-e: 0;
   background: #0a0a0c;
   opacity: 1;
-  filter: grayscale(100%) brightness(var(--bb-rest, 0.22));
+  filter: grayscale(100%) brightness(var(--bb-rest, 0.28));
   transform: scale(1);
-  transition: filter var(--bb-fall, 650ms) ease-out, transform var(--bb-fall, 650ms) ease-out;
+  transition: filter var(--bb-fall, 450ms) ease-out, transform var(--bb-fall, 450ms) ease-out;
 }
 [data-beatbox-bg] .om-card img {
   opacity: 1;
 }
 [data-beatbox-bg] .om-card.bb-hit {
-  filter: grayscale(0%) brightness(calc(0.95 + var(--bb-card-e) * (var(--bb-boost, 1.25) - 0.95)));
+  /* A soft hit goes half way from resting to full; a hard hit goes all the way. */
+  filter: grayscale(0%) brightness(calc(var(--bb-rest, 0.28) + (var(--bb-boost, 1.25) - var(--bb-rest, 0.28)) * (0.5 + 0.5 * var(--bb-card-e))));
   transform: scale(calc(1 + var(--bb-card-e) * 0.09));
   transition: filter var(--bb-rise, 45ms) ease-out, transform var(--bb-rise, 45ms) ease-out;
 }
@@ -155,7 +152,6 @@ nav li { position: relative; }
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  opacity: var(--bb-bdr-on, 0);
   background:
     linear-gradient(to right,
       #4cd97b 0%,

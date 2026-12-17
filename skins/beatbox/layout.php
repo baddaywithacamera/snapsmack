@@ -32,13 +32,13 @@
   <label class="bb-tctrl"><span>MODE</span><select data-bb="mode" aria-label="Background mode"><option value="spectrum" selected>SPECTRUM</option><option value="meter">METER</option><option value="disco">DISCO</option></select></label>
   <label class="bb-tctrl"><span>REST</span><input type="range" min="8" max="100" value="28" data-bb="rest" aria-label="Resting brightness"></label>
   <label class="bb-tctrl"><span>RISE</span><input type="range" min="20" max="150" value="45" data-bb="rise" aria-label="Rise time ms"></label>
-  <label class="bb-tctrl"><span>FALL</span><input type="range" min="250" max="1800" step="25" value="650" data-bb="fall" aria-label="Fall time ms"></label>
-  <label class="bb-tctrl"><span>GAP</span><input type="range" min="350" max="900" step="10" value="350" data-bb="gap" aria-label="Minimum gap ms"></label>
+  <label class="bb-tctrl"><span>FALL</span><input type="range" min="250" max="1800" step="25" value="450" data-bb="fall" aria-label="Fall time ms"></label>
+  <label class="bb-tctrl"><span>OFTEN</span><input type="range" min="0" max="100" value="100" data-bb="often" aria-label="How often photographs light"></label>
   <label class="bb-tctrl"><span>IMG</span><input type="range" min="1" max="24" value="8" data-bb="imgcount" aria-label="Image count"></label>
   <label class="bb-tctrl"><span>BOOST</span><input type="range" min="100" max="200" step="5" value="125" data-bb="boost" aria-label="Brightness boost"></label>
-  <label class="bb-tctrl"><span>SENS</span><input type="range" min="10" max="100" value="55" data-bb="sens" aria-label="Sensitivity"></label>
+  <label class="bb-tctrl"><span>SENS</span><input type="range" min="0" max="100" value="65" data-bb="sens" aria-label="Sensitivity"></label>
   <label class="bb-tctrl"><span>BDR</span><input type="range" min="0" max="100" value="70" data-bb="bdr" aria-label="Border intensity"></label>
-  <span class="bb-readout" data-bb="readout">SPECTRUM · REST 22% · RISE 45ms · FALL 650ms · GAP 350ms · IMG 8 · BOOST 1.25x · SENS 55% · BDR 70%</span>
+  <span class="bb-readout" data-bb="readout">SPECTRUM · REST 28% · RISE 45ms · FALL 450ms · OFTEN 100% · IMG 8 · BOOST 1.25x · SENS 65% · BDR 70%</span>
 </div>
 <aside data-beatbox-bar aria-label="BEATBOX audio player">
   <div class="bb-art" data-bb="art" aria-hidden="true"></div>
@@ -49,6 +49,7 @@
   <div data-bb="prog" role="slider" aria-label="Track progress"><div data-bb="progfill"></div></div>
   <span data-bb="time">0:00 / 0:00</span>
   <div data-bb="vu" aria-hidden="true"></div>
+  <button type="button" class="bb-btn" data-bb="lights">Lights off</button>
   <input type="range" min="0" max="100" value="80" data-bb="vol" aria-label="Volume">
 </aside>
 <?php echo snap_render_html(snap_render_component('registered-assets', ['assets' => $view['site']['registered_assets'] ?? []])); ?>
