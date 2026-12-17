@@ -320,16 +320,30 @@ function snapsmack_trigram_landing_provider(array $items, ?string $publicRoot = 
     return $provided;
 }
 
+/**
+ * A skin joins the GRAMOFSMACK grid by saying so in its own manifest
+ * (features.grid_prefix, the letters its classes start with), so core does not
+ * have to know its name. One cover per post, and photographs open over the page.
+ */
+function snapsmack_declared_grid_prefix(string $skin): string
+{
+    require_once __DIR__ . '/skin-manifest.php';
+    $prefix = load_skin_manifest($skin)['features']['grid_prefix'] ?? '';
+    return is_string($prefix) && preg_match('/^[a-z]{2,3}$/D', $prefix) ? $prefix : '';
+}
+
 function snapsmack_grid_landing_items(SnapPublicRepository $repository, array $settings, string $skin, int $limit, int $offset = 0): array
 {
-    $gridFamily = ['the-grid','aurora','sudden-impact','parade','jive-turkey','heuristic','sliders','beatbox'];
-    $items = in_array($skin, $gridFamily, true)
+    $gridFamily = ['the-grid','aurora','sudden-impact','parade','jive-turkey','heuristic','sliders'];
+    $declared = snapsmack_declared_grid_prefix($skin);
+    $inFamily = $declared !== '' || in_array($skin, $gridFamily, true);
+    $items = $inFamily
         ? $repository->carouselPostLanding($limit, $offset)
         : $repository->photographLanding($limit, $offset);
-    if (in_array($skin, $gridFamily, true)) $items = snapsmack_trigram_landing_provider($items);
+    if ($inFamily) $items = snapsmack_trigram_landing_provider($items);
     $items = snapsmack_grid_frame_items($items, $settings, $skin);
-    $prefixes = ['the-grid'=>'tg','aurora'=>'au','sudden-impact'=>'tg','parade'=>'pa','jive-turkey'=>'jt','heuristic'=>'he','sliders'=>'tg','beatbox'=>'bb'];
-    $prefix = $prefixes[$skin] ?? 'tg';
+    $prefixes = ['the-grid'=>'tg','aurora'=>'au','sudden-impact'=>'tg','parade'=>'pa','jive-turkey'=>'jt','heuristic'=>'he','sliders'=>'tg'];
+    $prefix = $declared !== '' ? $declared : ($prefixes[$skin] ?? 'tg');
     foreach ($items as &$item) {
         if (!empty($item['is_phantom'])) continue;
         $classes = $prefix . '-tile';
@@ -536,7 +550,7 @@ function snapsmack_public_controller(SnapPublicRepository $repository, array $re
 
     if ($route === 'resolve') {
         $item = $slug !== '' ? $repository->photographBySlug($slug) : null;
-        $gridModalSkins = ['the-grid', 'aurora', 'sudden-impact', 'parade', 'jive-turkey', 'heuristic', 'sliders', 'beatbox'];
+        $gridModalSkins = ['the-grid', 'aurora', 'sudden-impact', 'parade', 'jive-turkey', 'heuristic', 'sliders'];
         if ($item !== null && $photoPostCarousel) {
             return snapsmack_photogram_photo_response(
                 $repository, $item, $navigation, snapsmack_filmstrip_for($repository, $settings)
@@ -546,7 +560,7 @@ function snapsmack_public_controller(SnapPublicRepository $repository, array $re
             ? snapsmack_game_on_photo_response($repository, $item, $settings, $navigation, $perPage, $fragment)
             : ($skin === 'instant-camera'
             ? snapsmack_instant_camera_photo_response($repository, $item, $settings, $navigation, $perPage, $fragment)
-            : (in_array($skin, $gridModalSkins, true)
+            : (in_array($skin, $gridModalSkins, true) || snapsmack_declared_grid_prefix($skin) !== ''
             ? snapsmack_grid_modal_photo_response($repository, $item, $settings, $navigation, $perPage, $fragment, $skin)
             : (snapsmack_photo_response($repository, $item, $navigation)
                 + ['filmstrip' => snapsmack_filmstrip_for($repository, $settings)])));
@@ -691,7 +705,7 @@ function snapsmack_public_controller(SnapPublicRepository $repository, array $re
     if ($route === 'photo') {
         $item = $slug !== '' ? $repository->photographBySlug($slug) : $repository->photographById($id);
         if ($item === null) return ['status' => 404, 'kind' => 'not_found', 'navigation' => $navigation];
-        $gridModalSkins = ['the-grid', 'aurora', 'sudden-impact', 'parade', 'jive-turkey', 'heuristic', 'sliders', 'beatbox'];
+        $gridModalSkins = ['the-grid', 'aurora', 'sudden-impact', 'parade', 'jive-turkey', 'heuristic', 'sliders'];
         $filmstrip = snapsmack_filmstrip_for($repository, $settings);
         if ($photoPostCarousel) {
             return snapsmack_photogram_photo_response(
@@ -702,7 +716,7 @@ function snapsmack_public_controller(SnapPublicRepository $repository, array $re
             ? snapsmack_game_on_photo_response($repository, $item, $settings, $navigation, $perPage, $fragment)
             : ($skin === 'instant-camera'
             ? snapsmack_instant_camera_photo_response($repository, $item, $settings, $navigation, $perPage, $fragment)
-            : (in_array($skin, $gridModalSkins, true)
+            : (in_array($skin, $gridModalSkins, true) || snapsmack_declared_grid_prefix($skin) !== ''
             ? snapsmack_grid_modal_photo_response($repository, $item, $settings, $navigation, $perPage, $fragment, $skin)
             : (snapsmack_photo_response($repository, snapsmack_game_on_focus_item($item), $navigation)
                 + ['filmstrip' => $filmstrip])));
