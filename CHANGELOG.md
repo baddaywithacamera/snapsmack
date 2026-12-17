@@ -9,6 +9,12 @@
 -->
 
 # SnapSmack Changelog
+## 0.7.1046D - opened
+
+- Release packages no longer put a smack-central folder on your site. It was one small file with a version number, and SMACKBACK told owners it did not belong. (SS-2043)
+- Backups now include the images you upload in a skin's settings, such as your profile picture. They were left out, so a restored site was missing them. (SS-2042)
+- The hub's UPDATE ALL BEHIND counts only the sites that really updated. A site with nothing newer on its track is counted separately. RUN JOBS counts only the sites whose jobs ran. (SS-2044)
+
 ## 0.7.1045D - opened
 
 - New Post no longer says MISSION FAILURE for a photograph it has posted. It happened on servers running PHP 8.5 that show PHP notices. (SS-1975)
