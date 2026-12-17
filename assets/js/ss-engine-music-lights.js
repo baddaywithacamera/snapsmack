@@ -948,6 +948,23 @@
             }
         });
 
+        // SCROLL TIME: someone listening is still here, even with their hands off the mouse. The
+        // site's own counter takes these two signals. It stops counting by itself when the tab is
+        // hidden; this stops it when another window is in front, or the music is not playing.
+        var sounding = false, listening = false;
+        function tellListening() {
+            var now = sounding && document.visibilityState === 'visible' && document.hasFocus();
+            if (now === listening) return;
+            listening = now;
+            window.dispatchEvent(new CustomEvent('snapsmack:engagement-' + (now ? 'start' : 'stop'), { detail: { source: 'music' } }));
+        }
+        audio.addEventListener('playing', function () { sounding = true; tellListening(); });
+        ['pause', 'ended', 'waiting', 'emptied', 'error'].forEach(function (name) {
+            audio.addEventListener(name, function () { sounding = false; tellListening(); });
+        });
+        ['focus', 'blur'].forEach(function (name) { window.addEventListener(name, tellListening); });
+        document.addEventListener('visibilitychange', tellListening);
+
         ['scroll', 'resize'].forEach(function (name) {
             window.addEventListener(name, function () { visibleAt = -1e9; }, { passive: true });
         });
