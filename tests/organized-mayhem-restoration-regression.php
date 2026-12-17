@@ -26,8 +26,24 @@ foreach ($required as $contract => $needle) {
 // Its function is restored verbatim from 35f06bee (introduced by 42338a14).
 // Pin that source instead of treating its name as evidence of reconstruction.
 $normalizedEngine = str_replace("\r\n", "\n", $engine);
+// data-card-scale (BEATBOX) adds one block that runs only when a page asks for smaller
+// prints. Take out exactly that block; everything else must still be September's.
+$smallPrints = <<<'JS'
+
+            if (cardScale < 1) {
+                // A small library cannot fill the field with small prints. Keep the
+                // asked-for size and let the backdrop show through between them.
+                cardW = Math.min(cardW, Math.sqrt(fieldW * fieldH / Math.min(pool.length, initialCount)) * 1.7 * cardScale);
+            }
+JS;
+$smallPrints = str_replace("\r\n", "\n", $smallPrints);
+if (substr_count($normalizedEngine, $smallPrints) !== 1
+    || !str_contains($normalizedEngine, 'clampFloat(d.cardScale, 0.4, 1, 1)')) {
+    throw new RuntimeException('Organized Mayhem print size must stay optional, with full size as the default.');
+}
+$normalizedEngine = str_replace($smallPrints, '', $normalizedEngine);
 $coverageStart = strpos($normalizedEngine, '        function buildAmbientCoverage()');
-$coverageEnd = $coverageStart === false ? false : strpos($normalizedEngine, "\n        function reshuffle()", $coverageStart);
+$coverageEnd = $coverageStart === false ? false : strpos($normalizedEngine, "\n        // Prints at two thirds of the size", $coverageStart);
 if ($coverageStart === false || $coverageEnd === false
     || hash('sha256', trim(substr($normalizedEngine, $coverageStart, $coverageEnd - $coverageStart)))
         !== 'b933fed59e4d73ac959e06639363c178735c278b1d4fb613a2f99fd2f7016803') {
