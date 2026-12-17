@@ -23,7 +23,7 @@
             "manifest_css_sha256": "2d733a2c6caaec6f3de4ab3b8a714c4262f2505a934e76807d2bbab49e1e76c2"
         },
         "beatbox": {
-            "version": "0.1.7",
+            "version": "0.1.8",
             "files_sha256": "0f12eb7bfa5911124c136842ad4f5c19f5db06dd9e0cdc37f0fe17cc35f737e1",
             "manifest_css_sha256": "d4196109d653967394eb505c28ae9779d70dc13e1fb72fe7c6a1966975e64167"
         },
