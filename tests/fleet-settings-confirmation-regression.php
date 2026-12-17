@@ -42,6 +42,7 @@ echo json_encode(['html' => ob_get_clean(), 'session' => $_SESSION], JSON_THROW_
 PHP;
 $reauth = <<<'PHP'
 <?php
+function reauth_site_name(): string { return 'hub.example.test'; }
 function reauth_verify(PDO $pdo, string $password, string $totp): array {
     $_SESSION['fixture_reauth_calls'] = ($_SESSION['fixture_reauth_calls'] ?? 0) + 1;
     return ['ok' => false, 'error' => 'Fixture reauthentication denied'];
