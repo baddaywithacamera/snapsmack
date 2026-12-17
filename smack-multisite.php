@@ -890,6 +890,23 @@ if (isset($_POST['push_update']) || isset($_POST['push_update_all'])) {
                             . ' updated with a SMACKBACK problem — ' . $result['warn_detail']);
                     }
                 }
+                // Nothing newer on this site's track. It did not update, so it is not counted
+                // as updated, and nothing is finished off on it either.
+                if ($result['status'] === 'already_current') {
+                    $here = preg_replace('/^[^0-9]+/', '', (string)($data['version'] ?? ''));
+                    if ($here !== '') {
+                        $pdo->prepare("UPDATE snap_multisite_nodes SET software_version = ?, status = 'active', last_seen_at = NOW() WHERE id = ?")
+                            ->execute([$here, $tn['id']]);
+                    }
+                    $update_results[] = $result;
+                    continue;
+                }
+                if ($result['status'] !== 'updated') {
+                    $result['ok'] = false;
+                    $result['detail'] = 'The site answered, but did not say it had updated.';
+                    $update_results[] = $result;
+                    continue;
+                }
                 // Refresh DB version
                 if (!empty($data['to_version'])) {
                     $clean_ver = preg_replace('/^[^0-9]+/', '', $data['to_version']);
@@ -1975,8 +1992,8 @@ include 'core/sidebar.php';
                             </div>
                         <?php elseif ($ur['ok']): ?>
                             <?php if (($ur['status'] ?? '') === 'already_current'): ?>
-                                <div class="alert alert-success mb-6">
-                                    ✓ <strong><?php echo htmlspecialchars($ur['name']); ?></strong> — already on current version.
+                                <div class="alert mb-6">
+                                    <strong><?php echo htmlspecialchars($ur['name']); ?></strong> — nothing to update. It is already on the newest release for its track.
                                 </div>
                             <?php else: ?>
                                 <div class="alert alert-success mb-6">
@@ -2100,146 +2117,7 @@ include 'core/sidebar.php';
                 })();
                 </script>
 
-                <script>
-                /* UPDATE ALL BEHIND - client-driven sequential run (0.7.452).
-                   Was: one POST looped every behind-spoke server-side at up to 120s of
-                   cURL each. At ~18 spokes that can exceed max_execution_time and die
-                   mid-loop - the spokes already done stay done, but the operator sees
-                   no result at all and cannot tell what completed.
-                   Now: the browser drives ONE spoke per request against the same
-                   single-spoke AJAX endpoint that already existed, so nothing times
-                   out, one dead spoke cannot take the batch down, and progress shows. */
-                (function () {
-                    var form = document.getElementById("update-all-form");
-                    if (!form || !window.fetch) return;   // no JS/fetch -> plain POST still works
-                    var live = document.getElementById("update-progress-live");
-                    var btn  = form.querySelector("button[type='submit']");
-                    var ids;
-                    try { ids = JSON.parse(form.getAttribute("data-behind-ids") || "[]"); }
-                    catch (e) { ids = []; }
-                    if (!ids.length) return;
-
-                    // SS-1284: warnCount is its own tally. A spoke that updated but could
-                    // not refresh its SMACKBACK baseline is NOT an "ok" — counting it as
-                    // one produced "Finished — N updated, 0 failed" in green over a fleet
-                    // that was about to false-breach.
-                    var total = ids.length, done = 0, okCount = 0, warnCount = 0, failCount = 0;
-                    var warnLines = [];
-                    var queue = ids.slice();
-
-                    function esc(v) {
-                        var d = document.createElement("div");
-                        d.textContent = (v == null) ? "" : String(v);
-                        return d.innerHTML;
-                    }
-                    function rowMark(id, colour) {
-                        var row = document.getElementById("spoke-row-" + id);
-                        if (row) row.style.outline = colour ? ("2px solid " + colour) : "";
-                    }
-                    function paint(current) {
-                        if (!live) return;
-                        var pct = Math.round((done / total) * 100);
-                        live.innerHTML =
-                            '<div style="margin-bottom:6px;font-size:0.85rem;letter-spacing:1px;">' +
-                              'UPDATING ' + Math.min(done + 1, total) + ' OF ' + total +
-                              (current ? ' &mdash; ' + esc(current) : '') +
-                              '  <span class="text-muted">(' + okCount +
-                              ' ok, ' + warnCount + ' with warnings, ' + failCount + ' failed)</span></div>' +
-                            '<div style="height:6px;background:rgba(255,255,255,0.12);border-radius:3px;overflow:hidden;">' +
-                              '<div style="height:100%;width:' + pct + '%;background:var(--accent,#00d4d4);transition:width .2s;"></div>' +
-                            '</div>';
-                    }
-                    function finish() {
-                        if (btn) btn.textContent = "DONE";   // stays disabled; reload via the link
-                        if (live) {
-                            // SS-1284: a run with warnings is never alert-success, and the
-                            // warned spokes are listed by name with their reason. An amber
-                            // row outline and a hidden tooltip under a green "0 failed"
-                            // banner is exactly the kind of reassuring summary that let a
-                            // live site go into LOCKOUT without anyone noticing.
-                            var cls = failCount ? "alert-error" : (warnCount ? "alert-warning" : "alert-success");
-                            // Wording is deliberately neutral (PM ruling, SS-1284). The
-                            // earlier shouted wording overstated it: the update itself
-                            // succeeded and the files are correct. What is wrong is the
-                            // integrity BOOKKEEPING, and the per-spoke warn_detail is the
-                            // place that says which — baseline not refreshed, or package
-                            // missing. A summary that shouts does not help the operator
-                            // decide anything; the detail line does.
-                            var body = 'Finished &mdash; ' + okCount + ' updated, '
-                                     + warnCount + ' with warnings, ' + failCount + ' failed.';
-                            if (warnCount) {
-                                body += '<div style="margin-top:8px;"><strong>These spokes updated with SMACKBACK '
-                                      + 'warnings:</strong><ul style="margin:6px 0 0 18px;">';
-                                for (var i = 0; i < warnLines.length; i++) {
-                                    body += '<li>' + warnLines[i] + '</li>';
-                                }
-                                body += '</ul></div>';
-                            }
-                            body += ' <a href="#" onclick="location.reload();return false;">Reload</a> to refresh the board.';
-                            live.innerHTML = '<div class="alert ' + cls + '">' + body + '</div>';
-                        }
-                    }
-                    function next() {
-                        if (!queue.length) { finish(); return; }
-                        var id  = queue.shift();
-                        var row = document.getElementById("spoke-row-" + id);
-                        var nm  = (row && row.cells[0]) ? row.cells[0].textContent.trim() : ("#" + id);
-                        rowMark(id, "var(--accent,#00d4d4)");
-                        paint(nm);
-
-                        var fd = new FormData();
-                        fd.append("push_update", "1");
-                        fd.append("spoke_id", id);
-
-                        fetch(window.location.href, {
-                            method: "POST",
-                            body: fd,
-                            credentials: "same-origin",
-                            headers: { "X-Requested-With": "XMLHttpRequest" }
-                        })
-                        .then(function (r) { return r.json(); })
-                        .then(function (d) {
-                            var res = (d && d.results && d.results[0]) || {};
-                            if (res.ok && res.warn) {
-                                // SS-1284: the update landed, but the spoke told us its
-                                // SMACKBACK baseline was not refreshed (or the package
-                                // vanished at finalize). It WILL false-breach on its next
-                                // verify. It is counted separately from ok, named in the
-                                // final summary, and the summary is not alert-success —
-                                // an outline and a tooltip are not a report.
-                                warnCount++;
-                                warnLines.push('<strong>' + esc(nm) + '</strong> &mdash; '
-                                    + esc(res.warn_detail || "Updated, but the SMACKBACK baseline was not refreshed. See SS-1284."));
-                                rowMark(id, "var(--warning,#e08c00)");
-                                var vw = document.getElementById("spoke-ver-" + id);
-                                if (vw && res.to) vw.textContent = String(res.to).replace(/^[^0-9]+/, "");
-                                var rw = document.getElementById("spoke-row-" + id);
-                                if (rw) rw.title = res.warn_detail || "Updated, but the SMACKBACK baseline was not refreshed. See SS-1284.";
-                            } else if (res.ok) {
-                                okCount++;
-                                rowMark(id, "var(--success,#2e9e4f)");
-                                var vc = document.getElementById("spoke-ver-" + id);
-                                if (vc && res.to) vc.textContent = String(res.to).replace(/^[^0-9]+/, "");
-                            } else {
-                                failCount++;
-                                rowMark(id, "var(--danger,#c0392b)");
-                            }
-                        })
-                        .catch(function () {
-                            failCount++;
-                            rowMark(id, "var(--danger,#c0392b)");
-                        })
-                        .then(function () { done++; paint(null); next(); });
-                    }
-
-                    form.addEventListener("submit", function (e) {
-                        e.preventDefault();
-                        if (btn) { btn.disabled = true; btn.textContent = "UPDATING\u2026"; }
-                        paint(null);
-                        next();
-                    });
-                })();
-                </script>
+                <script src="assets/js/smack-fleet-update.js?v=<?php echo rawurlencode(SNAPSMACK_VERSION_SHORT); ?>"></script>
 
                 <div class="ox-auto">
                     <table class="multisite-table">

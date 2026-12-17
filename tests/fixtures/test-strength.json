@@ -1313,6 +1313,13 @@
             1219
         ]
     },
+    "fleet-update-counts-what-changed-browser.cjs": {
+        "assertions": 9,
+        "predicates": 10,
+        "thresholds": [
+            7.1043
+        ]
+    },
     "flickr-backfill-never-writes-an-impossible-date-regression.php": {
         "assertions": 13,
         "predicates": 5,
