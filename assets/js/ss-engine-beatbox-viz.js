@@ -299,6 +299,7 @@
         if (lightsBtn) {
             lightsBtn.addEventListener('click', function () {
                 lightsOff = !lightsOff;
+                if (lightsOff) showPips(null);
                 try { localStorage.setItem(DARK_KEY, lightsOff ? '1' : '0'); } catch (e) {}
                 showLightsButton();
                 if (!lightsOff) return;
@@ -518,6 +519,8 @@
             want = Math.max(2, Math.min(Math.round(want), Math.floor(ready.length * 0.6)));
             // Borrow from the other bands only to reach the two that make a hit visible.
             var picks = mine.slice(0, want).concat(rest.slice(0, Math.max(0, 2 - mine.length)));
+            // Most hits measure 0.4 and up, so stretch that range: soft must look soft.
+            var shown = clamp((strength - 0.3) / 0.7, 0, 1).toFixed(3);
             var room = window.innerWidth * window.innerHeight * BIG_FLASH;
             var mayBeBig = now - lastBigAt >= PHOTO_GAP;
             var area = 0;
@@ -526,7 +529,7 @@
                 area += card.area;
                 var el = card.el;
                 el.bbLitAt = now;
-                el.style.setProperty('--bb-card-e', strength.toFixed(3));
+                el.style.setProperty('--bb-card-e', shown);
                 el.classList.add('bb-hit');
                 setTimeout(function () { el.classList.remove('bb-hit'); }, Math.max(80, Math.round(riseMs + 40)));
             });
@@ -544,6 +547,7 @@
         }
 
         function showPips(bins) {
+            if (lightsOff) bins = null;
             if (vuNodes.length) {
                 for (var i = 0; i < vuNodes.length; i++) {
                     var bVal = bins ? clamp(bins[i] / 255, 0, 1) : 0;

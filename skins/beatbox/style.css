@@ -84,8 +84,8 @@ h1 { font-size: var(--title-size); }
   opacity: 1;
 }
 [data-beatbox-bg] .om-card.bb-hit {
-  /* A soft hit goes half way from resting to full; a hard hit goes all the way. */
-  filter: grayscale(0%) brightness(calc(var(--bb-rest, 0.28) + (var(--bb-boost, 1.25) - var(--bb-rest, 0.28)) * (0.5 + 0.5 * var(--bb-card-e))));
+  /* The softest hit goes a quarter of the way from resting to full; a hard hit goes all the way. */
+  filter: grayscale(0%) brightness(calc(var(--bb-rest, 0.28) + (var(--bb-boost, 1.25) - var(--bb-rest, 0.28)) * (0.25 + 0.75 * var(--bb-card-e))));
   transform: scale(calc(1 + var(--bb-card-e) * 0.09));
   transition: filter var(--bb-rise, 45ms) ease-out, transform var(--bb-rise, 45ms) ease-out;
 }
