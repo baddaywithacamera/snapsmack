@@ -82,7 +82,7 @@
 - **`ss-engine-favicon.js`** — Favicon engine Purpose: swap the page's favicon for another image and put the original back.
 - **`ss-engine-featured-picker.js`** — Featured Image Picker Engine Shared modal picker used by smack-albums.php and smack-collections.php.
 - **`ss-engine-fediverse-admin.js`** — FEDIVERSE admin page engine One job: live-preview the fediverse address as the handle is typed.
-- **`ss-engine-feed-rollback.js`** — Feed Rollback Engine (SS-1846) Enable: skin manifest require_scripts ("smack-feed-rollback") + rollback_enabled = "1" Family: gramofsmack Purpose: Periodically tumbles three eligible visible feed t...
+- **`ss-engine-feed-rollback.js`** — Feed Rollback Engine (SS-1846) Enable: skin manifest require_scripts ("smack-feed-rollback") + rollback_enabled = "1" Family: gramofsmack Purpose: Every 5 minutes, three photographs side by side in...
 - **`ss-engine-film.js`** — Chaplin Film Engine Silent-era effects that live BEHIND or ON the image frame, never on top: 1.
 - **`ss-engine-fingerprint.js`** — Browser Fingerprint Engine Passively collects browser signals and derives a stable 64-character SHA-256 fingerprint.
 - **`ss-engine-flag-wave.js`** — Flag Wave Engine Full-viewport waving-flag background.
@@ -184,7 +184,7 @@
 - **`ss-engine-consent.css`** — Storage Consent Banner Minimal full-width bottom banner for storage consent.
 - **`ss-engine-crossover.css`** — THE OTHER SIDE crossover box The small Shift+Ctrl+F box ss-engine-crossover.js opens for FAUXLIVIA and OLIVIA.
 - **`ss-engine-featured-picker.css`** — Featured Image Picker Engine Styles Shared modal picker used by smack-albums.php and smack-collections.php (and any future page that needs to pick a post as a "featured image").
-- **`ss-engine-feed-rollback.css`** — Feed Rollback Styles Purpose: Visual slot-reel tumble and staggered settle styles for the GRAMOFSMACK Feed Rollback engine (ss-engine-feed-rollback.js).
+- **`ss-engine-feed-rollback.css`** — Feed Rollback Styles Purpose: The slot reels -- a window over each photograph and the strip inside it -- for the GRAMOFSMACK Feed Rollback engine (ss-engine-feed-rollback.js).
 - **`ss-engine-gallery.css`** — Media Gallery Engine CSS Layout and styling for the admin media gallery grid, filter bar, quick-edit panel, and bulk actions bar.
 - **`ss-engine-game-on.css`** — GAME ON engine styles — the living fifteen-puzzle field, the playable modal, and the scoreboard.
 - **`ss-engine-glitch.css`** — Glitch effect animations Visual distortion and glitch effects for chaotic moments.

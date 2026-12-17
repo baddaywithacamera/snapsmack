@@ -1,46 +1,76 @@
 /**
  * SNAPSMACK - Feed Rollback Styles
  *
- * Purpose: Visual slot-reel tumble and staggered settle styles for the
+ * Purpose: The slot reels -- a window over each photograph and the strip inside it -- for the
  * GRAMOFSMACK Feed Rollback engine (ss-engine-feed-rollback.js).
  *
  * SNAPSMACK_EOF_HEADER
- *     /* ===== SNAPSMACK EOF ===== */
- * Last non-empty line of this file MUST match the line above.
+ * Last non-empty line of this file MUST be the SNAPSMACK EOF comment. It is not
+ * written out here: its own end would end this comment early, and the browser would
+ * then throw away the first rule below.
  * Missing or different = truncated/corrupted. Restore before saving.
  */
 
-.ss-rollback-reel-host {
-    position: relative !important;
-    overflow: hidden !important;
+/* The window. Its place and size are the photograph's own, measured when the reel starts. */
+.ss-rollback-reel {
+    position: absolute;
+    left: var(--ss-reel-left, 0);
+    top: var(--ss-reel-top, 0);
+    z-index: 2;
+    width: var(--ss-reel-width, 100%);
+    height: var(--ss-reel-height, 100%);
+    border-radius: var(--ss-reel-radius, 0);
+    overflow: hidden;
+    pointer-events: none;
 }
 
+/* The strip. It runs down at a steady speed, stops dead, then bounces once as it locks. */
 .ss-rollback-reel-strip {
     position: absolute;
     inset: 0;
-    display: flex;
-    flex-direction: column;
-    pointer-events: none;
-    z-index: 4;
-    will-change: transform;
-    transform: translateY(0%);
-}
-
-.ss-rollback-reel-strip--rolling {
-    transition: transform 640ms cubic-bezier(0.18, 0.88, 0.28, 1.04);
-}
-
-.ss-rollback-reel-frame {
-    flex: 0 0 100%;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
     display: block;
+    will-change: transform;
+    animation: ss-rollback-spin var(--ss-reel-ms, 1100ms) cubic-bezier(0.2, 0.05, 0.75, 0.9) both,
+        ss-rollback-click 200ms ease-out var(--ss-reel-ms, 1100ms);
+}
+
+@keyframes ss-rollback-spin {
+    from { transform: translateY(var(--ss-reel-from, 0%)); }
+    to { transform: translateY(-100%); }
+}
+
+@keyframes ss-rollback-click {
+    0%, 100% { translate: 0 0; }
+    40% { translate: 0 5%; }
+}
+
+/* Two classes and !important: every skin sizes and frames its tile images, and none of
+   that belongs on a picture inside the reel. */
+.ss-rollback-reel .ss-rollback-reel-frame {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    object-fit: cover !important;
+}
+
+/* An older photograph in a tile's frame fills the shape the tile's own photograph had. */
+img.ss-rollback-held {
+    aspect-ratio: var(--ss-rollback-shape) !important;
+    object-fit: cover !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .ss-rollback-reel-strip--rolling {
-        transition: none !important;
-    }
+    .ss-rollback-reel-strip { animation: none; }
 }
 /* ===== SNAPSMACK EOF ===== */

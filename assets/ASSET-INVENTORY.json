@@ -1439,7 +1439,7 @@
             "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
             "vendor": false,
             "requires": [],
-            "purpose": "Feed Rollback Engine (SS-1846) Enable: skin manifest require_scripts (\"smack-feed-rollback\") + rollback_enabled = \"1\" Family: gramofsmack Purpose: Periodically tumbles three eligible visible feed t..."
+            "purpose": "Feed Rollback Engine (SS-1846) Enable: skin manifest require_scripts (\"smack-feed-rollback\") + rollback_enabled = \"1\" Family: gramofsmack Purpose: Every 5 minutes, three photographs side by side in..."
         },
         {
             "file": "assets/js/ss-engine-film.js",
@@ -4062,7 +4062,7 @@
             "security_signals": [],
             "security_review": null,
             "requires": [],
-            "purpose": "Feed Rollback Styles Purpose: Visual slot-reel tumble and staggered settle styles for the GRAMOFSMACK Feed Rollback engine (ss-engine-feed-rollback.js)."
+            "purpose": "Feed Rollback Styles Purpose: The slot reels -- a window over each photograph and the strip inside it -- for the GRAMOFSMACK Feed Rollback engine (ss-engine-feed-rollback.js)."
         },
         {
             "file": "assets/css/ss-engine-gallery.css",

@@ -3,9 +3,12 @@
  *
  * Enable:  skin manifest require_scripts ("smack-feed-rollback") + rollback_enabled = "1"
  * Family:  gramofsmack
- * Purpose: Periodically tumbles three eligible visible feed tiles like slot reels to
- *          surface three random older photographs (> rollback_cutoff_months), holds for
- *          30 seconds, then reels the original tiles back into place every 5 minutes.
+ * Purpose: Every 5 minutes, three photographs side by side in one row spin like the reels
+ *          of a slot machine and stop one after another, left to right, on three older
+ *          photographs (> rollback_cutoff_months). 30 seconds later the row spins back.
+ *
+ * The tile, its frame and its border never move. Each reel is a window laid exactly over
+ * the photograph inside the tile, and the photographs roll down through that window.
  *
  * Behaviour reference only (no code/assets copied): simple-slot-machine-game.
  * Honours prefers-reduced-motion, window.ssMotion, and document.hidden.
@@ -23,8 +26,11 @@
         initialDelayMs: 5000,
         holdMs: 30000,
         repeatIntervalMs: 300000, // 5 minutes
-        staggerMs: 280,
-        rollDurationMs: 640,
+        spinMs: 1100,         // until the left reel stops
+        staggerMs: 420,       // between one reel stopping and the next
+        frameMs: 85,          // one photograph passing through the window
+        clickMs: 200,         // the small bounce as a reel locks; matches the stylesheet
+        noRowRetryMs: 5000,   // no row in view: look again this soon
         cutoffMonths: 2,
         offscreenMode: 'animate'
     };
@@ -63,6 +69,41 @@
         var a = el.querySelector('a');
         var img = el.querySelector('img');
         return Boolean(a && img && a.getAttribute('href') && img.getAttribute('src'));
+    }
+
+    /**
+     * Three eligible tiles next to each other in one row, left to right. Rows come from
+     * layout positions, which a tilted or hovered tile does not change. A row that is
+     * wholly on screen is preferred; otherwise the one that shows the most. [] = none.
+     */
+    function pickRow(win, articles, rng) {
+        var rows = [];
+        for (var i = 0; i < articles.length; i++) {
+            var el = articles[i];
+            if (!el.offsetWidth) continue;                       // folded away, not laid out
+            var row = null;
+            for (var r = 0; r < rows.length && !row; r++) {
+                if (Math.abs(rows[r].top - el.offsetTop) < 4) row = rows[r];
+            }
+            if (!row) rows.push(row = { top: el.offsetTop, tiles: [] });
+            row.tiles.push(el);
+        }
+        var vh = Number(win.innerHeight || 0), best = [], most = 0;
+        rows.forEach(function (row) {
+            row.tiles.sort(function (a, b) { return a.offsetLeft - b.offsetLeft; });
+            for (var k = 0; k + 3 <= row.tiles.length; k += 3) {
+                var three = row.tiles.slice(k, k + 3);
+                if (!three.every(isEligibleTile)) continue;
+                var box = three[0].getBoundingClientRect();
+                var tall = box.bottom - box.top;
+                var shown = tall > 0 ? Math.max(0, Math.min(vh, box.bottom) - Math.max(0, box.top)) / tall : 0;
+                if (shown > 0.99) shown = 1;
+                if (shown < 0.5 || shown < most) continue;
+                if (shown > most) { best = []; most = shown; }
+                best.push(three);
+            }
+        });
+        return best.length ? best[Math.min(best.length - 1, Math.floor((rng || Math.random)() * best.length))] : [];
     }
 
     function collectVisibleKeys(grid) {
@@ -112,19 +153,6 @@
         return picked;
     }
 
-    function pickDistinctIndices(total, count, rng) {
-        var pool = [];
-        for (var i = 0; i < total; i++) pool.push(i);
-        var rand = typeof rng === 'function' ? rng : Math.random;
-        for (var j = pool.length - 1; j > 0; j--) {
-            var k = Math.floor(rand() * (j + 1));
-            var tmp = pool[j];
-            pool[j] = pool[k];
-            pool[k] = tmp;
-        }
-        return pool.slice(0, count);
-    }
-
     function snapshotTile(tile) {
         var a = tile.querySelector('a');
         var img = tile.querySelector('img');
@@ -133,6 +161,8 @@
             url: a.getAttribute('href') || '',
             title: a.getAttribute('title') || '',
             thumb: img.getAttribute('src') || '',
+            srcset: img.getAttribute('srcset'),
+            sizes: img.getAttribute('sizes'),
             alt: img.getAttribute('alt') || ''
         };
     }
@@ -145,8 +175,30 @@
             a.setAttribute('title', data.title || '');
         }
         if (img) {
+            // A srcset beats src, so the tile's own must go while another photograph is
+            // shown, and come back with it.
+            ['srcset', 'sizes'].forEach(function (name) {
+                if (data[name]) img.setAttribute(name, data[name]);
+                else img.removeAttribute(name);
+            });
             img.setAttribute('src', data.thumb);
             img.setAttribute('alt', data.alt || data.title || '');
+        }
+    }
+
+    /**
+     * Keep the photograph's box exactly as it is while another one is shown in it. On a
+     * framed tile the border hugs the picture, so a different shape would resize the frame.
+     */
+    function holdShape(tile, on) {
+        var img = tile.querySelector('img');
+        if (!img || !img.classList) return;
+        if (on && img.offsetWidth && img.offsetHeight) {
+            img.style.setProperty('--ss-rollback-shape', img.offsetWidth + ' / ' + img.offsetHeight);
+            img.classList.add('ss-rollback-held');
+        } else if (!on) {
+            img.classList.remove('ss-rollback-held');
+            img.style.removeProperty('--ss-rollback-shape');
         }
     }
 
@@ -165,47 +217,74 @@
         return true;
     }
 
-    function animateReelTile(doc, scheduleFn, tile, fromThumb, toData, intermediateThumbs, durationMs, onSettled) {
+    /**
+     * One reel. Spins for spinMs, stops on toData, bounces once, then hands over to the
+     * tile's own picture and removes itself. frames is how many photographs pass through.
+     */
+    function spinReel(doc, scheduleFn, tile, fromThumb, toData, passing, frames, spinMs, clickMs, onSettled) {
         var anchor = tile.querySelector('a');
-        if (!anchor || !doc || typeof doc.createElement !== 'function') {
+        var img = tile.querySelector('img');
+        if (!anchor || !img || !doc || typeof doc.createElement !== 'function') {
             applyTileData(tile, toData);
             if (onSettled) onSettled();
             return null;
         }
-        anchor.classList.add('ss-rollback-reel-host');
-        var strip = doc.createElement('div');
+        // The window: the picture itself, inside its border.
+        var reel = doc.createElement('span');
+        reel.className = 'ss-rollback-reel';
+        reel.setAttribute('aria-hidden', 'true');
+        [['left', img.offsetLeft + img.clientLeft], ['top', img.offsetTop + img.clientTop],
+         ['width', img.clientWidth], ['height', img.clientHeight]].forEach(function (side) {
+            reel.style.setProperty('--ss-reel-' + side[0], side[1] + 'px');
+        });
+        // Inside a border, a rounded corner is tighter by the width of that border.
+        var round = doc.defaultView ? parseFloat(doc.defaultView.getComputedStyle(img).borderTopLeftRadius) || 0 : 0;
+        reel.style.setProperty('--ss-reel-radius', Math.max(0, round - img.clientLeft) + 'px');
+        var strip = doc.createElement('span');
         strip.className = 'ss-rollback-reel-strip';
+        // Top to bottom. The strip moves down, so it ends on the second picture; the one
+        // above it fills the gap the bounce would open.
+        var order = [passing[0], toData.thumb];
+        for (var i = 1; i <= frames; i++) order.push(passing[i % passing.length]);
+        order.push(fromThumb);
+        order.forEach(function (src) {
+            var frame = doc.createElement('img');
+            frame.className = 'ss-rollback-reel-frame';
+            frame.setAttribute('src', src);
+            frame.setAttribute('alt', '');
+            strip.appendChild(frame);
+        });
+        strip.style.setProperty('--ss-reel-from', (-100 * (order.length - 1)) + '%');
+        strip.style.setProperty('--ss-reel-ms', spinMs + 'ms');
+        reel.appendChild(strip);
+        anchor.appendChild(reel);
 
-        var frames = [fromThumb].concat(intermediateThumbs || []).concat([toData.thumb]);
-        for (var i = 0; i < frames.length; i++) {
-            var frameImg = doc.createElement('img');
-            frameImg.className = 'ss-rollback-reel-frame';
-            frameImg.setAttribute('src', frames[i]);
-            frameImg.setAttribute('alt', '');
-            strip.appendChild(frameImg);
+        function cleanup() {
+            if (reel.parentNode === anchor) anchor.removeChild(reel);
         }
-
-        anchor.appendChild(strip);
-        // Force layout before applying transition
-        void strip.offsetHeight;
-        strip.classList.add('ss-rollback-reel-strip--rolling');
-        var shiftPct = -100 * (frames.length - 1);
-        strip.style.transform = 'translateY(' + shiftPct + '%)';
-
-        function cleanupStrip() {
-            if (strip.parentNode === anchor) {
-                anchor.removeChild(strip);
-            }
-            anchor.classList.remove('ss-rollback-reel-host');
-        }
-
         scheduleFn(function () {
             applyTileData(tile, toData);
-            cleanupStrip();
-            if (onSettled) onSettled();
-        }, durationMs);
+            // The picture is already in memory; give the browser one moment to draw it
+            // before the reel that shows the same thing goes away.
+            scheduleFn(function () {
+                cleanup();
+                if (onSettled) onSettled();
+            }, 80);
+        }, spinMs + clickMs);
+        return cleanup;
+    }
 
-        return cleanupStrip;
+    /** Every picture in memory before a reel moves, so none rolls past empty. Says which loaded. */
+    function preloadPictures(win, urls) {
+        if (!win || typeof win.Image !== 'function') return Promise.resolve(urls.map(function () { return true; }));
+        return Promise.all(urls.map(function (url) {
+            return new Promise(function (resolve) {
+                var pic = new win.Image();
+                pic.onload = function () { resolve(true); };
+                pic.onerror = function () { resolve(false); };
+                pic.src = url;
+            });
+        }));
     }
 
     function createController(opts) {
@@ -220,7 +299,10 @@
         var holdMs = Number(cfg.holdMs || DEFAULTS.holdMs);
         var repeatIntervalMs = Number(cfg.repeatIntervalMs || DEFAULTS.repeatIntervalMs);
         var staggerMs = Number(cfg.staggerMs || DEFAULTS.staggerMs);
-        var rollDurationMs = Number(cfg.rollDurationMs || DEFAULTS.rollDurationMs);
+        var spinMs = Number(cfg.spinMs || DEFAULTS.spinMs);
+        var frameMs = DEFAULTS.frameMs;
+        var clickMs = DEFAULTS.clickMs;
+        var preload = opts.preload || preloadPictures;
         var cutoffMonths = Math.max(1, Math.min(120, Number(cfg.cutoffMonths || DEFAULTS.cutoffMonths)));
         var offscreenMode = (cfg.offscreenMode === 'silent') ? 'silent' : 'animate';
 
@@ -261,30 +343,20 @@
             }, delayMs);
         }
 
-        function runReelSequence(targets, targetDataList, intermediatePool, onAllDone) {
+        // All three start together and stop one after another, left to right.
+        function runReels(targets, targetDataList, passing, onAllDone) {
             var settledCount = 0;
-            for (var i = 0; i < targets.length; i++) {
-                (function (idx) {
-                    var orig = targets[idx];
-                    var dest = targetDataList[idx];
-                    trackTimer(function () {
-                        var extras = [
-                            intermediatePool[(idx + 1) % intermediatePool.length],
-                            intermediatePool[(idx + 2) % intermediatePool.length]
-                        ];
-                        var cleanup = animateReelTile(doc, trackTimer, orig.tile, orig.thumb, dest, extras, rollDurationMs, function () {
-                            activeStripCleanups = activeStripCleanups.filter(function (fn) { return fn !== cleanup; });
-                            settledCount += 1;
-                            if (settledCount === targets.length && onAllDone) {
-                                onAllDone();
-                            }
-                        });
-                        if (cleanup) {
-                            activeStripCleanups.push(cleanup);
-                        }
-                    }, idx * staggerMs);
-                })(i);
-            }
+            targets.forEach(function (orig, idx) {
+                var ms = spinMs + idx * staggerMs;
+                var turned = passing.slice(idx).concat(passing.slice(0, idx));   // not the same strip three times
+                var cleanup = spinReel(doc, trackTimer, orig.tile, orig.thumb, targetDataList[idx], turned,
+                    Math.round(ms / frameMs), ms, clickMs, function () {
+                        activeStripCleanups = activeStripCleanups.filter(function (fn) { return fn !== cleanup; });
+                        settledCount += 1;
+                        if (settledCount === targets.length && onAllDone) onAllDone();
+                    });
+                if (cleanup) activeStripCleanups.push(cleanup);
+            });
         }
 
         function runCycle() {
@@ -295,13 +367,8 @@
                 return;
             }
 
-            var allArticles = grid.querySelectorAll('article');
-            var eligibleTiles = [];
-            for (var i = 0; i < allArticles.length; i++) {
-                if (isEligibleTile(allArticles[i])) eligibleTiles.push(allArticles[i]);
-            }
-            if (eligibleTiles.length < 3) {
-                scheduleNext(repeatIntervalMs);
+            if (!pickRow(win, grid.querySelectorAll('article'), rng).length) {
+                scheduleNext(DEFAULTS.noRowRetryMs);
                 return;
             }
 
@@ -318,23 +385,33 @@
                         return;
                     }
                     var rawItems = (data && Array.isArray(data.items)) ? data.items : [];
-                    var candidates = pickDistinctCandidates(rawItems, visible.keys, 3);
-                    if (candidates.length < 3) {
+                    var found = pickDistinctCandidates(rawItems, visible.keys, 12);
+                    return Promise.resolve(preload(win, found.map(function (c) { return c.thumb; }))).then(function (loaded) {
+                        return found.filter(function (c, i) { return loaded[i]; });
+                    });
+                })
+                .then(function (candidates) {
+                    if (!candidates) return;
+                    if (destroyed || candidates.length < 3) {
                         active = false;
                         scheduleNext(repeatIntervalMs);
                         return;
                     }
+                    var chosen = candidates.slice(0, 3);
+                    // What rolls past: the other old photographs, or the three if that is all there is.
+                    var spinPool = (candidates.length > 5 ? candidates.slice(3) : candidates).map(function (c) { return c.thumb; });
+                    // The visitor may have scrolled while the pictures loaded, so choose the row now.
+                    var row = pickRow(win, grid.querySelectorAll('article'), rng);
+                    if (!row.length) {
+                        active = false;
+                        scheduleNext(DEFAULTS.noRowRetryMs);
+                        return;
+                    }
+                    var snapshots = row.map(snapshotTile);
+                    row.forEach(function (tile) { holdShape(tile, true); });
 
-                    var chosenIndices = pickDistinctIndices(eligibleTiles.length, 3, rng);
-                    var snapshots = [
-                        snapshotTile(eligibleTiles[chosenIndices[0]]),
-                        snapshotTile(eligibleTiles[chosenIndices[1]]),
-                        snapshotTile(eligibleTiles[chosenIndices[2]])
-                    ];
-                    var spinPool = [candidates[0].thumb, candidates[1].thumb, candidates[2].thumb];
-
-                    // Phase 1: Roll in 3 older photos (chunk-chunk-chunk)
-                    runReelSequence(snapshots, candidates, spinPool, function () {
+                    // Phase 1: three older photographs, left, middle, right
+                    runReels(snapshots, chosen, spinPool, function () {
                         if (destroyed) return;
                         var restored = false;
 
@@ -344,6 +421,7 @@
                             detachHoldScroll();
                             for (var k = 0; k < snapshots.length; k++) {
                                 applyTileData(snapshots[k].tile, snapshots[k]);
+                                holdShape(snapshots[k].tile, false);
                             }
                             active = false;
                             scheduleNext(repeatIntervalMs);
@@ -377,18 +455,11 @@
                                 return;
                             }
                             restored = true;
-                            var restoreList = snapshots.map(function (s) {
-                                return {
-                                    url: s.url,
-                                    title: s.title,
-                                    thumb: s.thumb,
-                                    alt: s.alt
-                                };
-                            });
                             var curSnapshots = snapshots.map(function (s) {
                                 return snapshotTile(s.tile);
                             });
-                            runReelSequence(curSnapshots, restoreList, spinPool, function () {
+                            runReels(curSnapshots, snapshots, spinPool, function () {
+                                snapshots.forEach(function (s) { holdShape(s.tile, false); });
                                 active = false;
                                 scheduleNext(repeatIntervalMs);
                             });
@@ -471,6 +542,7 @@
             isReducedMotion: isReducedMotion,
             isMotionAllowed: isMotionAllowed,
             isEligibleTile: isEligibleTile,
+            pickRow: pickRow,
             pickDistinctCandidates: pickDistinctCandidates,
             createController: createController
         };
