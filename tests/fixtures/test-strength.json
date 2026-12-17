@@ -1861,6 +1861,13 @@
             6001
         ]
     },
+    "key-expiry-choices-match-the-server-regression.php": {
+        "assertions": 7,
+        "predicates": 12,
+        "thresholds": [
+            8
+        ]
+    },
     "keys-please-api-regression.php": {
         "assertions": 29,
         "predicates": 5,
