@@ -306,6 +306,10 @@ h1 { font-size: var(--title-size); }
   /* A dark edge on both sides: the meter's red alone is too close to the border's grey. */
   --bb-pip-out: calc(var(--bb-pip-half) + min(2px, var(--bb-pip-half)));
   --bb-pip-at: clamp(var(--bb-pip-out), var(--bb-pip, 0%), calc(100% - var(--bb-pip-out)));
+  /* The meter's zones are fixed along each side, as on a VU meter: green to 45, yellow to 75, red to the
+     end. A quiet beat lights only green; red shows only when the level reaches it. */
+  --bb-zone-1: min(45%, var(--bb-bdr-len, 0%));
+  --bb-zone-2: min(75%, var(--bb-bdr-len, 0%));
   /* The four peak markers, their dark edges, then the four sides of the ring. Each side starts as the
      grey of the border at its corner, and at silence every stop is at zero: no colour. */
   background:
@@ -352,27 +356,27 @@ h1 { font-size: var(--title-size); }
     linear-gradient(to right,
       #6a6d75 0%,
       var(--bb-meter-low) min(var(--bb-soft, 40px), calc(var(--bb-bdr-len, 0%) * 0.4)),
-      var(--bb-meter-mid) calc(var(--bb-bdr-len, 0%) * 0.65),
-      var(--bb-meter-high) var(--bb-bdr-len, 0%),
-      #6a6d75 calc(var(--bb-bdr-len, 0%) * 1.01)) top / 100% var(--bb-thick, 5px) no-repeat,
+      var(--bb-meter-low) var(--bb-zone-1), var(--bb-meter-mid) var(--bb-zone-1),
+      var(--bb-meter-mid) var(--bb-zone-2), var(--bb-meter-high) var(--bb-zone-2),
+      var(--bb-meter-high) var(--bb-bdr-len, 0%), #6a6d75 var(--bb-bdr-len, 0%)) top / 100% var(--bb-thick, 5px) no-repeat,
     linear-gradient(to bottom,
       #6a6d75 0%,
       var(--bb-meter-low) min(var(--bb-soft, 40px), calc(var(--bb-bdr-len, 0%) * 0.4)),
-      var(--bb-meter-mid) calc(var(--bb-bdr-len, 0%) * 0.65),
-      var(--bb-meter-high) var(--bb-bdr-len, 0%),
-      #6a6d75 calc(var(--bb-bdr-len, 0%) * 1.01)) right / var(--bb-thick, 5px) 100% no-repeat,
+      var(--bb-meter-low) var(--bb-zone-1), var(--bb-meter-mid) var(--bb-zone-1),
+      var(--bb-meter-mid) var(--bb-zone-2), var(--bb-meter-high) var(--bb-zone-2),
+      var(--bb-meter-high) var(--bb-bdr-len, 0%), #6a6d75 var(--bb-bdr-len, 0%)) right / var(--bb-thick, 5px) 100% no-repeat,
     linear-gradient(to left,
       #6a6d75 0%,
       var(--bb-meter-low) min(var(--bb-soft, 40px), calc(var(--bb-bdr-len, 0%) * 0.4)),
-      var(--bb-meter-mid) calc(var(--bb-bdr-len, 0%) * 0.65),
-      var(--bb-meter-high) var(--bb-bdr-len, 0%),
-      #6a6d75 calc(var(--bb-bdr-len, 0%) * 1.01)) bottom / 100% var(--bb-thick, 5px) no-repeat,
+      var(--bb-meter-low) var(--bb-zone-1), var(--bb-meter-mid) var(--bb-zone-1),
+      var(--bb-meter-mid) var(--bb-zone-2), var(--bb-meter-high) var(--bb-zone-2),
+      var(--bb-meter-high) var(--bb-bdr-len, 0%), #6a6d75 var(--bb-bdr-len, 0%)) bottom / 100% var(--bb-thick, 5px) no-repeat,
     linear-gradient(to top,
       #6a6d75 0%,
       var(--bb-meter-low) min(var(--bb-soft, 40px), calc(var(--bb-bdr-len, 0%) * 0.4)),
-      var(--bb-meter-mid) calc(var(--bb-bdr-len, 0%) * 0.65),
-      var(--bb-meter-high) var(--bb-bdr-len, 0%),
-      #6a6d75 calc(var(--bb-bdr-len, 0%) * 1.01)) left / var(--bb-thick, 5px) 100% no-repeat;
+      var(--bb-meter-low) var(--bb-zone-1), var(--bb-meter-mid) var(--bb-zone-1),
+      var(--bb-meter-mid) var(--bb-zone-2), var(--bb-meter-high) var(--bb-zone-2),
+      var(--bb-meter-high) var(--bb-bdr-len, 0%), #6a6d75 var(--bb-bdr-len, 0%)) left / var(--bb-thick, 5px) 100% no-repeat;
 }
 .bb-tile:hover, .thumb-container:hover {
   border-color: #3b3b44;

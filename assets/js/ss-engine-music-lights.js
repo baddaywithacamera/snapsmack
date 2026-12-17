@@ -825,10 +825,11 @@
         }
 
         /**
-         * The meter's colour this far along its scale, from the stylesheet's own three, so
-         * the marker and the ring share one palette. Dimmed towards the dark edge beside it.
+         * The colour of the meter's zone at this point along it, from the stylesheet's own three, so
+         * the marker and the ring share one palette: green to 45, yellow to 75, red to the end.
+         * Dimmed towards the dark edge beside it.
          */
-        var palette = null;
+        var ZONES = [0.45, 0.75], palette = null;
         function meterColour(at, bright) {
             if (!palette) {
                 var css = getComputedStyle(tiles);
@@ -837,11 +838,9 @@
                     return [0, 2, 4].map(function (i) { return parseInt(hex.substr(i, 2), 16); });
                 });
             }
-            var turn = 0.65;                                    // where the ring is yellow
-            var from = at < turn ? palette[0] : palette[1], to = at < turn ? palette[1] : palette[2];
-            var part = at < turn ? at / turn : (at - turn) / (1 - turn);
-            return 'rgb(' + from.map(function (v, i) {
-                return Math.round(palette[3][i] + (v + (to[i] - v) * part - palette[3][i]) * bright);
+            var zone = palette[at < ZONES[0] ? 0 : at < ZONES[1] ? 1 : 2];
+            return 'rgb(' + zone.map(function (v, i) {
+                return Math.round(palette[3][i] + (v - palette[3][i]) * bright);
             }).join(',') + ')';
         }
 
