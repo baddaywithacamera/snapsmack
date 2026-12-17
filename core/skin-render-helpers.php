@@ -185,6 +185,12 @@ function snap_route_url_raw(string $route, array $parameters = []): string {
     if (($route === 'page' || $route === 'post' || $route === 'photo') && !empty($allowed['slug'])) {
         return snap_validate_url($base . rawurlencode($allowed['slug']));
     }
+    // SS-2018. One collection is served by collection.php, and this is the address
+    // collections.php has always written. /collection?slug=NAME reaches the front
+    // controller instead, which answers Not found.
+    if ($route === 'collection' && !empty($allowed['slug'])) {
+        return snap_validate_url($base . 'collection.php?slug=' . rawurlencode($allowed['slug']));
+    }
     if ($route === 'hashtag' && !empty($allowed['slug'])) {
         $allowed['tag'] = $allowed['slug'];
         unset($allowed['slug']);
