@@ -23,8 +23,8 @@
             "manifest_css_sha256": "2d733a2c6caaec6f3de4ab3b8a714c4262f2505a934e76807d2bbab49e1e76c2"
         },
         "beatbox": {
-            "version": "0.1.8",
-            "files_sha256": "0f12eb7bfa5911124c136842ad4f5c19f5db06dd9e0cdc37f0fe17cc35f737e1",
+            "version": "0.1.9",
+            "files_sha256": "196a1539d238353d92730fb77d2153065204ace1f603b06b7c4e177b1f38429c",
             "manifest_css_sha256": "189a743b4d8accb17c0853c4d88286657c8ce0c802d927ad66ed55d2a2cce1ba"
         },
         "chaplin": {
