@@ -260,7 +260,6 @@ h1 { font-size: var(--title-size); }
     color:       var(--bb-post-quiet);
     max-width:   480px;
 }
-.bb-profile-avatar--zoom { cursor: zoom-in; }
 .bb-sticky-nav-links > li + li::before {
     content: "|";
     margin-right: 20px;
