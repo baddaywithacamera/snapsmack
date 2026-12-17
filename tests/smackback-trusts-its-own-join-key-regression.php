@@ -104,14 +104,24 @@ if (@symlink($elsewhere, $file)) {
 rename($elsewhere, $file);
 clearstatcache();
 if (DIRECTORY_SEPARATOR === '/') {
+    chmod($file, 0620);
+    clearstatcache();
+    jk(smackback_adopt_enrollment_key('core/enrollment-key.php') === false, 'a key another account can write to is not trusted');
     chmod($file, 0644);
     clearstatcache();
-    jk(smackback_adopt_enrollment_key('core/enrollment-key.php') === false, 'a key other accounts can read is not trusted');
+    jk(smackback_adopt_enrollment_key('core/enrollment-key.php') === true, 'a key another account can only read is trusted');
+    $pdo->exec("DELETE FROM snap_file_manifest WHERE file_path = 'core/enrollment-key.php'");
     chmod($file, 0600);
     clearstatcache();
 } else {
-    echo "NOT CHECKED here: Windows has no such permissions.\n";
+    echo "NOT CHECKED on a real file here: Windows has no such permissions.\n";
 }
+foreach ([0100600 => 'private', 0100644 => 'readable', 0100640 => 'readable', 0100620 => 'writable',
+          0100602 => 'writable', 0100666 => 'writable', 0100664 => 'writable'] as $perms => $want) {
+    jk(smackback_join_key_access($perms, true) === $want, sprintf('permissions %o count as %s', $perms & 0777, $want));
+}
+$source = (string)file_get_contents($root . '/core/smackback.php');
+jk(str_contains($source, "if (\$allowed === 'writable') return false;"), 'a writable key is refused before its contents are read');
 jk(smackback_adopt_enrollment_key('core/enrollment-key.php') === true, 'control: the same file, in place and private, is trusted');
 
 // A site that has started hundreds of joins is judged by the newest ones.

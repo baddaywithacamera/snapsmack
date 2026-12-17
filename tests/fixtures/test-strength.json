@@ -4006,8 +4006,8 @@
         "thresholds": []
     },
     "smackback-trusts-its-own-join-key-regression.php": {
-        "assertions": 37,
-        "predicates": 5,
+        "assertions": 40,
+        "predicates": 6,
         "thresholds": [
             600
         ]

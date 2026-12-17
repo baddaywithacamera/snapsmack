@@ -1863,7 +1863,7 @@ function smackback_mark_clean(): void {
  * visible. This is the human-in-the-loop alternative to a blind disk re-baseline
  * — one reviewed file at a time, never automatic.
  */
-function smackback_rebless_file(string $relative_path): array {
+function smackback_rebless_file(string $relative_path, string $how = 'via admin step-up'): array {
     global $pdo;
 
     $rel = ltrim(str_replace('\\', '/', $relative_path), '/');
@@ -1900,7 +1900,7 @@ function smackback_rebless_file(string $relative_path): array {
     } catch (PDOException $e) {
         return ['ok' => false, 'message' => 'Re-bless failed: ' . $e->getMessage()];
     }
-    error_log("SMACKBACK: re-blessed {$rel} (origin=rebless) via admin step-up");
+    error_log("SMACKBACK: re-blessed {$rel} (origin=rebless) {$how}");
     return ['ok' => true, 'message' => "Re-blessed {$rel} — its current contents are now the trusted baseline."];
 }
 
@@ -1914,7 +1914,8 @@ function smackback_rebless_file(string $relative_path): array {
  * these hold, and is UNEXPECTED otherwise:
  *   - it is exactly that path, and not in the baseline yet;
  *   - it is a real file, not a link to one somewhere else;
- *   - only the site's own account can read or write it, as our code leaves it;
+ *   - no other account on the server can write to it. One that can only read it is
+ *     tolerated and logged: some hosts refuse the change our code asks for;
  *   - its contents are exactly what snap_enrollment_key_body() writes;
  *   - it was written within a minute of a join an administrator started with
  *     their password and 2FA, as recorded in snap_enrollment_audit.
@@ -1929,8 +1930,8 @@ function smackback_adopt_enrollment_key(string $rel): bool {
     $here = realpath(SNAPSMACK_ROOT);
     if ($real === false || $here === false || is_link($abs) || is_link(dirname($abs))
         || str_replace('\\', '/', $real) !== str_replace('\\', '/', $here) . '/' . $rel) return false;
-    // Windows has no such permissions and reports a fixed number, so it can't be asked there.
-    if (DIRECTORY_SEPARATOR === '/' && (((int)@fileperms($abs)) & 0077) !== 0) return false;
+    $allowed = smackback_join_key_access((int)@fileperms($abs), DIRECTORY_SEPARATOR === '/');
+    if ($allowed === 'writable') return false;
     $body = is_file($abs) && filesize($abs) < 4096 ? (string)@file_get_contents($abs) : '';
     if (!preg_match("/^return '([0-9a-f]{64})';$/m", $body, $m)
         || !hash_equals(snap_enrollment_key_body($m[1]), $body)) return false;
@@ -1949,11 +1950,21 @@ function smackback_adopt_enrollment_key(string $rel): bool {
     }
     foreach ($started as $at) {
         if (abs($written - (int)strtotime((string)$at)) <= 60) {
-            $done = smackback_rebless_file($rel);
+            $done = smackback_rebless_file($rel, 'adopted at join check');
+            if (!empty($done['ok']) && $allowed === 'readable') {
+                error_log("SMACKBACK: {$rel} can be read by other accounts on this server. It should be readable by the site's own account only (0600).");
+            }
             return !empty($done['ok']);
         }
     }
     return false;
+}
+
+/** Who else can reach the join key: 'writable', 'readable' or 'private'. Windows has no such permissions to ask about. */
+function smackback_join_key_access(int $perms, bool $has_permissions): string {
+    if (!$has_permissions) return 'private';
+    if (($perms & 0022) !== 0) return 'writable';
+    return ($perms & 0044) !== 0 ? 'readable' : 'private';
 }
 
 /**
