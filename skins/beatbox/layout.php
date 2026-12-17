@@ -1,8 +1,8 @@
 <?php defined('SNAPSMACK_SKIN_RENDER') || exit; // SNAPSMACK_EOF_HEADER ?>
 <!doctype html><html lang="<?php echo snap_escape_attr($view['site']['language'] ?? 'en'); ?>" dir="<?php echo snap_escape_attr($view['site']['direction'] ?? 'ltr'); ?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?php echo snap_escape_html($view['response']['page_title'] ?? $view['site']['site_name'] ?? 'BEATBOX'); ?></title><link rel="stylesheet" href="<?php echo snap_escape_url($view['site']['base_style_url'] ?? ''); ?>"><link rel="stylesheet" href="<?php echo snap_escape_url($view['site']['skin_style_url'] ?? 'style.css'); ?>"><?php echo snap_render_html($view['site']['skin_custom_style'] ?? ''); ?><?php echo snap_render_html($view['site']['skin_presentation']['style'] ?? ''); ?></head>
-<body class="beatbox-v2 bb-rest-<?php echo snap_escape_attr($view['site']['skin_presentation']['options']['bb_rest_tone'] ?? 'cobalt_blue'); ?>" data-beatbox data-bb-bg-mode="<?php echo snap_escape_attr($view['site']['skin_presentation']['options']['bb_bg_mode'] ?? 'musical_mayhem'); ?>" data-bb-loop="1" data-bb-tracks="<?php echo snap_escape_attr($view['site']['skin_presentation']['options']['bb_playlist_json'] ?? '[]'); ?>">
+<body class="beatbox-v2" data-beatbox data-bb-bg-mode="<?php echo snap_escape_attr($view['site']['skin_presentation']['options']['bb_bg_mode'] ?? 'musical_mayhem'); ?>" data-bb-loop="1" data-bb-tracks="<?php echo snap_escape_attr($view['site']['skin_presentation']['options']['bb_playlist_json'] ?? '[]'); ?>">
 <?php if (($view['site']['skin_presentation']['options']['bb_bg_mode'] ?? 'musical_mayhem') === 'musical_mayhem' || ($view['site']['skin_presentation']['options']['bb_bg_mode'] ?? 'musical_mayhem') === 'organized_mayhem'): ?>
-<div data-beatbox-bg aria-hidden="true"><div id="organized-mayhem" data-mayhem data-api-url="?ajax=mayhem" data-pan="0" data-ambient="1" data-initial-count="90" data-max-width="260" data-overlap-max="75" data-drift="1" data-drift-ms="3600" data-warp="subtle"></div><div class="bb-scrim"></div></div>
+<div data-beatbox-bg aria-hidden="true"><div id="organized-mayhem" data-mayhem data-api-url="?ajax=mayhem" data-pan="0" data-ambient="1" data-initial-count="90" data-max-width="260" data-overlap-max="75" data-drift="1" data-drift-ms="3600" data-card-scale="0.67" data-warp="subtle"></div><div class="bb-scrim"></div></div>
 <?php endif; ?>
 <header id="header"><div class="inside"><a class="logo-area site-title-text" href="<?php echo snap_route_url('home'); ?>"><?php echo snap_escape_html($view['site']['site_name'] ?? 'BEATBOX'); ?></a><?php if (!empty($view['site']['tagline'])): ?><p class="tagline"><?php echo snap_escape_html($view['site']['tagline']); ?></p><?php endif; ?><?php echo snap_render_html(snap_render_component('navigation', ['items' => $view['response']['navigation'] ?? []])); ?></div></header>
 <main id="scroll-stage">
@@ -28,18 +28,13 @@
 <?php endif; ?>
 </main>
 <footer id="system-footer" class="site-footer<?php if (!empty($view['site']['footer']['lowercase'])): ?> footer-lowercase<?php endif; ?>"><div id="footer" class="inside"><?php echo snap_render_html(snap_render_component('footer', ['footer' => $view['site']['footer'] ?? []])); ?></div></footer>
-<div data-bb-tune aria-label="BEATBOX tuning controls">
-  <label class="bb-tctrl"><span>MODE</span><select data-bb="mode" aria-label="Background mode"><option value="spectrum" selected>SPECTRUM</option><option value="meter">METER</option><option value="disco">DISCO</option></select></label>
-  <label class="bb-tctrl"><span>REST</span><input type="range" min="8" max="100" value="28" data-bb="rest" aria-label="Resting brightness"></label>
-  <label class="bb-tctrl"><span>RISE</span><input type="range" min="20" max="150" value="45" data-bb="rise" aria-label="Rise time ms"></label>
-  <label class="bb-tctrl"><span>FALL</span><input type="range" min="250" max="1800" step="25" value="450" data-bb="fall" aria-label="Fall time ms"></label>
-  <label class="bb-tctrl"><span>OFTEN</span><input type="range" min="0" max="100" value="100" data-bb="often" aria-label="How often photographs light"></label>
-  <label class="bb-tctrl"><span>IMG</span><input type="range" min="1" max="24" value="8" data-bb="imgcount" aria-label="Image count"></label>
-  <label class="bb-tctrl"><span>BOOST</span><input type="range" min="100" max="200" step="5" value="125" data-bb="boost" aria-label="Brightness boost"></label>
-  <label class="bb-tctrl"><span>SENS</span><input type="range" min="0" max="100" value="65" data-bb="sens" aria-label="Sensitivity"></label>
-  <label class="bb-tctrl"><span>BDR</span><input type="range" min="0" max="100" value="70" data-bb="bdr" aria-label="Border intensity"></label>
-  <span class="bb-readout" data-bb="readout">SPECTRUM · REST 28% · RISE 45ms · FALL 450ms · OFTEN 100% · IMG 8 · BOOST 1.25x · SENS 65% · BDR 70%</span>
-</div>
+<section data-bb-warning role="dialog" aria-labelledby="bb-warning-title" hidden>
+  <h2 id="bb-warning-title">This page flashes with the music</h2>
+  <p>It has flashing lights and fast-changing images. These can trigger seizures in people with photosensitive epilepsy.</p>
+  <p>The music plays either way. You can change this at any time with the button beside the volume.</p>
+  <div class="bb-choices"><button type="button" data-bb-lights="on">Lights on</button><button type="button" data-bb-lights="off">Lights off</button></div>
+</section>
+<div data-bb-tune aria-label="BEATBOX tuning controls"></div>
 <aside data-beatbox-bar aria-label="BEATBOX audio player">
   <div class="bb-art" data-bb="art" aria-hidden="true"></div>
   <div class="bb-meta"><div class="bb-t" data-bb="title">BEATBOX</div><div class="bb-a" data-bb="artist">Ready</div></div>
