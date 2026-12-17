@@ -65,6 +65,14 @@ if (snapsmack_is_mobile() && is_dir(__DIR__ . '/skins/' . SNAPSMACK_MOBILE_SKIN)
 snapsmack_apply_skin_settings($settings, $active_skin);
 $skin_view = snapsmack_prepare_skin_view($pdo, $settings, $active_skin);
 
+// SS-2018. Draw the collection with the active skin. The page below is what is
+// left for a skin that cannot: since 28 September it has no skin files to load.
+require_once __DIR__ . '/core/public-runtime.php';
+if (snapsmack_render_standalone_route($pdo, $settings, (string)$active_skin, $skin_view, [
+    'view' => 'collection',
+    'slug' => $slug,
+])) exit;
+
 // Fetch collection — only if visible.
 $stmt = $pdo->prepare(
     "SELECT id, title, slug, description, cover_image_id, published, default_display

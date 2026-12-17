@@ -1003,4 +1003,49 @@ function snapsmack_public_engine_assets(): array
         'styles' => ['asset:public:ss-engine-consent'],
     ];
 }
+/**
+ * Draw one public route with the active skin, for an entry file of its own.
+ * Moved from collections.php, where it was written for the Collections list
+ * (b79b02795); collection.php needs the same. Returns false, having printed
+ * nothing, when the skin cannot draw it, so the caller's own page still shows.
+ */
+function snapsmack_render_standalone_route(PDO $pdo, array $settings, string $activeSkin, array $skinView, array $request): bool
+{
+    require_once __DIR__ . '/skin-manifest.php';
+    $manifest = load_skin_manifest($activeSkin);
+    if (!in_array((string)($manifest['cms_controller'] ?? ''), ['smacktalk', 'public'], true)) return false;
+    $level = ob_get_level();
+    try {
+        foreach (['public-repository', 'public-controller', 'skin-view-contract', 'skin-render-helpers',
+                  'trusted-html', 'asset-registry', 'skin-presentation', 'custom-code-policy'] as $file) {
+            require_once __DIR__ . '/' . $file . '.php';
+        }
+        $response = snapsmack_public_runtime($pdo, $request + ['route_aliases' => $skinView['route_aliases'] ?? []], $settings);
+
+        // The controller builds the menu every other strict page shows. An
+        // earlier version replaced it with $skin_view['navigation'] here and
+        // the page came back with three items where /albums has six --
+        // Blogroll, Flkr Fckr and About all gone. Only fill it in if the
+        // controller gave nothing.
+        if (empty($response['navigation']) && !empty($skinView['navigation']) && is_array($skinView['navigation'])) {
+            $response['navigation'] = $skinView['navigation'];
+        }
+        $layout = dirname(__DIR__) . '/skins/' . $activeSkin . '/layout.php';
+        if ((int)($response['status'] ?? 0) !== 200 || !is_file($layout)) return false;
+        $view = snapsmack_build_skin_view($response, snapsmack_public_presentation(
+            $pdo, $settings, $activeSkin, $manifest, $response['navigation'] ?? [],
+            snapsmack_skin_declared_assets($manifest)
+        ));
+        if (!defined('SNAPSMACK_SKIN_RENDER')) define('SNAPSMACK_SKIN_RENDER', true);
+        ob_start();
+        include $layout;
+        ob_end_flush();
+        return true;
+    } catch (Throwable $error) {
+        // Logged, not shown: the caller falls back to its own page.
+        while (ob_get_level() > $level) ob_end_clean();
+        error_log('SnapSmack ' . (string)($request['view'] ?? '') . ' skin render failed: ' . $error->getMessage());
+        return false;
+    }
+}
 // ===== SNAPSMACK EOF =====

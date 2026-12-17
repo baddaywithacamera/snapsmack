@@ -849,6 +849,15 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
             ]);
         }
         $html .= '</a>';
+    } elseif ($name === 'collection-heading') {
+        // SS-2018. A collection's name, in the archive filter bar's frame and
+        // text style, so each skin places and colours it as it does that bar.
+        // The static-page title is taller than the bar on some skins.
+        $about = trim((string)($data['description'] ?? ''));
+        $html = '<div id="infobox" class="archive-filter-row"><div class="archive-filter-inner"><div class="nav-links"><div class="center">'
+            . '<span role="heading" aria-level="1"><strong>' . snap_escape_html((string)($data['title'] ?? '')) . '</strong></span>'
+            . ($about === '' ? '' : '<span class="sep">/</span><span class="collection-description">' . snap_escape_html($about) . '</span>')
+            . '</div></div></div></div>';
     } elseif ($name === 'archive-filters') {
         // The archive's own control row: SHOW ALL, the FILTER panel, the
         // search field and the layout toggles. It lived inside archive.php,
