@@ -1,6 +1,6 @@
 /** SNAPSMACK_EOF_HEADER: preview from the actual CMS-rendered starter template. */
 const OhSnapPreview = (() => {
-    let frame=null, project=null, skin=null, view='post', selected=0, signature='';
+    let frame=null, project=null, skin=null, view='post', selected=0, signature='', drawnFor='';
     const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     function image(post={}) {
         const url=post.cover_url || post.thumb_url || '';
@@ -22,15 +22,16 @@ const OhSnapPreview = (() => {
     function setProject(value) {
         project=value;
         if (!frame) return;
-        const next=JSON.stringify([value.mode,value.preview_content,value.name]);
+        const next=JSON.stringify([value.project_id,value.mode,value.preview_content,value.name]);
         if (signature!==next) {signature=next;build();} else writeStyles();
     }
     function cssText() {
         const mode=window.OH_SNAP_CONTRACT.modes[project?.mode || 'SMACKONEOUT'];
         const vars=skin?.css_variables || mode.variables;
         const base=project?.base_css || skin?.style_css || mode.shell_css;
-        const css=`${base}\n${OhSnapPolicy.variablesCss(project?.overrides || controlsGetOverrides(),vars)}\n${project?.user_css || controlsGetUserCss()}`;
-        OhSnapPolicy.validateCss(css); return css;
+        const own=`${OhSnapPolicy.variablesCss(project?.overrides || controlsGetOverrides(),vars)}\n${project?.user_css || controlsGetUserCss()}`;
+        const checked=project?.source==='connected' ? OhSnapPolicy.validateSiteCss(base) : OhSnapPolicy.validateCss(base);
+        OhSnapPolicy.validateCss(own); return `${checked}\n${own}`;
     }
     function writeStyles() {
         if (!frame || !project) return;
@@ -40,7 +41,16 @@ const OhSnapPreview = (() => {
     function build() {
         if (!frame || !project) return;
         let css;
-        try {css=cssText();}catch(err){window.showStatus?.(`Preview unchanged: ${err.message}`,true);return;}
+        try {css=cssText();}catch(err){
+            window.showStatus?.(`Preview unchanged: ${err.message}`,true);
+            // A bad edit keeps the last good preview. A different project must not show the last one's.
+            if(drawnFor!==project.project_id){
+                const placeholder=document.getElementById('preview-placeholder');
+                frame.srcdoc='';placeholder?.classList.remove('hidden');
+                const why=placeholder?.querySelector('p');if(why)why.textContent=`The preview can't be drawn. ${err.message}`;
+            }
+            return;
+        }
         const kind=view==='post'?(project.mode==='SMACKONEOUT'?'photo':'post'):view;
         const html=window.OH_SNAP_CONTRACT.previews[kind];
         if (!html) return;
@@ -81,6 +91,7 @@ const OhSnapPreview = (() => {
             else if(href==='/')switchView('landing');
         });};
         frame.srcdoc='<!doctype html>\n'+doc.documentElement.outerHTML;
+        drawnFor=project.project_id;
         document.getElementById('preview-placeholder')?.classList.add('hidden');
     }
     function applyOverrides(values){if(project)project.overrides={...values};writeStyles();}

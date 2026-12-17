@@ -38,6 +38,7 @@ const server=http.createServer((req,res)=>{
         window.fetch=async(url,options)=>{
             if(String(url).includes('api.anthropic.com')){
                 window.__test.aiRequests.push(JSON.parse(options.body));
+                if(window.__test.aiReply!=null)return new Response(JSON.stringify({content:[{text:window.__test.aiReply}]}),{status:200});
                 if(window.__test.badAI)return new Response(JSON.stringify({content:[{text:'{bad json'}]}),{status:200});
                 return new Response(JSON.stringify({content:[{text:JSON.stringify({overrides:{'--bg-page':'#17212b','--grid-gap':'28px'},user_css:'.thumb-container { border: 2px solid #b9e678; padding: 10px; }',required_scripts:[],required_styles:[],summary:'A blue gallery with framed photographs'})}]}),{status:200});
             }
@@ -53,6 +54,17 @@ const server=http.createServer((req,res)=>{
         await page.click('#btn-new-offline');
         await page.waitForFunction(()=>document.querySelector('#preview-frame').contentDocument?.querySelector('[data-preview-site]'));
         assert.equal(await page.locator('#preview-frame').getAttribute('sandbox'),'allow-same-origin');
+        // SS-2025: Help floated over Push and Settings. Every toolbar control must be the thing under its own middle and right edge.
+        for(const width of [1920,1440,1024]){
+            await page.setViewportSize({width,height:1000});
+            assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('.toolbar button')].filter(el=>{
+                const r=el.getBoundingClientRect();
+                return [r.left+r.width/2,r.right-3].some(x=>!el.contains(document.elementFromPoint(x,r.top+r.height/2)));
+            }).map(el=>el.id)),[],`Nothing may cover a toolbar button at ${width}.`);
+        }
+        await page.setViewportSize({width:1440,height:1000});
+        await page.click('#btn-help');assert.equal(await page.locator('#ohsnap-help-modal').isVisible(),true);
+        await page.keyboard.press('Escape');assert.equal(await page.locator('#ohsnap-help-modal').isVisible(),false);
         assert.deepEqual(await page.evaluate(()=>{
             const doc=document.querySelector('#preview-frame').contentDocument;
             return Object.entries(OhSnapPolicy.definitions(window.OH_SNAP_CONTRACT.modes.SMACKONEOUT.variables)).filter(([key,meta])=>getComputedStyle(doc.documentElement).getPropertyValue(key).trim()!==String(meta.default)+(meta.unit||'')).map(([key])=>key);
@@ -79,6 +91,34 @@ const server=http.createServer((req,res)=>{
         assert.equal(await page.evaluate(()=>JSON.stringify(OhSnapProject.current().overrides)),beforeCancel);
         assert.match(await page.locator('.ai-msg-error').last().textContent(),/(no|invalid) design JSON/);
         await page.evaluate(()=>{window.__test.badAI=false;});results.push('Malformed provider output leaves design intact and re-enables controls');
+        // SS-2027: a conversation. Words are shown as words, and change nothing by themselves.
+        const say=async(text,reply)=>{
+            await page.evaluate(value=>{window.__test.aiReply=value;},reply);const sent=await page.evaluate(()=>window.__test.aiRequests.length);
+            await page.fill('#ai-input',text);await page.click('#btn-ai-send');
+            await page.waitForFunction(n=>window.__test.aiRequests.length===n+1&&!document.querySelector('#btn-ai-send').disabled,sent);
+            return page.evaluate(()=>({last:document.querySelector('.ai-msg:last-child').textContent,kind:document.querySelector('.ai-msg:last-child').className,design:JSON.stringify([OhSnapProject.current().overrides,OhSnapProject.current().user_css]),request:window.__test.aiRequests.at(-1)}));
+        };
+        const before=await page.evaluate(()=>JSON.stringify([OhSnapProject.current().overrides,OhSnapProject.current().user_css]));
+        const question=await say('Is this Claude?','{"reply":"Yes, I\'m Claude.","overrides":{},"user_css":""}');
+        assert.equal(question.last,"Yes, I'm Claude.");assert.match(question.kind,/assistant/);assert.equal(question.design,before);
+        assert.match(question.request.system,/You are running as Claude, model claude-/);assert.match(question.request.system,/This is a new skin/);
+        const next=await say('What did I just ask?','You asked if I was Claude.');
+        assert.equal(next.last,'You asked if I was Claude.');assert.equal(next.design,before);
+        assert.ok(next.request.messages.some(turn=>turn.content==='Is this Claude?'),'The AI is sent the question before.');
+        const markup=await say('Say hello','{"reply":"<img src=x onerror=alert(1)>hello"}');
+        assert.equal(markup.last,'<img src=x onerror=alert(1)>hello');assert.equal(await page.locator('.ai-messages img').count(),0,'A reply is text, never markup.');
+        const empty=await say('Anything?','{}');assert.match(empty.kind,/error/);assert.match(empty.last,/empty answer/);assert.equal(empty.design,before);
+        const loose=await say('Use a web font','{"reply":"Done.","user_css":"@import url(https://bad.invalid/a.css);"}');
+        assert.match(loose.kind,/error/);assert.equal(loose.design,before,'Words do not get a bad change past the check.');
+        await page.evaluate(()=>{window.__test.confirm=false;});
+        const refused=await say('Make it darker','{"reply":"I made the page darker.","overrides":{"--bg-page":"#000000"},"summary":"Darker"}');
+        assert.match(refused.last,/Not applied/);assert.equal(refused.design,before);await page.evaluate(()=>{window.__test.confirm=true;});
+        const status=async settings=>page.evaluate(async value=>{await OhSnapSettings.save(value);return document.querySelector('#ai-status').textContent;},settings);
+        assert.match(await status({ai_provider:'gemini',gemini_key:''}),/Gemini is chosen, but it has no key/);
+        assert.equal(await status({ai_provider:'gemini',gemini_key:'fake',gemini_model:'gemini-4-hydrogen'}),'Using Gemini, model gemini-4-hydrogen. Key saved.');
+        assert.match(await status({ai_provider:'none'}),/AI is off/);
+        await status({ai_provider:'claude'});await page.evaluate(()=>{window.__test.aiReply=null;});
+        results.push('AI answers questions in words, remembers them, says which AI it is, and words alone change nothing');
         await page.evaluate(()=>OhSnapProject.save());
         const saved=await page.evaluate(()=>OhSnapProject.current());
         await page.evaluate(()=>OhSnapProject.load());
@@ -124,6 +164,40 @@ const server=http.createServer((req,res)=>{
             controlsApplyExternal({'--bg-page':'#123456'});window.__test.confirm=false;let writes=0;
             await OhSnapProject.pushToSite({pushVars:async()=>{writes++;}});window.__test.confirm=true;return writes;
         });assert.equal(writes,0);results.push('Cancelling a variable push sends no site write');
+        // SS-2026: a connected site's own stylesheet draws, and only that gets the looser check.
+        let turn=0;const connected=async(skin_slug,base_css,user_css='')=>page.evaluate(async args=>{
+            const placeholder=document.querySelector('#preview-placeholder');placeholder.classList.remove('hidden');
+            document.querySelector('#preview-frame').srcdoc='';window.ohsnapActiveVariables={};
+            OhSnapPreview.init(document.querySelector('#preview-frame'),{skin_slug:args.skin_slug,style_css:args.base_css,css_variables:{}});
+            OhSnapProject.setContext(args.skin_slug,{source:'connected',mode:'GRAMOFSMACK',base_css:args.base_css,preview_content:{site_name:'Fixture',posts:[{title:'One'}]},connected_source:{url:args.url,skin_slug:args.skin_slug}});
+            controlsSetUserCss(args.user_css);
+            await new Promise(resolve=>setTimeout(resolve,150));
+            const doc=document.querySelector('#preview-frame').contentDocument;
+            return {drawn:Boolean(doc?.querySelector('[data-preview-site]')),waiting:!placeholder.classList.contains('hidden'),message:placeholder.textContent.trim(),planted:Boolean(doc?.querySelector('[data-planted]')),errors:OhSnapProject.validateProject().errors};
+        },{skin_slug,base_css,user_css,url:`https://fixture-${++turn}.invalid`});
+        const limits=await page.evaluate(()=>{skinData={skin_slug:'the-grid',manifest:{name:'THE GRID'},css_variables:{},oh_snap_ready:false};OhSnapProject.setContext('the-grid',{source:'connected',connected_source:{url:'https://limits.invalid'}});showAiStatus();const none=document.querySelector('#ai-limits').textContent;
+            skinData={skin_slug:'new-horizon',manifest:{name:'NEW HORIZON'},css_variables:{A:{vars:{'--a':{},'--b':{}}}},oh_snap_ready:true};showAiStatus();return [none,document.querySelector('#ai-limits').textContent];});
+        assert.match(limits[0],/^THE GRID has no settings OH SNAP can push/);assert.match(limits[1],/^NEW HORIZON has 2 settings you can push/);
+        const skins=path.resolve(root,'../../skins'),undrawn=[];
+        for(const slug of fs.readdirSync(skins)){
+            const file=path.join(skins,slug,'style.css');if(!fs.existsSync(file))continue;
+            const seen=await connected(slug,fs.readFileSync(file,'utf8'));
+            if(!seen.drawn||seen.waiting||seen.errors.length)undrawn.push(slug+': '+seen.message+' '+seen.errors.join(' '));
+        }
+        assert.deepEqual(undrawn,[],'Every real skin must draw when a site is connected.');
+        for(const hostile of ['a{} </style><i data-planted></i><style>','a{} /* </style><i data-planted></i> ','@import "https://bad.invalid/a.css";','a{background:url(file:///c:/secret.png)}','a{background:url(java\\73 cript:1)}']){
+            const seen=await connected('hostile',hostile);assert.ok(!seen.drawn&&!seen.planted&&seen.errors.length,'Must be refused: '+hostile+' '+JSON.stringify(seen));
+            assert.match(seen.message,/can't be drawn/,'A refused preview says so.');
+        }
+        const closed=await connected('closed','a{} /* </style><i data-planted></i> */ b{}');assert.ok(closed.drawn&&!closed.planted,'A comment cannot plant markup.');
+        const typed=await connected('typed','a > b {}','a > b {}');assert.ok(typed.errors.length,'New CSS keeps the strict check.');
+        const reopened=await page.evaluate(async()=>{
+            controlsSetUserCss('');const url='https://reopen.invalid',make=(css,source='connected')=>({...OhSnapProject.current(),project_id:'reopen-'+source,source,base_css:css,modified:'2999-01-01T00:00:00Z',connected_source:{url}});
+            const open=async project=>{window.__test.files['reopen.ohsnap']=JSON.stringify(project);window.__test.openPath='reopen.ohsnap';window.__test.lastAlert='';let loaded=null;try{loaded=await OhSnapProject.load();}catch{}return Boolean(loaded)&&loaded.base_css===project.base_css;};
+            return [await open(make('a > b {}')),await open(make('a{}</style><i></i>')),await open(make('a > b {}','offline'))];
+        });
+        assert.deepEqual(reopened,[true,false,false],'A saved connected project reopens; hostile site CSS and loose offline CSS do not.');
+        results.push('Every real skin draws when connected; hostile site CSS and loose new CSS are refused');
         const exports=[];
         assert.deepEqual(await page.locator('#offline-mode option').evaluateAll(options=>options.map(option=>option.value)),['SMACKONEOUT','GRAMOFSMACK','SMACKTALK']);
         assert.match(await page.locator('#offline-mode option[value=GRAMOFSMACK]').textContent(),/SMACKTHEMUP/);

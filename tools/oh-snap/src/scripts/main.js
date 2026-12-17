@@ -306,6 +306,7 @@ async function loadConnectedSkin(slug, pingData) {
                 oh_snap_ready: skinData.oh_snap_ready === true,
             },
         });
+        showAiStatus();
 }
 
 /**
@@ -323,7 +324,7 @@ function applyLibraryState(lib) {
         const c = lib.counts || {};
         appendAiMessage(
             `Shared library loaded locally (schema ${lib.schemaVersion}): ${c.engines || 0} skin engines, ${c.css || 0} CSS blocks, ${c.fonts || 0} fonts. This version does not send it to the AI; AI suggestions use the active skin only.`,
-            'assistant'
+            'system'
         );
         return;
     }
@@ -335,7 +336,7 @@ function applyLibraryState(lib) {
     else                                  why = "this site didn't provide the shared library (an older install, or it's unreachable)";
     appendAiMessage(
         `Heads up: I couldn't load the shared engine/CSS library — ${why}. I'll still help with this skin's own colour/spacing controls, but I won't invent shared engines I can't see.`,
-        'assistant'
+        'system'
     );
 }
 
@@ -403,6 +404,7 @@ function enterOfflineProject(existing = null, create = true) {
     toolbarProjectName.contentEditable = 'true';
     $('btn-push').disabled = true;
     $('btn-open-browser').disabled = true;
+    showAiStatus();
     appendAiMessage('Skin starter loaded. Describe the layout, colours, typography or spacing you want. AI and manual CSS use the same reviewed presentation template. Preview does not activate a skin or change a site.', 'assistant');
 }
 
@@ -458,7 +460,27 @@ document.querySelectorAll('.preview-view-btn').forEach(btn => {
 
 btnAiToggle.addEventListener('click', () => {
     aiDrawer.classList.toggle('open');
+    showAiStatus();
 });
+
+/** What the AI can do on the open skin. Shown in the panel and told to the AI. */
+function aiSituation() {
+    const project = OhSnapProject.current();
+    if (project.source !== 'connected') return 'This is a new skin. Changes go into your project, and you can export it.';
+    const name = skinData?.manifest?.name || project.skin_slug;
+    const settings = Object.keys(OhSnapPolicy.definitions(skinData?.css_variables)).length;
+    return skinData?.oh_snap_ready === true && settings
+        ? `${name} has ${settings} settings you can push to the site. Other changes can only be exported as CSS. The preview is a sample page, not your site.`
+        : `${name} has no settings OH SNAP can push to the site. You can try changes here and export them as CSS. The preview is a sample page, not your site.`;
+}
+
+function showAiStatus() {
+    if ($('screen-app').classList.contains('hidden')) return; // no skin is open yet
+    $('ai-status').textContent = OhSnapAI.describe().text;
+    $('ai-limits').textContent = aiSituation();
+}
+window.addEventListener('ohsnap-settings', showAiStatus);
+$('btn-ai-settings').addEventListener('click', () => OhSnapSettings.openModal());
 
 async function sendAiMessage() {
     const text = aiInput.value.trim();
@@ -468,32 +490,29 @@ async function sendAiMessage() {
     aiInput.value = '';
     aiInput.disabled  = true;
     btnAiSend.disabled = true;
+    showAiStatus();
 
     try {
         const reference = await readReferenceImage($('ai-reference')?.files?.[0]);
-        const result = await OhSnapAI.send(text, skinData?.css_variables || {}, api ? libraryData : null, reference, OhSnapProject.current());
-        const overrides = result?.overrides || {};
+        const result = await OhSnapAI.send(text, skinData?.css_variables || {}, api ? libraryData : null, reference, OhSnapProject.current(), aiSituation());
+        const settings = Object.keys(result.overrides).length;
 
-        if (!Object.keys(overrides).length && !result?.user_css && !result?.required_scripts?.length && !result?.required_styles?.length) {
-            appendAiMessage("I didn't find any CSS variables to change for that request. Try being more specific about colors, fonts, or spacing.", 'assistant');
-        } else {
-            const changeSummary = `${Object.keys(overrides).length} variables, ${result.user_css ? 'custom CSS, ' : ''}${(result.required_scripts?.length || 0) + (result.required_styles?.length || 0)} dependencies`;
-            if (!(await OhSnapNative.confirm(`Review AI proposal\n\n${result.summary || 'Design change'}\n${changeSummary}\n\nApply this as an undoable checkpoint?`))) {
-                appendAiMessage('Proposal discarded; the project was not changed.', 'assistant');
-                return;
-            }
-            const validation = OhSnapProject.applyGeneration(result);
+        if (result.reply) appendAiMessage(result.reply, 'assistant');
+        if (!settings && !result.user_css) {
+            if (!result.reply) throw new Error('The AI sent back an empty answer. Your design is unchanged.');
             OhSnapProject.rememberConversation(text, result);
-
-            const count  = Object.keys(overrides).length;
-            const sample = Object.entries(overrides).slice(0, 3)
-                .map(([k, v]) => `${k}: ${v}`).join(', ');
-            appendAiMessage(
-                `Applied ${result.summary || `${count} change${count !== 1 ? 's' : ''}`}: ${sample}${count > 3 ? '…' : ''}${validation.errors.length ? ` — ${validation.errors.length} validation error(s) remain.` : ''}`,
-                'assistant'
-            );
+            return;
         }
 
+        const changes = [settings ? `${settings} setting${settings === 1 ? '' : 's'}` : '', result.user_css ? 'custom CSS' : ''].filter(Boolean).join(' and ');
+        if (!(await OhSnapNative.confirm(`${result.summary || 'Design change'}\n\nThis changes ${changes} in your project. Nothing is sent to your site.\n\nApply it? You can undo it.`))) {
+            OhSnapProject.rememberConversation(text, { ...result, applied: false });
+            appendAiMessage('Not applied. Your design is unchanged.', 'system');
+            return;
+        }
+        const validation = OhSnapProject.applyGeneration(result);
+        OhSnapProject.rememberConversation(text, result);
+        appendAiMessage(`Applied: ${changes}.${validation.errors.length ? ` Check Diagnostics: ${validation.errors.length} problem(s).` : ''}`, 'system');
     } catch (err) {
         appendAiMessage(`Error: ${err.message}`, 'error');
     } finally {
