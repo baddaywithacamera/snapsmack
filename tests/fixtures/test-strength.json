@@ -3265,6 +3265,13 @@
             2
         ]
     },
+    "release-adds-nothing-after-its-own-check-regression.php": {
+        "assertions": 14,
+        "predicates": 7,
+        "thresholds": [
+            2
+        ]
+    },
     "release-admin-pixel-gate-regression.php": {
         "assertions": 43,
         "predicates": 18,

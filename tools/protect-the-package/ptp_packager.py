@@ -42,6 +42,7 @@ ALWAYS_EXCLUDE: tuple[str, ...] = (
     "screenshots/",
     "media_assets/",
     "secaudits/",
+    "claude/",
     "opaudits/",
     "migrations/",
     "database/",
@@ -81,6 +82,7 @@ DEV_DIR_TRIPWIRE: tuple[str, ...] = (
     "_spec/",
     "opaudits/",
     "secaudits/",
+    "claude/",
 )
 
 # Exact runtime PNG exceptions from smack-central/sc-release-paths.php
@@ -368,7 +370,7 @@ def stamp_package_version(
     version: str,
     version_full: str,
     *,
-    codename: Optional[str] = None,
+    codename: Optional[str] = None,  # kept for callers; nothing is written from it
     setup_public_key: Optional[str] = None,
 ) -> tuple[bool, str]:
     """
@@ -389,8 +391,7 @@ def stamp_package_version(
         except KeyError:
             return False, "Package version inputs or SMACKBACK manifest are missing."
         entries = [(info, zin.read(info)) for info in zin.infolist()
-                   if info.filename not in ("core/constants.php", "smackback-manifest.json")
-                   and (codename is None or info.filename != "smack-central/sc-version.php")]
+                   if info.filename not in ("core/constants.php", "smackback-manifest.json")]
 
     constants_text = constants_bytes.decode("utf-8")
     manifest = json.loads(manifest_bytes.decode("utf-8"))
@@ -422,16 +423,6 @@ def stamp_package_version(
             zout.writestr(info, data)
         zout.writestr("core/constants.php", stamped_bytes)
         zout.writestr("smackback-manifest.json", json.dumps(manifest, indent=4))
-        if codename is not None:
-            zout.writestr("smack-central/sc-version.php", (
-                "<?php\n/**\n * SMACK CENTRAL - Version constants\n *\n"
-                " * Auto-patched at build time by sc-release.php.\n"
-                " *\n * SNAPSMACK_EOF_HEADER\n"
-                " *     // ===== SNAPSMACK EOF =====\n */\n\n"
-                f"define('SC_VERSION',  '{_addslashes_php(version)}');\n"
-                f"define('SC_CODENAME', '{_addslashes_php(codename)}');\n"
-                "// ===== SNAPSMACK EOF =====\n"
-            ).encode("utf-8"))
     os.replace(tmp_path, zip_path)
     return True, f"Package stamped {version}"
 
