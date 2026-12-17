@@ -114,7 +114,7 @@ include 'core/sidebar.php';
         return snapsmack_social_dock_skin_owns($k, $_dock_ovr);
     };
     $_dock_lock_note = static function () use ($_dock_skin) {
-        echo '<div class="dim" style="padding:8px 0;font-style:italic;opacity:.75;">(controlled by the '
+        echo '<div class="dim quota-social-dock-m01">(controlled by the '
            . htmlspecialchars(strtoupper($_dock_skin)) . ' skin)</div>';
     };
     ?>
@@ -139,7 +139,7 @@ include 'core/sidebar.php';
                     <label style="margin-top:8px;display:block;<?php echo $_fedi_on ? '' : 'opacity:.55;'; ?>">
                         <input type="checkbox" name="social_dock_own_fedi" value="1" <?php echo ($settings['social_dock_own_fedi'] ?? '0') === '1' ? 'checked' : ''; ?> <?php echo $_fedi_on ? '' : 'disabled'; ?>>
                         SHOW MY OWN FEDIVERSE PAGE <span class="field-tip" data-tip="Adds a <?php echo $_fedi_kind; ?> icon to the dock linking to THIS site's public fediverse profile, so visitors can follow you. Requires Fediverse federation to be turned on.">ⓘ</span>
-                        <?php if (!$_fedi_on): ?><em style="font-size:.8em;">(turn on Fediverse federation first)</em><?php endif; ?>
+                        <?php if (!$_fedi_on): ?><em class="quota-social-dock-m02">(turn on Fediverse federation first)</em><?php endif; ?>
                     </label>
                 </div>
 
@@ -188,14 +188,14 @@ include 'core/sidebar.php';
                 <div class="post-col-left">
                     <label>LIGHT ICON COLOUR <span class="field-tip" data-tip="Icon colour and border tint for dark backgrounds.">ⓘ</span></label>
                     <div class="flex-mid gap-10">
-                        <input type="color" name="social_dock_color_light" value="<?php echo htmlspecialchars($settings['social_dock_color_light'] ?? '#ffffff'); ?>" style="width: 50px; height: 34px; border: 1px solid var(--border, #ccc); cursor: pointer;" oninput="this.nextElementSibling.value = this.value">
-                        <input type="text" value="<?php echo htmlspecialchars($settings['social_dock_color_light'] ?? '#ffffff'); ?>" style="width: 100px; font-family: monospace;" onchange="this.previousElementSibling.value = this.value" oninput="this.previousElementSibling.value = this.value">
+                        <input class="quota-social-dock-m03" type="color" name="social_dock_color_light" value="<?php echo htmlspecialchars($settings['social_dock_color_light'] ?? '#ffffff'); ?>" oninput="this.nextElementSibling.value = this.value">
+                        <input class="quota-social-dock-m04" type="text" value="<?php echo htmlspecialchars($settings['social_dock_color_light'] ?? '#ffffff'); ?>" onchange="this.previousElementSibling.value = this.value" oninput="this.previousElementSibling.value = this.value">
                     </div>
 
                     <label class="mt-15">DARK ICON COLOUR <span class="field-tip" data-tip="Icon colour and border tint for light backgrounds.">ⓘ</span></label>
                     <div class="flex-mid gap-10">
-                        <input type="color" name="social_dock_color_dark" value="<?php echo htmlspecialchars($settings['social_dock_color_dark'] ?? '#1a1a1a'); ?>" style="width: 50px; height: 34px; border: 1px solid var(--border, #ccc); cursor: pointer;" oninput="this.nextElementSibling.value = this.value">
-                        <input type="text" value="<?php echo htmlspecialchars($settings['social_dock_color_dark'] ?? '#1a1a1a'); ?>" style="width: 100px; font-family: monospace;" onchange="this.previousElementSibling.value = this.value" oninput="this.previousElementSibling.value = this.value">
+                        <input class="quota-social-dock-m03" type="color" name="social_dock_color_dark" value="<?php echo htmlspecialchars($settings['social_dock_color_dark'] ?? '#1a1a1a'); ?>" oninput="this.nextElementSibling.value = this.value">
+                        <input class="quota-social-dock-m04" type="text" value="<?php echo htmlspecialchars($settings['social_dock_color_dark'] ?? '#1a1a1a'); ?>" onchange="this.previousElementSibling.value = this.value" oninput="this.previousElementSibling.value = this.value">
                     </div>
 
                     <label class="mt-15">DEFAULT MODE <span class="field-tip" data-tip="Which icon colour set to use — light icons for dark sites, dark icons for light sites.">ⓘ</span></label>
@@ -231,7 +231,7 @@ include 'core/sidebar.php';
 
                     <label class="mt-15">IDLE OPACITY <span class="field-tip" data-tip="How visible the dock is when not being hovered. Hovering always reveals at full opacity.">ⓘ</span></label>
                     <div class="flex-mid gap-10">
-                        <input type="range" name="social_dock_opacity" min="10" max="100" value="<?php echo htmlspecialchars($settings['social_dock_opacity'] ?? '50'); ?>" style="flex: 1;" oninput="this.nextElementSibling.textContent = this.value + '%'">
+                        <input class="quota-social-dock-m05" type="range" name="social_dock_opacity" min="10" max="100" value="<?php echo htmlspecialchars($settings['social_dock_opacity'] ?? '50'); ?>" oninput="this.nextElementSibling.textContent = this.value + '%'">
                         <span class="mw-40 mono"><?php echo htmlspecialchars($settings['social_dock_opacity'] ?? '50'); ?>%</span>
                     </div>
                 </div>

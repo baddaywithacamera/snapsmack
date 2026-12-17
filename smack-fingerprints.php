@@ -286,7 +286,7 @@ if ($is_hub) {
         <button class="tab-btn btn-smack btn-settings" data-tab="add">ADD BAN</button>
         <button class="tab-btn btn-smack btn-settings" data-tab="ip-smacker">IP SMACKER</button>
         <?php if ($is_hub): ?>
-        <button class="tab-btn btn-smack btn-settings" data-tab="shared-bans">SHARED BANS <?php if ($shared_ban_count > 0): ?><span style="margin-left:4px; font-size:0.75em; opacity:0.6;">(<?php echo $shared_ban_count; ?>)</span><?php endif; ?></button>
+        <button class="tab-btn btn-smack btn-settings" data-tab="shared-bans">SHARED BANS <?php if ($shared_ban_count > 0): ?><span class="quota-fingerprints-m01">(<?php echo $shared_ban_count; ?>)</span><?php endif; ?></button>
         <?php endif; ?>
     </div>
 

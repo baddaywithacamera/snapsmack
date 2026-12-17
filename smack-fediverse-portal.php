@@ -15,6 +15,8 @@ require_once 'core/fediverse.php';
 require_once 'core/fediverse-admin-shared.php';
 
 $page_title = 'Fediverse - Configuration';
+require_once __DIR__ . '/core/reauth.php';
+$reauth_site = htmlspecialchars(reauth_site_name(), ENT_QUOTES, 'UTF-8');
 include 'core/admin-header.php';
 include 'core/sidebar.php';
 ?>
@@ -529,10 +531,10 @@ include 'core/sidebar.php';
                 <input type="password" name="sa_token" placeholder="paste a read-scope token" class="fedportal-s08" autocomplete="new-password">
             </label>
             <div class="reauth-row fedportal-s09">
-                <label class="dim quota-fediverse-portal-s10">Confirm password:
+                <label class="dim quota-fediverse-portal-s10">Password for <?php echo $reauth_site; ?>:
                     <input type="password" name="reauth_password" autocomplete="off" class="ml-6">
                 </label>
-                <label class="dim quota-fediverse-portal-s11">2FA code:
+                <label class="dim quota-fediverse-portal-s11">2FA code for <?php echo $reauth_site; ?>:
                     <input type="text" name="reauth_totp" inputmode="numeric" autocomplete="off" class="input-code ml-6">
                 </label>
             </div>

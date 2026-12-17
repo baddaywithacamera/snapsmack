@@ -1461,7 +1461,7 @@ a.logo-area,
     padding: 16px 24px;
     text-align: center;
 }
-#nh-sentinel a { display: inline-block; padding: 12px; }
+#nh-sentinel a { display: inline-block; padding: 12px; color: var(--text-secondary); text-decoration: none; }
 /* Shared community markup uses ss-* classes rather than the legacy form. */
 #pane-comments .ss-community { padding: 24px 0 40px; }
 #pane-comments .ss-comments { margin-top: 20px; }

@@ -2459,9 +2459,8 @@ include 'core/sidebar.php';
             <div class="update-action-row mt-25">
                 <form method="POST">
                     <input type="hidden" name="csrf" value="<?php echo $csrf; ?>">
-                    <button type="submit" name="action" value="reapply" class="btn-smack"
-                            onclick="return confirm('Reapply v<?php echo htmlspecialchars($installed_version); ?>? This will re-download and re-extract all files.\n\nUse this if a release was packaged incorrectly or files were missed.');"
-                            style="background:var(--input-bg, #666);">REAPPLY CURRENT VERSION</button>
+                    <button type="submit" name="action" value="reapply" class="btn-smack quota-update-m01"
+                            onclick="return confirm('Reapply v<?php echo htmlspecialchars($installed_version); ?>? This will re-download and re-extract all files.\n\nUse this if a release was packaged incorrectly or files were missed.');">REAPPLY CURRENT VERSION</button>
                 </form>
                 <form method="POST">
                     <input type="hidden" name="csrf" value="<?php echo $csrf; ?>">

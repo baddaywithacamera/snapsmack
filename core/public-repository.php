@@ -1351,6 +1351,28 @@ final class SnapPublicRepository
         );
     }
 
+    /**
+     * The photograph columns behind album and collection covers, keyed by the
+     * cover_path those queries return. One query for the whole page: a thumbnail
+     * subquery per album is the shape that timed out on a large library.
+     */
+    public function coverImages(array $paths): array {
+        $paths = array_values(array_unique(array_filter(array_map('strval', $paths), static fn(string $p): bool => $p !== '')));
+        if (!$paths) return [];
+        $in = implode(',', array_fill(0, count($paths), '?'));
+        $covers = [];
+        foreach ($this->all(
+            "SELECT img_file,img_thumb_square,img_thumb_aspect FROM snap_images
+             WHERE img_file IN ({$in}) OR img_thumb_aspect IN ({$in})",
+            array_merge($paths, $paths)
+        ) as $row) {
+            foreach (['img_file', 'img_thumb_aspect'] as $key) {
+                if ((string)$row[$key] !== '') $covers[(string)$row[$key]] ??= $row;
+            }
+        }
+        return $covers;
+    }
+
     /** The four sorts collections.php has offered since 0.7.79. Carried over
      *  verbatim rather than reinvented: a visitor who bookmarked ?sort=oldest
      *  must get the same order from the skin-rendered page. */
@@ -1398,17 +1420,28 @@ final class SnapPublicRepository
         );
     }
 
-    public function collectionPhotographs(string $slug): array {
+    /**
+     * A collection's published photographs in the curator's order, shaped like
+     * archivePhotographs(). Members are 'post' or 'image' items, the same two
+     * collection.php has read since the collection-items migration.
+     */
+    public function collectionPhotographs(int $collectionId): array {
         $med = $this->mediumThumbSelect('i.');
+        $columns = "i.id,i.img_title,i.img_slug,i.img_alt,i.img_file,i.img_width,i.img_height,i.img_date,
+                    i.img_thumb_square,i.img_thumb_aspect{$med},i.img_orientation";
         return $this->all(
-            "SELECT i.id,i.img_title,i.img_slug,i.img_description,i.img_alt,i.img_date,i.img_file,
-                    i.img_thumb_square,i.img_thumb_aspect{$med},i.img_width,i.img_height,
-                    ci.position,ci.caption
-             FROM snap_collections c JOIN snap_collection_items ci ON ci.collection_id=c.id
-             JOIN snap_images i ON i.id=ci.image_id
-             WHERE c.slug=? AND c.published=1 AND i.img_status='published' AND i.img_date <= NOW()
-             ORDER BY ci.position ASC,ci.id ASC",
-            [$slug]
+            "SELECT {$columns},ci.sort_order AS member_order,pim.sort_position AS photo_order
+             FROM snap_collection_items ci
+             JOIN snap_post_images pim ON pim.post_id=ci.item_id
+             JOIN snap_images i ON i.id=pim.image_id
+             WHERE ci.collection_id=? AND ci.item_type='post' AND i.img_status='published' AND i.img_date <= NOW()
+             UNION ALL
+             SELECT {$columns},ci.sort_order AS member_order,0 AS photo_order
+             FROM snap_collection_items ci
+             JOIN snap_images i ON i.id=ci.item_id
+             WHERE ci.collection_id=? AND ci.item_type='image' AND i.img_status='published' AND i.img_date <= NOW()
+             ORDER BY member_order ASC,photo_order ASC",
+            [$collectionId, $collectionId]
         );
     }
 }

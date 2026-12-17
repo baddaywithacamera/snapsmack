@@ -531,7 +531,7 @@ include 'core/sidebar.php';
             <span class="ltg-save-status" id="ltgSaveStatus"></span>
             <button class="btn-secondary" id="ltgConfirmOrder" title="Write this exact order everywhere — feed AND fediverse. Locked trigrams stay put; nothing saves until you click this.">&#10003; CONFIRM ORDER</button>
             <span class="ltg-trigram-lock" id="ltgTrigramLock" style="display:none;align-items:center;gap:6px;">
-                <select id="ltgTrigramOrient" class="btn-secondary" title="Trigram orientation" style="padding:3px 6px;">
+                <select id="ltgTrigramOrient" class="btn-secondary quota-lt-gram-m01" title="Trigram orientation">
                     <option value="h">Horizontal · L / M / R</option>
                     <option value="v">Vertical · T / M / B</option>
                 </select>
@@ -540,20 +540,20 @@ include 'core/sidebar.php';
             <span class="ltg-carousel-make" id="ltgCarouselMake" style="display:none;align-items:center;gap:6px;">
                 <label class="ltg-col-label" title="Which selected photo fronts the carousel (the tile shown in the feed). Defaults to the first you ticked.">
                     Cover:
-                    <select id="ltgCoverSel" class="btn-secondary" style="padding:3px 6px;"></select>
+                    <select id="ltgCoverSel" class="btn-secondary quota-lt-gram-m01"></select>
                 </label>
                 <button class="btn-secondary" id="ltgMakeCarouselBtn" onclick="ltgMakeCarousel()" title="Combine the selected posts into ONE carousel, in the order you ticked them. The originals are merged in — this can retract them from followers and re-post as a carousel.">⧉ MAKE CAROUSEL</button>
             </span>
             <button class="btn-secondary" id="ltgBulkPublishBtn" style="display:none;" onclick="ltgBulkPublish()">PUBLISH SELECTED</button>
             <?php if (($settings['fediverse_enabled'] ?? '0') === '1'): ?>
-                <?php if (isset($_GET['imprinted'])): ?><span style="color:var(--success, #4ade80); font-size:.85rem;">&#10003; Imprinted <?php echo (int)$_GET['imprinted']; ?> posts to fediverse order</span><?php endif; ?>
-                <form method="post" style="display:inline;" onsubmit="return confirm('Imprint this grid order onto your fediverse post dates? The top of the grid becomes newest, so a fresh fediverse follower sees this exact order.\n\n(Followers who already have your posts keep the order they first received — the fediverse pins a post\'s date at first sight.)');">
+                <?php if (isset($_GET['imprinted'])): ?><span class="quota-lt-gram-m02">&#10003; Imprinted <?php echo (int)$_GET['imprinted']; ?> posts to fediverse order</span><?php endif; ?>
+                <form class="quota-lt-gram-m03" method="post" onsubmit="return confirm('Imprint this grid order onto your fediverse post dates? The top of the grid becomes newest, so a fresh fediverse follower sees this exact order.\n\n(Followers who already have your posts keep the order they first received — the fediverse pins a post\'s date at first sight.)');">
                     <input type="hidden" name="action" value="imprint_fedi">
                     <button type="submit" class="btn-secondary" title="Stamp fediverse post dates to match this grid order — top = newest">&#128424; IMPRINT ORDER FOR FEDIVERSE</button>
                 </form>
             <?php endif; ?>
-            <?php if (isset($_GET['unburied'])): ?><span style="color:var(--success, #4ade80); font-size:.85rem;">&#10003; Sent <?php echo (int)$_GET['unburied']; ?> batch post(s) to the top</span><?php endif; ?>
-            <form method="post" style="display:inline;" onsubmit="return confirm('Send SYBU / Pixelix batch-posted photos to the top of the feed (newest-first)?\n\nYour hand-arranged posts are NOT changed — only auto-posted photos move.');">
+            <?php if (isset($_GET['unburied'])): ?><span class="quota-lt-gram-m02">&#10003; Sent <?php echo (int)$_GET['unburied']; ?> batch post(s) to the top</span><?php endif; ?>
+            <form class="quota-lt-gram-m03" method="post" onsubmit="return confirm('Send SYBU / Pixelix batch-posted photos to the top of the feed (newest-first)?\n\nYour hand-arranged posts are NOT changed — only auto-posted photos move.');">
                 <input type="hidden" name="action" value="unbury_batch">
                 <button type="submit" class="btn-secondary" title="Fixes batch photos a past bug buried below your feed. Only auto-posted (SYBU/Pixelix) photos move to the top; manual ordering is left untouched.">&#8593; BATCH POSTS TO TOP</button>
             </form>
@@ -568,22 +568,22 @@ include 'core/sidebar.php';
     </div>
 
     <?php if (empty($posts)): ?>
-    <div class="box box--no-header" style="text-align:center;padding:60px 20px;color:var(--text-secondary);">
+    <div class="box box--no-header quota-lt-gram-m04">
         <p>No posts yet. This lighttable is for Grid (GramOfSmack) installs.</p>
         <a href="smack-post-gram.php" class="btn-secondary d-inline-block">CREATE FIRST POST</a>
     </div>
     <?php else: ?>
 
-    <div class="box box--no-header" style="padding:10px 16px;font-size:0.78rem;color:var(--text-secondary);line-height:1.5;">
-        Drag tiles to reorder your feed. <strong style="color:var(--text-primary)">Trigram</strong> tiles are outlined —
+    <div class="box box--no-header quota-lt-gram-m05">
+        Drag tiles to reorder your feed. <strong class="quota-lt-gram-m06">Trigram</strong> tiles are outlined —
         dragging any one tile moves all three together.
         A warning appears if the three tiles fall out of a valid row or column.
-        <strong style="color:var(--accent,#c8a96e)">Queued</strong> posts wait for all 3 trigram slots before going live.
+        <strong class="quota-lt-gram-m07">Queued</strong> posts wait for all 3 trigram slots before going live.
         <br>
-        Tick <strong style="color:var(--text-primary)">2–10 published posts</strong> and hit
-        <strong style="color:var(--text-primary)">⧉ MAKE CAROUSEL</strong> to combine them into one carousel — tick order
+        Tick <strong class="quota-lt-gram-m06">2–10 published posts</strong> and hit
+        <strong class="quota-lt-gram-m06">⧉ MAKE CAROUSEL</strong> to combine them into one carousel — tick order
         is the carousel order, and the first tick (or the Cover chooser) sets the cover. Hover any tile and click
-        <strong style="color:var(--text-primary)">✎ EDIT</strong> to reorder, re-cover, or add/remove photos in an existing post.
+        <strong class="quota-lt-gram-m06">✎ EDIT</strong> to reorder, re-cover, or add/remove photos in an existing post.
     </div>
 
     <div class="ltg-grid" id="ltgGrid">

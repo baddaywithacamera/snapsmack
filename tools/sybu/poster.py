@@ -69,6 +69,12 @@ def _site_scope(site_url):
 # instead of quietly destroying the picture.
 
 
+def posting_size(*args, **kwargs) -> tuple:
+    """The shared rule, used by both the resize and the queue (SS-1974)."""
+    import snap_image_size
+    return snap_image_size.posting_size(*args, **kwargs)
+
+
 # ---------------------------------------------------------------------------
 # Filename helper
 # ---------------------------------------------------------------------------
@@ -100,6 +106,9 @@ class PostResult:
     exif_ok:   bool = True  # False if EXIF embedding failed
     post_id:   int  = 0     # canonical snap_posts.id returned by the server
     image_id:  int  = 0     # canonical snap_images.id returned by the server
+    sent_size:   tuple = ()  # (width, height) that left this computer
+    stored_size: tuple = ()  # (width, height) of the file the site kept, measured from that file
+    size_ok:     bool = True # False when the site kept a different size than was sent
     archived_path: str = ''  # where the original went in completed/ (it may be renamed "name (2).jpg")
 
 
@@ -117,6 +126,7 @@ class SiteData:
     site_mode:       str                = ''   # 'photoblog' (solo) | 'carousel' (gram); '' = server didn't report
     download_link_required: bool        = False
     download_default_mode: str          = 'per_post'
+    image:           Dict               = field(default_factory=dict)  # the site's own photograph size; empty = the site is too old to say
 
 
 # ---------------------------------------------------------------------------
@@ -296,6 +306,8 @@ class SnapSmackClient:
                 data.download_link_required = bool(policy.get('download_link_required', False))
                 data.download_default_mode = str(
                     policy.get('download_default_mode', 'per_post') or 'per_post')
+                image = policy.get('image')
+                data.image = dict(image) if isinstance(image, dict) else {}
                 return data
             why = f"sybu-data.php returned HTTP {api_resp.status_code}"
         except Exception as e:
@@ -336,6 +348,25 @@ class SnapSmackClient:
 
         return data
 
+    def stored_size(self, image_id: int) -> tuple:
+        """Measure the photograph the site actually kept. () when it cannot be read;
+        that is reported as 'not checked', never as a pass."""
+        if not image_id:
+            return ()
+        try:
+            reply = self.session.get(f"{self.base_url}/sybu-images.php",
+                                     params={'page': 1, 'per': 50}, timeout=30)
+            row = next(i for i in reply.json()['images'] if int(i['id']) == int(image_id))
+            import io
+            from PIL import Image as PILImage
+            picture = self.session.get(f"{self.base_url}/{str(row['file']).lstrip('/')}", timeout=120)
+            picture.raise_for_status()
+            with PILImage.open(io.BytesIO(picture.content)) as img:
+                return tuple(img.size)
+        except Exception as exc:  # noqa: BLE001 - the post itself succeeded
+            log.warning("STORED SIZE NOT CHECKED for image %s: %s", image_id, exc)
+            return ()
+
     def post_image(
         self,
         entry:               ManifestEntry,
@@ -347,8 +378,10 @@ class SnapSmackClient:
         drive_service=None,
         drive_folder_id:     str = '',
         copyright_text:      str = '',
+        keep_location:       bool = False,
         jpeg_quality:        int = 92,
         image_resize_enabled: bool = True,
+        max_pixels: int = 0,
         export_sharpen:      str = 'auto',
         download_link_required: bool = False,
         *,
@@ -378,17 +411,16 @@ class SnapSmackClient:
             img = ImageOps.exif_transpose(PILImage.open(src_path))
             icc_profile = img.info.get("icc_profile")
             before_size = img.size
-            if image_resize_enabled:
-                # SNAP HQ defines a long-edge limit by orientation, matching the
-                # server pipeline: landscape/square use max width; portrait uses
-                # max height. Never enlarge a smaller photograph.
-                limit = (int(max_width_landscape) if img.width >= img.height
-                         else int(max_height_portrait))
-                if max(img.size) > limit:
-                    ratio = limit / float(max(img.size))
-                    img = img.resize(
-                        (max(1, round(img.width * ratio)),
-                         max(1, round(img.height * ratio))), PILImage.LANCZOS)
+            sent_size = posting_size(
+                img.width, img.height, max_width_landscape=max_width_landscape,
+                max_height_portrait=max_height_portrait,
+                image_resize_enabled=image_resize_enabled)
+            if max_pixels and sent_size[0] * sent_size[1] > max_pixels:
+                return PostResult(entry, False, (
+                    f"NOT SENT. {sent_size[0]}x{sent_size[1]} is {sent_size[0] * sent_size[1] / 1e6:.1f} megapixels "
+                    f"and this site takes at most {max_pixels / 1e6:.0f}."))
+            if sent_size != img.size:
+                img = img.resize(sent_size, PILImage.LANCZOS)
 
             sharpen = str(export_sharpen or 'auto').strip().lower()
             if sharpen == 'auto':
@@ -406,7 +438,8 @@ class SnapSmackClient:
             # ── 2. Build EXIF and embed during save (single step, reliable) ──
             exif_ok = True
             try:
-                exif_bytes = exif_writer.build_exif_bytes(entry.title, entry.tags, copyright_str)
+                exif_bytes = exif_writer.build_exif_bytes(entry.title, entry.tags, copyright_str, source=src_path,
+                                                          keep_location=keep_location)
                 img.save(web_path, exif=exif_bytes, **save_options)
             except Exception as e:
                 exif_ok = False
@@ -419,11 +452,17 @@ class SnapSmackClient:
                 try:
                     # Embed EXIF into a temp copy of the original for Drive
                     try:
-                        tmp_drive = exif_writer.embed(src_path, entry.title, entry.tags, copyright_text=copyright_str)
+                        tmp_drive = exif_writer.embed(src_path, entry.title, entry.tags, copyright_text=copyright_str,
+                                                      keep_location=keep_location)
                         upload_src = tmp_drive
                     except Exception as e:
                         upload_src = src_path
                         notes.append(f"EXIF skipped on Drive copy: {e}")
+                        if not keep_location:
+                            import snap_location
+                            upload_src = snap_location.without_location(src_path)
+                            if upload_src != src_path:
+                                tmp_drive = upload_src
 
                     import drive as drive_module
                     drive_url = drive_module.upload(
@@ -563,8 +602,16 @@ class SnapSmackClient:
                         session=self.session)
                 except Exception as exc:
                     log.warning("SHARED LIBRARY WRITE FAILED %s: %s", entry.file, exc)
+            stored_size = self.stored_size(image_id)
+            size_ok = not stored_size or tuple(stored_size) == tuple(sent_size)
+            if not size_ok:
+                msg = (f"THE SITE STORED IT AT {stored_size[0]}x{stored_size[1]}, NOT THE "
+                       f"{sent_size[0]}x{sent_size[1]} THAT WAS SENT. {msg}")
+                log.error("STORED SIZE DIFFERS %s: sent %s stored %s", entry.file, sent_size, stored_size)
             return PostResult(entry, True, msg, web_path=web_path, drive_url=drive_url,
-                              exif_ok=exif_ok, post_id=post_id, image_id=image_id)
+                              exif_ok=exif_ok, post_id=post_id, image_id=image_id,
+                              sent_size=tuple(sent_size), stored_size=tuple(stored_size),
+                              size_ok=size_ok)
 
         except requests.RequestException as e:
             log.error("POST NETWORK ERROR %s: %s", entry.file, e)
@@ -590,8 +637,10 @@ def run_batch(
     drive_service=None,
     drive_folder_id:     str = '',
     copyright_text:      str = '',
+    keep_location:       bool = False,
     jpeg_quality:        int = 92,
     image_resize_enabled: bool = True,
+    max_pixels: int = 0,
     export_sharpen:      str = 'auto',
     download_link_required: bool = False,
     cancel_event=None,
@@ -618,10 +667,12 @@ def run_batch(
             drive_service=drive_service,
             drive_folder_id=drive_folder_id,
             copyright_text=copyright_text,
+            keep_location=keep_location,
             max_width_landscape=max_width_landscape,
             max_height_portrait=max_height_portrait,
             jpeg_quality=jpeg_quality,
             image_resize_enabled=image_resize_enabled,
+            max_pixels=max_pixels,
             export_sharpen=export_sharpen,
             download_link_required=download_link_required,
         )
@@ -673,11 +724,11 @@ def _resp_msg(r, default: str) -> str:
     return default
 
 
-def _gram_upload(conn: 'GramConnection', local_path: str) -> dict:
+def _gram_upload(conn: 'GramConnection', local_path: str, name: str = '') -> dict:
     """Upload one image to threeacross/gram/upload. Returns the server dict
     (path, thumb_square, thumb_aspect, width, height). Raises on failure."""
     with open(local_path, 'rb') as fh:
-        files = {'image': (os.path.basename(local_path), fh, _mime(local_path))}
+        files = {'image': (name or os.path.basename(local_path), fh, _mime(local_path))}
         r = conn.session.post(conn._api('threeacross/gram/upload'), files=files, timeout=120)
     if r.status_code in (401, 403, 429):
         raise RuntimeError(_resp_msg(r, 'Image upload rejected (key scope / consent / rate limit).'))
@@ -688,9 +739,48 @@ def _gram_upload(conn: 'GramConnection', local_path: str) -> dict:
     return data
 
 
+def _gram_file(path: str, size: dict) -> str:
+    """`path` when the site takes it whole, otherwise a temporary copy at the
+    site's size and quality, with the photograph's camera data and colours.
+
+    A gram is stored exactly as it is sent, and anything over the site's
+    megapixel limit is refused. SYBU used to send the original and say "the site
+    sizes grams", so a large photograph never posted (SS-1974)."""
+    rule = {k: size[k] for k in ('max_width_landscape', 'max_height_portrait', 'image_resize_enabled') if k in size}
+    with PILImage.open(path) as photo:
+        turned = photo.getexif().get(274, 1) in (5, 6, 7, 8)
+        width, height = photo.size[::-1] if turned else photo.size
+        sent = posting_size(width, height, **rule)
+        most = size.get('max_pixels') or 0
+        if most and sent[0] * sent[1] > most:
+            raise RuntimeError(f"NOT SENT. {sent[0]}x{sent[1]} is {sent[0] * sent[1] / 1e6:.1f} megapixels "
+                               f"and this site takes at most {most / 1e6:.0f}.")
+        if sent == (width, height):
+            return path
+        # The pixels and the camera's turn tag are both left as they were.
+        small = photo.resize(sent[::-1] if turned else sent, PILImage.LANCZOS)
+        if small.mode not in ('RGB', 'L'):
+            small = small.convert('RGB')
+        sharpen = str(size.get('export_sharpen') or 'auto').strip().lower()
+        if sharpen in ('auto', 'low'):
+            small = small.filter(ImageFilter.UnsharpMask(radius=1.0, percent=70, threshold=3))
+        elif sharpen == 'medium':
+            small = small.filter(ImageFilter.UnsharpMask(radius=1.4, percent=120, threshold=2))
+        keep = {k: photo.info[k] for k in ('exif', 'icc_profile') if photo.info.get(k)}
+        handle, copy = tempfile.mkstemp(prefix='gram_', suffix='.jpg')
+        os.close(handle)
+        try:
+            small.save(copy, 'JPEG', quality=max(50, min(100, int(size.get('jpeg_quality') or 92))), optimize=True, **keep)
+        except Exception:
+            os.unlink(copy)
+            raise
+        return copy
+
+
 def post_gram(conn: 'GramConnection', entry: ManifestEntry, image_folder: str,
               drive_service=None, drive_folder_id: str = '',
-              download_link_required: bool = False) -> PostResult:
+              download_link_required: bool = False,
+              keep_location: bool = False, image_size: dict = None) -> PostResult:
     """Post one POST-tab entry as its own single gram. Never raises — always
     returns a PostResult (same shape the solo path returns, so _poll_queue reads
     .entry / .success / .exif_ok / .message with no shim)."""
@@ -698,13 +788,25 @@ def post_gram(conn: 'GramConnection', entry: ManifestEntry, image_folder: str,
     local_path = os.path.join(image_folder, entry.file)
     if not os.path.isfile(local_path):
         return PostResult(entry, False, f"image not found: {local_path}")
+    send_path = drive_path = local_path
+    made = set()
     try:
+        # The place saved in a photograph goes out only when the owner ticked
+        # that for this site. The file on this computer is never changed.
+        if not keep_location:
+            import snap_location
+            drive_path = send_path = snap_location.without_location(local_path)
+            made.add(send_path)
+        # Google Drive keeps the full-size photograph; the site gets its own size.
+        if image_size:
+            send_path = _gram_file(send_path, image_size)
+            made.add(send_path)
         drive_url = ''
         if drive_service is not None:
             try:
                 import drive as drive_module
                 drive_url = drive_module.upload(
-                    service=drive_service, file_path=local_path,
+                    service=drive_service, file_path=drive_path,
                     filename=os.path.basename(local_path),
                     folder_id=drive_folder_id or None)
             except Exception as exc:
@@ -719,7 +821,14 @@ def post_gram(conn: 'GramConnection', entry: ManifestEntry, image_folder: str,
                 "Post blocked: this site requires a Drive download link, but "
                 "Google Drive is not connected.")
 
-        up = _gram_upload(conn, local_path)
+        # A cleaned copy has a temporary name; the site is given the real one.
+        name = os.path.splitext(os.path.basename(local_path))[0] + os.path.splitext(send_path)[1]
+        up = (_gram_upload(conn, local_path) if send_path == local_path
+              else _gram_upload(conn, send_path, name))
+        with PILImage.open(send_path) as sent:
+            sent_size = sent.size
+        # The site measures the file it kept and says so in its answer.
+        stored_size = (int(up.get('width') or 0), int(up.get('height') or 0))
         controls = {
             'path':         up.get('path', ''),
             'thumb_square': up.get('thumb_square', ''),
@@ -765,6 +874,12 @@ def post_gram(conn: 'GramConnection', entry: ManifestEntry, image_folder: str,
     except Exception as e:
         log.error("GRAM ERROR %s: %s", entry.file, e)
         return PostResult(entry, False, str(e))
+    finally:
+        for copy in made - {local_path}:
+            try:
+                os.unlink(copy)
+            except OSError:
+                pass
 
     post_id   = int(data.get('post_id') or 0)
     split_ids = [int(x) for x in (data.get('split_post_ids') or [])]
@@ -781,7 +896,13 @@ def post_gram(conn: 'GramConnection', entry: ManifestEntry, image_folder: str,
                 session=conn.session)
         except Exception as exc:
             log.warning("SHARED LIBRARY WRITE FAILED %s: %s", entry.file, exc)
-    return PostResult(entry, True, 'Posted (gram)', post_id=canonical_id)
+    size_ok, said = True, 'Posted (gram)'
+    if all(stored_size) and stored_size != sent_size:
+        size_ok = False
+        said = (f"THE SITE STORED IT AT {stored_size[0]}x{stored_size[1]}, NOT THE "
+                f"{sent_size[0]}x{sent_size[1]} THAT WAS SENT. {said}")
+    return PostResult(entry, True, said, post_id=canonical_id, sent_size=sent_size,
+                      stored_size=stored_size if all(stored_size) else (), size_ok=size_ok)
 
 
 def run_gram_batch(
@@ -794,6 +915,8 @@ def run_gram_batch(
     download_link_required: bool = False,
     cancel_event=None,
     completed_dir: str = '',
+    keep_location: bool = False,
+    image_size: dict = None,
 ) -> List[PostResult]:
     """Gram counterpart of run_batch — post each selected entry as its own single
     gram to a GRAMOFSMACK (carousel) site. Same enriched batch table (Gemini
@@ -808,7 +931,8 @@ def run_gram_batch(
             conn, entry, image_folder,
             drive_service=drive_service,
             drive_folder_id=drive_folder_id,
-            download_link_required=download_link_required)
+            download_link_required=download_link_required,
+            keep_location=keep_location, image_size=image_size)
         _archive_success(result, image_folder, completed_dir)
         results.append(result)
         if on_progress is not None:

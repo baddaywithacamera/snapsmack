@@ -9,6 +9,19 @@
 -->
 
 # SnapSmack Changelog
+## 0.7.1044D - opened
+
+- The header on CHAPLIN has its side margin back, so the site name and menu no longer touch the window's edges at 1600 pixels wide or less. CHAPLIN ships separately through the skin registry.
+- NEW HORIZON's archive photos no longer carry a hidden title in the browser's default blue. The title shows when you rest the pointer on a photo, as it did before. NEW HORIZON 0.9.1 ships separately through the skin registry. (SS-2013)
+- The Albums and Collections pages show each entry's cover again, and a click opens it. On thirteen skins they had been empty boxes with dead links. A collection's link also opens the collection instead of "Not found", and its photographs are drawn in the skin's own grid, on every skin. (SS-2018)
+- Forms that ask about another site now say whose password and 2FA code they want. Adding a site to a hub asked only for "your 2FA code", and the new site's code was refused without saying why. (SS-2020)
+- Sliders in skin settings show their real unit. Months, milliseconds, percentages and counts all used to say PX. Every control with an explanation now shows it, including Feed Rollback. (SS-2019)
+- The Collections pages show the same menu as the rest of the site, a properly styled cookie notice, and the F1 help. (SS-2021)
+- When you make a key, the expiry list shows only the lengths that key can have, with one line about the kind you chose. Keys for THE HUB, SUYB, SYBU and TYSWY now start at 3 months instead of 4 weeks, as the page always said. You can still pick a shorter time. (SS-2024)
+- SLICKR 0.9.2: an album's name and photo count can be read again. They were white on a white page. SLICKR ships separately through the skin registry. (SS-2023)
+- Feed Rollback now works like a slot machine. Three photographs side by side in one row spin inside their own frames and stop one after another, left to right. Before, it picked any three, and the photographs slid out over their frames. (SS-1846)
+- The new fleet login address box and the Mosaics search box look like every other box, in all the admin colour themes. They were plain grey.
+
 ## 0.7.1043D - opened
 
 - **Photographs keep their full colour.** Uploading a photograph from a phone or camera that records wide colour dropped its colour profile, so it looked duller on the site than it should. Every upload route now keeps the profile. Photographs already on a site are not changed. (SS-1982)

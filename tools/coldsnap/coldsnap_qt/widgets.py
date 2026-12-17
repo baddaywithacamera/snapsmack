@@ -273,7 +273,7 @@ def build_rail(sections, bottom_widgets=(), width: int = 310) -> QWidget:
 
 # --- The publish gate ---------------------------------------------------------------
 
-def confirm_post(parent, url: str, count: int, item: str = "post") -> bool:
+def confirm_post(parent, url: str, count: int, item: str = "post", sizes=(), size_source: str = "") -> bool:
     """Never publish to a live site without a confirm that NAMES the site
     (the Parkinson's-forgiving guard, ARCH-03 — same wording contract as the
     Tk shell). Default button is Cancel so a stray double-click cannot send."""
@@ -282,7 +282,16 @@ def confirm_post(parent, url: str, count: int, item: str = "post") -> bool:
     box = QMessageBox(parent)
     box.setWindowTitle("Send to the site?")
     box.setText(f"Send {count} {item}{plural} to {dest}?")
-    box.setInformativeText("They publish on the live site the moment they land.")
+    said = "They publish on the live site the moment they land."
+    if sizes:
+        # Every photograph, before it goes (Sean, 15 Dec 2026). A long list is
+        # complete under Show Details, so the dialog always fits the screen.
+        said += "\n\n" + "\n".join(sizes[:12])
+        if len(sizes) > 12:
+            said += f"\nand {len(sizes) - 12} more under Show Details."
+            box.setDetailedText("\n".join(sizes))
+        said += "\n\n" + size_source
+    box.setInformativeText(said)
     send = box.addButton(f"SEND TO {dest.upper()}", QMessageBox.AcceptRole)
     box.addButton("Cancel", QMessageBox.RejectRole)
     box.setDefaultButton(box.buttons()[1])

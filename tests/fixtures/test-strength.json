@@ -37,6 +37,14 @@
             150000
         ]
     },
+    "admin-entry-boxes-are-all-styled-regression.php": {
+        "assertions": 5,
+        "predicates": 5,
+        "thresholds": [
+            5,
+            18
+        ]
+    },
     "admin-inline-style-quota-regression.php": {
         "assertions": 53,
         "predicates": 14,
@@ -90,6 +98,14 @@
         "assertions": 41,
         "predicates": 16,
         "thresholds": []
+    },
+    "albums-and-collections-cards-regression.php": {
+        "assertions": 23,
+        "predicates": 21,
+        "thresholds": [
+            28,
+            404
+        ]
     },
     "alfred-caption-controls-change-nothing-until-moved-regression.php": {
         "assertions": 25,
@@ -969,7 +985,7 @@
         ]
     },
     "every-upload-route-stores-the-owners-size-regression.php": {
-        "assertions": 18,
+        "assertions": 20,
         "predicates": 5,
         "thresholds": [
             2,
@@ -980,7 +996,7 @@
         ]
     },
     "exif-rebuild-regression.php": {
-        "assertions": 80,
+        "assertions": 82,
         "predicates": 8,
         "thresholds": [
             -110.6764,
@@ -1176,11 +1192,14 @@
         ]
     },
     "feed-rollback.test.js": {
-        "assertions": 30,
-        "predicates": 15,
+        "assertions": 43,
+        "predicates": 19,
         "thresholds": [
+            3,
+            4,
             8,
-            8
+            8,
+            20
         ]
     },
     "fifty-shades-masthead-font-regression.php": {
@@ -1853,6 +1872,13 @@
             6001
         ]
     },
+    "key-expiry-choices-match-the-server-regression.php": {
+        "assertions": 9,
+        "predicates": 14,
+        "thresholds": [
+            8
+        ]
+    },
     "keys-please-api-regression.php": {
         "assertions": 29,
         "predicates": 5,
@@ -1901,6 +1927,11 @@
         "thresholds": [
             2
         ]
+    },
+    "legacy-image-alignment-none-renders-regression.php": {
+        "assertions": 16,
+        "predicates": 9,
+        "thresholds": []
     },
     "lightbox-after-tile-builders-strict-regression.php": {
         "assertions": 26,
@@ -2007,6 +2038,11 @@
     "longform-enrichment-image-browser.cjs": {
         "assertions": 18,
         "predicates": 12,
+        "thresholds": []
+    },
+    "longform-image-blocks-legacy-none.test.js": {
+        "assertions": 14,
+        "predicates": 4,
         "thresholds": []
     },
     "longform-image-blocks-quick-rewrite.test.js": {
@@ -2162,8 +2198,8 @@
         ]
     },
     "medium-thumb-generated-on-web-upload-regression.php": {
-        "assertions": 26,
-        "predicates": 20,
+        "assertions": 27,
+        "predicates": 21,
         "thresholds": [
             3,
             400,
@@ -2521,6 +2557,11 @@
             6,
             10
         ]
+    },
+    "new-horizon-archive-tile-has-no-hidden-title-regression.php": {
+        "assertions": 8,
+        "predicates": 5,
+        "thresholds": []
     },
     "new-horizon-variant-regression.php": {
         "assertions": 2,
@@ -3319,7 +3360,7 @@
         ]
     },
     "rfc9421-signature-regression.php": {
-        "assertions": 40,
+        "assertions": 42,
         "predicates": 0,
         "thresholds": []
     },
@@ -3822,6 +3863,15 @@
         "predicates": 6,
         "thresholds": []
     },
+    "skin-slider-units-and-explanations-regression.php": {
+        "assertions": 9,
+        "predicates": 9,
+        "thresholds": [
+            2,
+            3,
+            50
+        ]
+    },
     "skin-status-vocabulary-regression.php": {
         "assertions": 2,
         "predicates": 4,
@@ -3862,6 +3912,11 @@
     "slickr-album-header-regression.php": {
         "assertions": 4,
         "predicates": 5,
+        "thresholds": []
+    },
+    "slickr-album-heading-is-readable-regression.php": {
+        "assertions": 5,
+        "predicates": 3,
         "thresholds": []
     },
     "slickr-collections-regression.php": {
@@ -4160,7 +4215,7 @@
         ]
     },
     "ss-1880-cover-rotation-square-regression.php": {
-        "assertions": 19,
+        "assertions": 21,
         "predicates": 5,
         "thresholds": []
     },
@@ -4299,6 +4354,13 @@
         "assertions": 16,
         "predicates": 16,
         "thresholds": []
+    },
+    "step-up-beside-another-site-names-this-site-regression.php": {
+        "assertions": 5,
+        "predicates": 5,
+        "thresholds": [
+            2
+        ]
     },
     "strict-footer-and-option-css-regression.php": {
         "assertions": 44,

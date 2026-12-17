@@ -8,7 +8,7 @@
  *
  * Supported AI providers:
  *   claude   — Anthropic Claude (claude-sonnet-4-6)
- *   gemini   — Google Gemini (gemini-2.0-flash)
+ *   gemini   — Google Gemini (gemini-4-hydrogen)
  *   openai   — OpenAI (gpt-4o)
  *   deepseek — DeepSeek (deepseek-chat)
  *   kimi     — Moonshot Kimi (kimi-latest)
@@ -37,7 +37,7 @@ const OhSnapSettings = (() => {
         kimi_key:       '',
         ollama_endpoint: 'http://localhost:11434',
         ollama_model:   'llama3',
-        claude_model: 'claude-sonnet-4-6', gemini_model: 'gemini-3.8-flash', openai_model: 'gpt-4o', deepseek_model: 'deepseek-chat', kimi_model: 'kimi-latest',
+        claude_model: 'claude-sonnet-4-6', gemini_model: 'gemini-4-hydrogen', openai_model: 'gpt-4o', deepseek_model: 'deepseek-chat', kimi_model: 'kimi-latest',
     };
 
     // --- PUBLIC ---
@@ -61,6 +61,7 @@ const OhSnapSettings = (() => {
         const persisted = { ...updated };
         Object.keys(SESSION_SECRETS).forEach(key => delete persisted[key]);
         localStorage.setItem(STORE_KEY, JSON.stringify(persisted));
+        window.dispatchEvent(new Event('ohsnap-settings'));
         if (OhSnapVault.available()) {
             await Promise.all(Object.entries(SESSION_SECRETS).map(([name, value]) => value ? OhSnapVault.set(`ai:${name}`, value) : OhSnapVault.remove(`ai:${name}`)));
         }
@@ -77,6 +78,7 @@ const OhSnapSettings = (() => {
             const ready=names.find(name=>SESSION_SECRETS[name]);
             if(ready)localStorage.setItem(STORE_KEY,JSON.stringify({...preferences,ai_provider:ready.replace(/_key$/,'')}));
         }
+        window.dispatchEvent(new Event('ohsnap-settings'));
     }
 
     function get(key) {
