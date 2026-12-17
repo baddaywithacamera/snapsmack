@@ -518,8 +518,8 @@ include 'core/sidebar.php';
                             <option value="1d">1 day</option>
                             <option value="1w">1 week</option>
                             <option value="2w">2 weeks</option>
-                            <option value="4w" selected>4 weeks</option>
-                            <option value="3m">3 months</option>
+                            <option value="4w">4 weeks</option>
+                            <option value="3m" selected>3 months</option>
                         </select>
                         <p class="field-hint" id="key-expiry-note" aria-live="polite">The longest is 3 months for THE HUB, SUYB, SYBU and TYSWY, and 4 weeks for every other key.</p>
                     </div>

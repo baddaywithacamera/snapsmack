@@ -34,7 +34,12 @@ foreach ($offered as $type => $note) {
 $list = substr($page, (int)strpos($page, 'id="key-expiry"'), 900);
 preg_match_all('/<option value="(\w+)"( selected)?>([^<]+)</', $list, $lengths, PREG_SET_ORDER);
 $check('the list names lengths and nothing else', array_column($lengths, 3) === ['1 day', '1 week', '2 weeks', '4 weeks', '3 months']);
-$check('4 weeks is still the one chosen for you', array_column(array_filter($lengths, static fn($l) => $l[2] !== ''), 1) === ['4w']);
+// Sean, 16 December: 3 months for the four standing kinds, 4 weeks for the rest.
+// The page starts on 3 months; the server turns that into 4 weeks for the rest.
+$check('the list starts on 3 months', array_column(array_filter($lengths, static fn($l) => $l[2] !== ''), 1) === ['3m']);
+$check('the server gives the same defaults', str_contains($page, "\$expiry_sel = \$backup_key ? '3m' : '4w'"));
+$script = (string)file_get_contents(dirname(__DIR__) . '/assets/js/smack-key-expiry.js');
+$check('the page picks the same defaults when the key type changes', str_contains($script, "expiry.value = standing ? '3m' : '4w'"));
 
 if ($fails) { echo "FAILED ({$fails})\n"; exit(1); }
 echo "SS-2024: the expiry choices match what the server gives\n";

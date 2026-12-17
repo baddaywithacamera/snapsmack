@@ -14,15 +14,21 @@
     var expiry = document.getElementById('key-expiry');
     var note = document.getElementById('key-expiry-note');
     if (!type || !expiry || !note) return;
+    var picked = false; // the owner chose a length; keep it while the key type allows it
     function match() {
         var chosen = type.options[type.selectedIndex];
         var longest = expiry.querySelector('option[value="3m"]');
         var standing = chosen.hasAttribute('data-standing');
         longest.hidden = longest.disabled = !standing;
-        if (!standing && expiry.value === '3m') expiry.value = '4w';
+        // Each type starts at its longest, as the server does when no length is sent.
+        if (!picked || (!standing && expiry.value === '3m')) {
+            picked = false;
+            expiry.value = standing ? '3m' : '4w';
+        }
         note.textContent = chosen.getAttribute('data-expiry-note');
     }
     type.addEventListener('change', match);
+    expiry.addEventListener('change', function () { picked = true; });
     match();
 })();
 // ===== SNAPSMACK EOF =====
