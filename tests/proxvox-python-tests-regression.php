@@ -33,6 +33,19 @@ if ($python === null) {
     exit(0);
 }
 
+// Some of PROX VOX's tests run its server scripts with bash and ssh-keygen. On Windows they come
+// with Git; a plain command prompt does not have them on its path, so Git's tools are added.
+if (PHP_OS_FAMILY === 'Windows') {
+    exec('where bash 2>NUL', $found, $where);
+    foreach (['ProgramFiles', 'ProgramW6432', 'ProgramFiles(x86)'] as $var) {
+        $git = getenv($var) . '\\Git\\usr\\bin';
+        if ($where !== 0 && getenv($var) && is_file($git . '\\bash.exe')) {
+            putenv('PATH=' . $git . ';' . getenv('PATH'));
+            break;
+        }
+    }
+}
+
 $started = microtime(true);
 $out = [];
 $cmd = 'cd ' . escapeshellarg($tools) . ' && ' . escapeshellarg($python) . ' -m pytest -q -p no:cacheprovider tests 2>&1';
