@@ -3050,6 +3050,14 @@
         "predicates": 8,
         "thresholds": []
     },
+    "proxvox-python-tests-regression.php": {
+        "assertions": 1,
+        "predicates": 1,
+        "thresholds": [
+            2,
+            2
+        ]
+    },
     "public-asset-privacy-regression.php": {
         "assertions": 9,
         "predicates": 13,
