@@ -3,9 +3,11 @@
 // ===== SNAPSMACK EOF ===== follows the last assertion.
 //
 // Smack Central's Build New Release box lists the newest three stable and the newest three dev
-// tags. The stable list stopped at the first three stable tags it met, and the dev list read only
-// ten pages of a repo that has more (19 pages on 18 Dec 2026). Run the real functions from
-// smack-central/sc-release.php against a fake GitHub that puts the newest tags on the last page.
+// tags. The stable list stopped at the first three stable tags it met, the dev list read only ten
+// pages of a repo that has more, and a later page that failed gave a partial list with no error.
+// Both now come from one matching-refs answer. Run the real functions from
+// smack-central/sc-release.php against a fake GitHub that lists 2,000 tags oldest first, and
+// against a refusal and a garbage answer, each in its own process so nothing is remembered.
 
 $root = dirname(__DIR__);
 $fail = 0;
@@ -29,49 +31,60 @@ $take = static function (string $name) use ($source): string {
 $code = '';
 foreach (['sc_all_tag_names', 'sc_list_tags', 'sc_list_dev_tags'] as $fn) {
     $body = $take($fn);
-    $check($body !== "", "sc-release.php defines {$fn}()");
+    $check($body !== '', "sc-release.php defines {$fn}()");
     $code .= $body . "\n";
 }
-require_once $root . '/smack-central/sc-release-sequence.php';   // sc_dev_release_number(), the real one
-if (!defined('SNAPSMACK_GITHUB_REPO')) define('SNAPSMACK_GITHUB_REPO', 'fixture/repo');
 
-// The fake GitHub: 2,000 tags, oldest first, so the newest stable and dev tags sit on page 20.
-$GLOBALS['fixture_tags'] = [];
-for ($n = 1; $n <= 1000; $n++) {
-    $GLOBALS['fixture_tags'][] = "v0.7.{$n}D";
-    $GLOBALS['fixture_tags'][] = "v0.7.{$n}";
+// One run of the real functions in a fresh PHP process. $answer is what GitHub sends back:
+// 'tags' for 2,000 release tags oldest first (with hotfixes), or a canned refusal or garbage.
+$run = static function (string $answer) use ($root, $code): ?array {
+    $script = "<?php\n"
+        . 'require_once ' . var_export($root . '/smack-central/sc-release-sequence.php', true) . ";   // the real sc_dev_release_number()\n"
+        . "define('SNAPSMACK_GITHUB_REPO', 'fixture/repo');\n"
+        . '$GLOBALS["calls"] = [];' . "\n"
+        . 'function sc_github_get(string $endpoint): array|false {' . "\n"
+        . '    $GLOBALS["calls"][] = $endpoint;' . "\n"
+        . '    $answer = ' . var_export($answer, true) . ";\n"
+        . '    if ($answer === "tags") {' . "\n"
+        . '        $refs = [];' . "\n"
+        . '        for ($n = 1; $n <= 1000; $n++) { $refs[] = "v0.7.{$n}D"; $refs[] = "v0.7.{$n}"; }' . "\n"
+        . '        array_splice($refs, 1997, 0, ["v0.7.999D.1"]);' . "\n"
+        . '        $refs[] = "v0.7.1000D.1"; $refs[] = "v0.7.1000D.2";' . "\n"
+        . '        return array_map(static fn(string $t): array => ["ref" => "refs/tags/{$t}", "object" => ["type" => "commit"]], $refs);' . "\n"
+        . '    }' . "\n"
+        . '    if ($answer === "refused") return false;' . "\n"
+        . '    if ($answer === "rate-limited") return ["message" => "API rate limit exceeded", "documentation_url" => "https://docs.github.com"];' . "\n"
+        . '    if ($answer === "garbage") return [["name" => "v9.9.9"], "x"];' . "\n"
+        . '    return [];' . "\n"
+        . "}\n"
+        . $code . "\n"
+        . 'echo json_encode(["stable" => sc_list_tags(), "dev" => sc_list_dev_tags(), "calls" => $GLOBALS["calls"]]);' . "\n";
+    $file = tempnam(sys_get_temp_dir(), 'sctags');
+    file_put_contents($file, $script);
+    $out = (string)shell_exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($file) . ' 2>&1');
+    @unlink($file);
+    $data = json_decode($out, true);
+    return is_array($data) ? $data : ['raw' => $out];
+};
+
+$got = $run('tags');
+$check(($got['stable'] ?? null) === ['v0.7.1000', 'v0.7.999', 'v0.7.998'], 'the stable list is the newest three, though GitHub lists them last', $got['stable'] ?? $got);
+$check(($got['dev'] ?? null) === ['v0.7.1000D.2', 'v0.7.1000D.1', 'v0.7.1000D'], 'the dev list is the newest three, hotfixes after their build, by the real release order', $got['dev'] ?? $got);
+$check(($got['calls'] ?? null) === ['repos/fixture/repo/git/matching-refs/tags/v'], 'both lists come from ONE request for every tag starting with v', $got['calls'] ?? $got);
+
+foreach (['refused' => 'GitHub cannot be reached', 'rate-limited' => 'GitHub refuses with its own message (a rate limit)', 'garbage' => 'the answer is not a list of tag refs'] as $answer => $when) {
+    $got = $run($answer);
+    $check(array_key_exists('stable', $got) && $got['stable'] === false && $got['dev'] === false,
+        "when {$when}, both lists report a failure, never an empty or partial list", $got);
 }
-$GLOBALS['fixture_calls'] = 0;
-$GLOBALS['fixture_fail_first'] = false;
-function sc_github_get(string $endpoint): array|false {
-    $GLOBALS['fixture_calls']++;
-    if ($GLOBALS['fixture_fail_first']) return false;
-    parse_str((string)parse_url('https://x/' . $endpoint, PHP_URL_QUERY), $q);
-    return array_map(static fn(string $t): array => ['name' => $t],
-        array_slice($GLOBALS['fixture_tags'], ((int)$q['page'] - 1) * (int)$q['per_page'], (int)$q['per_page']));
-}
-eval($code);
+$got = $run('none');
+$check(($got['stable'] ?? null) === [] && ($got['dev'] ?? null) === [], 'a repo with no release tags at all gives two empty lists, which the page explains', $got);
 
-$check(sc_list_tags() === ['v0.7.1000', 'v0.7.999', 'v0.7.998'], 'the stable list is the newest three, though they are on the last of 20 pages', sc_list_tags());
-$check(sc_list_dev_tags() === ['v0.7.1000D', 'v0.7.999D', 'v0.7.998D'], 'the dev list is the newest three, past the old ten-page limit', sc_list_dev_tags());
-$check($GLOBALS['fixture_calls'] === 21, 'every page is read once per request and shared by both lists (20 full pages and the empty 21st)', $GLOBALS['fixture_calls']);
+// The page shows the dev list's failure as the same plain error the stable list uses.
+$check((bool)preg_match('/elseif \(\$dev_tags === false\): \?>\s*<div class="sc-alert sc-alert--error">\s*Could not reach GitHub/', $source),
+    'the Build New Release box shows a failed dev list as an error, not as "No D-suffix tags found"');
 
-// A failed first page is still told apart from an empty list. (A fresh process, so nothing is cached.)
-$probe = <<<'PHP'
-$GLOBALS['fixture_fail_first'] = true;
-echo json_encode(['stable' => sc_list_tags(), 'dev' => sc_list_dev_tags()]);
-PHP;
-$runner = tempnam(sys_get_temp_dir(), 'sctags');
-$script = "<?php\nrequire_once " . var_export($root . '/smack-central/sc-release-sequence.php', true) . ";\n"
-    . "define('SNAPSMACK_GITHUB_REPO', 'fixture/repo');\n"
-    . "function sc_github_get(string \$e): array|false { return \$GLOBALS['fixture_fail_first'] ? false : []; }\n"
-    . $code . "\n" . $probe . "\n";
-file_put_contents($runner, $script);
-$out = json_decode((string)shell_exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($runner)), true);
-@unlink($runner);
-$check(is_array($out) && $out['stable'] === false && $out['dev'] === [], 'a failed fetch is reported as a failure for stable and as nothing for dev, as before', $out);
-
-echo $fail === 0 ? "PASS Smack Central lists the newest release tags.\n" : "{$fail} check(s) failed.\n";
+echo $fail === 0 ? "PASS Smack Central lists the newest release tags from one request.\n" : "{$fail} check(s) failed.\n";
 exit($fail === 0 ? 0 : 1);
 
 // ===== SNAPSMACK EOF =====

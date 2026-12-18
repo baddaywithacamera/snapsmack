@@ -361,21 +361,21 @@ function sc_dev_sequence_notice(PDO $db, string $requested): string {
 // Only returns tags in the current three-segment numeric semver format
 // (e.g. v0.7.17). Old letter-suffix tags (v0.7.9P) and companion-tool
 // tags (vSYBU-*, vSUYB-*) are silently excluded. Returns at most 3 tags.
-// Every tag name on the repo, all pages, fetched once per request. GitHub lists 100 a
-// page and the repo holds well over 1,000 tags. FALSE only when the first page fails,
-// so a caller can tell a network or rate-limit error from an empty list.
+// Every release tag name (every tag starting with "v"), in ONE request: GitHub's
+// matching-refs answer is not paged (1,303 refs, about 550 KB, on 18 Dec 2026). Read once
+// per request. FALSE on any failure, and on any answer that is not a list of tag refs:
+// GitHub's own refusals (a rate limit, a bad token) arrive as readable JSON objects, and
+// must never be shown as if they were an empty or a partial list.
 function sc_all_tag_names(): array|false {
     static $names = null;
     if ($names !== null) return $names;
+    $data = sc_github_get('repos/' . SNAPSMACK_GITHUB_REPO . '/git/matching-refs/tags/v');
+    if (!is_array($data) || !array_is_list($data)) return false;
     $all = [];
-    for ($page = 1; $page <= 50; $page++) {
-        $data = sc_github_get('repos/' . SNAPSMACK_GITHUB_REPO . '/tags?per_page=100&page=' . $page);
-        if (!is_array($data)) {
-            if ($page === 1) return false;              // page-1 failure = real fetch error
-            break;
-        }
-        foreach (array_column($data, 'name') as $t) $all[] = (string)$t;
-        if (count($data) < 100) break;                  // last page
+    foreach ($data as $ref) {
+        $name = is_array($ref) ? ($ref['ref'] ?? null) : null;
+        if (!is_string($name) || !str_starts_with($name, 'refs/tags/')) return false;
+        $all[] = substr($name, strlen('refs/tags/'));
     }
     return $names = $all;
 }
@@ -414,10 +414,12 @@ function sc_list_tags(): array|false {
 // 2026-09-05). Same failure sc_list_tags() was already fixed for — but unlike
 // the stable list we can never stop early on a count: the newest tag can sit
 // on ANY page, so only a full sweep guarantees it's seen.
-function sc_list_dev_tags(): array {
-    // Every page, not the first ten: the repo passed 1,000 tags (19 pages on 18 Dec 2026).
+function sc_list_dev_tags(): array|false {
+    // Every release tag, not the first ten pages: the repo passed 1,000 tags.
+    $names = sc_all_tag_names();
+    if ($names === false) return false;                 // shown as a failure, never as "no tags"
     $tags = [];
-    foreach (sc_all_tag_names() ?: [] as $t) {
+    foreach ($names as $t) {
         // Keep only D-suffix dev tags (e.g. v0.7.184D).
         if (sc_dev_release_number($t) !== null) $tags[] = $t;
     }
@@ -2263,6 +2265,16 @@ require __DIR__ . '/sc-layout-top.php';
 
         <?php if (!$preflight_ok): ?>
         <p class="sc-dim">Fix the errors above before building.</p>
+
+        <?php elseif ($dev_tags === false): ?>
+        <div class="sc-alert sc-alert--error">
+          Could not reach GitHub to fetch tags — outbound HTTPS failed, or
+          <code><?php echo htmlspecialchars(SNAPSMACK_GITHUB_REPO); ?></code> is unreachable.
+          <?php if (!SNAPSMACK_GITHUB_TOKEN): ?>
+          You may also be rate-limited (60 req/hr unauthenticated); add
+          <code>define('SNAPSMACK_GITHUB_TOKEN', 'your-token');</code> to sc-config.php.
+          <?php endif; ?>
+        </div>
 
         <?php elseif (empty($dev_tags)): ?>
         <div class="sc-alert sc-alert--warn">
