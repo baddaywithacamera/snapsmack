@@ -450,6 +450,13 @@
             400
         ]
     },
+    "beatbox-popup-ring-browser.cjs": {
+        "assertions": 9,
+        "predicates": 8,
+        "thresholds": [
+            6
+        ]
+    },
     "biggie-layout-parser-regression.php": {
         "assertions": 4,
         "predicates": 3,
