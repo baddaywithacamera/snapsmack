@@ -73,7 +73,12 @@ foreach (glob(dirname(__DIR__) . '/skins/*/manifest.json') as $manifestPath) {
     foreach (['prev', 'next'] as $rel) {
         $hasRelLink = preg_match('/<a[^>]+rel="' . $rel . '"[^>]*href=|href=[^>]*rel="' . $rel . '"/', $html);
         $hasNavData = preg_match('/id="snap-nav-data"[^>]*data-' . $rel . '="[^"]+"/', $html);
-        if (!$hasRelLink && !$hasNavData) {
+        // SS-1095: ss-engine-grid-modal answers the arrows itself, from the tiles on the page.
+        $hasModal = in_array('smack-grid-modal', $manifest['require_scripts'] ?? [], true)
+            && preg_match('/id="([a-z]+)-modal-overlay"[^>]*data-grid-url=/', $html, $modal)
+            && str_contains($html, 'id="' . $modal[1] . '-modal-frame"')
+            && str_contains((string)file_get_contents($layout), $modal[1] . '-tile');
+        if (!$hasRelLink && !$hasNavData && !$hasModal) {
             $failures[] = $slug . ' declares smack-keyboard but renders no rel="' . $rel . '" link, '
                 . 'so the arrow keys do nothing on its solo page';
         }
@@ -87,21 +92,13 @@ foreach (glob(dirname(__DIR__) . '/skins/*/manifest.json') as $manifestPath) {
 // only ever goes DOWN -- a skin that works today cannot quietly stop, and a
 // new skin cannot join the broken list at all.
 //
-// Checked before writing it down: ss-engine-grid-modal, -grid-lightbox and
-// -carousel-view bind no ArrowLeft or ArrowRight between them, so these are
-// dead keys, not navigation handled somewhere else.
+// Seven GRAMOFSMACK skins left this list when SS-1095 gave ss-engine-grid-modal
+// its own arrow keys: the tiles on the page are the order it moves in.
 $known_broken = [
     '52-card-pickup',
-    'aurora',
     'full-monty',
     'glide',
-    'heuristic',
-    'jive-turkey',
-    'parade',
     'show-n-tell',
-    'sliders',
-    'sudden-impact',
-    'the-grid',
 ];
 
 $unexpected = [];

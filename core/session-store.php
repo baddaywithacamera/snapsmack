@@ -134,4 +134,21 @@ function snap_apply_session_cookie_params(): void {
     ]);
     ini_set('session.gc_maxlifetime', '86400');
 }
+
+/**
+ * Is the person looking at this PUBLIC page an administrator of this site? For a skin
+ * that shows its owner something visitors must not get. Only an existing session is
+ * read, so a visitor gets no session, no cookie and no file from this, and anything
+ * uncertain is a no.
+ */
+function snap_viewer_is_owner(): bool {
+    if (session_status() === PHP_SESSION_NONE) {
+        if (empty($_COOKIE[session_name()]) || headers_sent()) return false;
+        snap_use_private_session_store();
+        snap_apply_session_cookie_params();
+        if (!@session_start(['read_and_close' => true])) return false;
+    }
+    return !empty($_SESSION['user_login']) && empty($_SESSION['force_password_change'])
+        && in_array((string)($_SESSION['user_role'] ?? ''), ['admin', 'administrator', 'owner'], true);
+}
 // ===== SNAPSMACK EOF =====

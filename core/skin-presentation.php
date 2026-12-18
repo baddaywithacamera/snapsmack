@@ -457,6 +457,18 @@ function snapsmack_skin_presentation(array $settings, string $skinSlug): array
         $presentation['style'] = SnapTrustedHtml::__snapsmackCmsOnly($existing . (string)$common['style']);
         if (isset($common['treatment'])) $presentation['treatment'] = $common['treatment'];
     }
+    // A photo wall can show one image the owner chose among the photographs: any skin that
+    // declares wall_image. No image chosen, or a skin without the option, means none.
+    $wallImage = snapsmack_declared_media_url($presentation['options'], 'wall_image');
+    $presentation['wall_image'] = [
+        'url' => $wallImage,
+        'every' => max(2, min(100, (int)($presentation['options']['wall_image_every'] ?? 20))),
+    ];
+    // The owner's songs, for a skin that declares features.music_player.
+    require_once __DIR__ . '/sound-library.php';
+    $tracks = snap_sound_tracks($settings, $skinSlug);
+    $presentation['music'] = ['count' => count($tracks),
+        'tracks' => (string)json_encode($tracks, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE)];
     $declaredStyle = snapsmack_declared_skin_style($skinSlug, $presentation['options']);
     if ($declaredStyle !== '') {
         $existing = isset($presentation['style']) ? (string)$presentation['style'] : '';

@@ -22,6 +22,8 @@ const checks = [
   [process.execPath, 'tests/archive-frame-overlay-visible-browser.cjs'],
   [process.execPath, 'tests/scrolltime-beacon-regression.cjs'],
   [process.execPath, 'tests/fleet-update-counts-what-changed-browser.cjs'],
+  [process.execPath, 'tests/music-playing-counts-as-scroll-time-browser.cjs'],
+  [process.execPath, 'tests/beatbox-meter-zones-browser.cjs'],
   [process.execPath, 'tools/browser-tests/archive-first-page-deferral.cjs'],
 ];
 let failed = false;

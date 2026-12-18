@@ -195,7 +195,7 @@ $check('and the refusal does not name an empty version',
 // AGAINST THE REAL FLEET: every skin in the build must land in series.
 // ---------------------------------------------------------------------------
 $manifests = glob(dirname(__DIR__) . '/skins/*/manifest.json') ?: [];
-$check('all 31 skins are in the build', count($manifests) === 31);
+$check('all 32 skins are in the build', count($manifests) === 32);
 $offSeries = [];
 $mapped = [];
 foreach ($manifests as $manifest) {
@@ -208,7 +208,7 @@ foreach ($manifests as $manifest) {
         $offSeries[] = $slug . ' ' . $version . ' -> ' . $target;
     }
 }
-$check('EVERY skin maps into the 0.7 series: ' . ($offSeries ? implode(', ', $offSeries) : 'all 31'),
+$check('EVERY skin maps into the 0.7 series: ' . ($offSeries ? implode(', ', $offSeries) : 'all 32'),
     $offSeries === []);
 $check('every mapped skin stays under 1.0',
     array_filter($mapped, static fn (string $v) => version_compare($v, '1.0.0', '>=')) === []);

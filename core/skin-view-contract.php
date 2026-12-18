@@ -143,6 +143,15 @@ function snapsmack_build_skin_view(array $response, array $presentation = []): a
     // served it.
     if ($kind === 'feed' || $kind === 'landing') $bodyClasses[] = 'landing-page';
     $presentation['body_class'] = implode(' ', $bodyClasses);
+    // A skin that declares features.owner_panel is told whether its owner is looking.
+    // Decided here, on the server: a visitor's page never contains the panel.
+    require_once __DIR__ . '/skin-manifest.php';
+    $ownerPanel = load_skin_manifest((string)($presentation['skin_slug'] ?? ''))['features']['owner_panel'] ?? false;
+    $presentation['viewer_is_owner'] = false;
+    if ($ownerPanel === true) {
+        require_once __DIR__ . '/session-store.php';
+        $presentation['viewer_is_owner'] = snap_viewer_is_owner();
+    }
     // SS-1563, MOVED HERE AFTER MUSE'S REVIEW. The current-page marking was in
     // snapsmack_prepare_skin_view(), which builds the VIEW MODEL's navigation
     // -- and that is not the menu every page shows. collections.php lets the
@@ -247,7 +256,7 @@ function snapsmack_build_skin_view(array $response, array $presentation = []): a
     $allowedPresentation = ['site_name', 'tagline', 'site_url', 'base_url', 'language',
         'direction', 'brand_logo', 'owner_name', 'site_description', 'avatar_url', 'skin_slug',
         'skin_style_url', 'base_style_url', 'skin_variant_url', 'skin_custom_style', 'skin_presentation', 'search_dock', 'owner_custom_code', 'registered_assets',
-        'favicon_url', 'og_image_url', 'footer', 'slickr_profile', 'crop_circles', 'social_dock', 'archive_layout', 'archive_thumb_style', 'archive_filter_variant', 'archive_grid', 'body_class', 'sidebar', 'xref'];
+        'viewer_is_owner', 'favicon_url', 'og_image_url', 'footer', 'slickr_profile', 'crop_circles', 'social_dock', 'archive_layout', 'archive_thumb_style', 'archive_filter_variant', 'archive_grid', 'body_class', 'sidebar', 'xref'];
     // THE ARCHIVE'S OWN CONTROL ROW -- SHOW ALL, the filter panel, the search
     // field and the layout toggles.
     //

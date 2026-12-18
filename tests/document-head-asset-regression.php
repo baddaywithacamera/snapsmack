@@ -109,7 +109,7 @@ foreach (glob($root . '/skins/*/layout.php') ?: [] as $layout) {
 
 // COMRADE adds one owned head to the 25 in 0.7.1013D. Five skins still render
 // their whole documents through a core component. Keep the 19-match minimum.
-$check($heads === 26, 'expected 26 skin-owned head blocks, found ' . $heads);
+$check($heads === 27, 'expected 27 skin-owned head blocks, found ' . $heads);
 $check($identical >= 19,
     'at least 19 skins should match the shared head exactly, matched ' . $identical);
 

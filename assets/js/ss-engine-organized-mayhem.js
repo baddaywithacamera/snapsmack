@@ -38,6 +38,11 @@
  *     data-drift-delay       — ms of idle before drift starts            [4000]
  *     data-warp              — "1"/"0" paper-warp 3D skew (spec §4.4)       [1]
  *     data-max-mounted       — watchdog start cap on live DOM tiles       [180]
+ *     data-drift-ms          — ambient sway pace, ms; lower is faster    [11000]
+ *     data-card-scale        — ambient print size, 0.4..1. Smaller asks for
+ *                              more photographs so the backdrop stays covered  [1]
+ *     data-wall-image        — one extra image to show among the photographs [none]
+ *     data-wall-image-every  — about 1 in this many prints is that image     [20]
  *     data-loading-label     — loading verb (spec §6)             ["Placing"]
  *
  * Faults fail silently on the front end — no raw error leakage to the public
@@ -76,6 +81,10 @@
         var clusterSize  = clampInt(d.clusterSize, 2, 40, 9);
         var driftOn      = d.drift !== '0';
         var driftDelay   = clampInt(d.driftDelay, 0, 60000, 4000);
+        var driftMs      = clampInt(d.driftMs, 1500, 30000, 11000);
+        var cardScale    = clampFloat(d.cardScale, 0.4, 1, 1);
+        var wallImage    = d.wallImage || '';
+        var wallEvery    = clampInt(d.wallImageEvery, 2, 100, 20);
         var warpOn       = d.warp !== '0';
         var loadingLabel = d.loadingLabel || 'Placing';
         // Mode knobs (spec: one engine, two behaviours):
@@ -439,7 +448,7 @@
 
         // ── Idle cinematic drift (spec §5) — world transform only ────────
         var driftVX = rand(-0.05, 0.05), driftVY = rand(-0.05, 0.05), driftZ0 = view.z;
-        var lastFrame = now(), lastUpd = 0, raf = null;
+        var lastFrame = now(), lastUpd = 0, raf = null, swayed = null;
 
         function loop(ts) {
             var t = ts || now();
@@ -456,9 +465,11 @@
                     // fully covers the viewport, so NO region (re)generation runs.
                     if (budget.drift) {
                         var amp = Math.min(container.clientWidth, container.clientHeight) * 0.05;
-                        view.x = Math.sin(t / 11000) * amp;
-                        view.y = Math.cos(t / 13000) * amp;
-                        view.z = driftZ0 + (0.5 + 0.5 * Math.sin(t / 9000)) * 0.04;  // 1.00 → 1.04
+                        // Counted up frame by frame, so changing the pace does not jump the view.
+                        swayed = swayed === null ? t / driftMs : swayed + dt / driftMs;
+                        view.x = Math.sin(swayed) * amp;
+                        view.y = Math.cos(swayed / 1.18) * amp;
+                        view.z = driftZ0 + (0.5 + 0.5 * Math.sin(swayed / 0.82)) * 0.04;  // 1.00 → 1.04
                         renderView();
                     }
                 } else if (budget.drift && idle) {
@@ -555,6 +566,11 @@
             var cellW = fieldW / cols, cellH = fieldH / rows;
             // Print sized well over the cell so rotation + jitter never open a gap.
             var cardW = Math.max(cellW, cellH) * 1.7;
+            if (cardScale < 1) {
+                // A small library cannot fill the field with small prints. Keep the
+                // asked-for size and let the backdrop show through between them.
+                cardW = Math.min(cardW, Math.sqrt(fieldW * fieldH / Math.min(pool.length, initialCount)) * 1.7 * cardScale);
+            }
 
             budget.maxMounted = Math.max(budget.maxMounted, M + 4);
 
@@ -581,14 +597,32 @@
             startLoop();
         }
 
+        // Prints at two thirds of the size need 2.25 times as many to cover the same field.
+        function poolCount() {
+            return ambient ? Math.max(initialCount, Math.min(220, Math.round(initialCount / (cardScale * cardScale)))) : initialCount;
+        }
+
+        // The owner's own image among the photographs: about 1 print in wallEvery, and at least
+        // one. A random place in each run of that many, so it never settles into a column.
+        function withWallImage(images) {
+            if (!wallImage || !images.length) return images;
+            var own = { title: '', src: wallImage, url: '#' }, out = [], run = wallEvery - 1;
+            for (var i = 0; i < images.length; i += run) {
+                var part = images.slice(i, i + run);
+                if (part.length === run || i === 0) part.splice(Math.floor(Math.random() * (part.length + 1)), 0, own);
+                out = out.concat(part);
+            }
+            return out;
+        }
+
         function reshuffle() {
             for (var key in regions) { if (!regions.hasOwnProperty(key)) continue; var cs = regions[key].cards; for (var i = 0; i < cs.length; i++) unmount(cs[i]); }
             regions = {}; cardCount = 0; poolIdx = 0;
             overlay.style.opacity = '1'; if (!overlay.parentNode) container.appendChild(overlay);
             setProgress(0, initialCount);
-            fetchPool(initialCount).then(function (payload) {
+            fetchPool(poolCount()).then(function (payload) {
                 var imgs = payload && payload.images;
-                pool = (imgs && imgs.length) ? imgs : pool;
+                pool = (imgs && imgs.length) ? withWallImage(imgs) : pool;
                 applyVitals(payload && payload.vitals);
                 if (ambient) { coverageMode = true; buildAmbientCoverage(); } else { build(); }
             }).catch(function (e) { fault('reshuffle', e); });
@@ -608,12 +642,21 @@
                 renderView(); update();
             };
             window.OrganizedMayhem.reshuffle = function () { reshuffle(); };
+            // Change the sway pace or the print size after loading. Same limits as the attributes.
+            window.OrganizedMayhem.setOptions = function (o) {
+                o = o || {};
+                driftMs = clampInt(o.driftMs, 1500, 30000, driftMs);
+                var size = clampFloat(o.cardScale, 0.4, 1, cardScale);
+                if (size === cardScale) return;
+                cardScale = size;
+                reshuffle();
+            };
         } catch (e) { fault('expose api', e); }
 
         // ── Go ───────────────────────────────────────────────────────────
         setProgress(0, initialCount);
-        fetchPool(initialCount).then(function (payload) {
-            pool = (payload && payload.images) || [];
+        fetchPool(poolCount()).then(function (payload) {
+            pool = withWallImage((payload && payload.images) || []);
             if (!pool.length) { fault('empty pool', null); hideOverlay(); return; }
             applyVitals(payload && payload.vitals);
             if (ambient) { coverageMode = true; buildAmbientCoverage(); } else { build(); }

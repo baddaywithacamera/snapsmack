@@ -397,6 +397,31 @@ referencing the deleted asset will render as empty space on the public site.</p>
 HTML
 ];
 
+$help_topics['sound-library'] = [
+    'section'  => 'The Good Shit',
+    'title'    => 'Sound Library',
+    'icon'     => '&#x266B;',
+    'content'  => <<<'HTML'
+<h3>Sound Library</h3>
+<p>The songs your site plays. It is in the menu when your skin has a music player.</p>
+
+<h4>Adding songs</h4>
+<p>Choose MP3 files or drag them in, up to 20 at a time and 15 MB each. Each one says
+Added, or Refused with the reason. If your web host allows less, the page shows its limit.
+The title and artist come from the file when it has them.</p>
+
+<h4>The list</h4>
+<p>Songs are listed in playing order. Change a title or artist in its box, move songs with
+the arrows, then press <strong>SAVE TITLES AND ORDER</strong>. <strong>REMOVE</strong> asks first,
+then deletes the song's file.</p>
+
+<h4>What visitors get</h4>
+<p>With no songs, the player is hidden. Anyone who can play a song can also download it,
+with any artwork or lyrics stored inside the file. Only upload music you made or have
+permission to use.</p>
+HTML
+];
+
 $help_topics['media-gallery'] = [
     'section'  => 'The Good Shit',
     'title'    => 'Post Photos',
