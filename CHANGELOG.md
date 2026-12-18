@@ -10,6 +10,10 @@
 
 # SnapSmack Changelog
 
+## 0.7.1047 - 2026-12-18
+
+- Stable promotion of the matching tested 0.7.1047D source. It replaces 0.7.1046 as the stable release; every change since then is listed in the development entries below.
+
 ## 0.7.1047D - opened
 
 - **Two shared stylesheets keep their first rule.** Their header comment closed early, so the browser dropped the rule after it: the lede style for shortcodes, and the layout of the AI suggestion row in the post editors. Both now apply. (SS-2035)
