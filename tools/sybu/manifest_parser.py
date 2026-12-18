@@ -9,6 +9,8 @@ Manifest format:
     TAGS: #tag1 #tag2 #tag3
     CATEGORY: Concrete
     ALBUM: Spring 2026
+    CAPTION: one line, posted as the post description
+    ALT: one line, posted as the photo's alt text
     ---
 """
 
@@ -137,6 +139,10 @@ def parse(manifest_path: str) -> ParseResult:
             current.category = value
         elif key == 'ALBUM':
             current.album = value
+        elif key == 'CAPTION':
+            current.caption = value   # posted as the post description
+        elif key == 'ALT':
+            current.alt = value       # posted as the photo's alt text
         elif key in ('COLOR', 'COLOUR', 'COLOR_MODE', 'COLORMODE'):
             v = value.strip().lower()
             if v == 'colour':
