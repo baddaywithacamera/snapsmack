@@ -1,12 +1,12 @@
 {
     "schema_version": 2,
     "name": "BEATBOX",
-    "version": "0.1.17",
+    "version": "0.1.18",
     "author": "Sean McCormick",
     "support": "sean@baddaywithacamera.ca",
     "description": "Studio darkroom GRAMOFSMACK 1:1 grid with Musical Mayhem monochrome background that lights up with the beat, and docked hardware audio transport.",
     "status": "beta",
-    "requires_snapsmack": "0.7.1046",
+    "requires_snapsmack": "0.7.1047",
     "modes": [
         "carousel"
     ],

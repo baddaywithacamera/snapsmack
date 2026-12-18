@@ -265,9 +265,16 @@
         var lightsBtn = bar.querySelector('[data-bb="lights"]');
         var tuneBar = document.querySelector('[data-bb-tune]');
         var warning = document.querySelector('[data-bb-warning]');
-        // The ring changes every frame. Kept on the grid, not the page, so the browser
-        // does not have to work out the style of every background photograph again.
-        var tiles = document.getElementById('browse-grid') || root;
+        // The ring changes every frame. Kept on the grid and on any box a skin marks with
+        // [data-music-ring] (a photo pop-up, a page), not the page, so the browser does not have
+        // to work out the style of every background photograph again.
+        var ringHosts = Array.prototype.slice.call(
+            document.querySelectorAll('#browse-grid, [data-music-ring]'));
+        if (!ringHosts.length) ringHosts = [root];
+        var tiles = ringHosts[0];
+        function putRing(name, value) {
+            for (var i = 0; i < ringHosts.length; i++) ringHosts[i].style.setProperty(name, value);
+        }
         var mayhem = bg ? bg.querySelector('[data-mayhem]') : null;
         var wallHigh = 0;
         var wallValue = '';
@@ -465,8 +472,8 @@
         var lightsOff = chosen !== '0';
         function putOut() {
             showPips(null);
-            tiles.style.setProperty('--bb-bdr-len', '0%');
-            tiles.style.setProperty('--bb-pip-w', '0px');
+            putRing('--bb-bdr-len', '0%');
+            putRing('--bb-pip-w', '0px');
             showWall(0);
             Array.prototype.forEach.call(document.querySelectorAll('.om-card.bb-hit'), function (el) {
                 el.classList.remove('bb-hit');
@@ -811,7 +818,7 @@
             if (lightsOff) level = 0;
             // BDR 70 shows the meter as measured; lower shortens it, higher fills it sooner.
             var len = clamp(level * (set.bdr <= 0 ? 0 : 0.3 + set.bdr / 100), 0, 1) * 100;
-            tiles.style.setProperty('--bb-bdr-len', len.toFixed(1) + '%');
+            putRing('--bb-bdr-len', len.toFixed(1) + '%');
             ring = len / 100;
             showWall(ring);
             // The marker jumps to a new peak, waits a moment, then slides back.
@@ -819,9 +826,9 @@
             else if (now - peakAt > 250) peak = Math.max(len, peak - dt * 100 / set.pipslide);
             // It shrinks away over the last tenth, so nothing is left at the corner in silence.
             var wide = set.pip === 'on' && !lightsOff ? set.pipwidth * Math.min(1, peak / 10) : 0;
-            tiles.style.setProperty('--bb-pip', peak.toFixed(1) + '%');
-            tiles.style.setProperty('--bb-pip-w', wide.toFixed(1) + 'px');
-            tiles.style.setProperty('--bb-pip-colour', meterColour(peak / 100, set.pipbright / 100));
+            putRing('--bb-pip', peak.toFixed(1) + '%');
+            putRing('--bb-pip-w', wide.toFixed(1) + 'px');
+            putRing('--bb-pip-colour', meterColour(peak / 100, set.pipbright / 100));
         }
 
         /**

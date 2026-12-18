@@ -9,7 +9,10 @@
 -->
 
 # SnapSmack Changelog
+
 ## 0.7.1047D - opened
+
+- **BEATBOX: the photo pop-up lights up with the music.** The level ring that runs round the grid photographs now runs round the photograph in the pop-up too. The meter engine lights any box a skin marks for it, and BEATBOX 0.1.18 marks its pop-up. (SS-1974)
 
 ## 0.7.1046D - opened
 
