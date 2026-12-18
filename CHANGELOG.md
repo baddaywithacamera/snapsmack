@@ -14,7 +14,7 @@
 
 - **Two shared stylesheets keep their first rule.** Their header comment closed early, so the browser dropped the rule after it: the lede style for shortcodes, and the layout of the AI suggestion row in the post editors. Both now apply. (SS-2035)
 - **The Recovery Kit import log shows inside the page.** After importing a kit, its progress log printed at the very top of the page, partly under the menu. It now prints in the import result box. The import itself always worked. (SS-1956)
-- **BEATBOX: the photo pop-up lights up with the music.** The level ring that runs round the grid photographs now runs round the photograph in the pop-up too. The meter engine lights any box a skin marks for it, and BEATBOX 0.1.18 marks its pop-up. (SS-1974)
+- **BEATBOX: the photo pop-up lights up with the music.** The level ring that runs round the grid photographs now runs round the photograph in the pop-up, and round the photographs on a page, too. The meter engine lights any box a skin marks for it, and BEATBOX 0.1.18 marks its pop-up. (SS-1974)
 - **The Sound Library is only for a skin that plays music.** The menu already showed it only then; going to its address on any other skin now takes you to the skin page with a plain message, and an upload there is refused.
 - **Smack Central lists the newest release tags.** The Build New Release box's stable list stopped at the first three stable tags it found, and its dev list read only ten pages of tags; the repo now has nineteen. Both now come from one request for every release tag (two when GitHub fails), and any failure, including GitHub refusing, shows as an error instead of an empty or partial list.
 

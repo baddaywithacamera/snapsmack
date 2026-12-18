@@ -451,8 +451,8 @@
         ]
     },
     "beatbox-popup-ring-browser.cjs": {
-        "assertions": 9,
-        "predicates": 8,
+        "assertions": 13,
+        "predicates": 11,
         "thresholds": [
             6
         ]
