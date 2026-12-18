@@ -81,7 +81,7 @@ def _solo_send(tmp_path, publish_at):
     class Session:
         def post(self, url, **kw):
             sent.update(kw['data'])
-            return SimpleNamespace(text='success', url=url, raise_for_status=lambda: None)
+            return SimpleNamespace(status_code=200, text='success', url=url, raise_for_status=lambda: None)
     client = poster.SnapSmackClient.__new__(poster.SnapSmackClient)
     client.base_url = 'https://example.invalid'
     client.session = Session()
