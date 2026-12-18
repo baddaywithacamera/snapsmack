@@ -5,8 +5,9 @@
  * intentionally contains every presentation rule used by the component.
  *
  * SNAPSMACK_EOF_HEADER
- *     /* ===== SNAPSMACK EOF ===== */
- * Last non-empty line of this file MUST match the line above.
+ * Last non-empty line of this file MUST be the canonical CSS EOF
+ * marker: slash-star, space, five equals, space, the literal string
+ * 'SNAPSMACK EOF', space, five equals, space, star-slash.
  */
 
 .ss-ai-enrich-row {
