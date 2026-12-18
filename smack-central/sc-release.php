@@ -362,8 +362,9 @@ function sc_dev_sequence_notice(PDO $db, string $requested): string {
 // (e.g. v0.7.17). Old letter-suffix tags (v0.7.9P) and companion-tool
 // tags (vSYBU-*, vSUYB-*) are silently excluded. Returns at most 3 tags.
 // Every release tag name (every tag starting with "v"), in ONE request: GitHub's
-// matching-refs answer is not paged (1,303 refs, about 550 KB, on 18 Dec 2026). Read once
-// per request. FALSE on any failure, and on any answer that is not a list of tag refs:
+// matching-refs answer is not paged (1,303 refs, about 550 KB, on 18 Dec 2026). A good
+// answer is kept for the rest of the page load, so both lists cost one request; a failed
+// one is not kept, so a failed load asks twice (once per list) and shows the error. FALSE on any failure, and on any answer that is not a list of tag refs:
 // GitHub's own refusals (a rate limit, a bad token) arrive as readable JSON objects, and
 // must never be shown as if they were an empty or a partial list.
 function sc_all_tag_names(): array|false {
@@ -381,15 +382,10 @@ function sc_all_tag_names(): array|false {
 }
 
 function sc_list_tags(): array|false {
-    // Stable tags (plain vX.Y.Z) get buried far down the list once many dev
-    // (D-suffix) tags accumulate after the last stable release — a single 50-tag
-    // page can hold ZERO stable tags even though the fetch succeeded, which used
-    // to render as a false "could not fetch tags". Page through until we have
-    // enough stable tags or run out. Returns FALSE only on a genuine page-1 fetch
-    // failure, so the caller can tell a network/rate-limit error apart from a
-    // legitimately empty stable track.
+    // The newest three stable tags (plain vX.Y.Z), picked from every release tag.
     // It used to stop at the first three stable tags it met, which are only the newest if
-    // GitHub happens to list newest first. Read every tag, then pick the newest three.
+    // GitHub happens to list newest first. FALSE when the tags could not be read, so the
+    // page shows an error; an empty list means the read worked and no stable tag exists.
     $names = sc_all_tag_names();
     if ($names === false) return false;
     $stable = [];
@@ -407,13 +403,10 @@ function sc_list_tags(): array|false {
 }
 
 // ── Helper: list BITCHIN' (D-suffix) dev tags from GitHub ────────────────────
-// Returns vX.Y.ZD tags sorted newest-first. At most 3.
-// Pages through EVERY tag page: GitHub's /tags order is not newest-first, and
-// with 650+ tags on the repo a single 50-tag page silently dropped the newest
-// dev builds from the packager dropdown (v0.7.644D–647D went missing on
-// 2026-09-05). Same failure sc_list_tags() was already fixed for — but unlike
-// the stable list we can never stop early on a count: the newest tag can sit
-// on ANY page, so only a full sweep guarantees it's seen.
+// Returns vX.Y.ZD tags (and their hotfixes) sorted newest-first. At most 3. FALSE when
+// the tags could not be read. It reads every release tag (sc_all_tag_names): a partial
+// read once dropped the newest dev builds from the packager list (v0.7.644D–647D went
+// missing on 2026-09-05), and the newest tag can be anywhere in GitHub's order.
 function sc_list_dev_tags(): array|false {
     // Every release tag, not the first ten pages: the repo passed 1,000 tags.
     $names = sc_all_tag_names();

@@ -70,12 +70,13 @@ $run = static function (string $answer) use ($root, $code): ?array {
 $got = $run('tags');
 $check(($got['stable'] ?? null) === ['v0.7.1000', 'v0.7.999', 'v0.7.998'], 'the stable list is the newest three, though GitHub lists them last', $got['stable'] ?? $got);
 $check(($got['dev'] ?? null) === ['v0.7.1000D.2', 'v0.7.1000D.1', 'v0.7.1000D'], 'the dev list is the newest three, hotfixes after their build, by the real release order', $got['dev'] ?? $got);
-$check(($got['calls'] ?? null) === ['repos/fixture/repo/git/matching-refs/tags/v'], 'both lists come from ONE request for every tag starting with v', $got['calls'] ?? $got);
+$check(($got['calls'] ?? null) === ['repos/fixture/repo/git/matching-refs/tags/v'], 'when GitHub answers, both lists come from ONE request for every tag starting with v', $got['calls'] ?? $got);
 
 foreach (['refused' => 'GitHub cannot be reached', 'rate-limited' => 'GitHub refuses with its own message (a rate limit)', 'garbage' => 'the answer is not a list of tag refs'] as $answer => $when) {
     $got = $run($answer);
     $check(array_key_exists('stable', $got) && $got['stable'] === false && $got['dev'] === false,
         "when {$when}, both lists report a failure, never an empty or partial list", $got);
+    $check(count($got['calls'] ?? []) === 2, "when {$when}, the page asks GitHub twice, once per list (one request holds only when it works)", $got['calls'] ?? $got);
 }
 $got = $run('none');
 $check(($got['stable'] ?? null) === [] && ($got['dev'] ?? null) === [], 'a repo with no release tags at all gives two empty lists, which the page explains', $got);
