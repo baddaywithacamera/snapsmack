@@ -3527,10 +3527,8 @@
     },
     "sc-release-devtags-regression.php": {
         "assertions": 10,
-        "predicates": 4,
-        "thresholds": [
-            100
-        ]
+        "predicates": 7,
+        "thresholds": []
     },
     "scroll-asymmetric-layout-regression.php": {
         "assertions": 5,
