@@ -4317,6 +4317,13 @@
             2
         ]
     },
+    "sound-library-only-on-a-music-skin-regression.php": {
+        "assertions": 16,
+        "predicates": 17,
+        "thresholds": [
+            50
+        ]
+    },
     "sound-library-regression.php": {
         "assertions": 48,
         "predicates": 6,

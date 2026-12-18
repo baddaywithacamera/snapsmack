@@ -30,11 +30,15 @@ $server = null;
 try {
     $copy($root . '/core', $fixture . '/core');
     $copy($root . '/assets/ASSET-INVENTORY.json', $fixture . '/assets/ASSET-INVENTORY.json');
-    $copy($root . '/smack-sound-library.php', $fixture . '/smack-sound-library.php');
-    foreach (['beatbox', 'chaplin'] as $skin) $copy($root . '/skins/' . $skin . '/manifest.json', $fixture . '/skins/' . $skin . '/manifest.json');
-    // The stand-ins: a signed-in owner whose active skin is named in skin.txt, and an empty admin frame.
+    // The refusal lands on the real skin page, which must show it: copy that page and the two skins too.
+    foreach (['smack-sound-library.php', 'smack-skin.php'] as $page) $copy($root . '/' . $page, $fixture . '/' . $page);
+    foreach (['beatbox', 'chaplin'] as $skin) $copy($root . '/skins/' . $skin, $fixture . '/skins/' . $skin);
+    // The stand-ins: a signed-in owner (a real PHP session) whose active skin is named in skin.txt,
+    // and an empty admin frame.
     file_put_contents($fixture . '/core/auth-smack.php', <<<'PHP'
 <?php
+session_start();
+if (!defined('BASE_URL')) define('BASE_URL', '/');
 function smack_require_admin(): void {}
 $pdo = new PDO('sqlite::memory:');
 $pdo->exec('CREATE TABLE snap_settings (setting_key TEXT PRIMARY KEY, setting_val TEXT)');
@@ -49,21 +53,30 @@ PHP);
     $server = proc_open([PHP_BINARY, '-S', '127.0.0.1:' . $port, '-t', $fixture], [0 => ['pipe', 'r'], 1 => ['file', $fixture . '/server.log', 'a'], 2 => ['file', $fixture . '/server.log', 'a']], $pipes, $fixture);
     for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', $port); $i++) usleep(100000);
 
-    $request = static function (string $method) use ($port): array {
+    $cookie = '';
+    $request = static function (string $method, string $page = 'smack-sound-library.php') use ($port, &$cookie): array {
         $body = $method === 'POST' ? http_build_query(['action' => 'remove', 'id' => 'x']) : '';
         $context = stream_context_create(['http' => ['method' => $method, 'ignore_errors' => true, 'follow_location' => 0,
-            'header' => "Content-Type: application/x-www-form-urlencoded\r\n", 'content' => $body]]);
-        $text = (string)@file_get_contents('http://127.0.0.1:' . $port . '/smack-sound-library.php', false, $context);
+            'header' => "Content-Type: application/x-www-form-urlencoded\r\n" . ($cookie !== '' ? "Cookie: {$cookie}\r\n" : ''), 'content' => $body]]);
+        $text = (string)@file_get_contents('http://127.0.0.1:' . $port . '/' . $page, false, $context);
         $head = implode("\n", $http_response_header ?? []);
+        if (preg_match('/^Set-Cookie: (PHPSESSID=[^;]+)/mi', $head, $m)) $cookie = $m[1];
         return [$head, $text];
     };
+    $refusal = 'The Sound Library is for a skin with a music player. The skin you are using has none.';
 
     // A skin with no music player: the page refuses, both to a visit and to an upload or removal.
     file_put_contents($fixture . '/skin.txt', 'chaplin');
     [$head, $text] = $request('GET');
-    $check(str_contains($head, ' 302 ') && str_contains($head, 'Location: smack-skin.php?msg=') && str_contains(urldecode($head), 'has none'),
-        'on a skin with no music player, a visit is sent to the skin page with a plain message', $head);
+    $check(str_contains($head, ' 302 ') && (bool)preg_match('/^Location: smack-skin\.php$/mi', $head),
+        'on a skin with no music player, a visit is sent to the skin page', $head);
     $check(!str_contains($text, 'SOUND LIBRARY'), 'on a skin with no music player, the page is not shown', $text);
+    // Follow it, in the same session, to the real skin page: the owner reads the refusal, not a success banner.
+    [$head, $text] = $request('GET', 'smack-skin.php');
+    $check(str_contains($head, ' 200 ') && str_contains($text, htmlspecialchars($refusal, ENT_QUOTES, 'UTF-8')) && !str_contains($text, 'CALIBRATED'),
+        'the skin page shows the owner the refusal in plain words, and no success banner', $head . "\n" . $text);
+    [$head, $text] = $request('GET', 'smack-skin.php');
+    $check(!str_contains($text, htmlspecialchars($refusal, ENT_QUOTES, 'UTF-8')), 'the refusal is shown once, not on every later visit', $text);
     [$head, $text] = $request('POST');
     $answer = json_decode($text, true);
     $check(str_contains($head, ' 403 ') && is_array($answer) && ($answer['ok'] ?? null) === false && str_contains((string)($answer['error'] ?? ''), 'music player'),

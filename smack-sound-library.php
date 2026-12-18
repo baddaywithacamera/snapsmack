@@ -30,7 +30,9 @@ if (!snap_sound_skin_plays($sound_skin)) {
         echo json_encode(['ok' => false, 'error' => $sound_refusal]);
         exit;
     }
-    header('Location: smack-skin.php?msg=' . urlencode($sound_refusal));
+    // The skin page shows this once, as it shows its own results (smack-appearance-archive.php does the same).
+    $_SESSION['gallery_flash'] = $sound_refusal;
+    header('Location: smack-skin.php');
     exit;
 }
 
