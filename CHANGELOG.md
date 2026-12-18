@@ -9,6 +9,10 @@
 -->
 
 # SnapSmack Changelog
+## 0.7.1046 - 2026-12-18
+
+- Stable promotion of the matching tested 0.7.1046D source. It replaces 0.7.1043 as the stable release; every change since then is listed in the development entries below.
+
 ## 0.7.1046D - opened
 
 - Release packages no longer put a smack-central folder on your site. It was one small file with a version number, and SMACKBACK told owners it did not belong. (SS-2043)
