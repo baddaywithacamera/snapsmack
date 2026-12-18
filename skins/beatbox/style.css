@@ -295,7 +295,8 @@ h1 { font-size: var(--title-size); }
   display: block;
   background: #141416;
 }
-.bb-tile::before, .thumb-container::before {
+.bb-tile::before, .thumb-container::before,
+.bb-modal-frame .bb-post-ig-image::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -397,6 +398,12 @@ h1 { font-size: var(--title-size); }
     overflow:        hidden;
     background:      var(--post-bg, #000);
 }
+
+/* The photo pop-up wears the same meter ring as the grid tiles: a border-wide grey padding with
+   the ring drawn behind the photograph. The meter engine writes its values on the pop-up, which
+   the layout marks with data-music-ring. */
+.bb-modal-frame .bb-post-ig-image { box-sizing: border-box; padding: var(--bb-thick, 5px); background: #6a6d75; }
+.bb-modal-frame .bb-post-ig-image > * { position: relative; z-index: 2; }
 
 /* ── Left: image panel (fixed, never scrolls) ──────────────────────────── */
 .bb-post-ig-image {

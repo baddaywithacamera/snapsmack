@@ -37,7 +37,7 @@
 <?php endif; ?>
 </main>
 <footer id="system-footer" class="site-footer<?php if (!empty($view['site']['footer']['lowercase'])): ?> footer-lowercase<?php endif; ?>"><div id="footer" class="inside"><?php echo snap_render_html(snap_render_component('footer', ['footer' => $view['site']['footer'] ?? []])); ?></div></footer>
-<div id="bb-modal-overlay" class="bb-modal-overlay" hidden data-grid-url="<?php echo snap_route_url('home'); ?>"<?php if (!empty($view['response']['autoopen'])): ?> data-autoopen="1"<?php endif; ?>><div class="bb-modal-backdrop"></div><div id="bb-modal-frame" class="bb-modal-frame"></div></div>
+<div id="bb-modal-overlay" class="bb-modal-overlay" data-music-ring hidden data-grid-url="<?php echo snap_route_url('home'); ?>"<?php if (!empty($view['response']['autoopen'])): ?> data-autoopen="1"<?php endif; ?>><div class="bb-modal-backdrop"></div><div id="bb-modal-frame" class="bb-modal-frame"></div></div>
 <section data-bb-warning role="dialog" aria-labelledby="bb-warning-title" hidden>
   <h2 id="bb-warning-title">This page flashes with the music</h2>
   <p>It has flashing lights and fast-changing images. These can trigger seizures in people with photosensitive epilepsy.</p>
