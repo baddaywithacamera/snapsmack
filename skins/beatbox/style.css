@@ -402,7 +402,7 @@ h1 { font-size: var(--title-size); }
 /* The photo pop-up wears the same meter ring as the grid tiles: a border-wide grey padding with
    the ring drawn behind the photograph. The meter engine writes its values on the pop-up, which
    the layout marks with data-music-ring. */
-.bb-modal-frame .bb-post-ig-image { box-sizing: border-box; padding: var(--bb-thick, 5px); background: #6a6d75; }
+.bb-modal-frame .bb-post-ig-image { box-sizing: border-box; padding: var(--bb-thick, 5px); background: linear-gradient(var(--post-bg, #000), var(--post-bg, #000)) content-box, #6a6d75; }
 .bb-modal-frame .bb-post-ig-image > * { position: relative; z-index: 2; }
 
 /* ── Left: image panel (fixed, never scrolls) ──────────────────────────── */

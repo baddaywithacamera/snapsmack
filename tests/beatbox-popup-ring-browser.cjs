@@ -21,7 +21,7 @@ const layout = fs.readFileSync(path.join(__dirname, '../skins/beatbox/layout.php
   const page = await browser.newPage({ viewport: { width: 900, height: 700 }, deviceScaleFactor: 1 });
   await page.setContent(`<!doctype html><style>${css}</style>
     <style>body{margin:0;background:#000} .bb-modal-frame{position:absolute;left:100px;top:50px;width:500px;height:500px}
-      .bb-post-ig{height:100%} .shot{display:block;width:100%;height:100%;background:#000}</style>
+      .bb-post-ig{height:100%} .shot{display:block;width:100%;height:40%}</style>
     <div data-music data-bb-tracks="[]"></div>
     <div data-music-bar><button type="button" data-bb="lights"></button></div>
     <div id="browse-grid"><div class="bb-tile"></div></div>
@@ -57,7 +57,7 @@ const layout = fs.readFileSync(path.join(__dirname, '../skins/beatbox/layout.php
   got = await pixels(panel.y + 2, [0.2, 0.3]);
   check('the pop-up border lights green along its top at full level', near(got[0], green) && near(got[1], green), got);
   got = await pixels(panel.y + panel.h / 2, [0.5]);
-  check('the photograph itself is not painted over', near(got[0], [0, 0, 0]), got);
+  check('inside the border the panel keeps its own dark background, not the border grey', near(got[0], [0, 0, 0]), got);
 
   // Lights off: the engine puts the ring out everywhere it lit it, the pop-up included.
   await page.click('[data-bb="lights"]');
