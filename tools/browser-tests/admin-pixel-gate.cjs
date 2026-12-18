@@ -41,6 +41,18 @@ async function captureTabletComposer(page, browser, filename) {
     });
     const { width } = page.viewportSize();
     const tiles = [];
+    // SS-1979: the first piece was taken without a scroll, and Chrome then drew some rounded
+    // corners one of two ways (9 pixels, 1 or 2 shades), so the same commit failed one run
+    // in two. Scroll to the end and back first, so every piece is drawn after a scroll.
+    await page.evaluate(async ({ bodyScroll, height }) => {
+        const scroller = bodyScroll ? document.body : document.scrollingElement;
+        for (const top of [height, 0]) {
+            scroller.scrollTo({ top, behavior: 'instant' });
+            for (let frame = 0; frame < 3; frame++) {
+                await new Promise(resolve => requestAnimationFrame(resolve));
+            }
+        }
+    }, { bodyScroll, height });
     for (let covered = 0; covered < height;) {
         const top = await page.evaluate(async ({ bodyScroll, top }) => {
             const scroller = bodyScroll ? document.body : document.scrollingElement;
