@@ -20,6 +20,20 @@ require_once 'core/sound-library.php';
 $sound_settings = snap_sound_settings($pdo);
 $sound_skin = (string)($sound_settings['active_skin'] ?? '');
 
+// The Sound Library is for a skin with a music player, and only then (Sean, 17 Dec 2026):
+// the menu hides it on any other skin, and a direct address is refused here.
+if (!snap_sound_skin_plays($sound_skin)) {
+    $sound_refusal = 'The Sound Library is for a skin with a music player. The skin you are using has none.';
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        http_response_code(403);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['ok' => false, 'error' => $sound_refusal]);
+        exit;
+    }
+    header('Location: smack-skin.php?msg=' . urlencode($sound_refusal));
+    exit;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // The form token was checked by core/auth-smack.php before this line.
     header('Content-Type: application/json; charset=utf-8');
@@ -104,10 +118,6 @@ include 'core/sidebar.php';
     <div class="header-row header-row--ruled">
         <h2>SOUND LIBRARY</h2>
     </div>
-
-    <?php if (!snap_sound_skin_plays($sound_skin)): ?>
-    <div class="alert alert-warning">The skin you are using has no music player, so visitors don't hear these songs.</div>
-    <?php endif; ?>
 
     <div class="box">
         <h3>UPLOAD SONGS</h3>
