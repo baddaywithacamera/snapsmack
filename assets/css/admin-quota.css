@@ -795,4 +795,91 @@
 #sound-progress li span { flex: 0 1 320px; overflow-wrap: anywhere; }
 #sound-progress progress { flex: 1 1 auto; max-width: 320px; }
 
+/* 1046D: 49 more static admin styles moved here, as classes; same values, marked !important as a style= wins. */
+
+/* smack-skin.php */
+.quota-skin-n01 { display:none !important; }
+.quota-skin-n02 { flex:1 !important; }
+.quota-skin-n03 { width:5em !important; text-align:right !important; }
+.quota-skin-n04 { display:block !important; font-size:0.7rem !important; letter-spacing:1.5px !important; text-transform:uppercase !important; opacity:0.5 !important; margin-bottom:6px !important; }
+.quota-skin-n05 { display:flex !important; gap:8px !important; flex-wrap:wrap !important; margin-top:10px !important; }
+.quota-skin-n06 { max-width:960px !important; margin:0 auto !important; background:var(--bg-primary, #1a1a1a) !important; border:1px solid var(--border, #333) !important; border-radius:8px !important; overflow:hidden !important; box-shadow:0 16px 64px rgba(0,0,0,0.5) !important; }
+.quota-skin-n07 { padding:20px 24px !important; border-bottom:1px solid var(--border, #333) !important; display:flex !important; justify-content:space-between !important; align-items:center !important; }
+.quota-skin-n08 { font-size:1.3rem !important; font-weight:700 !important; }
+.quota-skin-n09 { font-size:0.85rem !important; opacity:0.5 !important; margin-left:8px !important; }
+.quota-skin-n10 { background:none !important; border:none !important; color:var(--text-dim, #888) !important; font-size:1.5rem !important; cursor:pointer !important; padding:4px 8px !important; }
+.quota-skin-n11 { display:flex !important; gap:4px !important; background:var(--input-bg, #000) !important; }
+.quota-skin-n12 { display:flex !important; flex-wrap:wrap !important; gap:8px !important; margin-bottom:16px !important; }
+.quota-skin-n13 { line-height:1.6 !important; margin-bottom:20px !important; color:var(--text-secondary, #aaa) !important; }
+.quota-skin-n14 { font-size:0.8rem !important; text-transform:uppercase !important; letter-spacing:1px !important; color:var(--text-dim, #666) !important; margin-bottom:20px !important; }
+.quota-skin-n15 { font-size:0.7rem !important; text-transform:uppercase !important; letter-spacing:1px !important; color:var(--text-dim, #666) !important; margin-bottom:8px !important; }
+.quota-skin-n16 { display:flex !important; flex-wrap:wrap !important; gap:6px !important; }
+.quota-skin-n17 { display:flex !important; gap:12px !important; justify-content:flex-end !important; padding-top:16px !important; border-top:1px solid var(--border, #333) !important; }
+.quota-skin-n18 { display:none !important; }
+
+/* smack-back.php */
+.quota-back-n01 { color:var(--success,#5a9a5a) !important; }
+.quota-back-n02 { color:var(--warning, #cc9900) !important; }
+.quota-back-n03 { color:var(--warning, #ffcc00) !important; font-weight:700 !important; }
+.quota-back-n04 { color:var(--danger, #cc2200) !important; }
+
+/* smack-post-long.php */
+.quota-post-long-n01 { display:flex !important; align-items:center !important; gap:12px !important; margin:0 0 14px !important; }
+
+/* smack-break-glass.php */
+.quota-break-glass-n01 { max-width:420px !important; }
+.quota-break-glass-n02 { max-width:240px !important; }
+
+/* core/admin-header.php */
+.quota-admin-header-n01 { background:var(--danger, #3a1000) !important; border-bottom:3px solid var(--danger, #cc2200) !important; padding:10px 24px !important; font-size:0.88rem !important; color:var(--danger, #ffccc0) !important; display:flex !important; align-items:center !important; gap:16px !important; position:sticky !important; top:0 !important; z-index:999 !important; }
+.quota-admin-header-n02 { color:var(--warning, #ff6600) !important; letter-spacing:1px !important; font-size:0.82rem !important; }
+.quota-admin-header-n03 { color:var(--warning, #ff9900) !important; text-decoration:none !important; border:1px solid var(--warning, #ff6600) !important; padding:3px 10px !important; font-size:0.8rem !important; white-space:nowrap !important; }
+.quota-admin-header-n04 { margin-left:auto !important; background:transparent !important; border:1px solid var(--warning, #884400) !important; color:var(--warning, #ff9900) !important; font-size:0.75rem !important; padding:3px 10px !important; cursor:pointer !important; white-space:nowrap !important; font-family:inherit !important; }
+
+/* smack-appearance-static.php */
+.quota-appearance-static-n01 { min-width:52px !important; font-family:monospace !important; }
+.quota-appearance-static-n02 { min-width:52px !important; font-family:monospace !important; }
+
+/* smack-backup.php */
+.quota-backup-n01 { margin-top: 15px !important; font-size: 12px !important; color: var(--text-muted, #888) !important; }
+
+/* smack-cats.php */
+.quota-cats-n01 { color:var(--danger, #c0392b) !important; }
+.quota-cats-n02 { display:block !important; margin-top:4px !important; font-size:0.85em !important; }
+
+/* smack-comments.php */
+.quota-comments-n01 { color:var(--fg-dim) !important; font-size:0.85em !important; margin-bottom:1rem !important; }
+.quota-comments-n02 { width:100% !important; box-sizing:border-box !important; }
+
+/* smack-community-users.php */
+.quota-community-users-n01 { font-size:10px !important; padding:2px 8px !important; }
+
+/* smack-dms.php */
+.quota-dms-n00 { outline:1px solid var(--accent,#4fd) !important; }
+.quota-dms-n01 { display:inline !important; }
+
+/* smack-globalvibe.php */
+.quota-globalvibe-n01 { flex: 1 !important; }
+.quota-globalvibe-n02 { flex: 1 !important; }
+
+/* smack-help.php */
+.quota-help-n01 { padding-left: 16px !important; font-weight: bold !important; }
+
+/* smack-menu.php */
+.quota-menu-n01 { margin-top:10px !important; font-size:0.8rem !important; }
+.quota-menu-n02 { width:80px !important; }
+
+/* smack-multisite-crosspost.php */
+.quota-multisite-crosspost-n01 { border:2px solid var(--border,#333) !important; border-radius:3px !important; overflow:hidden !important; transition:border-color 0.15s !important; }
+
+/* smack-schema.php */
+.quota-schema-n01 { margin-bottom:24px !important; }
+
+/* smack-scripts.php */
+.quota-scripts-n01 { color:var(--success, #a0ff90) !important; }
+.quota-scripts-n02 { color:var(--success, #a0ff90) !important; }
+
+/* smack-verify.php */
+.quota-verify-n01 { margin-top:16px !important; }
+
 /* ===== SNAPSMACK EOF ===== */

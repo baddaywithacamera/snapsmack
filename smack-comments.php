@@ -399,7 +399,7 @@ include 'core/sidebar.php';
     <?php if ($system === 'bans'): ?>
     <div class="box">
         <h3>BAN LIST</h3>
-        <p style="color:var(--fg-dim);font-size:0.85em;margin-bottom:1rem;">
+        <p class="quota-comments-n01">
             Banned submissions are silently discarded — the sender sees a normal success response and never knows they are blocked.
         </p>
         <?php if ($ban_rows): ?>
@@ -513,7 +513,7 @@ include 'core/sidebar.php';
                                 <?php if (($c['ap_source'] ?? '') === 'fediverse'): ?>
                                     <form method="POST" class="fedi-reply-form mt-8">
                                         <input type="hidden" name="reply_to_id" value="<?php echo (int)$c['id']; ?>">
-                                        <textarea name="reply_text" rows="2" placeholder="Reply as the blog to the fediverse…" style="width:100%;box-sizing:border-box;" required></textarea>
+                                        <textarea name="reply_text" rows="2" placeholder="Reply as the blog to the fediverse…" class="quota-comments-n02" required></textarea>
                                         <button type="submit" class="btn-smack">REPLY TO FEDIVERSE</button>
                                     </form>
                                 <?php endif; ?>

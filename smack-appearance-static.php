@@ -64,7 +64,7 @@ $current_gutter = (int)($settings['static_content_gutter'] ?? 40);
                                value="<?php echo $current_width; ?>"
                                class="flex-1"
                                oninput="this.nextElementSibling.textContent = this.value + 'px'">
-                        <span style="min-width:52px; font-family:monospace;"><?php echo $current_width; ?>px</span>
+                        <span class="quota-appearance-static-n01"><?php echo $current_width; ?>px</span>
                     </div>
                 </div>
 
@@ -77,7 +77,7 @@ $current_gutter = (int)($settings['static_content_gutter'] ?? 40);
                                value="<?php echo $current_gutter; ?>"
                                class="flex-1"
                                oninput="this.nextElementSibling.textContent = this.value + 'px'">
-                        <span style="min-width:52px; font-family:monospace;"><?php echo $current_gutter; ?>px</span>
+                        <span class="quota-appearance-static-n02"><?php echo $current_gutter; ?>px</span>
                     </div>
                 </div>
 

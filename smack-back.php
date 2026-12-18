@@ -458,9 +458,9 @@ $na_push_registered = ($na_push_rows['network_alert_push_registered']         ??
 $na_push_unregpend  = ($na_push_rows['network_alert_push_unregister_pending'] ?? '0') === '1';
 
 $na_status_labels = [
-    'green'       => '<span style="color:var(--success,#5a9a5a)">&#9679; Green — no advisory</span>',
-    'yellow_slow' => '<span style="color:var(--warning, #cc9900)">&#9679; YELLOW (advisory) — network-wide alert active</span>',
-    'yellow_fast' => '<span style="color:var(--warning, #ffcc00);font-weight:700;">&#9679; YELLOW FAST — coordinated threat detected</span>',
+    'green'       => '<span class="quota-back-n01">&#9679; Green — no advisory</span>',
+    'yellow_slow' => '<span class="quota-back-n02">&#9679; YELLOW (advisory) — network-wide alert active</span>',
+    'yellow_fast' => '<span class="quota-back-n03">&#9679; YELLOW FAST — coordinated threat detected</span>',
 ];
 $na_status_display = $na_status_labels[$na['status']] ?? htmlspecialchars($na['status']);
 
@@ -494,7 +494,7 @@ include 'core/sidebar.php';
             <div class="stat-box">
                 <div class="stat-val"><?php
                     if (!$smack_enabled)  echo '<span class="dim">DISABLED</span>';
-                    elseif ($is_breach)   echo '<span style="color:var(--danger, #cc2200)">BREACH</span>';
+                    elseif ($is_breach)   echo '<span class="quota-back-n04">BREACH</span>';
                     else                  echo 'CLEAN';
                 ?></div>
                 <div class="stat-label">SMACKBACK STATUS</div>
