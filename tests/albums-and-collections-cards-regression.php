@@ -102,7 +102,7 @@ foreach (glob("{$root}/skins/*/layout.php") ?: [] as $layout) {
         $check("{$skin}, one collection: its name is on the page", str_contains($html, 'Best sinks'));
     }
 }
-$check('fourteen skins were drawn, twice each', $drawn === 28);
+$check('fifteen skins were drawn, twice each', $drawn === 30);
 
 // SS-2021: the two pages with files of their own take the same steps as every
 // other page. They showed a menu of their own and an unstyled cookie notice.

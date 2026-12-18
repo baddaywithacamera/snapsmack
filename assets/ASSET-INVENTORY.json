@@ -1017,6 +1017,7 @@
             "callers": [
                 "core/asset-security-reviews.php",
                 "skins/aurora/manifest.json",
+                "skins/beatbox/manifest.json",
                 "skins/game-on/manifest.json",
                 "skins/heuristic/manifest.json",
                 "skins/instant-camera/manifest.json",
@@ -1026,6 +1027,7 @@
                 "skins/sudden-impact/manifest.json",
                 "skins/the-grid/manifest.json",
                 "aurora",
+                "beatbox",
                 "game-on",
                 "heuristic",
                 "instant-camera",
@@ -1135,6 +1137,7 @@
                 "50-shades-of-noah-grey",
                 "52-card-pickup",
                 "aurora",
+                "beatbox",
                 "chaplin",
                 "full-monty",
                 "galleria",
@@ -1188,6 +1191,7 @@
                 "52-card-pickup",
                 "alfred",
                 "aurora",
+                "beatbox",
                 "chaplin",
                 "comrade",
                 "full-monty",
@@ -1736,6 +1740,7 @@
                 "core/gram-search-dock.php",
                 "52-card-pickup",
                 "aurora",
+                "beatbox",
                 "game-on",
                 "heuristic",
                 "instant-camera",
@@ -1761,6 +1766,7 @@
             "legacy_handle": "smack-grid-lightbox",
             "callers": [
                 "skins/aurora/manifest.json",
+                "skins/beatbox/manifest.json",
                 "skins/game-on/manifest.json",
                 "skins/heuristic/manifest.json",
                 "skins/instant-camera/manifest.json",
@@ -1772,6 +1778,7 @@
                 "skins/sudden-impact/manifest.json",
                 "skins/the-grid/manifest.json",
                 "aurora",
+                "beatbox",
                 "game-on",
                 "heuristic",
                 "instant-camera",
@@ -1800,6 +1807,7 @@
             "callers": [
                 "core/asset-security-reviews.php",
                 "skins/aurora/manifest.json",
+                "skins/beatbox/manifest.json",
                 "skins/game-on/manifest.json",
                 "skins/heuristic/manifest.json",
                 "skins/instant-camera/manifest.json",
@@ -1809,6 +1817,7 @@
                 "skins/sudden-impact/manifest.json",
                 "skins/the-grid/manifest.json",
                 "aurora",
+                "beatbox",
                 "game-on",
                 "heuristic",
                 "instant-camera",
@@ -1844,6 +1853,7 @@
             "legacy_handle": "smack-grid-nav",
             "callers": [
                 "aurora",
+                "beatbox",
                 "game-on",
                 "heuristic",
                 "instant-camera",
@@ -1890,6 +1900,7 @@
                 "skins/50-shades-of-noah-grey/manifest.json",
                 "skins/52-card-pickup/manifest.json",
                 "skins/aurora/manifest.json",
+                "skins/beatbox/manifest.json",
                 "skins/chaplin/manifest.json",
                 "skins/galleria/manifest.json",
                 "skins/game-on/manifest.json",
@@ -1916,6 +1927,7 @@
                 "50-shades-of-noah-grey",
                 "52-card-pickup",
                 "aurora",
+                "beatbox",
                 "chaplin",
                 "galleria",
                 "game-on",
@@ -2060,6 +2072,7 @@
                 "skins/50-shades-of-noah-grey/manifest.json",
                 "skins/52-card-pickup/manifest.json",
                 "skins/aurora/manifest.json",
+                "skins/beatbox/manifest.json",
                 "skins/chaplin/manifest.json",
                 "skins/galleria/manifest.json",
                 "skins/glide/manifest.json",
@@ -2084,6 +2097,7 @@
                 "50-shades-of-noah-grey",
                 "52-card-pickup",
                 "aurora",
+                "beatbox",
                 "chaplin",
                 "galleria",
                 "glide",
@@ -2308,6 +2322,24 @@
             "purpose": "Mosaic Layout Engine Renders inline image mosaics from [mosaic:ID] shortcodes."
         },
         {
+            "file": "assets/js/ss-engine-music-lights.js",
+            "owner": "cms",
+            "scope": "public",
+            "registry_handle": "asset:public:ss-engine-music-lights",
+            "legacy_handle": "smack-music-lights",
+            "callers": [
+                "skins/beatbox/manifest.json",
+                "beatbox"
+            ],
+            "security_signals": [],
+            "security_review": null,
+            "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
+            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "vendor": false,
+            "requires": [],
+            "purpose": "Music Lights: audio player and lights that follow the music assets/js/ Self-contained HTML5 <audio> + Web Audio AnalyserNode engine."
+        },
+        {
             "file": "assets/js/ss-engine-nav-dropdown.js",
             "owner": "cms",
             "scope": "public",
@@ -2315,6 +2347,7 @@
             "legacy_handle": null,
             "callers": [
                 "core/footer.php",
+                "skins/beatbox/manifest.json",
                 "skins/instant-camera/manifest.json"
             ],
             "security_signals": [],
@@ -2376,8 +2409,10 @@
                 "core/mayhem-data.php",
                 "core/ohsnap-api.php",
                 "skins/52-card-pickup/manifest.json",
+                "skins/beatbox/manifest.json",
                 "skins/instant-camera/manifest.json",
                 "52-card-pickup",
+                "beatbox",
                 "instant-camera"
             ],
             "security_signals": [
@@ -2538,6 +2573,7 @@
             "callers": [
                 "core/asset-security-reviews.php",
                 "skins/aurora/manifest.json",
+                "skins/beatbox/manifest.json",
                 "skins/game-on/manifest.json",
                 "skins/heuristic/manifest.json",
                 "skins/instant-camera/manifest.json",
@@ -2548,6 +2584,7 @@
                 "skins/sudden-impact/manifest.json",
                 "skins/the-grid/manifest.json",
                 "aurora",
+                "beatbox",
                 "game-on",
                 "heuristic",
                 "instant-camera",
@@ -2829,6 +2866,32 @@
             "purpose": "Social Profile Dock Engine 1."
         },
         {
+            "file": "assets/js/ss-engine-sound-library.js",
+            "owner": "cms",
+            "scope": "public",
+            "registry_handle": "asset:public:ss-engine-sound-library",
+            "legacy_handle": null,
+            "callers": [
+                "smack-sound-library.php",
+                "core/asset-security-reviews.php"
+            ],
+            "security_signals": [
+                "network"
+            ],
+            "security_review": {
+                "signals": [
+                    "network"
+                ],
+                "reviewer": "Claude Code (author; independent review requested in room)",
+                "review": "Same-origin XMLHttpRequest POSTs to smack-sound-library.php only, administrator page, token added by ss-engine-admin-csrf.js. No HTML sink: text from a song goes into input values and text nodes."
+            },
+            "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
+            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
+            "vendor": false,
+            "requires": [],
+            "purpose": "Sound Library engine Drives smack-sound-library.php: uploads songs one after another with progress, plays them, and saves titles, artists and order."
+        },
+        {
             "file": "assets/js/ss-engine-sticky-header.js",
             "owner": "cms",
             "scope": "public",
@@ -2858,6 +2921,7 @@
                 "core/skin-render-helpers.php",
                 "skins/alfred/manifest.json",
                 "skins/aurora/manifest.json",
+                "skins/beatbox/manifest.json",
                 "skins/comrade/manifest.json",
                 "skins/galleria/manifest.json",
                 "skins/game-on/manifest.json",
@@ -2876,6 +2940,7 @@
                 "skins/writing-with-impact/manifest.json",
                 "alfred",
                 "aurora",
+                "beatbox",
                 "comrade",
                 "galleria",
                 "game-on",
@@ -3789,6 +3854,7 @@
                 "skins/52-card-pickup/manifest.json",
                 "skins/alfred/manifest.json",
                 "skins/aurora/manifest.json",
+                "skins/beatbox/manifest.json",
                 "skins/chaplin/manifest.json",
                 "skins/comrade/manifest.json",
                 "skins/full-monty/manifest.json",
@@ -3821,6 +3887,7 @@
                 "52-card-pickup",
                 "alfred",
                 "aurora",
+                "beatbox",
                 "chaplin",
                 "comrade",
                 "full-monty",
@@ -3952,6 +4019,7 @@
                 "skins/50-shades-of-noah-grey/manifest.json",
                 "skins/52-card-pickup/manifest.json",
                 "skins/aurora/manifest.json",
+                "skins/beatbox/manifest.json",
                 "skins/chaplin/manifest.json",
                 "skins/full-monty/manifest.json",
                 "skins/galleria/manifest.json",
@@ -3977,6 +4045,7 @@
                 "50-shades-of-noah-grey",
                 "52-card-pickup",
                 "aurora",
+                "beatbox",
                 "chaplin",
                 "full-monty",
                 "galleria",
@@ -4154,6 +4223,7 @@
                 "core/gram-search-results.php",
                 "skins/52-card-pickup/manifest.json",
                 "skins/aurora/manifest.json",
+                "skins/beatbox/manifest.json",
                 "skins/game-on/manifest.json",
                 "skins/heuristic/manifest.json",
                 "skins/instant-camera/manifest.json",
@@ -4164,6 +4234,7 @@
                 "skins/the-grid/manifest.json",
                 "52-card-pickup",
                 "aurora",
+                "beatbox",
                 "game-on",
                 "heuristic",
                 "instant-camera",
@@ -4187,6 +4258,7 @@
             "callers": [
                 "core/asset-security-reviews.php",
                 "skins/aurora/manifest.json",
+                "skins/beatbox/manifest.json",
                 "skins/game-on/manifest.json",
                 "skins/heuristic/manifest.json",
                 "skins/instant-camera/manifest.json",
@@ -4198,6 +4270,7 @@
                 "skins/the-grid/manifest.json",
                 "projects/snapsmack-ca/opaudits/2026-11-28-039-scroll-dock-icons-changed-without-request.html",
                 "aurora",
+                "beatbox",
                 "game-on",
                 "heuristic",
                 "instant-camera",

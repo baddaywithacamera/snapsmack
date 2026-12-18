@@ -110,7 +110,7 @@
         "assertions": 24,
         "predicates": 24,
         "thresholds": [
-            28,
+            30,
             404
         ]
     },
@@ -399,6 +399,55 @@
         "predicates": 8,
         "thresholds": [
             2
+        ]
+    },
+    "beatbox-meter-zones-browser.cjs": {
+        "assertions": 10,
+        "predicates": 1,
+        "thresholds": [
+            3,
+            3,
+            6
+        ]
+    },
+    "beatbox-player-and-musical-mayhem-regression.php": {
+        "assertions": 40,
+        "predicates": 16,
+        "thresholds": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            3,
+            4,
+            5,
+            6,
+            6,
+            6,
+            6,
+            7,
+            8,
+            8,
+            8,
+            8,
+            12,
+            16,
+            20,
+            24,
+            25,
+            28,
+            30,
+            30,
+            30,
+            40,
+            59,
+            60,
+            60,
+            100,
+            340,
+            400
         ]
     },
     "biggie-layout-parser-regression.php": {
@@ -880,7 +929,7 @@
         "predicates": 16,
         "thresholds": [
             19,
-            26
+            27
         ]
     },
     "documented-api-paths-reach-the-dispatcher-regression.php": {
@@ -1706,7 +1755,7 @@
     },
     "hotkey-navigation-regression.php": {
         "assertions": 4,
-        "predicates": 5,
+        "predicates": 9,
         "thresholds": []
     },
     "hq-device-expiry-enforced-regression.php": {
@@ -2555,6 +2604,11 @@
             2
         ]
     },
+    "music-playing-counts-as-scroll-time-browser.cjs": {
+        "assertions": 4,
+        "predicates": 4,
+        "thresholds": []
+    },
     "nav-landing-is-archive-regression.php": {
         "assertions": 42,
         "predicates": 15,
@@ -2655,8 +2709,8 @@
         "thresholds": []
     },
     "organized-mayhem-restoration-regression.php": {
-        "assertions": 3,
-        "predicates": 4,
+        "assertions": 4,
+        "predicates": 6,
         "thresholds": []
     },
     "other-side-admin-regression.php": {
@@ -2712,6 +2766,11 @@
             40,
             40
         ]
+    },
+    "owner-panel-never-reaches-a-visitor-regression.php": {
+        "assertions": 20,
+        "predicates": 4,
+        "thresholds": []
     },
     "owner-sees-smackcodes-not-shortcodes-regression.php": {
         "assertions": 8,
@@ -3789,7 +3848,7 @@
             2,
             2,
             2,
-            31
+            32
         ]
     },
     "skin-packager-web-refuses-1x-regression.php": {
@@ -4249,6 +4308,23 @@
         "thresholds": [
             2,
             2
+        ]
+    },
+    "sound-library-regression.php": {
+        "assertions": 48,
+        "predicates": 6,
+        "thresholds": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            3,
+            15,
+            20,
+            26,
+            200,
+            2048
         ]
     },
     "special-skin-v2-regression.php": {
@@ -4831,7 +4907,7 @@
         "predicates": 8,
         "thresholds": [
             2,
-            31
+            32
         ]
     },
     "wall-endless-scroll-regression.php": {

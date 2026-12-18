@@ -62,10 +62,10 @@ $root = dirname(__DIR__);
 
 // The family IS the carousel mode. Hard-coded so that adding a tenth carousel
 // skin without adding it here is itself a failure.
-$FAMILY = ['aurora', 'game-on', 'heuristic', 'instant-camera', 'jive-turkey',
+$FAMILY = ['aurora', 'beatbox', 'game-on', 'heuristic', 'instant-camera', 'jive-turkey',
            'parade', 'sliders', 'sudden-impact', 'the-grid'];
 
-$PREFIX = ['aurora' => 'au', 'game-on' => 'go', 'heuristic' => 'he',
+$PREFIX = ['aurora' => 'au', 'beatbox' => 'bb', 'game-on' => 'go', 'heuristic' => 'he',
            'instant-camera' => 'tg', 'jive-turkey' => 'jt', 'parade' => 'pa',
            'sliders' => 'tg', 'sudden-impact' => 'tg', 'the-grid' => 'tg'];
 

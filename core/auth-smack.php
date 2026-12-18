@@ -407,6 +407,8 @@ if (isset($_SESSION['user_login']) && !smack_is_admin()) {
         'smack-social-dock.php', 'smack-sticky-header.php', 'smack-masthead.php',
         'smack-skin.php', 'smack-appearance-archive.php', 'smack-appearance-solo.php',
         'smack-appearance-static.php', 'smack-ai-test.php',
+        // The songs a skin's player gives to every visitor.
+        'smack-sound-library.php',
         // Data, backup, recovery, updates, transport
         'smack-backup.php', 'smack-multisite-backup.php', 'smack-disaster.php',
         'smack-back.php', 'smack-smackback.php', 'smack-update.php', 'smack-ftp.php',

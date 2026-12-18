@@ -36,7 +36,7 @@ try {
     // skin, so `skin_count === count($currentSkins)` stopped being true the day
     // it landed. Both differences are pinned to exact sets below; neither side
     // is loosened to "any".
-    $expectedBaselineOnly = ['beatbox'];   // retired, still in the baseline tag
+    $expectedBaselineOnly = [];            // beatbox was retired here and came back on 17 December 2026
     $expectedCurrentOnly  = ['comrade'];   // added after the baseline tag
     if (($ledger['baseline_only_skins'] ?? null) !== $expectedBaselineOnly
         || ($ledger['current_only_skins'] ?? null) !== $expectedCurrentOnly) {
