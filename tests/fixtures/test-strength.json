@@ -3459,10 +3459,10 @@
         "thresholds": []
     },
     "release-tag-lists-read-every-page-regression.php": {
-        "assertions": 12,
-        "predicates": 2,
+        "assertions": 16,
+        "predicates": 4,
         "thresholds": [
-            21,
+            2,
             1000
         ]
     },
