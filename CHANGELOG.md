@@ -14,7 +14,7 @@
 
 - **BEATBOX: the photo pop-up lights up with the music.** The level ring that runs round the grid photographs now runs round the photograph in the pop-up too. The meter engine lights any box a skin marks for it, and BEATBOX 0.1.18 marks its pop-up. (SS-1974)
 - **The Sound Library is only for a skin that plays music.** The menu already showed it only then; going to its address on any other skin now takes you to the skin page with a plain message, and an upload there is refused.
-- **Smack Central lists the newest release tags.** The Build New Release box's stable list stopped at the first three stable tags it found, and its dev list read only ten pages of tags; the repo now has nineteen. Both now come from one request for every release tag, and any failure, including GitHub refusing, shows as an error instead of an empty or partial list.
+- **Smack Central lists the newest release tags.** The Build New Release box's stable list stopped at the first three stable tags it found, and its dev list read only ten pages of tags; the repo now has nineteen. Both now come from one request for every release tag (two when GitHub fails), and any failure, including GitHub refusing, shows as an error instead of an empty or partial list.
 
 ## 0.7.1046D - opened
 
