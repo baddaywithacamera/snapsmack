@@ -22,7 +22,7 @@
 <?php echo snap_render_html(snap_render_component('comments', ['items' => $view['response']['comments'] ?? []])); ?>
 </article>
 <?php elseif (($view['response']['kind'] ?? '') === 'page'): ?>
-<article class="bb-page"><h1 class="static-page-title"><?php echo snap_escape_html($view['response']['item']['title'] ?? $view['response']['page_title'] ?? ''); ?></h1><?php echo snap_render_html(snap_render_component('page-hero', ['item' => $view['response']['item'] ?? []])); ?><div class="entry-content"><?php echo snap_render_html($view['response']['item']['content'] ?? $view['response']['item']['description'] ?? $view['response']['rendered_content'] ?? ''); ?></div></article>
+<article class="bb-page" data-music-ring><h1 class="static-page-title"><?php echo snap_escape_html($view['response']['item']['title'] ?? $view['response']['page_title'] ?? ''); ?></h1><?php echo snap_render_html(snap_render_component('page-hero', ['item' => $view['response']['item'] ?? []])); ?><div class="entry-content"><?php echo snap_render_html($view['response']['item']['content'] ?? $view['response']['item']['description'] ?? $view['response']['rendered_content'] ?? ''); ?></div></article>
 <?php elseif (($view['response']['kind'] ?? '') === 'blogroll'): ?>
 <section class="bb-page"><h1>Blogroll</h1><?php echo snap_render_html(snap_render_component('blogroll', ['groups' => $view['response']['blogroll_groups'] ?? []])); ?></section>
 <?php elseif (($view['response']['kind'] ?? '') === 'search'): ?>

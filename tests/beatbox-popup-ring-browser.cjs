@@ -16,6 +16,8 @@ const layout = fs.readFileSync(path.join(__dirname, '../skins/beatbox/layout.php
 
   const overlayTag = (layout.match(/<div id="bb-modal-overlay"[^>]*>/) || [''])[0];
   check('the BEATBOX layout marks its photo pop-up for the meter', / data-music-ring[ >]/.test(overlayTag), overlayTag);
+  const pageTag = (layout.match(/<article class="bb-page"[^>]*>/) || [''])[0];
+  check('the BEATBOX layout marks its static page for the meter', / data-music-ring[ >]/.test(pageTag), pageTag);
 
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 900, height: 700 }, deviceScaleFactor: 1 });
@@ -65,6 +67,29 @@ const layout = fs.readFileSync(path.join(__dirname, '../skins/beatbox/layout.php
   check('lights off puts the pop-up ring out', got[1] === '0%' && got[0] === '0%', got);
   got = await pixels(panel.y + 2, [0.2, 0.5, 0.9]);
   check('with the lights off the pop-up border is plain grey', got.every((c) => near(c, grey)), got);
+
+  // A static page: its hero photograph and a photograph in the text both wear the ring.
+  const sp = await browser.newPage({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 1 });
+  await sp.setContent(`<!doctype html><style>${css}</style><style>body{margin:0;background:#000} img{display:block;width:400px;height:200px;background:#000}</style>
+    <div data-music data-bb-tracks="[]"></div><div data-music-bar><button type="button" data-bb="lights"></button></div>
+    <article class="bb-page" data-music-ring><div class="page-hero"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div>
+      <div class="entry-content"><p><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></p></div></article>
+    <script>${engine}</script>`);
+  await sp.click('[data-bb="lights"]');
+  await sp.evaluate(() => window.SmackMusic.level(1));
+  const pageLen = await sp.evaluate(() => document.querySelector('article.bb-page').style.getPropertyValue('--bb-bdr-len'));
+  check('at full level the engine writes the ring length on the static page', pageLen !== '' && pageLen !== '0%', pageLen);
+  for (const [name, sel] of [['hero photograph', '.page-hero img'], ['photograph in the text', '.entry-content img']]) {
+    const box = await sp.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width }; }, sel);
+    const shot = await sp.screenshot({ clip: { x: box.x, y: box.y + 1, width: box.w, height: 1 } });
+    const row = await reader.evaluate(async ({ data }) => {
+      const img = new Image(); img.src = 'data:image/png;base64,' + data; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      return Array.from(g.getImageData(Math.floor(img.width * 0.2), 0, 1, 1).data.slice(0, 3));
+    }, { data: shot.toString('base64') });
+    check(`the static page's ${name} lights green along its top at full level`, near(row, green), row);
+  }
 
   await browser.close();
   if (failures.length) { console.error(`FAILED: ${failures.length}`); process.exit(1); }
