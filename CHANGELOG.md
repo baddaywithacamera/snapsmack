@@ -9,6 +9,8 @@
 -->
 
 # SnapSmack Changelog
+## 0.7.1047D - opened
+
 ## 0.7.1046D - opened
 
 - Release packages no longer put a smack-central folder on your site. It was one small file with a version number, and SMACKBACK told owners it did not belong. (SS-2043)
