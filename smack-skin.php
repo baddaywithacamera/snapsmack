@@ -1366,7 +1366,7 @@ if (!empty($google_families)) {
                             <div class="file-name-display" id="skinimg-name-skin_avatar"><?php echo $_av_val ? 'CURRENT' : 'SELECT FILE'; ?></div>
                         </div>
                         <input type="file" id="skinimg-skin_avatar" name="skin_img_opt[skin_avatar]"
-                               accept="image/jpeg,image/png,image/webp,image/gif" style="display:none;"
+                               accept="image/jpeg,image/png,image/webp,image/gif" class="quota-skin-n01"
                                onchange="document.getElementById('skinimg-name-skin_avatar').innerText = (this.files[0] ? this.files[0].name : 'SELECT FILE')">
                         <p class="dim field-hint mt-4">SQUARE IMAGE. PROFILE AVATAR &mdash; ALSO USED BY THE PHOTOGRAM MOBILE VIEW.</p>
                     </div>
@@ -1508,14 +1508,14 @@ if (!empty($google_families)) {
                                         max="<?php echo (int)$o['max']; ?>"
                                         step="<?php echo $o['step'] ?? '1'; ?>"
                                         value="<?php echo $rn_val; ?>"
-                                        style="flex:1"
+                                        class="quota-skin-n02"
                                         oninput="document.getElementById('<?php echo $rn_num_id; ?>').value=this.value">
                                     <input type="number" id="<?php echo $rn_num_id; ?>" name="skin_opt[<?php echo $k; ?>]"
                                         min="<?php echo (int)$o['min']; ?>"
                                         max="<?php echo (int)$o['max']; ?>"
                                         step="<?php echo $o['step'] ?? '1'; ?>"
                                         value="<?php echo $rn_val; ?>"
-                                        style="width:5em;text-align:right;"
+                                        class="quota-skin-n03"
                                         oninput="document.getElementById('<?php echo $rn_slider_id; ?>').value=this.value">
                                     <span class="skin-s02"><?php echo htmlspecialchars($rn_unit); ?></span>
                                 </div>
@@ -1553,7 +1553,7 @@ if (!empty($google_families)) {
                                         $sz_val  = ($settings[$sz_key] ?? '') !== '' ? $settings[$sz_key] : ($sz['default'] ?? '1.0');
                                     ?>
                                     <div class="mt-12">
-                                        <label style="display:block; font-size:0.7rem; letter-spacing:1.5px; text-transform:uppercase; opacity:0.5; margin-bottom:6px;">Font Size (<?php echo strtolower($sz_unit); ?>)</label>
+                                        <label class="quota-skin-n04">Font Size (<?php echo strtolower($sz_unit); ?>)</label>
                                         <div class="range-wrapper">
                                             <input type="range" name="skin_opt[<?php echo $sz_key; ?>]"
                                                 min="<?php echo $sz['min'] ?? '0.7'; ?>"
@@ -1788,7 +1788,7 @@ if (!empty($google_families)) {
                 <div class="lens-input-wrapper">
                     <label>SAMPLE IMAGE</label>
                     <input type="file" id="ic-scan-input" name="ic_scan" accept="image/jpeg,image/png,image/webp">
-                    <div id="ic-scan-preview" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;"></div>
+                    <div id="ic-scan-preview" class="quota-skin-n05"></div>
                     <div id="ic-scan-progress" style="display:none;height:6px;background:rgba(127,127,127,.25);border-radius:3px;margin-top:10px;overflow:hidden;">
                         <div id="ic-scan-bar" class="skin-s04"></div>
                     </div>
@@ -1856,7 +1856,7 @@ if (!empty($google_families)) {
                             <div class="file-name-display" id="mob-av-name-<?php echo $_ms; ?>"><?php echo $_mav ? 'CURRENT' : 'SELECT FILE'; ?></div>
                         </div>
                         <input type="file" id="mob-av-<?php echo $_ms; ?>" name="mobile_avatar"
-                               accept="image/jpeg,image/png,image/webp,image/gif" style="display:none;"
+                               accept="image/jpeg,image/png,image/webp,image/gif" class="quota-skin-n18"
                                onchange="document.getElementById('mob-av-name-<?php echo $_ms; ?>').innerText = (this.files[0] ? this.files[0].name : 'SELECT FILE')">
                         <p class="dim field-hint mt-4">SQUARE IMAGE. SHOWN AT THE TOP OF THE FEED AND PROFILE.</p>
                     </div>
@@ -2325,38 +2325,38 @@ if (!empty($google_families)) {
      SKIN DETAIL MODAL
      ============================================================ -->
 <div id="skin-modal-overlay" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:9999;overflow-y:auto;padding:40px 20px;" onclick="if(event.target===this)closeSkinModal()">
-    <div id="skin-modal" style="max-width:960px;margin:0 auto;background:var(--bg-primary, #1a1a1a);border:1px solid var(--border, #333);border-radius:8px;overflow:hidden;box-shadow:0 16px 64px rgba(0,0,0,0.5);">
+    <div id="skin-modal" class="quota-skin-n06">
         <!-- Header -->
-        <div id="sm-header" style="padding:20px 24px;border-bottom:1px solid var(--border, #333);display:flex;justify-content:space-between;align-items:center;">
+        <div id="sm-header" class="quota-skin-n07">
             <div>
-                <span id="sm-name" style="font-size:1.3rem;font-weight:700;"></span>
-                <span id="sm-version" style="font-size:0.85rem;opacity:0.5;margin-left:8px;"></span>
+                <span id="sm-name" class="quota-skin-n08"></span>
+                <span id="sm-version" class="quota-skin-n09"></span>
             </div>
-            <button onclick="closeSkinModal()" style="background:none;border:none;color:var(--text-dim, #888);font-size:1.5rem;cursor:pointer;padding:4px 8px;">&times;</button>
+            <button onclick="closeSkinModal()" class="quota-skin-n10">&times;</button>
         </div>
 
         <!-- Screenshots side by side -->
-        <div id="sm-screenshots" style="display:flex;gap:4px;background:var(--input-bg, #000);"></div>
+        <div id="sm-screenshots" class="quota-skin-n11"></div>
 
         <!-- Body -->
         <div class="quota-skin-s05">
             <!-- Status badges -->
-            <div id="sm-badges" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;"></div>
+            <div id="sm-badges" class="quota-skin-n12"></div>
 
             <!-- Description -->
-            <div id="sm-desc" style="line-height:1.6;margin-bottom:20px;color:var(--text-secondary, #aaa);"></div>
+            <div id="sm-desc" class="quota-skin-n13"></div>
 
             <!-- Author + Demo -->
-            <div id="sm-meta" style="font-size:0.8rem;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim, #666);margin-bottom:20px;"></div>
+            <div id="sm-meta" class="quota-skin-n14"></div>
 
             <!-- Capabilities grid -->
             <div class="mb-20">
-                <div style="font-size:0.7rem;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim, #666);margin-bottom:8px;">CAPABILITIES</div>
-                <div id="sm-caps" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+                <div class="quota-skin-n15">CAPABILITIES</div>
+                <div id="sm-caps" class="quota-skin-n16"></div>
             </div>
 
             <!-- Actions -->
-            <div id="sm-actions" style="display:flex;gap:12px;justify-content:flex-end;padding-top:16px;border-top:1px solid var(--border, #333);"></div>
+            <div id="sm-actions" class="quota-skin-n17"></div>
         </div>
     </div>
 </div>

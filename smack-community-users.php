@@ -160,7 +160,7 @@ include 'core/sidebar.php';
                         <div class="item-text">
                             <div class="signal-sender">
                                 <?php echo htmlspecialchars($display); ?>
-                                <span class="status-pill <?php echo $status_class; ?>" style="font-size:10px;padding:2px 8px;">
+                                <span class="status-pill <?php echo $status_class; ?> quota-community-users-n01">
                                     <?php echo strtoupper($u['status']); ?>
                                 </span>
                                 <?php if (!$u['email_verified']): ?>

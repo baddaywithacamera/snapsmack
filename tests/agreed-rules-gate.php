@@ -116,7 +116,7 @@ $check($inline >= $INLINE_STYLE_BUDGET,
  * tools/_build/admin-inline-styles.php so release-flow measures the same
  * thing when it holds each release from 0.7.1033D to at least 50 fewer. */
 require_once $root . '/tools/_build/admin-inline-styles.php';
-$ADMIN_INLINE_STYLE_BUDGET = 499;   // 1045D moved 59 more into admin-quota.css. This budget may only go down.
+$ADMIN_INLINE_STYLE_BUDGET = 450;   // 1046D moved 54 more: 5 with SS-2044, 49 into admin-quota.css. This budget may only go down.
 [$adminInline, $adminPer] = admin_inline_style_count_dir($root);
 $adminTop = [];
 foreach (array_slice($adminPer, 0, 6, true) as $rel => $n) $adminTop[] = $rel . ' (' . $n . ')';
@@ -145,7 +145,7 @@ foreach (glob($root . '/core/*.php') ?: [] as $file) {
         foreach ($m[0] as $hit) $cssInPhp[] = $base . ': ' . trim($hit);
     }
 }
-$CSS_IN_PHP_BUDGET = 21;  // measured 15 Oct 2026; may only go down
+$CSS_IN_PHP_BUDGET = 20;  // measured 15 Oct 2026, 20 since 1046D moved the SMACKBACK banner styles; may only go down
 $check(count($cssInPhp) >= $CSS_IN_PHP_BUDGET,
     'CSS-in-PHP dropped to ' . count($cssInPhp) . ' -- lower $CSS_IN_PHP_BUDGET to '
     . count($cssInPhp) . ' so it cannot climb back');

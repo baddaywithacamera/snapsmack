@@ -4509,7 +4509,7 @@ foreach ($help_topics as $slug => $ht) {
 
         <!-- Normal nav (hidden when searching) -->
         <div id="help-nav-sections">
-            <a href="smack-help.php" class="help-nav-link<?php echo $show_toc ? ' active' : ''; ?>" style="padding-left: 16px; font-weight: bold;">&#x2630;&ensp;Table of Contents</a>
+            <a href="smack-help.php" class="help-nav-link<?php echo $show_toc ? ' active' : ''; ?> quota-help-n01">&#x2630;&ensp;Table of Contents</a>
 
             <?php foreach ($sections as $section_name => $topics): ?>
                 <div class="help-nav-section" data-section="<?php echo htmlspecialchars($section_name); ?>">

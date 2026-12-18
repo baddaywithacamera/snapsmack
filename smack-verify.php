@@ -235,7 +235,7 @@ if ($total_issues === 0) {
     echo "<p>Run <code>backfill-checksums.php</code> to populate missing recovery metadata.</p>";
     echo "<p>Run <code>backfill-thumbs.php</code> to regenerate missing thumbnails.</p>";
 }
-echo "<p style='margin-top:16px;'><a href='smack-backup.php'>← Back to Backup & Recovery</a></p>";
+echo "<p class='quota-verify-n01'><a href='smack-backup.php'>← Back to Backup & Recovery</a></p>";
 echo "</body></html>";
 ?>
 <?php // ===== SNAPSMACK EOF =====

@@ -289,7 +289,7 @@ include 'core/sidebar.php';
                     <div id="menu-list" class="menu-list">
                         <!-- populated by JS -->
                     </div>
-                    <p class="dim" style="margin-top:10px;font-size:0.8rem;">Drag to reorder. Drop onto another item to nest (up to 3 levels). Use the eye button to hide items without removing them.</p>
+                    <p class="dim quota-menu-n01">Drag to reorder. Drop onto another item to nest (up to 3 levels). Use the eye button to hide items without removing them.</p>
                 </div>
 
             </div>
@@ -305,7 +305,7 @@ include 'core/sidebar.php';
                 </div>
                 <div>
                     <label>Background opacity <span class="dim">(0–100)</span></label>
-                    <input type="number" name="nav_dropdown_opacity" value="<?php echo $dd_opacity; ?>" min="0" max="100" style="width:80px">
+                    <input type="number" name="nav_dropdown_opacity" value="<?php echo $dd_opacity; ?>" min="0" max="100" class="quota-menu-n02">
                 </div>
                 <div>
                     <label>Text colour</label>

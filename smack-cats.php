@@ -220,11 +220,11 @@ include 'core/sidebar.php';
                                     <div class="item-text">
                                         <strong><?php echo htmlspecialchars($c['cat_name']); ?></strong>
                                         <?php if (!($c['show_in_archive'] ?? 1)): ?>
-                                            <code class="slug-display" style="color:var(--danger, #c0392b);">HIDDEN FROM ARCHIVE</code>
+                                            <code class="slug-display quota-cats-n01">HIDDEN FROM ARCHIVE</code>
                                         <?php endif; ?>
                                         <code class="slug-display">TRANSMISSIONS: <?php echo (int)$c['img_count']; ?></code>
                                         <?php if (!empty($c['cat_description'])): ?>
-                                            <span class="dim" style="display:block;margin-top:4px;font-size:0.85em;"><?php echo htmlspecialchars($c['cat_description']); ?></span>
+                                            <span class="dim quota-cats-n02"><?php echo htmlspecialchars($c['cat_description']); ?></span>
                                         <?php endif; ?>
                                     </div>
                                 </div>

@@ -591,7 +591,7 @@ $drift_total  = count($drift_tables) + $drift_col_n;
 </div>
 <?php endif; ?>
 
-<div class="schema-status-bar"<?php echo $drift_total ? '' : ' style="margin-bottom:24px;"'; ?>>
+<div class="schema-status-bar quota-schema-n01"<?php echo $drift_total ? '' : ''; ?>>
     <span class="schema-status-label">DB → Canonical</span>
     <?php if ($drift_total === 0): ?>
         <span class="schema-status-ok">✓ No debris — every live table &amp; column exists in canonical</span>

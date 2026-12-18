@@ -168,7 +168,7 @@ include 'core/sidebar.php';
             <div class="recent-list">
                 <?php foreach ($threads as $t): ?>
                     <?php $is_open = ($t['remote_actor_url'] === $open); ?>
-                    <div class="recent-item"<?php echo $is_open ? ' style="outline:1px solid var(--accent,#4fd);"' : ''; ?>>
+                    <div class="recent-item<?php echo $is_open ? ' quota-dms-n00' : ''; ?>">
                         <div class="item-text">
                             <div class="signal-sender">
                                 <a href="?thread=<?php echo urlencode($t['remote_actor_url']); ?>">
@@ -214,7 +214,7 @@ include 'core/sidebar.php';
                             <div class="signal-meta"><?php echo htmlspecialchars((string)$mm['created_at']); ?></div>
                             <?php if ($out && empty($mm['is_deleted'])): ?>
                                 <div class="item-actions">
-                                    <form method="POST" style="display:inline;" onsubmit="return confirm('Unsend this message?');">
+                                    <form method="POST" class="quota-dms-n01" onsubmit="return confirm('Unsend this message?');">
                                         <input type="hidden" name="action" value="unsend">
                                         <input type="hidden" name="dm_id" value="<?php echo (int)$mm['id']; ?>">
                                         <button type="submit" class="btn-clear">UNSEND</button>

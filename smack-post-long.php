@@ -1012,7 +1012,7 @@ include 'core/sidebar.php';
             <button type="button" class="gallery-orientation-filter is-active" data-scope="bucket" aria-pressed="true">THIS POST'S BUCKET</button>
             <button type="button" class="gallery-orientation-filter" data-scope="all" aria-pressed="false">ALL GALLERY IMAGES</button>
         </div>
-        <div id="gallery-width-control" style="display:flex;align-items:center;gap:12px;margin:0 0 14px;">
+        <div id="gallery-width-control" class="quota-post-long-n01">
             <label for="gallery-pick-width" class="longform-s24">Display width</label>
             <input type="range" id="gallery-pick-width" min="20" max="100" step="5" value="100" class="longform-s25">
             <output id="gallery-pick-width-value" for="gallery-pick-width" class="longform-s26">100%</output>

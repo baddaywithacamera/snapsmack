@@ -79,11 +79,11 @@ require_once __DIR__ . '/core/sidebar.php';
         </p>
         <form method="post" autocomplete="off">
             <input type="hidden" name="action" value="generate">
-            <div class="control-group" style="max-width:420px">
+            <div class="control-group quota-break-glass-n01">
                 <label>CURRENT PASSWORD</label>
                 <input type="password" name="password" autocomplete="current-password" required>
             </div>
-            <div class="control-group" style="max-width:240px">
+            <div class="control-group quota-break-glass-n02">
                 <label>AUTHENTICATOR CODE</label>
                 <input type="text" name="totp_code" inputmode="numeric" pattern="\d{6}" maxlength="6" autocomplete="one-time-code" required>
             </div>

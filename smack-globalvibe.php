@@ -304,7 +304,7 @@ include 'core/sidebar.php';
                     <div class="lens-input-wrapper">
                         <label>BACKGROUND OPACITY (TRANSPARENT STATE) <span class="field-tip" data-tip="0% = fully see-through, 100% = fully opaque.">ⓘ</span></label>
                         <div class="flex-mid gap-10">
-                            <input type="range" name="sticky_header_opacity" min="0" max="100" value="<?php echo htmlspecialchars($settings['sticky_header_opacity'] ?? '12'); ?>" style="flex: 1;" oninput="this.nextElementSibling.textContent = this.value + '%'">
+                            <input type="range" name="sticky_header_opacity" min="0" max="100" value="<?php echo htmlspecialchars($settings['sticky_header_opacity'] ?? '12'); ?>" class="quota-globalvibe-n01" oninput="this.nextElementSibling.textContent = this.value + '%'">
                             <span class="mw-40 mono"><?php echo htmlspecialchars($settings['sticky_header_opacity'] ?? '12'); ?>%</span>
                         </div>
                     </div>
@@ -312,7 +312,7 @@ include 'core/sidebar.php';
                     <div class="lens-input-wrapper">
                         <label>BACKDROP BLUR <span class="field-tip" data-tip="Glass-morphism blur. Higher = more frosted glass. 0 = no blur.">ⓘ</span></label>
                         <div class="flex-mid gap-10">
-                            <input type="range" name="sticky_header_blur" min="0" max="30" value="<?php echo htmlspecialchars($settings['sticky_header_blur'] ?? '14'); ?>" style="flex: 1;" oninput="this.nextElementSibling.textContent = this.value + 'px'">
+                            <input type="range" name="sticky_header_blur" min="0" max="30" value="<?php echo htmlspecialchars($settings['sticky_header_blur'] ?? '14'); ?>" class="quota-globalvibe-n02" oninput="this.nextElementSibling.textContent = this.value + 'px'">
                             <span class="mw-40 mono"><?php echo htmlspecialchars($settings['sticky_header_blur'] ?? '14'); ?>px</span>
                         </div>
                     </div>

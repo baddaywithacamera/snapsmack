@@ -293,7 +293,7 @@ include 'core/sidebar.php';
                     <input type="checkbox" name="img_ids[]" value="<?php echo $img['id']; ?>"
                            class="img-picker-cb crosspost-image-checkbox">
 
-                    <div class="img-picker-card" style="border:2px solid var(--border,#333); border-radius:3px; overflow:hidden; transition:border-color 0.15s;">
+                    <div class="img-picker-card quota-multisite-crosspost-n01">
                         <?php if ($thumb): ?>
                             <div class="crosspost-image-preview">
                                 <img src="/<?php echo htmlspecialchars(ltrim($thumb, '/')); ?>"
