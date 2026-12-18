@@ -186,7 +186,7 @@ require __DIR__ . '/sc-layout-top.php';
     </div>
     <?php endif; ?>
 
-    <div class="sc-stat-grid" style="grid-template-columns:repeat(5,1fr);margin-bottom:20px;">
+    <div class="sc-stat-grid scq-network-alert-n01">
       <div class="sc-stat">
         <div class="sc-stat__val"><?php echo $total_reports; ?></div>
         <div class="sc-stat__label">Total Reports</div>
@@ -210,7 +210,7 @@ require __DIR__ . '/sc-layout-top.php';
     </div>
 
     <?php if ($distinct_2h >= 2 && $state['level'] !== 'yellow_fast'): ?>
-    <div class="sc-alert sc-alert--warn" style="margin-bottom:16px;">
+    <div class="sc-alert sc-alert--warn scq-network-alert-n02">
       &#9888; <?php echo $distinct_2h; ?> distinct IP(s) have reported in the last 2 hours.
       <?php if ($distinct_2h >= 5): ?>
         Auto-escalation threshold (5) reached &mdash; consider confirming yellow_fast.
@@ -227,36 +227,36 @@ require __DIR__ . '/sc-layout-top.php';
   <div class="sc-box-header"><span class="sc-box-title">Set Alert Level</span></div>
   <div class="sc-box-body">
     <form method="post">
-      <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap;">
+      <div class="scq-network-alert-n03">
         <button type="submit" name="set_level" value="1"
                 onclick="this.form.querySelector('[name=level]').value='green'"
-                class="sc-btn" style="border-color:#5a9a5a;color:#5a9a5a;">
+                class="sc-btn scq-network-alert-n04">
           &#9679; Set GREEN
         </button>
         <button type="submit" name="set_level" value="1"
                 onclick="this.form.querySelector('[name=level]').value='yellow_slow'"
-                class="sc-btn" style="border-color:#cc9900;color:#cc9900;">
+                class="sc-btn scq-network-alert-n05">
           &#9679; Set YELLOW (slow)
         </button>
         <button type="submit" name="set_level" value="1"
                 onclick="this.form.querySelector('[name=level]').value='yellow_fast'"
-                class="sc-btn" style="border-color:#ffcc00;color:#ffcc00;">
+                class="sc-btn scq-network-alert-n06">
           &#9679; Set YELLOW (fast)
         </button>
       </div>
       <input type="hidden" name="level" value="<?php echo htmlspecialchars($state['level']); ?>">
-      <div style="margin-bottom:12px;">
-        <label style="display:block;margin-bottom:6px;font-size:0.88rem;color:#aaa;">
+      <div class="scq-network-alert-n07">
+        <label class="scq-network-alert-n08">
           Message shown in opted-in admin panels (leave blank for default):
         </label>
         <input type="text" name="message"
                value="<?php echo htmlspecialchars($state['message']); ?>"
                placeholder="e.g. Coordinated breach activity detected. Check your file integrity."
-               style="width:100%;max-width:600px;">
+               class="scq-network-alert-n09">
       </div>
     </form>
 
-    <form method="post" style="margin-top:8px;">
+    <form method="post" class="scq-network-alert-n10">
       <button type="submit" name="run_auto_check" value="1" class="sc-btn">Run Auto-Escalation Check</button>
     </form>
   </div>
@@ -267,30 +267,30 @@ require __DIR__ . '/sc-layout-top.php';
   <div class="sc-box-header">
     <span class="sc-box-title">Breach Reports</span>
     <?php if ($unreviewed > 0): ?>
-      <form method="post" style="display:inline;">
+      <form method="post" class="scq-network-alert-n11">
         <button type="submit" name="mark_all_reviewed" value="1" class="sc-btn sc-btn--sm">Mark All Reviewed</button>
       </form>
     <?php endif; ?>
   </div>
-  <div class="sc-box-body" style="padding:0;">
+  <div class="sc-box-body scq-network-alert-n12">
     <?php if (empty($reports)): ?>
-      <div style="padding:20px;color:#666;">No breach reports received yet.</div>
+      <div class="scq-network-alert-n13">No breach reports received yet.</div>
     <?php else: ?>
-      <table style="width:100%;border-collapse:collapse;font-size:0.85rem;">
+      <table class="scq-network-alert-n14">
         <thead>
-          <tr style="border-bottom:1px solid #2a2a2a;">
-            <th style="padding:10px 16px;text-align:left;color:#666;font-weight:600;">Site</th>
-            <th style="padding:10px 16px;text-align:left;color:#666;font-weight:600;">IP</th>
-            <th style="padding:10px 16px;text-align:left;color:#666;font-weight:600;">Files</th>
-            <th style="padding:10px 16px;text-align:left;color:#666;font-weight:600;">Received</th>
-            <th style="padding:10px 16px;text-align:left;color:#666;font-weight:600;">Status</th>
-            <th style="padding:10px 16px;"></th>
+          <tr class="scq-network-alert-n15">
+            <th class="scq-network-alert-n16">Site</th>
+            <th class="scq-network-alert-n17">IP</th>
+            <th class="scq-network-alert-n18">Files</th>
+            <th class="scq-network-alert-n19">Received</th>
+            <th class="scq-network-alert-n20">Status</th>
+            <th class="scq-network-alert-n21"></th>
           </tr>
         </thead>
         <tbody>
         <?php foreach ($reports as $r): ?>
           <tr style="border-bottom:1px solid #1e1e1e;<?php echo !$r['reviewed'] ? 'background:#1a1a12;' : ''; ?>">
-            <td style="padding:8px 16px;">
+            <td class="scq-network-alert-n22">
               <div style="font-weight:<?php echo $r['reviewed'] ? '400' : '600'; ?>;color:<?php echo $r['reviewed'] ? '#888' : '#ddd'; ?>;">
                 <?php echo htmlspecialchars($r['site_name'] ?: '—'); ?>
               </div>
@@ -303,16 +303,16 @@ require __DIR__ . '/sc-layout-top.php';
               <?php echo (int)$r['file_count']; ?>
             </td>
             <td style="padding:8px 16px;color:#666;white-space:nowrap;"><?php echo htmlspecialchars($r['received_at']); ?></td>
-            <td style="padding:8px 16px;">
+            <td class="scq-network-alert-n23">
               <?php if ($r['reviewed']): ?>
-                <span style="color:#5a9a5a;font-size:0.8rem;">&#10003; reviewed</span>
+                <span class="scq-network-alert-n24">&#10003; reviewed</span>
               <?php else: ?>
-                <span style="color:#cc9900;font-size:0.8rem;font-weight:700;">NEW</span>
+                <span class="scq-network-alert-n25">NEW</span>
               <?php endif; ?>
             </td>
-            <td style="padding:8px 16px;">
+            <td class="scq-network-alert-n26">
               <?php if (!$r['reviewed']): ?>
-              <form method="post" style="display:inline;">
+              <form method="post" class="scq-network-alert-n27">
                 <input type="hidden" name="report_id" value="<?php echo (int)$r['id']; ?>">
                 <button type="submit" name="mark_reviewed" value="1" class="sc-btn sc-btn--sm">Review</button>
               </form>
@@ -332,7 +332,7 @@ require __DIR__ . '/sc-layout-top.php';
     <span class="sc-box-title">Push Subscribers</span>
     <span class="sc-dim" style="font-size:0.8rem;"><?php echo $push_sub_count; ?> active<?php echo $push_fail_count > 0 ? " &bull; <span style=\"color:#e45735;\">{$push_fail_count} failed</span> (reset failures to re-enable)" : ''; ?></span>
     <?php if ($push_sub_count > 0 || $push_fail_count > 0): ?>
-    <form method="post" style="display:inline;margin-left:auto;">
+    <form method="post" class="scq-network-alert-n28">
       <button type="submit" name="manual_push" value="1" class="sc-btn"
               <?php echo $push_sub_count === 0 ? 'disabled title="No active subscribers — reset failures first"' : ''; ?>>
         &#9654; Push Current Level Now
@@ -340,49 +340,49 @@ require __DIR__ . '/sc-layout-top.php';
     </form>
     <?php endif; ?>
   </div>
-  <div class="sc-box-body" style="padding:0;">
+  <div class="sc-box-body scq-network-alert-n29">
     <?php if (empty($push_subs)): ?>
-      <div style="padding:20px;color:#666;">No subscribers registered yet. Installs opt in via Admin → SMACKBACK → Network Alert.</div>
+      <div class="scq-network-alert-n30">No subscribers registered yet. Installs opt in via Admin → SMACKBACK → Network Alert.</div>
     <?php else: ?>
-      <table style="width:100%;border-collapse:collapse;font-size:0.85rem;">
+      <table class="scq-network-alert-n31">
         <thead>
-          <tr style="border-bottom:1px solid #2a2a2a;">
-            <th style="padding:10px 16px;text-align:left;color:#666;font-weight:600;">Site</th>
-            <th style="padding:10px 16px;text-align:left;color:#666;font-weight:600;">Registered</th>
-            <th style="padding:10px 16px;text-align:left;color:#666;font-weight:600;">Last Push</th>
-            <th style="padding:10px 16px;text-align:left;color:#666;font-weight:600;">Failures</th>
-            <th style="padding:10px 16px;"></th>
+          <tr class="scq-network-alert-n32">
+            <th class="scq-network-alert-n33">Site</th>
+            <th class="scq-network-alert-n34">Registered</th>
+            <th class="scq-network-alert-n35">Last Push</th>
+            <th class="scq-network-alert-n36">Failures</th>
+            <th class="scq-network-alert-n37"></th>
           </tr>
         </thead>
         <tbody>
         <?php foreach ($push_subs as $s): ?>
           <tr style="border-bottom:1px solid #1e1e1e;<?php echo $s['push_failures'] >= 5 ? 'background:#1a0000;' : ($s['push_failures'] >= 3 ? 'background:#140a00;' : ''); ?>">
-            <td style="padding:8px 16px;">
+            <td class="scq-network-alert-n38">
               <div style="font-weight:600;color:#ddd;"><?php echo htmlspecialchars($s['site_name'] ?: '—'); ?></div>
               <div style="font-size:0.78rem;color:#555;"><?php echo htmlspecialchars($s['site_url']); ?></div>
               <?php if ($s['push_failures'] >= 5): ?>
-                <div style="font-size:0.75rem;color:#e45735;margin-top:2px;">&#9888; Inactive — 5+ failures</div>
+                <div class="scq-network-alert-n39">&#9888; Inactive — 5+ failures</div>
               <?php endif; ?>
             </td>
             <td style="padding:8px 16px;color:#666;white-space:nowrap;"><?php echo htmlspecialchars($s['registered_at']); ?></td>
             <td style="padding:8px 16px;color:#666;white-space:nowrap;"><?php echo $s['last_push_at'] ? htmlspecialchars($s['last_push_at']) : '<span style="color:#444;">Never</span>'; ?></td>
-            <td style="padding:8px 16px;">
+            <td class="scq-network-alert-n40">
               <?php if ($s['push_failures'] === 0): ?>
-                <span style="color:#5a9a5a;">&#10003;</span>
+                <span class="scq-network-alert-n41">&#10003;</span>
               <?php elseif ($s['push_failures'] < 3): ?>
                 <span style="color:#cc9900;"><?php echo (int)$s['push_failures']; ?></span>
               <?php else: ?>
                 <span style="color:#e45735;font-weight:700;"><?php echo (int)$s['push_failures']; ?> &#9888;</span>
               <?php endif; ?>
             </td>
-            <td style="padding:8px 16px;white-space:nowrap;">
+            <td class="scq-network-alert-n42">
               <?php if ($s['push_failures'] > 0): ?>
-              <form method="post" style="display:inline;">
+              <form method="post" class="scq-network-alert-n43">
                 <input type="hidden" name="sub_id" value="<?php echo (int)$s['id']; ?>">
                 <button type="submit" name="reset_sub_failures" value="1" class="sc-btn sc-btn--sm" title="Reset failure count to 0 — re-enables this subscriber">Reset</button>
               </form>
               <?php endif; ?>
-              <form method="post" style="display:inline;margin-left:4px;" onsubmit="return confirm('Remove this subscriber?');">
+              <form method="post" class="scq-network-alert-n44" onsubmit="return confirm('Remove this subscriber?');">
                 <input type="hidden" name="sub_id" value="<?php echo (int)$s['id']; ?>">
                 <button type="submit" name="delete_sub" value="1" class="sc-btn sc-btn--sm sc-btn--danger">Remove</button>
               </form>
@@ -399,11 +399,11 @@ require __DIR__ . '/sc-layout-top.php';
 <div class="sc-box">
   <div class="sc-box-header"><span class="sc-box-title">Maintenance</span></div>
   <div class="sc-box-body">
-    <form method="post" style="display:flex;align-items:center;gap:12px;"
+    <form method="post" class="scq-network-alert-n45"
           onsubmit="return confirm('Delete old reports?');">
-      <label style="font-size:0.88rem;color:#aaa;">Clear reports older than</label>
-      <input type="number" name="clear_days" value="30" min="1" max="365" style="width:70px;">
-      <label style="font-size:0.88rem;color:#aaa;">days</label>
+      <label class="scq-network-alert-n46">Clear reports older than</label>
+      <input type="number" name="clear_days" value="30" min="1" max="365" class="scq-network-alert-n47">
+      <label class="scq-network-alert-n48">days</label>
       <button type="submit" name="clear_old" value="1" class="sc-btn">Clear Old Reports</button>
     </form>
   </div>
