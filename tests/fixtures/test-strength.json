@@ -3458,6 +3458,14 @@
         "predicates": 7,
         "thresholds": []
     },
+    "release-tag-lists-read-every-page-regression.php": {
+        "assertions": 12,
+        "predicates": 2,
+        "thresholds": [
+            21,
+            1000
+        ]
+    },
     "release-tag-rules-regression.php": {
         "assertions": 77,
         "predicates": 24,

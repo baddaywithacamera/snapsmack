@@ -361,6 +361,25 @@ function sc_dev_sequence_notice(PDO $db, string $requested): string {
 // Only returns tags in the current three-segment numeric semver format
 // (e.g. v0.7.17). Old letter-suffix tags (v0.7.9P) and companion-tool
 // tags (vSYBU-*, vSUYB-*) are silently excluded. Returns at most 3 tags.
+// Every tag name on the repo, all pages, fetched once per request. GitHub lists 100 a
+// page and the repo holds well over 1,000 tags. FALSE only when the first page fails,
+// so a caller can tell a network or rate-limit error from an empty list.
+function sc_all_tag_names(): array|false {
+    static $names = null;
+    if ($names !== null) return $names;
+    $all = [];
+    for ($page = 1; $page <= 50; $page++) {
+        $data = sc_github_get('repos/' . SNAPSMACK_GITHUB_REPO . '/tags?per_page=100&page=' . $page);
+        if (!is_array($data)) {
+            if ($page === 1) return false;              // page-1 failure = real fetch error
+            break;
+        }
+        foreach (array_column($data, 'name') as $t) $all[] = (string)$t;
+        if (count($data) < 100) break;                  // last page
+    }
+    return $names = $all;
+}
+
 function sc_list_tags(): array|false {
     // Stable tags (plain vX.Y.Z) get buried far down the list once many dev
     // (D-suffix) tags accumulate after the last stable release — a single 50-tag
@@ -369,17 +388,13 @@ function sc_list_tags(): array|false {
     // enough stable tags or run out. Returns FALSE only on a genuine page-1 fetch
     // failure, so the caller can tell a network/rate-limit error apart from a
     // legitimately empty stable track.
+    // It used to stop at the first three stable tags it met, which are only the newest if
+    // GitHub happens to list newest first. Read every tag, then pick the newest three.
+    $names = sc_all_tag_names();
+    if ($names === false) return false;
     $stable = [];
-    for ($page = 1; $page <= 6; $page++) {
-        $data = sc_github_get('repos/' . SNAPSMACK_GITHUB_REPO . '/tags?per_page=100&page=' . $page);
-        if (!is_array($data)) {
-            return ($page === 1) ? false : $stable;   // page-1 failure = real fetch error
-        }
-        if (!$data) break;                              // no more tags on the repo
-        foreach (array_column($data, 'name') as $t) {
-            if (preg_match('/^v?\d+\.\d+\.\d+$/i', $t)) $stable[] = $t;
-        }
-        if (count($stable) >= 3) break;                 // enough for the 3 we expose
+    foreach ($names as $t) {
+        if (preg_match('/^v?\d+\.\d+\.\d+$/i', $t)) $stable[] = $t;
     }
 
     // Sort descending by version_compare (plain semver — no normalisation needed).
@@ -400,15 +415,11 @@ function sc_list_tags(): array|false {
 // the stable list we can never stop early on a count: the newest tag can sit
 // on ANY page, so only a full sweep guarantees it's seen.
 function sc_list_dev_tags(): array {
+    // Every page, not the first ten: the repo passed 1,000 tags (19 pages on 18 Dec 2026).
     $tags = [];
-    for ($page = 1; $page <= 10; $page++) {
-        $data = sc_github_get('repos/' . SNAPSMACK_GITHUB_REPO . '/tags?per_page=100&page=' . $page);
-        if (!is_array($data) || !$data) break;
-        foreach (array_column($data, 'name') as $t) {
-            // Keep only D-suffix dev tags (e.g. v0.7.184D).
-            if (sc_dev_release_number($t) !== null) $tags[] = $t;
-        }
-        if (count($data) < 100) break;                  // last page
+    foreach (sc_all_tag_names() ?: [] as $t) {
+        // Keep only D-suffix dev tags (e.g. v0.7.184D).
+        if (sc_dev_release_number($t) !== null) $tags[] = $t;
     }
 
     // Sort the regular dev base and its hotfixes together.
