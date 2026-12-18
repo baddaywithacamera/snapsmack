@@ -595,12 +595,12 @@ include __DIR__ . '/sc-layout-top.php';
 </div>
 
 <?php if ($preflight_errors): ?>
-    <div class="sc-card" style="margin-bottom:24px;border-color:#e05555;">
-        <h2 class="sc-card-title" style="color:#e05555;">Configuration incomplete</h2>
-        <p style="margin-bottom:12px;color:var(--sc-text-muted,#888);font-size:0.88rem;">
+    <div class="sc-card scq-update-n01">
+        <h2 class="sc-card-title scq-update-n02">Configuration incomplete</h2>
+        <p class="scq-update-n03">
             Add the following to <code>sc-config.php</code> on the server:
         </p>
-        <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px;font-size:0.85rem;font-family:monospace;">
+        <ul class="scq-update-n04">
             <?php foreach ($preflight_errors as $e): ?>
                 <li style="color:#e05555;">✗ <?php echo $e; ?></li>
             <?php endforeach; ?>
@@ -609,7 +609,7 @@ include __DIR__ . '/sc-layout-top.php';
 <?php endif; ?>
 
 <?php if ($result_log): ?>
-    <div class="sc-card" style="margin-bottom:24px;">
+    <div class="sc-card scq-update-n05">
         <h2 class="sc-card-title">Update <?php echo $result_ok ? 'Complete' : 'Failed'; ?></h2>
         <ul class="sc-update-log">
             <?php foreach ($result_log as [$status, $msg]): ?>
@@ -671,7 +671,7 @@ include __DIR__ . '/sc-layout-top.php';
     </table>
 
     <?php if (!$check_error && $latest_tag): ?>
-        <form method="post" action="sc-update.php" style="margin-top:20px;"
+        <form method="post" action="sc-update.php" class="scq-update-n06"
               onsubmit="return confirm('Pull <?php echo htmlspecialchars($latest_tag, ENT_QUOTES); ?> from GitHub and apply?\n\nsc-config.php will not be touched.');">
             <input type="hidden" name="action" value="pull">
             <button type="submit" class="sc-btn sc-btn-primary">
