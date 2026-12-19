@@ -743,7 +743,16 @@
                 try {
                     var W = container.clientWidth, H = container.clientHeight, b = tableBuilt;
                     var fits = (b.fieldW - W) / 2 >= b.W * TABLE_MARGIN && (b.fieldH - H) / 2 >= b.H * TABLE_MARGIN;
-                    if (fits) { sizeTableNeed(); syncMounted(); } else { buildLargeTable(); }
+                    if (fits) {
+                        // A wall that is not moving (the owner's "no drift", or less motion
+                        // asked for) is centred on the table for the new window, the way the
+                        // moving one already is; it stays still (Codex re-review of 1417020d).
+                        if (!budget.drift) {
+                            view.x = (b.W - W) / 2; view.y = (b.H - H) / 2;
+                            renderView();
+                        }
+                        sizeTableNeed(); syncMounted();
+                    } else { buildLargeTable(); }
                 } catch (e) { fault('table resize', e); }
             }, 300);
         });
