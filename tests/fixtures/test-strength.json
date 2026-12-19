@@ -2771,10 +2771,11 @@
         ]
     },
     "organized-mayhem-large-table-browser.cjs": {
-        "assertions": 9,
+        "assertions": 11,
         "predicates": 6,
         "thresholds": [
             220,
+            240,
             360,
             543
         ]
