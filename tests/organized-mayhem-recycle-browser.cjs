@@ -4,7 +4,9 @@
 // - with data-recycle="1", prints fade to photographs that were not on screen, the number of
 //   prints stays the same, no photograph shows twice at once, and a swapping print is marked;
 // - without the attribute (INSTANT CAMERA, BEATBOX 0.1.19) nothing is swapped;
-// - a visitor who asks for less motion gets no swaps even with the attribute.
+// - a visitor who asks for less motion gets no swaps even with the attribute;
+// - with photographs that load slowly and unevenly (Codex review of 799dd87e), only one print
+//   is ever being swapped, and no print fades without its mark, so the lights never light it.
 const { chromium } = require('../tools/browser-tests/runtime.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -17,10 +19,16 @@ const svg = (i) => `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="3
   const check = (name, ok, got) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${ok ? '' : ' ' + JSON.stringify(got)}`); if (!ok) failures.push(name); };
   const browser = await chromium.launch({ headless: true });
 
-  const run = async (attrs, reduced) => {
+  const run = async (attrs, reduced, uneven = false, watchMs = 7000) => {
+    let slow = false, served = 0;
     const context = await browser.newContext({ viewport: { width: 1200, height: 800 }, reducedMotion: reduced ? 'reduce' : 'no-preference' });
     await context.route(ORIGIN + '/**', (route) => {
       const url = new URL(route.request().url());
+      if (url.pathname.startsWith('/p/') && slow && uneven) {
+        // Alternate 3 s and 0.8 s loads, so a later swap's photograph arrives before an earlier one's.
+        const wait = served++ % 2 === 0 ? 3000 : 800;
+        return new Promise((r) => setTimeout(r, wait)).then(() => route.fulfill({ contentType: 'image/svg+xml', body: svg(parseInt(url.pathname.slice(3), 10)) }));
+      }
       if (url.pathname.startsWith('/p/')) return route.fulfill({ contentType: 'image/svg+xml', body: svg(parseInt(url.pathname.slice(3), 10)) });
       if (url.searchParams.get('ajax') === 'mayhem') {
         const n = Math.min(300, parseInt(url.searchParams.get('count'), 10) || 120);
@@ -36,20 +44,34 @@ const svg = (i) => `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="3
     await page.goto(ORIGIN + '/');
     await page.waitForFunction(() => document.querySelectorAll('.om-card').length > 0, null, { timeout: 15000 });
     await page.waitForTimeout(600);
+    slow = true;
+    // Sampled in the page every 20 ms: the most prints marked at once, and any print whose
+    // photograph is fading while it carries no mark.
+    await page.evaluate(() => {
+      window.__om = { maxMarked: 0, unmarkedFade: 0 };
+      setInterval(() => {
+        window.__om.maxMarked = Math.max(window.__om.maxMarked, document.querySelectorAll('.om-card[data-swapping]').length);
+        document.querySelectorAll('.om-card img').forEach((img) => {
+          const fading = img.getAnimations && img.getAnimations().some((a) => a.playState === 'running');
+          if (fading && !img.closest('.om-card').hasAttribute('data-swapping')) window.__om.unmarkedFade++;
+        });
+      }, 20);
+    });
     const snap = () => page.evaluate(() => Array.from(document.querySelectorAll('.om-card img')).map((i) => i.getAttribute('src')));
     const before = await snap();
     let sawSwapping = false;
-    const end = Date.now() + 7000;
+    const end = Date.now() + watchMs;
     while (Date.now() < end) {
       if (await page.evaluate(() => !!document.querySelector('.om-card[data-swapping]'))) sawSwapping = true;
       await page.waitForTimeout(200);
     }
     await page.waitForTimeout(1600);                       // let a swap in progress finish
     const after = await snap();
+    const om = await page.evaluate(() => window.__om);
     await context.close();
     const was = new Set(before);
     return { count: [before.length, after.length], changed: after.filter((s, i) => s !== before[i]).length,
-      fresh: after.filter((s) => !was.has(s)).length, dupes: after.length - new Set(after).size, sawSwapping };
+      fresh: after.filter((s) => !was.has(s)).length, dupes: after.length - new Set(after).size, sawSwapping, ...om };
   };
 
   let got = await run('data-recycle="1" data-recycle-ms="1500"', false);
@@ -57,6 +79,11 @@ const svg = (i) => `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="3
   check('the number of prints stays the same', got.count[0] > 0 && got.count[0] === got.count[1], got);
   check('no photograph is on screen twice', got.dupes === 0, got);
   check('a print being swapped is marked for the music lights', got.sawSwapping, got);
+  check('one print at a time, and none fades unmarked', got.maxMarked === 1 && got.unmarkedFade === 0, got);
+  got = await run('data-recycle="1" data-recycle-ms="1500"', false, true, 11000);
+  check('with slow, uneven loads prints still change', got.changed >= 2, got);
+  check('with slow, uneven loads only one print is ever being swapped', got.maxMarked === 1, got);
+  check('with slow, uneven loads no print fades without its mark', got.unmarkedFade === 0, got);
   got = await run('', false);
   check('without data-recycle nothing changes (INSTANT CAMERA, BEATBOX 0.1.19)', got.changed === 0 && !got.sawSwapping, got);
   got = await run('data-recycle="1" data-recycle-ms="1500"', true);
