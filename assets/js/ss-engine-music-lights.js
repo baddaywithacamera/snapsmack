@@ -42,6 +42,19 @@
     var VU_BARS = 16;
     var TUNE_KEY = 'ss_bb_tune';
     var FOLD_KEY = 'ss_bb_tune_folded';
+    var PLAYER_KEY = 'ss_bb_player_folded';
+    var SEE_THROUGH = 0.85;   // a header band less opaque than this does not hide the photographs behind it
+
+    /** The alpha of an element's computed background colour, 0..1 (rgba() or color(srgb ... / a)). */
+    function backgroundAlpha(el) {
+        var c = getComputedStyle(el).backgroundColor || '';
+        if (c === 'transparent') return 0;
+        var slash = c.match(/\/\s*([\d.]+)(%?)\s*\)$/);
+        if (slash) return parseFloat(slash[1]) / (slash[2] ? 100 : 1);
+        var rgba = c.match(/^rgba\([^)]*,\s*([\d.]+)\s*\)$/);
+        if (rgba) return parseFloat(rgba[1]);
+        return 1;                                   // rgb() or color() with no alpha: solid
+    }
     var SAFE_GAP = 350;       // ms: under three flashes a second
     var SAFE_BOOST = 200;     // percent: as bright as the flash measurements went
     var BIG_FLASH = 0.12;     // share of the screen that counts as a big flash
@@ -262,7 +275,9 @@
         var timeEl = bar.querySelector('[data-bb="time"]');
         var vuEl = bar.querySelector('[data-bb="vu"]');
         var volEl = bar.querySelector('[data-bb="vol"]');
-        var lightsBtn = bar.querySelector('[data-bb="lights"]');
+        // SS-2064: every Lights button on the page, not only the one in the bar, so a skin
+        // can keep one where the visitor can reach it when the player is folded away.
+        var lightsBtns = Array.prototype.slice.call(document.querySelectorAll('[data-bb="lights"]'));
         var tuneBar = document.querySelector('[data-bb-tune]');
         var warning = document.querySelector('[data-bb-warning]');
         // The ring changes every frame. Kept on the grid and on any box a skin marks with
@@ -487,12 +502,41 @@
             showLightsButton();
         }
         function showLightsButton() {
-            if (!lightsBtn) return;
-            lightsBtn.textContent = lightsOff ? 'Lights on' : 'Lights off';
-            lightsBtn.hidden = !!reducedMotion;         // already off: the computer asks for no motion
+            lightsBtns.forEach(function (btn) {
+                btn.textContent = lightsOff ? 'Lights on' : 'Lights off';
+                btn.hidden = !!reducedMotion;           // already off: the computer asks for no motion
+            });
         }
         showLightsButton();
-        if (lightsBtn) lightsBtn.addEventListener('click', function () { setLights(lightsOff); });
+        lightsBtns.forEach(function (btn) {
+            btn.addEventListener('click', function () { setLights(lightsOff); });
+        });
+
+        // SS-2064. The player can be folded away by any [data-bb="fold"] button the skin
+        // prints (BEATBOX: a round note button). Folding only hides the bar: the music is
+        // its own Audio object and keeps playing. The visitor's choice is kept in their
+        // browser. With no songs there is no bar, so there is nothing to fold either.
+        // The skin that prints a fold button must also print a Lights button outside the
+        // bar: every [data-bb="lights"] is bound above, so a folded player never leaves a
+        // visitor without the switch.
+        var foldBtns = Array.prototype.slice.call(document.querySelectorAll('[data-bb="fold"]'));
+        function setFolded(folded, keep) {
+            if (folded) bar.setAttribute('data-folded', ''); else bar.removeAttribute('data-folded');
+            foldBtns.forEach(function (btn) {
+                btn.setAttribute('aria-expanded', folded ? 'false' : 'true');
+                btn.setAttribute('aria-label', folded ? 'Show the music player' : 'Hide the music player');
+            });
+            if (keep) { try { localStorage.setItem(PLAYER_KEY, folded ? '1' : '0'); } catch (e) {} }
+        }
+        if (foldBtns.length) {
+            foldBtns.forEach(function (btn) {
+                btn.hidden = bar.hidden;
+                btn.addEventListener('click', function () { setFolded(!bar.hasAttribute('data-folded'), true); });
+            });
+            var foldKept = null;
+            try { foldKept = localStorage.getItem(PLAYER_KEY); } catch (e) {}
+            setFolded(foldKept === '1', false);
+        }
         if (warning) {
             warning.hidden = chosen !== null || !!reducedMotion;
             Array.prototype.forEach.call(warning.querySelectorAll('[data-bb-lights]'), function (el) {
@@ -677,8 +721,15 @@
             var w = window.innerWidth, h = window.innerHeight;
             var rectOf = function (el) { return el.getBoundingClientRect(); };
             var onScreen = function (r) { return r.right > 0 && r.bottom > 0 && r.left < w && r.top < h; };
-            var covers = [bar].concat(Array.prototype.slice.call(document.querySelectorAll(
-                '#header, .bb-profile, .bb-sticky-nav, .bb-tile, .thumb-container, .post-image-wrap, .gram-strip img, [data-bb-tune]'
+            // SS-2064. The header bands are covers only while they are close to solid. An
+            // owner can make them see-through (BEATBOX Header Opacity), and then the
+            // photographs behind them can be seen flashing, so they must be counted: a band
+            // below SEE_THROUGH hides nothing here. That errs toward counting more lit area,
+            // which is the safe direction for the big-flash limit.
+            var bands = Array.prototype.slice.call(document.querySelectorAll('#header, .bb-profile, .bb-sticky-nav'))
+                .filter(function (el) { return backgroundAlpha(el) >= SEE_THROUGH; });
+            var covers = [bar].concat(bands, Array.prototype.slice.call(document.querySelectorAll(
+                '.bb-tile, .thumb-container, .post-image-wrap, .gram-strip img, [data-bb-tune]'
             ))).map(rectOf).filter(onScreen);
             var cards = [];
             Array.prototype.forEach.call(bg.querySelectorAll('.om-card'), function (el, order) {
@@ -766,7 +817,8 @@
             var ready = findVisible(now).filter(function (card) {
                 var since = now - (card.el.bbLitAt || -1e9);
                 if (since > RUN_LASTS) card.el.bbRun = 0;
-                return !card.el.classList.contains('bb-hit') && since >= gap;
+                // SS-2065: a print the wall is swapping for another photograph is never lit.
+                return !card.el.classList.contains('bb-hit') && !card.el.hasAttribute('data-swapping') && since >= gap;
             });
             if (!ready.length) return;
             var again = [], mine = [], rest = [], spent = [];

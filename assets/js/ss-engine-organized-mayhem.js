@@ -43,6 +43,9 @@
  *                              more photographs so the backdrop stays covered  [1]
  *     data-wall-image        — one extra image to show among the photographs [none]
  *     data-wall-image-every  — about 1 in this many prints is that image     [20]
+ *     data-recycle           — "1": in ambient mode, slowly swap prints for
+ *                              photographs not yet shown (SS-2065)          [0]
+ *     data-recycle-ms        — time between swaps, ms                     [4000]
  *     data-loading-label     — loading verb (spec §6)             ["Placing"]
  *
  * Faults fail silently on the front end — no raw error leakage to the public
@@ -94,6 +97,9 @@
         var ambient      = d.ambient === '1';
         var prefersReduced = window.matchMedia &&
             window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        // SS-2065. Opt-in, ambient only, never for a visitor who asks for less motion.
+        var recycleOn    = ambient && d.recycle === '1' && !prefersReduced;
+        var recycleMs    = clampInt(d.recycleMs, 1500, 60000, 4000);
 
         // ── Watchdog-tunable budgets (spec §2) ───────────────────────────
         var budget = {
@@ -595,6 +601,70 @@
             syncMounted();
             hideOverlay();
             startLoop();
+            startRecycle();
+        }
+
+        // ── Slow recycling (SS-2065) ─────────────────────────────────────
+        // The backdrop shows at most 220 prints, fixed for the visit. With recycling on, one
+        // print at a time fades to a photograph not shown yet, from a second, larger sample
+        // fetched once. The number on screen, and so the page's weight at any moment and
+        // the music lights' work, stay the same; over a visit far more of the library is
+        // seen. A print being swapped carries data-swapping, which the music lights never
+        // light, and a print the lights are using is never swapped.
+        var reserve = [];
+        var recycleTimer = null;
+        var SWAP_FADE_MS = 700;
+        function stopRecycle() { if (recycleTimer) { clearInterval(recycleTimer); recycleTimer = null; } }
+        function startRecycle() {
+            stopRecycle();
+            if (!recycleOn) return;
+            var shown = {};
+            var cards = (regions['0:0'] && regions['0:0'].cards) || [];
+            for (var i = 0; i < cards.length; i++) shown[cards[i].src] = true;
+            fetchPool(600).then(function (payload) {
+                var imgs = (payload && payload.images) || [];
+                reserve = imgs.filter(function (img) { return img && img.src && !shown[img.src]; });
+                for (var j = reserve.length - 1; j > 0; j--) {          // shuffle
+                    var k = Math.floor(Math.random() * (j + 1)), t = reserve[j]; reserve[j] = reserve[k]; reserve[k] = t;
+                }
+                if (reserve.length && !recycleTimer) recycleTimer = setInterval(swapOne, recycleMs);
+            }).catch(function (e) { fault('recycle pool', e); });
+        }
+        function swapOne() {
+            if (document.hidden || !reserve.length) return;
+            var cards = ((regions['0:0'] && regions['0:0'].cards) || []).filter(function (c) {
+                return c.node && c.src !== wallImage && !c.node.hasAttribute('data-swapping')
+                    && !c.node.classList.contains('bb-hit');
+            });
+            if (!cards.length) return;
+            var card = cards[Math.floor(Math.random() * cards.length)];
+            var next = reserve.shift();
+            var node = card.node, img = node.querySelector('img');
+            if (!img) return;
+            var probe = new Image();
+            probe.onload = function () {
+                if (card.node !== node || node.classList.contains('bb-hit')) { reserve.push(next); return; }
+                node.setAttribute('data-swapping', '');
+                // The fade is an animation, not a style: it leaves the skin's own transitions
+                // on the print (the music lights use them) untouched.
+                var fade = function (from, to, done) {
+                    if (!img.animate) { done(); return; }
+                    var a = img.animate([{ opacity: from }, { opacity: to }], { duration: SWAP_FADE_MS, easing: 'ease', fill: 'forwards' });
+                    a.onfinish = function () { done(a); };
+                };
+                fade(1, 0, function (out) {
+                    reserve.push({ title: card.title, src: card.src, url: card.url });   // it comes round again later
+                    card.title = next.title || ''; card.src = next.src; card.url = next.url || '#';
+                    img.src = card.src; img.alt = card.title; node.href = card.url;
+                    fade(0, 1, function (back) {
+                        if (out) out.cancel();
+                        if (back) back.cancel();
+                        node.removeAttribute('data-swapping');
+                    });
+                });
+            };
+            probe.onerror = function () { fault('recycle img', next.src); };
+            probe.src = next.src;
         }
 
         // Prints at two thirds of the size need 2.25 times as many to cover the same field.
