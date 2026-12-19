@@ -116,7 +116,7 @@ $check($inline >= $INLINE_STYLE_BUDGET,
  * tools/_build/admin-inline-styles.php so release-flow measures the same
  * thing when it holds each release from 0.7.1033D to at least 50 fewer. */
 require_once $root . '/tools/_build/admin-inline-styles.php';
-$ADMIN_INLINE_STYLE_BUDGET = 396;   // 1047D moved 54 more, from two Smack Central pages into sc-admin.css. This budget may only go down.
+$ADMIN_INLINE_STYLE_BUDGET = 337;   // 1048D moved 59 more, from sc-enemy-admin.php into sc-admin.css. This budget may only go down.
 [$adminInline, $adminPer] = admin_inline_style_count_dir($root);
 $adminTop = [];
 foreach (array_slice($adminPer, 0, 6, true) as $rel => $n) $adminTop[] = $rel . ' (' . $n . ')';
