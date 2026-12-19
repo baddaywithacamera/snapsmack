@@ -419,12 +419,12 @@
         "thresholds": []
     },
     "beatbox-meter-zones-browser.cjs": {
-        "assertions": 10,
-        "predicates": 1,
+        "assertions": 12,
+        "predicates": 4,
         "thresholds": [
             3,
-            3,
-            6
+            6,
+            60
         ]
     },
     "beatbox-page-panel-browser.cjs": {

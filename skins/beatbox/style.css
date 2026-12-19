@@ -34,7 +34,7 @@
   --bb-panel: color-mix(in srgb, var(--bb-panel-color, #141416) var(--bb-panel-opacity, 0%), transparent);
   /* The border meter, quiet to loud, and the dark edge beside its peak marker. The player
      reads these, so the marker always matches the ring. */
-  --bb-meter-low: #209647;
+  --bb-meter-low: #00ff41;
   --bb-meter-mid: #ffe853;
   --bb-meter-high: #ff2418;
   --bb-meter-edge: #141416;

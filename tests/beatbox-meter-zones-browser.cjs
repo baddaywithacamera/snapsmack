@@ -48,11 +48,18 @@ const css = fs.readFileSync(path.join(__dirname, '../skins/beatbox/style.css'), 
   check('60%: green, then turning yellow, no red', near(got[0], green) && between(got[1], green, yellow) && near(got[2], grey), got);
   got = await at(0, [0.01, 0.1, 0.5, 0.9]);
   check('silence: no colour anywhere', got.every((c) => near(c, grey)), got);
-  // The three colours, where each is pure, must be told apart: 3 to 1 between neighbours.
+  // The three colours, where each is pure, must be told apart. Yellow and red: 3 to 1 in
+  // brightness. Green and yellow: Sean ruled a hot green (PM room 18906, 18 Dec 2026: "let's
+  // make the green hotter. hot. HAWT."), which is as bright as the yellow, so those two are told
+  // apart by colour: at least 60 degrees apart on the colour wheel.
   const lum = (c) => { const v = c.map((x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
   const ratio = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
-  check('neighbouring colours are at least 3 to 1 apart (' + ratio(green, yellow).toFixed(2) + ', ' + ratio(yellow, red).toFixed(2) + ')',
-    ratio(green, yellow) >= 3 && ratio(yellow, red) >= 3, want);
+  const hue = (c) => { const [r, g, b] = c.map((x) => x / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    if (!d) return 0; const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return (h * 60 + 360) % 360; };
+  const hueGap = Math.abs(hue(green) - hue(yellow));
+  check('green is the hot green, #00ff41', want[0] === '#00ff41', want);
+  check('green and yellow are at least 60 degrees apart in colour (' + Math.round(hueGap) + ')', hueGap >= 60, want);
+  check('yellow and red are at least 3 to 1 apart in brightness (' + ratio(yellow, red).toFixed(2) + ')', ratio(yellow, red) >= 3, want);
   const engine = fs.readFileSync(path.join(__dirname, '../assets/js/ss-engine-music-lights.js'), 'utf8');
   check('the peak marker uses the same blend', /var BLENDS = \[\[0\.35, 0\.55\], \[0\.65, 0\.85\]\]/.test(engine) && /BLENDS\[1\]\[0\]\) \/ \(BLENDS\[1\]\[1\] - BLENDS\[1\]\[0\]\)/.test(engine), '');
   await browser.close();
