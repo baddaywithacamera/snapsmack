@@ -2770,6 +2770,15 @@
             8
         ]
     },
+    "organized-mayhem-large-table-browser.cjs": {
+        "assertions": 9,
+        "predicates": 6,
+        "thresholds": [
+            220,
+            360,
+            543
+        ]
+    },
     "organized-mayhem-recycle-browser.cjs": {
         "assertions": 14,
         "predicates": 17,

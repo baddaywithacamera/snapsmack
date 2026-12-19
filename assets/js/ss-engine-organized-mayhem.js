@@ -46,6 +46,8 @@
  *     data-recycle           — "1": in ambient mode, slowly swap prints for
  *                              photographs not yet shown (SS-2065)          [0]
  *     data-recycle-ms        — time between swaps, ms                     [4000]
+ *     data-table             — ambient table size, 1..3 times the window each
+ *                              way; above 1 the view travels across it      [1]
  *     data-loading-label     — loading verb (spec §6)             ["Placing"]
  *
  * Faults fail silently on the front end — no raw error leakage to the public
@@ -86,6 +88,7 @@
         var driftDelay   = clampInt(d.driftDelay, 0, 60000, 4000);
         var driftMs      = clampInt(d.driftMs, 1500, 30000, 11000);
         var cardScale    = clampFloat(d.cardScale, 0.4, 1, 1);
+        var tableScale   = clampFloat(d.table, 1, 3, 1);
         var wallImage    = d.wallImage || '';
         var wallEvery    = clampInt(d.wallImageEvery, 2, 100, 20);
         var warpOn       = d.warp !== '0';
@@ -304,8 +307,9 @@
         // ── Viewport math ────────────────────────────────────────────────
         function visibleWorldRect() {
             var cw = container.clientWidth, ch = container.clientHeight;
-            return { x: view.x - WORLD_MARGIN, y: view.y - WORLD_MARGIN,
-                     w: cw / view.z + WORLD_MARGIN * 2, h: ch / view.z + WORLD_MARGIN * 2 };
+            var over = tableScale > 1 && coverageMode ? TABLE_OVERSCAN : WORLD_MARGIN;
+            return { x: view.x - over, y: view.y - over,
+                     w: cw / view.z + over * 2, h: ch / view.z + over * 2 };
         }
         function viewCenterRegion() {
             var cx = view.x + container.clientWidth / (2 * view.z);
@@ -430,7 +434,7 @@
         function scaleDown(reason) {
             tier++;
             if (tier >= 1) { budget.warp = false; }
-            if (tier >= 2) { budget.maxMounted = Math.max(40, Math.round(budget.maxMounted * 0.6)); syncMounted(); }
+            if (tier >= 2) { budget.maxMounted = Math.max(40, tableNeed, Math.round(budget.maxMounted * 0.6)); syncMounted(); }
             // The ambient backdrop keeps its sway at every tier (Sean, 18 Dec 2026: on BEATBOX
             // "the wall stops floating ... after a minute"). The sway is one transform on one
             // element; stopping it saved little and left a dead wall for the rest of the visit.
@@ -475,7 +479,9 @@
                     // (always within the field margin) + a slow zoom-IN breath
                     // (never zooms out past the edge). The field is built once and
                     // fully covers the viewport, so NO region (re)generation runs.
-                    if (budget.drift) {
+                    if (budget.drift && tableScale > 1) {
+                        travelTable(t, dt);
+                    } else if (budget.drift) {
                         var amp = Math.min(container.clientWidth, container.clientHeight) * 0.05;
                         // Counted up frame by frame, so changing the pace does not jump the view.
                         swayed = swayed === null ? t / driftMs : swayed + dt / driftMs;
@@ -614,6 +620,104 @@
             return ambient ? Math.max(initialCount, Math.min(220, Math.round(initialCount / (cardScale * cardScale)))) : initialCount;
         }
 
+        // ── The larger table (data-table above 1) ────────────────────────
+        // The September backdrop above is a table one window and a fifth each way, and its
+        // sway shows about one screen of it. Owners asked for a much larger table (Sean,
+        // 18 Dec 2026). This builder is separate so the September one stays as it was: it
+        // lays the same jittered pile over a table tableScale windows each way (plus the same
+        // edge margin), and the view then travels across it. Only the prints near the view are
+        // in the page at any moment (syncMounted), so the page carries about as many as before.
+        var TABLE_MARGIN = 0.10;                                 // of the window, beyond the travel
+        var TABLE_MAX = 600;                                     // prints on the whole table
+        var tableNeed = 0;                                       // prints one view of the table needs
+        var TABLE_OVERSCAN = 200;                                // px put in ahead of the moving view
+        // The September table is 1.4 windows each way; this one is tableScale + 0.2. The same
+        // density of prints over the larger area, up to TABLE_MAX.
+        function tableAreaRatio() {
+            var side = tableScale + TABLE_MARGIN * 2;
+            return (side * side) / (1.4 * 1.4);
+        }
+        function tableCount() {
+            return Math.min(TABLE_MAX, Math.round(poolCount() * tableAreaRatio()));
+        }
+        function buildLargeTable() {
+            for (var k in regions) { if (!regions.hasOwnProperty(k)) continue;
+                var cz = regions[k].cards; for (var z = 0; z < cz.length; z++) unmount(cz[z]); }
+            regions = {}; cardCount = 0; poolIdx = 0;
+            view.x = 0; view.y = 0; view.z = 1; driftZ0 = 1; swayed = null;
+            renderView();
+
+            var reg = { rx: 0, ry: 0, cards: [] };
+            regions['0:0'] = reg;
+
+            var W = container.clientWidth || 1200, H = container.clientHeight || 800;
+            var fieldW = W * (tableScale + TABLE_MARGIN * 2), fieldH = H * (tableScale + TABLE_MARGIN * 2);
+            var ox = -(fieldW - W) / 2, oy = -(fieldH - H) / 2;  // the view starts in the middle
+
+            // The September print size, worked out exactly as its builder does for its own table,
+            // so the prints look the same. Then the same density over this table; if the library
+            // or TABLE_MAX gives fewer prints than that, they grow to keep the table covered.
+            var pW = W * 1.4, pH = H * 1.4, pM = Math.max(1, Math.min(pool.length, 220));
+            var pCols = Math.max(1, Math.round(Math.sqrt(pM * pW / pH)));
+            var pRows = Math.max(1, Math.ceil(pM / pCols));
+            pCols = Math.ceil(pM / pRows);
+            var septemberW = Math.max(pW / pCols, pH / pRows) * 1.7;
+            if (cardScale < 1) {
+                septemberW = Math.min(septemberW, Math.sqrt(pW * pH / Math.min(pool.length, initialCount)) * 1.7 * cardScale);
+            }
+            var wanted = Math.round(pM * tableAreaRatio());
+            var M = Math.max(1, Math.min(pool.length, TABLE_MAX, wanted));
+            var cols = Math.max(1, Math.round(Math.sqrt(M * fieldW / fieldH)));
+            var rows = Math.max(1, Math.ceil(M / cols));
+            cols = Math.ceil(M / rows);
+            var cellW = fieldW / cols, cellH = fieldH / rows;
+            var cardW = septemberW * Math.sqrt(Math.max(1, wanted / M));
+            // Enough for every print that can touch the engine's own view rectangle (the window
+            // plus WORLD_MARGIN, and a print's width around it), with half again for the uneven
+            // pile. Too few and prints the view needs are never put in: the table shows gaps.
+            // The watchdog's savings never take it below this (scaleDown).
+            var reach = visibleWorldRect();
+            tableNeed = Math.ceil(M * Math.min(1, (reach.w + 2 * cardW) * (reach.h + 2 * cardW) / (fieldW * fieldH)) * 1.5) + 20;
+            budget.maxMounted = Math.max(budget.maxMounted, Math.min(M, tableNeed));
+
+            var idx = 0;
+            for (var r = 0; r < rows && idx < M; r++) {
+                for (var c = 0; c < cols && idx < M; c++) {
+                    var img = pool[idx++];
+                    var cx = ox + (c + 0.5) * cellW + rand(-cellW * 0.16, cellW * 0.16);
+                    var cy = oy + (r + 0.5) * cellH + rand(-cellH * 0.16, cellH * 0.16);
+                    var w = cardW * rand(0.94, 1.12);
+                    var h = w * rand(0.92, 1.24);
+                    reg.cards.push({
+                        title: img.title || '', src: img.src || '', url: img.url || '#',
+                        x: cx - w / 2, y: cy - h / 2, w: w, h: h,
+                        z: 1 + ((r * cols + c) % 9),
+                        rot: rand(-16, 16), warpX: rand(-5, 5), warpY: rand(-5, 5),
+                        wob: rand(7, 12), del: rand(0, 6), node: null
+                    });
+                    cardCount++;
+                }
+            }
+            syncMounted();
+            hideOverlay();
+            startLoop();
+        }
+        // The view's path over the larger table: the same two slow waves as the September sway,
+        // stretched to the table's edges. The pace is the owner's float speed, slowed by the
+        // square root of the longer distance, so it travels the table without rushing.
+        // The prints near the view are put in and taken out four times a second.
+        function travelTable(t, dt) {
+            var W = container.clientWidth, H = container.clientHeight;
+            var ax = W * (tableScale - 1) / 2, ay = H * (tableScale - 1) / 2;
+            var slow = Math.sqrt(Math.max(1, Math.max(ax, ay) / (Math.min(W, H) * 0.05)));
+            swayed = swayed === null ? t / (driftMs * slow) : swayed + dt / (driftMs * slow);
+            view.x = Math.sin(swayed) * ax;
+            view.y = Math.cos(swayed / 1.18) * ay;
+            view.z = driftZ0 + (0.5 + 0.5 * Math.sin(swayed / 0.82)) * 0.04;
+            renderView();
+            if (t - lastUpd > 250) { syncMounted(); lastUpd = t; }
+        }
+
         // The owner's own image among the photographs: about 1 print in wallEvery, and at least
         // one. A random place in each run of that many, so it never settles into a column.
         function withWallImage(images) {
@@ -743,11 +847,11 @@
             regions = {}; cardCount = 0; poolIdx = 0;
             overlay.style.opacity = '1'; if (!overlay.parentNode) container.appendChild(overlay);
             setProgress(0, initialCount);
-            fetchPool(poolCount()).then(function (payload) {
+            fetchPool(tableScale > 1 && ambient ? tableCount() : poolCount()).then(function (payload) {
                 var imgs = payload && payload.images;
                 pool = (imgs && imgs.length) ? withWallImage(imgs) : pool;
                 applyVitals(payload && payload.vitals);
-                if (ambient) { coverageMode = true; buildAmbientCoverage(); startRecycle(); } else { build(); }
+                if (ambient) { coverageMode = true; if (tableScale > 1) buildLargeTable(); else buildAmbientCoverage(); startRecycle(); } else { build(); }
             }).catch(function (e) { fault('reshuffle', e); });
         }
         var reBtn = document.querySelector('[data-mayhem-reshuffle]');
@@ -778,11 +882,11 @@
 
         // ── Go ───────────────────────────────────────────────────────────
         setProgress(0, initialCount);
-        fetchPool(poolCount()).then(function (payload) {
+        fetchPool(tableScale > 1 && ambient ? tableCount() : poolCount()).then(function (payload) {
             pool = withWallImage((payload && payload.images) || []);
             if (!pool.length) { fault('empty pool', null); hideOverlay(); return; }
             applyVitals(payload && payload.vitals);
-            if (ambient) { coverageMode = true; buildAmbientCoverage(); startRecycle(); } else { build(); }
+            if (ambient) { coverageMode = true; if (tableScale > 1) buildLargeTable(); else buildAmbientCoverage(); startRecycle(); } else { build(); }
         }).catch(function (e) { fault('init', e); hideOverlay(); });
     }
 
