@@ -213,9 +213,12 @@ function fleet_settings_rotate_login(PDO $pdo, array $settings, array $targets, 
     if (!$passed) {
         return ['No selected blog accepted the address. Nothing was changed, on the hub or on any blog.', $outcomes, false];
     }
+    // This request's rotation: the time the hub saves it, and which address.
+    $rotation_at = time();
+    $rotation = [(string)$rotation_at, hash('sha256', $slug)];
     try {
         $pdo->beginTransaction();
-        snapsmack_login_fleet_apply($pdo, $slug, $interval, (string)($settings['site_url'] ?? ''), (string)($settings['site_name'] ?? 'Hub'));
+        snapsmack_login_fleet_apply($pdo, $slug, $interval, (string)($settings['site_url'] ?? ''), (string)($settings['site_name'] ?? 'Hub'), $rotation_at);
         $pdo->commit();
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) {
@@ -246,39 +249,102 @@ function fleet_settings_rotate_login(PDO $pdo, array $settings, array $targets, 
             $pending[$id] = ['id' => $id, 'site_url' => $spoke['site_url'], 'site_name' => $spoke['site_name'], 'reason' => 'not_selected'];
         }
     }
-    // Each entry records the rotation it missed (the hub's fleet_login_set_at),
-    // so the current address can only ever be sent again for that rotation.
-    $rotation = (string)(snapsmack_login_settings($pdo)['fleet_login_set_at'] ?? '');
+    // Each entry records the rotation THIS request saved (time and address
+    // identity), so the current address can only ever be sent again for it.
     foreach ($pending as $id => $entry) {
-        $pending[$id]['rotation'] = $rotation;
+        $pending[$id]['rotation'] = $rotation[0];
+        $pending[$id]['address'] = $rotation[1];
     }
-    try {
-        snapsmack_login_upsert_setting($pdo, 'fleet_login_pending_spokes', json_encode(array_values($pending), JSON_THROW_ON_ERROR));
-    } catch (Throwable $error) {
+    // Written only while this request's rotation is still the hub's current one;
+    // a newer rotation that finished meanwhile keeps its own list.
+    $written = fleet_settings_update_pending($pdo, static fn(array $list, array $ls): ?array =>
+        fleet_settings_rotation_id($ls) === $rotation ? array_values($pending) : null);
+    if ($written === null) {
+        return ['A newer rotation finished while this one ran, so its pending-blog list was kept. Use the results below.', $outcomes, true];
+    }
+    if ($written === false) {
         return ['The hub rotated, but the pending-blog list could not be saved. Use the results below.', $outcomes, true];
     }
     return ['', $outcomes, true];
 }
 
+/** The hub's current rotation: when it was saved, and which address (hashed). */
+function fleet_settings_rotation_id(array $ls): array {
+    return [(string)($ls['fleet_login_set_at'] ?? ''), hash('sha256', snapsmack_login_slug($ls))];
+}
+
+/**
+ * Change the stored pending-blog list without undoing another writer's change.
+ * $change gets the list as stored NOW and the hub's current settings, and
+ * returns the new list, or null to leave it alone. The write is a single
+ * conditional UPDATE that only succeeds if the list is still the one $change
+ * saw; otherwise it reads again and retries. Returns true when written (or
+ * nothing needed writing), null when $change left it alone, false on failure.
+ */
+function fleet_settings_update_pending(PDO $pdo, callable $change): ?bool {
+    try {
+        for ($attempt = 0; $attempt < 8; ++$attempt) {
+            $ls = snapsmack_login_settings($pdo);
+            if (!array_key_exists('fleet_login_pending_spokes', $ls)) {
+                try {
+                    $pdo->prepare("INSERT INTO snap_settings (setting_key, setting_val) VALUES ('fleet_login_pending_spokes', '[]')")->execute();
+                } catch (Throwable $exists) {
+                    // Another writer created the row first.
+                }
+                continue;
+            }
+            $raw = (string)$ls['fleet_login_pending_spokes'];
+            $list = json_decode($raw, true);
+            $next = $change(is_array($list) ? $list : [], $ls);
+            if ($next === null) {
+                return null;
+            }
+            $json = json_encode(array_values($next), JSON_THROW_ON_ERROR);
+            if ($json === $raw) {
+                return true;
+            }
+            $swap = $pdo->prepare("UPDATE snap_settings SET setting_val = ? WHERE setting_key = 'fleet_login_pending_spokes' AND setting_val = ?");
+            $swap->execute([$json, $raw]);
+            if ($swap->rowCount() === 1) {
+                return true;
+            }
+        }
+    } catch (Throwable $error) {
+        return false;
+    }
+    return false;
+}
+
+/** Is this stored entry the given blog, waiting for the given rotation? */
+function fleet_settings_entry_waits(array $entry, array $spoke, array $rotation): bool {
+    return (int)($entry['id'] ?? 0) === (int)$spoke['id']
+        && (string)($entry['site_url'] ?? '') === (string)$spoke['site_url']
+        && (string)($entry['rotation'] ?? '') === $rotation[0]
+        && (string)($entry['address'] ?? '') === $rotation[1];
+}
+
 /**
  * Blogs that missed the hub's CURRENT rotation and are still active (SS-2070 F3).
- * Only entries stamped with the hub's current fleet_login_set_at qualify; an
- * entry from an older rotation, or one written before entries were stamped,
- * never does. Returns the matching active spoke rows.
+ * Only entries stamped with the hub's current rotation (its save time and
+ * address identity) AND the blog's recorded address qualify; an entry from an
+ * older rotation, or one written before entries were stamped, never does.
+ * Returns the matching active spoke rows.
  */
 function fleet_settings_resend_eligible(array $ls, array $spokes): array {
-    $rotation = (string)($ls['fleet_login_set_at'] ?? '');
-    if (!snapsmack_login_fleet_enabled($ls) || $rotation === '' || $rotation === '0' || snapsmack_login_slug($ls) === '') {
+    $rotation = fleet_settings_rotation_id($ls);
+    if (!snapsmack_login_fleet_enabled($ls) || $rotation[0] === '' || $rotation[0] === '0' || snapsmack_login_slug($ls) === '') {
         return [];
     }
     $pending = json_decode((string)($ls['fleet_login_pending_spokes'] ?? '[]'), true);
-    $missed = [];
-    foreach (is_array($pending) ? $pending : [] as $entry) {
-        if (is_array($entry) && (string)($entry['rotation'] ?? '') === $rotation) {
-            $missed[] = (int)($entry['id'] ?? 0);
+    $pending = is_array($pending) ? array_filter($pending, 'is_array') : [];
+    return array_values(array_filter($spokes, static function ($spoke) use ($pending, $rotation): bool {
+        foreach ($pending as $entry) {
+            if (fleet_settings_entry_waits($entry, $spoke, $rotation)) {
+                return true;
+            }
         }
-    }
-    return array_values(array_filter($spokes, static fn($spoke) => in_array((int)$spoke['id'], $missed, true)));
+        return false;
+    }));
 }
 
 /**
@@ -314,11 +380,32 @@ function fleet_settings_resend_login(PDO $pdo, array $ls, array $targets): array
         $data = is_string($response) ? json_decode($response, true) : null;
         return [$status, is_array($data) ? $data : []];
     };
+    $rotation = fleet_settings_rotation_id($ls);
+    // Before every request: the hub's rotation must still be the one being sent,
+    // and this blog must still be waiting for it (another resend may have
+    // resolved it). Reads the hub's saved state, not this request's snapshot.
+    $still = static function (array $spoke) use ($pdo, $rotation): string {
+        $now = snapsmack_login_settings($pdo);
+        if (fleet_settings_rotation_id($now) !== $rotation) {
+            return 'Not sent — the hub\'s login address changed while this ran. Preview again.';
+        }
+        $pending = json_decode((string)($now['fleet_login_pending_spokes'] ?? '[]'), true);
+        foreach (is_array($pending) ? array_filter($pending, 'is_array') : [] as $entry) {
+            if (fleet_settings_entry_waits($entry, $spoke, $rotation)) {
+                return '';
+            }
+        }
+        return 'Not sent — this blog is no longer waiting for the current address.';
+    };
     $outcomes = [];
     $resolved = [];
     foreach ($targets as $spoke) {
         $id = (int)$spoke['id'];
         $line = static fn(string $text): array => ['name' => (string)($spoke['site_name'] ?: $spoke['site_url']), 'url' => (string)$spoke['site_url'], 'text' => $text];
+        if (($stop = $still($spoke)) !== '') {
+            $outcomes[$id] = $line($stop);
+            continue;
+        }
         [$status, $data] = $request($spoke, 'multisite/login-address', null);
         if ($status !== 200 || empty($data['ok']) || !is_string($data['login_slug'] ?? null)) {
             $outcomes[$id] = $line('Refused — could not read the blog\'s current address' . ($status === 0 ? ' (offline)' : ' (HTTP ' . $status . ')'));
@@ -326,12 +413,20 @@ function fleet_settings_resend_login(PDO $pdo, array $ls, array $targets): array
         }
         if (hash_equals($slug, $data['login_slug'])) {
             $outcomes[$id] = $line('Already has it');
-            $resolved[] = $id;
+            $resolved[] = $spoke;
+            continue;
+        }
+        if (($stop = $still($spoke)) !== '') {
+            $outcomes[$id] = $line($stop);
             continue;
         }
         [$status, $data] = $request($spoke, 'multisite/login-address/check', ['slug' => $slug]);
         if ($status === 0 || $status >= 400 || empty($data['ok'])) {
             $outcomes[$id] = $line('Refused: ' . (is_string($data['error'] ?? null) && $data['error'] !== '' ? $data['error'] : 'the blog did not accept the address' . ($status === 0 ? ' (offline)' : ' (HTTP ' . $status . ')')));
+            continue;
+        }
+        if (($stop = $still($spoke)) !== '') {
+            $outcomes[$id] = $line($stop);
             continue;
         }
         [$status, $data] = $request($spoke, 'multisite/login-address/commit', ['slug' => $slug, 'interval_months' => $interval]);
@@ -341,16 +436,29 @@ function fleet_settings_resend_login(PDO $pdo, array $ls, array $targets): array
             continue;
         }
         $outcomes[$id] = $line('Updated');
-        $resolved[] = $id;
+        $resolved[] = $spoke;
     }
     if ($resolved) {
-        $pending = json_decode((string)($ls['fleet_login_pending_spokes'] ?? '[]'), true);
-        $left = array_values(array_filter(is_array($pending) ? $pending : [],
-            static fn($entry) => !in_array((int)($entry['id'] ?? 0), $resolved, true)));
-        try {
-            snapsmack_login_upsert_setting($pdo, 'fleet_login_pending_spokes', json_encode($left, JSON_THROW_ON_ERROR));
-        } catch (Throwable $error) {
-            return ['The address was sent, but the pending-blog list could not be updated. Use the results below.', $outcomes];
+        // Remove only the resolved blogs' entries for this rotation, from the
+        // list as it is stored now, and only if this rotation is still current.
+        $written = fleet_settings_update_pending($pdo, static function (array $list, array $now) use ($resolved, $rotation): ?array {
+            if (fleet_settings_rotation_id($now) !== $rotation) {
+                return null;
+            }
+            return array_values(array_filter($list, static function ($entry) use ($resolved, $rotation): bool {
+                foreach ($resolved as $spoke) {
+                    if (is_array($entry) && fleet_settings_entry_waits($entry, $spoke, $rotation)) {
+                        return false;
+                    }
+                }
+                return true;
+            }));
+        });
+        if ($written === null) {
+            return ['The hub\'s login address changed while this ran, so the newer pending-blog list was kept. Use the results below.', $outcomes];
+        }
+        if ($written === false) {
+            return ['The pending-blog list could not be updated. Use the results below.', $outcomes];
         }
     }
     return ['', $outcomes];

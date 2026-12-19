@@ -1364,9 +1364,11 @@
         "thresholds": []
     },
     "fleet-login-resend-current-regression.php": {
-        "assertions": 25,
-        "predicates": 24,
-        "thresholds": []
+        "assertions": 30,
+        "predicates": 29,
+        "thresholds": [
+            3
+        ]
     },
     "fleet-marker-guard-rejects-case-variants-regression.php": {
         "assertions": 18,
