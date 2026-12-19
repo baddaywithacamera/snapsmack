@@ -103,7 +103,8 @@ try {
         [
             'preview' => 'preview_login', 'confirm' => 'confirm_login', 'label' => 'Preview login address rotation',
             'key' => 'fleet_login_preview', 'nonce' => 'fleet_nonce',
-            'form' => ['fleet_login_slug' => 'examplegate582304', 'fleet_login_interval' => '2'],
+            // SS-2070: the login address goes only to ticked blogs, never to all by default.
+            'form' => ['fleet_login_slug' => 'examplegate582304', 'fleet_login_interval' => '2', 'fleet_spoke_ids' => ['7', '9']],
         ],
     ];
     foreach ($paths as $path) {
