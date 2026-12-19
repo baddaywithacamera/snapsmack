@@ -2755,6 +2755,16 @@
         "predicates": 1,
         "thresholds": []
     },
+    "organized-mayhem-keeps-floating-browser.cjs": {
+        "assertions": 6,
+        "predicates": 5,
+        "thresholds": [
+            3,
+            3,
+            4,
+            8
+        ]
+    },
     "organized-mayhem-recycle-browser.cjs": {
         "assertions": 14,
         "predicates": 17,

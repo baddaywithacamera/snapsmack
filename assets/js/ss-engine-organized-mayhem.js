@@ -431,8 +431,14 @@
             tier++;
             if (tier >= 1) { budget.warp = false; }
             if (tier >= 2) { budget.maxMounted = Math.max(40, Math.round(budget.maxMounted * 0.6)); syncMounted(); }
-            if (tier >= 3) { budget.drift = false; }
-            fault('watchdog: scaled to tier ' + tier + ' (' + (reason || '') + ')', null);
+            // The ambient backdrop keeps its sway at every tier (Sean, 18 Dec 2026: on BEATBOX
+            // "the wall stops floating ... after a minute"). The sway is one transform on one
+            // element; stopping it saved little and left a dead wall for the rest of the visit.
+            // The other savings above still apply. The owner's own "no drift" and a visitor who
+            // asks for less motion still stop it, as before (budget.drift set at boot).
+            if (tier >= 3 && !ambient) { budget.drift = false; }
+            fault('watchdog: scaled to tier ' + tier + ' (' + (reason || '') + ')'
+                + (tier >= 3 && ambient ? ', the backdrop keeps floating' : ''), null);
         }
 
         // Server vitals (spec §2) — the dashboard's sys_getloadavg()/memory,
