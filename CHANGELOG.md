@@ -10,6 +10,8 @@
 
 # SnapSmack Changelog
 
+## 0.7.1049D - opened
+
 ## 0.7.1048D - opened
 
 - **The floating photo wall keeps floating on a slow computer.** On a busy page the wall's own speed check stepped down three times and then stopped the wall for the rest of the visit, which on BEATBOX happened after about a minute. The wall now keeps floating at every step; the other savings stay. Your "no drift" setting and a visitor's request for less motion still keep it still. (SS-2068)
