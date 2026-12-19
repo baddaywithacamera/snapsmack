@@ -156,8 +156,15 @@ function pushit_push(string $site_url, string $api_key, array $pairs): array {
     return is_array($json) ? $json : ['ok' => false, 'error' => 'Bad response'];
 }
 
-/** Keep the existing check-then-commit rotation, with offline outcomes shown. */
-function fleet_settings_rotate_login(PDO $pdo, array $settings, array $spokes, string $slug, int $interval): array {
+/**
+ * Check-then-commit rotation for the blogs the owner selected (SS-2070).
+ * A selected blog that is offline, does not have the feature, or refuses the
+ * address is reported by name and reason; the other selected blogs still
+ * rotate. If no selected blog passes the check, nothing changes, the hub
+ * included. Every active blog left on an older address is listed as pending,
+ * selected or not. Returns [error, outcomes by site URL, applied].
+ */
+function fleet_settings_rotate_login(PDO $pdo, array $settings, array $targets, array $spokes, string $slug, int $interval): array {
     $call = static function (array $spoke, string $action, array $payload): array {
         $url = rtrim((string)$spoke['site_url'], '/') . '/api.php?route=multisite/login-address/' . $action;
         $ch = curl_init($url);
@@ -180,18 +187,26 @@ function fleet_settings_rotate_login(PDO $pdo, array $settings, array $spokes, s
     };
     $pending = [];
     $outcomes = [];
-    foreach ($spokes as $spoke) {
+    $passed = [];
+    foreach ($targets as $spoke) {
         [$status, $data] = $call($spoke, 'check', ['slug' => $slug]);
         $url = $spoke['site_url'];
+        $id = (int)$spoke['id'];
         if ($status === 0) {
-            $pending[(int)$spoke['id']] = [
-                'id' => (int)$spoke['id'], 'site_url' => $url, 'site_name' => $spoke['site_name'],
-                'reason' => 'offline',
-            ];
+            $pending[$id] = ['id' => $id, 'site_url' => $url, 'site_name' => $spoke['site_name'], 'reason' => 'offline'];
             $outcomes[$url] = 'Offline — still using the old address';
+        } elseif ($status === 404) {
+            $pending[$id] = ['id' => $id, 'site_url' => $url, 'site_name' => $spoke['site_name'], 'reason' => 'unsupported'];
+            $outcomes[$url] = 'Not sent — unsupported endpoint: this blog does not offer the fleet login address. Update it, then send again.';
         } elseif ($status >= 400 || empty($data['ok'])) {
-            return ['Spoke ' . ($spoke['site_name'] ?: $url) . ': ' . ($data['error'] ?? 'Address rejected'), [], false];
+            $pending[$id] = ['id' => $id, 'site_url' => $url, 'site_name' => $spoke['site_name'], 'reason' => 'refused'];
+            $outcomes[$url] = 'Not sent — refused: ' . (is_string($data['error'] ?? null) && $data['error'] !== '' ? $data['error'] : 'the blog did not accept the address (HTTP ' . $status . ')');
+        } else {
+            $passed[] = $spoke;
         }
+    }
+    if (!$passed) {
+        return ['No selected blog accepted the address. Nothing was changed, on the hub or on any blog.', $outcomes, false];
     }
     try {
         $pdo->beginTransaction();
@@ -203,18 +218,24 @@ function fleet_settings_rotate_login(PDO $pdo, array $settings, array $spokes, s
         }
         return ['Could not save the hub login address. No blog rotation was sent.', [], false];
     }
-    foreach ($spokes as $spoke) {
+    foreach ($passed as $spoke) {
         $id = (int)$spoke['id'];
-        if (isset($pending[$id])) {
-            continue;
-        }
         [$status, $data] = $call($spoke, 'commit', ['slug' => $slug, 'interval_months' => $interval]);
         $url = $spoke['site_url'];
         if ($status === 0 || $status >= 400 || empty($data['ok'])) {
             $pending[$id] = ['id' => $id, 'site_url' => $url, 'site_name' => $spoke['site_name'], 'reason' => 'commit_failed'];
-            $outcomes[$url] = $data['error'] ?? 'Could not confirm rotation';
+            $outcomes[$url] = 'Could not confirm — the blog passed the check but did not confirm the change'
+                . (is_string($data['error'] ?? null) && $data['error'] !== '' ? ': ' . $data['error'] : '');
         } else {
             $outcomes[$url] = 'Updated';
+        }
+    }
+    // Active blogs that were not selected keep their older address too.
+    $chosen = array_map(static fn($spoke) => (int)$spoke['id'], $targets);
+    foreach ($spokes as $spoke) {
+        $id = (int)$spoke['id'];
+        if (!in_array($id, $chosen, true)) {
+            $pending[$id] = ['id' => $id, 'site_url' => $spoke['site_url'], 'site_name' => $spoke['site_name'], 'reason' => 'not_selected'];
         }
     }
     try {
@@ -290,6 +311,14 @@ $fleet_results = [];
 $fleet_applied = false;
 $fleet_slug = is_string($_POST['fleet_login_slug'] ?? null)
     ? strtolower(trim($_POST['fleet_login_slug'], " /\t\n\r")) : '';
+// Blogs ticked for the login address (SS-2070). Every active blog is ticked
+// until the owner submits the form; after that only what they ticked counts,
+// and nothing ever falls back to every blog.
+$fleet_login_step = in_array($step, ['generate_login', 'back_login', 'preview_login', 'confirm_login'], true);
+$fleet_chosen_ids = $fleet_login_step
+    ? array_values(array_intersect($active_ids, array_unique(array_filter((array)($_POST['fleet_spoke_ids'] ?? []), 'is_string'))))
+    : $active_ids;
+$fleet_targets = fleet_settings_targets($spokes, $fleet_chosen_ids);
 if ($step === 'generate_login') {
     $fleet_slug = snapsmack_login_fleet_suggestion();
 } elseif ($step === 'back_login' && is_string($_POST['fleet_nonce'] ?? null)
@@ -312,15 +341,21 @@ if (in_array($step, ['preview_login', 'confirm_login'], true)) {
     }
     if (!$spokes) {
         $fleet_error = 'No active blogs are connected.';
+    } elseif ($fleet_error === '' && !$fleet_targets) {
+        $fleet_error = 'No blogs are ticked, so nothing was changed. Tick the blogs that should get the new address.';
     }
     if ($fleet_error === '') {
         $fleet_recipients = array_map(static fn($spoke) => [
             (string)$spoke['id'], $spoke['site_url'], $spoke['site_name'], $spoke['api_key_local'],
         ], $spokes);
         usort($fleet_recipients, static fn($left, $right) => strcmp($left[0], $right[0]));
+        $fleet_selected = $fleet_chosen_ids;
+        sort($fleet_selected, SORT_STRING);
+        // The preview binds the address, the interval, every active blog, the
+        // ticked blogs and the hub's current address. Any change needs a fresh preview.
         $fleet_plan = json_encode([
             $fleet_slug, $fleet_months, $fleet_recipients, $fleet_ls['login_slug'] ?? '',
-            $settings['site_url'] ?? '',
+            $settings['site_url'] ?? '', $fleet_selected,
         ]);
         $fleet_fingerprint = is_string($fleet_plan) ? hash('sha256', $fleet_plan) : '';
         if ($fleet_fingerprint === '') {
@@ -349,7 +384,7 @@ if (in_array($step, ['preview_login', 'confirm_login'], true)) {
                 } else {
                     unset($_SESSION['fleet_login_preview']);
                     [$fleet_error, $fleet_results, $fleet_applied] = fleet_settings_rotate_login(
-                        $pdo, $settings, $spokes, $fleet_slug, $fleet_months
+                        $pdo, $settings, $fleet_targets, $spokes, $fleet_slug, $fleet_months
                     );
                     $fleet_ls = snapsmack_login_settings($pdo);
                 }
@@ -642,6 +677,7 @@ include 'core/sidebar.php';
             <section class="box">
                 <h3>Settings to send</h3>
                 <p class="dim">Lock changes apply to the blogs you select. Clear a lock to let those blogs manage the setting again.</p>
+                <p class="dim">The login address is not in this table. To set it on the hub and your blogs, use <a href="#fleet-login-address">Fleet login address</a> further down this page.</p>
                 <table class="data-table dir-table">
                     <thead>
                         <tr><th scope="col">Setting group</th><th scope="col">Current hub values</th><th scope="col">Send</th><th scope="col">Lock on blogs</th></tr>
@@ -749,6 +785,9 @@ include 'core/sidebar.php';
         <?php endif; ?>
         <?php if ($fleet_applied): ?>
         <p role="status">Bookmark the new login address <code><?php echo $escape(snapsmack_login_url($fleet_ls, BASE_URL)); ?></code>.</p>
+        <?php endif; ?>
+        <?php if ($fleet_results): ?>
+        <p>What happened on each ticked blog:</p>
         <ul>
             <?php foreach ($fleet_results as $site => $result): ?>
             <li><?php echo $escape($site . ' — ' . $result); ?></li>
@@ -759,13 +798,25 @@ include 'core/sidebar.php';
             <input type="hidden" name="csrf" value="<?php echo $escape($csrf); ?>">
             <?php if ($fleet_preview): ?>
             <h4>Preview login address rotation</h4>
-            <p>The hub and the blogs below will switch to the new address. The old address stops working on each blog once it updates.</p>
+            <p>This hub changes too. The hub and the <?php echo count($fleet_targets); ?> ticked blog(s) below switch to the new address. The old address stops working on each blog once it updates. A blog that is offline or refuses keeps its old address, and the others still change.</p>
             <p>New address path <code>/<?php echo $escape($fleet_slug); ?></code>. Rotation every <?php echo $escape($fleet_months); ?> month(s).</p>
             <ul>
-                <?php foreach ($spokes as $spoke): ?>
+                <?php foreach ($fleet_targets as $spoke): ?>
                 <li><?php echo $escape($spoke['site_name'] ?: $spoke['site_url']); ?> <span class="dim"><?php echo $escape($spoke['site_url']); ?></span></li>
                 <?php endforeach; ?>
             </ul>
+            <?php $fleet_unticked = array_values(array_filter($spokes, static fn($spoke) => !in_array((string)$spoke['id'], $fleet_chosen_ids, true))); ?>
+            <?php if ($fleet_unticked): ?>
+            <p>Not ticked, so not sent (they keep their current address):</p>
+            <ul>
+                <?php foreach ($fleet_unticked as $spoke): ?>
+                <li><?php echo $escape($spoke['site_name'] ?: $spoke['site_url']); ?> <span class="dim"><?php echo $escape($spoke['site_url']); ?></span></li>
+                <?php endforeach; ?>
+            </ul>
+            <?php endif; ?>
+            <?php foreach ($fleet_chosen_ids as $id): ?>
+            <input type="hidden" name="fleet_spoke_ids[]" value="<?php echo $escape($id); ?>">
+            <?php endforeach; ?>
             <input type="hidden" name="fleet_login_slug" value="<?php echo $escape($fleet_slug); ?>">
             <input type="hidden" name="fleet_login_interval" value="<?php echo $escape($fleet_months); ?>">
             <input type="hidden" name="fleet_nonce" value="<?php echo $escape($fleet_nonce); ?>">
@@ -799,6 +850,22 @@ include 'core/sidebar.php';
                     </select>
                 </div>
             </div>
+            <table class="data-table dir-table mb-16">
+                <thead><tr><th scope="col">Blogs to send the address to</th><th scope="col" class="fleet-recipient-flag">Send</th></tr></thead>
+                <tbody>
+                    <?php foreach ($spokes as $spoke): ?>
+                    <tr>
+                        <th scope="row">
+                            <?php echo $escape($spoke['site_name'] ?: $spoke['site_url']); ?>
+                            <div class="dim"><?php echo $escape($spoke['site_url']); ?></div>
+                        </th>
+                        <td class="dir-flag fleet-recipient-flag"><input type="checkbox" name="fleet_spoke_ids[]" value="<?php echo $escape($spoke['id']); ?>"
+                            aria-label="Send the login address to <?php echo $escape($spoke['site_name'] ?: $spoke['site_url']); ?>"
+                            <?php echo in_array((string)$spoke['id'], $fleet_chosen_ids, true) ? 'checked' : ''; ?>></td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
             <button type="submit" name="step" value="generate_login" class="btn-smack" formnovalidate>Generate suggestion</button>
             <button type="submit" name="step" value="preview_login" class="btn-smack">Preview rotation</button>
             <?php endif; ?>

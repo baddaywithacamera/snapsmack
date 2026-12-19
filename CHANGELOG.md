@@ -13,6 +13,7 @@
 ## 0.7.1049D - opened
 
 - **SYBU 0.7.89: the Queue window no longer scrolls around the queue table.** At the normal window size the whole Queue page had its own scroll bar beside the table's, because since 0.7.68 every page was given the full height its table asked for. The Queue page is back to the rule it had before 0.7.68: it takes the height its controls need, and only the table scrolls. The table's own minimum height goes from 500 to 400 pixels so the page fits the normal window; the line showing the posting size, added in 0.7.87, had made it 35 pixels too tall. The Post and Connection pages are unchanged.
+- **The hub can set a shared login address on the blogs you choose.** On Fleet Settings, the Fleet login address box now lists your blogs with a tick each. Only ticked blogs get the new address. Before, any one blog that refused stopped it for every blog and the hub. A blog that is too old for this, offline or refuses is now named with its reason, and the other ticked blogs still change. If none of them can take it, nothing changes, the hub included. The settings table above now points to the login address box, which is the only place that sends it. (SS-2070)
 
 ## 0.7.1048D - opened
 
