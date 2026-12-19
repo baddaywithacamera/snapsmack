@@ -463,12 +463,10 @@ class MigrationDialog(QDialog):
         self.section = ToolSection("MIGRATION CENTRE", MIGRATION_ROSTER)
         self.section.reflow(2)
         outer.addWidget(self.section)
-        footer = QHBoxLayout()
-        footer.addStretch(1)
-        close = QPushButton("CLOSE")
-        close.clicked.connect(self.accept)
-        footer.addWidget(close)
-        outer.addLayout(footer)
+        # No CLOSE button (Sean, 2026-12-19): the title-bar X and Esc close the
+        # dialog. Open at the height the tiles need, so removing the button row
+        # leaves no gap above the tiles.
+        self.resize(920, self.sizeHint().height())
 
 
 class Window(QMainWindow):
