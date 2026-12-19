@@ -964,14 +964,26 @@ body.beatbox-v2:has([data-music-bar]:not([hidden])) .bb-star { bottom: 78px; }
   pointer-events: none;
   transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s linear 0.2s;
 }
-.bb-star:hover .bb-star-items,
-.bb-star:focus-within .bb-star-items,
+/* Open: a tap that opened the <details>, or keyboard focus (:focus-visible, which a tap
+   does not set, so a second tap really closes it), or typing in search (a text field is
+   always :focus-visible). Hover only where the pointer can hover: a touch browser keeps
+   :hover after a tap, which held the cluster open (Codex review of 9a403e1f). */
+.bb-star:has(:focus-visible) .bb-star-items,
 .bb-star:has(details[open]) .bb-star-items {
   opacity: 1;
   visibility: visible;
   transform: none;
   pointer-events: auto;
   transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s;
+}
+@media (hover: hover) and (pointer: fine) {
+  .bb-star:hover .bb-star-items {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    pointer-events: auto;
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s;
+  }
 }
 /* Inside the cluster the search and the dock are in its column, not fixed to the corner. */
 .bb-star .gram-search-dock[data-gram-search-dock] { position: static; }

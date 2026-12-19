@@ -402,7 +402,7 @@
         ]
     },
     "beatbox-asterisk-cluster-browser.cjs": {
-        "assertions": 18,
+        "assertions": 19,
         "predicates": 12,
         "thresholds": []
     },
