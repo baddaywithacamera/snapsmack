@@ -401,6 +401,13 @@
             2
         ]
     },
+    "beatbox-header-opacity-and-search-browser.cjs": {
+        "assertions": 16,
+        "predicates": 17,
+        "thresholds": [
+            3
+        ]
+    },
     "beatbox-meter-zones-browser.cjs": {
         "assertions": 10,
         "predicates": 1,
