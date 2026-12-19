@@ -246,12 +246,114 @@ function fleet_settings_rotate_login(PDO $pdo, array $settings, array $targets, 
             $pending[$id] = ['id' => $id, 'site_url' => $spoke['site_url'], 'site_name' => $spoke['site_name'], 'reason' => 'not_selected'];
         }
     }
+    // Each entry records the rotation it missed (the hub's fleet_login_set_at),
+    // so the current address can only ever be sent again for that rotation.
+    $rotation = (string)(snapsmack_login_settings($pdo)['fleet_login_set_at'] ?? '');
+    foreach ($pending as $id => $entry) {
+        $pending[$id]['rotation'] = $rotation;
+    }
     try {
         snapsmack_login_upsert_setting($pdo, 'fleet_login_pending_spokes', json_encode(array_values($pending), JSON_THROW_ON_ERROR));
     } catch (Throwable $error) {
         return ['The hub rotated, but the pending-blog list could not be saved. Use the results below.', $outcomes, true];
     }
     return ['', $outcomes, true];
+}
+
+/**
+ * Blogs that missed the hub's CURRENT rotation and are still active (SS-2070 F3).
+ * Only entries stamped with the hub's current fleet_login_set_at qualify; an
+ * entry from an older rotation, or one written before entries were stamped,
+ * never does. Returns the matching active spoke rows.
+ */
+function fleet_settings_resend_eligible(array $ls, array $spokes): array {
+    $rotation = (string)($ls['fleet_login_set_at'] ?? '');
+    if (!snapsmack_login_fleet_enabled($ls) || $rotation === '' || $rotation === '0' || snapsmack_login_slug($ls) === '') {
+        return [];
+    }
+    $pending = json_decode((string)($ls['fleet_login_pending_spokes'] ?? '[]'), true);
+    $missed = [];
+    foreach (is_array($pending) ? $pending : [] as $entry) {
+        if (is_array($entry) && (string)($entry['rotation'] ?? '') === $rotation) {
+            $missed[] = (int)($entry['id'] ?? 0);
+        }
+    }
+    return array_values(array_filter($spokes, static fn($spoke) => in_array((int)$spoke['id'], $missed, true)));
+}
+
+/**
+ * Send the hub's existing fleet login address again to blogs that missed the
+ * current rotation (SS-2070 F3). Nothing changes on the hub. For each blog:
+ * a fresh read of the blog's own address decides "Already has it" (exact
+ * match only); a failed read is a refusal. Otherwise the blog checks and then
+ * commits, exactly as in a rotation. A blog that took the address, or already
+ * had it, leaves the pending list; every other blog stays on it.
+ * Returns [error, one outcome per blog keyed by blog id ({name, url, text})].
+ */
+function fleet_settings_resend_login(PDO $pdo, array $ls, array $targets): array {
+    $slug = snapsmack_login_slug($ls);
+    $interval = (int)($ls['fleet_login_interval_months'] ?? 1);
+    $request = static function (array $spoke, string $route, ?array $payload): array {
+        $ch = curl_init(rtrim((string)$spoke['site_url'], '/') . '/api.php?route=' . $route);
+        $options = [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 8,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . (string)$spoke['api_key_local'], 'Content-Type: application/json'],
+        ];
+        if ($payload === null) {
+            $options[CURLOPT_HTTPGET] = true;
+        } else {
+            $options[CURLOPT_POST] = true;
+            $options[CURLOPT_POSTFIELDS] = json_encode($payload);
+        }
+        curl_setopt_array($ch, $options);
+        $response = curl_exec($ch);
+        $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $data = is_string($response) ? json_decode($response, true) : null;
+        return [$status, is_array($data) ? $data : []];
+    };
+    $outcomes = [];
+    $resolved = [];
+    foreach ($targets as $spoke) {
+        $id = (int)$spoke['id'];
+        $line = static fn(string $text): array => ['name' => (string)($spoke['site_name'] ?: $spoke['site_url']), 'url' => (string)$spoke['site_url'], 'text' => $text];
+        [$status, $data] = $request($spoke, 'multisite/login-address', null);
+        if ($status !== 200 || empty($data['ok']) || !is_string($data['login_slug'] ?? null)) {
+            $outcomes[$id] = $line('Refused — could not read the blog\'s current address' . ($status === 0 ? ' (offline)' : ' (HTTP ' . $status . ')'));
+            continue;
+        }
+        if (hash_equals($slug, $data['login_slug'])) {
+            $outcomes[$id] = $line('Already has it');
+            $resolved[] = $id;
+            continue;
+        }
+        [$status, $data] = $request($spoke, 'multisite/login-address/check', ['slug' => $slug]);
+        if ($status === 0 || $status >= 400 || empty($data['ok'])) {
+            $outcomes[$id] = $line('Refused: ' . (is_string($data['error'] ?? null) && $data['error'] !== '' ? $data['error'] : 'the blog did not accept the address' . ($status === 0 ? ' (offline)' : ' (HTTP ' . $status . ')')));
+            continue;
+        }
+        [$status, $data] = $request($spoke, 'multisite/login-address/commit', ['slug' => $slug, 'interval_months' => $interval]);
+        if ($status === 0 || $status >= 400 || empty($data['ok'])) {
+            $outcomes[$id] = $line('Could not confirm — the blog passed the check but did not confirm the change'
+                . (is_string($data['error'] ?? null) && $data['error'] !== '' ? ': ' . $data['error'] : ''));
+            continue;
+        }
+        $outcomes[$id] = $line('Updated');
+        $resolved[] = $id;
+    }
+    if ($resolved) {
+        $pending = json_decode((string)($ls['fleet_login_pending_spokes'] ?? '[]'), true);
+        $left = array_values(array_filter(is_array($pending) ? $pending : [],
+            static fn($entry) => !in_array((int)($entry['id'] ?? 0), $resolved, true)));
+        try {
+            snapsmack_login_upsert_setting($pdo, 'fleet_login_pending_spokes', json_encode($left, JSON_THROW_ON_ERROR));
+        } catch (Throwable $error) {
+            return ['The address was sent, but the pending-blog list could not be updated. Use the results below.', $outcomes];
+        }
+    }
+    return ['', $outcomes];
 }
 
 $group_labels = [
@@ -395,6 +497,77 @@ if (in_array($step, ['preview_login', 'confirm_login'], true)) {
                         $pdo, $settings, $fleet_targets, $spokes, $fleet_slug, $fleet_months
                     );
                     $fleet_ls = snapsmack_login_settings($pdo);
+                }
+            }
+        }
+    }
+}
+
+// ─── RESEND THE CURRENT ADDRESS (SS-2070 F3) ────────────────────────────────
+// Only blogs that missed the hub's current rotation, only the hub's own current
+// address (never a value from the form), password and 2FA, and a preview bound
+// to exactly what is sent.
+$fleet_resend_eligible = fleet_settings_resend_eligible($fleet_ls, $spokes);
+$fleet_resend_eligible_ids = array_map(static fn($spoke) => (string)$spoke['id'], $fleet_resend_eligible);
+$fleet_resend_step = in_array($step, ['preview_resend', 'confirm_resend', 'back_resend'], true);
+$fleet_resend_ids = $fleet_resend_step
+    ? array_values(array_intersect($fleet_resend_eligible_ids, array_unique(array_filter((array)($_POST['fleet_resend_ids'] ?? []), 'is_string'))))
+    : $fleet_resend_eligible_ids;
+$fleet_resend_targets = fleet_settings_targets($fleet_resend_eligible, $fleet_resend_ids);
+$fleet_resend_preview = false;
+$fleet_resend_nonce = '';
+if ($step === 'back_resend' && is_string($_POST['fleet_resend_nonce'] ?? null)
+    && hash_equals($_SESSION['fleet_resend_preview']['nonce'] ?? '', $_POST['fleet_resend_nonce'])) {
+    unset($_SESSION['fleet_resend_preview']);
+}
+if (in_array($step, ['preview_resend', 'confirm_resend'], true)) {
+    if (!$fleet_resend_eligible) {
+        $fleet_error = 'No blog is waiting for the current address. Nothing was sent.';
+    } elseif (!$fleet_resend_targets) {
+        $fleet_error = 'No blogs are ticked, so nothing was sent. Tick the blogs that should get the current address.';
+    } else {
+        $resend_recipients = array_map(static fn($spoke) => [
+            (string)$spoke['id'], $spoke['site_url'], $spoke['site_name'], $spoke['api_key_local'],
+        ], $fleet_resend_targets);
+        usort($resend_recipients, static fn($left, $right) => strcmp($left[0], $right[0]));
+        // Bound to the blogs, the rotation they missed, the address and interval
+        // being sent, and the hub. Any change needs a fresh preview.
+        $resend_plan = json_encode([
+            'resend', $resend_recipients, (string)($fleet_ls['fleet_login_set_at'] ?? ''),
+            hash('sha256', snapsmack_login_slug($fleet_ls)), (string)($fleet_ls['fleet_login_interval_months'] ?? ''),
+            $settings['site_url'] ?? '',
+        ]);
+        $resend_fingerprint = is_string($resend_plan) ? hash('sha256', $resend_plan) : '';
+        if ($resend_fingerprint === '') {
+            $fleet_error = 'Could not prepare the preview. Check the hub and blog settings.';
+        } elseif ($step === 'preview_resend') {
+            $fleet_resend_nonce = bin2hex(random_bytes(24));
+            $_SESSION['fleet_resend_preview'] = [
+                'nonce' => $fleet_resend_nonce, 'fingerprint' => $resend_fingerprint, 'expires' => time() + 600,
+            ];
+            $fleet_resend_preview = true;
+        } else {
+            $saved = $_SESSION['fleet_resend_preview'] ?? [];
+            $fleet_resend_nonce = is_string($_POST['fleet_resend_nonce'] ?? null) ? $_POST['fleet_resend_nonce'] : '';
+            if (($saved['expires'] ?? 0) < time()
+                || !hash_equals($saved['nonce'] ?? '', $fleet_resend_nonce)
+                || !hash_equals($saved['fingerprint'] ?? '', $resend_fingerprint)) {
+                $fleet_error = 'The preview expired or the blogs changed. Preview the resend again.';
+            } else {
+                require_once __DIR__ . '/core/reauth.php';
+                $password = is_string($_POST['reauth_password'] ?? null) ? $_POST['reauth_password'] : '';
+                $totp = is_string($_POST['reauth_totp'] ?? null) ? $_POST['reauth_totp'] : '';
+                $authorization = reauth_verify($pdo, $password, $totp);
+                if (!$authorization['ok']) {
+                    $fleet_error = 'Resend blocked — ' . $authorization['error'];
+                    $fleet_resend_preview = true;
+                } else {
+                    unset($_SESSION['fleet_resend_preview']);
+                    [$fleet_error, $fleet_results] = fleet_settings_resend_login($pdo, $fleet_ls, $fleet_resend_targets);
+                    $fleet_ls = snapsmack_login_settings($pdo);
+                    $fleet_resend_eligible = fleet_settings_resend_eligible($fleet_ls, $spokes);
+                    $fleet_resend_eligible_ids = array_map(static fn($spoke) => (string)$spoke['id'], $fleet_resend_eligible);
+                    $fleet_resend_ids = $fleet_resend_eligible_ids;
                 }
             }
         }
@@ -878,6 +1051,56 @@ include 'core/sidebar.php';
             <button type="submit" name="step" value="preview_login" class="btn-smack">Preview rotation</button>
             <?php endif; ?>
         </form>
+        <?php if ($fleet_resend_eligible && !$fleet_preview): ?>
+        <form method="post" action="smack-fleet-settings.php#fleet-login-address" autocomplete="off" id="fleet-login-resend">
+            <input type="hidden" name="csrf" value="<?php echo $escape($csrf); ?>">
+            <h4>Send the current address to blogs that missed it</h4>
+            <?php if ($fleet_resend_preview): ?>
+            <p>This sends the hub's existing private login address again to the <?php echo count($fleet_resend_targets); ?> blog(s) below. Nothing changes on the hub. A blog that already has the address is left as it is.</p>
+            <p>Each blog that takes the address counts its next due date from the moment it takes it, so it falls due after the hub.</p>
+            <ul>
+                <?php foreach ($fleet_resend_targets as $spoke): ?>
+                <li><?php echo $escape($spoke['site_name'] ?: $spoke['site_url']); ?> <span class="dim"><?php echo $escape($spoke['site_url']); ?></span></li>
+                <?php endforeach; ?>
+            </ul>
+            <?php foreach ($fleet_resend_ids as $id): ?>
+            <input type="hidden" name="fleet_resend_ids[]" value="<?php echo $escape($id); ?>">
+            <?php endforeach; ?>
+            <input type="hidden" name="fleet_resend_nonce" value="<?php echo $escape($fleet_resend_nonce); ?>">
+            <div class="dash-grid mb-16">
+                <div class="lens-input-wrapper">
+                    <label for="resend-password">Hub password (<?php echo $reauth_site; ?>)</label>
+                    <input id="resend-password" type="password" name="reauth_password" autocomplete="new-password" required>
+                </div>
+                <div class="lens-input-wrapper">
+                    <label for="resend-totp">Hub authenticator code (<?php echo $reauth_site; ?>)</label>
+                    <input id="resend-totp" type="text" name="reauth_totp" inputmode="numeric" autocomplete="one-time-code" required>
+                </div>
+            </div>
+            <button type="submit" name="step" value="confirm_resend" class="btn-smack">Confirm resend</button>
+            <button type="submit" name="step" value="back_resend" class="btn-smack" formnovalidate>Back</button>
+            <?php else: ?>
+            <p class="dim">These blogs did not take the current address. Tick the ones that should get it now.</p>
+            <table class="data-table dir-table mb-16">
+                <thead><tr><th scope="col">Blogs that missed the current address</th><th scope="col" class="fleet-recipient-flag">Send</th></tr></thead>
+                <tbody>
+                    <?php foreach ($fleet_resend_eligible as $spoke): ?>
+                    <tr>
+                        <th scope="row">
+                            <?php echo $escape($spoke['site_name'] ?: $spoke['site_url']); ?>
+                            <div class="dim"><?php echo $escape($spoke['site_url']); ?></div>
+                        </th>
+                        <td class="dir-flag fleet-recipient-flag"><input type="checkbox" name="fleet_resend_ids[]" value="<?php echo $escape($spoke['id']); ?>"
+                            aria-label="Send the current login address to <?php echo $escape($spoke['site_name'] ?: $spoke['site_url']); ?>"
+                            <?php echo in_array((string)$spoke['id'], $fleet_resend_ids, true) ? 'checked' : ''; ?>></td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+            <button type="submit" name="step" value="preview_resend" class="btn-smack">Preview resend</button>
+            <?php endif; ?>
+        </form>
+        <?php endif; ?>
     </section>
     <?php endif; ?>
 </div>

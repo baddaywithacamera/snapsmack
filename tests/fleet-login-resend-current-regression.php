@@ -1,0 +1,325 @@
+<?php
+declare(strict_types=1);
+// SNAPSMACK_EOF_HEADER
+// Last non-empty line must be the PHP SNAPSMACK EOF marker.
+//
+// SS-2070 F3: the hub can send its CURRENT fleet login address again to a
+// blog that missed the current rotation. Sean said yes to this on 2026-12-19
+// (PM, room 19044). It must be bound to the rotation the blog missed, active
+// blogs only, only the hub's own address (never a value from the form),
+// password + 2FA, and "Already has it" only from a fresh read of the blog's
+// own address. Nothing changes on the hub.
+//
+// The hub is the real smack-fleet-settings.php in its own PHP process with
+// sign-in and the password/2FA check stubbed. "Real" blogs run the real
+// api.php and core on local ports with their own sqlite databases and log
+// every request they receive. Nothing here reaches a live site.
+
+$root = dirname(__DIR__);
+$work = sys_get_temp_dir() . '/snap-fleet-resend-' . bin2hex(random_bytes(6));
+@mkdir($work, 0777, true);
+$passed = 0;
+$failed = 0;
+$check = function (string $label, bool $ok) use (&$passed, &$failed): void {
+    echo ($ok ? '  ok    ' : '  FAIL  ') . $label . "\n";
+    $ok ? $passed++ : $failed++;
+};
+
+function fl_rm(string $d): void {
+    if (!is_dir($d)) return;
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($d, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST) as $f) {
+        $f->isDir() ? @rmdir($f->getPathname()) : @unlink($f->getPathname());
+    }
+    @rmdir($d);
+}
+function fl_port(): int { $s = stream_socket_server('tcp://127.0.0.1:0'); $n = stream_socket_get_name($s, false); fclose($s); return (int)substr($n, strrpos($n, ':') + 1); }
+function fl_serve(string $doc, int $port, string $router) {
+    $p = proc_open([PHP_BINARY, '-S', "127.0.0.1:{$port}", '-t', $doc, $router], [0 => ['pipe', 'r'], 1 => ['file', $doc . '/server.log', 'a'], 2 => ['file', $doc . '/server.log', 'a']], $pipes);
+    fclose($pipes[0]);
+    $end = microtime(true) + 8;
+    while (microtime(true) < $end) { $c = @fsockopen('127.0.0.1', $port, $a, $b, 0.2); if ($c) { fclose($c); return $p; } usleep(50000); }
+    proc_terminate($p);
+    return null;
+}
+function fl_log_lines(string $dir): array {
+    $f = $dir . '/requests.log';
+    return is_file($f) ? array_values(array_filter(explode("\n", (string)file_get_contents($f)))) : [];
+}
+
+/** kind: real | old (no login-address route) | slow (check ok, commit hangs) | offline | collide (real, with a page at the slug) */
+function fl_blog(string $root, string $dir, array $spec, string $slug): array {
+    fl_rm($dir);
+    mkdir($dir . '/core', 0777, true);
+    $key = bin2hex(random_bytes(32));
+    $log = str_replace('\\', '/', $dir . '/requests.log');
+    $kind = $spec['kind'];
+    if (in_array($kind, ['real', 'collide'], true)) {
+        foreach (glob($root . '/core/*.php') as $f) { if (basename($f) !== 'db.php') copy($f, $dir . '/core/' . basename($f)); }
+        copy($root . '/api.php', $dir . '/api.php');
+        $db = str_replace('\\', '/', $dir . '/blog.sqlite');
+        file_put_contents($dir . '/core/db.php', "<?php\n\$pdo = new PDO('sqlite:{$db}');\n\$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);\n@\$pdo->sqliteCreateFunction('NOW', static fn() => gmdate('Y-m-d H:i:s'));\n");
+        $pdo = new PDO("sqlite:{$db}", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+        $pdo->exec("CREATE TABLE snap_settings (setting_key TEXT PRIMARY KEY, setting_val TEXT);
+            CREATE TABLE snap_users (id INTEGER PRIMARY KEY, username TEXT, user_role TEXT, password_hash TEXT, email TEXT);
+            CREATE TABLE snap_multisite_nodes (id INTEGER PRIMARY KEY, role TEXT, site_url TEXT, site_name TEXT, api_key_local TEXT, api_key_remote TEXT, api_key_backup TEXT, status TEXT, connected_at TEXT, last_seen_at TEXT);");
+        $pdo->prepare("INSERT INTO snap_settings VALUES ('multisite_role','spoke'),('site_name',?),('admin_email','')")->execute([$spec['name']]);
+        $pdo->prepare("INSERT INTO snap_multisite_nodes (id, role, site_url, site_name, api_key_local, api_key_remote, api_key_backup, status) VALUES (1,'hub','http://127.0.0.1/','Test hub',?,'','','active')")->execute([$key]);
+        if ($kind === 'collide') {
+            $pdo->exec("CREATE TABLE snap_pages (id INTEGER PRIMARY KEY, slug TEXT)");
+            $pdo->prepare("INSERT INTO snap_pages (slug) VALUES (?)")->execute([$slug]);
+        }
+        $router = "<?php\nfile_put_contents('{$log}', (\$_GET['route'] ?? '') . \"\\n\", FILE_APPEND);\nchdir(__DIR__);\nrequire __DIR__ . '/api.php';\n";
+    } elseif ($kind === 'old') {
+        $router = "<?php\nfile_put_contents('{$log}', (\$_GET['route'] ?? '') . \"\\n\", FILE_APPEND);\nheader('Content-Type: application/json'); http_response_code(404); echo json_encode(['ok' => false, 'error' => 'Unknown multisite endpoint']);\n";
+    } elseif ($kind === 'slow') {
+        $router = "<?php\n\$r = \$_GET['route'] ?? '';\nfile_put_contents('{$log}', \$r . \"\\n\", FILE_APPEND);\nheader('Content-Type: application/json');\nif (str_ends_with(\$r, '/commit')) { sleep(12); }\necho json_encode(['ok' => true]);\n";
+    } else {
+        $router = '';
+    }
+    $port = fl_port();
+    $proc = null;
+    if ($router !== '') {
+        file_put_contents($dir . '/router.php', $router);
+        $proc = fl_serve($dir, $port, $dir . '/router.php');
+    }
+    return ['url' => "http://127.0.0.1:{$port}", 'name' => $spec['name'], 'key' => $key, 'dir' => $dir, 'kind' => $kind, 'proc' => $proc];
+}
+function fl_blog_slug(array $b): string {
+    if (!in_array($b['kind'], ['real', 'collide'], true)) return '';
+    $pdo = new PDO('sqlite:' . str_replace('\\', '/', $b['dir'] . '/blog.sqlite'));
+    return (string)$pdo->query("SELECT setting_val FROM snap_settings WHERE setting_key='login_slug'")->fetchColumn();
+}
+
+function fl_hub(string $root, string $dir, array $blogs, bool $failHubSave): void {
+    fl_rm($dir);
+    mkdir($dir . '/core', 0777, true);
+    $db = str_replace('\\', '/', $dir . '/hub.sqlite');
+    $pdo = new PDO("sqlite:{$db}", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $pdo->exec("CREATE TABLE snap_settings (setting_key TEXT PRIMARY KEY, setting_val TEXT);
+        INSERT INTO snap_settings VALUES ('multisite_role','hub'),('site_url','http://127.0.0.1/'),('site_name','Test hub');
+        CREATE TABLE snap_multisite_nodes (id INTEGER PRIMARY KEY, site_url TEXT, site_name TEXT, api_key_local TEXT, role TEXT, status TEXT);");
+    if ($failHubSave) {
+        // The hub's own save fails: no blog may be told to commit.
+        $pdo->exec("CREATE TRIGGER no_login_save BEFORE INSERT ON snap_settings WHEN NEW.setting_key = 'login_slug' BEGIN SELECT RAISE(ABORT, 'fixture: hub save refused'); END;");
+    }
+    foreach ($blogs as $i => $b) {
+        $pdo->prepare("INSERT INTO snap_multisite_nodes VALUES (?,?,?,?, 'spoke', 'active')")->execute([$i + 1, $b['url'], $b['name'], $b['key']]);
+    }
+    file_put_contents($dir . '/core/auth-smack.php', "<?php\nfunction smack_require_admin(): void {}\ndefine('SNAPSMACK_VERSION_SHORT','fixture');\ndefine('BASE_URL','http://127.0.0.1/');\n\$pdo = new PDO('sqlite:{$db}', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);\n");
+    file_put_contents($dir . '/core/reauth.php', "<?php\nfunction reauth_site_name(): string { return 'fixture hub'; }\nfunction reauth_verify(PDO \$p, string \$a, string \$b): array { return ['ok' => true, 'error' => '']; }\n");
+    foreach (['admin-header.php', 'admin-footer.php', 'sidebar.php', 'ai-provider.php'] as $f) file_put_contents($dir . '/core/' . $f, '');
+    copy($root . '/core/login-address.php', $dir . '/core/login-address.php');
+    copy($root . '/smack-fleet-settings.php', $dir . '/smack-fleet-settings.php');
+    file_put_contents($dir . '/request.php', "<?php\n\$r = json_decode(stream_get_contents(STDIN), true);\n\$_SERVER['REQUEST_METHOD'] = 'POST';\n\$_POST = \$r['post'];\n\$_SESSION = \$r['session'];\nob_start();\nrequire __DIR__ . '/smack-fleet-settings.php';\necho json_encode(['html' => ob_get_clean(), 'session' => \$_SESSION]);\n");
+}
+function fl_post(string $dir, array $post, array $session): array {
+    $p = proc_open([PHP_BINARY, 'request.php'], [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes, $dir);
+    fwrite($pipes[0], json_encode(['post' => $post, 'session' => $session]));
+    fclose($pipes[0]);
+    $out = stream_get_contents($pipes[1]);
+    $err = stream_get_contents($pipes[2]);
+    proc_close($p);
+    $j = json_decode($out, true);
+    if (!is_array($j)) { echo "    [hub output] " . substr($err . $out, 0, 600) . "\n"; return ['html' => '', 'session' => $session]; }
+    return $j;
+}
+function fl_text(string $html): string {
+    return trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5)));
+}
+function fl_hub_slug(string $dir): string {
+    $pdo = new PDO('sqlite:' . str_replace('\\', '/', $dir . '/hub.sqlite'));
+    return (string)$pdo->query("SELECT setting_val FROM snap_settings WHERE setting_key='login_slug'")->fetchColumn();
+}
+
+/**
+ * One owner run: tick $tick (1-based blog numbers), Preview, then Confirm.
+ * $tamper changes the ticks between Preview and Confirm.
+ */
+function fl_run(string $root, string $work, string $name, array $specs, array $tick, string $slug, bool $failHubSave = false, ?array $tamper = null): array {
+    $dir = $work . '/' . $name;
+    $blogs = [];
+    foreach ($specs as $i => $spec) $blogs[] = fl_blog($root, $dir . '/blog' . ($i + 1), $spec, $slug);
+    fl_hub($root, $dir . '/hub', $blogs, $failHubSave);
+    $ids = array_map('strval', $tick);
+    $session = ['csrf_token' => 'fixture-csrf'];
+    $form = ['csrf' => 'fixture-csrf', 'fleet_login_slug' => $slug, 'fleet_login_interval' => '1', 'fleet_spoke_ids' => $ids];
+    $preview = fl_post($dir . '/hub', $form + ['step' => 'preview_login'], $session);
+    $nonce = preg_match('/name="fleet_nonce" value="([^"]+)"/', $preview['html'], $m) ? $m[1] : '';
+    $confirm = ['html' => '', 'session' => $preview['session']];
+    if ($nonce !== '') {
+        $confirmForm = $form;
+        if ($tamper !== null) $confirmForm['fleet_spoke_ids'] = array_map('strval', $tamper);
+        $confirm = fl_post($dir . '/hub', $confirmForm + ['step' => 'confirm_login', 'fleet_nonce' => $nonce, 'reauth_password' => 'x', 'reauth_totp' => '000000'], $preview['session']);
+    }
+    foreach ($blogs as $b) if ($b['proc']) proc_terminate($b['proc']);
+    return [
+        'preview' => fl_text($preview['html']), 'nonce' => $nonce, 'confirm' => fl_text($confirm['html']),
+        'hub_slug' => fl_hub_slug($dir . '/hub'), 'blogs' => $blogs,
+        'slugs' => array_map('fl_blog_slug', $blogs), 'requests' => array_map(static fn($b) => fl_log_lines($b['dir']), $blogs),
+    ];
+}
+
+function rs_slug_ok(string $hub, string $slug): bool { return fl_hub_slug($hub) === $slug; }
+
+/** Rotate with $tick, leaving the blogs running. Returns [hubDir, blogs]. */
+function rs_rotate(string $root, string $work, string $name, array $specs, array $tick, string $slug): array {
+    $dir = $work . '/' . $name;
+    $blogs = [];
+    foreach ($specs as $i => $spec) $blogs[] = fl_blog($root, $dir . '/blog' . ($i + 1), $spec, $slug);
+    fl_hub($root, $dir . '/hub', $blogs, false);
+    $session = ['csrf_token' => 'fixture-csrf'];
+    $form = ['csrf' => 'fixture-csrf', 'fleet_login_slug' => $slug, 'fleet_login_interval' => '1', 'fleet_spoke_ids' => array_map('strval', $tick)];
+    $preview = fl_post($dir . '/hub', $form + ['step' => 'preview_login'], $session);
+    $nonce = preg_match('/name="fleet_nonce" value="([^"]+)"/', $preview['html'], $m) ? $m[1] : '';
+    fl_post($dir . '/hub', $form + ['step' => 'confirm_login', 'fleet_nonce' => $nonce, 'reauth_password' => 'x', 'reauth_totp' => '000000'], $preview['session']);
+    return [$dir . '/hub', $blogs];
+}
+function rs_stop(array $blogs): void { foreach ($blogs as $b) if ($b['proc']) proc_terminate($b['proc']); }
+function rs_db(string $hub): PDO { return new PDO('sqlite:' . str_replace('\\', '/', $hub . '/hub.sqlite'), null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]); }
+function rs_setting(string $hub, string $key): string {
+    $q = rs_db($hub)->prepare("SELECT setting_val FROM snap_settings WHERE setting_key = ?");
+    $q->execute([$key]);
+    return (string)$q->fetchColumn();
+}
+function rs_pending(string $hub): array { $p = json_decode(rs_setting($hub, 'fleet_login_pending_spokes'), true); return is_array($p) ? $p : []; }
+function rs_pending_ids(string $hub): array { $ids = array_map(static fn($e) => (int)$e['id'], rs_pending($hub)); sort($ids); return $ids; }
+function rs_set_pending(string $hub, array $pending): void {
+    rs_db($hub)->prepare("INSERT OR REPLACE INTO snap_settings VALUES ('fleet_login_pending_spokes', ?)")->execute([json_encode($pending)]);
+}
+function rs_blog_setting(array $b, string $key): string {
+    $q = (new PDO('sqlite:' . str_replace('\\', '/', $b['dir'] . '/blog.sqlite')))->prepare("SELECT setting_val FROM snap_settings WHERE setting_key = ?");
+    $q->execute([$key]);
+    return (string)$q->fetchColumn();
+}
+/** Requests a blog received after $before lines were already logged. */
+function rs_new(array $b, int $before): array { return array_slice(fl_log_lines($b['dir']), $before); }
+/** Preview the resend with $tick, then Confirm (with $tamper ticks if given). */
+function rs_resend(string $hub, array $tick, ?array $tamper = null, array $extra = []): array {
+    $session = ['csrf_token' => 'fixture-csrf'];
+    $form = ['csrf' => 'fixture-csrf', 'fleet_resend_ids' => array_map('strval', $tick)] + $extra;
+    $preview = fl_post($hub, $form + ['step' => 'preview_resend'], $session);
+    $nonce = preg_match('/name="fleet_resend_nonce" value="([^"]+)"/', $preview['html'], $m) ? $m[1] : '';
+    $confirm = ['html' => ''];
+    if ($nonce !== '') {
+        $confirmForm = $form;
+        if ($tamper !== null) $confirmForm['fleet_resend_ids'] = array_map('strval', $tamper);
+        $confirm = fl_post($hub, $confirmForm + ['step' => 'confirm_resend', 'fleet_resend_nonce' => $nonce, 'reauth_password' => 'x', 'reauth_totp' => '000000'], $preview['session']);
+    }
+    return ['preview' => fl_text($preview['html']), 'nonce' => $nonce, 'confirm' => fl_text($confirm['html'])];
+}
+function rs_page(string $hub): string { return fl_post($hub, ['csrf' => 'fixture-csrf'], ['csrf_token' => 'fixture-csrf'])['html']; }
+
+$slug = 'r4t8y2u6i0o3p7a1s5d9f2g6';
+$real = static fn(string $n) => ['kind' => 'real', 'name' => $n];
+$says = static fn(string $text, array $b, string $outcome): bool => str_contains($text, $b['name'] . ' ' . $b['url'] . ' — ' . $outcome);
+$heading = 'Send the current address to blogs that missed it';
+$all = [];
+try {
+    // HUB 1: three real blogs; the rotation ticks blog one only.
+    [$hub, $b] = rs_rotate($root, $work, 'h1', [$real('Blog one'), $real('Blog two'), $real('Blog three')], [1], $slug);
+    $all = array_merge($all, $b);
+    $rotation = rs_setting($hub, 'fleet_login_set_at');
+    $stamps = array_map(static fn($e) => (string)($e['rotation'] ?? ''), rs_pending($hub));
+    $check('a rotation stamps every pending blog with the rotation it missed',
+        rs_slug_ok($hub, $slug) && rs_pending_ids($hub) === [2, 3] && $rotation !== '' && $stamps === [$rotation, $rotation]);
+    $page = rs_page($hub);
+    $check('the page offers the resend for the blogs that missed it, and only those',
+        str_contains($page, $heading) && str_contains($page, 'Send the current login address to Blog two')
+        && str_contains($page, 'Send the current login address to Blog three') && !str_contains($page, 'Send the current login address to Blog one'));
+
+    // Tampered ticks between Preview and Confirm.
+    $n = array_map(static fn($x) => count(fl_log_lines($x['dir'])), $b);
+    $r = rs_resend($hub, [2], [2, 3]);
+    $check('the preview says plainly that the existing private address is sent again and the hub does not change',
+        str_contains($r['preview'], "This sends the hub's existing private login address again") && str_contains($r['preview'], 'Nothing changes on the hub'));
+    $check('changed ticks at Confirm refuse, and no blog receives anything',
+        str_contains($r['confirm'], 'The preview expired or the blogs changed. Preview the resend again.')
+        && rs_new($b[1], $n[1]) === [] && rs_new($b[2], $n[2]) === []);
+
+    // Password or 2FA refused.
+    file_put_contents($hub . '/core/reauth.php', "<?php\nfunction reauth_site_name(): string { return 'fixture hub'; }\nfunction reauth_verify(PDO \$p, string \$a, string \$b): array { return ['ok' => false, 'error' => 'fixture: wrong code']; }\n");
+    $r = rs_resend($hub, [2, 3]);
+    $check('a refused password or 2FA code sends nothing and changes nothing',
+        str_contains($r['confirm'], 'Resend blocked — fixture: wrong code') && rs_new($b[1], $n[1]) === [] && rs_new($b[2], $n[2]) === []
+        && rs_blog_setting($b[1], 'login_slug') === '' && rs_pending_ids($hub) === [2, 3]);
+    file_put_contents($hub . '/core/reauth.php', "<?php\nfunction reauth_site_name(): string { return 'fixture hub'; }\nfunction reauth_verify(PDO \$p, string \$a, string \$b): array { return ['ok' => true, 'error' => '']; }\n");
+
+    // Zero ticks.
+    $r = rs_resend($hub, []);
+    $check('no ticks: no preview and nothing sent',
+        $r['nonce'] === '' && str_contains($r['preview'], 'No blogs are ticked, so nothing was sent') && rs_new($b[1], $n[1]) === [] && rs_new($b[2], $n[2]) === []);
+
+    // The real resend to blog two only, with a different address planted in the form.
+    $hubDue = rs_setting($hub, 'fleet_login_due_at');
+    $r = rs_resend($hub, [2], null, ['fleet_login_slug' => 'plantedaddressfromtheform99']);
+    $check('the ticked blog takes the hub\'s current address (the one in the form is ignored)',
+        $says($r['confirm'], $b[1], 'Updated') && rs_blog_setting($b[1], 'login_slug') === $slug);
+    $check('the ticked blog was read first, then checked, then told to commit',
+        rs_new($b[1], $n[1]) === ['multisite/login-address', 'multisite/login-address/check', 'multisite/login-address/commit']);
+    $check('blogs not ticked receive nothing (blog one and blog three)',
+        rs_new($b[0], $n[0]) === [] && rs_new($b[2], $n[2]) === []);
+    $check('nothing changes on the hub: same address, same rotation, same due date',
+        rs_slug_ok($hub, $slug) && rs_setting($hub, 'fleet_login_set_at') === $rotation && rs_setting($hub, 'fleet_login_due_at') === $hubDue);
+    $check('the updated blog leaves the pending list; the unticked one stays',
+        rs_pending_ids($hub) === [3]);
+    $check('the late blog\'s due date is counted from its own commit, never before the hub\'s',
+        (int)rs_blog_setting($b[1], 'fleet_login_due_at') >= (int)$hubDue);
+    $check('the result lines do not print the address', !str_contains($r['confirm'], $slug));
+
+    // "Already has it": blog one holds the address; list it as pending by hand.
+    rs_set_pending($hub, array_merge(rs_pending($hub), [['id' => 1, 'site_url' => $b[0]['url'], 'site_name' => 'Blog one', 'reason' => 'commit_failed', 'rotation' => $rotation]]));
+    $n0 = count(fl_log_lines($b[0]['dir']));
+    $r = rs_resend($hub, [1]);
+    $check('"Already has it" comes from a fresh read of the blog\'s address; nothing else is sent',
+        $says($r['confirm'], $b[0], 'Already has it') && rs_new($b[0], $n0) === ['multisite/login-address']);
+    $check('a blog that already has it leaves the pending list', rs_pending_ids($hub) === [3]);
+    rs_stop($b);
+
+    // HUB 2: a blog too old to have the feature, so its address cannot be read.
+    [$hub, $b] = rs_rotate($root, $work, 'h2', [$real('Blog one'), ['kind' => 'old', 'name' => 'Old blog']], [1, 2], $slug);
+    $all = array_merge($all, $b);
+    $n1 = count(fl_log_lines($b[1]['dir']));
+    $r = rs_resend($hub, [2]);
+    $check('a blog whose address cannot be read is reported Refused, never "Already has it"',
+        $says($r['confirm'], $b[1], 'Refused — could not read the blog\'s current address (HTTP 404)') && !str_contains($r['confirm'], 'Already has it'));
+    $check('after a failed read nothing more is sent and the blog stays pending',
+        rs_new($b[1], $n1) === ['multisite/login-address'] && rs_pending_ids($hub) === [2]);
+
+    // Stale or unstamped entries are never offered.
+    $entry = rs_pending($hub)[0];
+    rs_set_pending($hub, [array_replace($entry, ['rotation' => '12345'])]);
+    $n1 = count(fl_log_lines($b[1]['dir']));
+    $r = rs_resend($hub, [2]);
+    $check('a blog that missed an OLDER rotation is not offered and gets nothing',
+        !str_contains(rs_page($hub), $heading) && str_contains($r['preview'], 'No blog is waiting for the current address') && rs_new($b[1], $n1) === []);
+    unset($entry['rotation']);
+    rs_set_pending($hub, [$entry]);
+    $r = rs_resend($hub, [2]);
+    $check('an entry written before rotations were stamped is not offered and gets nothing',
+        !str_contains(rs_page($hub), $heading) && str_contains($r['preview'], 'No blog is waiting for the current address') && rs_new($b[1], $n1) === []);
+    rs_stop($b);
+
+    // HUB 3: a blog with a page at the address refuses at the check.
+    [$hub, $b] = rs_rotate($root, $work, 'h3', [$real('Blog one'), ['kind' => 'collide', 'name' => 'Blog two']], [1, 2], $slug);
+    $all = array_merge($all, $b);
+    $n1 = count(fl_log_lines($b[1]['dir']));
+    $r = rs_resend($hub, [2]);
+    $check('a blog that refuses at the check is named with its reason and never told to commit',
+        $says($r['confirm'], $b[1], 'Refused: A page, post or photograph already uses that address')
+        && rs_new($b[1], $n1) === ['multisite/login-address', 'multisite/login-address/check'] && rs_pending_ids($hub) === [2]);
+
+    // An inactive blog is never offered.
+    rs_db($hub)->exec("UPDATE snap_multisite_nodes SET status = 'inactive' WHERE id = 2");
+    $n1 = count(fl_log_lines($b[1]['dir']));
+    $r = rs_resend($hub, [2]);
+    $check('an inactive blog is not offered and gets nothing',
+        !str_contains(rs_page($hub), $heading) && str_contains($r['preview'], 'No blog is waiting for the current address') && rs_new($b[1], $n1) === []);
+    rs_stop($b);
+} finally {
+    rs_stop($all);
+    fl_rm($work);
+}
+
+echo "\nfleet-login-resend-current-regression: {$passed} passed, {$failed} failed\n";
+exit($failed > 0 ? 1 : 0);
+// ===== SNAPSMACK EOF =====
