@@ -336,8 +336,8 @@ include __DIR__ . '/sc-layout-top.php';
 .ste-panel { display:none; } .ste-panel.active { display:block; }
 </style>
 
-<h2 style="margin-bottom:4px;">SMACKATTACK</h2>
-<p style="color:#888; margin-bottom:24px;">Shield Tier 3 — Network Reputation &amp; GOBSMACKED</p>
+<h2 class="scq-enemy-admin-n01">SMACKATTACK</h2>
+<p class="scq-enemy-admin-n02">Shield Tier 3 — Network Reputation &amp; GOBSMACKED</p>
 
 <?php if ($msg): ?><div class="sc-msg"><?php echo htmlspecialchars($msg); ?></div><?php endif; ?>
 <?php if ($err): ?><div class="sc-error"><?php echo $err; ?></div><?php endif; ?>
@@ -349,24 +349,24 @@ include __DIR__ . '/sc-layout-top.php';
     <div class="ste-stat"><div class="num"><?php echo $stats['total_fps']; ?></div><div class="lbl">Fingerprints</div></div>
     <div class="ste-stat"><div class="num"><?php echo $stats['total_reports']; ?></div><div class="lbl">Reports</div></div>
     <div class="ste-stat"><div class="num"><?php echo $stats['total_allows']; ?></div><div class="lbl">Allow Votes</div></div>
-    <div class="ste-stat"><div class="num" style="color:#f44336"><?php echo $stats['black_count']; ?></div><div class="lbl">Black</div></div>
-    <div class="ste-stat"><div class="num" style="color:#ff9800"><?php echo $stats['red_count']; ?></div><div class="lbl">Red</div></div>
+    <div class="ste-stat"><div class="num scq-enemy-admin-n03"><?php echo $stats['black_count']; ?></div><div class="lbl">Black</div></div>
+    <div class="ste-stat"><div class="num scq-enemy-admin-n04"><?php echo $stats['red_count']; ?></div><div class="lbl">Red</div></div>
     <div class="ste-stat"><div class="num" style="color:<?php echo $stats['clusters_open'] ? '#ffc107' : '#4caf50'; ?>"><?php echo $stats['clusters_open']; ?></div><div class="lbl">Open Clusters</div></div>
     <div class="ste-stat"><div class="num" style="color:<?php echo $stats['quarantined'] ? '#ffc107' : '#4caf50'; ?>"><?php echo $stats['quarantined']; ?></div><div class="lbl">Quarantined</div></div>
-    <div class="ste-stat"><div class="num" style="color:#90caf9"><?php echo $stats['style_vectors']; ?></div><div class="lbl">GOBSMACKED</div></div>
+    <div class="ste-stat"><div class="num scq-enemy-admin-n05"><?php echo $stats['style_vectors']; ?></div><div class="lbl">GOBSMACKED</div></div>
 </div>
 
 <div class="ste-tabs">
     <button class="ste-tab active" onclick="steTab('fps')">TOP SCORES</button>
     <button class="ste-tab" onclick="steTab('sites')">SITES</button>
-    <button class="ste-tab" onclick="steTab('clusters')">CLUSTERS <?php if($stats['clusters_open']): ?><span style="color:#ffc107">(<?php echo $stats['clusters_open']; ?>)</span><?php endif; ?></button>
-    <button class="ste-tab" onclick="steTab('style')">GOBSMACKED <?php if($stats['style_vectors']): ?><span style="color:#90caf9">(<?php echo $stats['style_vectors']; ?>)</span><?php endif; ?></button>
-    <button class="ste-tab" onclick="steTab('help')" style="margin-left:auto">HOW IT WORKS</button>
+    <button class="ste-tab" onclick="steTab('clusters')">CLUSTERS <?php if($stats['clusters_open']): ?><span class="scq-enemy-admin-n06">(<?php echo $stats['clusters_open']; ?>)</span><?php endif; ?></button>
+    <button class="ste-tab" onclick="steTab('style')">GOBSMACKED <?php if($stats['style_vectors']): ?><span class="scq-enemy-admin-n07">(<?php echo $stats['style_vectors']; ?>)</span><?php endif; ?></button>
+    <button class="ste-tab scq-enemy-admin-n08" onclick="steTab('help')">HOW IT WORKS</button>
 </div>
 
 <!-- TOP FINGERPRINTS ────────────────────────────────────────────────────── -->
 <div class="ste-panel active" id="panel-fps">
-    <table class="sc-table" style="width:100%">
+    <table class="sc-table scq-enemy-admin-n09">
         <thead><tr>
             <th>Hash</th><th>Type</th><th>Score</th><th>Level</th>
             <th style="text-align:center">Reports</th><th style="text-align:center">Allows</th>
@@ -375,18 +375,18 @@ include __DIR__ . '/sc-layout-top.php';
         <tbody>
         <?php foreach ($top_fps as $fp): ?>
         <tr>
-            <td><code style="font-size:0.8em"><?php echo substr($fp['ban_value'], 0, 16); ?>…</code></td>
+            <td><code class="scq-enemy-admin-n10"><?php echo substr($fp['ban_value'], 0, 16); ?>…</code></td>
             <td><small><?php echo htmlspecialchars($fp['ban_type']); ?></small></td>
             <td><strong><?php echo number_format($fp['score'], 2); ?></strong></td>
             <td>
                 <span class="colour-dot dot-<?php echo $fp['colour_level']; ?>"></span>
                 <?php echo strtoupper($fp['colour_level']); ?>
             </td>
-            <td style="text-align:center"><?php echo $fp['report_count']; ?></td>
-            <td style="text-align:center"><?php echo $fp['allow_count']; ?></td>
+            <td class="scq-enemy-admin-n11"><?php echo $fp['report_count']; ?></td>
+            <td class="scq-enemy-admin-n12"><?php echo $fp['allow_count']; ?></td>
             <td><small><?php echo date('Y-m-d', strtotime($fp['last_seen'])); ?></small></td>
             <td>
-                <form method="post" style="display:inline" onsubmit="return confirm('Clear this fingerprint score?')">
+                <form method="post" class="scq-enemy-admin-n13" onsubmit="return confirm('Clear this fingerprint score?')">
                     <input type="hidden" name="action" value="clear_fingerprint">
                     <input type="hidden" name="fp_id" value="<?php echo (int)$fp['id']; ?>">
                     <button type="submit" class="sc-btn sc-btn--sm sc-btn--dim">Clear</button>
@@ -395,7 +395,7 @@ include __DIR__ . '/sc-layout-top.php';
         </tr>
         <?php endforeach; ?>
         <?php if (empty($top_fps)): ?>
-        <tr><td colspan="8" style="color:#888; text-align:center; padding:20px;">No flagged fingerprints yet.</td></tr>
+        <tr><td colspan="8" class="scq-enemy-admin-n14">No flagged fingerprints yet.</td></tr>
         <?php endif; ?>
         </tbody>
     </table>
@@ -403,11 +403,11 @@ include __DIR__ . '/sc-layout-top.php';
 
 <!-- SITES ───────────────────────────────────────────────────────────────── -->
 <div class="ste-panel" id="panel-sites">
-    <table class="sc-table" style="width:100%">
+    <table class="sc-table scq-enemy-admin-n15">
         <thead><tr>
-            <th>Site</th><th>Status</th><th style="text-align:center">Posts</th>
+            <th>Site</th><th>Status</th><th class="scq-enemy-admin-n16">Posts</th>
             <th style="text-align:center">Weight</th><th style="text-align:center">Reports</th>
-            <th style="text-align:center">Override%</th><th>Registered</th><th>Last Seen</th><th></th>
+            <th class="scq-enemy-admin-n17">Override%</th><th>Registered</th><th>Last Seen</th><th></th>
         </tr></thead>
         <tbody>
         <?php foreach ($sites as $s):
@@ -416,23 +416,23 @@ include __DIR__ . '/sc-layout-top.php';
             $status_label = $s['weight_suspended'] ? 'SUSPENDED' : strtoupper($s['status']);
         ?>
         <tr>
-            <td><a href="<?php echo htmlspecialchars($s['site_url']); ?>" target="_blank" style="color:inherit"><?php echo htmlspecialchars($host); ?></a></td>
+            <td><a href="<?php echo htmlspecialchars($s['site_url']); ?>" target="_blank" class="scq-enemy-admin-n18"><?php echo htmlspecialchars($host); ?></a></td>
             <td><span style="color:<?php echo $status_color; ?>; font-size:0.8em"><?php echo $status_label; ?></span></td>
-            <td style="text-align:center"><?php echo number_format($s['post_count']); ?></td>
-            <td style="text-align:center"><strong><?php echo $s['computed_weight']; ?></strong></td>
-            <td style="text-align:center"><?php echo $s['report_count']; ?></td>
-            <td style="text-align:center"><?php echo round($s['override_rate'] * 100); ?>%</td>
+            <td class="scq-enemy-admin-n19"><?php echo number_format($s['post_count']); ?></td>
+            <td class="scq-enemy-admin-n20"><strong><?php echo $s['computed_weight']; ?></strong></td>
+            <td class="scq-enemy-admin-n21"><?php echo $s['report_count']; ?></td>
+            <td class="scq-enemy-admin-n22"><?php echo round($s['override_rate'] * 100); ?>%</td>
             <td><small><?php echo date('Y-m-d', strtotime($s['registered_at'])); ?></small></td>
             <td><small><?php echo $s['last_seen_at'] ? date('Y-m-d', strtotime($s['last_seen_at'])) : '—'; ?></small></td>
             <td>
                 <?php if ($s['weight_suspended']): ?>
-                <form method="post" style="display:inline">
+                <form method="post" class="scq-enemy-admin-n23">
                     <input type="hidden" name="action" value="reinstate_site">
                     <input type="hidden" name="site_id" value="<?php echo (int)$s['id']; ?>">
                     <button type="submit" class="sc-btn sc-btn--sm">Reinstate</button>
                 </form>
                 <?php elseif ($s['status'] === 'active'): ?>
-                <form method="post" style="display:inline" onsubmit="return confirm('Suspend this site\'s report weight?')">
+                <form method="post" class="scq-enemy-admin-n24" onsubmit="return confirm('Suspend this site\'s report weight?')">
                     <input type="hidden" name="action" value="suspend_site">
                     <input type="hidden" name="site_id" value="<?php echo (int)$s['id']; ?>">
                     <button type="submit" class="sc-btn sc-btn--sm sc-btn--dim">Suspend</button>
@@ -442,7 +442,7 @@ include __DIR__ . '/sc-layout-top.php';
         </tr>
         <?php endforeach; ?>
         <?php if (empty($sites)): ?>
-        <tr><td colspan="9" style="color:#888; text-align:center; padding:20px;">No registered sites yet.</td></tr>
+        <tr><td colspan="9" class="scq-enemy-admin-n25">No registered sites yet.</td></tr>
         <?php endif; ?>
         </tbody>
     </table>
@@ -451,12 +451,12 @@ include __DIR__ . '/sc-layout-top.php';
 <!-- COORDINATION CLUSTERS ───────────────────────────────────────────────── -->
 <div class="ste-panel" id="panel-clusters">
     <?php if (empty($clusters)): ?>
-    <p style="color:#4caf50; padding:20px 0">✓ No open coordination clusters. Network looks clean.</p>
+    <p class="scq-enemy-admin-n26">✓ No open coordination clusters. Network looks clean.</p>
     <?php else: ?>
-    <table class="sc-table" style="width:100%">
+    <table class="sc-table scq-enemy-admin-n27">
         <thead><tr>
             <th>Fingerprint</th><th>Score</th><th>Level</th>
-            <th style="text-align:center">Sites</th><th>Detected</th><th></th>
+            <th class="scq-enemy-admin-n28">Sites</th><th>Detected</th><th></th>
         </tr></thead>
         <tbody>
         <?php foreach ($clusters as $cl): ?>
@@ -464,10 +464,10 @@ include __DIR__ . '/sc-layout-top.php';
             <td><code style="font-size:0.8em"><?php echo substr($cl['ban_value'], 0, 16); ?>…</code> <small style="color:#888"><?php echo $cl['ban_type']; ?></small></td>
             <td><?php echo number_format($cl['score'], 2); ?></td>
             <td><span class="colour-dot dot-<?php echo $cl['colour_level']; ?>"></span><?php echo strtoupper($cl['colour_level']); ?></td>
-            <td style="text-align:center"><?php echo $cl['site_count']; ?></td>
+            <td class="scq-enemy-admin-n29"><?php echo $cl['site_count']; ?></td>
             <td><small><?php echo date('Y-m-d H:i', strtotime($cl['detected_at'])); ?></small></td>
             <td>
-                <form method="post" style="display:inline" onsubmit="return confirm('Resolve this cluster and reinstate quarantined reports?')">
+                <form method="post" class="scq-enemy-admin-n30" onsubmit="return confirm('Resolve this cluster and reinstate quarantined reports?')">
                     <input type="hidden" name="action" value="resolve_cluster">
                     <input type="hidden" name="cluster_id" value="<?php echo (int)$cl['id']; ?>">
                     <button type="submit" class="sc-btn sc-btn--sm">Resolve</button>
@@ -482,7 +482,7 @@ include __DIR__ . '/sc-layout-top.php';
 
 <!-- STYLE ANALYSIS ──────────────────────────────────────────────────────── -->
 <div class="ste-panel" id="panel-style">
-    <p style="color:#aaa; font-size:0.88rem; margin-bottom:20px; max-width:680px;">
+    <p class="scq-enemy-admin-n31">
         Compares writing style vectors across all flagged fingerprints. Clusters fingerprints
         that appear to be the same person using different identities to evade a prior ban.
         Run this manually every week or two. Raw comment text is never stored here — only numeric feature vectors.
@@ -494,11 +494,11 @@ include __DIR__ . '/sc-layout-top.php';
         <button type="submit" class="sc-btn sc-btn-primary">Run GOBSMACKED Analysis (<?php echo $stats['style_vectors']; ?> vectors)</button>
     </form>
     <?php elseif (empty($style_clusters)): ?>
-    <p style="color:#4caf50; padding:12px 0">
+    <p class="scq-enemy-admin-n32">
         ✓ Analysis complete — no suspicious clusters found across <?php echo $stats['style_vectors']; ?> vectors.
     </p>
     <?php else: ?>
-    <p style="color:#ffc107; margin-bottom:20px; font-size:0.88rem;">
+    <p class="scq-enemy-admin-n33">
         Found <?php echo count($style_clusters); ?> cluster<?php echo count($style_clusters) !== 1 ? 's' : ''; ?> of fingerprints with similar writing style.
     </p>
 
@@ -509,13 +509,13 @@ include __DIR__ . '/sc-layout-top.php';
             default        => '#ffc107',
         };
     ?>
-    <div style="border:1px solid #333; border-radius:4px; padding:16px; margin-bottom:20px;">
-        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+    <div class="scq-enemy-admin-n34">
+        <div class="scq-enemy-admin-n35">
             <span style="color:<?php echo $conf_colour; ?>; font-family:monospace; font-size:0.82rem; font-weight:bold; letter-spacing:0.08em;">
                 <?php echo $cl['confidence']; ?> — <?php echo number_format($cl['max_sim'] * 100, 1); ?>% similarity
             </span>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <form method="post" style="display:inline" onsubmit="return confirm('Escalate all fingerprints in this cluster to <?php echo strtoupper($cl['target_colour']); ?>?')">
+            <div class="scq-enemy-admin-n36">
+                <form method="post" class="scq-enemy-admin-n37" onsubmit="return confirm('Escalate all fingerprints in this cluster to <?php echo strtoupper($cl['target_colour']); ?>?')">
                     <input type="hidden" name="action" value="escalate_style_cluster">
                     <input type="hidden" name="fp_ids" value="<?php echo htmlspecialchars($cl['member_ids']); ?>">
                     <input type="hidden" name="target_colour" value="<?php echo htmlspecialchars($cl['target_colour']); ?>">
@@ -527,7 +527,7 @@ include __DIR__ . '/sc-layout-top.php';
                     $idA = $cl['members'][0]['fingerprint_id'];
                     $idB = $cl['members'][1]['fingerprint_id'];
                 ?>
-                <form method="post" style="display:inline">
+                <form method="post" class="scq-enemy-admin-n38">
                     <input type="hidden" name="action" value="dismiss_style_cluster">
                     <input type="hidden" name="fp_a" value="<?php echo (int)$idA; ?>">
                     <input type="hidden" name="fp_b" value="<?php echo (int)$idB; ?>">
@@ -537,10 +537,10 @@ include __DIR__ . '/sc-layout-top.php';
             </div>
         </div>
 
-        <table class="sc-table" style="width:100%; font-size:0.82rem;">
+        <table class="sc-table scq-enemy-admin-n39">
             <thead><tr>
                 <th>Hash</th><th>Type</th><th>Level</th>
-                <th style="text-align:center">Score</th>
+                <th class="scq-enemy-admin-n40">Score</th>
                 <th>Reported by</th>
             </tr></thead>
             <tbody>
@@ -552,17 +552,17 @@ include __DIR__ . '/sc-layout-top.php';
                     <span class="colour-dot dot-<?php echo $m['colour_level']; ?>"></span>
                     <?php echo strtoupper($m['colour_level']); ?>
                 </td>
-                <td style="text-align:center"><?php echo number_format($m['score'], 2); ?></td>
-                <td><small style="color:#aaa"><?php echo htmlspecialchars($m['reporting_sites'] ?? '—'); ?></small></td>
+                <td class="scq-enemy-admin-n41"><?php echo number_format($m['score'], 2); ?></td>
+                <td><small class="scq-enemy-admin-n42"><?php echo htmlspecialchars($m['reporting_sites'] ?? '—'); ?></small></td>
             </tr>
             <?php endforeach; ?>
             </tbody>
         </table>
 
         <?php if (count($cl['edges']) > 0): ?>
-        <div style="margin-top:10px; font-size:0.78rem; color:#666; font-family:monospace;">
+        <div class="scq-enemy-admin-n43">
             <?php foreach ($cl['edges'] as $edge): ?>
-            <span style="margin-right:16px;">
+            <span class="scq-enemy-admin-n44">
                 …<?php echo substr($cl['members'][array_search($edge['a'], array_column($cl['members'], 'fingerprint_id'))]['ban_value'] ?? '', 12, 8); ?>
                 ↔
                 …<?php echo substr($cl['members'][array_search($edge['b'], array_column($cl['members'], 'fingerprint_id'))]['ban_value'] ?? '', 12, 8); ?>
@@ -577,22 +577,22 @@ include __DIR__ . '/sc-layout-top.php';
 </div>
 
 <!-- HOW IT WORKS ────────────────────────────────────────────────────────── -->
-<div class="ste-panel" id="panel-help" style="max-width:720px; line-height:1.65; font-size:0.9rem; color:#ccc;">
-    <h3 style="margin-top:0; color:#fff;">How SMACKATTACK Works</h3>
+<div class="ste-panel scq-enemy-admin-n45" id="panel-help">
+    <h3 class="scq-enemy-admin-n46">How SMACKATTACK Works</h3>
     <p>SMACKATTACK is a voluntary network reputation system. Participating SnapSmack sites report bad fingerprints (trolls, spammers) to the central server. The server scores each fingerprint based on how many sites have reported it and how trustworthy those sites are, then makes the scores available to all participants.</p>
 
-    <h4 style="color:#fff;">Threat Levels</h4>
+    <h4 class="scq-enemy-admin-n47">Threat Levels</h4>
     <p>Every fingerprint gets a colour based on its weighted score:</p>
-    <ul style="list-style:none; padding:0;">
-        <li style="margin-bottom:6px;"><span class="colour-dot dot-green"></span><strong>Green</strong> — Not flagged. Score = 0.</li>
-        <li style="margin-bottom:6px;"><span class="colour-dot dot-yellow"></span><strong>Yellow</strong> — 1 strike. Score ≥ 1.0.</li>
-        <li style="margin-bottom:6px;"><span class="colour-dot dot-orange"></span><strong>Orange</strong> — 2 strikes. Score ≥ 3.0.</li>
-        <li style="margin-bottom:6px;"><span class="colour-dot dot-red"></span><strong>Red</strong> — 3 strikes. Score ≥ 6.0.</li>
-        <li style="margin-bottom:6px;"><span class="colour-dot dot-black"></span><strong>Black</strong> — 4+ strikes. Score ≥ 10.0.</li>
+    <ul class="scq-enemy-admin-n48">
+        <li class="scq-enemy-admin-n49"><span class="colour-dot dot-green"></span><strong>Green</strong> — Not flagged. Score = 0.</li>
+        <li class="scq-enemy-admin-n50"><span class="colour-dot dot-yellow"></span><strong>Yellow</strong> — 1 strike. Score ≥ 1.0.</li>
+        <li class="scq-enemy-admin-n51"><span class="colour-dot dot-orange"></span><strong>Orange</strong> — 2 strikes. Score ≥ 3.0.</li>
+        <li class="scq-enemy-admin-n52"><span class="colour-dot dot-red"></span><strong>Red</strong> — 3 strikes. Score ≥ 6.0.</li>
+        <li class="scq-enemy-admin-n53"><span class="colour-dot dot-black"></span><strong>Black</strong> — 4+ strikes. Score ≥ 10.0.</li>
     </ul>
     <p>Each blog owner sets their own auto-ban threshold. A site set to "orange" will silently reject any commenter at orange or higher. A site set to "red" gives more benefit of the doubt.</p>
 
-    <h4 style="color:#fff;">Site Weight</h4>
+    <h4 class="scq-enemy-admin-n54">Site Weight</h4>
     <p>Not all reports carry the same weight. A report from a well-established blog with hundreds of posts carries more authority than a brand new site with one post. Weight is computed from three factors multiplied together:</p>
     <ul>
         <li><strong>Post count</strong> — logarithmic curve: 10 posts ≈ 0.40, 100 posts ≈ 0.80, 300+ posts ≈ 1.0.</li>
@@ -600,10 +600,10 @@ include __DIR__ . '/sc-layout-top.php';
         <li><strong>Approval ratio</strong> — if a site's allow-votes frequently overturn reports from other sites, its weight is reduced via the override_rate feedback loop.</li>
     </ul>
 
-    <h4 style="color:#fff;">Community Allow Votes</h4>
+    <h4 class="scq-enemy-admin-n55">Community Allow Votes</h4>
     <p>When a blog owner decides a flagged commenter is legitimate and approves their comment, that's an allow-vote against the fingerprint. Allow votes reduce the fingerprint's score. This is how false positives get corrected — the community rolls them back organically without any central intervention.</p>
 
-    <h4 style="color:#fff;">Sybil Resistance</h4>
+    <h4 class="scq-enemy-admin-n56">Sybil Resistance</h4>
     <p>Three mechanisms prevent gaming the system:</p>
     <ul>
         <li><strong>Velocity limit</strong> — a site can't file more than 20 reports per hour.</li>
@@ -611,17 +611,17 @@ include __DIR__ . '/sc-layout-top.php';
         <li><strong>Reporter feedback</strong> — sites whose reports get allow-voted down repeatedly lose reporting weight over time.</li>
     </ul>
 
-    <h4 style="color:#fff;">Admin Actions</h4>
+    <h4 class="scq-enemy-admin-n57">Admin Actions</h4>
     <ul>
         <li><strong>Reinstate / Suspend site</strong> — temporarily zero out a site's weight if you suspect abuse, without removing them from the network.</li>
         <li><strong>Resolve cluster</strong> — review quarantined coordination clusters and either release the reports (real threat) or dismiss them (false alarm).</li>
         <li><strong>Clear fingerprint</strong> — wipe a fingerprint's score back to zero if a report was clearly bogus.</li>
     </ul>
 
-    <h4 style="color:#fff;">Privacy</h4>
+    <h4 class="scq-enemy-admin-n58">Privacy</h4>
     <p>Only SHA-256 hashes of IP addresses, emails, and browser fingerprints are transmitted — never the originals. The hash cannot be reversed. Sites are identified by URL; no personal data about blog owners is collected.</p>
 
-    <h4 style="color:#fff;">Score Decay</h4>
+    <h4 class="scq-enemy-admin-n59">Score Decay</h4>
     <p>Scores decay with time. The half-life is 6 months — a fingerprint that earned a red score but goes quiet will fall back to orange in 6 months, yellow in a year, and green eventually. Persistent threats stay red because new reports keep refreshing the score.</p>
 </div>
 

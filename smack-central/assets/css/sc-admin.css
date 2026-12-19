@@ -599,4 +599,67 @@ select.sc-select--sm { width: auto; height: 28px; padding: 0 8px; font-size: 0.6
 .scq-update-n05 { margin-bottom:24px !important; }
 .scq-update-n06 { margin-top:20px !important; }
 
+/* 1048D: static inline styles from one Smack Central page moved here, as classes; same values, marked !important as a style= wins. */
+
+/* smack-central/sc-enemy-admin.php */
+.scq-enemy-admin-n01 { margin-bottom:4px !important; }
+.scq-enemy-admin-n02 { color:#888 !important; margin-bottom:24px !important; }
+.scq-enemy-admin-n03 { color:#f44336 !important; }
+.scq-enemy-admin-n04 { color:#ff9800 !important; }
+.scq-enemy-admin-n05 { color:#90caf9 !important; }
+.scq-enemy-admin-n06 { color:#ffc107 !important; }
+.scq-enemy-admin-n07 { color:#90caf9 !important; }
+.scq-enemy-admin-n08 { margin-left:auto !important; }
+.scq-enemy-admin-n09 { width:100% !important; }
+.scq-enemy-admin-n10 { font-size:0.8em !important; }
+.scq-enemy-admin-n11 { text-align:center !important; }
+.scq-enemy-admin-n12 { text-align:center !important; }
+.scq-enemy-admin-n13 { display:inline !important; }
+.scq-enemy-admin-n14 { color:#888 !important; text-align:center !important; padding:20px !important; }
+.scq-enemy-admin-n15 { width:100% !important; }
+.scq-enemy-admin-n16 { text-align:center !important; }
+.scq-enemy-admin-n17 { text-align:center !important; }
+.scq-enemy-admin-n18 { color:inherit !important; }
+.scq-enemy-admin-n19 { text-align:center !important; }
+.scq-enemy-admin-n20 { text-align:center !important; }
+.scq-enemy-admin-n21 { text-align:center !important; }
+.scq-enemy-admin-n22 { text-align:center !important; }
+.scq-enemy-admin-n23 { display:inline !important; }
+.scq-enemy-admin-n24 { display:inline !important; }
+.scq-enemy-admin-n25 { color:#888 !important; text-align:center !important; padding:20px !important; }
+.scq-enemy-admin-n26 { color:#4caf50 !important; padding:20px 0 !important; }
+.scq-enemy-admin-n27 { width:100% !important; }
+.scq-enemy-admin-n28 { text-align:center !important; }
+.scq-enemy-admin-n29 { text-align:center !important; }
+.scq-enemy-admin-n30 { display:inline !important; }
+.scq-enemy-admin-n31 { color:#aaa !important; font-size:0.88rem !important; margin-bottom:20px !important; max-width:680px !important; }
+.scq-enemy-admin-n32 { color:#4caf50 !important; padding:12px 0 !important; }
+.scq-enemy-admin-n33 { color:#ffc107 !important; margin-bottom:20px !important; font-size:0.88rem !important; }
+.scq-enemy-admin-n34 { border:1px solid #333 !important; border-radius:4px !important; padding:16px !important; margin-bottom:20px !important; }
+.scq-enemy-admin-n35 { display:flex !important; align-items:center !important; justify-content:space-between !important; margin-bottom:12px !important; flex-wrap:wrap !important; gap:8px !important; }
+.scq-enemy-admin-n36 { display:flex !important; gap:8px !important; flex-wrap:wrap !important; }
+.scq-enemy-admin-n37 { display:inline !important; }
+.scq-enemy-admin-n38 { display:inline !important; }
+.scq-enemy-admin-n39 { width:100% !important; font-size:0.82rem !important; }
+.scq-enemy-admin-n40 { text-align:center !important; }
+.scq-enemy-admin-n41 { text-align:center !important; }
+.scq-enemy-admin-n42 { color:#aaa !important; }
+.scq-enemy-admin-n43 { margin-top:10px !important; font-size:0.78rem !important; color:#666 !important; font-family:monospace !important; }
+.scq-enemy-admin-n44 { margin-right:16px !important; }
+.scq-enemy-admin-n45 { max-width:720px !important; line-height:1.65 !important; font-size:0.9rem !important; color:#ccc !important; }
+.scq-enemy-admin-n46 { margin-top:0 !important; color:#fff !important; }
+.scq-enemy-admin-n47 { color:#fff !important; }
+.scq-enemy-admin-n48 { list-style:none !important; padding:0 !important; }
+.scq-enemy-admin-n49 { margin-bottom:6px !important; }
+.scq-enemy-admin-n50 { margin-bottom:6px !important; }
+.scq-enemy-admin-n51 { margin-bottom:6px !important; }
+.scq-enemy-admin-n52 { margin-bottom:6px !important; }
+.scq-enemy-admin-n53 { margin-bottom:6px !important; }
+.scq-enemy-admin-n54 { color:#fff !important; }
+.scq-enemy-admin-n55 { color:#fff !important; }
+.scq-enemy-admin-n56 { color:#fff !important; }
+.scq-enemy-admin-n57 { color:#fff !important; }
+.scq-enemy-admin-n58 { color:#fff !important; }
+.scq-enemy-admin-n59 { color:#fff !important; }
+
 /* ===== SNAPSMACK EOF ===== */
