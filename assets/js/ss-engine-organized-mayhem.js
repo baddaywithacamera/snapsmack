@@ -638,6 +638,9 @@
         // on every reshuffle: a callback from an older wall only releases its mark.
         var swapBusy = false;
         var recycleGen = 0;
+        // The larger sample is asked for ONCE per page load. A reshuffle, or a new print size,
+        // reuses it. If that one request fails, recycling quietly stays off for the visit.
+        var reserveRequest = null;
         function stopRecycle() {
             if (recycleTimer) { clearInterval(recycleTimer); recycleTimer = null; }
             recycleGen++;
@@ -650,7 +653,8 @@
             var shown = {};
             var cards = (regions['0:0'] && regions['0:0'].cards) || [];
             for (var i = 0; i < cards.length; i++) shown[cards[i].src] = true;
-            fetchPool(600).then(function (payload) {
+            if (!reserveRequest) reserveRequest = fetchPool(600);
+            reserveRequest.then(function (payload) {
                 if (gen !== recycleGen) return;
                 var imgs = (payload && payload.images) || [];
                 reserve = imgs.filter(function (img) { return img && img.src && !shown[img.src]; });

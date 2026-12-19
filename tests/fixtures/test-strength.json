@@ -2746,8 +2746,8 @@
         "thresholds": []
     },
     "organized-mayhem-recycle-browser.cjs": {
-        "assertions": 12,
-        "predicates": 15,
+        "assertions": 14,
+        "predicates": 17,
         "thresholds": [
             2,
             2,

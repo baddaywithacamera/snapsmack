@@ -6,7 +6,8 @@
 // - without the attribute (INSTANT CAMERA, BEATBOX 0.1.19) nothing is swapped;
 // - a visitor who asks for less motion gets no swaps even with the attribute;
 // - with photographs that load slowly and unevenly (Codex review of 799dd87e), only one print
-//   is ever being swapped, and no print fades without its mark, so the lights never light it.
+//   is ever being swapped, and no print fades without its mark, so the lights never light it;
+// - the larger sample is asked for once per page load, however often the wall is reshuffled.
 const { chromium } = require('../tools/browser-tests/runtime.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -19,8 +20,8 @@ const svg = (i) => `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="3
   const check = (name, ok, got) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${ok ? '' : ' ' + JSON.stringify(got)}`); if (!ok) failures.push(name); };
   const browser = await chromium.launch({ headless: true });
 
-  const run = async (attrs, reduced, uneven = false, watchMs = 7000) => {
-    let slow = false, served = 0;
+  const run = async (attrs, reduced, uneven = false, watchMs = 7000, reshuffles = 0) => {
+    let slow = false, served = 0, reserveRequests = 0;
     const context = await browser.newContext({ viewport: { width: 1200, height: 800 }, reducedMotion: reduced ? 'reduce' : 'no-preference' });
     await context.route(ORIGIN + '/**', (route) => {
       const url = new URL(route.request().url());
@@ -31,6 +32,7 @@ const svg = (i) => `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="3
       }
       if (url.pathname.startsWith('/p/')) return route.fulfill({ contentType: 'image/svg+xml', body: svg(parseInt(url.pathname.slice(3), 10)) });
       if (url.searchParams.get('ajax') === 'mayhem') {
+        if (url.searchParams.get('count') === '600') reserveRequests++;
         const n = Math.min(300, parseInt(url.searchParams.get('count'), 10) || 120);
         const ids = Array.from({ length: 300 }, (_, i) => i).sort(() => Math.random() - 0.5).slice(0, n);
         return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ images: ids.map((i) => ({ id: i, title: 'p' + i, src: ORIGIN + '/p/' + i, url: '#' + i, aspect: 1.33 })) }) });
@@ -57,6 +59,11 @@ const svg = (i) => `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="3
         });
       }, 20);
     });
+    for (let i = 0; i < reshuffles; i++) {
+      await page.evaluate(() => window.OrganizedMayhem.reshuffle());
+      await page.waitForFunction(() => document.querySelectorAll('.om-card').length > 0, null, { timeout: 15000 });
+      await page.waitForTimeout(800);
+    }
     const snap = () => page.evaluate(() => Array.from(document.querySelectorAll('.om-card img')).map((i) => i.getAttribute('src')));
     const before = await snap();
     let sawSwapping = false;
@@ -71,7 +78,7 @@ const svg = (i) => `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="3
     await context.close();
     const was = new Set(before);
     return { count: [before.length, after.length], changed: after.filter((s, i) => s !== before[i]).length,
-      fresh: after.filter((s) => !was.has(s)).length, dupes: after.length - new Set(after).size, sawSwapping, ...om };
+      fresh: after.filter((s) => !was.has(s)).length, dupes: after.length - new Set(after).size, sawSwapping, reserveRequests, ...om };
   };
 
   let got = await run('data-recycle="1" data-recycle-ms="1500"', false);
@@ -84,6 +91,9 @@ const svg = (i) => `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="3
   check('with slow, uneven loads prints still change', got.changed >= 2, got);
   check('with slow, uneven loads only one print is ever being swapped', got.maxMarked === 1, got);
   check('with slow, uneven loads no print fades without its mark', got.unmarkedFade === 0, got);
+  got = await run('data-recycle="1" data-recycle-ms="1500"', false, false, 4000, 3);
+  check('three reshuffles later the larger sample was still asked for only once', got.reserveRequests === 1, got);
+  check('and after the reshuffles prints still change', got.changed >= 1, got);
   got = await run('', false);
   check('without data-recycle nothing changes (INSTANT CAMERA, BEATBOX 0.1.19)', got.changed === 0 && !got.sawSwapping, got);
   got = await run('data-recycle="1" data-recycle-ms="1500"', true);
