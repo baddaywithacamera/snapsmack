@@ -328,7 +328,8 @@ function fleet_settings_resend_login(PDO $pdo, array $ls, array $targets): array
     };
     $rotation = fleet_settings_rotation_id($ls);
     // Before every request: the blog must still be the same active connection
-    // that was approved (same id, address and key), the hub's rotation must
+    // that was approved (same id, address and key), fleet login must still be
+    // on (the owner can turn it off mid-run), the hub's rotation must
     // still be the one being sent, and this blog must still be waiting for it
     // (another resend may have resolved it). Reads the hub's saved state, not
     // this request's snapshot.
@@ -337,6 +338,9 @@ function fleet_settings_resend_login(PDO $pdo, array $ls, array $targets): array
             return 'Not sent — this blog was disconnected or its connection changed while this ran. Preview again.';
         }
         $now = snapsmack_login_settings($pdo);
+        if (!snapsmack_login_fleet_enabled($now)) {
+            return 'Not sent — fleet login was turned off on this hub while this ran.';
+        }
         if (fleet_settings_rotation_id($now) !== $rotation) {
             return 'Not sent — the hub\'s login address changed while this ran. Preview again.';
         }

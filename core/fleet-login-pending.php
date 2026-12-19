@@ -35,9 +35,16 @@ function fleet_settings_rotation_id(array $ls): array {
  * which locks the rows on MySQL/InnoDB and takes the write lock on sqlite, so
  * one code path serves both. A lock conflict (deadlock, busy) rolls back and
  * tries again. Returns true when written (or nothing needed writing), null
- * when $change left it alone, false when it could not be written.
+ * when $change left it alone, false when it could not be written (logged,
+ * without the list). It refuses to run inside a caller's transaction.
  */
 function fleet_settings_update_pending(PDO $pdo, callable $change): ?bool {
+    // Never inside a caller's transaction: starting one would fail, and the
+    // retry would roll back the CALLER's work.
+    if ($pdo->inTransaction()) {
+        error_log('SNAPSMACK SS-2070: pending-blog list not changed: called inside an open transaction');
+        return false;
+    }
     for ($attempt = 0; $attempt < 8; ++$attempt) {
         try {
             $exists = $pdo->prepare("SELECT COUNT(*) FROM snap_settings WHERE setting_key = 'fleet_login_pending_spokes'");
@@ -64,7 +71,13 @@ function fleet_settings_update_pending(PDO $pdo, callable $change): ?bool {
             }
             $json = json_encode(array_values($next), JSON_THROW_ON_ERROR);
             if ($json !== $raw) {
-                $pdo->prepare("UPDATE snap_settings SET setting_val = ? WHERE setting_key = 'fleet_login_pending_spokes'")->execute([$json]);
+                // The bytes differ, so a present row always reports one change.
+                // None means the row is missing: that is a failure, not a write.
+                $write = $pdo->prepare("UPDATE snap_settings SET setting_val = ? WHERE setting_key = 'fleet_login_pending_spokes'");
+                $write->execute([$json]);
+                if ($write->rowCount() !== 1) {
+                    throw new RuntimeException('the pending-blog list row is missing');
+                }
             }
             $pdo->commit();
             return true;
@@ -72,9 +85,12 @@ function fleet_settings_update_pending(PDO $pdo, callable $change): ?bool {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
+            // The reason only, never the list or any address.
+            $reason = get_class($error) . ' ' . (string)$error->getCode() . ($error instanceof RuntimeException && !$error instanceof PDOException ? ': ' . $error->getMessage() : '');
             usleep(50000 * ($attempt + 1));
         }
     }
+    error_log('SNAPSMACK SS-2070: pending-blog list not changed after 8 attempts: ' . ($reason ?? 'unknown'));
     return false;
 }
 
