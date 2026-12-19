@@ -161,11 +161,14 @@ function fl_run(string $root, string $work, string $name, array $specs, array $t
 
 $slug = 'k7m2p9x4q8w3z5n1b6v2c4d8';
 $real = static fn(string $n) => ['kind' => 'real', 'name' => $n];
+// One result line names the blog, prints its address beside it, then the outcome.
+$says = static fn(array $r, int $i, string $text): bool =>
+    str_contains($r['confirm'], $r['blogs'][$i]['name'] . ' ' . $r['blogs'][$i]['url'] . ' — ' . $text);
 try {
     // 1. Two eligible blogs, both ticked: hub and both blogs change.
     $r = fl_run($root, $work, 't1', [$real('Blog one'), $real('Blog two')], [1, 2], $slug);
     $check('two eligible blogs: the hub and both blogs store the new address',
-        $r['hub_slug'] === $slug && $r['slugs'] === [$slug, $slug] && substr_count($r['confirm'], '— Updated') === 2);
+        $r['hub_slug'] === $slug && $r['slugs'] === [$slug, $slug] && $says($r, 0, 'Updated') && $says($r, 1, 'Updated'));
     $check('the preview says the hub changes too', str_contains($r['preview'], 'This hub changes too'));
     $check('the result lines do not print the new address', !str_contains($r['confirm'], '— Updated ' . $slug));
 
@@ -186,12 +189,14 @@ try {
     // 4. Offline: the others still change; the offline blog is named.
     $r = fl_run($root, $work, 't4', [$real('Blog one'), ['kind' => 'offline', 'name' => 'Offline blog']], [1, 2], $slug);
     $check('offline: the other blog and the hub change, the offline blog is named',
-        $r['hub_slug'] === $slug && $r['slugs'][0] === $slug && str_contains($r['confirm'], 'Offline — still using the old address'));
+        $r['hub_slug'] === $slug && $r['slugs'][0] === $slug && $says($r, 1, 'Offline — still using the old address'));
 
     // 5. Unsupported (older blog, 404): reported as unsupported endpoint; the others still change.
     $r = fl_run($root, $work, 't5', [$real('Blog one'), ['kind' => 'old', 'name' => 'Old blog']], [1, 2], $slug);
-    $check('unsupported: the old blog is reported as an unsupported endpoint',
-        str_contains($r['confirm'], 'unsupported endpoint'));
+    $check('unsupported: the old blog is named and reported as an unsupported endpoint',
+        $says($r, 1, 'Not sent — unsupported endpoint'));
+    $check('unsupported: the advice is to update the blog for a future rotation, with no promise of a resend',
+        str_contains($r['confirm'], 'Update the blog before including it in a future rotation.') && !str_contains($r['confirm'], 'send again'));
     $check('unsupported: one old blog no longer stops the others (hub and blog one change)',
         $r['hub_slug'] === $slug && $r['slugs'][0] === $slug);
     $check('unsupported: the old blog was asked to check only, never to commit',
@@ -200,13 +205,14 @@ try {
     // 6. Collision: a blog with a page at the address refuses with its reason; the other still changes.
     $r = fl_run($root, $work, 't6', [$real('Blog one'), ['kind' => 'collide', 'name' => 'Blog two']], [1, 2], $slug);
     $check('collision: the refusing blog is named with its reason, the other blog and the hub change',
-        str_contains($r['confirm'], 'refused: A page, post or photograph already uses that address')
+        $says($r, 1, 'Not sent — refused: A page, post or photograph already uses that address') && $says($r, 0, 'Updated')
         && $r['hub_slug'] === $slug && $r['slugs'] === [$slug, '']);
 
     // 6b. Every ticked blog refuses: nothing changes, not even the hub.
     $r = fl_run($root, $work, 't6b', [['kind' => 'old', 'name' => 'Old blog']], [1], $slug);
     $check('every ticked blog refuses: nothing changes, not even the hub',
-        $r['hub_slug'] === '' && str_contains($r['confirm'], 'Nothing was changed, on the hub or on any blog'));
+        $r['hub_slug'] === '' && str_contains($r['confirm'], 'Nothing was changed, on the hub or on any blog')
+        && $says($r, 0, 'Not sent — unsupported endpoint'));
 
     // 7. Rollback: the hub's own save fails, so no blog is told to commit.
     $r = fl_run($root, $work, 't7', [$real('Blog one'), $real('Blog two')], [1, 2], $slug, true);
@@ -214,11 +220,20 @@ try {
         str_contains($r['confirm'], 'Could not save the hub login address. No blog rotation was sent.'));
     $check('rollback: no blog received a commit and no blog stored the address',
         !in_array('multisite/login-address/commit', array_merge(...$r['requests']), true) && $r['slugs'] === ['', '']);
+    $check('rollback: every ticked blog still gets its own named line',
+        $says($r, 0, 'Not sent — the hub could not save its own new address') && $says($r, 1, 'Not sent — the hub could not save its own new address'));
+
+    // 7b. Mixed rollback: one blog refused at the check, then the hub save fails.
+    $r = fl_run($root, $work, 't7b', [$real('Blog one'), ['kind' => 'old', 'name' => 'Old blog']], [1, 2], $slug, true);
+    $check('mixed rollback: the check refusal is kept and the passing blog is reported as not sent',
+        str_contains($r['confirm'], 'Could not save the hub login address. No blog rotation was sent.')
+        && $says($r, 1, 'Not sent — unsupported endpoint') && $says($r, 0, 'Not sent — the hub could not save its own new address')
+        && $r['hub_slug'] === '' && $r['slugs'] === ['', '']);
 
     // 8. Commit timeout: the blog passed the check but never confirmed.
     $r = fl_run($root, $work, 't8', [$real('Blog one'), ['kind' => 'slow', 'name' => 'Slow blog']], [1, 2], $slug);
     $check('commit timeout: reported as could not confirm, kept apart from a refusal',
-        str_contains($r['confirm'], 'Could not confirm') && !str_contains($r['confirm'], 'Slow blog — Not sent'));
+        $says($r, 1, 'Could not confirm') && !$says($r, 1, 'Not sent'));
     $check('commit timeout: the other blog and the hub still change',
         $r['hub_slug'] === $slug && $r['slugs'][0] === $slug);
 

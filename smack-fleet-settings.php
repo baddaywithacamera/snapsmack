@@ -161,8 +161,10 @@ function pushit_push(string $site_url, string $api_key, array $pairs): array {
  * A selected blog that is offline, does not have the feature, or refuses the
  * address is reported by name and reason; the other selected blogs still
  * rotate. If no selected blog passes the check, nothing changes, the hub
- * included. Every active blog left on an older address is listed as pending,
- * selected or not. Returns [error, outcomes by site URL, applied].
+ * included. After a rotation that changed the hub, every active blog not
+ * updated is listed as pending, selected or not; a run that changes nothing
+ * leaves the stored list as it was. Returns [error, one outcome per selected
+ * blog keyed by blog id ({name, url, text}), applied].
  */
 function fleet_settings_rotate_login(PDO $pdo, array $settings, array $targets, array $spokes, string $slug, int $interval): array {
     $call = static function (array $spoke, string $action, array $payload): array {
@@ -188,19 +190,22 @@ function fleet_settings_rotate_login(PDO $pdo, array $settings, array $targets, 
     $pending = [];
     $outcomes = [];
     $passed = [];
+    $say = static function (array $spoke, string $text) use (&$outcomes): void {
+        $outcomes[(int)$spoke['id']] = ['name' => (string)($spoke['site_name'] ?: $spoke['site_url']), 'url' => (string)$spoke['site_url'], 'text' => $text];
+    };
     foreach ($targets as $spoke) {
         [$status, $data] = $call($spoke, 'check', ['slug' => $slug]);
         $url = $spoke['site_url'];
         $id = (int)$spoke['id'];
         if ($status === 0) {
             $pending[$id] = ['id' => $id, 'site_url' => $url, 'site_name' => $spoke['site_name'], 'reason' => 'offline'];
-            $outcomes[$url] = 'Offline — still using the old address';
+            $say($spoke, 'Offline — still using the old address');
         } elseif ($status === 404) {
             $pending[$id] = ['id' => $id, 'site_url' => $url, 'site_name' => $spoke['site_name'], 'reason' => 'unsupported'];
-            $outcomes[$url] = 'Not sent — unsupported endpoint: this blog does not offer the fleet login address. Update it, then send again.';
+            $say($spoke, 'Not sent — unsupported endpoint: this blog does not offer the fleet login address. Update the blog before including it in a future rotation.');
         } elseif ($status >= 400 || empty($data['ok'])) {
             $pending[$id] = ['id' => $id, 'site_url' => $url, 'site_name' => $spoke['site_name'], 'reason' => 'refused'];
-            $outcomes[$url] = 'Not sent — refused: ' . (is_string($data['error'] ?? null) && $data['error'] !== '' ? $data['error'] : 'the blog did not accept the address (HTTP ' . $status . ')');
+            $say($spoke, 'Not sent — refused: ' . (is_string($data['error'] ?? null) && $data['error'] !== '' ? $data['error'] : 'the blog did not accept the address (HTTP ' . $status . ')'));
         } else {
             $passed[] = $spoke;
         }
@@ -216,7 +221,10 @@ function fleet_settings_rotate_login(PDO $pdo, array $settings, array $targets, 
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
-        return ['Could not save the hub login address. No blog rotation was sent.', [], false];
+        foreach ($passed as $spoke) {
+            $say($spoke, 'Not sent — the hub could not save its own new address, so no blog was told to change');
+        }
+        return ['Could not save the hub login address. No blog rotation was sent.', $outcomes, false];
     }
     foreach ($passed as $spoke) {
         $id = (int)$spoke['id'];
@@ -224,10 +232,10 @@ function fleet_settings_rotate_login(PDO $pdo, array $settings, array $targets, 
         $url = $spoke['site_url'];
         if ($status === 0 || $status >= 400 || empty($data['ok'])) {
             $pending[$id] = ['id' => $id, 'site_url' => $url, 'site_name' => $spoke['site_name'], 'reason' => 'commit_failed'];
-            $outcomes[$url] = 'Could not confirm — the blog passed the check but did not confirm the change'
-                . (is_string($data['error'] ?? null) && $data['error'] !== '' ? ': ' . $data['error'] : '');
+            $say($spoke, 'Could not confirm — the blog passed the check but did not confirm the change'
+                . (is_string($data['error'] ?? null) && $data['error'] !== '' ? ': ' . $data['error'] : ''));
         } else {
-            $outcomes[$url] = 'Updated';
+            $say($spoke, 'Updated');
         }
     }
     // Active blogs that were not selected keep their older address too.
@@ -789,8 +797,8 @@ include 'core/sidebar.php';
         <?php if ($fleet_results): ?>
         <p>What happened on each ticked blog:</p>
         <ul>
-            <?php foreach ($fleet_results as $site => $result): ?>
-            <li><?php echo $escape($site . ' — ' . $result); ?></li>
+            <?php foreach ($fleet_results as $result): ?>
+            <li><?php echo $escape($result['name']); ?> <span class="dim"><?php echo $escape($result['url']); ?></span> — <?php echo $escape($result['text']); ?></li>
             <?php endforeach; ?>
         </ul>
         <?php endif; ?>
