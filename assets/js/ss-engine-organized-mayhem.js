@@ -631,14 +631,27 @@
         var reserve = [];
         var recycleTimer = null;
         var SWAP_FADE_MS = 700;
-        function stopRecycle() { if (recycleTimer) { clearInterval(recycleTimer); recycleTimer = null; } }
+        var SWAP_LOAD_MS = 15000;   // a photograph that has not loaded by then is given up on
+        // One swap at a time. A print is marked data-swapping from the moment it is chosen,
+        // through its photograph loading, until the new photograph has finished fading in,
+        // so the music lights never light it at any point of the swap. recycleGen changes
+        // on every reshuffle: a callback from an older wall only releases its mark.
+        var swapBusy = false;
+        var recycleGen = 0;
+        function stopRecycle() {
+            if (recycleTimer) { clearInterval(recycleTimer); recycleTimer = null; }
+            recycleGen++;
+            swapBusy = false;
+        }
         function startRecycle() {
             stopRecycle();
             if (!recycleOn) return;
+            var gen = recycleGen;
             var shown = {};
             var cards = (regions['0:0'] && regions['0:0'].cards) || [];
             for (var i = 0; i < cards.length; i++) shown[cards[i].src] = true;
             fetchPool(600).then(function (payload) {
+                if (gen !== recycleGen) return;
                 var imgs = (payload && payload.images) || [];
                 reserve = imgs.filter(function (img) { return img && img.src && !shown[img.src]; });
                 for (var j = reserve.length - 1; j > 0; j--) {          // shuffle
@@ -648,39 +661,70 @@
             }).catch(function (e) { fault('recycle pool', e); });
         }
         function swapOne() {
-            if (document.hidden || !reserve.length) return;
+            if (swapBusy || document.hidden || !reserve.length) return;
             var cards = ((regions['0:0'] && regions['0:0'].cards) || []).filter(function (c) {
                 return c.node && c.src !== wallImage && !c.node.hasAttribute('data-swapping')
                     && !c.node.classList.contains('bb-hit');
             });
             if (!cards.length) return;
             var card = cards[Math.floor(Math.random() * cards.length)];
-            var next = reserve.shift();
             var node = card.node, img = node.querySelector('img');
             if (!img) return;
+            var next = reserve.shift();
+            var gen = recycleGen;
+            var finished = false;
+            swapBusy = true;
+            node.setAttribute('data-swapping', '');
+            // Ends the swap exactly once: releases the print and, if this wall is still the
+            // current one, lets the next swap start.
+            var finish = function () {
+                if (finished) return;
+                finished = true;
+                clearTimeout(giveUp);
+                node.removeAttribute('data-swapping');
+                if (gen === recycleGen) swapBusy = false;
+            };
+            var current = function () { return gen === recycleGen && card.node === node; };
             var probe = new Image();
+            var giveUp = setTimeout(function () {
+                probe.onload = probe.onerror = null;
+                if (gen === recycleGen) reserve.push(next);
+                finish();
+            }, SWAP_LOAD_MS);
             probe.onload = function () {
-                if (card.node !== node || node.classList.contains('bb-hit')) { reserve.push(next); return; }
-                node.setAttribute('data-swapping', '');
+                if (finished) return;
+                clearTimeout(giveUp);
+                if (!current() || node.classList.contains('bb-hit')) {
+                    if (gen === recycleGen) reserve.push(next);
+                    finish();
+                    return;
+                }
                 // The fade is an animation, not a style: it leaves the skin's own transitions
                 // on the print (the music lights use them) untouched.
                 var fade = function (from, to, done) {
                     if (!img.animate) { done(); return; }
                     var a = img.animate([{ opacity: from }, { opacity: to }], { duration: SWAP_FADE_MS, easing: 'ease', fill: 'forwards' });
-                    a.onfinish = function () { done(a); };
+                    var once = function () { a.onfinish = a.oncancel = null; done(a); };   // finish or cancel, never both
+                    a.onfinish = once;
+                    a.oncancel = once;
                 };
                 fade(1, 0, function (out) {
+                    if (!current()) { if (out) out.cancel(); finish(); return; }
                     reserve.push({ title: card.title, src: card.src, url: card.url });   // it comes round again later
                     card.title = next.title || ''; card.src = next.src; card.url = next.url || '#';
                     img.src = card.src; img.alt = card.title; node.href = card.url;
                     fade(0, 1, function (back) {
                         if (out) out.cancel();
                         if (back) back.cancel();
-                        node.removeAttribute('data-swapping');
+                        finish();
                     });
                 });
             };
-            probe.onerror = function () { fault('recycle img', next.src); };
+            probe.onerror = function () {
+                if (finished) return;
+                fault('recycle img', next.src);
+                finish();
+            };
             probe.src = next.src;
         }
 

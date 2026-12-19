@@ -53,7 +53,12 @@
         if (slash) return parseFloat(slash[1]) / (slash[2] ? 100 : 1);
         var rgba = c.match(/^rgba\([^)]*,\s*([\d.]+)\s*\)$/);
         if (rgba) return parseFloat(rgba[1]);
-        return 1;                                   // rgb() or color() with no alpha: solid
+        // Solid only when the colour is read as solid: rgb() or color(srgb ...) with three
+        // channels and no alpha. Anything this cannot read counts as see-through, so the
+        // photographs behind it are still counted as lit.
+        if (/^rgb\(\s*[\d.]+(\s*,\s*|\s+)[\d.]+(\s*,\s*|\s+)[\d.]+\s*\)$/.test(c)) return 1;
+        if (/^color\(srgb(\s+[\d.]+){3}\s*\)$/.test(c)) return 1;
+        return 0;
     }
     var SAFE_GAP = 350;       // ms: under three flashes a second
     var SAFE_BOOST = 200;     // percent: as bright as the flash measurements went

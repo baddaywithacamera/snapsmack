@@ -64,7 +64,7 @@ const ORIGIN = 'http://bb.test';
     <div data-music-bg style="position:fixed;inset:0;z-index:0;pointer-events:none"><div data-mayhem>
       ${[0, 1, 2, 3, 4, 5].map((i) => `<a class="om-card" id="c${i}"${swapping && i < 5 ? ' data-swapping' : ''} style="position:absolute;top:20px;left:${20 + i * 190}px;width:170px;height:150px;display:block;background:#888"></a>`).join('')}
     </div></div>
-    <section class="bb-profile" style="position:fixed;top:0;left:0;right:0;height:200px;z-index:5;background:rgba(20,20,22,${alpha})"></section>`;
+    <section class="bb-profile" style="position:fixed;top:0;left:0;right:0;height:200px;z-index:5;background:${typeof alpha === 'number' ? `rgba(20,20,22,${alpha})` : alpha}"></section>`;
   const lit = async () => {
     await page.click('#inbar');                              // lights on
     for (let i = 0; i < 6; i++) { await page.evaluate(() => window.SmackMusic.hit(0, 1)); await page.waitForTimeout(400); }
@@ -82,6 +82,16 @@ const ORIGIN = 'http://bb.test';
   await open(wall(0.6, true));
   got = await lit();
   check('a print being swapped is never lit; only the one not being swapped is', got.length > 0 && got.every((id) => id === 'c5'), got);
+  // Codex review of 799dd87e: a band colour the engine cannot read must count as see-through,
+  // so the photographs behind it are still counted. oklch() stays oklch() in computed style.
+  await page.evaluate(() => localStorage.clear());
+  await open(wall('oklch(0.2 0 0)', false));
+  got = await lit();
+  check('behind a band whose colour cannot be read, the photographs are still counted and lit', got.length > 0, got);
+  await page.evaluate(() => localStorage.clear());
+  await open(wall('rgb(20, 20, 22)', false));
+  got = await lit();
+  check('behind a band read as solid rgb(), no photograph is lit', got.length === 0, got);
 
   await browser.close();
   if (failures.length) { console.log(`FAIL ${failures.length}`); process.exit(1); }

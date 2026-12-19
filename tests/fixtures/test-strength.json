@@ -466,8 +466,8 @@
         ]
     },
     "beatbox-player-fold-and-lights-browser.cjs": {
-        "assertions": 14,
-        "predicates": 13,
+        "assertions": 16,
+        "predicates": 15,
         "thresholds": [
             5,
             6
@@ -2746,9 +2746,11 @@
         "thresholds": []
     },
     "organized-mayhem-recycle-browser.cjs": {
-        "assertions": 8,
-        "predicates": 8,
+        "assertions": 12,
+        "predicates": 15,
         "thresholds": [
+            2,
+            2,
             2,
             2
         ]
