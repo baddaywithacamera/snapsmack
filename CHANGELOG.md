@@ -12,6 +12,8 @@
 
 ## 0.7.1049D - opened
 
+- **SYBU 0.7.89: the Queue window no longer scrolls around the queue table.** At the normal window size the whole Queue page had its own scroll bar beside the table's, because since 0.7.68 every page was given the full height its table asked for. The Queue page is back to the rule it had before 0.7.68: it takes the height its controls need, and only the table scrolls. The Post and Connection pages are unchanged.
+
 ## 0.7.1048D - opened
 
 - **The floating photo wall keeps floating on a slow computer.** On a busy page the wall's own speed check stepped down three times and then stopped the wall for the rest of the visit, which on BEATBOX happened after about a minute. The wall now keeps floating at every step; the other savings stay. Your "no drift" setting and a visitor's request for less motion still keep it still. (SS-2068)

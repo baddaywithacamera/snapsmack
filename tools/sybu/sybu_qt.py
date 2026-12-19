@@ -98,8 +98,8 @@ class Bridge(QObject):
 
 class FitScrollArea(QScrollArea):
     """Fill the viewport until the page reaches its genuine minimum height."""
-    def __init__(self):
-        super().__init__(); self.setWidgetResizable(False); self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+    def __init__(self, preferred=True):
+        super().__init__(); self._preferred=preferred; self.setWidgetResizable(False); self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
     def setWidget(self, widget):
         super().setWidget(widget); self._fit_widget()
     def resizeEvent(self, event):
@@ -108,7 +108,15 @@ class FitScrollArea(QScrollArea):
         widget=self.widget()
         # Never hand the page less height than its controls need: a short window
         # scrolls instead of squashing buttons to half height (Sean, 2026-09-15).
-        if widget: widget.resize(self.viewport().width(),max(self.viewport().height(),widget.sizeHint().height(),widget.minimumSizeHint().height()))
+        # The Queue page (preferred=False) keeps the pre-0.7.68 floor, the minimum
+        # height only: its preferred height is the table asking for every row, which
+        # made the whole window scroll around a table that already scrolls
+        # (Sean, 2026-12-19). Post still needs its preferred height or its buttons
+        # are squashed, so the other pages keep the 0.7.68 floor.
+        if widget:
+            need=widget.minimumSizeHint().height()
+            if self._preferred: need=max(need,widget.sizeHint().height())
+            widget.resize(self.viewport().width(),max(self.viewport().height(),need))
 
 
 class FlowLayout(QLayout):
@@ -274,8 +282,8 @@ class Window(QMainWindow):
     def _open_help(self):
         self._help_opener()
 
-    def _page(self,title,sub):
-        s=FitScrollArea(); host=QWidget(); host.setSizePolicy(QSizePolicy.Expanding,QSizePolicy.Ignored); l=QVBoxLayout(host); l.setContentsMargins(28,25,28,28); l.setSpacing(16)
+    def _page(self,title,sub,preferred=True):
+        s=FitScrollArea(preferred); host=QWidget(); host.setSizePolicy(QSizePolicy.Expanding,QSizePolicy.Ignored); l=QVBoxLayout(host); l.setContentsMargins(28,25,28,28); l.setSpacing(16)
         l.addWidget(label(title,"PageTitle")); l.addWidget(label(sub,"Muted")); s.setWidget(host); return s,l
 
     def _post_page(self):
@@ -308,7 +316,7 @@ class Window(QMainWindow):
         act,aa=card("Activity"); self.activity_card=act; self.log=QTextEdit(); self.log.setReadOnly(True); self.log.setMinimumHeight(72); aa.addWidget(self.log); l.addWidget(act,1); return page
 
     def _queue_page(self):
-        page,l=self._page("Your posting queue","Edit the fields that matter. Selection, enrichment and posting all operate on this table.")
+        page,l=self._page("Your posting queue","Edit the fields that matter. Selection, enrichment and posting all operate on this table.",preferred=False)
         tools=FlowLayout(); allb=QPushButton("Select all"); allb.clicked.connect(lambda:self._select_all(True)); tools.addWidget(allb); none=QPushButton("Select none"); none.clicked.connect(lambda:self._select_all(False)); tools.addWidget(none); clear=QPushButton("Clear queue"); clear.clicked.connect(self._clear_queue); tools.addWidget(clear); up=QPushButton("▲ Move up"); up.setToolTip("Move the highlighted row up one. You can also drag a row."); up.clicked.connect(lambda:self._move_row(-1)); tools.addWidget(up); down=QPushButton("▼ Move down"); down.setToolTip("Move the highlighted row down one. You can also drag a row."); down.clicked.connect(lambda:self._move_row(1)); tools.addWidget(down); rnd=QPushButton("Randomize"); rnd.setToolTip("Shuffle the posting order."); rnd.clicked.connect(self._randomize); tools.addWidget(rnd); reset_times=QPushButton("Reset times"); reset_times.setToolTip("Put every hand-set publish time back on the batch schedule."); reset_times.clicked.connect(self._reset_row_times); tools.addWidget(reset_times); tools.addStretch(1); review=QPushButton("Review prompt…"); review.clicked.connect(self._review_prompt); tools.addWidget(review); enrich=QPushButton("ENRICH SELECTED"); enrich.setObjectName("Primary"); enrich.clicked.connect(self._enrich); tools.addWidget(enrich); self.qpost_btn=QPushButton("POST"); self.qpost_btn.clicked.connect(lambda:self._post(None)); tools.addWidget(self.qpost_btn); self.qpost_solo=QPushButton("POST SOLO"); self.qpost_solo.clicked.connect(lambda:self._post(False)); tools.addWidget(self.qpost_solo); self.qpost_gram=QPushButton("POST GRAM"); self.qpost_gram.clicked.connect(lambda:self._post(True)); tools.addWidget(self.qpost_gram); self.queue_count=label("0 images","Muted"); self.queue_count.setWordWrap(False); tools.addWidget(self.queue_count); l.addLayout(tools)
         batch_tags=QHBoxLayout(); batch_tags.addWidget(label("ADDITIONAL HASHTAGS FOR THIS IMPORT", "Eyebrow")); self.additional_tags=QLineEdit(); self.additional_tags.setPlaceholderText("e.g. #photofrifall #horsconcours"); self.additional_tags.setToolTip("Appended to every selected image when this queue is published. Not saved to the site profile or enrichment prompt."); batch_tags.addWidget(self.additional_tags,1); l.addLayout(batch_tags)
         self.table=QueueTable(0,14); self.table.moved.connect(self._reorder); self.table.setHorizontalHeaderLabels(["USE","PREVIEW","FILE","TITLE","CAPTION","ALT TEXT","TAGS","COLOUR / B&W","ORIENTATION","CATEGORY","ALBUM","STATUS","PUBLISH AT (UTC)","SIZE"]); self.table.verticalHeader().setVisible(False); self.table.setAlternatingRowColors(True); self.table.setShowGrid(False); self.table.setSelectionBehavior(QAbstractItemView.SelectRows); self.table.setSelectionMode(QAbstractItemView.SingleSelection); self.table.setWordWrap(True); self.table.horizontalHeader().setHighlightSections(False); self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
