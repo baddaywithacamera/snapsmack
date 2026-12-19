@@ -1372,7 +1372,7 @@
         ]
     },
     "fleet-login-resend-current-regression.php": {
-        "assertions": 34,
+        "assertions": 38,
         "predicates": 29,
         "thresholds": [
             3

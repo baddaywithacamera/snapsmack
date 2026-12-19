@@ -403,6 +403,20 @@ try {
     $check('both stay on the pending list', rs_pending_ids($hub) === [2, 3]);
     rs_stop($b);
 
+    // HUB 8: the owner turns fleet login off on the hub while a resend runs.
+    [$hub, $b] = rs_rotate($root, $work, 'h8', [$real('Blog 1'), $real('Blog 2'), $real('Blog 3')], [1], $slug);
+    $all = array_merge($all, $b);
+    rs_hook($b[1], $hub, 'multisite/login-address/check', "\$h->exec(\"UPDATE snap_settings SET setting_val = '0' WHERE setting_key = 'fleet_login_enabled'\");");
+    $n = array_map(static fn($x) => count(fl_log_lines($x['dir'])), $b);
+    $r = rs_resend($hub, [2, 3]);
+    $check('fleet login turned off mid-resend: no commit goes out, to this blog or the next',
+        rs_new($b[1], $n[1]) === ['multisite/login-address', 'multisite/login-address/check'] && rs_new($b[2], $n[2]) === []
+        && rs_blog_setting($b[1], 'login_slug') === '' && rs_blog_setting($b[2], 'login_slug') === '');
+    $check('fleet login turned off mid-resend: each blog says why',
+        $says($r['confirm'], $b[1], 'Not sent — fleet login was turned off on this hub while this ran')
+        && $says($r['confirm'], $b[2], 'Not sent — fleet login was turned off on this hub while this ran'));
+    rs_stop($b);
+
     // The list write itself: a rotation saved while a writer holds the list
     // must wait until that write is finished (no gap between check and write).
     require_once $root . '/core/fleet-login-pending.php';
@@ -427,7 +441,30 @@ try {
     $check('while a writer holds the list, a rotation cannot be saved; it waits and lands after',
         $result === true && $seen === '100' && $otherExit === 0 && $after['fleet_login_set_at'] === '200'
         && $after['fleet_login_pending_spokes'] === '[{"id":1,"rotation":"100"}]');
+
+    // Called inside a caller's open transaction: it refuses and leaves the caller's work alone.
+    $lp->beginTransaction();
+    $lp->exec("INSERT INTO snap_settings VALUES ('caller_marker', 'kept')");
+    $before = (string)$lp->query("SELECT setting_val FROM snap_settings WHERE setting_key = 'fleet_login_pending_spokes'")->fetchColumn();
+    $result = fleet_settings_update_pending($lp, static fn(array $list, array $ls): array => [['id' => 7]]);
+    $stillOpen = $lp->inTransaction();
+    if ($stillOpen) $lp->commit();
+    $check('inside a caller\'s transaction it refuses, and the caller\'s transaction and work survive',
+        $result === false && $stillOpen
+        && (string)$lp->query("SELECT setting_val FROM snap_settings WHERE setting_key = 'caller_marker'")->fetchColumn() === 'kept'
+        && (string)$lp->query("SELECT setting_val FROM snap_settings WHERE setting_key = 'fleet_login_pending_spokes'")->fetchColumn() === $before);
     $lp = null;
+
+    // The list row cannot be created: that is a failure, never a reported write.
+    $db2 = str_replace('\\', '/', $work . '/norow.sqlite');
+    $np = new PDO('sqlite:' . $db2, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $np->exec("CREATE TABLE snap_settings (setting_key TEXT PRIMARY KEY, setting_val TEXT);
+        INSERT INTO snap_settings VALUES ('login_slug', 'lockfixtureaddress0001'), ('login_slug_chosen_at', '2026-12-19 00:00:00'), ('fleet_login_set_at', '100');
+        CREATE TRIGGER no_pending_row BEFORE INSERT ON snap_settings WHEN NEW.setting_key = 'fleet_login_pending_spokes' BEGIN SELECT RAISE(IGNORE); END;");
+    $result = fleet_settings_update_pending($np, static fn(array $list, array $ls): array => [['id' => 7]]);
+    $check('a missing list row is reported as not written',
+        $result === false && $np->query("SELECT COUNT(*) FROM snap_settings WHERE setting_key = 'fleet_login_pending_spokes'")->fetchColumn() == 0);
+    $np = null;
 } finally {
     rs_stop($all);
     fl_rm($work);
