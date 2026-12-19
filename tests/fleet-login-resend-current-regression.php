@@ -109,6 +109,7 @@ function fl_hub(string $root, string $dir, array $blogs, bool $failHubSave): voi
     file_put_contents($dir . '/core/reauth.php', "<?php\nfunction reauth_site_name(): string { return 'fixture hub'; }\nfunction reauth_verify(PDO \$p, string \$a, string \$b): array { return ['ok' => true, 'error' => '']; }\n");
     foreach (['admin-header.php', 'admin-footer.php', 'sidebar.php', 'ai-provider.php'] as $f) file_put_contents($dir . '/core/' . $f, '');
     copy($root . '/core/login-address.php', $dir . '/core/login-address.php');
+    copy($root . '/core/fleet-login-pending.php', $dir . '/core/fleet-login-pending.php');
     copy($root . '/smack-fleet-settings.php', $dir . '/smack-fleet-settings.php');
     file_put_contents($dir . '/request.php', "<?php\n\$r = json_decode(stream_get_contents(STDIN), true);\n\$_SERVER['REQUEST_METHOD'] = 'POST';\n\$_POST = \$r['post'];\n\$_SESSION = \$r['session'];\nob_start();\nrequire __DIR__ . '/smack-fleet-settings.php';\necho json_encode(['html' => ob_get_clean(), 'session' => \$_SESSION]);\n");
 }
@@ -385,6 +386,48 @@ try {
     $check('two resolvers: blog two is removed AND the other resolver\'s removal of blog three is kept',
         $says($r['confirm'], $b[1], 'Updated') && rs_pending_ids($hub) === [] && rs_new($b[2], $n2) === []);
     rs_stop($b);
+
+    // HUB 7: the approved blog is disconnected, or its key changes, mid-resend.
+    [$hub, $b] = rs_rotate($root, $work, 'h7', [$real('Blog 1'), $real('Blog 2'), $real('Blog 3')], [1], $slug);
+    $all = array_merge($all, $b);
+    rs_hook($b[1], $hub, 'multisite/login-address/check', "\$h->exec(\"UPDATE snap_multisite_nodes SET status = 'inactive' WHERE id = 2\");");
+    rs_hook($b[2], $hub, 'multisite/login-address', "\$h->exec(\"UPDATE snap_multisite_nodes SET api_key_local = 'rotated-key' WHERE id = 3\");");
+    $n = array_map(static fn($x) => count(fl_log_lines($x['dir'])), $b);
+    $r = rs_resend($hub, [2, 3]);
+    $check('a blog disconnected between check and commit is never told to commit',
+        rs_new($b[1], $n[1]) === ['multisite/login-address', 'multisite/login-address/check'] && rs_blog_setting($b[1], 'login_slug') === ''
+        && $says($r['confirm'], $b[1], 'Not sent — this blog was disconnected or its connection changed while this ran'));
+    $check('a blog whose key changed after the read gets nothing more, and is not sent with the old key',
+        rs_new($b[2], $n[2]) === ['multisite/login-address'] && rs_blog_setting($b[2], 'login_slug') === ''
+        && $says($r['confirm'], $b[2], 'Not sent — this blog was disconnected or its connection changed while this ran'));
+    $check('both stay on the pending list', rs_pending_ids($hub) === [2, 3]);
+    rs_stop($b);
+
+    // The list write itself: a rotation saved while a writer holds the list
+    // must wait until that write is finished (no gap between check and write).
+    require_once $root . '/core/fleet-login-pending.php';
+    $db = str_replace('\\', '/', $work . '/lock.sqlite');
+    $lp = new PDO('sqlite:' . $db, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $lp->exec("CREATE TABLE snap_settings (setting_key TEXT PRIMARY KEY, setting_val TEXT);
+        INSERT INTO snap_settings VALUES ('login_slug', 'lockfixtureaddress0001'), ('login_slug_chosen_at', '2026-12-19 00:00:00'),
+            ('fleet_login_enabled', '1'), ('fleet_login_set_at', '100'), ('fleet_login_pending_spokes', '[]');");
+    $other = null;
+    $seen = '';
+    $result = fleet_settings_update_pending($lp, static function (array $list, array $ls) use ($db, &$other, &$seen): ?array {
+        // Another admin saves a newer rotation right now.
+        $code = '$p = new PDO("sqlite:' . $db . '"); $p->setAttribute(PDO::ATTR_TIMEOUT, 20); $p->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);'
+            . ' $p->beginTransaction(); $p->exec("UPDATE snap_settings SET setting_val = \'200\' WHERE setting_key = \'fleet_login_set_at\'"); $p->commit();';
+        $other = proc_open([PHP_BINARY, '-r', $code], [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes);
+        usleep(1500000);
+        $seen = (string)(new PDO('sqlite:' . $db))->query("SELECT setting_val FROM snap_settings WHERE setting_key = 'fleet_login_set_at'")->fetchColumn();
+        return $ls['fleet_login_set_at'] === '100' ? [['id' => 1, 'rotation' => '100']] : null;
+    });
+    $otherExit = is_resource($other) ? proc_close($other) : -1;
+    $after = $lp->query("SELECT setting_key, setting_val FROM snap_settings")->fetchAll(PDO::FETCH_KEY_PAIR);
+    $check('while a writer holds the list, a rotation cannot be saved; it waits and lands after',
+        $result === true && $seen === '100' && $otherExit === 0 && $after['fleet_login_set_at'] === '200'
+        && $after['fleet_login_pending_spokes'] === '[{"id":1,"rotation":"100"}]');
+    $lp = null;
 } finally {
     rs_stop($all);
     fl_rm($work);

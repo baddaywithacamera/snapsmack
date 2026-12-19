@@ -57,6 +57,7 @@ $files = [
     'core/sidebar.php' => '',
     'core/ai-provider.php' => '',
     'core/login-address.php' => file_get_contents($root . '/core/login-address.php'),
+    'core/fleet-login-pending.php' => file_get_contents($root . '/core/fleet-login-pending.php'),
     'smack-fleet-settings.php' => file_get_contents($root . '/smack-fleet-settings.php'),
 ];
 
