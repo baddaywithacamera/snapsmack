@@ -417,6 +417,14 @@
             6
         ]
     },
+    "beatbox-page-panel-browser.cjs": {
+        "assertions": 15,
+        "predicates": 28,
+        "thresholds": [
+            3,
+            4
+        ]
+    },
     "beatbox-player-and-musical-mayhem-regression.php": {
         "assertions": 40,
         "predicates": 16,

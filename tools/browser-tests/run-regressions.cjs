@@ -26,6 +26,7 @@ const checks = [
   [process.execPath, 'tests/beatbox-meter-zones-browser.cjs'],
   [process.execPath, 'tests/beatbox-popup-ring-browser.cjs'],
   [process.execPath, 'tests/beatbox-header-opacity-and-search-browser.cjs'],
+  [process.execPath, 'tests/beatbox-page-panel-browser.cjs'],
   [process.execPath, 'tools/browser-tests/archive-first-page-deferral.cjs'],
 ];
 let failed = false;
