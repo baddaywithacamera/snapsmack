@@ -12,6 +12,8 @@
 
 ## 0.7.1049D - opened
 
+- **SNAP HQ 0.7.62: the Migration Centre window has no CLOSE button.** The title-bar X and the Esc key close it, as before. The window now opens at the height its six tiles need, so nothing inside moves and no gap is left where the button was. This build also puts back the build labels on SNAP HQ's tiles and the safer install step (SS-1891), which were in the installed SNAP HQ 0.7.61 but had been left out of dev.
+
 ## 0.7.1048D - opened
 
 - **The floating photo wall keeps floating on a slow computer.** On a busy page the wall's own speed check stepped down three times and then stopped the wall for the rest of the visit, which on BEATBOX happened after about a minute. The wall now keeps floating at every step; the other savings stay. Your "no drift" setting and a visitor's request for less motion still keep it still. (SS-2068)
