@@ -24,7 +24,10 @@
   --image-radius: 2px;
   --bb-accent: #e5a93c;
   --bb-post-quiet: #b4b4bd;
-  --bb-header: rgba(20, 20, 22, 0.88);
+  /* HEADER OPACITY (0.1.19). The owner's Header Opacity setting, 60-100%; 88% when
+     unset, which is the 0.1.18 band exactly. Same colour+opacity pattern as the
+     post viewer backdrop below. */
+  --bb-header: color-mix(in srgb, rgb(20, 20, 22) var(--bb-header-opacity, 88%), transparent);
   /* The border meter, quiet to loud, and the dark edge beside its peak marker. The player
      reads these, so the marker always matches the ring. */
   --bb-meter-low: #209647;
@@ -894,6 +897,12 @@ body.bb-modal-open { overflow: hidden; }
   color: var(--text-primary);
 }
 [data-music-bar][hidden] { display: none; }   /* no songs, no player */
+/* SEARCH DOCK (0.1.19). The shared magnifier sits fixed 18px from the bottom left
+   (ss-engine-gram-search.css). On BEATBOX that is on top of the 60px player bar, so
+   while the bar shows, the dock rides 18px above it. Specific enough to win over the
+   engine stylesheet whichever loads last. With no songs there is no bar and the dock
+   keeps its usual place. */
+body.beatbox-v2:has([data-music-bar]:not([hidden])) .gram-search-dock[data-gram-search-dock] { bottom: 78px; }
 [data-music-bar] .bb-art {
   width: 38px;
   height: 38px;

@@ -1,7 +1,7 @@
 {
     "schema_version": 2,
     "name": "BEATBOX",
-    "version": "0.1.18",
+    "version": "0.1.19",
     "author": "Sean McCormick",
     "support": "sean@baddaywithacamera.ca",
     "description": "Studio darkroom GRAMOFSMACK 1:1 grid with Musical Mayhem monochrome background that lights up with the beat, and docked hardware audio transport.",
@@ -80,6 +80,19 @@
             "selector": ":root",
             "property": "--bb-avatar-back",
             "hint": "Only shows through a picture with a see-through background, such as a logo. Pick white for a dark logo that fades into the page."
+        },
+        "bb_header_opacity": {
+            "section": "PROFILE HEADER",
+            "type": "range_numeric",
+            "label": "Header Opacity",
+            "default": "88",
+            "min": "60",
+            "max": "100",
+            "step": "1",
+            "unit": "%",
+            "selector": ":root",
+            "property": "--bb-header-opacity",
+            "hint": "How solid the dark band behind the name and menu is. 100 is solid; lower lets the photographs show through. It stops at 60 because the flash safety check treats this band as solid, so photographs flashing behind a thinner band would not be counted."
         },
         "bb_show_tagline": {
             "section": "PROFILE HEADER",
