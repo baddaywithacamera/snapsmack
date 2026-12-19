@@ -10,6 +10,13 @@
 
 # SnapSmack Changelog
 
+## 0.7.1048D - opened
+
+- **The floating photo wall keeps floating on a slow computer.** On a busy page the wall's own speed check stepped down three times and then stopped the wall for the rest of the visit, which on BEATBOX happened after about a minute. The wall now keeps floating at every step; the other savings stay. Your "no drift" setting and a visitor's request for less motion still keep it still. (SS-2068)
+- **The music lights count unknown colours as see-through.** A header band in a colour the lights cannot read no longer hides the photographs behind it from the flash count, so the count errs toward more lit area. (SS-2064)
+- **New, for skins that ask for them: a fold button for the music player, Lights buttons outside the player, and slow photo recycling on the floating wall.** Recycling swaps one print at a time for a photograph not yet shown and asks the server for the larger sample once per page. No skin uses these yet; BEATBOX will in a later version. (SS-2064, SS-2065)
+- BEATBOX 0.1.19 ships through the skin registry, not in this package: header opacity, a see-through page panel, light show settings for every visitor, a hotter green on the border meter, and the search magnifier. (SS-2059)
+
 ## 0.7.1047D - opened
 
 - **Two shared stylesheets keep their first rule.** Their header comment closed early, so the browser dropped the rule after it: the lede style for shortcodes, and the layout of the AI suggestion row in the post editors. Both now apply. (SS-2035)
