@@ -408,6 +408,16 @@
             3
         ]
     },
+    "beatbox-light-settings-browser.cjs": {
+        "assertions": 13,
+        "predicates": 17,
+        "thresholds": []
+    },
+    "beatbox-light-settings-save-path-regression.php": {
+        "assertions": 20,
+        "predicates": 10,
+        "thresholds": []
+    },
     "beatbox-meter-zones-browser.cjs": {
         "assertions": 10,
         "predicates": 1,
