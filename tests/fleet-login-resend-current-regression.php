@@ -68,7 +68,7 @@ function fl_blog(string $root, string $dir, array $spec, string $slug): array {
             $pdo->exec("CREATE TABLE snap_pages (id INTEGER PRIMARY KEY, slug TEXT)");
             $pdo->prepare("INSERT INTO snap_pages (slug) VALUES (?)")->execute([$slug]);
         }
-        $router = "<?php\nfile_put_contents('{$log}', (\$_GET['route'] ?? '') . \"\\n\", FILE_APPEND);\nchdir(__DIR__);\nrequire __DIR__ . '/api.php';\n";
+        $router = "<?php\nfile_put_contents('{$log}', (\$_GET['route'] ?? '') . \"\\n\", FILE_APPEND);\nif (is_file(__DIR__ . '/hook.php')) { require __DIR__ . '/hook.php'; }\nchdir(__DIR__);\nrequire __DIR__ . '/api.php';\n";
     } elseif ($kind === 'old') {
         $router = "<?php\nfile_put_contents('{$log}', (\$_GET['route'] ?? '') . \"\\n\", FILE_APPEND);\nheader('Content-Type: application/json'); http_response_code(404); echo json_encode(['ok' => false, 'error' => 'Unknown multisite endpoint']);\n";
     } elseif ($kind === 'slow') {
@@ -207,6 +207,21 @@ function rs_resend(string $hub, array $tick, ?array $tamper = null, array $extra
     }
     return ['preview' => fl_text($preview['html']), 'nonce' => $nonce, 'confirm' => fl_text($confirm['html'])];
 }
+/**
+ * Once, when $blog receives $route, run $php with $h = the hub's database.
+ * This is how a second writer is made to act in the middle of a request.
+ */
+function rs_hook(array $blog, string $hub, string $route, string $php): void {
+    $db = str_replace('\\', '/', $hub . '/hub.sqlite');
+    file_put_contents($blog['dir'] . '/hook.php', "<?php\nif ((\$_GET['route'] ?? '') === " . var_export($route, true)
+        . " && !is_file(__DIR__ . '/hook.done')) {\n    touch(__DIR__ . '/hook.done');\n    \$h = new PDO('sqlite:{$db}');\n    {$php}\n}\n");
+}
+/** PHP for a hook: the hub finishes a NEWER rotation and writes its own pending list. */
+function rs_newer_rotation(string $newSlug, array $newList): string {
+    return "\$h->exec(\"UPDATE snap_settings SET setting_val = '2000000000' WHERE setting_key = 'fleet_login_set_at'\"); "
+        . "\$h->prepare(\"UPDATE snap_settings SET setting_val = ? WHERE setting_key = 'login_slug'\")->execute([" . var_export($newSlug, true) . "]); "
+        . "\$h->prepare(\"INSERT OR REPLACE INTO snap_settings (setting_key, setting_val) VALUES ('fleet_login_pending_spokes', ?)\")->execute([" . var_export(json_encode($newList), true) . "]);";
+}
 function rs_page(string $hub): string { return fl_post($hub, ['csrf' => 'fixture-csrf'], ['csrf_token' => 'fixture-csrf'])['html']; }
 
 $slug = 'r4t8y2u6i0o3p7a1s5d9f2g6';
@@ -219,9 +234,14 @@ try {
     [$hub, $b] = rs_rotate($root, $work, 'h1', [$real('Blog one'), $real('Blog two'), $real('Blog three')], [1], $slug);
     $all = array_merge($all, $b);
     $rotation = rs_setting($hub, 'fleet_login_set_at');
-    $stamps = array_map(static fn($e) => (string)($e['rotation'] ?? ''), rs_pending($hub));
-    $check('a rotation stamps every pending blog with the rotation it missed',
-        rs_slug_ok($hub, $slug) && rs_pending_ids($hub) === [2, 3] && $rotation !== '' && $stamps === [$rotation, $rotation]);
+    $stamps = [];
+    foreach (rs_pending($hub) as $e) $stamps[(int)$e['id']] = [(string)($e['rotation'] ?? ''), (string)($e['address'] ?? ''), (string)($e['site_url'] ?? '')];
+    ksort($stamps);
+    $stamps = array_values($stamps);
+    $check('a rotation stamps every pending blog with the rotation it missed, the address identity and its own address',
+        rs_slug_ok($hub, $slug) && rs_pending_ids($hub) === [2, 3] && $rotation !== ''
+        && $stamps === [[$rotation, hash('sha256', $slug), $b[1]['url']], [$rotation, hash('sha256', $slug), $b[2]['url']]]
+        && !str_contains(rs_setting($hub, 'fleet_login_pending_spokes'), $slug));
     $page = rs_page($hub);
     $check('the page offers the resend for the blogs that missed it, and only those',
         str_contains($page, $heading) && str_contains($page, 'Send the current login address to Blog two')
@@ -267,7 +287,7 @@ try {
     $check('the result lines do not print the address', !str_contains($r['confirm'], $slug));
 
     // "Already has it": blog one holds the address; list it as pending by hand.
-    rs_set_pending($hub, array_merge(rs_pending($hub), [['id' => 1, 'site_url' => $b[0]['url'], 'site_name' => 'Blog one', 'reason' => 'commit_failed', 'rotation' => $rotation]]));
+    rs_set_pending($hub, array_merge(rs_pending($hub), [['id' => 1, 'site_url' => $b[0]['url'], 'site_name' => 'Blog one', 'reason' => 'commit_failed', 'rotation' => $rotation, 'address' => hash('sha256', $slug)]]));
     $n0 = count(fl_log_lines($b[0]['dir']));
     $r = rs_resend($hub, [1]);
     $check('"Already has it" comes from a fresh read of the blog\'s address; nothing else is sent',
@@ -292,7 +312,11 @@ try {
     $r = rs_resend($hub, [2]);
     $check('a blog that missed an OLDER rotation is not offered and gets nothing',
         !str_contains(rs_page($hub), $heading) && str_contains($r['preview'], 'No blog is waiting for the current address') && rs_new($b[1], $n1) === []);
-    unset($entry['rotation']);
+    rs_set_pending($hub, [array_replace($entry, ['site_url' => 'http://moved.example.test'])]);
+    $r = rs_resend($hub, [2]);
+    $check('an entry recorded for a different blog address is not offered and gets nothing',
+        !str_contains(rs_page($hub), $heading) && str_contains($r['preview'], 'No blog is waiting for the current address') && rs_new($b[1], $n1) === []);
+    unset($entry['rotation'], $entry['address']);
     rs_set_pending($hub, [$entry]);
     $r = rs_resend($hub, [2]);
     $check('an entry written before rotations were stamped is not offered and gets nothing',
@@ -314,6 +338,52 @@ try {
     $r = rs_resend($hub, [2]);
     $check('an inactive blog is not offered and gets nothing',
         !str_contains(rs_page($hub), $heading) && str_contains($r['preview'], 'No blog is waiting for the current address') && rs_new($b[1], $n1) === []);
+    rs_stop($b);
+
+    // HUB 4: a NEWER rotation finishes while this rotation waits on a blog.
+    $dir4 = $work . '/h4';
+    $newer = [['id' => 9, 'site_url' => 'http://newer.example.test', 'site_name' => 'Newer', 'reason' => 'offline', 'rotation' => '2000000000', 'address' => hash('sha256', 'newerrotationaddress0001')]];
+    $b = [fl_blog($root, $dir4 . '/blog1', $real('Blog one'), $slug), fl_blog($root, $dir4 . '/blog2', $real('Blog two'), $slug)];
+    $all = array_merge($all, $b);
+    fl_hub($root, $dir4 . '/hub', $b, false);
+    rs_hook($b[0], $dir4 . '/hub', 'multisite/login-address/commit', rs_newer_rotation('newerrotationaddress0001', $newer));
+    $session = ['csrf_token' => 'fixture-csrf'];
+    $form = ['csrf' => 'fixture-csrf', 'fleet_login_slug' => $slug, 'fleet_login_interval' => '1', 'fleet_spoke_ids' => ['1']];
+    $p = fl_post($dir4 . '/hub', $form + ['step' => 'preview_login'], $session);
+    $nonce = preg_match('/name="fleet_nonce" value="([^"]+)"/', $p['html'], $m) ? $m[1] : '';
+    $c = fl_text(fl_post($dir4 . '/hub', $form + ['step' => 'confirm_login', 'fleet_nonce' => $nonce, 'reauth_password' => 'x', 'reauth_totp' => '000000'], $p['session'])['html']);
+    $check('a rotation that is overtaken mid-request keeps the newer rotation\'s pending list',
+        rs_pending($dir4 . '/hub') === $newer && str_contains($c, 'A newer rotation finished while this one ran, so its pending-blog list was kept'));
+    rs_stop($b);
+
+    // HUB 5: the hub's rotation changes while a resend is running.
+    // Names sort in blog order, so the hub reaches blog 2 before blog 3.
+    [$hub, $b] = rs_rotate($root, $work, 'h5', [$real('Blog 1'), $real('Blog 2'), $real('Blog 3')], [1], $slug);
+    $all = array_merge($all, $b);
+    $newer = [['id' => 9, 'site_url' => 'http://newer.example.test', 'site_name' => 'Newer', 'reason' => 'offline', 'rotation' => '2000000000', 'address' => hash('sha256', 'newerrotationaddress0001')]];
+    rs_hook($b[1], $hub, 'multisite/login-address', rs_newer_rotation('newerrotationaddress0001', $newer));
+    $n = array_map(static fn($x) => count(fl_log_lines($x['dir'])), $b);
+    $r = rs_resend($hub, [2, 3]);
+    $check('rotation changed mid-resend: nothing more is sent to any blog after the change',
+        rs_new($b[1], $n[1]) === ['multisite/login-address'] && rs_new($b[2], $n[2]) === []
+        && rs_blog_setting($b[1], 'login_slug') === '' && rs_blog_setting($b[2], 'login_slug') === '');
+    $check('rotation changed mid-resend: each blog says why, and the newer list stands untouched',
+        $says($r['confirm'], $b[1], "Not sent — the hub's login address changed while this ran") && $says($r['confirm'], $b[2], "Not sent — the hub's login address changed while this ran")
+        && rs_pending($hub) === $newer);
+    rs_stop($b);
+
+    // HUB 6: two resolvers update the same list; neither undoes the other.
+    [$hub, $b] = rs_rotate($root, $work, 'h6', [$real('Blog one'), $real('Blog two'), $real('Blog three')], [1], $slug);
+    $all = array_merge($all, $b);
+    // While blog two commits, another resend resolves blog three.
+    rs_hook($b[1], $hub, 'multisite/login-address/commit',
+        "\$l = json_decode((string)\$h->query(\"SELECT setting_val FROM snap_settings WHERE setting_key = 'fleet_login_pending_spokes'\")->fetchColumn(), true); "
+        . "\$l = array_values(array_filter(\$l, static fn(\$e) => (int)\$e['id'] !== 3)); "
+        . "\$h->prepare(\"UPDATE snap_settings SET setting_val = ? WHERE setting_key = 'fleet_login_pending_spokes'\")->execute([json_encode(\$l)]);");
+    $n2 = count(fl_log_lines($b[2]['dir']));
+    $r = rs_resend($hub, [2]);
+    $check('two resolvers: blog two is removed AND the other resolver\'s removal of blog three is kept',
+        $says($r['confirm'], $b[1], 'Updated') && rs_pending_ids($hub) === [] && rs_new($b[2], $n2) === []);
     rs_stop($b);
 } finally {
     rs_stop($all);
