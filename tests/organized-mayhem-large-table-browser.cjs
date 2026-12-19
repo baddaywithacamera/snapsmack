@@ -20,7 +20,7 @@ const svg = (i) => `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="3
   const check = (name, ok, got) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${ok ? '' : ' ' + JSON.stringify(got)}`); if (!ok) failures.push(name); };
   const browser = await chromium.launch({ headless: true });
 
-  const run = async (attrs, watchMs) => {
+  const run = async (attrs, watchMs, grow) => {
     const context = await browser.newContext({ viewport: { width: W, height: H } });
     const counts = [];
     await context.route(ORIGIN + '/**', (route) => {
@@ -39,7 +39,8 @@ const svg = (i) => `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="3
     const page = await context.newPage();
     await page.goto(ORIGIN + '/');
     await page.waitForFunction(() => document.querySelectorAll('.om-card').length > 0, null, { timeout: 15000 });
-    const sample = () => page.evaluate(([w, h]) => {
+    const sample = () => page.evaluate(() => {
+      const w = innerWidth, h = innerHeight;
       let el = document.querySelector('.om-card'); while (el && !(el.style && el.style.transform && el.querySelector('.om-card'))) el = el.parentElement;
       const m = (el ? el.style.transform : '').match(/translate3d\((-?[\d.]+)px,\s*(-?[\d.]+)px/);
       // The prints ignore the pointer, so coverage is read from their boxes on screen.
@@ -50,21 +51,27 @@ const svg = (i) => `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="3
       }
       return { x: m ? -parseFloat(m[1]) : 0, y: m ? -parseFloat(m[2]) : 0, inPage: document.querySelectorAll('.om-card').length,
         srcs: Array.from(document.querySelectorAll('.om-card img')).map((i) => i.getAttribute('src')), covered: covered / points };
-    }, [W, H]);
+    });
     await page.waitForTimeout(1500);                       // the first photographs load
+    if (grow) {                                            // the visitor maximises the window
+      await page.setViewportSize({ width: grow[0], height: grow[1] });
+      await page.waitForTimeout(1500);
+    }
     const first = await sample();
     const seen = new Set(first.srcs);
     let maxX = 0, maxY = 0, maxInPage = first.inPage, minCovered = first.covered;
+    let loX = first.x, hiX = first.x;
     const end = Date.now() + watchMs;
     while (Date.now() < end) {
       await page.waitForTimeout(500);
       const s = await sample();
       maxX = Math.max(maxX, Math.abs(s.x)); maxY = Math.max(maxY, Math.abs(s.y));
+      loX = Math.min(loX, s.x); hiX = Math.max(hiX, s.x);
       maxInPage = Math.max(maxInPage, s.inPage); minCovered = Math.min(minCovered, s.covered);
       s.srcs.forEach((src) => seen.add(src));
     }
     await context.close();
-    return { request: counts[0], firstInPage: first.inPage, maxInPage, maxX: Math.round(maxX), maxY: Math.round(maxY),
+    return { request: counts[0], travelX: Math.round(hiX - loX), firstInPage: first.inPage, maxInPage, maxX: Math.round(maxX), maxY: Math.round(maxY),
       minCovered: +minCovered.toFixed(2), photosAtStart: first.srcs.length, photosSeen: seen.size };
   };
 
@@ -77,6 +84,14 @@ const svg = (i) => `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="3
   check('the page never holds more than 60% of the table at once (prints come and go with the view)', big.maxInPage <= 360, big);
   check('the window stays covered (at least 95% of sampled points on a print)', big.minCovered >= 0.95, big);
   check('photographs that were not on screen at the start come into view', big.photosSeen >= big.photosAtStart + 30, big);
+
+  // Codex review of 3d703054: a window that grows after loading (1440x900 to 1920x1080, no
+  // reload) carried the view past the table it had built, and coverage fell to 75%.
+  const grown = await run('data-table="2"', 10000, [1920, 1080]);
+  console.log('grown window:', JSON.stringify(grown));
+  check('after the window grows to 1920x1080 the table still covers it (at least 95%)', grown.minCovered >= 0.95, grown);
+  // The travel is centred on the built field, not on zero, so it is measured as a range.
+  check('after the window grows the view still travels well past the September sway (over 240 px; that sway is 90)', grown.travelX > 240, grown);
 
   const today = await run('', 6000);
   console.log('no data-table:', JSON.stringify(today));

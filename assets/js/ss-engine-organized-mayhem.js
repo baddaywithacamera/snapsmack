@@ -631,6 +631,7 @@
         var TABLE_MAX = 600;                                     // prints on the whole table
         var tableNeed = 0;                                       // prints one view of the table needs
         var TABLE_OVERSCAN = 200;                                // px put in ahead of the moving view
+        var tableBuilt = null;                                   // the window and field the table was laid for
         // The September table is 1.4 windows each way; this one is tableScale + 0.2. The same
         // density of prints over the larger area, up to TABLE_MAX.
         function tableAreaRatio() {
@@ -676,9 +677,8 @@
             // plus WORLD_MARGIN, and a print's width around it), with half again for the uneven
             // pile. Too few and prints the view needs are never put in: the table shows gaps.
             // The watchdog's savings never take it below this (scaleDown).
-            var reach = visibleWorldRect();
-            tableNeed = Math.ceil(M * Math.min(1, (reach.w + 2 * cardW) * (reach.h + 2 * cardW) / (fieldW * fieldH)) * 1.5) + 20;
-            budget.maxMounted = Math.max(budget.maxMounted, Math.min(M, tableNeed));
+            tableBuilt = { W: W, H: H, fieldW: fieldW, fieldH: fieldH, M: M, cardW: cardW };
+            sizeTableNeed();
 
             var idx = 0;
             for (var r = 0; r < rows && idx < M; r++) {
@@ -706,17 +706,47 @@
         // stretched to the table's edges. The pace is the owner's float speed, slowed by the
         // square root of the longer distance, so it travels the table without rushing.
         // The prints near the view are put in and taken out four times a second.
+        // Enough mounted prints for every print that can touch the view rectangle at the
+        // window's CURRENT size; called after a build and again when the window grows.
+        function sizeTableNeed() {
+            if (!tableBuilt) return;
+            var b = tableBuilt, reach = visibleWorldRect();
+            tableNeed = Math.ceil(b.M * Math.min(1, (reach.w + 2 * b.cardW) * (reach.h + 2 * b.cardW) / (b.fieldW * b.fieldH)) * 1.5) + 20;
+            budget.maxMounted = Math.max(budget.maxMounted, Math.min(b.M, tableNeed));
+        }
+        // The travel is measured on the field that was BUILT, not on the window alone, so a
+        // window that has grown since (maximised) never carries the view past the table's
+        // edge (Codex review of 3d703054). The field runs from -(fieldW - builtW)/2 to
+        // (fieldW + builtW)/2; the window, wherever it is, must stay inside that, keeping the
+        // built margin at the edges.
         function travelTable(t, dt) {
             var W = container.clientWidth, H = container.clientHeight;
-            var ax = W * (tableScale - 1) / 2, ay = H * (tableScale - 1) / 2;
+            var b = tableBuilt || { W: W, H: H, fieldW: W * tableScale, fieldH: H * tableScale };
+            var ax = Math.max(0, (b.fieldW - W) / 2 - b.W * TABLE_MARGIN);
+            var ay = Math.max(0, (b.fieldH - H) / 2 - b.H * TABLE_MARGIN);
+            var cx = (b.W - W) / 2, cy = (b.H - H) / 2;          // the middle of the field, for this window
             var slow = Math.sqrt(Math.max(1, Math.max(ax, ay) / (Math.min(W, H) * 0.05)));
             swayed = swayed === null ? t / (driftMs * slow) : swayed + dt / (driftMs * slow);
-            view.x = Math.sin(swayed) * ax;
-            view.y = Math.cos(swayed / 1.18) * ay;
+            view.x = cx + Math.sin(swayed) * ax;
+            view.y = cy + Math.cos(swayed / 1.18) * ay;
             view.z = driftZ0 + (0.5 + 0.5 * Math.sin(swayed / 0.82)) * 0.04;
             renderView();
             if (t - lastUpd > 250) { syncMounted(); lastUpd = t; }
         }
+        // When the window changes: more prints may now be in view, so the cap grows with it;
+        // and a window too big for the built field gets the table laid again for its size.
+        var tableResizeTimer = null;
+        window.addEventListener('resize', function () {
+            if (!(tableScale > 1 && coverageMode && tableBuilt)) return;
+            if (tableResizeTimer) clearTimeout(tableResizeTimer);
+            tableResizeTimer = setTimeout(function () {
+                try {
+                    var W = container.clientWidth, H = container.clientHeight, b = tableBuilt;
+                    var fits = (b.fieldW - W) / 2 >= b.W * TABLE_MARGIN && (b.fieldH - H) / 2 >= b.H * TABLE_MARGIN;
+                    if (fits) { sizeTableNeed(); syncMounted(); } else { buildLargeTable(); }
+                } catch (e) { fault('table resize', e); }
+            }, 300);
+        });
 
         // The owner's own image among the photographs: about 1 print in wallEvery, and at least
         // one. A random place in each run of that many, so it never settles into a column.
