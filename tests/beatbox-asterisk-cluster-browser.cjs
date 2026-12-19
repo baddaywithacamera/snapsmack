@@ -77,12 +77,28 @@ const cluster = (opts) => execFileSync('php', [], { input: PHP, encoding: 'utf8'
   await page.click('.bb-star summary');
   await page.mouse.move(900, 300);
   await page.waitForTimeout(300);
-  check('a tap on the ✱ opens it and it stays open', await shown(page), '');
+  check('a mouse click on the ✱ opens it and it stays open', await shown(page), '');
   await page.click('.bb-star summary');
   await page.mouse.move(900, 300);
-  await page.evaluate(() => document.activeElement.blur());
   await page.waitForTimeout(300);
-  check('a second tap closes it', !(await shown(page)), '');
+  check('a second click closes it, with no scripted blur', !(await shown(page)), '');
+
+  // A real touch tablet: two taps, nothing scripted between them (Codex review of 9a403e1f:
+  // a touch browser keeps :hover and focus after a tap, which held the cluster open).
+  for (const mobile of [true, false]) {
+    const touch = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true, isMobile: mobile });
+    await touch.route(ORIGIN + '/**', (route) => route.fulfill({ contentType: 'text/html', body: html }));
+    const tab = await touch.newPage();
+    await open(tab, markup + bar + '<main id="scroll-stage">page</main>');
+    await tab.locator('.bb-star summary').tap();
+    await tab.waitForTimeout(300);
+    const first = await shown(tab);
+    await tab.locator('.bb-star summary').tap();
+    await tab.waitForTimeout(300);
+    const second = await shown(tab);
+    check(`touch${mobile ? ' (mobile)' : ''}: the first tap opens it, the second tap closes it`, first && !second, { first, second });
+    await touch.close();
+  }
   await page.click('.bb-star summary');
   await page.click('.gsd-toggle');
   await page.waitForTimeout(400);
