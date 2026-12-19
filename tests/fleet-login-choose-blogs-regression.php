@@ -109,6 +109,7 @@ function fl_hub(string $root, string $dir, array $blogs, bool $failHubSave): voi
     file_put_contents($dir . '/core/reauth.php', "<?php\nfunction reauth_site_name(): string { return 'fixture hub'; }\nfunction reauth_verify(PDO \$p, string \$a, string \$b): array { return ['ok' => true, 'error' => '']; }\n");
     foreach (['admin-header.php', 'admin-footer.php', 'sidebar.php', 'ai-provider.php'] as $f) file_put_contents($dir . '/core/' . $f, '');
     copy($root . '/core/login-address.php', $dir . '/core/login-address.php');
+    copy($root . '/core/fleet-login-pending.php', $dir . '/core/fleet-login-pending.php');
     copy($root . '/smack-fleet-settings.php', $dir . '/smack-fleet-settings.php');
     file_put_contents($dir . '/request.php', "<?php\n\$r = json_decode(stream_get_contents(STDIN), true);\n\$_SERVER['REQUEST_METHOD'] = 'POST';\n\$_POST = \$r['post'];\n\$_SESSION = \$r['session'];\nob_start();\nrequire __DIR__ . '/smack-fleet-settings.php';\necho json_encode(['html' => ob_get_clean(), 'session' => \$_SESSION]);\n");
 }
