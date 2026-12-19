@@ -339,7 +339,7 @@ class Window(QMainWindow):
         self.table.clicked.connect(lambda ix: self.table.edit(ix) if ix.column() in (3,4,5,6,9,10) else (self._edit_row_time(ix.row()) if ix.column()==12 else None))
         self._words=WordsDelegate(self.table)
         for c in (3,4,5,6): self.table.setItemDelegateForColumn(c,self._words)
-        self.table.setTextElideMode(Qt.ElideMiddle); self.table.setMinimumHeight(500); l.addWidget(self.table,1)
+        self.table.setTextElideMode(Qt.ElideMiddle); self.table.setMinimumHeight(400); l.addWidget(self.table,1)
         self._row_fit=QTimer(self); self._row_fit.setSingleShot(True); self._row_fit.setInterval(60); self._row_fit.timeout.connect(self._fit_rows)
         self.table.horizontalHeader().sectionResized.connect(lambda *_: self._row_fit.start())
         return page

@@ -23,6 +23,10 @@ def _window(width, height, rows=12):
     import sybu_qt
     app = QApplication.instance() or QApplication([])
     w = sybu_qt.Window()
+    # The real app's stylesheet (bigger buttons, a toolbar that wraps to two
+    # rows). Without it the page measures ~80 px short and the test lies: that
+    # is how the first 0.7.89 passed here and still scrolled in the real exe.
+    w.setStyleSheet(sybu_qt.STYLE)
     w.table.setRowCount(rows)
     for r in range(rows):
         w.table.setItem(r, 3, QTableWidgetItem(f"row {r}"))
