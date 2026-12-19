@@ -401,6 +401,11 @@
             2
         ]
     },
+    "beatbox-asterisk-cluster-browser.cjs": {
+        "assertions": 18,
+        "predicates": 12,
+        "thresholds": []
+    },
     "beatbox-header-opacity-and-search-browser.cjs": {
         "assertions": 16,
         "predicates": 17,
