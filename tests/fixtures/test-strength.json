@@ -1363,6 +1363,14 @@
         "predicates": 17,
         "thresholds": []
     },
+    "fleet-login-pending-lock-mariadb-regression.php": {
+        "assertions": 13,
+        "predicates": 4,
+        "thresholds": [
+            2,
+            100
+        ]
+    },
     "fleet-login-resend-current-regression.php": {
         "assertions": 34,
         "predicates": 29,
