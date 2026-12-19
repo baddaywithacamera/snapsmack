@@ -2771,7 +2771,7 @@
         ]
     },
     "organized-mayhem-large-table-browser.cjs": {
-        "assertions": 11,
+        "assertions": 13,
         "predicates": 6,
         "thresholds": [
             220,

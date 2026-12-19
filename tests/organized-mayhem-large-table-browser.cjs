@@ -20,8 +20,9 @@ const svg = (i) => `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="3
   const check = (name, ok, got) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${ok ? '' : ' ' + JSON.stringify(got)}`); if (!ok) failures.push(name); };
   const browser = await chromium.launch({ headless: true });
 
-  const run = async (attrs, watchMs, grow) => {
-    const context = await browser.newContext({ viewport: { width: W, height: H } });
+  const run = async (attrs, watchMs, grow, start, reduced) => {
+    const context = await browser.newContext({ viewport: { width: (start || [W, H])[0], height: (start || [W, H])[1] },
+      reducedMotion: reduced ? 'reduce' : 'no-preference' });
     const counts = [];
     await context.route(ORIGIN + '/**', (route) => {
       const url = new URL(route.request().url());
@@ -92,6 +93,15 @@ const svg = (i) => `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="3
   check('after the window grows to 1920x1080 the table still covers it (at least 95%)', grown.minCovered >= 0.95, grown);
   // The travel is centred on the built field, not on zero, so it is measured as a range.
   check('after the window grows the view still travels well past the September sway (over 240 px; that sway is 90)', grown.travelX > 240, grown);
+
+  // Codex re-review of 1417020d: a STILL wall (the owner's "no drift", or a visitor who asks
+  // for less motion) that grows from 1024x768 to 1920x1080 was left off-centre: 88% covered.
+  for (const [label, attrs, reduced] of [['no drift', 'data-table="2" data-drift="0"', false], ['less motion', 'data-table="2"', true]]) {
+    const still = await run(attrs, 4000, [1920, 1080], [1024, 768], reduced);
+    console.log(label + ':', JSON.stringify(still));
+    check(`${label}: after growing to 1920x1080 the still table covers the window (at least 95%)`, still.minCovered >= 0.95, still);
+    check(`${label}: and it stays still`, still.travelX <= 1, still);
+  }
 
   const today = await run('', 6000);
   console.log('no data-table:', JSON.stringify(today));
