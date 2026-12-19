@@ -71,7 +71,7 @@ if exist dist\%EXE_NAME% (
     if errorlevel 1 exit /b 1
     copy /Y dist\version.txt C:\snapsmack\unzucker\version.txt
     if errorlevel 1 exit /b 1
-    C:\dev\snapsmack\.python-build\python.exe ..\hub\trust-installed-exe.py C:\snapsmack\unzucker\unzucker.exe
+    C:\dev\snapsmack\.python-build\python.exe ..\hub\trust-installed-exe.py C:\snapsmack\unzucker\unzucker.exe --version-from-exe --commit-from-git
     echo Done. Launch: C:\snapsmack\unzucker\unzucker.exe
 ) else (
     echo Build FAILED. Check output above for errors.

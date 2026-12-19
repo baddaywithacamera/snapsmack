@@ -34,7 +34,7 @@ if errorlevel 8 (
     exit /b 1
 )
 
-python ..\hub\trust-installed-exe.py "C:\snapsmack\traffic-cop\traffic-cop.exe"
+python ..\hub\trust-installed-exe.py "C:\snapsmack\traffic-cop\traffic-cop.exe" --version-from-exe --commit-from-git
 if errorlevel 1 (
     echo ERROR: Failed to record trusted executable pin for SNAP HQ.
     popd
