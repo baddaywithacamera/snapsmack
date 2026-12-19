@@ -1359,11 +1359,9 @@
         "thresholds": []
     },
     "fleet-login-choose-blogs-regression.php": {
-        "assertions": 22,
-        "predicates": 19,
-        "thresholds": [
-            2
-        ]
+        "assertions": 25,
+        "predicates": 17,
+        "thresholds": []
     },
     "fleet-marker-guard-rejects-case-variants-regression.php": {
         "assertions": 18,
