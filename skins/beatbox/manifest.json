@@ -94,6 +94,41 @@
             "property": "--bb-header-opacity",
             "hint": "How solid the dark band behind the name and menu is. 100 is solid; lower lets the photographs show through. It stops at 60 because the flash safety check treats this band as solid, so photographs flashing behind a thinner band would not be counted."
         },
+        "bb_panel_color": {
+            "section": "PAGE PANEL",
+            "type": "color",
+            "label": "Panel Colour",
+            "default": "#141416",
+            "selector": ":root",
+            "property": "--bb-panel-color",
+            "hint": "Backing colour behind the text on pages, posts, the blogroll and the footer, so it reads over the photographs."
+        },
+        "bb_panel_opacity": {
+            "section": "PAGE PANEL",
+            "type": "range_numeric",
+            "label": "Panel Opacity",
+            "default": "0",
+            "min": "0",
+            "max": "100",
+            "step": "5",
+            "unit": "%",
+            "selector": ":root",
+            "property": "--bb-panel-opacity",
+            "hint": "0 = no panel (the photographs show straight through). Raise until the text is comfortable to read."
+        },
+        "bb_panel_extend": {
+            "section": "PAGE PANEL",
+            "type": "range_numeric",
+            "label": "Panel Extend",
+            "default": "24",
+            "min": "0",
+            "max": "60",
+            "step": "4",
+            "unit": "px",
+            "selector": ":root",
+            "property": "--bb-panel-extend",
+            "hint": "How far the panel reaches past the text on each side. 0 = flush with the text."
+        },
         "bb_show_tagline": {
             "section": "PROFILE HEADER",
             "type": "select",

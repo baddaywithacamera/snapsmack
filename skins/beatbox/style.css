@@ -28,6 +28,10 @@
      unset, which is the 0.1.18 band exactly. Same colour+opacity pattern as the
      post viewer backdrop below. */
   --bb-header: color-mix(in srgb, rgb(20, 20, 22) var(--bb-header-opacity, 88%), transparent);
+  /* PAGE PANEL (0.1.19). The owner's Panel Colour/Opacity/Extend settings, the AURORA
+     panel pattern. Opacity 0 when unset, so the panel is fully transparent and the page
+     looks exactly as 0.1.18 did until the owner raises it. */
+  --bb-panel: color-mix(in srgb, var(--bb-panel-color, #141416) var(--bb-panel-opacity, 0%), transparent);
   /* The border meter, quiet to loud, and the dark edge beside its peak marker. The player
      reads these, so the marker always matches the ring. */
   --bb-meter-low: #209647;
@@ -458,6 +462,13 @@ h1 { font-size: var(--title-size); }
 .gram-strip img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
 #infobox { display: flex; justify-content: space-between; gap: 20px; margin-top: 28px; padding-block: 18px; border-top: 1px solid var(--border-primary); }
 #system-footer { position: relative; z-index: 2; border-top: 1px solid var(--border-primary); padding: 28px 0; color: var(--text-dim); font-size: 13px; }
+/* The page panel sits behind the text of posts, pages, the blogroll, search and the
+   footer. The reach past the text is a shadow spread of the same colour, so moving the
+   Extend slider never moves the layout. */
+.single-post, .bb-page, #system-footer {
+  background: var(--bb-panel);
+  box-shadow: 0 0 0 var(--bb-panel-extend, 24px) var(--bb-panel);
+}
 
 /* ---- A photograph, opened over the page so the music keeps playing ----
    The GRAMOFSMACK pop-up, as THE GRID draws it, in this skin's colours. */
