@@ -29,6 +29,7 @@ const checks = [
   [process.execPath, 'tests/beatbox-page-panel-browser.cjs'],
   [process.execPath, 'tests/beatbox-player-fold-and-lights-browser.cjs'],
   [process.execPath, 'tests/organized-mayhem-recycle-browser.cjs'],
+  [process.execPath, 'tests/beatbox-light-settings-browser.cjs'],
   [process.execPath, 'tools/browser-tests/archive-first-page-deferral.cjs'],
 ];
 let failed = false;

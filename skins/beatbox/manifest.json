@@ -528,6 +528,14 @@
                 "off": "Off (solid dark studio)"
             }
         },
+        "bb_light_settings": {
+            "section": "LIGHT SHOW",
+            "type": "textarea",
+            "label": "Light Show Settings (every visitor)",
+            "default": "",
+            "rows": 4,
+            "hint": "The light show tuning every visitor gets, written as one line of settings. Leave it blank for the built-in settings. The tuning panel on your own page still wins in the browser you tuned it in. A line that cannot be read is ignored, and the built-in settings are used."
+        },
         "wall_image": {
             "section": "BEATBOX",
             "type": "image",
