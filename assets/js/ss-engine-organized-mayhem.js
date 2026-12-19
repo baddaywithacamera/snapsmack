@@ -601,7 +601,24 @@
             syncMounted();
             hideOverlay();
             startLoop();
-            startRecycle();
+        }
+
+        // Prints at two thirds of the size need 2.25 times as many to cover the same field.
+        function poolCount() {
+            return ambient ? Math.max(initialCount, Math.min(220, Math.round(initialCount / (cardScale * cardScale)))) : initialCount;
+        }
+
+        // The owner's own image among the photographs: about 1 print in wallEvery, and at least
+        // one. A random place in each run of that many, so it never settles into a column.
+        function withWallImage(images) {
+            if (!wallImage || !images.length) return images;
+            var own = { title: '', src: wallImage, url: '#' }, out = [], run = wallEvery - 1;
+            for (var i = 0; i < images.length; i += run) {
+                var part = images.slice(i, i + run);
+                if (part.length === run || i === 0) part.splice(Math.floor(Math.random() * (part.length + 1)), 0, own);
+                out = out.concat(part);
+            }
+            return out;
         }
 
         // ── Slow recycling (SS-2065) ─────────────────────────────────────
@@ -667,24 +684,6 @@
             probe.src = next.src;
         }
 
-        // Prints at two thirds of the size need 2.25 times as many to cover the same field.
-        function poolCount() {
-            return ambient ? Math.max(initialCount, Math.min(220, Math.round(initialCount / (cardScale * cardScale)))) : initialCount;
-        }
-
-        // The owner's own image among the photographs: about 1 print in wallEvery, and at least
-        // one. A random place in each run of that many, so it never settles into a column.
-        function withWallImage(images) {
-            if (!wallImage || !images.length) return images;
-            var own = { title: '', src: wallImage, url: '#' }, out = [], run = wallEvery - 1;
-            for (var i = 0; i < images.length; i += run) {
-                var part = images.slice(i, i + run);
-                if (part.length === run || i === 0) part.splice(Math.floor(Math.random() * (part.length + 1)), 0, own);
-                out = out.concat(part);
-            }
-            return out;
-        }
-
         function reshuffle() {
             for (var key in regions) { if (!regions.hasOwnProperty(key)) continue; var cs = regions[key].cards; for (var i = 0; i < cs.length; i++) unmount(cs[i]); }
             regions = {}; cardCount = 0; poolIdx = 0;
@@ -694,7 +693,7 @@
                 var imgs = payload && payload.images;
                 pool = (imgs && imgs.length) ? withWallImage(imgs) : pool;
                 applyVitals(payload && payload.vitals);
-                if (ambient) { coverageMode = true; buildAmbientCoverage(); } else { build(); }
+                if (ambient) { coverageMode = true; buildAmbientCoverage(); startRecycle(); } else { build(); }
             }).catch(function (e) { fault('reshuffle', e); });
         }
         var reBtn = document.querySelector('[data-mayhem-reshuffle]');
@@ -729,7 +728,7 @@
             pool = withWallImage((payload && payload.images) || []);
             if (!pool.length) { fault('empty pool', null); hideOverlay(); return; }
             applyVitals(payload && payload.vitals);
-            if (ambient) { coverageMode = true; buildAmbientCoverage(); } else { build(); }
+            if (ambient) { coverageMode = true; buildAmbientCoverage(); startRecycle(); } else { build(); }
         }).catch(function (e) { fault('init', e); hideOverlay(); });
     }
 
