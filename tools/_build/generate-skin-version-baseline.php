@@ -22,7 +22,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/core/skin-version-digest.php';
 
-/** @return array<string,array{version:string,files_sha256:string,manifest_css_sha256:string}> */
+/** @return array<string,array{version:string,files_sha256:string,manifest_css_sha256:string,description_sha256:string}> */
 function snapsmack_skin_version_rows(string $root): array {
     $rows = [];
     foreach (glob($root . '/skins/*/manifest.json') ?: [] as $manifestPath) {
@@ -32,6 +32,7 @@ function snapsmack_skin_version_rows(string $root): array {
             'version' => is_array($manifest) ? (string)($manifest['version'] ?? '') : '',
             'files_sha256' => snapsmack_skin_files_digest($dir),
             'manifest_css_sha256' => snapsmack_skin_manifest_css_fingerprint($manifest),
+            'description_sha256' => hash('sha256', (string)($manifest['description'] ?? '')),
         ];
     }
     ksort($rows, SORT_STRING);
@@ -70,8 +71,10 @@ function snapsmack_skin_version_failures(array $recorded, array $current): array
         // public CSS, so a change to it alters what an installed site renders even
         // though manifest.json is outside the file digest. It counts as content.
         $sameManifestCss = (string)($was['manifest_css_sha256'] ?? '') === (string)($now['manifest_css_sha256'] ?? '');
+        // The packager copies the description into the public skin registry.
+        $sameDescription = ($was['description_sha256'] ?? '') === ($now['description_sha256'] ?? '');
 
-        if ($sameVersion && $sameFiles && $sameManifestCss) {
+        if ($sameVersion && $sameFiles && $sameManifestCss && $sameDescription) {
             continue;   // the recorded row matches the tree: this skin is covered.
         }
 
@@ -84,9 +87,12 @@ function snapsmack_skin_version_failures(array $recorded, array $current): array
                 . "version is still {$now['version']}. The option generates the public CSS, so sites "
                 . 'installed by version would never receive the change (this is exactly how SS-1214 hid '
                 . 'the dead masthead selector). Bump the version and regenerate the baseline in the same commit.';
-        } elseif (!$sameVersion && $sameFiles && $sameManifestCss) {
+        } elseif ($sameVersion && !$sameDescription) {
+            $failures[] = "{$skin}: the published description changed but the version is still "
+                . "{$now['version']}. Bump the version and regenerate the baseline in the same commit.";
+        } elseif (!$sameVersion && $sameFiles && $sameManifestCss && $sameDescription) {
             $failures[] = "{$skin}: version moved {$was['version']} -> {$now['version']} with no "
-                . 'file or manifest-option change. Regenerate the baseline, or drop the bump.';
+                . 'file, manifest-option or description change. Regenerate the baseline, or drop the bump.';
         } else {
             // SS-1566. Version AND content both moved, which is what a normal,
             // correct skin change looks like -- and it used to be the one shape

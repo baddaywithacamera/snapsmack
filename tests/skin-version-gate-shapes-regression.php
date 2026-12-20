@@ -121,6 +121,16 @@ $check('a version bump with nothing else changed is a failure', $bumpOnly !== ''
 $check('  and it still offers both ways out: regenerate, or drop the bump',
        str_contains($bumpOnly, 'drop the bump'));
 
+$original = ['stanley' => $row('0.7.21', 'files-same') + ['description_sha256' => hash('sha256', 'Old text')]];
+$replacement = ['stanley' => $row('0.7.22', 'files-same') + ['description_sha256' => hash('sha256', 'New text')]];
+$check('a description-only change and version bump require a refreshed baseline',
+       str_contains($complaintAbout($original, $replacement, 'stanley'), 'out of date'));
+$check('a description-only change and version bump pass with the refreshed baseline',
+       snapsmack_skin_version_failures($replacement, $replacement) === []);
+$replacement['stanley']['version'] = '0.7.21';
+$check('a description-only change with no bump fails',
+       str_contains($complaintAbout($original, $replacement, 'stanley'), 'published description changed'));
+
 // ─────────────────────────────────────────────────────────────────────────────
 echo "\nAND THE GATE STILL SAYS NOTHING WHEN NOTHING IS WRONG\n";
 // ─────────────────────────────────────────────────────────────────────────────
