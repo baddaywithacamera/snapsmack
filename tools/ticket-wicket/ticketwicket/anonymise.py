@@ -81,6 +81,9 @@ _PUBLIC_HOSTS = frozenset({
     "snapsmack.ca", "www.snapsmack.ca",            # the vendor's own site
     "schema.org", "www.schema.org", "w3.org", "www.w3.org",   # specs
     "example.com", "example.org", "example.net",   # RFC 2606 documentation
+    # Product names that are spelled like a domain and name no site or
+    # person (SS-2073: "Paint.NET" held a ticket back as if it were a site).
+    "paint.net",
 })
 
 # Reporter values that name nobody. The store records WHO reported a ticket so
@@ -95,6 +98,9 @@ _GENERIC_REPORTERS = frozenset({
     "owner", "admin", "administrator", "agent", "agents", "anon", "anonymous",
     "customer", "guest", "internal", "member", "none", "reporter", "staff",
     "support", "team", "unknown", "user", "users", "visitor",
+    # Where a ticket came from, not who: the Brain Trust room, an audit
+    # (SS-2073; PM ruling, room 19106).
+    "room", "audit",
 })
 
 
@@ -130,7 +136,12 @@ def _identifying_terms(extra) -> list:
 def _is_handle(token: str) -> bool:
     """True if an @token is a real fediverse handle, not a CSS at-rule or a
     docblock/decorator tag (@font-face, @media, @param, @staticmethod…)."""
-    return token[1:].lower() not in _AT_NONHANDLE  # drop the leading '@'
+    name = token[1:]                                # drop the leading '@'
+    # A handle has at least one letter; "@3840" is a size, not a person
+    # (SS-2073 false alarm).
+    if not re.search(r"[A-Za-z]", name):
+        return False
+    return name.lower() not in _AT_NONHANDLE
 
 
 def _is_keyish(token: str) -> bool:
@@ -231,6 +242,15 @@ def post_title(ticket) -> str:
     return f"{ticket.id} · {ticket.title}"
 
 
+def allowed_path(store_path: str) -> str:
+    """The owner's allow-list, beside people.txt: reporter identifiers that
+    may appear in a post (SS-2073; PM ruling, room 19106 -- Sean waived his
+    own name, and agent names are AI authorship stated plainly). Never in the
+    repository."""
+    import os
+    return os.path.join(os.path.dirname(os.path.abspath(store_path)), "allowed.txt")
+
+
 def post_problems(ticket, store_path: str) -> list:
     """Everything that would identify someone in what a post PUBLISHES: the
     thread title and the post body together, against the ticket's own
@@ -241,7 +261,9 @@ def post_problems(ticket, store_path: str) -> list:
     without the names list, so a name in a title, or any listed name posted
     from the window, still went out (Muse's review of 8174b3052).
     """
-    secrets = [x for x in (ticket.reporter, ticket.reporter_channel) if x]
+    allowed = {x.lower() for x in load_people(allowed_path(store_path))}
+    secrets = [x for x in (ticket.reporter, ticket.reporter_channel)
+               if x and x.strip().lower() not in allowed]
     people = load_people(people_path(store_path))
     return check(post_title(ticket) + "\n" + forum_post(ticket), secrets, people)
 

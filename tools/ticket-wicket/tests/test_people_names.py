@@ -187,4 +187,41 @@ def test_the_window_refuses_too_and_rechecks_at_the_click(tmp_path, monkeypatch)
     assert (window.store.get(ticket.id).forum_thread or 0) == 0
     window.close()
     app.processEvents()
+
+
+def test_an_allowed_reporter_identifier_no_longer_blocks_a_post(store, monkeypatch):
+    # PM ruling, room 19106: the owner waived his own name; agent names are
+    # AI authorship stated plainly. allowed.txt beside the store lists them.
+    forum = FakeForum()
+    monkeypatch.setattr(tw.forummod, "Forum", lambda *a, **k: forum)
+    monkeypatch.setattr(tw, "_store", lambda args: store)
+    ticket = store.create("Border colour", body="Bartholomew found the border wrong.",
+                          reporter="Bartholomew")
+    assert anonymise.post_problems(store.get(ticket.id), store.path)   # refused without it
+    with open(anonymise.allowed_path(store.path), "w", encoding="utf-8") as handle:
+        handle.write("# waived\nbartholomew\n")
+    assert anonymise.post_problems(store.get(ticket.id), store.path) == []
+    assert tw.cmd_post(_args(id=ticket.id)) == 0
+    assert len(forum.posted) == 1
+
+
+def test_the_allow_list_never_overrides_the_people_list(store):
+    with open(anonymise.allowed_path(store.path), "w", encoding="utf-8") as handle:
+        handle.write("cordwainer\n")
+    with open(anonymise.people_path(store.path), "w", encoding="utf-8") as handle:
+        handle.write("Cordwainer\n")
+    ticket = store.create("x", body="Cordwainer reported it.", reporter="cordwainer")
+    assert anonymise.post_problems(store.get(ticket.id), store.path) == ["a person's name: Cordwainer"]
+
+
+def test_room_and_audit_are_where_a_ticket_came_from_not_who():
+    assert anonymise.check("found in the Brain Trust room", extra=["room"]) == []
+    assert anonymise.check("raised by the audit", extra=["audit"]) == []
+
+
+def test_the_two_false_alarms_are_gone_and_real_ones_stay():
+    assert anonymise.check("saved from Paint.NET as a PNG") == []
+    assert anonymise.check("a 4K screen @3840 wide") == []
+    assert anonymise.check("ping @alice@mastodon.social about it")
+    assert anonymise.check("see wheatland.photography for it")
 # ===== SNAPSMACK EOF =====
