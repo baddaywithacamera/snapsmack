@@ -32,6 +32,7 @@ const checks = [
   [process.execPath, 'tests/beatbox-light-settings-browser.cjs'],
   [process.execPath, 'tests/organized-mayhem-keeps-floating-browser.cjs'],
   [process.execPath, 'tests/beatbox-asterisk-cluster-browser.cjs'],
+  [process.execPath, 'tests/beatbox-clean-view-browser.cjs'],
   [process.execPath, 'tests/organized-mayhem-large-table-browser.cjs'],
   [process.execPath, 'tools/browser-tests/archive-first-page-deferral.cjs'],
 ];

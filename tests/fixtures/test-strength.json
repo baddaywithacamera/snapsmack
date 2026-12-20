@@ -406,6 +406,22 @@
         "predicates": 12,
         "thresholds": []
     },
+    "beatbox-clean-view-browser.cjs": {
+        "assertions": 18,
+        "predicates": 16,
+        "thresholds": [
+            44,
+            44,
+            44,
+            44,
+            44,
+            760,
+            760,
+            760,
+            760,
+            760
+        ]
+    },
     "beatbox-header-opacity-and-search-browser.cjs": {
         "assertions": 16,
         "predicates": 17,
