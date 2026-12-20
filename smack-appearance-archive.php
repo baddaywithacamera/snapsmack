@@ -79,6 +79,7 @@ $archive_hidden = [];
 foreach (['thumb_size', 'archive_thumb_frame'] as $hide) {
     if (is_array($manifest) && manifest_hides($manifest, $hide)) $archive_hidden[$hide] = true;
 }
+$is_gram = is_array($manifest) && !empty($manifest['features']['instagram_mode']);
 
 // --- POST HANDLER ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_archive_appearance'])) {
@@ -108,26 +109,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_archive_appearan
         // for legacy reads but pinned to 'thumbs,masonry' regardless of input.
         $_POST['settings']['archive_layouts_available'] = 'thumbs,masonry';
 
-        // Normalise default layout to thumbs|masonry, or 'none' (archive
-        // disabled). 'none' MUST survive: the UI offers a Disabled option and
-        // core (header.php, gram-nav-links.php, archive.php) treats 'none' as
-        // the off switch — before this it was forced back to 'thumbs', so the
-        // Disabled choice silently did nothing.
-        $_def = $_POST['settings']['archive_layout'] ?? 'thumbs';
-        if (in_array($_def, ['square', 'cropped', 'croppedwithcalendar'], true)) $_def = 'thumbs';
-        if (!in_array($_def, ['thumbs', 'masonry', 'none'], true)) $_def = 'thumbs';
-        $_POST['settings']['archive_layout'] = $_def;
+        if (!$is_gram) {
+            // Normalise default layout to thumbs|masonry, or 'none' (archive
+            // disabled). 'none' MUST survive: the UI offers a Disabled option and
+            // core (header.php, gram-nav-links.php, archive.php) treats 'none' as
+            // the off switch — before this it was forced back to 'thumbs', so the
+            // Disabled choice silently did nothing.
+            $_def = $_POST['settings']['archive_layout'] ?? 'thumbs';
+            if (in_array($_def, ['square', 'cropped', 'croppedwithcalendar'], true)) $_def = 'thumbs';
+            if (!in_array($_def, ['thumbs', 'masonry', 'none'], true)) $_def = 'thumbs';
+            $_POST['settings']['archive_layout'] = $_def;
 
-        // Coerce checkboxes to '0'/'1'.
-        foreach (['archive_show_layout_toggle', 'archive_calendar_enabled', 'archive_calendar_default_open', 'masonry_use_thumbs',
-                  'archive_view_thumbs_enabled', 'archive_view_masonry_enabled'] as $_k) {   // SS-1290: per-site views
-            $_POST['settings'][$_k] = empty($_POST['settings'][$_k]) ? '0' : '1';
-        }
+            // Coerce checkboxes to '0'/'1'.
+            foreach (['archive_show_layout_toggle', 'archive_calendar_enabled', 'archive_calendar_default_open', 'masonry_use_thumbs',
+                      'archive_view_thumbs_enabled', 'archive_view_masonry_enabled'] as $_k) {   // SS-1290: per-site views
+                $_POST['settings'][$_k] = empty($_POST['settings'][$_k]) ? '0' : '1';
+            }
 
-        // Thumb style guard.
-        if (!isset($_POST['settings']['archive_thumb_style']) ||
-            !in_array($_POST['settings']['archive_thumb_style'], ['square', 'cropped'], true)) {
-            $_POST['settings']['archive_thumb_style'] = 'cropped';
+            // Thumb style guard.
+            if (!isset($_POST['settings']['archive_thumb_style']) ||
+                !in_array($_POST['settings']['archive_thumb_style'], ['square', 'cropped'], true)) {
+                $_POST['settings']['archive_thumb_style'] = 'cropped';
+            }
         }
 
         // 988D: the GUTTER slider always posts its position (default 4) even when
@@ -329,6 +332,7 @@ if (!isset($size_steps[$current_size])) $current_size = 'm';
             <h3>GRID ARCHITECTURE</h3>
             <div class="dash-grid">
 
+                <?php if (!$is_gram): ?>
                 <div class="lens-input-wrapper">
                     <label>DEFAULT LAYOUT <span class="field-tip" data-tip="The layout visitors see when they first arrive. If they have previously changed it, their preference wins.">ⓘ</span></label>
                     <select name="settings[archive_layout]" id="default-layout-select">
@@ -423,6 +427,7 @@ if (!isset($size_steps[$current_size])) $current_size = 'm';
                     </div>
                     <p class="quota-appearance-archive-m03">Visitors who change these preferences have their choice cookied for a year.</p>
                 </div>
+                <?php endif; ?>
 
                 <?php if (isset($archive_hidden['thumb_size'])): ?>
                 <?php elseif (!$skin_has_own_thumb_size): ?>
@@ -467,6 +472,7 @@ if (!isset($size_steps[$current_size])) $current_size = 'm';
                     <?php endif; ?>
                 </div>
 
+                <?php if (!$is_gram): ?>
                 <div class="lens-input-wrapper">
                     <label>JUSTIFIED ROW HEIGHT <span class="field-tip" data-tip="Target row height for masonry/justified mode. Rows expand slightly to fill width.">ⓘ</span></label>
                     <div class="flex-mid gap-12">
@@ -485,6 +491,7 @@ if (!isset($size_steps[$current_size])) $current_size = 'm';
                         <option value="0" <?php echo !$masonry_use_thumbs ? 'selected' : ''; ?>>FULL SIZE (ORIGINAL FILES)</option>
                     </select>
                 </div>
+                <?php endif; ?>
 
             </div>
         </div>
@@ -544,6 +551,7 @@ if (!isset($size_steps[$current_size])) $current_size = 'm';
 
     <!-- ── CALENDAR SIDEBAR SETTINGS ─────────────────────────────────────── -->
     <!-- Hardcoded — not manifest-dependent. Applies when layout = croppedwithcalendar. -->
+    <?php if (!$is_gram): ?>
     <div id="smack-skin-config-wrap">
         <div class="box">
             <h3>ARCHIVE CALENDAR SIDEBAR (SLIDING DATE PANEL) SETTINGS</h3>
@@ -585,6 +593,7 @@ if (!isset($size_steps[$current_size])) $current_size = 'm';
             </div>
         </div>
     </div>
+    <?php endif; ?>
 
     <!-- ── ARCHIVE THUMB BORDERS ─────────────────────────────────────────── -->
     <?php if (!isset($archive_hidden['archive_thumb_frame'])): ?>
