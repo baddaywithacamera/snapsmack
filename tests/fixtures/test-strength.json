@@ -513,8 +513,8 @@
         ]
     },
     "beatbox-player-fold-and-lights-browser.cjs": {
-        "assertions": 16,
-        "predicates": 15,
+        "assertions": 20,
+        "predicates": 20,
         "thresholds": [
             5,
             6
@@ -2709,9 +2709,16 @@
         ]
     },
     "music-playing-counts-as-scroll-time-browser.cjs": {
-        "assertions": 4,
-        "predicates": 4,
-        "thresholds": []
+        "assertions": 16,
+        "predicates": 7,
+        "thresholds": [
+            30,
+            30,
+            30,
+            30,
+            30,
+            30
+        ]
     },
     "nav-landing-is-archive-regression.php": {
         "assertions": 42,
