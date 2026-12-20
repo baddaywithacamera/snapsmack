@@ -156,7 +156,7 @@ class Wicket(QMainWindow):
 
         post = anonymise.forum_post(tk)
         self.preview.setPlainText(post)
-        problems = anonymise.check(post, [x for x in (tk.reporter, tk.reporter_channel) if x])
+        problems = anonymise.post_problems(tk, self.store.path)
         if problems:
             self.leak_label.setText(
                 "Will not post — this still identifies someone:\n  "
@@ -169,6 +169,16 @@ class Wicket(QMainWindow):
     def do_post(self):
         tk = self.current
         if not tk:
+            return
+        # CHECKED AGAIN HERE, not only when the ticket was selected: the button
+        # state is decided at selection time, and the ticket or the owner's
+        # names list can change before the click (SS-2073).
+        tk = self.store.get(tk.id) or tk
+        problems = anonymise.post_problems(tk, self.store.path)
+        if problems:
+            QMessageBox.warning(
+                self, "Will not post",
+                "This still identifies someone:\n  " + "\n  ".join(problems))
             return
         url = os.environ.get("SNAPSMACK_FORUM_URL", "")
         key = os.environ.get("SNAPSMACK_FORUM_KEY", "")
@@ -201,7 +211,7 @@ class Wicket(QMainWindow):
                     "up at the top of the list before. Create the board "
                     "deliberately in the forum first, then post this ticket.")
                 return
-            thread = f.post_ticket(cat, f"{tk.id} · {tk.title}",
+            thread = f.post_ticket(cat, anonymise.post_title(tk),
                                    anonymise.forum_post(tk))
         except forummod.ForumError as exc:
             QMessageBox.warning(self, "Forum", str(exc)); return

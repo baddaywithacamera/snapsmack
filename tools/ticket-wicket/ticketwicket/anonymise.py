@@ -226,6 +226,26 @@ def check(text: str, extra=None, people=None) -> list:
     return problems
 
 
+def post_title(ticket) -> str:
+    """The thread title a post gets. Published too, so it is checked too."""
+    return f"{ticket.id} · {ticket.title}"
+
+
+def post_problems(ticket, store_path: str) -> list:
+    """Everything that would identify someone in what a post PUBLISHES: the
+    thread title and the post body together, against the ticket's own
+    reporter and the owner's list of names (SS-2073).
+
+    The one check every posting path uses. Before it, the command line
+    checked the body only and the TICKET WICKET window checked the body
+    without the names list, so a name in a title, or any listed name posted
+    from the window, still went out (Muse's review of 8174b3052).
+    """
+    secrets = [x for x in (ticket.reporter, ticket.reporter_channel) if x]
+    people = load_people(people_path(store_path))
+    return check(post_title(ticket) + "\n" + forum_post(ticket), secrets, people)
+
+
 def forum_post(ticket) -> str:
     """The public ticket, as it appears in the tracking forum.
 

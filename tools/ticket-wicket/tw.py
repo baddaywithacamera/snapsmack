@@ -170,9 +170,7 @@ def cmd_post(args):
         print(f"No such ticket: {args.id}", file=sys.stderr); return 2
 
     body = anonymise.forum_post(t)
-    secrets = [x for x in (t.reporter, t.reporter_channel) if x]
-    people = anonymise.load_people(anonymise.people_path(s.path))
-    problems = anonymise.check(body, secrets, people)
+    problems = anonymise.post_problems(t, s.path)
     if problems:
         print("REFUSING TO POST — this ticket still identifies someone:\n  "
               + "\n  ".join(problems)
@@ -277,7 +275,7 @@ def cmd_post(args):
         ]
         print("\n".join(message), file=sys.stderr)
         return 1
-    thread_id = f.post_ticket(cat, f"{t.id} · {t.title}", body)
+    thread_id = f.post_ticket(cat, anonymise.post_title(t), body)
     s.update(t.id, forum_thread=thread_id)
     s.add_entry(t.id, "post", f"posted to forum thread {thread_id}", "forum")
     _out(args, {"thread": thread_id, "posted": True},
