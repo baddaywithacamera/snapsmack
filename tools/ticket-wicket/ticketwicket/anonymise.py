@@ -81,10 +81,19 @@ _PUBLIC_HOSTS = frozenset({
     "snapsmack.ca", "www.snapsmack.ca",            # the vendor's own site
     "schema.org", "www.schema.org", "w3.org", "www.w3.org",   # specs
     "example.com", "example.org", "example.net",   # RFC 2606 documentation
-    # Product names that are spelled like a domain and name no site or
-    # person (SS-2073: "Paint.NET" held a ticket back as if it were a site).
-    "paint.net",
 })
+
+# A product name spelled like a domain, written the way the product writes
+# it. Only that exact text is let through as a bare word (SS-2073: "Paint.NET"
+# held a ticket back as if it were a site). A paint.net LINK, or the name in
+# any other spelling, is still caught (Codex review, room 19113).
+_PRODUCT_NAMES = frozenset({"Paint.NET"})
+
+# "%@3840" is a width (a percentage at 3840 px), not a fediverse handle
+# (SS-2073 false alarm). Only that exact percent-at-digits form is set aside
+# before handles are looked for; "@3840" on its own is still caught (Codex
+# review, room 19113).
+_PERCENT_AT_WIDTH = re.compile(r"%@\d+\b")
 
 # Reporter values that name nobody. The store records WHO reported a ticket so
 # that the gate can refuse a body that still says it; a role word recorded in
@@ -136,12 +145,7 @@ def _identifying_terms(extra) -> list:
 def _is_handle(token: str) -> bool:
     """True if an @token is a real fediverse handle, not a CSS at-rule or a
     docblock/decorator tag (@font-face, @media, @param, @staticmethod…)."""
-    name = token[1:]                                # drop the leading '@'
-    # A handle has at least one letter; "@3840" is a size, not a person
-    # (SS-2073 false alarm).
-    if not re.search(r"[A-Za-z]", name):
-        return False
-    return name.lower() not in _AT_NONHANDLE
+    return token[1:].lower() not in _AT_NONHANDLE  # drop the leading '@'
 
 
 def _is_keyish(token: str) -> bool:
@@ -222,7 +226,7 @@ def check(text: str, extra=None, people=None) -> list:
         ("an email address", _EMAIL, None),
         ("an IP address", _IPV4, None),
         ("a URL", _URL, lambda u: not _url_is_public(u)),
-        ("a domain", _DOMAIN, _is_identifying_domain),
+        ("a domain", _DOMAIN, lambda d: d not in _PRODUCT_NAMES and _is_identifying_domain(d)),
         ("a filesystem path", _WINPATH, None),
         ("a filesystem path", _NIXPATH, None),
         ("a fediverse handle", _HANDLE, _is_handle),
@@ -230,7 +234,8 @@ def check(text: str, extra=None, people=None) -> list:
     ):
         # Report the first REAL hit per pattern; a filtered-out match (a CSS
         # at-rule, a git SHA) must not be the thing that blocks a post.
-        for hit in pattern.finditer(body):
+        scanned = _PERCENT_AT_WIDTH.sub("%", body) if pattern is _HANDLE else body
+        for hit in pattern.finditer(scanned):
             if keep is None or keep(hit.group(0)):
                 problems.append(f"{label}: {hit.group(0)[:60]}")
                 break

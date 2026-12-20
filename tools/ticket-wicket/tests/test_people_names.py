@@ -220,8 +220,15 @@ def test_room_and_audit_are_where_a_ticket_came_from_not_who():
 
 
 def test_the_two_false_alarms_are_gone_and_real_ones_stay():
+    # Exactly the two forms the PM approved (room 19106) pass ...
     assert anonymise.check("saved from Paint.NET as a PNG") == []
-    assert anonymise.check("a 4K screen @3840 wide") == []
+    assert anonymise.check("| Static (1920 / 2560 / 3840, %@3840, centred) |") == []
+    # ... and the link, the other spellings and the bare identifier are still
+    # held (Codex review, room 19113).
+    assert anonymise.check("download it from https://www.paint.net/download/x")
+    assert anonymise.check("see paint.net/forum for it")
+    assert anonymise.check("reviewed by @3840 yesterday")
+    assert anonymise.check("thanks @12345")
     assert anonymise.check("ping @alice@mastodon.social about it")
     assert anonymise.check("see wheatland.photography for it")
 # ===== SNAPSMACK EOF =====
