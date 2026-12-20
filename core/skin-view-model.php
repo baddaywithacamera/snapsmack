@@ -96,6 +96,33 @@ function snapsmack_prepare_skin_view(PDO $pdo, array $settings, string $skin_slu
     return $view;
 }
 
+/** Resolve a declared information destination without depending on menu placement. */
+function snapsmack_prepare_info_page_url(PDO $pdo, array $settings, string $skinSlug): string
+{
+    $manifest = load_skin_manifest($skinSlug);
+    $link = $manifest['features']['info_page_link'] ?? null;
+    if (!is_array($link)) return '';
+
+    $visibilityKey = $link['visibility_option'] ?? null;
+    $slugKey = $link['slug_option'] ?? null;
+    if (!is_string($visibilityKey) || !is_string($slugKey)) return '';
+
+    $visibility = $settings[$visibilityKey] ?? $manifest['options'][$visibilityKey]['default'] ?? '1';
+    if ((string)$visibility === '0') return '';
+
+    $slug = trim((string)($settings[$slugKey] ?? $manifest['options'][$slugKey]['default'] ?? ''));
+    if ($slug === '') return '';
+
+    require_once __DIR__ . '/public-repository.php';
+    require_once __DIR__ . '/skin-render-helpers.php';
+    try {
+        $page = (new SnapPublicRepository($pdo))->activePageBySlug($slug);
+        return $page === null ? '' : snap_route_url('page', ['slug' => $page['slug']]);
+    } catch (Throwable $e) {
+        return '';
+    }
+}
+
 /**
  * Build the bounded data model for the reusable CROP CIRCLES navigation.
  * Persistence, URL validation and taxonomy discovery stay in the CMS; skins
@@ -730,6 +757,7 @@ function snapsmack_public_presentation(PDO $pdo, array $settings, string $active
             ? snapsmack_skin_custom_style($settings) : '',
         'skin_presentation' => function_exists('snapsmack_skin_presentation')
             ? snapsmack_skin_presentation($settings, $active_skin) : [],
+        'info_page_url' => snapsmack_prepare_info_page_url($pdo, $settings, $active_skin),
         'archive_layout' => (string)($settings['archive_layout'] ?? 'square'),
         'archive_thumb_style' => (string)($settings['archive_thumb_style'] ?? 'cropped'),
         // Presentation choice only. Taxonomy discovery and URL construction

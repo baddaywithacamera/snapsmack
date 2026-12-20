@@ -509,6 +509,7 @@ try {
                     'skin_variant_url' => $_active_skin_variant_url,
                     'skin_custom_style' => snapsmack_skin_custom_style($settings),
                     'skin_presentation' => snapsmack_skin_presentation($settings, (string)$active_skin),
+                    'info_page_url' => snapsmack_prepare_info_page_url($pdo, $settings, (string)$active_skin),
                     'archive_layout' => (string)($settings['archive_layout'] ?? 'square'),
                     'owner_custom_code' => snapsmack_owner_custom_code($settings),
                     'registered_assets' => $_registered_skin_assets + ['config' => true], // SS-1042: settings reach strict pages
