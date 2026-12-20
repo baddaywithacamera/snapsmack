@@ -27,7 +27,7 @@
             "description_sha256": "6e2322d2d1e045f509465aeb157324a471cfbbd52124d8ae026e8474619e6dbc"
         },
         "beatbox": {
-            "version": "0.1.22",
+            "version": "0.1.23",
             "files_sha256": "9e0e4ac0d397d08887a2b2b5edc639798945dcd3d06cac5ee8eb1ddf2f868652",
             "manifest_css_sha256": "a2fe46b05c50e819de14d776094082c9527155d701cb777917b8ba9e5fd37ede",
             "description_sha256": "ba7c25cd91fa673cfe068b6fe451f92936f8a819ddf4038f9ba52bdb228d606c"
@@ -165,7 +165,7 @@
             "description_sha256": "e199c4c78b627ac747de3184fda9fa3f59fea26a3a7ebeaadf9026c4fa40a12d"
         },
         "telegram": {
-            "version": "0.1.15",
+            "version": "0.1.16",
             "files_sha256": "a6f5af1db643105701c8a42d91859a932361e9e3788eb68ddada78d151ce4aed",
             "manifest_css_sha256": "355acaa76a8b27c202de6090980326edcf78f2ddc2af94a00498378dae67d7db",
             "description_sha256": "055af34529452c0cf20c57bd4bfcc0623d333e7a51386ddecf9564c1ba5907dc"

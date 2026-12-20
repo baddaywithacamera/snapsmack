@@ -38,6 +38,7 @@ const checks = [
   [process.execPath, 'tests/beatbox-footer-panel-browser.cjs'],
   [process.execPath, 'tests/organized-mayhem-large-table-browser.cjs'],
   [process.execPath, 'tools/browser-tests/archive-first-page-deferral.cjs'],
+  [process.execPath, 'tools/browser-tests/ss1817-shared-photo-sizes.cjs'],
 ];
 let failed = false;
 try {

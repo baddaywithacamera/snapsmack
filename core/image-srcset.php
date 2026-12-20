@@ -191,5 +191,48 @@ function snap_image_srcset_map(array $lists): array {
     return $map;
 }
 
+/**
+ * Prepare a responsive post picture only for a readable, same-aspect derivative.
+ * The original is kept as the largest candidate and as the markup fallback.
+ */
+function snap_post_display_sources(array $item, string $sizes, ?string $root = null): array {
+    $original = (string)($item['img_file'] ?? '');
+    $aspect = (string)($item['img_thumb_aspect'] ?? '');
+    $width = (int)($item['img_width'] ?? 0);
+    $height = (int)($item['img_height'] ?? 0);
+    if ($width < 1 || $height < 1 || $aspect === $original
+        || !preg_match('~^/?img_uploads/(?:[a-zA-Z0-9_-]+/)*a_[a-zA-Z0-9_.-]+$~D', $aspect)
+        || !preg_match('~^/?img_uploads/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_.-]+$~D', $original)) {
+        return [];
+    }
+    $root = $root ?? dirname(__DIR__);
+    $uploadRoot = realpath($root . '/img_uploads');
+    $path = realpath($root . '/' . ltrim($aspect, '/'));
+    if ($uploadRoot === false || $path === false || !str_starts_with($path, $uploadRoot . DIRECTORY_SEPARATOR)) {
+        return [];
+    }
+    $size = @getimagesize($path);
+    if ($size === false || $size[0] >= $width
+        || abs($size[0] * $height - $size[1] * $width) > max($width, $height)) {
+        return [];
+    }
+    $base = defined('BASE_URL') ? rtrim((string)BASE_URL, '/') . '/' : '/';
+    return [
+        'srcset' => $base . ltrim($aspect, '/') . ' ' . $size[0] . 'w, '
+            . $base . ltrim($original, '/') . ' ' . $width . 'w',
+        'sizes' => $sizes,
+    ];
+}
+
+function snap_grid_modal_display_sources(array $item, array $manifest, ?string $root = null): array {
+    // The common square pane follows the modal height. A skin can declare
+    // a different width when its stylesheet stacks or insets that pane.
+    $sizes = $manifest['features']['modal_photo_sizes'] ?? '';
+    if (!is_string($sizes) || trim($sizes) === '') {
+        $sizes = '(max-width: 768px) 100vw, min(92vh, 900px)';
+    }
+    return snap_post_display_sources($item, $sizes, $root);
+}
+
 }
 // ===== SNAPSMACK EOF =====

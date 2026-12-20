@@ -3624,6 +3624,13 @@
             4
         ]
     },
+    "responsive-post-source-gates-regression.php": {
+        "assertions": 19,
+        "predicates": 6,
+        "thresholds": [
+            150
+        ]
+    },
     "restore-log-prints-inside-the-page-regression.php": {
         "assertions": 11,
         "predicates": 11,
