@@ -18,6 +18,10 @@
  * ===== SNAPSMACK EOF =====
  */
 
+.ss-tile-like-host {
+    position: relative;
+}
+
 .ss-tile-like {
     position: absolute;
     left: 10px;

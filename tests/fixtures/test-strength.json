@@ -4567,8 +4567,8 @@
         "thresholds": []
     },
     "ss2077-gram-tile-heart-regression.php": {
-        "assertions": 16,
-        "predicates": 16,
+        "assertions": 20,
+        "predicates": 18,
         "thresholds": [
             11
         ]

@@ -24,6 +24,7 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 require_once $root . '/core/skin-settings.php';
 require_once $root . '/core/skin-manifest.php';
+require_once $root . '/core/asset-registry.php';
 require_once $root . '/core/skin-render-helpers.php';
 require_once $root . '/core/tile-like-control.php';
 if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
@@ -63,9 +64,10 @@ foreach (glob($root . '/skins/*/manifest.json') ?: [] as $manifestPath) {
 
     if ($slug !== 'photogram') {
         $layout = (string)file_get_contents(dirname($manifestPath) . '/layout.php');
-        $check("$slug layout wires ss-tile-like-host and tile-like component",
-            str_contains($layout, 'ss-tile-like-host')
-            && str_contains($layout, "snap_render_component('tile-like', ['item' => \$item])"));
+        $expectedSurfaces = ['beatbox' => 2, 'game-on' => 3][$slug] ?? 1;
+        $check("$slug layout wires ss-tile-like-host and tile-like on all $expectedSurfaces surface(s)",
+            substr_count($layout, 'ss-tile-like-host') === $expectedSurfaces
+            && substr_count($layout, "snap_render_component('tile-like', ['item' => \$item])") === $expectedSurfaces);
     }
 }
 $check('discovered all 11 instagram_mode skins', count($gramSkins) === 11);
@@ -144,9 +146,9 @@ if ($sPos !== false && $ePos !== false) {
     $resOn = $runGate($beatboxManifest, ['show_tile_likes' => '1', 'community_enabled' => '1', 'community_likes_enabled' => '1']);
     $check('explicit 1: show_tile_likes=1 attaches .ss-tile-like button',
         str_contains((string)($resOn['items'][0]['tile_like'] ?? ''), 'data-tile-like="42"'));
-    $check('explicit 1: show_tile_likes=1 attaches tile-like assets',
-        in_array('asset:public:tile-like-js', $resOn['required_assets']['scripts'] ?? [], true)
-        || !empty($resOn['required_assets']['scripts']));
+    $check('explicit 1: show_tile_likes=1 attaches named tile-like script and style handles',
+        in_array('asset:public:ss-engine-tile-like', $resOn['required_assets']['scripts'] ?? [], true)
+        && in_array('asset:public:ss-tile-like', $resOn['required_assets']['styles'] ?? [], true));
 
     // Global likes off overrides show_tile_likes=1
     $resLikesOff = $runGate($beatboxManifest, ['show_tile_likes' => '1', 'community_enabled' => '1', 'community_likes_enabled' => '0']);
@@ -158,6 +160,32 @@ if ($sPos !== false && $ePos !== false) {
     $resGlide = $runGate($glideManifest, ['community_enabled' => '1', 'community_likes_enabled' => '1']);
     $check('glide without show_tile_likes option keeps tile_like enabled',
         str_contains((string)($resGlide['items'][0]['tile_like'] ?? ''), 'data-tile-like="42"'));
+
+    // 4. Real declared-asset route: snapsmack_skin_declared_assets() (index.php / public-runtime path)
+    $hasAsset = static function (array $bundle, string $needle): bool {
+        foreach (array_merge($bundle['scripts'] ?? [], $bundle['styles'] ?? []) as $url) {
+            if (str_contains((string)$url, $needle)) {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    $declUnset = snapsmack_skin_declared_assets($beatboxManifest, []);
+    $check('declared assets (unset): returns neither ss-engine-tile-like.js nor ss-tile-like.css',
+        !$hasAsset($declUnset, 'ss-engine-tile-like.js') && !$hasAsset($declUnset, 'ss-tile-like.css'));
+
+    $declZero = snapsmack_skin_declared_assets($beatboxManifest, ['show_tile_likes' => '0']);
+    $check('declared assets (0): returns neither ss-engine-tile-like.js nor ss-tile-like.css',
+        !$hasAsset($declZero, 'ss-engine-tile-like.js') && !$hasAsset($declZero, 'ss-tile-like.css'));
+
+    $declOne = snapsmack_skin_declared_assets($beatboxManifest, ['show_tile_likes' => '1']);
+    $check('declared assets (1): returns both ss-engine-tile-like.js and ss-tile-like.css',
+        $hasAsset($declOne, 'ss-engine-tile-like.js') && $hasAsset($declOne, 'ss-tile-like.css'));
+
+    $declGlide = snapsmack_skin_declared_assets($glideManifest, []);
+    $check('declared assets (glide, no toggle): still returns both ss-engine-tile-like.js and ss-tile-like.css',
+        $hasAsset($declGlide, 'ss-engine-tile-like.js') && $hasAsset($declGlide, 'ss-tile-like.css'));
 }
 
 echo ($fail === 0 ? 'PASS' : 'FAIL') . ": SS-2077 GRAMOFSMACK tile heart ($pass ok, $fail fail).\n";
