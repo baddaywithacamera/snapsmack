@@ -28,15 +28,22 @@ function snapsmack_asset_by_handle(string $handle): ?array
 }
 
 /** Resolve a skin's declarative legacy handles to bounded same-origin asset URLs. */
-function snapsmack_skin_declared_assets(array $manifest): array
+function snapsmack_skin_declared_assets(array $manifest, array $settings = []): array
 {
     $inventory=require __DIR__.'/manifest-inventory.php';$base=defined('BASE_URL')?rtrim((string)BASE_URL,'/').'/':'/';$scripts=[];$styles=[];$registry=snapsmack_asset_registry();$byPath=[];foreach($registry as $asset)$byPath[$asset['path']]=$asset;
     $version=defined('SNAPSMACK_VERSION_SHORT')?preg_replace('/[^A-Za-z0-9._-]/','',(string)SNAPSMACK_VERSION_SHORT):'';
     $versioned=static function(string $path)use($base,$version):string{$url=$base.ltrim($path,'/');return $version!==''?$url.'?v='.rawurlencode($version):$url;};
     $requiredScripts = is_array($manifest['require_scripts'] ?? null) ? $manifest['require_scripts'] : [];
+    $tileLikeOpts = is_array($manifest['options']['show_tile_likes'] ?? null)
+        ? $manifest['options']['show_tile_likes'] : null;
+    $tileLikeAllowed = true;
+    if ($tileLikeOpts !== null) {
+        $tileLikeDefault = (string)($tileLikeOpts['default'] ?? '0');
+        $tileLikeAllowed = (string)($settings['show_tile_likes'] ?? $tileLikeDefault) === '1';
+    }
     // The reviewed template hook opts in by declaring the crossover capability.
     if (($manifest['crossover'] ?? false) === true) $requiredScripts[] = 'smack-crossover';
-    foreach($requiredScripts as $handle){$entry=$inventory['scripts'][$handle]??null;if(!is_array($entry)&&is_string($handle)&&str_starts_with($handle,'asset:public:')){$a=snapsmack_asset_by_handle($handle);if(($a['type']??'')==='script'&&($a['scope']??'')==='public')$entry=['path'=>$a['path']];}if(!is_array($entry))continue;if(is_string($entry['path']??null)&&(($byPath[$entry['path']]['scope']??'')==='public')&&(($byPath[$entry['path']]['type']??'')==='script'))$scripts[]=$versioned($entry['path']);if(is_string($entry['css']??null)&&(($byPath[$entry['css']]['scope']??'')==='public')&&(($byPath[$entry['css']]['type']??'')==='style'))$styles[]=$versioned($entry['css']);foreach(($entry['companions']??[]) as $companion){if(!is_string($companion))continue;$scope=$byPath[$companion]['scope']??'';$type=$byPath[$companion]['type']??'';if($scope!=='public')continue;if($type==='script')$scripts[]=$versioned($companion);elseif($type==='style')$styles[]=$versioned($companion);}}
+    foreach($requiredScripts as $handle){if($handle==='smack-tile-like'&&!$tileLikeAllowed){continue;}$entry=$inventory['scripts'][$handle]??null;if(!is_array($entry)&&is_string($handle)&&str_starts_with($handle,'asset:public:')){$a=snapsmack_asset_by_handle($handle);if(($a['type']??'')==='script'&&($a['scope']??'')==='public')$entry=['path'=>$a['path']];}if(!is_array($entry))continue;if(is_string($entry['path']??null)&&(($byPath[$entry['path']]['scope']??'')==='public')&&(($byPath[$entry['path']]['type']??'')==='script'))$scripts[]=$versioned($entry['path']);if(is_string($entry['css']??null)&&(($byPath[$entry['css']]['scope']??'')==='public')&&(($byPath[$entry['css']]['type']??'')==='style'))$styles[]=$versioned($entry['css']);foreach(($entry['companions']??[]) as $companion){if(!is_string($companion))continue;$scope=$byPath[$companion]['scope']??'';$type=$byPath[$companion]['type']??'';if($scope!=='public')continue;if($type==='script')$scripts[]=$versioned($companion);elseif($type==='style')$styles[]=$versioned($companion);}}
     foreach(($manifest['require_styles']??[]) as $handle){$entry=snapsmack_asset_by_handle((string)$handle);if(($entry['type']??'')!=='style')$entry=snapsmack_asset_by_handle((string)$handle.':css');if(($entry['scope']??'')==='public'&&($entry['type']??'')==='style')$styles[]=$versioned($entry['path']);}
     // Social Dock is a reusable CMS presentation component. A skin may choose
     // its declarative placement and appearance, but it must not be responsible

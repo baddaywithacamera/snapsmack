@@ -313,7 +313,7 @@ try {
             . '/variant-' . rawurlencode($_active_variant) . '.css?v=' . rawurlencode($_active_skin_version);
     }
     require_once __DIR__ . '/core/asset-registry.php';
-    $_registered_skin_assets = snapsmack_skin_declared_assets($_active_manifest);
+    $_registered_skin_assets = snapsmack_skin_declared_assets($_active_manifest, $settings);
     // These strict grid-family skins render CMS frame tokens. The stylesheet is
     // CMS-owned (skins must not declare it), so strict pages have to register it
     // here just as legacy pages receive it through core/meta.php.

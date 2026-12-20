@@ -1052,7 +1052,7 @@ function snapsmack_render_standalone_route(PDO $pdo, array $settings, string $ac
             $response['navigation'] = $skinView['navigation'];
         }
         if (!empty($skinView['about_url'])) $response['about_url'] = (string)$skinView['about_url'];
-        $assets = snapsmack_skin_declared_assets($manifest);
+        $assets = snapsmack_skin_declared_assets($manifest, $settings);
         if (is_array($response['required_assets'] ?? null)) {
             $assets = snapsmack_merge_registered_assets($assets, $response['required_assets']);
         }
