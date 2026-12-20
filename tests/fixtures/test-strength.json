@@ -4540,6 +4540,15 @@
         "predicates": 5,
         "thresholds": []
     },
+    "ss1094-gram-archive-redirect-regression.php": {
+        "assertions": 9,
+        "predicates": 0,
+        "thresholds": [
+            200,
+            302,
+            302
+        ]
+    },
     "ss1284-updater-temp-dir-regression.php": {
         "assertions": 4,
         "predicates": 43,

@@ -738,7 +738,21 @@ function snapsmack_public_controller(SnapPublicRepository $repository, array $re
         // it home (archive.php:121) and so does the SMACKTALK controller; this
         // photoblog strict path never checked, so CHAPLIN and every other
         // strict photoblog skin kept serving /archive (PM 16620 item 4).
-        if (($settings['archive_layout'] ?? 'square') === 'none') {
+        $_pc_manifest = [];
+        if ($skin !== '') {
+            if (function_exists('load_skin_manifest')) {
+                $_pc_manifest = load_skin_manifest($skin);
+            } else {
+                $_pc_mpath = dirname(__DIR__) . '/skins/' . basename($skin) . '/manifest.json';
+                if (is_file($_pc_mpath)) {
+                    $_pc_decoded = json_decode((string)file_get_contents($_pc_mpath), true);
+                    if (is_array($_pc_decoded)) $_pc_manifest = $_pc_decoded;
+                }
+            }
+        }
+        $_pc_no_archive = !empty($_pc_manifest['features']['instagram_mode'])
+            || (isset($_pc_manifest['features']['supports_archive']) && $_pc_manifest['features']['supports_archive'] === false);
+        if (($settings['archive_layout'] ?? 'square') === 'none' || $_pc_no_archive) {
             return ['status' => 302, 'kind' => 'redirect', 'redirect' => defined('BASE_URL') ? BASE_URL : '/',
                 'navigation' => $navigation];
         }
