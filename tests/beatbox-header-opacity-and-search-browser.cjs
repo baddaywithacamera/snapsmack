@@ -1,6 +1,6 @@
 // SNAPSMACK_EOF_HEADER
 // BEATBOX 0.1.19 (PM room 18852, Sean 18 Dec 2026): the dark band behind the name and the menu
-// takes the owner's Header Opacity (60-100%, 88% when unset, which is the 0.1.18 band), and the
+// takes the owner's Header Opacity (0-100%, 88% when unset, which is the 0.1.18 band), and the
 // shared search magnifier is printed the way THE GRID prints it and rides above the player bar.
 // Read from the computed styles and boxes the real stylesheets produce, not from their text.
 const { chromium } = require('../tools/browser-tests/runtime.cjs');
@@ -25,10 +25,11 @@ const manifest = JSON.parse(fs.readFileSync(path.join(root, 'skins/beatbox/manif
   check('BEATBOX prints it before its footer', at > -1 && at < layout.indexOf('<footer id="system-footer"'), at);
 
   const opt = (manifest.options || {}).bb_header_opacity || {};
-  check('Header Opacity is a PROFILE HEADER range from 60 to 100, 88 by default',
-    opt.section === 'PROFILE HEADER' && opt.type === 'range_numeric' && opt.min === '60' && opt.max === '100'
+  // Sean, 19 Dec 2026: "don't put a floor in the opacity, should be user configurable."
+  check('Header Opacity is a PROFILE HEADER range from 0 to 100, 88 by default',
+    opt.section === 'PROFILE HEADER' && opt.type === 'range_numeric' && opt.min === '0' && opt.max === '100'
       && opt.default === '88' && opt.unit === '%' && opt.selector === ':root' && opt.property === '--bb-header-opacity', opt);
-  check('its hint says why it stops at 60', /flash/i.test(opt.hint || '') && /60/.test(opt.hint || ''), opt.hint);
+  check('its hint no longer promises a floor', !/stops at|60/.test(opt.hint || '') && /0 leaves no band/.test(opt.hint || ''), opt.hint);
 
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });

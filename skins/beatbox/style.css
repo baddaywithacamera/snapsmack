@@ -915,37 +915,47 @@ body.bb-modal-open { overflow: hidden; }
    keeps its usual place. */
 body.beatbox-v2:has([data-music-bar]:not([hidden])) .gram-search-dock[data-gram-search-dock] { bottom: 78px; }
 
-/* ASTERISK CLUSTER (0.1.20). Sean, 18 Dec 2026: "a circle with an asterisk and the social
-   dock and search grow out of it on hover or tap". One circle, bottom left, 18px above the
-   player bar (18px from the bottom with no songs). The search and the social links sit
-   above it and show on hover, keyboard focus, or a tap that opens the <details>; a second
-   tap closes it. On the home grid it opens by itself for about four seconds, then folds
-   away; not under reduced motion. With neither search nor a social link it is not shown.
-   Below the owner's tuning panel (z 30), above the page. */
+/* ASTERISK CLUSTER (0.1.21). Sean, 19 Dec 2026: "i asked for VERTICAL. asterisk on top,
+   search on the bottom", and ruling B: closed shows only the asterisk. One circle, bottom
+   left, 18px above the player bar (18px from the bottom with no songs). Open, a column
+   grows UP from the corner: the asterisk on top, then the social links, then search at
+   the bottom, every icon the same 44px dark circle with a light ring, so it reads on a
+   light wall and a dark one (measured: edge 6.6:1 or better on either). It opens on a
+   tap (the <details>; a second tap closes it), keyboard focus, or hover where the pointer
+   can hover; on the home grid it opens by itself for about four seconds (not under
+   reduced motion). Closed, the column takes no room, so the asterisk sits in the corner.
+   With neither search nor a social link it is not shown. Below the owner's tuning panel
+   (z 30), above the page. Previous: 0.1.20 grew upward from an asterisk at the bottom. */
 .bb-star {
   position: fixed;
   left: 18px;
   bottom: 18px;
   z-index: 25;
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: column;
   align-items: flex-start;
-  gap: 12px;
 }
 body.beatbox-v2:has([data-music-bar]:not([hidden])) .bb-star { bottom: 78px; }
-.bb-star:not(:has(.social-dock, .gram-search-dock)) { display: none; }
+.bb-star:not(:has(.social-dock, .gram-search-dock, .bb-fs)) { display: none; }
 .bb-star details { margin: 0; }
-.bb-star summary {
-  list-style: none;
+.bb-star summary,
+.bb-star .dock-link,
+.bb-star .bb-fs,
+.bb-star .gram-search-dock .gsd-form {
+  box-sizing: border-box;
   width: 44px;
   height: 44px;
+  min-width: 44px;
   border-radius: 50%;
+  background: rgba(20, 20, 22, 0.94);
+  border: 2px solid #a1a1aa;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+.bb-star summary {
+  list-style: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(20, 20, 22, 0.9);
-  border: 1px solid var(--border-primary);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
   color: var(--bb-accent);
   font-size: 24px;
   line-height: 1;
@@ -953,14 +963,22 @@ body.beatbox-v2:has([data-music-bar]:not([hidden])) .bb-star { bottom: 78px; }
 }
 .bb-star summary::-webkit-details-marker { display: none; }
 .bb-star summary:focus-visible { outline: 2px solid var(--bb-accent); outline-offset: 3px; }
+.bb-star .dock-link { color: #f4f4f6; }
+.bb-star .dock-link svg { width: 20px; height: 20px; }
+.bb-star .gram-search-dock .gsd-toggle { color: #f4f4f6; flex-basis: 40px; width: 40px; height: 40px; }
+.bb-star .gram-search-dock.is-open .gsd-form { width: auto; border-radius: 999px; }
+/* The items, closed: no height and no gap, so the asterisk sits in the corner. The column
+   runs bottom-up from the markup (search first), so search is at the bottom. */
 .bb-star-items {
   display: flex;
   flex-direction: column-reverse;
   align-items: flex-start;
   gap: 12px;
+  max-height: 0;
+  margin-top: 0;
   opacity: 0;
   visibility: hidden;
-  transform: translateY(8px);
+  transform: translateY(-8px);
   pointer-events: none;
   transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s linear 0.2s;
 }
@@ -970,6 +988,8 @@ body.beatbox-v2:has([data-music-bar]:not([hidden])) .bb-star { bottom: 78px; }
    :hover after a tap, which held the cluster open (Codex review of 9a403e1f). */
 .bb-star:has(:focus-visible) .bb-star-items,
 .bb-star:has(details[open]) .bb-star-items {
+  max-height: 100vh;
+  margin-top: 12px;
   opacity: 1;
   visibility: visible;
   transform: none;
@@ -978,6 +998,8 @@ body.beatbox-v2:has([data-music-bar]:not([hidden])) .bb-star { bottom: 78px; }
 }
 @media (hover: hover) and (pointer: fine) {
   .bb-star:hover .bb-star-items {
+    max-height: 100vh;
+    margin-top: 12px;
     opacity: 1;
     visibility: visible;
     transform: none;
@@ -985,13 +1007,15 @@ body.beatbox-v2:has([data-music-bar]:not([hidden])) .bb-star { bottom: 78px; }
     transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s;
   }
 }
-/* Inside the cluster the search and the dock are in its column, not fixed to the corner. */
+/* Inside the cluster the search and the dock are in its column, not fixed to the corner.
+   The social links stand in a column too, and show on phones: the shared dock hides
+   itself at 480px and below, which left the cluster holding search alone. */
 .bb-star .gram-search-dock[data-gram-search-dock] { position: static; }
-.bb-star .social-dock { position: static; opacity: 1; }
+.bb-star .social-dock { position: static; opacity: 1; display: flex; flex-direction: column; gap: 12px; }
 body.beatbox-v2:has(section#browse-grid) .bb-star-items { animation: bb-star-peek 4.6s ease; }
 @keyframes bb-star-peek {
-  0%, 87% { opacity: 1; visibility: visible; transform: none; pointer-events: auto; }
-  100% { opacity: 0; visibility: hidden; transform: translateY(8px); pointer-events: none; }
+  0%, 87% { max-height: 100vh; margin-top: 12px; opacity: 1; visibility: visible; transform: none; pointer-events: auto; }
+  100% { max-height: 0; margin-top: 0; opacity: 0; visibility: hidden; transform: translateY(-8px); pointer-events: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .bb-star-items { transition: none; }
@@ -1150,65 +1174,40 @@ body.beatbox-v2:has(section#browse-grid) .bb-star-items { animation: bb-star-pee
   [data-music-bg] .om-card, [data-music-bg] .om-card img, [data-music-bg] .om-card::after { transition: none !important; }
 }
 /* ---- Clean view (0.1.21). Sean: "this honestly needs a way to go completely full
-   screen. lose the dropdown menu even. it's just too good to clutter." The menu's
-   "Full screen" link goes to #bb-clean; while that is the target, everything but the
-   photo wall, the flashing-lights warning, the Lights switch and the exit is hidden. The music keeps
-   playing. The exit (a link to "#") or the browser's Back brings everything back.
-   No script: #bb-clean is the first child of body, so every hidden part is a later
-   sibling. ---- */
+   screen. lose the dropdown menu even. it's just too good to clutter." Then (19 Dec):
+   "append full screen to the social dock above search because we do something like that
+   in GLIDE" and "the icons match for a reason". So the way in and out is one more circle
+   in the asterisk cluster, between the social links and search, the same 44px circle as
+   its neighbours, with GLIDE's own two icons (ss-engine-glide.js): arrows out to enter,
+   arrows in to exit. Entering goes to #bb-clean; while that is the target, everything but
+   the photo wall, the flashing-lights warning, the Lights switch and the cluster is
+   hidden, and the circle shows the exit icon. The music keeps playing. The exit (a link
+   to "#") or the browser's Back brings everything back. No script: #bb-clean is the first
+   child of body, so every hidden part is a later sibling. It is not the browser's own
+   full screen (that needs script, as GLIDE's engine has): the browser's bars stay. ---- */
 .bb-clean-anchor { position: fixed; top: 0; left: 0; width: 0; height: 0; }
-.bb-clean-exit { display: none; }
-.bb-clean-enter {
-  position: absolute;
-  right: 24px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--text-dim);
-  font-size: 12px;
-  letter-spacing: 0.04em;
+.bb-star .bb-fs {
+  align-items: center;
+  justify-content: center;
+  color: #f4f4f6;
   text-decoration: none;
-  white-space: nowrap;
 }
-.bb-clean-enter:hover, .bb-clean-enter:focus-visible { color: var(--text-bright); }
-/* On a phone the menu bar is a fixed 40 px with the links already filling it, so
-   the link in the bar is hidden there and a round button of its own, a twin of the
-   asterisk circle, sits at the bottom right instead. It is outside the menu: the
-   menu's blur would clip anything fixed inside it. */
-.bb-clean-enter-phone { display: none; }
-@media (max-width: 760px) {
-  .bb-clean-enter { display: none; }
-  .bb-clean-enter-phone {
-    display: flex;
-    position: fixed;
-    right: 18px;
-    bottom: 18px;
-    z-index: 25;
-    width: 44px;
-    height: 44px;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    background: rgba(0, 0, 0, 0.55);
-    border: 1px solid var(--border-primary);
-    color: var(--text-bright);
-    font-size: 20px;
-    line-height: 1;
-    text-decoration: none;
-  }
-  .bb-clean-enter-phone::before { content: "\2922"; }
-  body.beatbox-v2:has([data-music-bar]:not([hidden])) .bb-clean-enter-phone { bottom: 78px; }
-}
+.bb-star .bb-fs svg { width: 20px; height: 20px; }
+.bb-star .bb-fs-enter { display: flex; }
+.bb-star .bb-fs-exit { display: none; }
+.bb-star .bb-fs:focus-visible { outline: 2px solid var(--bb-accent); outline-offset: 3px; }
+#bb-clean:target ~ .bb-star .bb-fs-enter { display: none; }
+#bb-clean:target ~ .bb-star .bb-fs-exit { display: flex; }
 #bb-clean:target ~ .bb-profile,
 #bb-clean:target ~ .bb-sticky-nav,
 #bb-clean:target ~ #scroll-stage,
-#bb-clean:target ~ .bb-star,
-#bb-clean:target ~ .bb-clean-enter-phone,
 #bb-clean:target ~ #system-footer,
 #bb-clean:target ~ [data-bb-tune] { display: none; }
 #bb-clean:target ~ [data-music-bg] { inset: 0; }
 /* The Lights off switch is NEVER hidden (flash safety). The player bar folds down to that
    one button at the bottom right; everything else in the bar is hidden. On core 0.7.1047
-   the engine drives only the switch inside the bar, so the switch stays where it is. */
+   the engine drives only the switch inside the bar, so the switch stays where it is. The
+   cluster, bottom left, stays clear of it. */
 #bb-clean:target ~ [data-music-bar] {
   left: auto;
   right: 16px;
@@ -1221,24 +1220,5 @@ body.beatbox-v2:has(section#browse-grid) .bb-star-items { animation: bb-star-pee
 }
 #bb-clean:target ~ [data-music-bar] > :not([data-bb="lights"]) { display: none; }
 #bb-clean:target ~ [data-music-bar] [data-bb="lights"] { min-height: 44px; padding-inline: 14px; }
-#bb-clean:target ~ .bb-clean-exit {
-  display: flex;
-  position: fixed;
-  top: 16px;
-  right: 16px;
-  z-index: 60;
-  width: 44px;
-  height: 44px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.55);
-  border: 1px solid var(--border-primary);
-  color: var(--text-bright);
-  font-size: 20px;
-  line-height: 1;
-  text-decoration: none;
-}
-#bb-clean:target ~ .bb-clean-exit:focus-visible { outline: 2px solid var(--bb-accent); outline-offset: 3px; }
 
 /* ===== SNAPSMACK EOF ===== */

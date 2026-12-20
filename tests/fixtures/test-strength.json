@@ -402,20 +402,21 @@
         ]
     },
     "beatbox-asterisk-cluster-browser.cjs": {
-        "assertions": 19,
-        "predicates": 12,
-        "thresholds": []
-    },
-    "beatbox-clean-view-browser.cjs": {
-        "assertions": 18,
+        "assertions": 23,
         "predicates": 16,
         "thresholds": [
+            2,
+            17
+        ]
+    },
+    "beatbox-clean-view-browser.cjs": {
+        "assertions": 22,
+        "predicates": 29,
+        "thresholds": [
+            3,
+            4,
+            5,
             44,
-            44,
-            44,
-            44,
-            44,
-            760,
             760,
             760,
             760,
