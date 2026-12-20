@@ -417,6 +417,29 @@ try {
         && $says($r['confirm'], $b[2], 'Not sent — fleet login was turned off on this hub while this ran'));
     rs_stop($b);
 
+    // HUB 9: the ROTATION (not the resend) re-checks each blog's connection too.
+    // While blog 1 answers its check, blog 2 is disconnected; while blog 3
+    // answers its check, blog 3's key is replaced.
+    $dir9 = $work . '/h9';
+    $b = [fl_blog($root, $dir9 . '/blog1', $real('Blog 1'), $slug), fl_blog($root, $dir9 . '/blog2', $real('Blog 2'), $slug), fl_blog($root, $dir9 . '/blog3', $real('Blog 3'), $slug)];
+    $all = array_merge($all, $b);
+    fl_hub($root, $dir9 . '/hub', $b, false);
+    rs_hook($b[0], $dir9 . '/hub', 'multisite/login-address/check', "\$h->exec(\"UPDATE snap_multisite_nodes SET status = 'inactive' WHERE id = 2\");");
+    rs_hook($b[2], $dir9 . '/hub', 'multisite/login-address/check', "\$h->exec(\"UPDATE snap_multisite_nodes SET api_key_local = 'rotated-key' WHERE id = 3\");");
+    $session = ['csrf_token' => 'fixture-csrf'];
+    $form = ['csrf' => 'fixture-csrf', 'fleet_login_slug' => $slug, 'fleet_login_interval' => '1', 'fleet_spoke_ids' => ['1', '2', '3']];
+    $p = fl_post($dir9 . '/hub', $form + ['step' => 'preview_login'], $session);
+    $nonce = preg_match('/name="fleet_nonce" value="([^"]+)"/', $p['html'], $m) ? $m[1] : '';
+    $c = fl_text(fl_post($dir9 . '/hub', $form + ['step' => 'confirm_login', 'fleet_nonce' => $nonce, 'reauth_password' => 'x', 'reauth_totp' => '000000'], $p['session'])['html']);
+    $check('rotation: a blog disconnected before its check gets no request at all',
+        fl_log_lines($b[1]['dir']) === [] && $says($c, $b[1], 'Not sent — this blog was disconnected or its connection changed while this ran'));
+    $check('rotation: a blog re-keyed after its check is never told to commit',
+        fl_log_lines($b[2]['dir']) === ['multisite/login-address/check'] && rs_blog_setting($b[2], 'login_slug') === ''
+        && $says($c, $b[2], 'Not sent — this blog was disconnected or its connection changed while this ran'));
+    $check('rotation: the unchanged blog and the hub still change, and both others are pending',
+        fl_hub_slug($dir9 . '/hub') === $slug && rs_blog_setting($b[0], 'login_slug') === $slug && rs_pending_ids($dir9 . '/hub') === [2, 3]);
+    rs_stop($b);
+
     // The list write itself: a rotation saved while a writer holds the list
     // must wait until that write is finished (no gap between check and write).
     require_once $root . '/core/fleet-login-pending.php';
