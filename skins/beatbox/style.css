@@ -1214,15 +1214,15 @@ body.beatbox-v2:has(section#browse-grid) .bb-star-items { animation: bb-star-pee
 @media (prefers-reduced-motion: reduce) {
   [data-music-bg] .om-card, [data-music-bg] .om-card img, [data-music-bg] .om-card::after { transition: none !important; }
 }
-/* ---- Clean view (0.1.21). Sean: "this honestly needs a way to go completely full
+/* ---- Clean view. Sean: "this honestly needs a way to go completely full
    screen. lose the dropdown menu even. it's just too good to clutter." Then (19 Dec):
    "append full screen to the social dock above search because we do something like that
    in GLIDE" and "the icons match for a reason". So the way in and out is one more circle
    in the asterisk cluster, between the social links and search, the same 44px circle as
    its neighbours, with GLIDE's own two icons (ss-engine-glide.js): arrows out to enter,
-   arrows in to exit. Entering goes to #bb-clean; while that is the target, everything but
-   the photo wall, the flashing-lights warning, the Lights switch and the cluster is
-   hidden, and the circle shows the exit icon. The music keeps playing. The exit (a link
+   arrows in to exit. Entering goes to #bb-clean; the photo grid and wall remain with
+   the flashing-lights warning, the Lights switch and the cluster. The circle shows
+   the exit icon and the music keeps playing. The exit (a link
    to "#") or the browser's Back brings everything back. No script: #bb-clean is the first
    child of body, so every hidden part is a later sibling. It is not the browser's own
    full screen (that needs script, as GLIDE's engine has): the browser's bars stay. ---- */
@@ -1239,9 +1239,11 @@ body.beatbox-v2:has(section#browse-grid) .bb-star-items { animation: bb-star-pee
 .bb-star .bb-fs:focus-visible { outline: 2px solid var(--bb-accent); outline-offset: 3px; }
 #bb-clean:target ~ .bb-star .bb-fs-enter { display: none; }
 #bb-clean:target ~ .bb-star .bb-fs-exit { display: flex; }
+#bb-clean:target ~ .bb-star { left: 16px; bottom: 16px; }
+#bb-clean:target ~ .bb-star .bb-star-items { animation: none; }
 #bb-clean:target ~ .bb-profile,
 #bb-clean:target ~ .bb-sticky-nav,
-#bb-clean:target ~ #scroll-stage,
+#bb-clean:target ~ #scroll-stage:not(:has(#browse-grid)),
 #bb-clean:target ~ #system-footer,
 #bb-clean:target ~ [data-bb-tune] { display: none; }
 #bb-clean:target ~ [data-music-bg] { inset: 0; }
