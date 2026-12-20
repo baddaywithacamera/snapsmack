@@ -41,9 +41,9 @@ ag_test(
     'computes $is_gram from manifest features.instagram_mode'
 );
 ag_test(
-    strpos($src, "if (!\$is_gram) {\n            // Normalise default layout") !== false
-    || strpos($src, "if (!\$is_gram) {\r\n            // Normalise default layout") !== false,
-    'POST layout/checkbox/thumb_style normalisation guarded by if (!$is_gram)'
+    strpos($src, "if (!\$is_gram) {\n            // 0.7.79: archive_layouts_available") !== false
+    || strpos($src, "if (!\$is_gram) {\r\n            // 0.7.79: archive_layouts_available") !== false,
+    'POST archive_layouts_available pin and layout/checkbox/thumb_style normalisation guarded by if (!$is_gram)'
 );
 
 $gram_hidden_names = [
@@ -72,7 +72,7 @@ foreach ($gram_hidden_names as $name) {
     }
 }
 
-foreach (['settings[browse_cols]', 'settings[archive_gutter]'] as $kept) {
+foreach (['settings[browse_cols]', 'settings[archive_gutter]', 'settings[thumb_size]', 'settings[archive_thumb_frame]'] as $kept) {
     $pos = strpos($src, $kept);
     ag_test($pos !== false, "kept control present: $kept");
     if ($pos !== false) {

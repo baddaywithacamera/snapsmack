@@ -105,11 +105,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_archive_appearan
         }
     }
     if (isset($_POST['settings']) && is_array($_POST['settings'])) {
-        // 0.7.79: archive_layouts_available is no longer authoritative — kept
-        // for legacy reads but pinned to 'thumbs,masonry' regardless of input.
-        $_POST['settings']['archive_layouts_available'] = 'thumbs,masonry';
-
         if (!$is_gram) {
+            // 0.7.79: archive_layouts_available is no longer authoritative — kept
+            // for legacy reads but pinned to 'thumbs,masonry' regardless of input.
+            $_POST['settings']['archive_layouts_available'] = 'thumbs,masonry';
+
             // Normalise default layout to thumbs|masonry, or 'none' (archive
             // disabled). 'none' MUST survive: the UI offers a Disabled option and
             // core (header.php, gram-nav-links.php, archive.php) treats 'none' as
