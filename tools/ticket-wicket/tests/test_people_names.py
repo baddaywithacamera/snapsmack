@@ -123,4 +123,68 @@ def test_post_still_works_when_no_listed_name_appears(store, monkeypatch):
 
     assert code == 0
     assert len(forum.posted) == 1
+
+
+def test_a_listed_name_in_the_title_alone_is_refused(store, monkeypatch, capsys):
+    # Muse's review of 8174b3052: the thread title is published too.
+    with open(anonymise.people_path(store.path), "w", encoding="utf-8") as handle:
+        handle.write("Cordwainer\n")
+    forum = FakeForum()
+    monkeypatch.setattr(tw.forummod, "Forum", lambda *a, **k: forum)
+    monkeypatch.setattr(tw, "_store", lambda args: store)
+    ticket = store.create("Cordwainer's site shows the wrong border",
+                          body="The border on the grid is the wrong colour.")
+
+    code = tw.cmd_post(_args(id=ticket.id))
+
+    assert code == 1
+    assert forum.posted == []
+    assert "a person's name: Cordwainer" in capsys.readouterr().err
+
+
+def test_the_window_refuses_too_and_rechecks_at_the_click(tmp_path, monkeypatch):
+    # Muse's review of 8174b3052: the TICKET WICKET window posted with its own
+    # check, which never saw the names list. Drive the real window, offscreen,
+    # on a scratch store (SNAPSMACK_HOME points it away from the owner's).
+    pytest.importorskip("PySide6")
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    monkeypatch.setenv("SNAPSMACK_HOME", str(tmp_path))
+    monkeypatch.setenv("SNAPSMACK_FORUM_URL", "https://forum.invalid/api")
+    monkeypatch.setenv("SNAPSMACK_FORUM_KEY", "k")
+    from PySide6.QtWidgets import QApplication, QMessageBox
+    from ticketwicket import ui
+    app = QApplication.instance() or QApplication([])
+    forum = FakeForum()
+    real_forum = ui.forummod.Forum
+
+    class _Forum:                       # keeps the class helper the window uses
+        public_affected = staticmethod(real_forum.public_affected)
+
+        def __new__(cls, *a, **k):
+            return forum
+
+    monkeypatch.setattr(ui.forummod, "Forum", _Forum)
+    warned = []
+    monkeypatch.setattr(QMessageBox, "warning", lambda *a, **k: warned.append(a[2] if len(a) > 2 else ""))
+    monkeypatch.setattr(QMessageBox, "information", lambda *a, **k: warned.append(a[2] if len(a) > 2 else ""))
+
+    window = ui.Wicket()
+    assert str(tmp_path) in window.store.path           # never the owner's store
+    ticket = window.store.create("Registration form names the wrong site",
+                                 body="WHAT HAPPENED: Cordwainer was adding a site.")
+    window.refresh()
+    window.current = window.store.get(ticket.id)
+
+    # The list did not exist when the ticket was selected ...
+    window.select_ticket = lambda: None
+    with open(anonymise.people_path(window.store.path), "w", encoding="utf-8") as handle:
+        handle.write("Cordwainer\n")
+    # ... and is checked again at the click.
+    window.do_post()
+
+    assert forum.posted == []
+    assert any("a person's name: Cordwainer" in w for w in warned)
+    assert (window.store.get(ticket.id).forum_thread or 0) == 0
+    window.close()
+    app.processEvents()
 # ===== SNAPSMACK EOF =====
