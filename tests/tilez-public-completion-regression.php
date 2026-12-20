@@ -45,9 +45,14 @@ $expect(str_contains($footerController, 'const hasDrawer = paneInfo || paneComm 
 $expect(!str_contains(strtolower($manifest), 'the-idea')
     && !str_contains(strtolower($manifest), 'bad-day-masthead'),
     'TILEZ package defaults contain site-specific navigation or branding.');
-$expect(str_contains($manifest, '"tilez_info_page_slug"')
-    && str_contains($manifest, '"default": "about"')
-    && str_contains($layout, "tilez_info_page_slug'] ?? 'about'"),
+$infoManifest = json_decode($manifest, true, 512, JSON_THROW_ON_ERROR);
+$infoLink = $infoManifest['features']['info_page_link'] ?? [];
+$expect(($infoLink['slug_option'] ?? '') === 'tilez_info_page_slug'
+    && ($infoLink['visibility_option'] ?? '') === 'tilez_show_info_icon'
+    && ($infoManifest['options'][$infoLink['slug_option']]['default'] ?? '') === 'about'
+    && str_contains($navigation, '$settings[$slugKey]')
+    && str_contains($frontController, "'info_page_url' => snapsmack_prepare_info_page_url(")
+    && str_contains($layout, "\$view['site']['info_page_url']"),
     'TILEZ information shortcut is not backed by a reusable per-site page setting.');
 $expect(str_contains($menuBuilder, 'Supports three levels of nesting')
     && str_contains($menuBuilder, 'makeChildRow')
