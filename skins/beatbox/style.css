@@ -1161,6 +1161,13 @@ body.beatbox-v2:has(section#browse-grid) .bb-star-items { animation: bb-star-pee
 }
 [data-bb-warning] button:hover { background: #3a3a43; }
 [data-music-bar] [data-bb="vol"] { width: 72px; accent-color: var(--bb-accent); }
+/* PLAYER COLOUR (0.1.21). Sean, 19 Dec 2026: "the orange controls on the player clash with
+   the page", and "d) control that gives choice". With Player Colour: Custom colour the
+   player's play button, progress line, middle level lights and volume take the owner's
+   colour; nothing outside the player changes. Orange, the default, prints nothing. The
+   choices that follow the wall's colour need the light engine to hand that colour to the
+   player, which core does not do yet, so they are not offered. */
+[data-music-bar][data-bb-colour="custom"] { --bb-accent: var(--bb-player-custom, #e5a93c); }
 
 @media (max-width: 720px) {
   :root { --grid-columns: 2; }
