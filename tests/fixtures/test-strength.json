@@ -2702,10 +2702,11 @@
         "thresholds": []
     },
     "multisite-version-reading-age.php": {
-        "assertions": 40,
-        "predicates": 23,
+        "assertions": 42,
+        "predicates": 30,
         "thresholds": [
-            2
+            2,
+            200
         ]
     },
     "music-playing-counts-as-scroll-time-browser.cjs": {
