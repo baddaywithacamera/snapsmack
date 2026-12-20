@@ -54,7 +54,10 @@ foreach (glob($root . '/skins/*/manifest.json') ?: [] as $manifestPath) {
     $checkedSkins++;
 
     $declared = $manifest['require_scripts'] ?? [];
-    $resolved = snapsmack_skin_declared_assets($manifest);
+    $resolved = snapsmack_skin_declared_assets(
+        $manifest,
+        isset($manifest['options']['show_tile_likes']) ? ['show_tile_likes' => '1'] : []
+    );
     $resolvedTotal += count($resolved['scripts']);
 
     // 1. every declared handle resolves to something real
