@@ -2,8 +2,9 @@
 // BEATBOX 0.1.19 PAGE PANEL (PM room 18878/18882, Sean 18 Dec 2026: "need a background behind
 // here i can set transparency of. can borrow from AURORA."). A panel behind the text of posts,
 // pages, the blogroll, search and the footer, with the owner's colour, opacity and reach.
-// Opacity 0 when unset, so nothing changes until the owner moves it; the reach is a shadow
-// spread, so it never moves the layout. The owner's values go through the real core emitter
+// Opacity 0 when unset, so nothing changes until the owner moves it; the reach never moves
+// the layout. Where the panel is drawn by a layer behind the box (a page or post and the
+// footer under it, joined in 0.1.21), the colour and reach are read from that layer. The owner's values go through the real core emitter
 // (snapsmack_declared_skin_style), then the real stylesheet, then the computed style.
 const { chromium } = require('../tools/browser-tests/runtime.cjs');
 const { execFileSync } = require('node:child_process');
@@ -43,7 +44,12 @@ const emitted = (options) => execFileSync('php', ['-r',
     </main><footer id="system-footer">Footer</footer></body>`)
     .then(() => page.evaluate((sel) => sel.map((s) => {
       const el = document.querySelector(s), cs = getComputedStyle(el), r = el.getBoundingClientRect();
-      return { bg: cs.backgroundColor, shadow: cs.boxShadow, box: [r.x, r.y, r.width, r.height] };
+      const layer = getComputedStyle(el, '::before');
+      if (layer.content !== 'none' && layer.position === 'absolute' && cs.boxShadow === 'none') {
+        return { bg: layer.backgroundColor, reach: -parseFloat(layer.left), via: 'layer', box: [r.x, r.y, r.width, r.height] };
+      }
+      const lengths = (cs.boxShadow.replace(/(rgba?|color)\([^)]*\)/g, '').match(/-?[\d.]+px/g) || []).map(parseFloat);
+      return { bg: cs.backgroundColor, reach: lengths.length === 4 ? lengths[3] : null, via: 'shadow', box: [r.x, r.y, r.width, r.height] };
     }), targets));
   // color-mix() computes to color(srgb r g b / a) with 0-1 channels; rgba() to 0-255 channels.
   const colour = (s) => {
@@ -55,11 +61,8 @@ const emitted = (options) => execFileSync('php', ['-r',
     const k = colour(x.bg);
     return Math.abs(k.a - a) < 0.011 && (a === 0 || k.rgb.every((v, i) => Math.abs(v - rgb[i]) <= 1));
   });
-  // The shadow's spread is its fourth length; the shadow colour matches the panel.
-  const spreadIs = (got, px) => got.every((x) => {
-    const lengths = (x.shadow.replace(/(rgba?|color)\([^)]*\)/g, '').match(/-?[\d.]+px/g) || []).map(parseFloat);
-    return lengths.length === 4 && lengths[3] === px;
-  });
+  // The reach: a shadow's spread (its fourth length), or how far the layer behind reaches out.
+  const spreadIs = (got, px) => got.every((x) => x.reach === px);
   const DARK = [20, 20, 22];
 
   const unset = await render(null);
@@ -72,11 +75,11 @@ const emitted = (options) => execFileSync('php', ['-r',
   check('at 100% the panels are solid #141416', panelIs(solid, DARK, 1), solid);
   const red = await render({ bb_panel_color: '#ff0000', bb_panel_opacity: '100' });
   check('the owner colour is used', panelIs(red, [255, 0, 0], 1), red);
-  check('the reach is 24px when unset', spreadIs(solid, 24), solid.map((x) => x.shadow));
+  check('the reach is 24px when unset', spreadIs(solid, 24), solid.map((x) => [x.via, x.reach]));
   const wide = await render({ bb_panel_opacity: '100', bb_panel_extend: '60' });
-  check('the reach follows the Extend setting (60px)', spreadIs(wide, 60), wide.map((x) => x.shadow));
+  check('the reach follows the Extend setting (60px)', spreadIs(wide, 60), wide.map((x) => [x.via, x.reach]));
   const flush = await render({ bb_panel_opacity: '100', bb_panel_extend: '0' });
-  check('the reach follows the Extend setting (0px)', spreadIs(flush, 0), flush.map((x) => x.shadow));
+  check('the reach follows the Extend setting (0px)', spreadIs(flush, 0), flush.map((x) => [x.via, x.reach]));
   const boxes = (got) => JSON.stringify(got.map((x) => x.box));
   check('no setting moves or resizes any box',
     [atDefaults, half, solid, red, wide, flush].every((g) => boxes(g) === boxes(unset)), [unset, wide].map(boxes));
