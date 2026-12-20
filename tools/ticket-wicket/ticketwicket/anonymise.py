@@ -87,7 +87,9 @@ _PUBLIC_HOSTS = frozenset({
 # it. Only that exact text is let through as a bare word (SS-2073: "Paint.NET"
 # held a ticket back as if it were a site). A paint.net LINK, or the name in
 # any other spelling, is still caught (Codex review, room 19113).
-_PRODUCT_NAMES = frozenset({"Paint.NET"})
+# Only the bare word: followed by / ? # : or another word character it is a
+# link or an address, and is still caught (Muse review, room 19115).
+_PRODUCT_BARE = re.compile(r"(?<![\w.])Paint\.NET(?![\w/?#:]|\.\w)")
 
 # "%@3840" is a width (a percentage at 3840 px), not a fediverse handle
 # (SS-2073 false alarm). Only that exact percent-at-digits form is set aside
@@ -226,7 +228,7 @@ def check(text: str, extra=None, people=None) -> list:
         ("an email address", _EMAIL, None),
         ("an IP address", _IPV4, None),
         ("a URL", _URL, lambda u: not _url_is_public(u)),
-        ("a domain", _DOMAIN, lambda d: d not in _PRODUCT_NAMES and _is_identifying_domain(d)),
+        ("a domain", _DOMAIN, _is_identifying_domain),
         ("a filesystem path", _WINPATH, None),
         ("a filesystem path", _NIXPATH, None),
         ("a fediverse handle", _HANDLE, _is_handle),
@@ -234,7 +236,12 @@ def check(text: str, extra=None, people=None) -> list:
     ):
         # Report the first REAL hit per pattern; a filtered-out match (a CSS
         # at-rule, a git SHA) must not be the thing that blocks a post.
-        scanned = _PERCENT_AT_WIDTH.sub("%", body) if pattern is _HANDLE else body
+        if pattern is _HANDLE:
+            scanned = _PERCENT_AT_WIDTH.sub("%", body)
+        elif pattern is _DOMAIN:
+            scanned = _PRODUCT_BARE.sub("", body)
+        else:
+            scanned = body
         for hit in pattern.finditer(scanned):
             if keep is None or keep(hit.group(0)):
                 problems.append(f"{label}: {hit.group(0)[:60]}")
