@@ -56,9 +56,17 @@ if (is_array($manifest)) {
 // --- POST HANDLER ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_solo_appearance'])) {
     if (isset($_POST['settings']) && is_array($_POST['settings'])) {
+        $solo_skin_keys = [];
+        foreach ($solo_manifest_opts as $sk => $so) {
+            $solo_skin_keys[$sk] = true;
+            if ((($so['property'] ?? '') === 'font-family' || !empty($so['is_font'])) && empty($so['no_size_slider'])) {
+                $solo_skin_keys[$sk . '_size'] = true;
+            }
+        }
         $stmt = $pdo->prepare("INSERT INTO snap_settings (setting_key, setting_val) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_val = ?");
         foreach ($_POST['settings'] as $k => $v) {
-            $stmt->execute([$k, $v, $v]);
+            $db_key = ($active_skin !== '' && isset($solo_skin_keys[$k])) ? ($active_skin . '__' . $k) : $k;
+            $stmt->execute([$db_key, $v, $v]);
         }
         // Skin option values just landed in snap_settings, but the compiled skin
         // CSS blob is still stale. Recompile it here so the moved solo controls
@@ -76,6 +84,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_solo_appearance'
 $page_title = "Solo Image Appearance";
 include 'core/admin-header.php';
 include 'core/sidebar.php';
+if ($active_skin !== '') snapsmack_apply_skin_settings($settings, $active_skin);
 ?>
 
 <div class="main">
