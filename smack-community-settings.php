@@ -170,7 +170,7 @@ include 'core/sidebar.php';
 
             <label class="toggle-row">
                 <span class="toggle-label">LIKES</span>
-                <span class="toggle-desc">Show the heart button on the floating dock.</span>
+                <span class="toggle-desc">Show the like button. Where it appears depends on the skin (floating dock, post panel or elsewhere).</span>
                 <input type="hidden"   name="community_likes_enabled" value="0">
                 <input type="checkbox" name="community_likes_enabled" value="1"
                     <?php echo ($settings['community_likes_enabled'] ?? '1') === '1' ? 'checked' : ''; ?>>
