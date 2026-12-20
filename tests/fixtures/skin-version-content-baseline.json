@@ -153,10 +153,10 @@
             "description_sha256": "420130b6374ae404e3aba6f44393780590050d4db9a6ad9ca08854075d9e5c48"
         },
         "stanley": {
-            "version": "0.7.21",
+            "version": "0.7.22",
             "files_sha256": "85a823b4dffb6b47101794433496018e30a2d4f9939f4db39972f28cdeb14db5",
             "manifest_css_sha256": "ed2c38c8daec6235f335008c725bff7206b461b058ede158575d454f42d407a9",
-            "description_sha256": "fc93c7c970fa18b95db8c77280a8038c338bc8329aae504116da22435b5f399b"
+            "description_sha256": "5d827e3417ade836d1da4538ee07831c41e614390feef0569d7de8fc7aca2e69"
         },
         "sudden-impact": {
             "version": "0.3.0",

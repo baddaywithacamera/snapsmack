@@ -18,11 +18,11 @@
         }
     },
     "name": "STANLEY",
-    "version": "0.7.21",
+    "version": "0.7.22",
     "version_epoch": 1,
     "author": "Sean McCormick",
     "author_email": "sean@baddaywithacamera.ca",
-    "description": "A long-form photography skin inspired by two generations of Kubrick. A broad masthead, a readable post column and a compact sidebar give photographs and essays room to share the page. Inspired by Kubrick by Michael Heilemann.",
+    "description": "Kubrick, a long-form skin authored by Michael Heilemann and released in 2005, was the most amazing thing WordPress did. It shipped as the default skin for WordPress 1.5, although it was merely referred to as \"Default\" and still is today. It was simple and it was beautiful and it defined an early era of blogging. WordPress dropped support for this theme in 2010, which was a crime. We couldn't use the name or the code, but we're keeping the look alive because it's a critical piece of blogging history. There was a time when WordPress did things right and we're honoring this one.",
     "status": "stable",
     "modes": [
         "smacktalk"
