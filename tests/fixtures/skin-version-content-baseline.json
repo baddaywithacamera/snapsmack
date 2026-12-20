@@ -177,9 +177,9 @@
             "description_sha256": "ef6eb4793d4af789d9ea72e54f8091ecc66e12c71f5d3a36ba202b90adde15f5"
         },
         "tilez": {
-            "version": "0.2.95",
-            "files_sha256": "5e24b75fe4ba3a5fe874f3bddff2c77be3800c36daa3791914c268fa769449bc",
-            "manifest_css_sha256": "b6054e45da01ebc1792bcce92bd77e4132023135e22ee4ba7b4e4e3157d51629",
+            "version": "0.2.96",
+            "files_sha256": "fb209b5566244ea63cda023fb8af7c48841770c35d64bf890e8fd2249a4bad84",
+            "manifest_css_sha256": "6b9046a4441d6828cad1fd4b7685f3ac656df49db308e892eaf198a2045e7591",
             "description_sha256": "93d31c5f5f48a4a071f5665082ff5ca1e230fb41068ad4c1f9c5764dfe1bebd0"
         },
         "true-grit": {

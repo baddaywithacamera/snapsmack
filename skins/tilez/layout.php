@@ -22,7 +22,7 @@
 <div class="tilez-header-actions ss-grid-nav-actions">
 <div class="tilez-icon-nav" aria-label="Quick navigation">
 <a href="<?php echo snap_route_url('home'); ?>" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
-<a href="<?php echo snap_route_url('page', ['slug' => $view['site']['skin_presentation']['options']['tilez_info_page_slug'] ?? 'about']); ?>" aria-label="About"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16.5"/><circle cx="12" cy="7.8" r="1.05" fill="currentColor"/></svg></a>
+<?php if (!empty($view['site']['info_page_url'])): ?><a href="<?php echo snap_escape_url($view['site']['info_page_url']); ?>" aria-label="About"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16.5"/><circle cx="12" cy="7.8" r="1.05" fill="currentColor"/></svg></a><?php endif; ?>
 <a href="<?php echo snap_route_url('blogroll'); ?>" aria-label="Blogroll"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6" r="1.5" fill="currentColor"/><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="5" cy="18" r="1.5" fill="currentColor"/><path d="M9 6h11M9 12h11M9 18h11"/></svg></a>
 </div>
 <?php echo snap_render_html(snap_render_component('social-dock', ['model' => $view['site']['crop_circles'] ?? [], 'position' => 'inline', 'label' => 'Social links'])); ?>

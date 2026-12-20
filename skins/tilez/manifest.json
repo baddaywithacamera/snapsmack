@@ -2,7 +2,7 @@
     "schema_version": 2,
     "security_policy": 2,
     "name": "TILEZ",
-    "version": "0.2.95",
+    "version": "0.2.96",
     "author": "Sean McCormick & Claude",
     "author_email": "sean@baddaywithacamera.ca",
     "description": "A quiet white SMACKTALK portfolio inspired by editorial design studios. Longform posts flow through a native-aspect three-column wall powered by SnapSmack's shared columns engine.",
@@ -56,6 +56,10 @@
     "cover_aspect": "native",
     "post_cover_aspect": "3/2",
     "features": {
+        "info_page_link": {
+            "visibility_option": "tilez_show_info_icon",
+            "slug_option": "tilez_info_page_slug"
+        },
         "supports_wall": false,
         "has_landing": false,
         "post_modes": [
@@ -162,6 +166,17 @@
                 "0": "Hide"
             },
             "help": "Hide the site tagline under the logo/title (useful when your logo already includes it). The tagline still appears in RSS and social/SEO meta."
+        },
+        "tilez_show_info_icon": {
+            "section": "NAVIGATION",
+            "type": "select",
+            "label": "Information Icon",
+            "default": "1",
+            "options": {
+                "1": "Show",
+                "0": "Hide"
+            },
+            "help": "Shows the round information icon when the Info Page Slug points to an active static page."
         },
         "tilez_info_page_slug": {
             "section": "NAVIGATION",

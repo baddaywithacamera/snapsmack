@@ -16,6 +16,7 @@ const checks = [
   [process.execPath, 'tests/engine-config-csp-browser.cjs'],
   [process.execPath, 'tests/tag-infinite-paging-browser.cjs'],
   [process.execPath, 'tests/new-horizon-archive-paging-browser.cjs'],
+  [process.execPath, 'tools/browser-tests/tilez-info-icon.cjs'],
   [process.execPath, 'tests/impact-archive-controls-browser.cjs'],
   [process.execPath, 'tools/browser-tests/rationalgeo-static-frame.cjs'],
   [process.execPath, 'tools/browser-tests/alfred-landing-columns.cjs'],
