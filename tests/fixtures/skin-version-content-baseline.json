@@ -27,8 +27,8 @@
             "description_sha256": "6e2322d2d1e045f509465aeb157324a471cfbbd52124d8ae026e8474619e6dbc"
         },
         "beatbox": {
-            "version": "0.1.21",
-            "files_sha256": "5d490aedecc167c4068a2774113dc739328376e215497da38bf30c26385eb250",
+            "version": "0.1.22",
+            "files_sha256": "9e0e4ac0d397d08887a2b2b5edc639798945dcd3d06cac5ee8eb1ddf2f868652",
             "manifest_css_sha256": "a2fe46b05c50e819de14d776094082c9527155d701cb777917b8ba9e5fd37ede",
             "description_sha256": "ba7c25cd91fa673cfe068b6fe451f92936f8a819ddf4038f9ba52bdb228d606c"
         },

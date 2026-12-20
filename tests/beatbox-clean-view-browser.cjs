@@ -1,5 +1,5 @@
 // SNAPSMACK_EOF_HEADER
-// BEATBOX 0.1.21 clean view. Sean (17-18 Dec 2026): "this honestly needs a way to go completely
+// BEATBOX clean view. Sean (17-18 Dec 2026): "this honestly needs a way to go completely
 // full screen. lose the dropdown menu even. it's just too good to clutter." PM rulings, room
 // 19094/19106: skin only; everything but the photo wall, the flashing-lights warning, the Lights
 // switch and the way out hides; the player folds down to its Lights switch, which is never hidden
@@ -33,7 +33,9 @@ if (!defined('BASE_URL')) define('BASE_URL', '/');
 $o = json_decode(getenv('BB_OPTS'), true);
 $presentation = snapsmack_skin_presentation($o['settings'], 'beatbox');
 $presentation['music']['count'] = 1;            // an owner with songs: the player shows
-$view = snapsmack_build_skin_view(['kind' => 'page', 'status' => 200, 'page_title' => 'P', 'item' => ['title' => 'P', 'content' => str_repeat('<p>Words on the page.</p>', 30)], 'navigation' => [], 'items' => []], [
+$kind = $o['kind'];
+$items = $kind === 'feed' ? [['url' => '/sample-photo', 'img_file' => '/test-photo.jpg', 'img_title' => 'Test photograph']] : [];
+$view = snapsmack_build_skin_view(['kind' => $kind, 'status' => 200, 'page_title' => 'P', 'item' => ['title' => 'P', 'content' => str_repeat('<p>Words on the page.</p>', 30)], 'navigation' => [], 'items' => $items], [
   'site_name' => 's', 'language' => 'en', 'direction' => 'ltr', 'skin_style_url' => '', 'base_style_url' => '', 'skin_variant_url' => '',
   'registered_assets' => [], 'owner_custom_code' => '', 'skin_slug' => 'beatbox', 'skin_canvas_width_option' => '',
   'search_dock' => ['enabled' => true],
@@ -44,8 +46,8 @@ $view = snapsmack_build_skin_view(['kind' => 'page', 'status' => 200, 'page_titl
 ]);
 ob_start(); @snapsmack_render_strict_skin_template($root . '/skins/beatbox', 'layout.php', $view); echo (string)ob_get_clean();
 `;
-const render = (settings) => execFileSync('php', [], { input: PHP, encoding: 'utf8',
-  env: { ...process.env, BB_ROOT: root, BB_OPTS: JSON.stringify({ settings }) } });
+const render = (settings, kind = 'page') => execFileSync('php', [], { input: PHP, encoding: 'utf8',
+  env: { ...process.env, BB_ROOT: root, BB_OPTS: JSON.stringify({ settings, kind }) } });
 
 (async () => {
   const failures = [];
@@ -68,6 +70,7 @@ const render = (settings) => execFileSync('php', [], { input: PHP, encoding: 'ut
   check('with no photo wall there is no clean view to offer', !noWall.includes('bb-clean') && !noWall.includes('bb-fs'), '');
 
   const page = shown.replace('</head>', `<style>${css}</style></head>`);
+  const feed = render({}, 'feed').replace('</head>', `<style>${css}</style></head>`);
   const browser = await chromium.launch({ headless: true });
   // Everything but the wall, the warning, the Lights switch and the cluster hides. The player's
   // other controls are measured one by one: the bar itself stays, folded to its Lights switch.
@@ -154,6 +157,17 @@ const render = (settings) => execFileSync('php', [], { input: PHP, encoding: 'ut
     await p.waitForTimeout(300);
     const after = await boxes(p);
     check(`${w}: the exit brings every part back exactly where it was, once the cluster is closed again`, JSON.stringify(after) === JSON.stringify(before), { openAfterExit, before, after });
+    await context.route(ORIGIN + '/feed', (route) => route.fulfill({ contentType: 'text/html', body: feed }));
+    await p.goto(ORIGIN + '/feed#bb-clean');
+    check(`${w}: clean view retains the feed and its photo link`, await p.locator('#browse-grid a[href="/sample-photo"] img').isVisible(), '');
+    const insets = await p.evaluate(() => {
+      const star = document.querySelector('.bb-star summary').getBoundingClientRect();
+      const lights = document.querySelector('[data-bb="lights"]').getBoundingClientRect();
+      return { starLeft: star.left, starBottom: innerHeight - star.bottom, lightsRight: innerWidth - lights.right, lightsBottom: innerHeight - lights.bottom };
+    });
+    console.log(`${w}: clean insets ${JSON.stringify(insets)}`);
+    check(`${w}: asterisk uses the same left and bottom inset as Lights uses on the right`,
+      insets.starLeft === insets.lightsRight && insets.starBottom === insets.lightsBottom && insets.starBottom === 16, insets);
     await context.close();
   }
   await browser.close();
