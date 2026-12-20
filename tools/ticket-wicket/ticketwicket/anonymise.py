@@ -95,7 +95,11 @@ _PRODUCT_BARE = re.compile(r"(?<![\w.])Paint\.NET(?![\w/?#:]|\.\w)")
 # (SS-2073 false alarm). Only that exact percent-at-digits form is set aside
 # before handles are looked for; "@3840" on its own is still caught (Codex
 # review, room 19113).
-_PERCENT_AT_WIDTH = re.compile(r"%@\d+\b")
+# Only as a whole token followed by a layout separator (space, comma,
+# semicolon, closing bracket, table bar or end of text): "%@3840-x" or
+# "%@3840.site" is a handle with a suffix and is still caught (Codex review,
+# room 19121).
+_PERCENT_AT_WIDTH = re.compile(r"%@\d+(?=[\s,;)|\]]|$)")
 
 # Reporter values that name nobody. The store records WHO reported a ticket so
 # that the gate can refuse a body that still says it; a role word recorded in
