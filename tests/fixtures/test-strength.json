@@ -4562,8 +4562,8 @@
         "thresholds": []
     },
     "ss1802-solo-skin-keys-regression.php": {
-        "assertions": 13,
-        "predicates": 2,
+        "assertions": 29,
+        "predicates": 5,
         "thresholds": []
     },
     "stanley-0717-crossover-and-thumbs-regression.php": {
