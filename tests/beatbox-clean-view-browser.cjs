@@ -2,9 +2,13 @@
 // BEATBOX 0.1.21 clean view. Sean (17-18 Dec 2026): "this honestly needs a way to go completely
 // full screen. lose the dropdown menu even. it's just too good to clutter." PM rulings, room
 // 19094/19106: skin only; everything but the photo wall, the flashing-lights warning, the Lights
-// switch and the exit hides; the player folds down to its Lights switch, which is never hidden
-// (flash safety, found missing in 13267d6a5, room 19138); "Full Screen Button" Show/Hide, default Show; the exit is at least
-// 44x44, in view and tappable, phone width (390) included.
+// switch and the way out hides; the player folds down to its Lights switch, which is never hidden
+// (flash safety, found missing in 13267d6a5, room 19138); "Full Screen Button" Show/Hide, default
+// Show. Then 19160/19161 (Sean, 19 Dec): the way in and out is a circle in the asterisk cluster,
+// between the social links and search, matching its neighbours, with GLIDE's enter and exit
+// icons; nothing in the shared menu (the GRAMOFSMACK family identity rule); the cluster stays
+// reachable in the clean view so the exit can be pressed; the cluster never covers the player,
+// the Lights switch or the warning, at 1920/1440/1024/390, open and folded.
 //
 // The page is the real BEATBOX layout rendered by PHP, with the asterisk circle (search and
 // social links), the player bar and the warning all present, under the real stylesheets.
@@ -50,27 +54,54 @@ const render = (settings) => execFileSync('php', [], { input: PHP, encoding: 'ut
   const shown = render({});
   const hidden = render({ bb_clean_mode: '0' });
   const noWall = render({ bb_bg_mode: 'off' });
-  check('by default the owner shows the button: the menu link and the phone button are there',
-    shown.includes('<a class="bb-clean-enter" href="#bb-clean">Full screen</a>') && shown.includes('class="bb-clean-enter-phone" href="#bb-clean"'), '');
+  const star = (h) => h.slice(h.indexOf('<div class="bb-star">'), h.indexOf('<section data-bb-warning'));
+  const nav = (h) => h.slice(h.indexOf('<nav class="bb-sticky-nav"'), h.indexOf('</nav>') + 6);
+  const enterAt = star(shown).indexOf('class="bb-fs bb-fs-enter" href="#bb-clean"');
+  const exitAt = star(shown).indexOf('class="bb-fs bb-fs-exit" href="#"');
+  check('by default the cluster holds the enter and exit circles, after search and before the social links in the markup',
+    enterAt > star(shown).indexOf('data-gram-search-dock') && exitAt > enterAt && star(shown).indexOf('social-dock') > exitAt, { enterAt, exitAt });
+  check('they carry GLIDE\'s enter and exit icons', star(shown).includes('d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"') && star(shown).includes('d="M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5"'), '');
+  check('nothing about full screen is in the shared menu', !/clean|bb-fs/.test(nav(shown)), nav(shown));
   check('the clean-view anchor is the first thing in the page body, before the wall',
-    /<body[^>]*>\s*<span id="bb-clean" class="bb-clean-anchor"><\/span><a class="bb-clean-exit" href="#"/.test(shown), shown.slice(shown.indexOf('<body'), shown.indexOf('<body') + 400));
-  check('Hide removes both entry links and nothing else', !hidden.includes('bb-clean-enter') && hidden.includes('id="bb-clean"'), '');
-  check('with no photo wall there is no clean view to offer', !noWall.includes('bb-clean'), '');
+    /<body[^>]*>\s*<span id="bb-clean" class="bb-clean-anchor"><\/span>\s*<div data-music-bg/.test(shown), shown.slice(shown.indexOf('<body'), shown.indexOf('<body') + 300));
+  check('Hide removes the full-screen circles and nothing else', !hidden.includes('bb-fs') && hidden.includes('id="bb-clean"') && hidden.includes('data-gram-search-dock'), '');
+  check('with no photo wall there is no clean view to offer', !noWall.includes('bb-clean') && !noWall.includes('bb-fs'), '');
 
   const page = shown.replace('</head>', `<style>${css}</style></head>`);
   const browser = await chromium.launch({ headless: true });
-  // Everything but the wall, the warning, the Lights switch and the exit hides. The player's
+  // Everything but the wall, the warning, the Lights switch and the cluster hides. The player's
   // other controls are measured one by one: the bar itself stays, folded to its Lights switch.
-  const parts = ['.bb-profile', '.bb-sticky-nav', '#scroll-stage', '.bb-star', '#system-footer', '.bb-clean-enter-phone',
+  const parts = ['.bb-profile', '.bb-sticky-nav', '#scroll-stage', '#system-footer',
     '[data-music-bar] [data-bb="play"]', '[data-music-bar] [data-bb="prev"]', '[data-music-bar] [data-bb="next"]', '[data-music-bar] [data-bb="vol"]', '[data-music-bar] .bb-meta'];
   const boxes = (p) => p.evaluate((parts) => {
     const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)]; };
-    const o = {}; for (const s of [...parts, '[data-music-bar]', '[data-bb="lights"]', '[data-music-bg]', '.bb-clean-exit', '.bb-clean-enter', '[data-bb-warning]']) o[s] = r(s);
+    const o = {}; for (const s of [...parts, '.bb-star', '[data-music-bar]', '[data-bb="lights"]', '[data-music-bg]', '.bb-fs-enter', '.bb-fs-exit', '[data-bb-warning]']) o[s] = r(s);
     o.doc = document.documentElement.scrollHeight; return o;
   }, parts);
   const hit = (p, sel) => p.evaluate((sel) => { const e = document.querySelector(sel); const b = e.getBoundingClientRect();
     const h = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
     return { hit: h === e || e.contains(h), inView: b.x >= 0 && b.y >= 0 && b.right <= innerWidth && b.bottom <= innerHeight, w: b.width, h: b.height }; }, sel);
+  // Every circle of the open cluster, against the player's controls and the Lights switch: no box
+  // may overlap. The warning is a dialog above everything (z 60), so on a phone the open cluster
+  // can sit behind it; each of its buttons, and each player control, must still be what a tap
+  // at its centre reaches.
+  const clear = (p) => p.evaluate(() => {
+    const vis = (e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 ? b : null; };
+    const circles = [...document.querySelectorAll('.bb-star summary, .bb-star .dock-link, .bb-star .bb-fs, .bb-star .gsd-form')].map(vis).filter(Boolean);
+    const controls = [...document.querySelectorAll('[data-music-bar] button, [data-music-bar] input, [data-music-bar] [data-bb="prog"], [data-bb-warning] button')].filter(vis);
+    const over = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    const bad = [];
+    for (const c of controls) {
+      const b = vis(c);
+      if (!c.closest('[data-bb-warning]') && circles.some((k) => over(k, b))) bad.push('overlaps ' + (c.dataset.bb || c.textContent.trim()));
+      const h = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      if (!(h === c || c.contains(h))) bad.push('not reachable ' + (c.dataset.bb || c.textContent.trim()));
+    }
+    return { circles: circles.length, controls: controls.length, bad };
+  });
+  const tapAt = async (p, w, sel) => { const b = await p.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel);
+    if (w <= 760) await p.touchscreen.tap(b[0], b[1]); else await p.mouse.click(b[0], b[1]); await p.waitForTimeout(250); };
+  const away = (p, w) => w <= 760 ? null : p.mouse.move(w / 2, 5);
 
   for (const [w, h] of [[1920, 1080], [1440, 900], [1024, 768], [390, 844]]) {
     const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: w <= 760 });
@@ -80,32 +111,49 @@ const render = (settings) => execFileSync('php', [], { input: PHP, encoding: 'ut
     // The flashing-lights warning is due: it must survive the clean view.
     await p.evaluate(() => document.querySelector('[data-bb-warning]').removeAttribute('hidden'));
     const before = await boxes(p);
-    const entry = w <= 760 ? '.bb-clean-enter-phone' : '.bb-clean-enter';
-    const e = await hit(p, entry);
-    check(`${w}: the asterisk circle, the player and its Lights switch are on the page before`, before['.bb-star'][2] > 0 && before['[data-music-bar]'][2] > 0 && before['[data-bb="lights"]'][2] > 0, before);
-    check(`${w}: the "Full screen" entry is in view and is what a tap at its centre reaches`, e.hit && e.inView, e);
-    if (w <= 760) check(`${w}: the phone entry is at least 44x44`, e.w >= 44 && e.h >= 44, e);
-    else check(`${w}: the phone button is not shown`, before['.bb-clean-enter-phone'][2] === 0, before['.bb-clean-enter-phone']);
-    const eb = await p.evaluate((s) => { const b = document.querySelector(s).getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }, entry);
-    if (w <= 760) await p.touchscreen.tap(eb[0], eb[1]); else await p.mouse.click(eb[0], eb[1]);
-    await p.waitForTimeout(100);
+    const seen = (sel) => p.evaluate((s) => getComputedStyle(document.querySelector(s)).visibility === 'visible' && document.querySelector(s).getBoundingClientRect().width > 0, sel);
+    check(`${w}: closed, the cluster shows only the asterisk; the player and its Lights switch are on the page`,
+      !(await seen('.bb-fs-enter')) && before['.bb-star'][2] > 0 && before['[data-music-bar]'][2] > 0 && before['[data-bb="lights"]'][2] > 0, before);
+    await tapAt(p, w, '.bb-star summary');
+    const e = await hit(p, '.bb-fs-enter');
+    check(`${w}: open, the enter circle is 44x44, in view, the exit circle is not shown, and a tap at its centre reaches it`,
+      e.hit && e.inView && Math.abs(e.w - 44) <= 0.5 && Math.abs(e.h - 44) <= 0.5 && !(await seen('.bb-fs-exit')), e);
+    let c = await clear(p);
+    check(`${w}: open, no circle overlaps a player control or the Lights switch, and none covers the warning's buttons`, c.bad.length === 0 && c.circles >= 4 && c.controls >= 5, c);
+    await tapAt(p, w, '.bb-fs-enter');
+    await away(p, w);
     const clean = await boxes(p);
     const lights = await hit(p, '[data-bb="lights"]');
     check(`${w}: the Lights off switch is still shown, in view, at least 44 high, and a tap at its centre reaches it`,
       lights.hit && lights.inView && lights.h >= 44, lights);
-    check(`${w}: in the clean view every other part is gone, the player's other controls and the circle included`,
+    check(`${w}: in the clean view every other part is gone, the player's other controls included`,
       parts.every((s) => !clean[s] || (clean[s][2] === 0 && clean[s][3] === 0)), clean);
     check(`${w}: the photo wall fills the whole screen and the page is one screen tall`,
       JSON.stringify(clean['[data-music-bg]']) === JSON.stringify([0, 0, w, h]) && clean.doc === h, { wall: clean['[data-music-bg]'], doc: clean.doc });
     check(`${w}: the flashing-lights warning is still shown`, clean['[data-bb-warning]'][2] > 0 && clean['[data-bb-warning]'][3] > 0, clean['[data-bb-warning]']);
-    const x = await hit(p, '.bb-clean-exit');
-    check(`${w}: the exit is at least 44x44, in view, and a tap at its centre reaches it`, x.hit && x.inView && x.w >= 44 && x.h >= 44, x);
-    check(`${w}: the exit is reachable by keyboard`, await p.evaluate(() => document.querySelector('.bb-clean-exit').tabIndex === 0), '');
-    const xb = clean['.bb-clean-exit'];
-    if (w <= 760) await p.touchscreen.tap(xb[0] + xb[2] / 2, xb[1] + xb[3] / 2); else await p.mouse.click(xb[0] + xb[2] / 2, xb[1] + xb[3] / 2);
-    await p.waitForTimeout(100);
+    // In full screen the cluster is still there; opened, it shows the exit icon in place of enter.
+    if (await p.evaluate(() => !document.querySelector('.bb-star details').open)) await tapAt(p, w, '.bb-star summary');
+    const x = await hit(p, '.bb-fs-exit');
+    check(`${w}: in the clean view the cluster is reachable and shows the exit circle: 44x44, in view, a tap at its centre reaches it`,
+      x.hit && x.inView && Math.abs(x.w - 44) <= 0.5 && Math.abs(x.h - 44) <= 0.5 && !(await seen('.bb-fs-enter')), x);
+    check(`${w}: the exit is reachable by keyboard`, await p.evaluate(() => document.querySelector('.bb-fs-exit').tabIndex === 0), '');
+    c = await clear(p);
+    check(`${w}: in the clean view, open, no circle overlaps the folded player's Lights switch, and none covers the warning's buttons`, c.bad.length === 0 && c.controls >= 3, c);
+    await tapAt(p, w, '.bb-fs-exit');
+    const openAfterExit = await p.evaluate(() => document.querySelector('.bb-star details').open);
+    // On a phone the open column reaches up behind the warning, which is a dialog above
+    // everything, so a tap there answers to the warning, as it should; a visitor answers the
+    // warning first. The test keeps the warning up throughout, so it closes the cluster
+    // directly there.
+    const underWarning = await p.evaluate(() => { const s = document.querySelector('.bb-star summary'); const b = s.getBoundingClientRect();
+      const h = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!(h && h.closest('[data-bb-warning]')); });
+    if (openAfterExit && underWarning) await p.evaluate(() => { document.querySelector('.bb-star details').open = false; });
+    else if (openAfterExit) await tapAt(p, w, '.bb-star summary');
+    if (w > 760) check(`${w}: on a desktop the open cluster never reaches behind the warning`, !underWarning, '');
+    await away(p, w);
+    await p.waitForTimeout(300);
     const after = await boxes(p);
-    check(`${w}: the exit brings every part back exactly where it was`, JSON.stringify(after) === JSON.stringify(before), { before, after });
+    check(`${w}: the exit brings every part back exactly where it was, once the cluster is closed again`, JSON.stringify(after) === JSON.stringify(before), { openAfterExit, before, after });
     await context.close();
   }
   await browser.close();

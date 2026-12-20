@@ -1,5 +1,5 @@
 // SNAPSMACK_EOF_HEADER
-// BEATBOX 0.1.20 (PM room 18921; Sean, 18 Dec 2026: "a circle with an asterisk and the social
+// BEATBOX 0.1.20, vertical in 0.1.21 (PM room 18921; Sean, 18 Dec 2026: "a circle with an asterisk and the social
 // dock and search grow out of it on hover or tap"). The cluster's markup is the real BEATBOX
 // layout rendered by PHP with the real search and social components; the page loads the real
 // BEATBOX, social dock and search stylesheets and the real search script.
@@ -30,7 +30,7 @@ $view = snapsmack_build_skin_view(['kind' => 'page', 'status' => 200, 'page_titl
   'search_dock' => $o['search'] ? ['enabled' => true] : [],
   'crop_circles' => ['social' => $o['social'] ? [['url' => 'https://pixelfed.social/someone', 'label' => 'Pixelfed', 'icon' => 'pixelfed'], ['url' => 'https://flickr.com/someone', 'label' => 'Flickr', 'icon' => 'flickr']] : [],
     'icon_sprite_url' => '/assets/img/crop-circles.svg', 'icon_style' => $o['style'], 'appearance' => []],
-  'skin_presentation' => snapsmack_skin_presentation([], 'beatbox'),
+  'skin_presentation' => snapsmack_skin_presentation($o['settings'] ?? [], 'beatbox'),
   'footer' => ['site_name' => 's', 'site_url' => '/', 'slots' => []],
 ]);
 ob_start(); @snapsmack_render_strict_skin_template($root . '/skins/beatbox', 'layout.php', $view); $html = (string)ob_get_clean();
@@ -49,7 +49,8 @@ const cluster = (opts) => execFileSync('php', [], { input: PHP, encoding: 'utf8'
     && markup.includes('data-gram-search-dock') && markup.includes('class="social-dock social-dock-inline"'), markup.slice(0, 300));
   check('the social icons use the outline set', markup.includes('crop-circles-outline.svg#pixelfed'), markup);
   check('an owner who chose solid icons gets the solid set', cluster({ style: 'solid' }).includes('crop-circles.svg#pixelfed'), '');
-  const empty = cluster({ search: false, social: false });
+  const empty = cluster({ search: false, social: false, settings: { bb_clean_mode: '0' } });
+  const onlyFull = cluster({ search: false, social: false });
 
   const browser = await chromium.launch({ headless: true });
   let html = '';
@@ -105,25 +106,40 @@ const cluster = (opts) => execFileSync('php', [], { input: PHP, encoding: 'utf8'
   check('search still opens inside the cluster and takes the typing', await page.evaluate(() =>
     document.querySelector('[data-gram-search-dock]').classList.contains('is-open') && document.activeElement.classList.contains('gsd-input')), '');
 
-  // Geometry with the player bar shown and hidden, at the supported widths.
-  for (const [w, h] of [[1920, 1080], [1440, 900], [1024, 768]]) {
+  // Geometry with the player bar shown and hidden, at the supported widths and the phone
+  // width (social icons show on phones inside the cluster). Sean, 19 Dec 2026: VERTICAL,
+  // the asterisk on top, search at the bottom; closed shows only the asterisk.
+  for (const [w, h] of [[1920, 1080], [1440, 900], [1024, 768], [390, 844]]) {
     await page.setViewportSize({ width: w, height: h });
     for (const withBar of [true, false]) {
       await open(page, markup + (withBar ? bar : '') + '<main id="scroll-stage">page</main>');
+      const measure = () => page.evaluate(() => {
+        const r = (el) => { const b = el.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height }; };
+        const star = document.querySelector('.bb-star summary');
+        const links = [...document.querySelectorAll('.bb-star .dock-link')].map(r);
+        const search = document.querySelector('.bb-star .gsd-form');
+        const full = document.querySelector('.bb-star .bb-fs-enter');
+        const barEl = document.querySelector('[data-music-bar]');
+        const ring = (el) => { const s = getComputedStyle(el); return s.borderTopWidth + ' ' + s.borderTopColor; };
+        return { star: r(star), links, full: r(full), search: r(search), bar: barEl ? r(barEl) : null, vw: innerWidth, vh: innerHeight,
+          rings: [star, full, search, ...document.querySelectorAll('.bb-star .dock-link')].map(ring) };
+      });
+      const tag = `${w}x${h} ${withBar ? 'with' : 'without'} the bar`;
+      const floor = (g) => withBar ? g.bar.t : g.vh;
+      let g = await measure();
+      check(`${tag}: closed, the ✱ sits 18px above ${withBar ? 'the bar' : 'the bottom'} at the left`,
+        Math.abs(floor(g) - g.star.b - 18) <= 1 && Math.abs(g.star.l - 18) <= 1, g.star);
       await page.click('.bb-star summary');
       await page.mouse.move(w / 2, 100);
       await page.waitForTimeout(300);
-      const g = await page.evaluate(() => {
-        const r = (el) => { const b = el.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
-        const star = document.querySelector('.bb-star summary'), items = document.querySelector('.bb-star-items');
-        const barEl = document.querySelector('[data-music-bar]');
-        return { star: r(star), items: r(items), bar: barEl ? r(barEl) : null, vw: innerWidth, vh: innerHeight };
-      });
-      const gap = withBar ? g.bar.t - g.star.b : g.vh - g.star.b;
-      check(`${w}x${h} ${withBar ? 'with' : 'without'} the bar: the ✱ sits 18px above ${withBar ? 'the bar' : 'the bottom'} at the left`,
-        Math.abs(gap - 18) <= 1 && Math.abs(g.star.l - 18) <= 1, g);
-      check(`${w}x${h} ${withBar ? 'with' : 'without'} the bar: the open cluster grows upward, clear of the bar and of the ♪ corner`,
-        g.items.b <= g.star.t && (!withBar || g.items.b <= g.bar.t) && g.items.r < g.vw - 18 - 44 - 20 && g.items.t >= 0, g);
+      g = await measure();
+      const column = [g.star, ...g.links, g.full, g.search];
+      check(`${tag}: open, top to bottom: the ✱, the social links, full screen, then search`,
+        column.every((c, i) => i === 0 || c.t >= column[i - 1].b - 0.5) && g.links.length === 2, column);
+      check(`${tag}: open, search sits 18px above ${withBar ? 'the bar' : 'the bottom'}, the column inside the screen and clear of the right corner`,
+        Math.abs(floor(g) - g.search.b - 18) <= 1 && g.star.t >= 0 && column.every((c) => c.l >= 17 && c.r < g.vw - 18 - 44 - 20), g);
+      check(`${tag}: every icon is the same 44px circle with the same light ring`,
+        column.every((c) => Math.abs(c.w - 44) <= 0.5 && Math.abs(c.h - 44) <= 0.5) && g.rings.every((x) => x === g.rings[0]) && /^2px /.test(g.rings[0]), { column, rings: g.rings });
     }
   }
 
@@ -142,9 +158,13 @@ const cluster = (opts) => execFileSync('php', [], { input: PHP, encoding: 'utf8'
   await calmPage.waitForTimeout(1000);
   check('a visitor who asks for less motion gets no automatic opening', !(await shown(calmPage)), '');
   await open(calmPage, empty + bar);
-  check('with neither search nor a social link there is no ✱', await calmPage.evaluate(() => {
+  check('with no search, no social link and the full-screen circle hidden there is no ✱', await calmPage.evaluate(() => {
     const s = document.querySelector('.bb-star'); return !s || getComputedStyle(s).display === 'none';
   }), empty);
+  await open(calmPage, onlyFull + bar);
+  check('with only the full-screen circle the ✱ still shows, so full screen stays reachable', await calmPage.evaluate(() => {
+    const s = document.querySelector('.bb-star'); return !!s && getComputedStyle(s).display !== 'none';
+  }), onlyFull);
   await calm.close();
 
   await browser.close();

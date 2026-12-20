@@ -92,13 +92,13 @@
             "type": "range_numeric",
             "label": "Header Opacity",
             "default": "88",
-            "min": "60",
+            "min": "0",
             "max": "100",
             "step": "1",
             "unit": "%",
             "selector": ":root",
             "property": "--bb-header-opacity",
-            "hint": "How solid the dark band behind the name and menu is. 100 is solid; lower lets the photographs show through. It stops at 60 because the flash safety check treats this band as solid, so photographs flashing behind a thinner band would not be counted."
+            "hint": "How solid the dark band behind the name and menu is. 100 is solid; lower lets the photographs show through, and 0 leaves no band at all."
         },
         "bb_panel_color": {
             "section": "PAGE PANEL",
