@@ -34,6 +34,7 @@ const checks = [
   [process.execPath, 'tests/beatbox-asterisk-cluster-browser.cjs'],
   [process.execPath, 'tests/beatbox-clean-view-browser.cjs'],
   [process.execPath, 'tests/beatbox-player-colour-browser.cjs'],
+  [process.execPath, 'tests/beatbox-footer-panel-browser.cjs'],
   [process.execPath, 'tests/organized-mayhem-large-table-browser.cjs'],
   [process.execPath, 'tools/browser-tests/archive-first-page-deferral.cjs'],
 ];

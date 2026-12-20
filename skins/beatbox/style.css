@@ -469,6 +469,40 @@ h1 { font-size: var(--title-size); }
   background: var(--bb-panel);
   box-shadow: 0 0 0 var(--bb-panel-extend, 24px) var(--bb-panel);
 }
+/* Under a page or a post the footer is the same panel as the text, not a wider box of its
+   own (0.1.21; Sean, 19 Dec 2026: "the footer is damn fugly"; Codex measured it 1120px
+   against the text's 850, its text 111px further left, and up to 351px of bare wall
+   between them). Here it takes the text's width and left edge, loses its rule, and sits
+   straight under the text, the two panels meeting in one line: no strip of wall, and no
+   seam of doubled colour at a part-see-through Panel Opacity. Each panel is drawn by a
+   layer behind its box that reaches out on every side but the one where they meet; the
+   browser lines such layers up to whole pixels, so the two edges coincide exactly (a
+   clipped shadow left a faint line at fractional heights). As above, moving the Extend
+   slider moves nothing. The home grid, which already lines up, is not touched. */
+body:has(#scroll-stage > :is(.bb-page, .single-post)) #scroll-stage { min-height: 0; padding-bottom: 0; }
+body:has(#scroll-stage > :is(.bb-page, .single-post)) #scroll-stage > :is(.bb-page, .single-post),
+body:has(#scroll-stage > :is(.bb-page, .single-post)) #system-footer {
+  background: none;
+  box-shadow: none;
+}
+/* flow-root keeps the last paragraph's margin inside the panel, not as a strip of wall below it. */
+body:has(#scroll-stage > :is(.bb-page, .single-post)) #scroll-stage > :is(.bb-page, .single-post) { position: relative; z-index: 0; display: flow-root; }
+body:has(#scroll-stage > :is(.bb-page, .single-post)) #system-footer {
+  max-width: 850px;
+  border-top: 0;
+}
+body:has(#scroll-stage > :is(.bb-page, .single-post)) #scroll-stage > :is(.bb-page, .single-post)::before,
+body:has(#scroll-stage > :is(.bb-page, .single-post)) #system-footer::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--bb-panel-extend, 24px));
+  background: var(--bb-panel);
+  pointer-events: none;
+}
+body:has(#scroll-stage > :is(.bb-page, .single-post)) #scroll-stage > :is(.bb-page, .single-post)::before { bottom: 0; }
+body:has(#scroll-stage > :is(.bb-page, .single-post)) #system-footer::before { top: 0; }
+body:has(#scroll-stage > :is(.bb-page, .single-post)) #system-footer > .inside { width: auto; }
 
 /* ---- A photograph, opened over the page so the music keeps playing ----
    The GRAMOFSMACK pop-up, as THE GRID draws it, in this skin's colours. */
