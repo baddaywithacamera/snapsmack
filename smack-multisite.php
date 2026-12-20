@@ -1682,6 +1682,16 @@ if ($multisite_role === 'hub') {
         if ($hb_raw && $hb_code === 200) {
             $hb = json_decode($hb_raw, true);
             if (!empty($hb['ok'])) {
+                $version = is_string($hb['version'] ?? null)
+                    ? preg_replace('/^[^0-9]+/', '', trim($hb['version']))
+                    : '';
+                // The version column is nullable. Keep supported old suffixes and dev hotfixes,
+                // but a successful heartbeat carrying no usable version is an unknown reading.
+                $reported_version = strlen($version) <= 50
+                    && (snap_version_parts($version) !== null
+                        || snap_dev_release_parts($version) !== null
+                        || preg_match('/^\d+\.\d+\.\d+[A-Za-z]$/D', $version) === 1)
+                    ? $version : null;
                 $pdo->prepare("
                     UPDATE snap_multisite_nodes SET
                         software_version   = ?,
@@ -1712,7 +1722,7 @@ if ($multisite_role === 'hub') {
                         status                = 'active'
                     WHERE id = ?
                 ")->execute([
-                    preg_replace('/^[^0-9]+/', '', $hb['version'] ?? '') ?: null,
+                    $reported_version,
                     $hb['post_count']         ?? 0,
                     $hb['image_count']        ?? 0,
                     $hb['pending_comments']   ?? 0,
@@ -1740,7 +1750,7 @@ if ($multisite_role === 'hub') {
                     $n['id'],
                 ]);
                 // Update local array so the table renders fresh data without a reload
-                $n['software_version']    = preg_replace('/^[^0-9]+/', '', $hb['version'] ?? '') ?: $n['software_version'];
+                $n['software_version']    = $reported_version;
                 $n['post_count']          = $hb['post_count']         ?? $n['post_count'];
                 $n['image_count']         = $hb['image_count']        ?? $n['image_count'];
                 $n['pending_comments']    = $hb['pending_comments']   ?? $n['pending_comments'];
