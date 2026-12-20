@@ -497,6 +497,13 @@
             400
         ]
     },
+    "beatbox-player-colour-browser.cjs": {
+        "assertions": 14,
+        "predicates": 15,
+        "thresholds": [
+            3
+        ]
+    },
     "beatbox-player-fold-and-lights-browser.cjs": {
         "assertions": 16,
         "predicates": 15,
