@@ -32,15 +32,64 @@ s1802_test($src !== false, 'reads smack-appearance-solo.php');
 s1802_test(strpos($src, "\$active_skin . '__' . \$k") !== false, 'writes skin-owned solo keys with <active_skin>__ prefix');
 s1802_test(strpos($src, "snapsmack_apply_skin_settings(\$settings, \$active_skin)") !== false, 'overlays skin-scoped settings before rendering form');
 
-// Verify overlay precedence: scoped key wins over bare key, global key stays bare
+// Verify overlay precedence: scoped key wins over bare key, global key stays bare, bare-only fallback still shows
 $settings = [
     'photogram__pg_solo_bg' => '#111111',
     'pg_solo_bg' => '#ffffff',
+    'pg_bare_only' => '#222222',
     'exif_display_enabled' => '0',
 ];
 snapsmack_apply_skin_settings($settings, 'photogram');
 s1802_test(($settings['pg_solo_bg'] ?? '') === '#111111', 'snapsmack_apply_skin_settings resolves <active_skin>__<key> over bare key');
+s1802_test(($settings['pg_bare_only'] ?? '') === '#222222', 'bare-only pre-change value still shows via fallback');
 s1802_test(($settings['exif_display_enabled'] ?? '') === '0', 'global solo key exif_display_enabled stays intact');
+
+// Behavioural test: execute the real POST handler save slice against an isolated SQLite store
+class SoloTestPDO extends PDO {
+    public function prepare(string $query, array $options = []): PDOStatement|false {
+        $query = str_replace('ON DUPLICATE KEY UPDATE setting_val = ?', 'ON CONFLICT(setting_key) DO UPDATE SET setting_val = ?', $query);
+        return parent::prepare($query, $options);
+    }
+}
+
+$start = strpos($src, '        $solo_skin_keys = [];');
+$end = strpos($src, '        // Skin option values just landed', $start);
+s1802_test($start !== false && $end !== false, 'extracts real POST save slice from smack-appearance-solo.php');
+$saveSlice = substr($src, $start, $end - $start);
+
+$pdo = new SoloTestPDO('sqlite::memory:');
+$pdo->exec('CREATE TABLE snap_settings (setting_key TEXT PRIMARY KEY, setting_val TEXT)');
+$pdo->exec("INSERT INTO snap_settings (setting_key, setting_val) VALUES ('pg_solo_bg', '#aaaaaa')");
+
+$solo_manifest_opts = [
+    'pg_solo_bg'   => ['type' => 'color'],
+    'pg_solo_font' => ['type' => 'select', 'is_font' => true, 'property' => 'font-family'],
+];
+$active_skin = 'photogram';
+$_POST = ['settings' => [
+    'pg_solo_bg'           => '#121212',
+    'pg_solo_font'         => 'Inter',
+    'pg_solo_font_size'    => '1.25',
+    'exif_display_enabled' => '0',
+]];
+eval($saveSlice);
+
+$rows = $pdo->query('SELECT setting_key, setting_val FROM snap_settings')->fetchAll(PDO::FETCH_KEY_PAIR);
+s1802_test(($rows['photogram__pg_solo_bg'] ?? '') === '#121212', 'behavioural save writes scoped key photogram__pg_solo_bg');
+s1802_test(($rows['photogram__pg_solo_font_size'] ?? '') === '1.25', 'behavioural save scopes font *_size key photogram__pg_solo_font_size');
+s1802_test(($rows['exif_display_enabled'] ?? '') === '0' && !isset($rows['photogram__exif_display_enabled']), 'behavioural save keeps global key exif_display_enabled bare');
+s1802_test(($rows['pg_solo_bg'] ?? '') === '#aaaaaa', 'behavioural save preserves pre-existing bare value as fallback');
+
+$reloaded = $rows;
+snapsmack_apply_skin_settings($reloaded, 'photogram');
+s1802_test(($reloaded['pg_solo_bg'] ?? '') === '#121212', 'reloaded scoped value beats preserved bare value');
+
+// Empty active_skin writes bare
+$active_skin = '';
+$_POST = ['settings' => ['pg_solo_bg' => '#333333']];
+eval($saveSlice);
+$rows2 = $pdo->query('SELECT setting_key, setting_val FROM snap_settings')->fetchAll(PDO::FETCH_KEY_PAIR);
+s1802_test(($rows2['pg_solo_bg'] ?? '') === '#333333', 'empty active_skin writes bare key');
 
 echo ($fail === 0 ? "PASS" : "FAIL") . ": SS-1802 Solo Image Appearance skin keys ($pass ok, $fail fail).\n";
 exit($fail === 0 ? 0 : 1);
