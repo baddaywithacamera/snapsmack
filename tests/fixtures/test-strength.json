@@ -4561,6 +4561,11 @@
         "predicates": 12,
         "thresholds": []
     },
+    "ss1802-solo-skin-keys-regression.php": {
+        "assertions": 13,
+        "predicates": 2,
+        "thresholds": []
+    },
     "stanley-0717-crossover-and-thumbs-regression.php": {
         "assertions": 26,
         "predicates": 20,
