@@ -182,6 +182,11 @@
         "predicates": 6,
         "thresholds": []
     },
+    "archive-appearance-gram-hide-regression.php": {
+        "assertions": 21,
+        "predicates": 5,
+        "thresholds": []
+    },
     "archive-canonical-url-regression.php": {
         "assertions": 36,
         "predicates": 6,
