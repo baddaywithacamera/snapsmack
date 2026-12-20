@@ -460,6 +460,7 @@
             var hue = set.hue;
             if (set.tint === 'rgb') hue = reducedMotion ? 0 : (Date.now() / 1000 / set.cycle * 360) % 360;
             bg.style.setProperty('--bb-hue', hue.toFixed(1));
+            bar.style.setProperty('--bb-hue', (lightsOff || reducedMotion ? set.hue : hue).toFixed(1));
         }
         setInterval(function () { if (set.tint === 'rgb' && !document.hidden) showTint(); }, 250);
 
@@ -505,6 +506,7 @@
             if (warning) warning.hidden = true;
             if (lightsOff) putOut();
             showLightsButton();
+            showTint();
         }
         function showLightsButton() {
             lightsBtns.forEach(function (btn) {
@@ -550,6 +552,10 @@
         }
 
         var idx = 0;
+        var playbackKey = 'ss_bb_playback:' + (window.SNAP_BASE_URL || '/');
+        var playbackSelected = false;
+        var pendingResume = null;
+        var leavingPage = false;
         var ctx = null;
         var analyser = null;
         var timeAnalyser = null;
@@ -644,7 +650,12 @@
             setTrack(order[0] || 0, true);
         }
 
+        function trackUrl(track) {
+            return (track.src || track.url || '').trim();
+        }
+
         function setTrack(newIndex, autoplay) {
+            pendingResume = null;
             if (!tracks.length) {
                 if (titleEl) titleEl.textContent = 'No audio tracks loaded';
                 if (artistEl) artistEl.textContent = '';
@@ -655,8 +666,9 @@
             }
             idx = ((newIndex % tracks.length) + tracks.length) % tracks.length;
             place = Math.max(0, order.indexOf(idx));
+            playbackSelected = true;
             var t = tracks[idx];
-            var srcUrl = (t.src || t.url || '').trim();
+            var srcUrl = trackUrl(t);
             if (/^https?:\/\//i.test(srcUrl) && srcUrl.indexOf(location.origin) !== 0) {
                 audio.crossOrigin = 'anonymous';
             } else {
@@ -671,6 +683,45 @@
             if (fillEl) fillEl.style.width = '0%';
             if (timeEl) timeEl.textContent = '0:00 / 0:00';
             if (autoplay) play();
+        }
+
+        function rememberPlayback() {
+            if (!playbackSelected || !tracks[idx]) return;
+            var state = pendingResume || {
+                track: trackUrl(tracks[idx]),
+                position: audio.currentTime,
+                playing: !audio.paused && !audio.ended
+            };
+            try { sessionStorage.setItem(playbackKey, JSON.stringify(state)); } catch (e) {}
+        }
+
+        function resumeAfterMetadata() {
+            if (!pendingResume) return;
+            var saved = pendingResume;
+            pendingResume = null;
+            // Duration can change if the owner replaces a track at the same URL.
+            // Restore up to the new end, but don't automatically play from the end.
+            var position = Math.min(saved.position, audio.duration);
+            if (position > 0) {
+                try { audio.currentTime = position; } catch (e) {}
+            }
+            if (saved.playing && audio.paused && !(position >= audio.duration)) play();
+        }
+
+        function restorePlayback() {
+            var saved;
+            try { saved = JSON.parse(sessionStorage.getItem(playbackKey) || 'null'); } catch (e) {}
+            if (!saved || typeof saved.track !== 'string' || !Number.isFinite(saved.position)
+                || saved.position < 0 || typeof saved.playing !== 'boolean') return false;
+            var savedIndex = tracks.findIndex(function (t) { return trackUrl(t) === saved.track; });
+            if (savedIndex < 0) return false;
+            // A cached document can still have its audio loaded. Reuse it when
+            // it matches the tab's current choice; otherwise use the new list.
+            if (audio.getAttribute('src') !== saved.track) setTrack(savedIndex, false);
+            playbackSelected = true;
+            pendingResume = saved;
+            if (audio.readyState >= HTMLMediaElement.HAVE_METADATA) resumeAfterMetadata();
+            return true;
         }
 
         function updatePlayState(playing) {
@@ -703,6 +754,7 @@
         }
 
         function pause() {
+            if (pendingResume) pendingResume.playing = false;
             audio.pause();
             updatePlayState(false);
         }
@@ -977,6 +1029,7 @@
                 var rect = progEl.getBoundingClientRect();
                 var ratio = clamp((e.clientX - rect.left) / Math.max(1, rect.width), 0, 1);
                 audio.currentTime = ratio * audio.duration;
+                playbackSelected = true;
             });
         }
 
@@ -990,18 +1043,23 @@
         }
 
         // Music can also be started or stopped from a keyboard or headset.
-        audio.addEventListener('play', function () { updatePlayState(true); startLoop(); });
+        audio.addEventListener('play', function () {
+            playbackSelected = true;
+            updatePlayState(true);
+            startLoop();
+        });
         audio.addEventListener('pause', function () { updatePlayState(false); });
 
-        audio.addEventListener('timeupdate', function () {
+        function showProgress() {
             if (!isFinite(audio.duration) || audio.duration <= 0) return;
             var pct = clamp((audio.currentTime / audio.duration) * 100, 0, 100);
             if (fillEl) fillEl.style.width = pct.toFixed(2) + '%';
             if (timeEl) timeEl.textContent = fmtTime(audio.currentTime) + ' / ' + fmtTime(audio.duration);
-        });
-
+        }
+        audio.addEventListener('timeupdate', showProgress);
         audio.addEventListener('loadedmetadata', function () {
-            if (timeEl) timeEl.textContent = '0:00 / ' + fmtTime(audio.duration);
+            resumeAfterMetadata();
+            showProgress();
         });
 
         audio.addEventListener('ended', function () {
@@ -1030,7 +1088,19 @@
             audio.addEventListener(name, function () { sounding = false; tellListening(); });
         });
         ['focus', 'blur'].forEach(function (name) { window.addEventListener(name, tellListening); });
-        document.addEventListener('visibilitychange', tellListening);
+        document.addEventListener('visibilitychange', function () {
+            tellListening();
+            if (!leavingPage && document.visibilityState === 'hidden') rememberPlayback();
+        });
+        window.addEventListener('pagehide', function () {
+            rememberPlayback();
+            leavingPage = true;
+            audio.pause();
+        });
+        window.addEventListener('pageshow', function (event) {
+            leavingPage = false;
+            if (event.persisted) restorePlayback();
+        });
 
         ['scroll', 'resize'].forEach(function (name) {
             window.addEventListener(name, function () { visibleAt = -1e9; }, { passive: true });
@@ -1040,7 +1110,10 @@
         applySettings();
         updatePlayState(false);
         deal(-1);
-        setTrack(order[0] || 0, false);
+        if (!restorePlayback()) {
+            setTrack(order[0] || 0, false);
+            playbackSelected = false;
+        }
 
         window.SmackMusic = {
             play: play,

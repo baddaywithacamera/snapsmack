@@ -93,6 +93,29 @@ const ORIGIN = 'http://bb.test';
   got = await lit();
   check('behind a band read as solid rgb(), no photograph is lit', got.length === 0, got);
 
+  // The player can use the live wall hue only when the visitor allows motion.
+  const hue = () => page.evaluate(() => ({
+    wall: document.querySelector('[data-music-bg]').style.getPropertyValue('--bb-hue'),
+    player: document.querySelector('[data-music-bar]').style.getPropertyValue('--bb-hue')
+  }));
+  await page.evaluate(() => localStorage.clear());
+  const rgbWall = wall(0.6, false).replace('data-music ', `data-music data-bb-settings='{"tint":"rgb","hue":215}' `);
+  await open(rgbWall);
+  got = await hue();
+  check('before Lights opt-in, the player has the steady configured hue', got.player === '215.0', got);
+  await page.click('#inbar');
+  got = await hue();
+  check('with Lights on the player gets the same live hue as the wall', got.player !== '' && got.player === got.wall, got);
+  await page.click('#inbar');
+  await page.waitForTimeout(350);
+  got = await hue();
+  check('turning Lights off holds the player at the steady hue', got.player === '215.0', got);
+  await page.click('#inbar');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(rgbWall);
+  got = await hue();
+  check('the player uses the steady hue under reduced motion even if Lights was on', got.player === '215.0', got);
+
   await browser.close();
   if (failures.length) { console.log(`FAIL ${failures.length}`); process.exit(1); }
   console.log('PASS: BEATBOX player fold, lights switches and see-through covers');
