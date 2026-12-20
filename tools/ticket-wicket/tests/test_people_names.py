@@ -227,6 +227,13 @@ def test_the_two_false_alarms_are_gone_and_real_ones_stay():
     # held (Codex review, room 19113).
     assert anonymise.check("download it from https://www.paint.net/download/x")
     assert anonymise.check("see paint.net/forum for it")
+    # The capitalised spelling of a link is a link (Muse review, room 19115).
+    assert anonymise.check("see Paint.NET/forum for it")
+    assert anonymise.check("Paint.NET:8080 is open")
+    assert anonymise.check("Paint.NET?ref=x")
+    assert anonymise.check("Paint.NET#top")
+    assert anonymise.check("it ends Paint.NET.") == []      # a full stop ends the sentence
+    assert anonymise.check("try Paint.NET.com instead")      # an address, still caught
     assert anonymise.check("reviewed by @3840 yesterday")
     assert anonymise.check("thanks @12345")
     assert anonymise.check("ping @alice@mastodon.social about it")
