@@ -451,6 +451,23 @@ function snapsmack_smacktalk_single(PDO $pdo, array $settings, string $base, str
     $post['cover_aspect'] = preg_match('~^(native|[1-9][0-9]?/[1-9][0-9]?)$~', $aspect) ? $aspect : '1/1';
     $post['cover_url'] = !empty($post['featured_image_path'])
         ? $base . ltrim((string)$post['featured_image_path'], '/') : '';
+    $coverSizes = $skin_manifest['features']['post_cover_sizes'] ?? '';
+    if (is_string($coverSizes) && $coverSizes !== '' && !empty($post['show_featured_image'])
+        && $post['cover_zoom'] === 100 && $previewPost === null && !empty($post['cover_url'])) {
+        try { $cover = $repository->photographDisplaySourceById((int)$post['featured_image_id']); }
+        catch (Throwable $e) { $cover = null; }
+        if ($cover !== null && $cover['img_file'] === $post['featured_image_path']) {
+            $shape = $post['cover_aspect'];
+            $ratio = $shape === 'native' ? null : explode('/', $shape, 2);
+            // In a wider source with object-fit: cover the rendered photo
+            // extends beyond the frame. Keep its original, as with zoom.
+            if ($ratio === null || (int)$cover['img_width'] * (int)$ratio[1]
+                <= (int)$cover['img_height'] * (int)$ratio[0]) {
+                require_once __DIR__ . '/image-srcset.php';
+                $post['cover_display'] = snap_post_display_sources($cover, $coverSizes);
+            }
+        }
+    }
 
     $previous = $next = null;
     $categories = $albums = [];

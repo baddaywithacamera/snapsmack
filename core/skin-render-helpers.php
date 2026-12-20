@@ -409,8 +409,12 @@ function snap_post_cover_html(array $post, string $extra_class = ''): string {
         $img_style = 'width:100%;height:100%;object-fit:cover;object-position:' . $x . '% ' . $y . '%;'
             . 'transform-origin:' . $x . '% ' . $y . '%;transform:scale(' . $scale . ');display:block;';
     }
+    $display = $post['cover_display'] ?? [];
+    $responsive = !empty($display['srcset']) ? ' srcset="' . snap_escape_attr($display['srcset'])
+        . '" sizes="' . snap_escape_attr($display['sizes']) . '"' : '';
     return '<figure class="' . snap_escape_attr($class) . '" style="' . snap_escape_attr($figure_style) . '">'
         . '<img class="u-photo" src="' . snap_escape_url((string)$post['cover_url']) . '"'
+        . $responsive
         . ' alt="' . snap_escape_attr((string)($post['title'] ?? '')) . '"'
         . ' style="' . snap_escape_attr($img_style) . '">'
         . '</figure>';
@@ -570,6 +574,7 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
                 'alt' => $item['img_alt'] ?? $item['img_title'] ?? '',
                 'class' => $prefix . '-single-img',
                 'attributes' => ['data-lightbox-src' => $image],
+                'post_display' => $item['post_display'] ?? [],
             ]);
         }
         $html .= '</div><div class="' . $prefix . '-post-ig-info">'
@@ -1371,13 +1376,14 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
         // runtime prepares a map keyed by this same url, and a photograph with
         // no m_ derivative is absent from it, so this is '' and the tag is
         // exactly what it was before. COMPUTES NOTHING: it looks up a string.
-        $srcset = empty($data['original_only']) && function_exists('snap_image_srcset')
-            ? snap_image_srcset((string)($data['url'] ?? '')) : '';
+        $display = $data['post_display'] ?? [];
+        $srcset = $display['srcset'] ?? (empty($data['original_only']) && function_exists('snap_image_srcset')
+            ? snap_image_srcset((string)($data['url'] ?? '')) : '');
         $html = '<img' . ($class !== '' ? ' class="' . snap_escape_attr($class) . '"' : '') . ' src="' . snap_escape_url($data['url'] ?? '') . '" alt="'
             . snap_escape_attr($data['alt'] ?? '') . '"'
             . ($srcset !== '' ? ' srcset="' . snap_escape_attr($srcset) . '" sizes="'
-                . snap_escape_attr(defined('SNAPSMACK_GRID_IMAGE_SIZES')
-                    ? SNAPSMACK_GRID_IMAGE_SIZES : '100vw') . '"' : '')
+                . snap_escape_attr($display['sizes'] ?? (defined('SNAPSMACK_GRID_IMAGE_SIZES')
+                    ? SNAPSMACK_GRID_IMAGE_SIZES : '100vw')) . '"' : '')
             . ($lightboxSource !== '' ? ' data-lightbox-src="' . snap_escape_url($lightboxSource) . '"' : '')
             . (($data['attributes']['data-pg-lightbox'] ?? false) === true ? ' data-pg-lightbox draggable="false"' : '')
             . ($width !== false && $width > 0 ? ' data-w="' . $width . '"' : '')

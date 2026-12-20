@@ -406,6 +406,15 @@ final class SnapPublicRepository
         return trim((string)($row['img_file'] ?? ''));
     }
 
+    /** Narrow read for an optional responsive long-form cover. */
+    public function photographDisplaySourceById(int $id): ?array {
+        return $this->one(
+            "SELECT img_file,img_thumb_aspect,img_width,img_height FROM snap_images
+             WHERE id=? AND img_status='published' AND img_date <= NOW() LIMIT 1",
+            [$id]
+        );
+    }
+
     public function postBySlug(string $slug, ?string $type = null): ?array {
         $typeSql = $type === null ? '' : ' AND post_type=?';
         $params = $type === null ? [$slug] : [$slug, $type];

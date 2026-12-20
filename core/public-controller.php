@@ -279,6 +279,11 @@ function snapsmack_grid_modal_photo_response(SnapPublicRepository $repository, a
             $response['comments'] = $repository->approvedComments(null, $postId);
         }
     }
+    if ($fragment && count($response['photographs'] ?? []) < 2) {
+        require_once __DIR__ . '/image-srcset.php';
+        require_once __DIR__ . '/skin-manifest.php';
+        $response['item']['post_display'] = snap_grid_modal_display_sources($response['item'], load_skin_manifest($skin));
+    }
     if ($fragment) return $response;
     $items = snapsmack_grid_landing_items($repository, $settings, $skin, $perPage, 0);
     if ($skin === 'heuristic') $items = snapsmack_heuristic_items($items, (string)($settings['he_infomatic_map'] ?? ''));
