@@ -1,7 +1,7 @@
 {
     "schema_version": 2,
     "name": "BEATBOX",
-    "version": "0.1.23",
+    "version": "0.1.24",
     "author": "Sean McCormick",
     "support": "sean@baddaywithacamera.ca",
     "description": "Studio darkroom GRAMOFSMACK 1:1 grid with Musical Mayhem monochrome background that lights up with the beat, and docked hardware audio transport.",
@@ -49,7 +49,8 @@
         "smack-image-fade-load",
         "smack-lightbox",
         "smack-gram-search",
-        "asset:public:ss-engine-nav-dropdown"
+        "asset:public:ss-engine-nav-dropdown",
+        "smack-tile-like"
     ],
     "community_comments": true,
     "community_likes": true,
@@ -591,6 +592,17 @@
             "step": "1",
             "unit": " photos",
             "hint": "About one in this many photos in the background is that image. It is always one of the photos the background is drawn from."
+        },
+        "show_tile_likes": {
+            "section": "GRID",
+            "type": "select",
+            "label": "Show a like heart on grid tiles",
+            "default": "0",
+            "options": {
+                "0": "Off",
+                "1": "On"
+            },
+            "hint": "Shows a clickable heart in the bottom-left corner of each grid tile when community likes are enabled."
         }
     },
     "security_policy": 2,

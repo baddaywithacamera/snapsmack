@@ -4177,8 +4177,8 @@
         ]
     },
     "skin-version-gate-shapes-regression.php": {
-        "assertions": 22,
-        "predicates": 12,
+        "assertions": 25,
+        "predicates": 14,
         "thresholds": []
     },
     "skin-view-contract-regression.php": {
@@ -4563,6 +4563,18 @@
     },
     "ss1802-solo-skin-keys-regression.php": {
         "assertions": 29,
+        "predicates": 5,
+        "thresholds": []
+    },
+    "ss2077-gram-tile-heart-regression.php": {
+        "assertions": 16,
+        "predicates": 16,
+        "thresholds": [
+            11
+        ]
+    },
+    "ss2077-gram-tile-heart.test.js": {
+        "assertions": 13,
         "predicates": 5,
         "thresholds": []
     },

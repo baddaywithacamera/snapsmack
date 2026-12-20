@@ -563,7 +563,15 @@ function snapsmack_public_runtime(PDO $pdo, array $input, array $settings): arra
             $response['photo_social'] = snapsmack_photo_page_social($pdo, $settings, $response);
         }
     }
+    $_tileManifestOpts = is_array($input['skin_manifest']['options'] ?? null)
+        ? $input['skin_manifest']['options'] : [];
+    $_tileOptEnabled = true;
+    if (isset($_tileManifestOpts['show_tile_likes']) && is_array($_tileManifestOpts['show_tile_likes'])) {
+        $_tileOptDefault = (string)($_tileManifestOpts['show_tile_likes']['default'] ?? '0');
+        $_tileOptEnabled = (string)($settings['show_tile_likes'] ?? $_tileOptDefault) === '1';
+    }
     if (in_array('smack-tile-like', $_tileRequires, true)
+            && $_tileOptEnabled
             && (!empty($response['items']) || !empty($response['rows']))) {
         require_once __DIR__ . '/tile-like-control.php';
         if (snap_tile_like_enabled($settings)) {
