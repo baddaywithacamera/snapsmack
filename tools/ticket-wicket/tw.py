@@ -171,7 +171,8 @@ def cmd_post(args):
 
     body = anonymise.forum_post(t)
     secrets = [x for x in (t.reporter, t.reporter_channel) if x]
-    problems = anonymise.check(body, secrets)
+    people = anonymise.load_people(anonymise.people_path(s.path))
+    problems = anonymise.check(body, secrets, people)
     if problems:
         print("REFUSING TO POST — this ticket still identifies someone:\n  "
               + "\n  ".join(problems)

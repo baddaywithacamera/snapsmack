@@ -164,17 +164,49 @@ def scrub(text: str, extra=None) -> str:
     return out
 
 
-def check(text: str, extra=None) -> list:
+def people_path(store_path: str) -> str:
+    """Where the owner keeps the names of people who must never be posted.
+
+    Beside the ticket store, on the owner's machine, and never in the
+    repository: the repository is public, so a list of private names checked
+    into it would publish the very names it exists to protect.
+    """
+    import os
+    return os.path.join(os.path.dirname(os.path.abspath(store_path)), "people.txt")
+
+
+def load_people(path: str) -> list:
+    """One name per line; blank lines and lines starting with # are skipped.
+    A missing file is an empty list (and the old behaviour)."""
+    try:
+        with open(path, encoding="utf-8") as handle:
+            lines = handle.read().splitlines()
+    except OSError:
+        return []
+    return [ln.strip() for ln in lines if ln.strip() and not ln.strip().startswith("#")]
+
+
+def check(text: str, extra=None, people=None) -> list:
     """What is still identifying in a finished ticket body.
 
     Belt and braces: a scrubber nobody checks is a scrubber trusted for no
     reason. The CLI refuses to post when this returns anything.
+
+    `people` are names that must never appear, whoever reported the ticket
+    (SS-2073). Before it existed only the ticket's OWN reporter was searched
+    for, so a ticket with an empty or different reporter that said "Sean was
+    adding a new site" passed, and 17 such tickets nearly went to the board on
+    20 December 2026. Matched as whole words, ignoring case, so a short name
+    does not fire inside another word.
     """
     problems = []
     body = text or ""
     for term in _identifying_terms(extra):
         if re.search(re.escape(term), body, re.IGNORECASE):
             problems.append(f"the reporter's own identifier: {term}")
+    for name in people or []:
+        if name and re.search(r"(?<![\w])" + re.escape(name) + r"(?![\w])", body, re.IGNORECASE):
+            problems.append(f"a person's name: {name}")
     for label, pattern, keep in (
         ("an email address", _EMAIL, None),
         ("an IP address", _IPV4, None),

@@ -1,0 +1,126 @@
+"""SS-2073: a person's name written into a ticket's text is never posted.
+
+WHY. The post check only searched for the ticket's OWN reporter. On 20
+December 2026 a dry run of the forum sync showed 17 tickets whose text named
+the owner ("Sean was adding a new site to a hub") passing the check, because
+their reporter field was empty or named someone else -- and each post still
+ended "Nothing on this ticket identifies who reported it." They were held by
+hand. Now the owner keeps a list of names beside the ticket store
+(people.txt, outside the public repository) and a post naming anyone on it is
+refused, whoever reported the ticket.
+
+The names used here are placeholders, not real people.
+
+Run:  .python-build/python.exe -m pytest tools/ticket-wicket/tests -q
+
+# SNAPSMACK_EOF_HEADER
+# Last non-empty line must be the Python SNAPSMACK EOF marker.
+"""
+import os
+import sys
+
+import pytest
+
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if BASE not in sys.path:
+    sys.path.insert(0, BASE)
+
+import tw                                           # noqa: E402
+from ticketwicket import anonymise, model, store as storemod   # noqa: E402
+
+
+class FakeForum:
+    def __init__(self):
+        self.posted = []
+
+    def categories(self):
+        return [{"id": 3, "name": "Roach Motel"}]
+
+    def ensure_board(self, *a, **k):
+        raise AssertionError("post must never create a board")
+
+    def post_ticket(self, category_id, title, body):
+        self.posted.append((category_id, title, body))
+        return 700 + len(self.posted)
+
+
+@pytest.fixture()
+def store(tmp_path):
+    s = storemod.Store(path=str(tmp_path / "t.db"), actor=model.CLAUDE)
+    yield s
+    s.close()
+
+
+def _args(**over):
+    base = dict(id="SS-1", board="Roach Motel", again=False, dry_run=False,
+                forum_url="https://forum.invalid/api", forum_key="k",
+                json=False, db=None, actor=model.CLAUDE)
+    base.update(over)
+    return type("Args", (), base)()
+
+
+def _named_ticket(store, reporter=""):
+    return store.create(
+        "Registration form names the wrong site",
+        body="WHAT HAPPENED: Cordwainer was adding a new site to a hub and the "
+             "form asked for the wrong code.",
+        reporter=reporter)
+
+
+def test_a_listed_name_in_the_text_is_caught_whatever_the_reporter():
+    text = "WHAT HAPPENED: Cordwainer was adding a new site."
+    assert anonymise.check(text) == []                       # the old gap
+    problems = anonymise.check(text, people=["Cordwainer"])
+    assert problems == ["a person's name: Cordwainer"]
+
+
+def test_names_match_whole_words_and_ignore_case():
+    assert anonymise.check("ask cordwainer", people=["Cordwainer"])
+    assert anonymise.check("Ray said so", people=["Ray"])
+    assert anonymise.check("an array of images", people=["Ray"]) == []
+    assert anonymise.check("Rayleigh scattering", people=["Ray"]) == []
+    # A hyphen is a word boundary, so "x-ray" holds a post back. That errs on
+    # the safe side: a false alarm keeps a ticket off the board, it never
+    # publishes a name.
+    assert anonymise.check("an x-ray image", people=["Ray"])
+
+
+def test_the_list_lives_beside_the_store_and_skips_comments(tmp_path):
+    db = tmp_path / "t.db"
+    path = anonymise.people_path(str(db))
+    assert path == str(tmp_path / "people.txt")
+    assert anonymise.load_people(path) == []                 # missing: old behaviour
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write("# who must never be posted\n\nCordwainer\n  Bird  \n")
+    assert anonymise.load_people(path) == ["Cordwainer", "Bird"]
+
+
+def test_post_refuses_a_ticket_naming_a_listed_person(store, tmp_path, monkeypatch, capsys):
+    with open(anonymise.people_path(store.path), "w", encoding="utf-8") as handle:
+        handle.write("Cordwainer\n")
+    forum = FakeForum()
+    monkeypatch.setattr(tw.forummod, "Forum", lambda *a, **k: forum)
+    monkeypatch.setattr(tw, "_store", lambda args: store)
+    ticket = _named_ticket(store)                            # empty reporter
+
+    code = tw.cmd_post(_args(id=ticket.id))
+
+    assert code == 1
+    assert forum.posted == []                                # nothing published
+    assert "a person's name: Cordwainer" in capsys.readouterr().err
+    assert (store.get(ticket.id).forum_thread or 0) == 0
+
+
+def test_post_still_works_when_no_listed_name_appears(store, monkeypatch):
+    with open(anonymise.people_path(store.path), "w", encoding="utf-8") as handle:
+        handle.write("Bartholomew\n")
+    forum = FakeForum()
+    monkeypatch.setattr(tw.forummod, "Forum", lambda *a, **k: forum)
+    monkeypatch.setattr(tw, "_store", lambda args: store)
+    ticket = _named_ticket(store)
+
+    code = tw.cmd_post(_args(id=ticket.id))
+
+    assert code == 0
+    assert len(forum.posted) == 1
+# ===== SNAPSMACK EOF =====
