@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 require_once $root . '/core/skin-settings.php';
+require_once $root . '/core/skin-manifest.php';
 require_once $root . '/core/skin-render-helpers.php';
 require_once $root . '/core/skin-view-contract.php';
 require_once $root . '/core/public-controller.php';
@@ -58,6 +59,31 @@ $stdRes = snapsmack_public_controller($repo, ['route' => 'archive'], [
     'archive_layout' => 'thumbs',
 ]);
 ar_test(($stdRes['status'] ?? 0) === 200 && ($stdRes['kind'] ?? '') === 'archive', 'SMACKONEOUT (50-shades-of-noah-grey) /archive still returns 200 archive');
+
+$missingRes = snapsmack_public_controller($repo, ['route' => 'archive'], [
+    'active_skin' => 'nonexistent-skin-ss1094',
+    'archive_layout' => 'thumbs',
+]);
+ar_test(($missingRes['status'] ?? 0) === 200 && ($missingRes['kind'] ?? '') === 'archive', 'missing manifest falls back safely to 200 archive');
+
+$tmpSkinDir = $root . '/skins/ss1094-no-archive-test';
+@mkdir($tmpSkinDir, 0777, true);
+file_put_contents($tmpSkinDir . '/manifest.json', json_encode([
+    'schema_version' => 2,
+    'name' => 'SS1094 Test',
+    'version' => '0.1.0',
+    'features' => ['instagram_mode' => false, 'supports_archive' => false],
+]));
+try {
+    $noArchRes = snapsmack_public_controller($repo, ['route' => 'archive'], [
+        'active_skin' => 'ss1094-no-archive-test',
+        'archive_layout' => 'thumbs',
+    ]);
+    ar_test(($noArchRes['status'] ?? 0) === 302 && ($noArchRes['kind'] ?? '') === 'redirect', 'non-gram skin with supports_archive === false redirects 302 home');
+} finally {
+    @unlink($tmpSkinDir . '/manifest.json');
+    @rmdir($tmpSkinDir);
+}
 
 echo ($fail === 0 ? "PASS" : "FAIL") . ": SS-1094 GRAMOFSMACK archive redirect ($pass ok, $fail fail).\n";
 exit($fail === 0 ? 0 : 1);

@@ -4541,10 +4541,12 @@
         "thresholds": []
     },
     "ss1094-gram-archive-redirect-regression.php": {
-        "assertions": 9,
+        "assertions": 13,
         "predicates": 0,
         "thresholds": [
             200,
+            200,
+            302,
             302,
             302
         ]
