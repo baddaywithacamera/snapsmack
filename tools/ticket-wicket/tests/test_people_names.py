@@ -236,6 +236,10 @@ def test_the_two_false_alarms_are_gone_and_real_ones_stay():
     assert anonymise.check("try Paint.NET.com instead")      # an address, still caught
     assert anonymise.check("reviewed by @3840 yesterday")
     assert anonymise.check("thanks @12345")
+    # A digit-leading handle with a suffix is not a width (Codex review, room 19121).
+    assert anonymise.check("ask %@3840-name about it")
+    assert anonymise.check("ask %@3840.social about it")
+    assert anonymise.check("width (%@3840)") == []
     assert anonymise.check("ping @alice@mastodon.social about it")
     assert anonymise.check("see wheatland.photography for it")
 # ===== SNAPSMACK EOF =====
