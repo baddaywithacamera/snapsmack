@@ -648,14 +648,18 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
         $classes = 'pg-grid-cell';
         if (!empty($item['is_phantom'])) $classes .= ' pg-grid-cell--phantom';
         if ((int)($item['trigram_id'] ?? 0) > 0) $classes .= ' pg-grid-cell--trigram';
+        $tileLike = (string)($item['tile_like'] ?? '');
         if (!empty($item['is_phantom'])) {
             $html = '<span class="' . $classes . '" aria-hidden="true"></span>';
         } else {
-            $html = '<a href="' . snap_escape_url($url) . '" class="' . $classes . '" title="' . snap_escape_attr($title) . '" aria-label="' . snap_escape_attr($title) . '">';
-            if ($image !== '') $html .= (string)snap_render_component('image', ['url' => $image, 'alt' => $item['img_alt'] ?? $title]);
+            $cell = '<a href="' . snap_escape_url($url) . '" class="' . $classes . '" title="' . snap_escape_attr($title) . '" aria-label="' . snap_escape_attr($title) . '">';
+            if ($image !== '') $cell .= (string)snap_render_component('image', ['url' => $image, 'alt' => $item['img_alt'] ?? $title]);
             $count = (int)($item['image_count'] ?? 0);
-            if ($count > 1) $html .= '<span class="pg-carousel-badge" aria-label="' . $count . ' photos">&#x29C9;</span>';
-            $html .= '</a>';
+            if ($count > 1) $cell .= '<span class="pg-carousel-badge" aria-label="' . $count . ' photos">&#x29C9;</span>';
+            $cell .= '</a>';
+            $html = $tileLike !== ''
+                ? '<div class="pg-grid-cell-host ss-tile-like-host">' . $cell . $tileLike . '</div>'
+                : $cell;
         }
     } elseif ($name === 'feed-pager') {
         // THE ENDLESS-SCROLL SENTINEL AND ITS NO-JS FALLBACK, IN ONE PLACE.

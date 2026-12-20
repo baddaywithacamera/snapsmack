@@ -1,7 +1,7 @@
 {
     "schema_version": 2,
     "name": "THE GRID",
-    "version": "0.9.0",
+    "version": "0.9.1",
     "version_epoch": 1,
     "rebaselined_from": "1.3.65",
     "scrolltime_pages": [
@@ -47,7 +47,8 @@
         "smack-image-fade-load",
         "smack-lightbox",
         "smack-gram-search",
-        "smack-feed-rollback"
+        "smack-feed-rollback",
+        "smack-tile-like"
     ],
     "community_comments": true,
     "community_likes": true,
@@ -929,6 +930,17 @@
                 "silent": "Silently restore when off-screen"
             },
             "hint": "Choose whether rolled tiles play the slot-reel animation back to the originals even if scrolled off-screen (default), or restore silently once out of view."
+        },
+        "show_tile_likes": {
+            "section": "GRID",
+            "type": "select",
+            "label": "Show a like heart on grid tiles",
+            "default": "0",
+            "options": {
+                "0": "Off",
+                "1": "On"
+            },
+            "hint": "Shows a clickable heart in the bottom-left corner of each grid tile when community likes are enabled."
         }
     },
     "security_policy": 2,

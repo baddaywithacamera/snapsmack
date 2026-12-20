@@ -1,10 +1,12 @@
 {
     "schema_version": 2,
     "name": "PHOTOGRAM",
-    "version": "0.7.36",
+    "version": "0.7.37",
     "version_epoch": 1,
     "rebaselined_from": "2.0.35",
-    "scrolltime_pages": ["landing"],
+    "scrolltime_pages": [
+        "landing"
+    ],
     "author": "Sean McCormick",
     "support": "sean@baddaywithacamera.ca",
     "description": "A shadow of what a photo-sharing app used to be. Phone-native layout: 3-column archive grid, full-aspect post view, inline likes, bottom-sheet comments. Reproduces the Pixelfed / classic Instagram experience in a self-hosted blog.",
@@ -35,7 +37,8 @@
         "smack-photogram",
         "smack-photogram-feed",
         "smack-image-fade-load",
-        "smack-slider"
+        "smack-slider",
+        "smack-tile-like"
     ],
     "options": {
         "pg_post_viewer_backdrop_color": {
@@ -433,6 +436,17 @@
             },
             "selector": "body",
             "property": "font-family"
+        },
+        "show_tile_likes": {
+            "section": "GRID",
+            "type": "select",
+            "label": "Show a like heart on grid tiles",
+            "default": "0",
+            "options": {
+                "0": "Off",
+                "1": "On"
+            },
+            "hint": "Shows a clickable heart in the bottom-left corner of each grid tile when community likes are enabled."
         }
     },
     "community_comments": "1",
