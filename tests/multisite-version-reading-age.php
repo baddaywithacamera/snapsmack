@@ -145,6 +145,50 @@ check('a spoke never heard from DOES still print its age line',
 check('THE DEFECT: a fresh reading and a seven-week-old one render differently',
       render_cell($cell, $fresh) !== render_cell($cell, $old));
 
+// SS-1044: run the heartbeat result handler with a local database fixture.
+// The real dashboard reloads the row after polling. Check both the saved
+// value and the row kept in memory, including an offline spoke.
+$sweep = strpos($page, "// set when any spoke");
+$start = strpos($page, 'if ($hb_raw && $hb_code === 200) {', $sweep);
+$end = strpos($page, "\n    }\n    unset(" . '$n);', $start);
+$handler = substr($page, $start, $end - $start);
+
+function ms_norm_backup_status($status): string {
+    return (string)$status;
+}
+
+$pdo = new PDO('sqlite::memory:');
+@$pdo->sqliteCreateFunction('NOW', static fn() => time(), 0);
+preg_match('/UPDATE snap_multisite_nodes SET(.*?)WHERE id =/s', $handler, $update);
+preg_match_all('/([a-z_]+)\s*=/', $update[1], $columns);
+$pdo->exec('CREATE TABLE snap_multisite_nodes (id INTEGER PRIMARY KEY, '
+    . implode(', ', $columns[1]) . ')');
+
+$cases = [
+    'current dev' => ['0.7.1001D', 200, '0.7.1001D'],
+    'legacy prefix and letter' => ['Alpha 0.7.9P', 200, '0.7.9P'],
+    'dev hotfix' => ['0.7.1001D.1', 200, '0.7.1001D.1'],
+    'absent' => [null, 200, null],
+    'malformed' => ['0.7.bogus', 200, null],
+    'non-string' => [[], 200, null],
+    'offline' => [null, 503, $behind],
+];
+foreach ($cases as $label => [$reported, $hb_code, $expected]) {
+    $n = $old + ['post_count' => 0, 'image_count' => 0, 'pending_comments' => 0];
+    $pdo->prepare('REPLACE INTO snap_multisite_nodes (id, software_version, status) VALUES (?, ?, ?)')
+        ->execute([$n['id'], $behind, 'active']);
+    $hb_raw = json_encode(['ok' => true] + ($reported === null ? [] : ['version' => $reported]));
+    eval($handler);
+    $saved = $pdo->query('SELECT software_version FROM snap_multisite_nodes')->fetchColumn();
+    check("heartbeat {$label}: stored and in-memory versions agree", $saved === $expected
+        && $n['software_version'] === $expected);
+    if ($expected === null) {
+        $html = render_cell($cell, $n);
+        check("heartbeat {$label}: unknown version has no behind flag",
+            str_contains($html, "\u{2014}") && !str_contains($html, 'version-behind'));
+    }
+}
+
 // ------------------------------------------------- AFTER AN UPDATE FROM THE HUB
 // UPDATE / UPDATE ALL writes the new version over the whole version cell. The old
 // reading's age and arrow go with it, which is right: the site has just answered, and
