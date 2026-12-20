@@ -73,6 +73,98 @@ const page1 = (player) => `<!doctype html><body>
   await run('a player nobody pressed stops at two minutes', { play: false }, 1.7, 2.1);
   await run('a page with no player is as it was', { player: false }, 1.7, 2.1);
 
+  const resume = await browser.newPage();
+  try {
+    resume.setDefaultTimeout(8000);
+    await resume.addInitScript(() => {
+      const Real = window.Audio;
+      window.Audio = function () { const song = new Real(); window.song = song; return song; };
+    });
+    const player = `<!doctype html><body>
+      <div data-music data-bb-settings='{"shuffle":"off"}'
+        data-bb-tracks='[{"title":"A","src":"/a.wav"},{"title":"B","src":"/b.wav"}]'>
+        <aside data-music-bar>
+          <button data-bb="play">Play</button><button data-bb="next">Next</button>
+          <span data-bb="title"></span>
+        </aside>
+      </div>
+      <a id="about" href="/about">About</a><a id="blocked" href="/blocked">Blocked</a>
+      <script src="/ss-engine-music-lights.js"></script>`;
+    await resume.route('http://resume.test/**', (route) => {
+      const at = new URL(route.request().url()).pathname;
+      if (at.endsWith('.wav')) {
+        const range = /bytes=(\d+)-(\d*)/.exec(route.request().headers().range || '');
+        const start = range ? Number(range[1]) : 0;
+        const end = range && range[2] ? Math.min(Number(range[2]), wav.length - 1) : wav.length - 1;
+        const headers = { 'Content-Type': 'audio/wav', 'Accept-Ranges': 'bytes', 'Content-Length': String(end - start + 1) };
+        if (range) headers['Content-Range'] = `bytes ${start}-${end}/${wav.length}`;
+        return route.fulfill({ status: range ? 206 : 200, headers, body: wav.subarray(start, end + 1) });
+      }
+      if (at.endsWith('.js')) return route.fulfill({ contentType: 'text/javascript', body: js(at.slice(1)) });
+      // Simulate a browser refusing only the load-time attempt. The button
+      // must still work with the real audio element at the restored offset.
+      const reject = `<script>const start = HTMLMediaElement.prototype.play;
+        HTMLMediaElement.prototype.play = function () {
+          HTMLMediaElement.prototype.play = start;
+          window.autoplayRejected = true;
+          return Promise.reject(new DOMException('blocked', 'NotAllowedError'));
+        };</script>`;
+      return route.fulfill({ contentType: 'text/html', body: (at === '/blocked' ? reject : '') + player });
+    });
+
+    const read = () => resume.evaluate(() => ({
+      title: document.querySelector('[data-bb="title"]').textContent,
+      paused: window.song.paused,
+      time: window.song.currentTime,
+      button: document.querySelector('[data-bb="play"]').getAttribute('aria-label')
+    }));
+    const playButton = resume.locator('[data-bb="play"]');
+    await resume.goto('http://resume.test/');
+    await resume.locator('[data-bb="next"]').click();
+    await resume.waitForFunction(() => window.song.readyState >= 1);
+    await resume.evaluate(() => { window.song.currentTime = 30; });
+    await playButton.click();
+    await resume.waitForFunction(() => window.song.currentTime > 30 && !window.song.paused);
+    await resume.locator('#about').click();
+    await resume.waitForFunction(() => window.song.currentTime > 30 && !window.song.paused);
+    assert.equal((await read()).title, 'B');
+    console.log('PASS a new page resumes the selected second track at its previous position');
+
+    await resume.goBack();
+    await resume.waitForFunction(() => window.song.currentTime > 30 && !window.song.paused);
+    assert.equal((await read()).title, 'B');
+    console.log('PASS Back retains the selected track and current playback position');
+
+    await playButton.click();
+    const paused = await read();
+    assert.equal(paused.paused, true);
+    await resume.goForward();
+    await resume.waitForFunction(() => window.song.currentTime >= 30);
+    const forward = await read();
+    assert.equal(forward.title, 'B');
+    assert.equal(forward.paused, true);
+    assert.ok(Math.abs(forward.time - paused.time) < 1);
+    console.log('PASS Forward restores a paused track without starting it');
+
+    await playButton.click();
+    await resume.waitForFunction(() => window.song.currentTime > 30 && !window.song.paused);
+    await resume.locator('#blocked').click();
+    await resume.waitForFunction(() => window.autoplayRejected && window.song.currentTime >= 30);
+    const denied = await read();
+    assert.equal(denied.title, 'B');
+    assert.equal(denied.paused, true);
+    assert.equal(denied.button, 'Play');
+    await playButton.click();
+    await resume.waitForFunction(() => !window.song.paused);
+    assert.ok((await read()).time >= denied.time);
+    console.log('PASS a blocked autoplay leaves Play at the restored position');
+  } catch (error) {
+    failures.push('cross-page music resume');
+    console.error('FAIL cross-page music resume:', error);
+  } finally {
+    await resume.close();
+  }
+
   await browser.close();
   if (failures.length) { console.error(`FAILED: ${failures.length}`); process.exit(1); }
   console.log('PASS: music playing in front counts as scroll time, and nothing else changed.');
