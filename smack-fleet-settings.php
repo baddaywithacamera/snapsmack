@@ -194,10 +194,19 @@ function fleet_settings_rotate_login(PDO $pdo, array $settings, array $targets, 
     $say = static function (array $spoke, string $text) use (&$outcomes): void {
         $outcomes[(int)$spoke['id']] = ['name' => (string)($spoke['site_name'] ?: $spoke['site_url']), 'url' => (string)$spoke['site_url'], 'text' => $text];
     };
+    // Before every request, the blog must still be the same active connection
+    // that was approved (same id, address and key), as for the resend. A blog
+    // removed, moved or re-keyed during the run gets nothing more.
+    $changed = 'Not sent — this blog was disconnected or its connection changed while this ran.';
     foreach ($targets as $spoke) {
-        [$status, $data] = $call($spoke, 'check', ['slug' => $slug]);
         $url = $spoke['site_url'];
         $id = (int)$spoke['id'];
+        if (!fleet_settings_spoke_unchanged($pdo, $spoke)) {
+            $pending[$id] = ['id' => $id, 'site_url' => $url, 'site_name' => $spoke['site_name'], 'reason' => 'changed'];
+            $say($spoke, $changed);
+            continue;
+        }
+        [$status, $data] = $call($spoke, 'check', ['slug' => $slug]);
         if ($status === 0) {
             $pending[$id] = ['id' => $id, 'site_url' => $url, 'site_name' => $spoke['site_name'], 'reason' => 'offline'];
             $say($spoke, 'Offline — still using the old address');
@@ -232,8 +241,13 @@ function fleet_settings_rotate_login(PDO $pdo, array $settings, array $targets, 
     }
     foreach ($passed as $spoke) {
         $id = (int)$spoke['id'];
-        [$status, $data] = $call($spoke, 'commit', ['slug' => $slug, 'interval_months' => $interval]);
         $url = $spoke['site_url'];
+        if (!fleet_settings_spoke_unchanged($pdo, $spoke)) {
+            $pending[$id] = ['id' => $id, 'site_url' => $url, 'site_name' => $spoke['site_name'], 'reason' => 'changed'];
+            $say($spoke, $changed);
+            continue;
+        }
+        [$status, $data] = $call($spoke, 'commit', ['slug' => $slug, 'interval_months' => $interval]);
         if ($status === 0 || $status >= 400 || empty($data['ok'])) {
             $pending[$id] = ['id' => $id, 'site_url' => $url, 'site_name' => $spoke['site_name'], 'reason' => 'commit_failed'];
             $say($spoke, 'Could not confirm — the blog passed the check but did not confirm the change'
