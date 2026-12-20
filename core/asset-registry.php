@@ -27,7 +27,12 @@ function snapsmack_asset_by_handle(string $handle): ?array
     return snapsmack_asset_registry()[$handle]??null;
 }
 
-/** Resolve a skin's declarative legacy handles to bounded same-origin asset URLs. */
+/**
+ * Resolve a skin's declarative legacy handles to bounded same-origin asset URLs.
+ * Public routes and admin-content-preview pass $settings so owner-gated handles
+ * (e.g. smack-tile-like) reflect the site's saved option; component-only,
+ * skin-page, audit, fixture, and export callers intentionally omit $settings.
+ */
 function snapsmack_skin_declared_assets(array $manifest, array $settings = []): array
 {
     $inventory=require __DIR__.'/manifest-inventory.php';$base=defined('BASE_URL')?rtrim((string)BASE_URL,'/').'/':'/';$scripts=[];$styles=[];$registry=snapsmack_asset_registry();$byPath=[];foreach($registry as $asset)$byPath[$asset['path']]=$asset;

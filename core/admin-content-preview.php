@@ -25,7 +25,7 @@ function snapsmack_admin_content_preview(PDO $pdo, array $settings, array $input
     $kind = ($input['preview_kind'] ?? '') === 'post' ? 'post' : 'page';
     $content = $previewMosaic !== null ? '[mosaic:0]' : (is_string($input['content'] ?? null) ? $input['content'] : '');
     $title = is_string($input['title'] ?? null) ? $input['title'] : '';
-    $assets = snapsmack_merge_registered_assets(snapsmack_skin_declared_assets($manifest), [
+    $assets = snapsmack_merge_registered_assets(snapsmack_skin_declared_assets($manifest, $settings), [
         'styles' => ['asset:public:ss-engine-mosaic:css'],
         'scripts' => ['asset:public:ss-engine-mosaic', 'asset:public:ss-engine-lightbox'],
     ]);

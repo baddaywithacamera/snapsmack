@@ -68,7 +68,32 @@ foreach (glob($root . '/skins/*/manifest.json') ?: [] as $manifestPath) {
         $check("$slug layout wires ss-tile-like-host and tile-like on all $expectedSurfaces surface(s)",
             substr_count($layout, 'ss-tile-like-host') === $expectedSurfaces
             && substr_count($layout, "snap_render_component('tile-like', ['item' => \$item])") === $expectedSurfaces);
+    } else {
+        $pgLayout = (string)file_get_contents(dirname($manifestPath) . '/layout.php');
+        $helpersSrc = (string)file_get_contents($root . '/core/skin-render-helpers.php');
+        $check('photogram layout delegates grid tiles to photogram-grid-cell and helper wires pg-grid-cell-host ss-tile-like-host',
+            str_contains($pgLayout, "snap_render_component('photogram-grid-cell'")
+            && str_contains($helpersSrc, 'pg-grid-cell-host ss-tile-like-host'));
     }
+
+    // Declared-assets gate over every instagram_mode skin (unset, explicit '0', explicit '1')
+    $hasAsset = static function (array $bundle, string $needle): bool {
+        foreach (array_merge($bundle['scripts'] ?? [], $bundle['styles'] ?? []) as $url) {
+            if (str_contains((string)$url, $needle)) {
+                return true;
+            }
+        }
+        return false;
+    };
+    $dUnset = snapsmack_skin_declared_assets($m, []);
+    $dZero  = snapsmack_skin_declared_assets($m, ['show_tile_likes' => '0']);
+    $dOne   = snapsmack_skin_declared_assets($m, ['show_tile_likes' => '1']);
+    $check("$slug declared assets (unset): returns neither ss-engine-tile-like.js nor ss-tile-like.css",
+        !$hasAsset($dUnset, 'ss-engine-tile-like.js') && !$hasAsset($dUnset, 'ss-tile-like.css'));
+    $check("$slug declared assets (0): returns neither ss-engine-tile-like.js nor ss-tile-like.css",
+        !$hasAsset($dZero, 'ss-engine-tile-like.js') && !$hasAsset($dZero, 'ss-tile-like.css'));
+    $check("$slug declared assets (1): returns both ss-engine-tile-like.js and ss-tile-like.css",
+        $hasAsset($dOne, 'ss-engine-tile-like.js') && $hasAsset($dOne, 'ss-tile-like.css'));
 }
 $check('discovered all 11 instagram_mode skins', count($gramSkins) === 11);
 
