@@ -1,6 +1,6 @@
 // SNAPSMACK_EOF_HEADER
 // BEATBOX 0.1.20, vertical in 0.1.21 (PM room 18921; Sean, 18 Dec 2026: "a circle with an asterisk and the social
-// dock and search grow out of it on hover or tap"). The cluster's markup is the real BEATBOX
+// dock and search grow out of it on hover or tap"). Sean, 21 Dec: "it shouldn't open by itself, the asterisk menu." The markup is the real BEATBOX
 // layout rendered by PHP with the real search and social components; the page loads the real
 // BEATBOX, social dock and search stylesheets and the real search script.
 const { chromium } = require('../tools/browser-tests/runtime.cjs');
@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
-const css = read('skins/beatbox/style.css') + read('assets/css/ss-engine-social-dock.css') + read('assets/css/ss-engine-gram-search.css');
+const css = read('assets/css/public-base.css') + read('skins/beatbox/style.css') + read('assets/css/ss-engine-social-dock.css') + read('assets/css/ss-engine-gram-search.css');
 const searchJs = read('assets/js/ss-engine-gram-search.js');
 const ORIGIN = 'http://bb.test';
 
@@ -24,7 +24,7 @@ require_once $root . '/core/skin-presentation.php';
 if (!defined('SNAPSMACK_SKIN_RENDER')) define('SNAPSMACK_SKIN_RENDER', true);
 if (!defined('BASE_URL')) define('BASE_URL', '/');
 $o = json_decode(getenv('BB_OPTS'), true);
-$view = snapsmack_build_skin_view(['kind' => 'page', 'status' => 200, 'page_title' => 'P', 'item' => ['title' => 'P'], 'navigation' => [], 'items' => []], [
+$view = snapsmack_build_skin_view(['kind' => $o['kind'] ?? 'page', 'status' => 200, 'page_title' => 'P', 'item' => ['title' => 'P'], 'navigation' => [], 'items' => []], [
   'site_name' => 's', 'language' => 'en', 'direction' => 'ltr', 'skin_style_url' => '', 'base_style_url' => '', 'skin_variant_url' => '',
   'registered_assets' => [], 'owner_custom_code' => '', 'skin_slug' => 'beatbox', 'skin_canvas_width_option' => '',
   'search_dock' => $o['search'] ? ['enabled' => true] : [],
@@ -34,6 +34,7 @@ $view = snapsmack_build_skin_view(['kind' => 'page', 'status' => 200, 'page_titl
   'footer' => ['site_name' => 's', 'site_url' => '/', 'slots' => []],
 ]);
 ob_start(); @snapsmack_render_strict_skin_template($root . '/skins/beatbox', 'layout.php', $view); $html = (string)ob_get_clean();
+if (isset($o['kind'])) { echo $html; return; }
 $a = strpos($html, '<div class="bb-star">'); $b = strpos($html, '<footer id="system-footer"');
 echo ($a === false || $b === false) ? '' : substr($html, $a, $b - $a);
 `;
@@ -143,18 +144,27 @@ const cluster = (opts) => execFileSync('php', [], { input: PHP, encoding: 'utf8'
     }
   }
 
-  // The home grid: it opens by itself for about four seconds, then folds away.
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await open(page, markup + bar + '<section id="browse-grid"></section>');
-  await page.waitForTimeout(1000);
-  const early = await shown(page);
-  await page.waitForTimeout(4600);
-  check('on the home grid it shows itself for a few seconds, then folds into the ✱', early && !(await shown(page)), { early });
+  // Check the native state and the computed visibility on the real routes.
+  const renderRoute = (kind) => cluster({ kind }).replace('</head>', `<style>${css}</style></head>`);
+  for (const { width, height } of [{width:1920,height:1080}, {width:1440,height:900}, {width:390,height:844}]) {
+    await page.setViewportSize({ width, height });
+    for (const kind of ['landing', 'archive', 'page']) {
+      html = renderRoute(kind);
+      await page.goto(ORIGIN + '/');
+      const state = await page.locator('.bb-star').evaluate((star) => ({
+        open: star.querySelector('details').open,
+        animation: getComputedStyle(star.querySelector('.bb-star-items')).animationName,
+      }));
+      check(`${width} ${kind}: no opening or animation on load`, !state.open && state.animation === 'none' && !(await shown(page)), state);
+    }
+  }
+  const home = renderRoute('landing');
   await context.close();
   const calm = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
   await calm.route(ORIGIN + '/**', (route) => route.fulfill({ contentType: 'text/html', body: html }));
   const calmPage = await calm.newPage();
-  await open(calmPage, markup + bar + '<section id="browse-grid"></section>');
+  html = home;
+  await calmPage.goto(ORIGIN + '/');
   await calmPage.waitForTimeout(1000);
   check('a visitor who asks for less motion gets no automatic opening', !(await shown(calmPage)), '');
   await open(calmPage, empty + bar);

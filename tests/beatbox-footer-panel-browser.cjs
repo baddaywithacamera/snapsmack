@@ -52,25 +52,26 @@ const render = (settings, kind = 'page') => execFileSync('php', [], { input: PHP
     const text = (el) => { const wk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => n.textContent.trim() ? 1 : 2 }); const n = wk.nextNode(); const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect().left; };
     const a = art.getBoundingClientRect(), b = f.getBoundingClientRect();
     return { aL: a.left, aW: a.width, aText: text(art), fL: b.left, fW: b.width, fText: text(f), gap: b.top - a.bottom,
-      rule: getComputedStyle(f).borderTopWidth, below: document.documentElement.scrollHeight - (b.bottom + scrollY) };
+      scrollX: document.documentElement.scrollWidth - innerWidth, rule: getComputedStyle(f).borderTopWidth, below: document.documentElement.scrollHeight - (b.bottom + scrollY) };
   });
-  for (const [w, h] of [[1920, 1080], [1440, 900], [1024, 768], [390, 844]]) {
+  for (const [w, h] of [[1920, 1080], [1440, 900], [1024, 768], [820, 900], [390, 844]]) {
     const context = await browser.newContext({ viewport: { width: w, height: h } });
     await context.route(ORIGIN + '/**', (route) => route.fulfill({ contentType: 'text/html', body: html }));
     const p = await context.newPage();
-    for (const extend of ['0', '24', '40']) {
+    for (const extend of ['0', '24', '60']) {
       html = render({ bb_panel_opacity: '100', bb_panel_extend: extend }).replace('</head>', `<style>${css}</style><style>:root{--bb-panel-opacity:100%;--bb-panel-extend:${extend}px}</style></head>`);
       await p.goto(ORIGIN + '/');
       const g = await measure(p);
       const near = (x, y) => Math.abs(x - y) <= 1;
       check(`${w} extend ${extend}: under a page the footer has the text panel's width and left edge`, near(g.fL, g.aL) && near(g.fW, g.aW), g);
+      check(`${w} extend ${extend}: text keeps a 24px gutter without horizontal overflow`, g.aText >= 23 && g.scrollX === 0, g);
       check(`${w} extend ${extend}: the footer text starts on the page text's edge`, near(g.fText, g.aText), g);
       check(`${w} extend ${extend}: no rule across it, and it sits straight under the text`, g.rule === '0px' && near(g.gap, 0), g);
       check(`${w} extend ${extend}: the page still ends at least a player bar's height below the footer`, g.below >= 60, g);
     }
     // Over a plain white page with the panel half see-through, the colour just above the
     // join, on it and just below must be the panel's one colour: no doubled band, no gap.
-    for (const extend of ['0', '24', '40']) {
+    for (const extend of ['0', '24', '60']) {
       html = render({}).replace('</head>', `<style>${css}</style><style>:root{--bb-panel-opacity:50%;--bb-panel-extend:${extend}px} body{background:#fff !important} [data-music-bg]{display:none !important}</style></head>`);
       await p.goto(ORIGIN + '/');
       const at = await p.evaluate(() => { const a = document.querySelector('#scroll-stage > .bb-page').getBoundingClientRect(); window.scrollTo(0, a.bottom + scrollY - innerHeight / 2);

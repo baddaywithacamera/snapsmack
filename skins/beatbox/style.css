@@ -16,7 +16,7 @@
   --text-link: #e5a93c;
   --border-primary: #27272c;
   --grid-gap: 12px;
-  --content-width: 1120px;
+  --grid-max-width: 935px;
   --content-lh: 1.65;
   --title-size: 30px;
   --grid-columns: 3;
@@ -41,7 +41,7 @@
 }
 
 * { box-sizing: border-box; }
-html { color-scheme: dark; }
+html { color-scheme: dark; overflow-x: clip; }
 body {
   margin: 0;
   padding-bottom: 76px;
@@ -50,6 +50,7 @@ body {
   font-family: var(--font-family);
   line-height: var(--content-lh);
   overflow-wrap: anywhere;
+  overflow-x: clip;
 }
 a { color: var(--text-link); text-decoration: none; }
 a:hover { text-decoration: underline; }
@@ -139,8 +140,8 @@ h1 { font-size: var(--title-size); }
 }
 
 /* ---- Header & Stage ---- */
-.inside, #scroll-stage, #system-footer {
-  width: min(100% - 48px, var(--content-width));
+.bb-content-wrap {
+  width: min(100% - 48px, var(--grid-max-width));
   margin-inline: auto;
 }
 /* The GRAMOFSMACK profile header and sticky menu, as THE GRID draws them, in this skin's colours. */
@@ -277,14 +278,16 @@ h1 { font-size: var(--title-size); }
 .bb-profile { position: relative; z-index: 4; padding-inline: 24px; background: var(--bb-header); backdrop-filter: blur(10px); }
 .bb-sticky-nav { backdrop-filter: blur(10px); }
 .bb-sticky-nav-links > li { position: relative; }
-#scroll-stage { position: relative; z-index: 2; min-height: 60vh; padding-block: 32px 110px; }
+#scroll-stage { position: relative; z-index: 2; min-height: 60vh; padding-bottom: 110px; }
+#scroll-stage > :is(.bb-page, .single-post) { margin-top: 32px; }
 
 /* ---- 1:1 Square Photo Grid (clean gallery mats, zero neon borders) ---- */
 #browse-grid {
   display: grid;
   grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
   gap: var(--grid-gap);
-  margin-block: 24px;
+  margin-block: 20px 24px;
+  width: 100%;
 }
 .bb-tile, .thumb-container {
   position: relative;
@@ -455,13 +458,25 @@ h1 { font-size: var(--title-size); }
 }
 
 /* ---- Solo / Static / Footer ---- */
-.single-post, .bb-page { max-width: 850px; margin-inline: auto; }
+/* The Grid's 680px static page box with 20px side padding yields a 640px
+   reading width. The BEATBOX wrapper supplies the gutter on narrow screens. */
+#scroll-stage > article.bb-page[data-music-ring] { margin-top: 40px; }
+article.bb-page[data-music-ring] > :is(.static-page-title, #photobox.page-hero, .entry-content),
+.bb-blogroll-content,
+body:has(#scroll-stage > :is(article.bb-page[data-music-ring], .bb-blogroll)) #system-footer > .inside {
+  max-width: 640px;
+  margin-inline: auto;
+}
+article.bb-page[data-music-ring] > .static-page-title, .bb-blogroll-content > h1 { margin-block: 0 24px; }
+.bb-blogroll-content { padding-bottom: 60px; }
+article.bb-page[data-music-ring] > .entry-content { padding-block: 40px 60px; }
+article.bb-page[data-music-ring] > #photobox.page-hero .main-photo img { width: 100%; }
 .post-image-wrap { margin-block: 24px; background: var(--bg-secondary); border: 1px solid var(--border-primary); padding: 10px; border-radius: var(--image-radius); }
 .post-image { width: 100%; object-fit: contain; }
 .gram-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--grid-gap); margin-block: 20px; }
 .gram-strip img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
 #infobox { display: flex; justify-content: space-between; gap: 20px; margin-top: 28px; padding-block: 18px; border-top: 1px solid var(--border-primary); }
-#system-footer { position: relative; z-index: 2; border-top: 1px solid var(--border-primary); padding: 28px 0; color: var(--text-dim); font-size: 13px; }
+#system-footer { position: relative; z-index: 2; margin-inline: auto; border-top: 1px solid var(--border-primary); padding: 28px 0; color: var(--text-dim); font-size: 13px; }
 /* The page panel sits behind the text of posts, pages, the blogroll, search and the
    footer. The reach past the text is a shadow spread of the same colour, so moving the
    Extend slider never moves the layout. */
@@ -488,7 +503,6 @@ body:has(#scroll-stage > :is(.bb-page, .single-post)) #system-footer {
 /* flow-root keeps the last paragraph's margin inside the panel, not as a strip of wall below it. */
 body:has(#scroll-stage > :is(.bb-page, .single-post)) #scroll-stage > :is(.bb-page, .single-post) { position: relative; z-index: 0; display: flow-root; }
 body:has(#scroll-stage > :is(.bb-page, .single-post)) #system-footer {
-  max-width: 850px;
   border-top: 0;
 }
 body:has(#scroll-stage > :is(.bb-page, .single-post)) #scroll-stage > :is(.bb-page, .single-post)::before,
@@ -502,7 +516,6 @@ body:has(#scroll-stage > :is(.bb-page, .single-post)) #system-footer::before {
 }
 body:has(#scroll-stage > :is(.bb-page, .single-post)) #scroll-stage > :is(.bb-page, .single-post)::before { bottom: 0; }
 body:has(#scroll-stage > :is(.bb-page, .single-post)) #system-footer::before { top: 0; }
-body:has(#scroll-stage > :is(.bb-page, .single-post)) #system-footer > .inside { width: auto; }
 
 /* ---- A photograph, opened over the page so the music keeps playing ----
    The GRAMOFSMACK pop-up, as THE GRID draws it, in this skin's colours. */
@@ -956,8 +969,7 @@ body.beatbox-v2:has([data-music-bar]:not([hidden])) .gram-search-dock[data-gram-
    the bottom, every icon the same 44px dark circle with a light ring, so it reads on a
    light wall and a dark one (measured: edge 6.6:1 or better on either). It opens on a
    tap (the <details>; a second tap closes it), keyboard focus, or hover where the pointer
-   can hover; on the home grid it opens by itself for about four seconds (not under
-   reduced motion). Closed, the column takes no room, so the asterisk sits in the corner.
+   can hover. It stays closed on load, so the asterisk sits alone in the corner.
    With neither search nor a social link it is not shown. Below the owner's tuning panel
    (z 30), above the page. Previous: 0.1.20 grew upward from an asterisk at the bottom. */
 .bb-star {
@@ -1046,14 +1058,8 @@ body.beatbox-v2:has([data-music-bar]:not([hidden])) .bb-star { bottom: 78px; }
    itself at 480px and below, which left the cluster holding search alone. */
 .bb-star .gram-search-dock[data-gram-search-dock] { position: static; }
 .bb-star .social-dock { position: static; opacity: 1; display: flex; flex-direction: column; gap: 12px; }
-body.beatbox-v2:has(section#browse-grid) .bb-star-items { animation: bb-star-peek 4.6s ease; }
-@keyframes bb-star-peek {
-  0%, 87% { max-height: 100vh; margin-top: 12px; opacity: 1; visibility: visible; transform: none; pointer-events: auto; }
-  100% { max-height: 0; margin-top: 0; opacity: 0; visibility: hidden; transform: translateY(-8px); pointer-events: none; }
-}
 @media (prefers-reduced-motion: reduce) {
   .bb-star-items { transition: none; }
-  body.beatbox-v2:has(section#browse-grid) .bb-star-items { animation: none; }
 }
 [data-music-bar] .bb-art {
   width: 38px;
@@ -1237,14 +1243,13 @@ body.beatbox-v2:has(section#browse-grid) .bb-star-items { animation: bb-star-pee
 .bb-star .bb-fs-enter { display: flex; }
 .bb-star .bb-fs-exit { display: none; }
 .bb-star .bb-fs:focus-visible { outline: 2px solid var(--bb-accent); outline-offset: 3px; }
-#bb-clean:target ~ .bb-star .bb-fs-enter { display: none; }
-#bb-clean:target ~ .bb-star .bb-fs-exit { display: flex; }
-#bb-clean:target ~ .bb-star { left: 16px; bottom: 16px; }
-#bb-clean:target ~ .bb-star .bb-star-items { animation: none; }
-#bb-clean:target ~ .bb-profile,
-#bb-clean:target ~ .bb-sticky-nav,
-#bb-clean:target ~ #scroll-stage:not(:has(#browse-grid)),
-#bb-clean:target ~ #system-footer,
+#bb-clean:target ~ .bb-content-wrap > .bb-star .bb-fs-enter { display: none; }
+#bb-clean:target ~ .bb-content-wrap > .bb-star .bb-fs-exit { display: flex; }
+#bb-clean:target ~ .bb-content-wrap > .bb-star { left: 16px; bottom: 16px; }
+#bb-clean:target ~ .bb-content-wrap > .bb-profile,
+#bb-clean:target ~ .bb-content-wrap > .bb-sticky-nav,
+#bb-clean:target ~ .bb-content-wrap > #scroll-stage:not(:has(#browse-grid)),
+#bb-clean:target ~ .bb-content-wrap > #system-footer,
 #bb-clean:target ~ [data-bb-tune] { display: none; }
 #bb-clean:target ~ [data-music-bg] { inset: 0; }
 /* The Lights off switch is NEVER hidden (flash safety). The player bar folds down to that
