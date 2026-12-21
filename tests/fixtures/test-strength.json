@@ -958,7 +958,7 @@
     },
     "declared-engine-reaches-skin-regression.php": {
         "assertions": 10,
-        "predicates": 2,
+        "predicates": 3,
         "thresholds": [
             25
         ]
@@ -4566,6 +4566,22 @@
         "assertions": 29,
         "predicates": 5,
         "thresholds": []
+    },
+    "ss1904-expired-hub-can-rotate-regression.php": {
+        "assertions": 14,
+        "predicates": 11,
+        "thresholds": [
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            302,
+            302,
+            302,
+            403
+        ]
     },
     "ss2077-gram-tile-heart-regression.php": {
         "assertions": 24,

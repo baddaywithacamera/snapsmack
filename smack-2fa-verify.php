@@ -195,7 +195,7 @@ if (empty($user['totp_secret'])) {
     require_once __DIR__ . '/core/login-address.php';
     if (snapsmack_login_fleet_spoke_expired($pdo)) {
         unset($_SESSION['totp_pending_user_id'], $_SESSION['totp_fail_count']);
-        $error = "This site's login address has expired. Log in to your hub and rotate it.";
+        $error = "This site's login address has expired. Log in to your hub and rotate it under Fleet Settings, Fleet login address.";
     } else {
         // Shouldn't happen, but if the user no longer has 2FA active just log them in.
         unset($_SESSION['totp_pending_user_id']);
@@ -218,7 +218,7 @@ if (ss_totp_check_trust($pdo, $pending_id)) {
     require_once __DIR__ . '/core/login-address.php';
     if (snapsmack_login_fleet_spoke_expired($pdo)) {
         unset($_SESSION['totp_pending_user_id'], $_SESSION['totp_fail_count']);
-        $error = "This site's login address has expired. Log in to your hub and rotate it.";
+        $error = "This site's login address has expired. Log in to your hub and rotate it under Fleet Settings, Fleet login address.";
     } else {
         // Trusted device — grant full session, no TOTP needed.
         session_regenerate_id(true);
@@ -251,7 +251,7 @@ if (empty($error) && $_SERVER['REQUEST_METHOD'] === 'POST') {
             require_once __DIR__ . '/core/login-address.php';
             if (snapsmack_login_fleet_spoke_expired($pdo)) {
                 unset($_SESSION['totp_pending_user_id'], $_SESSION['totp_fail_count']);
-                $error = "This site's login address has expired. Log in to your hub and rotate it.";
+                $error = "This site's login address has expired. Log in to your hub and rotate it under Fleet Settings, Fleet login address.";
             } else {
                 // Code is good — regenerate session ID to prevent session fixation,
                 // then clear the pending state and grant a full session.
@@ -305,7 +305,7 @@ if (empty($error) && $_SERVER['REQUEST_METHOD'] === 'POST') {
             require_once __DIR__ . '/core/login-address.php';
             if (snapsmack_login_fleet_spoke_expired($pdo)) {
                 unset($_SESSION['totp_pending_user_id'], $_SESSION['totp_fail_count']);
-                $error = "This site's login address has expired. Log in to your hub and rotate it.";
+                $error = "This site's login address has expired. Log in to your hub and rotate it under Fleet Settings, Fleet login address.";
             } else {
                 // Burn the used recovery code.
                 array_splice($hashed, $matched_index, 1);
