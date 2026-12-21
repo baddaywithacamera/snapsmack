@@ -529,15 +529,16 @@ def draft_db_rows(draft: Draft) -> dict:
 # Thumbnails — generate the CMS-identical t_/a_ pair for every image in a draft.
 # ---------------------------------------------------------------------------
 
-def generate_draft_thumbs(draft: Draft, *, sq_size: int = 400, asp_max: int = 400,
+def generate_draft_thumbs(draft: Draft, *, sq_size: int = 400, asp_max: int = 900,
                           force: bool = False) -> Draft:
     """
     Populate width/height/thumb_square/thumb_aspect for each image using the
     shared snap_thumbs port, baking each image's focal point + zoom into the
-    square thumb. Sizes match the server generator EXACTLY (400² square + 400px
-    longest-edge aspect @ q85 — the size smack-post-gram.php and threeacross-api.php
-    actually produce), so the client thumbs are a true drop-in: the server saves
-    them and skips its own GD pass. Client thumbs are mandatory.
+    square thumb. Sizes are the site's library-wide ones (core/constants.php:
+    400² square, 900px longest edge, a smaller photo never enlarged; SS-1422
+    finished the 30 July 2026 unification here and in smack-post-gram.php), so
+    the client thumbs are a true drop-in: the server saves them and skips its
+    own GD pass. Client thumbs are mandatory.
     """
     for im in draft.images:
         if not im.local_path or not os.path.isfile(im.local_path):
@@ -549,7 +550,7 @@ def generate_draft_thumbs(draft: Draft, *, sq_size: int = 400, asp_max: int = 40
     return draft
 
 
-def thumb_signature(im: "DraftImage", *, sq_size: int = 400, asp_max: int = 400) -> str:
+def thumb_signature(im: "DraftImage", *, sq_size: int = 400, asp_max: int = 900) -> str:
     """Identity of everything the t_/a_ pair is baked from. '' if no source."""
     path = im.local_path or ""
     try:
@@ -561,7 +562,7 @@ def thumb_signature(im: "DraftImage", *, sq_size: int = 400, asp_max: int = 400)
         im.focus_x, im.focus_y, im.zoom, sq_size, asp_max))
 
 
-def image_thumbs_current(im: "DraftImage", *, sq_size: int = 400, asp_max: int = 400) -> bool:
+def image_thumbs_current(im: "DraftImage", *, sq_size: int = 400, asp_max: int = 900) -> bool:
     """True when the image's thumbs exist AND were made from today's source,
     focal point and zoom — i.e. regenerating would produce the same files."""
     if not (im.width > 0 and im.height > 0
@@ -572,7 +573,7 @@ def image_thumbs_current(im: "DraftImage", *, sq_size: int = 400, asp_max: int =
     return bool(sig) and im.thumb_params == sig
 
 
-def generate_image_thumbs(im: "DraftImage", *, sq_size: int = 400, asp_max: int = 400) -> bool:
+def generate_image_thumbs(im: "DraftImage", *, sq_size: int = 400, asp_max: int = 900) -> bool:
     """(Re)generate one image's thumbs. Safe to call off the UI thread on a
     private copy of the DraftImage (it touches only that object and disk)."""
     sig = thumb_signature(im, sq_size=sq_size, asp_max=asp_max)

@@ -254,6 +254,20 @@ try {
             $got = $id ? $sizeOf($id) : 'nothing was stored';
             $check("{$name}: {$case} stores {$want}", $got === $want, "stored {$got}; the site said {$said}");
             $check("{$name}: {$case} retains the JPEG colour profile", $id && $profileOf($id, 'image/jpeg') === $icc);
+            // SS-1422: one thumbnail size library-wide. Every route that makes an
+            // aspect thumbnail makes it SNAPSMACK_THUMB_ASPECT_LONG on its long side.
+            // The gram composer was left at 400 after 30 July 2026 and is fixed.
+            // TWO MORE ARE KNOWN AND NOT YET RULED ON, so they are pinned at the
+            // size they make today rather than skipped: when one is fixed this
+            // fails, and the fix moves it out of this list.
+            $leftover = ['Carousel editor, photo added' => 400, 'Edit Image' => 600];
+            $aspect = $id ? (string)$pdo->query("SELECT img_thumb_aspect FROM snap_images WHERE id={$id}")->fetchColumn() : '';
+            if ($aspect !== '') {
+                $a = @getimagesize("$site/{$aspect}");
+                $wantLong = $leftover[$name] ?? 900;
+                $check("{$name}: {$case} makes " . (isset($leftover[$name]) ? "its known leftover {$wantLong}px" : 'the library-wide') . ' aspect thumbnail',
+                    $a && max($a[0], $a[1]) === $wantLong, $a ? "{$a[0]}x{$a[1]}" : 'no thumbnail file');
+            }
         }
     }
     // ── the site tells a desktop tool the same size it stores ────────────────
