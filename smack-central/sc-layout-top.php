@@ -36,17 +36,17 @@ if (file_exists(__DIR__ . '/sc-version.php')) require_once __DIR__ . '/sc-versio
          class="<?php echo $sc_active_nav === 'sc-assets.php'    ? 'active' : ''; ?>">Asset Repository</a>
       <a href="sc-skins.php"
          class="<?php echo $sc_active_nav === 'sc-skins.php'     ? 'active' : ''; ?>">Skin Packager</a>
-      <span class="sc-nav-label" style="margin-top:16px;">Community</span>
+      <span class="sc-nav-label scq-layout-top-n01">Community</span>
       <a href="sc-forum.php"
          class="<?php echo $sc_active_nav === 'sc-forum.php'         ? 'active' : ''; ?>">Forum Admin</a>
       <a href="sc-enemy-admin.php"
          class="<?php echo $sc_active_nav === 'sc-enemy-admin.php'   ? 'active' : ''; ?>">SMACKATTACK</a>
-      <span class="sc-nav-label" style="margin-top:16px;">Security</span>
+      <span class="sc-nav-label scq-layout-top-n02">Security</span>
       <a href="sc-network-alert.php"
          class="<?php echo $sc_active_nav === 'sc-network-alert.php' ? 'active' : ''; ?>">Network Alert</a>
       <a href="sc-vax.php"
          class="<?php echo $sc_active_nav === 'sc-vax.php' ? 'active' : ''; ?>">VAX Generator</a>
-      <span class="sc-nav-label" style="margin-top:16px;">System</span>
+      <span class="sc-nav-label scq-layout-top-n03">System</span>
       <a href="sc-update.php"
          class="<?php echo $sc_active_nav === 'sc-update.php'         ? 'active' : ''; ?>">Update</a>
       <a href="sc-schema.php"

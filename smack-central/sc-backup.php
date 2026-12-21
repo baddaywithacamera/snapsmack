@@ -179,40 +179,39 @@ require __DIR__ . '/sc-layout-top.php';
 <div class="sc-box" style="border-left:4px solid <?php echo $db['colour']; ?>;">
   <div class="sc-box-header">
     <span class="sc-box-title" style="color:<?php echo $db['colour']; ?>;"><?php echo htmlspecialchars($db['label']); ?></span>
-    <span class="sc-dim" style="font-size:0.8em;"><?php echo htmlspecialchars($db['db_name']); ?></span>
+    <span class="sc-dim scq-backup-n01"><?php echo htmlspecialchars($db['db_name']); ?></span>
   </div>
   <div class="sc-box-body">
-    <p class="sc-dim" style="font-size:0.85em;margin:0 0 14px;"><?php echo htmlspecialchars($db['desc']); ?></p>
+    <p class="sc-dim scq-backup-n02"><?php echo htmlspecialchars($db['desc']); ?></p>
 
     <?php if (!$stat['ok']): ?>
-      <div style="color:#e45735;font-size:0.85em;margin-bottom:12px;">
+      <div class="scq-backup-n03">
         &#9888; Connection failed: <?php echo htmlspecialchars($stat['error']); ?>
       </div>
     <?php else: ?>
-      <table style="width:100%;border-collapse:collapse;font-size:0.82em;font-family:monospace;margin-bottom:14px;">
+      <table class="scq-backup-n04">
         <thead>
-          <tr style="border-bottom:1px solid var(--sc-border,#333);">
-            <th style="padding:5px 10px;text-align:left;color:var(--sc-dim,#888);">Table</th>
-            <th style="padding:5px 10px;text-align:right;color:var(--sc-dim,#888);">Rows</th>
+          <tr class="scq-backup-n05">
+            <th class="scq-backup-n06">Table</th>
+            <th class="scq-backup-n07">Rows</th>
           </tr>
         </thead>
         <tbody>
           <?php foreach ($stat['tables'] as $tname => $cnt): ?>
-          <tr style="border-bottom:1px solid var(--sc-border,#1e1e1e);">
-            <td style="padding:4px 10px;"><?php echo htmlspecialchars($tname); ?></td>
-            <td style="padding:4px 10px;text-align:right;"><?php echo number_format($cnt); ?></td>
+          <tr class="scq-backup-n08">
+            <td class="scq-backup-n09"><?php echo htmlspecialchars($tname); ?></td>
+            <td class="scq-backup-n10"><?php echo number_format($cnt); ?></td>
           </tr>
           <?php endforeach; ?>
           <?php if (empty($stat['tables'])): ?>
-          <tr><td colspan="2" style="padding:8px 10px;color:var(--sc-dim,#888);">No tables found.</td></tr>
+          <tr><td colspan="2" class="scq-backup-n11">No tables found.</td></tr>
           <?php endif; ?>
         </tbody>
       </table>
     <?php endif; ?>
 
     <a href="sc-backup.php?dump=<?php echo urlencode($key); ?>"
-       class="sc-btn"
-       <?php echo (!$stat['ok'] || empty($stat['tables'])) ? 'style="opacity:0.4;pointer-events:none;"' : ''; ?>>
+       class="sc-btn<?php echo (!$stat['ok'] || empty($stat['tables'])) ? ' scq-backup-n12' : ''; ?>">
       &#8681; Download <?php echo htmlspecialchars($db['label']); ?>.sql
     </a>
   </div>

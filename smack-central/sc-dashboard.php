@@ -117,7 +117,7 @@ require __DIR__ . '/sc-layout-top.php';
 </div>
 
 <?php if ($stats['thomas_y'] > 0 || $stats['thomas_z'] > 0): ?>
-<div class="sc-stat-grid" style="margin-top:8px;">
+<div class="sc-stat-grid scq-dashboard-n35">
   <div class="sc-stat">
     <div class="sc-stat__val"><?php echo $stats['thomas_y']; ?></div>
     <div class="sc-stat__label">Bears Spawned</div>
@@ -194,7 +194,7 @@ require __DIR__ . '/sc-layout-top.php';
           <td class="scq-dashboard-n14">
             <?php if ($has_spokes): ?>
             <button onclick="(function(b,r){r.style.display=r.style.display==='none'?'table-row':'none';b.textContent=r.style.display==='none'?'▶':'▼';})(this,document.getElementById('<?php echo $accord_id; ?>'))"
-                    style="background:transparent;border:none;color:var(--sc-dim,#888);cursor:pointer;font-size:0.8em;padding:0;line-height:1;"
+                    class="scq-dashboard-n36"
                     title="Show/hide <?php echo count($hub_spokes); ?> spoke(s)">▶</button>
             <?php endif; ?>
           </td>
@@ -202,7 +202,7 @@ require __DIR__ . '/sc-layout-top.php';
           <td class="scq-dashboard-n16"><?php echo htmlspecialchars($row['version']); ?></td>
           <td class="scq-dashboard-n17" title="<?php echo htmlspecialchars($track_tooltip); ?>">
             <?php if ($track_label === 'mixed'): ?>
-              <span style="color:#e8a838;">mixed</span>
+              <span class="scq-dashboard-n37">mixed</span>
             <?php else: ?>
               <?php echo htmlspecialchars($track_label); ?>
             <?php endif; ?>
@@ -213,7 +213,7 @@ require __DIR__ . '/sc-layout-top.php';
           <td class="scq-dashboard-n21">
             <form method="post" class="scq-dashboard-n22" onsubmit="return confirm('Prune this UID?');">
               <input type="hidden" name="prune_uid" value="<?php echo htmlspecialchars($row['uid']); ?>">
-              <button type="submit" style="font-size:0.8em;padding:2px 8px;cursor:pointer;background:transparent;border:1px solid var(--sc-border,#444);color:var(--sc-dim,#888);border-radius:3px;">Prune</button>
+              <button type="submit" class="scq-dashboard-n38">Prune</button>
             </form>
           </td>
         </tr>

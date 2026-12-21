@@ -961,8 +961,7 @@ include __DIR__ . '/sc-layout-top.php';
         <form method="POST" action="sc-skins.php"
               onsubmit="return confirm('Delete all but the latest version of each skin zip?');">
             <button type="submit" name="prune_old_packages" value="1"
-                    style="background:none; border:1px solid #888; color:#ccc; padding:7px 18px;
-                           cursor:pointer; font-size:0.8rem; letter-spacing:1px; text-transform:uppercase;">
+                    class="scq-skins-n36">
                 PRUNE OLD PACKAGES
             </button>
         </form>
@@ -1007,7 +1006,7 @@ include __DIR__ . '/sc-layout-top.php';
             Fetch one skin and its version baseline from the selected commit.
         </p>
         <form method="POST" action="sc-skins.php"
-              style="display:grid; grid-template-columns:150px minmax(220px,1fr) auto; gap:10px; align-items:end;">
+              class="scq-skins-n37">
             <div class="sc-field scq-skins-n13">
                 <label for="one-skin-ref">COMMIT SHA</label>
                 <input id="one-skin-ref" name="ref" type="text" pattern="[a-fA-F0-9]{40}"
@@ -1051,11 +1050,11 @@ include __DIR__ . '/sc-layout-top.php';
 
             <div class="scq-skins-n17">
                 <button type="button" onclick="document.querySelectorAll('input[name=\'skins[]\']').forEach(c=>c.checked=true)"
-                        class="sc-btn" style="font-size:0.8rem; padding:5px 12px;">Select All</button>
+                        class="sc-btn scq-skins-n38">Select All</button>
                 <button type="button" onclick="document.querySelectorAll('input[name=\'skins[]\']').forEach(c=>c.checked=c.dataset.updated==='1')"
-                        class="sc-btn" style="font-size:0.8rem; padding:5px 12px;">Select Updated</button>
+                        class="sc-btn scq-skins-n39">Select Updated</button>
                 <button type="button" onclick="document.querySelectorAll('input[name=\'skins[]\']').forEach(c=>c.checked=false)"
-                        class="sc-btn" style="font-size:0.8rem; padding:5px 12px;">Deselect All</button>
+                        class="sc-btn scq-skins-n40">Deselect All</button>
             </div>
 
             <table class="sc-table scq-skins-n18">
@@ -1091,7 +1090,7 @@ include __DIR__ . '/sc-layout-top.php';
                                    <?php echo ($in_registry || $meta['status'] === 'stable') ? 'checked' : ''; ?>>
                         </td>
                         <td>
-                            <label for="skin_<?php echo htmlspecialchars($slug); ?>" style="cursor:pointer;">
+                            <label for="skin_<?php echo htmlspecialchars($slug); ?>" class="scq-skins-n41">
                                 <strong><?php echo htmlspecialchars($meta['name']); ?></strong><br>
                                 <span class="sc-dim scq-skins-n21"><?php echo htmlspecialchars($slug); ?></span>
                             </label>
@@ -1104,13 +1103,13 @@ include __DIR__ . '/sc-layout-top.php';
                         <td class="scq-skins-n23">
                             <?php echo htmlspecialchars($meta['version']); ?>
                             <?php if ($needs_update): ?>
-                                <span class="sc-status--warn" style="font-size:0.75rem; margin-left:4px;">
+                                <span class="sc-status--warn scq-skins-n42">
                                     (was <?php echo htmlspecialchars($reg_version); ?>)
                                 </span>
                             <?php endif; ?>
                         </td>
                         <td>
-                            <span class="<?php echo $status_class; ?>" style="font-size:0.82rem; text-transform:uppercase; letter-spacing:1px;">
+                            <span class="<?php echo $status_class; ?> scq-skins-n43">
                                 <?php echo htmlspecialchars($meta['status']); ?>
                             </span>
                         </td>
@@ -1178,7 +1177,7 @@ include __DIR__ . '/sc-layout-top.php';
         <?php endforeach; ?>
 
         <?php if (!empty($build_results) && empty($build_errors)): ?>
-            <p style="margin-top:12px; color:#6f9; font-size:0.85rem;">
+            <p class="scq-skins-n44">
                 ✓ Registry updated: <code><?php echo htmlspecialchars($registry_path); ?></code>
             </p>
             <p class="sc-dim scq-skins-n31">
@@ -1217,12 +1216,12 @@ include __DIR__ . '/sc-layout-top.php';
                     <td class="sc-dim"><?php echo htmlspecialchars($slug); ?></td>
                     <td><?php echo htmlspecialchars($entry['name'] ?? $slug); ?></td>
                     <td><?php echo htmlspecialchars($entry['version'] ?? '—'); ?></td>
-                    <td style="text-transform:uppercase; font-size:0.8rem; letter-spacing:1px;">
+                    <td class="scq-skins-n45">
                         <?php echo htmlspecialchars($entry['status'] ?? '—'); ?>
                     </td>
-                    <td style="font-size:0.8rem;">
+                    <td class="scq-skins-n46">
                         <?php if (!empty($entry['download_url'])): ?>
-                            <a href="<?php echo htmlspecialchars($entry['download_url']); ?>" target="_blank" style="color:#aaa;">
+                            <a href="<?php echo htmlspecialchars($entry['download_url']); ?>" target="_blank" class="scq-skins-n47">
                                 <?php echo htmlspecialchars(basename($entry['download_url'])); ?>
                             </a>
                             <?php if (!empty($entry['download_size'])): ?>
@@ -1232,19 +1231,19 @@ include __DIR__ . '/sc-layout-top.php';
                             <span class="sc-dim">—</span>
                         <?php endif; ?>
                     </td>
-                    <td style="text-align:right;">
-                        <form method="POST" action="sc-skins.php" style="display:inline;"
+                    <td class="scq-skins-n48">
+                        <form method="POST" action="sc-skins.php" class="scq-skins-n49"
                               onsubmit="return confirm('Remove \'<?php echo addslashes(htmlspecialchars($entry['name'] ?? $slug)); ?>\' from registry and delete its zip?');">
                             <input type="hidden" name="delete_skin" value="1">
                             <input type="hidden" name="slug" value="<?php echo htmlspecialchars($slug); ?>">
-                                                        <button type="submit" style="background:none;border:1px solid #b8860b;color:#b8860b;padding:3px 10px;cursor:pointer;font-size:0.8rem;letter-spacing:1px;text-transform:uppercase;">DELETE</button>
+                                                        <button type="submit" class="scq-skins-n50">DELETE</button>
                         </form>
                     </td>
                 </tr>
             <?php endforeach; ?>
             </tbody>
         </table>
-        <p style="margin-top:0.5rem;"><a href="<?php echo htmlspecialchars(rtrim(RELEASES_URL, '/') . '/skins/registry.json'); ?>" target="_blank" class="sc-dim" style="font-size:0.82rem;">View registry.json ↗</a></p>
+        <p class="scq-skins-n51"><a href="<?php echo htmlspecialchars(rtrim(RELEASES_URL, '/') . '/skins/registry.json'); ?>" target="_blank" class="sc-dim scq-skins-n52">View registry.json ↗</a></p>
     </div>
 <?php endif; ?>
 

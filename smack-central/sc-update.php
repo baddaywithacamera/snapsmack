@@ -602,7 +602,7 @@ include __DIR__ . '/sc-layout-top.php';
         </p>
         <ul class="scq-update-n04">
             <?php foreach ($preflight_errors as $e): ?>
-                <li style="color:#e05555;">✗ <?php echo $e; ?></li>
+                <li class="scq-update-n07">✗ <?php echo $e; ?></li>
             <?php endforeach; ?>
         </ul>
     </div>
@@ -639,7 +639,7 @@ include __DIR__ . '/sc-layout-top.php';
                     $installed_norm = ltrim($installed_ref, 'v');
                     if ($running_norm !== $installed_norm):
                     ?>
-                        <span class="sc-warn" style="margin-left:8px;">⚠ file reports <?php echo htmlspecialchars($sc_runtime_version); ?> — re-pull to sync</span>
+                        <span class="sc-warn scq-update-n08">⚠ file reports <?php echo htmlspecialchars($sc_runtime_version); ?> — re-pull to sync</span>
                     <?php endif; ?>
                 <?php else: ?>
                     <span class="sc-muted">Not recorded — run an update to set baseline.</span>
