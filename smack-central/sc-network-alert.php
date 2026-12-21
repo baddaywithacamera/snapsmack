@@ -173,13 +173,13 @@ require __DIR__ . '/sc-layout-top.php';
 <div class="sc-box" style="border-left:4px solid <?php echo $current_info['colour']; ?>;">
   <div class="sc-box-header">
     <span class="sc-box-title">Current Broadcast Level</span>
-    <span class="sc-dim" style="font-size:0.8rem;">set_by: <?php echo htmlspecialchars($state['set_by']); ?> &bull; <?php echo htmlspecialchars($state['set_at']); ?></span>
+    <span class="sc-dim scq-network-alert-n49">set_by: <?php echo htmlspecialchars($state['set_by']); ?> &bull; <?php echo htmlspecialchars($state['set_at']); ?></span>
   </div>
   <div class="sc-box-body">
     <div style="font-size:1.8rem;font-weight:900;color:<?php echo $current_info['colour']; ?>;letter-spacing:2px;margin-bottom:4px;">
       <?php echo $current_info['label']; ?>
     </div>
-    <div class="sc-dim" style="margin-bottom:16px;"><?php echo $current_info['desc']; ?></div>
+    <div class="sc-dim scq-network-alert-n50"><?php echo $current_info['desc']; ?></div>
     <?php if ($state['message']): ?>
     <div style="background:#1e1e1e;border-left:3px solid <?php echo $current_info['colour']; ?>;padding:10px 16px;font-size:0.9rem;color:#ddd;margin-bottom:16px;">
       <?php echo htmlspecialchars($state['message']); ?>
@@ -204,7 +204,7 @@ require __DIR__ . '/sc-layout-top.php';
         <div class="sc-stat__label">Distinct IPs (2h)</div>
       </div>
       <div class="sc-stat">
-        <div class="sc-stat__val" style="color:#5c9cff;"><?php echo $push_sub_count; ?></div>
+        <div class="sc-stat__val scq-network-alert-n51"><?php echo $push_sub_count; ?></div>
         <div class="sc-stat__label">Push Subscribers</div>
       </div>
     </div>
@@ -295,14 +295,14 @@ require __DIR__ . '/sc-layout-top.php';
                 <?php echo htmlspecialchars($r['site_name'] ?: '—'); ?>
               </div>
               <?php if ($r['site_url']): ?>
-              <div style="font-size:0.78rem;color:#555;"><?php echo htmlspecialchars($r['site_url']); ?></div>
+              <div class="scq-network-alert-n52"><?php echo htmlspecialchars($r['site_url']); ?></div>
               <?php endif; ?>
             </td>
-            <td style="padding:8px 16px;font-family:monospace;color:#888;"><?php echo htmlspecialchars($r['request_ip']); ?></td>
+            <td class="scq-network-alert-n53"><?php echo htmlspecialchars($r['request_ip']); ?></td>
             <td style="padding:8px 16px;color:<?php echo $r['file_count'] > 0 ? '#cc9900' : '#555'; ?>;">
               <?php echo (int)$r['file_count']; ?>
             </td>
-            <td style="padding:8px 16px;color:#666;white-space:nowrap;"><?php echo htmlspecialchars($r['received_at']); ?></td>
+            <td class="scq-network-alert-n54"><?php echo htmlspecialchars($r['received_at']); ?></td>
             <td class="scq-network-alert-n23">
               <?php if ($r['reviewed']): ?>
                 <span class="scq-network-alert-n24">&#10003; reviewed</span>
@@ -330,7 +330,7 @@ require __DIR__ . '/sc-layout-top.php';
 <div class="sc-box">
   <div class="sc-box-header">
     <span class="sc-box-title">Push Subscribers</span>
-    <span class="sc-dim" style="font-size:0.8rem;"><?php echo $push_sub_count; ?> active<?php echo $push_fail_count > 0 ? " &bull; <span style=\"color:#e45735;\">{$push_fail_count} failed</span> (reset failures to re-enable)" : ''; ?></span>
+    <span class="sc-dim scq-network-alert-n55"><?php echo $push_sub_count; ?> active<?php echo $push_fail_count > 0 ? " &bull; <span style=\"color:#e45735;\">{$push_fail_count} failed</span> (reset failures to re-enable)" : ''; ?></span>
     <?php if ($push_sub_count > 0 || $push_fail_count > 0): ?>
     <form method="post" class="scq-network-alert-n28">
       <button type="submit" name="manual_push" value="1" class="sc-btn"
@@ -358,21 +358,21 @@ require __DIR__ . '/sc-layout-top.php';
         <?php foreach ($push_subs as $s): ?>
           <tr style="border-bottom:1px solid #1e1e1e;<?php echo $s['push_failures'] >= 5 ? 'background:#1a0000;' : ($s['push_failures'] >= 3 ? 'background:#140a00;' : ''); ?>">
             <td class="scq-network-alert-n38">
-              <div style="font-weight:600;color:#ddd;"><?php echo htmlspecialchars($s['site_name'] ?: '—'); ?></div>
-              <div style="font-size:0.78rem;color:#555;"><?php echo htmlspecialchars($s['site_url']); ?></div>
+              <div class="scq-network-alert-n56"><?php echo htmlspecialchars($s['site_name'] ?: '—'); ?></div>
+              <div class="scq-network-alert-n57"><?php echo htmlspecialchars($s['site_url']); ?></div>
               <?php if ($s['push_failures'] >= 5): ?>
                 <div class="scq-network-alert-n39">&#9888; Inactive — 5+ failures</div>
               <?php endif; ?>
             </td>
-            <td style="padding:8px 16px;color:#666;white-space:nowrap;"><?php echo htmlspecialchars($s['registered_at']); ?></td>
-            <td style="padding:8px 16px;color:#666;white-space:nowrap;"><?php echo $s['last_push_at'] ? htmlspecialchars($s['last_push_at']) : '<span style="color:#444;">Never</span>'; ?></td>
+            <td class="scq-network-alert-n58"><?php echo htmlspecialchars($s['registered_at']); ?></td>
+            <td class="scq-network-alert-n59"><?php echo $s['last_push_at'] ? htmlspecialchars($s['last_push_at']) : '<span class="scq-network-alert-n60">Never</span>'; ?></td>
             <td class="scq-network-alert-n40">
               <?php if ($s['push_failures'] === 0): ?>
                 <span class="scq-network-alert-n41">&#10003;</span>
               <?php elseif ($s['push_failures'] < 3): ?>
-                <span style="color:#cc9900;"><?php echo (int)$s['push_failures']; ?></span>
+                <span class="scq-network-alert-n61"><?php echo (int)$s['push_failures']; ?></span>
               <?php else: ?>
-                <span style="color:#e45735;font-weight:700;"><?php echo (int)$s['push_failures']; ?> &#9888;</span>
+                <span class="scq-network-alert-n62"><?php echo (int)$s['push_failures']; ?> &#9888;</span>
               <?php endif; ?>
             </td>
             <td class="scq-network-alert-n42">

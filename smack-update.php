@@ -2355,7 +2355,7 @@ include 'core/sidebar.php';
 
     <!-- SCHEMA RECOVERY — always visible; border-highlights when action needed -->
     <?php if (true): ?>
-    <div class="box update-section" <?php echo ($has_pending || $has_ghosts) ? 'style="border-color:rgba(200,120,0,0.5);"' : ''; ?>>
+    <div class="box update-section<?php echo ($has_pending || $has_ghosts) ? ' quota-update-n01' : ''; ?>">
         <h3>SCHEMA RECOVERY</h3>
         <?php if ($schema_resync_result): ?>
         <div class="mb-16">

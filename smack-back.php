@@ -802,7 +802,7 @@ include 'core/sidebar.php';
             </div>
 
             <!-- ── DEPENDENT SETTINGS ── -->
-            <div id="smackback-sub-settings"<?php echo $smack_enabled ? '' : ' style="opacity:0.38;pointer-events:none;"'; ?>>
+            <div id="smackback-sub-settings"<?php echo $smack_enabled ? '' : ' class="quota-back-n05"'; ?>>
                 <div class="dash-grid">
                     <div class="lens-input-wrapper">
                         <label>RESPONSE MODE</label>
@@ -850,7 +850,7 @@ include 'core/sidebar.php';
 
             <!-- ── STEP-UP AUTH (required only when DISABLING) ── -->
             <div id="smackback-reauth"<?php echo $smack_enabled ? '' : ' style="display:none;"'; ?>
-                 style="border:1px solid var(--border,#333);border-radius:4px;padding:14px 16px;margin:8px 0 20px;">
+                 class="quota-back-n06">
                 <div class="smackback-confirm-title">CONFIRM IDENTITY TO DISABLE</div>
                 <div class="dim smackback-confirm-hint">
                     Turning SMACKBACK off is destructive. Enter your password (and 2FA code, if enrolled).

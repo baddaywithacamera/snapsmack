@@ -737,4 +737,198 @@ select.sc-select--sm { width: auto; height: 28px; padding: 0 8px; font-size: 0.6
 .scq-dashboard-n33 { padding:3px 10px !important; }
 .scq-dashboard-n34 { padding:3px 10px !important; color:var(--sc-dim,#666) !important; }
 
+/* 1049D: remaining static inline styles across Smack Central moved here, as classes; same values, marked !important as a style= wins. */
+
+/* smack-central/sc-assets.php */
+.scq-assets-n01 { margin-bottom:20px !important; }
+.scq-assets-n02 { margin-bottom:24px !important; }
+.scq-assets-n03 { display:flex !important; gap:8px !important; align-items:center !important; }
+.scq-assets-n04 { display:inline !important; }
+.scq-assets-n05 { display:inline !important; }
+.scq-assets-n06 { margin-bottom:16px !important; }
+.scq-assets-n07 { width:100% !important; }
+.scq-assets-n08 { font-size:0.72rem !important; }
+.scq-assets-n09 { width:100% !important; }
+.scq-assets-n10 { font-size:0.72rem !important; }
+.scq-assets-n11 { margin-bottom:24px !important; }
+.scq-assets-n12 { margin-top:0 !important; }
+.scq-assets-n13 { margin-top:0 !important; }
+
+/* smack-central/sc-backup.php */
+.scq-backup-n01 { font-size:0.8em !important; }
+.scq-backup-n02 { font-size:0.85em !important; margin:0 0 14px !important; }
+.scq-backup-n03 { color:#e45735 !important; font-size:0.85em !important; margin-bottom:12px !important; }
+.scq-backup-n04 { width:100% !important; border-collapse:collapse !important; font-size:0.82em !important; font-family:monospace !important; margin-bottom:14px !important; }
+.scq-backup-n05 { border-bottom:1px solid var(--sc-border,#333) !important; }
+.scq-backup-n06 { padding:5px 10px !important; text-align:left !important; color:var(--sc-dim,#888) !important; }
+.scq-backup-n07 { padding:5px 10px !important; text-align:right !important; color:var(--sc-dim,#888) !important; }
+.scq-backup-n08 { border-bottom:1px solid var(--sc-border,#1e1e1e) !important; }
+.scq-backup-n09 { padding:4px 10px !important; }
+.scq-backup-n10 { padding:4px 10px !important; text-align:right !important; }
+.scq-backup-n11 { padding:8px 10px !important; color:var(--sc-dim,#888) !important; }
+.scq-backup-n12 { opacity:0.4 !important; pointer-events:none !important; }
+
+/* smack-central/sc-dashboard.php */
+.scq-dashboard-n35 { margin-top:8px !important; }
+.scq-dashboard-n36 { background:transparent !important; border:none !important; color:var(--sc-dim,#888) !important; cursor:pointer !important; font-size:0.8em !important; padding:0 !important; line-height:1 !important; }
+.scq-dashboard-n37 { color:#e8a838 !important; }
+.scq-dashboard-n38 { font-size:0.8em !important; padding:2px 8px !important; cursor:pointer !important; background:transparent !important; border:1px solid var(--sc-border,#444) !important; color:var(--sc-dim,#888) !important; border-radius:3px !important; }
+
+/* smack-central/sc-deploy-assets.php */
+.scq-deploy-assets-n01 { margin-top:24px !important; display:flex !important; gap:12px !important; align-items:center !important; }
+.scq-deploy-assets-n02 { margin-bottom:24px !important; }
+.scq-deploy-assets-n03 { font-size:0.8rem !important; line-height:1.8 !important; color:var(--sc-text-dim) !important; }
+.scq-deploy-assets-n04 { color:var(--sc-accent) !important; }
+.scq-deploy-assets-n05 { margin-bottom:16px !important; }
+
+/* smack-central/sc-enemy-admin.php */
+.scq-enemy-admin-n60 { text-align:center !important; }
+.scq-enemy-admin-n61 { text-align:center !important; }
+.scq-enemy-admin-n62 { text-align:center !important; }
+.scq-enemy-admin-n63 { text-align:center !important; }
+.scq-enemy-admin-n64 { font-size:0.8em !important; }
+.scq-enemy-admin-n65 { color:#888 !important; }
+
+/* smack-central/sc-forum.php */
+.scq-forum-n01 { width:100% !important; height:100% !important; border-radius:4px !important; object-fit:cover !important; }
+.scq-forum-n02 { grid-template-columns: 4px 1fr 100px 100px !important; padding-right: 8px !important; }
+.scq-forum-n03 { padding-left:20px !important; }
+.scq-forum-n04 { text-align:center !important; }
+.scq-forum-n05 { text-align:center !important; }
+.scq-forum-n06 { grid-template-columns: 44px 1fr 64px 100px 88px !important; }
+.scq-forum-n07 { padding-left:12px !important; }
+.scq-forum-n08 { text-align:center !important; }
+.scq-forum-n09 { text-align:right !important; }
+.scq-forum-n10 { text-align:right !important; }
+.scq-forum-n11 { display:inline !important; }
+.scq-forum-n12 { display:inline !important; }
+.scq-forum-n13 { display:inline !important; }
+.scq-forum-n14 { line-height:28px !important; }
+.scq-forum-n15 { vertical-align:middle !important; margin-right:6px !important; }
+.scq-forum-n16 { vertical-align:middle !important; margin-right:6px !important; }
+.scq-forum-n17 { vertical-align:middle !important; margin-right:6px !important; }
+.scq-forum-n18 { vertical-align:middle !important; margin-right:6px !important; }
+.scq-forum-n19 { display:inline !important; }
+.scq-forum-n20 { display:inline !important; }
+.scq-forum-n21 { display:inline !important; }
+.scq-forum-n22 { display:inline !important; }
+.scq-forum-n23 { display:inline !important; }
+.scq-forum-n24 { display:inline !important; }
+.scq-forum-n25 { margin-bottom:16px !important; }
+.scq-forum-n26 { margin-bottom:16px !important; }
+.scq-forum-n27 { margin-bottom:16px !important; }
+.scq-forum-n28 { height:auto !important; resize:vertical !important; width:100% !important; box-sizing:border-box !important; }
+.scq-forum-n29 { line-height:36px !important; padding:0 16px !important; }
+.scq-forum-n30 { margin-left:6px !important; }
+.scq-forum-n31 { cursor:pointer !important; border-bottom:1px dashed rgba(255,255,255,.3) !important; }
+.scq-forum-n32 { display:inline !important; }
+
+/* smack-central/sc-help-release.php */
+.scq-help-release-n01 { margin-bottom:24px !important; }
+
+/* smack-central/sc-layout-top.php */
+.scq-layout-top-n01 { margin-top:16px !important; }
+.scq-layout-top-n02 { margin-top:16px !important; }
+.scq-layout-top-n03 { margin-top:16px !important; }
+
+/* smack-central/sc-network-alert.php */
+.scq-network-alert-n49 { font-size:0.8rem !important; }
+.scq-network-alert-n50 { margin-bottom:16px !important; }
+.scq-network-alert-n51 { color:#5c9cff !important; }
+.scq-network-alert-n52 { font-size:0.78rem !important; color:#555 !important; }
+.scq-network-alert-n53 { padding:8px 16px !important; font-family:monospace !important; color:#888 !important; }
+.scq-network-alert-n54 { padding:8px 16px !important; color:#666 !important; white-space:nowrap !important; }
+.scq-network-alert-n55 { font-size:0.8rem !important; }
+.scq-network-alert-n56 { font-weight:600 !important; color:#ddd !important; }
+.scq-network-alert-n57 { font-size:0.78rem !important; color:#555 !important; }
+.scq-network-alert-n58 { padding:8px 16px !important; color:#666 !important; white-space:nowrap !important; }
+.scq-network-alert-n59 { padding:8px 16px !important; color:#666 !important; white-space:nowrap !important; }
+.scq-network-alert-n60 { color:#444 !important; }
+.scq-network-alert-n61 { color:#cc9900 !important; }
+.scq-network-alert-n62 { color:#e45735 !important; font-weight:700 !important; }
+
+/* smack-central/sc-release.php */
+.scq-release-n01 { border-left-color:#e6a817 !important; }
+.scq-release-n02 { font-size:0.72rem !important; color:var(--sc-warn) !important; text-transform:uppercase !important; letter-spacing:.5px !important; margin-left:6px !important; }
+.scq-release-n03 { margin-top:20px !important; border-color:#806000 !important; }
+.scq-release-n04 { background:rgba(230,168,23,0.06) !important; }
+.scq-release-n05 { font-size:0.7rem !important; font-weight:700 !important; letter-spacing:.08em !important; text-transform:uppercase !important; color:#e6a817 !important; margin-left:8px !important; }
+.scq-release-n06 { background:#806000 !important; color:#fff !important; }
+.scq-release-n07 { margin-top:20px !important; border-color:#c66 !important; }
+.scq-release-n08 { color:#0f0 !important; margin-bottom:14px !important; }
+.scq-release-n09 { color:#f44 !important; margin-bottom:14px !important; }
+.scq-release-n10 { background:#c66 !important; }
+.scq-release-n11 { margin:18px 0 !important; border-color:var(--sc-border) !important; }
+.scq-release-n12 { font-size:0.8rem !important; margin-top:8px !important; border-collapse:collapse !important; }
+.scq-release-n13 { opacity:0.5 !important; padding:2px 12px 2px 0 !important; }
+.scq-release-n14 { font-family:monospace !important; }
+.scq-release-n15 { opacity:0.5 !important; padding:2px 12px 2px 0 !important; }
+.scq-release-n16 { opacity:0.5 !important; padding:2px 12px 2px 0 !important; }
+.scq-release-n17 { font-family:monospace !important; word-break:break-all !important; color:#0f0 !important; }
+.scq-release-n18 { opacity:0.5 !important; padding:2px 12px 2px 0 !important; }
+.scq-release-n19 { font-family:monospace !important; word-break:break-all !important; opacity:0.5 !important; }
+.scq-release-n20 { background:#600 !important; font-size:0.7rem !important; }
+
+/* smack-central/sc-schema.php */
+.scq-schema-n01 { margin-bottom: 20px !important; font-size: 0.82rem !important; max-width: 640px !important; }
+.scq-schema-n02 { padding:16px 20px !important; }
+.scq-schema-n03 { color:#e45735 !important; }
+.scq-schema-n04 { padding-top:2px !important; flex-shrink:0 !important; }
+
+/* smack-central/sc-skins.php */
+.scq-skins-n36 { background:none !important; border:1px solid #888 !important; color:#ccc !important; padding:7px 18px !important; cursor:pointer !important; font-size:0.8rem !important; letter-spacing:1px !important; text-transform:uppercase !important; }
+.scq-skins-n37 { display:grid !important; grid-template-columns:150px minmax(220px,1fr) auto !important; gap:10px !important; align-items:end !important; }
+.scq-skins-n38 { font-size:0.8rem !important; padding:5px 12px !important; }
+.scq-skins-n39 { font-size:0.8rem !important; padding:5px 12px !important; }
+.scq-skins-n40 { font-size:0.8rem !important; padding:5px 12px !important; }
+.scq-skins-n41 { cursor:pointer !important; }
+.scq-skins-n42 { font-size:0.75rem !important; margin-left:4px !important; }
+.scq-skins-n43 { font-size:0.82rem !important; text-transform:uppercase !important; letter-spacing:1px !important; }
+.scq-skins-n44 { margin-top:12px !important; color:#6f9 !important; font-size:0.85rem !important; }
+.scq-skins-n45 { text-transform:uppercase !important; font-size:0.8rem !important; letter-spacing:1px !important; }
+.scq-skins-n46 { font-size:0.8rem !important; }
+.scq-skins-n47 { color:#aaa !important; }
+.scq-skins-n48 { text-align:right !important; }
+.scq-skins-n49 { display:inline !important; }
+.scq-skins-n50 { background:none !important; border:1px solid #b8860b !important; color:#b8860b !important; padding:3px 10px !important; cursor:pointer !important; font-size:0.8rem !important; letter-spacing:1px !important; text-transform:uppercase !important; }
+.scq-skins-n51 { margin-top:0.5rem !important; }
+.scq-skins-n52 { font-size:0.82rem !important; }
+
+/* smack-central/sc-update.php */
+.scq-update-n07 { color:#e05555 !important; }
+.scq-update-n08 { margin-left:8px !important; }
+
+/* smack-central/sc-vax.php */
+.scq-vax-n01 { margin-bottom:20px !important; }
+.scq-vax-n02 { margin-bottom:8px !important; }
+.scq-vax-n03 { margin-bottom:20px !important; border-color: var(--sc-success) !important; }
+.scq-vax-n04 { border-color: var(--sc-success) !important; }
+.scq-vax-n05 { color: var(--sc-success) !important; }
+.scq-vax-n06 { margin-bottom:12px !important; }
+.scq-vax-n07 { margin-bottom:16px !important; }
+.scq-vax-n08 { display:block !important; padding:8px !important; background:var(--sc-bg-raised) !important; border-radius:4px !important; margin-top:4px !important; user-select:all !important; }
+.scq-vax-n09 { margin-bottom:16px !important; }
+.scq-vax-n10 { display:block !important; padding:8px !important; background:var(--sc-bg-raised) !important; border-radius:4px !important; margin-top:4px !important; font-size:1rem !important; letter-spacing:.05em !important; user-select:all !important; word-break:break-all !important; }
+.scq-vax-n11 { margin-bottom:16px !important; }
+.scq-vax-n12 { display:block !important; padding:8px !important; background:var(--sc-bg-raised) !important; border-radius:4px !important; margin-top:4px !important; font-size:.75rem !important; word-break:break-all !important; user-select:all !important; }
+.scq-vax-n13 { display:block !important; padding:8px !important; background:var(--sc-bg-raised) !important; border-radius:4px !important; margin-top:4px !important; font-size:.8rem !important; user-select:all !important; }
+.scq-vax-n14 { margin-bottom:20px !important; }
+.scq-vax-n15 { margin-bottom:20px !important; }
+.scq-vax-n16 { display:grid !important; grid-template-columns:1fr 1fr !important; gap:16px !important; margin-bottom:16px !important; }
+.scq-vax-n17 { margin-top:4px !important; }
+.scq-vax-n18 { margin-top:4px !important; }
+.scq-vax-n19 { margin-top:4px !important; }
+.scq-vax-n20 { margin-top:4px !important; }
+.scq-vax-n21 { margin-bottom:20px !important; }
+.scq-vax-n22 { margin-top:4px !important; font-family:monospace !important; font-size:.85rem !important; }
+.scq-vax-n23 { margin-top:4px !important; }
+.scq-vax-n24 { font-size:.75rem !important; }
+.scq-vax-n25 { width:100% !important; }
+.scq-vax-n26 { font-size:.8rem !important; }
+.scq-vax-n27 { font-size:.75rem !important; cursor:pointer !important; }
+.scq-vax-n28 { font-size:.8rem !important; }
+.scq-vax-n29 { color:var(--sc-success) !important; }
+.scq-vax-n30 { color:var(--sc-danger) !important; }
+.scq-vax-n31 { font-size:.75rem !important; }
+
 /* ===== SNAPSMACK EOF ===== */

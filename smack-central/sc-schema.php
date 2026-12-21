@@ -412,7 +412,7 @@ require __DIR__ . '/sc-layout-top.php';
   <span class="sc-dim">canonical SQL → live DB diff and apply</span>
 </div>
 
-<p class="sc-dim" style="margin-bottom: 20px; font-size: 0.82rem; max-width: 640px;">
+<p class="sc-dim scq-schema-n01">
   Each Smack Central database is compared against its canonical schema file in
   <code>smack-central/schemas/</code>. Missing tables are created in full.
   Missing columns are added with <code>ALTER TABLE … ADD COLUMN IF NOT EXISTS</code>.
@@ -448,8 +448,8 @@ require __DIR__ . '/sc-layout-top.php';
 
   <!-- Error state -->
   <?php if (isset($status['error'])): ?>
-  <div class="sc-schema-body" style="padding:16px 20px;">
-    <span class="sc-dim" style="color:#e45735;"><?php echo htmlspecialchars($status['error']); ?></span>
+  <div class="sc-schema-body scq-schema-n02">
+    <span class="sc-dim scq-schema-n03"><?php echo htmlspecialchars($status['error']); ?></span>
   </div>
 
   <!-- Normal diff view -->
@@ -491,7 +491,7 @@ require __DIR__ . '/sc-layout-top.php';
         <?php endif; ?>
       </div>
 
-      <div style="padding-top:2px; flex-shrink:0;">
+      <div class="scq-schema-n04">
         <?php if ($is_missing): ?>
           <span class="sc-schema-tag sc-schema-tag--missing">Missing table</span>
         <?php elseif ($missing_cols): ?>

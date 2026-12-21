@@ -18,7 +18,7 @@ include __DIR__ . '/sc-layout-top.php';
     <p class="sc-page-sub">How SnapSmack and Smack Central releases are built, tagged, and deployed.</p>
 </div>
 
-<div class="sc-help-toc sc-card" style="margin-bottom:24px;">
+<div class="sc-help-toc sc-card scq-help-release-n01">
     <strong>Jump to:</strong>
     <a href="#version-numbering">Version numbers</a> ·
     <a href="#release-script">Release script</a> ·
