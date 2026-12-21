@@ -433,6 +433,7 @@
         "assertions": 8,
         "predicates": 8,
         "thresholds": [
+            23,
             60
         ]
     },
