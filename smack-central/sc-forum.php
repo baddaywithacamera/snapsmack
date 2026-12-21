@@ -102,7 +102,7 @@ function sc_forum_avatar(string $name, string $domain = '', string $size = ''): 
         $fav_url = 'https://www.google.com/s2/favicons?domain=' . urlencode($domain) . '&sz=64';
         return '<div class="' . $cls . '" style="' . $bg . '">'
              . '<img src="' . htmlspecialchars($fav_url) . '" alt="" '
-             . 'style="width:100%;height:100%;border-radius:4px;object-fit:cover;" '
+             . 'class="scq-forum-n01" '
              . 'onerror="this.remove();">'
              . '<span class="scf-avatar__fallback">' . $initials . '</span>'
              . '</div>';
@@ -675,11 +675,11 @@ require __DIR__ . '/sc-layout-top.php';
 <?php
 $active_cats = array_filter($categories, fn($c) => $c['is_active']);
 ?>
-<div class="scf-col-labels" style="grid-template-columns: 4px 1fr 100px 100px; padding-right: 8px;">
+<div class="scf-col-labels scq-forum-n02">
   <span></span>
-  <span style="padding-left:20px;">Board</span>
-  <span style="text-align:center;">Threads</span>
-  <span style="text-align:center;">Replies</span>
+  <span class="scq-forum-n03">Board</span>
+  <span class="scq-forum-n04">Threads</span>
+  <span class="scq-forum-n05">Replies</span>
 </div>
 
 <div class="scf-cat-list">
@@ -748,12 +748,12 @@ if ($has_more) array_pop($threads);
   </div>
 <?php else: ?>
 
-<div class="scf-col-labels" style="grid-template-columns: 44px 1fr 64px 100px 88px;">
+<div class="scf-col-labels scq-forum-n06">
   <span></span>
-  <span style="padding-left:12px;">Topic</span>
-  <span style="text-align:center;">Replies</span>
-  <span style="text-align:right;">Activity</span>
-  <span style="text-align:right;">Mod</span>
+  <span class="scq-forum-n07">Topic</span>
+  <span class="scq-forum-n08">Replies</span>
+  <span class="scq-forum-n09">Activity</span>
+  <span class="scq-forum-n10">Mod</span>
 </div>
 
 <div class="scf-thread-list">
@@ -792,20 +792,20 @@ if ($has_more) array_pop($threads);
     </div>
     <div class="scf-thread-row__activity"><?php echo sc_forum_ago($last_act); ?></div>
     <div class="scf-thread-row__mod">
-      <form method="post" style="display:inline;">
+      <form method="post" class="scq-forum-n11">
         <input type="hidden" name="id" value="<?php echo (int)$t['id']; ?>">
         <input type="hidden" name="action" value="pin_thread">
         <button class="scf-mod-btn<?php echo $pinned ? ' scf-mod-btn--active' : ''; ?>" title="<?php echo $pinned ? 'Unpin' : 'Pin'; ?>">
           <?php echo $pinned ? '📌' : 'Pin'; ?></button>
       </form>
       <?php if ($deleted): ?>
-      <form method="post" style="display:inline;">
+      <form method="post" class="scq-forum-n12">
         <input type="hidden" name="id" value="<?php echo (int)$t['id']; ?>">
         <input type="hidden" name="action" value="restore_thread">
         <button class="scf-mod-btn scf-mod-btn--restore">Restore</button>
       </form>
       <?php else: ?>
-      <form method="post" style="display:inline;" onsubmit="return confirm('Soft-delete this thread?')">
+      <form method="post" class="scq-forum-n13" onsubmit="return confirm('Soft-delete this thread?')">
         <input type="hidden" name="id" value="<?php echo (int)$t['id']; ?>">
         <input type="hidden" name="action" value="delete_thread">
         <button class="scf-mod-btn scf-mod-btn--danger">Del</button>
@@ -821,7 +821,7 @@ if ($has_more) array_pop($threads);
   <?php if ($page > 1): ?>
     <a href="sc-forum.php?section=forum&view=threads&cat=<?php echo $cat_id; ?>&page=<?php echo $page - 1; ?>" class="scf-mod-btn">&larr; Prev</a>
   <?php endif; ?>
-  <span class="sc-dim" style="line-height:28px;">Page <?php echo $page; ?></span>
+  <span class="sc-dim scq-forum-n14">Page <?php echo $page; ?></span>
   <?php if ($has_more): ?>
     <a href="sc-forum.php?section=forum&view=threads&cat=<?php echo $cat_id; ?>&page=<?php echo $page + 1; ?>" class="scf-mod-btn">Next &rarr;</a>
   <?php endif; ?>
@@ -888,21 +888,21 @@ $t_is_pgsb = ($hub_id > 0 && (int)$thread['install_id'] === $hub_id);
 <!-- Thread title + mod controls -->
 <div class="scf-thread-header">
   <div class="scf-thread-title">
-    <?php if ($t_is_pgsb): ?><span class="scf-badge scf-badge--pgsb" style="vertical-align:middle; margin-right:6px;">PGSB</span><?php endif; ?>
-    <?php if (!empty($thread['is_pinned'])): ?><span class="scf-badge scf-badge--pinned" style="vertical-align:middle; margin-right:6px;">Pinned</span><?php endif; ?>
-    <?php if (!empty($thread['is_locked'])): ?><span class="scf-badge scf-badge--locked" style="vertical-align:middle; margin-right:6px;">Locked</span><?php endif; ?>
-    <?php if (!empty($thread['is_deleted'])): ?><span class="scf-badge scf-badge--deleted" style="vertical-align:middle; margin-right:6px;">Deleted</span><?php endif; ?>
+    <?php if ($t_is_pgsb): ?><span class="scf-badge scf-badge--pgsb scq-forum-n15">PGSB</span><?php endif; ?>
+    <?php if (!empty($thread['is_pinned'])): ?><span class="scf-badge scf-badge--pinned scq-forum-n16">Pinned</span><?php endif; ?>
+    <?php if (!empty($thread['is_locked'])): ?><span class="scf-badge scf-badge--locked scq-forum-n17">Locked</span><?php endif; ?>
+    <?php if (!empty($thread['is_deleted'])): ?><span class="scf-badge scf-badge--deleted scq-forum-n18">Deleted</span><?php endif; ?>
     <?php echo htmlspecialchars($thread['title']); ?>
   </div>
   <div class="scf-thread-controls">
-    <form method="post" style="display:inline;">
+    <form method="post" class="scq-forum-n19">
       <input type="hidden" name="id" value="<?php echo (int)$thread['id']; ?>">
       <input type="hidden" name="action" value="pin_thread">
       <button class="scf-mod-btn<?php echo !empty($thread['is_pinned']) ? ' scf-mod-btn--active' : ''; ?>">
         <?php echo !empty($thread['is_pinned']) ? 'Unpin' : 'Pin'; ?>
       </button>
     </form>
-    <form method="post" style="display:inline;">
+    <form method="post" class="scq-forum-n20">
       <input type="hidden" name="id" value="<?php echo (int)$thread['id']; ?>">
       <input type="hidden" name="action" value="lock_thread">
       <button class="scf-mod-btn<?php echo !empty($thread['is_locked']) ? ' scf-mod-btn--active' : ''; ?>">
@@ -910,13 +910,13 @@ $t_is_pgsb = ($hub_id > 0 && (int)$thread['install_id'] === $hub_id);
       </button>
     </form>
     <?php if (!empty($thread['is_deleted'])): ?>
-    <form method="post" style="display:inline;">
+    <form method="post" class="scq-forum-n21">
       <input type="hidden" name="id" value="<?php echo (int)$thread['id']; ?>">
       <input type="hidden" name="action" value="restore_thread">
       <button class="scf-mod-btn scf-mod-btn--restore">Restore Thread</button>
     </form>
     <?php else: ?>
-    <form method="post" style="display:inline;" onsubmit="return confirm('Soft-delete this thread?')">
+    <form method="post" class="scq-forum-n22" onsubmit="return confirm('Soft-delete this thread?')">
       <input type="hidden" name="id" value="<?php echo (int)$thread['id']; ?>">
       <input type="hidden" name="action" value="delete_thread">
       <button class="scf-mod-btn scf-mod-btn--danger">Delete Thread</button>
@@ -1002,14 +1002,14 @@ $t_is_pgsb = ($hub_id > 0 && (int)$thread['install_id'] === $hub_id);
         <span class="scf-post__time"><?php echo date('M j, Y \a\t g:ia', strtotime($r['created_at'])); ?></span>
         <div class="scf-post__mod">
           <?php if (!empty($r['is_deleted'])): ?>
-          <form method="post" style="display:inline;">
+          <form method="post" class="scq-forum-n23">
             <input type="hidden" name="id" value="<?php echo (int)$r['id']; ?>">
             <input type="hidden" name="thread_id" value="<?php echo (int)$thread['id']; ?>">
             <input type="hidden" name="action" value="restore_reply">
             <button class="scf-mod-btn scf-mod-btn--restore">Restore</button>
           </form>
           <?php else: ?>
-          <form method="post" style="display:inline;" onsubmit="return confirm('Soft-delete this reply?')">
+          <form method="post" class="scq-forum-n24" onsubmit="return confirm('Soft-delete this reply?')">
             <input type="hidden" name="id" value="<?php echo (int)$r['id']; ?>">
             <input type="hidden" name="thread_id" value="<?php echo (int)$thread['id']; ?>">
             <input type="hidden" name="action" value="delete_reply">
@@ -1096,7 +1096,7 @@ foreach ($categories as $c) {
   </div>
   <form method="post">
     <input type="hidden" name="action" value="hub_post_thread">
-    <div class="sc-field" style="margin-bottom:16px;">
+    <div class="sc-field scq-forum-n25">
       <label class="sc-label">Board</label>
       <select name="category_id" class="sc-input" required>
         <option value="">— Select a board —</option>
@@ -1110,12 +1110,12 @@ foreach ($categories as $c) {
         <?php endforeach; ?>
       </select>
     </div>
-    <div class="sc-field" style="margin-bottom:16px;">
+    <div class="sc-field scq-forum-n26">
       <label class="sc-label">Title</label>
       <input type="text" name="title" class="sc-input" maxlength="200" required
              placeholder="Thread title">
     </div>
-    <div class="sc-field" style="margin-bottom:16px;">
+    <div class="sc-field scq-forum-n27">
       <label class="sc-label">Body</label>
       <div class="scf-emoji-bar">
         <?php foreach ($emoji_set as $em): ?>
@@ -1123,8 +1123,8 @@ foreach ($categories as $c) {
                 onclick="scfInsertEmoji(this,'<?php echo $em; ?>')"><?php echo $em; ?></button>
         <?php endforeach; ?>
       </div>
-      <textarea name="body" class="sc-input" rows="10"
-                style="height:auto; resize:vertical; width:100%; box-sizing:border-box;"
+      <textarea name="body" class="sc-input scq-forum-n28" rows="10"
+               
                 required placeholder="Write your thread&#8230;"></textarea>
     </div>
     <div class="scf-composer__footer">
@@ -1133,7 +1133,7 @@ foreach ($categories as $c) {
           ? "sc-forum.php?section=forum&view=threads&cat={$new_cat_id}"
           : 'sc-forum.php?section=forum';
       ?>
-      <a href="<?php echo $back; ?>" class="scf-mod-btn" style="line-height:36px; padding:0 16px;">Cancel</a>
+      <a href="<?php echo $back; ?>" class="scf-mod-btn scq-forum-n29">Cancel</a>
       <button type="submit" class="scf-new-btn">Post as <?php echo PGSB_SHORT; ?></button>
     </div>
   </form>
@@ -1182,13 +1182,13 @@ $installs = $db->query("
         <tr class="<?php echo $row['is_banned'] ? 'sc-row--muted' : ''; ?>">
           <td>
             <?php echo htmlspecialchars($row['domain']); ?>
-            <?php if ($is_hub): ?><span class="scf-badge scf-badge--pgsb" style="margin-left:6px;">PGSB</span><?php endif; ?>
+            <?php if ($is_hub): ?><span class="scf-badge scf-badge--pgsb scq-forum-n30">PGSB</span><?php endif; ?>
           </td>
           <td>
             <?php if (!$is_hub): ?>
             <span onclick="scfEditInstallName(this,<?php echo (int)$row['id']; ?>,<?php echo htmlspecialchars(json_encode($row['display_name'])); ?>)"
                   title="Click to rename"
-                  style="cursor:pointer; border-bottom:1px dashed rgba(255,255,255,.3);">
+                  class="scq-forum-n31">
               <?php echo htmlspecialchars($row['display_name']); ?>
             </span>
             <?php else: ?>
@@ -1229,7 +1229,7 @@ $installs = $db->query("
                 </select>
                 <button class="sc-btn sc-btn--sm">Set</button>
               </form>
-              <form method="post" style="display:inline;">
+              <form method="post" class="scq-forum-n32">
                 <input type="hidden" name="id" value="<?php echo (int)$row['id']; ?>">
                 <input type="hidden" name="action" value="<?php echo $row['is_banned'] ? 'unban_install' : 'ban_install'; ?>">
                 <button class="sc-btn sc-btn--sm <?php echo $row['is_banned'] ? '' : 'sc-btn--danger'; ?>">

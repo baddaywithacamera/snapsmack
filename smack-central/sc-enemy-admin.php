@@ -369,7 +369,7 @@ include __DIR__ . '/sc-layout-top.php';
     <table class="sc-table scq-enemy-admin-n09">
         <thead><tr>
             <th>Hash</th><th>Type</th><th>Score</th><th>Level</th>
-            <th style="text-align:center">Reports</th><th style="text-align:center">Allows</th>
+            <th class="scq-enemy-admin-n60">Reports</th><th class="scq-enemy-admin-n61">Allows</th>
             <th>Last Seen</th><th></th>
         </tr></thead>
         <tbody>
@@ -406,7 +406,7 @@ include __DIR__ . '/sc-layout-top.php';
     <table class="sc-table scq-enemy-admin-n15">
         <thead><tr>
             <th>Site</th><th>Status</th><th class="scq-enemy-admin-n16">Posts</th>
-            <th style="text-align:center">Weight</th><th style="text-align:center">Reports</th>
+            <th class="scq-enemy-admin-n62">Weight</th><th class="scq-enemy-admin-n63">Reports</th>
             <th class="scq-enemy-admin-n17">Override%</th><th>Registered</th><th>Last Seen</th><th></th>
         </tr></thead>
         <tbody>
@@ -461,7 +461,7 @@ include __DIR__ . '/sc-layout-top.php';
         <tbody>
         <?php foreach ($clusters as $cl): ?>
         <tr>
-            <td><code style="font-size:0.8em"><?php echo substr($cl['ban_value'], 0, 16); ?>…</code> <small style="color:#888"><?php echo $cl['ban_type']; ?></small></td>
+            <td><code class="scq-enemy-admin-n64"><?php echo substr($cl['ban_value'], 0, 16); ?>…</code> <small class="scq-enemy-admin-n65"><?php echo $cl['ban_type']; ?></small></td>
             <td><?php echo number_format($cl['score'], 2); ?></td>
             <td><span class="colour-dot dot-<?php echo $cl['colour_level']; ?>"></span><?php echo strtoupper($cl['colour_level']); ?></td>
             <td class="scq-enemy-admin-n29"><?php echo $cl['site_count']; ?></td>

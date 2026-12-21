@@ -343,13 +343,14 @@ if (empty($error) && $_SERVER['REQUEST_METHOD'] === 'POST') {
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="assets/css/admin-theme-geometry-master.css">
+    <link rel="stylesheet" href="assets/css/admin-quota.css">
     <link rel="stylesheet" href="<?php echo htmlspecialchars($active_skin_path); ?>">
 </head>
 <body class="login-body">
     <div class="login-container">
         <div class="login-box">
             <h1>SNAPSMACK</h1>
-            <p style="font-size: 0.75rem; color: var(--text-muted); text-align: center; margin: -8px 0 20px; letter-spacing: 0.08em; text-transform: uppercase;">Two-Factor Authentication</p>
+            <p class="quota-2fa-verify-n01">Two-Factor Authentication</p>
 
             <?php if ($error): ?>
                 <div class="alert alert-error">&gt; <?php echo htmlspecialchars($error); ?></div>
@@ -374,9 +375,9 @@ if (empty($error) && $_SERVER['REQUEST_METHOD'] === 'POST') {
                                <?php echo $active_tab === 'totp' ? 'autofocus' : ''; ?>
                                required>
                     </div>
-                    <div class="control-group" style="margin:12px 0 18px;">
-                        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.8rem;letter-spacing:0.06em;">
-                            <input type="checkbox" name="trust_device" value="1" style="appearance:auto;-webkit-appearance:checkbox;width:16px;height:16px;min-width:16px;flex:0 0 auto;margin:0;padding:0;border:0;background:none;box-shadow:none;accent-color:var(--link, #19e0d8);cursor:pointer;">
+                    <div class="control-group quota-2fa-verify-n02">
+                        <label class="quota-2fa-verify-n03">
+                            <input type="checkbox" name="trust_device" value="1" class="quota-2fa-verify-n04">
                             TRUST THIS DEVICE FOR <?php echo ss_totp_trust_days($pdo); ?> DAYS
                         </label>
                     </div>
@@ -393,7 +394,7 @@ if (empty($error) && $_SERVER['REQUEST_METHOD'] === 'POST') {
                         <label>RECOVERY CODE</label>
                         <input type="text" name="recovery_code" required autocomplete="off"
                                placeholder="XXXXXXXX-XXXXXXXX"
-                               style="font-family: 'Courier New', monospace; letter-spacing: 0.1em;"
+                               class="quota-2fa-verify-n05"
                                <?php echo $active_tab === 'recovery' ? 'autofocus' : ''; ?>>
                     </div>
                     <button type="submit" class="master-update-btn">USE RECOVERY CODE</button>

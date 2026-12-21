@@ -116,7 +116,7 @@ $check($inline >= $INLINE_STYLE_BUDGET,
  * tools/_build/admin-inline-styles.php so release-flow measures the same
  * thing when it holds each release from 0.7.1033D to at least 50 fewer. */
 require_once $root . '/tools/_build/admin-inline-styles.php';
-$ADMIN_INLINE_STYLE_BUDGET = 337;   // 1048D moved 59 more, from sc-enemy-admin.php into sc-admin.css. This budget may only go down.
+$ADMIN_INLINE_STYLE_BUDGET = 73;    // 1049D moved 187 across Smack Central + 8 across root admin (268 -> 73). This budget may only go down.
 [$adminInline, $adminPer] = admin_inline_style_count_dir($root);
 $adminTop = [];
 foreach (array_slice($adminPer, 0, 6, true) as $rel => $n) $adminTop[] = $rel . ' (' . $n . ')';
@@ -128,6 +128,15 @@ $check($adminInline <= $ADMIN_INLINE_STYLE_BUDGET,
 $check($adminInline >= $ADMIN_INLINE_STYLE_BUDGET,
     'admin inline style attributes dropped to ' . $adminInline . ' -- lower $ADMIN_INLINE_STYLE_BUDGET to '
     . $adminInline . ' so the ratchet holds the ground that was just taken');
+$scAdminCss = (string)@file_get_contents($root . '/smack-central/assets/css/sc-admin.css');
+$scqCounts = [];
+if (preg_match_all('/(?:^|[,}\s])(\.(?:scq|quota)-[a-z0-9-]+)\s*\{/m', $scAdminCss, $scqM)) {
+    foreach ($scqM[1] as $sel) $scqCounts[$sel] = ($scqCounts[$sel] ?? 0) + 1;
+}
+$scqDups = array_keys(array_filter($scqCounts, fn($n) => $n > 1));
+$check(empty($scqDups),
+    'duplicate .scq-* / .quota-* class selectors in smack-central/assets/css/sc-admin.css: '
+    . implode(', ', $scqDups));
 
 /* ── RULE 2 ───────────────────────────────────────────────────────────────
  * CSS is not assembled in PHP. core/public-skin-presentation.php built

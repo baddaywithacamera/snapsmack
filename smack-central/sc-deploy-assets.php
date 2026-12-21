@@ -254,7 +254,7 @@ require __DIR__ . '/sc-layout-top.php';
   <li class="s-<?php echo $s; ?>"><?php echo match($s){'ok'=>'✓','warn'=>'▲','fail'=>'✗',default=>'·'}; ?> <?php echo htmlspecialchars($msg); ?></li>
 <?php endforeach; ?>
 </ul>
-<div style="margin-top:24px;display:flex;gap:12px;align-items:center">
+<div class="scq-deploy-assets-n01">
   <a href="sc-assets.php" class="sc-btn">Go to Asset Repository →</a>
   <form method="post" onsubmit="return confirm('Delete sc-deploy-assets.php from the server now?')">
     <input type="hidden" name="self_delete" value="1">
@@ -264,11 +264,11 @@ require __DIR__ . '/sc-layout-top.php';
 
 <?php else: ?>
 
-<div class="sc-box" style="margin-bottom:24px">
+<div class="sc-box scq-deploy-assets-n02">
   <div class="sc-box-head">What this does</div>
-  <div class="sc-box-body sc-pad" style="font-size:0.8rem;line-height:1.8;color:var(--sc-text-dim)">
+  <div class="sc-box-body sc-pad scq-deploy-assets-n03">
     Downloads the latest SnapSmack release zip from GitHub and extracts into
-    <code style="color:var(--sc-accent)"><?php echo defined('SC_ASSETS_DIR') ? htmlspecialchars(SC_ASSETS_DIR) : 'SC_ASSETS_DIR'; ?></code>:<br>
+    <code class="scq-deploy-assets-n04"><?php echo defined('SC_ASSETS_DIR') ? htmlspecialchars(SC_ASSETS_DIR) : 'SC_ASSETS_DIR'; ?></code>:<br>
     &nbsp;· All font families → <code>fonts/</code><br>
     &nbsp;· All <code>ss-engine-*.js</code> → <code>js/</code><br>
     &nbsp;· All <code>ss-engine-*.css</code> → <code>css/</code><br><br>
@@ -277,7 +277,7 @@ require __DIR__ . '/sc-layout-top.php';
 </div>
 
 <?php if (!empty($steps)): ?>
-<ul class="sc-step-log" style="margin-bottom:16px">
+<ul class="sc-step-log scq-deploy-assets-n05">
 <?php foreach ($steps as [$s, $msg]): ?>
   <li class="s-<?php echo $s; ?>"><?php echo match($s){'ok'=>'✓','warn'=>'▲','fail'=>'✗',default=>'·'}; ?> <?php echo htmlspecialchars($msg); ?></li>
 <?php endforeach; ?>

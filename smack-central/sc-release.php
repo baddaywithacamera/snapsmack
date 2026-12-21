@@ -2080,13 +2080,13 @@ require __DIR__ . '/sc-layout-top.php';
 
 <?php if ($dev_build_result): ?>
 <!-- ── Dev build success result ─────────────────────────────────────────── -->
-<div class="sc-alert sc-alert--success" style="border-left-color:#e6a817;">
+<div class="sc-alert sc-alert--success scq-release-n01">
   Dev build <?php echo htmlspecialchars($dev_build_result['version']); ?> packaged — <code>latest-dev.json</code> updated.
 </div>
 <div class="sc-release-result">
   <div class="sc-release-result__row">
     <span class="sc-release-result__key">Version</span>
-    <span class="sc-release-result__val"><?php echo htmlspecialchars($dev_build_result['version']); ?> <span style="font-size:0.72rem;color:var(--sc-warn);text-transform:uppercase;letter-spacing:.5px;margin-left:6px;">BITCHIN'</span></span>
+    <span class="sc-release-result__val"><?php echo htmlspecialchars($dev_build_result['version']); ?> <span class="scq-release-n02">BITCHIN'</span></span>
   </div>
   <div class="sc-release-result__row">
     <span class="sc-release-result__key">Tag</span>
@@ -2237,10 +2237,10 @@ require __DIR__ . '/sc-layout-top.php';
     </div><!-- /.sc-box -->
 
     <!-- ── Dev build (BITCHIN' track) ─────────────────────────────────────── -->
-    <div class="sc-box" style="margin-top:20px; border-color:#806000;">
-      <div class="sc-box-header" style="background:rgba(230,168,23,0.06);">
+    <div class="sc-box scq-release-n03">
+      <div class="sc-box-header scq-release-n04">
         <span class="sc-box-title">Dev Build</span>
-        <span style="font-size:0.7rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:#e6a817; margin-left:8px;">BITCHIN' TRACK</span>
+        <span class="scq-release-n05">BITCHIN' TRACK</span>
         <span class="sc-dim sc-release-track-note">writes latest-dev.json only</span>
       </div>
       <div class="sc-box-body">
@@ -2335,7 +2335,7 @@ require __DIR__ . '/sc-layout-top.php';
           </div>
 
           <div class="sc-btn-row sc-release-submit-row">
-            <button type="submit" class="sc-btn" style="background:#806000; color:#fff;"
+            <button type="submit" class="sc-btn scq-release-n06"
                     onclick="return confirm('Package dev build from tag: ' + document.getElementById('dev-tag-select').value + '?\n\nThis writes latest-dev.json only — latest.json is unchanged.');">
               BUILD DEV &amp; PUBLISH
             </button>
@@ -2511,7 +2511,7 @@ require __DIR__ . '/sc-layout-top.php';
     </div>
 
     <!-- ── Key Rotation panel ─────────────────────────────────────────────── -->
-    <div class="sc-box" style="margin-top:20px;border-color:#c66;">
+    <div class="sc-box scq-release-n07">
       <div class="sc-box-header">
         <span class="sc-box-title">Key Rotation</span>
         <span class="sc-dim sc-release-label-size">Root-key-signed</span>
@@ -2519,10 +2519,10 @@ require __DIR__ . '/sc-layout-top.php';
       <div class="sc-box-body">
 
         <?php if (!empty($rot_ok)): ?>
-        <div style="color:#0f0;margin-bottom:14px;">&#10003; Rotation files published to <code><?php echo rtrim(RELEASES_URL,'/'); ?>/key-rotation.json</code></div>
+        <div class="scq-release-n08">&#10003; Rotation files published to <code><?php echo rtrim(RELEASES_URL,'/'); ?>/key-rotation.json</code></div>
         <?php endif; ?>
         <?php if (!empty($rot_error)): ?>
-        <div style="color:#f44;margin-bottom:14px;">&#9888; <?php echo htmlspecialchars($rot_error); ?></div>
+        <div class="scq-release-n09">&#9888; <?php echo htmlspecialchars($rot_error); ?></div>
         <?php endif; ?>
 
         <p class="sc-dim sc-release-rotation-description">
@@ -2573,8 +2573,8 @@ require __DIR__ . '/sc-layout-top.php';
                  class="sc-release-rotation-signature"
                  maxlength="128" autocomplete="off" spellcheck="false">
 
-          <button type="submit" name="publish_rotation" value="1" class="sc-btn"
-                  style="background:#c66;"
+          <button type="submit" name="publish_rotation" value="1" class="sc-btn scq-release-n10"
+                 
                   onclick="return confirm('Publish this key rotation? Installs will pick it up automatically on next signature failure.');">
             PUBLISH ROTATION
           </button>
@@ -2585,18 +2585,18 @@ require __DIR__ . '/sc-layout-top.php';
         if (file_exists($rot_json_path)):
             $rot_live = json_decode(file_get_contents($rot_json_path), true);
         ?>
-        <hr style="margin:18px 0;border-color:var(--sc-border);">
+        <hr class="scq-release-n11">
         <p class="sc-dim sc-release-label-size">ACTIVE ROTATION FILE</p>
-        <table style="font-size:0.8rem;margin-top:8px;border-collapse:collapse;">
-          <tr><td style="opacity:0.5;padding:2px 12px 2px 0;">Issued</td><td style="font-family:monospace;"><?php echo htmlspecialchars($rot_live['issued_at'] ?? ''); ?></td></tr>
-          <tr><td style="opacity:0.5;padding:2px 12px 2px 0;">Reason</td><td><?php echo htmlspecialchars($rot_live['reason'] ?? '—'); ?></td></tr>
-          <tr><td style="opacity:0.5;padding:2px 12px 2px 0;">New key</td><td style="font-family:monospace;word-break:break-all;color:#0f0;"><?php echo htmlspecialchars($rot_live['new_pubkey'] ?? ''); ?></td></tr>
-          <tr><td style="opacity:0.5;padding:2px 12px 2px 0;">Old key</td><td style="font-family:monospace;word-break:break-all;opacity:0.5;"><?php echo htmlspecialchars($rot_live['old_pubkey'] ?? ''); ?></td></tr>
+        <table class="scq-release-n12">
+          <tr><td class="scq-release-n13">Issued</td><td class="scq-release-n14"><?php echo htmlspecialchars($rot_live['issued_at'] ?? ''); ?></td></tr>
+          <tr><td class="scq-release-n15">Reason</td><td><?php echo htmlspecialchars($rot_live['reason'] ?? '—'); ?></td></tr>
+          <tr><td class="scq-release-n16">New key</td><td class="scq-release-n17"><?php echo htmlspecialchars($rot_live['new_pubkey'] ?? ''); ?></td></tr>
+          <tr><td class="scq-release-n18">Old key</td><td class="scq-release-n19"><?php echo htmlspecialchars($rot_live['old_pubkey'] ?? ''); ?></td></tr>
         </table>
         <form method="POST" class="sc-release-details-spacing">
           <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_release_csrf); ?>">
-          <button type="submit" name="delete_rotation" value="1" class="sc-btn sc-btn--sm"
-                  style="background:#600;font-size:0.7rem;"
+          <button type="submit" name="delete_rotation" value="1" class="sc-btn sc-btn--sm scq-release-n20"
+                 
                   onclick="return confirm('Delete the rotation file? Installs that have not yet updated their key will fall back to manual repair.');">
             DELETE ROTATION FILE
           </button>
