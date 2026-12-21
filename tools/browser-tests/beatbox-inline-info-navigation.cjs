@@ -7,7 +7,9 @@ const path = require('node:path');
 const { chromium } = require('./runtime.cjs');
 
 const root = path.resolve(__dirname, '../..');
-const engine = fs.readFileSync(path.join(root, 'assets/js/ss-engine-grid-modal.js'), 'utf8');
+const engines = ['grid-modal', 'tag-infinite', 'progressive-reveal', 'image-fade-load']
+  .map(name => fs.readFileSync(path.join(root, 'assets/js', `ss-engine-${name}.js`), 'utf8'))
+  .join('\n');
 const origin = 'http://inline-info.test';
 const php = String.raw`<?php
 require 'core/skin-view-contract.php';
@@ -20,9 +22,17 @@ $sections = [
     ['label' => 'Blogroll', 'url' => '/blogroll'],
     ['label' => 'Info', 'url' => '/info'],
     ['label' => 'Unavailable', 'url' => '/unavailable'],
+    ['label' => 'Scripted', 'url' => '/scripted'],
 ];
 $response = ['status' => 200, 'kind' => $kind, 'page_title' => $title,
     'navigation' => $sections, 'item' => ['title' => $title], 'items' => []];
+if ($title === 'Home') {
+    $response['items'] = [['url' => '/first-page-photo']];
+    $response['next_url'] = '/?p=2';
+    $response['next_page'] = 2;
+} elseif ($title === 'Second batch') {
+    $response['items'] = [['url' => '/second-page-photo']];
+}
 $view = snapsmack_build_skin_view($response, [
     'site_name' => 'Fixture', 'language' => 'en', 'direction' => 'ltr',
     'skin_style_url' => '', 'skin_slug' => 'beatbox', 'registered_assets' => [],
@@ -36,14 +46,18 @@ function render(kind, title, enabled = true) {
     cwd: root, input: php, encoding: 'utf8',
     env: { ...process.env, SS_INLINE_KIND: kind, SS_INLINE_TITLE: title },
   });
-  const page = enabled ? html : html.replace('data-inline-info data-music-ring', 'data-music-ring');
+  let page = enabled ? html : html.replace('data-inline-info data-music-ring', 'data-music-ring');
+  if (title === 'Scripted') {
+    page = page.replace('</main>', '<script>window.pageWidgetStarted = true;</script></main>');
+  }
+  page = page.replace('</head>', '<style>main[data-inline-content="info"] { min-height: 220vh; }</style></head>');
   return page.replace('</body>', `
     <audio id="test-audio" src="/silence.wav" loop preload="auto"></audio>
     <button id="test-play" type="button">Play fixture audio</button>
     <script>
       window.fixtureAudio = document.querySelector('#test-audio');
       document.querySelector('#test-play').onclick = () => window.fixtureAudio.play();
-    </script><script>${engine}</script></body>`);
+    </script><script>${engines}</script></body>`);
 }
 
 function silentWav() {
@@ -83,11 +97,13 @@ async function expectPlaying(page, pathname, title) {
     ['/about', render('page', 'About')],
     ['/blogroll', render('blogroll', 'Blogroll')],
     ['/info', render('page', 'Info')],
+    ['/scripted', render('page', 'Scripted')],
+    ['/?p=2', render('landing', 'Second batch')],
     ['/disabled', render('landing', 'Disabled', false)],
   ]);
   const browser = await chromium.launch({ args: ['--mute-audio'] });
   try {
-    for (const initial of ['/', '/about', '/disabled']) {
+    for (const initial of ['/', '/about', '/disabled', '/info']) {
       const page = await browser.newPage();
       const fullLoads = [];
       page.on('request', req => { if (req.isNavigationRequest()) fullLoads.push(new URL(req.url()).pathname); });
@@ -101,12 +117,20 @@ async function expectPlaying(page, pathname, title) {
         if (url.pathname === '/unavailable' && !route.request().isNavigationRequest()) {
           return route.fulfill({ contentType: 'text/plain', body: pages.get('/info') });
         }
-        const body = pages.get(url.pathname === '/unavailable' ? '/info' : url.pathname);
+        const body = pages.get(url.pathname === '/unavailable' ? '/info' : url.pathname + url.search);
         return body ? route.fulfill({ contentType: 'text/html', body }) : route.fulfill({ status: 404, body: 'Not found' });
       });
       await page.goto(origin + initial);
       const nav = page.getByRole('navigation', { name: 'Site navigation' });
       await nav.getByRole('link', { name: 'About', exact: true }).waitFor();
+      if (initial === '/info') {
+        await nav.getByRole('link', { name: 'Scripted', exact: true }).click();
+        await page.waitForURL(origin + '/scripted');
+        assert.equal(await page.evaluate(() => window.pageWidgetStarted), true);
+        assert.deepEqual(fullLoads, ['/info', '/scripted']);
+        await page.close();
+        continue;
+      }
       if (initial === '/disabled') {
         await nav.getByRole('link', { name: 'About', exact: true }).click();
         await page.waitForURL(origin + '/about');
@@ -125,12 +149,16 @@ async function expectPlaying(page, pathname, title) {
         await expectPlaying(page, pathname, label);
         assert.equal(await page.locator('main h1').innerText(), label);
         assert.equal(await nav.getByRole('link', { name: label, exact: true }).getAttribute('aria-current'), 'page');
+        assert.equal(await nav.locator('a.active').textContent(), label);
         assert.equal(await page.evaluate(() => document.activeElement === document.querySelector('main')), true);
       }
+      await page.evaluate(() => window.scrollTo(0, 400));
+      assert.equal(await page.evaluate(() => window.scrollY), 400);
       await page.goBack();
       await expectPlaying(page, initial === '/' ? '/blogroll' : '/about', initial === '/' ? 'Blogroll' : 'About');
       await page.goForward();
       await expectPlaying(page, initial === '/' ? '/info' : '/blogroll', initial === '/' ? 'Info' : 'Blogroll');
+      assert.equal(await page.evaluate(() => window.scrollY), 0);
       if (initial === '/') {
         await nav.getByRole('link', { name: 'Home', exact: true }).click();
         await expectPlaying(page, '/', 'Home');
@@ -157,8 +185,17 @@ async function expectPlaying(page, pathname, title) {
       }
       if (initial === '/about') {
         await nav.getByRole('link', { name: 'Home', exact: true }).click();
-        await page.waitForURL(origin + '/');
-        assert.deepEqual(fullLoads, ['/about', '/']);
+        await expectPlaying(page, '/', 'Home');
+        await page.locator('main a[href="/second-page-photo"]').waitFor({ state: 'attached' });
+        await expectPlaying(page, '/', 'Home');
+        const mountedHome = await page.locator('main').elementHandle();
+        await page.goBack();
+        await expectPlaying(page, '/blogroll', 'Blogroll');
+        await page.goForward();
+        await expectPlaying(page, '/', 'Home');
+        assert.equal(await page.evaluate(home => home === document.querySelector('main'), mountedHome), true);
+        assert.equal(await page.locator('main a[href="/second-page-photo"]').count(), 1);
+        assert.deepEqual(fullLoads, ['/about']);
       }
       await page.close();
     }
@@ -166,6 +203,8 @@ async function expectPlaying(page, pathname, title) {
     await browser.close();
   }
   console.log('PASS: BEATBOX information links and history preserve the same advancing audio element.');
+  console.log('PASS: Direct About to Home mounts page two of the feed during playback.');
+  console.log('PASS: Wrong response type and scripted content use full navigation.');
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;

@@ -69,6 +69,7 @@
         }
 
         function maybeReveal() {
+            if (!items[0].isConnected) return;
             while (shown < items.length &&
                    window.innerHeight + window.scrollY >=
                        document.documentElement.scrollHeight - MARGIN) {
@@ -85,11 +86,11 @@
         maybeReveal();   // in case the first batch doesn't fill the viewport
     }
 
-    function init() {
+    function init(root) {
         // ── Grid-family tile mode ──────────────────────────────────────────
         var P = derivePrefix();
         if (P) {
-            var grid = document.querySelector('.' + P + '-grid');
+            var grid = root.querySelector('.' + P + '-grid');
             if (grid) {
                 var tiles = [].slice.call(grid.querySelectorAll('.' + P + '-tile'));
                 if (tiles.length > GRID_BATCH) {
@@ -106,7 +107,7 @@
         }
 
         // ── Justified row mode ─────────────────────────────────────────────
-        var jgrid = document.getElementById('justified-grid');
+        var jgrid = root.querySelector('#justified-grid');
         if (jgrid) {
             var rows = [].slice.call(jgrid.querySelectorAll(':scope > .justified-row'));
             attachReveal(
@@ -118,7 +119,9 @@
         }
     }
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-    else init();
+    document.addEventListener('snapsmack:main:mounted', function (event) { init(event.target); });
+    function initDocument() { init(document); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initDocument);
+    else initDocument();
 })();
 // ===== SNAPSMACK EOF =====
