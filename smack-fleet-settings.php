@@ -1033,7 +1033,7 @@ include 'core/sidebar.php';
     <section class="box" id="fleet-login-address">
         <h3>Fleet login address</h3>
         <?php if (snapsmack_login_fleet_overdue($fleet_ls)): ?>
-        <p class="alert alert-warning" role="alert">The fleet login address expired on <?php echo $escape(gmdate('Y-m-d', snapsmack_login_fleet_due_at($fleet_ls))); ?>. Rotate it below. Until you do, your blogs refuse sign-in and this hub opens no other settings.</p>
+        <p class="alert alert-warning" role="alert">The fleet login address expired on <?php echo $escape(gmdate('Y-m-d', snapsmack_login_fleet_due_at($fleet_ls))); ?>. Rotate it below. Until you do, your blogs refuse sign-in, and this hub sends you back here from every page except your password, 2FA, Login Address and Update.</p>
         <?php elseif (snapsmack_login_fleet_enabled($fleet_ls)): ?>
         <p>Next rotation due <?php echo $escape(gmdate('Y-m-d', snapsmack_login_fleet_due_at($fleet_ls))); ?>.</p>
         <?php endif; ?>
