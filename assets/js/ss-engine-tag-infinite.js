@@ -31,8 +31,8 @@
 (function () {
     'use strict';
 
-    function init() {
-        var sentinel = document.querySelector('[id$="-sentinel"][data-base][data-tag], [id$="-sentinel"][data-base][data-feed]');
+    function init(root) {
+        var sentinel = root.querySelector('[id$="-sentinel"][data-base][data-tag], [id$="-sentinel"][data-base][data-feed]');
         if (!sentinel || !window.IntersectionObserver) return;
 
         var P = sentinel.id.replace(/-sentinel$/, '');
@@ -121,7 +121,9 @@
         obs.observe(sentinel);
     }
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-    else init();
+    document.addEventListener('snapsmack:main:mounted', function (event) { init(event.target); });
+    function initDocument() { init(document); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initDocument);
+    else initDocument();
 })();
 // ===== SNAPSMACK EOF =====

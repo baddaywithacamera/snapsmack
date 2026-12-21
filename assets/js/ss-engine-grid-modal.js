@@ -237,15 +237,22 @@
 
     // Only a skin opting in may swap its main content while the surrounding
     // player and background stay mounted. The fetched page must opt in too.
+    // Registration lives on the grid-modal overlay, whose history this shares.
     function initInlineInfo() {
         if (!overlay.hasAttribute('data-inline-info')) return;
         var initial = document.querySelector('main[data-inline-content]');
         if (!initial) return;
 
+        // The browser otherwise restores offsets after popstate, against the outgoing DOM.
+        history.scrollRestoration = 'manual';
         var current = initial;
         var initialUrl = new URL(location.href);
         var initialTitle = document.title;
         var initialScroll = window.scrollY;
+        var homeUrl = new URL(gridUrl, initialUrl);
+        var home = null;
+        var homeTitle = '';
+        var homeScroll = 0;
         var request = null;
         var siteNav = document.querySelector('[data-inline-info-nav]');
 
@@ -256,6 +263,7 @@
         function showContent(next, title, url, push) {
             if (current !== next) {
                 if (current === initial) initialScroll = window.scrollY;
+                if (current === home) homeScroll = window.scrollY;
                 current.replaceWith(next);
                 current = next;
             }
@@ -263,11 +271,13 @@
             if (push) history.pushState({ ssInlineInfo: true }, '', url.href);
             if (siteNav) {
                 siteNav.querySelectorAll('a[href]').forEach(function (link) {
-                    if (samePage(new URL(link.href), url)) link.setAttribute('aria-current', 'page');
+                    var active = samePage(new URL(link.href), url);
+                    link.classList.toggle('active', active);
+                    if (active) link.setAttribute('aria-current', 'page');
                     else if (link.getAttribute('aria-current') === 'page') link.removeAttribute('aria-current');
                 });
             }
-            window.scrollTo(0, next === initial ? initialScroll : 0);
+            window.scrollTo(0, next === initial ? initialScroll : (next === home ? homeScroll : 0));
             if (push) {
                 current.tabIndex = -1;
                 current.focus({ preventScroll: true });
@@ -279,6 +289,12 @@
             request = null;
             if (samePage(url, initialUrl)) {
                 showContent(initial, initialTitle, url, push);
+                return;
+            }
+
+            var goingHome = samePage(url, homeUrl);
+            if (goingHome && home) {
+                showContent(home, homeTitle, url, push);
                 return;
             }
 
@@ -294,11 +310,20 @@
                 .then(function (html) {
                     if (request !== pending) return;
                     var doc = new DOMParser().parseFromString(html, 'text/html');
-                    var next = doc.querySelector('main[data-inline-content="info"]');
+                    var kind = goingHome ? 'home' : 'info';
+                    var next = doc.querySelector('main[data-inline-content="' + kind + '"]');
                     if (!next) throw new Error('Page has no inline content');
-                    next.querySelectorAll('script').forEach(function (script) { script.remove(); });
-                    showContent(document.importNode(next, true), doc.title || document.title, url, push);
+                    // Let normal navigation run a page script with its normal document lifecycle.
+                    if (next.querySelector('script')) throw new Error('Inline content requires page scripts');
+                    next = document.importNode(next, true);
+                    var title = doc.title || document.title;
+                    if (goingHome) {
+                        home = next;
+                        homeTitle = title;
+                    }
+                    showContent(next, title, url, push);
                     request = null;
+                    next.dispatchEvent(new CustomEvent('snapsmack:main:mounted', { bubbles: true }));
                 })
                 .catch(function () {
                     if (request !== pending) return;

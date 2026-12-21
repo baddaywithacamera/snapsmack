@@ -157,6 +157,10 @@ document.addEventListener('snapsmack:modal:opened', function (e) {
     _ssImageFadeInit(root);
 });
 
+document.addEventListener('snapsmack:main:mounted', function (event) {
+    _ssImageFadeInit(event.target);
+});
+
 document.addEventListener('visibilitychange', function () {
     if (!document.hidden) _ssImageFadeRevealCompleted(document);
 });
