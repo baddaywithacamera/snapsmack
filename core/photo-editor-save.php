@@ -98,6 +98,9 @@ if (($limit_settings['image_resize_enabled'] ?? '1') !== '0' && max($new_w, $new
 // The editor submits newly rendered pixels. Use the submitted colour profile,
 // never the previous photograph's profile.
 require_once __DIR__ . '/image-icc.php';
+// SS-1422: the thumbnail sizes, with the fallback core/constants.php cannot
+// give a site that updates (it is a protected path).
+require_once __DIR__ . '/thumb-generator.php';
 $icc = snap_icc_read($tmp, $admit['mime']);
 if (!snap_icc_encode($src, $dest_path, 'image/jpeg', 92, $icc)) {
     echo json_encode(['ok' => false, 'error' => 'Could not save the processed photograph.']);
@@ -110,7 +113,7 @@ if (!is_dir($thumb_dir)) {
 }
 
 // Square thumbnail (t_)
-$sq_size = 300;
+$sq_size = SNAPSMACK_THUMB_SQUARE;   // SS-1422: was 300, the library-wide square is 400
 $sq_thumb = imagecreatetruecolor($sq_size, $sq_size);
 $crop_dim = min($new_w, $new_h);
 $crop_x   = (int)(($new_w - $crop_dim) / 2);
@@ -118,9 +121,13 @@ $crop_y   = (int)(($new_h - $crop_dim) / 2);
 imagecopyresampled($sq_thumb, $src, 0, 0, $crop_x, $crop_y, $sq_size, $sq_size, $crop_dim, $crop_dim);
 snap_icc_encode($sq_thumb, $thumb_dir . '/t_' . $base, 'image/jpeg', 85, $icc);
 
-// Aspect thumbnail (a_)
-$asp_max = 600;
-if ($new_w >= $new_h) {
+// Aspect thumbnail (a_). SS-1422: the library-wide long side, and a photo
+// already within it keeps its own size, as core/thumb-generator.php does.
+$asp_max = SNAPSMACK_THUMB_ASPECT_LONG;
+if ($new_w <= $asp_max && $new_h <= $asp_max) {
+    $asp_w = $new_w;
+    $asp_h = $new_h;
+} elseif ($new_w >= $new_h) {
     $asp_w = $asp_max;
     $asp_h = (int)round($new_h * ($asp_max / $new_w));
 } else {

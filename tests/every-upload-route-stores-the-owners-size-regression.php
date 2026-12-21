@@ -256,19 +256,30 @@ try {
             $check("{$name}: {$case} retains the JPEG colour profile", $id && $profileOf($id, 'image/jpeg') === $icc);
             // SS-1422: one thumbnail size library-wide. Every route that makes an
             // aspect thumbnail makes it SNAPSMACK_THUMB_ASPECT_LONG on its long side.
-            // The gram composer was left at 400 after 30 July 2026 and is fixed.
-            // TWO MORE ARE KNOWN AND NOT YET RULED ON, so they are pinned at the
-            // size they make today rather than skipped: when one is fixed this
-            // fails, and the fix moves it out of this list.
-            $leftover = ['Carousel editor, photo added' => 400, 'Edit Image' => 600];
+            // The gram composer (400), the carousel editor (400) and Edit Image
+            // (600) were left behind after 30 July 2026; all three are fixed.
             $aspect = $id ? (string)$pdo->query("SELECT img_thumb_aspect FROM snap_images WHERE id={$id}")->fetchColumn() : '';
             if ($aspect !== '') {
                 $a = @getimagesize("$site/{$aspect}");
-                $wantLong = $leftover[$name] ?? 900;
-                $check("{$name}: {$case} makes " . (isset($leftover[$name]) ? "its known leftover {$wantLong}px" : 'the library-wide') . ' aspect thumbnail',
-                    $a && max($a[0], $a[1]) === $wantLong, $a ? "{$a[0]}x{$a[1]}" : 'no thumbnail file');
+                $check("{$name}: {$case} makes the library-wide aspect thumbnail",
+                    $a && max($a[0], $a[1]) === 900, $a ? "{$a[0]}x{$a[1]}" : 'no thumbnail file');
+            }
+            $square = $id ? (string)$pdo->query("SELECT img_thumb_square FROM snap_images WHERE id={$id}")->fetchColumn() : '';
+            if ($square !== '') {
+                $q = @getimagesize("$site/{$square}");
+                $check("{$name}: {$case} makes the library-wide square thumbnail",
+                    $q && $q[0] === 400 && $q[1] === 400, $q ? "{$q[0]}x{$q[1]}" : 'no thumbnail file');
             }
         }
+    }
+    // SS-1422: a photograph smaller than the long side is never enlarged.
+    foreach (['Edit Image', 'Carousel editor, photo added', 'Gram composer'] as $name) {
+        $set($old + ['image_max_resolution' => '4k']);
+        [$id, $said] = $route($name, $photo('mini-' . md5($name) . '.jpg', 640, 480));
+        $aspect = $id ? (string)$pdo->query("SELECT img_thumb_aspect FROM snap_images WHERE id={$id}")->fetchColumn() : '';
+        $a = $aspect !== '' ? @getimagesize("$site/{$aspect}") : false;
+        $check("{$name}: a 640x480 photograph keeps a 640x480 aspect thumbnail", $a && [$a[0], $a[1]] === [640, 480],
+            $a ? "{$a[0]}x{$a[1]}" : "no thumbnail; the site said {$said}");
     }
     // ── the site tells a desktop tool the same size it stores ────────────────
     foreach ([['4K', $cases[0][1], [true, 3840, 3840]], ['Full HD', $cases[2][1], [true, 1920, 1920]],
