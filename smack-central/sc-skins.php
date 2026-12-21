@@ -916,13 +916,13 @@ include __DIR__ . '/sc-layout-top.php';
 </div>
 
 <?php if (!empty($_GET['deleted'])): ?>
-    <div class="sc-alert sc-alert--ok" style="margin-bottom:16px;">
+    <div class="sc-alert sc-alert--ok scq-skins-n01">
         &#x2713; <strong><?php echo htmlspecialchars($_GET['deleted']); ?></strong> removed from registry.
     </div>
 <?php endif; ?>
 
 <?php if (!empty($preflight)): ?>
-    <div class="sc-card" style="margin-bottom:20px;">
+    <div class="sc-card scq-skins-n02">
         <h2 class="sc-card-title">Preflight</h2>
         <?php foreach ($preflight as [$level, $msg]): ?>
             <div class="sc-alert sc-alert--<?php echo $level === 'err' ? 'error' : 'warn'; ?>">
@@ -934,15 +934,15 @@ include __DIR__ . '/sc-layout-top.php';
 
 <?php // ── Prune results ─────────────────────────────────────────────────────── ?>
 <?php if (!empty($prune_log)): ?>
-    <div class="sc-card" style="margin-bottom:20px;">
+    <div class="sc-card scq-skins-n03">
         <h2 class="sc-card-title">Prune Results</h2>
         <?php foreach ($prune_log as [$level, $msg]): ?>
-            <div class="sc-alert sc-alert--<?php echo $level === 'err' ? 'error' : 'ok'; ?>" style="margin-bottom:4px;">
+            <div class="sc-alert sc-alert--<?php echo $level === 'err' ? 'error' : 'ok'; ?> scq-skins-n04">
                 <?php echo htmlspecialchars($msg); ?>
             </div>
         <?php endforeach; ?>
         <?php if (!empty($prune_kept)): ?>
-            <p style="margin-top:10px; font-size:0.8rem; color:#aaa;">
+            <p class="scq-skins-n05">
                 Kept: <?php echo implode(', ', array_map('htmlspecialchars', $prune_kept)); ?>
             </p>
         <?php endif; ?>
@@ -951,9 +951,9 @@ include __DIR__ . '/sc-layout-top.php';
 
 <?php // ── Prune old packages button ──────────────────────────────────────────── ?>
 <?php if ($preflight_ok): ?>
-    <div class="sc-card" style="margin-bottom:20px;">
+    <div class="sc-card scq-skins-n06">
         <h2 class="sc-card-title">Housekeeping</h2>
-        <p class="sc-dim" style="font-size:0.875rem; margin-bottom:14px;">
+        <p class="sc-dim scq-skins-n07">
             Scans <code><?php echo htmlspecialchars(rtrim(RELEASES_DIR, '/') . '/skins/'); ?></code>
             and deletes old versioned zips, keeping only the highest version of each skin slug.
             The registry is not modified — only orphaned files are removed.
@@ -973,14 +973,14 @@ include __DIR__ . '/sc-layout-top.php';
 <?php if ($phase === 'select_ref' && $preflight_ok): ?>
 
     <?php if ($fetch_error): ?>
-        <div class="sc-alert sc-alert--error" style="margin-bottom:16px;">
+        <div class="sc-alert sc-alert--error scq-skins-n08">
             <?php echo htmlspecialchars($fetch_error); ?>
         </div>
     <?php endif; ?>
 
     <div class="sc-card">
         <h2 class="sc-card-title">Package Skins</h2>
-        <p class="sc-dim" style="margin-bottom:20px; font-size:0.875rem;">
+        <p class="sc-dim scq-skins-n09">
             Downloads <strong><?php echo htmlspecialchars(SNAPSMACK_GITHUB_REPO); ?></strong>
             at the selected commit. The packager checks each skin against that commit’s version baseline.
         </p>
@@ -1001,19 +1001,19 @@ include __DIR__ . '/sc-layout-top.php';
             </button>
         </form>
 
-        <hr style="border:0; border-top:1px solid var(--sc-border); margin:22px 0;">
-        <h3 style="margin-bottom:8px;">Fetch One Skin</h3>
-        <p class="sc-dim" style="margin-bottom:14px; font-size:0.875rem;">
+        <hr class="scq-skins-n10">
+        <h3 class="scq-skins-n11">Fetch One Skin</h3>
+        <p class="sc-dim scq-skins-n12">
             Fetch one skin and its version baseline from the selected commit.
         </p>
         <form method="POST" action="sc-skins.php"
               style="display:grid; grid-template-columns:150px minmax(220px,1fr) auto; gap:10px; align-items:end;">
-            <div class="sc-field" style="margin:0;">
+            <div class="sc-field scq-skins-n13">
                 <label for="one-skin-ref">COMMIT SHA</label>
                 <input id="one-skin-ref" name="ref" type="text" pattern="[a-fA-F0-9]{40}"
                        value="<?php echo htmlspecialchars($source_ref, ENT_QUOTES); ?>" required>
             </div>
-            <div class="sc-field" style="margin:0;">
+            <div class="sc-field scq-skins-n14">
                 <label for="one-skin-slug">SKIN SLUG</label>
                 <input id="one-skin-slug" type="text" name="skin_slug"
                        placeholder="tilez" pattern="[a-z0-9][a-z0-9-]*" required>
@@ -1030,7 +1030,7 @@ include __DIR__ . '/sc-layout-top.php';
     <div class="sc-card">
         <h2 class="sc-card-title">
             Available Skins
-            <span class="sc-dim" style="font-weight:400; font-size:0.85rem;">
+            <span class="sc-dim scq-skins-n15">
                 — <?php echo count($repo_skins); ?> found in
                 <code><?php echo htmlspecialchars($ref); ?></code>,
                 <?php echo $source_release !== ''
@@ -1038,7 +1038,7 @@ include __DIR__ . '/sc-layout-top.php';
                     : 'release not identified'; ?>
             </span>
         </h2>
-        <p class="sc-dim" style="margin-bottom:20px; font-size:0.875rem;">
+        <p class="sc-dim scq-skins-n16">
             Select skins to package. Each will be zipped, signed, and added (or updated)
             in the registry. Unselected skins keep their existing registry entries.
         </p>
@@ -1049,7 +1049,7 @@ include __DIR__ . '/sc-layout-top.php';
             <input type="hidden" name="fetch_slug"
                    value="<?php echo count($repo_skins) === 1 ? htmlspecialchars((string)array_key_first($repo_skins)) : ''; ?>">
 
-            <div style="margin-bottom:12px; display:flex; gap:8px; flex-wrap:wrap;">
+            <div class="scq-skins-n17">
                 <button type="button" onclick="document.querySelectorAll('input[name=\'skins[]\']').forEach(c=>c.checked=true)"
                         class="sc-btn" style="font-size:0.8rem; padding:5px 12px;">Select All</button>
                 <button type="button" onclick="document.querySelectorAll('input[name=\'skins[]\']').forEach(c=>c.checked=c.dataset.updated==='1')"
@@ -1058,10 +1058,10 @@ include __DIR__ . '/sc-layout-top.php';
                         class="sc-btn" style="font-size:0.8rem; padding:5px 12px;">Deselect All</button>
             </div>
 
-            <table class="sc-table" style="width:100%;">
+            <table class="sc-table scq-skins-n18">
                 <thead>
                     <tr>
-                        <th style="width:36px;"></th>
+                        <th class="scq-skins-n19"></th>
                         <th>Skin</th>
                         <th>Version</th>
                         <th>Status</th>
@@ -1083,7 +1083,7 @@ include __DIR__ . '/sc-layout-top.php';
                     };
                 ?>
                     <tr>
-                        <td style="text-align:center;">
+                        <td class="scq-skins-n20">
                             <input type="checkbox" name="skins[]"
                                    value="<?php echo htmlspecialchars($slug); ?>"
                                    id="skin_<?php echo htmlspecialchars($slug); ?>"
@@ -1093,15 +1093,15 @@ include __DIR__ . '/sc-layout-top.php';
                         <td>
                             <label for="skin_<?php echo htmlspecialchars($slug); ?>" style="cursor:pointer;">
                                 <strong><?php echo htmlspecialchars($meta['name']); ?></strong><br>
-                                <span class="sc-dim" style="font-size:0.8rem;"><?php echo htmlspecialchars($slug); ?></span>
+                                <span class="sc-dim scq-skins-n21"><?php echo htmlspecialchars($slug); ?></span>
                             </label>
                             <?php if (!empty($meta['description'])): ?>
-                                <div style="font-size:0.78rem; color:#666; margin-top:3px; max-width:300px;">
+                                <div class="scq-skins-n22">
                                     <?php echo htmlspecialchars($meta['description']); ?>
                                 </div>
                             <?php endif; ?>
                         </td>
-                        <td style="white-space:nowrap;">
+                        <td class="scq-skins-n23">
                             <?php echo htmlspecialchars($meta['version']); ?>
                             <?php if ($needs_update): ?>
                                 <span class="sc-status--warn" style="font-size:0.75rem; margin-left:4px;">
@@ -1114,7 +1114,7 @@ include __DIR__ . '/sc-layout-top.php';
                                 <?php echo htmlspecialchars($meta['status']); ?>
                             </span>
                         </td>
-                        <td style="text-align:center;">
+                        <td class="scq-skins-n24">
                             <?php if ($in_registry): ?>
                                 <span class="sc-status--ok">✓</span>
                             <?php else: ?>
@@ -1125,19 +1125,19 @@ include __DIR__ . '/sc-layout-top.php';
                             <input type="text" name="screenshot[<?php echo htmlspecialchars($slug); ?>]"
                                    value="<?php echo htmlspecialchars($reg_screenshot); ?>"
                                    placeholder="https://snapsmack.ca/releases/skins/screenshots/<?php echo htmlspecialchars($slug); ?>.png"
-                                   style="width:100%; font-size:0.8rem; padding:4px 6px; background:#111; border:1px solid #333; color:#ccc;">
+                                   class="scq-skins-n25">
                         </td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
             </table>
 
-            <div style="margin-top:20px; display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+            <div class="scq-skins-n26">
                 <button type="submit" name="package" value="1" class="sc-btn sc-btn--primary">
                     Package Selected Skins
                 </button>
                 <a href="sc-skins.php" class="sc-btn">← Change Ref</a>
-                <span class="sc-dim" style="font-size:0.85rem;">
+                <span class="sc-dim scq-skins-n27">
                     Output: <code><?php echo htmlspecialchars(rtrim(RELEASES_DIR, '/') . '/skins/'); ?></code>
                 </span>
             </div>
@@ -1160,17 +1160,17 @@ include __DIR__ . '/sc-layout-top.php';
 
         <?php foreach ($build_results as $r): ?>
             <?php if ($r['ok']): ?>
-                <div class="sc-alert sc-alert--ok" style="margin-bottom:8px;">
+                <div class="sc-alert sc-alert--ok scq-skins-n28">
                     <strong><?php echo htmlspecialchars($r['name']); ?></strong>
                     — <?php echo htmlspecialchars($r['zip_name']); ?>
                     (<?php echo round($r['zip_size'] / 1024, 1); ?> KB,
                      <?php echo $r['files']; ?> files)<br>
-                    <span class="sc-dim" style="font-size:0.8rem; word-break:break-all;">
+                    <span class="sc-dim scq-skins-n29">
                         sig: <?php echo htmlspecialchars($r['signature']); ?>
                     </span>
                 </div>
             <?php else: ?>
-                <div class="sc-alert sc-alert--error" style="margin-bottom:8px;">
+                <div class="sc-alert sc-alert--error scq-skins-n30">
                     <strong><?php echo htmlspecialchars($r['slug']); ?></strong>
                     — <?php echo htmlspecialchars($r['msg']); ?>
                 </div>
@@ -1181,13 +1181,13 @@ include __DIR__ . '/sc-layout-top.php';
             <p style="margin-top:12px; color:#6f9; font-size:0.85rem;">
                 ✓ Registry updated: <code><?php echo htmlspecialchars($registry_path); ?></code>
             </p>
-            <p class="sc-dim" style="font-size:0.82rem; margin-top:4px;">
+            <p class="sc-dim scq-skins-n31">
                 Registry URL: <a href="<?php echo htmlspecialchars(rtrim(RELEASES_URL, '/') . '/skins/registry.json'); ?>"
                     target="_blank"><?php echo htmlspecialchars(rtrim(RELEASES_URL, '/') . '/skins/registry.json'); ?></a>
             </p>
         <?php endif; ?>
 
-        <div style="margin-top:20px;">
+        <div class="scq-skins-n32">
             <a href="sc-skins.php" class="sc-btn">← Package More Skins</a>
         </div>
     </div>
@@ -1196,16 +1196,16 @@ include __DIR__ . '/sc-layout-top.php';
 
 <?php // ── Current registry ───────────────────────────────────────────────── ?>
 <?php if ($preflight_ok && !empty($existing_registry['skins']) && $phase !== 'results'): ?>
-    <div class="sc-card" style="margin-top:20px;">
+    <div class="sc-card scq-skins-n33">
         <h2 class="sc-card-title">
             Current Registry
             <?php if ($existing_registry['generated']): ?>
-                <span class="sc-dim" style="font-weight:400; font-size:0.82rem;">
+                <span class="sc-dim scq-skins-n34">
                     — generated <?php echo htmlspecialchars($existing_registry['generated']); ?>
                 </span>
             <?php endif; ?>
         </h2>
-        <table class="sc-table" style="width:100%;">
+        <table class="sc-table scq-skins-n35">
             <thead>
                 <tr>
                     <th>Slug</th><th>Name</th><th>Version</th><th>Status</th><th>Download</th><th></th>
