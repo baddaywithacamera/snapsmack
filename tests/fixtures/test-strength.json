@@ -4544,6 +4544,13 @@
         "predicates": 5,
         "thresholds": []
     },
+    "ss1069-share-cards-on-strict-pages-regression.php": {
+        "assertions": 28,
+        "predicates": 4,
+        "thresholds": [
+            25
+        ]
+    },
     "ss1094-gram-archive-redirect-regression.php": {
         "assertions": 13,
         "predicates": 0,

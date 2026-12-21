@@ -71,43 +71,22 @@ if (!empty($page_title) && !$is_home) {
 //   2. Static page hero image ($page_data from page.php)
 //   3. Explicit OG Image Override setting (a deliberately picked default)
 //   else: no og:image at all.
+// SS-1069: the selection lives in core/share-card.php so strict skins give the
+// same answer; this head prints what it always printed.
+require_once __DIR__ . '/share-card.php';
+$_share_card = snapsmack_share_card(
+    $settings,
+    (!empty($img) && is_array($img)) ? $img : [],
+    !empty($page_data['image_asset']) ? $page_data
+        : ((!empty($page) && is_array($page) && !empty($page['image_asset'])) ? $page : []),
+    $display_title,
+    ''
+);
 $og_title = $display_title;
-$og_description = '';
-$og_image = '';
-$og_type = 'website';
-
-if (!empty($img['img_file'])) {
-    // Single image view — use the post image
-    $og_image = BASE_URL . ltrim($img['img_file'], '/');
-    $og_type  = 'article';
-    if (!empty($img['img_description'])) {
-        $og_description = mb_substr(strip_tags($img['img_description']), 0, 200);
-    }
-} elseif (!empty($page_data['image_asset'])) {
-    // Static page with a hero image
-    $og_image = BASE_URL . ltrim($page_data['image_asset'], '/');
-} elseif (!empty($page['image_asset'])) {
-    // Legacy fallback for skin-specific meta overrides
-    $og_image = BASE_URL . ltrim($page['image_asset'], '/');
-}
-
-// Explicit OG image override — a deliberately chosen site-wide default, used
-// only when the page has no image of its own. A specific post/page image above
-// still wins so individual shares keep their own image.
-if (empty($og_image) && !empty($settings['og_image_override'])) {
-    $og_image = snapsmack_public_brand_image_url((string)$settings['og_image_override']);
-}
-
-// Deliberate: NO logo fallback and NO latest-image auto-pick. If nothing
-// specific was chosen, og:image is simply omitted (Sean's rule 2026-06-15).
-
-// Site description fallback for og:description
-// Prefer site_description (a dedicated bio sentence) over the tagline.
-if (empty($og_description) && !empty($settings['site_description'])) {
-    $og_description = $settings['site_description'];
-} elseif (empty($og_description) && !empty($settings['site_tagline'])) {
-    $og_description = $settings['site_tagline'];
-}
+$og_description = $_share_card['description'];
+$og_image = $_share_card['image'];
+$og_type = $_share_card['type'];
+unset($_share_card);
 
 // --- META DESCRIPTION (SEO) ---
 // A dedicated <meta name="description">. Page-specific content description wins;
