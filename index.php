@@ -458,6 +458,7 @@ try {
                 // somebody pressed Save. Repair it before the view is built, because the view
                 // prints from $settings on this same request.
                 require_once __DIR__ . '/core/skin-css-recompile.php';
+                require_once __DIR__ . '/core/share-card.php'; // SS-1069
                 snapsmack_public_css_refresh_if_stale($pdo, (string)$active_skin, $settings);
                 // 1015D THE OTHER SIDE: the references a crossover skin prints
                 // as data-ref (post and page titles and bodies, menu labels).
@@ -503,6 +504,7 @@ try {
                 : (string)($settings['site_logo'] ?? ''),
                     'favicon_url' => snapsmack_public_favicon_url($settings, (string)$active_skin),
                     'og_image_url' => (string)($_smacktalk['post']['cover_url'] ?? ''),
+                    'share_card' => snapsmack_share_card_for_response($settings, $_smacktalk), // SS-1069
                     'skin_slug' => (string)$active_skin,
                     'skin_style_url' => $_active_skin_style_url,
             'base_style_url' => $_base_style_url,
@@ -698,6 +700,7 @@ try {
         // somebody pressed Save. Repair it before the view is built, because the view
         // prints from $settings on this same request.
         require_once __DIR__ . '/core/skin-css-recompile.php';
+        require_once __DIR__ . '/core/share-card.php'; // SS-1069
         snapsmack_public_css_refresh_if_stale($pdo, (string)$active_skin, $settings);
         $_crop_circles = snapsmack_prepare_crop_circles($pdo, $settings, $_active_manifest, $_public['navigation'] ?? []);
         $_strict_view = snapsmack_build_skin_view($_public, [
@@ -734,6 +737,7 @@ try {
             'favicon_url' => snapsmack_public_favicon_url($settings, (string)$active_skin),
             'og_image_url' => ($_public['kind'] ?? '') === 'landing'
                 ? snapsmack_public_brand_image_url((string)($settings['og_image_override'] ?? '')) : '',
+            'share_card' => snapsmack_share_card_for_response($settings, $_public), // SS-1069
             'skin_slug' => (string)$active_skin,
             'skin_style_url' => $_active_skin_style_url,
             'base_style_url' => $_base_style_url,
