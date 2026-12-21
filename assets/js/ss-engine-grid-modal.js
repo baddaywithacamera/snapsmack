@@ -235,6 +235,105 @@
         }
     });
 
+    // Only a skin opting in may swap its main content while the surrounding
+    // player and background stay mounted. The fetched page must opt in too.
+    function initInlineInfo() {
+        if (!overlay.hasAttribute('data-inline-info')) return;
+        var initial = document.querySelector('main[data-inline-content]');
+        if (!initial) return;
+
+        var current = initial;
+        var initialUrl = new URL(location.href);
+        var initialTitle = document.title;
+        var initialScroll = window.scrollY;
+        var request = null;
+        var siteNav = document.querySelector('[data-inline-info-nav]');
+
+        function samePage(a, b) {
+            return a.origin === b.origin && a.pathname === b.pathname && a.search === b.search;
+        }
+
+        function showContent(next, title, url, push) {
+            if (current !== next) {
+                if (current === initial) initialScroll = window.scrollY;
+                current.replaceWith(next);
+                current = next;
+            }
+            document.title = title;
+            if (push) history.pushState({ ssInlineInfo: true }, '', url.href);
+            if (siteNav) {
+                siteNav.querySelectorAll('a[href]').forEach(function (link) {
+                    if (samePage(new URL(link.href), url)) link.setAttribute('aria-current', 'page');
+                    else if (link.getAttribute('aria-current') === 'page') link.removeAttribute('aria-current');
+                });
+            }
+            window.scrollTo(0, next === initial ? initialScroll : 0);
+            if (push) {
+                current.tabIndex = -1;
+                current.focus({ preventScroll: true });
+            }
+        }
+
+        function navigate(url, push) {
+            if (request) request.abort();
+            request = null;
+            if (samePage(url, initialUrl)) {
+                showContent(initial, initialTitle, url, push);
+                return;
+            }
+
+            var pending = new AbortController();
+            request = pending;
+            fetch(url.href, { credentials: 'same-origin', signal: pending.signal })
+                .then(function (response) {
+                    var contentType = response.headers.get('Content-Type') || '';
+                    if (!response.ok || !samePage(new URL(response.url), url)
+                        || !/^text\/html(?:;|$)/i.test(contentType)) throw new Error('Unexpected page');
+                    return response.text();
+                })
+                .then(function (html) {
+                    if (request !== pending) return;
+                    var doc = new DOMParser().parseFromString(html, 'text/html');
+                    var next = doc.querySelector('main[data-inline-content="info"]');
+                    if (!next) throw new Error('Page has no inline content');
+                    next.querySelectorAll('script').forEach(function (script) { script.remove(); });
+                    showContent(document.importNode(next, true), doc.title || document.title, url, push);
+                    request = null;
+                })
+                .catch(function () {
+                    if (request !== pending) return;
+                    request = null;
+                    if (push) location.assign(url.href);
+                    else location.reload();
+                });
+        }
+
+        document.addEventListener('click', function (event) {
+            if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey
+                || event.shiftKey || event.altKey || !event.target || !event.target.closest) return;
+            var link = event.target.closest('a[href]');
+            if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+            if (!(siteNav && siteNav.contains(link))
+                && !(current.getAttribute('data-inline-content') === 'info' && current.contains(link))) return;
+            var url = new URL(link.href);
+            if (url.origin !== initialUrl.origin || url.hash || samePage(url, new URL(location.href))) return;
+            event.preventDefault();
+            navigate(url, true);
+        });
+
+        window.addEventListener('popstate', function (event) {
+            if (event.state && event.state.ssInlineInfo) {
+                navigate(new URL(location.href), false);
+            } else if (request || current !== initial) {
+                if (request) request.abort();
+                request = null;
+                showContent(initial, initialTitle, new URL(location.href), false);
+            }
+        });
+    }
+
+    initInlineInfo();
+
     if (overlay.getAttribute('data-autoopen')) openModal(location.href);
 })();
 // ===== SNAPSMACK EOF =====
