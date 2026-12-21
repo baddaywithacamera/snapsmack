@@ -1138,13 +1138,16 @@
         ]
     },
     "every-upload-route-stores-the-owners-size-regression.php": {
-        "assertions": 20,
+        "assertions": 23,
         "predicates": 5,
         "thresholds": [
             2,
             24,
             80,
             100,
+            400,
+            400,
+            900,
             16000000
         ]
     },
