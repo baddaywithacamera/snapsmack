@@ -27,6 +27,9 @@ require_once 'core/app-mode.php';
 require_once 'core/palette-extract.php';
 require_once 'core/snap-tags.php';
 require_once 'core/alt-text.php';
+// SS-1422: the thumbnail sizes, with the fallback core/constants.php cannot
+// give a site that updates (it is a protected path).
+require_once __DIR__ . '/core/thumb-generator.php';
 require_once __DIR__ . '/core/image-icc.php';
 
 set_time_limit(600);
@@ -309,7 +312,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_FILES['img_files'])) {
             $db_thumb_square = $rel_dir . '/thumbs/t_' . $new_file_name;
 
             // Aspect thumbnail (a_)
-            $al = 400;
+            // SS-1422: the library-wide long side, as every other uploader has used
+            // since 30 July 2026 (f52156d46). This page was the one left at 400.
+            $al = SNAPSMACK_THUMB_ASPECT_LONG;
             if ($orig_w >= $orig_h) { $a_w = $al; $a_h = round($orig_h * ($al / $orig_w)); }
             else                    { $a_h = $al; $a_w = round($orig_w * ($al / $orig_h)); }
             if ($orig_w < $al && $orig_h < $al) { $a_w = $orig_w; $a_h = $orig_h; }

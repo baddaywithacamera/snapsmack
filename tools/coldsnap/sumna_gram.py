@@ -553,7 +553,7 @@ class GramMode(tk.Frame):
         res = None
         if im.local_path and os.path.isfile(im.local_path):
             import snap_thumbs
-            res = snap_thumbs.generate_thumbs(im.local_path, sq_size=400, asp_max=400,
+            res = snap_thumbs.generate_thumbs(im.local_path,
                                               focus_x=im.focus_x, focus_y=im.focus_y, zoom=im.zoom)
         if res:
             im.thumb_square = res["sq_path"]; im.thumb_aspect = res["asp_path"]
