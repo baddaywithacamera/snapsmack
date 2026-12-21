@@ -11,8 +11,14 @@ load OFF the shared host during big imports.
 
 Output (mirrors the PHP helper exactly):
   t_<basename>.jpg  — sq_size x sq_size square centre-crop (focal + zoom)
-  a_<basename>.jpg  — max asp_max px longest edge, aspect-preserving
+  a_<basename>.jpg  — max asp_max px longest edge, aspect-preserving; a photo
+                      already within asp_max keeps its own size (never enlarged)
 Both JPEG quality 85, written into a /thumbs/ subdir beside the source file.
+
+Defaults are the site's own sizes, core/constants.php SNAPSMACK_THUMB_SQUARE
+(400) and SNAPSMACK_THUMB_ASPECT_LONG (900). SS-1422: they were still 300/600
+from before the site unified its sizes on 30 July 2026, so photos sent by a
+desktop tool carried smaller thumbnails than the site makes itself.
 
 Parity notes (honest):
   - Dimensions, file naming, JPEG quality and the focal/zoom crop MATH are an
@@ -41,8 +47,8 @@ from PIL import Image as PILImage
 def generate_thumbs(
     src_path: str,
     *,
-    sq_size: int = 300,
-    asp_max: int = 600,
+    sq_size: int = 400,
+    asp_max: int = 900,
     focus_x: int = 50,
     focus_y: int = 50,
     zoom: int = 100,
@@ -54,8 +60,8 @@ def generate_thumbs(
 
     Args:
         src_path:  absolute path to a JPEG/PNG/WebP source image.
-        sq_size:   square thumbnail dimension (default 300 — img_thumb_square).
-        asp_max:   aspect thumbnail longest-edge limit (default 600 — img_thumb_aspect).
+        sq_size:   square thumbnail dimension (default 400 — SNAPSMACK_THUMB_SQUARE).
+        asp_max:   aspect thumbnail longest-edge limit (default 900 — SNAPSMACK_THUMB_ASPECT_LONG).
         focus_x:   square-crop focal point X, 0-100 (% across the spare axis). 50 = centre.
         focus_y:   square-crop focal point Y, 0-100. 50 = centre.
         zoom:      100-300. Crop window = min(w,h)/(zoom/100). 200 = 2x tighter.
@@ -104,7 +110,11 @@ def generate_thumbs(
     sq.save(sq_path, 'JPEG', quality=quality)
 
     # ── Aspect thumbnail (a_) ────────────────────────────────────────────────
-    if w >= h:
+    # core/thumb-generator.php's upscale guard: a photo already within the
+    # limit keeps its own size. This port used to enlarge it.
+    if w <= asp_max and h <= asp_max:
+        asp_w, asp_h = w, h
+    elif w >= h:
         asp_w = asp_max
         asp_h = int(round(h * (asp_max / float(w))))
     else:
