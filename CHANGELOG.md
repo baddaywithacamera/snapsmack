@@ -25,6 +25,10 @@
 - **New, for skins that ask for them: a fold button for the music player, Lights buttons outside the player, and slow photo recycling on the floating wall.** Recycling swaps one print at a time for a photograph not yet shown and asks the server for the larger sample once per page. No skin uses these yet; BEATBOX will in a later version. (SS-2064, SS-2065)
 - BEATBOX 0.1.19 ships through the skin registry, not in this package: header opacity, a see-through page panel, light show settings for every visitor, a hotter green on the border meter, and the search magnifier. (SS-2059)
 
+## 0.7.1047 - 2026-12-18
+
+- Stable promotion of the matching tested 0.7.1047D source. It replaces 0.7.1046 as the stable release; every change since then is listed in the development entries below.
+
 ## 0.7.1047D - opened
 
 - **Two shared stylesheets keep their first rule.** Their header comment closed early, so the browser dropped the rule after it: the lede style for shortcodes, and the layout of the AI suggestion row in the post editors. Both now apply. (SS-2035)
