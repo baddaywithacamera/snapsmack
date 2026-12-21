@@ -254,7 +254,7 @@
         var homeTitle = '';
         var homeScroll = 0;
         var request = null;
-        var siteNav = document.querySelector('[data-inline-info-nav]');
+        var siteNav = document.querySelector('.' + P + '-sticky-nav');
 
         function samePage(a, b) {
             return a.origin === b.origin && a.pathname === b.pathname && a.search === b.search;
