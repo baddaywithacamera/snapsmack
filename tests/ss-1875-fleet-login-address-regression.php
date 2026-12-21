@@ -85,7 +85,7 @@ $check('snap-in and 2fa-verify (TOTP + recovery) enforce spoke expiry before bur
     str_contains($snapIn, 'snapsmack_login_fleet_spoke_expired($pdo)')
     && str_contains($twoFa, 'snapsmack_login_fleet_spoke_expired($pdo)')
     && $expInRec !== false && $burnInRec !== false && $expInRec < $burnInRec
-    && str_contains($snapIn, "This site's login address has expired. Log in to your hub and rotate it."));
+    && str_contains($snapIn, "This site's login address has expired. Log in to your hub and rotate it under Fleet Settings, Fleet login address."));
 $check('break-glass clears fleet opt-in on consume and shows path only when verified',
     str_contains($bg, 'snapsmack_login_fleet_opt_out($pdo)')
     && str_contains($bg, 'Current login path:'));
@@ -248,7 +248,7 @@ if ($spokeSrv && $hubSrv) {
 
     $recDecoded = html_entity_decode($recHtml, ENT_QUOTES | ENT_HTML5);
     $recOk = $recCode === 200
-        && str_contains($recDecoded, "This site's login address has expired. Log in to your hub and rotate it.")
+        && str_contains($recDecoded, "This site's login address has expired. Log in to your hub and rotate it under Fleet Settings, Fleet login address.")
         && empty($sessState['user_login'])
         && empty($sessState['pending'])
         && is_array($remainingCodes) && count($remainingCodes) === 1;
@@ -274,7 +274,7 @@ if ($spokeSrv && $hubSrv) {
     $noSecretSess = json_decode((string)curl_exec($ch), true);
     $check('executed expired-spoke no-totp_secret fallback: error shown, no redirect/session',
         $noSecretCode === 200
-        && str_contains($noSecretHtml, "This site's login address has expired. Log in to your hub and rotate it.")
+        && str_contains($noSecretHtml, "This site's login address has expired. Log in to your hub and rotate it under Fleet Settings, Fleet login address.")
         && empty($noSecretSess['user_login'])
         && empty($noSecretSess['pending']));
 } else {

@@ -265,7 +265,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 if ($ss_trust_skip) {
                     if (snapsmack_login_fleet_spoke_expired($pdo)) {
-                        $error = "This site's login address has expired. Log in to your hub and rotate it.";
+                        $error = "This site's login address has expired. Log in to your hub and rotate it under Fleet Settings, Fleet login address.";
                     } else {
                         // Trusted device -- grant full session without TOTP.
                         session_regenerate_id(true);
@@ -288,7 +288,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     exit;
                 }
             } elseif (snapsmack_login_fleet_spoke_expired($pdo)) {
-                $error = "This site's login address has expired. Log in to your hub and rotate it.";
+                $error = "This site's login address has expired. Log in to your hub and rotate it under Fleet Settings, Fleet login address.";
             } else {
 
                 session_regenerate_id(true);

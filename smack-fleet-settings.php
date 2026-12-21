@@ -1023,10 +1023,18 @@ include 'core/sidebar.php';
     <?php endif; ?>
     <?php endif; ?>
 
+    <?php if (!$spokes && snapsmack_login_fleet_overdue($fleet_ls)): ?>
+    <section class="box" id="fleet-login-address">
+        <h3>Fleet login address</h3>
+        <p class="alert alert-warning" role="alert">The fleet login address expired on <?php echo $escape(gmdate('Y-m-d', snapsmack_login_fleet_due_at($fleet_ls))); ?>. No active blogs are connected, so there is nothing to rotate. <a href="smack-login-address.php">Choose this site&rsquo;s own login address</a>.</p>
+    </section>
+    <?php endif; ?>
     <?php if ($spokes): ?>
     <section class="box" id="fleet-login-address">
         <h3>Fleet login address</h3>
-        <?php if (snapsmack_login_fleet_enabled($fleet_ls)): ?>
+        <?php if (snapsmack_login_fleet_overdue($fleet_ls)): ?>
+        <p class="alert alert-warning" role="alert">The fleet login address expired on <?php echo $escape(gmdate('Y-m-d', snapsmack_login_fleet_due_at($fleet_ls))); ?>. Rotate it below. Until you do, your blogs refuse sign-in and this hub opens no other settings.</p>
+        <?php elseif (snapsmack_login_fleet_enabled($fleet_ls)): ?>
         <p>Next rotation due <?php echo $escape(gmdate('Y-m-d', snapsmack_login_fleet_due_at($fleet_ls))); ?>.</p>
         <?php endif; ?>
         <?php $pending = json_decode((string)($fleet_ls['fleet_login_pending_spokes'] ?? '[]'), true); ?>

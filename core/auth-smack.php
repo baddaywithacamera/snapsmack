@@ -250,12 +250,19 @@ if (isset($_SESSION['user_login']) && empty($_SESSION['force_password_change']) 
     } elseif (snapsmack_login_fleet_overdue($_la_settings)) {
         $_la_xhr = strtolower((string)($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest';
         $_la_exempt = ['smack-login-address.php', 'smack-update.php', 'smack-change-password.php', 'smack-2fa.php'];
+        $_la_next = 'smack-login-address.php';
+        // SS-1904: only the hub can rotate the fleet address, and only on Fleet
+        // Settings. Rotating still asks for the owner's password and 2FA there.
+        if (($_la_settings['multisite_role'] ?? '') === 'hub') {
+            $_la_exempt[] = 'smack-fleet-settings.php';
+            $_la_next = 'smack-fleet-settings.php#fleet-login-address';
+        }
         if (!$_la_xhr && !in_array(basename($_SERVER['SCRIPT_FILENAME'] ?? ''), $_la_exempt, true)) {
-            header('Location: ' . BASE_URL . 'smack-login-address.php');
+            header('Location: ' . BASE_URL . $_la_next);
             exit;
         }
     }
-    unset($_la_settings, $_la_deadline, $_la_xhr, $_la_exempt);
+    unset($_la_settings, $_la_deadline, $_la_xhr, $_la_exempt, $_la_next);
 }
 
 // --- USER PREFERENCE SYNC ---
