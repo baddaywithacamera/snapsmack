@@ -259,17 +259,15 @@ try {
             // The gram composer (400), the carousel editor (400) and Edit Image
             // (600) were left behind after 30 July 2026; all three are fixed.
             $aspect = $id ? (string)$pdo->query("SELECT img_thumb_aspect FROM snap_images WHERE id={$id}")->fetchColumn() : '';
-            if ($aspect !== '') {
-                $a = @getimagesize("$site/{$aspect}");
-                $check("{$name}: {$case} makes the library-wide aspect thumbnail",
-                    $a && max($a[0], $a[1]) === 900, $a ? "{$a[0]}x{$a[1]}" : 'no thumbnail file');
-            }
+            // A route that stores no thumbnail fails here rather than being skipped:
+            // every route measured on 21 December 2026 stored both.
+            $a = $aspect !== '' ? @getimagesize("$site/{$aspect}") : false;
+            $check("{$name}: {$case} makes the library-wide aspect thumbnail",
+                $a && max($a[0], $a[1]) === 900, $a ? "{$a[0]}x{$a[1]}" : ($aspect === '' ? 'no thumbnail path stored' : 'no thumbnail file'));
             $square = $id ? (string)$pdo->query("SELECT img_thumb_square FROM snap_images WHERE id={$id}")->fetchColumn() : '';
-            if ($square !== '') {
-                $q = @getimagesize("$site/{$square}");
-                $check("{$name}: {$case} makes the library-wide square thumbnail",
-                    $q && $q[0] === 400 && $q[1] === 400, $q ? "{$q[0]}x{$q[1]}" : 'no thumbnail file');
-            }
+            $q = $square !== '' ? @getimagesize("$site/{$square}") : false;
+            $check("{$name}: {$case} makes the library-wide square thumbnail",
+                $q && $q[0] === 400 && $q[1] === 400, $q ? "{$q[0]}x{$q[1]}" : ($square === '' ? 'no thumbnail path stored' : 'no thumbnail file'));
         }
     }
     // SS-1422: a photograph smaller than the long side is never enlarged.
