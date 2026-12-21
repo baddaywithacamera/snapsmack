@@ -217,12 +217,12 @@ require_once __DIR__ . '/sc-layout-top.php';
 
 <?php // ── Preflight ─────────────────────────────────────────────────────── ?>
 <?php if (!empty($preflight)): ?>
-<div class="sc-box" style="margin-bottom:20px;">
+<div class="sc-box scq-vax-n01">
   <div class="sc-box-header"><span class="sc-box-title">Preflight</span></div>
   <div class="sc-box-body">
     <?php foreach ($preflight as [$level, $msg]): ?>
-      <div class="sc-alert sc-alert--<?php echo $level === 'err' ? 'error' : ($level === 'warn' ? 'warn' : 'success'); ?>"
-           style="margin-bottom:8px;">
+      <div class="sc-alert sc-alert--<?php echo $level === 'err' ? 'error' : ($level === 'warn' ? 'warn' : 'success'); ?> scq-vax-n02"
+          >
         <?php echo htmlspecialchars($msg); ?>
       </div>
     <?php endforeach; ?>
@@ -233,44 +233,44 @@ require_once __DIR__ . '/sc-layout-top.php';
 <?php // ── Action result ─────────────────────────────────────────────────── ?>
 <?php if ($action_result): ?>
   <?php if ($action_result['type'] === 'ok' && !empty($action_result['token'])): ?>
-    <div class="sc-box" style="margin-bottom:20px; border-color: var(--sc-success);">
-      <div class="sc-box-header" style="border-color: var(--sc-success);">
-        <span class="sc-box-title" style="color: var(--sc-success);">✓ PAYLOAD CREATED — COPY TOKEN NOW</span>
+    <div class="sc-box scq-vax-n03">
+      <div class="sc-box-header scq-vax-n04">
+        <span class="sc-box-title scq-vax-n05">✓ PAYLOAD CREATED — COPY TOKEN NOW</span>
       </div>
       <div class="sc-box-body">
-        <p class="sc-dim" style="margin-bottom:12px;">
+        <p class="sc-dim scq-vax-n06">
           This token will not be shown again. Copy it and communicate it to the site admin out-of-band.
         </p>
-        <div style="margin-bottom:16px;">
+        <div class="scq-vax-n07">
           <div class="sc-label">pkg</div>
-          <code class="sc-mono" style="display:block; padding:8px; background:var(--sc-bg-raised); border-radius:4px; margin-top:4px; user-select:all;">
+          <code class="sc-mono scq-vax-n08">
             <?php echo htmlspecialchars($action_result['pkg']); ?>
           </code>
         </div>
-        <div style="margin-bottom:16px;">
+        <div class="scq-vax-n09">
           <div class="sc-label">token <span class="sc-dim">(POST body — never in URL)</span></div>
-          <code class="sc-mono" style="display:block; padding:8px; background:var(--sc-bg-raised); border-radius:4px; margin-top:4px; font-size:1rem; letter-spacing:.05em; user-select:all; word-break:break-all;">
+          <code class="sc-mono scq-vax-n10">
             <?php echo htmlspecialchars($action_result['token']); ?>
           </code>
         </div>
-        <div style="margin-bottom:16px;">
+        <div class="scq-vax-n11">
           <div class="sc-label">curl command</div>
-          <code class="sc-mono" style="display:block; padding:8px; background:var(--sc-bg-raised); border-radius:4px; margin-top:4px; font-size:.75rem; word-break:break-all; user-select:all;">
+          <code class="sc-mono scq-vax-n12">
             curl -X POST "https://SITE/core/smack-vax.php?pkg=<?php echo rawurlencode($action_result['pkg']); ?>" \<br>
             &nbsp;&nbsp;--data-urlencode "token=<?php echo htmlspecialchars($action_result['token']); ?>"
           </code>
         </div>
         <div>
           <div class="sc-label">payload URL (for reference)</div>
-          <code class="sc-mono" style="display:block; padding:8px; background:var(--sc-bg-raised); border-radius:4px; margin-top:4px; font-size:.8rem; user-select:all;">
+          <code class="sc-mono scq-vax-n13">
             <?php echo htmlspecialchars($action_result['url']); ?>
           </code>
         </div>
       </div>
     </div>
   <?php else: ?>
-    <div class="sc-alert sc-alert--<?php echo $action_result['type'] === 'ok' ? 'success' : 'error'; ?>"
-         style="margin-bottom:20px;">
+    <div class="sc-alert sc-alert--<?php echo $action_result['type'] === 'ok' ? 'success' : 'error'; ?> scq-vax-n14"
+        >
       <?php echo htmlspecialchars($action_result['msg']); ?>
     </div>
   <?php endif; ?>
@@ -279,39 +279,39 @@ require_once __DIR__ . '/sc-layout-top.php';
 <?php if ($preflight_ok): ?>
 
 <?php // ── Create form ───────────────────────────────────────────────────── ?>
-<div class="sc-box" style="margin-bottom:20px;">
+<div class="sc-box scq-vax-n15">
   <div class="sc-box-header"><span class="sc-box-title">New Payload</span></div>
   <div class="sc-box-body">
     <form method="POST" action="sc-vax.php">
       <input type="hidden" name="action" value="create">
 
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
+      <div class="scq-vax-n16">
         <div>
           <label class="sc-label" for="vax-pkg">pkg code</label>
-          <input type="text" id="vax-pkg" name="pkg" class="sc-input"
+          <input type="text" id="vax-pkg" name="pkg" class="sc-input scq-vax-n17"
                  placeholder="auto-generated if blank"
                  pattern="[a-zA-Z0-9_-]{1,64}"
-                 style="margin-top:4px;"
+                
                  value="<?php echo isset($_POST['pkg']) ? htmlspecialchars($_POST['pkg']) : ''; ?>">
-          <div class="sc-dim" style="margin-top:4px;">Letters, numbers, hyphens, underscores. Max 64 chars.</div>
+          <div class="sc-dim scq-vax-n18">Letters, numbers, hyphens, underscores. Max 64 chars.</div>
         </div>
         <div>
           <label class="sc-label" for="vax-expiry">expiry <span class="sc-dim">(optional)</span></label>
-          <input type="datetime-local" id="vax-expiry" name="expiry" class="sc-input"
-                 style="margin-top:4px;"
+          <input type="datetime-local" id="vax-expiry" name="expiry" class="sc-input scq-vax-n19"
+                
                  value="<?php echo isset($_POST['expiry']) ? htmlspecialchars($_POST['expiry']) : ''; ?>">
-          <div class="sc-dim" style="margin-top:4px;">Leave blank for no expiry.</div>
+          <div class="sc-dim scq-vax-n20">Leave blank for no expiry.</div>
         </div>
       </div>
 
-      <div style="margin-bottom:20px;">
+      <div class="scq-vax-n21">
         <label class="sc-label" for="vax-sql">SQL payload</label>
-        <textarea id="vax-sql" name="sql" class="sc-textarea"
+        <textarea id="vax-sql" name="sql" class="sc-textarea scq-vax-n22"
                   rows="12"
                   placeholder="-- Use defensive patterns: IF NOT EXISTS, MODIFY only safe columns&#10;ALTER TABLE snap_posts ADD COLUMN IF NOT EXISTS sort_order INT NOT NULL DEFAULT 0;"
-                  style="margin-top:4px; font-family:monospace; font-size:.85rem;"
+                 
                   spellcheck="false"><?php echo isset($_POST['sql']) ? htmlspecialchars($_POST['sql']) : ''; ?></textarea>
-        <div class="sc-dim" style="margin-top:4px;">
+        <div class="sc-dim scq-vax-n23">
           Pure SQL only. No PHP. Use <code>IF NOT EXISTS</code> and safe <code>MODIFY</code> so payloads are re-runnable.
           Entire payload executes as a single <code>$pdo->exec()</code> call.
         </div>
@@ -328,7 +328,7 @@ require_once __DIR__ . '/sc-layout-top.php';
 <div class="sc-box">
   <div class="sc-box-header">
     <span class="sc-box-title">Active Payloads</span>
-    <span class="sc-dim" style="font-size:.75rem;"><?php echo count($active_payloads); ?> in releases/vax/</span>
+    <span class="sc-dim scq-vax-n24"><?php echo count($active_payloads); ?> in releases/vax/</span>
   </div>
   <?php if (empty($active_payloads)): ?>
     <div class="sc-box-body">
@@ -336,7 +336,7 @@ require_once __DIR__ . '/sc-layout-top.php';
     </div>
   <?php else: ?>
     <div class="sc-box-body sc-box-body--flush">
-      <table class="sc-table" style="width:100%;">
+      <table class="sc-table scq-vax-n25">
         <thead>
           <tr>
             <th>pkg</th>
@@ -350,10 +350,10 @@ require_once __DIR__ . '/sc-layout-top.php';
         <tbody>
           <?php foreach ($active_payloads as $p): ?>
             <tr>
-              <td><code class="sc-mono" style="font-size:.8rem;"><?php echo htmlspecialchars($p['pkg']); ?></code></td>
+              <td><code class="sc-mono scq-vax-n26"><?php echo htmlspecialchars($p['pkg']); ?></code></td>
               <td>
                 <?php if ($p['token']): ?>
-                  <span class="vax-token-preview sc-mono" style="font-size:.75rem; cursor:pointer;"
+                  <span class="vax-token-preview sc-mono scq-vax-n27"
                         data-full="<?php echo htmlspecialchars($p['token']); ?>"
                         title="Click to reveal/hide full token">
                     <?php echo htmlspecialchars(substr($p['token'], 0, 16)); ?>…
@@ -365,8 +365,8 @@ require_once __DIR__ . '/sc-layout-top.php';
               <td>
                 <?php if ($p['expires'] > 0): ?>
                   <?php $exp_diff = $p['expires'] - time(); ?>
-                  <span class="<?php echo $exp_diff < 0 ? 'sc-alert sc-alert--warn' : ''; ?>"
-                        style="font-size:.8rem;">
+                  <span class="<?php echo $exp_diff < 0 ? 'sc-alert sc-alert--warn' : ''; ?> scq-vax-n28"
+                       >
                     <?php echo $exp_diff < 0 ? 'EXPIRED ' : ''; ?>
                     <?php echo date('Y-m-d H:i', $p['expires']); ?>
                   </span>
@@ -376,12 +376,12 @@ require_once __DIR__ . '/sc-layout-top.php';
               </td>
               <td>
                 <?php if ($p['has_sig']): ?>
-                  <span style="color:var(--sc-success);">✓</span>
+                  <span class="scq-vax-n29">✓</span>
                 <?php else: ?>
-                  <span style="color:var(--sc-danger);">✗ missing</span>
+                  <span class="scq-vax-n30">✗ missing</span>
                 <?php endif; ?>
               </td>
-              <td class="sc-dim" style="font-size:.75rem;"><?php echo date('Y-m-d H:i', $p['mtime']); ?></td>
+              <td class="sc-dim scq-vax-n31"><?php echo date('Y-m-d H:i', $p['mtime']); ?></td>
               <td class="sc-td-right">
                 <form method="POST" action="sc-vax.php"
                       onsubmit="return confirm('Delete <?php echo htmlspecialchars(addslashes($p['pkg'])); ?>? This cannot be undone.');">

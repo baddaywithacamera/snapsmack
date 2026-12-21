@@ -330,7 +330,7 @@ require __DIR__ . '/sc-layout-top.php';
 ?>
 
 <?php if (!empty($preflight)): ?>
-<div style="margin-bottom:20px">
+<div class="scq-assets-n01">
     <?php foreach ($preflight as [$lvl, $msg]): ?>
     <div class="sc-alert sc-alert--<?php echo $lvl === 'err' ? 'error' : 'warn'; ?>"><?php echo htmlspecialchars($msg); ?></div>
     <?php endforeach; ?>
@@ -342,15 +342,15 @@ require __DIR__ . '/sc-layout-top.php';
 <?php endif; ?>
 
 <!-- ── Manifest status bar ──────────────────────────────────────────────── -->
-<div class="sc-box" style="margin-bottom:24px">
+<div class="sc-box scq-assets-n02">
   <div class="sc-box-header">
     <span class="sc-box-title">Manifest Status</span>
-    <div style="display:flex; gap:8px; align-items:center;">
-      <form method="post" style="display:inline">
+    <div class="scq-assets-n03">
+      <form method="post" class="scq-assets-n04">
         <input type="hidden" name="action" value="regen_manifest">
         <button class="sc-btn sc-btn--sm sc-btn--primary" type="submit">Regenerate</button>
       </form>
-      <form method="post" style="display:inline">
+      <form method="post" class="scq-assets-n05">
         <input type="hidden" name="action" value="rescan_disk">
         <button class="sc-btn sc-btn--sm sc-btn--primary" type="submit">Rescan Disk</button>
       </form>
@@ -377,13 +377,13 @@ require __DIR__ . '/sc-layout-top.php';
 <?php if (empty($fonts)): ?>
 <p class="sc-dim">No fonts uploaded yet. Use the Upload tab to add font families.</p>
 <?php else: foreach ($fonts as $family => $files): ?>
-<div class="sc-box" style="margin-bottom:16px">
+<div class="sc-box scq-assets-n06">
   <div class="sc-box-header">
     <span class="sc-box-title"><?php echo htmlspecialchars($family); ?></span>
     <span class="sc-dim"><?php echo count($files); ?> file<?php echo count($files) !== 1 ? 's' : ''; ?></span>
   </div>
   <div class="sc-box-body sc-box-body--flush">
-    <table class="sc-table" style="width:100%">
+    <table class="sc-table scq-assets-n07">
       <thead><tr>
         <th>Filename</th>
         <th>Size</th>
@@ -395,7 +395,7 @@ require __DIR__ . '/sc-layout-top.php';
       <tr>
         <td><?php echo htmlspecialchars($f['filename']); ?></td>
         <td class="sc-dim"><?php echo number_format($f['file_size'] / 1024, 1); ?> KB</td>
-        <td><code style="font-size:0.72rem"><?php echo substr($f['sha256'], 0, 16); ?>…</code></td>
+        <td><code class="scq-assets-n08"><?php echo substr($f['sha256'], 0, 16); ?>…</code></td>
         <td>
           <form method="post" onsubmit="return confirm('Delete <?php echo htmlspecialchars(addslashes($f['filename'])); ?>?')">
             <input type="hidden" name="action"   value="delete_asset">
@@ -419,7 +419,7 @@ require __DIR__ . '/sc-layout-top.php';
 <?php else: ?>
 <div class="sc-box">
   <div class="sc-box-body sc-box-body--flush">
-    <table class="sc-table" style="width:100%">
+    <table class="sc-table scq-assets-n09">
       <thead><tr>
         <th>Filename</th>
         <th>Type</th>
@@ -433,7 +433,7 @@ require __DIR__ . '/sc-layout-top.php';
         <td><?php echo htmlspecialchars($f['filename']); ?></td>
         <td><span class="sc-badge sc-badge--<?php echo $f['asset_type'] === 'script' ? 'ok' : 'warn'; ?>"><?php echo htmlspecialchars($f['asset_type']); ?></span></td>
         <td class="sc-dim"><?php echo number_format($f['file_size'] / 1024, 1); ?> KB</td>
-        <td><code style="font-size:0.72rem"><?php echo substr($f['sha256'], 0, 16); ?>…</code></td>
+        <td><code class="scq-assets-n10"><?php echo substr($f['sha256'], 0, 16); ?>…</code></td>
         <td>
           <form method="post" onsubmit="return confirm('Delete <?php echo htmlspecialchars(addslashes($f['filename'])); ?>?')">
             <input type="hidden" name="action"   value="delete_asset">
@@ -454,10 +454,10 @@ require __DIR__ . '/sc-layout-top.php';
 <div id="tab-upload" style="display:none">
 
   <!-- Font family upload -->
-  <div class="sc-box" style="margin-bottom:24px">
+  <div class="sc-box scq-assets-n11">
     <div class="sc-box-header"><span class="sc-box-title">Upload Font Family</span></div>
     <div class="sc-box-body">
-      <p class="sc-dim" style="margin-top:0">Upload a ZIP of a font family. All TTF / OTF / WOFF / WOFF2 files found inside will be extracted and registered. The family name defaults to the zip filename — override below if needed.</p>
+      <p class="sc-dim scq-assets-n12">Upload a ZIP of a font family. All TTF / OTF / WOFF / WOFF2 files found inside will be extracted and registered. The family name defaults to the zip filename — override below if needed.</p>
       <form method="post" enctype="multipart/form-data">
         <input type="hidden" name="action" value="upload_font">
         <div class="sc-field">
@@ -478,7 +478,7 @@ require __DIR__ . '/sc-layout-top.php';
   <div class="sc-box">
     <div class="sc-box-header"><span class="sc-box-title">Upload JS Engine / CSS</span></div>
     <div class="sc-box-body">
-      <p class="sc-dim" style="margin-top:0">Upload a JS engine file and its optional companion CSS. Filenames must match exactly what manifest-inventory.php declares in the <code>path</code> and <code>css</code> fields.</p>
+      <p class="sc-dim scq-assets-n13">Upload a JS engine file and its optional companion CSS. Filenames must match exactly what manifest-inventory.php declares in the <code>path</code> and <code>css</code> fields.</p>
       <form method="post" enctype="multipart/form-data">
         <input type="hidden" name="action" value="upload_script">
         <div class="sc-field">

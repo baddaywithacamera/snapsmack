@@ -453,6 +453,30 @@ body {
 .pubkey-dest  { background: #0a0a0a; border: 1px solid var(--border); padding: 0.6rem 0.8rem; border-radius: 3px; font-size: 0.78rem; color: var(--text); margin-top: 0.75rem; }
 .checkbox-row { display: flex; align-items: center; gap: 0.6rem; font-size: 0.82rem; margin-bottom: 0.75rem; cursor: pointer; }
 .checkbox-row input { width: 1rem; height: 1rem; cursor: pointer; }
+/* 1049D: static inline styles moved here */
+.scq-setup-n01 { font-size:.82rem !important; line-height:1.6 !important; margin-bottom:1rem !important; }
+.scq-setup-n02 { color:var(--accent) !important; }
+.scq-setup-n03 { font-size:.68rem !important; color:var(--muted) !important; letter-spacing:.14em !important; text-transform:uppercase !important; margin-bottom:.4rem !important; }
+.scq-setup-n04 { color:var(--accent) !important; }
+.scq-setup-n05 { color:var(--accent) !important; }
+.scq-setup-n06 { font-size:.72rem !important; color:var(--muted) !important; margin-top:.75rem !important; line-height:1.5 !important; }
+.scq-setup-n07 { color:var(--accent) !important; }
+.scq-setup-n08 { color:var(--accent) !important; }
+.scq-setup-n09 { color:var(--accent) !important; }
+.scq-setup-n10 { color:var(--accent) !important; }
+.scq-setup-n11 { color:var(--accent) !important; }
+.scq-setup-n12 { color:var(--accent) !important; }
+.scq-setup-n13 { display:flex !important; gap:.75rem !important; flex-wrap:wrap !important; margin-top:1.5rem !important; }
+.scq-setup-n14 { display:inline !important; }
+.scq-setup-n15 { margin-top:1rem !important; }
+.scq-setup-n16 { flex:1 !important; }
+.scq-setup-n17 { font-size:.72rem !important; color:var(--danger) !important; }
+.scq-setup-n18 { margin-top:1rem !important; }
+.scq-setup-n19 { color:var(--accent) !important; }
+.scq-setup-n20 { color:var(--muted) !important; }
+.scq-setup-n21 { max-width:220px !important; }
+.scq-setup-n22 { color:var(--muted) !important; }
+.scq-setup-n23 { color:var(--muted) !important; }
 </style>
 </head>
 <body>
@@ -478,35 +502,35 @@ body {
 
 <div class="box">
     <h2>★ Copy Your Public Signing Key</h2>
-    <p style="font-size:.82rem;line-height:1.6;margin-bottom:1rem;">
-        Paste this into <code style="color:var(--accent)">core/release-pubkey.php</code> on
+    <p class="scq-setup-n01">
+        Paste this into <code class="scq-setup-n02">core/release-pubkey.php</code> on
         <strong>every SnapSmack install</strong>. Without it, the auto-updater will not trust
         packages you sign. One key, all installs, forever.
     </p>
-    <div style="font-size:.68rem;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;margin-bottom:.4rem;">Ed25519 Public Key</div>
+    <div class="scq-setup-n03">Ed25519 Public Key</div>
     <div class="pubkey-block"><?php echo htmlspecialchars($pub_key_hex); ?></div>
     <div class="pubkey-dest">
-        Replace the placeholder in <code style="color:var(--accent)">core/release-pubkey.php</code>:<br><br>
-        <code style="color:var(--accent)">define('SNAPSMACK_RELEASE_PUBKEY', '<?php echo htmlspecialchars($pub_key_hex); ?>');</code>
+        Replace the placeholder in <code class="scq-setup-n04">core/release-pubkey.php</code>:<br><br>
+        <code class="scq-setup-n05">define('SNAPSMACK_RELEASE_PUBKEY', '<?php echo htmlspecialchars($pub_key_hex); ?>');</code>
     </div>
-    <p style="font-size:.72rem;color:var(--muted);margin-top:.75rem;line-height:1.5;">
+    <p class="scq-setup-n06">
         If you ever need to recover this from sc-config.php:
-        <code style="color:var(--accent)">sodium_bin2hex(sodium_crypto_sign_publickey(sodium_hex2bin(SMACK_RELEASE_PRIVKEY)))</code>
+        <code class="scq-setup-n07">sodium_bin2hex(sodium_crypto_sign_publickey(sodium_hex2bin(SMACK_RELEASE_PRIVKEY)))</code>
     </p>
 </div>
 
 <div class="box">
     <h2>Next Steps</h2>
     <ul class="step-log">
-        <li><span class="s-ok">1.</span><span>Copy the public key above into <code style="color:var(--accent)">core/release-pubkey.php</code> on each SnapSmack install</span></li>
-        <li><span class="s-ok">2.</span><span>Clone the SnapSmack repo on this server: <code style="color:var(--accent)">git clone https://github.com/baddaywithacamera/snapsmack.git <?php echo htmlspecialchars($repo_path ?: '/path/to/repo'); ?></code></span></li>
-        <li><span class="s-ok">3.</span><span>Make sure <code style="color:var(--accent)"><?php echo htmlspecialchars(rtrim($releases_dir??'', '/')); ?></code> is web-accessible</span></li>
-        <li><span class="s-ok">4.</span><span>Edit the forum-server <code style="color:var(--accent)">config.php</code> with DB credentials and your mod key</span></li>
+        <li><span class="s-ok">1.</span><span>Copy the public key above into <code class="scq-setup-n08">core/release-pubkey.php</code> on each SnapSmack install</span></li>
+        <li><span class="s-ok">2.</span><span>Clone the SnapSmack repo on this server: <code class="scq-setup-n09">git clone https://github.com/baddaywithacamera/snapsmack.git <?php echo htmlspecialchars($repo_path ?: '/path/to/repo'); ?></code></span></li>
+        <li><span class="s-ok">3.</span><span>Make sure <code class="scq-setup-n10"><?php echo htmlspecialchars(rtrim($releases_dir??'', '/')); ?></code> is web-accessible</span></li>
+        <li><span class="s-ok">4.</span><span>Edit the forum-server <code class="scq-setup-n11">config.php</code> with DB credentials and your mod key</span></li>
         <li><span class="s-ok">5.</span><span><strong>Delete sc-setup.php</strong> — it has done its job</span></li>
-        <li><span class="s-ok">6.</span><span>Sign in at <a href="sc-login.php" style="color:var(--accent)">sc-login.php</a></span></li>
+        <li><span class="s-ok">6.</span><span>Sign in at <a href="sc-login.php" class="scq-setup-n12">sc-login.php</a></span></li>
     </ul>
-    <div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1.5rem;">
-        <form method="POST" style="display:inline"
+    <div class="scq-setup-n13">
+        <form method="POST" class="scq-setup-n14"
               onsubmit="return confirm('Delete sc-setup.php from the server?');">
             <input type="hidden" name="self_delete" value="1">
             <button class="btn btn-danger" type="submit">DELETE SC-SETUP.PHP NOW</button>
@@ -514,7 +538,7 @@ body {
         <a href="sc-login.php" class="btn">GO TO LOGIN →</a>
     </div>
     <?php if (!file_exists(__FILE__)): ?>
-    <div class="alert alert-success" style="margin-top:1rem;">sc-setup.php has been deleted.</div>
+    <div class="alert alert-success scq-setup-n15">sc-setup.php has been deleted.</div>
     <?php endif; ?>
 </div>
 
@@ -526,9 +550,9 @@ body {
     <?php foreach ($checks as $label => $pass): ?>
     <div class="check-row">
         <span class="check-icon <?php echo $pass ? 'c-ok' : 'c-fail'; ?>"><?php echo $pass ? '✓' : '✗'; ?></span>
-        <span style="flex:1"><?php echo htmlspecialchars($label); ?></span>
+        <span class="scq-setup-n16"><?php echo htmlspecialchars($label); ?></span>
         <?php if (!$pass): ?>
-        <span style="font-size:.72rem;color:var(--danger)"><?php echo match($label) {
+        <span class="scq-setup-n17"><?php echo match($label) {
             'PHP 8.3+'     => 'Running PHP ' . PHP_VERSION . '. Need 8.3+.',
             'pdo_mysql'    => 'Install the php-mysql / pdo_mysql extension.',
             'libsodium'    => 'Install the php-sodium extension.',
@@ -541,13 +565,13 @@ body {
     </div>
     <?php endforeach; ?>
     <?php if (!$preflight_ok): ?>
-    <div class="alert alert-error" style="margin-top:1rem;">Fix the issues above before continuing.</div>
+    <div class="alert alert-error scq-setup-n18">Fix the issues above before continuing.</div>
     <?php endif; ?>
 </div>
 
 <div class="alert alert-info">
     Installing <strong><?php echo htmlspecialchars($resolved_tag); ?></strong> — latest tag resolved from GitHub.
-    Download: <code style="color:var(--accent)"><?php echo htmlspecialchars($repo_zip_url); ?></code>
+    Download: <code class="scq-setup-n19"><?php echo htmlspecialchars($repo_zip_url); ?></code>
 </div>
 
 <?php if ($already_done): ?>
@@ -609,7 +633,7 @@ body {
 
         <div class="section-rule">Release Packager</div>
         <div class="field">
-            <label>SnapSmack Repo Path <span style="color:var(--muted)">(absolute, on this server)</span></label>
+            <label>SnapSmack Repo Path <span class="scq-setup-n20">(absolute, on this server)</span></label>
             <input type="text" name="repo_path" value="<?php echo htmlspecialchars($_POST['repo_path'] ?? ''); ?>" placeholder="/home/youruser/snapsmack-repo">
             <div class="field-hint">Where to clone the SnapSmack repo for <code>git archive</code>. Leave blank to set up later.</div>
         </div>
@@ -623,7 +647,7 @@ body {
                 <input type="text" name="releases_url" value="<?php echo htmlspecialchars($_POST['releases_url'] ?? ''); ?>" placeholder="https://snapsmack.ca/releases/">
             </div>
         </div>
-        <div class="field" style="max-width:220px">
+        <div class="field scq-setup-n21">
             <label>Git Binary</label>
             <input type="text" name="git_bin" value="<?php echo htmlspecialchars($_POST['git_bin'] ?? 'git'); ?>">
         </div>
@@ -647,7 +671,7 @@ body {
             Also extract forum-server files from the zip
         </label>
         <div class="field">
-            <label>Forum Server Destination <span style="color:var(--muted)">(absolute path)</span></label>
+            <label>Forum Server Destination <span class="scq-setup-n22">(absolute path)</span></label>
             <input type="text" name="forum_dest" value="<?php echo htmlspecialchars($_POST['forum_dest'] ?? $default_forum_dest); ?>" placeholder="/home/youruser/public_html/api/forum">
             <div class="field-hint">Where <code>index.php</code>, <code>.htaccess</code>, and <code>config.example.php</code> land. You still need to create config.php there.</div>
         </div>
@@ -664,7 +688,7 @@ body {
         </div>
         <div class="grid2">
             <div class="field">
-                <label>Password <span style="color:var(--muted)">(min 10 chars)</span></label>
+                <label>Password <span class="scq-setup-n23">(min 10 chars)</span></label>
                 <input type="password" name="admin_pass" required autocomplete="new-password">
             </div>
             <div class="field">

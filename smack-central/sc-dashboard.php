@@ -117,7 +117,7 @@ require __DIR__ . '/sc-layout-top.php';
 </div>
 
 <?php if ($stats['thomas_y'] > 0 || $stats['thomas_z'] > 0): ?>
-<div class="sc-stat-grid" style="margin-top:8px;">
+<div class="sc-stat-grid scq-dashboard-n35">
   <div class="sc-stat">
     <div class="sc-stat__val"><?php echo $stats['thomas_y']; ?></div>
     <div class="sc-stat__label">Bears Spawned</div>
@@ -150,23 +150,23 @@ require __DIR__ . '/sc-layout-top.php';
 <?php if (!empty($fleet_rows)): ?>
 <div class="sc-box">
   <div class="sc-box-header"><span class="sc-box-title">Fleet Diagnostics</span>
-    <span class="sc-dim" style="font-size:0.8em;margin-left:8px;"><?php echo count($fleet_rows); ?> hub row(s) &mdash; active window counts <?php echo $stats['installs']; ?></span>
+    <span class="sc-dim scq-dashboard-n01"><?php echo count($fleet_rows); ?> hub row(s) &mdash; active window counts <?php echo $stats['installs']; ?></span>
   </div>
-  <div class="sc-box-body" style="padding:0;">
+  <div class="sc-box-body scq-dashboard-n02">
     <?php if ($fleet_prune_msg): ?>
-      <div style="padding:8px 12px;background:var(--sc-accent-dim,#1a1a1a);font-size:0.85em;"><?php echo htmlspecialchars($fleet_prune_msg); ?></div>
+      <div class="scq-dashboard-n03"><?php echo htmlspecialchars($fleet_prune_msg); ?></div>
     <?php endif; ?>
-    <table style="width:100%;border-collapse:collapse;font-size:0.82em;font-family:monospace;">
+    <table class="scq-dashboard-n04">
       <thead>
-        <tr style="border-bottom:1px solid var(--sc-border,#333);">
-          <th style="padding:6px 10px;text-align:left;color:var(--sc-dim,#888);width:22px;"></th>
-          <th style="padding:6px 10px;text-align:left;color:var(--sc-dim,#888);">UID (first 12)</th>
-          <th style="padding:6px 10px;text-align:left;color:var(--sc-dim,#888);">Version</th>
-          <th style="padding:6px 10px;text-align:left;color:var(--sc-dim,#888);">Track</th>
-          <th style="padding:6px 10px;text-align:right;color:var(--sc-dim,#888);">Spokes</th>
-          <th style="padding:6px 10px;text-align:right;color:var(--sc-dim,#888);">Counts as</th>
-          <th style="padding:6px 10px;text-align:left;color:var(--sc-dim,#888);">Last Seen</th>
-          <th style="padding:6px 10px;"></th>
+        <tr class="scq-dashboard-n05">
+          <th class="scq-dashboard-n06"></th>
+          <th class="scq-dashboard-n07">UID (first 12)</th>
+          <th class="scq-dashboard-n08">Version</th>
+          <th class="scq-dashboard-n09">Track</th>
+          <th class="scq-dashboard-n10">Spokes</th>
+          <th class="scq-dashboard-n11">Counts as</th>
+          <th class="scq-dashboard-n12">Last Seen</th>
+          <th class="scq-dashboard-n13"></th>
         </tr>
       </thead>
       <tbody>
@@ -191,53 +191,53 @@ require __DIR__ . '/sc-layout-top.php';
             $track_tooltip  = implode(' · ', array_map(fn($t, $c) => "{$c} {$t}", array_keys($track_counts), $track_counts));
         ?>
         <tr style="border-bottom:1px solid var(--sc-border,#222);<?php echo $row_style; ?>">
-          <td style="padding:5px 6px 5px 10px;">
+          <td class="scq-dashboard-n14">
             <?php if ($has_spokes): ?>
             <button onclick="(function(b,r){r.style.display=r.style.display==='none'?'table-row':'none';b.textContent=r.style.display==='none'?'▶':'▼';})(this,document.getElementById('<?php echo $accord_id; ?>'))"
-                    style="background:transparent;border:none;color:var(--sc-dim,#888);cursor:pointer;font-size:0.8em;padding:0;line-height:1;"
+                    class="scq-dashboard-n36"
                     title="Show/hide <?php echo count($hub_spokes); ?> spoke(s)">▶</button>
             <?php endif; ?>
           </td>
-          <td style="padding:5px 10px;" title="<?php echo htmlspecialchars($row['uid']); ?>"><?php echo htmlspecialchars(substr($row['uid'], 0, 12)); ?>&hellip;</td>
-          <td style="padding:5px 10px;"><?php echo htmlspecialchars($row['version']); ?></td>
-          <td style="padding:5px 10px;" title="<?php echo htmlspecialchars($track_tooltip); ?>">
+          <td class="scq-dashboard-n15" title="<?php echo htmlspecialchars($row['uid']); ?>"><?php echo htmlspecialchars(substr($row['uid'], 0, 12)); ?>&hellip;</td>
+          <td class="scq-dashboard-n16"><?php echo htmlspecialchars($row['version']); ?></td>
+          <td class="scq-dashboard-n17" title="<?php echo htmlspecialchars($track_tooltip); ?>">
             <?php if ($track_label === 'mixed'): ?>
-              <span style="color:#e8a838;">mixed</span>
+              <span class="scq-dashboard-n37">mixed</span>
             <?php else: ?>
               <?php echo htmlspecialchars($track_label); ?>
             <?php endif; ?>
           </td>
-          <td style="padding:5px 10px;text-align:right;"><?php echo (int)$row['spoke_count']; ?></td>
-          <td style="padding:5px 10px;text-align:right;font-weight:bold;"><?php echo $counts_as; ?></td>
-          <td style="padding:5px 10px;color:var(--sc-dim,#888);" title="First seen: <?php echo htmlspecialchars($row['first_seen']); ?>"><?php echo htmlspecialchars($row['last_seen']); ?> (<?php echo $age_days; ?>d ago)</td>
-          <td style="padding:5px 10px;">
-            <form method="post" style="margin:0;" onsubmit="return confirm('Prune this UID?');">
+          <td class="scq-dashboard-n18"><?php echo (int)$row['spoke_count']; ?></td>
+          <td class="scq-dashboard-n19"><?php echo $counts_as; ?></td>
+          <td class="scq-dashboard-n20" title="First seen: <?php echo htmlspecialchars($row['first_seen']); ?>"><?php echo htmlspecialchars($row['last_seen']); ?> (<?php echo $age_days; ?>d ago)</td>
+          <td class="scq-dashboard-n21">
+            <form method="post" class="scq-dashboard-n22" onsubmit="return confirm('Prune this UID?');">
               <input type="hidden" name="prune_uid" value="<?php echo htmlspecialchars($row['uid']); ?>">
-              <button type="submit" style="font-size:0.8em;padding:2px 8px;cursor:pointer;background:transparent;border:1px solid var(--sc-border,#444);color:var(--sc-dim,#888);border-radius:3px;">Prune</button>
+              <button type="submit" class="scq-dashboard-n38">Prune</button>
             </form>
           </td>
         </tr>
         <?php if ($has_spokes): ?>
         <tr id="<?php echo $accord_id; ?>" style="display:none;background:var(--sc-accent-dim,#111);">
-          <td colspan="8" style="padding:0 0 0 32px;">
-            <table style="width:100%;border-collapse:collapse;font-size:0.85em;font-family:monospace;">
+          <td colspan="8" class="scq-dashboard-n23">
+            <table class="scq-dashboard-n24">
               <thead>
-                <tr style="border-bottom:1px solid var(--sc-border,#2a2a2a);">
-                  <th style="padding:4px 10px;text-align:left;color:var(--sc-dim,#666);">Spoke UID</th>
-                  <th style="padding:4px 10px;text-align:left;color:var(--sc-dim,#666);">Version</th>
-                  <th style="padding:4px 10px;text-align:left;color:var(--sc-dim,#666);">Track</th>
-                  <th style="padding:4px 10px;text-align:left;color:var(--sc-dim,#666);">Last Seen</th>
+                <tr class="scq-dashboard-n25">
+                  <th class="scq-dashboard-n26">Spoke UID</th>
+                  <th class="scq-dashboard-n27">Version</th>
+                  <th class="scq-dashboard-n28">Track</th>
+                  <th class="scq-dashboard-n29">Last Seen</th>
                 </tr>
               </thead>
               <tbody>
                 <?php foreach ($hub_spokes as $sp):
                     $sp_age = $now->diff(new DateTime($sp['last_seen']))->days;
                 ?>
-                <tr style="border-bottom:1px solid var(--sc-border,#1a1a1a);">
-                  <td style="padding:3px 10px;" title="<?php echo htmlspecialchars($sp['uid']); ?>"><?php echo htmlspecialchars(substr($sp['uid'], 0, 12)); ?>&hellip;</td>
-                  <td style="padding:3px 10px;"><?php echo htmlspecialchars($sp['version']); ?></td>
-                  <td style="padding:3px 10px;"><?php echo htmlspecialchars($sp['track']); ?></td>
-                  <td style="padding:3px 10px;color:var(--sc-dim,#666);"><?php echo htmlspecialchars($sp['last_seen']); ?> (<?php echo $sp_age; ?>d ago)</td>
+                <tr class="scq-dashboard-n30">
+                  <td class="scq-dashboard-n31" title="<?php echo htmlspecialchars($sp['uid']); ?>"><?php echo htmlspecialchars(substr($sp['uid'], 0, 12)); ?>&hellip;</td>
+                  <td class="scq-dashboard-n32"><?php echo htmlspecialchars($sp['version']); ?></td>
+                  <td class="scq-dashboard-n33"><?php echo htmlspecialchars($sp['track']); ?></td>
+                  <td class="scq-dashboard-n34"><?php echo htmlspecialchars($sp['last_seen']); ?> (<?php echo $sp_age; ?>d ago)</td>
                 </tr>
                 <?php endforeach; ?>
               </tbody>

@@ -882,4 +882,18 @@
 /* smack-verify.php */
 .quota-verify-n01 { margin-top:16px !important; }
 
+/* smack-2fa-verify.php */
+.quota-2fa-verify-n01 { font-size:0.75rem !important; color:var(--text-muted) !important; text-align:center !important; margin:-8px 0 20px !important; letter-spacing:0.08em !important; text-transform:uppercase !important; }
+.quota-2fa-verify-n02 { margin:12px 0 18px !important; }
+.quota-2fa-verify-n03 { display:flex !important; align-items:center !important; gap:8px !important; cursor:pointer !important; font-size:0.8rem !important; letter-spacing:0.06em !important; }
+.quota-2fa-verify-n04 { appearance:auto !important; -webkit-appearance:checkbox !important; width:16px !important; height:16px !important; min-width:16px !important; flex:0 0 auto !important; margin:0 !important; padding:0 !important; border:0 !important; background:none !important; box-shadow:none !important; accent-color:var(--link, #19e0d8) !important; cursor:pointer !important; }
+.quota-2fa-verify-n05 { font-family:'Courier New', monospace !important; letter-spacing:0.1em !important; }
+
+/* smack-back.php */
+.box:has(#smackback_enabled_toggle:not(:checked)) .quota-back-n05 { opacity:0.38; pointer-events:none; }
+.quota-back-n06 { border:1px solid var(--border,#333) !important; border-radius:4px !important; padding:14px 16px !important; margin:8px 0 20px !important; }
+
+/* smack-update.php */
+.quota-update-n01 { border-color:rgba(200,120,0,0.5) !important; }
+
 /* ===== SNAPSMACK EOF ===== */
