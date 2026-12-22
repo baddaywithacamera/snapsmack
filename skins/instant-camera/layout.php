@@ -1,4 +1,5 @@
 <?php defined('SNAPSMACK_SKIN_RENDER') || exit; ?>
+<?php /* SNAPSMACK_EOF_HEADER: preserve the final SNAPSMACK EOF marker. */ ?>
 <?php /* A 'blogroll' branch used to sit HERE, first, emitting a main element and a footer
    and nothing else -- so it short-circuited before the doctype below and the
    page went to the browser with no document head and no stylesheet (SS-1068). This is
@@ -70,7 +71,7 @@
 <?php elseif (!empty($view['response']['item']['img_file']) || !empty($view['response']['item']['featured_image_path'])): ?><?php echo snap_render_html(snap_render_component('image', ['url' => $view['response']['item']['img_file'] ?? $view['response']['item']['featured_image_path'], 'alt' => $view['response']['item']['img_alt'] ?? $view['response']['item']['img_title'] ?? '', 'class' => 'tg-single-img'])); ?><?php endif; ?>
 </div><div class="tg-post-ig-info"><div class="tg-post-ig-body"><h1><?php echo snap_escape_html($view['response']['item']['img_title'] ?? $view['response']['item']['title'] ?? ''); ?></h1><div class="tg-post-caption-block"><?php echo snap_render_html($view['response']['item']['content'] ?? $view['response']['item']['description'] ?? $view['response']['item']['img_description'] ?? ''); ?></div></div></div></article></main>
 <?php elseif (($view['response']['kind'] ?? '') === 'page'): ?>
-<main><article class="tg-static-page"><h1 class="tg-static-title"><?php echo snap_escape_html($view['response']['item']['title'] ?? ''); ?></h1><?php echo snap_render_html(snap_render_component('page-hero', ['item' => $view['response']['item'] ?? []])); ?><div class="tg-static-content"><div class="tg-static-body description"><?php echo snap_render_html($view['response']['item']['content'] ?? ''); ?></div></div></article></main>
+<main><article class="tg-static-page tg-static-content"><h1 class="tg-static-title"><?php echo snap_escape_html($view['response']['item']['title'] ?? ''); ?></h1><?php echo snap_render_html(snap_render_component('page-hero', ['item' => $view['response']['item'] ?? []])); ?><div class="tg-static-body description"><?php echo snap_render_html($view['response']['item']['content'] ?? ''); ?></div></article></main>
 <?php elseif (($view['response']['kind'] ?? '') === 'blogroll'): ?><main class="blogroll-page" role="main"><div class="blogroll-canvas"><h1 class="static-page-title blogroll-page-title"><?php echo snap_escape_html($view['response']['page_title'] ?? 'Blogroll'); ?></h1><?php echo snap_render_html(snap_render_component('blogroll', ['groups' => $view['response']['blogroll_groups'] ?? []])); ?></div></main>
 <?php elseif (($view['response']['kind'] ?? '') === 'search'): ?><main><?php echo snap_render_html(snap_render_component('search-results', ['results' => $view['response']['results'] ?? [], 'query' => $view['response']['query'] ?? '', 'page_title' => $view['response']['page_title'] ?? '', 'prefix' => 'tg'])); ?></main>
 <?php else: ?><main><section class="tg-grid-empty"><h1>Not found</h1></section></main><?php endif; ?>
@@ -84,3 +85,4 @@
 <?php if (((($view['response']['kind'] ?? '') === 'landing' && !empty($view['response']['next_page'])) || ((($view['response']['kind'] ?? '') === 'archive' || ($view['response']['kind'] ?? '') === 'hashtag') && !empty($view['response']['next_url'])))): ?><div id="tg-sentinel" class="ss-feed-sentinel" data-feed data-next-url="<?php echo snap_escape_url($view['response']['next_url'] ?? ''); ?>" data-next="<?php echo snap_escape_attr($view['response']['next_page']); ?>" data-base="<?php echo snap_escape_url($view['site']['base_url']); ?>" ><?php if (!empty($view['response']['next_url'])): ?><a href="<?php echo snap_escape_url($view['response']['next_url'] ?? ''); ?>">More photographs</a><?php endif; ?></div><?php endif; ?>
 </body></html>
 <?php endif; ?>
+<?php // ===== SNAPSMACK EOF =====
