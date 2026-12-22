@@ -30,7 +30,7 @@
     --bg-primary:        #111112;
     --text-primary:      #d4d4d8;
     --text-secondary:    #b4b4bd;
-    --accent-color:      #e5a93c;
+    --accent-color:      #8b8b94;   /* grey: no orange the owner did not choose */
     --border-color:      #27272c;
     --font-body:         'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 
@@ -47,7 +47,7 @@
     /* The menu's two-part divider: the line colour is the Nav Line Colour setting
        (core sets --bb-nav-line); the dark companion line under it is BEATBOX's chrome
        colour where AURORA's is indigo. */
-    --nav-line-green:    #e5a93c;
+    --nav-line-green:    #8b8b94;
     --nav-line-indigo:   #141416;
     /* Tile Corners "Round with border thickness" is 1.5 x this, as on AURORA (3px). */
     --tile-bw:           2px;
@@ -99,6 +99,10 @@ a {
 a:hover { opacity: 0.7; }
 
 img { display: block; max-width: 100%; }
+
+/* Kept from BEATBOX 0.1.23: a visible keyboard focus ring, in the Footer Link & Asterisk
+   Colour (grey by default) instead of orange. */
+a:focus-visible, button:focus-visible { outline: 2px solid var(--bb-link-color, #8b8b94); outline-offset: 3px; }
 
 /* ---- Musical Mayhem monochrome duotone background ---- */
 [data-music-bg] {
@@ -298,7 +302,7 @@ body:has(#scroll-stage:not([data-inline-content="home"])) .bb-sticky-nav { backg
     text-transform: var(--nav-text-transform, none);
     /* Outer glow — keeps the nav legible over the moving photo wall.
        Admin-tunable via the Menu / Nav glow controls (--nav-text-glow). */
-    text-shadow: var(--nav-text-glow, 0 0 4px rgba(229,169,60,0.45), 0 0 10px rgba(229,169,60,0.30));
+    text-shadow: var(--nav-text-glow, 0 0 4px rgba(139,139,148,0.45), 0 0 10px rgba(139,139,148,0.30));
     transition: color 0.15s, text-shadow 0.15s;
 }
 
@@ -307,7 +311,7 @@ body:has(#scroll-stage:not([data-inline-content="home"])) .bb-sticky-nav { backg
     color: var(--text-primary);
     opacity: 1;
     /* Brighter halo on hover / current page. */
-    text-shadow: var(--nav-text-glow-strong, 0 0 6px rgba(229,169,60,0.70), 0 0 16px rgba(229,169,60,0.45));
+    text-shadow: var(--nav-text-glow-strong, 0 0 6px rgba(139,139,148,0.70), 0 0 16px rgba(139,139,148,0.45));
 }
 
 /* Kept from BEATBOX: the drop-down menu engine (ss-engine-nav-dropdown) places a
@@ -881,6 +885,21 @@ body:has(#scroll-stage:not([data-inline-content="home"])) .bb-sticky-nav { backg
     padding:    20px 22px;
 }
 
+/* Kept from BEATBOX 0.1.23: Previous / Next and the comments, inside the scrolling info
+   panel, ruled off as the panel's other sections are. */
+.bb-post-ig #infobox {
+    display:         flex;
+    justify-content: space-between;
+    gap:             16px;
+    padding:         10px 0;
+    margin-bottom:   12px;
+    border-top:      1px solid var(--border-color);
+    border-bottom:   1px solid var(--border-color);
+    font-size:       13px;
+}
+.bb-post-ig #infobox:empty { display: none; }
+.bb-post-ig #infobox a { color: var(--text-primary); }
+
 /* IG-style caption block: bold username inline then caption text */
 .bb-post-caption-block {
     margin-bottom: 12px;
@@ -1138,6 +1157,22 @@ body.bb-modal-open { overflow: hidden; }
 }
 
 /* ==========================================================================
+   SEARCH RESULTS
+   Core's search-results component, asked for BEATBOX's tiles (bb-tile: the grey mat,
+   the meter ring and the like heart). Three across, as BEATBOX 0.1.23's search was.
+   The photograph's title stays in the link's title attribute (a tooltip); the printed
+   title is not shown inside the square tile, as 0.1.23 printed none.
+   ========================================================================== */
+
+.bb-search-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--grid-gap);
+    margin: var(--nav-tile-gap, var(--grid-gap)) 0 0;
+}
+.bb-search-grid .bb-tile .search-result-title { display: none; }
+
+/* ==========================================================================
    NOT FOUND
    ========================================================================== */
 
@@ -1360,7 +1395,7 @@ body.bb-modal-open { overflow: hidden; }
 .bb-post-ig .ss-guest-email:focus,
 .bb-post-ig .ss-comment-textarea:focus {
     outline: none;
-    border-color: var(--bb-accent);
+    border-color: var(--accent-color);
 }
 
 .bb-post-ig .ss-comment-input-row {
@@ -1408,8 +1443,8 @@ body.bb-modal-open { overflow: hidden; }
 }
 
 .bb-post-ig .ss-comment-cancel { color: var(--bb-post-quiet); }
-.bb-post-ig .ss-comment-submit { color: var(--bb-accent); }
-.bb-post-ig .ss-comment-submit:hover { background: rgba(229, 169, 60, 0.12); }
+.bb-post-ig .ss-comment-submit { color: var(--accent-color); }
+.bb-post-ig .ss-comment-submit:hover { background: color-mix(in srgb, var(--accent-color) 12%, transparent); }
 
 .bb-post-ig .ss-comment-author {
     font-size: 12px;
@@ -1661,7 +1696,7 @@ body.beatbox-v2:has([data-music-bar]:not([hidden])) .bb-star { bottom: 78px; }
 }
 [data-bb-tune] .bb-tctrl { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; }
 [data-bb-tune] .bb-tctrl select { background: #1c1c20; color: var(--text-bright); border: 1px solid #5c5c68; border-radius: 3px; font-size: 12px; padding: 3px 4px; }
-[data-bb-tune] .bb-tctrl input { width: 84px; accent-color: var(--bb-accent); }
+[data-bb-tune] .bb-tctrl input { width: 84px; accent-color: var(--accent-color); }
 [data-bb-tune] .bb-tctrl output { min-width: 5.5ch; font-family: ui-monospace, Consolas, monospace; color: var(--text-bright); }
 [data-bb-tune] .bb-btn { background: #1c1c20; border: 1px solid #5c5c68; color: var(--text-bright); border-radius: 4px; padding: 5px 10px; font: inherit; cursor: pointer; }
 

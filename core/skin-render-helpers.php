@@ -1603,6 +1603,15 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
         $prefix = preg_match('/^[a-z][a-z0-9-]{0,15}$/', (string)($data['prefix'] ?? ''))
             ? (string)$data['prefix'] : 'ss';
         $heading = trim((string)($data['page_title'] ?? ''));
+        // THE SKIN'S OWN PHOTOGRAPH TILES, ASKED FOR, NOT ASSUMED (SS-2087).
+        // A skin may ask for its tile class on each photograph, the prepared
+        // like heart inside it, and data-music-ring on the grid (the music
+        // engine lights any box marked so). Nothing changes for a skin that
+        // does not ask. tile_class is one bounded class token.
+        $tileClass = preg_match('/^[a-z][a-z0-9-]{0,31}$/', (string)($data['tile_class'] ?? ''))
+            ? ' ' . (string)$data['tile_class'] : '';
+        $tileLike = !empty($data['tile_like']);
+        $ringAttr = !empty($data['ring']) ? ' data-music-ring' : '';
         // A LABEL FOR A ROW THAT HAS NO TITLE. Plain text only: the caption is
         // owner HTML and this is an <h2>, not a body.
         $label = static function (array $row): string {
@@ -1633,14 +1642,15 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
                 . '</p>';
         }
         if ($photographs) {
-            $html .= '<div class="' . $prefix . '-search-grid search-results-grid public-grid archive-grid">';
+            $html .= '<div class="' . $prefix . '-search-grid search-results-grid public-grid archive-grid"' . $ringAttr . '>';
             foreach ($photographs as $row) {
                 if (!is_array($row)) continue;
                 $slug = trim((string)($row['img_slug'] ?? ''));
                 if ($slug === '') continue;
                 $text = $label($row);
                 $thumb = (string)($row['img_thumb_aspect'] ?? $row['img_thumb_square'] ?? $row['img_file'] ?? '');
-                $html .= '<article class="' . $prefix . '-search-result search-result search-result--photograph">'
+                $likeHost = $tileLike && trim((string)($row['tile_like'] ?? '')) !== '' ? ' ss-tile-like-host' : '';
+                $html .= '<article class="' . $prefix . '-search-result search-result search-result--photograph' . $tileClass . $likeHost . '">'
                     . '<a class="' . $prefix . '-search-link search-result-link" href="'
                     . snap_route_url('photo', ['slug' => $slug]) . '" title="'
                     . snap_escape_attr($text) . '">';
@@ -1651,7 +1661,7 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
                     ]);
                 }
                 $html .= '<h2 class="search-result-title">' . snap_escape_html($text) . '</h2>'
-                    . '</a></article>';
+                    . '</a>' . ($tileLike ? (string)snap_render_component('tile-like', ['item' => $row]) : '') . '</article>';
             }
             $html .= '</div>';
         }

@@ -64,11 +64,28 @@ foreach (glob($root . '/skins/*/manifest.json') ?: [] as $manifestPath) {
 
     if ($slug !== 'photogram') {
         $layout = (string)file_get_contents(dirname($manifestPath) . '/layout.php');
-        // BEATBOX 0.1.24 prints search through core's search-results component, as AURORA does, so its grid is its one tile surface.
+        // BEATBOX's second surface is its search: since 0.1.24 it prints search through core's
+        // search-results component and asks it for BEATBOX's tiles with the heart, so the
+        // layout itself names the heart once (the grid) and the search surface is checked below.
         $expectedSurfaces = ['game-on' => 3][$slug] ?? 1;
         $check("$slug layout wires ss-tile-like-host and tile-like on all $expectedSurfaces surface(s)",
             substr_count($layout, 'ss-tile-like-host') === $expectedSurfaces
             && substr_count($layout, "snap_render_component('tile-like', ['item' => \$item])") === $expectedSurfaces);
+        if ($slug === 'beatbox') {
+            require_once $root . '/core/trusted-html.php';
+            require_once $root . '/core/skin-render-helpers.php';
+            $check('beatbox search asks core for its tiles with the heart',
+                (bool)preg_match("/snap_render_component\\('search-results', \\[[^\\n]*'tile_class' => 'bb-tile', 'tile_like' => true/", $layout));
+            $heart = '<button class="ss-tile-like" data-image-id="7"></button>';
+            $searched = (string)snap_render_component('search-results', ['prefix' => 'bb', 'query' => 'x', 'tile_class' => 'bb-tile', 'tile_like' => true,
+                'results' => ['photographs' => [['id' => 7, 'img_slug' => 'p7', 'img_title' => 'Seven', 'img_file' => 'p7.jpg', 'tile_like' => $heart]], 'posts' => []]]);
+            $check('beatbox search surface wires ss-tile-like-host and tile-like on its photographs',
+                str_contains($searched, 'class="bb-search-result search-result search-result--photograph bb-tile ss-tile-like-host"')
+                && substr_count($searched, $heart) === 1);
+            $plain = (string)snap_render_component('search-results', ['prefix' => 'bb', 'query' => 'x',
+                'results' => ['photographs' => [['id' => 7, 'img_slug' => 'p7', 'img_title' => 'Seven', 'img_file' => 'p7.jpg', 'tile_like' => $heart]], 'posts' => []]]);
+            $check('a skin that does not ask gets no heart and no tile class in search', !str_contains($plain, $heart) && !str_contains($plain, 'ss-tile-like-host') && !str_contains($plain, 'bb-tile'));
+        }
     } else {
         $pgLayout = (string)file_get_contents(dirname($manifestPath) . '/layout.php');
         $helpersSrc = (string)file_get_contents($root . '/core/skin-render-helpers.php');
