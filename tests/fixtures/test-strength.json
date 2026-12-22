@@ -4605,6 +4605,11 @@
         "predicates": 5,
         "thresholds": []
     },
+    "ss2084-photochallenge-window-default-regression.php": {
+        "assertions": 6,
+        "predicates": 1,
+        "thresholds": []
+    },
     "stanley-0717-crossover-and-thumbs-regression.php": {
         "assertions": 26,
         "predicates": 20,
