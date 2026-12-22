@@ -91,6 +91,54 @@ eval($saveSlice);
 $rows2 = $pdo->query('SELECT setting_key, setting_val FROM snap_settings')->fetchAll(PDO::FETCH_KEY_PAIR);
 s1802_test(($rows2['pg_solo_bg'] ?? '') === '#333333', 'empty active_skin writes bare key');
 
+// Render the real GET in a fresh process so the test's own require_once
+// cannot accidentally provide a dependency missing from the endpoint.
+$getFixture = sys_get_temp_dir() . '/ss1802-get-' . bin2hex(random_bytes(8));
+mkdir($getFixture . '/core', 0700, true);
+$getFiles = [
+    'smack-appearance-solo.php' => $src,
+    'core/skin-settings.php' => file_get_contents($root . '/core/skin-settings.php'),
+    'core/auth-smack.php' => <<<'PHP'
+<?php
+$pdo = new PDO('sqlite::memory:');
+$pdo->exec("CREATE TABLE snap_settings (setting_key TEXT, setting_val TEXT)");
+$pdo->exec("INSERT INTO snap_settings VALUES ('active_skin', 'photogram')");
+function skin_manifest_exists(string $skin): bool { return false; }
+PHP,
+    'core/admin-header.php' => '<?php $settings = [];',
+    'core/sidebar.php' => '',
+    'core/admin-footer.php' => '',
+];
+try {
+    foreach ($getFiles as $name => $contents) {
+        file_put_contents($getFixture . '/' . $name, $contents);
+    }
+    $worker = proc_open(
+        [PHP_BINARY, '-d', 'display_errors=1', '-r', '$_SERVER["REQUEST_METHOD"] = "GET"; require "smack-appearance-solo.php";'],
+        [1 => ['pipe', 'w'], 2 => ['redirect', 1]],
+        $pipes,
+        $getFixture
+    );
+    $page = is_resource($worker) ? stream_get_contents($pipes[1]) : '';
+    if (is_resource($worker)) {
+        fclose($pipes[1]);
+        $status = proc_close($worker);
+    } else {
+        $status = -1;
+    }
+    s1802_test($status === 0
+        && str_contains($page, '<h2>SOLO IMAGE APPEARANCE</h2>')
+        && str_contains($page, 'name="save_solo_appearance"')
+        && !str_contains($page, 'Fatal error:'),
+        'fresh GET loads the actual appearance form without a fatal');
+} finally {
+    foreach (array_keys($getFiles) as $name) {
+        unlink($getFixture . '/' . $name);
+    }
+    rmdir($getFixture . '/core');
+    rmdir($getFixture);
+}
+
 echo ($fail === 0 ? "PASS" : "FAIL") . ": SS-1802 Solo Image Appearance skin keys ($pass ok, $fail fail).\n";
 exit($fail === 0 ? 0 : 1);
 // ===== SNAPSMACK EOF =====
