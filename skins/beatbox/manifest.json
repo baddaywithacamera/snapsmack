@@ -149,7 +149,7 @@
             "section": "NAV",
             "type": "color",
             "label": "Nav Line Colour",
-            "default": "#e5a93c",
+            "default": "#8b8b94",
             "hint": "Colour of the divider lines above and below the menu. Ignored when Nav Border Lines is set to the accent colour."
         },
         "bb_nav_underline": {
@@ -245,7 +245,7 @@
             "section": "NAV",
             "type": "color",
             "label": "Nav Glow Colour",
-            "default": "#e5a93c",
+            "default": "#8b8b94",
             "hint": "Outer glow behind the menu links (home / blogroll / pages)."
         },
         "bb_nav_glow_size": {
@@ -1091,7 +1091,7 @@
             "section": "COLOURS",
             "type": "color",
             "label": "Accent / Link Colour",
-            "default": "#e5a93c",
+            "default": "#8b8b94",
             "selector": ":root",
             "property": "--accent-color"
         },
