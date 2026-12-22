@@ -336,7 +336,7 @@ include 'core/sidebar.php';
 
             <div class="lens-input-wrapper">
                 <label>QUALIFYING WINDOW</label>
-                <?php $pc_wm = in_array(($settings['photochallenge_window_mode'] ?? 'weekly'), ['weekly','daily','open','extended'], true) ? $settings['photochallenge_window_mode'] : 'weekly';
+                <?php $pc_wm = in_array(($settings['photochallenge_window_mode'] ?? 'weekly'), ['weekly','daily','open','extended'], true) ? ($settings['photochallenge_window_mode'] ?? 'weekly') : 'weekly'; // SS-2084: read through the fallback, as 0.7.510D did
                 $pc_until=(string)($settings['photochallenge_extended_until'] ?? '');
                 if ($pc_until==='') { $base=pc_window(array_merge($settings,['photochallenge_window_mode'=>'weekly'])); $pc_until=(new DateTimeImmutable($base['end'],new DateTimeZone('UTC')))->modify('+24 hours')->format('Y-m-d\\TH:i'); }
                 else $pc_until=str_replace(' ','T',substr($pc_until,0,16)); ?>
