@@ -436,7 +436,9 @@ function snapsmack_justified_rows(array $items, array $settings, int $page): arr
 function snapsmack_grid_frame_items(array $items, array $settings, string $skin): array
 {
     $prefixes = ['the-grid'=>'tg','aurora'=>'au','sudden-impact'=>'tg','parade'=>'pa','jive-turkey'=>'jt','heuristic'=>'he','instant-camera'=>'ic','game-on'=>'go','sliders'=>'ic'];
-    $prefix = $prefixes[$skin] ?? ''; if ($prefix === '') return $items;
+    // A skin that declares its grid prefix in its manifest (BEATBOX) gets the
+    // same frame handling under that prefix, without core naming it.
+    $prefix = $prefixes[$skin] ?? snapsmack_declared_grid_prefix($skin); if ($prefix === '') return $items;
     $level = (string)($settings[$prefix.'_customize_level'] ?? 'per_grid');
     $shadowMap = ['0'=>'none','1'=>'3px 3px 8px rgba(0,0,0,.20)','2'=>'6px 6px 18px rgba(0,0,0,.40)','3'=>'12px 12px 32px rgba(0,0,0,.60)'];
     foreach ($items as $index => $item) {

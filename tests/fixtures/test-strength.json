@@ -74,8 +74,8 @@
         "thresholds": []
     },
     "agreed-rules-gate.php": {
-        "assertions": 39,
-        "predicates": 17,
+        "assertions": 41,
+        "predicates": 18,
         "thresholds": [
             2,
             2,
@@ -413,7 +413,7 @@
     },
     "beatbox-asterisk-cluster-browser.cjs": {
         "assertions": 23,
-        "predicates": 16,
+        "predicates": 18,
         "thresholds": [
             2,
             17
@@ -438,12 +438,11 @@
         "assertions": 8,
         "predicates": 8,
         "thresholds": [
-            23,
             60
         ]
     },
     "beatbox-header-opacity-and-search-browser.cjs": {
-        "assertions": 16,
+        "assertions": 18,
         "predicates": 17,
         "thresholds": [
             3
@@ -469,9 +468,10 @@
         ]
     },
     "beatbox-page-panel-browser.cjs": {
-        "assertions": 15,
-        "predicates": 31,
+        "assertions": 17,
+        "predicates": 37,
         "thresholds": [
+            2,
             3,
             4
         ]
@@ -517,8 +517,8 @@
         ]
     },
     "beatbox-player-colour-browser.cjs": {
-        "assertions": 14,
-        "predicates": 15,
+        "assertions": 15,
+        "predicates": 18,
         "thresholds": [
             3
         ]
@@ -963,7 +963,7 @@
     },
     "declared-engine-reaches-skin-regression.php": {
         "assertions": 10,
-        "predicates": 2,
+        "predicates": 3,
         "thresholds": [
             25
         ]
@@ -4578,8 +4578,8 @@
         "thresholds": []
     },
     "ss1802-solo-skin-keys-regression.php": {
-        "assertions": 29,
-        "predicates": 5,
+        "assertions": 31,
+        "predicates": 8,
         "thresholds": []
     },
     "ss1904-expired-hub-can-rotate-regression.php": {

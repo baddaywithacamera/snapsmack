@@ -2,63 +2,103 @@
  * SNAPSMACK — BEATBOX skin styles (GRAMOFSMACK)
  * skins/beatbox/style.css
  *
- * Dark studio gallery + 1:1 square tiles + Musical Mayhem monochrome duotone
- * background that lights up with the beat + docked hardware audio transport bar.
+ * 0.1.24: BEATBOX is AURORA's layout (skins/aurora/style.css, au- renamed bb-) with
+ * BEATBOX's own parts kept: the Musical Mayhem photo wall that lights up with the beat,
+ * the level-meter ring round every photograph, the docked audio player, the flashing-
+ * lights warning, the owner's tuning panel, the asterisk cluster and the full-screen view.
+ * AURORA's northern-lights canvas, its border wave and its background treatment are not
+ * here. Where a rule below differs from AURORA's, the comment beside it says why.
  */
 
+/*
+ * SNAPSMACK_EOF_HEADER
+ * Last non-empty line of this file MUST be the canonical CSS EOF
+ * marker: slash-star, space, five equals, space, the literal string
+ * 'SNAPSMACK EOF', space, five equals, space, star-slash.
+ * (Authoritative byte sequence: tools/check-eof.py EOF_MARKERS['.css'].)
+ * Missing or different = truncated/corrupted. Restore before saving.
+ */
+
+/* ==========================================================================
+   CUSTOM PROPERTY DEFAULTS
+   AURORA's variable names with BEATBOX's colours. Every value here is also a
+   manifest option default (Skin Admin overrides win via the compiled dynamic
+   CSS). Keep the two in sync.
+   ========================================================================== */
+
 :root {
-  --bg-page: #111112;
-  --bg-secondary: #18181a;
-  --bg-chrome: #141416;
-  --text-bright: #f4f4f6;
-  --text-primary: #d4d4d8;
-  --text-dim: #8b8b94;
-  --text-link: #e5a93c;
-  --border-primary: #27272c;
-  --grid-gap: 12px;
-  --grid-max-width: 935px;
-  --content-lh: 1.65;
-  --title-size: 30px;
-  --grid-columns: 3;
-  --font-family: Arial, sans-serif;
-  --image-radius: 2px;
-  --bb-accent: #e5a93c;
-  --bb-post-quiet: #b4b4bd;
-  /* HEADER OPACITY (0.1.19). The owner's Header Opacity setting, 60-100%; 88% when
-     unset, which is the 0.1.18 band exactly. Same colour+opacity pattern as the
-     post viewer backdrop below. */
-  --bb-header: color-mix(in srgb, rgb(20, 20, 22) var(--bb-header-opacity, 88%), transparent);
-  /* PAGE PANEL (0.1.19). The owner's Panel Colour/Opacity/Extend settings, the AURORA
-     panel pattern. Opacity 0 when unset, so the panel is fully transparent and the page
-     looks exactly as 0.1.18 did until the owner raises it. */
-  --bb-panel: color-mix(in srgb, var(--bb-panel-color, #141416) var(--bb-panel-opacity, 0%), transparent);
-  /* The border meter, quiet to loud, and the dark edge beside its peak marker. The player
-     reads these, so the marker always matches the ring. */
-  --bb-meter-low: #00ff41;
-  --bb-meter-mid: #ffe853;
-  --bb-meter-high: #ff2418;
-  --bb-meter-edge: #141416;
+    --bg-primary:        #111112;
+    --text-primary:      #d4d4d8;
+    --text-secondary:    #b4b4bd;
+    --accent-color:      #e5a93c;
+    --border-color:      #27272c;
+    --font-body:         'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+    --grid-gap:          2px;
+    --grid-bg:           #111112;
+    --tile-radius:       0px;
+    --grid-gutter:       0px;
+    --grid-max-width:    935px;
+
+    /* Carousel dot colours — inherit site accent */
+    --carousel-dot-color:        rgba(212, 212, 216, 0.25);
+    --carousel-dot-active-color: var(--accent-color);
+
+    /* The menu's two-part divider: the line colour is the Nav Line Colour setting
+       (core sets --bb-nav-line); the dark companion line under it is BEATBOX's chrome
+       colour where AURORA's is indigo. */
+    --nav-line-green:    #e5a93c;
+    --nav-line-indigo:   #141416;
+    /* Tile Corners "Round with border thickness" is 1.5 x this, as on AURORA (3px). */
+    --tile-bw:           2px;
+
+    /* BEATBOX's own: the pop-up info panel, the player and the meter. */
+    --bg-secondary: #18181a;
+    /* Behind the photo wall: the page background. */
+    --bg-page: var(--bg-primary);
+    --text-bright: #f4f4f6;
+    --text-dim: #8b8b94;
+    --bb-accent: #e5a93c;          /* the player only: Player Colour */
+    /* Footer links and the asterisk circle take --bb-link-color, the owner's Footer Link &
+       Asterisk Colour, which core always prints; #8b8b94 grey when it does not (owner order,
+       0.1.24: neither is orange). Not set here, so this stylesheet never outranks the owner. */
+    --bb-post-quiet: var(--text-secondary);
+    /* The border meter, quiet to loud, and the dark edge beside its peak marker. The player
+       reads these, so the marker always matches the ring. */
+    --bb-meter-low: #00ff41;
+    --bb-meter-mid: #ffe853;
+    --bb-meter-high: #ff2418;
+    --bb-meter-edge: #141416;
 }
 
-* { box-sizing: border-box; }
-html { color-scheme: dark; overflow-x: clip; }
+/* ==========================================================================
+   RESET & BASE
+   ========================================================================== */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { color-scheme: dark; }
+
 body {
-  margin: 0;
-  padding-bottom: 76px;
-  background: var(--bg-page);
-  color: var(--text-primary);
-  font-family: var(--font-family);
-  line-height: var(--content-lh);
-  overflow-wrap: anywhere;
-  overflow-x: clip;
+    margin: 0;
+    padding: 0;
+    /* The docked player is 60px tall and fixed to the bottom: the page ends above it. */
+    padding-bottom: 76px;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
 }
-a { color: var(--text-link); text-decoration: none; }
-a:hover { text-decoration: underline; }
-a:focus-visible, button:focus-visible { outline: 2px solid var(--bb-accent); outline-offset: 3px; }
-img { display: block; max-width: 100%; height: auto; border-radius: var(--image-radius); }
-figure { margin: 0; }
-h1, h2, h3 { color: var(--text-bright); line-height: 1.15; }
-h1 { font-size: var(--title-size); }
+
+a {
+    color: var(--text-primary);
+    text-decoration: none;
+}
+a:hover { opacity: 0.7; }
+
+img { display: block; max-width: 100%; }
 
 /* ---- Musical Mayhem monochrome duotone background ---- */
 [data-music-bg] {
@@ -139,29 +179,106 @@ h1 { font-size: var(--title-size); }
   transition: opacity var(--bb-rise, 45ms) linear;
 }
 
-/* ---- Header & Stage ---- */
+/* ==========================================================================
+   LAYOUT SHELL
+   ========================================================================== */
+
+/* Max-width content column — wraps profile, sticky nav, and grid on landing page */
 .bb-content-wrap {
-  width: min(100% - 48px, var(--grid-max-width));
-  margin-inline: auto;
+    box-sizing: border-box;
+    /* Card = grid width + a white gutter on each side. With box-sizing:border-box
+       the inner content stays at --grid-max-width while the card itself grows by
+       the gutter, so the white extends outward over the background treatment. */
+    max-width: calc(var(--grid-max-width, 935px) + (2 * var(--grid-gutter, 0px)));
+    margin: 0 auto;
+    padding-left: var(--grid-gutter, 0px);
+    padding-right: var(--grid-gutter, 0px);
 }
-/* The GRAMOFSMACK profile header and sticky menu, as THE GRID draws them, in this skin's colours. */
+
+/* Content sits above the fixed photo wall (z 0) and the panel (z 0, later in the page). */
+.bb-content-wrap { position: relative; z-index: 1; }
+
+/* Readability panel (ALL pages), AURORA's .au-panel — ONE centred translucent column
+   behind the content, fixed + full viewport height so it reaches the top and runs behind
+   the footer, on every page incl. blogroll. Width = content column + Panel Extend each
+   side. AURORA puts it at z -1 above its canvas at -2; BEATBOX's photo wall is at z 0, so
+   the panel is at z 0 too and paints over the wall because it comes after it in the page. */
+.bb-panel {
+    position: fixed;
+    top: 0; bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(var(--grid-max-width, 935px) + 2 * var(--panel-extend, 0px));
+    background: var(--panel-bg, transparent);
+    z-index: 0;
+    pointer-events: none;
+}
+
+
+/* ==========================================================================
+   STICKY NAV
+   Sits between profile header and grid. Sticks to top when profile scrolls off.
+   The shared nav engine adds .profile-hidden when the profile scrolls off.
+   ========================================================================== */
+
 .bb-sticky-nav {
     position: sticky;
     top: 0;
-    z-index: 20;
-    background: var(--bb-header);
-    border-bottom: 1px solid var(--border-primary);
-    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    z-index: 100;
+    background: transparent;
+    /* Optional admin drop shadow on the nav line (capped 3px, hard, down-right). */
+    box-shadow: var(--bb-navline-shadow, none);
+    /* When stuck to the top (.profile-hidden) fast-fade in a backdrop. */
+    transition: background 0.18s ease-in;
+    /* Two-part divider line (static, no colour shifting):
+       (1) a 1px bright-green line — this border, and
+       (2) a 2px solid dark-indigo line tucked directly beneath it, shifted 2px
+           to the right (the ::before/::after below).
+       Applied to BOTH the top and bottom dividers. */
+    border-top:    1px solid color-mix(in srgb, var(--nav-line-green, #6ff0a0) calc(var(--nav-line-opacity, 1) * 100%), transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--nav-line-green, #6ff0a0) calc(var(--nav-line-opacity, 1) * 100%), transparent);
 }
+
+/* Stuck to top: fade in the Navbar Colour at Menu Opacity (Home). .profile-hidden is
+   added by the shared nav engine when the profile scrolls out of view. */
+.bb-sticky-nav.profile-hidden {
+    /* Admin Navbar Colour+Opacity overrides the default 40% page-colour backdrop. */
+    background: var(--bb-navbar-bg, color-mix(in srgb, var(--bg-primary) 40%, transparent));
+}
+
+/* Lower half of each divider: 2px solid dark indigo, offset 2px to the right. */
+.bb-sticky-nav::before,
+.bb-sticky-nav::after {
+    content: "";
+    position: absolute;
+    left: 2px;
+    right: -2px;
+    height: 2px;
+    display: var(--nav-line-underline-display, block);   /* toggleable via Nav Line Under-line */
+    background: var(--nav-line-indigo, #14143d);
+    opacity: var(--nav-line-opacity, 1);
+    pointer-events: none;
+}
+.bb-sticky-nav::before { top: 1px; }     /* 1px below the top green line               */
+.bb-sticky-nav::after  { bottom: -4px; } /* 1px below the bottom green line (clears it) */
+
 .bb-sticky-nav-inner {
     display: flex;
     align-items: center;
     justify-content: center;
     position: relative;
-    padding: 0 24px;
+    padding: 0 var(--grid-gutter, 0px);
     height: 40px;
     overflow: hidden;
 }
+
+/* Other pages: Navbar Colour at Navbar Opacity — Other Pages. AURORA keys this on
+   body:not(.route-landing); BEATBOX swaps its main content without reloading (so the
+   music keeps playing), which leaves the body class behind, so it is keyed on the
+   content that is showing instead. On a normal page load the two are the same. */
+body:has(#scroll-stage:not([data-inline-content="home"])) .bb-sticky-nav { background: var(--bb-navbar-bg-inner, var(--bb-navbar-bg, transparent)); }
+
+/* Nav links */
 .bb-sticky-nav-links {
     display: flex;
     align-items: center;
@@ -170,51 +287,75 @@ h1 { font-size: var(--title-size); }
     margin: 0;
     padding: 0;
 }
+
 .bb-sticky-nav-links a {
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--bb-post-quiet);
+    font-size:      var(--nav-font-size, 13px);
+    font-weight:    var(--nav-font-weight, 500);
+    font-family:    var(--nav-font, inherit);
+    color:          var(--nav-color, var(--text-secondary));
     text-decoration: none;
     letter-spacing: 0.2px;
     text-transform: var(--nav-text-transform, none);
-    transition: color 0.15s;
+    /* Outer glow — keeps the nav legible over the moving photo wall.
+       Admin-tunable via the Menu / Nav glow controls (--nav-text-glow). */
+    text-shadow: var(--nav-text-glow, 0 0 4px rgba(229,169,60,0.45), 0 0 10px rgba(229,169,60,0.30));
+    transition: color 0.15s, text-shadow 0.15s;
 }
+
 .bb-sticky-nav-links a:hover,
 .bb-sticky-nav-links a.active {
     color: var(--text-primary);
     opacity: 1;
+    /* Brighter halo on hover / current page. */
+    text-shadow: var(--nav-text-glow-strong, 0 0 6px rgba(229,169,60,0.70), 0 0 16px rgba(229,169,60,0.45));
 }
+
+/* Kept from BEATBOX: the drop-down menu engine (ss-engine-nav-dropdown) places a
+   sub-menu against its parent item. */
+.bb-sticky-nav-links > li { position: relative; }
+
+/* ==========================================================================
+   PROFILE HEADER
+   Shown above the grid on the landing page.
+   ========================================================================== */
+
 .bb-profile {
     padding: 30px 0 24px;
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 32px;
-    border-bottom: 1px solid var(--border-primary);
+    border-bottom: 1px solid var(--border-color);
 }
+
 .bb-profile-avatar {
     width: 77px;
     height: 77px;
     border-radius: 50%;
-    background: var(--bb-avatar-back, var(--border-primary));
+    /* BEATBOX keeps its Behind the Profile Picture setting; unset, it is the border colour as on AURORA. */
+    background: var(--bb-avatar-back, var(--border-color));
     flex-shrink: 0;
     overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center;
 }
+
 .bb-profile-avatar img {
     width: 100%;
     height: 100%;
     object-fit: cover;
 }
+
 .bb-profile-avatar-initials {
     font-size: 28px;
     font-weight: 300;
-    color: var(--bb-post-quiet);
+    color: var(--text-secondary);
     text-transform: uppercase;
 }
+
 .bb-profile-info { flex: 0 1 auto; min-width: 0; }
+
 .bb-profile-nameline {
     display: flex;
     align-items: baseline;
@@ -222,89 +363,127 @@ h1 { font-size: var(--title-size); }
     gap: 8px;
     margin: 0 0 10px;
 }
+
 .bb-profile-username {
     font-size:   var(--blog-title-size, 20px);
     font-weight: var(--blog-title-weight, 300);
     font-family: var(--blog-title-font, inherit);
     margin: 0;
-    color: var(--text-primary);
+    color:       var(--blog-title-color, var(--text-primary));
+    text-shadow: var(--profile-text-glow, none);
 }
+
 .bb-profile-tagline-sep {
-    font-size: var(--blog-title-size, 20px);
+    font-size:   var(--blog-title-size, 20px);
     font-weight: 300;
-    color: var(--bb-post-quiet);
+    color:       var(--text-secondary);
     line-height: 1;
+    text-shadow: var(--profile-text-glow, none);
 }
+
 .bb-profile-tagline {
     font-size:   var(--tagline-size, 16px);
     font-weight: var(--tagline-weight, 300);
     font-family: var(--tagline-font, inherit);
-    color: var(--tagline-color, var(--bb-post-quiet));
+    color:       var(--tagline-color, var(--text-secondary));
     margin: 0;
+    text-shadow: var(--profile-text-glow, none);
 }
+
 .bb-profile-stats {
     display: flex;
     gap: 24px;
     margin-bottom: 10px;
 }
+
 .bb-profile-stat {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
 }
+
 .bb-profile-stat-num {
     font-size: 16px;
     font-weight: 600;
     color: var(--post-count-color, var(--text-primary));
+    text-shadow: var(--profile-text-glow, none);
 }
+
 .bb-profile-stat-label {
     font-size: 14px;
-    color: var(--post-count-color, var(--bb-post-quiet));
+    color: var(--post-count-color, var(--text-secondary));
+    text-shadow: var(--posts-glow, var(--profile-text-glow, none));
 }
+
 .bb-profile-bio {
     margin:      8px 0 0;
-    font-size:   14px;
+    font-size:   var(--bio-size, 14px);
     line-height: 1.5;
-    color:       var(--bb-post-quiet);
+    color:       var(--bio-color, var(--text-secondary));
     max-width:   480px;
+    text-shadow: var(--profile-text-glow, none);
 }
-.bb-sticky-nav-links > li + li::before {
-    content: "|";
-    margin-right: 20px;
-}
-/* No profile picture: the first letter of the site's name. */
-.bb-profile-avatar-initials { display: block; width: 100%; overflow: hidden; text-align: center; font-size: 0; line-height: 77px; }
-.bb-profile-avatar-initials::first-letter { font-size: 30px; }
-.bb-profile { position: relative; z-index: 4; padding-inline: 24px; background: var(--bb-header); backdrop-filter: blur(10px); }
-.bb-sticky-nav { backdrop-filter: blur(10px); }
-.bb-sticky-nav-links > li { position: relative; }
-#scroll-stage { position: relative; z-index: 2; min-height: 60vh; padding-bottom: 110px; }
-#scroll-stage > :is(.bb-page, .single-post) { margin-top: 32px; }
 
-/* ---- 1:1 Square Photo Grid (clean gallery mats, zero neon borders) ---- */
-#browse-grid {
-  display: grid;
-  grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
-  gap: var(--grid-gap);
-  margin-block: 20px 24px;
-  width: 100%;
+
+/* ==========================================================================
+   3-COLUMN GRID
+   ========================================================================== */
+
+/* 3-column grid — constrained by .bb-content-wrap max-width.
+   Width is 100% of the content column (not full viewport). */
+.bb-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--grid-gap);
+    /* Transparent on purpose — the photo wall shows through the gaps between tiles. */
+    background: transparent;
+    margin-top: var(--nav-tile-gap, var(--grid-gap));
+    width: 100%;
 }
-.bb-tile, .thumb-container {
-  position: relative;
-  min-width: 0;
-  background: #6a6d75;
-  border: 1px solid #484a50;
-  border-radius: var(--image-radius);
-  padding: var(--bb-thick, 5px);
-  overflow: hidden;
-  transition: border-color 0.2s ease, transform 0.2s ease;
+
+/* Individual grid tile: AURORA's square tile, wearing BEATBOX's 5px grey mat in place of
+   AURORA's colour-wave ring. The level-meter ring is painted in that mat (::before below). */
+.bb-tile {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    min-width: 0;
+    background: #6a6d75;
+    border: 1px solid #484a50;
+    border-radius: var(--tile-radius);
+    padding: var(--bb-thick, 5px);
+    /* Off-screen tiles skip layout/paint entirely. aspect-ratio already fixes the square
+       height; contain-intrinsic-size is the placeholder used while a tile is skipped. */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 300px;
 }
-.bb-tile a, .thumb-container a {
-  position: relative;
-  z-index: 2;
-  display: block;
-  background: #141416;
+
+/* Progressive reveal: tiles past the first batch are folded out of layout by
+   ss-engine-progressive-reveal.js so the page starts short and GROWS as you scroll. */
+.bb-grid .bb-tile.bb-fold { display: none; }
+
+/* The photograph sits inside the mat, above the meter ring. */
+.bb-tile a {
+    position: relative;
+    z-index: 2;
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: #141416;
+    border-radius: inherit;
 }
+
+.bb-tile img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    border-radius: inherit;
+    transition: opacity 0.2s;
+}
+
+.bb-tile:hover img { opacity: 0.85; }
+
 .bb-tile::before, .thumb-container::before,
 .bb-modal-frame .bb-post-ig-image::before {
   content: "";
@@ -372,27 +551,131 @@ h1 { font-size: var(--title-size); }
     linear-gradient(to top, #6a6d75 0%, rgba(106,109,117,0) min(6%, calc(var(--bb-bdr-len, 0%) * 0.5)), rgba(106,109,117,0) max(min(6%, calc(var(--bb-bdr-len, 0%) * 0.5)), calc(var(--bb-bdr-len, 0%) - 5%)), #6a6d75 var(--bb-bdr-len, 0%)) left / var(--bb-thick, 5px) 100% no-repeat,
     linear-gradient(to top, var(--bb-meter-low) 0%, var(--bb-meter-low) 35%, var(--bb-meter-mid) 55%, var(--bb-meter-mid) 65%, var(--bb-meter-high) 85%, var(--bb-meter-high) 100%) left / var(--bb-thick, 5px) 100% no-repeat;
 }
-.bb-tile:hover, .thumb-container:hover {
-  border-color: #3b3b44;
-  transform: translateY(-1px);
+
+/* Carousel indicator badge (top-right corner) */
+.bb-tile-indicator {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 2;
+    pointer-events: none;
+    line-height: 1;
 }
-.bb-tile img, .thumb-container img {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
+
+.bb-tile-indicator--icon {
+    color: #fff;
+    font-size: 16px;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+    /* Unicode: layered squares ⧉ */
 }
-.bb-tile h2, .thumb-container h2 {
-  font-size: 14px;
-  font-weight: 600;
-  margin: 10px 0 2px;
-  letter-spacing: -0.01em;
+
+.bb-tile-indicator--count {
+    background: rgba(0,0,0,0.55);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 10px;
+    letter-spacing: 0.3px;
 }
+
+/* Hover overlay: title or count shown on hover */
+.bb-tile-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.2s;
+    z-index: 1;
+    pointer-events: none;
+    padding: 12px;
+}
+
+.bb-tile:hover .bb-tile-overlay { opacity: 1; }
+
+/* Dark-only hover: no pointer events, no padding needed */
+.bb-tile-overlay--dark { padding: 0; }
+
+.bb-tile-overlay-text {
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    line-height: 1.3;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+}
+
+/* ── Framed tile mode ──────────────────────────────────────────────────────
+   Applied when per-image/carousel/grid style brings size below 100%,
+   adds a border, or adds a shadow. PHP emits class .bb-tile--framed and
+   CSS custom properties on the .bb-tile element itself. AURORA paints the
+   frame background on the whole tile; on BEATBOX the tile is the grey mat
+   that carries the meter ring, so the frame background goes inside the mat.
+   ──────────────────────────────────────────────────────────────────────── */
+
+.bb-tile--framed a {
+    display:         flex;
+    align-items:     center;
+    justify-content: center;
+    background:      var(--tile-bg, #ffffff);
+}
+
+.bb-tile--framed img {
+    /* Border/shadow hug the IMAGE itself (natural aspect), not a square box.
+       Landscape: size% of WIDTH, height follows. Portrait override below. */
+    width:        var(--tile-img-size, 100%);
+    height:       auto;
+    max-width:    var(--tile-img-size, 100%);
+    max-height:   100%;
+    margin:       auto;   /* bulletproof flex centring — splits matte evenly */
+    object-fit:   contain;
+    border:       var(--tile-border-w, 0px) solid var(--tile-border-c, transparent);
+    /* The border belongs only on the image edge. Colouring the content box
+       turns object-fit space beside portrait images into thick side bars. */
+    background-color: transparent;
+    box-shadow:   var(--tile-shadow, none);
+    box-sizing:   border-box;
+    transition:   opacity 0.2s;
+}
+.bb-tile--framed.bb-tile--portrait img {
+    /* Portrait: size% of HEIGHT so it can't overflow the square tile. */
+    width:        auto;
+    height:       var(--tile-img-size, 100%);
+    max-width:    100%;
+    max-height:   var(--tile-img-size, 100%);
+}
+
+/* ── Trigram row ──────────────────────────────────────────────────────────
+   Trigram tiles are plain square tiles. No special CSS needed — L, M, R
+   all inherit .bb-tile's aspect-ratio: 1/1 and sit in the grid normally.
+   ──────────────────────────────────────────────────────────────────────── */
+
+/* Phantom tile: invisible placeholder to complete a partial row before a
+   trigram set, so the L tile always starts at column 0. */
+.bb-tile--phantom {
+    visibility:     hidden;
+    pointer-events: none;
+}
+
+/* Panorama tiles: the first tile forces a new row via grid-column: 1 */
+.bb-tile--pano-first  { grid-column: 1; }
+.bb-tile--pano-middle { /* naturally placed in column 2 */ }
+.bb-tile--pano-last   { /* naturally placed in column 3 */ }
+
 
 /* A photograph on a static page wears the same meter ring (Sean, 17 Dec 2026: every
    photograph). It is a bare image with no box of its own, so it carries the ring itself,
    painted in a border-wide padding round the picture. The meter engine writes its values on
-   the page, which the layout marks with data-music-ring. */
-.bb-page .entry-content img, .bb-page .page-hero img {
+   the page, which the layout marks with data-music-ring. height:auto keeps the picture's
+   shape, as BEATBOX's own image rule did before 0.1.24. */
+.bb-static-page .bb-static-body img, .bb-static-page .page-hero img {
+  height: auto;
   box-sizing: border-box;
   padding: var(--bb-thick, 5px);
   background-color: #6a6d75;
@@ -457,69 +740,10 @@ h1 { font-size: var(--title-size); }
     linear-gradient(to top, var(--bb-meter-low) 0%, var(--bb-meter-low) 35%, var(--bb-meter-mid) 55%, var(--bb-meter-mid) 65%, var(--bb-meter-high) 85%, var(--bb-meter-high) 100%) left / var(--bb-thick, 5px) 100% no-repeat;
 }
 
-/* ---- Solo / Static / Footer ---- */
-/* The Grid's 680px static page box with 20px side padding yields a 640px
-   reading width. The BEATBOX wrapper supplies the gutter on narrow screens. */
-#scroll-stage > article.bb-page[data-music-ring] { margin-top: 40px; }
-article.bb-page[data-music-ring] > :is(.static-page-title, #photobox.page-hero, .entry-content),
-.bb-blogroll-content,
-body:has(#scroll-stage > :is(article.bb-page[data-music-ring], .bb-blogroll)) #system-footer > .inside {
-  max-width: 640px;
-  margin-inline: auto;
-}
-article.bb-page[data-music-ring] > .static-page-title, .bb-blogroll-content > h1 { margin-block: 0 24px; }
-.bb-blogroll-content { padding-bottom: 60px; }
-article.bb-page[data-music-ring] > .entry-content { padding-block: 40px 60px; }
-article.bb-page[data-music-ring] > #photobox.page-hero .main-photo img { width: 100%; }
-.post-image-wrap { margin-block: 24px; background: var(--bg-secondary); border: 1px solid var(--border-primary); padding: 10px; border-radius: var(--image-radius); }
-.post-image { width: 100%; object-fit: contain; }
-.gram-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--grid-gap); margin-block: 20px; }
-.gram-strip img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
-#infobox { display: flex; justify-content: space-between; gap: 20px; margin-top: 28px; padding-block: 18px; border-top: 1px solid var(--border-primary); }
-#system-footer { position: relative; z-index: 2; margin-inline: auto; border-top: 1px solid var(--border-primary); padding: 28px 0; color: var(--text-dim); font-size: 13px; }
-/* The page panel sits behind the text of posts, pages, the blogroll, search and the
-   footer. The reach past the text is a shadow spread of the same colour, so moving the
-   Extend slider never moves the layout. */
-.single-post, .bb-page, #system-footer {
-  background: var(--bb-panel);
-  box-shadow: 0 0 0 var(--bb-panel-extend, 24px) var(--bb-panel);
-}
-/* Under a page or a post the footer is the same panel as the text, not a wider box of its
-   own (0.1.21; Sean, 19 Dec 2026: "the footer is damn fugly"; Codex measured it 1120px
-   against the text's 850, its text 111px further left, and up to 351px of bare wall
-   between them). Here it takes the text's width and left edge, loses its rule, and sits
-   straight under the text, the two panels meeting in one line: no strip of wall, and no
-   seam of doubled colour at a part-see-through Panel Opacity. Each panel is drawn by a
-   layer behind its box that reaches out on every side but the one where they meet; the
-   browser lines such layers up to whole pixels, so the two edges coincide exactly (a
-   clipped shadow left a faint line at fractional heights). As above, moving the Extend
-   slider moves nothing. The home grid, which already lines up, is not touched. */
-body:has(#scroll-stage > :is(.bb-page, .single-post)) #scroll-stage { min-height: 0; padding-bottom: 0; }
-body:has(#scroll-stage > :is(.bb-page, .single-post)) #scroll-stage > :is(.bb-page, .single-post),
-body:has(#scroll-stage > :is(.bb-page, .single-post)) #system-footer {
-  background: none;
-  box-shadow: none;
-}
-/* flow-root keeps the last paragraph's margin inside the panel, not as a strip of wall below it. */
-body:has(#scroll-stage > :is(.bb-page, .single-post)) #scroll-stage > :is(.bb-page, .single-post) { position: relative; z-index: 0; display: flow-root; }
-body:has(#scroll-stage > :is(.bb-page, .single-post)) #system-footer {
-  border-top: 0;
-}
-body:has(#scroll-stage > :is(.bb-page, .single-post)) #scroll-stage > :is(.bb-page, .single-post)::before,
-body:has(#scroll-stage > :is(.bb-page, .single-post)) #system-footer::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: calc(-1 * var(--bb-panel-extend, 24px));
-  background: var(--bb-panel);
-  pointer-events: none;
-}
-body:has(#scroll-stage > :is(.bb-page, .single-post)) #scroll-stage > :is(.bb-page, .single-post)::before { bottom: 0; }
-body:has(#scroll-stage > :is(.bb-page, .single-post)) #system-footer::before { top: 0; }
+/* ==========================================================================
+   SINGLE POST VIEW (layout.php) — Instagram two-panel layout
+   ========================================================================== */
 
-/* ---- A photograph, opened over the page so the music keeps playing ----
-   The GRAMOFSMACK pop-up, as THE GRID draws it, in this skin's colours. */
-.bb-tile--phantom { visibility: hidden; }
 /* ── Outer two-panel container ─────────────────────────────────────────── */
 .bb-post-ig {
     display:         flex;
@@ -529,15 +753,9 @@ body:has(#scroll-stage > :is(.bb-page, .single-post)) #system-footer::before { t
     background:      var(--post-bg, #000);
 }
 
-/* The photo pop-up wears the same meter ring as the grid tiles: a border-wide grey padding with
-   the ring drawn behind the photograph. The meter engine writes its values on the pop-up, which
-   the layout marks with data-music-ring. */
-.bb-modal-frame .bb-post-ig-image { box-sizing: border-box; padding: var(--bb-thick, 5px); background: linear-gradient(var(--post-bg, #000), var(--post-bg, #000)) content-box, #6a6d75; }
-.bb-modal-frame .bb-post-ig-image > * { position: relative; z-index: 2; }
-
 /* ── Left: image panel (fixed, never scrolls) ──────────────────────────── */
 .bb-post-ig-image {
-    /* The Grid is classic-IG: the image panel is ALWAYS 1:1 square.
+    /* AURORA is classic-IG: the image panel is ALWAYS 1:1 square.
        Sized by container height; width derives from aspect-ratio. */
     flex:            0 0 auto;
     height:          100%;
@@ -592,24 +810,11 @@ body:has(#scroll-stage > :is(.bb-page, .single-post)) #system-footer::before { t
     max-height: 100% !important;
 }
 
-/* Square crop (classic IG): the image fills the 1:1 panel, centre-cropped.
-   Per-image — set with the "Square crop" toggle in the gram composer. */
-.bb-post-ig-image .slider-slide.bb-crop--fill img {
-    width:      100% !important;
-    height:     100% !important;
-    max-width:  none !important;
-    max-height: none !important;
-    object-fit: cover !important;
-}
-.bb-post-ig-image .bb-single-img.bb-crop--fill {
-    object-fit: cover;
-}
-
 /* ── Right: info panel (scrollable) ────────────────────────────────────── */
 .bb-post-ig-info {
     flex:           0 0 335px;
     width:          335px;
-    border-left:    1px solid var(--border-primary);
+    border-left:    1px solid var(--border-color);
     background:     var(--bg-secondary);
     display:        flex;
     flex-direction: column;
@@ -622,7 +827,7 @@ body:has(#scroll-stage > :is(.bb-page, .single-post)) #system-footer::before { t
     align-items:   center;
     gap:           10px;
     padding:       14px 16px;
-    border-bottom: 1px solid var(--border-primary);
+    border-bottom: 1px solid var(--border-color);
     flex-shrink:   0;
 }
 
@@ -641,25 +846,23 @@ body:has(#scroll-stage > :is(.bb-page, .single-post)) #system-footer::before { t
 .bb-back-btn:hover { opacity: 0.6; }
 
 .bb-post-ig-avatar {
-    background:    var(--bb-avatar-back, var(--border-primary));
     width:         32px;
     height:        32px;
     border-radius: 50%;
     object-fit:    cover;
     flex-shrink:   0;
+    background:    var(--bb-avatar-back, var(--border-color));
 }
 
 .bb-post-ig-avatar--initials {
-    /* No avatar: the first letter of the site's name. */
-    overflow:    hidden;
-    background:  #3b3b44;
-    color:       #fff;
-    font-size:   0;
-    font-weight: 600;
-    line-height: 32px;
-    text-align:  center;
+    display:         flex;
+    align-items:     center;
+    justify-content: center;
+    background:      var(--text-secondary, #8e8e8e);
+    color:           #fff;
+    font-size:       14px;
+    font-weight:     600;
 }
-.bb-post-ig-avatar--initials::first-letter { font-size: 15px; }
 
 .bb-post-ig-sitename {
     font-size:     14px;
@@ -695,19 +898,35 @@ body:has(#scroll-stage > :is(.bb-page, .single-post)) #system-footer::before { t
     margin-right: 4px;
 }
 
+.description a,
+.static-content a:not(.nav-menu a) {
+    color:                  var(--accent-color);
+    text-decoration:        underline;
+    text-underline-offset:  2px;
+}
+
+.description a:hover,
+.static-content a:not(.nav-menu a):hover { color: var(--text-primary); }
+
+.description a:has(img),
+.static-content a:has(img) {
+    text-decoration: none !important;
+    border-bottom:   none !important;
+}
+
 /* EXIF panel */
 .bb-exif-panel {
     display:       flex;
     flex-wrap:     wrap;
     gap:           6px 16px;
     padding:       10px 0;
-    border-top:    1px solid var(--border-primary);
-    border-bottom: 1px solid var(--border-primary);
+    border-top:    1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
     margin-bottom: 12px;
 }
-/* No EXIF to show (phone/IG imports, GramOfSmack mode) → don't paint the bordered
-   strip as empty stray lines. PHP also skips emitting the panel when no image has
-   EXIF; this covers the carousel edge where only a later slide does. */
+/* No EXIF to show (e.g. phone/IG imports, GramOfSmack mode) → don't paint the
+   bordered strip as empty stray lines. PHP also skips emitting the panel when no
+   image has EXIF; this covers the carousel edge where only a later slide does. */
 .bb-exif-panel:empty { display: none; }
 
 .bb-exif-item {
@@ -719,7 +938,7 @@ body:has(#scroll-stage > :is(.bb-page, .single-post)) #system-footer::before { t
     font-size:      10px;
     text-transform: uppercase;
     letter-spacing: 0.5px;
-    color:          var(--bb-post-quiet);
+    color:          var(--text-secondary);
 }
 
 .bb-exif-value {
@@ -730,7 +949,7 @@ body:has(#scroll-stage > :is(.bb-page, .single-post)) #system-footer::before { t
 /* Engagement bar — pinned between body and footer */
 .bb-post-ig-actions {
     flex-shrink:  0;
-    border-top:   1px solid var(--border-primary);
+    border-top:   1px solid var(--border-color);
     padding:      10px 16px 8px;
     background:   var(--bg-secondary);
 }
@@ -760,13 +979,13 @@ body:has(#scroll-stage > :is(.bb-page, .single-post)) #system-footer::before { t
     font-size:      10px;
     text-transform: uppercase;
     letter-spacing: 0.5px;
-    color:          var(--bb-post-quiet);
+    color:          var(--text-secondary);
     margin:         0;
 }
 
 /* Community component — flush to body edges */
 .bb-community-wrap {
-    border-top: 1px solid var(--border-primary);
+    border-top: 1px solid var(--border-color);
     margin:     16px -16px 0;
     padding:    0 16px;
 }
@@ -790,6 +1009,77 @@ body:has(#scroll-stage > :is(.bb-page, .single-post)) #system-footer::before { t
     box-sizing: border-box !important;
     background: transparent !important;
 }
+
+/* Fallback carousel/single-img classes (used outside post view) */
+.bb-carousel-wrap {
+    position:   relative;
+    background: var(--post-bg, #000);
+    width:      100%;
+}
+
+.bb-single-img {
+    width:      100%;
+    max-height: 80vh;
+    object-fit: contain;
+    display:    block;
+}
+
+/* ── Footer pinned to bottom of right panel ────────────────────────────── */
+.bb-post-ig-info > #system-footer {
+    flex-shrink:   0;
+    border-top:    1px solid var(--border-color);
+    background:    var(--bg-secondary);
+    padding:       8px 16px;
+    margin:        0;
+}
+
+.bb-post-ig-info > #system-footer .footer-metadata-bar p {
+    font-size:      10px;
+    letter-spacing: 0.3px;
+    color:          var(--text-secondary);
+    margin:         0;
+}
+
+/* ── Mobile: stack vertically ──────────────────────────────────────────── */
+@media (max-width: 768px) {
+    .bb-post-ig {
+        flex-direction: column;
+        height:         auto;
+        overflow:       visible;
+    }
+
+    .bb-post-ig-image {
+        /* Square here too — full width, 1:1. */
+        flex:         0 0 auto;
+        width:        100%;
+        aspect-ratio: 1 / 1;
+        height:       auto;
+    }
+
+    .bb-post-ig-info {
+        width:    100%;
+        flex:     0 0 auto;
+        height:   auto;
+        overflow: visible;
+    }
+
+    .bb-post-ig-body {
+        overflow: visible;
+    }
+}
+
+
+/* ==========================================================================
+   POST MODAL OVERLAY
+   IG-style popover: grid stays visible, dimmed behind 80% opaque backdrop.
+   ss-engine-grid-modal.js populates #bb-modal-frame by fetching ?modal=1 fragments.
+   ========================================================================== */
+
+/* The photo pop-up wears the same meter ring as the grid tiles: a border-wide grey padding with
+   the ring drawn behind the photograph. The meter engine writes its values on the pop-up, which
+   the layout marks with data-music-ring. */
+.bb-modal-frame .bb-post-ig-image { box-sizing: border-box; padding: var(--bb-thick, 5px); background: linear-gradient(var(--post-bg, #000), var(--post-bg, #000)) content-box, #6a6d75; }
+.bb-modal-frame .bb-post-ig-image > * { position: relative; z-index: 2; }
 
 .bb-modal-overlay {
     position:        fixed;
@@ -844,9 +1134,199 @@ body.bb-modal-open { overflow: hidden; }
     .bb-modal-frame .bb-post-ig-info { display: contents; }
     .bb-modal-frame .bb-post-ig-body { overflow: visible; background: var(--bg-secondary); }
     /* The way back stays in reach, however far down the details are scrolled. */
-    .bb-modal-frame .bb-post-ig-header { position: sticky; bottom: 0; z-index: 2; background: var(--bg-secondary); border-top: 1px solid var(--border-primary); }
+    .bb-modal-frame .bb-post-ig-header { position: sticky; bottom: 0; z-index: 2; background: var(--bg-secondary); border-top: 1px solid var(--border-color); }
 }
 
+/* ==========================================================================
+   NOT FOUND
+   ========================================================================== */
+
+.bb-grid-empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 60px 20px;
+    opacity: .5;
+}
+
+/* ==========================================================================
+   RESPONSIVE
+   ========================================================================== */
+
+@media (max-width: 600px) {
+    .bb-profile {
+        gap: 20px;
+        padding-top: 20px;
+        padding-bottom: 20px;
+    }
+    .bb-profile-avatar {
+        width: 56px;
+        height: 56px;
+    }
+    .bb-profile-username { font-size: 16px; }
+    .bb-profile-tagline-sep { font-size: 16px; }
+    .bb-profile-tagline { font-size: 14px; }
+    .bb-profile-stats { gap: 16px; }
+}
+
+/* ── Hashtag links in captions ────────────────────────────────────────────── */
+.bb-hashtag {
+    color: var(--accent-color, #0095f6);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.bb-hashtag:hover {
+    text-decoration: underline;
+}
+/* ==========================================================================
+   SYSTEM FOOTER OVERRIDES (core/footer.php → #system-footer)
+   ========================================================================== */
+
+#system-footer {
+    /* Footer tracks the readability PANEL: spans the full panel width
+       (content column + Panel Extend), centred, and never beyond it — the same
+       content-aligned footer geometry as THE GRID, with this skin's own colours.
+       Previously #system-footer was uncapped, so the bar/border/background
+       spilled the full viewport width across the photo wall ("escapes
+       the content box"). SnapSmack footer rule: footer == panel width on every
+       carousel skin, no exceptions. */
+    /* Above the grid and the rest of the content column, as on AURORA. */
+    position:   relative;
+    z-index:    2;
+    border-top: 1px solid var(--border-color);
+    background:  var(--footer-bg, var(--panel-bg, transparent));
+    max-width:   calc(var(--grid-max-width, 935px) + 2 * var(--panel-extend, 0px));
+    margin:      0 auto;
+}
+
+/* AURORA's #system-footer .inside rule is not copied: AURORA's footer has no
+   .inside element, so the rule never applies there, and BEATBOX prints the same
+   footer AURORA does. */
+
+#system-footer .footer-metadata-bar {
+    text-align: center;
+}
+
+#system-footer .footer-metadata-bar p {
+    margin: 0;
+    font-size: 11px;
+    color: var(--text-secondary);
+    letter-spacing: 0.4px;
+    line-height: 2;
+}
+
+#system-footer .footer-metadata-bar .sep {
+    margin: 0 8px;
+    opacity: 0.4;
+}
+
+#system-footer .footer-link {
+    /* AURORA's muted footer link, in the owner's Footer Link & Asterisk Colour. */
+    color: var(--bb-link-color, #8b8b94);
+    text-decoration: none;
+}
+
+#system-footer .footer-link:hover {
+    color: var(--text-primary);
+    opacity: 1;
+}
+
+/* ==========================================================================
+   STATIC PAGE (About, etc.)
+   ========================================================================== */
+
+/* SS-2088: AURORA's page as it was before 8f40cc99 (skins/aurora/skin-page.php and
+   style.css at 8f40cc99^): ONE column, .bb-static-content, holding the title, the hero
+   and the text, so the 40px top padding sits above the title. AURORA's current layout
+   puts the title and hero outside that column and insets them by separate rules
+   (9a8df28d); those rules are not copied: with the column restored they would inset the
+   hero twice. */
+.bb-static-content {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 40px 28px 60px;
+    /* Readability backing is the shared full-height .bb-panel (covers every
+       page) — this column just sets reading width. */
+}
+
+.bb-static-title {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0 0 24px;
+}
+
+.bb-static-body {
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--text-primary);
+}
+
+.bb-static-body p {
+    margin: 0 0 16px;
+}
+
+.bb-static-body a {
+    color: var(--accent-color);
+    text-decoration: none;
+}
+
+.bb-static-body a:hover {
+    text-decoration: underline;
+}
+
+/* AURORA's blogroll rules are keyed on body.is-blogroll, a class AURORA's page never
+   carries, so on AURORA they never apply. BEATBOX prints the same blogroll AURORA does and
+   does not copy rules that would apply on BEATBOX alone. */
+
+/* ==========================================================================
+   AVATAR LIGHTBOX
+   ========================================================================== */
+
+.bb-profile-avatar--zoom { cursor: zoom-in; }
+
+.bb-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5vmin;
+    background: rgba(0, 0, 0, 0.85);
+    opacity: 0;
+    transition: opacity 0.18s ease;
+}
+.bb-lightbox[hidden] { display: none; }
+.bb-lightbox.is-open { opacity: 1; }
+
+.bb-lightbox img {
+    max-width: 90vw;
+    max-height: 90vh;
+    border-radius: 4px;
+    box-shadow: 0 10px 60px rgba(0, 0, 0, 0.6);
+    cursor: zoom-out;
+}
+
+.bb-lightbox-close {
+    position: absolute;
+    top: 18px;
+    right: 22px;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    font-size: 34px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0.8;
+}
+.bb-lightbox-close:hover { opacity: 1; }
+
+/* ==========================================================================
+   COMMUNITY COMMENT FORM  (inside the post pop-up)
+   ========================================================================== */
 
 .bb-post-ig .ss-comment-guest-fields {
     display: flex;
@@ -860,7 +1340,7 @@ body.bb-modal-open { overflow: hidden; }
 .bb-post-ig .ss-comment-textarea {
     width: 100%;
     box-sizing: border-box;
-    border: 1px solid var(--border-primary);
+    border: 1px solid var(--border-color);
     border-radius: 8px;
     background: transparent;
     padding: 9px 12px;
@@ -903,7 +1383,7 @@ body.bb-modal-open { overflow: hidden; }
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--border-primary);
+    background: var(--border-color);
     color: var(--bb-post-quiet);
     font-size: 13px;
 }
@@ -936,6 +1416,26 @@ body.bb-modal-open { overflow: hidden; }
     color: var(--bb-post-quiet);
 }
 
+/* --- MENU SEPARATOR ------------------------------------------------------
+ * This skin's menu has always shown a pipe between top-level items. It came
+ * from the CMS until 0.7.873D, which stopped the shared menu renderer from
+ * emitting decoration: a hard-coded separator there reached all twelve skins
+ * at once and gave the three that draw their own two of them. The character
+ * belongs to the skin, so it lives here, where its colour, spacing and
+ * position can be changed without a CMS release. */
+.bb-sticky-nav-links > li + li::before {
+    content: "|";
+    margin-right: 20px;
+}
+
+.ss-feed-sentinel { height: auto; min-height: 44px; padding: 16px 24px; text-align: center; }
+.ss-feed-sentinel a { display: inline-block; padding: 12px; }
+
+/* ==========================================================================
+   BEATBOX — PLAYER, ASTERISK CLUSTER, WARNING, TUNING PANEL, FULL SCREEN
+   Kept from BEATBOX 0.1.23. Nothing in this section is in AURORA.
+   ========================================================================== */
+
 /* ---- Docked Hardware Audio Player Bar ---- */
 [data-music-bar] {
   position: fixed;
@@ -946,7 +1446,7 @@ body.bb-modal-open { overflow: hidden; }
   height: 60px;
   background: rgba(18, 18, 20, 0.96);
   backdrop-filter: blur(12px);
-  border-top: 1px solid var(--border-primary);
+  border-top: 1px solid var(--border-color);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1002,13 +1502,13 @@ body.beatbox-v2:has([data-music-bar]:not([hidden])) .bb-star { bottom: 78px; }
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--bb-accent);
+  color: var(--bb-link-color, #8b8b94);
   font-size: 24px;
   line-height: 1;
   cursor: pointer;
 }
 .bb-star summary::-webkit-details-marker { display: none; }
-.bb-star summary:focus-visible { outline: 2px solid var(--bb-accent); outline-offset: 3px; }
+.bb-star summary:focus-visible { outline: 2px solid var(--bb-link-color, #8b8b94); outline-offset: 3px; }
 .bb-star .dock-link { color: #f4f4f6; }
 .bb-star .dock-link svg { width: 20px; height: 20px; }
 .bb-star .gram-search-dock .gsd-toggle { color: #f4f4f6; flex-basis: 40px; width: 40px; height: 40px; }
@@ -1068,7 +1568,7 @@ body.beatbox-v2:has([data-music-bar]:not([hidden])) .bb-star { bottom: 78px; }
   background: #232327;
   background-size: cover;
   background-position: center;
-  border: 1px solid var(--border-primary);
+  border: 1px solid var(--border-color);
   flex: 0 0 auto;
 }
 [data-music-bar] .bb-meta { flex: 0 1 190px; min-width: 110px; overflow: hidden; }
@@ -1155,7 +1655,7 @@ body.beatbox-v2:has([data-music-bar]:not([hidden])) .bb-star { bottom: 78px; }
   overflow-y: auto;
   padding: 6px 16px;
   background: rgba(16, 16, 19, 0.96);
-  border-top: 1px solid var(--border-primary);
+  border-top: 1px solid var(--border-color);
   font-size: 12px;
   color: var(--text-primary);
 }
@@ -1210,12 +1710,8 @@ body.beatbox-v2:has([data-music-bar]:not([hidden])) .bb-star { bottom: 78px; }
 [data-music-bar][data-bb-colour="custom"] { --bb-accent: var(--bb-player-custom, #e5a93c); }
 
 @media (max-width: 720px) {
-  :root { --grid-columns: 2; }
   [data-music-bar] .bb-meta { flex-basis: 96px; }
   [data-music-bar] [data-bb="vol"], [data-music-bar] .bb-ctrl, [data-music-bar] [data-bb="vu"] { display: none; }
-}
-@media (max-width: 440px) {
-  #browse-grid { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
   [data-music-bg] .om-card, [data-music-bg] .om-card img, [data-music-bg] .om-card::after { transition: none !important; }
@@ -1242,7 +1738,7 @@ body.beatbox-v2:has([data-music-bar]:not([hidden])) .bb-star { bottom: 78px; }
 .bb-star .bb-fs svg { width: 20px; height: 20px; }
 .bb-star .bb-fs-enter { display: flex; }
 .bb-star .bb-fs-exit { display: none; }
-.bb-star .bb-fs:focus-visible { outline: 2px solid var(--bb-accent); outline-offset: 3px; }
+.bb-star .bb-fs:focus-visible { outline: 2px solid var(--bb-link-color, #8b8b94); outline-offset: 3px; }
 #bb-clean:target ~ .bb-content-wrap > .bb-star .bb-fs-enter { display: none; }
 #bb-clean:target ~ .bb-content-wrap > .bb-star .bb-fs-exit { display: flex; }
 #bb-clean:target ~ .bb-content-wrap > .bb-star { left: 16px; bottom: 16px; }
@@ -1250,6 +1746,8 @@ body.beatbox-v2:has([data-music-bar]:not([hidden])) .bb-star { bottom: 78px; }
 #bb-clean:target ~ .bb-content-wrap > .bb-sticky-nav,
 #bb-clean:target ~ .bb-content-wrap > #scroll-stage:not(:has(#browse-grid)),
 #bb-clean:target ~ .bb-content-wrap > #system-footer,
+#bb-clean:target ~ .bb-content-wrap > .ss-slider-dots,
+#bb-clean:target ~ .bb-panel,
 #bb-clean:target ~ [data-bb-tune] { display: none; }
 #bb-clean:target ~ [data-music-bg] { inset: 0; }
 /* The Lights off switch is NEVER hidden (flash safety). The player bar folds down to that

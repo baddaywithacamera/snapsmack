@@ -16,7 +16,7 @@ const layout = fs.readFileSync(path.join(__dirname, '../skins/beatbox/layout.php
 
   const overlayTag = (layout.match(/<div id="bb-modal-overlay"[^>]*>/) || [''])[0];
   check('the BEATBOX layout marks its photo pop-up for the meter', / data-music-ring[ >]/.test(overlayTag), overlayTag);
-  const pageTag = (layout.match(/<article class="bb-page"[^>]*>/) || [''])[0];
+  const pageTag = (layout.match(/<article class="bb-static-page[^"]*"[^>]*>/) || [''])[0];
   check('the BEATBOX layout marks its static page for the meter', / data-music-ring[ >]/.test(pageTag), pageTag);
 
   const browser = await chromium.launch({ headless: true });
@@ -72,14 +72,14 @@ const layout = fs.readFileSync(path.join(__dirname, '../skins/beatbox/layout.php
   const sp = await browser.newPage({ viewport: { width: 900, height: 900 }, deviceScaleFactor: 1 });
   await sp.setContent(`<!doctype html><style>${css}</style><style>body{margin:0;background:#000} img{display:block;width:400px;height:200px;background:#000}</style>
     <div data-music data-bb-tracks="[]"></div><div data-music-bar><button type="button" data-bb="lights"></button></div>
-    <article class="bb-page" data-music-ring><div class="page-hero"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div>
-      <div class="entry-content"><p><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></p></div></article>
+    <article class="bb-static-page bb-static-content" data-music-ring><div class="page-hero"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div>
+      <div class="bb-static-body description"><p><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></p></div></article>
     <script>${engine}</script>`);
   await sp.click('[data-bb="lights"]');
   await sp.evaluate(() => window.SmackMusic.level(1));
-  const pageLen = await sp.evaluate(() => document.querySelector('article.bb-page').style.getPropertyValue('--bb-bdr-len'));
+  const pageLen = await sp.evaluate(() => document.querySelector('article.bb-static-page').style.getPropertyValue('--bb-bdr-len'));
   check('at full level the engine writes the ring length on the static page', pageLen !== '' && pageLen !== '0%', pageLen);
-  for (const [name, sel] of [['hero photograph', '.page-hero img'], ['photograph in the text', '.entry-content img']]) {
+  for (const [name, sel] of [['hero photograph', '.page-hero img'], ['photograph in the text', '.bb-static-body img']]) {
     const box = await sp.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width }; }, sel);
     const shot = await sp.screenshot({ clip: { x: box.x, y: box.y + 1, width: box.w, height: 1 } });
     const row = await reader.evaluate(async ({ data }) => {

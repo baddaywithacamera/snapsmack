@@ -1,0 +1,73 @@
+{
+    "skin_name": "BEATBOX",
+    "topics": [
+        {
+            "title": "Post Viewer Backdrop",
+            "body": "When a post opens in the viewer, a full-screen layer sits between it and the page. Under POST VIEWER you choose the colour of that layer and how solid it is. Black at 80% is the default; white at 100% gives a high-key viewer, and a lower opacity lets the page show through behind the photograph."
+        },
+        {
+            "title": "Three-Column Grid Layout",
+            "body": "BEATBOX presents your photographs in a clean, square-tile 3-column layout — the same format that made Instagram the de-facto portfolio platform for photographers. Every post occupies one tile on the landing page, regardless of how many images it contains. Tap or click any tile to open the photograph over the page, so the music keeps playing."
+        },
+        {
+            "title": "The Photo Wall and the Light Show",
+            "body": "Behind the grid, a wall of your photographs drifts slowly. When music plays, photographs on the wall light up with the beat, and the grey mat round every photograph lights up as a level meter. Under BEATBOX, Background Mode chooses the wall, and Image in the Wall adds one image of your own (a logo or album art) among the photographs. Under LIGHT SHOW you set the light show every visitor gets; when you are signed in, a tuning panel along the bottom of your own page lets you try settings first. Every visitor is asked before any lights flash, and a Lights off button beside the volume turns them off at any time. A computer that asks for less motion gets no lights."
+        },
+        {
+            "title": "The Player",
+            "body": "Add songs in the Sound Library and a player docks along the bottom of every page. Menu links to your pages swap the page in place, so the song keeps playing. Under BEATBOX, Player Colour sets the colour of the play button, progress line, level lights and volume slider: orange by default, or a colour you pick."
+        },
+        {
+            "title": "The Asterisk Circle and Full Screen",
+            "body": "The asterisk circle at the bottom left opens into your social links, a full-screen button and search. Full screen hides everything but the photo wall, the grid, the circle and the Lights switch, and the music keeps playing. Full Screen Button under PROFILE HEADER hides the full-screen button."
+        },
+        {
+            "title": "The Panel",
+            "body": "A see-through panel runs the full height of every page behind the header, menu, grid and footer, so text reads over the photo wall. Under PANEL you set its colour, how solid it is (0 is fully see-through), and how far it reaches past the content on each side."
+        },
+        {
+            "title": "Carousel Posts (Multi-Image)",
+            "body": "A post can hold a single image or a full carousel of images. When uploading, drag images into any order you like — the first image becomes the cover tile shown on the grid. Multi-image tiles show a small ⧉ indicator (or a count badge, depending on your Skin Admin setting) so visitors know there's more to see. On the post page, a swipe- and arrow-friendly carousel lets them page through each image."
+        },
+        {
+            "title": "Uploading and Posting",
+            "body": "Go to Admin > New Post to upload images. You can drag multiple files onto the upload strip at once — up to 20 per post. Reorder them by dragging. Click the COVER badge on any image to promote it as the grid tile. The post title, description, categories, and albums all work the same as in other SnapSmack skins."
+        },
+        {
+            "title": "Editing a Post",
+            "body": "Open any post, then click the edit icon in the admin bar (or go to Admin > Manage and find the post). The carousel editor lets you reorder images, swap the cover, remove individual images, update EXIF metadata per-image, and add more photos to an existing post — all without re-uploading."
+        },
+        {
+            "title": "EXIF Data Panel",
+            "body": "When viewing a carousel post, an EXIF panel beneath the image updates automatically as you swipe through slides — showing the camera body, lens, aperture, shutter speed, ISO, and focal length for each individual photograph. EXIF is extracted at upload time and can be hand-edited per image on the edit page."
+        },
+        {
+            "title": "Profile Header",
+            "body": "An optional profile header can be switched on or off in Skin Admin under PROFILE HEADER. When on, it shows your site name, your profile picture (or your site name in a circle when there is none), total post count, and site description as a bio, above the menu. Behind the Profile Picture sets the colour that shows through a picture with a see-through background, such as a logo. Toggle the header off for a pure-grid look."
+        },
+        {
+            "title": "Categories and Albums",
+            "body": "Archive pages (reached by clicking a category or album link) show the same 3-column grid scoped to that collection. Multi-image posts are deduplicated — each post appears as a single tile even if several of its images share the same category."
+        },
+        {
+            "title": "Tile Appearance",
+            "body": "Under GRID you set the gap between tiles (0–20 px), the space between the menu and the first row (0–60 px), the tile corners (square, rounded, or round with the border thickness), the hover overlay (darken, title, image count, or none), and the multi-photo indicator. Under LAYOUT you set the width of the content column (600–1600 px, 935 by default) and a side gutter. Every tile keeps BEATBOX’s grey mat, which lights up as a level meter with the music."
+        },
+        {
+            "title": "Image Frame Customisation",
+            "body": "BEATBOX lets you composite your photographs into custom frames — the kind of careful presentation photographers used to do in Photoshop actions or Instasize before the platforms stripped it out. In Skin Admin under IMAGE FRAME, set the customisation mode: Per Grid applies one style to every tile; Per Carousel lets each post define its own look; Per Image gives every individual photo its own treatment. Style controls per image: size within the square (75–100% in 5% increments), border width (0–20 px), border colour, background colour, and drop shadow intensity (none, soft, medium, heavy). When a frame is applied, the tile switches from full-bleed cover crop to a flex-centred contained image over a coloured background."
+        },
+        {
+            "title": "Likes & Comments",
+            "body": "SnapSmack's community system gives visitors a way to interact with your photographs. A heart button appears on every page so visitors can like a photograph without creating an account. Comments require a free community account created directly on your site (no third-party login). Manage likes, comments, abuse limits, and comment notification emails in Admin > Community Settings."
+        },
+        {
+            "title": "Got Zuck Fucked?",
+            "body": "If Instagram pulled the rug out from under your photography and you want your grid back, the Import Tool can restore your feed from an Instagram data export. Go to Admin > Import > Instagram to get started. Your photos, your grid, your rules."
+        },
+        {
+            "title": "Feed Rollback",
+            "body": "Feed Rollback is off by default. When enabled in Skin Admin under FEED ROLLBACK, three visible tiles occasionally tumble like slot reels to surface three random photographs older than your chosen age cutoff (default 2 months, configurable from 1 to 120 months), hold them for 30 seconds so visitors can click through, and restore the original photographs. Off-Screen Restore Behaviour defaults to playing the roll-back animation even when scrolled out of view, or you can switch it to silently restore the originals once they leave the screen. The cycle repeats every 5 minutes while the visitor remains on the feed, skips automatically if fewer than three qualifying older photographs exist, pauses when the browser tab is hidden, and honours reduced-motion and motion-warning settings."
+        }
+    ]
+}

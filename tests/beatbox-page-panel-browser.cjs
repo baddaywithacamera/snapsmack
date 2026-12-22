@@ -1,23 +1,46 @@
 // SNAPSMACK_EOF_HEADER
-// BEATBOX 0.1.19 PAGE PANEL (PM room 18878/18882, Sean 18 Dec 2026: "need a background behind
-// here i can set transparency of. can borrow from AURORA."). A panel behind the text of posts,
-// pages, the blogroll, search and the footer, with the owner's colour, opacity and reach.
-// Opacity 0 when unset, so nothing changes until the owner moves it; the reach never moves
-// the layout. Where the panel is drawn by a layer behind the box (a page or post and the
-// footer under it, joined in 0.1.21), the colour and reach are read from that layer. The owner's values go through the real core emitter
-// (snapsmack_declared_skin_style), then the real stylesheet, then the computed style.
+// BEATBOX 0.1.24 PANEL (SS-2087). BEATBOX now has AURORA's readability panel instead of the
+// 0.1.19-0.1.23 panel that sat behind the text of pages and posts only: ONE centred column,
+// fixed, the full height of the window, behind the header, menu, grid and footer on every
+// page, Panel Extend wider on each side. Its settings are AURORA's (PANEL section, Opacity
+// 0-100 default 50, Extend 0-100 step 5 default 0) under BEATBOX's own keys, so an owner's
+// saved values survive, and core applies them in PHP (--panel-bg / --panel-extend) as it
+// does for AURORA. Full screen hides it with everything else. The page is the real BEATBOX
+// layout rendered through core under the real stylesheet; the panel is read from its
+// computed style and box.
 const { chromium } = require('../tools/browser-tests/runtime.cjs');
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '..');
-const css = fs.readFileSync(path.join(root, 'skins/beatbox/style.css'), 'utf8');
-const manifest = JSON.parse(fs.readFileSync(path.join(root, 'skins/beatbox/manifest.json'), 'utf8'));
+const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+const css = read('skins/beatbox/style.css');
+const manifest = JSON.parse(read('skins/beatbox/manifest.json'));
+const ORIGIN = 'http://bb-panel.test';
 
-// The <style> block core prints for these saved option values.
-const emitted = (options) => execFileSync('php', ['-r',
-  'require $argv[1]; echo snapsmack_declared_skin_style("beatbox", json_decode($argv[2], true));',
-  path.join(root, 'core/skin-presentation.php'), JSON.stringify(options)], { encoding: 'utf8' });
+const PHP = `<?php
+$root = getenv('BB_ROOT'); chdir($root);
+require_once $root . '/core/trusted-html.php';
+require_once $root . '/core/skin-render-helpers.php';
+require_once $root . '/core/skin-view-contract.php';
+require_once $root . '/core/asset-registry.php';
+require_once $root . '/core/skin-presentation.php';
+if (!defined('SNAPSMACK_SKIN_RENDER')) define('SNAPSMACK_SKIN_RENDER', true);
+if (!defined('BASE_URL')) define('BASE_URL', '/');
+$o = json_decode(getenv('BB_OPTS'), true);
+$presentation = snapsmack_skin_presentation($o['settings'], 'beatbox');
+$presentation['music']['count'] = 1;
+$view = snapsmack_build_skin_view(['kind' => $o['kind'], 'status' => 200, 'page_title' => 'P', 'item' => ['title' => 'P', 'content' => snapsmack_trusted_html(str_repeat('<p>Words on the page.</p>', 30))], 'navigation' => [], 'items' => []], [
+  'site_name' => 's', 'language' => 'en', 'direction' => 'ltr', 'skin_style_url' => '', 'base_style_url' => '', 'skin_variant_url' => '',
+  'registered_assets' => [], 'owner_custom_code' => '', 'skin_slug' => 'beatbox', 'skin_canvas_width_option' => '',
+  'search_dock' => ['enabled' => true],
+  'skin_presentation' => $presentation,
+  'footer' => ['site_name' => 's', 'site_url' => '/', 'slots' => [['kind' => 'copyright', 'year' => '2026', 'site_name' => 's']]],
+]);
+ob_start(); @snapsmack_render_strict_skin_template($root . '/skins/beatbox', 'layout.php', $view); echo (string)ob_get_clean();
+`;
+const render = (settings, kind) => execFileSync('php', [], { input: PHP, encoding: 'utf8',
+  env: { ...process.env, BB_ROOT: root, BB_OPTS: JSON.stringify({ settings, kind }) } });
 
 (async () => {
   const failures = [];
@@ -25,67 +48,82 @@ const emitted = (options) => execFileSync('php', ['-r',
 
   const o = manifest.options || {};
   const c = o.bb_panel_color || {}, p = o.bb_panel_opacity || {}, e = o.bb_panel_extend || {};
-  check('Panel Colour is a PAGE PANEL colour, #141416 by default',
-    c.section === 'PAGE PANEL' && c.type === 'color' && c.default === '#141416' && c.selector === ':root' && c.property === '--bb-panel-color', c);
-  check('Panel Opacity is a PAGE PANEL range from 0 to 100 %, 0 by default (no floor)',
-    p.section === 'PAGE PANEL' && p.type === 'range_numeric' && p.min === '0' && p.max === '100' && p.default === '0'
-      && p.unit === '%' && p.selector === ':root' && p.property === '--bb-panel-opacity', p);
-  check('Panel Extend is a PAGE PANEL range from 0 to 60 px, 24 by default',
-    e.section === 'PAGE PANEL' && e.type === 'range_numeric' && e.min === '0' && e.max === '60' && e.default === '24'
-      && e.unit === 'px' && e.selector === ':root' && e.property === '--bb-panel-extend', e);
+  const inPhp = (x) => !('selector' in x) && !('property' in x);
+  check('Panel Colour is a PANEL colour, #141416 by default, applied by core',
+    c.section === 'PANEL' && c.type === 'color' && c.default === '#141416' && inPhp(c), c);
+  check('Panel Opacity is a PANEL range from 0 to 100 %, 50 by default, applied by core',
+    p.section === 'PANEL' && p.type === 'range_numeric' && p.min === '0' && p.max === '100' && p.step === '5'
+      && p.default === '50' && p.unit === '%' && inPhp(p), p);
+  check('Panel Extend is a PANEL range from 0 to 100 px in steps of 5, 0 by default, applied by core',
+    e.section === 'PANEL' && e.type === 'range_numeric' && e.min === '0' && e.max === '100' && e.step === '5'
+      && e.default === '0' && e.unit === 'px' && inPhp(e), e);
+  const au = JSON.parse(read('skins/aurora/manifest.json')).options;
+  for (const k of ['opacity', 'extend']) {
+    const a = au['au_panel_' + k], b = o['bb_panel_' + k];
+    check(`Panel ${k} has AURORA's range and default`, a.min === b.min && a.max === b.max && a.step === b.step && a.default === b.default, [a, b]);
+  }
+
+  // The layout prints the panel once, outside the content column and after the photo wall,
+  // so full screen (#bb-clean:target ~ .bb-panel) can reach it.
+  const layout = read('skins/beatbox/layout.php');
+  check('the layout prints one panel', layout.split('<div class="bb-panel" aria-hidden="true"></div>').length === 2, null);
+  check('the panel comes after the photo wall and before the content column',
+    layout.indexOf('data-music-bg') < layout.indexOf('class="bb-panel"') && layout.indexOf('class="bb-panel"') < layout.indexOf('class="bb-content-wrap'), null);
+  check('the 0.1.19-0.1.23 text-only panel is gone from the stylesheet, so nothing is painted twice',
+    !/--bb-panel-(color|opacity|extend)|var\(--bb-panel\)/.test(css), null);
+  check('full screen hides the panel', /#bb-clean:target ~ \.bb-panel/.test(css), null);
 
   const browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
-  const targets = ['.single-post', '.bb-page', '#system-footer'];
-  const render = (options) => page.setContent(`<!doctype html><style>${css}</style>${options ? emitted(options) : ''}
-    <body class="beatbox-v2"><main id="scroll-stage">
-      <article class="single-post h-entry"><h1>Post</h1><p>Words on the wall.</p></article>
-      <section class="bb-page"><h1>Blogroll</h1><p>Links.</p></section>
-    </main><footer id="system-footer">Footer</footer></body>`)
-    .then(() => page.evaluate((sel) => sel.map((s) => {
-      const el = document.querySelector(s), cs = getComputedStyle(el), r = el.getBoundingClientRect();
-      const layer = getComputedStyle(el, '::before');
-      if (layer.content !== 'none' && layer.position === 'absolute' && cs.boxShadow === 'none') {
-        return { bg: layer.backgroundColor, reach: -parseFloat(layer.left), via: 'layer', box: [r.x, r.y, r.width, r.height] };
-      }
-      const lengths = (cs.boxShadow.replace(/(rgba?|color)\([^)]*\)/g, '').match(/-?[\d.]+px/g) || []).map(parseFloat);
-      return { bg: cs.backgroundColor, reach: lengths.length === 4 ? lengths[3] : null, via: 'shadow', box: [r.x, r.y, r.width, r.height] };
-    }), targets));
-  // color-mix() computes to color(srgb r g b / a) with 0-1 channels; rgba() to 0-255 channels.
-  const colour = (s) => {
-    const unit = /^color\(srgb/.test(s);
-    const m = s.replace(/^color\(srgb/, '').match(/[\d.]+/g).map(Number);
-    return { rgb: m.slice(0, 3).map((v) => unit ? Math.round(v * 255) : v), a: m.length > 3 ? m[3] : 1 };
-  };
-  const panelIs = (got, rgb, a) => got.every((x) => {
-    const k = colour(x.bg);
-    return Math.abs(k.a - a) < 0.011 && (a === 0 || k.rgb.every((v, i) => Math.abs(v - rgb[i]) <= 1));
+  let html = '';
+  const measure = (pg) => pg.evaluate(() => {
+    const panel = document.querySelector('.bb-panel');
+    const cs = getComputedStyle(panel), r = panel.getBoundingClientRect();
+    const wrap = document.querySelector('.bb-content-wrap').getBoundingClientRect();
+    // Stacking (elementsFromPoint skips pointer-events:none layers, so read it instead): the
+    // wall and the panel share z 0 and the panel comes later in the page, so it paints over
+    // the wall; the content column is z 1 above both.
+    const wall = document.querySelector('[data-music-bg]');
+    const wcs = getComputedStyle(document.querySelector('.bb-content-wrap'));
+    const order = { overWall: !wall || (getComputedStyle(wall).zIndex === cs.zIndex && !!(wall.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING)),
+      underContent: wcs.position === 'relative' && Number(wcs.zIndex) > Number(cs.zIndex) };
+    return { pos: cs.position, bg: cs.backgroundColor, display: cs.display, left: r.left, top: r.top, width: r.width, height: r.height,
+      vh: innerHeight, wrapLeft: wrap.left, wrapWidth: wrap.width, ...order };
   });
-  // The reach: a shadow's spread (its fourth length), or how far the layer behind reaches out.
-  const spreadIs = (got, px) => got.every((x) => x.reach === px);
-  const DARK = [20, 20, 22];
-
-  const unset = await render(null);
-  check('unset, every panel is fully transparent (the 0.1.18 look)', panelIs(unset, DARK, 0), unset);
-  const atDefaults = await render({ bb_panel_color: '#141416', bb_panel_opacity: '0', bb_panel_extend: '24' });
-  check('saved at the defaults, every panel is still fully transparent', panelIs(atDefaults, DARK, 0), atDefaults);
-  const half = await render({ bb_panel_opacity: '50' });
-  check('at 50% the post, page and footer panels are #141416 at half', panelIs(half, DARK, 0.5), half);
-  const solid = await render({ bb_panel_opacity: '100' });
-  check('at 100% the panels are solid #141416', panelIs(solid, DARK, 1), solid);
-  const red = await render({ bb_panel_color: '#ff0000', bb_panel_opacity: '100' });
-  check('the owner colour is used', panelIs(red, [255, 0, 0], 1), red);
-  check('the reach is 24px when unset', spreadIs(solid, 24), solid.map((x) => [x.via, x.reach]));
-  const wide = await render({ bb_panel_opacity: '100', bb_panel_extend: '60' });
-  check('the reach follows the Extend setting (60px)', spreadIs(wide, 60), wide.map((x) => [x.via, x.reach]));
-  const flush = await render({ bb_panel_opacity: '100', bb_panel_extend: '0' });
-  check('the reach follows the Extend setting (0px)', spreadIs(flush, 0), flush.map((x) => [x.via, x.reach]));
-  const boxes = (got) => JSON.stringify(got.map((x) => x.box));
-  check('no setting moves or resizes any box',
-    [atDefaults, half, solid, red, wide, flush].every((g) => boxes(g) === boxes(unset)), [unset, wide].map(boxes));
-
+  const near = (x, y) => Math.abs(x - y) <= 1;
+  for (const [w, h] of [[1920, 1080], [1440, 900], [1024, 768]]) {
+    const context = await browser.newContext({ viewport: { width: w, height: h } });
+    await context.route(ORIGIN + '/**', (route) => route.fulfill({ contentType: 'text/html', body: html }));
+    const pg = await context.newPage();
+    for (const kind of ['landing', 'page', 'blogroll', 'post']) {
+      for (const [label, settings, rgba, reach] of [
+        ['unset', {}, [20, 20, 22, 0.5], 0],
+        ['Opacity 0', { bb_panel_opacity: '0' }, [0, 0, 0, 0], 0],
+        ['red at 100, Extend 40', { bb_panel_color: '#ff0000', bb_panel_opacity: '100', bb_panel_extend: '40' }, [255, 0, 0, 1], 40],
+        ['Extend 100', { bb_panel_extend: '100' }, [20, 20, 22, 0.5], 100],
+      ]) {
+        html = render(settings, kind).replace('</head>', `<style>${css}</style></head>`);
+        await pg.goto(ORIGIN + '/');
+        const g = await measure(pg);
+        const bg = g.bg.match(/[\d.]+/g).map(Number);
+        const colourOk = rgba[3] === 0 ? (bg.length === 4 && bg[3] === 0)
+          : bg.slice(0, 3).every((v, i) => v === rgba[i]) && Math.abs((bg.length > 3 ? bg[3] : 1) - rgba[3]) < 0.011;
+        check(`${w} ${kind} ${label}: the panel is the owner's colour at the owner's opacity`, colourOk, g.bg);
+        check(`${w} ${kind} ${label}: fixed, from the top of the window to the bottom`, g.pos === 'fixed' && g.top === 0 && near(g.height, g.vh), g);
+        check(`${w} ${kind} ${label}: the content column plus ${reach}px each side, centred on it`,
+          near(g.width, g.wrapWidth + 2 * reach) && near(g.left, g.wrapLeft - reach), g);
+        if (rgba[3] > 0) check(`${w} ${kind} ${label}: it lies over the photo wall and under the content column`,
+          g.overWall && g.underContent, g);
+      }
+    }
+    // Full screen hides the panel with everything else.
+    html = render({}, 'landing').replace('</head>', `<style>${css}</style></head>`);
+    await pg.goto(ORIGIN + '/#bb-clean');
+    const clean = await measure(pg);
+    check(`${w} full screen: the panel is hidden`, clean.display === 'none', clean);
+    await context.close();
+  }
   await browser.close();
   if (failures.length) { console.error(`\n${failures.length} FAILED`); process.exit(1); }
-  console.log('\nBEATBOX page panel: PASS');
+  console.log('\nBEATBOX panel: PASS');
 })().catch((err) => { console.error(err); process.exit(1); });
 // ===== SNAPSMACK EOF =====

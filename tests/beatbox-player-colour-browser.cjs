@@ -82,13 +82,18 @@ const hex = (h) => `rgb(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(3, 5)
   };
   const orange = hex('#e5a93c');
   const base = await look({});
-  check('default: all four player parts are today\'s orange, and the asterisk too', ['play', 'prog', 'vu', 'vol', 'star'].every((k) => base[k] === orange), base);
+  // BEATBOX 0.1.24 (owner order): the asterisk is no longer orange. It takes the Footer Link &
+  // Asterisk Colour, grey #8b8b94 by default; the player keeps Player Colour.
+  const grey = hex('#8b8b94');
+  check('default: all four player parts are today\'s orange, and the asterisk is grey', ['play', 'prog', 'vu', 'vol'].every((k) => base[k] === orange) && base.star === grey, base);
+  const red = await look({ bb_link_color: '#ff0000' });
+  check('Footer Link & Asterisk Colour colours the asterisk and leaves the player orange', red.star === hex('#ff0000') && ['play', 'prog', 'vu', 'vol'].every((k) => red[k] === orange), red);
   const bar = 'rgb(18, 18, 20)';
   console.log(`  default: orange against the bar ${ratio(orange, bar)}:1, the play symbol on orange ${ratio(base.glyph, orange)}:1`);
   for (const c of ['#7fb4ff', '#9be29b', '#e58cc0', '#3355aa']) {
     const got = await look({ bb_player_colour: 'custom', bb_player_custom: c });
-    check(`custom ${c}: the play button, progress line, level light and volume all take it; the asterisk stays orange`,
-      ['play', 'prog', 'vu', 'vol'].every((k) => got[k] === hex(c)) && got.star === orange, got);
+    check(`custom ${c}: the play button, progress line, level light and volume all take it; the asterisk stays grey`,
+      ['play', 'prog', 'vu', 'vol'].every((k) => got[k] === hex(c)) && got.star === grey, got);
     console.log(`  ${c}: against the bar ${ratio(hex(c), bar)}:1, the play symbol on it ${ratio(got.glyph, hex(c))}:1`);
   }
   const kept = await look({ bb_player_custom: '#7fb4ff' });

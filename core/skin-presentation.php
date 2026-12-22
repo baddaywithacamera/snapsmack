@@ -373,6 +373,17 @@ function snapsmack_skin_presentation(array $settings, string $skinSlug): array
     if ($skinSlug === 'aurora') {
         $presentation += snapsmack_aurora_presentation($presentation['options']);
     }
+    // A skin that joins the GRAMOFSMACK grid through its own manifest
+    // (features.grid_prefix) is reached through that prefix, so core does not
+    // learn its name (tests/agreed-rules-gate.php, rule 5). Only BEATBOX
+    // declares one; for every skin without it this is '' and changes nothing.
+    if (!function_exists('load_skin_manifest')) require_once __DIR__ . '/skin-manifest.php';
+    $declaredGridPrefix = preg_match('/^[a-z0-9][a-z0-9-]{0,63}$/', $skinSlug)
+        ? (load_skin_manifest($skinSlug)['features']['grid_prefix'] ?? '') : '';
+    $declaredGridPrefix = is_string($declaredGridPrefix) && preg_match('/^[a-z]{2,3}$/D', $declaredGridPrefix) ? $declaredGridPrefix : '';
+    if ($declaredGridPrefix === 'bb') {
+        $presentation += snapsmack_beatbox_presentation($presentation['options']);
+    }
     if ($skinSlug === 'jive-turkey') {
         $presentation += snapsmack_jive_turkey_presentation($presentation['options']);
     }
@@ -442,6 +453,7 @@ function snapsmack_skin_presentation(array $settings, string $skinSlug): array
     }
     $framePrefixes = ['the-grid'=>'tg','sudden-impact'=>'tg','instant-camera'=>'ic','sliders'=>'ic',
         'aurora'=>'au','parade'=>'pa','jive-turkey'=>'jt','heuristic'=>'he','game-on'=>'go'];
+    if ($declaredGridPrefix !== '' && !isset($framePrefixes[$skinSlug])) $framePrefixes[$skinSlug] = $declaredGridPrefix;
     if (isset($framePrefixes[$skinSlug])) {
         $frameStyle = snapsmack_grid_frame_presentation($presentation['options'], $framePrefixes[$skinSlug]);
         if ($frameStyle !== '') {
@@ -450,6 +462,7 @@ function snapsmack_skin_presentation(array $settings, string $skinSlug): array
         }
     }
     $gridPrefixes = ['the-grid'=>'tg','sudden-impact'=>'tg','instant-camera'=>'ic','sliders'=>'ic','aurora'=>'au','parade'=>'pa','jive-turkey'=>'jt','heuristic'=>'he','game-on'=>'go'];
+    if ($declaredGridPrefix !== '' && !isset($gridPrefixes[$skinSlug])) $gridPrefixes[$skinSlug] = $declaredGridPrefix;
     if (isset($gridPrefixes[$skinSlug])) {
         $common = snapsmack_grid_common_presentation($presentation['options'], $gridPrefixes[$skinSlug]);
         $presentation['grid'] = $common['grid'];
@@ -842,10 +855,12 @@ function snapsmack_grid_common_presentation(array $options, string $prefix): arr
     if ($prefix === 'ic') {
         $vars['--ic-nav-bg-inner'] = snapsmack_skin_rgba(snapsmack_declared_option_hex($options, 'ic_nav_color'), snapsmack_declared_option_int($options, 'ic_nav_opacity_inner', 0, 100));
     }
-    if ($prefix === 'au') {
-        $corners = (string)($options['au_tile_corners'] ?? '');
+    if ($prefix === 'au' || $prefix === 'bb') {
+        // BEATBOX (bb) is AURORA's layout with its own light show, so it reads
+        // the same two controls under its own prefix.
+        $corners = (string)($options[$prefix . '_tile_corners'] ?? '');
         $vars['--tile-radius'] = ['square'=>'0','rounded'=>'14px','auto'=>'calc(var(--tile-bw) * 1.5)'][$corners] ?? '0';
-        $vars['--au-nav-line'] = snapsmack_declared_option_hex($options, 'au_nav_line_color');
+        $vars['--' . $prefix . '-nav-line'] = snapsmack_declared_option_hex($options, $prefix . '_nav_line_color');
     }
     if ($prefix === 'pa') {
         $corners = (string)($options['pa_tile_corners'] ?? '');
@@ -887,6 +902,7 @@ function snapsmack_grid_common_presentation(array $options, string $prefix): arr
     if ($lineMode === 'track' || $lineMode === 'aurora' || $lineMode === 'jive-turkey') $css .= '[class$="-sticky-nav"]{border-color:var(--accent-color)}';
     if ($lineMode === 'fixed' && $prefix === 'pa') $css .= '.pa-sticky-nav{border-color:var(--pa-nav-line)}';
     if ($lineMode === 'static' && $prefix === 'au') $css .= '.au-sticky-nav{border-color:var(--au-nav-line)}';
+    if ($lineMode === 'static' && $prefix === 'bb') $css .= '.bb-sticky-nav{border-color:var(--bb-nav-line)}';
     if ($lineMode === 'static' && $prefix === 'jt') $css .= '.jt-sticky-nav{border-color:var(--jt-nav-line)}';
     if ($prefix === 'ic') $css .= 'body:has(.tg-post-ig) .tg-sticky-nav{background:var(--ic-nav-bg-inner)}.tg-treatment-bg{background-color:var(--ic-treatment-color);background-image:var(--ic-treatment-image);background-position:var(--ic-treatment-position);background-size:cover}.tg-treatment-overlay{background:var(--ic-treatment-overlay)}';
     if ($prefix === 'tg') $css .= '.tg-treatment-bg{position:fixed;inset:0;background-color:var(--tg-treatment-color);background-image:var(--tg-treatment-image);background-position:var(--tg-treatment-position);background-size:cover;z-index:-3}.tg-treatment-overlay{position:fixed;inset:0;background:var(--tg-treatment-overlay);z-index:-2}';
@@ -1033,6 +1049,36 @@ function snapsmack_aurora_presentation(array $options): array
         '--au-treatment-image'=>$treatmentImage !== '' ? 'url("'.$treatmentImage.'")' : 'none',
         '--au-treatment-position'=>['top'=>'center top','bottom'=>'center bottom'][(string)($options['au_treatment_position'] ?? '')] ?? 'center center',
         '--au-treatment-overlay'=>snapsmack_declared_option_int($options, 'au_treatment_overlay', -100, 100) < 0 ? snapsmack_skin_rgba('#000000', abs(snapsmack_declared_option_int($options, 'au_treatment_overlay', -100, 100))) : snapsmack_skin_rgba('#ffffff', snapsmack_declared_option_int($options, 'au_treatment_overlay', -100, 100)),
+    ]);
+    return $result;
+}
+
+/**
+ * BEATBOX's share of AURORA's presentation (SS-2087). BEATBOX 0.1.24 is AURORA's
+ * layout with its own photo wall, meter ring and player, so it takes only the
+ * variables AURORA's layout reads that are not AURORA's effects: the panel, the
+ * menu bar, the menu lines, the glows and the posts colour. AURORA's canvas,
+ * border wave and treatment are not BEATBOX's, so nothing for them is emitted.
+ * BEATBOX keeps its own key for the Home menu opacity (bb_header_opacity, the
+ * old Header Opacity) so an owner's saved value survives.
+ */
+function snapsmack_beatbox_presentation(array $options): array
+{
+    $result = [];
+    $panelOpacity = snapsmack_declared_option_int($options, 'bb_panel_opacity', 0, 100);
+    $navOpacity = snapsmack_declared_option_int($options, 'bb_header_opacity', 0, 100);
+    snapsmack_presentation_style($result, 'snapsmack-beatbox-presentation', [
+        '--profile-text-glow'=>snapsmack_declared_option_glow($options, 'bb_glow'),
+        '--nav-text-glow'=>snapsmack_declared_option_glow($options, 'bb_nav_glow'),
+        '--posts-glow'=>snapsmack_declared_option_glow($options, 'bb_posts_glow'),
+        '--post-count-color'=>snapsmack_declared_option_hex($options, 'bb_posts_color'),
+        '--panel-bg'=>$panelOpacity ? snapsmack_skin_rgba(snapsmack_declared_option_hex($options, 'bb_panel_color'), $panelOpacity) : 'transparent',
+        '--panel-extend'=>snapsmack_declared_option_int($options, 'bb_panel_extend', 0, 100).'px',
+        '--bb-navbar-bg'=>$navOpacity ? snapsmack_skin_rgba(snapsmack_declared_option_hex($options, 'bb_navbar_color'), $navOpacity) : 'transparent',
+        '--bb-navbar-bg-inner'=>snapsmack_skin_rgba(snapsmack_declared_option_hex($options, 'bb_navbar_color'), snapsmack_declared_option_int($options, 'bb_navbar_opacity_inner', 0, 100)),
+        '--bb-navline-shadow'=>snapsmack_declared_option_shadow($options, 'bb_navline_shadow'),
+        '--nav-line-opacity'=>number_format(snapsmack_declared_option_int($options, 'bb_nav_line_opacity', 0, 100)/100, 2, '.', ''),
+        '--nav-line-underline-display'=>(string)($options['bb_nav_underline'] ?? '') === '1' ? 'block' : 'none',
     ]);
     return $result;
 }

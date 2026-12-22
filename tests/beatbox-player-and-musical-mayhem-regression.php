@@ -105,7 +105,7 @@ echo "BEATBOX PHP render:\n";
 $check('renders data-music root', str_contains($html, 'data-music'));
 $check('renders data-music-bg with data-mayhem', str_contains($html, 'data-music-bg') && str_contains($html, 'data-mayhem'));
 $check('renders data-music-bar transport', str_contains($html, 'data-music-bar') && str_contains($html, 'data-bb="vu"'));
-$check('renders 1:1 grid tiles', str_contains($html, 'class="bb-tile thumb-container"'));
+$check('renders 1:1 grid tiles', str_contains($html, 'class="bb-tile"'));
 
 $pwMod = $root . '/tools/browser-tests/node_modules/playwright';
 if (!is_dir($pwMod)) {
