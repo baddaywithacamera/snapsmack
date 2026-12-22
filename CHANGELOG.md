@@ -12,6 +12,8 @@
 
 ## 0.7.1050D - opened
 
+- AURORA 0.9.2, GAME ON 0.1.46, HEURISTIC 0.1.24, INSTANT CAMERA 0.9.2, PARADE 0.9.3, SLIDERS 0.1.24, SUDDEN IMPACT 0.3.2 and THE GRID 0.9.2 put the static page title and top photo back inside the reading column, with space below the menu. These updates ship through the skin registry. (SS-2088)
+
 - BEATBOX 0.1.23 ships through the skin registry, not in this package. It is one step up from the last published BEATBOX, 0.1.22, and carries every BEATBOX change made since then: the photograph in the pop-up loads a size that fits the screen; the optional heart on grid tiles (SS-2077, off by default); the music keeps playing when you open an information page and come back; and the page column lines up with the other GRAMOFSMACK skins. These were checked on a local test site only, not on a live site.
 
 ## 0.7.1049D - opened

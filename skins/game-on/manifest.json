@@ -1,7 +1,7 @@
 {
     "schema_version": 2,
     "name": "GAME ON",
-    "version": "0.1.45",
+    "version": "0.1.46",
     "scrolltime_pages": [
         "landing"
     ],
