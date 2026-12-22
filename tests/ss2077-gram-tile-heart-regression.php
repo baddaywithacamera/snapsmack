@@ -64,7 +64,8 @@ foreach (glob($root . '/skins/*/manifest.json') ?: [] as $manifestPath) {
 
     if ($slug !== 'photogram') {
         $layout = (string)file_get_contents(dirname($manifestPath) . '/layout.php');
-        $expectedSurfaces = ['beatbox' => 2, 'game-on' => 3][$slug] ?? 1;
+        // BEATBOX 0.1.24 prints search through core's search-results component, as AURORA does, so its grid is its one tile surface.
+        $expectedSurfaces = ['game-on' => 3][$slug] ?? 1;
         $check("$slug layout wires ss-tile-like-host and tile-like on all $expectedSurfaces surface(s)",
             substr_count($layout, 'ss-tile-like-host') === $expectedSurfaces
             && substr_count($layout, "snap_render_component('tile-like', ['item' => \$item])") === $expectedSurfaces);

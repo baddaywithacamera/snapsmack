@@ -1,9 +1,13 @@
 // SNAPSMACK_EOF_HEADER
-// BEATBOX 0.1.19 (PM room 18852, Sean 18 Dec 2026): the dark band behind the name and the menu
-// takes the owner's Header Opacity (0-100%, 88% when unset, which is the 0.1.18 band), and the
-// shared search magnifier is printed the way THE GRID prints it and rides above the player bar.
+// BEATBOX 0.1.19 (PM room 18852, Sean 18 Dec 2026) gave the dark band behind the name and the
+// menu a Header Opacity. BEATBOX 0.1.24 (SS-2087) takes AURORA's header and menu: no band behind
+// the name, and the same key (bb_header_opacity, so a saved value survives) now sets the MENU
+// bar's opacity on Home once it sticks (AURORA's Navbar Opacity, 0-100, 50 by default), applied
+// by core in PHP; other pages use Navbar Opacity - Other Pages. The shared search magnifier is
+// printed the way THE GRID prints it and rides above the player bar.
 // Read from the computed styles and boxes the real stylesheets produce, not from their text.
 const { chromium } = require('../tools/browser-tests/runtime.cjs');
+const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '..');
@@ -26,32 +30,36 @@ const manifest = JSON.parse(fs.readFileSync(path.join(root, 'skins/beatbox/manif
 
   const opt = (manifest.options || {}).bb_header_opacity || {};
   // Sean, 19 Dec 2026: "don't put a floor in the opacity, should be user configurable."
-  check('Header Opacity is a PROFILE HEADER range from 0 to 100, 88 by default',
-    opt.section === 'PROFILE HEADER' && opt.type === 'range_numeric' && opt.min === '0' && opt.max === '100'
-      && opt.default === '88' && opt.unit === '%' && opt.selector === ':root' && opt.property === '--bb-header-opacity', opt);
-  check('its hint no longer promises a floor', !/stops at|60/.test(opt.hint || '') && /0 leaves no band/.test(opt.hint || ''), opt.hint);
+  check('Menu Opacity (Home) keeps the key bb_header_opacity: a NAV range from 0 to 100, 50 by default, applied by core',
+    opt.section === 'NAV' && opt.label === 'Menu Opacity (Home)' && opt.type === 'range_numeric' && opt.min === '0' && opt.max === '100'
+      && opt.default === '50' && opt.unit === '%' && !('selector' in opt) && !('property' in opt), opt);
+  check('its hint promises no floor', !/stops at|60/.test(opt.hint || '') && /0 = transparent/.test(opt.hint || ''), opt.hint);
 
+  // The <style> blocks core prints for these saved settings.
+  const emitted = (settings) => execFileSync('php', ['-r',
+    'require $argv[1]; echo (string)(snapsmack_skin_presentation(json_decode($argv[2], true), "beatbox")["style"] ?? "");',
+    path.join(root, 'core/skin-presentation.php'), JSON.stringify(settings)], { encoding: 'utf8' });
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
-  const band = (opacity) => page.setContent(`<!doctype html><style>${css}</style>
-    ${opacity === null ? '' : `<style>:root{--bb-header-opacity:${opacity}}</style>`}
-    <body class="beatbox-v2"><section class="bb-profile">name</section>
-    <nav class="bb-sticky-nav"><div class="bb-sticky-nav-inner"></div></nav></body>`)
+  const band = (settings, kind) => page.setContent(`<!doctype html><style>${css}</style>${emitted(settings)}
+    <body class="beatbox-v2"><div class="bb-content-wrap"><section class="bb-profile">name</section>
+    <nav class="bb-sticky-nav profile-hidden"><div class="bb-sticky-nav-inner"></div></nav>
+    <main id="scroll-stage" data-inline-content="${kind}"></main></div></body>`)
     .then(() => page.evaluate(() => ['.bb-profile', '.bb-sticky-nav'].map((s) => getComputedStyle(document.querySelector(s)).backgroundColor)));
-  // color-mix() computes to color(srgb r g b / a) with 0-1 channels; rgba() to 0-255 channels.
-  const alpha = (c) => {
-    const unit = /^color\(srgb/.test(c);
-    const m = c.replace(/^color\(srgb/, '').match(/[\d.]+/g).map(Number);
-    return { rgb: m.slice(0, 3).map((v) => unit ? Math.round(v * 255) : v), a: m.length > 3 ? m[3] : 1 };
-  };
-  const sameBand = (got, a) => got.every((c) => { const x = alpha(c); return Math.abs(x.a - a) < 0.011 && x.rgb.every((v, i) => Math.abs(v - [20, 20, 22][i]) <= 1); });
+  const rgba = (c) => { const m = c.match(/[\d.]+/g).map(Number); return { rgb: m.slice(0, 3), a: m.length > 3 ? m[3] : 1 }; };
+  const menuIs = (c, a) => { const x = rgba(c); return Math.abs(x.a - a) < 0.011 && (a === 0 || x.rgb.every((v, i) => Math.abs(v - [20, 20, 22][i]) <= 1)); };
 
-  let got = await band(null);
-  check('unset, both bands are the 0.1.18 colour at 88%', sameBand(got, 0.88), got);
-  got = await band('60%');
-  check('at 60% both bands are 60% solid', sameBand(got, 0.6), got);
-  got = await band('100%');
-  check('at 100% both bands are solid', sameBand(got, 1), got);
+  let got = await band({}, 'home');
+  check('no band behind the name', rgba(got[0]).a === 0, got);
+  check('unset, the stuck menu on Home is #141416 at 50%', menuIs(got[1], 0.5), got);
+  got = await band({ bb_header_opacity: '88' }, 'home');
+  check('a saved 88 (the old Header Opacity default) still reaches the menu, at 88%', menuIs(got[1], 0.88), got);
+  got = await band({ bb_header_opacity: '100' }, 'home');
+  check('at 100% the stuck menu is solid', menuIs(got[1], 1), got);
+  got = await band({ bb_header_opacity: '0' }, 'home');
+  check('at 0% the stuck menu is transparent', menuIs(got[1], 0), got);
+  got = await band({ bb_header_opacity: '0', bb_navbar_opacity_inner: '70' }, 'info');
+  check('on another page the menu takes Navbar Opacity - Other Pages instead', menuIs(got[1], 0.7), got);
 
   // The magnifier: where it sits with and without the player bar.
   const dock = `<div class="gram-search-dock" data-gram-search-dock style="--gsd-disc-bg:rgba(255,255,255,1.00);--gsd-glass-color:#262626">
