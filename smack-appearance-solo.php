@@ -18,6 +18,7 @@
 
 
 require_once 'core/auth-smack.php';
+require_once 'core/skin-settings.php';
 
 // --- MANIFEST (for skin-gated options) ---
 // $settings is not populated until admin-header.php (included far below), but the

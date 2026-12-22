@@ -6,6 +6,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
 const { chromium } = require('./runtime.cjs');
+const { assertAdminResponseBody } = require('./admin-response-check.cjs');
 
 const pages = [
     ['dashboard', '/smack-admin.php', /^SYSTEM DASHBOARD$/i],
@@ -27,6 +28,7 @@ async function openPage(page, origin, route) {
     const response = await page.goto(origin + route, { waitUntil: 'load' });
     assert.equal(response.status(), 200, route);
     assert.equal(new URL(page.url()).pathname, route, `Redirected from ${route}`);
+    assertAdminResponseBody(await page.locator('body').innerText(), route);
 }
 
 async function captureTabletComposer(page, browser, filename) {
@@ -110,6 +112,9 @@ async function capture(browser, origin, output, sourceVersion) {
             page.waitForURL(url => url.pathname !== loginPath),
             page.locator('#password').locator('..').locator('..').locator('button[type=submit]').first().click(),
         ]);
+        // Exercise the real authenticated route without changing the 15 screenshot baselines.
+        await openPage(page, origin, '/smack-appearance-solo.php');
+        await page.locator('button[name="save_solo_appearance"]').waitFor({ state: 'visible' });
         for (const viewport of viewports) {
             await page.setViewportSize(viewport);
             for (const [name, route, title] of pages) {
