@@ -2452,8 +2452,8 @@ Until you choose one, the login is at <code>/snap-in</code>, which every SNAPSMA
 then the next login asks you to choose. Once chosen, <code>/snap-in</code> and <code>snap-in.php</code> answer like
 any missing page. If you forget the address, recover with your Break-Glass card at <code>break-glass.php</code>, which never moves; once you are in, Configuration &rarr; Security shows the address.</p>
 <p>Blogs on older SNAPSMACK versions refuse a fleet login address with fewer than 12 letters or digits.
-Update those blogs before you rotate the fleet to a shorter address. If you rotate first, Fleet Settings still
-changes the hub and every current blog, and leaves each older blog on its old address, listed as refused.
+Update those blogs before you rotate the fleet to a shorter address. If you rotate first and at least one selected blog
+accepts, Fleet Settings changes the hub and the selected blogs that accepted, and leaves each older blog on its old address, listed as refused.
 KEYS PLEASE does not do that: if any blog it can reach refuses, it changes nothing, on the hub or on any blog.</p>
 
 <h4>2. User-Agent Filtering</h4>

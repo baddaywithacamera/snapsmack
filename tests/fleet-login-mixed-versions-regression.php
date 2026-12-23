@@ -9,7 +9,8 @@ declare(strict_types=1);
 // to rotate behave differently on such a fleet, and this test pins both so
 // the rollout has an explicit expectation:
 //
-//   Fleet Settings (web): the hub and every current blog change; the older
+//   Fleet Settings (web): if at least one selected blog accepts, the hub and
+//   the selected blogs that accepted change; the older
 //   blog keeps its old address and is listed as refused, by name.
 //   KEYS PLEASE (multisite/login-address/rotate): one reachable blog refusing
 //   stops the whole rotation before the hub saves; nothing changes anywhere.
@@ -245,6 +246,8 @@ try {
     $check('web: the page lists the older blog under pending blogs', (bool)preg_match('/Pending blogs may still use their previous address\. Older blog/', $page));
     $check('web: the rendered page tells the owner to update older blogs before a short address, and what each route does',
         str_contains($page, 'Update those blogs before you rotate to a shorter address.')
+        && str_contains($page, 'at least one selected blog accepts, this page changes the hub and the selected blogs that accepted')
+        && !str_contains($page, 'every current blog')
         && str_contains($page, 'leaves each older blog on its old address, listed as refused')
         && str_contains($page, 'KEYS PLEASE refuses the whole rotation instead and changes nothing.'));
 
