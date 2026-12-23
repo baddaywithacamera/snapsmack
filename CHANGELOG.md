@@ -10,6 +10,10 @@
 
 # SnapSmack Changelog
 
+## 0.7.1050 - 2026-12-23
+
+- Stable promotion of the matching tested 0.7.1050D source. It replaces 0.7.1047 as the stable release; 0.7.1049 was prepared but never promoted, so its changes ship here too. Every change since 0.7.1047 is listed in the development entries below.
+
 ## 0.7.1050D - opened
 
 - AURORA 0.9.2, GAME ON 0.1.46, HEURISTIC 0.1.24, INSTANT CAMERA 0.9.2, PARADE 0.9.3, SLIDERS 0.1.24, SUDDEN IMPACT 0.3.2 and THE GRID 0.9.2 put the static page title and top photo back inside the reading column, with space below the menu. These updates ship through the skin registry. (SS-2088)
