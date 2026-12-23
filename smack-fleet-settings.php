@@ -1103,6 +1103,7 @@ include 'core/sidebar.php';
                 <div class="lens-input-wrapper">
                     <label for="fleet-login-slug">New fleet login address</label>
                     <p class="dim">Generate a suggestion or paste a private address of <?php echo SNAPSMACK_FLEET_LOGIN_MIN_LENGTH; ?> to 64 characters: lowercase letters, numbers and hyphens.</p>
+                    <p class="dim">Blogs on older SNAPSMACK versions refuse an address with fewer than 12 letters or digits. Update those blogs before you rotate to a shorter address. If you rotate first, this page still changes the hub and every current blog, and leaves each older blog on its old address, listed as refused. KEYS PLEASE refuses the whole rotation instead and changes nothing.</p>
                     <input id="fleet-login-slug" name="fleet_login_slug" value="<?php echo $fleet_applied ? '' : $escape($fleet_slug); ?>"
                            minlength="<?php echo SNAPSMACK_FLEET_LOGIN_MIN_LENGTH; ?>" maxlength="64"
                            autocomplete="off" spellcheck="false" autocapitalize="off" required>

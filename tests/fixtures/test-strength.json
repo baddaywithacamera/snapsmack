@@ -1409,6 +1409,19 @@
         "predicates": 17,
         "thresholds": []
     },
+    "fleet-login-mixed-versions-regression.php": {
+        "assertions": 16,
+        "predicates": 9,
+        "thresholds": [
+            2,
+            12,
+            12,
+            200,
+            200,
+            422,
+            422
+        ]
+    },
     "fleet-login-pending-lock-mariadb-regression.php": {
         "assertions": 13,
         "predicates": 4,
