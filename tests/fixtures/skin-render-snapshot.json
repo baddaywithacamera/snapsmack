@@ -305,6 +305,7 @@
     },
     "beatbox/archive": {
         "images": [
+            "",
             "/media/first-square-crop.jpg",
             "/media/second-square-crop.jpg"
         ],
@@ -316,10 +317,11 @@
         "links": 5,
         "headings": 2,
         "words": 50,
-        "text_sha256": "893a5b65adae0c6e645769f22a609e0ebffd75b0a700632acb243fe7213c9432"
+        "text_sha256": "4bbdba6976e3a2906cee287da885133d01a2877d4a5be28b61db3fc7209701f9"
     },
     "beatbox/landing": {
         "images": [
+            "",
             "/media/first-square-crop.jpg",
             "/media/second-square-crop.jpg"
         ],
@@ -331,10 +333,12 @@
         "links": 5,
         "headings": 2,
         "words": 50,
-        "text_sha256": "893a5b65adae0c6e645769f22a609e0ebffd75b0a700632acb243fe7213c9432"
+        "text_sha256": "4bbdba6976e3a2906cee287da885133d01a2877d4a5be28b61db3fc7209701f9"
     },
     "beatbox/not_found": {
-        "images": [],
+        "images": [
+            ""
+        ],
         "stylesheets": [
             "",
             "/skins/beatbox/style.css"
@@ -343,10 +347,11 @@
         "links": 3,
         "headings": 3,
         "words": 52,
-        "text_sha256": "b8f9b09bbbc113fa53c76eda139b9f74b2537c1c172bf3c22e006768cdbb70b7"
+        "text_sha256": "d921b64ff02f73f649071b8419ecec391890a447c22065b68af87bc30ed55b47"
     },
     "beatbox/page": {
         "images": [
+            "",
             "/media_assets/about-hero.jpg"
         ],
         "stylesheets": [
@@ -357,10 +362,12 @@
         "links": 3,
         "headings": 3,
         "words": 53,
-        "text_sha256": "bd73f1a7884bf9e60c8d27cb0e3795b4a00ac9af4eaf579230e983e0e29469be"
+        "text_sha256": "49eed79af08b79680e6a50ca988dad4abe5178ef19ce658e2b3b9565771997c0"
     },
     "beatbox/photo": {
-        "images": [],
+        "images": [
+            ""
+        ],
         "stylesheets": [
             "",
             "/skins/beatbox/style.css"
@@ -369,10 +376,11 @@
         "links": 3,
         "headings": 2,
         "words": 50,
-        "text_sha256": "893a5b65adae0c6e645769f22a609e0ebffd75b0a700632acb243fe7213c9432"
+        "text_sha256": "4bbdba6976e3a2906cee287da885133d01a2877d4a5be28b61db3fc7209701f9"
     },
     "beatbox/post": {
         "images": [
+            "",
             "/media/first-full.jpg",
             "/media/second-full.jpg"
         ],
@@ -381,13 +389,14 @@
             "/skins/beatbox/style.css"
         ],
         "paragraphs": 6,
-        "links": 5,
+        "links": 3,
         "headings": 3,
-        "words": 56,
-        "text_sha256": "2edbb9043774d8600a0f082276fc6bfe70da4cc4e4e41da3e2b19a00c6bdb703"
+        "words": 55,
+        "text_sha256": "3085714da9d18ba4c16dfe1c41d0fd828b9c3f9ee3d455ee9f14dd5a01049a6c"
     },
     "beatbox/post-mixed": {
         "images": [
+            "",
             "/media/first-full.jpg",
             "/media/inline.jpg",
             "/media/second-full.jpg"
@@ -397,10 +406,10 @@
             "/skins/beatbox/style.css"
         ],
         "paragraphs": 8,
-        "links": 5,
+        "links": 3,
         "headings": 3,
-        "words": 75,
-        "text_sha256": "415f3c6bd50c06fdde66dd6f17fa343631ead038fed000b022453ca5c29546ac"
+        "words": 74,
+        "text_sha256": "b2d2d5299bc0efe129efb184dfc82b187709f8ceff79f0987affc052caf4f912"
     },
     "chaplin/archive": {
         "images": [
