@@ -53,6 +53,16 @@ $rise = admin_inline_style_quota_problem('0.7.1034D', 1280, 1276, 'v0.7.1033D');
 $expect(str_contains($rise, '4 ADDED') && str_contains($rise, 'v0.7.1033D'), 'a rise is named as added, with the previous tag: ' . $rise);
 $expect(admin_inline_style_quota_problem('0.7.1100D', 1276, 1276, 'v0.7.1099D') !== '', 'a later four-digit release is still held to it');
 
+// 3b. The one-release waiver (Sean via PM room 20004): exactly 0.7.1050D, minimum only.
+$expect(admin_inline_style_quota_problem('0.7.1050D', 73, 73, 'v0.7.1049D') === '', '1050D with 0 removed is waived');
+$expect(admin_inline_style_quota_problem('0.7.1050D', 60, 73, 'v0.7.1049D') === '', '1050D with some removed is waived');
+$expect(admin_inline_style_quota_problem('0.7.1050D', 74, 73, 'v0.7.1049D') !== '', '1050D that ADDS a style is still refused');
+$expect(admin_inline_style_quota_problem('0.7.1051D', 73, 73, 'v0.7.1050D') !== '', '1051D is held to the quota again');
+$expect(admin_inline_style_quota_problem('0.7.1051D', 23, 73, 'v0.7.1050D') === '', '1051D with 50 removed passes');
+$expect(admin_inline_style_quota_problem('0.7.1050', 73, 73, 'v0.7.1049D') !== '', 'the waiver needs the exact dev version string');
+$expect(admin_inline_style_quota_problem('0.7.10500D', 73, 73, 'v0.7.10499D') !== '', 'a longer version that contains 1050 is not waived');
+$expect(ADMIN_STYLE_QUOTA_WAIVED === ['0.7.1050D'], 'the waiver list holds only 0.7.1050D');
+
 // 4 and 5 need a throwaway repository.
 $tmp = sys_get_temp_dir() . '/admin-style-quota-' . bin2hex(random_bytes(4));
 mkdir($tmp . '/smack-central', 0777, true);

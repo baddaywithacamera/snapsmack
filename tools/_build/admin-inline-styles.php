@@ -30,6 +30,15 @@
 const ADMIN_STYLE_QUOTA = 50;
 const ADMIN_STYLE_QUOTA_FROM = '0.7.1033D';
 
+/**
+ * One-release waiver of the 50-style minimum. Sean, 2026-12-22 21:33 MT, relayed
+ * by the PM in room message 20004: "waive", for v0.7.1050D ONLY. Exact string
+ * match, so no other version (0.7.1051D, 0.7.1050, 0.7.10500D) is covered.
+ * It waives only the minimum moved; a release that ADDS static styles is still
+ * refused. Do not add versions here without the owner's word.
+ */
+const ADMIN_STYLE_QUOTA_WAIVED = ['0.7.1050D'];
+
 /** True when a repository-relative path is an admin page this rule covers. */
 function admin_inline_style_path_matches(string $rel): bool
 {
@@ -120,6 +129,7 @@ function admin_inline_style_quota_problem(string $version, int $now, int $previo
     if (!admin_inline_style_version_at_least($version, ADMIN_STYLE_QUOTA_FROM)) return '';
     $removed = $previous - $now;
     if ($removed >= ADMIN_STYLE_QUOTA) return '';
+    if ($removed >= 0 && in_array($version, ADMIN_STYLE_QUOTA_WAIVED, true)) return '';
     return "{$version} must carry at least " . ADMIN_STYLE_QUOTA . " static admin inline styles moved into "
         . "the admin master CSS (PM room 15105). {$previous_tag} had {$previous}, this commit has {$now}: "
         . ($removed >= 0 ? "{$removed} removed" : (-$removed) . " ADDED") . ". Move geometry to "
