@@ -1059,6 +1059,30 @@ body:has(#scroll-stage:not([data-inline-content="home"])) .bb-sticky-nav { backg
     margin:         0;
 }
 
+/* The post PAGE (not the pop-up) sits in the 935px content column. AURORA sizes its
+   square photograph from the window height (100dvh), so at 1920x1080 the photograph alone
+   is wider than the column and the 335px info panel is pushed out and clipped (measured on
+   a local install: info panel ~135px). Here the column is split: the info panel keeps its
+   335px, the photograph takes the rest and stays square, and the info panel is exactly as
+   tall as the photograph and scrolls inside (contain: size keeps its comments and form
+   from stretching the row). Above AURORA's 768px stacking point only. */
+@media (min-width: 769px) {
+    #scroll-stage > .bb-post-ig {
+        display:               grid;
+        grid-template-columns: minmax(0, 1fr) 335px;
+        height:                auto;
+    }
+    #scroll-stage > .bb-post-ig > .bb-post-ig-image {
+        width:        100%;
+        height:       auto;
+        aspect-ratio: 1 / 1;
+    }
+    #scroll-stage > .bb-post-ig > .bb-post-ig-info {
+        width:   335px;
+        contain: size;
+    }
+}
+
 /* ── Mobile: stack vertically ──────────────────────────────────────────── */
 @media (max-width: 768px) {
     .bb-post-ig {
@@ -1171,6 +1195,21 @@ body.bb-modal-open { overflow: hidden; }
     margin: var(--nav-tile-gap, var(--grid-gap)) 0 0;
 }
 .bb-search-grid .bb-tile .search-result-title { display: none; }
+
+/* The posts that matched, under the photographs: a plain list in the column, with the
+   static page's 28px side padding, ruled like the info panel's sections. */
+.bb-search-posts {
+    list-style: none;
+    margin:     20px 0 0;
+    padding:    0 28px;
+    font-size:  13px;
+}
+.bb-search-posts li {
+    padding:       8px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+.bb-search-posts a { color: var(--accent-color); }
+.bb-search-posts a:hover { color: var(--text-primary); opacity: 1; }
 
 /* ==========================================================================
    NOT FOUND

@@ -1119,7 +1119,7 @@
             "default": "#8b8b94",
             "selector": ":root",
             "property": "--bb-link-color",
-            "hint": "The links in the footer and the asterisk circle at the bottom left. Grey by default. The player has its own Player Colour."
+            "hint": "The links in the footer and the asterisk character in the circle at the bottom left (not the circle itself). Grey by default. The player has its own Player Colour."
         },
         "bb_font_body": {
             "section": "TYPOGRAPHY",

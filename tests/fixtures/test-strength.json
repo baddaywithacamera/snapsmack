@@ -435,10 +435,11 @@
         ]
     },
     "beatbox-footer-panel-browser.cjs": {
-        "assertions": 8,
-        "predicates": 8,
+        "assertions": 10,
+        "predicates": 11,
         "thresholds": [
-            60
+            60,
+            300
         ]
     },
     "beatbox-header-opacity-and-search-browser.cjs": {
@@ -4599,8 +4600,8 @@
         ]
     },
     "ss2077-gram-tile-heart-regression.php": {
-        "assertions": 24,
-        "predicates": 21,
+        "assertions": 27,
+        "predicates": 27,
         "thresholds": [
             11
         ]

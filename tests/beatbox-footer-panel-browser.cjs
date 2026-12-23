@@ -27,7 +27,7 @@ if (!defined('BASE_URL')) define('BASE_URL', '/');
 $o = json_decode(getenv('BB_OPTS'), true);
 $presentation = snapsmack_skin_presentation($o['settings'], 'beatbox');
 $presentation['music']['count'] = 1;            // an owner with songs: the player shows
-$view = snapsmack_build_skin_view(['kind' => $o['kind'], 'status' => 200, 'page_title' => 'P', 'item' => ['title' => 'P', 'content' => snapsmack_trusted_html(str_repeat('<p>Words on the page.</p>', $o['kind'] === 'page' ? 4 : 30))], 'rendered_content' => snapsmack_trusted_html(str_repeat('<p>Words on the page.</p>', 4)), 'navigation' => [], 'items' => []], [
+$view = snapsmack_build_skin_view(['kind' => $o['kind'], 'status' => 200, 'page_title' => 'P', 'item' => ['title' => 'P', 'content' => snapsmack_trusted_html(str_repeat('<p>Words on the page.</p>', $o['kind'] === 'page' ? 4 : 30))], 'rendered_content' => snapsmack_trusted_html(str_repeat('<p>Words on the page.</p>', 4)), 'navigation' => [], 'items' => [], 'photographs' => $o['kind'] === 'post' ? [['id' => 1, 'img_file' => 'a.jpg', 'img_title' => 'A'], ['id' => 2, 'img_file' => 'b.jpg', 'img_title' => 'B']] : [], 'comments' => []], [
   'site_name' => 's', 'language' => 'en', 'direction' => 'ltr', 'skin_style_url' => '', 'base_style_url' => '', 'skin_variant_url' => '',
   'registered_assets' => [], 'owner_custom_code' => '', 'skin_slug' => 'beatbox', 'skin_canvas_width_option' => '',
   'search_dock' => ['enabled' => true],
@@ -70,6 +70,22 @@ const render = (settings, kind = 'page') => execFileSync('php', [], { input: PHP
         check(`${w} ${kind} extend ${extend}: its text is centred at 11px`, g.align === 'center' && g.size === '11px', g);
         check(`${w} ${kind} extend ${extend}: its links are grey #8b8b94, not orange`, g.link === 'rgb(139, 139, 148)', g);
         check(`${w} ${kind} extend ${extend}: the page still ends at least a player bar's height below the footer`, g.below >= 60, g);
+        if (kind === 'post') {
+          // SS-2087 (found on a local install): AURORA's post view sized the square photograph
+          // from the window height, so the info panel was pushed out of the 935px column and
+          // clipped to ~135px. The photograph and the 335px panel must share the column.
+          const post = await p.evaluate(() => {
+            const r = (s) => document.querySelector(s).getBoundingClientRect();
+            const img = r('.bb-post-ig-image'), info = r('.bb-post-ig-info'), col = r('.bb-content-wrap');
+            const body = document.querySelector('.bb-post-ig-body');
+            return { img: [img.width, img.height], info: [info.left, info.width, info.height], colRight: col.right,
+              scrolls: getComputedStyle(body).overflowY };
+          });
+          check(`${w} post extend ${extend}: the info panel is at least 300px wide and inside the column`,
+            post.info[1] >= 300 && post.info[0] + post.info[1] <= post.colRight + 1, post);
+          check(`${w} post extend ${extend}: the photograph is square and the panel is as tall as it, scrolling inside`,
+            Math.abs(post.img[0] - post.img[1]) <= 1 && Math.abs(post.info[2] - post.img[1]) <= 1 && post.scrolls === 'auto', post);
+        }
       }
     }
     html = render({ bb_link_color: '#ff0000' }, 'page').replace('</head>', `<style>${css}</style></head>`);
