@@ -507,6 +507,26 @@ function rf_release_gate_problem(string $head, string $tier = 'stable'): string 
 }
 
 
+/**
+ * The development tag a STABLE gate note compares skins against (SS-2108).
+ *
+ * The newest v*D tag merged into $head that does NOT resolve to $head. The
+ * stable note is written on the dev tag's own commit, so the newest merged
+ * tag is usually $head itself; comparing against it found no changed skins
+ * on every stable release. Returns '' when there is no earlier tag.
+ */
+function rf_stable_previous_dev_tag(string $head): string {
+    $headCommit = rf_git(['rev-parse', $head . '^{commit}']);
+    $tags = rf_git(['tag', '--merged', $head, '--list', 'v*D', '--sort=-v:refname']);
+    foreach (preg_split('/\R/', $tags) ?: [] as $tag) {
+        if (!preg_match('/^v[0-9]+\.[0-9]+\.[0-9]+D$/', $tag)) continue;
+        if (rf_git(['rev-parse', $tag . '^{commit}']) === $headCommit) continue;
+        return $tag;
+    }
+    return '';
+}
+
+
 function rf_dev_skin_scope(string $head): array {
     $tags = rf_git(['tag', '--merged', $head, '--list', 'v*D', '--sort=-v:refname']);
     foreach (preg_split('/\R/', $tags) ?: [] as $tag) {
@@ -1286,9 +1306,12 @@ if ($command === 'gate-note') {
     // REFUSES until the signer states them -- naming the skins it found. You
     // cannot sign [] for a release that moved a skin, and you cannot be made
     // to invent a reason either.
-    $previousTag = trim((string)@shell_exec('git tag --merged HEAD --list "v*D" --sort=-v:refname'));
-    $previousTag = $previousTag === '' ? '' : (string)strtok($previousTag, "
-");
+    //
+    // SS-2108: the stable note runs ON the dev tag's own commit, so the newest
+    // merged v*D tag is HEAD itself and the diff was HEAD against HEAD --
+    // always empty. The pick now skips any tag that resolves to HEAD, the way
+    // rf_dev_skin_scope() always has.
+    $previousTag = rf_stable_previous_dev_tag($head);
     $changed = [];
     if ($previousTag !== '') {
         $diff = (string)@shell_exec('git diff --name-only '
