@@ -35,10 +35,10 @@ $src = static function (string $file) use ($root): string {
 };
 
 // --- the address rules -------------------------------------------------------------
-foreach (['my-front-door', 'abcd1234', 'a1-b2-c3-d4', str_repeat('a', 64)] as $ok) {
+foreach (['my-front-door', 'abcd1234', 'a1-b2-c3-d4', 'abcdef', 'ab-cde', str_repeat('a', 64)] as $ok) {
     $check("accepted: {$ok}", snapsmack_login_slug_shape_ok($ok));
 }
-foreach (['short', 'My-Door-Here', '-leading-hyphen', 'trailing-hyphen-', 'double--hyphen', 'has space in', 'slash/inside', str_repeat('a', 65), ''] as $bad) {
+foreach (['short', 'abcde', 'ab-cd', 'My-Door-Here', '-leading-hyphen', 'trailing-hyphen-', 'double--hyphen', 'has space in', 'slash/inside', str_repeat('a', 65), ''] as $bad) {
     $check("refused shape: '{$bad}'", !snapsmack_login_slug_shape_ok($bad));
 }
 
@@ -119,7 +119,7 @@ $check('before the public CSP, the maintenance gate and the page cache',
 $check('and at the top level, not inside a function (snap-in.php needs the global $pdo)',
     preg_match('~\bfunction\s+[a-z_]+\s*\(~i', substr($index, 0, (int)$posIntercept)) === 0);
 $check('the browser-side pattern refuses double hyphens too, as the server does (Muse 12226)',
-    str_contains($src('smack-login-address.php'), 'pattern="[a-z0-9](?:[a-z0-9]|-(?!-)){6,62}[a-z0-9]"'));
+    str_contains($src('smack-login-address.php'), 'pattern="[a-z0-9](?:[a-z0-9]|-(?!-)){4,62}[a-z0-9]"'));
 $snapIn = $src('snap-in.php');
 $posGate = strpos($snapIn, 'snapsmack_login_entry_allowed($_SERVER, snapsmack_login_settings($pdo))');
 $check('snap-in.php shuts the old door once an address is chosen, before any login code runs',

@@ -296,7 +296,7 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Step-Up Required", "Enter Hub URL, Session Password, and 6-digit TOTP first.")
             return
 
-        slug = generate_fleet_login_slug(24)
+        slug = generate_fleet_login_slug()
         QApplication.clipboard().setText(f"{hub_url}/{slug}")
 
         kdbx, ok = QInputDialog.getText(

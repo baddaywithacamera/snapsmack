@@ -25,7 +25,13 @@ $pdo->exec("CREATE TABLE snap_settings (setting_key TEXT PRIMARY KEY, setting_va
 $good = 'a7k9m2p4x8q3w5z1n6b8c4v2';
 $check('accepts 24-char random fleet slug', snapsmack_login_fleet_problem($good, $root, $pdo, []) === '');
 $check('refuses common word administrator', snapsmack_login_fleet_problem('administrator', $root, $pdo, []) !== '');
-$check('refuses short <12 non-hyphen slug', snapsmack_login_fleet_problem('ab-cd-ef-gh', $root, $pdo, []) !== '');
+// SS-2094: the fleet minimum is 6 characters, the same rule as one site's own
+// address (it was 12 non-hyphen characters, which 'ab-cd-ef-gh' failed).
+$check('refuses a slug under 6 characters, hyphens counted', snapsmack_login_fleet_problem('ab-cd', $root, $pdo, []) !== ''
+    && snapsmack_login_fleet_problem('abcde', $root, $pdo, []) !== '');
+$check('accepts a 6-character fleet slug and a hyphenated one (SS-2094)',
+    snapsmack_login_fleet_problem('abcdef', $root, $pdo, []) === ''
+    && snapsmack_login_fleet_problem('ab-cd-ef-gh', $root, $pdo, []) === '');
 
 $now = 1796800000;
 snapsmack_login_fleet_apply($pdo, $good, 2, 'https://hub.example', 'Main Hub', $now);

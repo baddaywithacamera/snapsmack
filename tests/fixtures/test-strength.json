@@ -4530,12 +4530,11 @@
         ]
     },
     "ss-1875-fleet-login-address-regression.php": {
-        "assertions": 24,
+        "assertions": 25,
         "predicates": 22,
         "thresholds": [
             7,
             7,
-            12,
             12,
             12,
             200,
@@ -4614,6 +4613,17 @@
         "assertions": 6,
         "predicates": 1,
         "thresholds": []
+    },
+    "ss2094-login-address-six-and-words-regression.php": {
+        "assertions": 32,
+        "predicates": 29,
+        "thresholds": [
+            6,
+            10,
+            200,
+            1900,
+            2000
+        ]
     },
     "stanley-0717-crossover-and-thumbs-regression.php": {
         "assertions": 26,
