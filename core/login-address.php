@@ -32,7 +32,11 @@
 
 const SNAPSMACK_LOGIN_DEFAULT = 'snap-in';
 const SNAPSMACK_LOGIN_GRACE_DAYS = 30;
-const SNAPSMACK_FLEET_LOGIN_MIN_LENGTH = 12;
+// SS-2094: 6 characters for a site's own address AND the fleet address,
+// counted the same way (the whole address, hyphens included), so one rule
+// answers both. The shape pattern below spells the same 6 as {4,62}.
+const SNAPSMACK_LOGIN_MIN_LENGTH = 6;
+const SNAPSMACK_FLEET_LOGIN_MIN_LENGTH = SNAPSMACK_LOGIN_MIN_LENGTH;
 
 /** The settings this feature reads, from the database, tolerating an old install. */
 function snapsmack_login_settings(PDO $pdo): array
@@ -54,10 +58,10 @@ function snapsmack_login_settings(PDO $pdo): array
     }
 }
 
-/** 8 to 64 characters: lowercase letters, digits, single hyphens inside. */
+/** 6 to 64 characters: lowercase letters, digits, single hyphens inside. */
 function snapsmack_login_slug_shape_ok(string $slug): bool
 {
-    return preg_match('/^[a-z0-9](?:[a-z0-9]|-(?!-)){6,62}[a-z0-9]$/', $slug) === 1;
+    return preg_match('/^[a-z0-9](?:[a-z0-9]|-(?!-)){4,62}[a-z0-9]$/', $slug) === 1;
 }
 
 /** Has the owner confirmed an address on the choose screen? */
@@ -142,6 +146,9 @@ function snapsmack_login_reserved(): array
         'diary', 'categories', 'oauth', 'login', 'logout', 'admin', 'administrator',
         'wp-login', 'wp-admin', 'wp-includes', 'xmlrpc', 'phpmyadmin', 'adminer',
         'install', 'setup', 'break-glass', 'password-reset', 'sso', 'fediverse', 'well-known',
+        // SS-2094: reachable once 6 characters are allowed. 'images' is the
+        // public address of the photograph archive (core/public-route-aliases.php).
+        'images',
     ];
 }
 
@@ -153,7 +160,7 @@ function snapsmack_login_reserved(): array
 function snapsmack_login_slug_problem(string $slug, string $root, ?PDO $pdo = null): string
 {
     if (!snapsmack_login_slug_shape_ok($slug)) {
-        return 'Use 8 to 64 characters: lowercase letters, numbers and single hyphens, starting and ending with a letter or number.';
+        return 'Use 6 to 64 characters: lowercase letters, numbers and single hyphens, starting and ending with a letter or number.';
     }
     if (in_array($slug, snapsmack_login_reserved(), true)
         || str_starts_with($slug, 'smack-') || str_starts_with($slug, 'snap-')) {
@@ -306,10 +313,11 @@ function snapsmack_login_fleet_problem(string $slug, string $root, ?PDO $pdo = n
     $base = snapsmack_login_slug_problem($slug, $root, $pdo);
     if ($base !== '') return $base;
 
+    // The length is the same rule as a site's own address, already applied
+    // above (SS-2094); here only the fleet's extra rules remain.
     $bare = str_replace('-', '', $slug);
-    if (strlen($bare) < SNAPSMACK_FLEET_LOGIN_MIN_LENGTH || in_array($slug, snapsmack_login_common_words(), true) || in_array($bare, snapsmack_login_common_words(), true)) {
-        return 'Fleet login addresses must be at least ' . SNAPSMACK_FLEET_LOGIN_MIN_LENGTH
-            . ' non-hyphen characters and must not be a common word.';
+    if (in_array($slug, snapsmack_login_common_words(), true) || in_array($bare, snapsmack_login_common_words(), true)) {
+        return 'Fleet login addresses must not be a common word.';
     }
     $hash = hash('sha256', $slug);
     if (in_array($hash, snapsmack_login_fleet_hashes($settings), true)) {
@@ -318,15 +326,69 @@ function snapsmack_login_fleet_problem(string $slug, string $root, ?PDO $pdo = n
     return '';
 }
 
-/** Match the KEYS PLEASE suggestion format. The accepted minimum is separate. */
+/**
+ * SS-2094. Short everyday words for a suggested login address: 3 to 6
+ * lowercase letters, no brand names, nothing reserved, no word that starts
+ * a scanner path the probe ban catches. 279 words.
+ */
+function snapsmack_login_suggestion_words(): array
+{
+    return [
+        'acorn', 'amber', 'anchor', 'apron', 'attic', 'badge', 'bagel', 'banjo', 'barn',
+        'basil', 'basket', 'beach', 'beam', 'bean', 'bear', 'bell', 'bench', 'berry', 'bird',
+        'boat', 'bold', 'bolt', 'book', 'boot', 'bowl', 'brave', 'brick', 'bridge', 'bright',
+        'brisk', 'brook', 'broom', 'bucket', 'bugle', 'bunny', 'butter', 'cabin', 'cake',
+        'calm', 'camel', 'candle', 'canoe', 'cape', 'card', 'carrot', 'castle', 'cedar',
+        'chair', 'chalk', 'cheese', 'cherry', 'chess', 'cider', 'clever', 'clock', 'cloud',
+        'clover', 'coat', 'comet', 'cookie', 'coral', 'corn', 'cotton', 'cove', 'cozy', 'crane',
+        'crayon', 'creek', 'crisp', 'crow', 'crown', 'cup', 'curly', 'daisy', 'deer', 'desk',
+        'dime', 'dish', 'dock', 'drum', 'duck', 'dusty', 'eager', 'eagle', 'early', 'easel',
+        'elm', 'ember', 'fancy', 'fern', 'ferry', 'fig', 'finch', 'flag', 'flute', 'fog',
+        'forest', 'fox', 'frog', 'fuzzy', 'garden', 'gate', 'gecko', 'gentle', 'ginger', 'glad',
+        'globe', 'glove', 'goat', 'golden', 'grand', 'grape', 'green', 'gull', 'happy',
+        'harbor', 'harp', 'hat', 'hazel', 'hazy', 'hedge', 'heron', 'hill', 'honey', 'hook',
+        'horse', 'igloo', 'iris', 'island', 'ivy', 'jam', 'jar', 'jelly', 'jolly', 'kayak',
+        'keen', 'kettle', 'kind', 'kite', 'koala', 'ladder', 'lake', 'lamp', 'leaf', 'lemon',
+        'lily', 'lime', 'linen', 'lively', 'llama', 'lucky', 'maple', 'marble', 'meadow',
+        'mellow', 'melon', 'merry', 'mint', 'misty', 'mitten', 'moon', 'moose', 'moss', 'mouse',
+        'muffin', 'mug', 'neat', 'nest', 'newt', 'noble', 'noodle', 'oak', 'oar', 'oat',
+        'ocean', 'olive', 'onion', 'orange', 'otter', 'owl', 'paddle', 'panda', 'paper',
+        'parrot', 'peach', 'peanut', 'pear', 'pebble', 'pecan', 'pencil', 'pepper', 'piano',
+        'pickle', 'pillow', 'pine', 'plucky', 'plum', 'polite', 'pond', 'poppy', 'potato',
+        'proud', 'quail', 'quick', 'quiet', 'quilt', 'rabbit', 'radish', 'raft', 'rain',
+        'rapid', 'raven', 'reed', 'ribbon', 'river', 'robin', 'rocket', 'rose', 'rosy', 'royal',
+        'rustic', 'sail', 'salmon', 'sand', 'scarf', 'seal', 'seed', 'shiny', 'shore', 'silver',
+        'sled', 'sloth', 'smooth', 'snow', 'snowy', 'sock', 'soft', 'spoon', 'spruce', 'squash',
+        'star', 'stone', 'stool', 'straw', 'sun', 'sunny', 'swan', 'swift', 'table', 'teapot',
+        'thyme', 'tidy', 'tiger', 'tiny', 'toast', 'tomato', 'towel', 'trail', 'tree', 'trout',
+        'tulip', 'turnip', 'turtle', 'valley', 'violet', 'wagon', 'walnut', 'warm', 'whale',
+        'wheat', 'willow', 'window', 'witty', 'woolly', 'wren', 'yak', 'yarn', 'zebra', 'zesty',
+    ];
+}
+
+/**
+ * A suggested login address that is easy to remember and type: two short
+ * everyday words and two digits joined by hyphens, e.g. otter-lamp-42
+ * (SS-2094; it was 24 random characters). Picked with random_int. It passes
+ * the same checks as a typed address, for one site and for the fleet.
+ * KEYS PLEASE builds the same format from the same words
+ * (tools/keysplease/keysplease_core/fleet_login.py).
+ */
+function snapsmack_login_suggestion(): string
+{
+    $words = snapsmack_login_suggestion_words();
+    $last = count($words) - 1;
+    $first = $words[random_int(0, $last)];
+    do {
+        $second = $words[random_int(0, $last)];
+    } while ($second === $first);
+    return $first . '-' . $second . '-' . sprintf('%02d', random_int(0, 99));
+}
+
+/** The fleet page's Generate button. Same format as a site's own suggestion. */
 function snapsmack_login_fleet_suggestion(): string
 {
-    $alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
-    $slug = '';
-    for ($i = 0; $i < 24; ++$i) {
-        $slug .= $alphabet[random_int(0, strlen($alphabet) - 1)];
-    }
-    return $slug;
+    return snapsmack_login_suggestion();
 }
 
 /** Apply a fleet login address to this site (hub or spoke) and record last-12 hash history. */

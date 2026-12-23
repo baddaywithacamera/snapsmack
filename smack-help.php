@@ -2447,6 +2447,7 @@ $help_topics['ip_shield'] = [
 
 <h4>1. Non-Standard Login Path</h4>
 <p>Every site chooses its own private login address in Configuration &rarr; Security &rarr; Change Login Address.
+It is 6 to 64 characters: lowercase letters, numbers and single hyphens. A hub&rsquo;s fleet login address follows the same rule.
 Until you choose one, the login is at <code>/snap-in</code>, which every SNAPSMACK site shares; you have 30 days,
 then the next login asks you to choose. Once chosen, <code>/snap-in</code> and <code>snap-in.php</code> answer like
 any missing page. If you forget the address, recover with your Break-Glass card at <code>break-glass.php</code>, which never moves; once you are in, Configuration &rarr; Security shows the address.</p>

@@ -1102,7 +1102,7 @@ include 'core/sidebar.php';
             <div class="dash-grid mb-16">
                 <div class="lens-input-wrapper">
                     <label for="fleet-login-slug">New fleet login address</label>
-                    <p class="dim">Generate a suggestion or paste a private address with at least <?php echo SNAPSMACK_FLEET_LOGIN_MIN_LENGTH; ?> letters or digits.</p>
+                    <p class="dim">Generate a suggestion or paste a private address of <?php echo SNAPSMACK_FLEET_LOGIN_MIN_LENGTH; ?> to 64 characters: lowercase letters, numbers and hyphens.</p>
                     <input id="fleet-login-slug" name="fleet_login_slug" value="<?php echo $fleet_applied ? '' : $escape($fleet_slug); ?>"
                            minlength="<?php echo SNAPSMACK_FLEET_LOGIN_MIN_LENGTH; ?>" maxlength="64"
                            autocomplete="off" spellcheck="false" autocapitalize="off" required>
