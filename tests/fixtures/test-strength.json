@@ -46,7 +46,7 @@
         ]
     },
     "admin-inline-style-quota-regression.php": {
-        "assertions": 53,
+        "assertions": 69,
         "predicates": 14,
         "thresholds": [
             2,
@@ -4615,6 +4615,13 @@
         "assertions": 6,
         "predicates": 1,
         "thresholds": []
+    },
+    "stable-gate-note-previous-tag-regression.php": {
+        "assertions": 12,
+        "predicates": 3,
+        "thresholds": [
+            2
+        ]
     },
     "stanley-0717-crossover-and-thumbs-regression.php": {
         "assertions": 26,
