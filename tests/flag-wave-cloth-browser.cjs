@@ -28,7 +28,13 @@ async function open(browser, attrs, opts = {}) {
   const p = await ctx.newPage();
   await p.setContent(page(attrs));
   await p.addScriptTag({ content: ENGINE });
-  await p.waitForTimeout(opts.wait || 600);
+  // A cold browser draws its first frame after ~750 ms; start reading only
+  // once the flag is on the canvas, so a slow start is never a false bare edge.
+  await p.waitForFunction(() => {
+    const c = document.querySelector('canvas.flag-wave-canvas');
+    return c && c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3] > 250;
+  }, null, { timeout: 15000 });
+  await p.waitForTimeout(opts.wait || 300);
   return { p, ctx };
 }
 
