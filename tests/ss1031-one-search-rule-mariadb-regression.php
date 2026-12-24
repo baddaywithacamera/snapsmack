@@ -166,6 +166,18 @@ try {
     // Nothing to search for is nothing found, not everything.
     $check('a query of only "#" finds nothing on the search page', $search('#') === [[], []], json_encode($search('#')));
 
+    // Muse 20252: a query that was typed but holds no words (only "#") must
+    // FIND NOTHING on the archive paths too. Adding no clause returned every
+    // published photograph. An empty query still filters nothing.
+    $check('archive: a search of only "#" finds nothing (it returned every photograph)', $archive('#') === [], json_encode($archive('#')));
+    $check('archive: a search of "# ##" finds nothing', $archive('# ##') === [], json_encode($archive('# ##')));
+    $check('archive: an empty search still lists every published photograph', count($archive('')) === 8, json_encode($archive('')));
+    $none = [];
+    $check('the shared clause list is "1 = 0" for no words, [] for no query, one per word otherwise',
+        snapsmack_search_photo_clauses('i', '#', $none) === ['1 = 0'] && $none === []
+        && snapsmack_search_photo_clauses('i', '   ', $none) === []
+        && count(snapsmack_search_photo_clauses('i', 'steel patina', $none)) === 2);
+
     // The word rule itself.
     $check('at most eight words are used', count(snapsmack_search_terms('a b c d e f g h i j')) === 8);
     $check('a leading # is dropped and an empty word skipped', snapsmack_search_terms('  #steel  # patina ') === ['steel', 'patina']);
@@ -173,7 +185,7 @@ try {
     // archive.php uses the same rule (an entry point, so read, not run).
     $archivePage = (string)file_get_contents($root . '/archive.php');
     $check('archive.php builds its search from the shared rule',
-        str_contains($archivePage, 'snapsmack_search_terms($search_query)') && str_contains($archivePage, "snapsmack_search_photo_clause('i', \$term, \$params)"));
+        str_contains($archivePage, "snapsmack_search_photo_clauses('i', \$search_query, \$params)"));
 } catch (Throwable $e) {
     $check('the test ran to completion', false, $e->getMessage());
 } finally {
