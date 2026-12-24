@@ -4600,9 +4600,11 @@
         ]
     },
     "ss2041-space-presses-focused-button-browser.cjs": {
-        "assertions": 13,
-        "predicates": 15,
+        "assertions": 15,
+        "predicates": 19,
         "thresholds": [
+            2,
+            2,
             2,
             2
         ]
