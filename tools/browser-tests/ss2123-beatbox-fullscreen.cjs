@@ -24,6 +24,10 @@ $view = snapsmack_build_skin_view($response, [
     'skin_style_url' => '/skin.css', 'skin_slug' => 'beatbox',
 ]);
 $view['site']['skin_presentation']['options']['bb_profile_header'] = '1';
+if ($title !== 'No songs') {
+    $view['site']['skin_presentation']['music'] = ['count' => 1,
+        'tracks' => '[{"title":"Fixture","src":"/silent-fixture.mp3"}]'];
+}
 snapsmack_render_strict_skin_template('skins/beatbox', 'layout.php', $view);
 `;
 
@@ -32,6 +36,7 @@ const routes = new Map([
   ['/about', ['page', 'About', '.bb-static-body']],
   ['/events', ['page', 'Events', '.bb-static-body']],
   ['/photo', ['post', 'A post', '.bb-post-caption-block']],
+  ['/no-songs', ['page', 'No songs', '.bb-static-body']],
 ]);
 
 async function checkHashFallback(page, pathname, content) {
@@ -43,12 +48,26 @@ async function checkHashFallback(page, pathname, content) {
   assert.ok(await page.locator(content).isVisible(), `${pathname}: main content in clean view`);
   const nav = page.getByRole('navigation', { name: 'Site navigation' });
   assert.equal(await nav.isVisible(), false, `${pathname}: clean view hides navigation`);
-  await page.getByRole('button', { name: 'Lights off' }).click();
-  assert.ok(await page.getByRole('button', { name: 'Lights on' }).isVisible(), `${pathname}: Lights switch works`);
+  assert.equal(await page.locator('.bb-panel').isVisible(), false, `${pathname}: clean view hides the panel`);
+  await checkLights(page, pathname);
   await page.getByRole('link', { name: 'Exit full screen' }).click();
   await page.waitForFunction(() => location.hash !== '#bb-clean');
   assert.ok(await nav.isVisible(), `${pathname}: hash exit restores navigation`);
   console.log(`PASS ${pathname} hash clean view, Lights switch and exit`);
+}
+
+async function checkLights(page, pathname) {
+  if (pathname === '/no-songs') {
+    assert.equal(await page.locator('[data-music-bar]').isVisible(), false, 'no-song player stays hidden');
+    const state = await page.evaluate(() => {
+      window.SmackMusic.play();
+      return [window.SmackMusic.trackCount(), document.body.dataset.bbPlaying];
+    });
+    assert.deepEqual(state, [0, '0'], 'no songs means playback and audio-driven lights cannot start');
+    return;
+  }
+  await page.getByRole('button', { name: 'Lights off' }).click();
+  assert.ok(await page.getByRole('button', { name: 'Lights on' }).isVisible(), `${pathname}: Lights switch works`);
 }
 
 async function main() {
@@ -92,7 +111,6 @@ async function main() {
       const dock = page.getByLabel('Social links and search');
       const enter = page.getByRole('link', { name: 'Enter full screen' });
       const exit = page.getByRole('link', { name: 'Exit full screen' });
-      const lights = page.getByRole('button', { name: 'Lights off' });
       assert.ok(await profile.isVisible(), `${pathname}: profile before fullscreen`);
       assert.ok(await nav.isVisible(), `${pathname}: navigation before fullscreen`);
       await dock.click();
@@ -100,12 +118,11 @@ async function main() {
       await page.waitForFunction(() => document.fullscreenElement === document.documentElement &&
         document.getElementById('bb-clean').hasAttribute('data-bb-fullscreen'));
       assert.ok(await page.locator(content).isVisible(), `${pathname}: main content in fullscreen`);
-      assert.ok(await lights.isVisible(), `${pathname}: flash safety switch in fullscreen`);
+      assert.equal(await page.locator('.bb-panel').isVisible(), false, `${pathname}: panel hidden in fullscreen`);
       assert.equal(await profile.isVisible(), false, `${pathname}: profile hidden`);
       assert.equal(await nav.isVisible(), false, `${pathname}: navigation hidden`);
       assert.equal(await page.locator('[data-bb="play"]').isVisible(), false, `${pathname}: transport hidden`);
-      await lights.click();
-      assert.ok(await page.getByRole('button', { name: 'Lights on' }).isVisible(), `${pathname}: switch still works`);
+      await checkLights(page, pathname);
       if (pathname === '/about') {
         // This exercises the same fullscreenchange event the browser sends on Escape.
         await page.evaluate(() => document.exitFullscreen());
