@@ -185,7 +185,8 @@ try {
     // archive.php uses the same rule (an entry point, so read, not run).
     $archivePage = (string)file_get_contents($root . '/archive.php');
     $check('archive.php builds its search from the shared rule',
-        str_contains($archivePage, "snapsmack_search_photo_clauses('i', \$search_query, \$params)"));
+        str_contains($archivePage, "require_once __DIR__ . '/core/search-terms.php';")
+        && str_contains($archivePage, "snapsmack_search_photo_clauses('i', \$search_query, \$params)"));
 } catch (Throwable $e) {
     $check('the test ran to completion', false, $e->getMessage());
 } finally {
