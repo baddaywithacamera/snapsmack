@@ -358,22 +358,12 @@ try {
         // Tags/album/category use per-term EXISTS subqueries (not one shared LEFT JOIN)
         // so a term satisfied only by tag A and another satisfied only by tag B still AND
         // correctly — a single joined tag row can't carry two different tags.
-        $terms = preg_split('/\s+/', trim($search_query), -1, PREG_SPLIT_NO_EMPTY);
-        if (empty($terms)) { $terms = [$search_query]; }
-        foreach ($terms as $term) {
-            $like         = '%' . $term . '%';
-            $tag_like     = '%' . strtolower($term) . '%';
-            $family_exact = strtolower($term);
-            $where_clauses[] = "(i.img_title LIKE ? OR i.img_description LIKE ?"
-                . " OR EXISTS (SELECT 1 FROM snap_image_tags _sit JOIN snap_tags _st ON _st.id = _sit.tag_id WHERE _sit.image_id = i.id AND (_st.slug LIKE ? OR _st.color_family = ?))"
-                . " OR EXISTS (SELECT 1 FROM snap_image_album_map _sam JOIN snap_albums _sa ON _sa.id = _sam.album_id WHERE _sam.image_id = i.id AND _sa.album_name LIKE ?)"
-                . " OR EXISTS (SELECT 1 FROM snap_image_cat_map _scm JOIN snap_categories _sca ON _sca.id = _scm.cat_id WHERE _scm.image_id = i.id AND _sca.cat_name LIKE ?))";
-            $params[] = $like;         // img_title
-            $params[] = $like;         // img_description
-            $params[] = $tag_like;     // tag slug
-            $params[] = $family_exact; // colour family
-            $params[] = $like;         // album name
-            $params[] = $like;         // category name
+        // SS-1031: now the one rule in core/search-terms.php, shared with the
+        // ?q= search page and the SMACKTALK archive (adds alt text, the eight-
+        // word cap, a dropped leading #, and literal % and _).
+        require_once __DIR__ . '/core/search-terms.php';
+        foreach (snapsmack_search_terms($search_query) as $term) {
+            $where_clauses[] = snapsmack_search_photo_clause('i', $term, $params);
         }
     } elseif ($from_filter && $to_filter) {
         // Calendar date-range browse.

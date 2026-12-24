@@ -147,7 +147,15 @@ foreach (['#1 of 3', '# spaced', '#'] as $notATag) {
 // ── 5. THE TAG TERM DROPS THE HASH BEFORE IT MEETS THE SLUG ──────────────
 // snap_tags stores 'drumheller'. '%#drumheller%' matches nothing, and the
 // query only appeared to work because the raw caption still contains the #.
-foreach (['core/public-repository.php', 'core/search-engine.php'] as $file) {
+// SS-1031 moved the visitor search's words into core/search-terms.php: each
+// word has its leading # dropped there, and the tag clause lowers it. That file
+// is checked below with the rule it uses; search-engine.php keeps its own.
+$terms = (string)@file_get_contents($root . '/core/search-terms.php');
+if (!str_contains($terms, "ltrim(\$word, '#')") || !str_contains($terms, 'snapsmack_search_like($lower)')) {
+    $failures[] = 'core/search-terms.php no longer drops a leading # from each word, '
+        . 'or no longer lowers the word for the tag slug';
+}
+foreach (['core/search-engine.php'] as $file) {
     $body = (string)@file_get_contents($root . '/' . $file);
     if ($body === '') {
         $failures[] = "could not read {$file}";
@@ -170,13 +178,19 @@ if ($start === false || $end === false) {
     $failures[] = 'could not isolate the repository search method';
 } else {
     $sql = substr($repo, $start, $end - $start);
-    foreach (['i.img_title', 'i.img_description', 'i.img_alt', 't.slug'] as $column) {
-        if (!str_contains($sql, $column . ' LIKE ?')) {
+    // SS-1031: the columns live in the shared rule; search() must use it.
+    foreach (['snapsmack_search_photo_clause(', 'snapsmack_search_post_clause('] as $call) {
+        if (!str_contains($sql, $call)) {
+            $failures[] = "the repository search no longer builds its query with {$call})";
+        }
+    }
+    foreach (['{$i}.img_title', '{$i}.img_description', '{$i}.img_alt', '_st.slug'] as $column) {
+        if (!str_contains($terms, $column . ' LIKE ?')) {
             $failures[] = "the photograph search no longer matches {$column}";
         }
     }
     foreach (['title LIKE ?', 'description LIKE ?', 'content LIKE ?'] as $clause) {
-        if (!str_contains($sql, $clause)) {
+        if (!str_contains($terms, $clause)) {
             $failures[] = "the post search no longer matches {$clause}";
         }
     }
