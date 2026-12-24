@@ -109,6 +109,30 @@ const soloPage = `<!doctype html><html><body style="height:4000px">
     });
     ok(decided.button === true && decided.text === false && decided.none === false,
       'grid pop-up: a button takes the space; caption text and nothing at all do not');
+    // The OPEN pop-up, with a real key press: an overlay the engine binds to
+    // (data-grid-url and a -modal-frame), served from a real address so a step
+    // to the neighbouring photo can be seen.
+    const openPopup = `<!doctype html><html><body>
+      <div class="tg-grid"><div class="tg-tile"><a href="http://fixture.test/one">1</a></div><div class="tg-tile"><a href="http://fixture.test/two">2</a></div></div>
+      <div id="tg-modal-overlay" data-grid-url="/"><div class="tg-modal-backdrop"></div>
+        <div id="tg-modal-frame"><button id="like2" type="button">Like</button><p id="cap2" tabindex="0">caption</p></div></div>
+      <script>window.likes = 0; document.getElementById('like2').addEventListener('click', () => window.likes++);</script>
+    </body></html>`;
+    served = openPopup;
+    await p.goto('http://fixture.test/two'); await p.addScriptTag({ content: MODAL });
+    await p.focus('#like2');
+    await p.keyboard.press('Space');
+    await p.waitForTimeout(150);
+    let pop = await p.evaluate(() => ({ likes: window.likes, path: location.pathname }));
+    ok(pop.likes === 1 && pop.path === '/two', 'open pop-up: Space on a focused button presses it and stays on this photo');
+    await p.goto('http://fixture.test/two'); await p.addScriptTag({ content: MODAL });
+    await p.focus('#cap2');
+    await p.keyboard.press('Space');
+    await p.waitForTimeout(300);
+    pop = await p.evaluate(() => ({ likes: window.likes, path: location.pathname }));
+    ok(pop.likes === 0 && pop.path === '/one', 'open pop-up: Space elsewhere still steps to the previous photo');
+    served = soloPage;
+
     const modalSrc = MODAL;
     ok(/if \(e\.key === ' ' && \(pressesOnSpace\(e\.target\) \|\| pressesOnSpace\(document\.activeElement\)\)\) return;/.test(modalSrc),
       "grid pop-up: its keydown leaves a focused button's space alone before stepping photos");
