@@ -4616,6 +4616,11 @@
         "predicates": 1,
         "thresholds": []
     },
+    "ss2117-beatbox-untouched-tile-has-no-border-regression.php": {
+        "assertions": 19,
+        "predicates": 1,
+        "thresholds": []
+    },
     "stanley-0717-crossover-and-thumbs-regression.php": {
         "assertions": 26,
         "predicates": 20,
