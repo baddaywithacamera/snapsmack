@@ -10,6 +10,10 @@
 
 # SnapSmack Changelog
 
+## 0.7.1052D - opened
+
+- BEATBOX 0.1.27 ships through the skin registry, not in this package. On a phone, the line under the menu no longer makes the page 2px wider than the screen, so the page no longer moves sideways (SS-2112). In full-screen view the photographs, the text and the wall stay on screen, and a player with no song loaded stays hidden. Full screen still works through the asterisk circle on core 0.7.1051; the browser's own full screen needs the 0.7.1052 core. Checked by Codex in Chrome on a local test site, not on a live site. (SS-2112, SS-2123)
+
 ## 0.7.1051D - opened
 
 - **PARADE's flag now waves like cloth.** It used to be drawn as upright strips slid up and down, which looked flat. Folds now travel along the flag from the pole, the stripes bunch up inside each fold, and light and shadow follow the folds. The flag stays fixed at the pole. Speed, amplitude, opacity, stripes, orientation and emblem work as before, and amplitude keeps making a difference at its high settings. A visitor who asks for less motion sees one still frame. On a slow computer the flag drops to a coarser mesh instead of stuttering. Checked in Chrome on one computer and on a local test site, not on a live site. (SS-2067)
