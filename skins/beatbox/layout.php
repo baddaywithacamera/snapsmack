@@ -41,7 +41,7 @@
   <div class="bb-choices"><button type="button" data-bb-lights="on">Lights on</button><button type="button" data-bb-lights="off">Lights off</button></div>
 </section>
 <?php if (!empty($view['site']['viewer_is_owner'])): ?><div data-bb-tune aria-label="BEATBOX tuning controls"></div><?php endif; ?>
-<aside data-music-bar aria-label="BEATBOX audio player"<?php if (($view['site']['skin_presentation']['options']['bb_player_colour'] ?? 'orange') === 'custom'): ?> data-bb-colour="custom"<?php endif; ?><?php if (empty($view['site']['skin_presentation']['music']['count'])): ?> hidden<?php endif; ?>>
+<aside data-music-bar aria-label="BEATBOX audio player"<?php if (($view['site']['skin_presentation']['options']['bb_player_colour'] ?? 'orange') === 'custom'): ?> data-bb-colour="custom"<?php elseif (($view['site']['skin_presentation']['options']['bb_player_colour'] ?? 'orange') === 'follow'): ?> data-bb-colour="follow"<?php endif; ?><?php if (empty($view['site']['skin_presentation']['music']['count'])): ?> hidden<?php endif; ?>>
   <div class="bb-art" data-bb="art" aria-hidden="true"></div>
   <div class="bb-meta"><div class="bb-t" data-bb="title">BEATBOX</div><div class="bb-a" data-bb="artist">Ready</div></div>
   <button type="button" class="bb-btn" data-bb="prev" aria-label="Previous track">◀◀</button>
