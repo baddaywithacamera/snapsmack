@@ -65,7 +65,16 @@
         return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
     }
 
-    window.SSGridModal = { neighbourHref: neighbourHref, isTypingTarget: isTypingTarget };
+    // SS-2041: the same button-like controls ss-engine-comms.js leaves to the
+    // browser. Kept here as well because a page may load this engine alone.
+    function pressesOnSpace(el) {
+        if (!el || !el.closest) return false;
+        return !!el.closest('button, select, summary, [role="button"], [role="checkbox"], [role="switch"],'
+            + ' [role="menuitem"], [role="tab"], [role="option"], input[type="checkbox"], input[type="radio"],'
+            + ' input[type="button"], input[type="submit"], input[type="reset"]');
+    }
+
+    window.SSGridModal = { neighbourHref: neighbourHref, isTypingTarget: isTypingTarget, pressesOnSpace: pressesOnSpace };
 
     var overlay = document.querySelector('[data-grid-url][id$="-modal-overlay"]');
     if (!overlay) return;
@@ -203,6 +212,10 @@
         // e.target is where the event began; activeElement catches the case
         // where focus is in a field but the event was retargeted.
         if (isTypingTarget(e.target) || isTypingTarget(document.activeElement)) return;
+
+        // SS-2041: a focused button takes the space (the browser presses it);
+        // the pop-up's previous-photo step is only for space elsewhere.
+        if (e.key === ' ' && (pressesOnSpace(e.target) || pressesOnSpace(document.activeElement))) return;
 
         // SPACE GOES BACKWARD, the same direction as ArrowLeft, because that
         // is what ss-engine-comms.js:219 already does on a solo page and one

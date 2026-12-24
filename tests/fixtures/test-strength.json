@@ -4599,6 +4599,14 @@
             403
         ]
     },
+    "ss2041-space-presses-focused-button-browser.cjs": {
+        "assertions": 13,
+        "predicates": 15,
+        "thresholds": [
+            2,
+            2
+        ]
+    },
     "ss2077-gram-tile-heart-regression.php": {
         "assertions": 27,
         "predicates": 27,
