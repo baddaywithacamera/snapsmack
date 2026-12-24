@@ -10,6 +10,13 @@
 
 # SnapSmack Changelog
 
+## 0.7.1051D - opened
+
+- **PARADE's flag now waves like cloth.** It used to be drawn as upright strips slid up and down, which looked flat. Folds now travel along the flag from the pole, the stripes bunch up inside each fold, and light and shadow follow the folds. The flag stays fixed at the pole. Speed, amplitude, opacity, stripes, orientation and emblem work as before, and amplitude keeps making a difference at its high settings. A visitor who asks for less motion sees one still frame. On a slow computer the flag drops to a coarser mesh instead of stuttering. Checked in Chrome on one computer and on a local test site, not on a live site. (SS-2067)
+- **BEATBOX: the level rings come back after you move between pages.** BEATBOX's menu links change the page without stopping the music. After such a change the rings round the photographs on the new page did not light. They now do.
+- BEATBOX 0.1.25 and 0.1.26 ship through the skin registry, not in this package. 0.1.25: grid tiles nobody has touched have no border again (SS-2117), and a single photograph on a post page fits its panel again. 0.1.26: the avatar circle shows the first letter of the name again when there is no picture, and Player Colour has a third choice, Follow the background colour.
+- **51 of the 73 hard-coded styles left in the admin pages moved into the admin stylesheets; 22 remain.** The 0.7.1050D entry said this release would move all 73. It moves 51. Nothing should look or work differently. Each hidden panel, picker and button was checked on a local test site: hidden when the page loads, and opened and closed by its own control. The Smack Central parts were checked in a test page only.
+
 ## 0.7.1050D - opened
 
 - AURORA 0.9.2, GAME ON 0.1.46, HEURISTIC 0.1.24, INSTANT CAMERA 0.9.2, PARADE 0.9.3, SLIDERS 0.1.24, SUDDEN IMPACT 0.3.2 and THE GRID 0.9.2 put the static page title and top photo back inside the reading column, with space below the menu. These updates ship through the skin registry. (SS-2088)
