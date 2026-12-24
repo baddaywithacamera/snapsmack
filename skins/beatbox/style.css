@@ -1839,7 +1839,6 @@ body.beatbox-v2:has([data-music-bar]:not([hidden])) .bb-star { bottom: 78px; }
    the engine drives only the switch inside the bar, so the switch stays where it is. The
    cluster, bottom left, stays clear of it. */
 #bb-clean:is(:target, [data-bb-fullscreen]) ~ [data-music-bar] {
-  display: flex;
   left: auto;
   right: 16px;
   bottom: 16px;
