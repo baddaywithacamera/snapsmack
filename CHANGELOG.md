@@ -13,6 +13,7 @@
 ## 0.7.1052D - opened
 
 - BEATBOX 0.1.27 ships through the skin registry, not in this package. On a phone, the line under the menu no longer makes the page 2px wider than the screen, so the page no longer moves sideways (SS-2112). In full-screen view the photographs, the text and the wall stay on screen, and a player with no song loaded stays hidden. Full screen still works through the asterisk circle on core 0.7.1051; the browser's own full screen needs the 0.7.1052 core. Checked by Codex in Chrome on a local test site, not on a live site. (SS-2112, SS-2123)
+- **BEATBOX: the full-screen circle now uses the browser's own full screen, and the song position can be dragged.** On this core, the full-screen circle hides the browser's bars as well; a browser without full-screen support keeps the old view. On the player, the line that shows how far the song has played can now be dragged to a new position, with a mouse or a finger, as well as clicked. Checked by Codex in Chrome on a local test site, not on a live site or a real phone. (SS-2120, SS-2123)
 
 ## 0.7.1051D - opened
 
