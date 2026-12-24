@@ -84,13 +84,15 @@ sas_check(str_contains((string)$searched?->sql, 'snap_categories'),
     'a searched archive does not reach category names');
 sas_check(in_array('%wood%', $searched?->bound ?? [], true),
     'the typed word never reached the query parameters');
-sas_check(count($searched?->bound ?? []) === $plainParams + 6,
-    'one word should add exactly six parameters; it added '
+// SS-1031: seven per word since the shared search rule also reads alt text
+// (title, description, alt, tag slug, colour family, album, category).
+sas_check(count($searched?->bound ?? []) === $plainParams + 7,
+    'one word should add exactly seven parameters; it added '
         . (count($searched?->bound ?? []) - $plainParams));
 
 // Every word must match somewhere, so two words bind twice as much.
 $repository->archivePhotographs(10000, 0, 0, 0, 'got wood');
-sas_check(count($pdo->last?->bound ?? []) === $plainParams + 12,
+sas_check(count($pdo->last?->bound ?? []) === $plainParams + 14,
     'a two-word search does not AND both words');
 sas_check(in_array('%got%', $pdo->last?->bound ?? [], true)
     && in_array('%wood%', $pdo->last?->bound ?? [], true),
