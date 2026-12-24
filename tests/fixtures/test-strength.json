@@ -4616,6 +4616,13 @@
         "predicates": 1,
         "thresholds": []
     },
+    "ss2117-beatbox-popup-photo-fills-panel-browser.cjs": {
+        "assertions": 8,
+        "predicates": 1,
+        "thresholds": [
+            40
+        ]
+    },
     "ss2117-beatbox-untouched-tile-has-no-border-regression.php": {
         "assertions": 19,
         "predicates": 1,

@@ -1029,19 +1029,11 @@ body:has(#scroll-stage:not([data-inline-content="home"])) .bb-sticky-nav { backg
     background: transparent !important;
 }
 
-/* Fallback carousel/single-img classes (used outside post view) */
-.bb-carousel-wrap {
-    position:   relative;
-    background: var(--post-bg, #000);
-    width:      100%;
-}
-
-.bb-single-img {
-    width:      100%;
-    max-height: 80vh;
-    object-fit: contain;
-    display:    block;
-}
+/* 0.1.25 (SS-2117): 0.1.24 brought AURORA's "fallback" .bb-carousel-wrap and
+   .bb-single-img rules here. 0.1.18 had neither, and BEATBOX prints both only
+   inside .bb-post-ig-image, so they were never a fallback: max-height: 80vh
+   capped the pop-up photo below its panel and left black all round inside the
+   meter ring. Removed, which restores 0.1.18's image panel rules above. */
 
 /* ── Footer pinned to bottom of right panel ────────────────────────────── */
 .bb-post-ig-info > #system-footer {
