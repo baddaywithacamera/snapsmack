@@ -10,6 +10,10 @@
 
 # SnapSmack Changelog
 
+## 0.7.1051 - 2026-12-24
+
+- Stable promotion of the matching tested 0.7.1051D source. It replaces 0.7.1050 as the stable release; every change since then is listed in the development entries below.
+
 ## 0.7.1051D - opened
 
 - **PARADE's flag now waves like cloth.** It used to be drawn as upright strips slid up and down, which looked flat. Folds now travel along the flag from the pole, the stripes bunch up inside each fold, and light and shadow follow the folds. The flag stays fixed at the pole. Speed, amplitude, opacity, stripes, orientation and emblem work as before, and amplitude keeps making a difference at its high settings. A visitor who asks for less motion sees one still frame. On a slow computer the flag drops to a coarser mesh instead of stuttering. Checked in Chrome on one computer and on a local test site, not on a live site. (SS-2067)
