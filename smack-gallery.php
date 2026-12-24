@@ -581,7 +581,7 @@ include 'core/sidebar.php';
         </div>
 
         <!-- Bulk actions bar (hidden until selection) -->
-        <div class="gallery-bulk-bar" id="gallery-bulk-bar" style="display:none;">
+        <div class="gallery-bulk-bar d-none" id="gallery-bulk-bar">
             <span id="gal-sel-count">0</span> selected
             <button type="button" class="btn-smack btn-smack--dim" data-bulk="publish">Publish</button>
             <button type="button" class="btn-smack btn-smack--dim" data-bulk="draft">Draft</button>
@@ -606,13 +606,13 @@ include 'core/sidebar.php';
     <div class="gallery-grid" id="gallery-grid"></div>
 
     <!-- ── LOAD MORE ───────────────────────────────────────────────────── -->
-    <div class="gallery-load-more" id="gallery-load-more" style="display:none;">
+    <div class="gallery-load-more d-none" id="gallery-load-more">
         <button type="button" class="btn-smack" id="gal-load-more">Load More</button>
         <span class="dim" id="gal-page-info"></span>
     </div>
 
     <!-- ── QUICK EDIT PANEL ────────────────────────────────────────────── -->
-    <div class="gallery-quickedit" id="gallery-quickedit" style="display:none;">
+    <div class="gallery-quickedit d-none" id="gallery-quickedit">
         <div class="qe-header">
             <h3 id="qe-title-display">Quick Edit</h3>
             <button type="button" class="qe-close" id="qe-close">&times;</button>

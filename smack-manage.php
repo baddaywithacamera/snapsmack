@@ -884,7 +884,7 @@ include 'core/sidebar.php';
                 </div>
             </form>
 
-            <div id="reorder-status" class="reorder-status" style="display:none;"></div>
+            <div id="reorder-status" class="reorder-status d-none"></div>
 
             <?php if ($total_pages > 1):
                 $qs = http_build_query(array_filter([

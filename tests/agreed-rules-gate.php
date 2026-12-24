@@ -116,7 +116,7 @@ $check($inline >= $INLINE_STYLE_BUDGET,
  * tools/_build/admin-inline-styles.php so release-flow measures the same
  * thing when it holds each release from 0.7.1033D to at least 50 fewer. */
 require_once $root . '/tools/_build/admin-inline-styles.php';
-$ADMIN_INLINE_STYLE_BUDGET = 73;    // 1049D moved 187 across Smack Central + 8 across root admin (268 -> 73). This budget may only go down.
+$ADMIN_INLINE_STYLE_BUDGET = 22;    // 1049D moved 187 across Smack Central + 8 across root admin (268 -> 73); 1051D moved 51 (73 -> 22). This budget may only go down.
 [$adminInline, $adminPer] = admin_inline_style_count_dir($root);
 $adminTop = [];
 foreach (array_slice($adminPer, 0, 6, true) as $rel => $n) $adminTop[] = $rel . ' (' . $n . ')';
@@ -389,29 +389,29 @@ $JS_DATA_TYPES = ['application/ld+json', 'application/json', 'application/schema
 // One row per block still inline. DELETE a row the moment its block moves.
 $JS_IN_PHP_ALLOWLIST = [
     // smack-lt-gram.php -- 1 block(s), 503 lines
-    'smack-lt-gram.php#d7fe6016d3cc15d9' => 'SS-1041 (503 lines, was line 762)',
+    'smack-lt-gram.php#3e4a1cc5624d5008' => 'SS-1041 (503 lines, was line 762)',
     // smack-mosaics.php -- 1 block(s), 9 lines
     // smack-fingerprints.php -- 1 block(s), 399 lines
-    'smack-fingerprints.php#2f2e8144e77fe197' => 'SS-1041 (399 lines, was line 424)',
+    'smack-fingerprints.php#f9435a49c71f7e63' => 'SS-1041 (399 lines, was line 424)',
     // smack-collections.php -- 1 block(s), 223 lines
-    'smack-collections.php#a9d844c5ac182b4c' => 'SS-1041 (223 lines, was line 496)',
+    'smack-collections.php#9fc7bd304db50bbd' => 'SS-1041 (223 lines, was line 496)',
     // smack-skin.php -- 3 block(s), 174 lines
     'smack-skin.php#1ceffd47446f70f8' => 'SS-1041 (42 lines, was line 1512)',
     'smack-skin.php#cf40d7af525c1ee4' => 'SS-1041 (24 lines, was line 2409)',
     // smack-update.php -- 2 block(s), 158 lines
-    'smack-update.php#6c4f2241a24882a1' => 'SS-1041 (118 lines, was line 2054)',
+    'smack-update.php#d9a65d1d107f1c35' => 'SS-1041 (118 lines, was line 2054)',
     'smack-update.php#8834460c0891fea1' => 'SS-1041 (40 lines, was line 2546)',
     // smack-multisite.php -- 2 block(s), 157 lines
     'smack-multisite.php#9a13d58dd2b3cfb5' => 'SS-1041 (59 lines, was line 1563)',
     // smack-settings.php -- 3 block(s), 107 lines
     'smack-settings.php#c21c2f77b86f83fb' => 'SS-1041 (38 lines, was line 1225)',
     'smack-settings.php#53316a828540bd68' => 'SS-1041 (26 lines, was line 1266)',
-    'smack-settings.php#b8a2761c1fabe7f5' => 'SS-1041 (43 lines, was line 1295)',
+    'smack-settings.php#a319e5b05a46763e' => 'SS-1041 (43 lines, was line 1295)',
     // smack-manage.php -- 2 block(s), 89 lines
     'smack-manage.php#e9fe414864852768' => 'SS-1041 (40 lines, was line 977)',
     'smack-manage.php#2660b59d5f9cb8af' => 'SS-1041 (49 lines, was line 1023)',
     // smack-ftp.php -- 1 block(s), 79 lines
-    'smack-ftp.php#d9f8e4e4fc33b943' => 'SS-1041 (79 lines, was line 341)',
+    'smack-ftp.php#cc1e2950d89d2507' => 'SS-1041 (79 lines, was line 341)',
     // smack-appearance-archive.php -- 1 block(s), 48 lines
     'smack-appearance-archive.php#e2bf1362ea966e7f' => 'SS-1041 (48 lines, was line 417)',
     // smack-help.php -- 1 block(s), 43 lines
@@ -424,7 +424,7 @@ $JS_IN_PHP_ALLOWLIST = [
     'smack-cats.php#670d60642e6b8c46' => 'SS-1041 (32 lines, was line 246)',
     // smack-2fa.php -- 2 block(s), 20 lines
     'smack-2fa.php#916186016be347b6' => 'SS-1041 (1 lines, was line 446)',
-    'smack-2fa.php#52e4a432ba83eaaa' => 'SS-1041 (19 lines, was line 448)',
+    'smack-2fa.php#e26ce751c5ed983f' => 'SS-1041 (19 lines, was line 448)',
     // smack-back.php -- 2 block(s), 20 lines
     'smack-back.php#b435db3e212e1bdc' => 'SS-1041 (11 lines, was line 828)',
     'smack-back.php#da9ba71b46603980' => 'SS-1041 (9 lines, was line 841)',

@@ -462,7 +462,7 @@ include 'core/sidebar.php';
                 </div>
 
                 <!-- ASSET PICKER (hidden) -->
-                <div id="asset-picker" style="display:none;margin-top:12px;border:1px solid var(--border);border-radius:3px;padding:12px;background:var(--card-bg);">
+                <div id="asset-picker" class="quota-mosaics-q01 d-none">
                     <div class="quota-mosaics-s04">
                         <span class="mosaics-q45-02">CHOOSE PHOTOS</span>
                         <button class="mosaics-q45-03" type="button" onclick="togglePicker()">×</button>

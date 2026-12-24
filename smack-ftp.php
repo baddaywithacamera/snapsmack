@@ -379,7 +379,7 @@ document.querySelectorAll('.push-btn').forEach(btn => {
         document.querySelectorAll('.push-btn').forEach(b => b.disabled = true);
         testBtn.disabled = true;
 
-        progressDiv.innerHTML = '<pre style="background: var(--surface, #f5f5f5); padding: 15px; border-radius: 4px; font-size: 12px; overflow-x: auto; max-height: 400px; line-height: 1.5;"></pre>';
+        progressDiv.innerHTML = '<pre class="quota-ftp-q01"></pre>';
         const preEl = progressDiv.querySelector('pre');
 
         const url = 'smack-ftp.php?action=push_now&scope=' + encodeURIComponent(scope) + '&t=<?php echo urlencode(csrf_token()); ?>';

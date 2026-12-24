@@ -593,7 +593,7 @@ include 'core/sidebar.php';
             <textarea data-post-prose id="long-content" name="content" rows="28"
                       class="longform-s04"
                       placeholder="Write something worth saying. Blank lines become paragraph breaks. Embed image smackcodes and MOSAIC panels inline."><?php echo htmlspecialchars($edit_content ?? ($edit_post['content'] ?? '')); ?></textarea>
-            <section id="long-image-blocks" data-rotation-enabled="1" data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES); ?>" style="margin-top:18px;display:none;">
+            <section id="long-image-blocks" data-rotation-enabled="1" data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES); ?>" class="quota-pages-s01">
                 <div class="quota-post-long-s01">
                     <strong class="longform-s05">Image blocks</strong>
                     <span class="dim longform-s06">Drag a block edge or use its width slider. Text stays in the smackcode editor.</span>
@@ -712,7 +712,7 @@ include 'core/sidebar.php';
                 <?php endif; ?>
 
                 <!-- BUCKET PICKER (hidden until asked for) -->
-                <div id="bucket-picker" style="display:none;margin-top:12px;border:1px solid var(--border);border-radius:3px;padding:12px;background:var(--card-bg);">
+                <div id="bucket-picker" class="quota-mosaics-q01 d-none">
                     <div class="quota-post-long-s02">
                         <span class="longform-s09">MEDIA GALLERY</span>
                         <input type="text" id="bucket-search" placeholder="Search by name" class="longform-s10">
@@ -975,7 +975,7 @@ include 'core/sidebar.php';
 <?php include 'core/admin-footer.php'; ?>
 
 <!-- MOSAIC INSERT MODAL -->
-<div id="mosaic-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:9000;overflow-y:auto;">
+<div id="mosaic-modal" class="quota-post-long-q01 d-none">
     <div class="longform-s17">
         <div class="post-long-q45-07">
             <span class="longform-s18">INSERT MOSAIC PANEL</span>
@@ -994,7 +994,7 @@ include 'core/sidebar.php';
 </div>
 
 <!-- GALLERY IMAGE PICKER MODAL (snap_images / POST images) -->
-<div id="gallery-pick-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:9002;overflow-y:auto;">
+<div id="gallery-pick-modal" class="quota-post-long-q02 d-none">
     <div class="box gallery-picker-panel">
         <div class="post-long-q45-07">
             <span id="gallery-pick-title" class="longform-s18">INSERT IMAGE FROM GALLERY</span>
@@ -1007,7 +1007,7 @@ include 'core/sidebar.php';
                  the author to choose ALL GALLERY IMAGES, so the button must exist.
                  The picker script keeps it hidden for a cover on a new post, as
                  before, because the cover reads the SAVED bucket. */ ?>
-        <div id="gallery-pick-scope" style="display:none;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 14px;" aria-label="Choose image source">
+        <div id="gallery-pick-scope" class="quota-post-long-q03 d-none" aria-label="Choose image source">
             <span class="longform-s23">Source</span>
             <button type="button" class="gallery-orientation-filter is-active" data-scope="bucket" aria-pressed="true">THIS POST'S BUCKET</button>
             <button type="button" class="gallery-orientation-filter" data-scope="all" aria-pressed="false">ALL GALLERY IMAGES</button>
@@ -1028,7 +1028,7 @@ include 'core/sidebar.php';
              data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES); ?>"
              data-post-id="<?php echo $edit_post ? (int)$edit_post['id'] : 0; ?>"
             ></div>
-        <p id="gallery-pick-empty" class="dim" style="font-size:12px;padding:10px;display:none;">
+        <p id="gallery-pick-empty" class="dim quota-post-long-q04 d-none">
             No images in the Gallery yet. <a href="smack-gallery.php" target="_blank" class="longform-s27">Upload some →</a>
         </p>
     </div>

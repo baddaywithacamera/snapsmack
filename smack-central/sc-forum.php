@@ -1248,7 +1248,7 @@ $installs = $db->query("
 </div>
 
 <!-- Hidden rename form — submitted by scfEditInstallName() in smack-sc-forum.js -->
-<form id="scf-rename-form" method="post" style="display:none;">
+<form id="scf-rename-form" method="post" hidden>
   <input type="hidden" name="action"       value="rename_install">
   <input type="hidden" name="id"           id="scf-rename-id">
   <input type="hidden" name="display_name" id="scf-rename-val">

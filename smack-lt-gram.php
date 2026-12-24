@@ -530,21 +530,21 @@ include 'core/sidebar.php';
         <div class="ltg-toolbar">
             <span class="ltg-save-status" id="ltgSaveStatus"></span>
             <button class="btn-secondary" id="ltgConfirmOrder" title="Write this exact order everywhere — feed AND fediverse. Locked trigrams stay put; nothing saves until you click this.">&#10003; CONFIRM ORDER</button>
-            <span class="ltg-trigram-lock" id="ltgTrigramLock" style="display:none;align-items:center;gap:6px;">
+            <span class="ltg-trigram-lock quota-lt-gram-q01 d-none" id="ltgTrigramLock">
                 <select id="ltgTrigramOrient" class="btn-secondary quota-lt-gram-m01" title="Trigram orientation">
                     <option value="h">Horizontal · L / M / R</option>
                     <option value="v">Vertical · T / M / B</option>
                 </select>
                 <button class="btn-secondary" id="ltgLockTrigramBtn" onclick="ltgLockTrigram()" title="Lock the 3 selected posts into a trigram, in the order you ticked them">🔒 LOCK TRIGRAM</button>
             </span>
-            <span class="ltg-carousel-make" id="ltgCarouselMake" style="display:none;align-items:center;gap:6px;">
+            <span class="ltg-carousel-make quota-lt-gram-q01 d-none" id="ltgCarouselMake">
                 <label class="ltg-col-label" title="Which selected photo fronts the carousel (the tile shown in the feed). Defaults to the first you ticked.">
                     Cover:
                     <select id="ltgCoverSel" class="btn-secondary quota-lt-gram-m01"></select>
                 </label>
                 <button class="btn-secondary" id="ltgMakeCarouselBtn" onclick="ltgMakeCarousel()" title="Combine the selected posts into ONE carousel, in the order you ticked them. The originals are merged in — this can retract them from followers and re-post as a carousel.">⧉ MAKE CAROUSEL</button>
             </span>
-            <button class="btn-secondary" id="ltgBulkPublishBtn" style="display:none;" onclick="ltgBulkPublish()">PUBLISH SELECTED</button>
+            <button class="btn-secondary d-none" id="ltgBulkPublishBtn" onclick="ltgBulkPublish()">PUBLISH SELECTED</button>
             <?php if (($settings['fediverse_enabled'] ?? '0') === '1'): ?>
                 <?php if (isset($_GET['imprinted'])): ?><span class="quota-lt-gram-m02">&#10003; Imprinted <?php echo (int)$_GET['imprinted']; ?> posts to fediverse order</span><?php endif; ?>
                 <form class="quota-lt-gram-m03" method="post" onsubmit="return confirm('Imprint this grid order onto your fediverse post dates? The top of the grid becomes newest, so a fresh fediverse follower sees this exact order.\n\n(Followers who already have your posts keep the order they first received — the fediverse pins a post\'s date at first sight.)');">
@@ -750,7 +750,7 @@ include 'core/sidebar.php';
             </div>
         </div>
 
-        <div class="ltg-warn-badge" style="display:none;">⚠ TRIGRAM</div>
+        <div class="ltg-warn-badge d-none">⚠ TRIGRAM</div>
     </div>
     <?php endforeach; ?>
     </div>
@@ -994,7 +994,7 @@ include 'core/sidebar.php';
 
     function updateBulkBtn() {
         const checked = grid.querySelectorAll('.ltg-select-cb:checked');
-        bulkBtn.style.display = checked.length > 0 ? '' : 'none';
+        bulkBtn.classList.toggle('d-none', checked.length === 0);
         bulkBtn.textContent   = `PUBLISH SELECTED (${checked.length})`;
 
         // The lock control appears only when exactly 3 posts are selected.

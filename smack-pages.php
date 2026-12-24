@@ -313,7 +313,7 @@ include 'core/sidebar.php';
                     <button type="button" class="sc-btn" data-action="import-html" title="Load a .html file straight into the editor (nothing is uploaded)">IMPORT HTML</button>
                 </div>
             </div>
-            <input type="file" id="page-html-import-file" accept=".html,.htm,text/html" style="display:none">
+            <input type="file" id="page-html-import-file" accept=".html,.htm,text/html" class="d-none">
             <?php
             // Plain [img:ID] looks in the Library first. Exclude those IDs from
             // regrouping, which deliberately reads the Gallery for its mosaics.

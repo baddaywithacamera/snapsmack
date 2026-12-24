@@ -390,7 +390,7 @@ include 'core/sidebar.php';
         <div class="box">
             <div id="sl-drop" class="sl-drop">
                 <input type="file" id="sl-file" name="source"
-                       accept="image/jpeg,image/png,image/webp" style="display:none;">
+                       accept="image/jpeg,image/png,image/webp" class="d-none">
                 <div class="sl-drop-icon">⊕</div>
                 <p class="quota-slicer-m01">
                     DROP A WIDE IMAGE HERE or click to browse</p>

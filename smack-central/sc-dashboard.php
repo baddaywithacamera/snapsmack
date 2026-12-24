@@ -193,7 +193,7 @@ require __DIR__ . '/sc-layout-top.php';
         <tr style="border-bottom:1px solid var(--sc-border,#222);<?php echo $row_style; ?>">
           <td class="scq-dashboard-n14">
             <?php if ($has_spokes): ?>
-            <button onclick="(function(b,r){r.style.display=r.style.display==='none'?'table-row':'none';b.textContent=r.style.display==='none'?'▶':'▼';})(this,document.getElementById('<?php echo $accord_id; ?>'))"
+            <button onclick="(function(b,r){r.hidden=!r.hidden;b.textContent=r.hidden?'▶':'▼';})(this,document.getElementById('<?php echo $accord_id; ?>'))"
                     class="scq-dashboard-n36"
                     title="Show/hide <?php echo count($hub_spokes); ?> spoke(s)">▶</button>
             <?php endif; ?>
@@ -218,7 +218,7 @@ require __DIR__ . '/sc-layout-top.php';
           </td>
         </tr>
         <?php if ($has_spokes): ?>
-        <tr id="<?php echo $accord_id; ?>" style="display:none;background:var(--sc-accent-dim,#111);">
+        <tr id="<?php echo $accord_id; ?>" class="scq-dashboard-q01" hidden>
           <td colspan="8" class="scq-dashboard-n23">
             <table class="scq-dashboard-n24">
               <thead>

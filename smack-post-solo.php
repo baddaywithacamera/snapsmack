@@ -908,7 +908,7 @@ include 'core/sidebar.php';
                             </div>
                         </div>
                         <textarea data-post-prose id="desc" name="desc" placeholder="Plain text. Blank lines become paragraph breaks."></textarea>
-                        <section id="long-image-blocks" data-target="desc" data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES); ?>" style="margin-top:18px;display:none;">
+                        <section id="long-image-blocks" data-target="desc" data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES); ?>" class="quota-pages-s01">
                             <div class="post-solo-q45-03">
                                 <strong class="post-solo-q45-04">Image blocks</strong>
                                 <span class="post-solo-q45-05 dim">Drag a block edge or use its width slider. Text stays in the smackcode editor.</span>

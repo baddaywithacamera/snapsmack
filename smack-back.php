@@ -849,8 +849,8 @@ include 'core/sidebar.php';
             </div>
 
             <!-- ── STEP-UP AUTH (required only when DISABLING) ── -->
-            <div id="smackback-reauth"<?php echo $smack_enabled ? '' : ' style="display:none;"'; ?>
-                 class="quota-back-n06">
+            <div id="smackback-reauth"
+                 class="quota-back-n06<?php echo $smack_enabled ? '' : ' d-none'; ?>">
                 <div class="smackback-confirm-title">CONFIRM IDENTITY TO DISABLE</div>
                 <div class="dim smackback-confirm-hint">
                     Turning SMACKBACK off is destructive. Enter your password (and 2FA code, if enrolled).

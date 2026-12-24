@@ -2132,7 +2132,7 @@ include 'core/sidebar.php';
             function setActions(html) { actions.innerHTML = html; }
 
             function showRetry() {
-                setActions('<button class="btn-smack" id="chk-retry" style="width:auto;height:auto;padding:8px 20px;margin-top:0;">RETRY CHECK</button>');
+                setActions('<button class="btn-smack quota-update-q01" id="chk-retry">RETRY CHECK</button>');
                 document.getElementById('chk-retry').onclick = function() {
                     cancelled = false; attempt = 0;
                     msg.textContent = 'Hold on…';
@@ -2165,7 +2165,7 @@ include 'core/sidebar.php';
             function showChecking(label) {
                 badge.className   = 'update-status-badge checking';
                 badge.textContent = label || '⋯ CHECKING FOR UPDATES…';
-                setActions('<button class="btn-clear" id="chk-cancel" style="font-size:.8rem;opacity:.7;">CANCEL</button>');
+                setActions('<button class="btn-clear quota-update-q02" id="chk-cancel">CANCEL</button>');
                 wireCancel();
             }
 
@@ -2173,8 +2173,8 @@ include 'core/sidebar.php';
                 badge.className   = 'update-status-badge';
                 badge.textContent = badgeText;
                 msg.textContent   = msgText;
-                setActions('<button class="btn-clear" id="chk-now"  style="font-size:.8rem;opacity:.7;">CHECK NOW</button>'
-                         + '<button class="btn-clear" id="chk-cancel2" style="font-size:.8rem;opacity:.7;">CANCEL</button>');
+                setActions('<button class="btn-clear quota-update-q02" id="chk-now">CHECK NOW</button>'
+                         + '<button class="btn-clear quota-update-q02" id="chk-cancel2">CANCEL</button>');
                 wireNow('chk-now'); wireCancel();
             }
 

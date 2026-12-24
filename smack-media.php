@@ -393,7 +393,7 @@ include 'core/sidebar.php';
                             <input type="file"
                                    id="swap-input-<?php echo $a['id']; ?>"
                                    accept="image/*"
-                                   style="display:none"
+                                   class="d-none"
                                    data-asset-id="<?php echo $a['id']; ?>" data-snap-scaledown>
                             <button type="button"
                                     class="action-edit"
