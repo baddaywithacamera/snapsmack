@@ -288,10 +288,13 @@
         // The ring changes every frame. Kept on the grid and on any box a skin marks with
         // [data-music-ring] (a photo pop-up, a page), not the page, so the browser does not have
         // to work out the style of every background photograph again.
-        var ringHosts = Array.prototype.slice.call(
-            document.querySelectorAll('#browse-grid, [data-music-ring]'));
-        if (!ringHosts.length) ringHosts = [root];
-        var tiles = ringHosts[0];
+        var ringHosts;
+        function refreshRingHosts() {
+            ringHosts = Array.prototype.slice.call(
+                document.querySelectorAll('#browse-grid, [data-music-ring]'));
+            if (!ringHosts.length) ringHosts = [root];
+        }
+        refreshRingHosts();
         function putRing(name, value) {
             for (var i = 0; i < ringHosts.length; i++) ringHosts[i].style.setProperty(name, value);
         }
@@ -948,7 +951,7 @@
         var BLENDS = [[0.35, 0.55], [0.65, 0.85]], palette = null;
         function meterColour(at, bright) {
             if (!palette) {
-                var css = getComputedStyle(tiles);
+                var css = getComputedStyle(ringHosts[0]);
                 palette = ['--bb-meter-low', '--bb-meter-mid', '--bb-meter-high', '--bb-meter-edge'].map(function (name) {
                     var hex = (css.getPropertyValue(name).trim().match(/^#([0-9a-f]{6})$/i) || [0, 'ffffff'])[1];
                     return [0, 2, 4].map(function (i) { return parseInt(hex.substr(i, 2), 16); });
@@ -1016,6 +1019,20 @@
 
         function startLoop() {
             if (!rafId) rafId = requestAnimationFrame(tick);
+        }
+
+        // Inline navigation swaps main for both fetched and cached pages.
+        var ringMain = document.querySelector('main[data-inline-content]');
+        if (ringMain) {
+            var mainParent = ringMain.parentNode;
+            new MutationObserver(function () {
+                var currentMain = mainParent.querySelector(':scope > main[data-inline-content]');
+                if (currentMain === ringMain) return;
+                ringMain = currentMain;
+                refreshRingHosts();
+                palette = null;
+                startLoop();
+            }).observe(mainParent, { childList: true });
         }
 
         // Transport events
