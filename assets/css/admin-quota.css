@@ -917,5 +917,8 @@
 .quota-update-q01 { width:auto !important; height:auto !important; padding:8px 20px !important; margin-top:0 !important; }
 .quota-update-q02 { font-size:.8rem !important; opacity:.7 !important; }
 .quota-lt-gram-q01 { align-items:center !important; gap:6px !important; }
+/* ss-engine-gallery.css gives these two display:flex, which outranks .d-none. Two classes
+   outrank one, and the rule is not !important, so ss-engine-gallery.js still opens them. */
+.gallery-bulk-bar.d-none, .gallery-quickedit.d-none { display:none; }
 
 /* ===== SNAPSMACK EOF ===== */
