@@ -32,7 +32,7 @@ if (!defined('SNAPSMACK_SKIN_RENDER')) define('SNAPSMACK_SKIN_RENDER', true);
 if (!defined('BASE_URL')) define('BASE_URL', '/');
 $o = json_decode(getenv('BB_OPTS'), true);
 $presentation = snapsmack_skin_presentation($o['settings'], 'beatbox');
-$presentation['music']['count'] = 1;            // an owner with songs: the player shows
+$presentation['music']['count'] = $o['songs'];
 $kind = $o['kind'];
 $items = $kind === 'feed' ? [['url' => '/sample-photo', 'img_file' => '/test-photo.jpg', 'img_title' => 'Test photograph']] : [];
 $view = snapsmack_build_skin_view(['kind' => $kind, 'status' => 200, 'page_title' => 'P', 'item' => ['title' => 'P', 'content' => str_repeat('<p>Words on the page.</p>', 30)], 'navigation' => [], 'items' => $items], [
@@ -46,8 +46,8 @@ $view = snapsmack_build_skin_view(['kind' => $kind, 'status' => 200, 'page_title
 ]);
 ob_start(); @snapsmack_render_strict_skin_template($root . '/skins/beatbox', 'layout.php', $view); echo (string)ob_get_clean();
 `;
-const render = (settings, kind = 'page') => execFileSync('php', [], { input: PHP, encoding: 'utf8',
-  env: { ...process.env, BB_ROOT: root, BB_OPTS: JSON.stringify({ settings, kind }) } });
+const render = (settings, kind = 'page', songs = 1) => execFileSync('php', [], { input: PHP, encoding: 'utf8',
+  env: { ...process.env, BB_ROOT: root, BB_OPTS: JSON.stringify({ settings, kind, songs }) } });
 
 (async () => {
   const failures = [];
@@ -71,10 +71,11 @@ const render = (settings, kind = 'page') => execFileSync('php', [], { input: PHP
 
   const page = shown.replace('</head>', `<style>${css}</style></head>`);
   const feed = render({}, 'feed').replace('</head>', `<style>${css}</style></head>`);
+  const noSongs = render({}, 'page', 0).replace('</head>', `<style>${css}</style></head>`);
   const browser = await chromium.launch({ headless: true });
   // The main content, wall, warning, Lights switch and cluster stay visible. The player's
   // other controls are measured one by one: the bar itself stays, folded to its Lights switch.
-  const parts = ['.bb-profile', '.bb-sticky-nav', '#system-footer',
+  const parts = ['.bb-profile', '.bb-sticky-nav', '#system-footer', '.bb-panel',
     '[data-music-bar] [data-bb="play"]', '[data-music-bar] [data-bb="prev"]', '[data-music-bar] [data-bb="next"]', '[data-music-bar] [data-bb="vol"]', '[data-music-bar] .bb-meta'];
   const boxes = (p) => p.evaluate((parts) => {
     const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)]; };
@@ -169,6 +170,9 @@ const render = (settings, kind = 'page') => execFileSync('php', [], { input: PHP
     console.log(`${w}: clean insets ${JSON.stringify(insets)}`);
     check(`${w}: asterisk uses the same left and bottom inset as Lights uses on the right`,
       insets.starLeft === insets.lightsRight && insets.starBottom === insets.lightsBottom && insets.starBottom === 16, insets);
+    await context.route(ORIGIN + '/no-songs', (route) => route.fulfill({ contentType: 'text/html', body: noSongs }));
+    await p.goto(ORIGIN + '/no-songs#bb-clean');
+    check(`${w}: clean view keeps the no-song player hidden`, !(await p.locator('[data-music-bar]').isVisible()), '');
     await context.close();
   }
   await browser.close();
