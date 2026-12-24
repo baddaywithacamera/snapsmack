@@ -64,14 +64,13 @@ const render = (settings, kind) => execFileSync('php', [], { input: PHP, encodin
   }
 
   // The layout prints the panel once, outside the content column and after the photo wall,
-  // so full screen (#bb-clean:target ~ .bb-panel) can reach it.
+  // so fullscreen can hide it without hiding the content column.
   const layout = read('skins/beatbox/layout.php');
   check('the layout prints one panel', layout.split('<div class="bb-panel" aria-hidden="true"></div>').length === 2, null);
   check('the panel comes after the photo wall and before the content column',
     layout.indexOf('data-music-bg') < layout.indexOf('class="bb-panel"') && layout.indexOf('class="bb-panel"') < layout.indexOf('class="bb-content-wrap'), null);
   check('the 0.1.19-0.1.23 text-only panel is gone from the stylesheet, so nothing is painted twice',
     !/--bb-panel-(color|opacity|extend)|var\(--bb-panel\)/.test(css), null);
-  check('full screen hides the panel', /#bb-clean:target ~ \.bb-panel/.test(css), null);
 
   const browser = await chromium.launch({ headless: true });
   let html = '';

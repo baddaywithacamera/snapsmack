@@ -256,7 +256,8 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--bb-link-color, 
     content: "";
     position: absolute;
     left: 2px;
-    right: -2px;
+    /* Use only the space available beside the centred nav. */
+    right: clamp(-2px, calc((100% - 100vw) / 2), 0px);
     height: 2px;
     display: var(--nav-line-underline-display, block);   /* toggleable via Nav Line Under-line */
     background: var(--nav-line-indigo, #14143d);
@@ -1809,12 +1810,9 @@ body.beatbox-v2:has([data-music-bar]:not([hidden])) .bb-star { bottom: 78px; }
    in GLIDE" and "the icons match for a reason". So the way in and out is one more circle
    in the asterisk cluster, between the social links and search, the same 44px circle as
    its neighbours, with GLIDE's own two icons (ss-engine-glide.js): arrows out to enter,
-   arrows in to exit. Entering goes to #bb-clean; the photo grid and wall remain with
-   the flashing-lights warning, the Lights switch and the cluster. The circle shows
-   the exit icon and the music keeps playing. The exit (a link
-   to "#") or the browser's Back brings everything back. No script: #bb-clean is the first
-   child of body, so every hidden part is a later sibling. It is not the browser's own
-   full screen (that needs script, as GLIDE's engine has): the browser's bars stay. ---- */
+   arrows in to exit. The music engine activates clean view during browser fullscreen.
+   The anchor remains the fallback in browsers without the Fullscreen API. Main
+   content, the wall, the flashing-lights warning and the Lights switch stay visible. ---- */
 .bb-clean-anchor { position: fixed; top: 0; left: 0; width: 0; height: 0; }
 .bb-star .bb-fs {
   align-items: center;
@@ -1826,22 +1824,22 @@ body.beatbox-v2:has([data-music-bar]:not([hidden])) .bb-star { bottom: 78px; }
 .bb-star .bb-fs-enter { display: flex; }
 .bb-star .bb-fs-exit { display: none; }
 .bb-star .bb-fs:focus-visible { outline: 2px solid var(--bb-link-color, #8b8b94); outline-offset: 3px; }
-#bb-clean:target ~ .bb-content-wrap > .bb-star .bb-fs-enter { display: none; }
-#bb-clean:target ~ .bb-content-wrap > .bb-star .bb-fs-exit { display: flex; }
-#bb-clean:target ~ .bb-content-wrap > .bb-star { left: 16px; bottom: 16px; }
-#bb-clean:target ~ .bb-content-wrap > .bb-profile,
-#bb-clean:target ~ .bb-content-wrap > .bb-sticky-nav,
-#bb-clean:target ~ .bb-content-wrap > #scroll-stage:not(:has(#browse-grid)),
-#bb-clean:target ~ .bb-content-wrap > #system-footer,
-#bb-clean:target ~ .bb-content-wrap > .ss-slider-dots,
-#bb-clean:target ~ .bb-panel,
-#bb-clean:target ~ [data-bb-tune] { display: none; }
-#bb-clean:target ~ [data-music-bg] { inset: 0; }
+#bb-clean:is(:target, [data-bb-fullscreen]) ~ .bb-content-wrap > .bb-star .bb-fs-enter { display: none; }
+#bb-clean:is(:target, [data-bb-fullscreen]) ~ .bb-content-wrap > .bb-star .bb-fs-exit { display: flex; }
+#bb-clean:is(:target, [data-bb-fullscreen]) ~ .bb-content-wrap > .bb-star { left: 16px; bottom: 16px; }
+#bb-clean:is(:target, [data-bb-fullscreen]) ~ .bb-content-wrap > .bb-profile,
+#bb-clean:is(:target, [data-bb-fullscreen]) ~ .bb-content-wrap > .bb-sticky-nav,
+#bb-clean:is(:target, [data-bb-fullscreen]) ~ .bb-content-wrap > #system-footer,
+#bb-clean:is(:target, [data-bb-fullscreen]) ~ .bb-content-wrap > .ss-slider-dots,
+#bb-clean:is(:target, [data-bb-fullscreen]) ~ .bb-panel,
+#bb-clean:is(:target, [data-bb-fullscreen]) ~ [data-bb-tune] { display: none; }
+#bb-clean:is(:target, [data-bb-fullscreen]) ~ [data-music-bg] { inset: 0; }
 /* The Lights off switch is NEVER hidden (flash safety). The player bar folds down to that
    one button at the bottom right; everything else in the bar is hidden. On core 0.7.1047
    the engine drives only the switch inside the bar, so the switch stays where it is. The
    cluster, bottom left, stays clear of it. */
-#bb-clean:target ~ [data-music-bar] {
+#bb-clean:is(:target, [data-bb-fullscreen]) ~ [data-music-bar] {
+  display: flex;
   left: auto;
   right: 16px;
   bottom: 16px;
@@ -1851,7 +1849,7 @@ body.beatbox-v2:has([data-music-bar]:not([hidden])) .bb-star { bottom: 78px; }
   backdrop-filter: none;
   border-top: 0;
 }
-#bb-clean:target ~ [data-music-bar] > :not([data-bb="lights"]) { display: none; }
-#bb-clean:target ~ [data-music-bar] [data-bb="lights"] { min-height: 44px; padding-inline: 14px; }
+#bb-clean:is(:target, [data-bb-fullscreen]) ~ [data-music-bar] > :not([data-bb="lights"]) { display: none; }
+#bb-clean:is(:target, [data-bb-fullscreen]) ~ [data-music-bar] [data-bb="lights"] { min-height: 44px; padding-inline: 14px; }
 
 /* ===== SNAPSMACK EOF ===== */
