@@ -75,7 +75,12 @@ wt_test(!str_contains($zero, 'data-w=') && !str_contains($zero, 'data-h='),
 $repo = (string)file_get_contents($root . '/core/public-repository.php');
 $searchFn = '';
 $at = strpos($repo, 'public function search(');
-if ($at !== false) $searchFn = substr($repo, $at, 1800);
+// SS-1031: the whole method, to the next one, not a fixed 1800 characters
+// (its comment grew and pushed the SELECT past that window).
+if ($at !== false) {
+    $end = strpos($repo, "\n    private function searchPhotoMetadataSelect", $at);
+    $searchFn = substr($repo, $at, $end === false ? 4000 : $end - $at);
+}
 wt_test($searchFn !== '', 'the search query was found, so the check below means something');
 wt_test(str_contains($searchFn, 'i.img_width') && str_contains($searchFn, 'i.img_height'),
     'search results select img_width and img_height like every other tile query');
