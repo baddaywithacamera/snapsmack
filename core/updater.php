@@ -376,9 +376,11 @@ const UPDATER_KNOWN_MIGRATIONS = [
  * which the PM retired with them; their source data stays where it is.
  *
  * Retired names stay in UPDATER_KNOWN_MIGRATIONS so they are never mistaken for
- * ghost files. They are never PENDING, never a GHOST, never unlinked, never
- * marked by MARK ALL MIGRATIONS APPLIED and never stamped by the installer, and
- * the Schema Recovery panel says nothing about them. A NEW migration added to
+ * ghost files. They are never PENDING, never a GHOST, never unlinked and never
+ * marked by MARK ALL MIGRATIONS APPLIED, and the Schema Recovery panel says
+ * nothing about them. install.php still records any it finds on disk (it runs
+ * before this file is loaded); a recorded retired name is never listed and never
+ * runs, so that is harmless. A NEW migration added to
  * UPDATER_KNOWN_MIGRATIONS and not to this list runs exactly as before.
  * Never add a name here to hide a migration that still needs to run.
  */
