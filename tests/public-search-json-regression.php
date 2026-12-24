@@ -40,6 +40,7 @@ function public_search_fixture(): PDO
             (5,'Hidden rust','hidden','','','2026-01-01','hidden.jpg','','',30,20,'published',1,'',''),
             (6,'Paper','paper','','','2026-01-01','paper.jpg','','',30,20,'published',0,'','');
         ALTER TABLE snap_images ADD COLUMN post_id INTEGER;
+        ALTER TABLE snap_tags ADD COLUMN color_family; -- SS-1031: the canonical column the shared search rule reads
         INSERT INTO snap_posts VALUES (11,'Hidden owner','hidden-post','','text','2026-01-01',5,'','published',1);
         INSERT INTO snap_post_images VALUES (11,5);
     ");
