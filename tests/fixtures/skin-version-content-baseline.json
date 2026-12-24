@@ -27,9 +27,9 @@
             "description_sha256": "6e2322d2d1e045f509465aeb157324a471cfbbd52124d8ae026e8474619e6dbc"
         },
         "beatbox": {
-            "version": "0.1.25",
-            "files_sha256": "6918d28f241145fd957bb935eef4618ae630e8fffef7f9571639a45fefef7c8d",
-            "manifest_css_sha256": "38f19ac863e00cc60922188237eb680103472f3f1028a130dab88e08e747fb03",
+            "version": "0.1.26",
+            "files_sha256": "f266c606ea63beb691cf3088615c90b23055ae617aabfa5ce56432d4f7b5e9d7",
+            "manifest_css_sha256": "da9bb8896a2f759dc685e60a704b1341f337276914f48cbb7570a2c53e2f03ba",
             "description_sha256": "ba7c25cd91fa673cfe068b6fe451f92936f8a819ddf4038f9ba52bdb228d606c"
         },
         "chaplin": {

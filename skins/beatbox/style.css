@@ -357,6 +357,10 @@ body:has(#scroll-stage:not([data-inline-content="home"])) .bb-sticky-nav { backg
     color: var(--text-secondary);
     text-transform: uppercase;
 }
+/* No profile picture: the first letter of the site's name. Moved back from 0.1.18
+   (v0.7.1047 style.css 267-269); 0.1.24 dropped it and the whole name filled the circle. */
+.bb-profile-avatar-initials { display: block; width: 100%; overflow: hidden; text-align: center; font-size: 0; line-height: 77px; }
+.bb-profile-avatar-initials::first-letter { font-size: 30px; }
 
 .bb-profile-info { flex: 0 1 auto; min-width: 0; }
 
@@ -859,15 +863,19 @@ body:has(#scroll-stage:not([data-inline-content="home"])) .bb-sticky-nav { backg
     background:    var(--bb-avatar-back, var(--border-color));
 }
 
+/* 0.1.18's rule, moved back (v0.7.1047 style.css 591-601). 0.1.24's display:flex version
+   cannot take a ::first-letter, so the whole site name showed in the 32px circle. */
 .bb-post-ig-avatar--initials {
-    display:         flex;
-    align-items:     center;
-    justify-content: center;
-    background:      var(--text-secondary, #8e8e8e);
-    color:           #fff;
-    font-size:       14px;
-    font-weight:     600;
+    /* No avatar: the first letter of the site's name. */
+    overflow:    hidden;
+    background:  #3b3b44;
+    color:       #fff;
+    font-size:   0;
+    font-weight: 600;
+    line-height: 32px;
+    text-align:  center;
 }
+.bb-post-ig-avatar--initials::first-letter { font-size: 15px; }
 
 .bb-post-ig-sitename {
     font-size:     14px;
@@ -1781,8 +1789,12 @@ body.beatbox-v2:has([data-music-bar]:not([hidden])) .bb-star { bottom: 78px; }
    player's play button, progress line, middle level lights and volume take the owner's
    colour; nothing outside the player changes. Orange, the default, prints nothing. The
    choices that follow the wall's colour need the light engine to hand that colour to the
-   player, which core does not do yet, so they are not offered. */
+   player, which core does not do yet, so they are not offered.
+   0.1.26: core does now. ss-engine-music-lights.js showTint() writes the wall's hue to the
+   player bar as --bb-hue, every quarter second while the colours turn. Player Colour:
+   Follow the background colour uses that hue at the wall's own 70% saturation. */
 [data-music-bar][data-bb-colour="custom"] { --bb-accent: var(--bb-player-custom, #e5a93c); }
+[data-music-bar][data-bb-colour="follow"] { --bb-accent: hsl(var(--bb-hue, 215) 70% 55%); }
 
 @media (max-width: 720px) {
   [data-music-bar] .bb-meta { flex-basis: 96px; }

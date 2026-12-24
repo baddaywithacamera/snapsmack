@@ -1,7 +1,7 @@
 {
     "schema_version": 2,
     "name": "BEATBOX",
-    "version": "0.1.25",
+    "version": "0.1.26",
     "scrolltime_pages": [
         "landing"
     ],
@@ -1354,9 +1354,10 @@
             "default": "orange",
             "options": {
                 "orange": "Orange",
-                "custom": "Custom colour"
+                "custom": "Custom colour",
+                "follow": "Follow the background colour"
             },
-            "hint": "The colour of the player's play button, progress line, level lights and volume slider. Orange is the original look."
+            "hint": "The colour of the player's play button, progress line, level lights and volume slider. Orange is the original look. Follow the background colour changes with the light show's colour as it turns."
         },
         "bb_player_custom": {
             "section": "BEATBOX",
