@@ -4551,10 +4551,12 @@
         "thresholds": []
     },
     "ss1031-one-search-rule-mariadb-regression.php": {
-        "assertions": 20,
-        "predicates": 4,
+        "assertions": 24,
+        "predicates": 3,
         "thresholds": [
             2,
+            2,
+            8,
             8,
             100
         ]

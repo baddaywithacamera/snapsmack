@@ -362,8 +362,8 @@ try {
         // ?q= search page and the SMACKTALK archive (adds alt text, the eight-
         // word cap, a dropped leading #, and literal % and _).
         require_once __DIR__ . '/core/search-terms.php';
-        foreach (snapsmack_search_terms($search_query) as $term) {
-            $where_clauses[] = snapsmack_search_photo_clause('i', $term, $params);
+        foreach (snapsmack_search_photo_clauses('i', $search_query, $params) as $clause) {
+            $where_clauses[] = $clause;
         }
     } elseif ($from_filter && $to_filter) {
         // Calendar date-range browse.

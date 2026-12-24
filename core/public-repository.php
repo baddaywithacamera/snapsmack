@@ -982,8 +982,8 @@ final class SnapPublicRepository
         // SS-1031: the one rule in core/search-terms.php, shared with search()
         // and archive.php, which also adds alt text and literal % and _.
         require_once __DIR__ . '/search-terms.php';
-        foreach (snapsmack_search_terms($search) as $term) {
-            $scope .= ' AND ' . snapsmack_search_photo_clause('i', $term, $params);
+        foreach (snapsmack_search_photo_clauses('i', $search, $params) as $clause) {
+            $scope .= ' AND ' . $clause;
         }
         $scope .= $this->archiveFilterScope($filters, $params);   // SS-1290
         $params[] = max(1, min(5000, $limit));

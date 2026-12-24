@@ -76,6 +76,27 @@ function snapsmack_search_photo_clause(string $i, string $term, array &$params):
         . " WHERE _scm.image_id = {$i}.id AND _sca.cat_name LIKE ? ESCAPE '!'))";
 }
 
+/**
+ * The photograph conditions for a whole query, one per word, for a caller that
+ * ANDs them into its own WHERE (archive.php, PublicRepository::archivePhotographs).
+ *
+ *   ''            no search: [] -- the caller filters nothing, as before.
+ *   words         one clause per word.
+ *   no words left a query that was typed but held nothing searchable (only
+ *                 "#", say): ['1 = 0'], so it FINDS NOTHING. Muse, room 20252:
+ *                 adding no clause there returned every published photograph,
+ *                 past the hidden-category exclusion too.
+ */
+function snapsmack_search_photo_clauses(string $i, string $query, array &$params): array
+{
+    if (trim($query) === '') return [];
+    $terms = snapsmack_search_terms($query);
+    if ($terms === []) return ['1 = 0'];
+    $clauses = [];
+    foreach ($terms as $term) $clauses[] = snapsmack_search_photo_clause($i, $term, $params);
+    return $clauses;
+}
+
 /** One word's condition on a post. Appends its parameters. */
 function snapsmack_search_post_clause(string $term, array &$params): string
 {
