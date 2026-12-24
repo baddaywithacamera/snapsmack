@@ -134,7 +134,7 @@
 
         // Cloth geometry, set by sizeToHost(): the flag's rest size (FW x FH),
         // where it hangs (hoist at FX, centre line at FCY), fold length, depth.
-        var FW = 0, FH = 0, FX = 0, FCY = 0, lambda = 0, depth = 0;
+        var FW = 0, FH = 0, FX = 0, FCY = 0, lambda = 0, depth = 0, viewY = VIEW_Y;
         var xs = null, ys = null, zs = null;        // per-vertex position + height
 
         function sizeToHost() {
@@ -150,6 +150,10 @@
             var harmonic = 1.55;                       // peak of the summed folds
             var maxDepth = 0.6 * lambda / (2 * Math.PI * harmonic);
             depth = Math.min(ampFrac * H, maxDepth);
+            // Past the fold-back limit the Amplitude control still works: it
+            // leans the cloth further to the eye, so the stripes wave higher
+            // without the folds turning back on themselves.
+            viewY = VIEW_Y * Math.max(1, Math.min(3, (ampFrac * H) / (maxDepth || 1)));
 
             // Rest size: a little larger than the window so the folds' pull
             // and lean never show an edge. The hoist sits just off the left edge.
@@ -159,7 +163,7 @@
             var peak = depth * harmonic;
             FX  = -2;
             FW  = (W + 4) * 1.24 + peak * VIEW_X;
-            FH  = (H + 4) * 1.12 + peak * VIEW_Y * 2;
+            FH  = (H + 4) * 1.12 + peak * viewY * 2;
             FCY = H / 2;
             buildFlag();
             allocMesh();
@@ -272,7 +276,7 @@
             }
             for (k = 0; k < zs.length; k++) {
                 if (xs[k] !== FX) xs[k] += zs[k] * VIEW_X;    // the hoist stays pinned
-                ys[k] += zs[k] * VIEW_Y;
+                ys[k] += zs[k] * viewY;
             }
             // The outer ring of points never comes inside the window, so no
             // edge can show the page behind. Only that ring of cells, which
