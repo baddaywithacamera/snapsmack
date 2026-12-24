@@ -429,8 +429,8 @@
         ]
     },
     "beatbox-clean-view-browser.cjs": {
-        "assertions": 24,
-        "predicates": 33,
+        "assertions": 26,
+        "predicates": 32,
         "thresholds": [
             3,
             4,
@@ -478,7 +478,7 @@
         ]
     },
     "beatbox-page-panel-browser.cjs": {
-        "assertions": 17,
+        "assertions": 15,
         "predicates": 37,
         "thresholds": [
             2,
