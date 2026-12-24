@@ -445,6 +445,19 @@ img { display: block; max-width: 100%; }
 
 .au-tile:hover img { opacity: 0.85; }
 
+/* SEARCH RESULTS (SS-2090). Core's search-results component, asked for AURORA's own
+   square tiles (au-tile), three across like the grid. Each photograph printed at its
+   full size in the 935px column before: one word gave a page 21,681px tall at 1920.
+   The photograph's title stays in the link's title attribute (a tooltip); it is not
+   printed inside the square tile. Moved from BEATBOX 0.1.24's search grid (SS-2087). */
+.au-search-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--grid-gap);
+    margin: var(--nav-tile-gap, var(--grid-gap)) 0 0;
+}
+.au-search-grid .au-tile .search-result-title { display: none; }
+
 /* Carousel indicator badge (top-right corner) */
 .au-tile-indicator {
     position: absolute;
@@ -860,6 +873,32 @@ img { display: block; max-width: 100%; }
     letter-spacing: 0.3px;
     color:          var(--text-secondary);
     margin:         0;
+}
+
+/* The post PAGE (not the pop-up) sits in the 935px content column (SS-2095).
+   The square photograph is sized from the window height (100dvh), so at 1920x1080
+   the photograph alone was wider than the column and the 335px info panel was pushed
+   out past it (measured on a local install: photograph x 253-1333, info to 1668,
+   column 493-1428). Here the column is split: the info panel keeps its 335px, the
+   photograph takes the rest and stays square, and the info panel is exactly as tall
+   as the photograph and scrolls inside (contain: size keeps its comments and form
+   from stretching the row). Moved from BEATBOX 0.1.24's fix for the same fault
+   (SS-2087). Above the 768px stacking point only. */
+@media (min-width: 769px) {
+    main > .au-post-ig {
+        display:               grid;
+        grid-template-columns: minmax(0, 1fr) 335px;
+        height:                auto;
+    }
+    main > .au-post-ig > .au-post-ig-image {
+        width:        100%;
+        height:       auto;
+        aspect-ratio: 1 / 1;
+    }
+    main > .au-post-ig > .au-post-ig-info {
+        width:   335px;
+        contain: size;
+    }
 }
 
 /* ── Mobile: stack vertically ──────────────────────────────────────────── */
