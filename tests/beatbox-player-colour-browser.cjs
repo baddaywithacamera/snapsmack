@@ -52,8 +52,10 @@ const hex = (h) => `rgb(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(3, 5)
   const check = (name, ok, got) => { console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${ok ? '' : ' ' + JSON.stringify(got)}`); if (!ok) failures.push(name); };
 
   const sel = manifest.options.bb_player_colour || {}, pick = manifest.options.bb_player_custom || {};
-  check('Player Colour is a BEATBOX select, Orange by default, offering only Orange and Custom colour',
-    sel.type === 'select' && sel.section === 'BEATBOX' && sel.default === 'orange' && JSON.stringify(Object.keys(sel.options || {})) === '["orange","custom"]', sel);
+  // 0.1.26 added Follow the background colour (PM room 20271, 20291), once the light engine
+  // handed the wall's hue to the player; until then only Orange and Custom could be offered.
+  check('Player Colour is a BEATBOX select, Orange by default, offering Orange, Custom colour and Follow the background colour',
+    sel.type === 'select' && sel.section === 'BEATBOX' && sel.default === 'orange' && JSON.stringify(Object.keys(sel.options || {})) === '["orange","custom","follow"]', sel);
   check('Custom Player Colour is a colour picker that writes --bb-player-custom, today\'s orange by default',
     pick.type === 'color' && pick.default === '#e5a93c' && pick.selector === ':root' && pick.property === '--bb-player-custom', pick);
   check('its hint warns against a dark colour', /light colour/.test(pick.hint || '') && /dark colour/.test(pick.hint || ''), pick.hint);
