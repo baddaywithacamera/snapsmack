@@ -1,7 +1,7 @@
 {
     "schema_version": 2,
     "name": "BEATBOX",
-    "version": "0.1.24",
+    "version": "0.1.25",
     "scrolltime_pages": [
         "landing"
     ],
@@ -436,7 +436,7 @@
             "section": "IMAGE FRAME",
             "type": "select",
             "label": "Border Thickness",
-            "default": "10",
+            "default": "0",
             "options": {
                 "0": "None",
                 "1": "1px",
