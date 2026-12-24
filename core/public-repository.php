@@ -979,27 +979,11 @@ final class SnapPublicRepository
         // each word must match SOMEWHERE -- title, description, tag slug,
         // colour family, album name or category name -- in any order. A leading
         // # is a hashtag, and the tag clause already covers it once stripped.
-        $search = trim($search);
-        if ($search !== '') {
-            $terms = preg_split('/\s+/', $search, -1, PREG_SPLIT_NO_EMPTY) ?: [$search];
-            foreach (array_slice($terms, 0, 8) as $term) {
-                $term = ltrim($term, '#');
-                if ($term === '') continue;
-                $like = '%' . $term . '%';
-                $scope .= " AND (i.img_title LIKE ? OR i.img_description LIKE ?"
-                    . " OR EXISTS (SELECT 1 FROM snap_image_tags _sit JOIN snap_tags _st ON _st.id = _sit.tag_id"
-                    . " WHERE _sit.image_id = i.id AND (_st.slug LIKE ? OR _st.color_family = ?))"
-                    . " OR EXISTS (SELECT 1 FROM snap_image_album_map _sam JOIN snap_albums _sa ON _sa.id = _sam.album_id"
-                    . " WHERE _sam.image_id = i.id AND _sa.album_name LIKE ?)"
-                    . " OR EXISTS (SELECT 1 FROM snap_image_cat_map _scm JOIN snap_categories _sca ON _sca.id = _scm.cat_id"
-                    . " WHERE _scm.image_id = i.id AND _sca.cat_name LIKE ?))";
-                $params[] = $like;                  // img_title
-                $params[] = $like;                  // img_description
-                $params[] = '%' . strtolower($term) . '%';  // tag slug
-                $params[] = strtolower($term);      // colour family
-                $params[] = $like;                  // album name
-                $params[] = $like;                  // category name
-            }
+        // SS-1031: the one rule in core/search-terms.php, shared with search()
+        // and archive.php, which also adds alt text and literal % and _.
+        require_once __DIR__ . '/search-terms.php';
+        foreach (snapsmack_search_terms($search) as $term) {
+            $scope .= ' AND ' . snapsmack_search_photo_clause('i', $term, $params);
         }
         $scope .= $this->archiveFilterScope($filters, $params);   // SS-1290
         $params[] = max(1, min(5000, $limit));
@@ -1111,13 +1095,23 @@ final class SnapPublicRepository
     public function search(string $term, int $limit = 50, int $offset = 0, bool $structured = false): array {
         $ix = $this->imageFilter('exclude_from_search', 'i');
         $px = $this->postFilter('exclude_from_search', '');
-        $like = '%' . $term . '%';
-        // SS-1409. A LEADING # IS NOT PART OF THE SLUG. snap_tags stores
-        // 'drumheller', so '%#drumheller%' matched no tag and "#drumheller"
-        // only appeared to work, by hitting the # still sitting in the raw
-        // caption text. Searching with and without the hash must reach the
-        // same tag.
-        $tagLike = '%' . ltrim(strtolower($term), '#') . '%';
+        // SS-1031. ONE RULE FOR EVERY SEARCH (core/search-terms.php): the
+        // query is split into words and EVERY word must match somewhere, so
+        // "steel patina" finds a post with STEEL in its title and PATINA in
+        // its description. This took the whole query as one phrase. A leading
+        // # is still dropped from each word (SS-1409: snap_tags stores
+        // 'drumheller', not '#drumheller').
+        require_once __DIR__ . '/search-terms.php';
+        $terms = snapsmack_search_terms($term);
+        if ($terms === []) return ['photographs' => [], 'posts' => []];
+        $photoParams = [];
+        $photoWhere = '';
+        $postParams = [];
+        $postWhere = '';
+        foreach ($terms as $word) {
+            $photoWhere .= ' AND ' . snapsmack_search_photo_clause('i', $word, $photoParams);
+            $postWhere .= ' AND ' . snapsmack_search_post_clause($word, $postParams);
+        }
         $limit = max(1, min(100, $limit));
         $offset = max(0, $offset);
         $med = $this->mediumThumbSelect('i.');
@@ -1132,24 +1126,16 @@ final class SnapPublicRepository
                 "SELECT DISTINCT i.id,i.img_title,i.img_slug,i.img_description,i.img_alt,i.img_date,
                         i.img_file,i.img_thumb_square,i.img_thumb_aspect{$med},i.img_width,i.img_height{$metadata}
                  FROM snap_images i
-                 LEFT JOIN snap_image_tags it ON it.image_id=i.id
-                 LEFT JOIN snap_tags t ON t.id=it.tag_id
-                 WHERE i.img_status='published' AND i.img_date <= NOW(){$ix}
-                   AND (i.img_title LIKE ? OR i.img_description LIKE ? OR i.img_alt LIKE ? OR t.slug LIKE ?
-                        OR EXISTS (SELECT 1 FROM snap_image_album_map sam JOIN snap_albums a ON a.id=sam.album_id
-                                   WHERE sam.image_id=i.id AND a.album_name LIKE ?)
-                        OR EXISTS (SELECT 1 FROM snap_image_cat_map scm JOIN snap_categories c ON c.id=scm.cat_id
-                                   WHERE scm.image_id=i.id AND c.cat_name LIKE ?))
+                 WHERE i.img_status='published' AND i.img_date <= NOW(){$ix}{$photoWhere}
                  ORDER BY i.img_date DESC,i.id DESC LIMIT ? OFFSET ?",
-                [$like, $like, $like, $tagLike, $like, $like, $limit, $offset]
+                array_merge($photoParams, [$limit, $offset])
             ),
             'posts' => $this->all(
                 "SELECT id,title,slug,description,post_type,created_at,featured_image_id
                  FROM snap_posts
-                 WHERE status='published' AND created_at <= NOW(){$px}
-                   AND (title LIKE ? OR description LIKE ? OR content LIKE ?)
+                 WHERE status='published' AND created_at <= NOW(){$px}{$postWhere}
                  ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?",
-                [$like, $like, $like, $limit, $offset]
+                array_merge($postParams, [$limit, $offset])
             ),
         ];
     }

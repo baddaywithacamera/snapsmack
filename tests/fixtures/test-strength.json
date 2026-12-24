@@ -4550,6 +4550,15 @@
         "predicates": 5,
         "thresholds": []
     },
+    "ss1031-one-search-rule-mariadb-regression.php": {
+        "assertions": 20,
+        "predicates": 4,
+        "thresholds": [
+            2,
+            8,
+            100
+        ]
+    },
     "ss1069-share-cards-on-strict-pages-regression.php": {
         "assertions": 28,
         "predicates": 4,
