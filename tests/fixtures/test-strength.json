@@ -419,6 +419,15 @@
             17
         ]
     },
+    "beatbox-avatar-initial-and-player-follow-browser.cjs": {
+        "assertions": 13,
+        "predicates": 13,
+        "thresholds": [
+            5,
+            10,
+            32
+        ]
+    },
     "beatbox-clean-view-browser.cjs": {
         "assertions": 24,
         "predicates": 33,
