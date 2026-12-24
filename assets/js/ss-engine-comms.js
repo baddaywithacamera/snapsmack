@@ -242,8 +242,24 @@ window.snapKeyboard = { shortcuts: ssShortcuts };
 
 // --- KEYBOARD SHORTCUTS ---
 
+// SS-2041. SPACE PRESSES A FOCUSED BUTTON. A button reached with Tab could not
+// be pressed with the spacebar on any skin: the handler below cancelled every
+// space outside a text box (so the page would not scroll) and could send the
+// reader to the previous photo instead. When focus is on a button-like control
+// the space now belongs to the browser, which presses it; everywhere else
+// space behaves exactly as before. A link is not in the list: the spacebar
+// never presses a link, even in a plain page.
+function ssSpacePressesFocused(el) {
+    if (!el || !el.closest) return false;
+    return !!el.closest('button, select, summary, [role="button"], [role="checkbox"], [role="switch"],'
+        + ' [role="menuitem"], [role="tab"], [role="option"], input[type="checkbox"], input[type="radio"],'
+        + ' input[type="button"], input[type="submit"], input[type="reset"]');
+}
+window.ssSpacePressesFocused = ssSpacePressesFocused;
+
 document.addEventListener('keydown', function(e) {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (e.key === ' ' && (ssSpacePressesFocused(e.target) || ssSpacePressesFocused(document.activeElement))) return;
     if (document.getElementById('wall-canvas')) return;
     if (ssSoloPhoto() && document.getElementById('ss-lightbox-overlay')?.style.display === 'flex'
         && ['ArrowLeft', 'ArrowRight', ' '].includes(e.key)) return;
