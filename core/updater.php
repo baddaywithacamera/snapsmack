@@ -356,6 +356,103 @@ const UPDATER_KNOWN_MIGRATIONS = [
     'migrate-community-token-hash.sql',
 ];
 
+/**
+ * SS-2116 (PM room 20435, Muse 20441): every migration above is RETIRED.
+ *
+ * These 38 files are never run again, by any path, whatever is on disk and
+ * whatever snap_migrations holds. Measured on 24 Dec 2026: a site with the
+ * files on disk and nothing recorded ran 33 of them on its next update, deleted
+ * every community session and token, overwrote snap_images.modified_at on every
+ * photograph, then failed on migrate-trigram-type.sql, so every later update
+ * failed too (room 20382). Packaged sites never had the files (neither the
+ * release zip nor the install package ships migrations/), which is why they all
+ * showed these 38 as PENDING for good.
+ *
+ * What they did to the schema is in database/schema/snapsmack_canonical.sql and
+ * reaches a site through the canonical diff and schema-sync on every update
+ * (two fixtures compared, room 20436). Two things are NOT carried that way:
+ * idx_hub_uid on sc_phone_home (a Smack Central table, not in canonical; a
+ * missing index only costs speed), and the data steps and default-settings rows,
+ * which the PM retired with them; their source data stays where it is.
+ *
+ * Retired names stay in UPDATER_KNOWN_MIGRATIONS so they are never mistaken for
+ * ghost files. They are never PENDING, never a GHOST, never unlinked, never
+ * marked by MARK ALL MIGRATIONS APPLIED and never stamped by the installer, and
+ * the Schema Recovery panel says nothing about them. A NEW migration added to
+ * UPDATER_KNOWN_MIGRATIONS and not to this list runs exactly as before.
+ * Never add a name here to hide a migration that still needs to run.
+ */
+const UPDATER_RETIRED_MIGRATIONS = [
+    'migrate-fedboard-sso.sql',
+    'migrate-reactions-to-likes.sql',
+    'migrate-multisite-tables.sql',
+    'migrate-pages-image-cols.sql',
+    'migrate-users-recovery-columns.sql',
+    'migrate-users-ui-mode.sql',
+    'migrate-users-display-name.sql',
+    'migrate-collections-name-to-title.sql',
+    'migrate-chaplin-presets.sql',
+    'migrate-smackback.sql',
+    'migrate-spoke-maintenance-mode.sql',
+    'migrate-smackback-multisite.sql',
+    'migrate-network-alert.sql',
+    'migrate-totp-devices.sql',
+    'migrate-multisite-api-key-default.sql',
+    'migrate-gyss-modified-at.sql',
+    'migrate-collection-items-polymorphic.sql',
+    'migrate-comment-url.sql',
+    'migrate-trigrams.sql',
+    'migrate-posts-sort-order.sql',
+    'migrate-network-alert-push.sql',
+    'migrate-network-alert-receipts.sql',
+    'migrate-phone-home-spoke-rows.sql',
+    'migrate-ohsnap-keys-type.sql',
+    'migrate-create-missing-tables.sql',
+    'migrate-trigram-type.sql',
+    'migrate-posts-title-text.sql',
+    'migrate-drop-pimpotron.sql',
+    'migrate-ap-timeline-membership.sql',
+    'migrate-fedistructure-site-mode.sql',
+    'migrate-fediverse-rename.sql',
+    'migrate-curator-directory.sql',
+    'migrate-curator-secondary-actor.sql',
+    'migrate-curator-outbox-recovery.sql',
+    'migrate-relay-ingest-jobs.sql',
+    'migrate-game-scores-ledger.sql',
+    'migrate-posts-featured-visibility.sql',
+    'migrate-community-token-hash.sql',
+];
+
+/** SS-2116: true for a migration that must never run or be listed. */
+function updater_migration_is_retired(string $name): bool
+{
+    return in_array($name, UPDATER_RETIRED_MIGRATIONS, true);
+}
+
+/**
+ * The migration files an update should run, from what is on disk and what is
+ * recorded. Known, not yet applied, not retired; unknown files are ghosts and
+ * are skipped. Kept free of the database and the filesystem so it can be tested.
+ *
+ * @param string[] $disk_names basenames of migrations/migrate*.sql
+ * @param array<string,mixed> $applied_map recorded names as keys
+ * @return string[] basenames, sorted
+ */
+function updater_select_runnable_migrations(array $disk_names, array $applied_map, array $known, array $retired): array
+{
+    $known_map   = array_flip($known);
+    $retired_map = array_flip($retired);
+    $run = [];
+    foreach ($disk_names as $name) {
+        if (isset($retired_map[$name])) continue;
+        if (!isset($known_map[$name])) continue;
+        if (isset($applied_map[$name])) continue;
+        $run[] = $name;
+    }
+    sort($run, SORT_STRING);
+    return $run;
+}
+
 // ─── DEPRECATED FILES ───────────────────────────────────────────────────────
 
 /**
@@ -1506,6 +1603,8 @@ function updater_find_migrations(PDO $pdo): array {
     $pending = [];
     foreach ($files as $f) {
         $name = basename($f);
+        // SS-2116: a retired migration never runs, whatever is recorded.
+        if (updater_migration_is_retired($name)) continue;
         if (!isset($known[$name])) {
             // Ghost file — not part of any official release. Skip silently so
             // it can never block an update. The recovery panel in smack-update.php
@@ -1549,6 +1648,8 @@ function updater_migration_status(PDO $pdo): array {
         $rows = $pdo->query("SELECT migration, applied_at FROM snap_migrations ORDER BY applied_at ASC")
                     ->fetchAll(PDO::FETCH_ASSOC);
         foreach ($rows as $r) {
+            // SS-2116: the panel says nothing about retired migrations.
+            if (updater_migration_is_retired((string)$r['migration'])) continue;
             $applied[]              = $r;
             $applied_map[$r['migration']] = true;
         }
@@ -1559,6 +1660,7 @@ function updater_migration_status(PDO $pdo): array {
     // Pending = known but not recorded as applied
     $pending = [];
     foreach ($known as $name) {
+        if (updater_migration_is_retired($name)) continue;   // SS-2116
         if (!isset($applied_map[$name])) {
             $pending[] = $name;
         }
@@ -1571,6 +1673,8 @@ function updater_migration_status(PDO $pdo): array {
     $disk_files = array_map('basename', glob("{$dir}/migrate*.sql") ?: []);
     $ghosts     = [];
     foreach ($disk_files as $name) {
+        // SS-2116: a retired file is left on disk untouched, and is not a ghost.
+        if (updater_migration_is_retired($name)) continue;
         if (isset($applied_map[$name])) {
             // Already applied — safe to delete from disk
             @unlink("{$dir}/{$name}");
@@ -1650,6 +1754,8 @@ function updater_run_migrations(
     ];
 
     foreach ($migration_files as $file) {
+        // SS-2116: never run a retired migration, even if a caller passes one.
+        if (updater_migration_is_retired(basename($file))) continue;
         $sql = file_get_contents($file);
         if ($sql === false) {
             $result['errors'][] = 'Could not read: ' . basename($file);

@@ -1709,6 +1709,7 @@ if ($action === 'mark_migrations_applied') {
         );
         $marked = 0;
         foreach (UPDATER_KNOWN_MIGRATIONS as $name) {
+            if (updater_migration_is_retired($name)) continue;   // SS-2116
             $stmt->execute([$name]);
             if ($stmt->rowCount() > 0) $marked++;
         }
@@ -2406,7 +2407,7 @@ include 'core/sidebar.php';
             </tbody>
         </table>
         <?php else: ?>
-        <p class="migration-ok update-s23">&#10003; All <?php echo count($migration_status['applied']); ?> migrations applied.</p>
+        <p class="migration-ok update-s23">&#10003; No pending migrations.</p>
         <?php endif; ?>
         <div class="recovery-actions">
             <form method="POST">
@@ -2484,7 +2485,7 @@ include 'core/sidebar.php';
                 Run a schema sync or inspect migration state without running a full update.
                 Use these tools after a failed update or when bringing an older install current manually.
             </p>
-            <p class="migration-ok update-s23">&#10003; All <?php echo count($migration_status['applied']); ?> migrations applied. No pending work.</p>
+            <p class="migration-ok update-s23">&#10003; No pending migrations.</p>
             <div class="recovery-actions">
                 <form method="POST">
                     <input type="hidden" name="csrf" value="<?php echo $csrf; ?>">
