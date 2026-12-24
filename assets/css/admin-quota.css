@@ -896,4 +896,26 @@
 /* smack-update.php */
 .quota-update-n01 { border-color:rgba(200,120,0,0.5) !important; }
 
+/* 0.7.1051D: static admin styles moved here. Hidden elements take .d-none from the
+   master sheet, which is not !important, so the scripts that show them by setting
+   style.display still win. The rules below carry only geometry and colour. */
+.quota-mosaics-q01 { margin-top:12px !important; border:1px solid var(--border) !important; border-radius:3px !important; padding:12px !important; background:var(--card-bg) !important; }
+.quota-post-long-q01 { position:fixed !important; inset:0 !important; background:rgba(0,0,0,.75) !important; z-index:9000 !important; overflow-y:auto !important; }
+.quota-post-long-q02 { position:fixed !important; inset:0 !important; background:rgba(0,0,0,.75) !important; z-index:9002 !important; overflow-y:auto !important; }
+.quota-post-long-q03 { align-items:center !important; gap:7px !important; flex-wrap:wrap !important; margin:0 0 14px !important; }
+.quota-post-long-q04 { font-size:12px !important; padding:10px !important; }
+.quota-skin-q01 { height:6px !important; background:rgba(127,127,127,.25) !important; border-radius:3px !important; margin-top:10px !important; overflow:hidden !important; }
+.quota-skin-q02 { position:fixed !important; top:0 !important; left:0 !important; width:100% !important; height:100% !important; background:rgba(0,0,0,0.7) !important; z-index:9999 !important; overflow-y:auto !important; padding:40px 20px !important; }
+.quota-settings-q01 { position:fixed !important; inset:0 !important; z-index:9999 !important; background:rgba(0,0,0,.65) !important; align-items:center !important; justify-content:center !important; }
+.quota-2fa-q01 { color:red !important; font-size:12px !important; }
+.quota-collections-q01 { font-size:12px !important; padding:8px !important; grid-column:1/-1 !important; }
+.quota-fingerprints-q01 { color:var(--danger,#cc4444) !important; }
+.quota-fingerprints-q02 { color:var(--warn,#d4a030) !important; }
+.quota-fingerprints-q03 { margin-top:10px !important; font-size:0.85em !important; }
+.quota-fingerprints-q04 { font-weight:bold !important; font-size:0.78rem !important; }
+.quota-ftp-q01 { background:var(--surface, #f5f5f5) !important; padding:15px !important; border-radius:4px !important; font-size:12px !important; overflow-x:auto !important; max-height:400px !important; line-height:1.5 !important; }
+.quota-update-q01 { width:auto !important; height:auto !important; padding:8px 20px !important; margin-top:0 !important; }
+.quota-update-q02 { font-size:.8rem !important; opacity:.7 !important; }
+.quota-lt-gram-q01 { align-items:center !important; gap:6px !important; }
+
 /* ===== SNAPSMACK EOF ===== */

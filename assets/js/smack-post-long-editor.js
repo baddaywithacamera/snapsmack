@@ -405,7 +405,7 @@ document.getElementById('mosaic-modal').addEventListener('click', function (e) {
     });
 
     document.getElementById('bucket-add-btn').addEventListener('click', function () {
-        var open = picker.style.display !== 'none';
+        var open = picker.style.display === 'block';
         picker.style.display = open ? 'none' : 'block';
         if (!open && !gridOrder.length) load('');
     });

@@ -1619,7 +1619,7 @@ if (!empty($google_families)) {
                                 </div>
                                 <input type="file" id="skinimg-<?php echo $k; ?>" name="skin_img_opt[<?php echo $k; ?>]"
                                        accept="<?php echo htmlspecialchars($img_accept); ?>"
-                                       style="display:none;"
+                                       class="d-none"
                                        onchange="document.getElementById('skinimg-name-<?php echo $k; ?>').innerText = (this.files[0] ? this.files[0].name : 'SELECT FILE')">
                             <?php elseif ($o['type'] === 'asset'): ?>
                                 <?php
@@ -1789,7 +1789,7 @@ if (!empty($google_families)) {
                     <label>SAMPLE IMAGE</label>
                     <input type="file" id="ic-scan-input" name="ic_scan" accept="image/jpeg,image/png,image/webp">
                     <div id="ic-scan-preview" class="quota-skin-n05"></div>
-                    <div id="ic-scan-progress" style="display:none;height:6px;background:rgba(127,127,127,.25);border-radius:3px;margin-top:10px;overflow:hidden;">
+                    <div id="ic-scan-progress" class="quota-skin-q01 d-none">
                         <div id="ic-scan-bar" class="skin-s04"></div>
                     </div>
                 </div>
@@ -2324,7 +2324,7 @@ if (!empty($google_families)) {
 <!-- ============================================================
      SKIN DETAIL MODAL
      ============================================================ -->
-<div id="skin-modal-overlay" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:9999;overflow-y:auto;padding:40px 20px;" onclick="if(event.target===this)closeSkinModal()">
+<div id="skin-modal-overlay" class="quota-skin-q02 d-none" onclick="if(event.target===this)closeSkinModal()">
     <div id="skin-modal" class="quota-skin-n06">
         <!-- Header -->
         <div id="sm-header" class="quota-skin-n07">

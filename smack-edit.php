@@ -414,7 +414,7 @@ include 'core/sidebar.php';
                             </div>
                         </div>
                         <textarea data-post-prose id="desc" name="desc" placeholder="Plain text. Blank lines become paragraph breaks."><?php echo htmlspecialchars($post['img_description']); ?></textarea>
-                        <section id="long-image-blocks" data-target="desc" data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES); ?>" style="margin-top:18px;display:none;">
+                        <section id="long-image-blocks" data-target="desc" data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES); ?>" class="quota-pages-s01">
                             <div class="quota-edit-m02">
                                 <strong class="quota-edit-m03">Image blocks</strong>
                                 <span class="dim quota-edit-m04">Drag a block edge or use its width slider. Text stays in the smackcode editor.</span>

@@ -518,9 +518,9 @@ include 'core/sidebar.php';
     // --- Search images for picker (v0.2 — image-only) ---
     function searchMembers(q) {
         var grid = document.getElementById('member-picker-grid');
-        grid.innerHTML = '<p class="dim" style="font-size:12px;padding:8px;grid-column:1/-1;">Loading…</p>';
+        grid.innerHTML = '<p class="dim quota-collections-q01">Loading…</p>';
         ajax('search_items', { q: q, collection_id: COLL_ID }, function (items) {
-            if (!items.length) { grid.innerHTML = '<p class="dim" style="font-size:12px;padding:8px;grid-column:1/-1;">Nothing found.</p>'; return; }
+            if (!items.length) { grid.innerHTML = '<p class="dim quota-collections-q01">Nothing found.</p>'; return; }
             var frag = document.createDocumentFragment();
             items.forEach(function (it) {
                 var src = it.thumb ? BASE + it.thumb.replace(/^\//,'') : '';

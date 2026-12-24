@@ -456,7 +456,7 @@ require_once 'core/sidebar.php';
             color: { dark: '#000000', light: '#ffffff' }
         }, function (err) {
             if (err) canvas.insertAdjacentHTML('afterend',
-                '<p style="color:red;font-size:12px">QR render failed — use the manual key below.</p>');
+                '<p class="quota-2fa-q01">QR render failed — use the manual key below.</p>');
         });
     }
     if (document.readyState === 'loading') {

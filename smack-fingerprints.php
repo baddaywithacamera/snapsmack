@@ -497,7 +497,7 @@ function loadFingerprints(page) {
                     <td><code>${ban.ban_value.substring(0, 24)}...</code></td>
                     <td>${ban.ban_type}</td>
                     <td><strong>${ban.fp_comment_count || ban.ip_comment_count || 0}</strong> comments</td>
-                    <td><span style="color:var(--danger,#cc4444);">⚫ BANNED</span></td>
+                    <td><span class="quota-fingerprints-q01">⚫ BANNED</span></td>
                     <td class="text-right"><button class="btn-smack btn-smack--dim btn-smack--sm" onclick="banFingerprint('${ban.ban_value}', '${ban.ban_type}')">Ban</button></td>
                 </tr>`;
             });
@@ -726,9 +726,9 @@ function loadSharedBans(page) {
                 const reporter  = row.reported_by ? (new URL(row.reported_by).hostname) : '—';
                 const lastSeen  = new Date(row.last_seen).toLocaleDateString();
                 const countBadge = row.report_count >= 5
-                    ? `<strong style="color:var(--danger,#cc4444);">${row.report_count}</strong>`
+                    ? `<strong class="quota-fingerprints-q01">${row.report_count}</strong>`
                     : row.report_count >= 3
-                        ? `<strong style="color:var(--warn,#d4a030);">${row.report_count}</strong>`
+                        ? `<strong class="quota-fingerprints-q02">${row.report_count}</strong>`
                         : row.report_count;
                 html += `<tr>
                     <td><code title="${row.ban_value}">${shortHash}</code></td>
@@ -741,7 +741,7 @@ function loadSharedBans(page) {
                 </tr>`;
             });
             html += '</tbody></table>';
-            html += `<p class="dim" style="margin-top:10px; font-size:0.85em;">${data.total} shared ban${data.total !== 1 ? 's' : ''} total</p>`;
+            html += `<p class="dim quota-fingerprints-q03">${data.total} shared ban${data.total !== 1 ? 's' : ''} total</p>`;
             el.innerHTML = html;
 
             let pag = '';
@@ -784,7 +784,7 @@ function loadIpSmacker() {
                 return;
             }
             let html = '<table class="admin-table w-100"><tbody>';
-            html += '<tr style="font-weight:bold;font-size:0.78rem;"><td>IP</td><td>Reason</td><td>Banned At</td><td>Expires</td><td></td></tr>';
+            html += '<tr class="quota-fingerprints-q04"><td>IP</td><td>Reason</td><td>Banned At</td><td>Expires</td><td></td></tr>';
             data.bans.forEach(row => {
                 const banned  = new Date(row.banned_at).toLocaleString();
                 const expires = new Date(row.expires_at).toLocaleString();

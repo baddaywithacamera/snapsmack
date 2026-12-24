@@ -719,7 +719,7 @@ include 'core/sidebar.php';
           data-customize-level="<?php echo htmlspecialchars($customize_level); ?>">
 
         <!-- New file input (populated by JS via DataTransfer before submit) -->
-        <input type="file" name="new_img_files[]" multiple style="display:none;" id="ce-new-file-hidden">
+        <input type="file" name="new_img_files[]" multiple class="d-none" id="ce-new-file-hidden">
 
         <!-- ===================================================================
              SECTION 1: POST METADATA
@@ -821,7 +821,7 @@ include 'core/sidebar.php';
                             </div>
                         </div>
                         <textarea data-post-prose id="desc" name="desc" placeholder="Post-level description. EXIF notes go per image below."><?php echo htmlspecialchars($post['description']); ?></textarea>
-                        <section id="long-image-blocks" data-target="desc" data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES); ?>" style="margin-top:18px;display:none;">
+                        <section id="long-image-blocks" data-target="desc" data-base="<?php echo htmlspecialchars(BASE_URL, ENT_QUOTES); ?>" class="quota-pages-s01">
                             <div class="quota-edit-carousel-s01">
                                 <strong class="edit-carousel-q45-01">Image blocks</strong>
                                 <span class="dim quota-edit-carousel-s02">Drag a block edge or use its width slider. Text stays in the smackcode editor.</span>
@@ -1075,7 +1075,7 @@ include 'core/sidebar.php';
 
             <!-- Add-more section (collapsed by default) -->
             <div id="ce-add-zone" data-snap-scaledown style="display:none; border-top:1px dashed var(--border, #444); padding-top:20px; margin-top:4px;">
-                <input type="file" id="ce-file-input" accept="image/jpeg,image/png,image/webp" multiple style="display:none;">
+                <input type="file" id="ce-file-input" accept="image/jpeg,image/png,image/webp" multiple class="d-none">
                 <div id="ce-drop-zone" class="cp-drop-zone">
                     <div class="cp-drop-icon">⊕</div>
                     <p class="cp-drop-label">DROP NEW IMAGES HERE or click to browse</p>

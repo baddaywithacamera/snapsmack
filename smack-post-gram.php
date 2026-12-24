@@ -755,7 +755,7 @@ if (($settings['active_skin'] ?? '') === 'instant-camera') {
 
             <div id="gp-drop-zone" class="cp-drop-zone" data-snap-scaledown>
                 <input type="file" id="gp-file-input" accept="image/jpeg,image/png,image/webp"
-                       multiple style="display:none;">
+                       multiple class="d-none">
                 <div class="cp-drop-icon">⊕</div>
                 <p class="cp-drop-label">CHOOSE PHOTOS <span>or drop them here</span></p>
                 <p class="cp-drop-sub dim">JPG · PNG · WebP &nbsp;·&nbsp; Up to 10 images per post</p>

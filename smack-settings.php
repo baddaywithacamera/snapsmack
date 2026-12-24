@@ -931,14 +931,14 @@ include 'core/sidebar.php';
             </div>
 
             <div id="ai-key-fields">
-                <div class="lens-input-wrapper ai-key-field" data-provider="claude" <?php echo ($ai_provider !== 'claude') ? 'style="display:none;"' : ''; ?>>
+                <div class="lens-input-wrapper ai-key-field<?php echo ($ai_provider !== 'claude') ? ' d-none' : ''; ?>" data-provider="claude">
                     <label>CLAUDE API KEY</label>
                     <input type="password" id="ai_key_claude_input" name="settings[ai_key_claude]"
                            value="<?php echo htmlspecialchars($settings['ai_key_claude'] ?? ''); ?>"
                            placeholder="sk-ant-…" autocomplete="off">
                     <span class="field-hint">Get yours at <a href="https://console.anthropic.com/" target="_blank">console.anthropic.com</a></span>
                 </div>
-                <div class="lens-input-wrapper ai-key-field" data-provider="gemini" <?php echo ($ai_provider !== 'gemini') ? 'style="display:none;"' : ''; ?>>
+                <div class="lens-input-wrapper ai-key-field<?php echo ($ai_provider !== 'gemini') ? ' d-none' : ''; ?>" data-provider="gemini">
                     <label>GEMINI API KEY</label>
                     <input type="password" id="ai_key_gemini_input" name="settings[ai_key_gemini]"
                            value="<?php echo htmlspecialchars($settings['ai_key_gemini'] ?? ''); ?>"
@@ -956,7 +956,7 @@ include 'core/sidebar.php';
                     </select>
                     <span class="field-hint">Flash-Lite is available for high-volume work.</span>
                 </div>
-                <div class="lens-input-wrapper ai-key-field" data-provider="openai" <?php echo ($ai_provider !== 'openai') ? 'style="display:none;"' : ''; ?>>
+                <div class="lens-input-wrapper ai-key-field<?php echo ($ai_provider !== 'openai') ? ' d-none' : ''; ?>" data-provider="openai">
                     <label>OPENAI API KEY</label>
                     <input type="password" id="ai_key_openai_input" name="settings[ai_key_openai]"
                            value="<?php echo htmlspecialchars($settings['ai_key_openai'] ?? ''); ?>"
@@ -977,7 +977,7 @@ include 'core/sidebar.php';
                         <?php endforeach; ?>
                     </select>
                 </div>
-                <div class="lens-input-wrapper ai-key-field" data-provider="deepseek" <?php echo ($ai_provider !== 'deepseek') ? 'style="display:none;"' : ''; ?>>
+                <div class="lens-input-wrapper ai-key-field<?php echo ($ai_provider !== 'deepseek') ? ' d-none' : ''; ?>" data-provider="deepseek">
                     <label>DEEPSEEK API KEY</label>
                     <input type="password" id="ai_key_deepseek_input" name="settings[ai_key_deepseek]"
                            value="<?php echo htmlspecialchars($settings['ai_key_deepseek'] ?? ''); ?>"
@@ -998,7 +998,7 @@ include 'core/sidebar.php';
                         <?php endforeach; ?>
                     </select>
                 </div>
-                <div class="lens-input-wrapper ai-key-field" data-provider="kimi" <?php echo ($ai_provider !== 'kimi') ? 'style="display:none;"' : ''; ?>>
+                <div class="lens-input-wrapper ai-key-field<?php echo ($ai_provider !== 'kimi') ? ' d-none' : ''; ?>" data-provider="kimi">
                     <label>KIMI API KEY</label>
                     <input type="password" id="ai_key_kimi_input" name="settings[ai_key_kimi]"
                            value="<?php echo htmlspecialchars($settings['ai_key_kimi'] ?? ''); ?>"
@@ -1202,8 +1202,7 @@ $_sc_capurl   = $_sc_caps[$_sc_provider] ?? '';
 ?>
 <div id="ai-spendcap-modal" data-prompt="<?php echo $ai_spendcap_prompt ? '1' : '0'; ?>"
      data-provider="<?php echo htmlspecialchars($_sc_provider); ?>"
-     style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,.65);
-            align-items:center; justify-content:center;">
+     class="quota-settings-q01 d-none">
   <div class="quota-settings-s06">
     <h3 class="quota-settings-s07">Set a spending cap first</h3>
     <p class="quota-settings-s08">
@@ -1303,7 +1302,7 @@ if (archiveLayout) {
 
     sel.addEventListener('change', function () {
         document.querySelectorAll('.ai-key-field').forEach(function (el) {
-            el.style.display = (el.dataset.provider === sel.value) ? '' : 'none';
+            el.classList.toggle('d-none', el.dataset.provider !== sel.value);
         });
         if (testBtn) testBtn.style.display = sel.value !== 'none' ? 'inline-block' : 'none';
         if (testRes) testRes.textContent = '';

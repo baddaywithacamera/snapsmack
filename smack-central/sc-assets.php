@@ -413,7 +413,7 @@ require __DIR__ . '/sc-layout-top.php';
 </div>
 
 <!-- ═════════════════════════════════════════════════════ SCRIPTS TAB ═══ -->
-<div id="tab-scripts" style="display:none">
+<div id="tab-scripts" hidden>
 <?php if (empty($scripts)): ?>
 <p class="sc-dim">No scripts uploaded yet. Use the Upload tab to add JS engine files.</p>
 <?php else: ?>
@@ -451,7 +451,7 @@ require __DIR__ . '/sc-layout-top.php';
 </div>
 
 <!-- ══════════════════════════════════════════════════════ UPLOAD TAB ═══ -->
-<div id="tab-upload" style="display:none">
+<div id="tab-upload" hidden>
 
   <!-- Font family upload -->
   <div class="sc-box scq-assets-n11">
@@ -501,7 +501,7 @@ function scTab(btn, id) {
     document.querySelectorAll('.sc-tab').forEach(b => b.classList.remove('active'));
     ['tab-fonts','tab-scripts','tab-upload'].forEach(t => {
         var el = document.getElementById(t);
-        if (el) el.style.display = (t === id) ? '' : 'none';
+        if (el) el.hidden = (t !== id);
     });
     btn.classList.add('active');
 }
