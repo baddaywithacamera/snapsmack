@@ -137,6 +137,26 @@ $check($code === 0, 'a correct candidate on a dev tag with a passing gate pushes
 [, $notesOnGood] = $git(['notes', '--ref=refs/notes/release-gates', 'list', $good]);
 $check(trim($notesOnGood) === '' || str_contains($notesOnGood, 'error'), 'and nothing was written onto the candidate to make it pass');
 
+// 1b. A note ON the candidate that fails is a refusal; the dev tag's passing gate
+//     never overrides it (PM, room 20530). Only a candidate with NO note takes that route.
+$ownBad = $passing($good); $ownBad['security'] = 'fail';
+$note($good, $ownBad);
+[$code, $out] = $push("v{$V}", $good);
+$check($code !== 0 && str_contains($out, 'security'), 'a candidate carrying a FAILING note is refused, even though its dev tag passes: ' . $out);
+file_put_contents($tmp . '/.git/NOTE', 'not json');
+$git(['notes', '--ref=refs/notes/release-gates', 'add', '-f', '-F', $tmp . '/.git/NOTE', $good]);
+[$code, $out] = $push("v{$V}", $good);
+$check($code !== 0 && str_contains($out, 'not valid JSON'), 'a candidate carrying an unreadable note is refused: ' . $out);
+$git(['notes', '--ref=refs/notes/release-gates', 'remove', $good]);
+
+// 1c. No stable tag at all: refused, so the push form means what it says.
+$git(['tag', '-d', "v{$V}"]);
+[$code, $out] = $push("v{$V}", $good);
+$check($code !== 0 && str_contains($out, "v{$V} does not exist; a stable tag push must name this commit"), 'with no stable tag, the tag-push gate refuses: ' . $out);
+$git(['tag', "v{$V}", $good]);
+[$code, $out] = $push("v{$V}", $good);
+$check($code === 0, 'and with the tag back and no note on the candidate, it pushes again: ' . $out);
+
 // 2. The dev tag's gate does not pass: refused, saying so.
 $bad = $passing($base); $bad['security'] = 'fail';
 $note($base, $bad);

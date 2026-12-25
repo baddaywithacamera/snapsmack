@@ -643,6 +643,11 @@ function rf_write_gate_note(string $head, array $note): void {
 function rf_stable_tag_gate_problem(string $commit): string {
     $own = rf_release_gate_problem($commit, 'stable');
     if ($own === '') return '';
+    // Only a candidate with NO note takes the dev-tag route (PM, room 20530). A
+    // note that is there but fails, or cannot be read, is a refusal: it is never
+    // overridden by the dev tag's gate.
+    exec('git notes --ref=refs/notes/release-gates show ' . escapeshellarg($commit) . ' 2>&1', $noteLines, $noteCode);
+    if ($noteCode === 0) return $own;
     // Without the candidate rule there is no second route: refuse as before.
     $rule = __DIR__ . '/_build/stable-candidate-check.php';
     if (!is_file($rule)) return $own;
