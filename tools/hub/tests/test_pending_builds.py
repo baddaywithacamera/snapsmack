@@ -226,4 +226,57 @@ def test_snap_hq_tool_list_shows_the_same_line_for_clean_and_dirty(tmp_path, mon
     assert app is not None
 
 
+# ── SS-1419: --replace-same-version, opt-in for SUYB's build.bat only ────────
+# Codex's review case: a clean receipt exists, the same version is rebuilt into
+# a different executable. Without the opt-in the write is refused, the old
+# receipt stays, and installed() returns None because the SHA no longer matches.
+def test_same_version_new_exe_is_refused_without_the_opt_in_exactly_as_before(tmp_path):
+    builds, target, _candidate, _digest = prepare(tmp_path)
+    builds.record_installed('sybu', '0.7.79', COMMIT)
+    before = _receipt_path(builds).read_bytes()
+    target.write_bytes(b'rebuilt, same version')
+    for kwargs in ({}, {'replace_same_version': False}):
+        with pytest.raises(ValueError) as refused:
+            builds.record_installed('sybu', '0.7.79', '2' * 40, dirty=True, **kwargs)
+        assert str(refused.value) == (
+            'sybu 0.7.79 is already recorded with a different executable SHA-256; bump the version first.')
+    assert _receipt_path(builds).read_bytes() == before
+    assert builds.installed('sybu') is None
+
+
+def test_same_version_new_exe_replaces_the_receipt_with_the_opt_in(tmp_path):
+    builds, target, _candidate, _digest = prepare(tmp_path)
+    builds.record_installed('sybu', '0.7.79', COMMIT)
+    target.write_bytes(b'rebuilt, same version')
+    new_sha = hashlib.sha256(b'rebuilt, same version').hexdigest()
+    builds.record_installed('sybu', '0.7.79', '2' * 40, dirty=True, replace_same_version=True)
+    expected = {'tool': 'sybu', 'version': '0.7.79', 'commit': '2' * 40, 'sha256': new_sha,
+                'runtime_sha256': None, 'dirty': True}
+    assert json.loads(_receipt_path(builds).read_text(encoding='utf-8')) == expected
+    assert builds.installed('sybu') == expected
+
+
+def test_opt_in_still_checks_the_supplied_sha_and_commit(tmp_path):
+    builds, target, _candidate, _digest = prepare(tmp_path)
+    builds.record_installed('sybu', '0.7.79', COMMIT)
+    target.write_bytes(b'rebuilt, same version')
+    with pytest.raises(ValueError, match='does not match the supplied SHA-256'):
+        builds.record_installed('sybu', '0.7.79', COMMIT, sha256='0' * 64, replace_same_version=True)
+    with pytest.raises(ValueError, match='full 40-char git commit SHA'):
+        builds.record_installed('sybu', '0.7.79', COMMIT + '-dirty', replace_same_version=True)
+    assert builds.installed('sybu') is None
+
+
+@pytest.mark.parametrize('replace', [False, True])
+def test_an_older_version_over_a_newer_receipt_is_recorded_with_or_without_the_opt_in(tmp_path, replace):
+    """The record only ever compared the SAME version, so a downgrade was never refused."""
+    builds, target, _candidate, _digest = prepare(tmp_path)
+    builds.record_installed('sybu', '0.7.80', COMMIT)
+    target.write_bytes(b'older build')
+    builds.record_installed('sybu', '0.7.79', '2' * 40, dirty=True, replace_same_version=replace)
+    got = builds.installed('sybu')
+    assert (got['version'], got['commit'], got['sha256'], got['dirty']) == (
+        '0.7.79', '2' * 40, hashlib.sha256(b'older build').hexdigest(), True)
+
+
 # ===== SNAPSMACK EOF =====

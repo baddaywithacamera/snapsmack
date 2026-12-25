@@ -16,7 +16,14 @@ REM     refusing the write, and git failing to report the commit (then no
 REM     record is written). Each prints WARNING and the build continues.
 REM     With uncommitted sources SNAP HQ's build record gets the last commit
 REM     AND "dirty": true (record-installed-build.py --dirty), so the record
-REM     never claims the build came from a clean commit.
+REM     never claims the build came from a clean commit. "Uncommitted" means
+REM     a tracked build source that differs from HEAD (checked before the
+REM     build) OR any file PyInstaller actually bundled that is untracked or
+REM     differs from HEAD (checked after the build, from the Analysis TOC:
+REM     build_checks.py bundled-state).
+REM     A same-version or older reinstall passes --replace-same-version to the
+REM     record, so SNAP HQ's build record describes the executable just
+REM     installed instead of refusing it (PM ruling 2026-12-25).
 REM  3. smackupyourbackup.spec builds the onedir bundle; verify_staged_build.py
 REM     checks the staged exe, its entry script, version, icon and every runtime
 REM     file before anything installed is touched.
@@ -42,8 +49,10 @@ if defined SNAPSMACK_HOME set "SUYB_ROOT=%SNAPSMACK_HOME%"
 set "INSTALL_DIR=%SUYB_ROOT%\suyb"
 set "STAGE_DIR=dist\suyb"
 set "COLLECT_TOC=build\smackupyourbackup\COLLECT-00.toc"
+set "ANALYSIS_TOC=build\smackupyourbackup\Analysis-00.toc"
 set "WARNED="
 set "DIRTY_FLAG="
+set "REPLACE_FLAG="
 
 "%BUILD_PYTHON%" -c "import PyInstaller, PySide6"
 if errorlevel 1 (
@@ -64,6 +73,7 @@ for /f "delims=" %%N in ('call "%BUILD_PYTHON%" build_checks.py not-older "%INST
 if not defined VER_NOTE set "VER_NOTE=WARNING: could not compare %BUILD_VER% with the installed version. Continuing."
 echo %VER_NOTE%
 if /i "%VER_NOTE:~0,8%"=="WARNING:" set "WARNED=1"
+for /f "delims=" %%R in ('call "%BUILD_PYTHON%" build_checks.py replace-flag "%INSTALL_DIR%" "%BUILD_VER%"') do set "REPLACE_FLAG=%%R"
 
 set "BUILD_COMMIT="
 set "SOURCE_STATE="
@@ -110,6 +120,22 @@ if errorlevel 1 (
     echo ERROR: Staged SUYB verification failed. The installed build was not changed.
     goto fail
 )
+
+REM What PyInstaller bundled, from its own Analysis TOC: an untracked or
+REM changed bundled file makes the build dirty. Never a refusal.
+set "BUNDLED_STATE="
+for /f "delims=" %%B in ('call "%BUILD_PYTHON%" build_checks.py bundled-state "..\.." "%ANALYSIS_TOC%"') do set "BUNDLED_STATE=%%B"
+if /i "%BUNDLED_STATE%"=="clean" goto bundled_done
+set "WARNED=1"
+if /i not "%BUNDLED_STATE%"=="dirty" echo WARNING: could not check whether every bundled file is committed. Treating the build as dirty.
+if not defined BUILD_COMMIT goto bundled_done
+if /i "%SOURCE_STATE%"=="dirty" goto bundled_done
+set "SOURCE_STATE=dirty"
+set "DIRTY_FLAG=--dirty"
+echo WARNING: the build bundled UNCOMMITTED files. Continuing.
+echo WARNING: SNAP HQ's build record will mark this build dirty: commit %BUILD_COMMIT%
+echo          PLUS uncommitted files, not a clean commit.
+:bundled_done
 
 echo.
 echo Installing the verified build into %INSTALL_DIR%...
@@ -160,7 +186,7 @@ if not defined EXE_SHA (
 echo Trusted:       %INSTALL_DIR%\suyb.exe sha256 %EXE_SHA%
 
 if not defined BUILD_COMMIT goto record_skipped
-"%BUILD_PYTHON%" ..\hub\record-installed-build.py suyb --version "%BUILD_VER%" --commit "%BUILD_COMMIT%" --sha256 "%EXE_SHA%" %DIRTY_FLAG%
+"%BUILD_PYTHON%" ..\hub\record-installed-build.py suyb --version "%BUILD_VER%" --commit "%BUILD_COMMIT%" --sha256 "%EXE_SHA%" %DIRTY_FLAG% %REPLACE_FLAG%
 if errorlevel 1 (
     set "WARNED=1"
     echo WARNING: SNAP HQ's build record was NOT updated; it still describes the previous

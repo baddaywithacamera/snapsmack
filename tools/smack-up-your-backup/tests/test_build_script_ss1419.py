@@ -13,6 +13,10 @@ commit, so a "-dirty" marker inside the commit is refused (executed below).
 PM ruling, room 20908: the record must not claim something untrue, so with
 uncommitted sources build.bat passes record-installed-build.py --dirty and the
 receipt carries "dirty": true next to the last commit (also executed below).
+Codex review + PM ruling, 2026-12-25: (1) a same-version or older reinstall
+passes --replace-same-version so the record is always written for it; (2) an
+untracked file PyInstaller actually bundled (read from its Analysis TOC)
+makes the build dirty. Both are executed below.
 
 SNAPSMACK_EOF_HEADER: last non-empty line must be # ===== SNAPSMACK EOF =====
 """
@@ -324,14 +328,183 @@ def test_uncommitted_sources_pass_dirty_to_the_build_record():
     assert _index(r'^set "DIRTY_FLAG="$') < _index(r"build_checks\.py source-state")
     sets = [i for i, c in enumerate(COMMANDS) if c == 'set "DIRTY_FLAG=--dirty"']
     dirty_block = _index(r'\) else if /i "%SOURCE_STATE%"=="dirty" \(')
-    assert sets == [dirty_block + 2]
+    bundled = _index(r"build_checks\.py bundled-state")
+    assert sets == [dirty_block + 2, bundled + 7]
     assert COMMANDS.index(") else (", dirty_block) > sets[0]
     record = COMMANDS[_index(r"record-installed-build\.py suyb")]
-    assert record.endswith('--sha256 "%EXE_SHA%" %DIRTY_FLAG%')
+    assert record.endswith('--sha256 "%EXE_SHA%" %DIRTY_FLAG% %REPLACE_FLAG%')
 
 
 def test_build_sh_has_no_separate_build_path():
     assert "--onefile" not in SH and "pyinstaller" not in SH.lower()
     assert "build.bat" in SH
+
+
+# ── Codex finding 1: the record is written for a same-version/older reinstall ──
+
+@pytest.mark.parametrize("installed,flag", [
+    ("0.7.62", "--replace-same-version"),   # same version: warned
+    ("0.7.63", "--replace-same-version"),   # older version: warned
+    ("0.8.1", "--replace-same-version"),
+    ("0.7.61", ""),                          # newer: no warning, no flag
+    ("not a version", ""),                   # unreadable: warned, but no flag
+    (None, ""),                              # first install
+])
+def test_replace_flag_only_for_the_same_or_an_older_version(tmp_path, installed, flag):
+    if installed is not None:
+        (tmp_path / "version.txt").write_text(installed + "\n", encoding="utf-8")
+    assert build_checks.replace_flag(tmp_path, "0.7.62") == flag
+    done = _run_checks("replace-flag", str(tmp_path), "0.7.62")
+    assert (done.returncode, done.stdout.strip()) == (0, flag)
+    if flag:
+        assert build_checks.compare_installed(tmp_path, "0.7.62")[0] == "warn"
+
+
+def _hq(env):
+    """SNAP HQ's own reader, in a child process with the scratch env."""
+    code = ("import json, sys; sys.path.insert(0, sys.argv[1]); import main as hub; "
+            "print(json.dumps(hub._pending_builds().installed('suyb')))")
+    done = subprocess.run([sys.executable, "-c", code, str(TOOL.parent / "hub")],
+                          capture_output=True, text=True, env=env)
+    assert done.returncode == 0, done.stderr
+    return json.loads(done.stdout.strip().splitlines()[-1])
+
+
+def test_codex_case_same_version_new_exe_is_recorded_only_with_the_opt_in(tmp_path):
+    """Prior clean receipt, same version, different SHA: refused without the flag, written with it."""
+    pytest.importorskip("PIL")
+    pytest.importorskip("tkinter")
+    home, appdata = tmp_path / "home", tmp_path / "appdata"
+    (home / "suyb").mkdir(parents=True)
+    appdata.mkdir()
+    exe = home / "suyb" / "suyb.exe"
+    exe.write_bytes(b"first build\n")
+    env = {**os.environ, "SNAPSMACK_HOME": str(home), "APPDATA": str(appdata),
+           "LOCALAPPDATA": str(tmp_path / "local")}
+    first, second = "0123456789abcdef0123456789abcdef01234567", "f" * 40
+    receipt = appdata / "snapsmack-hub" / "tool-builds" / "suyb" / "installed.json"
+
+    def record(commit, *extra):
+        return subprocess.run(
+            [sys.executable, str(TOOL.parent / "hub" / "record-installed-build.py"), "suyb",
+             "--version", "0.7.62", "--commit", commit, *extra],
+            capture_output=True, text=True, env=env)
+
+    assert record(first).returncode == 0
+    clean = receipt.read_bytes()
+    assert _hq(env)["commit"] == first
+    exe.write_bytes(b"second build, same version\n")
+    refused = record(second, "--dirty")
+    assert refused.returncode == 1 and "bump the version first" in refused.stderr
+    assert receipt.read_bytes() == clean and _hq(env) is None
+    done = record(second, "--dirty", "--replace-same-version")
+    assert done.returncode == 0, done.stderr
+    got = _hq(env)
+    import hashlib
+    assert (got["version"], got["commit"], got["dirty"], got["sha256"]) == (
+        "0.7.62", second, True, hashlib.sha256(b"second build, same version\n").hexdigest())
+
+
+def test_script_passes_the_replace_flag_from_build_checks():
+    assert COMMANDS.count('set "REPLACE_FLAG="') == 1
+    i = _index(r"build_checks\.py replace-flag \"%INSTALL_DIR%\" \"%BUILD_VER%\"'\) do set \"REPLACE_FLAG=%%R\"")
+    assert _index(r"build_checks\.py not-older") < i < _index(r"record-installed-build\.py suyb")
+    assert sum("REPLACE_FLAG=" in c for c in COMMANDS) == 2
+
+
+# ── Codex finding 2: untracked files the build bundles count as uncommitted ──
+
+def _bundle_repo(tmp_path):
+    """A scratch checkout laid out like the repo, plus an Analysis TOC naming what was bundled."""
+    repo = tmp_path / "repo"
+    (repo / "tools" / "_shared").mkdir(parents=True)
+    (repo / "tools" / "smack-up-your-backup").mkdir()
+    (repo / "tools" / "_shared" / "snap_home.py").write_text("x = 1\n", encoding="utf-8")
+    (repo / "tools" / "smack-up-your-backup" / "suyb_launcher.py").write_text("y = 1\n", encoding="utf-8")
+    git = _git_repo(repo)  # commits everything written above
+    assert git("status", "--porcelain") == ""
+    return repo, git
+
+
+def _toc(tmp_path, repo, *outside):
+    """Shaped like PyInstaller 6's Analysis-00.toc: inputs, pathex, ..., (name, path, kind) entries."""
+    shared = repo / "tools" / "_shared"
+    entries = [(Path(f).stem, str(f), "PYMODULE") for f in sorted(shared.glob("*.py"))]
+    toc = tmp_path / "Analysis-00.toc"
+    toc.write_text(repr((
+        [str(repo / "tools" / "smack-up-your-backup" / "suyb_launcher.py")],
+        [str(repo / "tools" / "smack-up-your-backup"), str(shared)],
+        [Path(f).stem for f in shared.glob("*.py")],
+        entries + [(Path(o).name, str(o), "DATA") for o in outside],
+        "3.12.10",
+    )), encoding="utf-8")
+    return toc
+
+
+def test_codex_case_untracked_shared_module_is_dirty(tmp_path):
+    repo, _git = _bundle_repo(tmp_path)
+    assert build_checks.bundled_state(repo, _toc(tmp_path, repo)) == ""
+    (repo / "tools" / "_shared" / "harmless_extra.py").write_text("z = 1\n", encoding="utf-8")
+    # The pre-build check alone misses it: that was the finding.
+    assert build_checks.source_state(repo, ["tools/_shared"])[1] == ""
+    assert build_checks.bundled_state(repo, _toc(tmp_path, repo)) == "?? tools/_shared/harmless_extra.py"
+    done = _run_checks("bundled-state", str(repo), str(_toc(tmp_path, repo)))
+    assert (done.returncode, done.stdout.strip()) == (0, "dirty")
+    assert "tools/_shared/harmless_extra.py" in done.stderr
+
+
+def test_an_untracked_file_the_build_does_not_bundle_stays_clean(tmp_path):
+    repo, _git = _bundle_repo(tmp_path)
+    (repo / "notes.txt").write_text("not bundled\n", encoding="utf-8")
+    (repo / "tools" / "_shared" / "readme.txt").write_text("next to a bundled file\n", encoding="utf-8")
+    done = _run_checks("bundled-state", str(repo), str(_toc(tmp_path, repo)))
+    assert (done.returncode, done.stdout.strip(), done.stderr) == (0, "clean", "")
+
+
+def test_a_changed_or_staged_bundled_file_is_dirty_and_files_outside_the_repo_are_ignored(tmp_path):
+    repo, git = _bundle_repo(tmp_path)
+    outside = tmp_path / "site-packages-file.dll"
+    outside.write_bytes(b"runtime")
+    toc = _toc(tmp_path, repo, outside)
+    assert build_checks.bundled_files(repo, toc) == [
+        "tools/_shared/snap_home.py", "tools/smack-up-your-backup/suyb_launcher.py"]
+    launcher = repo / "tools" / "smack-up-your-backup" / "suyb_launcher.py"
+    launcher.write_text("y = 2\n", encoding="utf-8")
+    assert build_checks.bundled_state(repo, toc) == " M tools/smack-up-your-backup/suyb_launcher.py"
+    git("add", "-A")
+    assert build_checks.bundled_state(repo, toc) == "M  tools/smack-up-your-backup/suyb_launcher.py"
+
+
+def test_an_ignored_bundled_file_is_not_counted(tmp_path):
+    """Limit, pinned: .python-build (the build runtime) is inside the repo and ignored."""
+    repo, git = _bundle_repo(tmp_path)
+    (repo / ".gitignore").write_text("runtime/\n", encoding="utf-8")
+    git("add", ".gitignore")
+    git("commit", "-q", "-m", "ignore")
+    (repo / "runtime").mkdir()
+    (repo / "runtime" / "python312.dll").write_bytes(b"dll")
+    assert build_checks.bundled_state(repo, _toc(tmp_path, repo, repo / "runtime" / "python312.dll")) == ""
+
+
+@pytest.mark.parametrize("content", [None, "not a literal (", "([], [])"])
+def test_an_unreadable_or_empty_toc_fails_the_check_and_the_script_treats_it_as_dirty(tmp_path, content):
+    repo, _git = _bundle_repo(tmp_path)
+    toc = tmp_path / "Analysis-00.toc"
+    if content is not None:
+        toc.write_text(content, encoding="utf-8")
+    done = _run_checks("bundled-state", str(repo), str(toc))
+    assert (done.returncode, done.stdout) == (1, "")
+    i = _index(r"build_checks\.py bundled-state")
+    block = COMMANDS[i:COMMANDS.index(":bundled_done")]
+    assert block[1] == 'if /i "%BUNDLED_STATE%"=="clean" goto bundled_done'
+    assert not any("goto fail" in c for c in block)
+    assert any("could not check whether every bundled file is committed" in c for c in block)
+
+
+def test_bundled_state_runs_after_the_staged_verify_and_before_the_install():
+    i = _index(r'build_checks\.py bundled-state "\.\.\\\.\." "%ANALYSIS_TOC%"')
+    assert _index(r'verify_staged_build\.py "%STAGE_DIR%"') < i
+    assert i < _index(r'copy /b /y "%STAGE_DIR%\\suyb\.exe"')
+    _index(r'set "ANALYSIS_TOC=build\\smackupyourbackup\\Analysis-00\.toc"')
 
 # ===== SNAPSMACK EOF =====
