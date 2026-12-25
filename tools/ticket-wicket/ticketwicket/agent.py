@@ -152,6 +152,17 @@ COMMANDS = [
               "A ticket whose body still identifies someone, or that would "
               "render wrongly, is REFUSED and named -- fix the ticket, do not "
               "work around it."},
+    {"name": "scoreboard", "does": "Rewrite the body of the pinned 'Ticket "
+     "scoreboard' thread on the ticket board from the store: open by band and "
+     "state, resolved / closed / withdrawn, and the last 7 days.",
+     "returns": "thread, status (dry-run / edited / unchanged), body",
+     "args": ["--thread N", "--dry-run", "--forum-url URL", "--forum-key KEY"],
+     "example": ENTRY + " scoreboard --dry-run",
+     "notes": "EDITS ONE THREAD AND NEVER CREATES ONE: a missing thread, or one "
+              "not titled 'Ticket scoreboard', is refused. sync-forum runs it "
+              "last, and in sync-forum's --dry-run it is a dry run too. DOOR "
+              "OPEN is a count only -- no ticket id or title is ever put in the "
+              "body. A body that differs only in its 'as of' time is left alone."},
     {"name": "mod-check", "does": "Does my forum key have the role it needs?",
      "returns": "admin (bool), boards", "args": [],
      "example": ENTRY + " mod-check --json",
