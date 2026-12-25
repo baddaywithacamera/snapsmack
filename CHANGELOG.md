@@ -10,6 +10,10 @@
 
 # SnapSmack Changelog
 
+## 0.7.1053D - opened
+
+- **Updates no longer run the 38 old database migrations.** A site that had the old migration files on disk and no record of them ran 33 of them on its next update: it deleted every community sign-in, overwrote the modified date on every photograph, then stopped on one that failed, so every later update failed the same way. Those 38 are now retired: no update runs them, whatever is on disk or recorded, and the Schema Recovery panel no longer lists them as waiting. What they did to the database structure still reaches every site through the normal schema check. A new migration added later runs as before. Packaged sites never had these files, which is why they always showed 38 waiting. Checked on a real MariaDB test database on a computer, not on a live site. (SS-2116)
+
 ## 0.7.1052D - opened
 
 - **Release tool: a stable tag now pushes without a hand-carried gate note.** Promoting a stable release checks the release gate on the development build it comes from, then tags the one-commit version change on top. The check that runs when the tag is pushed asked about that top commit instead, found no gate record on it, and refused the push, as it did for 0.7.1046 and 0.7.1051. It now accepts a stable tag when its commit is exactly the version change on top of a development build whose gate passes, or, as before, when the commit carries its own passing record. Any other change in that commit, a commit not directly on the development build, a failing gate, a gate record on the top commit that fails or cannot be read, or a stable tag that does not exist is still refused, and the refusal says why. A passing record carried onto the top commit by hand still lets it push, as it did before; this change does not alter that. Development tags are unchanged. Checked by tests on a computer; not yet used for a real stable release. (SS-2049)
