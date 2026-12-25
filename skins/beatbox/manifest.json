@@ -1,7 +1,7 @@
 {
     "schema_version": 2,
     "name": "BEATBOX",
-    "version": "0.1.28",
+    "version": "0.1.29",
     "scrolltime_pages": [
         "landing"
     ],
@@ -1358,6 +1358,27 @@
                 "follow": "Follow the background colour"
             },
             "hint": "The colour of the player's play button, progress line, level lights and volume slider. Orange is the original look. Follow the background colour changes with the light show's colour as it turns."
+        },
+        "bb_page_accent": {
+            "section": "COLOURS",
+            "type": "select",
+            "label": "Page Accent Colour",
+            "default": "accent",
+            "options": {
+                "accent": "Same as Accent / Link Colour (grey unless changed)",
+                "custom": "Custom colour",
+                "follow": "Follow the background colour"
+            },
+            "hint": "The colour of links in pages and posts, and of anything in a page's own content that uses the page accent (dates on an events list, for example). Follow the background colour changes with the light show, in a light tone that stays easy to read on the dark panels. It needs SnapSmack 0.7.1052 or later; on an older SnapSmack it holds one steady warm colour. When the lights are off, or a visitor's device asks for less motion, it holds steady too."
+        },
+        "bb_page_accent_custom": {
+            "section": "COLOURS",
+            "type": "color",
+            "label": "Custom Page Accent Colour",
+            "default": "#8b8b94",
+            "selector": ":root",
+            "property": "--bb-page-accent-custom",
+            "hint": "Used when Page Accent Colour is Custom colour. Pick a light colour: pages sit on dark panels."
         },
         "bb_player_custom": {
             "section": "BEATBOX",
