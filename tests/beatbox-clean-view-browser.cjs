@@ -32,7 +32,7 @@ if (!defined('SNAPSMACK_SKIN_RENDER')) define('SNAPSMACK_SKIN_RENDER', true);
 if (!defined('BASE_URL')) define('BASE_URL', '/');
 $o = json_decode(getenv('BB_OPTS'), true);
 $presentation = snapsmack_skin_presentation($o['settings'], 'beatbox');
-$presentation['music']['count'] = 1;            // an owner with songs: the player shows
+$presentation['music']['count'] = $o['songs'];
 $kind = $o['kind'];
 $items = $kind === 'feed' ? [['url' => '/sample-photo', 'img_file' => '/test-photo.jpg', 'img_title' => 'Test photograph']] : [];
 $view = snapsmack_build_skin_view(['kind' => $kind, 'status' => 200, 'page_title' => 'P', 'item' => ['title' => 'P', 'content' => str_repeat('<p>Words on the page.</p>', 30)], 'navigation' => [], 'items' => $items], [
@@ -46,8 +46,8 @@ $view = snapsmack_build_skin_view(['kind' => $kind, 'status' => 200, 'page_title
 ]);
 ob_start(); @snapsmack_render_strict_skin_template($root . '/skins/beatbox', 'layout.php', $view); echo (string)ob_get_clean();
 `;
-const render = (settings, kind = 'page') => execFileSync('php', [], { input: PHP, encoding: 'utf8',
-  env: { ...process.env, BB_ROOT: root, BB_OPTS: JSON.stringify({ settings, kind }) } });
+const render = (settings, kind = 'page', songs = 1) => execFileSync('php', [], { input: PHP, encoding: 'utf8',
+  env: { ...process.env, BB_ROOT: root, BB_OPTS: JSON.stringify({ settings, kind, songs }) } });
 
 (async () => {
   const failures = [];
@@ -71,14 +71,18 @@ const render = (settings, kind = 'page') => execFileSync('php', [], { input: PHP
 
   const page = shown.replace('</head>', `<style>${css}</style></head>`);
   const feed = render({}, 'feed').replace('</head>', `<style>${css}</style></head>`);
+  const noSongs = render({}, 'page', 0).replace('</head>', `<style>${css}</style></head>`);
   const browser = await chromium.launch({ headless: true });
-  // Everything but the wall, the warning, the Lights switch and the cluster hides. The player's
-  // other controls are measured one by one: the bar itself stays, folded to its Lights switch.
-  const parts = ['.bb-profile', '.bb-sticky-nav', '#scroll-stage', '#system-footer',
+  // The main content, the panel behind it (0.1.28: Sean on gg, PM 20486), wall, warning,
+  // Lights switch and cluster stay visible. The player's other controls are measured one by
+  // one: the bar itself stays, folded to its Lights switch.
+  const parts = ['.bb-profile', '.bb-sticky-nav', '#system-footer',
     '[data-music-bar] [data-bb="play"]', '[data-music-bar] [data-bb="prev"]', '[data-music-bar] [data-bb="next"]', '[data-music-bar] [data-bb="vol"]', '[data-music-bar] .bb-meta'];
   const boxes = (p) => p.evaluate((parts) => {
     const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)]; };
-    const o = {}; for (const s of [...parts, '.bb-star', '[data-music-bar]', '[data-bb="lights"]', '[data-music-bg]', '.bb-fs-enter', '.bb-fs-exit', '[data-bb-warning]']) o[s] = r(s);
+    const o = {}; for (const s of [...parts, '#scroll-stage', '.bb-panel', '.bb-star', '[data-music-bar]', '[data-bb="lights"]', '[data-music-bg]', '.bb-fs-enter', '.bb-fs-exit', '[data-bb-warning]']) o[s] = r(s);
+    const panel = document.querySelector('.bb-panel');
+    o.panelBg = panel ? getComputedStyle(panel).backgroundColor : null;
     o.doc = document.documentElement.scrollHeight; return o;
   }, parts);
   const hit = (p, sel) => p.evaluate((sel) => { const e = document.querySelector(sel); const b = e.getBoundingClientRect();
@@ -131,8 +135,14 @@ const render = (settings, kind = 'page') => execFileSync('php', [], { input: PHP
       lights.hit && lights.inView && lights.h >= 44, lights);
     check(`${w}: in the clean view every other part is gone, the player's other controls included`,
       parts.every((s) => !clean[s] || (clean[s][2] === 0 && clean[s][3] === 0)), clean);
-    check(`${w}: the photo wall fills the whole screen and the page is one screen tall`,
-      JSON.stringify(clean['[data-music-bg]']) === JSON.stringify([0, 0, w, h]) && clean.doc === h, { wall: clean['[data-music-bg]'], doc: clean.doc });
+    check(`${w}: the main stage stays visible`, clean['#scroll-stage'][2] > 0 && clean['#scroll-stage'][3] > 0, clean['#scroll-stage']);
+    check(`${w}: the panel behind the content stays, at its normal width and height`,
+      before['.bb-panel'] && before['.bb-panel'][2] > 0 && before['.bb-panel'][3] > 0
+        && JSON.stringify(clean['.bb-panel']) === JSON.stringify(before['.bb-panel']), { before: before['.bb-panel'], clean: clean['.bb-panel'] });
+    check(`${w}: the panel keeps its normal, solid background`,
+      before.panelBg && before.panelBg !== 'rgba(0, 0, 0, 0)' && clean.panelBg === before.panelBg, { before: before.panelBg, clean: clean.panelBg });
+    check(`${w}: the photo wall fills the whole screen`,
+      JSON.stringify(clean['[data-music-bg]']) === JSON.stringify([0, 0, w, h]), clean['[data-music-bg]']);
     check(`${w}: the flashing-lights warning is still shown`, clean['[data-bb-warning]'][2] > 0 && clean['[data-bb-warning]'][3] > 0, clean['[data-bb-warning]']);
     // In full screen the cluster is still there; opened, it shows the exit icon in place of enter.
     if (await p.evaluate(() => !document.querySelector('.bb-star details').open)) await tapAt(p, w, '.bb-star summary');
@@ -168,6 +178,9 @@ const render = (settings, kind = 'page') => execFileSync('php', [], { input: PHP
     console.log(`${w}: clean insets ${JSON.stringify(insets)}`);
     check(`${w}: asterisk uses the same left and bottom inset as Lights uses on the right`,
       insets.starLeft === insets.lightsRight && insets.starBottom === insets.lightsBottom && insets.starBottom === 16, insets);
+    await context.route(ORIGIN + '/no-songs', (route) => route.fulfill({ contentType: 'text/html', body: noSongs }));
+    await p.goto(ORIGIN + '/no-songs#bb-clean');
+    check(`${w}: clean view keeps the no-song player hidden`, !(await p.locator('[data-music-bar]').isVisible()), '');
     await context.close();
   }
   await browser.close();

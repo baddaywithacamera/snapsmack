@@ -439,9 +439,29 @@ function sc_read_manifests(string $skins_dir): array {
     return $skins;
 }
 
+// ── Which feed: stable or dev ─────────────────────────────────────────────────
+//
+// STABLE (the default) is releases/skins/registry.json with its zips in
+// releases/skins/, exactly as before. DEV is releases/skins/registry-dev.json
+// with its zips and screenshots under releases/skins/dev/. A dev publish never
+// opens registry.json or anything directly in releases/skins/, so it cannot
+// change what a stable (BORING) site sees, and the stable prune below, which
+// keeps only the highest zip per slug in releases/skins/, never sees a dev zip.
+// Dev-track (BITCHIN') sites read both feeds (core/skin-registry.php). There is
+// no dev prune: dev zips accumulate until removed by hand (PM 20473).
+// The form and link value is the word "development", never "dev": tests guard
+// that nothing on this page offers the dev BRANCH as a fetch ref.
+$feed = (($_POST['feed'] ?? $_GET['feed'] ?? 'stable') === 'development') ? 'dev' : 'stable';
+$feed_param = $feed === 'dev' ? 'development' : 'stable';
+$feed_label = $feed === 'dev' ? 'DEV' : 'STABLE';
+$feed_rel  = $feed === 'dev' ? 'skins/dev' : 'skins';
+$feed_dir  = rtrim(RELEASES_DIR, '/') . '/' . $feed_rel;
+$feed_url  = rtrim(defined('RELEASES_URL') ? RELEASES_URL : '', '/') . '/' . $feed_rel;
+$feed_json = $feed === 'dev' ? 'registry-dev.json' : 'registry.json';
+
 // ── Load existing registry ────────────────────────────────────────────────────
 
-$registry_path    = rtrim(RELEASES_DIR, '/') . '/skins/registry.json';
+$registry_path    = rtrim(RELEASES_DIR, '/') . '/skins/' . $feed_json;
 $existing_registry = ['registry_version' => 1, 'generated' => '', 'skins' => []];
 if (file_exists($registry_path)) {
     $j = @file_get_contents($registry_path);
@@ -473,14 +493,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_skin'])) {
         $zip_url  = $existing_registry['skins'][$slug]['download_url'] ?? '';
         $zip_name = basename(parse_url($zip_url, PHP_URL_PATH));
         if ($zip_name) {
-            $del_path = rtrim(RELEASES_DIR, '/') . '/skins/' . $zip_name;
+            // This feed's own folder only: a dev delete can never reach a stable zip.
+            $del_path = $feed_dir . '/' . $zip_name;
             if (file_exists($del_path)) @unlink($del_path);
         }
         unset($existing_registry['skins'][$slug]);
         $existing_registry['generated'] = gmdate('Y-m-d\TH:i:s\Z');
         file_put_contents($registry_path, json_encode($existing_registry, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
     }
-    header('Location: sc-skins.php?deleted=' . urlencode($slug));
+    header('Location: sc-skins.php?feed=' . $feed_param . '&deleted=' . urlencode($slug));
     exit;
 }
 
@@ -601,7 +622,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
         if (empty($selected)) {
             $build_errors[] = 'No skins selected.';
         } else {
-            $skins_out_dir = rtrim(RELEASES_DIR, '/') . '/skins';
+            $skins_out_dir = $feed_dir;
             if (!is_dir($skins_out_dir)) @mkdir($skins_out_dir, 0755, true);
             if (!is_dir($skins_out_dir)) {
                 $build_errors[] = 'Could not create output directory: ' . $skins_out_dir;
@@ -657,8 +678,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
 
                 $version      = $meta['version'];
                 $zip_name     = $slug . '-' . $version . '.zip';
-                $zip_path     = rtrim(RELEASES_DIR, '/') . '/skins/' . $zip_name;
-                $download_url = rtrim(RELEASES_URL, '/') . '/skins/' . $zip_name;
+                $zip_path     = $feed_dir . '/' . $zip_name;
+                $download_url = $feed_url . '/' . $zip_name;
                 $published_entry   = $existing_registry['skins'][$slug] ?? null;
                 $published_version = is_array($published_entry)
                     ? ($published_entry['version'] ?? null) : null;
@@ -726,8 +747,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
                 // A migrated skin publishes each shot under BOTH its new positional name and
                 // its legacy alias, so a core that still reads the old names keeps working.
                 require_once __DIR__ . '/../core/skin-screenshots.php';
-                $ss_dest_dir = rtrim(RELEASES_DIR, '/') . '/skins/screenshots/' . $slug;
-                $ss_dest_url = rtrim(RELEASES_URL, '/') . '/skins/screenshots/' . $slug;
+                $ss_dest_dir = $feed_dir . '/screenshots/' . $slug;
+                $ss_dest_url = $feed_url . '/screenshots/' . $slug;
                 $detected_screenshots = [];
                 foreach (snapsmack_skin_screenshot_package_plan(rtrim($skin_dir, '/')) as $shot) {
                     if (!is_dir($ss_dest_dir)) @mkdir($ss_dest_dir, 0755, true);
@@ -817,7 +838,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
                 $sig_hex  = sodium_bin2hex(sodium_crypto_sign_detached($zip_data, $privkey));
                 unset($zip_data);
                 $published_zips[] = $zip_path;
-                if (is_string($published_version) && preg_match('/^[0-9][a-zA-Z0-9.+-]*$/D', $published_version)) {
+                // Only the STABLE feed removes the package it replaces. A dev
+                // publish deletes nothing: dev zips accumulate until removed by
+                // hand (PM rooms 20473, 20488).
+                if ($feed !== 'dev' && is_string($published_version) && preg_match('/^[0-9][a-zA-Z0-9.+-]*$/D', $published_version)) {
                     $previous_zips[] = dirname($zip_path) . '/' . $slug . '-' . $published_version . '.zip';
                 }
 
@@ -995,6 +1019,13 @@ include __DIR__ . '/sc-layout-top.php';
                 <input id="all-skins-ref" name="ref" type="text" pattern="[a-fA-F0-9]{40}"
                        value="<?php echo htmlspecialchars($source_ref, ENT_QUOTES); ?>" required>
             </div>
+            <div class="sc-field">
+                <label for="all-skins-feed">FEED</label>
+                <select id="all-skins-feed" name="feed">
+                    <option value="stable"<?php echo $feed === 'stable' ? ' selected' : ''; ?>>Stable (registry.json)</option>
+                    <option value="development"<?php echo $feed === 'dev' ? ' selected' : ''; ?>>Development (registry-dev.json)</option>
+                </select>
+            </div>
             <button type="submit" name="fetch_skins" value="1" class="sc-btn sc-btn--primary">
                 Fetch Skins
             </button>
@@ -1016,6 +1047,13 @@ include __DIR__ . '/sc-layout-top.php';
                 <label for="one-skin-slug">SKIN SLUG</label>
                 <input id="one-skin-slug" type="text" name="skin_slug"
                        placeholder="tilez" pattern="[a-z0-9][a-z0-9-]*" required>
+            </div>
+            <div class="sc-field">
+                <label for="one-skin-feed">FEED</label>
+                <select id="one-skin-feed" name="feed">
+                    <option value="stable"<?php echo $feed === 'stable' ? ' selected' : ''; ?>>Stable (registry.json)</option>
+                    <option value="development"<?php echo $feed === 'dev' ? ' selected' : ''; ?>>Development (registry-dev.json)</option>
+                </select>
             </div>
             <button type="submit" name="fetch_one_skin" value="1" class="sc-btn sc-btn--primary">
                 Fetch One Skin
@@ -1045,6 +1083,7 @@ include __DIR__ . '/sc-layout-top.php';
         <form method="POST" action="sc-skins.php">
             <input type="hidden" name="ref"     value="<?php echo htmlspecialchars($ref); ?>">
             <input type="hidden" name="tmp_key" value="<?php echo htmlspecialchars($tmp_key); ?>">
+            <input type="hidden" name="feed"    value="<?php echo htmlspecialchars($feed_param); ?>">
             <input type="hidden" name="fetch_slug"
                    value="<?php echo count($repo_skins) === 1 ? htmlspecialchars((string)array_key_first($repo_skins)) : ''; ?>">
 
@@ -1137,7 +1176,7 @@ include __DIR__ . '/sc-layout-top.php';
                 </button>
                 <a href="sc-skins.php" class="sc-btn">← Change Ref</a>
                 <span class="sc-dim scq-skins-n27">
-                    Output: <code><?php echo htmlspecialchars(rtrim(RELEASES_DIR, '/') . '/skins/'); ?></code>
+                    Output: <code><?php echo htmlspecialchars($feed_dir . '/'); ?></code>
                 </span>
             </div>
         </form>
@@ -1181,13 +1220,13 @@ include __DIR__ . '/sc-layout-top.php';
                 ✓ Registry updated: <code><?php echo htmlspecialchars($registry_path); ?></code>
             </p>
             <p class="sc-dim scq-skins-n31">
-                Registry URL: <a href="<?php echo htmlspecialchars(rtrim(RELEASES_URL, '/') . '/skins/registry.json'); ?>"
-                    target="_blank"><?php echo htmlspecialchars(rtrim(RELEASES_URL, '/') . '/skins/registry.json'); ?></a>
+                <?php echo $feed_label; ?> registry URL: <a href="<?php echo htmlspecialchars(rtrim(RELEASES_URL, '/') . '/skins/' . $feed_json); ?>"
+                    target="_blank"><?php echo htmlspecialchars(rtrim(RELEASES_URL, '/') . '/skins/' . $feed_json); ?></a>
             </p>
         <?php endif; ?>
 
         <div class="scq-skins-n32">
-            <a href="sc-skins.php" class="sc-btn">← Package More Skins</a>
+            <a href="sc-skins.php?feed=<?php echo $feed_param; ?>" class="sc-btn">← Package More Skins</a>
         </div>
     </div>
 
@@ -1197,7 +1236,8 @@ include __DIR__ . '/sc-layout-top.php';
 <?php if ($preflight_ok && !empty($existing_registry['skins']) && $phase !== 'results'): ?>
     <div class="sc-card scq-skins-n33">
         <h2 class="sc-card-title">
-            Current Registry
+            Current <?php echo $feed_label; ?> Registry
+            <a href="sc-skins.php?feed=<?php echo $feed === 'dev' ? 'stable' : 'development'; ?>" class="sc-dim scq-skins-n34">(show <?php echo $feed === 'dev' ? 'stable' : 'development'; ?>)</a>
             <?php if ($existing_registry['generated']): ?>
                 <span class="sc-dim scq-skins-n34">
                     — generated <?php echo htmlspecialchars($existing_registry['generated']); ?>
@@ -1236,6 +1276,7 @@ include __DIR__ . '/sc-layout-top.php';
                               onsubmit="return confirm('Remove \'<?php echo addslashes(htmlspecialchars($entry['name'] ?? $slug)); ?>\' from registry and delete its zip?');">
                             <input type="hidden" name="delete_skin" value="1">
                             <input type="hidden" name="slug" value="<?php echo htmlspecialchars($slug); ?>">
+                            <input type="hidden" name="feed" value="<?php echo htmlspecialchars($feed_param); ?>">
                                                         <button type="submit" class="scq-skins-n50">DELETE</button>
                         </form>
                     </td>
@@ -1243,7 +1284,7 @@ include __DIR__ . '/sc-layout-top.php';
             <?php endforeach; ?>
             </tbody>
         </table>
-        <p class="scq-skins-n51"><a href="<?php echo htmlspecialchars(rtrim(RELEASES_URL, '/') . '/skins/registry.json'); ?>" target="_blank" class="sc-dim scq-skins-n52">View registry.json ↗</a></p>
+        <p class="scq-skins-n51"><a href="<?php echo htmlspecialchars(rtrim(RELEASES_URL, '/') . '/skins/' . $feed_json); ?>" target="_blank" class="sc-dim scq-skins-n52">View <?php echo htmlspecialchars($feed_json); ?> ↗</a></p>
     </div>
 <?php endif; ?>
 

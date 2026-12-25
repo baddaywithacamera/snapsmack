@@ -115,7 +115,10 @@ pr_test($action_at !== false && str_contains($before, 'hash_equals($_SESSION[\'c
     'the recovery action sits inside the existing CSRF check, not beside it');
 pr_test($handler !== '' && preg_match('/\$_POST\[.download_url.\]/', $handler) !== 1,
     'the handler does not accept a download URL from the request');
-pr_test(str_contains($handler, 'SKIN_REGISTRY_DEFAULT_URL'),
+// Since the stable/dev feed split (0.7.1052D) the handler passes '' and the
+// recovery resolves the site's own feed itself, server side.
+pr_test(str_contains($handler, 'skin_registry_recover_provenance($pdo, $slug, \'\', $recovery_message)')
+    && str_contains((string)file_get_contents($root . '/core/skin-registry.php'), '? skin_registry_fetch_for_site($pdo, true, true)'),
     'the handler resolves the registry URL server side');
 
 echo "\nIt does not touch the owner's saved choices\n";
