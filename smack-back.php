@@ -449,13 +449,27 @@ try {
          WHERE setting_key IN (
              'network_alert_push_enabled',
              'network_alert_push_registered',
-             'network_alert_push_unregister_pending'
+             'network_alert_push_unregister_pending',
+             'network_alert_push_registration_error'
          )"
     )->fetchAll(PDO::FETCH_KEY_PAIR);
 } catch (PDOException $e) { }
 $na_push_enabled    = ($na_push_rows['network_alert_push_enabled']            ?? '0') === '1';
 $na_push_registered = ($na_push_rows['network_alert_push_registered']         ?? '0') === '1';
 $na_push_unregpend  = ($na_push_rows['network_alert_push_unregister_pending'] ?? '0') === '1';
+
+$na_push_error = $na_push_rows['network_alert_push_registration_error'] ?? '';
+
+$na_history = [];
+try {
+    $na_history = $pdo->query(
+        "SELECT level, central_since, message, MIN(received_at_utc) AS received_at_utc
+         FROM snap_network_alert_receipts
+         WHERE message <> '' AND applied_at_utc IS NOT NULL
+         GROUP BY level, central_since, message
+         ORDER BY received_at_utc DESC LIMIT 10"
+    )->fetchAll(PDO::FETCH_ASSOC);
+} catch (PDOException $error) { /* older installs may not have message history yet */ }
 
 $na_status_labels = [
     'green'       => '<span class="quota-back-n01">&#9679; Green — no advisory</span>',
@@ -932,6 +946,20 @@ include 'core/sidebar.php';
             <?php endif; ?>
         </div>
 
+        <?php if ($na_history): ?>
+        <details>
+            <summary>Recent Network Alerts</summary>
+            <ul>
+            <?php foreach ($na_history as $receipt): ?>
+                <li>
+                    <p><?php echo htmlspecialchars($receipt['message'], ENT_QUOTES, 'UTF-8'); ?></p>
+                    <p class="dim">Received <?php echo htmlspecialchars($receipt['received_at_utc'], ENT_QUOTES, 'UTF-8'); ?> UTC</p>
+                </li>
+            <?php endforeach; ?>
+            </ul>
+        </details>
+        <?php endif; ?>
+
         <form method="post">
             <?php csrf_field(); ?>
             <input type="hidden" name="save_nalert" value="1">
@@ -971,13 +999,15 @@ include 'core/sidebar.php';
             <div class="smackback-alert-section">
                 <div class="smackback-alert-row">
                     <label class="toggle-switch smackback-alert-toggle">
-                        <input type="checkbox" name="network_alert_push_enabled" value="1"<?php echo $na_push_enabled ? ' checked' : ''; ?> id="nalert-push-toggle">
+                        <input type="checkbox" name="network_alert_push_enabled" value="1"<?php echo $na_push_enabled ? ' checked' : ''; ?> id="nalert-push-toggle" aria-label="Request immediate breach push notifications">
                         <span class="toggle-slider"></span>
                     </label>
                     <div>
                         <div class="smackback-alert-title">
                             IMMEDIATE BREACH PUSH NOTIFICATIONS
-                            <?php if ($na_push_enabled && $na_push_registered): ?>
+                            <?php if ($na_push_enabled && $na_push_error !== ''): ?>
+                                <span class="smackback-alert-pending">Last registration attempt unsuccessful</span>
+                            <?php elseif ($na_push_enabled && $na_push_registered): ?>
                                 <span class="smackback-alert-registered">&#10003; Registered with SC</span>
                             <?php elseif ($na_push_enabled && !$na_push_registered): ?>
                                 <span class="smackback-alert-pending">&#9888; Registration pending</span>
@@ -986,9 +1016,13 @@ include 'core/sidebar.php';
                             <?php endif; ?>
                         </div>
                         <div class="smackback-alert-text">
-                            When enabled, Smack Central will push an alert directly to this site the moment
-                            a coordinated breach is detected across the network — instead of waiting up to
-                            30 minutes for the next poll.
+                            <?php if ($na_push_enabled && $na_push_error !== ''): ?>
+                                <?php echo htmlspecialchars($na_push_error, ENT_QUOTES, 'UTF-8'); ?>
+                            <?php else: ?>
+                                When enabled, Smack Central will push an alert directly to this site the moment
+                                a coordinated breach is detected across the network — instead of waiting up to
+                                30 minutes for the next poll.
+                            <?php endif; ?>
                         </div>
                         <div class="smackback-privacy-box">
                             <strong class="smackback-privacy-title">&#9432; Privacy disclosure — read before enabling</strong>
@@ -1009,6 +1043,20 @@ include 'core/sidebar.php';
                 <button type="submit" class="master-update-btn">SAVE NETWORK ALERT SETTINGS</button>
             </div>
         </form>
+    </div>
+
+    <div class="box">
+        <h3>REPORT SIGNING</h3>
+        <?php $reportingPublicKey = nalert_reporting_public_key(
+            $settings['site_url'] ?? '', $settings['network_alert_reporting_key'] ?? ''
+        ); ?>
+        <?php if (($settings['network_alert_send'] ?? '0') !== '1'): ?>
+        <p>File-integrity reporting is off.</p>
+        <?php elseif ($reportingPublicKey !== null && $reportingPublicKey === ($settings['network_alert_reporting_enrolled_key'] ?? '')): ?>
+        <p>Smack Central verified this site's reporting key during enrollment.</p>
+        <?php else: ?>
+        <p>This site sets up its reporting key automatically. Smack Central still receives reports while verification is pending.</p>
+        <?php endif; ?>
     </div>
 
     <!-- ── SKIN JS SECURITY SCAN ────────────────────────────────────────── -->

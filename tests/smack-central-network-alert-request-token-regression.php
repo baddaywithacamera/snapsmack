@@ -23,16 +23,29 @@ try {
         );
         CREATE TABLE sc_network_alert_reports (
             id INTEGER PRIMARY KEY, site_name TEXT, site_url TEXT, request_ip TEXT,
-            file_count INTEGER, received_at TEXT, reviewed INTEGER
+            file_count INTEGER, received_at TEXT, reviewed INTEGER, receipt_status TEXT
         );
         CREATE TABLE sc_push_subscribers (
             id INTEGER PRIMARY KEY, site_name TEXT, site_url TEXT, push_failures INTEGER,
             registered_at TEXT, last_push_at TEXT
         );
-        INSERT INTO sc_network_alert_state VALUES (1, 'green', '', 'init', '2026-12-25 11:00:00');
+        CREATE TABLE sc_network_alert_report_votes (receipt_id INTEGER, arrived_at TEXT);
+        CREATE TABLE sc_network_alert_settings_history (
+            id INTEGER, actor_id INTEGER, changed_at TEXT, old_values TEXT, new_values TEXT
+        );
+        CREATE TABLE sc_network_alert_delivery_history (delivery_key TEXT, outcome TEXT);
+        CREATE TABLE sc_network_alert_outbox (
+            id INTEGER, delivery_key TEXT, level TEXT, delivery_mode TEXT, queued_at TEXT,
+            finished_at TEXT, finish_reason TEXT, last_attempt_at TEXT, last_error TEXT
+        );
+        CREATE TABLE sc_network_alert_reporting_sites (
+            id INTEGER, site_url TEXT, revoked_at TEXT, approved_at TEXT, key_epoch INTEGER
+        );
+        CREATE TABLE sc_network_alert_archive_state (id INTEGER, last_run_at TEXT, last_error TEXT);
+        INSERT INTO sc_network_alert_state VALUES (1, 'yellow_slow', '', 'manual', '2026-12-25 11:00:00');
         INSERT INTO sc_network_alert_reports VALUES
-            (1, 'Recent', '', '192.0.2.1', 1, '2026-12-25 10:30:00', 0),
-            (2, 'Old', '', '192.0.2.2', 1, '2026-10-01 09:00:00', 0);
+            (1, 'Recent', '', '192.0.2.1', 1, '2026-12-25 10:30:00', 0, 'unverified'),
+            (2, 'Old', '', '192.0.2.2', 1, '2026-10-01 09:00:00', 0, 'unverified');
         INSERT INTO sc_push_subscribers VALUES (1, 'Local fixture', '', 2, '2026-10-01 09:00:00', '');
         SQL);
 
@@ -46,8 +59,8 @@ final class AlertFixtureDatabase extends PDO {
     private function localSql(string $sql): string {
         return strtr($sql, [
             'DATE_SUB(NOW(), INTERVAL 24 HOUR)' => "'2026-12-24 11:00:00'",
-            'DATE_SUB(NOW(), INTERVAL 2 HOUR)' => "'2026-12-25 09:00:00'",
-            'DATE_SUB(NOW(), INTERVAL ? DAY)' => "datetime('2026-12-25 11:00:00', '-' || ? || ' days')",
+            'DATE_SUB(UTC_TIMESTAMP(6), INTERVAL 90 DAY)' => "'2026-09-26 11:00:00'",
+            'DATE_SUB(CURRENT_TIMESTAMP, INTERVAL ? MINUTE)' => "datetime('2026-12-25 11:00:00', '-' || ? || ' minutes')",
         ]);
     }
 
@@ -70,6 +83,29 @@ PHP);
 function na_fanout(PDO $db, string $level, string $message, string $setAt): void {
     file_put_contents(__DIR__ . '/calls.log', "broadcast {$level}:{$message}\n", FILE_APPEND);
 }
+PHP);
+    // Network delivery stays local and deterministic. The larger Central
+    // integration checks actual database history and owner step-up.
+    file_put_contents($scratch . '/sc-network-signed-reports.php', <<<'PHP'
+<?php
+function na_preferred_settings(): array {
+    return ['slow_threshold' => 2, 'fast_threshold' => 5, 'window_minutes' => 120,
+            'repeat_minutes' => 30, 'owner_weighting' => 0, 'auto_clear_hours' => 24];
+}
+function na_alert_control(PDO $db): array { return na_preferred_settings(); }
+function na_recent_verified_sites(PDO $db, array $control): array { return []; }
+function na_registered_push_problem(string $siteUrl, string $pushUrl, string $token): string { return ''; }
+function sc_totp_is_enrolled(PDO $db, int $id): bool { return false; }
+PHP);
+    file_put_contents($scratch . '/sc-network-delivery.php', <<<'PHP'
+<?php
+function na_manual_alert_message(string $level, string $reason): string { return $reason; }
+function na_set_manual_alert(PDO $db, string $level, string $message, bool $broadcast): void {
+    $db->prepare("UPDATE sc_network_alert_state SET level = ?, message = ? WHERE id = 1")
+        ->execute([$level, $message]);
+    file_put_contents(__DIR__ . '/calls.log', "queued {$level}:{$message}\n", FILE_APPEND);
+}
+function na_deliver_queued_alerts(PDO $db): void {}
 PHP);
     foreach (['sc-layout-top.php', 'sc-layout-bottom.php'] as $file) {
         file_put_contents($scratch . '/' . $file, '<?php');
@@ -121,14 +157,12 @@ PHP);
     check($status === 200 && $cookie !== '' && $token !== '', 'the rendered page issues a session token');
 
     $actions = [
-        'set_level' => [['level' => 'yellow_slow', 'message' => 'Local test'], 'Alert level set to YELLOW_SLOW'],
+        'set_level' => [['level' => 'green', 'message' => 'Local test'], 'Alert level set to GREEN'],
         'manual_push' => [[], 'Manual push sent to 1 subscriber'],
-        'run_auto_check' => [[], 'Auto-check: 1 distinct IP'],
         'mark_reviewed' => [['report_id' => 1], 'Report #1 marked reviewed'],
         'mark_all_reviewed' => [[], 'All reports marked reviewed'],
         'reset_sub_failures' => [['sub_id' => 1], 'Push failures reset for subscriber #1'],
         'delete_sub' => [['sub_id' => 1], 'Subscriber #1 removed'],
-        'clear_old' => [['clear_days' => 30], 'Reports older than 30 days cleared'],
     ];
 
     preg_match_all('/<form\b[^>]*\bmethod="post"[^>]*>(.*?)<\/form>/si', $body, $forms);
@@ -136,13 +170,12 @@ PHP);
     foreach ($forms[1] as $form) {
         preg_match('/<button\b[^>]*\bname="([^"]+)"/', $form, $button);
         $action = $button[1] ?? '';
-        check(isset($actions[$action])
-            && substr_count($form, 'type="hidden" name="csrf" value="' . $token . '"') === 1,
-            "the {$action} form carries the current session token once");
-        $rendered[$action] = true;
+        check(substr_count($form, 'type="hidden" name="csrf" value="' . $token . '"') === 1,
+            "the " . ($action !== '' ? $action : 'settings') . " form carries the current session token once");
+        if (isset($actions[$action])) $rendered[$action] = true;
     }
 
-    check(count($rendered) === count($actions), 'all eight POST actions have rendered forms');
+    check(count($rendered) === count($actions), 'all six available reporting, push and clear actions have rendered forms');
 
     [, $otherCookie, $otherToken] = $request();
     check($otherCookie !== $cookie && $otherToken !== '' && $otherToken !== $token,
@@ -151,6 +184,10 @@ PHP);
     $before = file_get_contents($calls);
     foreach ($actions as $action => [$fields]) {
         [$status, , , $body] = $request([$action => 1] + $fields, $cookie);
+        check($status === 403 && str_contains($body, 'Reload the Network Alert page'), "{$action} refuses a missing token");
+    }
+    foreach (['save_alert_settings', 'reset_alert_settings', 'revoke_reporting_key', 'restore_reporting_site'] as $action) {
+        [$status, , , $body] = $request([$action => 1], $cookie);
         check($status === 403 && str_contains($body, 'Reload the Network Alert page'), "{$action} refuses a missing token");
     }
     foreach (['wrong' => str_repeat('0', 64), 'non-string' => ['value'], 'other session' => $otherToken] as $label => $invalid) {
@@ -163,14 +200,15 @@ PHP);
         [$status, , , $body] = $request([$action => 1, 'csrf' => $token] + $fields, $cookie);
         check($status === 200 && str_contains($body, $notice), "{$action} still accepts the rendered session token");
     }
-    check($db->query('SELECT level FROM sc_network_alert_state')->fetchColumn() === 'yellow_slow',
-        'the valid level change persisted');
-    check($db->query('SELECT id, reviewed FROM sc_network_alert_reports')->fetchAll(PDO::FETCH_NUM) === [[1, 1]],
-        'the recent reviewed report persisted and the valid cleanup removed the old report');
+    check($db->query('SELECT level FROM sc_network_alert_state')->fetchColumn() === 'green',
+        'the valid Green clear persisted');
+    check($db->query('SELECT id, reviewed FROM sc_network_alert_reports')->fetchAll(PDO::FETCH_NUM) === [[1, 1], [2, 1]],
+        'both reports are reviewed and the archive retains their records');
     check((int)$db->query('SELECT COUNT(*) FROM sc_push_subscribers')->fetchColumn() === 0,
         'the valid remove action deleted the subscriber');
-    check(substr_count(file_get_contents($calls), "broadcast yellow_slow:Local test\n") === 2,
-        'only the two intended local broadcast calls ran');
+    check(substr_count(file_get_contents($calls), "queued green:Local test\n") === 1
+        && substr_count(file_get_contents($calls), "broadcast green:Local test\n") === 1,
+        'only the intended Green queue and manual broadcast ran');
 } finally {
     $db = null;
     if (is_resource($server)) {

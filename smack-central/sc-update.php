@@ -247,6 +247,18 @@ if ($sc_update_pull) {
             throw new RuntimeException('smack-central/ not found in extracted archive.');
         }
 
+        // Apply the incoming additive schema before replacing any installed code.
+        $canonical_path = $wrapper . 'smack-central/schemas/sc-smackcent-canonical.sql';
+        $schema_sql = is_file($canonical_path) ? file_get_contents($canonical_path) : false;
+        if ($schema_sql === false || trim($schema_sql) === '') {
+            throw new RuntimeException('Incoming Central schema missing or unreadable. No code was copied.');
+        }
+        $schema_errs = sc_apply_schema($sc_db, $schema_sql);
+        if ($schema_errs) {
+            throw new RuntimeException('Central schema preflight failed. No code was copied. ' . implode('; ', $schema_errs));
+        }
+        $result_log[] = ['ok', 'Central schema sync complete before copying code'];
+
         // The Central forum loads this CMS renderer before opening its database.
         // Central fills this missing dependency and keeps any installed renderer.
         $forum_renderer = 'core/forum-post-body.php';
@@ -505,30 +517,6 @@ if ($sc_update_pull) {
             $forum_src = '';   // signal "no forum in archive" to the schema step
             $result_log[] = ['warn', 'projects/forum-server/api/forum/ not found in archive — forum not updated'];
         }
-
-        // 4. Schema sync — smackcent canonical ────────────────────────────────
-        // Use the canonical schema file (schemas/sc-smackcent-canonical.sql),
-        // not the legacy sc-schema.sql stub. All statements use IF NOT EXISTS
-        // guards so this is safe to run on every update.
-        $canonical_path = __DIR__ . '/schemas/sc-smackcent-canonical.sql';
-        if (file_exists($canonical_path)) {
-            $schema_sql  = file_get_contents($canonical_path);
-            $schema_errs = sc_apply_schema($sc_db, $schema_sql);
-            if ($schema_errs) {
-                $result_log[] = ['warn', 'Schema: ' . implode('; ', $schema_errs)];
-            } else {
-                $result_log[] = ['ok', 'Schema sync complete (sc-smackcent-canonical.sql)'];
-            }
-        } else {
-            $result_log[] = ['warn', 'Canonical schema file not found — schema sync skipped'];
-        }
-
-        // 4a. Schema sync — forum DB (isolated) ───────────────────────────────
-        // MOVED. This now runs as step 3c-i, BEFORE the api/forum/ file copy,
-        // because the schema has to exist before the code that writes to it.
-        // Deliberately left as a marker rather than deleted, so anyone who
-        // knows this file by its step numbers, or who is reading an older
-        // release log, can see where it went and why.
 
         // 5. Record installed tag ─────────────────────────────────────────────
         $sc_db->prepare("
