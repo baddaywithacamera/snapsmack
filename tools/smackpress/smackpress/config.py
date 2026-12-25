@@ -146,6 +146,7 @@ def unreadable() -> frozenset:
 def get(key: str) -> str:
     if key in _SESSION_ONLY:
         return _SESSION_ONLY[key]
+    keychain_failed = False
     if key in _SECRET_KEYS and _keyring_ok():
         try:
             v = _keyring.get_password(_KR_SERVICE, key)
@@ -153,14 +154,22 @@ def get(key: str) -> str:
                 _UNREADABLE.discard(key)
                 return v
         except Exception:
-            # The keychain holds it and could not be asked: do not let a later
-            # save with '' replace it.
-            _UNREADABLE.add(key)
-            return ''
+            # The keychain could not be asked. Fall back to the database copy as
+            # before (an install that predates the keychain may still hold a
+            # usable sealed value there), but the keychain's own value is now
+            # unknown, so a later save with '' must not replace it (Codex 20647).
+            keychain_failed = True
     with _conn() as con:
         row = con.execute("SELECT value FROM config WHERE key=?", (key,)).fetchone()
     if not row:
+        if keychain_failed:
+            _UNREADABLE.add(key)
+            return ''
         return _DEFAULTS.get(key, "")
+    if key in _SECRET_KEYS and keychain_failed:
+        value = _open_db_secret(str(row["value"]))
+        _UNREADABLE.add(key)          # usable or not, the keychain value is unknown
+        return value
     if key in _SECRET_KEYS:
         # Vault-sealed (enc1:) since 2026-09-21; an older plaintext row still reads
         # and is re-sealed on the next set(). Never written as plaintext again.
@@ -178,6 +187,17 @@ def get(key: str) -> str:
         _UNREADABLE.discard(key)
         return opened
     return row["value"]
+
+
+def _open_db_secret(stored: str) -> str:
+    """A database copy of a secret as text, or '' -- never the sealed text."""
+    if not stored.startswith("enc1:"):
+        return stored
+    try:
+        import snap_creds
+        return snap_creds.open_local(stored)
+    except Exception:
+        return ''
 
 
 def set(key: str, value: str) -> None:
