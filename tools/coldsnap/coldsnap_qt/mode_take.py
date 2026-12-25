@@ -4673,8 +4673,19 @@ class TakeMode(QWidget):
             draft.images.append(saved)
         return draft
 
+    def _remote_post_edited(self) -> bool:
+        """SS-1514: an opened published post whose title, colophon or tags
+        differ from what was loaded has been edited, even when the editor now
+        holds nothing else (a cleared title, tags on an untitled post)."""
+        if not getattr(self, "_remote_post_id", 0):
+            return False
+        if self.title_edit.text().strip() != getattr(self, "_loaded_title", ""):
+            return True
+        return ((self.colophon_edit.toPlainText().strip(), self.tags_edit.text().strip())
+                != getattr(self, "_loaded_details", ("", "")))
+
     def _autosave_now(self):
-        if not self._has_open_draft_content():
+        if not self._has_open_draft_content() and not self._remote_post_edited():
             self.save_state.setText("Begin the story… changes will be safe on this computer.")
             return True
         # Never auto-save an unmodified empty remote post as a duplicate 0-block draft.
@@ -4686,13 +4697,8 @@ class TakeMode(QWidget):
                 b.get("type") in ("image", "mosaic") for b in self.body.canvas.to_blocks()
             )
             on_disk = bool(self._editing_id and self.rail.ensure_session().load_draft(self._editing_id))
-            # SS-1514: an edited title is the owner's work too.
-            title_changed = (self.title_edit.text().strip()
-                             != getattr(self, "_loaded_title", ""))
-            details_changed = ((self.colophon_edit.toPlainText().strip(),
-                                self.tags_edit.text().strip())
-                               != getattr(self, "_loaded_details", ("", "")))
-            if not has_body and not on_disk and not title_changed and not details_changed:
+            # SS-1514: an edited title, colophon or tags is the owner's work too.
+            if not has_body and not on_disk and not self._remote_post_edited():
                 return True
         try:
             # Typing must never decode originals: only photos whose thumbs are
