@@ -1,7 +1,7 @@
 // SNAPSMACK_EOF_HEADER
 // Last non-empty line must be: // ===== SNAPSMACK EOF =====
 //
-// SS-1121 / SS-2088. Driven by tests/static-page-spacing-real-install-regression.php,
+// SS-1121 / SS-2088. Driven by tools/_build/check-static-page-spacing.php,
 // which builds a throwaway site and hands this file the static pages to open.
 //
 // Opens each page in Chromium and reports what a visitor SEES, as laid-out

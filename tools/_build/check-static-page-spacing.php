@@ -62,7 +62,10 @@
  */
 declare(strict_types=1);
 
-$here = dirname(__DIR__);
+// ON DEMAND, not in the release gate (PM, room 20795): about 25 minutes.
+// Run it whenever static-page, skin layout or presentation code changes, and
+// say in the review that you did:  php tools/_build/check-static-page-spacing.php
+$here = dirname(__DIR__, 2);
 $root = (string)(getenv('SNAPSMACK_STATICSP_SOURCE') ?: $here);
 $needs = array_filter(['pdo_mysql', 'gd', 'curl', 'mbstring', 'dom'], static fn(string $x): bool => !extension_loaded($x));
 $flags = [];
