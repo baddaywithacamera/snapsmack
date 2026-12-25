@@ -11,6 +11,14 @@
 // clicks the toggle both ways at 1920, 1440 and 1024 in Chromium. It checks
 // the visible pane changes, the page never reloads, and the swapped-in pane
 // shows every photograph.
+//
+// A masonry wall swapped in by the toggle must also be justified like a fresh
+// ?layout=masonry load: the rows engine only lays out walls present at page
+// load, so the toggle has to hand it the new pane. Before that, the swapped-in
+// rows stopped short of the right edge (1367/1127/822 px against a fresh
+// 1510/1270/976 at 1920/1440/1024 on a real install). Every tile rectangle in
+// the swapped-in pane is compared with a fresh load at the same width, within
+// 2 px.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -52,23 +60,49 @@ const shown = page => page.evaluate(() => {
   return { pane, photos: el ? [...el.querySelectorAll('img')].filter(vis).length : 0, sameDocument: window.__ss2153 === 1,
     url: new URL(location.href).searchParams.get('layout') };
 });
+// Tile rectangles of the visible masonry pane, in page coordinates, plus the
+// furthest right edge and the bottom of the last row.
+const tiles = page => page.evaluate(() => {
+  const m = document.getElementById('justified-grid');
+  const rects = m ? [...m.querySelectorAll('img')].map(i => { const b = i.getBoundingClientRect();
+    return [b.left + scrollX, b.top + scrollY, b.width, b.height].map(n => Math.round(n * 10) / 10); }) : [];
+  return { rects, right: Math.max(0, ...rects.map(r => r[0] + r[2])), bottom: Math.max(0, ...rects.map(r => r[1] + r[3])) };
+});
+const sameTiles = (got, want, label) => {
+  const ends = `rows end at ${Math.round(got.right)} px vs fresh ${Math.round(want.right)}, last row bottom ${Math.round(got.bottom)} vs ${Math.round(want.bottom)}`;
+  assert.equal(got.rects.length, want.rects.length, `${label}: tile count (${ends})`);
+  got.rects.forEach((r, i) => r.forEach((n, k) => assert.ok(Math.abs(n - want.rects[i][k]) <= 2,
+    `${label}: the swapped-in masonry must be justified like a fresh load; tile ${i} ${['x', 'y', 'width', 'height'][k]} ${n} vs fresh ${want.rects[i][k]} (${ends})`)));
+  return ends;
+};
 (async () => {
   const browser = await chromium.launch({ headless: true });
-  let checks = 0;
+  let checks = 0, justified = 0;
+  const open = async width => {
+    const page = await browser.newPage({ viewport: { width, height: 900 } });
+    await page.route('https://impact.test/**', async route => {
+      const u = new URL(route.request().url());
+      const shape = /^\/photo-([012])\.svg$/.exec(u.pathname);
+      if (shape) return route.fulfill({ contentType: 'image/svg+xml', body: photo[Number(shape[1])] });
+      const file = path.join(root, u.pathname);
+      if (u.pathname !== '/' && fs.existsSync(file) && fs.statSync(file).isFile()) return route.fulfill({ path: file });
+      if (u.pathname === '/archive') return route.fulfill({ contentType: 'text/html', body: html[u.searchParams.get('layout') === 'masonry' ? 'masonry' : 'thumbs'] });
+      return route.fulfill({ status: 404, body: '' });
+    });
+    return page;
+  };
   try {
     for (const width of [1920, 1440, 1024]) {
+      // The reference: a fresh ?layout=masonry load, after the rows engine settles.
+      const ref = await open(width);
+      await ref.goto('https://impact.test/archive?layout=masonry', { waitUntil: 'load' });
+      await ref.waitForTimeout(600);
+      const freshWall = await tiles(ref);
+      await ref.close();
+      assert.equal(freshWall.rects.length, 8, `${width} fresh masonry load must lay out eight tiles`);
       for (const [start, other] of [['thumbs', 'masonry'], ['masonry', 'thumbs']]) {
-        const page = await browser.newPage({ viewport: { width, height: 900 } });
+        const page = await open(width);
         const errors = []; page.on('pageerror', e => errors.push(String(e)));
-        await page.route('https://impact.test/**', async route => {
-          const u = new URL(route.request().url());
-          const shape = /^\/photo-([012])\.svg$/.exec(u.pathname);
-          if (shape) return route.fulfill({ contentType: 'image/svg+xml', body: photo[Number(shape[1])] });
-          const file = path.join(root, u.pathname);
-          if (u.pathname !== '/' && fs.existsSync(file) && fs.statSync(file).isFile()) return route.fulfill({ path: file });
-          if (u.pathname === '/archive') return route.fulfill({ contentType: 'text/html', body: html[u.searchParams.get('layout') === 'masonry' ? 'masonry' : 'thumbs'] });
-          return route.fulfill({ status: 404, body: '' });
-        });
         await page.goto(`https://impact.test/archive?layout=${start}`, { waitUntil: 'load' });
         await page.evaluate(() => { window.__ss2153 = 1; });
         const fresh = await shown(page);
@@ -86,6 +120,12 @@ const shown = page => page.evaluate(() => {
           assert.equal(after.pane, want, `${label} must swap the grid to ${want} in place (saw ${after.pane})`);
           assert.equal(after.photos, 8, `${label} must show all eight photographs in the ${want} pane (saw ${after.photos})`);
           assert.equal(after.sameDocument, true, `${label} must not reload the page`);
+          if (want === 'masonry') {
+            await page.waitForTimeout(600);
+            const ends = sameTiles(await tiles(page), freshWall, label);
+            console.log(`  ${label}: ${ends}`);
+            justified++;
+          }
           checks++;
         }
         assert.deepEqual(errors, [], `${width} ${start}: no page errors`);
@@ -94,6 +134,7 @@ const shown = page => page.evaluate(() => {
       }
     }
     assert.equal(checks, 12);
+    assert.equal(justified, 6);
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });
 // ===== SNAPSMACK EOF =====

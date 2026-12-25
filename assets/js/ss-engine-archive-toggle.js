@@ -126,6 +126,12 @@
                 var newGrid = doc.querySelector('.archive-grid, .archive-masonry');
                 if (newGrid && liveGrid.parentNode) {
                     liveGrid.parentNode.replaceChild(newGrid, liveGrid);
+                    // SS-2153: a rows wall arriving here was never laid out by
+                    // the rows engine, so justify it now, as the sibling
+                    // ss-engine-archive-grid-switch.js does when it shows one.
+                    if (window.SSRows && newGrid.classList && newGrid.classList.contains('ss-scroll-wall')) {
+                        window.SSRows.relayout(newGrid);
+                    }
                 }
             } catch (e) {}
         };
