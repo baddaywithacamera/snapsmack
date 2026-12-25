@@ -420,8 +420,9 @@ function snapsmack_smacktalk_single(PDO $pdo, array $settings, string $base, str
     } else {
         // One read per column group, each tolerant on its own: the flag and the
         // framing columns arrived at different times, and a site missing one
-        // must not lose the other.
-        foreach (['show_featured_image', 'cover_pos_x, cover_pos_y, cover_zoom'] as $cover_cols) {
+        // must not lose the other. 'description' (the excerpt, SS-1069) rides
+        // the same tolerant read: postBySlug/postById do not select it.
+        foreach (['show_featured_image', 'cover_pos_x, cover_pos_y, cover_zoom', 'description'] as $cover_cols) {
             try {
                 $cov_q = $pdo->prepare("SELECT {$cover_cols} FROM snap_posts
                                         WHERE id=? AND status='published' AND created_at <= NOW()
@@ -442,6 +443,14 @@ function snapsmack_smacktalk_single(PDO $pdo, array $settings, string $base, str
             $post[$cover_key] = max($lo, min($hi, (int)$cover_source[$cover_key]));
         }
     }
+    // SS-1069: the post's excerpt, resolved exactly as the feed resolves it
+    // (its description, else its body), so a shared link to this post carries
+    // the description written for sharing. Only the share card reads it here;
+    // the skins print an excerpt in their feed, not on the post page.
+    $post['excerpt'] = snapsmack_smacktalk_excerpt(
+        (string)($cover_source['description'] ?? $post['description'] ?? ''),
+        (string)($post['content'] ?? '')
+    );
     // post_cover_aspect, when a skin declares it, is the shape of the cover on
     // the POST page; cover_aspect stays the shape of its cards and wall. TILEZ
     // is the case: its wall went native (d4e6b351) while its post cover was,
