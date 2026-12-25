@@ -13,8 +13,14 @@
     var master = document.getElementById('community-master-toggle');
     var warning = document.getElementById('community-master-warning');
     if (master && warning) {
+        // SS-1548: every dependent control's own "OVERRIDDEN" note follows
+        // the master switch with the banner. Values are never changed.
+        var overrideNotes = document.querySelectorAll('.community-override');
         var syncMasterWarning = function () {
             warning.hidden = master.checked;
+            overrideNotes.forEach(function (note) {
+                note.hidden = master.checked;
+            });
         };
         master.addEventListener('change', syncMasterWarning);
         syncMasterWarning();

@@ -140,6 +140,14 @@ include 'core/sidebar.php';
                 COMMUNITY SYSTEM IS OFF. Comments, likes, and their saved options below are preserved,
                 but remain inactive until the master switch is turned on.
             </div>
+            <?php
+            // SS-1548: each control the master switch overrides says so in its
+            // own row. admin-community-settings.js shows or hides these with
+            // the banner; the saved value is never touched.
+            $override_hidden = ($settings['community_enabled'] ?? '1') === '1' ? ' hidden' : '';
+            $override_note = '<span class="community-override"' . $override_hidden . '>'
+                . 'OVERRIDDEN: COMMUNITY SYSTEM is off. This saved setting is kept.</span>';
+            ?>
 
             <label class="toggle-row">
                 <span class="toggle-label">COMMENTS</span>
@@ -147,6 +155,7 @@ include 'core/sidebar.php';
                 <input type="hidden"   name="community_comments_enabled" value="0">
                 <input type="checkbox" name="community_comments_enabled" value="1"
                     <?php echo ($settings['community_comments_enabled'] ?? '1') === '1' ? 'checked' : ''; ?>>
+                <?php echo $override_note; ?>
             </label>
 
             <div class="field-row identity-row">
@@ -166,6 +175,7 @@ include 'core/sidebar.php';
                     </option>
                     <?php endforeach; ?>
                 </select>
+                <?php echo $override_note; ?>
             </div>
 
             <label class="toggle-row">
@@ -174,6 +184,7 @@ include 'core/sidebar.php';
                 <input type="hidden"   name="community_likes_enabled" value="0">
                 <input type="checkbox" name="community_likes_enabled" value="1"
                     <?php echo ($settings['community_likes_enabled'] ?? '1') === '1' ? 'checked' : ''; ?>>
+                <?php echo $override_note; ?>
             </label>
 
             <label class="toggle-row">
@@ -182,6 +193,7 @@ include 'core/sidebar.php';
                 <input type="hidden"   name="community_require_verification" value="0">
                 <input type="checkbox" name="community_require_verification" value="1"
                     <?php echo ($settings['community_require_verification'] ?? '1') === '1' ? 'checked' : ''; ?>>
+                <?php echo $override_note; ?>
             </label>
         </div>
     </div>
@@ -196,6 +208,7 @@ include 'core/sidebar.php';
             Where the likes dock floats on the photo page.
             If the social dock is in the same corner, the community dock shifts inward automatically.
         </p>
+        <?php echo $override_note; ?>
 
         <?php
         $dock_pos = $settings['community_dock_position'] ?? 'bottom-right';
