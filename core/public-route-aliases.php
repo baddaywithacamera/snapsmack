@@ -63,7 +63,12 @@ function snapsmack_public_route_aliases(array $settings, array $manifest = []): 
     }
 
     $archiveView = (($manifest['cms_controller'] ?? '') === 'smacktalk') ? 'diary' : 'archive';
-    $isCarousel = (($manifest['site_mode'] ?? '') === 'carousel');
+    // SS-1094: the SITE's mode decides this, exactly as the menu builder in
+    // core/skin-view-model.php decides it. This used to read
+    // $manifest['site_mode'], a key no skin manifest declares (they declare a
+    // `modes` ARRAY of what the skin supports), so it was always false and
+    // every GRAMOFSMACK site got a label-derived archive alias plus /images.
+    $isCarousel = (($settings['site_mode'] ?? '') === 'carousel');
     $typeToView = [
         // A SMACKTALK archive is the chronological essay/post diary. The
         // separate image_archive item owns the Gallery photograph wall.

@@ -39,13 +39,13 @@ recovery_check(
     'Blogroll links no longer enter the strict public controller.'
 );
 
-$legacyMenuSettings = ['nav_menu_json' => json_encode([
+// SS-1094: the site's mode is a SETTING; no skin manifest has a site_mode key.
+$legacyMenuSettings = ['site_mode' => 'carousel', 'nav_menu_json' => json_encode([
     ['type' => 'custom', 'label' => 'ARCHIVE VIEW', 'url' => '/archive.php', 'active' => true],
     ['type' => 'custom', 'label' => 'BLOGROLL', 'url' => '/blogroll.php', 'active' => true],
 ], JSON_THROW_ON_ERROR)];
 $carouselAliases = snapsmack_public_route_aliases($legacyMenuSettings, [
     'cms_controller' => 'public',
-    'site_mode' => 'carousel',
 ]);
 recovery_check(
     ($carouselAliases['blogroll'] ?? '') === 'blogroll',
@@ -56,9 +56,8 @@ recovery_check(
     'A GRAMOFSMACK skin still manufactures a duplicate archive route from archive.php.'
 );
 
-$defaultPublicAliases = snapsmack_public_route_aliases([], [
+$defaultPublicAliases = snapsmack_public_route_aliases(['site_mode' => 'carousel'], [
     'cms_controller' => 'public',
-    'site_mode' => 'carousel',
 ]);
 recovery_check(
     ($defaultPublicAliases['blogroll'] ?? '') === 'blogroll',
