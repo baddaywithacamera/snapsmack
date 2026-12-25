@@ -15,7 +15,12 @@
  *   4. every skin's /archive is served by the real index.php on a real
  *      MariaDB, and opened in Chromium (tests/support/calendar-starts-open-
  *      harness.cjs) with no calendar cookie, with "open" and with "closed";
- *   5. what the visitor sees is asserted: the panel inside the window or not.
+ *   5. what the visitor sees is asserted: the panel inside the window or not;
+ *   6. with the site's page cache switched ON, visitors with "open", "closed"
+ *      and no cookie arrive in turn, in two orders, and each must be served
+ *      their own starting state -- in the HTML on every skin that passed, and
+ *      in Chromium on SLICKR and CHAPLIN -- never the cached copy another
+ *      visitor's cookie drew.
  *
  * Then the owner un-ticks STARTS OPEN and it is all done again: a first-time
  * visitor must now get a closed panel, and an "open" cookie must still open it.
@@ -334,6 +339,111 @@ try {
             $table[$skin][$label] = count($fails) === $before ? 'PASS' : 'FAIL';
         }
     }
+
+    // 6. THE PAGE CACHE SWITCHED ON. The anonymous HTML cache keys a page on
+    // host, path and device, not on the calendar cookie, and the server prints
+    // the visitor's calendar choice into the page. So whichever visitor drew
+    // the cached copy decided the starting state for everyone after, until it
+    // expired. Each visitor below must get their OWN state: their cookie's,
+    // or with no cookie the owner's STARTS OPEN. Two orders, so a stored
+    // "open" and a stored "closed" copy each get their chance to leak, and a
+    // last cookie-free visit must be a HIT, proving the cache really served.
+    $cacheDir = "$site/data/cache/pages";
+    $purge = static function () use ($cacheDir): void { foreach (glob("$cacheDir/*.html") ?: [] as $f) @unlink($f); };
+    // An anonymous visitor: a fresh request with only the calendar cookie --
+    // never the owner's signed-in cookie jar.
+    $visit = static function (string $path, string $cookie) use ($base): array {
+        $c = curl_init($base . $path);
+        $headers = [];
+        curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 60, CURLOPT_PROXY => '',
+            CURLOPT_HEADERFUNCTION => static function ($c, string $h) use (&$headers): int {
+                if (preg_match('/^X-SnapSmack-Cache:\s*(\S+)/i', $h, $m)) $headers['cache'] = $m[1];
+                return strlen($h);
+            }]
+            + ($cookie !== '' ? [CURLOPT_COOKIE => 'smack_archive_calendar=' . $cookie] : []));
+        $body = (string)curl_exec($c);
+        $status = (int)curl_getinfo($c, CURLINFO_RESPONSE_CODE);
+        unset($c);
+        return [$status, $body, $headers['cache'] ?? null];
+    };
+    // What the served HTML says the calendar's starting state is: the C button
+    // the server marked, and SMACK_CONFIG.calendar.open. Whichever the page
+    // carries must agree with the visitor; a page carrying neither fails.
+    $markup = static function (string $html): array {
+        $doc = new DOMDocument();
+        @$doc->loadHTML($html);
+        $pressed = null; $config = null;
+        foreach ($doc->getElementsByTagName('*') as $el) {
+            if ($pressed === null && $el->hasAttribute('data-calendar-toggle') && $el->hasAttribute('aria-pressed')) $pressed = $el->getAttribute('aria-pressed');
+            if ($config === null && $el->hasAttribute('data-smack-config')) {
+                $cfg = json_decode($el->getAttribute('data-smack-config'), true);
+                if (is_array($cfg) && is_bool($cfg['calendar']['open'] ?? null)) $config = $cfg['calendar']['open'];
+            }
+        }
+        return ['pressed' => $pressed, 'configOpen' => $config];
+    };
+    $agrees = static function (array $m, bool $want): bool {
+        if ($m['pressed'] === null && $m['configOpen'] === null) return false;
+        return ($m['pressed'] === null || ($m['pressed'] === 'true') === $want)
+            && ($m['configOpen'] === null || $m['configOpen'] === $want);
+    };
+    $orders = ['open, closed, none, none' => ['open', 'closed', '', ''], 'none, closed, open, none' => ['', 'closed', 'open', '']];
+    $cacheSkins = array_keys(array_filter($table, static fn(array $r): bool => ($r['STARTS OPEN on'] ?? '') === 'PASS' && ($r['STARTS OPEN off'] ?? '') === 'PASS'));
+    // In Chromium as well for SLICKR (its own C button, state from
+    // SMACK_CONFIG) and CHAPLIN (the shared archive-controls row).
+    $browserSkins = array_values(array_intersect(['slickr', 'chaplin'], $cacheSkins));
+    $set(['cache_enabled' => '1', 'cache_ttl' => '3600', 'cache_dev_until' => '0']);
+    foreach ([true, false] as $startsOpen) {
+        $label = 'page cache on, STARTS OPEN ' . ($startsOpen ? 'on' : 'off');
+        echo "\n── {$label} ──\n";
+        $set(['archive_calendar_enabled' => '1', 'archive_calendar_default_open' => $startsOpen ? '1' : '0']);
+        foreach ($cacheSkins as $skin) {
+            $set(['active_skin' => $skin]);
+            foreach ($orders as $orderName => $cookies) {
+                $purge();
+                foreach ($cookies as $i => $cookie) {
+                    $want = $cookie === '' ? $startsOpen : ($cookie === 'open');
+                    $who = $cookie === '' ? 'no cookie' : "cookie {$cookie}";
+                    [$status, $html, $cache] = $visit('archive', $cookie);
+                    $m = $markup($html);
+                    $check("{$label}: {$skin} [{$orderName}] #" . ($i + 1) . " {$who}: the served HTML starts the calendar " . ($want ? 'OPEN' : 'SHUT'),
+                        $status === 200 && $agrees($m, $want), "status {$status}, cache " . var_export($cache, true) . ', ' . json_encode($m));
+                    if ($cookie !== '') {
+                        $check("{$label}: {$skin} [{$orderName}] #" . ($i + 1) . " {$who}: not served from the shared cache", $cache !== 'HIT', (string)$cache);
+                    }
+                }
+                // The last visit is cookie-free and follows another cookie-free
+                // one or a bypassed one: it must be a real HIT.
+                $check("{$label}: {$skin} [{$orderName}]: the cache is really serving (last visit is a HIT)", $cache === 'HIT', var_export($cache, true));
+            }
+        }
+        // The same sequences in a browser: what the visitor sees.
+        foreach ($browserSkins as $skin) {
+            $set(['active_skin' => $skin]);
+            foreach ($orders as $orderName => $cookies) {
+                $purge();
+                $cases = [];
+                foreach ($cookies as $i => $cookie) $cases[] = ['id' => "$i", 'skin' => $skin, 'url' => $base . 'archive', 'cookie' => $cookie, 'width' => 1440];
+                file_put_contents("$work/cases.json", json_encode($cases));
+                $raw = (string)shell_exec('node ' . escapeshellarg("$root/tests/support/calendar-starts-open-harness.cjs") . ' ' . escapeshellarg("$work/cases.json") . ' 2>&1');
+                $got = json_decode($raw, true);
+                if (!is_array($got) || isset($got['__harness_error'])) { $check("{$label}: {$skin} [{$orderName}]: the browser harness ran", false, substr($raw, 0, 300)); continue; }
+                foreach ($cookies as $i => $cookie) {
+                    $want = $cookie === '' ? $startsOpen : ($cookie === 'open');
+                    $who = $cookie === '' ? 'no cookie' : "cookie {$cookie}";
+                    $r = $got["$i"] ?? ['error' => 'not measured'];
+                    $check("{$label}: {$skin} @1440 in Chromium [{$orderName}] #" . ($i + 1) . " {$who}: the visitor sees the panel " . ($want ? 'OPEN' : 'SHUT'),
+                        !empty($r['engine']) && ($r['classOpen'] ?? null) === $want && ($r['inView'] ?? null) === $want
+                        && (($r['configOpen'] ?? null) === null || $r['configOpen'] === $want)
+                        && ($want ? ($r['pressed'] ?? null) === 'true' : ($r['pressed'] ?? null) !== 'true'),
+                        json_encode($r));
+                }
+                $check("{$label}: {$skin} in Chromium [{$orderName}]: the last visit is a HIT", ($got[(string)(count($cookies) - 1)]['cache'] ?? null) === 'HIT', json_encode($got[(string)(count($cookies) - 1)] ?? null));
+            }
+        }
+    }
+    $set(['cache_enabled' => '0']);
+    $check('the page-cache checks covered SLICKR and CHAPLIN in Chromium', $browserSkins === ['slickr', 'chaplin'] || count($skins) < count(glob("$root/skins/*/manifest.json")), implode(',', $browserSkins));
 
     echo "\nPER SKIN (C button present = calendar offered)\n";
     foreach ($table as $skin => $row) {
