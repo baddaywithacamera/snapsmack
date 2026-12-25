@@ -2739,13 +2739,12 @@ if ($resource === 'login-address' && $sub_action === 'rotate' && $method === 'PO
     }
     // Written only while this request's rotation is still the hub's current one;
     // a newer rotation that finished meanwhile keeps its own list.
-    $written = fleet_settings_update_pending($pdo, static fn(array $list, array $ls): ?array =>
+    fleet_settings_update_pending($pdo, static fn(array $list, array $ls): ?array =>
         fleet_settings_rotation_id($ls) === $rotation ? array_values($pending) : null);
     ms_ok([
         'rotated'        => true,
         'fleet_due_at'   => snapsmack_login_fleet_due_at(snapsmack_login_settings($pdo)),
         'pending_spokes' => $pending,
-        'pending_saved'  => $written === true,
     ]);
 }
 
