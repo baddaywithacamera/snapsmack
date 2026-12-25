@@ -112,8 +112,12 @@ function page_cache_eligible(array $settings): bool {
  * SS-1911. The archive calendar's starting state is printed into the page
  * (the C button's aria-pressed, SMACK_CONFIG.calendar.open) from the owner's
  * STARTS OPEN and the visitor's smack_archive_calendar cookie, and the key
- * does not vary on that cookie. So a page that printed it is never served to,
- * or stored from, a visitor carrying the cookie. Which pages print it is not
+ * does not vary on that cookie. So a page that printed it is not stored from a
+ * visitor carrying the cookie, and a copy marked as printing it is not served
+ * to one. Two gaps remain, both showing at worst the owner's default, never
+ * another visitor's choice: a copy cached before this change has no marker
+ * until its TTL runs out, and a concurrent write for the same address can
+ * remove a marker. Which pages print it is not
  * knowable from the address before the page is drawn (route aliases, an
  * archive home page, portfolio paths), so the page itself says so: a stored
  * copy that printed it gets a marker file beside it. The engine writes the
@@ -195,16 +199,18 @@ function page_cache_serve_or_start(array $settings): void {
         // then be refused, because the token is not theirs. A page with no
         // session is not personal and caches as before.
         // SS-1911: a page that printed this visitor's own calendar state is
-        // not stored. One that printed the owner's default is stored with its
-        // marker written FIRST, so a stored calendar page never lacks it.
+        // not stored. One that printed the owner's default is stored only
+        // after its marker has been written; if the marker cannot be
+        // written, the page is not stored at all (Codex review, room 20803).
         $calendar = page_cache_page_printed_calendar_state();
         if (strlen($buffer) > 0 && http_response_code() === 200
             && session_status() !== PHP_SESSION_ACTIVE
             && page_cache_headers_are_html(headers_list())
             && !($calendar && page_cache_request_has_calendar_cookie())) {
-            if ($calendar) @touch(page_cache_calendar_marker($file));
-            @file_put_contents($file, $buffer, LOCK_EX);
-            if (!$calendar) @unlink(page_cache_calendar_marker($file));
+            if (!$calendar || @touch(page_cache_calendar_marker($file))) {
+                @file_put_contents($file, $buffer, LOCK_EX);
+                if (!$calendar) @unlink(page_cache_calendar_marker($file));
+            }
         }
         return $buffer;
     });
