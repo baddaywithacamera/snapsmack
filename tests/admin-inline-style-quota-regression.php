@@ -61,7 +61,12 @@ $expect(admin_inline_style_quota_problem('0.7.1051D', 73, 73, 'v0.7.1050D') !== 
 $expect(admin_inline_style_quota_problem('0.7.1051D', 23, 73, 'v0.7.1050D') === '', '1051D with 50 removed passes');
 $expect(admin_inline_style_quota_problem('0.7.1050', 73, 73, 'v0.7.1049D') !== '', 'the waiver needs the exact dev version string');
 $expect(admin_inline_style_quota_problem('0.7.10500D', 73, 73, 'v0.7.10499D') !== '', 'a longer version that contains 1050 is not waived');
-$expect(ADMIN_STYLE_QUOTA_WAIVED === ['0.7.1050D'], 'the waiver list holds only 0.7.1050D');
+// 3c. The second one-release waiver (PM room 20540, under Sean's grant): exactly 0.7.1052D.
+$expect(admin_inline_style_quota_problem('0.7.1052D', 22, 22, 'v0.7.1051D') === '', '1052D with 0 removed is waived');
+$expect(admin_inline_style_quota_problem('0.7.1052D', 23, 22, 'v0.7.1051D') !== '', '1052D that ADDS a style is still refused');
+$expect(admin_inline_style_quota_problem('0.7.1053D', 22, 22, 'v0.7.1052D') !== '', '1053D is held to the quota again');
+$expect(admin_inline_style_quota_problem('0.7.1052', 22, 22, 'v0.7.1051D') !== '', 'the 1052D waiver needs the exact dev version string');
+$expect(ADMIN_STYLE_QUOTA_WAIVED === ['0.7.1050D', '0.7.1052D'], 'the waiver list holds only 0.7.1050D and 0.7.1052D');
 
 // 4 and 5 need a throwaway repository.
 $tmp = sys_get_temp_dir() . '/admin-style-quota-' . bin2hex(random_bytes(4));
