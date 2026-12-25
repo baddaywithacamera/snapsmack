@@ -4457,6 +4457,16 @@
             1000
         ]
     },
+    "smack-central-update-request-token-regression.php": {
+        "assertions": 22,
+        "predicates": 5,
+        "thresholds": [
+            50,
+            200,
+            200,
+            403
+        ]
+    },
     "smack-central-update-says-why-a-copy-failed-regression.php": {
         "assertions": 28,
         "predicates": 13,
