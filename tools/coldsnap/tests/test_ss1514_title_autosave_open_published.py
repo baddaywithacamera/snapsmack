@@ -73,6 +73,8 @@ def take_mode(monkeypatch, tmp_path):
     poster = _FakePoster({
         4: {"id": 4, "title": "Start your engines...", "slug": "start-your-engines",
             "content": "", "status": "published", "bucket": []},
+        5: {"id": 5, "title": "", "slug": "untitled",
+            "content": "", "status": "published", "bucket": []},
         9: {"id": 9, "title": "Another published post", "slug": "another",
             "content": "<p>Live text of post nine.</p>", "status": "published", "bucket": []},
     })
@@ -185,6 +187,48 @@ def test_a_colophon_or_tags_only_change_on_an_opened_empty_post_is_saved(take_mo
     _open(app, mode, picks, 9, "separate")
     kept = [d for d in session.list_drafts() if d.remote_post_id == 4]
     assert len(kept) == 1
+
+
+
+def test_clearing_the_only_title_of_an_opened_empty_post_is_saved(take_mode):
+    """Codex review: clearing the title is an edit too; the empty title is kept."""
+    app, mode, picks, _tmp = take_mode
+    _open(app, mode, picks, 4, "separate")
+    mode.title_edit.setText("")
+    _autosave(app, mode)
+    assert mode.save_state.text() == "Safe on this computer"
+    session = mode.rail.ensure_session()
+    kept = [d for d in session.list_drafts() if d.remote_post_id == 4]
+    assert len(kept) == 1, "clearing the title was never written to a draft"
+    assert str(kept[0].title or "") == ""
+    _open(app, mode, picks, 9, "separate")
+    assert len([d for d in session.list_drafts() if d.remote_post_id == 4]) == 1
+
+
+def test_tags_added_to_an_untitled_empty_post_are_saved(take_mode):
+    """Codex review: an untitled empty published post whose only change is tags."""
+    app, mode, picks, _tmp = take_mode
+    _open(app, mode, picks, 5, "separate")
+    assert mode._remote_post_id == 5
+    assert not mode.title_edit.text().strip()
+    mode.tags_edit.setText("#untitled #night")
+    _autosave(app, mode)
+    assert mode.save_state.text() == "Safe on this computer"
+    session = mode.rail.ensure_session()
+    kept = [d for d in session.list_drafts() if d.remote_post_id == 5]
+    assert len(kept) == 1, "tags on an untitled post were never written to a draft"
+    assert "#untitled" in str(kept[0].tags)
+    _open(app, mode, picks, 9, "separate")
+    assert len([d for d in session.list_drafts() if d.remote_post_id == 5]) == 1
+
+
+def test_an_untouched_untitled_empty_post_still_saves_nothing(take_mode):
+    app, mode, picks, _tmp = take_mode
+    session = mode.rail.ensure_session()
+    before = len(session.list_drafts())
+    _open(app, mode, picks, 5, "separate")
+    assert mode._autosave_now() is True
+    assert len(session.list_drafts()) == before
 
 
 # ===== SNAPSMACK EOF =====
