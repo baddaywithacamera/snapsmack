@@ -2136,6 +2136,11 @@
         "predicates": 11,
         "thresholds": []
     },
+    "impact-printer-archive-toggle-swaps-browser.cjs": {
+        "assertions": 15,
+        "predicates": 12,
+        "thresholds": []
+    },
     "impact-printer-columns-regression.php": {
         "assertions": 2,
         "predicates": 1,
