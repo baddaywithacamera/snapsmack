@@ -1102,7 +1102,7 @@ function snapsmack_render_standalone_route(PDO $pdo, array $settings, string $ac
             // (privacy-policy.php counts 'privacy-policy') keeps that type.
             snapsmack_log_hit($pdo, $settings, [
                 'page_type' => (string)($request['hit_page_type']
-                    ?? (in_array($request['view'] ?? '', ['collections', 'albums'], true) ? 'archive' : 'page')),
+                    ?? (($request['view'] ?? '') === 'collections' ? 'archive' : 'page')),
                 'page_slug' => ($request['slug'] ?? '') !== '' ? (string)$request['slug'] : null,
             ]);
             snapsmack_maybe_rollup($pdo);
