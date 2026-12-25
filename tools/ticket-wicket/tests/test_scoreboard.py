@@ -29,7 +29,7 @@ Run:  python -m pytest tools/ticket-wicket/tests/test_scoreboard.py -q
 import json
 import os
 import sys
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -46,6 +46,10 @@ import snap_forum                                    # noqa: E402
 from ticketwicket import model, store as storemod     # noqa: E402
 
 NOW = datetime(2026, 12, 25, 10, 28)
+# The same moment as an instant: 17:28 UTC is 10:28 MST. The "as of" line is
+# Mountain Time whatever machine runs this, so any test that reads the line
+# gives it an instant; NOW stays the store's naive machine-local clock.
+AT = datetime(2026, 12, 25, 17, 28, tzinfo=timezone.utc)
 WEEK = timedelta(days=7)
 SECOND = timedelta(seconds=1)
 
@@ -122,6 +126,20 @@ def _never_the_live_board(monkeypatch):
     monkeypatch.delenv("SNAPSMACK_FORUM_URL", raising=False)
     monkeypatch.delenv("SNAPSMACK_FORUM_KEY", raising=False)
     monkeypatch.setattr(tw.forummod, "Forum", _NoRealForum)
+
+
+HAVE_MT = tw._mountain_zone() is not None
+WINTER_MT = timezone(timedelta(hours=-7), "MST")
+
+
+@pytest.fixture(autouse=True)
+def _a_mountain_zone(monkeypatch):
+    """The build python has no tzdata, so no America/Edmonton. The format
+    tests below are about the words, not the zone, and every date they use is
+    in winter, so there they get MST as a fixed offset. The zone itself is
+    tested by the January and July tests, which need the real one."""
+    if not HAVE_MT:
+        monkeypatch.setattr(tw, "_mountain_zone", lambda: WINTER_MT)
 
 
 def test_the_guard_is_in_place():
@@ -287,12 +305,55 @@ def test_a_merge_is_read_from_the_stores_own_audit_text(tmp_path):
 # ── 2. the agreed format ────────────────────────────────────────────────────
 
 def test_the_composer_reproduces_the_agreed_body_exactly():
-    assert tw.scoreboard_body(V1_COUNTS, NOW) == V1_BODY
+    assert tw.scoreboard_body(V1_COUNTS, AT) == V1_BODY
 
 
 def test_the_as_of_line_uses_the_day_without_a_leading_zero():
-    body = tw.scoreboard_body(V1_COUNTS, datetime(2027, 1, 5, 9, 7))
+    body = tw.scoreboard_body(V1_COUNTS, datetime(2027, 1, 5, 16, 7, tzinfo=timezone.utc))
     assert body.splitlines()[0] == "TICKET SCOREBOARD, as of 5 January 2027, 09:07 MT."
+
+
+needs_tzdata = pytest.mark.skipif(
+    not HAVE_MT, reason="no America/Edmonton zone in this python (tzdata missing)")
+
+
+@needs_tzdata
+def test_the_as_of_line_is_mountain_standard_time_in_january():
+    jan = datetime(2027, 1, 15, 17, 28, tzinfo=timezone.utc)      # 10:28 MST
+    assert tw._as_of_text(jan) == "15 January 2027, 10:28 MT"
+
+
+@needs_tzdata
+def test_the_as_of_line_is_mountain_daylight_time_in_july():
+    jul = datetime(2027, 7, 15, 16, 28, tzinfo=timezone.utc)      # 10:28 MDT
+    assert tw._as_of_text(jul) == "15 July 2027, 10:28 MT"
+    # The same UTC hour reads an hour differently either side of the change.
+    assert tw._as_of_text(datetime(2027, 7, 15, 17, 28, tzinfo=timezone.utc)) \
+        == "15 July 2027, 11:28 MT"
+
+
+@needs_tzdata
+def test_a_naive_time_is_the_machines_clock_converted_to_mountain():
+    """cmd_scoreboard's default is datetime.now(), naive machine-local. It
+    must be converted, not printed: the owner's machine is not on Mountain."""
+    naive = datetime(2027, 1, 15, 12, 0)
+    want = naive.astimezone().astimezone(tw._mountain_zone())
+    assert tw._as_of_text(naive) == f"15 January 2027, {want:%H:%M} MT"
+
+
+def test_without_a_zone_database_it_never_claims_mt(monkeypatch):
+    monkeypatch.setattr(tw, "_mountain_zone", lambda: None)
+    text = tw._as_of_text(AT)
+    local = AT.astimezone()
+    assert not text.endswith(" MT"), text
+    assert text.startswith(f"{local.day} {local:%B %Y}, {local:%H:%M} "), text
+    assert text.split(", ")[1].split(" ", 1)[1] == tw._zone_label(local.tzname())
+
+
+def test_zone_labels_are_short():
+    assert tw._zone_label("Central Standard Time") == "CST"
+    assert tw._zone_label("CST") == "CST"
+    assert tw._zone_label("") == "local time"
 
 
 def test_the_seven_day_closed_line_reads_for_one_and_for_none():
@@ -384,7 +445,7 @@ def test_parser_defaults_to_the_named_thread(tmp_path):
 def test_dry_run_sends_nothing(tmp_path, monkeypatch, capsys):
     _seed(tmp_path)
     F = _forum(monkeypatch)
-    rc = tw.cmd_scoreboard(_sb_args(tmp_path, "--dry-run"), now=NOW)
+    rc = tw.cmd_scoreboard(_sb_args(tmp_path, "--dry-run"), now=AT)
     out = capsys.readouterr().out
     assert rc == 0
     assert F.calls == [("thread", 987)], F.calls      # one read, no edit
@@ -432,7 +493,7 @@ def test_a_wrong_title_is_refused_on_a_dry_run_too(tmp_path, monkeypatch):
 def test_a_real_run_edits_that_thread_with_the_composed_body(tmp_path, monkeypatch):
     _seed(tmp_path)
     F = _forum(monkeypatch, body="TICKET SCOREBOARD, as of yesterday.\n\nOPEN: 0\n")
-    rc = tw.cmd_scoreboard(_sb_args(tmp_path, "--thread", "55"), now=NOW)
+    rc = tw.cmd_scoreboard(_sb_args(tmp_path, "--thread", "55"), now=AT)
     assert rc == 0
     edits = [c for c in F.calls if c[0] == "edit"]
     assert len(edits) == 1 and edits[0][1] == 55
@@ -456,6 +517,97 @@ def test_a_body_that_differs_only_in_its_time_is_left_alone(tmp_path, monkeypatc
 def test_a_real_run_without_a_forum_url_refuses(tmp_path, monkeypatch):
     _seed(tmp_path)
     assert tw.cmd_scoreboard(_sb_args(tmp_path, url=False), now=NOW) == 2
+
+
+# ── a refused edit, run on its own, is one line and a non-zero exit ─────────
+
+def test_a_refused_edit_is_one_line_not_a_traceback(tmp_path, monkeypatch, capsys):
+    _seed(tmp_path)
+    F = _forum(monkeypatch, body="TICKET SCOREBOARD, as of yesterday.\n\nOPEN: 0\n")
+
+    def _refuse(self, tid, body):
+        type(self).calls.append(("edit", tid, body))
+        raise tw.forummod.ForumError("403 from the forum. If posting, this key "
+                                     "is probably not a mod key. {\"error\":\"FORBIDDEN\"}")
+    monkeypatch.setattr(F, "edit_thread", _refuse)
+    rc = tw.main(["--forum-url", "https://forum.test", "--forum-key", "k",
+                  "--db", _db(tmp_path), "scoreboard"])
+    err = capsys.readouterr().err
+    assert rc == 1
+    assert err.strip().count("\n") == 0, err
+    assert err.startswith("SCOREBOARD NOT EDITED - the forum refused the edit "
+                          "of thread 987: 403 from the forum."), err
+    assert "Traceback" not in err
+
+
+def test_an_unreachable_forum_on_edit_is_one_line_too(tmp_path, monkeypatch, capsys):
+    _seed(tmp_path)
+    F = _forum(monkeypatch, body="old\n")
+
+    def _gone(self, tid, body):
+        raise TimeoutError("timed out")
+    monkeypatch.setattr(F, "edit_thread", _gone)
+    rc = tw.main(["--forum-url", "https://forum.test", "--forum-key", "k",
+                  "--db", _db(tmp_path), "scoreboard"])
+    err = capsys.readouterr().err
+    assert rc == 1 and err.strip().count("\n") == 0, err
+    assert err.endswith(": timed out\n"), err
+
+
+def test_standalone_process_exits_non_zero_with_no_traceback(tmp_path):
+    """The real command in its own process, against a fake forum on this
+    machine's loopback that serves the scoreboard thread and refuses the
+    PATCH with 403 -- the whole path: urllib, ForumError, main(), exit code."""
+    import subprocess
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    _seed(tmp_path)
+    seen = []
+
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def _send(self, code, payload):
+            data = json.dumps(payload).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_GET(self):
+            seen.append(("GET", self.path))
+            self._send(200, {"thread": {"id": 987, "title": tw.SCOREBOARD_TITLE,
+                                        "body": "old\n"}, "replies": []})
+
+        def do_PATCH(self):
+            self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            seen.append(("PATCH", self.path))
+            self._send(403, {"error": "FORBIDDEN"})
+
+    srv = HTTPServer(("127.0.0.1", 0), H)
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    try:
+        env = dict(os.environ)          # the conftest guard already took the live pair out
+        assert "SNAPSMACK_FORUM_URL" not in env and "SNAPSMACK_FORUM_KEY" not in env
+        r = subprocess.run(
+            [sys.executable, os.path.join(BASE, "tw.py"),
+             "--forum-url", f"http://127.0.0.1:{srv.server_port}/api/forum/",
+             "--forum-key", "test-key", "--db", _db(tmp_path), "scoreboard"],
+            capture_output=True, text=True, timeout=60, env=env)
+    finally:
+        srv.shutdown()
+        srv.server_close()
+    assert seen == [("GET", "/api/forum/threads/987"),
+                    ("PATCH", "/api/forum/threads/987")], seen
+    assert r.returncode == 1, (r.returncode, r.stdout, r.stderr)
+    assert "Traceback" not in r.stderr, r.stderr
+    assert r.stderr.strip().count("\n") == 0, r.stderr
+    assert r.stderr.startswith("SCOREBOARD NOT EDITED - the forum refused the "
+                               "edit of thread 987: 403 from the forum."), r.stderr
 
 
 # ── 5. sync-forum runs it last ──────────────────────────────────────────────

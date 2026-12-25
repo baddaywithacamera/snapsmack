@@ -44,14 +44,31 @@ def test_source_reads_no_credential_from_the_environment():
             "never be able to arm this tool." % flag)
 
 
-def test_arming_without_a_typed_key_refuses(monkeypatch, capsys):
-    """Even with the credential exported, --arm alone must not send."""
+def test_arming_without_a_typed_key_refuses(monkeypatch, capsys, tmp_path):
+    """Even with the credential exported, --arm alone must not send.
+
+    This used to run with no --db, so it read the OWNER'S store and only
+    reached the refusal because that store happened to hold queued rows. With
+    conftest.py now pointing SNAPSMACK_HOME at scratch, an empty store returns
+    "Nothing queued" before the key is ever checked, so the test brings its
+    own queued, deliverable row -- and a forum client that fails if built."""
     mod = _load()
+    db = os.path.join(str(tmp_path), "tickets.db")
+    st = mod.storemod.Store(path=db, actor=mod.model.CLAUDE)
+    t = st.create(title="a ticket", body="The archive page will not load.")
+    st.update(t.id, forum_thread=61)
+    st.enqueue(t.id, "forum", "A reply that must not be sent.")
+    st.close()
+
+    def _no_client(*a, **k):
+        raise AssertionError("tw-send built a forum client without a typed key")
+    monkeypatch.setattr(mod.forummod, "Forum", _no_client)
     monkeypatch.setenv("SNAPSMACK_FORUM_URL", "https://example.invalid")
     monkeypatch.setenv("SNAPSMACK_FORUM_KEY", "exported-key-that-must-be-ignored")
-    rc = mod.main(["--arm"])
+    rc = mod.main(["--arm", "--db", db])
     assert rc == 2, "arming with no typed key must refuse, got exit %r" % rc
-    err = capsys.readouterr().err
+    out, err = capsys.readouterr()
+    assert "1 deliverable, 0 blocked." in out, out
     assert "REFUSING TO SEND" in err
     assert "NOT read from the environment" in err
 
