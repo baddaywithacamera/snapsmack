@@ -4623,6 +4623,20 @@
             404
         ]
     },
+    "solo-appearance-real-install-regression.php": {
+        "assertions": 20,
+        "predicates": 7,
+        "thresholds": [
+            2,
+            2,
+            2,
+            3,
+            80,
+            100,
+            200,
+            200
+        ]
+    },
     "solo-page-hotkeys-regression.php": {
         "assertions": 54,
         "predicates": 26,
