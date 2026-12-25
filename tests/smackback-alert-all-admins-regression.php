@@ -8,9 +8,8 @@ declare(strict_types=1);
  * The old smackback_send_alert() picked a single $to (alert email or the legacy
  * admin_email), called the mailer once, and ignored the return value, so a
  * breach alert that failed to send looked exactly like one that succeeded and no
- * other admin was told. This is a static check of the shape of the fix (the live
- * path needs a DB and the mailer): it reads the function and asserts it
- * enumerates admin users, handles each send result, and persists the outcome.
+ * other admin was told. Check recipient selection and delivery persistence
+ * with a local mail sink, then render the admin notice from those settings.
  *
  * SNAPSMACK_EOF_HEADER
  *     // ===== SNAPSMACK EOF =====
@@ -69,6 +68,18 @@ sb_test(str_contains($src, 'smackback_last_alert_failed')
     && str_contains($src, 'smackback_last_alert_at'),
     'it persists last-alert status keys for the dashboard to read');
 
+$notice_file = $root . '/core/admin-smackback-alert-notice.php';
+foreach (['smack-admin.php', 'smack-back.php'] as $admin_page) {
+    sb_test(str_contains(file_get_contents($root . '/' . $admin_page), 'core/admin-smackback-alert-notice.php'),
+        $admin_page . ' includes the alert delivery notice');
+}
+$render_notice = static function (array $settings) use ($notice_file): string {
+    ob_start();
+    require $notice_file;
+    return (string) ob_get_clean();
+};
+sb_test(trim($render_notice([])) === '', 'no delivery history leaves the page clear');
+
 // Run the breach handler with a local mail sink and a real settings table.
 final class AlertFixturePdo extends PDO {
     public function prepare(string $query, array $options = []): PDOStatement|false {
@@ -123,6 +134,12 @@ PHP);
     $pdo->exec("UPDATE snap_settings SET setting_val = '2001-01-01 00:00:00' WHERE setting_key = 'smackback_breach_at'");
     $delivery = $pdo->query("SELECT setting_val FROM snap_settings WHERE setting_key = 'smackback_last_alert_failed'")->fetchColumn();
     sb_test($delivery === '1', 'a failed delivery remains visible');
+    $read_delivery = static fn(): array => $pdo->query('SELECT setting_key, setting_val FROM snap_settings')
+        ->fetchAll(PDO::FETCH_KEY_PAIR);
+    $notice = $render_notice($read_delivery());
+    sb_test((bool) preg_match('/mailer failed for 1 of\s+2\s+recipients/', $notice),
+        'a partial delivery is visible with the actual recipient counts');
+    sb_test(!str_contains($notice, 'admin@example.test'), 'the notice does not display recipient addresses');
 
     smackback_handle_breach(['core/constants.php'], []);
     smackback_handle_breach([], ['core/updater.php']);
@@ -139,6 +156,15 @@ PHP);
     sb_test($breach_mail === ['admin@example.test', 'admin@example.test', 'owner@example.test', 'owner@example.test'],
         'a new incident after recovery mails every admin again');
     sb_test($breach_detections === [true, false, false, true], 'recovery re-arms first detection');
+
+    smackback_record_alert_delivery($pdo, 2, []);
+    sb_test(trim($render_notice($read_delivery())) === '', 'a successful later delivery clears the warning');
+
+    $pdo->exec('DELETE FROM snap_users');
+    $pdo->exec("DELETE FROM snap_settings WHERE setting_key = 'smackback_alert_email'");
+    smackback_send_alert(['core/constants.php'], []);
+    sb_test(str_contains($render_notice($read_delivery()), 'no recipients are configured'),
+        'an attempt with no recipients is visible despite its zero failure count');
 } finally {
     foreach (['smackback.php', 'diaglog.php', 'mailer.php'] as $file) {
         unlink($fixture . '/core/' . $file);
