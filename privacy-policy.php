@@ -64,6 +64,26 @@ $pp_title   = htmlspecialchars($settings['privacy_policy_title'] ?? 'Privacy Pol
 $pp_content = $settings['privacy_policy_content'] ?? '';
 $skin_path  = 'skins/' . $active_skin;
 
+// SS-2144: the document below is built from skins/<slug>/skin-meta.php,
+// skin-header.php and skin-footer.php. The strict conversion of 28 September
+// (0.7.773D) deleted those from every skin, so from then on this page loaded
+// no stylesheet at all; 0.7.772D is the last release that drew it styled. A
+// strict skin draws it now as the static page it always was: the same title
+// and the same policy text, inside the skin's own page template. Any failure
+// falls through to the page below rather than showing the visitor an error.
+require_once __DIR__ . '/core/public-runtime.php';
+if (snapsmack_render_standalone_route($pdo, $settings, (string)$active_skin, $skin_view, [
+    // 'page' with no slug is the controller's cheapest answer; page_item
+    // replaces it (core/public-runtime.php).
+    'view' => 'page',
+    'hit_page_type' => 'privacy-policy',
+    'page_item' => [
+        'slug'    => 'privacy-policy',
+        'title'   => (string)($settings['privacy_policy_title'] ?? 'Privacy Policy'),
+        'content' => (string)$pp_content,
+    ],
+])) exit;
+
 snapsmack_log_hit($pdo, $settings, ['page_type' => 'privacy-policy']);
 
 if (file_exists(__DIR__ . '/' . $skin_path . '/skin-meta.php')) {

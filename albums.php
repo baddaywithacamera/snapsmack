@@ -164,6 +164,29 @@ try {
     die('Sorry — something went wrong loading this page. Please try again shortly.');
 }
 
+// SS-2144: the document below is built from skins/<slug>/skin-meta.php,
+// skin-header.php and skin-footer.php. The strict conversion of 28 September
+// (0.7.773D) deleted those from every skin, so from then on this page loaded
+// no stylesheet at all; 0.7.772D is the last release that drew it styled.
+//
+// A photoblog skin has had a strict albums page of its own since then -- the
+// one /albums opens, with each album's name, cover and link (SS-2018) -- and
+// the photoblog menu's Albums item still links HERE. So draw that page here,
+// the way collections.php draws /collections: not a redirect, because Apache
+// MultiViews can resolve /albums to this very file. Any failure falls through
+// to the page below rather than showing the visitor an error.
+//
+// A SMACKTALK skin is deliberately not handed over: its front controller
+// answers /albums with a 404 and its layouts draw no albums page, so there is
+// no styled albums page to hand this request to. That is held for a ruling.
+require_once __DIR__ . '/core/skin-manifest.php';
+if ((string)(load_skin_manifest((string)$active_skin)['cms_controller'] ?? '') === 'public') {
+    require_once __DIR__ . '/core/public-runtime.php';
+    if (snapsmack_render_standalone_route($pdo, $settings, (string)$active_skin, $skin_view, [
+        'view' => 'albums',
+    ])) exit;
+}
+
 $page_title = "Albums";
 $skin_path  = 'skins/' . $active_skin;
 
