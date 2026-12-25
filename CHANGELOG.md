@@ -10,6 +10,10 @@
 
 # SnapSmack Changelog
 
+## 0.7.1052 - 2026-12-25
+
+- Stable promotion of the matching tested 0.7.1052D source. It replaces 0.7.1051 as the stable release; every change since then is listed in the development entries below.
+
 ## 0.7.1052D - opened
 
 - **Release tool: a stable tag now pushes without a hand-carried gate note.** Promoting a stable release checks the release gate on the development build it comes from, then tags the one-commit version change on top. The check that runs when the tag is pushed asked about that top commit instead, found no gate record on it, and refused the push, as it did for 0.7.1046 and 0.7.1051. It now accepts a stable tag when its commit is exactly the version change on top of a development build whose gate passes, or, as before, when the commit carries its own passing record. Any other change in that commit, a commit not directly on the development build, a failing gate, a gate record on the top commit that fails or cannot be read, or a stable tag that does not exist is still refused, and the refusal says why. A passing record carried onto the top commit by hand still lets it push, as it did before; this change does not alter that. Development tags are unchanged. Checked by tests on a computer; not yet used for a real stable release. (SS-2049)
@@ -20,6 +24,10 @@
 - **Edit Image: a crop now keeps the photograph's full size.** Cropping in Edit Image cut the box out of the small preview on screen, so a square crop of a 3840-pixel photograph was saved at about 400 pixels, the size of the preview. The crop is now cut from the full-size photograph, and a turn or flip made before cropping is kept. Brightness, contrast, sharpen and black-and-white are applied once when you save, not also baked into the crop. The edit pages now load the editor with the release number, so a browser does not keep the old copy. Checked in Chrome on a test photograph at two window sizes and after a turn; not checked with a real photograph, on a live site, or for the thumbnails the save makes. (SS-2125)
 - BEATBOX 0.1.27 ships through the skin registry, not in this package. On a phone, the line under the menu no longer makes the page 2px wider than the screen, so the page no longer moves sideways (SS-2112). In full-screen view the photographs, the text and the wall stay on screen, and a player with no song loaded stays hidden. Full screen still works through the asterisk circle on core 0.7.1051; the browser's own full screen needs the 0.7.1052 core. Checked by Codex in Chrome on a local test site, not on a live site. (SS-2112, SS-2123)
 - **BEATBOX: the full-screen circle now uses the browser's own full screen, and the song position can be dragged.** On this core, the full-screen circle hides the browser's bars as well; a browser without full-screen support keeps the old view. On the player, the line that shows how far the song has played can now be dragged to a new position, with a mouse or a finger, as well as clicked. Checked by Codex in Chrome on a local test site, not on a live site or a real phone. (SS-2120, SS-2123)
+
+## 0.7.1051 - 2026-12-24
+
+- Stable promotion of the matching tested 0.7.1051D source. It replaces 0.7.1050 as the stable release; every change since then is listed in the development entries below.
 
 ## 0.7.1051D - opened
 
