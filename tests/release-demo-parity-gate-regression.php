@@ -111,6 +111,34 @@ rdpg_check(!rf_demo_parity_is_placeholder('the Generative Fill panel on frame 3'
 rdpg_check(rf_demo_parity_is_placeholder('FILL'),
     'the gate accepts a field that is nothing but FILL');
 
+// SS-2157: an unfilled room-message placeholder passed as room proof, because
+// PENDING was refused only as the whole field. Each form below was measured
+// as ACCEPTED before the fix, in the record and in the durable note.
+foreach (['PENDING-ROOM-ID', 'PENDING-ROUND-ID', 'PENDING ROOM ID', 'pending room id',
+          'PENDING_ROOM_ID', 'room id pending', 'the Muse review message'] as $unfilled) {
+    $bad = $record;
+    $bad['features'][0]['room_message_id'] = $unfilled;
+    rdpg_check(rf_demo_parity_record_problem($bad, $head) !== '',
+        "the gate accepted the room message id {$unfilled}");
+    $badNote = $fields;
+    $badNote['demo_parity_features'][0]['room_message_id'] = $unfilled;
+    rdpg_check(rf_demo_parity_note_problem($badNote) !== '',
+        "the durable note accepted the room message id {$unfilled}");
+}
+// A real id, copied from the 1053D record, still passes both.
+$realId = $record;
+$realId['features'][0]['room_message_id'] = 'M7FdJTE3XAhwk-Eofa2srkvv';
+rdpg_check(rf_demo_parity_record_problem($realId, $head) === '',
+    'the gate refused a real Brain Trust message id');
+$realNote = rf_demo_parity_note_fields($realId, (string)json_encode($realId));
+rdpg_check(rf_demo_parity_note_problem($realNote) === '',
+    'the durable note refused a real Brain Trust message id');
+// PENDING stays legitimate in prose: SS-2116's feature is the word PENDING.
+$pendingProse = $record;
+$pendingProse['features'][0]['acceptance'] = 'Skin Admin and the dashboard show PENDING for an unapplied update.';
+rdpg_check(rf_demo_parity_record_problem($pendingProse, $head) === '',
+    'the gate refused acceptance text that legitimately says PENDING');
+
 $missingDigest = $fields;
 unset($missingDigest['demo_parity_record_sha256']);
 rdpg_check(rf_demo_parity_note_problem($missingDigest) !== '',
