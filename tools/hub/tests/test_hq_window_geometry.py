@@ -39,8 +39,13 @@ def _source_segment(node):
 
 
 def test_release_bumps_for_window_geometry_repair():
+    # The geometry repair shipped in 0.7.54 (ec7b9f646). Later builds bump the
+    # number on purpose (0.7.56-0.7.60, 9 Dec 2026), so pin the floor, not
+    # the current value: a build older than the repair must never ship.
     source = MAIN_SOURCE.read_text(encoding="utf-8")
-    assert re.search(r'^BUILD_VERSION = "0\.7\.54"$', source, re.M)
+    match = re.search(r'^BUILD_VERSION = "(\d+)\.(\d+)\.(\d+)"$', source, re.M)
+    assert match
+    assert tuple(int(part) for part in match.groups()) >= (0, 7, 54)
 
 
 def test_source_build_uses_repository_icons_before_letter_placeholders():
@@ -55,9 +60,14 @@ def test_source_build_uses_repository_icons_before_letter_placeholders():
 
 
 def test_fed_up_subtitle_uses_product_casing():
-    source = QT_SOURCE.read_text(encoding="utf-8")
-    assert '("FED UP", "Fediverse → SNAPSMACK"' in source
-    assert 'Fediverse → SnapSmack' not in source
+    # SS-1593 (1791e7416) moved the migration roster out of qt_main.py into
+    # main.py; the Qt window now reuses core.MIGRATION_ROSTER.
+    main_source = MAIN_SOURCE.read_text(encoding="utf-8")
+    qt_source = QT_SOURCE.read_text(encoding="utf-8")
+    assert "MIGRATION_ROSTER = core.MIGRATION_ROSTER" in qt_source
+    assert '("FED UP", "Fediverse → SNAPSMACK"' in main_source
+    assert 'Fediverse → SnapSmack' not in main_source
+    assert 'Fediverse → SnapSmack' not in qt_source
 
 
 def test_hq_build_embeds_the_authoritative_windows_version():
@@ -66,7 +76,19 @@ def test_hq_build_embeds_the_authoritative_windows_version():
     assert "target.id == 'BUILD_VERSION'" in source
     assert "StringStruct('FileVersion', _build_version)" in source
     assert "StringStruct('ProductVersion', _build_version)" in source
-    assert "version=_windows_version" in source
+    # Since b72d8d82c the shared desktop_version stamper wraps HQ's own
+    # resource rather than replacing it: EXE(version=...) must still be
+    # built from _windows_version.
+    exe = next(
+        node for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+        and node.func.id == "EXE"
+    )
+    version = next(kw.value for kw in exe.keywords if kw.arg == "version")
+    assert any(
+        isinstance(node, ast.Name) and node.id == "_windows_version"
+        for node in ast.walk(version)
+    )
 
 
 def test_first_launch_uses_full_taskbar_safe_height():
@@ -82,7 +104,11 @@ def test_geometry_is_versioned_saved_and_restored():
     restore = _source_segment(_window_method("_restore_saved_geometry"))
     close = _source_segment(_window_method("closeEvent"))
 
-    assert "WINDOW_GEOMETRY_SCHEMA = 2" in source
+    # Each bump discards saved sizes once: 2 was the 0.7.54 repair, 3 came with
+    # the MAKE / PUBLISH & SORT / KEEP sections (8ece07750). It never goes
+    # back below the repair, and restore and close both use the constant.
+    schema = re.search(r"^WINDOW_GEOMETRY_SCHEMA = (\d+)$", source, re.M)
+    assert schema and int(schema.group(1)) >= 2
     assert 'self.settings.value("window/normal_geometry")' in restore
     assert 'self.settings.value("window/geometry_schema", 0, type=int)' in restore
     assert "self.restoreGeometry(geometry)" in restore
