@@ -4641,6 +4641,23 @@
         "predicates": 8,
         "thresholds": []
     },
+    "ss1855-shots-fired-smacktalk-schedule-http-mariadb-regression.php": {
+        "assertions": 30,
+        "predicates": 8,
+        "thresholds": [
+            2,
+            2,
+            2,
+            7,
+            80,
+            100,
+            200,
+            200,
+            404,
+            404,
+            600
+        ]
+    },
     "ss1904-expired-hub-can-rotate-regression.php": {
         "assertions": 14,
         "predicates": 11,
