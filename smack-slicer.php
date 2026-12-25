@@ -397,7 +397,7 @@ include 'core/sidebar.php';
                 <p class="dim quota-slicer-m02">JPG · PNG · WebP</p>
             </div>
 
-            <div id="sl-editor" style="display:none;">
+            <div id="sl-editor" hidden>
                 <div class="sl-orient">
                     <button type="button" id="sl-h" class="active">Horizontal — L / M / R</button>
                     <button type="button" id="sl-v">Vertical — T / M / B</button>
@@ -424,7 +424,7 @@ include 'core/sidebar.php';
         </div>
 
         <!-- Trigram-cover: pick three existing posts ------------------------- -->
-        <div class="box mt-30" id="sl-trigram-pick" style="display:none;">
+        <div class="box mt-30" id="sl-trigram-pick" hidden>
             <h3 class="m-0 mb-6">ASSIGN SLICES TO POSTS</h3>
             <p class="skin-desc-text m-0 mb-10">
                 Click a post below to fill the next slot. Click a filled slot to clear it.
@@ -464,7 +464,7 @@ include 'core/sidebar.php';
             </div>
         </div>
 
-        <div id="sl-progress-wrap" class="progress-container" style="display:none;">
+        <div id="sl-progress-wrap" class="progress-container" hidden>
             <div id="sl-progress-bar" class="progress-bar"></div>
         </div>
 

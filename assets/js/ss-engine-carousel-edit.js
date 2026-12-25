@@ -367,8 +367,8 @@
 
         if (exifToggle && exifPanel) {
             exifToggle.addEventListener('click', function () {
-                var open = exifPanel.style.display !== 'none';
-                exifPanel.style.display = open ? 'none' : 'block';
+                var open = !exifPanel.hidden;
+                exifPanel.hidden = open;
                 exifToggle.textContent  = open ? 'EXIF ▸' : 'EXIF ▾';
             });
         }
@@ -459,8 +459,8 @@
         if (!addToggle || !addZone || !dropZone || !fileInput) return;
 
         addToggle.addEventListener('click', function () {
-            var open = addZone.style.display !== 'none';
-            addZone.style.display   = open ? 'none' : 'block';
+            var open = !addZone.hidden;
+            addZone.hidden = open;
             addToggle.textContent   = open ? '+ ADD MORE IMAGES' : '− CLOSE';
         });
 
