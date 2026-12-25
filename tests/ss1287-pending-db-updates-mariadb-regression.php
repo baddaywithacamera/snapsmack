@@ -26,6 +26,16 @@ declare(strict_types=1);
  *     and the four sorted after it stayed PENDING for ever and every update on
  *     such a site reported PRE-MIGRATION FAILED.
  *
+ *     SS-2116 then retired all 38 legacy updates: they never run and are never
+ *     pending, whatever the record holds. So an empty record no longer makes
+ *     the 38 pending, and this section now ships its own two new updates the
+ *     way a release after SS-2116 would (named in the known list, file in
+ *     migrations/): the first has migrate-trigram-type.sql's shape, a quoted
+ *     semicolon in a COMMENT, and the second sorts after it. The pre-fix runner
+ *     fails on the first and stops, leaving both pending. The section also
+ *     checks that none of the 38 retired updates is listed as pending while
+ *     their files sit on disk with nothing recorded.
+ *
  *  3. A NEWLY SHIPPED UPDATE that has not run shows as pending, and after the
  *     runner it is applied (its column exists) and no longer pending. Its SQL
  *     carries a quoted semicolon, so it also fails on the pre-fix runner.
@@ -37,7 +47,9 @@ declare(strict_types=1);
  * CONTROL: SS1287_SOURCE_ROOT=<tree> runs the same checks against another
  * checkout (e.g. `git archive 4600315ca install.php core database/schema
  * migrations`). On dev 4600315ca checks 2 and 3 fail; on 1ee50720^ check 1
- * fails as well.
+ * fails as well. Since the SS-2116 rewrite of section 2, the control is the
+ * stack commit just before SS-1287 (SS-2116 present, splitter absent):
+ * sections 2 and 3 fail there.
  *
  * Needs SNAPSMACK_MARIADB_BIN (the durable fixture is
  * C:\snapsmack\fixtures\mariadb-11.4.14-winx64\bin). It does NOT skip.
@@ -225,15 +237,47 @@ try {
     $pdo->exec('DELETE FROM snap_migrations');
     // The release re-extracts migrations/ (the panel deletes applied files).
     foreach (glob("$source/migrations/migrate*.sql") ?: [] as $f) copy($f, "$site/migrations/" . basename($f));
+    // SS-2116 retired the 38 legacy updates, so after it an empty record makes
+    // none of them pending. The updates this site has not run are the ones a
+    // newer release ships: named in the known list, file in migrations/. The
+    // first has migrate-trigram-type.sql's shape (a quoted semicolon in a
+    // COMMENT); the second sorts after it, so a runner that stops at the first
+    // leaves both pending.
+    $updaterPath = "$site/core/updater.php";
+    $marker = 'const UPDATER_KNOWN_MIGRATIONS = [';
+    $shipUpdate = static function (string $name, string $sql) use ($updaterPath, $marker, $site): void {
+        $src = (string)file_get_contents($updaterPath);
+        if (!str_contains($src, $marker)) throw new RuntimeException('the known-update list is not where it was');
+        file_put_contents($updaterPath, str_replace($marker, $marker . "\n    '{$name}',", $src));
+        file_put_contents("$site/migrations/{$name}", $sql);
+    };
+    $newUpdates = ['migrate-ss1287-a-quoted.sql', 'migrate-ss1287-b-after.sql'];
+    $shipUpdate($newUpdates[0], "-- SS-1287 fixture: migrate-trigram-type.sql's shape\nALTER TABLE `snap_settings`\n"
+        . "    ADD COLUMN IF NOT EXISTS `ss1287_quoted` VARCHAR(10) NULL COMMENT 'slice=cut; group=probe';\n");
+    $shipUpdate($newUpdates[1], "-- SS-1287 fixture: sorts after the quoted one\nALTER TABLE `snap_settings`\n"
+        . "    ADD COLUMN IF NOT EXISTS `ss1287_after` VARCHAR(10) NULL;\n");
+    $columnExists = static fn(string $col): bool => (int)$pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = 'site' AND TABLE_NAME = 'snap_settings' AND COLUMN_NAME = " . $pdo->quote($col))->fetchColumn() === 1;
+    $retired = $inSite('return UPDATER_RETIRED_MIGRATIONS;');
+    $retiredOnDisk = array_values(array_filter($retired, static fn(string $n): bool => is_file("$site/migrations/{$n}")));
     $before = $inSite('return updater_migration_status($pdo);')['pending'];
     $run = $inSite($update);
     $after = $inSite('return updater_migration_status($pdo);')['pending'];
-    $check('existing site, empty record: the panel lists every shipped update as pending before the update',
-        count($before) === count($shipped), count($before) . ' pending');
+    $ranFiles = array_values(array_filter($run['applied'] ?? [], static fn($a): bool => is_string($a) && !str_starts_with($a, '[')));
+    sort($before);
+    sort($ranFiles);
+    $check('existing site, empty record: none of the 38 retired updates is listed as pending, with all 38 files on disk',
+        count($retired) === 38 && count($retiredOnDisk) === 38 && array_intersect($before, $retired) === [],
+        count($retired) . ' retired, ' . count($retiredOnDisk) . ' on disk, listed: ' . implode(',', array_intersect($before, $retired)));
+    $check('existing site, empty record: the panel lists every unapplied shipped update as pending before the update',
+        $before === $newUpdates, count($before) . ' pending: ' . implode(',', $before));
     $check('existing site, empty record: the update runner applies every one without an error',
-        ($run['success'] ?? null) === true && ($run['errors'] ?? null) === [], json_encode($run['errors'] ?? $run));
+        ($run['success'] ?? null) === true && ($run['errors'] ?? null) === [] && $ranFiles === $newUpdates
+        && $columnExists('ss1287_quoted') && $columnExists('ss1287_after'),
+        'ran=' . implode(',', $ranFiles) . ' errors=' . json_encode($run['errors'] ?? $run));
     $check('existing site, empty record: after the update nothing is pending',
         $after === [], implode(',', $after));
+    $shipped = array_merge($shipped, $newUpdates);
 
     // ── 3. A newly shipped update shows, then applies, then stops showing ───
     // A release adds it to the known list and ships the file. Everything that
