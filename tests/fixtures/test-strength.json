@@ -2392,6 +2392,17 @@
             86400
         ]
     },
+    "maintenance-reinstalls-phone-skin-real-install-regression.php": {
+        "assertions": 19,
+        "predicates": 9,
+        "thresholds": [
+            2,
+            2,
+            3,
+            80,
+            100
+        ]
+    },
     "manifest-option-change-requires-version-bump-regression.php": {
         "assertions": 35,
         "predicates": 2,
