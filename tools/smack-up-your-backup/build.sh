@@ -19,8 +19,9 @@ set -euo pipefail
 
 case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*)
-        cd "$(dirname "$0")"
-        exec cmd.exe //d //c build.bat
+        # A full Windows path: a bare "build.bat" was not found by cmd.exe when
+        # started from Git Bash (measured 2026-12-25).
+        exec cmd.exe //d //c "$(cygpath -w "$(cd "$(dirname "$0")" && pwd)/build.bat")"
         ;;
     *)
         echo "SUYB release builds run on Windows only: use tools/smack-up-your-backup/build.bat." >&2
