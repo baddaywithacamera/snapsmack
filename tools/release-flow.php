@@ -624,6 +624,52 @@ function rf_write_gate_note(string $head, array $note): void {
     @unlink($tmp);
 }
 
+/**
+ * SS-2049. THE PUSH HOOK AND promote-stable CHECKED DIFFERENT COMMITS.
+ *
+ * promote-stable checks the stable gate note on the DEV-TAG commit
+ * (rfc_promotion_gate_commit) and then tags the candidate: one commit above it
+ * holding only the version lines and a changelog section. The pre-push hook
+ * asked about the tag's OWN commit, the candidate, which has no note, and
+ * refused the push (0.7.1046, 0.7.1051). The note had to be carried onto the
+ * candidate by hand.
+ *
+ * Now the hook's question has the same answer as the promotion's: a stable tag
+ * may leave if its own commit carries a passing stable note (a carried note
+ * still works), OR its commit is a valid candidate for that version (the same
+ * rule promote-stable uses, in its tag-push form) AND the dev tag it sits on
+ * carries a passing stable note. Anything else is refused, naming both reasons.
+ */
+function rf_stable_tag_gate_problem(string $commit): string {
+    $own = rf_release_gate_problem($commit, 'stable');
+    if ($own === '') return '';
+    // Without the candidate rule there is no second route: refuse as before.
+    $rule = __DIR__ . '/_build/stable-candidate-check.php';
+    if (!is_file($rule)) return $own;
+    require_once $rule;
+    $constants = rfc_show($commit, 'core/constants.php');
+    if ($constants === null
+        || !preg_match("/SNAPSMACK_VERSION_SHORT['\"]\s*,\s*['\"]([0-9]+\.[0-9]+\.[0-9]+)['\"]/", $constants, $m)) {
+        return $own . '; and the commit is not a stable candidate (its version cannot be read as a stable number)';
+    }
+    $version = $m[1];
+    $refusals = rfc_stable_candidate_refusals($version, $commit, 'refs/remotes/Github/dev', false, true);
+    if ($refusals) {
+        return $own . "; and it is not a stable candidate for {$version}: " . implode('; ', $refusals);
+    }
+    $gate = rfc_promotion_gate_commit($version);
+    $devProblem = rf_release_gate_problem($gate, 'stable');
+    if ($devProblem !== '') {
+        return "the stable candidate for {$version} sits on v{$version}D ({$gate}), whose gate does not pass: {$devProblem}";
+    }
+    return '';
+}
+
+function rf_require_stable_tag_gate(string $commit): void {
+    $problem = rf_stable_tag_gate_problem($commit);
+    if ($problem !== '') rf_fail($problem);
+}
+
 function rf_require_release_gate(?string $commit = null, string $tier = 'stable'): void {
     // HEAD stays the default: tag-dev and the pre-push hook both ask about the
     // commit in hand. A promotion asks about the DEV TAG instead -- see
@@ -861,7 +907,11 @@ if ($command === 'gate-check') {
     if ($commit === '') rf_fail("cannot resolve {$target} to a commit");
     $tierFlag = $argv[3] ?? '--tier=stable';
     if (!in_array($tierFlag, ['--tier=dev', '--tier=stable', '--tier=hotfix'], true)) rf_fail('unknown release gate tier');
-    rf_require_release_gate($commit, substr($tierFlag, 7));
+    if ($tierFlag === '--tier=stable') {
+        rf_require_stable_tag_gate($commit);
+    } else {
+        rf_require_release_gate($commit, substr($tierFlag, 7));
+    }
     if ($tierFlag === '--tier=hotfix') {
         $version = $argv[4] ?? '';
         $record = rf_existing_release_note($commit)['hotfix_gate'];
