@@ -725,6 +725,21 @@
             4
         ]
     },
+    "carousel-archive-route-guard-real-install-regression.php": {
+        "assertions": 24,
+        "predicates": 7,
+        "thresholds": [
+            2,
+            3,
+            80,
+            100,
+            200,
+            200,
+            200,
+            200,
+            404
+        ]
+    },
     "central-network-alert-report-level-regression.php": {
         "assertions": 112,
         "predicates": 38,

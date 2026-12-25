@@ -71,8 +71,8 @@ foreach ($shapes as $name => $aliases) {
 // site root. Changing the canonical form must not manufacture a second
 // archive address on those sites.
 $carousel = snapsmack_public_route_aliases(
-    ['nav_menu_json' => $menu('Archive View')],
-    ['cms_controller' => 'public', 'site_mode' => 'carousel']
+    ['nav_menu_json' => $menu('Archive View'), 'site_mode' => 'carousel'],
+    ['cms_controller' => 'public']
 );
 $check(!in_array('archive', $carousel, true),
     'a carousel site registers no archive view at all');
