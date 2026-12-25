@@ -178,12 +178,19 @@ class PendingBuilds:
         finally:
             temp.unlink(missing_ok=True)
 
-    def record_installed(self, slot, version, commit, sha256=None, dirty=False):
+    def record_installed(self, slot, version, commit, sha256=None, dirty=False,
+                         replace_same_version=False):
         """Record an already-installed executable in installed.json via _write_receipt.
 
         dirty=True means the executable was built from `commit` PLUS uncommitted
         changes (SS-1419). Only then does the receipt get "dirty": true; without
         it the receipt is exactly what it was before the flag existed.
+
+        replace_same_version=True lets a different executable replace the
+        receipt of the version already recorded (SS-1419, PM ruling). Only
+        SUYB's build.bat passes it, and only after it has warned that it is
+        reinstalling the same or an older version. Every other caller keeps
+        the refusal below.
         """
         folder = self._state(slot)
         with _slot_lock(folder):
@@ -197,7 +204,8 @@ class PendingBuilds:
                     or not re.fullmatch(r'[0-9][a-zA-Z0-9.\-]{0,31}', version)):
                 raise ValueError('Supply the version and full 40-char git commit SHA.')
             existing = self._receipt(slot, 'installed')
-            if existing and existing.get('version') == version and existing.get('sha256') != actual:
+            if (existing and existing.get('version') == version and existing.get('sha256') != actual
+                    and not replace_same_version):
                 raise ValueError(
                     f'{slot} {version} is already recorded with a different executable SHA-256; bump the version first.'
                 )
