@@ -821,7 +821,8 @@ class EntryList(tk.Frame):
             if generation != self._thumb_generation:
                 continue
             if error:
-                log.warning("THUMBNAIL FAILED %s — %s", row.entry.file, error)
+                logging.getLogger('sybu').warning(
+                    "THUMBNAIL FAILED %s — %s", row.entry.file, error)
                 continue
             try:
                 if row.winfo_exists():
