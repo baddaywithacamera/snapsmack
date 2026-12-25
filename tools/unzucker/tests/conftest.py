@@ -25,7 +25,19 @@ because that is exactly when somebody wants to look inside.
 import os
 import shutil
 
+import pytest
+
 _OURS = []
+
+
+# Copied from smack-up-your-backup's conftest. snap_home refuses the real
+# C:\snapsmack profile inside a test run, and these tests reach it through
+# config.py without setting SNAPSMACK_HOME, so every test gets its own.
+@pytest.fixture(autouse=True)
+def _sandbox_snapsmack_home(tmp_path, monkeypatch):
+    sandbox = tmp_path / "snapsmack_home"
+    sandbox.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setenv("SNAPSMACK_HOME", str(sandbox))
 
 
 def pytest_configure(config):
