@@ -2181,6 +2181,25 @@
         "predicates": 9,
         "thresholds": []
     },
+    "legacy-pages-draw-the-skin-real-install-regression.php": {
+        "assertions": 20,
+        "predicates": 16,
+        "thresholds": [
+            2,
+            2,
+            2,
+            2,
+            3,
+            80,
+            100,
+            200,
+            200,
+            200,
+            200,
+            200,
+            390
+        ]
+    },
     "lightbox-after-tile-builders-strict-regression.php": {
         "assertions": 26,
         "predicates": 7,

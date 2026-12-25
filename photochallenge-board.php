@@ -65,6 +65,23 @@ $esc        = static fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8')
 $page_title = 'The Board';
 $skin_path  = 'skins/' . $active_skin;
 
+// SS-2144: the document below wraps the board in skins/<slug>/skin-meta.php,
+// skin-header.php and skin-footer.php (0.7.622D, "serve /board through the
+// CMS"). The strict conversion of 28 September (0.7.773D) deleted those from
+// every skin, so /board loaded no stylesheet at all; 0.7.772D is the last
+// release that drew it styled. A strict skin now draws /board as the static
+// page it was: "The Board" over the same [board] renderer the body below
+// calls, inside the skin's own page template. Any failure falls through to
+// the page below rather than showing the visitor an error.
+if (isset($skin_view)) {
+    require_once __DIR__ . '/core/public-runtime.php';
+    if (snapsmack_render_standalone_route($pdo, $settings, (string)$active_skin, $skin_view, [
+        'view' => 'page',
+        'slug' => 'board',
+        'page_item' => ['slug' => 'board', 'title' => $page_title, 'content' => '[board]'],
+    ])) exit;
+}
+
 if (function_exists('snapsmack_log_hit')) {
     snapsmack_log_hit($pdo, $settings, ['page_type' => 'page', 'page_slug' => 'board']);
 }

@@ -341,6 +341,23 @@ function snapsmack_public_runtime(PDO $pdo, array $input, array $settings): arra
     $request['search_json'] = !empty($input['search_json']) && $request['route'] === 'search';
     $photoPostCarousel = ($input['skin_manifest']['features']['photo_post_carousel'] ?? false) === true;
     $response = snapsmack_public_controller($repository, $request, $settings, $photoPostCarousel);
+    if (is_array($input['page_item'] ?? null)) {
+        // SS-2144: a page whose words the CMS keeps outside snap_pages -- the
+        // privacy policy (settings) and the Photo Challenge board (the [board]
+        // shortcode). Until 0.7.772D each was printed between the skin's own
+        // skin-header.php and skin-footer.php; the strict conversion deleted
+        // those files and the pages lost every stylesheet. A strict skin draws
+        // a static page from its layout, so the page is handed over as exactly
+        // that -- same title, same content -- and from here on takes every
+        // step an owner's own page takes: shortcodes, registered assets,
+        // trusted content. Only a CMS entry file supplies page_item; index.php
+        // builds its input from named request fields and never carries it.
+        $item = $input['page_item'] + ['id' => 0, 'slug' => '', 'title' => '', 'content' => '',
+            'image_asset' => '', 'image_size' => '', 'image_align' => '', 'image_shadow' => 0,
+            'menu_order' => 0, 'created_at' => ''];
+        $response = ['status' => 200, 'kind' => 'page', 'page_title' => (string)$item['title'],
+            'item' => $item, 'navigation' => $response['navigation'] ?? []];
+    }
     if (isset($response['search_json'])) return $response;
     if (!empty($response['redirect'])) return $response; // e.g. a disabled archive goes home
     $response = snapsmack_public_parse_page_content($pdo, $response);
@@ -876,6 +893,12 @@ function snapsmack_public_runtime(PDO $pdo, array $input, array $settings): arra
         if (!is_array($response[$group] ?? null)) continue;
         $response[$group] = array_map(static fn($item) => is_array($item) ? $trustItem($item) : $item, $response[$group]);
     }
+    // SS-2144: the SMACKTALK layouts read a static page's body from
+    // rendered_content, which their own controller fills (TILEZ reads nothing
+    // else). A supplied page carries the same trusted body in both places.
+    if (is_array($input['page_item'] ?? null) && isset($response['item']['content'])) {
+        $response['rendered_content'] = $response['item']['content'];
+    }
     return $response;
 }
 
@@ -1075,8 +1098,11 @@ function snapsmack_render_standalone_route(PDO $pdo, array $settings, string $ac
         // list is an archive, one collection is a page.
         try {
             require_once __DIR__ . '/stats-logger.php';
+            // SS-2144: a caller that counted its page under its own type
+            // (privacy-policy.php counts 'privacy-policy') keeps that type.
             snapsmack_log_hit($pdo, $settings, [
-                'page_type' => ($request['view'] ?? '') === 'collections' ? 'archive' : 'page',
+                'page_type' => (string)($request['hit_page_type']
+                    ?? (in_array($request['view'] ?? '', ['collections', 'albums'], true) ? 'archive' : 'page')),
                 'page_slug' => ($request['slug'] ?? '') !== '' ? (string)$request['slug'] : null,
             ]);
             snapsmack_maybe_rollup($pdo);
