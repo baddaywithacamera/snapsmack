@@ -4251,6 +4251,16 @@
             25
         ]
     },
+    "skin-switch-keeps-phone-skins-real-install-regression.php": {
+        "assertions": 15,
+        "predicates": 4,
+        "thresholds": [
+            2,
+            3,
+            80,
+            100
+        ]
+    },
     "skin-version-content-regression.php": {
         "assertions": 2,
         "predicates": 0,

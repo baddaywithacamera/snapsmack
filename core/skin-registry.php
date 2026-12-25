@@ -1328,6 +1328,22 @@ function skin_registry_evaporate_parked(string $parked_slug, string $active_skin
     return $result;
 }
 
+/**
+ * The phone skins a skin switch must never remove: PHOTOGRAM (photo and
+ * carousel sites) and TELEGRAM (SMACKTALK essay sites). A phone is served by
+ * snapsmack_mobile_skin_for_site(), never by the active skin, so a phone skin
+ * is always "inactive" to the evaporation below. SS-2143: the keep list named
+ * only PHOTOGRAM, so every switch removed TELEGRAM and an essay site's phone
+ * visitors got PHOTOGRAM until the updater reinstalled it.
+ */
+function skin_registry_phone_skins(): array {
+    $slugs = [];
+    foreach (['SNAPSMACK_MOBILE_SKIN', 'SNAPSMACK_ESSAY_MOBILE_SKIN'] as $name) {
+        if (defined($name) && (string)constant($name) !== '') $slugs[] = (string)constant($name);
+    }
+    return array_values(array_unique($slugs));
+}
+
 /** Remove every inactive installed skin after a successful switch. */
 function skin_registry_evaporate_inactive(string $active_skin, array $keep = []): array {
     $removed = [];
