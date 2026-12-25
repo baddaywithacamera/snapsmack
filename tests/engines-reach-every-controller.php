@@ -121,8 +121,6 @@ e_ok(substr_count($indexCode, "'smack-thomas'") === 0,
 
 // ── render every skin by ITS OWN controller ────────────────────────────────
 
-$frameTokenSkins = ['aurora','game-on','heuristic','instant-camera','jive-turkey',
-                    'parade','sliders','sudden-impact','the-grid'];
 
 $missing = [];
 $byController = ['public' => 0, 'smacktalk' => 0];
@@ -135,11 +133,9 @@ foreach (glob($root . '/skins/*/manifest.json') ?: [] as $manifestPath) {
     $byController[$controller]++;
 
     // Exactly as index.php assembles it, for whichever branch this skin takes.
-    $assets = snapsmack_skin_declared_assets($manifest);
-    if (in_array($skin, $frameTokenSkins, true)) {
-        $assets = snapsmack_merge_registered_assets($assets,
-            ['styles' => ['asset:public:ss-frame-tokens']]);
-    }
+    // SS-2152: index.php calls snapsmack_strict_page_assets(), which holds the
+    // frame-token skin list that used to sit inline there.
+    $assets = snapsmack_strict_page_assets($skin, $manifest, []);
     // THE BRANCH THE SKIN REALLY TAKES. The public controller always merges
     // the engines; the smacktalk branch only does so while the repair above
     // is present. Reading that from the source rather than assuming it is
