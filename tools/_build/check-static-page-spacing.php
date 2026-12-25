@@ -31,8 +31,7 @@
  *      medium right-aligned hero, one with text only;
  *   5. what the visitor sees is asserted:
  *        every skin    the page opens, title and text are on it, the saved
- *                      page image is shown (two skins held open as known
- *                      faults, see $heroNotRendered), nothing
+ *                      page image is shown, nothing
  *                      spills sideways, the saved gutter reaches <html>, and
  *                      the saved width reaches <html> (RATIONAL GEO keeps its
  *                      own fixed 1040px, PM 13033);
@@ -132,20 +131,6 @@ $gutterMoves = [
     'scroll' => ['about' => [1024], 'text' => [1024]],
 ];
 $phoneSkins = ['photogram', 'telegram'];
-// Skins measured on 25 December 2026 (dev 4600315ca) printing NO page image
-// on a static page that has one saved. Reported for the skin owner; these
-// layouts are not core's to edit. Each entry must keep failing to show the
-// image, so the entry is removed the day the skin is repaired.
-$heroNotRendered = [
-    // Before v0.7.809D (8ac99b6dd, "Route static pages through strict
-    // skins") TILEZ static pages were drawn by core page.php, which printed
-    // the hero between the title and the text. TILEZ's own page branch has
-    // never printed it.
-    'tilez' => 'lost in 0.7.809D',
-    // ALFRED gained the page image in 0.7.37 (55fe23fee, SS-1745, 2 Dec);
-    // COMRADE had been re-forked from ALFRED on 29 Nov (f4a55399c), before it.
-    'comrade' => 'never carried over from ALFRED 0.7.37',
-];
 $pages = ['about' => 'fixture-about', 'medium' => 'fixture-medium', 'text' => 'fixture-text'];
 
 $work = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'staticsp-' . bin2hex(random_bytes(4));
@@ -372,18 +357,9 @@ try {
                     $check("{$state}: {$skin} {$page} @{$w}: opens with title and text and no sideways spill", $ok, $j($r));
                     $mark($skin, 'opens', $ok);
                     if ($page !== 'text') {
-                        if (isset($heroNotRendered[$skin])) {
-                            // A KNOWN fault, held open, not passed: this check
-                            // fails the day the skin starts showing the image,
-                            // so the entry above is removed rather than forgotten.
-                            $ok = empty($r['hero']) && (int)($r['heroCount'] ?? 0) === 0;
-                            $check("{$state}: {$skin} {$page} @{$w}: KNOWN FAULT still present, the saved page image is not printed ({$heroNotRendered[$skin]})", $ok, $j($r));
-                            $table[$skin]['hero shown'] = 'FAIL (known)';
-                        } else {
-                            $ok = !empty($r['hero']) && !empty($r['heroLoaded']);
-                            $check("{$state}: {$skin} {$page} @{$w}: the saved page image is shown", $ok, $j($r));
-                            $mark($skin, 'hero shown', $ok);
-                        }
+                        $ok = !empty($r['hero']) && !empty($r['heroLoaded']);
+                        $check("{$state}: {$skin} {$page} @{$w}: the saved page image is shown", $ok, $j($r));
+                        $mark($skin, 'hero shown', $ok);
                     }
                     $wantW = $skin === 'rational-geo' ? '1040px' : "{$width}px";
                     $ok = ($r['rootW'] ?? '') === $wantW && ($r['rootG'] ?? '') === "{$gutter}px";
