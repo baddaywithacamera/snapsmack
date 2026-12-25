@@ -105,6 +105,13 @@ function page_cache_eligible(array $settings): bool {
     // A signed-in or session-bearing request is never stored or served from
     // cache (same three tests as before, now shared with the headers).
     if (page_cache_request_is_personal()) return false;
+    // SS-1911: a visitor who has opened or shut the archive calendar carries
+    // smack_archive_calendar, and the server prints that choice into the page
+    // (the C button's aria-pressed, SMACK_CONFIG.calendar.open). The key does
+    // not vary on it, so such a request is neither served from nor stored
+    // into the shared copy -- the same bypass the cookies above get. Visitors
+    // without it all share the owner's STARTS OPEN default and still cache.
+    if (isset($_COOKIE['smack_archive_calendar'])) return false;
     return true;
 }
 
