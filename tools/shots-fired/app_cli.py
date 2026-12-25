@@ -52,8 +52,14 @@ def execute(args):
     return {"status": "rescheduled", "id": args.id, "date": date.isoformat()}
 
 
+COMMAND_SCOPES = {
+    "scheduled": "read",
+    "reschedule": "reschedule",
+}
+
+
 def main(argv=None):
-    return C.run("shots-fired", configure, execute, argv)
+    return C.run("shots-fired", configure, execute, argv, command_scopes=COMMAND_SCOPES)
 
 
 if __name__ == "__main__":

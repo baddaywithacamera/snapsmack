@@ -6,9 +6,9 @@ kind, so every SMACKTALK reschedule from it was refused. The real
 schedule_client builds each request here; only the HTTP calls, the profile
 lookup and the step-up are stubbed.
 
-NOT CHECKED here: snap_cli.run's scope gate. On dev it refuses every SHOTS
-FIRED command because app_cli.py declares no command_scopes, so these tests
-call execute() directly. SNAPSMACK_EOF_HEADER
+NOT CHECKED here: snap_cli.run's scope and step-up gate; these tests call
+execute() directly. tests/test_desktop_cli.py runs SHOTS FIRED's commands
+through it (SS-2139). SNAPSMACK_EOF_HEADER
 """
 import argparse
 import importlib.util

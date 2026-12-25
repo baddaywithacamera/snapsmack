@@ -74,6 +74,7 @@ class DesktopCLI(unittest.TestCase):
                 self.assertFalse(payload["data"]["paid_ai_fallback"])
 
     def test_enrichment_dry_run_persist_reuse_and_no_provider(self):
+        self.seed_stepup_trust()  # every CLI command needs device trust (d25a84a4c)
         cli = adapter("gyss")
         image = self.root / "image.bin"; image.write_bytes(b"unique image bytes")
         bundle = {"detailed_description": "Retained description", "tags": ["prairie"],
@@ -108,6 +109,7 @@ class DesktopCLI(unittest.TestCase):
             self.assertEqual(Path(source).read_bytes(), before)
 
     def test_coldsnap_real_draft_revision_conflict(self):
+        self.seed_stepup_trust()  # every CLI command needs device trust (d25a84a4c)
         cli = adapter("coldsnap")
         code, created = self.invoke(cli, ["draft-create", "--site", "fixture.invalid", "--title", "First", "--apply"])
         self.assertEqual(code, 0)
@@ -121,6 +123,7 @@ class DesktopCLI(unittest.TestCase):
         self.assertIn("conflict", conflict["error"]["message"])
 
     def test_slapper_create_edit_render_and_saved_layer(self):
+        self.seed_stepup_trust()  # every CLI command needs device trust (d25a84a4c)
         from PIL import Image
         cli = adapter("hub")
         image = self.root / "original.png"; Image.new("RGB", (160, 100), (80, 120, 160)).save(image)
@@ -173,6 +176,7 @@ class DesktopCLI(unittest.TestCase):
             self.assertNotEqual(code, 0); self.assertEqual(result["error"]["details"]["conflicts"][0]["id"], 12)
 
     def test_local_images_pagination_and_no_false_empty_page(self):
+        self.seed_stepup_trust()  # every CLI command needs device trust (d25a84a4c)
         import snap_library
         for index in range(5):
             snap_library.upsert_asset("fixture.invalid", {"asset_id": str(index), "orig_name": f"{index}.png"})
@@ -183,6 +187,7 @@ class DesktopCLI(unittest.TestCase):
         self.assertEqual(len(second["data"]["items"]), 2); self.assertIsNone(second["data"]["next_after"])
 
     def test_coldsnap_actual_desktop_batch_round_trip(self):
+        self.seed_stepup_trust()  # every CLI command needs device trust (d25a84a4c)
         sys.path.insert(0, str(ROOT / "tools/coldsnap"))
         cli = adapter("coldsnap")
         root = str(self.root / "sessions")
@@ -205,6 +210,7 @@ class DesktopCLI(unittest.TestCase):
         self.assertNotEqual(self.invoke(cli, args)[0], 0)
 
     def test_sybu_actual_recovery_queue_round_trip(self):
+        self.seed_stepup_trust()  # every CLI command needs device trust (d25a84a4c)
         sys.path.insert(0, str(ROOT / "tools/sybu"))
         cli = adapter("sybu")
         folder = self.root / "photos"; folder.mkdir(); (folder / "photo.jpg").write_bytes(b"fixture")
@@ -230,6 +236,7 @@ class DesktopCLI(unittest.TestCase):
         self.assertNotEqual(code, 0); self.assertEqual(path.read_bytes(), before)
 
     def test_shots_fired_result_file_serializes_calendar_dates(self):
+        self.seed_stepup_trust()  # every CLI command needs device trust (d25a84a4c)
         from datetime import datetime
         sys.path.insert(0, str(ROOT / "tools/shots-fired"))
         import schedule_client
@@ -243,6 +250,7 @@ class DesktopCLI(unittest.TestCase):
         self.assertEqual(json.loads(result.read_text(encoding="utf-8"))["data"]["items"][0]["img_date"], "2026-11-01T10:00:00")
 
     def test_suyb_does_not_backup_without_apply(self):
+        self.seed_stepup_trust()  # every CLI command needs device trust (d25a84a4c)
         import types
         cli = adapter("smack-up-your-backup")
         backend = types.ModuleType("headless")
@@ -254,6 +262,7 @@ class DesktopCLI(unittest.TestCase):
             backend.run_backup_all.assert_called_once_with(silent=True)
 
     def test_smackpress_tracking_uses_selected_database(self):
+        self.seed_stepup_trust()  # every CLI command needs device trust (d25a84a4c)
         sys.path.insert(0, str(ROOT / "tools/smackpress"))
         from smackpress import config
         database = self.root / "smackpress.db"
@@ -297,17 +306,21 @@ class DesktopCLI(unittest.TestCase):
             repair_existing.main(["--state-dir", str(self.root), "--destination", "https://fixture.invalid", "--apply"])
 
     def test_live_site_writes_refused_with_no_stepup(self):
-        """2. Refused with no step-up while local-only commands need only the HQ switch."""
+        """2. Refused with no step-up. Since d25a84a4c every CLI command, local-only
+        ones included, needs the 30-day device trust; tools/tests/test_all_tools_cli.py
+        asserts the same for a read."""
         sys.path.insert(0, str(ROOT / "tools/gyss"))
         sys.path.insert(0, str(ROOT / "tools/shots-fired"))
         sys.path.insert(0, str(ROOT / "tools/smackpress"))
         import schedule_client
         import repair_existing
+        import snap_library
 
-        # Local-only command succeeds with only the HQ switch ON and no step-up:
+        # A local-only command is refused too, and writes nothing:
         coldsnap_cli = adapter("coldsnap")
-        code, local_res = self.invoke(coldsnap_cli, ["draft-create", "--site", "fixture.invalid", "--title", "Local OK", "--apply"])
-        self.assertEqual(code, 0, local_res)
+        code, local_res = self.invoke(coldsnap_cli, ["draft-create", "--site", "fixture.invalid", "--title", "Local refused", "--apply"])
+        self.assertEqual(code, 3, local_res)
+        self.assertEqual(snap_library.drafts("fixture.invalid"), [])
 
         gyss_cli = adapter("gyss")
         shots_cli = adapter("shots-fired")
@@ -317,20 +330,26 @@ class DesktopCLI(unittest.TestCase):
              patch("gyss_api.API.batch") as mock_batch, \
              patch("gyss_api.API.call") as mock_call, \
              patch.object(schedule_client, "reschedule") as mock_resched:
+            # With no trust the runner asks for a fresh step-up; with no vault
+            # endpoint (and no terminal) that is refused before the command runs.
             code, res = self.invoke(gyss_cli, ["metadata-update", "--site", "https://fixture.invalid", "--input", payload, "--apply"])
             self.assertEqual(code, 3)
-            self.assertIn("Step-up", res["error"]["message"])
+            self.assertIn("step-up", res["error"]["message"].lower())
             mock_batch.assert_not_called()
 
             code, res = self.invoke(gyss_cli, ["enrichment-sync", "--site", "https://fixture.invalid", "--apply"])
             self.assertEqual(code, 3)
-            self.assertIn("Step-up", res["error"]["message"])
+            self.assertIn("step-up", res["error"]["message"].lower())
             mock_call.assert_not_called()
 
             code, res = self.invoke(shots_cli, ["reschedule", "--site", "https://fixture.invalid", "--id", "5", "--date", "2026-12-01 09:00:00", "--apply"])
             self.assertEqual(code, 3)
-            self.assertIn("Step-up", res["error"]["message"])
+            self.assertIn("step-up", res["error"]["message"].lower())
             mock_resched.assert_not_called()
+
+            # The listing is a read, and it is refused the same way.
+            code, res = self.invoke(shots_cli, ["scheduled", "--site", "https://fixture.invalid"])
+            self.assertEqual(code, 3)
 
         with patch("snap_connections.resolve", return_value={"site_url": "https://fixture.invalid", "api_key": "test"}), \
              patch.object(repair_existing, "SmacktalkPoster") as mock_poster:
@@ -376,12 +395,19 @@ class DesktopCLI(unittest.TestCase):
 
         # If owner switches SNAP HQ policy to every_use, cached 30-day trust is not enough:
         snap_hq_gate.set_cli_settings(cli_enabled=True, stepup_policy=snap_hq_gate.POLICY_EVERY_USE)
+        # The reason, from the same gate call the runner makes first:
+        with self.assertRaises(PermissionError) as ctx:
+            snap_session_gate.require_stepup_for_write("", "hub/authorize", "", action="metadata-update")
+        self.assertIn("every live-site write", str(ctx.exception))
         with patch("snap_cli.profile", return_value={"name": "Fix", "site_url": "https://fixture.invalid", "api_key": "test"}), \
-             patch("gyss_api.API.batch") as mock_batch:
+             patch("gyss_api.API.batch") as mock_batch, \
+             patch.object(schedule_client, "reschedule") as mock_resched:
             code, res = self.invoke(gyss_cli, ["metadata-update", "--site", "https://fixture.invalid", "--input", sort_payload, "--apply"])
-            self.assertEqual(code, 3)
-            self.assertIn("every live-site write", res["error"]["message"])
+            self.assertEqual(code, 3, res)
             mock_batch.assert_not_called()
+            code, res = self.invoke(shots_cli, ["reschedule", "--site", "https://fixture.invalid", "--id", "5", "--date", "2026-12-01 09:00:00", "--apply"])
+            self.assertEqual(code, 3, res)
+            mock_resched.assert_not_called()
 
     def test_delete_always_refused_without_fresh_totp_even_inside_30_day_trust(self):
         """4. Delete refused without fresh TOTP every time, even with active 30-day device trust."""
@@ -392,7 +418,7 @@ class DesktopCLI(unittest.TestCase):
                 "https://fixture.invalid", "gyss/authorize", "test-key",
                 action="delete",
             )
-        self.assertIn("Deleting always requires a fresh password and 2FA TOTP code", str(ctx.exception))
+        self.assertIn("Deleting always requires fresh step-up verification", str(ctx.exception))
 
         calls = []
         def fake_requester(base_url, route, api_key, u, p, t):
@@ -418,18 +444,31 @@ class DesktopCLI(unittest.TestCase):
         with patch.dict(os.environ, {"SNAPSMACK_DEVICE_ID": "device-beta"}), \
              patch("snap_cli.profile", return_value={"name": "Fix", "site_url": "https://fixture.invalid", "api_key": "test"}), \
              patch("gyss_api.API.batch", return_value={"ok": True, "applied": 1, "conflicts": [], "failed": []}) as mock_batch:
+            # The reason, from the same gate call the runner makes first:
+            with self.assertRaises(PermissionError) as ctx:
+                snap_session_gate.require_stepup_for_write("", "hub/authorize", "", action="metadata-update")
+            self.assertIn("New or different device", str(ctx.exception))
             code, res = self.invoke(gyss_cli, ["metadata-update", "--site", "https://fixture.invalid", "--input", sort_payload, "--apply"])
             self.assertEqual(code, 3)
-            self.assertIn("New or different device", res["error"]["message"])
             mock_batch.assert_not_called()
 
-            with patch("snap_stepup.request_authorization", return_value=snap_stepup.AuthResult(ok=True, message="OK", username="sean")) as mock_auth:
+            # A fresh step-up comes only from the interactive prompt and the
+            # vault endpoint (94eb4ede5: never argv or environment), so both
+            # are stood in for here and the authorization request is faked.
+            calls = []
+            real_authorize = snap_session_gate.authorize
+            def fake_authorize(*a, requester=None, **kw):
+                calls.append(tuple(a[:6]))
+                ok = lambda *_: snap_stepup.AuthResult(ok=True, message="OK", username="sean")
+                return real_authorize(*a, requester=ok, **kw)
+            with patch("snap_cli._trusted_stepup_endpoint", return_value=("https://hq.fixture.invalid", "hub/authorize", "vault-key")), \
+                 patch("snap_cli._interactive_stepup_prompt", return_value=("sean", "pw", "999888")), \
+                 patch.object(snap_session_gate, "authorize", side_effect=fake_authorize):
                 code, res = self.invoke(gyss_cli, [
                     "metadata-update", "--site", "https://fixture.invalid", "--input", sort_payload, "--apply",
-                    "--stepup-user", "sean", "--stepup-password", "pw", "--stepup-totp", "999888",
                 ])
                 self.assertEqual(code, 0, res)
-                mock_auth.assert_called_once()
+                self.assertEqual(calls, [("https://hq.fixture.invalid", "hub/authorize", "vault-key", "sean", "pw", "999888")])
                 mock_batch.assert_called_once()
                 self.assertEqual(snap_session_gate.load().device_id, "device-beta")
 
