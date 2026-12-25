@@ -1397,7 +1397,7 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
                                       'version_epoch' => (int)($e['version_epoch'] ?? 0)]];
                 }
                 if ($t === 'stable' && (!empty($track_feeds[$t]['error']) || $feed_skins === [])) {
-                    return ['refuse' => 'Not sent: the stable skin list could not be read, so this stable-track site was given nothing rather than a package that may be a development one.'];
+                    return ['refuse' => 'Not sent: the stable skin list could not be read or listed no skins, so this stable-track site was given nothing rather than a package that may be a development one.'];
                 }
                 if ($t === 'stable' && str_contains($download_url, '/skins/dev/')) {
                     return ['refuse' => 'Not sent: only a development package of this skin exists, and a stable-track site is never sent one.'];

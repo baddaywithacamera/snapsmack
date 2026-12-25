@@ -79,7 +79,7 @@ if ($mobile_slug !== '' && !is_dir(__DIR__ . '/skins/' . $mobile_slug)) {
     $mobile_remote  = skin_registry_fetch_for_site($pdo);
     if (!empty($mobile_remote['notice']) || !empty($mobile_remote['error'])) {
         // A silent path: say it in the error log (Muse 20485 #3, 20498).
-        error_log('SnapSmack mobile skin repair: skin feed: ' . (string)($mobile_remote['notice'] ?? $mobile_remote['error']));
+        error_log('SnapSmack mobile skin repair: skin feed: ' . (string)(($mobile_remote['notice'] ?? '') ?: ($mobile_remote['error'] ?? '')));
     }
     $mobile_entry   = $mobile_remote['skins'][$mobile_slug] ?? null;
     if ($mobile_entry && !empty($mobile_entry['download_url'])) {
