@@ -187,6 +187,7 @@ function snap_canonical_col_meta(): array {
                 'type'     => snap_sync_col_type($line),
                 // An inline PRIMARY KEY implies NOT NULL, even without the clause.
                 'nullable' => !preg_match('/\bNOT\s+NULL\b|\bPRIMARY\s+KEY$/i', $clauses),
+                'inline_pk' => (bool) preg_match('/\bPRIMARY\s+KEY$/i', $clauses),
             ];
             // Old syncs could omit a literal default written on a continuation.
             $lines = explode("\n", $clauses, 2);
@@ -472,7 +473,7 @@ function snap_schema_sync(PDO $pdo): array {
         try {
             $sync_db   = $pdo->query('SELECT DATABASE()')->fetchColumn();
             $lcol_stmt = $pdo->prepare("
-                SELECT TABLE_NAME, COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, COLUMN_DEFAULT
+                SELECT TABLE_NAME, COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, COLUMN_DEFAULT, COLUMN_KEY
                 FROM INFORMATION_SCHEMA.COLUMNS
                 WHERE TABLE_SCHEMA = ?
                 ORDER BY TABLE_NAME, ORDINAL_POSITION
@@ -484,6 +485,7 @@ function snap_schema_sync(PDO $pdo): array {
                     'type'     => snap_sync_col_type($row['COLUMN_TYPE']),
                     'nullable' => ($row['IS_NULLABLE'] === 'YES'),
                     'default'  => $row['COLUMN_DEFAULT'],
+                    'key'      => (string) ($row['COLUMN_KEY'] ?? ''),
                 ];
             }
 
@@ -506,6 +508,15 @@ function snap_schema_sync(PDO $pdo): array {
                                     [$meta['continued_default'], $pdo->quote($meta['continued_default'])], true);
                             if (!snap_types_equivalent($live_t, $meta['type'])
                                 || $live_n !== $meta['nullable'] || $default_differs) {
+                                // SS-1949: MODIFY COLUMN must not declare a primary key
+                                // the table already has on this column; MySQL and
+                                // MariaDB refuse that with error 1068 (multiple primary
+                                // key) and the correction is never made. The key itself
+                                // is left exactly as it is.
+                                if (!empty($meta['inline_pk']) && $live_schema[$tbl][$col]['key'] === 'PRI') {
+                                    $def_sql = (string) preg_replace(
+                                        "/\s+PRIMARY\s+KEY(?=\s+COMMENT\s+'|\s*$)/i", '', $def_sql, 1);
+                                }
                                 $modify = "ALTER TABLE `{$tbl}` MODIFY COLUMN `{$col}` {$def_sql}";
                                 if ($live_n && !$meta['nullable']) {
                                     $nulls = snap_schema_sync_require_not_null($pdo, $tbl, $col, $modify);

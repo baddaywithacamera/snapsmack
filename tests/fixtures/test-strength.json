@@ -5967,5 +5967,15 @@
         "assertions": 7,
         "predicates": 8,
         "thresholds": []
+    },
+    "ss1949-kit-import-inline-primary-key-mariadb-regression.php": {
+        "assertions": 22,
+        "predicates": 9,
+        "thresholds": [
+            2,
+            50,
+            100,
+            4243
+        ]
     }
 }
