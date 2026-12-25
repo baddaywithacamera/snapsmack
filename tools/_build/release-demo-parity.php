@@ -39,6 +39,10 @@ function rf_demo_parity_record_problem(array $record, string $head): string
                     . trim((string)$feature[$field]);
             }
         }
+        $roomProblem = rf_demo_parity_room_id_problem((string)$feature['room_message_id']);
+        if ($roomProblem !== '') {
+            return "demo-parity feature {$index} {$roomProblem}";
+        }
         if (!preg_match('/^SS-\d+$/', $feature['ticket'])) {
             return "demo-parity feature {$index} ticket must look like SS-1508";
         }
@@ -99,6 +103,39 @@ function rf_demo_parity_is_placeholder(string $text): bool
         }
     }
     return false;
+}
+
+/**
+ * Is this a Brain Trust message id, or a placeholder standing where one goes?
+ *
+ * SS-2157, MEASURED: the generic rule above refuses PENDING only as the whole
+ * field, so "PENDING-ROOM-ID", "PENDING-ROUND-ID", "PENDING ROOM ID" and
+ * "pending room id" all passed as room proof. PENDING cannot become a marker
+ * for every field: SS-2116's own acceptance text says "show PENDING" because
+ * that is the feature. A room message id is not prose, though. Every id in the
+ * release-gates notes and in the 1053D record is one run of letters, digits,
+ * "-" and "_" (24 characters, e.g. M7FdJTE3XAhwk-Eofa2srkvv), so here a space
+ * means words, not an id, and "pending" anywhere means it was never filled.
+ *
+ * The length is not pinned at 24: test fixtures elsewhere use short ids, and a
+ * room that changes its id format should not stop a release on a shape rule.
+ *
+ * Returns '' when it is acceptable, otherwise the reason.
+ */
+function rf_demo_parity_room_id_problem(string $id): string
+{
+    $id = trim($id);
+    if (rf_demo_parity_is_placeholder($id)) {
+        return "room_message_id is still a placeholder: {$id}";
+    }
+    if (stripos($id, 'PENDING') !== false) {
+        return "room_message_id is still a placeholder: {$id}";
+    }
+    if (preg_match('/^[A-Za-z0-9_-]{1,64}$/', $id) !== 1) {
+        return 'room_message_id must be a Brain Trust message id '
+            . "(letters, digits, - and _ only, like M7FdJTE3XAhwk-Eofa2srkvv): {$id}";
+    }
+    return '';
 }
 
 /** The directory a capture path is resolved against. */
@@ -193,6 +230,10 @@ function rf_demo_parity_note_problem(array $gate): string
                 return "release-gate demo_parity_features entry {$index} {$field} "
                     . 'is still a placeholder: ' . trim((string)$feature[$field]);
             }
+        }
+        $roomProblem = rf_demo_parity_room_id_problem((string)$feature['room_message_id']);
+        if ($roomProblem !== '') {
+            return "release-gate demo_parity_features entry {$index} {$roomProblem}";
         }
     }
     return '';
