@@ -477,6 +477,16 @@
             60
         ]
     },
+    "beatbox-page-accent-follows-the-lights-browser.cjs": {
+        "assertions": 11,
+        "predicates": 21,
+        "thresholds": [
+            7,
+            215,
+            215,
+            360
+        ]
+    },
     "beatbox-page-panel-browser.cjs": {
         "assertions": 15,
         "predicates": 37,
