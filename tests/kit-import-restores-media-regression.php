@@ -268,6 +268,48 @@ km_check('and nothing was invented on disk',
          !is_file($site2 . '/img_uploads/2026/gone.jpg'), $failures);
 
 // ─────────────────────────────────────────────────────────────────────────────
+echo "\nSTAGE 5b — a kit row that points outside the site is an ERROR, not a count\n";
+// ─────────────────────────────────────────────────────────────────────────────
+// SECAUDIT 047 / 63fb53d19 on the archived branch. The helper blocks the path;
+// the import must say so as an error, because a blocked row is neither
+// restored nor missing -- it is a kit attempting something no kit should.
+$tmp3  = sys_get_temp_dir() . '/ss1426c_' . bin2hex(random_bytes(6));
+$site3 = $tmp3 . '/site';
+$kit3  = $tmp3 . '/kit';
+mkdir($site3, 0777, true);
+mkdir($kit3, 0777, true);
+file_put_contents($kit3 . '/manifest.json', json_encode($manifest));
+file_put_contents($kit3 . '/escaped.jpg', km_jpeg());
+file_put_contents($kit3 . '/database.sql',
+    "DROP TABLE IF EXISTS `snap_images`;\n"
+    . "CREATE TABLE `snap_images` (id INTEGER PRIMARY KEY, img_file TEXT, "
+    . "img_thumb_square TEXT, img_thumb_aspect TEXT, img_checksum TEXT);\n"
+    . "INSERT INTO `snap_images` (id, img_file) VALUES (1, '../escaped.jpg');\n");
+$archive3 = $tmp3 . '/kit.tar';
+$phar3 = new PharData($archive3);
+$phar3->buildFromDirectory($kit3);
+unset($phar3);
+$pdo3 = new KmDumpablePdo('sqlite::memory:', null, null,
+                          [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$pdo3->exec('CREATE TABLE snap_settings (setting_key TEXT PRIMARY KEY, setting_val TEXT)');
+foreach ([['installed_version', (string)SNAPSMACK_VERSION_SHORT],
+          ['site_mode', 'photoblog'], ['site_url', 'https://foundtextures.ca'],
+          ['site_uuid', 'uuid-aaa']] as $row) {
+    $pdo3->prepare('INSERT INTO snap_settings VALUES (?, ?)')->execute($row);
+}
+ob_start();
+$r3 = (new SnapSmackRecovery($pdo3, $site3))->importRecoveryKit($archive3);
+ob_end_clean();
+km_check('nothing was written beside the site directory',
+         !is_file($tmp3 . '/escaped.jpg'), $failures);
+km_check('the blocked row is counted blocked by the image phase',
+         (int)($r3['media']['images']['blocked'] ?? 0) === 1, $failures);
+km_check('and the import reports it as an ERROR telling the owner not to trust the kit',
+         count(array_filter((array)($r3['errors'] ?? []),
+             static fn ($e) => str_contains((string)$e, 'pointed outside your site'))) === 1, $failures);
+km_check('so the import is not complete', ($r3['complete'] ?? null) === false, $failures);
+
+// ─────────────────────────────────────────────────────────────────────────────
 echo "\nSTAGE 6 — the same five helpers the installer uses, read from source\n";
 // ─────────────────────────────────────────────────────────────────────────────
 // SS-1431 asks for the installer's path to be REUSED, not reimplemented. These
@@ -296,14 +338,21 @@ $mediaAt = strpos($body, 'restoreImages(');
 km_check('the media phase runs AFTER the schema sync, not before',
          $syncAt !== false && $mediaAt !== false && $syncAt < $mediaAt, $failures);
 
-// Clean up.
-foreach ([$tmp, $tmp2] as $d) {
-    foreach (['/site/img_uploads/2026/11', '/site/img_uploads/2026', '/site/img_uploads',
-              '/site/assets/img', '/site/assets', '/site', '/kit'] as $sub) {
-        foreach (glob($d . $sub . '/*') ?: [] as $f) { if (is_file($f)) @unlink($f); }
+// Clean up THE WHOLE TREE, guarded to paths under the system temp directory.
+// The old loop unlinked the files it knew about and left every directory.
+$km_rmtree = static function (string $dir): void {
+    $tmpReal = realpath(sys_get_temp_dir());
+    $real    = realpath($dir);
+    if ($tmpReal === false || $real === false) return;
+    if (strncmp($real, $tmpReal, strlen($tmpReal)) !== 0 || $real === $tmpReal) return;
+    foreach (new RecursiveIteratorIterator(
+                 new RecursiveDirectoryIterator($real, FilesystemIterator::SKIP_DOTS),
+                 RecursiveIteratorIterator::CHILD_FIRST) as $item) {
+        $item->isDir() ? @rmdir($item->getPathname()) : @unlink($item->getPathname());
     }
-    foreach (glob($d . '/*') ?: [] as $f) { if (is_file($f)) @unlink($f); }
-}
+    @rmdir($real);
+};
+foreach ([$tmp, $tmp2, $tmp3] as $d) $km_rmtree($d);
 
 // ─────────────────────────────────────────────────────────────────────────────
 echo "\n";

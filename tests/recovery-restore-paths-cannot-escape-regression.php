@@ -179,12 +179,14 @@ try {
         strpos($code, 'realpath(dirname($targetPath))') === false);
     $check('and no live code reads a $parentReal any more',
         strpos($code, '$parentReal') === false);
-    // Five call sites, counted. A guard that stops being called is the fault
+    // Six call sites, counted. A guard that stops being called is the fault
     // returning, and it would not show up in any behaviour above if a future
-    // edit removed one of the four I added.
+    // edit removed one of the four I added. The sixth (SS-1426/1427) is the
+    // kit import's read-only inventory check, which looks at each listed
+    // file at its own path and must not look outside the site to do it.
     $callers = preg_match_all('/\$this->(?:safeRelativeTarget|pathStaysInsideBase)\(/', $code);
-    $check('all five guarded paths still call the shared check (found '
-        . $callers . ', expecting 6 including the helper\'s own call)', $callers === 6);
+    $check('all six guarded paths still call the shared check (found '
+        . $callers . ', expecting 7 including the helper\'s own call)', $callers === 7);
 } finally {
     $cleanup($tmp);
 }

@@ -354,9 +354,10 @@ class SnapSmackRecovery {
         // phase needs the identical check and HAVING TWO COPIES IS WHAT CAUSED
         // THIS. I wrote this helper by copying the manifest phase's guard, so
         // I copied its bug too, and repairing one left the other holding the
-        // same hole. One implementation, FIVE callers on this line of
-        // development: restoreImages(), restoreMediaAssets(), restoreBranding()
-        // and regenerateAndChecksum() through safeRelativeTarget(), plus the
+        // same hole. One implementation, SIX callers on this line of
+        // development: restoreImages(), restoreMediaAssets(), restoreBranding(),
+        // regenerateAndChecksum() and the kit import's read-only inventory
+        // check (step 4b, SS-1426/1427) through safeRelativeTarget(), plus the
         // manifest phase calling pathStaysInsideBase() directly.
         //
         // THIS COMMENT HAS NOW BEEN WRONG TWICE, WHICH IS THE POINT OF IT. The
@@ -366,7 +367,7 @@ class SnapSmackRecovery {
         // back to it -- so it shipped naming three of five, in the very commit
         // whose message says a comment that miscounts its own callers is how
         // the second copy got missed. Muse caught it on review. If you add a
-        // sixth caller, change this line in the same edit.
+        // seventh caller, change this line in the same edit.
         return $this->pathStaysInsideBase($norm, $why);
     }
 
@@ -926,6 +927,11 @@ class SnapSmackRecovery {
             'snapshot'       => null,
             'media'          => null,   // SS-1426/1431, filled at step 3c
             'thumbs_generated' => 0,
+            // SS-1426/1427: the kit's inventory-only entries, checked against
+            // this site's disk at step 5 once every phase has run.
+            'inventory_verified' => 0,
+            'inventory_absent'   => 0,
+            'inventory_changed'  => 0,
             'remaining'      => [],     // SS-1427, what is still outstanding
             'complete'       => false,  // SS-1427, refused until step 5 says otherwise
             // REFUSED UNTIL PROVEN OTHERWISE. Every `return $result` above the
@@ -1055,6 +1061,7 @@ class SnapSmackRecovery {
 
         // --- 2. RESTORE FILES FROM MANIFEST ---
         $files = $manifest['files'] ?? [];
+        $inventoryOnly = [];   // restores_to => recorded checksum, for step 5
         foreach ($files as $manifestKey => $meta) {
             // Skip the SQL dump — already handled
             if ($manifestKey === 'database.sql') continue;
@@ -1067,6 +1074,7 @@ class SnapSmackRecovery {
             // FTP, Cloud Backup, or manual upload — not from this kit.
             if (isset($meta['bundled']) && $meta['bundled'] === false) {
                 $result['not_bundled']++;
+                $inventoryOnly[(string)$restoreTo] = (string)($meta['checksum'] ?? '');
                 continue;
             }
 
@@ -1309,6 +1317,19 @@ class SnapSmackRecovery {
             // rather than hiding in a key nothing renders.
             $result['files_restored'] += (int)($r['restored'] ?? 0);
             $result['missing']        += (int)($r['missing'] ?? 0);
+            // SECAUDIT 047 / SS-1426/1431, from 63fb53d19 on the archived
+            // branch: a BLOCKED row is not missing and not restored. It is a
+            // kit trying to write outside the site, and it is an error rather
+            // than a count, because the owner needs to know the kit attempted
+            // it -- not merely that a file did not arrive. (A REFUSED file,
+            // SS-1806, already arrives as an error from the helper.)
+            $blocked = (int)($r['blocked'] ?? 0);
+            if ($blocked > 0) {
+                $result['errors'][] = $labels[$name] . ': ' . $blocked . ' path(s) in this '
+                    . 'kit pointed outside your site and were refused. A kit should never '
+                    . 'do that; treat this kit as untrustworthy and check where it came '
+                    . 'from.';
+            }
             if ($name === 'thumbs') {
                 $result['thumbs_generated'] = (int)($r['generated'] ?? 0);
             }
@@ -1329,8 +1350,55 @@ class SnapSmackRecovery {
             . "{$result['checksum_ok']} verified, {$result['checksum_fail']} checksum failures, "
             . "{$result['missing']} missing.", 'info');
 
+        // --- 4b. THE KIT'S INVENTORY, CHECKED AGAINST THIS SITE'S DISK ---
+        //
+        // A kit lists every photograph, thumbnail, media and branding file with
+        // its SHA-256 and does not carry them (core/export-engine.php,
+        // inventoryDirectory). The archived SS-1427 change counted every one of
+        // those entries as outstanding, so ANY kit from a site with photographs
+        // could never report a complete recovery -- not even onto the same site
+        // with every file still in place -- and the page told the owner to
+        // fetch files that were already there.
+        //
+        // So each inventory entry is looked for at its own path, AFTER the media
+        // phase above has had its chance to put it there:
+        //   on disk, same SHA-256      verified, nothing outstanding;
+        //   on disk, different SHA-256 outstanding: not the file the kit recorded
+        //                              (a regenerated thumbnail is expected to
+        //                              differ and is counted verified);
+        //   not on disk                outstanding.
+        // A path that fails the same containment rules as the media phase is
+        // not looked at and counts as not on disk. Read-only: nothing is
+        // written here.
+        foreach ($inventoryOnly as $rel => $sum) {
+            $why = '';
+            $abs = $this->baseDir . '/' . $rel;
+            if (!$this->safeRelativeTarget((string)$rel, $why) || !is_file($abs)) {
+                $result['inventory_absent']++;
+                continue;
+            }
+            if (!str_starts_with($sum, 'sha256:')) {
+                // No checksum recorded (SUYB fills these in client-side): the
+                // file is here, which is all that can be said.
+                $result['inventory_verified']++;
+                continue;
+            }
+            if (hash_equals(substr($sum, 7), (string)hash_file('sha256', $abs))) {
+                $result['inventory_verified']++;
+            } elseif (preg_match('#(^|/)thumbs/[ta]_[^/]+$#', str_replace('\\', '/', (string)$rel))) {
+                $result['inventory_verified']++;
+            } else {
+                $result['inventory_changed']++;
+                $this->streamProgress('DIFFERS FROM KIT: ' . htmlspecialchars((string)$rel), 'warn');
+            }
+        }
+
         if ($result['not_bundled'] > 0) {
-            $this->streamProgress("{$result['not_bundled']} files inventoried but not bundled — restore via FTP or Cloud Backup.", 'info');
+            $this->streamProgress("{$result['not_bundled']} files listed in the kit's inventory: "
+                . "{$result['inventory_verified']} on this site and matching, "
+                . "{$result['inventory_absent']} not here, "
+                . "{$result['inventory_changed']} different from the kit's record.",
+                ($result['inventory_absent'] + $result['inventory_changed']) > 0 ? 'warn' : 'ok');
         }
 
         // --- 5. IS THIS A COMPLETE RECOVERY? (SS-1427) ---
@@ -1365,10 +1433,16 @@ class SnapSmackRecovery {
                 . 'from your own backup -- FTP, Cloud Backup or a manual upload -- not from '
                 . 'this kit.';
         }
-        if ($result['not_bundled'] > 0) {
-            $remaining[] = $result['not_bundled'] . ' file(s) were listed in the kit but not '
+        if ($result['inventory_absent'] > 0) {
+            $remaining[] = $result['inventory_absent'] . ' file(s) were listed in the kit but not '
                 . 'carried inside it, which is normal for a kit: it inventories your media '
-                . 'rather than copying it. Restore those the same way.';
+                . 'rather than copying it. They are not on this site yet. Restore those the '
+                . 'same way.';
+        }
+        if ($result['inventory_changed'] > 0) {
+            $remaining[] = $result['inventory_changed'] . ' file(s) on this site are not the '
+                . 'files the kit recorded (the checksum differs). Check them against your own '
+                . 'backup.';
         }
         if ($result['checksum_fail'] > 0) {
             $remaining[] = $result['checksum_fail'] . ' restored file(s) did not match the '

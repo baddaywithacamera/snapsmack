@@ -2402,6 +2402,26 @@
             409
         ]
     },
+    "kit-import-photographs-round-trip-mariadb-regression.php": {
+        "assertions": 37,
+        "predicates": 9,
+        "thresholds": [
+            2,
+            3,
+            3,
+            3,
+            3,
+            3,
+            6,
+            9,
+            9,
+            9,
+            9,
+            9,
+            50,
+            100
+        ]
+    },
     "kit-import-restores-media-regression.php": {
         "assertions": 30,
         "predicates": 13,
@@ -3898,7 +3918,7 @@
         "predicates": 4,
         "thresholds": [
             2,
-            6
+            7
         ]
     },
     "registry-keeps-curated-screenshots-regression.php": {
