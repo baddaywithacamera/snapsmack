@@ -69,17 +69,36 @@ cx(is_dir($root . '/skins/photogram'), 'the PHOTOGRAM skin is installed');
 cx(is_dir($root . '/skins/telegram'), 'the TELEGRAM skin is installed');
 
 echo "\nThe public selection keys on device and mode, with no per-desktop-skin exception\n";
-$idx = (string)file_get_contents($root . '/index.php');
-$at  = strpos($idx, '$_snapsmack_mobile_skin = SNAPSMACK_MOBILE_SKIN;');
-cx($at !== false, 'the mobile-skin selection block was located in index.php');
-$end = $at === false ? false : strpos($idx, '$active_skin = $_snapsmack_mobile_skin;', (int)$at);
-cx($end !== false, 'and the block ends where it assigns the active skin');
-$block = ($at === false || $end === false) ? '' : substr($idx, (int)$at, (int)$end - (int)$at + 40);
+// SS-1090: the selection moved out of index.php into core/constants.php so
+// every public entry point asks the same function. It is CALLED here, not read.
+cx(function_exists('snapsmack_mobile_skin_for_site') && function_exists('snapsmack_visitor_skin'),
+   'the phone-skin selection functions are available to call');
+$photo = ['site_mode' => 'photoblog'];
+$essay = ['site_mode' => 'smacktalk'];
+$carousel = ['site_mode' => 'carousel'];
+$skin_for = static function (array $settings, string $active, ?string $ua, ?string $hint = null, bool $shell = false): string {
+    is_mobile_for($ua, $hint);
+    return snapsmack_visitor_skin($settings, $active, $shell);
+};
+cx(snapsmack_mobile_skin_for_site($photo) === 'photogram', 'a photoblog site\'s phone skin is PHOTOGRAM');
+cx(snapsmack_mobile_skin_for_site($carousel) === 'photogram', 'a carousel site\'s phone skin is PHOTOGRAM');
+cx(snapsmack_mobile_skin_for_site($essay) === 'telegram', 'a SMACKTALK site\'s phone skin is TELEGRAM');
+cx($skin_for($photo, 'glide', $android_ph) === 'photogram', 'a phone on a photoblog site gets PHOTOGRAM');
+cx($skin_for($essay, 'alfred', $iphone) === 'telegram', 'a phone on a SMACKTALK site gets TELEGRAM');
+cx($skin_for($essay, 'alfred', $android_ph, '?0') === 'alfred', 'Desktop site on a phone (hint ?0) keeps the desktop skin');
+cx($skin_for($photo, 'glide', $android_tab) === 'glide', 'an Android tablet keeps the desktop skin');
+cx($skin_for($essay, 'alfred', $ipad_modern) === 'alfred', 'a modern iPad keeps the desktop skin');
+cx($skin_for($photo, 'glide', $desktop) === 'glide', 'a desktop keeps the desktop skin');
+cx($skin_for($essay, 'alfred', $android_tab, '?0', true) === 'telegram', 'the front controller\'s installed-app flag selects the phone skin');
 
+$cst = (string)file_get_contents($root . '/core/constants.php');
+$at  = strpos($cst, 'function snapsmack_mobile_skin_for_site(');
+cx($at !== false, 'the mobile-skin selection was located in core/constants.php');
+$end = $at === false ? false : strpos($cst, "\n}\n", (int)strpos($cst, 'function snapsmack_visitor_skin(', (int)$at));
+cx($end !== false, 'and it ends with snapsmack_visitor_skin()');
+$block = ($at === false || $end === false) ? '' : substr($cst, (int)$at, (int)$end - (int)$at + 3);
 cx(str_contains($block, 'snapsmack_is_mobile()'),
-   'the block gates on snapsmack_is_mobile() (the phone/large-tablet decision)');
-cx(str_contains($block, "'smacktalk'") && str_contains($block, "'telegram'"),
-   'SMACKTALK sites route to TELEGRAM; every other mode keeps PHOTOGRAM');
+   'the selection gates on snapsmack_is_mobile() (the phone/large-tablet decision)');
 // No desktop skin slug may appear: the routing is device plus mode, never a
 // per-skin exception. Checked against the skins actually installed.
 $deskExceptions = [];
@@ -89,8 +108,20 @@ foreach (glob($root . '/skins/*', GLOB_ONLYDIR) ?: [] as $dir) {
     if (str_contains($block, "'" . $slug . "'")) $deskExceptions[] = $slug;
 }
 cx($deskExceptions === [],
-   'no desktop skin is named in the selection block (no skin-specific exception)'
+   'no desktop skin is named in the selection (no skin-specific exception)'
    . ($deskExceptions === [] ? '' : ': ' . implode(', ', $deskExceptions)));
+
+echo "\nEvery public entry point asks the one function, and none keeps its own copy\n";
+foreach (['index.php', 'albums.php', 'archive.php', 'blogroll.php', 'collection.php', 'collections.php',
+          'page.php', 'photochallenge-board.php', 'privacy-policy.php', 'core/admin-content-preview.php'] as $rel) {
+    $code = '';
+    foreach (token_get_all((string)file_get_contents($root . '/' . $rel)) as $t) {
+        if (is_array($t) && in_array($t[0], [T_COMMENT, T_DOC_COMMENT], true)) continue;
+        $code .= is_array($t) ? $t[1] : $t;
+    }
+    cx(str_contains($code, 'snapsmack_visitor_skin(') && !str_contains($code, '= SNAPSMACK_MOBILE_SKIN'),
+       "{$rel} chooses the phone skin through snapsmack_visitor_skin() only");
+}
 
 echo "\n{$pass} checks, {$fail} failed\n";
 exit($fail > 0 ? 1 : 0);
