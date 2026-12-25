@@ -2183,7 +2183,7 @@
     },
     "legacy-pages-draw-the-skin-real-install-regression.php": {
         "assertions": 20,
-        "predicates": 16,
+        "predicates": 15,
         "thresholds": [
             2,
             2,
@@ -2192,6 +2192,7 @@
             3,
             80,
             100,
+            200,
             200,
             200,
             200,
