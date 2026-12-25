@@ -12,6 +12,7 @@
 
 ## 0.7.1053D - opened
 
+- PROX VOX's tests no longer leave a session-renewal timer running after a test ends. It fired after its test had finished, wrote to a removed folder, and could send a request to a later test's server; it is the one thing found that crosses between tests, investigating a test that failed once and then passed 24 times. The suite now treats any such leftover background thread as a failure. Test-only; PROX VOX itself is unchanged. (SS-2127)
 - BEATBOX 0.1.30 ships through the skin registry, not in this package. With Page Accent Colour on Follow the background colour and the light show's tint on GREY, page links and page content are now a light grey instead of the Tint colour's hue. The player's own colour setting is unchanged. This needs this release of SnapSmack; on an older one, Follow works as in 0.1.29. Checked in Chrome on test pages, not on a live site. (SS-2129)
 - Release tool: tagging a development build now refuses when the current stable release (master) is not part of it, and says to merge it in first. Without that, the stable release made from the build cannot be published. This is what held up stable 0.7.1052. Checked by tests on a computer. (SS-2131)
 - The visitor statistics table's bot_reason column is now part of the standard database layout. Before, it was only added the first time the bot check ran, so a new install was missing it until then. Nothing visible changes. Checked on a real MariaDB test database on a computer, not on a live site. (SS-2126)

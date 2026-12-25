@@ -48,7 +48,12 @@ if (PHP_OS_FAMILY === 'Windows') {
 
 $started = microtime(true);
 $out = [];
-$cmd = 'cd ' . escapeshellarg($tools) . ' && ' . escapeshellarg($python) . ' -m pytest -q -p no:cacheprovider tests 2>&1';
+// SS-2127: a background thread that outlives its test and fails is an error,
+// not a warning. One such thread (a WriteClient renewal timer left running by
+// the p3 tests) raised in every run and, had it got further, could have sent
+// a request to a later test's server.
+$cmd = 'cd ' . escapeshellarg($tools) . ' && ' . escapeshellarg($python)
+    . ' -m pytest -q -p no:cacheprovider -W error::pytest.PytestUnhandledThreadExceptionWarning tests 2>&1';
 putenv('PYTHONPATH=' . $tools);
 putenv('PYTHONUTF8=1');
 exec($cmd, $out, $code);
