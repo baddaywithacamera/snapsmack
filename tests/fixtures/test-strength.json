@@ -4199,6 +4199,18 @@
             5
         ]
     },
+    "skin-provenance-survives-core-update-e2e-regression.php": {
+        "assertions": 64,
+        "predicates": 4,
+        "thresholds": [
+            2,
+            2,
+            2,
+            50,
+            100,
+            600
+        ]
+    },
     "skin-provenance-survives-disk-baseline-regression.php": {
         "assertions": 37,
         "predicates": 9,
