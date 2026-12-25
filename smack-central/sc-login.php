@@ -31,109 +31,93 @@ if (!empty($_SESSION['sc_admin_id'])) {
     exit;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// SECAUDIT 047 — BRUTE-FORCE LOCKOUT FOR THE HUB LOGIN
-// The hub (Smack Central) controls the whole fleet, so an unthrottled
-// password-guessing endpoint here is a fleet-wide compromise risk — exactly the
-// protection the CMS login already has, applied to the higher-value target.
-// Self-contained on the hub DB, keyed by REMOTE_ADDR (the hub is reached
-// directly, so X-Forwarded-For is not trusted — matches sc-network-api.php).
-// 5 failures / 15-minute window → 15-minute lockout.
-// ─────────────────────────────────────────────────────────────────────────────
-function sc_login_ip(): string {
-    return substr((string)($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'), 0, 45);
-}
-function sc_login_ensure_table(PDO $db): void {
-    static $done = false;
-    if ($done) return;
-    $done = true;
-    try {
-        $db->exec(
-            "CREATE TABLE IF NOT EXISTS sc_login_attempts (
-                ip VARCHAR(45) NOT NULL PRIMARY KEY,
-                attempts INT UNSIGNED NOT NULL DEFAULT 0,
-                window_start DATETIME NOT NULL,
-                locked_until DATETIME NULL
-             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
-        );
-    } catch (\Throwable $e) { /* best-effort — never block login on a DDL hiccup */ }
-}
-function sc_login_is_locked(PDO $db, string $ip): bool {
-    sc_login_ensure_table($db);
-    try {
-        $s = $db->prepare("SELECT locked_until FROM sc_login_attempts WHERE ip = ? LIMIT 1");
-        $s->execute([$ip]);
-        $lu = $s->fetchColumn();
-        return $lu && strtotime((string)$lu) > time();
-    } catch (\Throwable $e) { return false; }
-}
-function sc_login_record_failure(PDO $db, string $ip): void {
-    sc_login_ensure_table($db);
-    try {
-        $db->prepare(
-            "INSERT INTO sc_login_attempts (ip, attempts, window_start)
-             VALUES (?, 1, NOW())
-             ON DUPLICATE KEY UPDATE
-               attempts     = IF(window_start < DATE_SUB(NOW(), INTERVAL 15 MINUTE), 1, attempts + 1),
-               window_start = IF(window_start < DATE_SUB(NOW(), INTERVAL 15 MINUTE), NOW(), window_start)"
-        )->execute([$ip]);
-        $db->prepare(
-            "UPDATE sc_login_attempts
-                SET locked_until = DATE_ADD(NOW(), INTERVAL 15 MINUTE)
-              WHERE ip = ? AND attempts >= 5"
-        )->execute([$ip]);
-    } catch (\Throwable $e) { /* best-effort */ }
-}
-function sc_login_clear(PDO $db, string $ip): void {
-    try { $db->prepare("DELETE FROM sc_login_attempts WHERE ip = ?")->execute([$ip]); }
-    catch (\Throwable $e) { /* best-effort */ }
-}
+require_once __DIR__ . '/sc-login-guard.php';
+require_once __DIR__ . '/sc-totp.php';
 
 $error = '';
+$db = sc_db();
+$csrf = $_SESSION['sc_login_csrf'] ??= bin2hex(random_bytes(32));
+if ((int)($_SESSION['sc_pending_factor']['expires'] ?? 0) < time()) {
+    unset($_SESSION['sc_pending_factor']);
+}
+
+$next = is_string($_GET['next'] ?? null) ? $_GET['next'] : '';
+if (!preg_match('~\A/?(?:[a-z0-9_-]+/)*(sc-[a-z-]+\.php)(\?[^\x00-\x20\x7f]*)?\z~i', $next, $destination)) {
+    $next = 'sc-dashboard.php';
+} else {
+    $next = $destination[1] . ($destination[2] ?? '');
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $_sc_ip = sc_login_ip();
-    if (sc_login_is_locked(sc_db(), $_sc_ip)) {
+    $ip = sc_login_ip();
+    $submittedCsrf = $_POST['csrf'] ?? null;
+    if (!is_string($submittedCsrf) || !hash_equals($csrf, $submittedCsrf)) {
+        http_response_code(403);
+        $error = 'Reload the sign-in page and try again.';
+    } elseif (isset($_POST['cancel_factor'])) {
+        unset($_SESSION['sc_pending_factor']);
+        header('Location: sc-login.php?next=' . urlencode($next));
+        exit;
+    } elseif (sc_login_is_locked($db, $ip)) {
         $error = 'Too many failed attempts. Please wait a few minutes and try again.';
     } else {
-        $username = trim($_POST['username'] ?? '');
-        $password = $_POST['password'] ?? '';
-
-        $ok = false;
-        if ($username && $password) {
-            $stmt = sc_db()->prepare("SELECT id, password_hash FROM sc_admin_users WHERE username = ? LIMIT 1");
-            $stmt->execute([$username]);
-            $user = $stmt->fetch();
-
-            if ($user && password_verify($password, $user['password_hash'])) {
-                $ok = true;
-                sc_login_clear(sc_db(), $_sc_ip);
-                session_regenerate_id(true);
-                $_SESSION['sc_admin_id']   = $user['id'];
-                $_SESSION['sc_admin_name'] = $username;
-
-                sc_db()->prepare("UPDATE sc_admin_users SET last_login_at = NOW() WHERE id = ?")
-                       ->execute([$user['id']]);
-
-                $next = $_GET['next'] ?? 'sc-dashboard.php';
-                // Sanitise the redirect to prevent open redirect.
-                if (!preg_match('/^sc-[a-z\-]+\.php/', ltrim(urldecode($next), '/'))) {
-                    $next = 'sc-dashboard.php';
+        $pending = $_SESSION['sc_pending_factor'] ?? null;
+        $user = null;
+        $factor = null;
+        $needsCode = false;
+        if ($pending !== null) {
+            $code = is_string($_POST['factor_code'] ?? null) ? $_POST['factor_code'] : '';
+            $factor = sc_totp_consume_for_login($db, (int)$pending['id'], $code);
+            if ($factor !== null) {
+                $lookup = $db->prepare('SELECT id, username FROM sc_admin_users WHERE id = ?');
+                $lookup->execute([$pending['id']]);
+                $user = $lookup->fetch() ?: null;
+                $next = $pending['next'];
+            }
+        } else {
+            $username = is_string($_POST['username'] ?? null) ? trim($_POST['username']) : '';
+            $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
+            if ($username !== '' && $password !== '') {
+                $lookup = $db->prepare('SELECT id, username, password_hash FROM sc_admin_users WHERE username = ?');
+                $lookup->execute([$username]);
+                $account = $lookup->fetch();
+                if (password_verify($password, $account['password_hash'] ?? '$2y$10$usesomesillystringforsalt0000000000000000000000000000000e')
+                    && $account) {
+                    if (sc_totp_is_enrolled($db, (int)$account['id'])) {
+                        session_regenerate_id(true);
+                        $_SESSION['sc_pending_factor'] = ['id' => (int)$account['id'], 'expires' => time() + 300, 'next' => $next];
+                        $needsCode = true;
+                    } else {
+                        $user = $account;
+                    }
                 }
-                header('Location: ' . $next);
-                exit;
-            } else {
-                // Constant-ish time even when the username is unknown, so the hub
-                // login doesn't leak which usernames exist.
-                if (!$user) { password_verify($password, '$2y$10$usesomesillystringforsalt0000000000000000000000000000000e'); }
             }
         }
-        if (!$ok) {
-            sc_login_record_failure(sc_db(), $_sc_ip);
+        if ($user !== null) {
+            sc_login_clear($db, $ip);
+            session_regenerate_id(true);
+            unset($_SESSION['sc_pending_factor'], $_SESSION['sc_login_csrf']);
+            $_SESSION['sc_admin_id'] = $user['id'];
+            $_SESSION['sc_admin_name'] = $user['username'];
+            $_SESSION['sc_admin_factor_version'] = $factor['version'] ?? null;
+            if (!empty($factor['recovered'])) {
+                $_SESSION['sc_admin_recovery_until'] = (int)$pending['expires'];
+            } else {
+                unset($_SESSION['sc_admin_recovery_until']);
+            }
+            $_SESSION['sc_expires_at'] = time() + 28800;
+            $db->prepare('UPDATE sc_admin_users SET last_login_at = NOW() WHERE id = ?')->execute([$user['id']]);
+            header('Location: ' . $next);
+            exit;
+        }
+        if (!$needsCode) {
+            sc_login_record_failure($db, $ip);
             $error = 'Invalid credentials.';
         }
     }
 }
+$askingForCode = isset($_SESSION['sc_pending_factor']);
+
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -154,17 +138,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?php if ($error): ?>
     <div class="sc-alert sc-alert--error"><?php echo htmlspecialchars($error); ?></div>
     <?php endif; ?>
-    <form method="post" action="sc-login.php<?php echo isset($_GET['next']) ? '?next=' . urlencode($_GET['next']) : ''; ?>">
+    <form method="post" action="sc-login.php?next=<?php echo urlencode($next); ?>">
+      <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($csrf); ?>">
+      <?php if ($askingForCode): ?>
       <div class="sc-field">
-        <label>USERNAME</label>
-        <input type="text" name="username" autofocus autocomplete="username"
-               value="<?php echo htmlspecialchars($_POST['username'] ?? ''); ?>">
+        <label for="factor-code">Authenticator or recovery code</label>
+        <input id="factor-code" type="text" name="factor_code" autofocus autocomplete="one-time-code" required>
+      </div>
+      <button type="submit" class="sc-btn sc-btn--full">Verify and sign in</button>
+      <button type="submit" name="cancel_factor" value="1" class="sc-btn sc-btn--full" formnovalidate>Back to sign in</button>
+      <?php else: ?>
+      <div class="sc-field">
+        <label for="username">Username</label>
+        <input id="username" type="text" name="username" autofocus autocomplete="username" required
+               value="<?php echo htmlspecialchars(is_string($_POST['username'] ?? null) ? $_POST['username'] : ''); ?>">
       </div>
       <div class="sc-field">
-        <label>PASSWORD</label>
-        <input type="password" name="password" autocomplete="current-password">
+        <label for="password">Password</label>
+        <input id="password" type="password" name="password" autocomplete="current-password" required>
       </div>
-      <button type="submit" class="sc-btn sc-btn--full">LOG IN</button>
+      <button type="submit" class="sc-btn sc-btn--full">Sign in</button>
+      <?php endif; ?>
     </form>
   </div>
 </div>

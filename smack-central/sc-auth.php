@@ -15,6 +15,7 @@ define('SC_SESSION_LIFETIME', 28800); // 8 hours
 
 require_once __DIR__ . '/sc-config.php';
 require_once __DIR__ . '/sc-db.php';
+require_once __DIR__ . '/sc-totp.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     // Dedicated session directory — isolated from the system session pool so
@@ -50,5 +51,14 @@ if (isset($_SESSION['sc_expires_at']) && time() > $_SESSION['sc_expires_at']) {
     header('Location: sc-login.php' . ($redirect ? '?next=' . $redirect : ''));
     exit;
 }
-$_SESSION['sc_expires_at'] = time() + SC_SESSION_LIFETIME;
+$sc_factor_version = sc_totp_version(sc_db(), (int)$_SESSION['sc_admin_id']);
+if ($sc_factor_version !== null && $sc_factor_version !== ($_SESSION['sc_admin_factor_version'] ?? null)) {
+    session_destroy();
+    $redirect = urlencode($_SERVER['REQUEST_URI'] ?? '');
+    header('Location: sc-login.php' . ($redirect ? '?next=' . $redirect : ''));
+    exit;
+}
+if (empty($sc_read_only_poll)) {
+    $_SESSION['sc_expires_at'] = time() + SC_SESSION_LIFETIME;
+}
 // ===== SNAPSMACK EOF =====
