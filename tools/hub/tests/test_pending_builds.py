@@ -5,6 +5,8 @@
 """
 
 import hashlib
+import json
+import os
 from pathlib import Path
 import sys
 
@@ -118,6 +120,110 @@ def test_record_installed_refuses_same_version_with_different_sha(tmp_path):
     target.write_bytes(b'rebuilt without bumping version')
     with pytest.raises(ValueError, match='bump the version first'):
         builds.record_installed('sybu', '0.7.79', COMMIT)
+
+
+# ── SS-1419: optional "dirty" mark (PM ruling, room 20908) ───────────────────
+# The receipt exactly as record_installed wrote it before the flag existed
+# (fe0a10858): json.dump with default separators, these five keys, this order.
+# prepare() leaves no _internal folder, so runtime_sha256 is null.
+def _old_receipt_text(target):
+    digest = hashlib.sha256(target.read_bytes()).hexdigest()
+    return ('{"tool": "sybu", "version": "0.7.79", "commit": "' + COMMIT + '", '
+            '"sha256": "' + digest + '", "runtime_sha256": null}')
+
+
+def _receipt_path(builds):
+    return builds.state_dir / 'sybu' / 'installed.json'
+
+
+def test_record_without_dirty_writes_the_receipt_byte_for_byte_as_before(tmp_path):
+    builds, target, _candidate, _digest = prepare(tmp_path)
+    builds.record_installed('sybu', '0.7.79', COMMIT)
+    assert _receipt_path(builds).read_bytes() == _old_receipt_text(target).encode('utf-8')
+    builds.record_installed('sybu', '0.7.79', COMMIT, dirty=False)
+    assert _receipt_path(builds).read_bytes() == _old_receipt_text(target).encode('utf-8')
+    assert 'dirty' not in builds.installed('sybu')
+
+
+def test_record_with_dirty_marks_the_receipt_and_changes_nothing_else(tmp_path):
+    builds, target, _candidate, _digest = prepare(tmp_path)
+    builds.record_installed('sybu', '0.7.79', COMMIT, dirty=True)
+    stored = json.loads(_receipt_path(builds).read_text(encoding='utf-8'))
+    old = json.loads(_old_receipt_text(target))
+    assert stored == {**old, 'dirty': True}
+    assert builds.installed('sybu') == {**old, 'dirty': True}
+
+
+def test_an_old_receipt_without_dirty_still_reads(tmp_path):
+    builds, target, _candidate, _digest = prepare(tmp_path)
+    path = _receipt_path(builds)
+    path.parent.mkdir(parents=True)
+    path.write_text(_old_receipt_text(target), encoding='utf-8')
+    assert builds.installed('sybu') == json.loads(_old_receipt_text(target))
+
+
+@pytest.mark.parametrize('value', ['true', 'yes', 1, 0, None, [], {}])
+def test_a_dirty_value_that_is_not_a_bool_is_refused(tmp_path, value):
+    builds, target, _candidate, _digest = prepare(tmp_path)
+    path = _receipt_path(builds)
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({**json.loads(_old_receipt_text(target)), 'dirty': value}),
+                    encoding='utf-8')
+    with pytest.raises(ValueError, match='Invalid installed build record'):
+        builds.installed('sybu')
+
+
+def test_dirty_false_is_a_valid_bool(tmp_path):
+    builds, target, _candidate, _digest = prepare(tmp_path)
+    path = _receipt_path(builds)
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({**json.loads(_old_receipt_text(target)), 'dirty': False}),
+                    encoding='utf-8')
+    assert builds.installed('sybu')['dirty'] is False
+
+
+def test_dirty_does_not_change_the_same_version_rule(tmp_path):
+    builds, target, _candidate, _digest = prepare(tmp_path)
+    builds.record_installed('sybu', '0.7.79', COMMIT, dirty=True)
+    # Same version, same executable: re-recording is allowed, clean or dirty.
+    builds.record_installed('sybu', '0.7.79', COMMIT)
+    builds.record_installed('sybu', '0.7.79', COMMIT, dirty=True)
+    target.write_bytes(b'rebuilt without bumping version')
+    for dirty in (True, False):
+        with pytest.raises(ValueError, match='bump the version first'):
+            builds.record_installed('sybu', '0.7.79', COMMIT, dirty=dirty)
+    assert json.loads(_receipt_path(builds).read_text(encoding='utf-8'))['dirty'] is True
+
+
+def test_snap_hq_tool_list_shows_the_same_line_for_clean_and_dirty(tmp_path, monkeypatch):
+    """qt_main.ToolCard._refresh_build is the only screen that reads installed.json."""
+    pytest.importorskip('PySide6')
+    os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+    shared = str(Path(__file__).resolve().parents[2] / '_shared')
+    if shared not in sys.path:
+        sys.path.insert(0, shared)
+    import main as core
+    import qt_main
+    from PySide6.QtWidgets import QApplication
+
+    app = QApplication.instance() or QApplication([])
+    builds, target, _candidate, _digest = prepare(tmp_path)
+    monkeypatch.setattr(core, '_pending_builds', lambda: builds)
+    monkeypatch.setattr(core, '_tool_slot', lambda path: 'sybu' if path else None)
+    monkeypatch.setattr(core, '_find_exe', lambda paths: str(target))
+
+    def line():
+        card = qt_main.ToolCard('SMACK YOUR BATCH UP', 'batch poster', [str(target)])
+        try:
+            return card.sub.text()
+        finally:
+            card.deleteLater()
+
+    builds.record_installed('sybu', '0.7.79', COMMIT)
+    clean = line()
+    builds.record_installed('sybu', '0.7.79', COMMIT, dirty=True)
+    assert line() == clean == f'batch poster · 0.7.79 · {COMMIT[:8]}'
+    assert app is not None
 
 
 # ===== SNAPSMACK EOF =====

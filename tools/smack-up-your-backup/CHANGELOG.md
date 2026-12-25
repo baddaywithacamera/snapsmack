@@ -27,6 +27,7 @@ Every SUYB commit since the 0.7.60 entry (git log 647851e9f..c36302ca9 -- tools/
 - SS-1570: desktop media recovery is reported without claiming database recovery, is blocked when database import is unavailable, and its confirmation is labelled accurately.
 - Backup discovery keeps same-named sites separate across discovery paths, keeps discovered backup folders distinct, strips inline URL credentials, and reports partial saves.
 - Build: the complete staged build is verified before installation. SS-1419: build.bat is the one release build; it reads this version instead of bumping it, installs into the folder SNAP HQ launches, then trusts and records the install.
+- SS-1419: a build from uncommitted sources is recorded in SNAP HQ's build record as dirty (the last commit plus `"dirty": true`), never as a clean commit.
 
 ## 0.7.60 - 2026-12-12
 
