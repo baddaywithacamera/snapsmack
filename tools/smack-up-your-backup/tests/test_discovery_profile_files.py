@@ -117,6 +117,58 @@ def test_hub_supplied_names_stay_inside_the_profiles_folder(store):
     ], profile_manager) == ([], 1)
 
 
+def _windows_reserved(component: str) -> bool:
+    """Windows reserves a name by the part before the FIRST dot, any case,
+    trailing spaces ignored. Written out here, not imported, so the check
+    does not share the code it checks."""
+    stem = component.split(".", 1)[0].rstrip(" ").upper()
+    return stem in {"CON", "PRN", "AUX", "NUL"} or (
+        len(stem) == 4 and stem[:3] in ("COM", "LPT") and stem[3] in "123456789")
+
+
+@pytest.mark.parametrize("given, stored", [
+    ("CON", "CON_"),
+    ("Com1", "Com1_"),
+    ("CON.txt", "CON_.txt"),
+    ("nul.tar.gz", "nul_.tar.gz"),
+    ("lPt9.Photos", "lPt9_.Photos"),
+    ("Aux .blog", "Aux_ .blog"),
+    ("CONSOLE.txt", "CONSOLE.txt"),
+    ("my.con", "my.con"),
+])
+def test_reserved_windows_stem_gets_the_underscore_on_the_stem(given, stored):
+    assert hub_discovery._storable_name(given) == stored
+    assert not _windows_reserved(stored)
+    assert not _windows_reserved(stored + ".json")
+
+
+def test_reserved_dotted_names_get_usable_profile_files_and_backup_folders(store):
+    backups = store.root / "backups"
+    created, _ = hub_discovery.save_discovered_profiles([
+        {"name": "CON.txt", "site_url": "https://con.example",
+         "backup_dir": str(backups / "CON.txt")},
+        {"name": "nul.tar.gz", "site_url": "https://nul.example",
+         "backup_dir": str(backups / "nul.tar.gz")},
+        {"name": "Com1", "site_url": "https://com.example",
+         "backup_dir": str(backups / "Com1")},
+    ], profile_manager)
+    assert sorted(created) == ["CON_.txt", "Com1_", "nul_.tar.gz"]
+    for fname in os.listdir(store.dir):
+        assert not _windows_reserved(fname), fname
+    for name in created:
+        folder = profile_manager.load_profile(name)["backup_dir"]
+        assert os.path.basename(folder) == name
+        assert not _windows_reserved(os.path.basename(folder)), folder
+    _inside(store.dir)
+
+
+def test_a_discovered_backup_folder_never_has_a_reserved_stem():
+    for given, folder in [("CON.txt", "CON_.txt"), ("prn", "prn_"),
+                          ("LPT3.backup", "LPT3_.backup"), ("Photos", "Photos")]:
+        assert hub_discovery._safe_dirname(given) == folder
+        assert not _windows_reserved(folder)
+
+
 def test_discovery_never_overwrites_a_non_profile_json(store):
     store.dir.mkdir(parents=True)
     stray = store.dir / "google-drive-auth.json"
