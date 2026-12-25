@@ -1085,8 +1085,8 @@ include 'core/sidebar.php';
 <script src="assets/js/smack-longform-image-blocks.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
 <?php if (snap_ai_active()): ?>
 <!-- AI Assist Modal -->
-<!-- The engine clears the inline display value so the stylesheet can center the dialog with flex. -->
-<div id="ai-assist-panel" class="ai-assist-overlay" style="display:none;" aria-modal="true" role="dialog" aria-label="AI Writing Assistant">
+<!-- The engine removes hidden to open it, so the stylesheet can center the dialog with flex. -->
+<div id="ai-assist-panel" class="ai-assist-overlay" hidden aria-modal="true" role="dialog" aria-label="AI Writing Assistant">
     <div id="ai-assist-modal" class="ai-assist-modal">
         <div class="ai-assist-header">
             <span>AI WRITING ASSISTANT</span>
@@ -1099,7 +1099,7 @@ include 'core/sidebar.php';
             <button type="button" id="ai-assist-send" class="sc-btn">SEND</button>
         </div>
         <div class="ai-assist-actions">
-            <button type="button" id="ai-assist-dump" class="sc-btn" style="display:none;">
+            <button type="button" id="ai-assist-dump" class="sc-btn" hidden>
                 ↓ DUMP TO EDITOR
             </button>
             <span class="ai-assist-hint">Or select text in the response and copy/paste manually.</span>

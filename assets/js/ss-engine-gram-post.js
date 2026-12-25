@@ -438,9 +438,9 @@
         e.preventDefault();
         if (fileList.length === 0) return;
 
-        errorDiv.style.display = 'none';
+        errorDiv.hidden = true;
         submitBtn.disabled = true;
-        progressWrap.style.display = '';
+        progressWrap.hidden = false;
         progressBar.style.width = '0%';
 
         // INSTANT CAMERA scan-align: bake any per-image straighten into the
@@ -500,17 +500,17 @@
                 window.location.href = 'smack-manage.php?msg=TRANSMISSION_LIVE';
             } else {
                 errorDiv.textContent = xhr.responseText || 'Transmission failed.';
-                errorDiv.style.display = '';
+                errorDiv.hidden = false;
                 submitBtn.disabled = false;
-                progressWrap.style.display = 'none';
+                progressWrap.hidden = true;
             }
         });
 
         xhr.addEventListener('error', () => {
             errorDiv.textContent = 'Network error during upload.';
-            errorDiv.style.display = '';
+            errorDiv.hidden = false;
             submitBtn.disabled = false;
-            progressWrap.style.display = 'none';
+            progressWrap.hidden = true;
         });
 
         xhr.send(data);

@@ -100,11 +100,11 @@
         var narrow = window.innerWidth < 1024;
         var touch  = window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
         if (narrow || touch) {
-            touchBlock.style.display = 'flex';
-            shell.style.display = 'none';
+            touchBlock.hidden = false;
+            shell.hidden = true;
         } else {
-            touchBlock.style.display = 'none';
-            shell.style.display = 'flex';
+            touchBlock.hidden = true;
+            shell.hidden = false;
             init();
         }
     }
@@ -416,12 +416,12 @@
     function updateSelUI() {
         var n = selCount_();
         if (n) {
-            selCount.style.display = '';
+            selCount.hidden = false;
             selCount.textContent   = n + ' selected';
-            selClear.style.display = '';
+            selClear.hidden = false;
         } else {
-            selCount.style.display = 'none';
-            selClear.style.display = 'none';
+            selCount.hidden = true;
+            selClear.hidden = true;
         }
     }
 
@@ -524,7 +524,7 @@
 
     function showDragGhost(x, y) {
         dragGhostEl.innerHTML = '';
-        dragGhostEl.style.display = '';
+        dragGhostEl.hidden = false;
 
         var ids = Object.keys(selected);
         var first = selected[ids[0]];
@@ -549,7 +549,7 @@
     }
 
     function hideDragGhost() {
-        dragGhostEl.style.display = 'none';
+        dragGhostEl.hidden = true;
     }
 
     var lastHoverTarget = null;
@@ -803,7 +803,7 @@
             }
         });
 
-        ctxMenu.style.display = '';
+        ctxMenu.hidden = false;
         // Position — keep on screen
         var vw = window.innerWidth, vh = window.innerHeight;
         var w  = 180, h = 200;
@@ -812,7 +812,7 @@
     }
 
     function hideContextMenu() {
-        ctxMenu.style.display = 'none';
+        ctxMenu.hidden = true;
     }
 
     function bindContextMenu() {
@@ -877,7 +877,7 @@
     // -----------------------------------------------------------------------
     function showMembershipPopover(anchor, near) {
         popoverBody.innerHTML = '<em style="color:var(--text-muted)">Loading…</em>';
-        popover.style.display = '';
+        popover.hidden = false;
 
         // Position near anchor
         var r = (near || anchor).getBoundingClientRect();
@@ -939,7 +939,7 @@
         swapTitle.textContent = 'Collection “' + item.col_name + '” is full';
         swapDesc.textContent  = 'To add this image, choose which existing image to remove.';
         swapGrid.innerHTML    = '<em style="color:var(--text-muted)">Loading collection images…</em>';
-        swapOverlay.style.display = '';
+        swapOverlay.hidden = false;
 
         // Load collection contents via filter
         ajax({ action: 'load_photos', page: 1, in_collection: item.col_id }, function (data) {
@@ -956,7 +956,7 @@
                 img.alt = p.title || '';
                 thumb.appendChild(img);
                 thumb.addEventListener('click', function () {
-                    swapOverlay.style.display = 'none';
+                    swapOverlay.hidden = true;
                     ajax({
                         action: 'swap_collection',
                         container_id: item.col_id,
@@ -1149,21 +1149,21 @@
 
         // Popover close
         $('sorter-popover-close').addEventListener('click', function () {
-            popover.style.display = 'none';
+            popover.hidden = true;
         });
         document.addEventListener('click', function (e) {
-            if (popover.style.display !== 'none' && !popover.contains(e.target)) {
-                popover.style.display = 'none';
+            if (!popover.hidden && !popover.contains(e.target)) {
+                popover.hidden = true;
             }
         });
 
         // Swap modal close / cancel
         $('sorter-swap-close').addEventListener('click', function () {
-            swapOverlay.style.display = 'none';
+            swapOverlay.hidden = true;
             swapQueue = [];
         });
         $('sorter-swap-cancel').addEventListener('click', function () {
-            swapOverlay.style.display = 'none';
+            swapOverlay.hidden = true;
             swapQueue = [];
         });
 
@@ -1171,8 +1171,8 @@
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') {
                 hideContextMenu();
-                popover.style.display      = 'none';
-                swapOverlay.style.display  = 'none';
+                popover.hidden = true;
+                swapOverlay.hidden = true;
                 swapQueue = [];
             }
         });
