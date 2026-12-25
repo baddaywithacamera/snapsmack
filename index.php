@@ -134,19 +134,10 @@ try {
     $_snapsmack_pwa_shell = $_snapsmack_explicit_pwa
         || ((($_COOKIE['snapsmack_pwa'] ?? '') === '1') && !$_snapsmack_desktop_hint);
 
-    // Choose the phone presentation by content model. PHOTOGRAM serves photo
-    // and carousel sites; TELEGRAM gives SMACKTALK essays a proper reading view.
-    // The PHOTOGRAM fallback keeps older installs usable until TELEGRAM arrives.
-    $_snapsmack_mobile_skin = SNAPSMACK_MOBILE_SKIN;
-    if (($settings['site_mode'] ?? 'photoblog') === 'smacktalk'
-        && is_dir(__DIR__ . '/skins/telegram')) {
-        $_snapsmack_mobile_skin = 'telegram';
-    }
-    if ((snapsmack_is_mobile() || $_snapsmack_pwa_shell)
-        && $_snapsmack_mobile_skin !== ''
-        && is_dir(__DIR__ . '/skins/' . $_snapsmack_mobile_skin)) {
-        $active_skin = $_snapsmack_mobile_skin;
-    }
+    // Choose the phone presentation by content model (core/constants.php,
+    // SS-1090: the same function every public entry point asks).
+    $_snapsmack_mobile_skin = snapsmack_mobile_skin_for_site($settings);
+    $active_skin = snapsmack_visitor_skin($settings, (string)$active_skin, $_snapsmack_pwa_shell);
 
     // Overlay skin-scoped settings so each skin retains its own customizations
     snapsmack_apply_skin_settings($settings, $active_skin);

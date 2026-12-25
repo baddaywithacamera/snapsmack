@@ -17,8 +17,8 @@ function snapsmack_admin_content_preview(PDO $pdo, array $settings, array $input
 {
     $skin = (string)($settings['active_skin'] ?? '');
     if (!preg_match('/^[a-z0-9][a-z0-9-]{0,63}$/', $skin)) throw new RuntimeException('No valid active skin is configured.');
-    if (function_exists('snapsmack_is_mobile') && snapsmack_is_mobile() && defined('SNAPSMACK_MOBILE_SKIN')
-        && is_dir(dirname(__DIR__) . '/skins/' . SNAPSMACK_MOBILE_SKIN)) $skin = SNAPSMACK_MOBILE_SKIN;
+    // A phone previews in the site's phone skin, chosen by content model (SS-1090).
+    if (function_exists('snapsmack_visitor_skin')) $skin = snapsmack_visitor_skin($settings, $skin);
     snapsmack_apply_skin_settings($settings, $skin);
     $base = defined('BASE_URL') ? BASE_URL : rtrim((string)($settings['site_url'] ?? '/'), '/') . '/';
     $manifest = load_skin_manifest($skin);
