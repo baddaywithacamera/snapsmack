@@ -114,7 +114,7 @@ if ($route === 'report' && $method === 'POST') {
 
     $file_hashes = null;
     if (is_array($file_hashes_raw)) {
-        $file_hashes = array_slice($file_hashes_raw, 0, 200);
+        $file_hashes = array_slice($file_hashes_raw, 0, 200, true);
         // Hashes are key→value pairs; preserve structure but cap values
         $capped = [];
         foreach ($file_hashes as $k => $v) {

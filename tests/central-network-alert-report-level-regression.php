@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 // Central network alert, stage 1 (PM room 16965): a breach report is still
 // accepted and stored, but no report changes the alert level by itself. Only
-// the hub owner's manual control does. Runs the real ?route=report over HTTP,
-// in BOTH handlers that carry it: smack-central/sc-network-api.php and the
-// separate web-root copy projects/snapsmack-ca/sc-network-api.php (the address
-// sites report to by default). Canonical Central schema, disposable MariaDB,
-// reports arriving from distinct addresses, the way the old automatic
-// escalation was triggered.
+// the hub owner's manual control does. Exercise the Central endpoint and its
+// web-root alias over HTTP, using the canonical Central schema in a disposable
+// MariaDB instance. Both addresses must run the same implementation.
 if (!in_array('mysql', PDO::getAvailableDrivers(), true)) {
     if (getenv('SNAPSMACK_CENTRAL_REPORT_REEXEC')) {
         fwrite(STDERR, "pdo_mysql is required.\n");
@@ -44,14 +41,17 @@ function central_report_port(): int {
     return (int)substr(strrchr($address, ':'), 1);
 }
 
-/** POST a report as if it came from $ip; returns [HTTP status, decoded body]. */
-function central_report_post(int $port, string $router, string $ip, array $body): array {
+/** Returns [HTTP status, decoded body] from a local endpoint. */
+function central_report_request(int $port, string $path, string $route, string $ip, ?array $body = null): array {
     $context = stream_context_create(['http' => [
-        'method' => 'POST', 'ignore_errors' => true, 'timeout' => 10,
+        'method' => $body === null ? 'GET' : 'POST',
+        'ignore_errors' => true,
+        'follow_location' => 0,
+        'timeout' => 10,
         'header' => "Content-Type: application/json\r\nX-Fixture-Remote-Addr: {$ip}\r\n",
-        'content' => json_encode($body, JSON_THROW_ON_ERROR),
+        'content' => $body === null ? '' : json_encode($body, JSON_THROW_ON_ERROR),
     ]]);
-    $raw = (string)file_get_contents("http://127.0.0.1:{$port}/{$router}?route=report", false, $context);
+    $raw = (string)file_get_contents("http://127.0.0.1:{$port}{$path}?route={$route}", false, $context);
     return [(int)substr($http_response_header[0] ?? '', 9, 3), json_decode($raw, true)];
 }
 
@@ -119,7 +119,7 @@ try {
     }
 
     // Central's own files laid out as on the host; only the configuration and
-    // the two routers are the fixture's.
+    // the loopback router are the fixture's.
     foreach (['sc-network-api.php', 'sc-db.php', 'sc-network-fanout.php'] as $file) {
         copy($source . '/smack-central/' . $file, $tmp . '/www/smack-central/' . $file);
     }
@@ -131,16 +131,28 @@ try {
         . "\ndefine('SC_DB_PASS', " . var_export($password, true) . ");\n");
     // The built-in server always reports 127.0.0.1; the router lets each
     // fixture request arrive from its own address, as distinct sites would.
-    $handlers = ['smack-central handler' => 'smack-central/sc-network-api.php',
-                 'web-root handler' => 'sc-network-api.php'];
-    foreach (array_values($handlers) as $i => $file) {
-        file_put_contents($tmp . "/www/fixture-router-{$i}.php", '<?php'
-            . "\n\$_SERVER['REMOTE_ADDR'] = \$_SERVER['HTTP_X_FIXTURE_REMOTE_ADDR'] ?? '127.0.0.1';"
-            . "\nrequire __DIR__ . '/{$file}';\n");
-    }
+    $handlers = ['smack-central handler' => '/smack-central/sc-network-api.php',
+                 'web-root handler' => '/sc-network-api.php'];
+    $dispatchLog = $tmp . '/dispatch.log';
+    file_put_contents($tmp . '/router.php', <<<'PHP'
+<?php
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$root = __DIR__ . '/www';
+if (!in_array($path, ['/sc-network-api.php', '/smack-central/sc-network-api.php'], true)) {
+    http_response_code(404);
+    return true;
+}
+$_SERVER['REMOTE_ADDR'] = $_SERVER['HTTP_X_FIXTURE_REMOTE_ADDR'] ?? '127.0.0.1';
+register_shutdown_function(static function () use ($root, $path): void {
+    $implementation = realpath($root . '/smack-central/sc-network-api.php');
+    $shared = in_array($implementation, get_included_files(), true);
+    file_put_contents(__DIR__ . '/dispatch.log', $path . ' ' . ($shared ? 'shared' : 'separate') . "\n", FILE_APPEND);
+});
+require $root . $path;
+PHP);
 
     $process = proc_open([PHP_BINARY, '-d', 'extension=pdo_mysql', '-S', "127.0.0.1:{$webPort}",
-        '-t', $tmp . '/www'], $descriptors, $pipes);
+        '-t', $tmp . '/www', $tmp . '/router.php'], $descriptors, $pipes);
     if (!is_resource($process)) {
         throw new RuntimeException('PHP Central fixture could not start');
     }
@@ -160,12 +172,12 @@ try {
     $stored = static fn (): int => (int)$db->query('SELECT COUNT(*) FROM sc_network_alert_reports')->fetchColumn();
     $report = static fn (int $n): array => [
         'site_name' => "Fixture site {$n}", 'site_url' => "https://fixture-{$n}.example/",
-        'affected_files' => ['index.php'], 'file_hashes' => ['index.php' => str_repeat('a', 64)],
+        'affected_files' => ['index.php'],
+        'file_hashes' => ['index.php' => str_repeat('a', 64), '17' => str_repeat('b', 64)],
     ];
 
     $i = 0;
-    foreach ($handlers as $name => $file) {
-        $router = "fixture-router-{$i}.php";
+    foreach ($handlers as $name => $path) {
         $net = 50 + 10 * $i++;
         $db->exec('TRUNCATE TABLE sc_network_alert_reports');
         $db->exec("UPDATE sc_network_alert_state SET level = 'green', set_by = 'manual' WHERE id = 1");
@@ -175,11 +187,13 @@ try {
         // code went to Slow at 2 and Fast at 5.
         $accepted = true;
         for ($n = 1; $n <= 6; $n++) {
-            [$code, $body] = central_report_post($webPort, $router, "198.51.{$net}.{$n}", $report($n));
+            [$code, $body] = central_report_request($webPort, $path, 'report', "198.51.{$net}.{$n}", $report($n));
             $accepted = $accepted && $code === 200 && ($body['received'] ?? false) === true;
         }
         $assert("{$name}: every report is accepted (HTTP 200, received)", $accepted);
         $assert("{$name}: every report is stored", $stored() === 6);
+        $hashes = $db->query('SELECT file_hashes FROM sc_network_alert_reports ORDER BY id LIMIT 1')->fetchColumn();
+        $assert("{$name}: report keys are preserved", json_decode((string)$hashes, true) === $report(1)['file_hashes']);
         $after = $level();
         $assert("{$name}: six distinct sources leave the level at Green", $after['level'] === 'green');
         $assert("{$name}: nothing set the level automatically", $after['set_by'] !== 'auto');
@@ -187,7 +201,7 @@ try {
         // From a level the hub owner set by hand, reports do not raise it.
         $db->exec("UPDATE sc_network_alert_state SET level = 'yellow_slow', set_by = 'manual' WHERE id = 1");
         for ($n = 7; $n <= 12; $n++) {
-            central_report_post($webPort, $router, "198.51.{$net}.{$n}", $report($n));
+            central_report_request($webPort, $path, 'report', "198.51.{$net}.{$n}", $report($n));
         }
         $held = $level();
         $assert("{$name}: a manual Yellow Slow stays Yellow Slow under reports",
@@ -196,11 +210,40 @@ try {
         // The per-address limit is unchanged: a fourth report in the hour is refused.
         $codes = [];
         for ($n = 0; $n < 4; $n++) {
-            [$codes[]] = central_report_post($webPort, $router, "203.0.113.{$net}", $report(99));
+            [$codes[], $rateResponse] = central_report_request($webPort, $path, 'report', "203.0.113.{$net}", $report(99));
         }
         $assert("{$name}: the per-address limit still refuses the fourth report in an hour",
-            $codes === [200, 200, 200, 429]);
+            $codes === [200, 200, 200, 429]
+                && ($rateResponse['message'] ?? '') === 'Rate limit exceeded. Maximum 3 reports per hour per IP.');
+
+        $ip = "203.0.113.{$net}";
+        [$code, $body] = central_report_request($webPort, $path, 'status', $ip);
+        $assert("{$name}: status reads the same manually set Yellow", $code === 200
+            && ($body['status'] ?? '') === 'ok' && ($body['level'] ?? '') === 'yellow_slow');
+
+        $subscriber = [
+            'uid' => str_repeat('a', 32),
+            'site_url' => "https://fixture-{$net}.example",
+            'site_name' => 'Local fixture',
+            'push_token' => str_repeat('b', 64),
+            'push_url' => "https://fixture-{$net}.example/network-alert-push.php",
+        ];
+        [$code, $body] = central_report_request($webPort, $path, 'register', $ip, $subscriber);
+        $assert("{$name}: register accepts the fixture", $code === 200 && ($body['registered'] ?? false) === true);
+        $readSubscriber = $db->prepare('SELECT site_name FROM sc_push_subscribers WHERE site_url = ?');
+        $readSubscriber->execute([$subscriber['site_url']]);
+        $assert("{$name}: registration is present in the shared database", $readSubscriber->fetchColumn() === 'Local fixture');
+        [$code, $body] = central_report_request($webPort, $path, 'unregister', $ip, $subscriber);
+        $readSubscriber->execute([$subscriber['site_url']]);
+        $assert("{$name}: unregister removes the fixture", $code === 200
+            && ($body['unregistered'] ?? false) === true && $readSubscriber->fetchColumn() === false);
     }
+
+    $dispatch = file($dispatchLog, FILE_IGNORE_NEW_LINES) ?: [];
+    $assert('both public addresses executed the shared implementation', $dispatch !== []
+        && in_array('/sc-network-api.php shared', $dispatch, true)
+        && in_array('/smack-central/sc-network-api.php shared', $dispatch, true)
+        && array_filter($dispatch, static fn (string $line): bool => !str_ends_with($line, ' shared')) === []);
 } catch (Throwable $e) {
     fwrite(STDERR, $e->getMessage() . "\n");
     $fails[] = $e->getMessage();
