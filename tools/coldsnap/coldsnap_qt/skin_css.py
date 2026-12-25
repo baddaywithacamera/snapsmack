@@ -97,8 +97,34 @@ def _first_prop(bodies: list, prop: str) -> str:
     return val
 
 
+def _root_custom_properties(css_text: str) -> dict:
+    """The `:root` custom properties a skin declares (last declaration wins).
+
+    TILEZ 0.2.81 (a50b6a222) moved its page colours into `:root` variables
+    for its theme looks, so `background: #fff` became
+    `background: var(--tilez-bg)`. Without this the colour reads as blank.
+    """
+    props = {}
+    for body in _extract_rule_bodies(css_text, r":root"):
+        for m in re.finditer(r"(--[A-Za-z0-9_-]+)\s*:\s*([^;]+)", body):
+            props[m.group(1)] = m.group(2).strip()
+    return props
+
+
+def _resolve_var(value: str, props: dict, depth: int = 0) -> str:
+    """Resolve `var(--name[, fallback])` against `:root` properties."""
+    s = str(value or "").strip()
+    m = re.fullmatch(r"var\(\s*(--[A-Za-z0-9_-]+)\s*(?:,\s*(.*))?\)", s, re.S)
+    if not m or depth > 8:
+        return s
+    if m.group(1) in props:
+        return _resolve_var(props[m.group(1)], props, depth + 1)
+    return _resolve_var(m.group(2) or "", props, depth + 1)
+
+
 def parse_skin_css(css_text: str) -> dict:
     """Extract typography, colours, and post-spacing rules from a skin stylesheet."""
+    root_vars = _root_custom_properties(css_text)
     body_rules = _extract_rule_bodies(
         css_text,
         r"(?:[^{};]*,\s*)?body(?:\.(?:blog|single|archive|post|tilez-v2))?(?:\s*,[^{};]*)?",
@@ -115,12 +141,16 @@ def parse_skin_css(css_text: str) -> dict:
     declared_webfonts = re.findall(r"@font-face\s*\{[^}]*font-family\s*:\s*([^;}\n]+)", css_text or "", re.I)
     loaded_wf = [w.strip().strip("'\"") for w in declared_webfonts]
 
-    bg = _first_prop(entry_rules, "background") or _first_prop(entry_rules, "background-color")
+    bg = _resolve_var(
+        _first_prop(entry_rules, "background") or _first_prop(entry_rules, "background-color"),
+        root_vars)
     if not re.match(r"^#[0-9a-fA-F]{3,8}$", bg):
-        bg = _first_prop(body_rules, "background") or _first_prop(body_rules, "background-color")
+        bg = _resolve_var(
+            _first_prop(body_rules, "background") or _first_prop(body_rules, "background-color"),
+            root_vars)
     if not re.match(r"^#[0-9a-fA-F]{3,8}$", bg):
         bg = ""
-    fg = _first_prop(entry_rules, "color") or _first_prop(body_rules, "color")
+    fg = _resolve_var(_first_prop(entry_rules, "color") or _first_prop(body_rules, "color"), root_vars)
     if not re.match(r"^#[0-9a-fA-F]{3,8}$", fg):
         fg = ""
 
@@ -164,7 +194,7 @@ def parse_skin_css(css_text: str) -> dict:
     loaded = bool(body_font or body_pt > 0 or bg or fg or image_margin_top_px > 0)
 
     fig_rules = _extract_rule_bodies(css_text, r"(?:^|\}|\s)figcaption")
-    cap_color = _first_prop(fig_rules, "color")
+    cap_color = _resolve_var(_first_prop(fig_rules, "color"), root_vars)
     if not re.match(r"^#[0-9a-fA-F]{3,8}$", cap_color):
         cap_color = ""
     cap_fs = _first_prop(fig_rules, "font-size")
