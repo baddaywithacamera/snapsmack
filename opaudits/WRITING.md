@@ -26,6 +26,13 @@ read code. It answers five questions, in this order where it reads naturally:
 
 Rules:
 
+- **Say what we did wrong, in the active voice.** "We broke", "we shipped",
+  "an AI agent of ours added it without being asked". Not "a setting stopped
+  working" or "paint differences were isolated" when we caused it. Say what it
+  cost the person and for how long, including any time we said it was fixed
+  and it was not. Sean, 25 December 2026: "if we fucked it, we say so."
+- **Do not invent fault either.** Where the record does not show who did it or
+  why, say that the record does not show it.
 - **No new claims.** Every sentence comes from the full report or from git
   history the report names. If the summary needs a fact the report lacks,
   fix the report first.
@@ -41,6 +48,21 @@ Rules:
   later, the summary says so.
 - **A number that is not published still gets an entry,** saying it was not
   published and, if known, why.
+
+## Every audit is finished, published and closed
+
+Sean, 25 December 2026: he does not want unfinished, unpublished or unclosed
+OPAUDITs or SECAUDITs, and he should not be asked about it again. A draft is
+finished, reviewed and published. An open item is closed with evidence, by
+doing the closing check or finishing the fix; nothing is relabelled on hope.
+If a report was published late, it says so and says why. Only security
+detail that could still be used against an unfixed site waits, and only
+until the fix ships.
+
+## Labels
+
+A label says only what was actually watched: name the path, the site or the
+build. A label set or changed after publication ends with `Label set <date>.`
 
 ## Changing a summary later
 
