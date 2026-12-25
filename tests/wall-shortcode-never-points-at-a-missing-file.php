@@ -28,11 +28,13 @@ $dir  = $root . '/' . $rel;
 $made = [];
 @mkdir($dir . '/thumbs', 0777, true);
 
-function ss1316_put(string $path, array &$made): void {
+function ss1316_put(string $path, array &$made, int $w = 1, int $h = 1): void {
     // A real 1x1 GIF, so is_file() is answering about a genuine image file.
-    file_put_contents($path, base64_decode(
-        'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'));
-    $made[] = $path;
+    // SS-1817: its header can state a size, because a post placement now
+    // reads the display file's width with getimagesize().
+    $gif = base64_decode('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7');
+    file_put_contents($path, substr_replace($gif, pack('vv', $w, $h), 6, 4));
+    if (!in_array($path, $made, true)) $made[] = $path;
 }
 
 ss1316_put($dir . '/photo.jpg', $made);          // the original, always present
@@ -121,10 +123,32 @@ $check('full renders the ORIGINAL even though a thumbnail is available',
 
 // The STANLEY post opts into the existing wall derivative without changing
 // the published width, layout class, or the full-size lightbox target.
-$parser = ss1316_parser($rel . '/photo.jpg', preferPostPhotoDerivative: true);
+// SS-1817: a real landscape -- 1900 wide, display file 900 x 600 as ingest
+// writes it -- because the display file is now served only at full width.
+ss1316_put($dir . '/thumbs/a_photo.jpg', $made, 900, 600);
+$parser = ss1316_parser($rel . '/photo.jpg', ['width' => 1900, 'height' => 1267], preferPostPhotoDerivative: true);
 $html = $parser->parseContent('[img:g1|full|center|75]');
 $check('public post uses the on-disk aspect derivative for a full placement',
     str_ends_with($src($html), $rel . '/thumbs/a_photo.jpg'));
+
+// SS-1817. A PORTRAIT'S display file is 900 tall and only 600 wide, and the
+// SMACKTALK reading columns paint a post photograph at 680-800 CSS px, so the
+// display file would be enlarged. The original stays.
+ss1316_put($dir . '/thumbs/a_photo.jpg', $made, 600, 900);
+$portrait = ss1316_parser($rel . '/photo.jpg', ['width' => 1267, 'height' => 1900], preferPostPhotoDerivative: true);
+$check('a portrait keeps its original: its 600px-wide display file would be enlarged',
+    str_ends_with($src($portrait->parseContent('[img:g1|full|center]')), $rel . '/photo.jpg'));
+// An original narrower than the display size: ingest copies it at its own
+// size, and that IS the full width.
+ss1316_put($dir . '/thumbs/a_photo.jpg', $made, 640, 427);
+$small = ss1316_parser($rel . '/photo.jpg', ['width' => 640, 'height' => 427], preferPostPhotoDerivative: true);
+$check('an original narrower than 900px uses its same-width display file',
+    str_ends_with($src($small->parseContent('[img:g1|full|center]')), $rel . '/thumbs/a_photo.jpg'));
+// A display file that cannot be read is not trusted.
+file_put_contents($dir . '/thumbs/a_photo.jpg', 'not an image');
+$check('an unreadable display file falls back to the original',
+    str_ends_with($src($parser->parseContent('[img:g1|full|center]')), $rel . '/photo.jpg'));
+ss1316_put($dir . '/thumbs/a_photo.jpg', $made, 900, 600);
 $check('lightbox still opens the original',
     preg_match('~data-lightbox-src="[^"]*/photo\.jpg"~', $html) === 1
     && !str_contains($html, 'data-lightbox-src="' . $src($html) . '"'));
