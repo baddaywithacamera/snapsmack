@@ -20,8 +20,13 @@ def execute(args):
     return {"status": "completed"}
 
 
+COMMAND_SCOPES = {
+    "backup-all": "local_write",
+}
+
+
 def main(argv=None):
-    return C.run("suyb", configure, execute, argv)
+    return C.run("suyb", configure, execute, argv, command_scopes=COMMAND_SCOPES)
 
 
 if __name__ == "__main__":

@@ -37,8 +37,14 @@ def execute(args):
     return {"status": "saved", "id": args.id}
 
 
+COMMAND_SCOPES = {
+    "tracked": "read",
+    "set-note": "local_write",
+}
+
+
 def main(argv=None):
-    return C.run("smackpress", configure, execute, argv)
+    return C.run("smackpress", configure, execute, argv, command_scopes=COMMAND_SCOPES)
 
 
 if __name__ == "__main__":
