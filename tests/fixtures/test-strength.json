@@ -4867,10 +4867,12 @@
         "thresholds": []
     },
     "ss1287-pending-db-updates-mariadb-regression.php": {
-        "assertions": 21,
-        "predicates": 5,
+        "assertions": 24,
+        "predicates": 7,
         "thresholds": [
             2,
+            38,
+            38,
             40,
             100
         ]
