@@ -1,5 +1,8 @@
 """INSTANT REPLAY main window — desktop-side test-restore & verification (SS-1363)."""
 
+import os
+import sys
+
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFontDatabase, QKeySequence
 from PySide6.QtWidgets import (

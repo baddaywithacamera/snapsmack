@@ -1,5 +1,8 @@
 """KEYS PLEASE main window — fleet API key status, create/revoke/delete, and audit (SS-1398 / SS-1400)."""
 
+import os
+import sys
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QComboBox, QFrame, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
