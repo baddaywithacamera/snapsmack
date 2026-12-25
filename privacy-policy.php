@@ -48,9 +48,8 @@ try {
     $active_skin = $settings['active_skin'] ?? '50-shades-of-noah-grey';
     $site_name   = $settings['site_name'] ?? '';
 
-    if (snapsmack_is_mobile() && is_dir(__DIR__ . '/skins/' . SNAPSMACK_MOBILE_SKIN)) {
-        $active_skin = SNAPSMACK_MOBILE_SKIN;
-    }
+    // A phone gets the site's phone skin, chosen by content model (SS-1090).
+    $active_skin = snapsmack_visitor_skin($settings, (string)$active_skin);
 
     snapsmack_apply_skin_settings($settings, $active_skin);
     $skin_view = snapsmack_prepare_skin_view($pdo, $settings, $active_skin);
