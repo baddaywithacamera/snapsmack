@@ -838,7 +838,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
                 $sig_hex  = sodium_bin2hex(sodium_crypto_sign_detached($zip_data, $privkey));
                 unset($zip_data);
                 $published_zips[] = $zip_path;
-                if (is_string($published_version) && preg_match('/^[0-9][a-zA-Z0-9.+-]*$/D', $published_version)) {
+                // Only the STABLE feed removes the package it replaces. A dev
+                // publish deletes nothing: dev zips accumulate until removed by
+                // hand (PM rooms 20473, 20488).
+                if ($feed !== 'dev' && is_string($published_version) && preg_match('/^[0-9][a-zA-Z0-9.+-]*$/D', $published_version)) {
                     $previous_zips[] = dirname($zip_path) . '/' . $slug . '-' . $published_version . '.zip';
                 }
 
