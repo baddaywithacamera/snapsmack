@@ -290,7 +290,7 @@ class MainWindow(QMainWindow):
     def rotate_fleet_login_address(self):
         from keysplease_core.fleet_login import generate_fleet_login_slug, save_to_keepassxc, rotate_fleet_login
         from keysplease_core.providers import vault_entry_name
-        from PySide6.QtWidgets import QApplication, QInputDialog
+        from PySide6.QtWidgets import QApplication, QInputDialog, QMessageBox
 
         hub_url = self.create_site_edit.text().strip().rstrip("/")
         pw = self.pw_input.text()
