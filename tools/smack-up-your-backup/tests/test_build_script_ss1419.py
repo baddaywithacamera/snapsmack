@@ -5,10 +5,19 @@ only: running it builds and installs into the folder SNAP HQ launches, which a
 test must never do. The source checks pin the order of the install steps and
 the things the owner ruled out (a version bump, a previous-executable copy).
 
+PM ruling, 2026-12-25: no new refusals without Sean's yes. A same-version or
+older reinstall and uncommitted build sources WARN and continue; only the
+refusals dev already had, and the ones where continuing would damage the
+install, stop the script. SNAP HQ's build record accepts only a clean 40-char
+commit, so a "-dirty" marker cannot be recorded: the record tool's refusal is
+executed below, and build.bat prints that the record shows the last commit.
+
 SNAPSMACK_EOF_HEADER: last non-empty line must be # ===== SNAPSMACK EOF =====
 """
 
 from pathlib import Path
+import json
+import os
 import re
 import subprocess
 import sys
@@ -49,23 +58,39 @@ def test_version_check_never_writes_the_version(tmp_path):
     assert (tool / "_version.py").read_bytes() == before
 
 
-@pytest.mark.parametrize("installed,ok", [
-    ("0.7.61", True), ("0.7.9", True), ("0.7.62", False), ("0.7.63", False), ("0.8.1", False),
+@pytest.mark.parametrize("installed,state,words", [
+    ("0.7.61", "ok", "is newer"),
+    ("0.7.9", "ok", "is newer"),
+    ("0.7.62", "warn", "same version"),
+    ("0.7.63", "warn", "older version"),
+    ("0.8.1", "warn", "older version"),
+    ("not a version", "warn", "unreadable"),
 ])
-def test_install_never_reverts_or_repeats_a_version(tmp_path, installed, ok):
+def test_same_or_older_version_warns_and_never_refuses(tmp_path, installed, state, words):
     (tmp_path / "version.txt").write_text(installed + "\n", encoding="utf-8")
-    if ok:
-        assert "newer" in build_checks.require_newer(tmp_path, "0.7.62")
-    else:
-        with pytest.raises(ValueError, match="move the version forward"):
-            build_checks.require_newer(tmp_path, "0.7.62")
+    got_state, message = build_checks.compare_installed(tmp_path, "0.7.62")
+    assert (got_state, words in message) == (state, True)
+    assert message.startswith("WARNING:") == (state == "warn")
 
 
 def test_first_install_has_nothing_to_compare(tmp_path):
-    assert "nothing to compare" in build_checks.require_newer(tmp_path / "suyb", "0.7.62")
+    assert build_checks.compare_installed(tmp_path / "suyb", "0.7.62") == (
+        "ok", f"No installed version.txt in {tmp_path / 'suyb'}; nothing to compare.")
 
 
-def test_source_clean_refuses_uncommitted_sources_and_returns_the_commit(tmp_path):
+def _run_checks(*args):
+    return subprocess.run([sys.executable, str(TOOL / "build_checks.py"), *args],
+                          capture_output=True, text=True)
+
+
+def test_same_version_command_exits_zero_with_a_warning(tmp_path):
+    (tmp_path / "version.txt").write_text("0.7.62\n", encoding="utf-8")
+    done = _run_checks("not-older", str(tmp_path), "0.7.62")
+    assert done.returncode == 0
+    assert done.stdout.startswith("WARNING: installed SUYB is already 0.7.62")
+
+
+def _git_repo(tmp_path):
     def git(*args):
         return subprocess.run(["git", "-C", str(tmp_path), *args], check=True,
                               capture_output=True, text=True).stdout.strip()
@@ -76,12 +101,61 @@ def test_source_clean_refuses_uncommitted_sources_and_returns_the_commit(tmp_pat
     (tmp_path / "src" / "a.py").write_text("x = 1\n", encoding="utf-8")
     git("add", "-A")
     git("commit", "-q", "-m", "one")
-    assert build_checks.clean_commit(tmp_path, ["src"]) == git("rev-parse", "HEAD")
+    return git
+
+
+def test_source_state_reports_uncommitted_sources_and_still_returns_the_commit(tmp_path):
+    git = _git_repo(tmp_path)
+    head = git("rev-parse", "HEAD")
+    assert build_checks.source_state(tmp_path, ["src"]) == (head, "")
     (tmp_path / "src" / "untracked.txt").write_text("build output\n", encoding="utf-8")
-    assert build_checks.clean_commit(tmp_path, ["src"]) == git("rev-parse", "HEAD")
+    assert build_checks.source_state(tmp_path, ["src"]) == (head, "")
     (tmp_path / "src" / "a.py").write_text("x = 2\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="Uncommitted"):
-        build_checks.clean_commit(tmp_path, ["src"])
+    commit, dirty = build_checks.source_state(tmp_path, ["src"])
+    assert commit == head and "src/a.py" in dirty
+
+
+def test_source_state_command_warns_and_exits_zero_when_dirty(tmp_path):
+    git = _git_repo(tmp_path)
+    head = git("rev-parse", "HEAD")
+    done = _run_checks("source-state", str(tmp_path), "src")
+    assert (done.returncode, done.stdout.strip(), done.stderr) == (0, f"{head} clean", "")
+    (tmp_path / "src" / "a.py").write_text("x = 2\n", encoding="utf-8")
+    done = _run_checks("source-state", str(tmp_path), "src")
+    assert (done.returncode, done.stdout.strip()) == (0, f"{head} dirty")
+    assert "WARNING: the SUYB build sources have uncommitted changes" in done.stderr
+    assert "src/a.py" in done.stderr
+
+
+def test_snap_hq_record_refuses_a_dirty_marker_and_a_second_exe_per_version(tmp_path):
+    """Why build.bat records the plain commit and prints the caveat instead."""
+    pytest.importorskip("PIL")
+    pytest.importorskip("tkinter")
+    home, appdata = tmp_path / "home", tmp_path / "appdata"
+    (home / "suyb").mkdir(parents=True)
+    appdata.mkdir()
+    exe = home / "suyb" / "suyb.exe"
+    exe.write_bytes(b"first build\n")
+    env = {**os.environ, "SNAPSMACK_HOME": str(home), "APPDATA": str(appdata),
+           "LOCALAPPDATA": str(tmp_path / "local")}
+    commit = "0123456789abcdef0123456789abcdef01234567"
+
+    def record(value):
+        return subprocess.run(
+            [sys.executable, str(TOOL.parent / "hub" / "record-installed-build.py"), "suyb",
+             "--version", "0.7.62", "--commit", value],
+            capture_output=True, text=True, env=env)
+
+    for marker in (commit + "-dirty", "dirty-" + commit):
+        refused = record(marker)
+        assert refused.returncode == 1 and "full 40-char git commit SHA" in refused.stderr
+    receipt = appdata / "snapsmack-hub" / "tool-builds" / "suyb" / "installed.json"
+    assert not receipt.exists()
+    assert record(commit).returncode == 0
+    assert json.loads(receipt.read_text(encoding="utf-8"))["commit"] == commit
+    exe.write_bytes(b"second build, same version\n")
+    again = record(commit)
+    assert again.returncode == 1 and "bump the version first" in again.stderr
 
 
 # ── build.bat: source level only (see module docstring) ──────────────────────
@@ -109,7 +183,7 @@ def test_install_happens_only_after_every_check_and_in_order():
     order = [
         _index(r"build_checks\.py version'"),
         _index(r"build_checks\.py not-older"),
-        _index(r"build_checks\.py source-clean"),
+        _index(r"build_checks\.py source-state"),
         _index(r"-m PyInstaller"),
         _index(r'verify_staged_build\.py "%STAGE_DIR%"'),
         _index(r'copy /b /y "%STAGE_DIR%\\suyb\.exe" "%INSTALL_DIR%\\suyb\.exe\.new"'),
@@ -141,6 +215,65 @@ def test_every_failure_exits_nonzero():
     assert "exit /b 0" in COMMANDS
     tail = COMMANDS[COMMANDS.index(":fail"):]
     assert tail[-1] == "exit /b 1"
+
+
+def _failure_reasons():
+    """Every ERROR text build.bat prints, paired with whether a goto fail follows it."""
+    reasons = []
+    for i, line in enumerate(COMMANDS):
+        if line.lower().startswith("echo error:"):
+            following = COMMANDS[i + 1:i + 4]
+            reasons.append((line[len("echo ERROR: "):], any(c == "goto fail" for c in following)))
+    return reasons
+
+
+KEPT_REFUSALS = [
+    "has no PyInstaller or PySide6",          # new: a bundle without PySide6 passes the staged check
+    "No changelog-matched BUILD_VERSION",     # dev refused this too
+    "git could not report the commit",        # no commit at all to record
+    "PyInstaller build failed",               # dev refused this too
+    "Staged SUYB verification failed",        # dev refused this too
+    "is in use",                              # new: replacing a running exe half-replaces the install
+    "Could not stage suyb.exe",               # dev refused a failed copy (robocopy) too
+    "Could not replace %INSTALL_DIR%\\_internal",
+    "Could not replace %INSTALL_DIR%\\suyb.exe",
+    "Could not copy version.txt",
+    "The installed SUYB folder does not match",  # new: never trust or record a mismatched install
+    "Failed to record the trusted executable pin",  # dev refused this too
+]
+
+
+def test_only_the_named_refusals_stop_the_build():
+    reasons = _failure_reasons()
+    assert all(stops for _, stops in reasons)
+    assert len(reasons) == len(KEPT_REFUSALS)
+    for (text, _), expected in zip(reasons, KEPT_REFUSALS):
+        assert expected in text
+
+
+def test_same_or_older_version_continues_with_a_warning():
+    i = _index(r"build_checks\.py not-older")
+    nxt = COMMANDS[i + 1:i + 4]
+    assert not any("goto fail" in c for c in nxt)
+    assert 'echo %VER_NOTE%' in nxt
+
+
+def test_uncommitted_sources_continue_and_say_what_the_record_shows():
+    i = _index(r'if /i "%SOURCE_STATE%"=="dirty" \(')
+    block = COMMANDS[i:COMMANDS.index(") else (", i)]
+    assert not any("goto fail" in c for c in block)
+    assert any("WARNING: building from UNCOMMITTED sources" in c for c in block)
+    assert any("NOT the working tree" in c for c in block)
+    assert any("plus uncommitted changes" in c for c in COMMANDS[_index(r"Build and install complete"):])
+
+
+def test_a_refused_build_record_warns_after_the_install():
+    i = _index(r"record-installed-build\.py suyb")
+    block = COMMANDS[i + 1:_index(r"Build and install complete")]
+    assert block[0] == "if errorlevel 1 ("
+    assert not any("goto fail" in c for c in block)
+    assert any("WARNING: SNAP HQ's build record was NOT updated" in c for c in block)
+    assert any("WARNING: SNAP HQ's build record says commit %BUILD_COMMIT%" in c for c in block)
 
 
 def test_build_sh_has_no_separate_build_path():

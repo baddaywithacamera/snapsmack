@@ -7,9 +7,14 @@ REM  Installs: %SNAPSMACK_HOME%\suyb (default C:\snapsmack\suyb), the exact
 REM            folder SNAP HQ launches.
 REM
 REM  1. The version is READ, never bumped: BUILD_VERSION in _version.py must
-REM     already have a "## <version>" entry in CHANGELOG.md, and must be newer
-REM     than the installed version.txt. A desktop update never reverts a version.
-REM  2. The build sources must be committed; that commit is what SNAP HQ records.
+REM     already have a "## <version>" entry in CHANGELOG.md (dev refused this
+REM     before SS-1419 too).
+REM  2. WARNINGS, not refusals (PM ruling 2026-12-25: no new refusals without
+REM     Sean's yes): reinstalling the same or an older version than the one
+REM     installed, uncommitted build sources, and SNAP HQ's build record
+REM     refusing the write. Each prints WARNING and the build continues.
+REM     SNAP HQ's build record takes only a clean 40-character commit, so with
+REM     uncommitted sources it records the last commit and this script says so.
 REM  3. smackupyourbackup.spec builds the onedir bundle; verify_staged_build.py
 REM     checks the staged exe, its entry script, version, icon and every runtime
 REM     file before anything installed is touched.
@@ -17,6 +22,10 @@ REM  4. The installed build is REPLACED. No previous-executable copy is kept
 REM     (Sean, 26 November 2026; tools\DESKTOP-RELEASE-CHECKLIST.md step 6).
 REM  5. The installed folder is verified again, then trusted and recorded:
 REM     tools\DESKTOP-RELEASE-CHECKLIST.md step 7.
+REM  Refusals that stay, because continuing would damage the install: no
+REM  PyInstaller/PySide6, a failed build or staged verify, suyb.exe in use, a
+REM  failed copy into the install folder, a failed verify of the installed
+REM  folder, and a failed trust pin.
 REM -------------------------------------------------------------------------
 pushd "%~dp0"
 if errorlevel 1 exit /b 1
@@ -31,6 +40,7 @@ if defined SNAPSMACK_HOME set "SUYB_ROOT=%SNAPSMACK_HOME%"
 set "INSTALL_DIR=%SUYB_ROOT%\suyb"
 set "STAGE_DIR=dist\suyb"
 set "COLLECT_TOC=build\smackupyourbackup\COLLECT-00.toc"
+set "WARNED="
 
 "%BUILD_PYTHON%" -c "import PyInstaller, PySide6"
 if errorlevel 1 (
@@ -46,16 +56,31 @@ if not defined BUILD_VER (
 )
 echo Build version: %BUILD_VER% ^(verified in CHANGELOG.md^)
 
-"%BUILD_PYTHON%" build_checks.py not-older "%INSTALL_DIR%" "%BUILD_VER%"
-if errorlevel 1 goto fail
+set "VER_NOTE="
+for /f "delims=" %%N in ('call "%BUILD_PYTHON%" build_checks.py not-older "%INSTALL_DIR%" "%BUILD_VER%"') do set "VER_NOTE=%%N"
+if not defined VER_NOTE set "VER_NOTE=WARNING: could not compare %BUILD_VER% with the installed version. Continuing."
+echo %VER_NOTE%
+if /i "%VER_NOTE:~0,8%"=="WARNING:" set "WARNED=1"
 
 set "BUILD_COMMIT="
-for /f "delims=" %%C in ('call "%BUILD_PYTHON%" build_checks.py source-clean "..\.." tools/smack-up-your-backup tools/_shared tools/take-your-shit-with-you tools/_build tools/hub/icons') do set "BUILD_COMMIT=%%C"
+set "SOURCE_STATE="
+for /f "tokens=1,2" %%C in ('call "%BUILD_PYTHON%" build_checks.py source-state "..\.." tools/smack-up-your-backup tools/_shared tools/take-your-shit-with-you tools/_build tools/hub/icons') do (
+    set "BUILD_COMMIT=%%C"
+    set "SOURCE_STATE=%%D"
+)
 if not defined BUILD_COMMIT (
-    echo ERROR: Commit the SUYB build sources first. Nothing was built.
+    echo ERROR: git could not report the commit of the SUYB build sources. Nothing was built.
     goto fail
 )
-echo Build commit:  %BUILD_COMMIT%
+if /i "%SOURCE_STATE%"=="dirty" (
+    set "WARNED=1"
+    echo WARNING: building from UNCOMMITTED sources. Continuing.
+    echo WARNING: SNAP HQ's build record accepts only a clean commit, so it will show
+    echo          %BUILD_COMMIT%, the last commit, NOT the working tree this was built from.
+    echo Build commit:  %BUILD_COMMIT% plus uncommitted changes
+) else (
+    echo Build commit:  %BUILD_COMMIT%
+)
 
 if exist build (
     echo Cleaning previous build folder...
@@ -117,6 +142,7 @@ if errorlevel 8 (
 "%BUILD_PYTHON%" verify_staged_build.py "%INSTALL_DIR%" "%COLLECT_TOC%" "%BUILD_VER%"
 if errorlevel 1 (
     echo ERROR: The installed SUYB folder does not match the verified build.
+    echo It was NOT trusted or recorded for SNAP HQ. Run this again.
     goto fail
 )
 
@@ -130,12 +156,21 @@ echo Trusted:       %INSTALL_DIR%\suyb.exe sha256 %EXE_SHA%
 
 "%BUILD_PYTHON%" ..\hub\record-installed-build.py suyb --version "%BUILD_VER%" --commit "%BUILD_COMMIT%" --sha256 "%EXE_SHA%"
 if errorlevel 1 (
-    echo ERROR: Failed to write SNAP HQ's build record for SUYB.
-    goto fail
+    set "WARNED=1"
+    echo WARNING: SNAP HQ's build record was NOT updated; it still describes the previous
+    echo          install. The new build is installed and trusted. Continuing.
+) else if /i "%SOURCE_STATE%"=="dirty" (
+    echo WARNING: SNAP HQ's build record says commit %BUILD_COMMIT%; the build came from
+    echo          that commit PLUS uncommitted changes.
 )
 
 echo.
-echo Build and install complete: %INSTALL_DIR%\suyb.exe v%BUILD_VER% at %BUILD_COMMIT%
+if /i "%SOURCE_STATE%"=="dirty" (
+    echo Build and install complete: %INSTALL_DIR%\suyb.exe v%BUILD_VER% from %BUILD_COMMIT% plus uncommitted changes
+) else (
+    echo Build and install complete: %INSTALL_DIR%\suyb.exe v%BUILD_VER% at %BUILD_COMMIT%
+)
+if defined WARNED echo There were WARNINGS above. Read them.
 popd
 endlocal
 exit /b 0
