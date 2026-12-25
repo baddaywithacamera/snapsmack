@@ -397,6 +397,7 @@ class ConnectPanel(QWidget):
 
     def _start_mode_discovery(self):
         """Probe only destinations whose mode is not already cached, off the UI thread."""
+        import snap_library
         from sumna_post import SumnaConnection
         profiles = []
         color_only_profiles = []
