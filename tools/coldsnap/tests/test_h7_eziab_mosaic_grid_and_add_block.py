@@ -8,6 +8,7 @@
 
 import os
 import sys
+import time
 
 from PIL import Image
 from PySide6.QtCore import Qt, QPoint, QTimer
@@ -67,6 +68,13 @@ def test_tray_orientation_badges_and_true_aspect_tiles(monkeypatch, tmp_path):
         ]
         assert len(tiles) == 3
         assert [t._orientation for t in tiles] == ["P", "L", "SQ"]
+        # Since COLD SNAP 0.7.71 (f9ba16d8a) tray previews are decoded off the
+        # GUI thread by PhotoLoader and set on the tile when ready, so a tile
+        # starts with an empty pixmap. Wait for the real previews to arrive.
+        deadline = time.monotonic() + 10.0
+        while any(t._pixmap.isNull() for t in tiles) and time.monotonic() < deadline:
+            QTest.qWait(20)
+        assert not any(t._pixmap.isNull() for t in tiles)
         # True aspect ratio preserved on pixmaps (portrait taller than wide, landscape wider than tall)
         assert tiles[0]._pixmap.height() > tiles[0]._pixmap.width()
         assert tiles[1]._pixmap.width() > tiles[1]._pixmap.height()
