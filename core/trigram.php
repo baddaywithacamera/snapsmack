@@ -186,10 +186,10 @@ function threeacross_settle(PDO $pdo): array
 
 /**
  * Re-lay the PUBLISHED feed as whole rows. A trigram stays glued (one row, in
- * slot order); singles regroup into fresh rows of three. Only the position of
- * each row-unit changes — never a trigram's internals — so the grid stays
- * aligned. Non-published posts are parked after the published block, order
- * preserved.
+ * slot order); singles regroup into fresh rows of three (in shuffle mode the
+ * singles themselves are mixed first, and a short last row of 1–2 stays at the
+ * bottom). A trigram's internals never change, so the grid stays aligned.
+ * Non-published posts are parked after the published block, order preserved.
  *
  * @param string $mode 'shuffle' = randomize; 'chrono' = newest-first by date.
  * @return int Number of published posts re-laid.
@@ -228,16 +228,32 @@ function feed_relayout(PDO $pdo, string $mode): int
             $singles[] = $r;
         }
     }
-    // Singles are already newest-first; chunk into rows of three.
+    // SS-2136: in shuffle mode the singles are mixed BEFORE they are cut into
+    // rows. Cutting first kept every three consecutive uploads side by side
+    // for ever, and only whole rows moved.
+    if ($mode === 'shuffle') {
+        shuffle($singles);
+    }
+    // Singles are newest-first (chrono) or mixed (shuffle); chunk into rows of three.
+    $short = null;
     foreach (array_chunk($singles, 3) as $chunk) {
-        $units[] = [
+        $unit = [
             'ord' => (int)$chunk[0]['id'],
             'ids' => array_map(fn($m) => (int)$m['id'], $chunk),
         ];
+        // SS-2136: a short row (1 or 2 singles) stays at the bottom in shuffle
+        // mode. Shuffled into the middle it pushed every later row off the
+        // three-column grid and split the trigrams under it.
+        if ($mode === 'shuffle' && count($chunk) < 3) {
+            $short = $unit;
+            continue;
+        }
+        $units[] = $unit;
     }
 
     if ($mode === 'shuffle') {
         shuffle($units);
+        if ($short !== null) $units[] = $short;
     } else { // 'chrono' — newest (highest posted id) row first
         usort($units, fn($a, $b) => $b['ord'] <=> $a['ord']);
     }

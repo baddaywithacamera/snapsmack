@@ -4679,6 +4679,26 @@
         "predicates": 1,
         "thresholds": []
     },
+    "ss2136-grid-shuffle-mixes-singles-regression.php": {
+        "assertions": 13,
+        "predicates": 3,
+        "thresholds": [
+            2,
+            2,
+            3,
+            3,
+            3,
+            5,
+            20,
+            21,
+            22,
+            22,
+            22,
+            22,
+            150,
+            195
+        ]
+    },
     "stable-tag-push-reads-the-dev-tag-gate-regression.php": {
         "assertions": 21,
         "predicates": 7,
