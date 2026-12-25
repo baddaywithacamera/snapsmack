@@ -76,7 +76,8 @@ foreach (glob($root . '/tools/*/tests', GLOB_ONLYDIR) ?: [] as $dir) {
 sort($tools);
 
 // A discovery that finds almost nothing is broken discovery, not a clean run.
-// 22 tools had Python tests when this was written (SS-2135, 25 December 2026).
+// 23 tools had Python tests when this was written (SS-2135, 25 December 2026);
+// 22 of them run here, PROX VOX being left out below.
 if ($only === null && count($tools) < 20) {
     echo "FAIL: found only " . count($tools) . " tools/*/tests folders with test_*.py; expected at least 20.\n";
     exit(1);
