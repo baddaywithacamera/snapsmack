@@ -104,6 +104,8 @@ def _export(repo: str, ref: str, dest: Path, paths: list[str]) -> None:
             name = member.name.replace("\\", "/")
             if name.startswith("/") or ".." in name.split("/"):
                 raise RuntimeError(f"refusing an archive path outside the tree: {member.name}")
+            if not (member.isfile() or member.isdir()):
+                raise RuntimeError(f"refusing a linked or special archive entry: {member.name}")
         tar.extractall(dest)
 
 

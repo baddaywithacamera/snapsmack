@@ -5,18 +5,21 @@
 PTP offline skin packaging (SS-1523 item c), against a throwaway git repository
 built from this checkout's real core files, real sc-skins.php and a real skin.
 
-Every check runs the actual packager: git archive of both trees, the
-authority's own sc-skins.php build block in PHP, then the Python signature.
-Throwaway keys only; nothing touches a keyring, a network or SMACK CENTRAL.
+The packaging tests use git archive of both trees, the authority's own
+sc-skins.php build block in PHP, then the Python signature. The extraction
+tests supply the archive bytes directly. Throwaway keys only; nothing
+touches a keyring, a network or SMACK CENTRAL.
 """
 
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import unittest
 import zipfile
@@ -117,6 +120,43 @@ class SkinFixture:
 
     def close(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
+
+
+class TarExportTests(unittest.TestCase):
+    def export_fixture(self, destination: Path, linked_entry: bytes | None = None) -> None:
+        archive_bytes = io.BytesIO()
+        with tarfile.open(fileobj=archive_bytes, mode="w") as archive:
+            folder = tarfile.TarInfo("skin")
+            folder.type = tarfile.DIRTYPE
+            archive.addfile(folder)
+            css = b"body { color: #222; }"
+            source = tarfile.TarInfo("skin/style.css")
+            source.size = len(css)
+            archive.addfile(source, io.BytesIO(css))
+            if linked_entry is not None:
+                link = tarfile.TarInfo("skin/copy.css")
+                link.type = linked_entry
+                link.linkname = "style.css" if linked_entry == tarfile.SYMTYPE else "skin/style.css"
+                archive.addfile(link)
+        result = subprocess.CompletedProcess(["git", "archive"], 0, archive_bytes.getvalue(), b"")
+        with patch("ptp_skins.subprocess.run", return_value=result):
+            ptp_skins._export("fixture-repo", "fixture-ref", destination, ["skin"])
+
+    def test_export_accepts_regular_files_and_directories(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            destination = Path(scratch)
+            self.export_fixture(destination)
+            self.assertEqual((destination / "skin/style.css").read_bytes(), b"body { color: #222; }")
+
+    def test_export_refuses_links_before_extracting_regular_members(self):
+        for link_type in (tarfile.SYMTYPE, tarfile.LNKTYPE):
+            with self.subTest(link_type=link_type), tempfile.TemporaryDirectory() as scratch:
+                destination = Path(scratch)
+                with patch.object(tarfile.TarFile, "extractall") as extract:
+                    with self.assertRaisesRegex(RuntimeError, r"linked or special archive entry: skin/copy\.css"):
+                        self.export_fixture(destination, link_type)
+                    extract.assert_not_called()
+                self.assertEqual(list(destination.iterdir()), [])
 
 
 class PtpSkinsTests(unittest.TestCase):
