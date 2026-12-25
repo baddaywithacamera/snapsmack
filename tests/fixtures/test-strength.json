@@ -1230,6 +1230,21 @@
         "predicates": 31,
         "thresholds": []
     },
+    "fade-in-speed-reaches-the-photograph-browser.cjs": {
+        "assertions": 15,
+        "predicates": 52,
+        "thresholds": [
+            300,
+            400,
+            400,
+            700,
+            800,
+            800,
+            800,
+            800,
+            1100
+        ]
+    },
     "fedboard-regression.php": {
         "assertions": 74,
         "predicates": 50,
@@ -1999,8 +2014,8 @@
         ]
     },
     "image-fade-load-engine-regression.cjs": {
-        "assertions": 34,
-        "predicates": 23,
+        "assertions": 52,
+        "predicates": 29,
         "thresholds": []
     },
     "image-fade-resume-regression.php": {
