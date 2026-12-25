@@ -4454,6 +4454,16 @@
         "predicates": 10,
         "thresholds": []
     },
+    "smacktalk-post-photo-display-size-browser.cjs": {
+        "assertions": 12,
+        "predicates": 19,
+        "thresholds": [
+            2,
+            6,
+            8,
+            768
+        ]
+    },
     "smacktalk-search-route-regression.php": {
         "assertions": 23,
         "predicates": 6,
@@ -5241,8 +5251,8 @@
         ]
     },
     "wall-shortcode-never-points-at-a-missing-file.php": {
-        "assertions": 14,
-        "predicates": 16,
+        "assertions": 17,
+        "predicates": 20,
         "thresholds": []
     },
     "wall-tile-dimensions-regression.php": {

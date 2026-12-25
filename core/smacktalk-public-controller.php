@@ -597,12 +597,19 @@ function snapsmack_smacktalk_single(PDO $pdo, array $settings, string $base, str
             if ($graphic) $signature = ['url' => $base . ltrim($graphic['file'], '/'), 'alt' => $graphic['alt']];
         }
     } catch (Throwable $e) { /* optional relationships may not exist on older installs */ }
+    // SS-1817. A published post's photographs use the display-size file, and
+    // the lightbox keeps the original. 0fe260c19 made this a STANLEY opt-in
+    // and no other skin ever declared it, so TILEZ, ALFRED, COMRADE, TELEGRAM
+    // and WRITING WITH IMPACT kept sending the full original to a 564-800 CSS
+    // px column (measured). It is now the default for every SMACKTALK skin --
+    // STANLEY's own behaviour, moved, not rewritten. A skin whose column
+    // really paints wider than the display file can still say false.
     $parser = new SnapSmack(
         $pdo,
         adminPreview: $previewPost !== null,
         previewMosaic: $previewMosaic,
         preferPostPhotoDerivative: $previewPost === null
-            && ($skin_manifest['features']['prefer_display_size_post_images'] ?? false) === true
+            && ($skin_manifest['features']['prefer_display_size_post_images'] ?? true) !== false
     );
     require_once __DIR__ . '/trusted-html.php';
     $rendered = snap_wrap_bare_paragraphs($parser->parseContent((string)($post['content'] ?? '')));
