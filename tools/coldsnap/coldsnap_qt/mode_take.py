@@ -4518,6 +4518,10 @@ class TakeMode(QWidget):
         self.colophon_edit.setPlainText(self._colophon_text(draft.colophon))
         self.signature_check.setChecked(draft.signature_enabled)
         self.tags_edit.setText(draft.tags)
+        # SS-1514: the colophon and tags as shown after loading, so an edit
+        # to only one of them is saved like an edited title.
+        self._loaded_details = (self.colophon_edit.toPlainText().strip(),
+                                self.tags_edit.text().strip())
         self.status_combo.setCurrentText(draft.img_status)
         self._bucket = [O.DraftImage(local_path=im.local_path, filename=im.filename,
                                      thumb_square=im.thumb_square, is_cover=im.is_cover,
@@ -4556,6 +4560,7 @@ class TakeMode(QWidget):
         self._remote_post_id = 0
         self._remote_slug = ""
         self._loaded_title = ""
+        self._loaded_details = ("", "")
         self.title_edit.clear()
         self.colophon_edit.clear()
         self.signature_check.setChecked(True)
@@ -4684,7 +4689,10 @@ class TakeMode(QWidget):
             # SS-1514: an edited title is the owner's work too.
             title_changed = (self.title_edit.text().strip()
                              != getattr(self, "_loaded_title", ""))
-            if not has_body and not on_disk and not title_changed:
+            details_changed = ((self.colophon_edit.toPlainText().strip(),
+                                self.tags_edit.text().strip())
+                               != getattr(self, "_loaded_details", ("", "")))
+            if not has_body and not on_disk and not title_changed and not details_changed:
                 return True
         try:
             # Typing must never decode originals: only photos whose thumbs are
