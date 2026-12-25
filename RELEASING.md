@@ -221,6 +221,35 @@ For 0.7.1031D, update Smack Central before packaging AURORA, GAME ON, HEURISTIC,
 INSTANT CAMERA, JIVE TURKEY, PARADE, SLIDERS, SUDDEN IMPACT, and THE GRID. Their
 manifests require `smack-feed-rollback`, introduced in that core release.
 
+### Skin version numbers
+
+SS-1512, from Sean's rulings of 21 November and 1 December 2026. The Skin
+Packager enforces every rule below except the last; its checks live in
+`core/version-series.php`, the one place versions are compared.
+
+- **Under 1.0 while SNAPSMACK is in alpha.** Nothing is published at 1.0 or
+  above (`snap_version_series_problem`). "Stable" and "beta" are labels, never
+  part of a version number.
+- **The minor is Sean's maturity score for the skin, 0.1 to 0.9.** Only Sean
+  changes it. A skin reaches 1.0 only when it passes review and the demo-parity
+  check and ships through the Gallery, and not while SNAPSMACK is in alpha.
+- **The patch moves by exactly one per publish.** With the same epoch and the
+  same major.minor as the published entry, the next version is the published
+  patch plus one, with the build letter unchanged
+  (`snap_skin_publish_step_problem`). 1.3.46 is followed by 1.3.47, never 1.3.48.
+- **A version that has been published is never reused.** A package already in
+  the releases folder for that version is refused, and removing it is Sean's
+  decision.
+- **Re-baselining an old 1.x skin uses the epoch.** A skin that was published at
+  1.x before this rule moves to its scored 0.x minor with
+  `version_epoch` set in its manifest, so sites that hold the old 1.x number
+  see the new release as newer (`snap_release_version_with_epoch`). The
+  re-baseline is one skin at a time, never a sweep, and PHOTOGRAM and THE GRID
+  are excluded by name.
+- **A version bump is a recorded change.** Raise a skin's patch only in the same
+  commit as a change to that skin, and name the change in the changelog. Not
+  enforced by the packager.
+
 ## Recovery from an accidental stable push
 
 If the stable manifest was not published, preserve the commit on `dev`, revert
