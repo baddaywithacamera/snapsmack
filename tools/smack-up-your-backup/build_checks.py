@@ -4,17 +4,23 @@
         Print BUILD_VERSION from _version.py. Refuse (exit 1) unless
         CHANGELOG.md already has a "## <version>" entry for it. The version is
         never changed here: the release commit sets it, this only reads it.
+        dev's build.bat refused a missing entry too; this keeps that refusal.
 
     python build_checks.py not-older <install folder> <version>
-        Refuse (exit 1) unless <version> is newer than the version.txt of the
-        build installed in <install folder>. A desktop update never reverts or
-        repeats a version; SNAP HQ's build record refuses the same version with
-        a different executable, and that refusal would come after the install.
+        Compare <version> with the version.txt of the build installed in
+        <install folder>. Always exits 0. When <version> is the same as or
+        older than the installed one, or version.txt is unreadable, it prints
+        a WARNING and the build continues (PM ruling, 2026-12-25: no new
+        refusals without Sean's yes). SNAP HQ's build record refuses a second
+        executable under the same version, so after a same-version reinstall
+        the record step warns that the record was not updated.
 
-    python build_checks.py source-clean <git root> <path> [<path> ...]
-        Refuse (exit 1) if any tracked file under the given paths has
-        uncommitted changes, so the commit recorded for the install is the
-        source that was built. Prints the full commit SHA when clean.
+    python build_checks.py source-state <git root> <path> [<path> ...]
+        Print "<full HEAD SHA> clean" or "<full HEAD SHA> dirty" on one line.
+        "dirty" means a tracked file under the given paths has uncommitted
+        changes: the build is made from the working tree, not from that
+        commit. The changed files are listed on stderr as a WARNING and the
+        build continues (same PM ruling). Exit 1 only if git itself fails.
 
 SNAPSMACK_EOF_HEADER: last non-empty line must be # ===== SNAPSMACK EOF =====
 """
@@ -41,25 +47,36 @@ def resolve_version(tool_dir: Path = HERE) -> str:
     return version
 
 
-def require_newer(install_dir: Path, version: str) -> str:
+def compare_installed(install_dir: Path, version: str) -> tuple[str, str]:
+    """Return ("ok" | "warn", message). Never refuses."""
     sidecar = Path(install_dir) / "version.txt"
     if not sidecar.is_file():
-        return f"No installed version.txt in {install_dir}; nothing to compare."
+        return "ok", f"No installed version.txt in {install_dir}; nothing to compare."
     installed = sidecar.read_text(encoding="utf-8").strip()
     new_parts = _DESKTOP["version_parts"](version)
     try:
         old_parts = _DESKTOP["version_parts"](installed)
-    except ValueError as exc:
-        raise ValueError(f"The installed version.txt is unreadable ({installed!r}).") from exc
-    if new_parts <= old_parts:
-        raise ValueError(
-            f"Installed SUYB is {installed}; refusing to install {version}. "
-            "A desktop update must move the version forward."
+    except ValueError:
+        return "warn", (
+            f"WARNING: the installed version.txt is unreadable ({installed!r}). "
+            f"Installing {version} anyway."
         )
-    return f"Installed SUYB is {installed}; {version} is newer."
+    if new_parts == old_parts:
+        return "warn", (
+            f"WARNING: installed SUYB is already {installed}. Reinstalling the same version. "
+            "SNAP HQ's build record will refuse a second build under the same version, "
+            "so after the install the record will still describe the previous build."
+        )
+    if new_parts < old_parts:
+        return "warn", (
+            f"WARNING: installed SUYB is {installed}, which is newer than {version}. "
+            f"Installing the older version {version} anyway."
+        )
+    return "ok", f"Installed SUYB is {installed}; {version} is newer."
 
 
-def clean_commit(git_root: Path, paths: list[str]) -> str:
+def source_state(git_root: Path, paths: list[str]) -> tuple[str, str]:
+    """Return (HEAD SHA, uncommitted changes as `git status --porcelain` text, "" if none)."""
     def git(*args: str) -> str:
         return subprocess.run(
             ["git", "-C", str(git_root), *args],
@@ -67,12 +84,10 @@ def clean_commit(git_root: Path, paths: list[str]) -> str:
         ).stdout.strip()
 
     dirty = git("status", "--porcelain", "--untracked-files=no", "--", *paths)
-    if dirty:
-        raise ValueError("Uncommitted changes in the SUYB build sources:\n" + dirty)
     commit = git("rev-parse", "HEAD")
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError(f"git rev-parse HEAD returned {commit!r}.")
-    return commit
+    return commit, dirty
 
 
 def main(argv: list[str]) -> int:
@@ -80,9 +95,16 @@ def main(argv: list[str]) -> int:
         if argv[:1] == ["version"] and len(argv) == 1:
             print(resolve_version())
         elif argv[:1] == ["not-older"] and len(argv) == 3:
-            print(require_newer(Path(argv[1]), argv[2]))
-        elif argv[:1] == ["source-clean"] and len(argv) >= 3:
-            print(clean_commit(Path(argv[1]), argv[2:]))
+            print(compare_installed(Path(argv[1]), argv[2])[1])
+        elif argv[:1] == ["source-state"] and len(argv) >= 3:
+            commit, dirty = source_state(Path(argv[1]), argv[2:])
+            if dirty:
+                print(
+                    "WARNING: the SUYB build sources have uncommitted changes. The build is "
+                    f"made from the working tree, not from commit {commit}:\n{dirty}",
+                    file=sys.stderr,
+                )
+            print(f"{commit} {'dirty' if dirty else 'clean'}")
         else:
             print(__doc__, file=sys.stderr)
             return 2
