@@ -39,8 +39,8 @@
             "description_sha256": "ef37d8d4b21bca83841362fbd2ebe9480f97c821ef3e8e0ba8d4b1992b63214d"
         },
         "comrade": {
-            "version": "0.1.1",
-            "files_sha256": "27e8900f80453cceb047dfee0133dcd9d48b5c8fd5ddddc6c4ec9bb3ac40feee",
+            "version": "0.1.2",
+            "files_sha256": "a8c64564b66ebf45b68b7cc67e675848b4ad41cbbc67d0cebbb1346cbebf28ed",
             "manifest_css_sha256": "fe29edd0b5299f9d5654ec30af67ea67f2954ce8f2a8e10420717def1aa02682",
             "description_sha256": "f205024f01bdae3c9e3829981b1d4143d384a6ddb4086fc290e729653f9ac646"
         },
@@ -177,8 +177,8 @@
             "description_sha256": "ef6eb4793d4af789d9ea72e54f8091ecc66e12c71f5d3a36ba202b90adde15f5"
         },
         "tilez": {
-            "version": "0.2.96",
-            "files_sha256": "fb209b5566244ea63cda023fb8af7c48841770c35d64bf890e8fd2249a4bad84",
+            "version": "0.2.97",
+            "files_sha256": "aed67ae601feaeb5c05826e70d110cea0ce7dce58f2c14894b1a69e2860b80e4",
             "manifest_css_sha256": "6b9046a4441d6828cad1fd4b7685f3ac656df49db308e892eaf198a2045e7591",
             "description_sha256": "93d31c5f5f48a4a071f5665082ff5ca1e230fb41068ad4c1f9c5764dfe1bebd0"
         },
