@@ -1377,20 +1377,30 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
             // gets this skin's entry from ITS track's feed, fresh: stable for a
             // BORING spoke or an unknown track, stable and dev merged for a
             // BITCHIN' spoke; the hub uses its own track. Only if that feed has
-            // no entry for the skin is the package the page posted used.
+            // no entry for the skin is the package the page posted used, and
+            // NEVER across tracks (Muse 20498): a stable target whose feed could
+            // not be read, or whose skin exists only as a dev package, is sent
+            // nothing and told why ('refuse').
             $track_feeds = [];
             $skin_feed_fetch ??= null;   // null in production; tests pass a fetcher
             $node_package = function (string $track) use (&$track_feeds, $settings, $skin_slug, $download_url,
                                                          $signature, $download_size, $push_pkg, $skin_feed_fetch): array {
                 $t = $track === 'dev' ? 'dev' : 'stable';
-                $track_feeds[$t] ??= (skin_registry_fetch_for_track(
-                    $t, (string)($settings['skin_registry_url'] ?? ''), true, true, $skin_feed_fetch)['skins'] ?? []);
-                $e = $track_feeds[$t][$skin_slug] ?? null;
+                $track_feeds[$t] ??= skin_registry_fetch_for_track(
+                    $t, (string)($settings['skin_registry_url'] ?? ''), true, true, $skin_feed_fetch);
+                $feed_skins = is_array($track_feeds[$t]['skins'] ?? null) ? $track_feeds[$t]['skins'] : [];
+                $e = $feed_skins[$skin_slug] ?? null;
                 if (is_array($e) && trim((string)($e['download_url'] ?? '')) !== '' && trim((string)($e['version'] ?? '')) !== '') {
                     return ['download_url' => (string)$e['download_url'], 'signature' => (string)($e['signature'] ?? ''),
                             'download_size' => (int)($e['download_size'] ?? 0),
                             'pkg' => ['skin_slug' => $skin_slug, 'version' => trim((string)$e['version']),
                                       'version_epoch' => (int)($e['version_epoch'] ?? 0)]];
+                }
+                if ($t === 'stable' && (!empty($track_feeds[$t]['error']) || $feed_skins === [])) {
+                    return ['refuse' => 'Not sent: the stable skin list could not be read, so this stable-track site was given nothing rather than a package that may be a development one.'];
+                }
+                if ($t === 'stable' && str_contains($download_url, '/skins/dev/')) {
+                    return ['refuse' => 'Not sent: only a development package of this skin exists, and a stable-track site is never sent one.'];
                 }
                 return ['download_url' => $download_url, 'signature' => $signature,
                         'download_size' => $download_size, 'pkg' => $push_pkg];
@@ -1527,7 +1537,9 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
                     $hub_mf  = load_skin_manifest($skin_slug);
                     $hub_ver = (string)($hub_mf['version'] ?? '');
                     $hub_np  = $node_package((string)($settings['update_track'] ?? 'stable'));
-                    if ($only_stale && $skin_version !== '' && $hub_ver !== ''
+                    if (isset($hub_np['refuse'])) {
+                        $skin_results[] = ['name' => $hub_label, 'ok' => false, 'skipped' => true, 'detail' => $hub_np['refuse']];
+                    } elseif ($only_stale && $skin_version !== '' && $hub_ver !== ''
                         && skin_fleet_is_behind($want_for($hub_np), snap_release_version_with_epoch($hub_mf)) === false) {
                         $skin_results[] = ['name' => $hub_label, 'ok' => true, 'skipped' => true,
                             'detail' => 'Skipped — already up to date (v' . $hub_ver . ').'];
@@ -1564,6 +1576,11 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
             foreach ($eligible as $tn) {
                 if (!$tn) continue;
                 $np = $node_package((string)($tn['update_track'] ?? 'stable'));
+                if (isset($np['refuse'])) {
+                    $skin_results[] = ['name' => $tn['site_name'] ?? $tn['site_url'], 'ok' => false, 'skipped' => true,
+                                       'detail' => $np['refuse']];
+                    continue;
+                }
                 $ch = curl_init();
                 curl_setopt_array($ch, [
                     CURLOPT_URL            => rtrim($tn['site_url'], '/') . '/api.php?route=multisite/skins/reinstall',

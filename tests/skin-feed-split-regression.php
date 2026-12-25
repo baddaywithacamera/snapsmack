@@ -210,7 +210,10 @@ $expect(substr_count($multiSrc, "\$spoke_registry = \$bulk_feed_for((string)(\$t
     'bulk push: each spoke in the loop is looked up in its own feed');
 
 $nodeBlock = $cutM('$track_feeds = [];', "if (isset(\$_POST['push_skin_all'])) {");
-$np = (static function () use ($nodeBlock, $fake): array {
+$devUrlFn = $devUrl;
+$devUrlFeed = $DEV;
+$np = (static function () use ($nodeBlock, $fake, $devUrlFn, $devUrlFeed, &$feeds): array {
+    $feedsRef = &$feeds;
     $settings = ['update_track' => 'dev', 'skin_registry_url' => ''];
     $skin_feed_fetch = $fake;
     $skin_slug = 'beatbox'; $download_url = 'https://posted.invalid/beatbox.zip'; $signature = 'posted-sig'; $download_size = 9;
@@ -222,7 +225,24 @@ $np = (static function () use ($nodeBlock, $fake): array {
     $skin_slug = 'not-in-any-feed';
     eval($nodeBlock);
     $out['missing'] = $node_package('dev');
+    $out['missing_stable'] = $node_package('stable');
     $out['want_dev'] = $want_for($out['bitchin']);
+    // Muse 20498: never across tracks. A skin that exists ONLY in the dev feed,
+    // posted with its dev package, to a stable target.
+    $skin_slug = 'newskin'; $download_url = $devUrlFn('0.1.0D'); $signature = 'dev-only-sig';
+    eval($nodeBlock);
+    $out['devonly_boring']  = $node_package('stable');
+    $out['devonly_bitchin'] = $node_package('dev');
+    // The stable feed cannot be read, or comes back empty: a stable target gets nothing.
+    $skin_slug = 'beatbox'; $download_url = 'https://posted.invalid/beatbox.zip'; $signature = 'posted-sig';
+    $feedsNow = $feedsRef;
+    $feedsRef = [$devUrlFeed => $feedsNow[$devUrlFeed]];
+    eval($nodeBlock);
+    $out['nostable_boring'] = $node_package('stable');
+    $feedsRef = [SKIN_REGISTRY_DEFAULT_URL => ['skins' => []], $devUrlFeed => $feedsNow[$devUrlFeed]];
+    eval($nodeBlock);
+    $out['emptystable_boring'] = $node_package('stable');
+    $feedsRef = $feedsNow;
     return $out;
 })();
 $expect(($np['boring']['pkg']['version'] ?? '') === '0.1.27' && str_contains($np['boring']['download_url'], '/releases/skins/x-0.1.27'),
@@ -231,6 +251,15 @@ $expect(($np['bitchin']['pkg']['version'] ?? '') === '0.1.28D' && $np['bitchin']
     && str_contains($np['bitchin']['download_url'], '/releases/skins/dev/'), 'single push: a BITCHIN\' spoke is sent the dev package, with its own signature');
 $expect($np['missing']['download_url'] === 'https://posted.invalid/beatbox.zip' && $np['missing']['signature'] === 'posted-sig',
     'single push: a skin no feed lists falls back to the package the page posted');
+$expect(($np['missing_stable']['download_url'] ?? '') === 'https://posted.invalid/beatbox.zip',
+    'single push: a stable package in no feed still falls back to the posted one for a stable target');
+$expect(isset($np['devonly_boring']['refuse']) && !isset($np['devonly_boring']['download_url']),
+    'single push: a skin that exists only as a DEV package is never sent to a BORING spoke (Muse 20498)');
+$expect(($np['devonly_bitchin']['pkg']['version'] ?? '') === '0.1.0D', '...while a BITCHIN\' spoke does get it');
+$expect(isset($np['nostable_boring']['refuse']) && isset($np['emptystable_boring']['refuse']),
+    'single push: when the stable list cannot be read or is empty, a BORING spoke is sent nothing (Muse 20498)');
+$expect(str_contains($multiSrc, "if (isset(\$np['refuse'])) {") && str_contains($multiSrc, "if (isset(\$hub_np['refuse'])) {"),
+    'single push: a refusal stops the send, for each spoke and for the hub');
 $expect(($np['want_dev']['version'] ?? '') === '0.1.28D', 'single push: "already up to date" is judged against that target\'s own package');
 $expect(str_contains($multiSrc, "\$np = \$node_package((string)(\$tn['update_track'] ?? 'stable'));")
     && str_contains($multiSrc, "'download_url' => \$np['download_url'], 'signature' => \$np['signature']")
@@ -279,6 +308,8 @@ $z = (static function (string $feed_dir, string $feed_url, string $zip_name) use
     return [$zip_path, $download_url];
 })($df['feed_dir'], $df['feed_url'], $zipName);
 $expect($z[0] === $rel . '/skins/dev/' . $zipName, 'a dev package is written into skins/dev/');
+$expect(str_contains($page, "Output: <code><?php echo htmlspecialchars(\$feed_dir . '/'); ?></code>"),
+    'the packager\'s Output line names the folder of the feed being published (Muse 20498 #3)');
 $expect(str_starts_with($z[1], 'https://snapsmack.ca/releases/skins/dev/'), 'a dev entry\'s download_url points into releases/skins/dev/: ' . $z[1]);
 $expect(str_starts_with($z[1], dirname(SKIN_REGISTRY_DEV_URL) . '/dev/'), '...the folder beside the feed sites read');
 
