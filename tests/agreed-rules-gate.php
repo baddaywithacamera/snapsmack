@@ -116,7 +116,7 @@ $check($inline >= $INLINE_STYLE_BUDGET,
  * tools/_build/admin-inline-styles.php so release-flow measures the same
  * thing when it holds each release from 0.7.1033D to at least 50 fewer. */
 require_once $root . '/tools/_build/admin-inline-styles.php';
-$ADMIN_INLINE_STYLE_BUDGET = 22;    // 1049D moved 187 across Smack Central + 8 across root admin (268 -> 73); 1051D moved 51 (73 -> 22). This budget may only go down.
+$ADMIN_INLINE_STYLE_BUDGET = 0;     // 1049D moved 187 across Smack Central + 8 across root admin (268 -> 73); 1051D moved 51 (73 -> 22); 1053D the last 22 (SS-2128). This budget may only go down.
 [$adminInline, $adminPer] = admin_inline_style_count_dir($root);
 $adminTop = [];
 foreach (array_slice($adminPer, 0, 6, true) as $rel => $n) $adminTop[] = $rel . ' (' . $n . ')';
@@ -392,7 +392,7 @@ $JS_IN_PHP_ALLOWLIST = [
     'smack-lt-gram.php#3e4a1cc5624d5008' => 'SS-1041 (503 lines, was line 762)',
     // smack-mosaics.php -- 1 block(s), 9 lines
     // smack-fingerprints.php -- 1 block(s), 399 lines
-    'smack-fingerprints.php#f9435a49c71f7e63' => 'SS-1041 (399 lines, was line 424)',
+    'smack-fingerprints.php#2cbed0c748fa6402' => 'SS-1041 (399 lines, was line 424)',
     // smack-collections.php -- 1 block(s), 223 lines
     'smack-collections.php#9fc7bd304db50bbd' => 'SS-1041 (223 lines, was line 496)',
     // smack-skin.php -- 3 block(s), 174 lines
@@ -404,7 +404,7 @@ $JS_IN_PHP_ALLOWLIST = [
     // smack-multisite.php -- 2 block(s), 157 lines
     'smack-multisite.php#9a13d58dd2b3cfb5' => 'SS-1041 (59 lines, was line 1563)',
     // smack-settings.php -- 3 block(s), 107 lines
-    'smack-settings.php#c21c2f77b86f83fb' => 'SS-1041 (38 lines, was line 1225)',
+    'smack-settings.php#eb7dd23f7c8c2f2a' => 'SS-1041 (38 lines, was line 1225)',
     'smack-settings.php#53316a828540bd68' => 'SS-1041 (26 lines, was line 1266)',
     'smack-settings.php#a319e5b05a46763e' => 'SS-1041 (43 lines, was line 1295)',
     // smack-manage.php -- 2 block(s), 89 lines

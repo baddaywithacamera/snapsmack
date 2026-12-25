@@ -505,7 +505,7 @@ if (($settings['active_skin'] ?? '') === 'instant-camera') {
         <div class="alert alert-error"><?php echo htmlspecialchars($msg); ?></div>
     <?php endif; ?>
 
-    <div id="gp-error" class="alert alert-error" style="display:none;"></div>
+    <div id="gp-error" class="alert alert-error" hidden></div>
 
     <style>
     /* The caption is now the first field in the left column (the POST TYPE
@@ -771,7 +771,7 @@ if (($settings['active_skin'] ?? '') === 'instant-camera') {
         <!-- =====================================================================
              SECTION 3: PROGRESS + SUBMIT
              ===================================================================== -->
-        <div id="gp-progress-wrap" class="progress-container" style="display:none;">
+        <div id="gp-progress-wrap" class="progress-container" hidden>
             <div id="gp-progress-bar" class="progress-bar"></div>
         </div>
 
