@@ -221,6 +221,8 @@ if ($python === null) {
         $root . '/tools/_build/release-demo-parity.php',
         $tmp . '/tools/_build/release-demo-parity.php'
     );
+    // SS-2049: a stable tag's gate also reads the stable-candidate rule.
+    copy($root . '/tools/_build/stable-candidate-check.php', $tmp . '/tools/_build/stable-candidate-check.php');
     // SS-1780: stable releases now carry the admin screenshot gate, bound to
     // the approved baselines by hash. Stand-in baselines (15 PNG names plus
     // environment.json) let the throwaway repository answer that check too.

@@ -178,12 +178,19 @@ function rfc_read_version_define(string $line): ?array {
  * the guarantee silently, which is true. Now a caller that passes anything but
  * the production ref without declaring itself a fixture is refused by the rule
  * itself.
+ *
+ * $atTagPush (SS-2049): the same rule, asked by the pre-push hook about the
+ * commit a stable tag points at. Two checks belong to promotion time only and
+ * are left out: the stable tag already exists by then (it is being pushed) and
+ * must point at this commit instead, and dev may have moved on since the cut.
+ * Every check on what the commit is and what it changes still runs.
  */
 function rfc_stable_candidate_refusals(
     string $version,
     string $head = 'HEAD',
     string $devRef = 'refs/remotes/Github/dev',
-    bool $isFixture = false
+    bool $isFixture = false,
+    bool $atTagPush = false
 ): array {
     $refusals = [];
     $devTag = 'v' . $version . 'D';
@@ -200,8 +207,12 @@ function rfc_stable_candidate_refusals(
     }
 
     // -- the stable tag must not already exist ----------------------------
-    if (rfc_tag_target($stableTag) !== '') {
+    // At a tag push it exists, so it must be THIS commit.
+    $stableTarget = rfc_tag_target($stableTag);
+    if (!$atTagPush && $stableTarget !== '') {
         $refusals[] = "{$stableTag} already exists; a published release is never redefined";
+    } elseif ($atTagPush && $stableTarget !== '' && $stableTarget !== $headSha) {
+        $refusals[] = "{$stableTag} points at {$stableTarget}, not at {$headSha}";
     }
 
     // -- the dev tag must exist, and be this commit's only parent ---------
@@ -234,7 +245,7 @@ function rfc_stable_candidate_refusals(
     // is one commit ahead of dev by construction, so that check could never
     // pass; what it was protecting -- nothing else has landed since the cut --
     // is exactly this.
-    $devSha = rfc_rev($devRef);
+    $devSha = $atTagPush ? $tagSha : rfc_rev($devRef);
     if ($devSha === '') {
         $refusals[] = "{$devRef} does not resolve; fetch before promoting";
     } elseif ($devSha !== $tagSha) {
