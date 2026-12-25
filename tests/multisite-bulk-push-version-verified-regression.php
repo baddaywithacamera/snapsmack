@@ -59,7 +59,7 @@ file_put_contents($published, json_encode([
     'skins' => ['true-grit' => ['version' => '1.3.21', 'download_url' => 'https://example.test/true-grit-1.3.21.zip']],
 ]));
 
-$_SESSION['skin_registry_cache'] = [
+$_SESSION[skin_registry_cache_key($published)] = [
     'fetched' => time(),   // warm, as it is right after publishing
     'data'    => ['skins' => ['true-grit' => ['version' => '1.3.20', 'download_url' => 'https://example.test/true-grit-1.3.20.zip']]],
 ];
@@ -86,7 +86,8 @@ if (preg_match('/push_all_skins_all_spokes.*?PUSH SKIN REINSTALL TO SPOKE/s', $h
     $push_block = $m[0];
 }
 bp_test($push_block !== '', 'the bulk push block was found, so the checks below mean something');
-bp_test(preg_match('/skin_registry_fetch\(\$registry_url,\s*true\)/', $push_block) === 1,
+// Since the per-track push (0.7.1052D, PM 20481): fetch_for_track with $force_fresh = true.
+bp_test(preg_match('/skin_registry_fetch_for_track\(\s*\$t,\s*\(string\)\(\$settings\[.skin_registry_url.\] \?\? \'\'\),\s*true,/', $push_block) === 1,
     'PUSH ALL SKINS re-fetches the registry instead of pushing whatever the session had');
 
 // ---------------------------------------------------------------------------
@@ -135,7 +136,8 @@ echo "\n";
 //    makes it an action, not a display read.
 // ---------------------------------------------------------------------------
 $skins_page = (string)file_get_contents($root . '/smack-skin.php');
-bp_test(preg_match('/\$registry\s*=\s*skin_registry_fetch\(\$registry_url,\s*true\)/', $skins_page) === 1,
+// skin_registry_fetch_for_site($pdo, true) since the stable/dev feed split (0.7.1052D).
+bp_test(preg_match('/\$registry\s*=\s*skin_registry_fetch_for_site\(\$pdo,\s*true\)/', $skins_page) === 1,
     'the Skins screen renders install buttons from a fresh registry, not a cached one');
 
 // ---------------------------------------------------------------------------
