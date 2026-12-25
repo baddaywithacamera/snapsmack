@@ -34,7 +34,13 @@
  *      written, the site-wide value must be, the page the redirect lands on
  *      must say why, the reloaded form must still show the default, and the
  *      solo page in the browser must still show the default at all three
- *      widths.
+ *      widths. That landing page may not say "SOLO IMAGE APPEARANCE SAVED":
+ *      only the site-wide settings were, and it must say exactly that.
+ *   A2. a request carrying ONLY the skin's refused options writes nothing, so
+ *      the page it lands on shows the refusal and no success line at all.
+ *
+ * After each allowed save (steps 1-5) the landing page must show the full
+ * success line and no refusal. The page text after every save is printed.
  *
  * Then the skin is installed the way production installs it, with every row
  * written by the production code (the pattern of tests/skin-provenance-
@@ -508,7 +514,26 @@ if ($action === "install") {
             $said = $alerts($landing($location));
             $why = array_values(array_filter($said, static fn(string $a): bool => str_contains($a, 'no signed-package integrity record exists')));
             $check("{$label}: the page the save lands on tells the owner why", $why !== [], json_encode($said));
+            $check("{$label}: that page says only the site-wide settings were saved",
+                in_array('> SITE-WIDE SOLO IMAGE SETTINGS SAVED', $said, true) && !in_array('> SOLO IMAGE APPEARANCE SAVED', $said, true), json_encode($said));
             $quoted["{$skin} refused + site-wide saved"] = $said;
+
+            // A2. Only the refused skin options: nothing is written, so no success.
+            [, $fresh] = $request('smack-appearance-solo.php');
+            $only = array_values(array_filter((array)$readForm($fresh), static fn(array $f): bool => !str_starts_with($f[0], 'settings[')));
+            foreach ($state as $key => $value) $only[] = ["settings[{$key}]", $value];
+            $body = implode('&', array_map(static fn(array $f): string => rawurlencode($f[0]) . '=' . rawurlencode($f[1]), $only));
+            [$status, , $location] = $request('smack-appearance-solo.php', $body);
+            $check("{$label}, skin options only: the save is answered", in_array($status, [200, 302, 303], true), "status {$status}");
+            foreach ($state as $key => $value) {
+                $check("{$label}, skin options only: no {$skin}__{$key} row is written", $stored("{$skin}__{$key}") === null, (string)$stored("{$skin}__{$key}"));
+            }
+            $check("{$label}, skin options only: the site-wide value is untouched ({$siteWide})", $stored('download_link_required') === $siteWide, (string)$stored('download_link_required'));
+            $said = $alerts($landing($location));
+            $check("{$label}, skin options only: the page shows the refusal", (bool)array_filter($said, static fn(string $a): bool => str_contains($a, 'no signed-package integrity record exists')), json_encode($said));
+            $check("{$label}, skin options only: the page shows no success line",
+                !array_filter($said, static fn(string $a): bool => str_contains($a, 'SAVED') && !str_contains($a, 'not saved')), json_encode($said));
+            $quoted["{$skin} refused, nothing written"] = $said;
             [, $again] = $request('smack-appearance-solo.php');
             $reloaded = $readForm($again);
             foreach ($default as $key => $value) {
@@ -552,8 +577,12 @@ if ($action === "install") {
                 foreach ($fields as $i => [$name]) if ($name === "settings[{$key}]") $fields[$i][1] = $value;
             }
             $body = implode('&', array_map(static fn(array $f): string => rawurlencode($f[0]) . '=' . rawurlencode($f[1]), $fields));
-            [$status] = $request('smack-appearance-solo.php', $body);
+            [$status, , $location] = $request('smack-appearance-solo.php', $body);
             $check("{$label}: the save is accepted", in_array($status, [200, 302, 303], true), "status {$status}");
+            $said = $alerts($landing($location));
+            $check("{$label}: the page the save lands on says SOLO IMAGE APPEARANCE SAVED and shows no refusal",
+                in_array('> SOLO IMAGE APPEARANCE SAVED', $said, true) && !array_filter($said, static fn(string $a): bool => str_contains($a, 'not saved')), json_encode($said));
+            if ($index === 0) $quoted["{$skin} signed, saved"] = $said;
             // 2. what was stored, under the skin's own key.
             foreach ($state as $key => $value) {
                 $check("{$label}: snap_settings holds {$skin}__{$key} = {$value}", $stored("{$skin}__{$key}") === $value, (string)$stored("{$skin}__{$key}"));
@@ -597,7 +626,7 @@ echo "\nPER SKIN (A = no signed record; install = registry install; state 1 = ch
 foreach ($table as $skin => $row) {
     foreach ($row as $index => $result) echo '  ' . str_pad($skin, 18) . ' ' . (is_int($index) ? 'state ' . ($index + 1) : $index) . ': ' . $result . "\n";
 }
-echo "\nWHAT THE PAGE SAID AFTER EACH REFUSED SAVE\n";
+echo "\nWHAT THE PAGE SAID AFTER EACH SAVE\n";
 foreach ($quoted as $what => $said) echo '  ' . str_pad($what, 40) . ' ' . json_encode($said, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
 
 if ($fails) { fwrite(STDERR, count($fails) . " of {$checks} failed\n"); exit(1); }
