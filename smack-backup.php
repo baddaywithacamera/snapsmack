@@ -301,7 +301,13 @@ if (isset($_POST['action']) && $_POST['action'] === 'import_recovery') {
             try {
                 $recovery      = new SnapSmackRecovery($pdo, __DIR__);
                 $import_result = $recovery->importRecoveryKit($_FILES['recovery_file']['tmp_name']);
-                $import_result['success'] = empty($import_result['errors']);
+                // SS-1427. Success is COMPLETENESS, not the absence of errors. A
+                // missing photograph is not an error, so `empty($errors)` called a
+                // restore that left four hundred photographs behind a success.
+                // The engine decides this at its step 5 and says so; the page does
+                // not re-derive it, and a result that does not claim completeness
+                // is not complete.
+                $import_result['success'] = (($import_result['complete'] ?? false) === true);
                 $import_result['refused'] = !empty($import_result['refused']);
             } catch (Throwable $e) {
                 $import_result = $refuse('the import failed: ' . $e->getMessage());
@@ -341,8 +347,21 @@ include 'core/sidebar.php';
     <?php if (isset($import_result) && is_array($import_result)): ?>
     <div class="box">
         <?php
+        // SS-1427 adds a FOURTH outcome, and the wording is the point of it.
+        //
+        // "The database is back and your photographs are not here yet" is not
+        // an error and must not be printed as one. The ordinary kit
+        // inventories media rather than carrying it, so on a rebuilt site that
+        // is the NORMAL outcome -- and "COMPLETED WITH ERRORS" would teach the
+        // owner that the word error means nothing. It is also not a success,
+        // which is what it used to render as.
+        //
+        // So: refused, complete, partial, failed. The partial branch names
+        // what is outstanding rather than leaving four counters to be read.
         $__ok      = (($import_result['success'] ?? false) === true);
         $__refused = !empty($import_result['refused']);
+        $__remaining = array_values(array_filter((array)($import_result['remaining'] ?? [])));
+        $__partial = (!$__ok && !$__refused && empty($import_result['errors']));
         ?>
         <?php if ($__refused): ?>
             <div class="alert">> NOTHING WAS RESTORED — THIS SITE IS UNCHANGED<br>
@@ -365,12 +384,24 @@ include 'core/sidebar.php';
                     Missing files: <?php echo $import_result['missing']; ?><br>
                 <?php endif; ?>
             </div>
+        <?php elseif ($__partial): ?>
+            <div class="alert">> RECOVERY KIT IMPORTED — SOME FILES ARE NOT HERE YET<br>
+                Your database is restored. Nothing failed.<br>
+                SQL statements: <?php echo $import_result['sql_imported'] ?? 0; ?><br>
+                Files restored: <?php echo $import_result['files_restored'] ?? 0; ?><br>
+                <?php foreach ($__remaining as $what): ?>
+                    STILL TO DO: <?php echo htmlspecialchars($what); ?><br>
+                <?php endforeach; ?>
+            </div>
         <?php else: ?>
             <div class="alert">> RECOVERY KIT IMPORT COMPLETED WITH ERRORS<br>
                 SQL statements: <?php echo $import_result['sql_imported'] ?? 0; ?><br>
                 Files restored: <?php echo $import_result['files_restored'] ?? 0; ?><br>
                 <?php foreach (($import_result['errors'] ?? []) as $err): ?>
                     ERROR: <?php echo htmlspecialchars($err); ?><br>
+                <?php endforeach; ?>
+                <?php foreach ($__remaining as $what): ?>
+                    STILL TO DO: <?php echo htmlspecialchars($what); ?><br>
                 <?php endforeach; ?>
             </div>
         <?php endif; ?>
