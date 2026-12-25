@@ -25,7 +25,22 @@ because that is exactly when somebody wants to look inside.
 import os
 import shutil
 
+import pytest
+
 _OURS = []
+
+
+# The same sandbox smack-up-your-backup's conftest gives its tests. snap_home
+# refuses the real C:\snapsmack profile inside a test run, so a hub test that
+# reaches it without setting SNAPSMACK_HOME itself fails instead of writing
+# there. Before SS-2135 no hub test ran under pytest at all, so nothing showed
+# that the raw-preview, high-bit and library-scan tests relied on it being set.
+# The folder is made beside each test's tmp_path, not inside it: the library
+# scan test checks that nothing in its tmp_path changes.
+@pytest.fixture(autouse=True)
+def _sandbox_snapsmack_home(tmp_path_factory, monkeypatch):
+    sandbox = tmp_path_factory.mktemp("snapsmack_home")
+    monkeypatch.setenv("SNAPSMACK_HOME", str(sandbox))
 
 
 def pytest_configure(config):
