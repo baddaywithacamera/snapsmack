@@ -21,6 +21,11 @@ declare(strict_types=1);
  *    text, so a determined statement can get past it; it catches the forms that
  *    did the damage in room 20382. Today no migration is outside the retired
  *    list, so the self-test below proves the tripwire fires on each form.
+ *    What it does NOT see (Muse 20454): a WHERE that is always true but is not
+ *    1=1 / TRUE / 1 (WHERE id > 0), an ALTER ... MODIFY that shortens or
+ *    retypes a column, a procedure or trigger body, and a ';' inside a quoted
+ *    string, which splits a statement in the wrong place. A passing run means
+ *    none of the listed forms was found, not that a migration is safe.
  */
 
 $root = dirname(__DIR__);

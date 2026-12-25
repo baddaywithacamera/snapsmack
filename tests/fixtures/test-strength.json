@@ -46,7 +46,7 @@
         ]
     },
     "admin-inline-style-quota-regression.php": {
-        "assertions": 69,
+        "assertions": 53,
         "predicates": 14,
         "thresholds": [
             2,

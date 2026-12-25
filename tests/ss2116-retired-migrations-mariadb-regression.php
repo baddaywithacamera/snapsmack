@@ -27,7 +27,9 @@ declare(strict_types=1);
  * deletes the files it applies.
  *
  * Needs SNAPSMACK_MARIADB_BIN (the durable fixture is
- * C:\snapsmack\fixtures\mariadb-11.4.14-winx64\bin). It does NOT skip.
+ * C:\snapsmack\fixtures\mariadb-11.4.14-winx64\bin). It does NOT skip: on a
+ * machine without that fixture it FAILS, by design (Muse 20454), so a missing
+ * database shows as red and is never counted as a pass.
  */
 
 $root = dirname(__DIR__);

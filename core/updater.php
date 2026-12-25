@@ -1601,25 +1601,25 @@ function updater_find_migrations(PDO $pdo): array {
     $files = glob("{$dir}/migrate*.sql") ?: [];
     sort($files);
 
-    $known   = array_flip(UPDATER_KNOWN_MIGRATIONS);
-    $pending = [];
+    $known  = array_flip(UPDATER_KNOWN_MIGRATIONS);
+    $byName = [];
     foreach ($files as $f) {
         $name = basename($f);
-        // SS-2116: a retired migration never runs, whatever is recorded.
-        if (updater_migration_is_retired($name)) continue;
-        if (!isset($known[$name])) {
+        $byName[$name] = $f;
+        if (!isset($known[$name]) && !updater_migration_is_retired($name)) {
             // Ghost file — not part of any official release. Skip silently so
             // it can never block an update. The recovery panel in smack-update.php
             // surfaces these to the admin via updater_migration_status().
             error_log("SnapSmack updater: skipping ghost migration '{$name}' (not in UPDATER_KNOWN_MIGRATIONS)");
-            continue;
-        }
-        if (!isset($applied[$name])) {
-            $pending[] = $f;
         }
     }
 
-    return $pending;
+    // SS-2116 (Muse 20454): the choice of what runs is made by the one tested
+    // function, so a retired migration never runs, whatever is recorded.
+    $run = updater_select_runnable_migrations(
+        array_keys($byName), $applied, UPDATER_KNOWN_MIGRATIONS, UPDATER_RETIRED_MIGRATIONS
+    );
+    return array_map(static fn(string $name): string => $byName[$name], $run);
 }
 
 /**
