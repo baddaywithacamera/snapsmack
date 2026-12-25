@@ -14,7 +14,8 @@
 //
 //   node calendar-starts-open-harness.cjs <cases.json>
 //   cases.json: [{ id, url, cookie: ''|'open'|'closed', width }]
-//   prints one JSON object { id: { button, pressed, panel, classOpen, inView, left, right, error } }
+//   prints one JSON object { id: { button, pressed, panel, classOpen, inView, left, right, configOpen, cache, error } }
+//   Cases run in the order given, which the page-cache checks rely on.
 const fs = require('node:fs');
 const { chromium } = require('../../tools/browser-tests/runtime.cjs');
 
@@ -60,9 +61,14 @@ const { chromium } = require('../../tools/browser-tests/runtime.cjs');
             inView, left, right,
             htmlAttr: document.documentElement.getAttribute('data-archive-calendar'),
             engine: !!document.querySelector('script[src*="ss-engine-calendar"]'),
+            // The server's resolved state as the engine reads it (SS-1911).
+            configOpen: (window.SMACK_CONFIG && window.SMACK_CONFIG.calendar
+              && typeof window.SMACK_CONFIG.calendar.open === 'boolean') ? window.SMACK_CONFIG.calendar.open : null,
           };
         });
         seen.status = response ? response.status() : 0;
+        // HIT / MISS from the site's own page cache; absent when bypassed.
+        seen.cache = response ? (response.headers()['x-snapsmack-cache'] || null) : null;
         if (errors.length) seen.error = errors.join(' | ').slice(0, 300);
         out[c.id] = seen;
       } catch (e) {
