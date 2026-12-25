@@ -12,7 +12,8 @@ REM     before SS-1419 too).
 REM  2. WARNINGS, not refusals (PM ruling 2026-12-25: no new refusals without
 REM     Sean's yes): reinstalling the same or an older version than the one
 REM     installed, uncommitted build sources, and SNAP HQ's build record
-REM     refusing the write. Each prints WARNING and the build continues.
+REM     refusing the write, and git failing to report the commit (then no
+REM     record is written). Each prints WARNING and the build continues.
 REM     SNAP HQ's build record takes only a clean 40-character commit, so with
 REM     uncommitted sources it records the last commit and this script says so.
 REM  3. smackupyourbackup.spec builds the onedir bundle; verify_staged_build.py
@@ -69,10 +70,11 @@ for /f "tokens=1,2" %%C in ('call "%BUILD_PYTHON%" build_checks.py source-state 
     set "SOURCE_STATE=%%D"
 )
 if not defined BUILD_COMMIT (
-    echo ERROR: git could not report the commit of the SUYB build sources. Nothing was built.
-    goto fail
-)
-if /i "%SOURCE_STATE%"=="dirty" (
+    set "WARNED=1"
+    set "SOURCE_STATE=unknown"
+    echo WARNING: git could not report the commit of the SUYB build sources. Continuing.
+    echo WARNING: SNAP HQ's build record will NOT be written for this build.
+) else if /i "%SOURCE_STATE%"=="dirty" (
     set "WARNED=1"
     echo WARNING: building from UNCOMMITTED sources. Continuing.
     echo WARNING: SNAP HQ's build record accepts only a clean commit, so it will show
@@ -154,6 +156,7 @@ if not defined EXE_SHA (
 )
 echo Trusted:       %INSTALL_DIR%\suyb.exe sha256 %EXE_SHA%
 
+if not defined BUILD_COMMIT goto record_skipped
 "%BUILD_PYTHON%" ..\hub\record-installed-build.py suyb --version "%BUILD_VER%" --commit "%BUILD_COMMIT%" --sha256 "%EXE_SHA%"
 if errorlevel 1 (
     set "WARNED=1"
@@ -163,10 +166,16 @@ if errorlevel 1 (
     echo WARNING: SNAP HQ's build record says commit %BUILD_COMMIT%; the build came from
     echo          that commit PLUS uncommitted changes.
 )
+goto record_done
+:record_skipped
+echo WARNING: SNAP HQ's build record was NOT updated: there is no commit to record.
+:record_done
 
 echo.
 if /i "%SOURCE_STATE%"=="dirty" (
     echo Build and install complete: %INSTALL_DIR%\suyb.exe v%BUILD_VER% from %BUILD_COMMIT% plus uncommitted changes
+) else if /i "%SOURCE_STATE%"=="unknown" (
+    echo Build and install complete: %INSTALL_DIR%\suyb.exe v%BUILD_VER%, commit unknown
 ) else (
     echo Build and install complete: %INSTALL_DIR%\suyb.exe v%BUILD_VER% at %BUILD_COMMIT%
 )
