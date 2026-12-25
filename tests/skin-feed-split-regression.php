@@ -175,11 +175,71 @@ $expect(str_contains($reg, "? skin_registry_fetch_for_site(\$pdo, true, true)"),
     'provenance recovery with no URL reads the site feed AND honours a custom URL, as it did');
 $expect(str_contains($code($src('smack-skin.php')), "skin_registry_recover_provenance(\$pdo, \$slug, '', \$recovery_message)"),
     'the recovery button asks for the site\'s own feed');
-$multi = $code($src('smack-multisite.php'));
-$expect(!str_contains($multi, 'SKIN_REGISTRY_DEV_URL') && !str_contains($multi, 'skin_registry_fetch_for_site')
-    && !str_contains($multi, 'registry-dev.json'), 'hub pushes never read the dev feed (PM 20473: stable only)');
 $expect(str_contains($code($src('core/updater.php')), "'notice' => (string)(\$remote['notice'] ?? '')"),
     'the updater\'s skin check carries a feed warning in its return array');
+$expect(str_contains($code($src('core/updater.php')), "'notice' => (string)(\$remote['notice'] ?? \$remote['error'] ?? '')"),
+    '...and on its early return when no skins came back (Muse 20485 #3)');
+$expect(str_contains($code($src('smack-update.php')), "error_log('SnapSmack mobile skin repair: skin feed: '"),
+    'the mobile-skin repair logs a feed warning (Muse 20485 #3)');
+
+// ── 5b. Hub pushes pick each target's feed by ITS track (PM 20481) ──────────────
+// The hub page's own closures, cut out of smack-multisite.php and run with the
+// fake fetcher: a DEV-track hub, a BORING spoke and a BITCHIN' spoke.
+$multiSrc = $src('smack-multisite.php');
+$cutM = static function (string $from, string $to) use ($multiSrc, $expect): string {
+    $a = strpos($multiSrc, $from);
+    $b = $a === false ? false : strpos($multiSrc, $to, $a);
+    $expect($a !== false && $b !== false, 'smack-multisite.php still holds the block starting ' . substr($from, 0, 40));
+    return ($a === false || $b === false) ? '' : substr($multiSrc, $a, $b - $a);
+};
+$feeds = [$STABLE => $stable, $DEV => $dev];
+$bulkBlock = $cutM('$bulk_feeds   = [];', '$bulk_registry = $bulk_feed_for(');
+$bulk = (static function () use ($bulkBlock, $fake): array {
+    $settings = ['update_track' => 'dev', 'skin_registry_url' => SKIN_REGISTRY_DEFAULT_URL];
+    $skin_feed_fetch = $fake;
+    eval($bulkBlock);
+    return ['hub' => $bulk_feed_for($settings['update_track']), 'boring' => $bulk_feed_for('stable'),
+            'bitchin' => $bulk_feed_for('dev'), 'unknown' => $bulk_feed_for('')];
+})();
+$expect(($bulk['boring']['beatbox']['version'] ?? '') === '0.1.27', 'bulk push: a BORING spoke of a dev hub is compared with and sent the STABLE package');
+$expect(($bulk['unknown']['beatbox']['version'] ?? '') === '0.1.27', 'bulk push: a spoke with no or an unknown track gets stable');
+$expect(($bulk['bitchin']['beatbox']['version'] ?? '') === '0.1.28D', 'bulk push: a BITCHIN\' spoke gets the dev package');
+$expect(($bulk['hub']['beatbox']['version'] ?? '') === '0.1.28D', 'bulk push: the dev-track hub uses its own track');
+$expect(substr_count($multiSrc, "\$spoke_registry = \$bulk_feed_for((string)(\$tn['update_track'] ?? 'stable'));") === 1
+    && str_contains($multiSrc, "\$rskin = \$spoke_registry[\$slug] ?? null;"),
+    'bulk push: each spoke in the loop is looked up in its own feed');
+
+$nodeBlock = $cutM('$track_feeds = [];', "if (isset(\$_POST['push_skin_all'])) {");
+$np = (static function () use ($nodeBlock, $fake): array {
+    $settings = ['update_track' => 'dev', 'skin_registry_url' => ''];
+    $skin_feed_fetch = $fake;
+    $skin_slug = 'beatbox'; $download_url = 'https://posted.invalid/beatbox.zip'; $signature = 'posted-sig'; $download_size = 9;
+    $push_pkg = ['skin_slug' => 'beatbox', 'version' => '0.1.27', 'version_epoch' => 0];
+    $skin_want = ['version' => '0.1.27', 'version_epoch' => 0];
+    eval($nodeBlock);
+    $out = ['boring' => $node_package('stable'), 'bitchin' => $node_package('dev')];
+    // The page builds the closure for ONE skin, so build it again for a skin no feed has.
+    $skin_slug = 'not-in-any-feed';
+    eval($nodeBlock);
+    $out['missing'] = $node_package('dev');
+    $out['want_dev'] = $want_for($out['bitchin']);
+    return $out;
+})();
+$expect(($np['boring']['pkg']['version'] ?? '') === '0.1.27' && str_contains($np['boring']['download_url'], '/releases/skins/x-0.1.27'),
+    'single push: a BORING spoke is sent the stable package, even from a dev hub');
+$expect(($np['bitchin']['pkg']['version'] ?? '') === '0.1.28D' && $np['bitchin']['signature'] === 'dev-sig'
+    && str_contains($np['bitchin']['download_url'], '/releases/skins/dev/'), 'single push: a BITCHIN\' spoke is sent the dev package, with its own signature');
+$expect($np['missing']['download_url'] === 'https://posted.invalid/beatbox.zip' && $np['missing']['signature'] === 'posted-sig',
+    'single push: a skin no feed lists falls back to the package the page posted');
+$expect(($np['want_dev']['version'] ?? '') === '0.1.28D', 'single push: "already up to date" is judged against that target\'s own package');
+$expect(str_contains($multiSrc, "\$np = \$node_package((string)(\$tn['update_track'] ?? 'stable'));")
+    && str_contains($multiSrc, "'download_url' => \$np['download_url'], 'signature' => \$np['signature']")
+    && str_contains($multiSrc, "\$push_verify(\$reply, \$np['pkg'])"),
+    'single push: each spoke is sent, and verified against, its own package');
+$expect(str_contains($multiSrc, "\$hub_np  = \$node_package((string)(\$settings['update_track'] ?? 'stable'));")
+    && str_contains($multiSrc, "], \$hub_np['pkg']);"), 'single push: the hub installs and verifies its own track\'s package');
+$expect(str_contains($multiSrc, "\$reg    = \$registry_for_node[\$slug] ?? null;"),
+    'the fleet board badges each spoke against its own track\'s feed');
 
 // ── 6. The Skin Packager, executed against a temporary releases folder ─────────────
 $page = $src('smack-central/sc-skins.php');
@@ -243,6 +303,17 @@ $expect(is_file($rel . '/skins/beatbox-0.1.27.zip') && file_get_contents($rel . 
 $expect(file_get_contents($rel . '/skins/registry.json') === $stableJson, 'a dev delete leaves registry.json byte-identical');
 $after = json_decode((string)file_get_contents($rel . '/skins/registry-dev.json'), true);
 $expect(is_array($after) && !isset($after['skins']['beatbox']), 'the dev delete removes the entry from registry-dev.json');
+
+// A dev publish removes no previous package; a stable publish removes the one it replaces.
+$prevBlock = $cut('// Only the STABLE feed removes', "\$existing_registry['skins'][\$slug] = [");
+$prev = static function (string $feed) use ($prevBlock, $rel): array {
+    $slug = 'beatbox'; $published_version = '0.1.27'; $previous_zips = [];
+    $zip_path = $rel . ($feed === 'dev' ? '/skins/dev/' : '/skins/') . 'beatbox-0.1.28.zip';
+    eval($prevBlock);
+    return $previous_zips;
+};
+$expect($prev('dev') === [], 'a dev publish deletes nothing: no previous dev zip is queued for removal (PM 20488)');
+$expect($prev('stable') === [$rel . '/skins/beatbox-0.1.27.zip'], 'a stable publish still removes the stable package it replaces, and only that');
 
 $prune = $cut("if (\$_SERVER['REQUEST_METHOD'] === 'POST' && isset(\$_POST['prune_old_packages']))", 'foreach (glob(');
 $expect(str_contains($prune, "rtrim(RELEASES_DIR, '/') . '/skins/'") && !str_contains($prune, 'feed_dir'),

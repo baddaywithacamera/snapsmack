@@ -2658,7 +2658,9 @@ function updater_check_skin_registry(PDO $pdo, bool $fast = false): array {
         error_log('SnapSmack Updater: skin feed: ' . (string)$remote['notice']);
     }
     if (empty($remote['skins'])) {
-        return ['new_skins' => [], 'updated_skins' => [], 'total_notifications' => 0];
+        // The warning travels on the early return too (Muse 20485 #3).
+        return ['new_skins' => [], 'updated_skins' => [], 'total_notifications' => 0,
+                'notice' => (string)($remote['notice'] ?? $remote['error'] ?? '')];
     }
 
     // Get local skins

@@ -104,6 +104,10 @@ $end   = $start === false ? false : strpos($hub, "\n};", $start);
 ep_test($start !== false && $end !== false, 'the fleet board closure is found in smack-multisite.php');
 if ($start !== false && $end !== false) {
     $registry_skins = ['rational-geo' => $rg, 'tilez' => $tilez + ['name' => 'TILEZ']];
+    // Since 0.7.1052D the board reads each spoke's own track's feed; these
+    // spokes have no track, so they read stable, given here as that feed.
+    $settings = [];
+    $status_feeds = ['stable' => $registry_skins];
     $skin_status_for_node = null;
     eval(substr($hub, $start, $end - $start + 3));
     $stale = $skin_status_for_node(['installed_skins' => json_encode(['rational-geo' => '2.1.46']), 'active_skin' => 'rational-geo']);
@@ -287,7 +291,7 @@ $reinstall_blk = $reinstall_at === false ? '' : substr($api_code, $reinstall_at,
 ep_test(str_contains($reinstall_blk, "'version_installed' => trim((string)(\$on_disk['version'] ?? ''))")
      && str_contains($reinstall_blk, "'epoch_installed'   => (int)(\$on_disk['version_epoch'] ?? 0)"),
     'the single reinstall endpoint reports the version and epoch on disk');
-ep_test(str_contains((string)$code, '[$result[\'ok\'], $note] = $push_verify($reply);'),
+ep_test(str_contains((string)$code, '[$result[\'ok\'], $note] = $push_verify($reply, $np[\'pkg\']);'),
     'a spoke\'s "ok" on the single push goes through the verifier before it counts');
 ep_test(str_contains((string)$code, '[$hub_ok, $hub_note] = $push_verify(['),
     'the hub\'s own single-push install goes through the verifier too');
@@ -297,7 +301,7 @@ ep_test(!str_contains((string)$code, "[['skin' => \$skin_slug, 'ok' => true] + \
     'the verifier no longer fills the reply\'s slug in from the request');
 ep_test(str_contains((string)$code, "'skin'              => basename(dirname(\$hub_manifest)),"),
     'the hub\'s own result names the directory actually read');
-ep_test(str_contains((string)$code, "'version' => \$push_pkg['version'] ?? ''"),
+ep_test(str_contains((string)$code, "'version' => \$np['pkg']['version'] ?? ''"),
     'the single push tells the site which release it is for');
 
 echo "\n";
