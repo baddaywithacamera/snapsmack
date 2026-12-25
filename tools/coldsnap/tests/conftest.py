@@ -32,10 +32,8 @@ because that is exactly when somebody wants to look inside.
 # Last non-empty line must be the Python SNAPSMACK EOF marker.
 """
 
-import gc
 import os
 import shutil
-import sys
 
 import pytest
 
@@ -47,30 +45,6 @@ def _sandbox_snapsmack_home(tmp_path, monkeypatch):
     sandbox = tmp_path / "snapsmack_home"
     sandbox.mkdir(parents=True, exist_ok=True)
     monkeypatch.setenv("SNAPSMACK_HOME", str(sandbox))
-
-
-@pytest.fixture(autouse=True)
-def _collect_on_the_gui_thread():
-    """SS-2149: free each test's Qt objects on the GUI thread, after the test.
-
-    Widgets a test closed or deleteLater()'d, and Python objects caught in a
-    reference cycle, otherwise wait for whenever the cycle collector next
-    happens to run. That can be on a worker thread in a later test, and
-    destroying a Qt widget there crashed COLD SNAP's test run during SS-2145.
-    So after every test the deferred deletes are flushed and gc.collect() runs
-    here, on the main thread, where it is safe.
-
-    It never creates a QApplication and never imports Qt itself: a test that
-    did not start Qt is left exactly as it was.
-    """
-    yield
-    widgets = sys.modules.get("PySide6.QtWidgets")
-    core = sys.modules.get("PySide6.QtCore")
-    if widgets is not None and core is not None:
-        app = widgets.QApplication.instance()
-        if app is not None:
-            widgets.QApplication.sendPostedEvents(None, core.QEvent.Type.DeferredDelete)
-    gc.collect()
 
 
 def pytest_configure(config):
