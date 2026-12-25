@@ -56,6 +56,9 @@ if (is_array($manifest)) {
 
 // --- POST HANDLER ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_solo_appearance'])) {
+    // What actually reached snap_settings decides what the owner is told.
+    $solo_wrote_any = false;
+    $solo_skin_allowed = true;
     if (isset($_POST['settings']) && is_array($_POST['settings'])) {
         $solo_skin_keys = [];
         foreach ($solo_manifest_opts as $sk => $so) {
@@ -94,6 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_solo_appearance'
             }
             $db_key = $is_skin_key ? ($active_skin . '__' . $k) : $k;
             $stmt->execute([$db_key, $v, $v]);
+            $solo_wrote_any = true;
             if ($is_skin_key) {
                 $wrote_solo_skin = true;
             }
@@ -107,7 +111,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_solo_appearance'
             snapsmack_recompile_public_skin_css($pdo, $active_skin);
         }
     }
-    header("Location: smack-appearance-solo.php?msg=SAVED");
+    // Success is reported only for what was written. Nothing written (only
+    // refused skin options were posted): no success, the refusal stands alone.
+    // Skin options refused but site-wide options written: the success line
+    // says only the site-wide settings were saved.
+    $solo_msg = !$solo_wrote_any ? '' : ($solo_skin_allowed ? '?msg=SAVED' : '?msg=SITE_SAVED');
+    header('Location: smack-appearance-solo.php' . $solo_msg);
     exit;
 }
 
@@ -130,8 +139,10 @@ if ($active_skin !== '') snapsmack_apply_skin_settings($settings, $active_skin);
     <?php if ($solo_flash !== ''): ?>
         <div class="alert" role="alert"><?php echo htmlspecialchars($solo_flash, ENT_QUOTES, 'UTF-8'); ?> <a href="smack-skin.php">Open Skin Admin</a></div>
     <?php endif; ?>
-    <?php if (isset($_GET['msg'])): ?>
+    <?php if (($_GET['msg'] ?? '') === 'SAVED'): ?>
         <div class="alert alert-success">> SOLO IMAGE APPEARANCE SAVED</div>
+    <?php elseif (($_GET['msg'] ?? '') === 'SITE_SAVED'): ?>
+        <div class="alert alert-success">> SITE-WIDE SOLO IMAGE SETTINGS SAVED</div>
     <?php endif; ?>
 
     <form method="POST">
