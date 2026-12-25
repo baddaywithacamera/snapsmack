@@ -415,7 +415,7 @@ try {
                     if (!$t || !$para) { $mark($skin, 'SS-2088 spacing', false); continue; }
                     $navGap = $nav ? $t['top'] - $nav['bottom'] : null;
                     $ok = $navGap !== null && $navGap >= 16;
-                    $check("SS-2088: {$skin} {$page} @{$w}: the title clears the menu by at least 16px", $ok, 'gap ' . var_export($navGap, true) . ' ' . $j(['nav' => $nav, 'title' => $t]));
+                    $check("SS-2088: {$skin} {$page} @{$w}: the title clears the menu by at least 16px", $ok, 'gap ' . json_encode($navGap) . ' ' . $j(['nav' => $nav, 'title' => $t]));
                     $mark($skin, 'SS-2088 spacing', $ok);
                     $ok = abs($t['box']['left'] - $para['left']) <= 2;
                     $check("SS-2088: {$skin} {$page} @{$w}: the title lines up with the text", $ok, "title box left {$t['box']['left']}, text left {$para['left']}");
@@ -427,7 +427,7 @@ try {
                     $mark($skin, 'SS-2088 spacing', $ok);
                     $gap = $hero ? $para['top'] - $hero['bottom'] : null;
                     $ok = $gap !== null && $gap >= 8 && $gap <= 48;
-                    $check("SS-2088: {$skin} {$page} @{$w}: the hero sits 8 to 48px above the text", $ok, 'gap ' . var_export($gap, true));
+                    $check("SS-2088: {$skin} {$page} @{$w}: the hero sits 8 to 48px above the text", $ok, 'gap ' . json_encode($gap));
                     $mark($skin, 'SS-2088 spacing', $ok);
                 }
             }
