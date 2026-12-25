@@ -115,7 +115,14 @@ $admin = null;
 // shape migrate-trigram-type.sql has.
 $probeName = 'migrate-zz-ss1287-probe.sql';
 $probeSql = "-- SS-1287 probe\nALTER TABLE `snap_settings`\n    ADD COLUMN IF NOT EXISTS `ss1287_probe` VARCHAR(10) NULL\n"
-    . "    COMMENT 'first; second'; -- trailing comment; with a semicolon\n";
+    . "    COMMENT 'first; second'; -- trailing comment; with a semicolon\n"
+    // Codex review (room 20740): a multi-line quoted value holding a line that
+    // starts with "--" must reach the database whole, and a "#" comment with a
+    // semicolon in it must not split a statement.
+    . "# a hash comment; with a semicolon\n"
+    . "INSERT INTO `snap_settings` (setting_key, setting_val) VALUES ('ss1287_probe_text',\n"
+    . "'line one\n-- line two; kept\nline three');\n";
+$probeText = "line one\n-- line two; kept\nline three";
 
 @mkdir($site, 0777, true);
 
@@ -250,6 +257,9 @@ try {
     $check('new update: the update runner applies it (a quoted semicolon does not split the statement)',
         ($run['success'] ?? null) === true && $hasColumn(), json_encode($run['errors'] ?? $run));
     $check('new update: after it runs, nothing is pending', $pending === [], implode(',', $pending));
+    $stored = $pdo->query("SELECT setting_val FROM snap_settings WHERE setting_key = 'ss1287_probe_text'")->fetchColumn();
+    $check('new update: a multi-line quoted value with a line starting "--" is stored exactly as written',
+        $stored === $probeText, var_export($stored, true));
 } catch (Throwable $e) {
     $check('the fixture ran', false, $e->getMessage());
 } finally {
