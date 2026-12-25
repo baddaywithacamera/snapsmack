@@ -23,7 +23,8 @@ $expect(!str_contains($gallery, 'name="skin_package"'), 'gallery must not expose
 $expect(!str_contains($gallery, "gallery_action\" value=\"upload"), 'gallery must not post an upload action');
 $expect(!str_contains($gallery, 'accept_skin_code'), 'gallery must not offer executable-code upload consent');
 $expect(!str_contains($gallery, 'activate_uploaded_skin'), 'gallery must not offer uploaded-skin activation');
-$expect(str_contains($gallery, 'skin_registry_fetch('), 'gallery must retain registry-backed skin installation');
+// skin_registry_fetch_for_site() since the stable/dev feed split (0.7.1052D).
+$expect(preg_match('/skin_registry_fetch(_for_site)?\(/', $gallery) === 1, 'gallery must retain registry-backed skin installation');
 $expect(str_contains($packager, 'function sc_extract_one_skin('), 'Skin Packager must support fetching one directory');
 $expect(str_contains($packager, 'name="fetch_one_skin"'), 'Skin Packager must expose the one-skin fetch action');
 $expect(str_contains($packager, 'function sc_skin_source_is_commit(')

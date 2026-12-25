@@ -3975,6 +3975,11 @@
             2
         ]
     },
+    "skin-feed-split-regression.php": {
+        "assertions": 155,
+        "predicates": 46,
+        "thresholds": []
+    },
     "skin-footer-contract-regression.php": {
         "assertions": 24,
         "predicates": 10,
@@ -4106,7 +4111,7 @@
     },
     "skin-provenance-recovery-regression.php": {
         "assertions": 67,
-        "predicates": 34,
+        "predicates": 35,
         "thresholds": [
             2,
             5
