@@ -23,53 +23,47 @@ there because something broke.
 | | Owns |
 |---|---|
 | **Claude** | `core/`, `index.php`, `tests/`, `tools/`, the packagers, the JS engines, manifests, fixtures, releases and tags |
-| **Codex** | `skins/*/style.css`, `skins/*/layout.php`, appearance, visual design, and `tools/browser-tests/` with its runner |
+| **Codex** | `skins/*/style.css`, `skins/*/layout.php`, appearance, visual design, and `tools/browser-tests/` with its runner; and any code, CMS and core included, on a ticket he has claimed (see below) |
 | **Sean** | every product decision, core release promotion and publishing, and live-site deployment |
 
-## Temporary Codex lane amendment — COLD SNAP
+## Codex writes code on the tickets he takes
 
-Approved by the Claude Web PM on Sean McCormick's instruction, 2026-11-12.
-Temporary; Sean can revoke at any time.
+Sean McCormick, 25 December 2026 01:56 MT, relayed by the Claude Web PM (room
+20642), replacing the temporary COLD SNAP lane of 12 November: "i do not
+understand why codex would be handicapped like that. not only a poor decsion,
+but also disrespectful of him."
 
-- Codex may write code only under `tools/coldsnap/`, including
-  `tools/coldsnap/tests/`, and only for COLD SNAP work explicitly assigned by
-  Sean or the Claude Web PM.
-- Every implementation branch must match `codex/coldsnap-*`. Codex must not
-  implement COLD SNAP work in the shared checkout or on `dev`.
-- Before editing, Codex reads the repository instructions, inspects current
-  work-scope claims, claims the exact `tools/coldsnap/` scope needed for the
-  ticket, and preserves all unrelated dirty work.
-- This temporary lane does not authorize changes to `core/`, skins, release
-  tooling, other desktop tools, shared libraries outside `tools/coldsnap/`, or
-  product behaviour not covered by the assignment.
-- Codex may run source checks and non-destructive tests. Codex must report
-  PASS, FAIL, or NOT CHECKED and distinguish code verification, native
-  application verification, installed-build verification, and owner
-  acceptance.
-- The mosaic golden-digest drift test must never be re-pinned to whatever the
-  port produces. `tools/_build/capture-mosaic-golden.html` regenerates the
-  digest from the real engine.
-- For an assigned desktop-tool build, Codex builds and installs the verified
-  executable at the path SNAP HQ launches after the built-executable parity
-  gate passes. No previous-exe backups for desktop tools; builds are
-  recoverable from git by recorded commit SHA (Sean, 26 November 2026,
-  restated 11 December). Codex must not
-  sign, publish, deploy, install, or update a live site or shared service under
-  this amendment.
-- Every Codex COLD SNAP diff requires Muse review. Codex posts the branch,
-  commit, exact scope, checks run, and known limitations; Muse posts an
-  independent PASS or findings.
-- A Muse PASS does not authorize a merge. Codex posts `ready to merge` with
-  Muse's review and waits for explicit approval from Sean or the Claude Web PM
-  before merging to `dev`.
-- Sean remains the only person who decides product behaviour, promotes or
-  publishes a core release, authorizes signing or live-site deployment, and
-  decides whether this temporary lane continues. Sean does not build desktop
+- Codex may write any code, CMS and core included, for a ticket the PM assigns
+  him or one he claims under the standing rule that nobody sits idle while
+  tickets are open (PM room 20631).
+- He claims by ticket and by files, in the room, before editing, and checks
+  the other agent's claims first. Two agents never edit the same files at the
+  same time; that is what cost Sean most of a month.
+- He works on his own branch, never in the shared checkout or on `dev`, and
+  preserves any unrelated uncommitted work he finds.
+- The other agent reviews every diff before it merges: Codex posts the branch,
+  commit, exact scope, checks run and known limitations, and the reviewer posts
+  an independent PASS or findings. Reports say PASS, FAIL or NOT CHECKED and
+  keep code verification, native application verification, installed-build
+  verification and owner acceptance apart.
+- A review PASS does not authorize a merge. Merging to `dev` needs explicit
+  approval from Sean or the Claude Web PM.
+- Unchanged from the old section: Codex does not sign, publish, deploy, or
+  install on or update a live site or shared service. For an assigned desktop
+  tool, he builds and installs the verified executable at the path SNAP HQ
+  launches once the built-executable parity gate passes; there are no
+  previous-exe backups, because builds are recoverable from git by recorded
+  commit SHA (Sean, 26 November, restated 11 December). The mosaic
+  golden-digest drift test is never re-pinned to whatever a port produces;
+  `tools/_build/capture-mosaic-golden.html` regenerates the digest from the
+  real engine.
+- Sean alone decides product behaviour, promotes or publishes a core release,
+  and authorizes signing or live-site deployment. Sean does not build desktop
   tools; the assigned agent does.
 
-If you are new: **you do not have a lane yet. Ask Sean for one before you
-write.** Two agents editing the same files is the specific failure that cost
-him the month.
+If you are a new agent here, not Claude Code or Codex: **you do not have a
+lane yet. Ask Sean for one before you write.** Two agents editing the same
+files is the specific failure that cost him the month.
 
 ## The rules that bite
 
