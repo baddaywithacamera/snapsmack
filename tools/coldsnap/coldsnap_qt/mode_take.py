@@ -1826,9 +1826,17 @@ class TakeMode(QWidget):
                     walk(value)
 
         try:
-            walk(self.body.authoring_blocks())
-        except Exception:
-            return set()
+            try:
+                walk(self.body.authoring_blocks())
+            except Exception:
+                return set()
+        finally:
+            # SS-2149: walk() calls itself, so it holds itself through its own
+            # closure cell. Left alone, that cycle keeps walk, _claim and this
+            # TakeMode alive until Python's cycle collector runs, which can be
+            # on a worker thread. Emptying the cell here lets plain reference
+            # counting free them when the call returns.
+            del walk
 
         return used - set(keep or [])
 
