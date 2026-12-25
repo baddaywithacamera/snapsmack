@@ -112,7 +112,17 @@ def test_slice9_end_to_end_compose_to_frozen_0733_payload(tmp_path):
     poster = SmacktalkPoster("https://example.invalid", "k")
     composed_payload = poster.build_payload(composed_draft, [101], 101)
 
-    assert composed_payload == expected_payload
+    # SS-1621 (815120703) added the two-variant signature contract the CMS
+    # reads in core/signature-contract.php (5624564df). A draft whose author
+    # took the signature block out now sends an explicit opt-out on all
+    # three fields. The 0.7.33 fixture is the old wire format and stays
+    # frozen: it already carries signature_image_id 0, and the only change
+    # allowed on top of it is the two new fields, both 0.
+    ss1621_fields = {"signature_light_image_id": 0, "signature_dark_image_id": 0}
+    assert not set(ss1621_fields) & set(expected_payload)
+    assert {key: composed_payload.get(key, "<missing>") for key in ss1621_fields} == ss1621_fields
+    assert {key: value for key, value in composed_payload.items()
+            if key not in ss1621_fields} == expected_payload
     take.close()
 
 
