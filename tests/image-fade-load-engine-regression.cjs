@@ -89,6 +89,7 @@ function run(scenario) {
         addEventListener(type, fn) { (winListeners[type] = winListeners[type] || []).push(fn); }
     };
     window.window = window;
+    if (scenario.config !== undefined) window.SMACK_CONFIG = scenario.config;
 
     const sandbox = { window, document, console };
     sandbox.globalThis = sandbox;
@@ -230,6 +231,66 @@ function run(scenario) {
         "a skin's own transition is kept, not replaced");
     ok(/opacity 0\.4s/.test(img.style.transition),
         'the opacity transition is appended alongside it');
+}
+
+// ── 9. SS-1290: the owner's Fade-In Speed reaches the photographs ─────────
+// Skin Admin's slider (0-800 ms) arrives as SMACK_CONFIG.lazy.fadeDuration,
+// printed by core/public-config.php only when the owner has saved it. This
+// engine used to hardcode 0.4s and read nothing, so the slider moved the
+// thumbnails (ss-engine-lazyload.js) and never the photographs.
+{
+    const img = makeImg({ complete: true });
+    const h = run({ images: [img], config: { lazy: { fadeDuration: 800 } } });
+    ok(/opacity 800ms/.test(img.style.transition) && !/0\.4s/.test(img.style.transition),
+        'SS-1290: a saved 800 ms fade is the transition the photograph gets');
+    ok(img.style.opacity === '0', 'SS-1290: at 800 ms it still starts hidden and animates');
+    h.pumpFrames(4);
+    ok(img.style.opacity === '1', 'SS-1290: and is raised on a later frame');
+}
+{
+    const img = makeImg({ complete: true });
+    run({ images: [img], config: { lazy: { fadeDuration: 150, rootMargin: '400px' } } });
+    ok(/opacity 150ms/.test(img.style.transition), 'SS-1290: a saved 150 ms fade is honoured');
+}
+{
+    // 0 is a real choice on a slider that starts at 0, so it is tested for
+    // presence. It overrides the stylesheet's own 0.4s with 0 ms (an inline
+    // value the browser applies instantly), and the photograph is still held
+    // until it has loaded, then shown.
+    const img = makeImg({ complete: false });
+    const h = run({ images: [img], config: { lazy: { fadeDuration: 0 } } });
+    ok(/opacity 0ms/.test(img.style.transition) && !/0\.4s/.test(img.style.transition),
+        "SS-1290: an owner's 0 is a 0 ms transition, not the stylesheet's 400 ms");
+    ok(img.style.opacity === '0', "SS-1290: at 0 it is still held until it has loaded");
+    img.complete = true;
+    img._fire('load');
+    h.pumpFrames(4);
+    ok(img.style.opacity === '1', "SS-1290: and is shown once it has");
+}
+for (const [what, config] of [
+    ['no SMACK_CONFIG at all', undefined],
+    ['SMACK_CONFIG without a lazy key (a site that never set the slider)', { calendar: { side: 'right' } }],
+    ['a lazy key with only the preload distance', { lazy: { rootMargin: '800px' } }],
+    ['a non-numeric fade', { lazy: { fadeDuration: 'fast' } }],
+    ['a negative fade', { lazy: { fadeDuration: -40 } }],
+]) {
+    const img = makeImg({ complete: true });
+    run({ images: [img], config });
+    ok(/opacity 0\.4s ease-in-out/.test(img.style.transition),
+        'SS-1290: ' + what + ' keeps the engine\'s own 400 ms');
+}
+{
+    // Held to the control's own range, as core holds it.
+    const img = makeImg({ complete: true });
+    run({ images: [img], config: { lazy: { fadeDuration: 5000 } } });
+    ok(/opacity 800ms/.test(img.style.transition), 'SS-1290: a fade over 800 is held at 800');
+}
+{
+    // Reduced motion still wins over an owner's long fade.
+    const img = makeImg({ complete: true });
+    run({ images: [img], reduceMotion: true, config: { lazy: { fadeDuration: 800 } } });
+    ok(img.style.opacity === '1' && !/opacity/.test(img.style.transition),
+        'SS-1290: reduced motion still shows at once whatever the saved speed');
 }
 
 if (fails) {
