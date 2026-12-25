@@ -4530,15 +4530,20 @@
         ]
     },
     "solo-appearance-real-install-regression.php": {
-        "assertions": 20,
-        "predicates": 7,
+        "assertions": 36,
+        "predicates": 17,
         "thresholds": [
+            2,
+            2,
             2,
             2,
             2,
             3,
             80,
+            80,
             100,
+            200,
+            200,
             200,
             200
         ]
