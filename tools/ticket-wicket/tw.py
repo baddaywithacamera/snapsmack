@@ -1170,6 +1170,52 @@ def _when(value):
         return None
 
 
+# The "as of" line says MT, so the time on it is Mountain Time whatever
+# machine writes it. The first version printed the machine's own clock and
+# called it MT; the owner's machine is on Central, an hour out. Edmonton's
+# zone gives MST in winter and MDT in summer. Python on Windows has no zone
+# database of its own and needs the tzdata package for this; the build python
+# in .python-build has none. Without it the line uses the machine's clock and
+# names the machine's zone, rather than claim a zone it did not compute.
+SCOREBOARD_ZONE = "America/Edmonton"
+
+
+def _mountain_zone():
+    try:
+        from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+    except ImportError:
+        return None
+    try:
+        return ZoneInfo(SCOREBOARD_ZONE)
+    except (ZoneInfoNotFoundError, ValueError, OSError):
+        return None
+
+
+def _zone_label(name):
+    """'Central Standard Time' (Windows) -> 'CST'; 'CST' stays 'CST'."""
+    name = str(name or "").strip()
+    words = name.split()
+    return "".join(w[0] for w in words).upper() if len(words) > 1 else (name or "local time")
+
+
+def _as_of_text(now):
+    """'25 December 2026, 10:28 MT'. A naive time is the machine's own clock,
+    which is what the store writes; an aware one is converted as it stands."""
+    moment = now if now.tzinfo else now.astimezone()
+    zone = _mountain_zone()
+    if zone is not None:
+        moment, label = moment.astimezone(zone), "MT"
+    else:
+        moment = moment.astimezone()
+        label = _zone_label(moment.tzname())
+    return f"{moment.day} {moment:%B %Y}, {moment:%H:%M} {label}"
+
+
+def _store_clock(now):
+    """The store writes naive machine-local times; counts compare in those."""
+    return now.astimezone().replace(tzinfo=None) if now.tzinfo else now
+
+
 def scoreboard_counts(tickets, now):
     """Every number the scoreboard prints, from the store's tickets.
 
@@ -1180,6 +1226,7 @@ def scoreboard_counts(tickets, now):
     once, and one closed then reopened does not count at all. It is filed
     under the state it holds now.
     """
+    now = _store_clock(now)
     since = now - timedelta(days=7)
     non_open = [s for s in model.STATES if s not in model.OPEN_STATES]
     c = {
@@ -1262,7 +1309,7 @@ def scoreboard_body(c, now):
         parts = [f"{shut[0][1]} {verb} {shut[0][0]}"] + [f"{n} {s}" for s, n in shut[1:]]
         closed_line += " " + _and_list(parts) + "."
 
-    when = f"{now.day} {now:%B %Y}, {now:%H:%M} MT"
+    when = _as_of_text(now)
     lines = [
         f"TICKET SCOREBOARD, as of {when}.",
         "",
@@ -1334,8 +1381,8 @@ def cmd_scoreboard(args, now=None):
         try:
             th = (f.thread(thread) or {})
             th = th.get("thread") or th
-        except forummod.ForumError as exc:
-            th, why = {}, str(exc)
+        except (forummod.ForumError, OSError) as exc:
+            th, why = {}, _first_line(str(exc)) or type(exc).__name__
         else:
             why = ""
         title = str(th.get("title") or "").strip()
@@ -1370,7 +1417,17 @@ def cmd_scoreboard(args, now=None):
         _out(args, data, f"Scoreboard thread {thread} already says this apart "
                          "from the time; left alone.")
         return 0
-    f.edit_thread(thread, body)
+    # A refused edit is a report, not a traceback. Run on its own, the first
+    # version let the forum's ForumError escape main() as a stack trace; under
+    # sync-forum _quietly caught it, so only the standalone run showed it.
+    try:
+        f.edit_thread(thread, body)
+    except (forummod.ForumError, OSError) as exc:
+        data["status"] = "refused"
+        print(f"SCOREBOARD NOT EDITED - the forum refused the edit of thread "
+              f"{thread}: {_first_line(str(exc)) or type(exc).__name__}",
+              file=sys.stderr)
+        return 1
     data["status"] = "edited"
     _out(args, data, f"Scoreboard thread {thread} rewritten.")
     return 0
