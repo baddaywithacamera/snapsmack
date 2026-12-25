@@ -3065,8 +3065,8 @@
         "thresholds": []
     },
     "phone-skin-every-entry-point-real-install-regression.php": {
-        "assertions": 14,
-        "predicates": 8,
+        "assertions": 20,
+        "predicates": 21,
         "thresholds": [
             2,
             2,
@@ -3074,6 +3074,7 @@
             3,
             80,
             100,
+            200,
             390
         ]
     },
