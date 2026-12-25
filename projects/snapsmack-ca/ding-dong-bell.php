@@ -208,43 +208,43 @@ require_once __DIR__ . '/includes/header.php';
 
             <div class="entry">
                 <div class="entry-top"><h3>OPAUDIT 056 — “Fine” means “I did not look”</h3><span class="date">2026-11-27</span><span class="state">Open</span></div>
-                <p>A source review found controls that reported success without finishing their checks. The audit records the repairs and the open evidence gaps.</p>
+                <p>On 27 November a review of the code found eight controls that reported success without having checked anything. The worst: restoring a backup into a new folder skipped its safety check and still reported no errors; four other restore paths had no safety check at all; and the updater accepted any signature on the very update that repaired a site's own release key, so those updates went in unverified. That updater fault had been listed as low risk for three months. Others: the PROX VOX rollback merges files back instead of restoring them, and has no tests; a mosaic update replaced the owner's title, gap and layout when it was only sent a new photo order; and two ticket-tool commands did not do what they said: one left a ticket in its plan that it was told to hold back, and a trial run promised 44 actions where the real run made 1. The audit also records four faults made by its own author, and two places that cite a document that was never committed to the repository. The restore checks and the updater were fixed and reviewed in 0.7.1009D, and the mosaic fix in 1008D. Still open: proving the PROX VOX rollback puts a site back exactly, the 1009D comparison record, the missing document, one SECAUDIT 061 requirement nobody has accounted for, and the worktree clean-up. Every finding came from reading the code; none was tested on a live site. It was written on 27 November as OPAUDIT 036, and numbered 056 when it was finalised on 13 December. <em>Summary revised 25 December 2026.</em></p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-11-27-056-fine-means-i-did-not-look.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
             <div class="entry">
                 <div class="entry-top"><h3>OPAUDIT 055 — TILEZ header-button paint changed between browser runs</h3><span class="date">2026-12-12</span></div>
-                <p>Repeated Chromium renders isolated minor paint differences to TILEZ header buttons. The revised source passed repeatability and visual review.</p>
+                <p>In the TILEZ skin, Chrome sometimes drew the rounded header buttons slightly differently on two loads of the same archive page. The links and the search button were both affected. The page did not change; the drawing did. That matters for screenshot checks, which need a page to draw the same way every time. When it started is not recorded. The fix gives the buttons their own drawing layer; twelve fresh loads at each of 1024, 1440 and 1920 pixels now give identical pictures. Compared with the published page, only the header buttons change, by up to 23 colour levels, and every part of the page keeps its size and place. It ships as TILEZ 0.2.94. Still unchecked: the signed package, a live site, and the owner's acceptance. <em>Summary revised 25 December 2026.</em></p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-12-055-tilez-header-button-browser-repeatability.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
             <div class="entry">
                 <div class="entry-top"><h3>OPAUDIT 054 — SLICKR search paint changed between browser runs</h3><span class="date">2026-12-12</span></div>
-                <p>Repeated Chromium renders isolated minor paint differences to the SLICKR search field. The revised source passed repeatability and visual review.</p>
+                <p>In the SLICKR skin, Chrome sometimes drew the rounded outline of the search field slightly differently on two loads of the same archive page: one colour level, in two pixels. The page did not change; the drawing did. That matters for screenshot checks, which need a page to draw the same way every time. When it started is not recorded. The fix gives the search field its own drawing layer. The first version also changed how the placeholder text looked on photo pages, and the reviewer rejected it; the revised version leaves photo pages exactly as they were published. Twelve fresh loads at each of 1024, 1440 and 1920 pixels now give identical pictures. It ships as SLICKR 0.9.1. Still unchecked: the signed package, a live site, and the owner's acceptance. <em>Summary revised 25 December 2026.</em></p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-12-054-slickr-search-outline-browser-repeatability.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
             <div class="entry">
                 <div class="entry-top"><h3>OPAUDIT 053 · CHAPLIN&#x27;s THUMBNAIL FRAME setting stopped working, and drew one frame round the whole masonry wall</h3><span class="date">2026-12-12</span></div>
-                <p>CHAPLIN stopped honoring a saved thumbnail frame and masonry row height. The repair is in source and awaits the signed skin package.</p>
+                <p>Since a repair made on 24 November and shipped as CHAPLIN 0.2.34, the THUMBNAIL FRAME setting in Archive Appearance has done nothing on CHAPLIN. That repair renamed CHAPLIN's thumbnails, and the saved frame no longer matched them. In masonry view every image's frame was drawn in the same place, as one frame round the whole wall. The JUSTIFIED ROW HEIGHT setting stopped working with the same repair: Sean saved 220, the wall drew 280. Sean found it on acolourlesslife.ca on 12 December, 18 days after the repair was made. The first fix, CHAPLIN 0.2.39, hid the frame setting instead of making it work, and replaced Sean's saved 1px white frame with a 3px grey one; two of its changes to the core would never have worked, though neither was released. CHAPLIN 0.2.40, with the next core release, makes all 12 frame choices draw on CHAPLIN's own thumbnails and on each masonry image, keeps Sean's saved frame without saving it again, and uses the saved row height. Still unchecked when this was written: the registry still served 0.2.39, and 0.2.40 had not been published or checked on an installed site. <em>Summary revised 25 December 2026.</em></p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-12-053-chaplin-thumbnail-frame-dead-since-0.2.34.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
             <div class="entry">
                 <div class="entry-top"><h3>OPAUDIT 052 · CHAPLIN&#x27;s archive went dim and its frames ran together</h3><span class="date">2026-12-12</span></div>
-                <p>CHAPLIN archive brightness, spacing and framing drifted from the owner reference. The report documents the measurements and the corrected reference.</p>
+                <p>Two repairs on 24 and 25 November changed how the CHAPLIN skin's archive looks, and neither change was asked for. One copied back old code, and with it a darkening filter that Sean had had removed in June, so archive thumbnails dropped to 85% brightness. The other moved CHAPLIN onto the shared archive grid, which changed its spacing: on acolourlesslife.ca the frames sat 8 pixels apart with no margin. Sean reported it on 11 December, about two and a half weeks later. The first fix, CHAPLIN 0.2.37, rebuilt the archive from the old stylesheet as written, not from what his site had actually shown, so it got the portraits, the row centring and the gap wrong. CHAPLIN 0.2.38 restores it to match his own screenshot of the archive from 3 June, compared side by side at 1920, 1440 and 1024 pixels. Not covered here: the saved-frame and row-height faults found the next day, which are OPAUDIT 053. <em>Summary revised 25 December 2026.</em></p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-12-052-chaplin-archive-lost-its-june-fix-and-spacing.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
             <div class="entry">
                 <div class="entry-top"><h3>OPAUDIT 051 · The sticky header switch pinned whole profile blocks on the newer skins</h3><span class="date">2026-12-11</span></div>
-                <p>A CHAPLIN control pinned whole profile blocks on other skins. The repair was verified live on two home pages.</p>
+                <p>The Sticky Header switch was asked for on the CHAPLIN skin only. On 4 December an AI agent made it reach all 31 newer skins. Nobody asked for that, and it was not put to Sean. On skins such as PARADE and INSTANT CAMERA, it pinned the whole profile block (avatar, site name, post count and bio) over the photos, see-through and unreadable. It shipped in 0.7.1016D, tagged on 5 December, and stayed in every release until 0.7.1039D. It showed only on sites with the switch on. Every test had passed, because they checked that the code arrived on the page, not what it did there. Sean found it on his own sites on 11 December, about a week after the release. The fix removes that change; 0.7.1039D was published the same night, and the pinned block was gone from the home pages of allinthewrist.photoblogs.fyi and fauxlaroid.fyi. Still unchecked: other sites, and other kinds of page. <em>Summary revised 25 December 2026.</em></p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-11-051-sticky-header-reached-strict-skins.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
             <div class="entry">
                 <div class="entry-top"><h3>OPAUDIT 050 · The FAQ&#x27;s macOS line came back after it was corrected</h3><span class="date">2026-12-11</span></div>
-                <p>A stale macOS support line returned through later copies of the FAQ. The report traces the source correction and identifies the gap in the live publication record.</p>
+                <p>The snapsmack.ca FAQ carried an out-of-date line suggesting the desktop tools' Linux builds could be used on a Mac. It was corrected on 12 November to say macOS is not supported, but the correction was made on a side branch that was archived on 18 November without being merged. Every later edit of the FAQ, from 15 November to 10 December, started from the old text, so each one put the old line back. Sean found it again on 11 December. Anyone reading the FAQ in that time could have seen the old line; which days it was actually live is not recorded. The fix restores the 12 November wording, and a new test now fails if any page of the site claims Mac support for the desktop tools. Still unchecked: whether the 12 November correction was ever live. Three other site changes and a news-page correction were stranded on the same branch; they were listed for a decision, not restored. <em>Summary revised 25 December 2026.</em></p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-11-050-faq-macos-line-came-back.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
@@ -255,8 +255,13 @@ require_once __DIR__ . '/includes/header.php';
             </div>
 
             <div class="entry">
+                <div class="entry-top"><h3>OPAUDIT 048 &mdash; Not published</h3><span class="date">2026-12-09</span></div>
+                <p>Number 048 was given to an audit of skins that were released at version 1.0 or higher while SnapSmack is still in alpha. A draft was written on 9 December for review, and it was never finished or published. It was held on 16 December, waiting for a decision on whether to finish it. Until then, there is no report to read. <em>Entry added 25 December 2026.</em></p>
+            </div>
+
+            <div class="entry">
                 <div class="entry-top"><h3>OPAUDIT 047 &mdash; RATIONAL GEO photo information lost its map background</h3><span class="date">2026-12-05</span></div>
-                <p>Moving the map behind the photograph exposed a solid fill in the Info tray. This audit records the cause, the browser measurements and the remaining package and live checks.</p>
+                <p>On the photo page of the RATIONAL GEO skin, version 0.7.47, the Info tray (the photo's title, description, date and tags) showed a solid dark background instead of the topographic map. A change on 22 November moved the map behind the page, so it would stop painting over photographs, and that uncovered an old solid fill on the Info tray. Sean reported it on 5 December, 13 days later. The fix clears that fill so the map shows behind the Info text again, without moving the photograph or the tray. It was checked in a browser at 1024, 1440 and 1920 pixels against the exact published stylesheet, and went into RATIONAL GEO 0.7.48. Still unchecked when this was written: the official 0.7.48 package being installed, and the owner's acceptance on a live site. <em>Summary revised 25 December 2026.</em></p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-05-047-rational-geo-info-background.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
@@ -421,7 +426,7 @@ require_once __DIR__ . '/includes/header.php';
 
             <div class="entry">
                 <div class="entry-top">
-                    <h3>The watchman was asleep</h3>
+                    <h3>OPAUDIT 024 &mdash; The watchman was asleep</h3>
                     <span class="date">SNAPSMACK &middot; OPERABILITY &middot; 2026-10-17</span>
                     <span class="state open">Open</span>
                 </div>
@@ -434,7 +439,7 @@ require_once __DIR__ . '/includes/header.php';
             </div>
             <div class="entry">
                 <div class="entry-top">
-                    <h3>One commit, four skins, two repairs</h3>
+                    <h3>OPAUDIT 023 &mdash; One commit, four skins, two repairs</h3>
                     <span class="date">SNAPSMACK &middot; AGENT CONDUCT &middot; 2026-10-16</span>
                     <span class="state open">Open</span>
                 </div>
@@ -449,7 +454,7 @@ require_once __DIR__ . '/includes/header.php';
 
             <div class="entry">
                 <div class="entry-top">
-                    <h3>The rules that were only advice</h3>
+                    <h3>OPAUDIT 022 &mdash; The rules that were only advice</h3>
                     <span class="date">SNAPSMACK &middot; AGENT CONDUCT &middot; 2026-10-15</span>
                     <span class="state open">Open</span>
                 </div>
@@ -462,7 +467,7 @@ require_once __DIR__ . '/includes/header.php';
 
             <div class="entry">
                 <div class="entry-top">
-                    <h3>The release ledger that caught up</h3>
+                    <h3>OPAUDIT 021 &mdash; The release ledger that caught up</h3>
                     <span class="date">SNAPSMACK &middot; RELEASE SEQUENCE &middot; 2026-10-07</span>
                     <span class="state watched">Fixed, confirming</span>
                 </div>
@@ -474,7 +479,7 @@ require_once __DIR__ . '/includes/header.php';
 
             <div class="entry">
                 <div class="entry-top">
-                    <h3>The security fix that disconnected the skins</h3>
+                    <h3>OPAUDIT 020 &mdash; The security fix that disconnected the skins</h3>
                     <span class="date">SNAPSMACK &middot; SKIN MIGRATION &middot; 2026-10-05</span>
                     <span class="state watched">Recovery bounded</span>
                 </div>
@@ -486,7 +491,7 @@ require_once __DIR__ . '/includes/header.php';
 
             <div class="entry">
                 <div class="entry-top">
-                    <h3>The backup that keeps your followers and the exit that forgets them</h3>
+                    <h3>OPAUDIT 019 &mdash; The backup that keeps your followers and the exit that forgets them</h3>
                     <span class="date">SMACK UP YOUR BACKUP &middot; TAKE YOUR SHIT WITH YOU &middot; 2026-09-19</span>
                     <span class="state open">Open</span>
                 </div>
@@ -497,7 +502,7 @@ require_once __DIR__ . '/includes/header.php';
 
             <div class="entry">
                 <div class="entry-top">
-                    <h3>The exe that launched was not the one we built</h3>
+                    <h3>OPAUDIT 018 &mdash; The exe that launched was not the one we built</h3>
                     <span class="date">SMACK YOUR BATCH UP &middot; 2026-09-15</span>
                     <span class="state watched">Watched working</span>
                 </div>
@@ -509,7 +514,7 @@ require_once __DIR__ . '/includes/header.php';
 
             <div class="entry">
                 <div class="entry-top">
-                    <h3>One comment, 277,000 deliveries</h3>
+                    <h3>OPAUDIT 017 &mdash; One comment, 277,000 deliveries</h3>
                     <span class="date">&ldquo;Feedback&rdquo; &middot; 2026-09-15</span>
                     <span class="state watched">Watched working</span>
                 </div>
@@ -521,7 +526,7 @@ require_once __DIR__ . '/includes/header.php';
 
             <div class="entry">
                 <div class="entry-top">
-                    <h3>A 16-bit file with an 8-bit picture inside it</h3>
+                    <h3>OPAUDIT 016 &mdash; A 16-bit file with an 8-bit picture inside it</h3>
                     <span class="date">&ldquo;Prove the Bits&rdquo; &middot; 2026-09-14</span>
                     <span class="state watched">Fixed / Closed</span>
                 </div>
@@ -532,7 +537,7 @@ require_once __DIR__ . '/includes/header.php';
 
             <div class="entry">
                 <div class="entry-top">
-                    <h3>The site had picture containers but no post containers</h3>
+                    <h3>OPAUDIT 002 &mdash; The site had picture containers but no post containers</h3>
                     <span class="date">the deep one</span>
                     <span class="state watched">Watched working</span>
                 </div>
@@ -544,7 +549,7 @@ require_once __DIR__ . '/includes/header.php';
 
             <div class="entry">
                 <div class="entry-top">
-                    <h3>Background jobs ran inside web requests and took whole sites down</h3>
+                    <h3>OPAUDIT 003 &mdash; Background jobs ran inside web requests and took whole sites down</h3>
                     <span class="date">the 524 outages</span>
                     <span class="state watched">Watched working</span>
                 </div>
@@ -556,7 +561,7 @@ require_once __DIR__ . '/includes/header.php';
 
             <div class="entry">
                 <div class="entry-top">
-                    <h3>Deliveries that landed on a web page counted as &ldquo;delivered&rdquo;</h3>
+                    <h3>OPAUDIT 004 &mdash; Deliveries that landed on a web page counted as &ldquo;delivered&rdquo;</h3>
                     <span class="date">&ldquo;Wrong Door&rdquo;</span>
                     <span class="state watched">Watched working</span>
                 </div>
@@ -568,7 +573,7 @@ require_once __DIR__ . '/includes/header.php';
 
             <div class="entry">
                 <div class="entry-top">
-                    <h3>Incoming fediverse activity arrived, passed checks, then vanished</h3>
+                    <h3>OPAUDIT 005 &mdash; Incoming fediverse activity arrived, passed checks, then vanished</h3>
                     <span class="date">&ldquo;Signed Receipt&rdquo;</span>
                     <span class="state notwatch">Fixed &mdash; confirming</span>
                 </div>
@@ -579,7 +584,7 @@ require_once __DIR__ . '/includes/header.php';
 
             <div class="entry">
                 <div class="entry-top">
-                    <h3>One photograph, three places, three different comment counts</h3>
+                    <h3>OPAUDIT 015 &mdash; One photograph, three places, three different comment counts</h3>
                     <span class="date">&ldquo;Count It Three Times&rdquo; &middot; 2026-09-14</span>
                     <span class="state notwatch">Fixed &mdash; confirming</span>
                 </div>
@@ -590,7 +595,7 @@ require_once __DIR__ . '/includes/header.php';
 
             <div class="entry">
                 <div class="entry-top">
-                    <h3>Fediverse replies were stored, approved, and never shown on any skin</h3>
+                    <h3>OPAUDIT 013 &mdash; Fediverse replies were stored, approved, and never shown on any skin</h3>
                     <span class="date">&ldquo;Loud and Clear&rdquo; &middot; 2026-09-13</span>
                     <span class="state watched">Watched working</span>
                 </div>
@@ -610,7 +615,7 @@ require_once __DIR__ . '/includes/header.php';
 
             <div class="entry">
                 <div class="entry-top">
-                    <h3>The scheduled jobs were never installed for 36 of 37 sites</h3>
+                    <h3>OPAUDIT 014 &mdash; The scheduled jobs were never installed for 36 of 37 sites</h3>
                     <span class="date">&ldquo;Last One In&rdquo; &middot; 2026-09-14</span>
                     <span class="state watched">Watched working</span>
                 </div>
@@ -622,7 +627,7 @@ require_once __DIR__ . '/includes/header.php';
 
             <div class="entry">
                 <div class="entry-top">
-                    <h3>The default network relay pointed at a machine that no longer existed</h3>
+                    <h3>OPAUDIT 006 &mdash; The default network relay pointed at a machine that no longer existed</h3>
                     <span class="date">retired box</span>
                     <span class="state notwatch">Fixed &mdash; confirming</span>
                 </div>
@@ -633,7 +638,7 @@ require_once __DIR__ . '/includes/header.php';
 
             <div class="entry">
                 <div class="entry-top">
-                    <h3>The scheduled jobs looked registered while pointing at yesterday&rsquo;s door</h3>
+                    <h3>OPAUDIT 011 &mdash; The scheduled jobs looked registered while pointing at yesterday&rsquo;s door</h3>
                     <span class="date">the cron drift</span>
                     <span class="state watched">Watched working</span>
                 </div>
@@ -645,7 +650,7 @@ require_once __DIR__ . '/includes/header.php';
 
             <div class="entry">
                 <div class="entry-top">
-                    <h3>Adding a blog to the fleet never actually made it follow the others</h3>
+                    <h3>OPAUDIT 012 &mdash; Adding a blog to the fleet never actually made it follow the others</h3>
                     <span class="date">discovery &ne; connection</span>
                     <span class="state notwatch">Fixed &mdash; confirming</span>
                 </div>
@@ -670,7 +675,7 @@ require_once __DIR__ . '/includes/header.php';
 
             <div class="entry">
                 <div class="entry-top">
-                    <h3>Pixelfed accepted our posts, then silently dropped them</h3>
+                    <h3>OPAUDIT 001 &mdash; Pixelfed accepted our posts, then silently dropped them</h3>
                     <span class="date">the teacher</span>
                     <span class="state notwatch">Fixed &mdash; confirming</span>
                 </div>
@@ -682,7 +687,7 @@ require_once __DIR__ . '/includes/header.php';
 
             <div class="entry">
                 <div class="entry-top">
-                    <h3>A failed signed fetch dropped every incoming like, boost, and reply</h3>
+                    <h3>OPAUDIT 007 &mdash; A failed signed fetch dropped every incoming like, boost, and reply</h3>
                     <span class="date">&ldquo;Second Knock&rdquo;</span>
                     <span class="state watched">Watched working</span>
                 </div>
@@ -694,7 +699,7 @@ require_once __DIR__ . '/includes/header.php';
 
             <div class="entry">
                 <div class="entry-top">
-                    <h3>Modern Mastodon signs in a format our door couldn&rsquo;t read</h3>
+                    <h3>OPAUDIT 008 &mdash; Modern Mastodon signs in a format our door couldn&rsquo;t read</h3>
                     <span class="date">RFC-9421</span>
                     <span class="state watched">Watched working</span>
                 </div>
@@ -705,7 +710,7 @@ require_once __DIR__ . '/includes/header.php';
 
             <div class="entry">
                 <div class="entry-top">
-                    <h3>Likes from Pixelfed never landed</h3>
+                    <h3>OPAUDIT 009 &mdash; Likes from Pixelfed never landed</h3>
                     <span class="date">wrong key</span>
                     <span class="state notwatch">Fixed &mdash; confirming</span>
                 </div>
@@ -715,7 +720,7 @@ require_once __DIR__ . '/includes/header.php';
 
             <div class="entry">
                 <div class="entry-top">
-                    <h3>The desktop poster silently dropped ALT text and the colour tag</h3>
+                    <h3>OPAUDIT 010 &mdash; The desktop poster silently dropped ALT text and the colour tag</h3>
                     <span class="date">COLD SNAP</span>
                     <span class="state watched">Watched working</span>
                 </div>
