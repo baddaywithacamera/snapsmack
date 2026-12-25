@@ -123,21 +123,27 @@ def verify_authority(repo: str, tag: str, dev_ref: Optional[str] = None,
     network), that means: the name is a real TAG (not a branch or a bare
     commit); it is a version tag whose own core/constants.php declares that
     version, so the tag points at its release commit; that commit is on dev;
-    and it carries a release-gate note. Anything less and nothing from the
-    authority tree is executed.
+    and its release-gate note records passing approval for that commit.
     """
-    if subprocess.run(["git", "-C", repo, "rev-parse", "--verify", "--quiet", f"refs/tags/{tag}"],
-                      capture_output=True).returncode != 0:
-        return f"'{tag}' is not a tag in this clone"
-    commit = _git(repo, "rev-parse", f"{tag}^{{commit}}")
+    _, problem = _check_authority(repo, tag, dev_ref, notes_ref)
+    return problem
+
+
+def _check_authority(repo: str, tag: str, dev_ref: Optional[str], notes_ref: str) -> tuple[str, str]:
+    """Return the approved commit and an empty error, or an empty commit and a refusal."""
+    tagged = subprocess.run(["git", "-C", repo, "rev-parse", "--verify", "--quiet", f"refs/tags/{tag}^{{commit}}"],
+                            capture_output=True, text=True)
+    if tagged.returncode != 0:
+        return "", f"'{tag}' is not a tag in this clone"
+    commit = tagged.stdout.strip()
     if not (tag.startswith("v") and tag.endswith("D")):
-        return f"'{tag}' is not a development release tag (v<version>D)"
+        return "", f"'{tag}' is not a development release tag (v<version>D)"
     constants = subprocess.run(["git", "-C", repo, "show", f"{commit}:core/constants.php"],
                                capture_output=True, text=True).stdout
     declared = re.search(r"define\(\s*'SNAPSMACK_VERSION_SHORT'\s*,\s*'([0-9][0-9A-Za-z.]*)'", constants)
     if not declared or "v" + declared.group(1) != tag:
-        return (f"tag {tag} points at {commit[:12]}, whose core/constants.php declares "
-                f"{declared.group(1) if declared else 'no version'}: it is not that release's commit")
+        return "", (f"tag {tag} points at {commit[:12]}, whose core/constants.php declares "
+                    f"{declared.group(1) if declared else 'no version'}: it is not that release's commit")
     dev = dev_ref
     if dev is None:
         for ref in DEV_REFS:
@@ -146,15 +152,38 @@ def verify_authority(repo: str, tag: str, dev_ref: Optional[str] = None,
                 dev = ref
                 break
     if dev is None:
-        return "no dev branch in this clone to check the release against"
+        return "", "no dev branch in this clone to check the release against"
     if subprocess.run(["git", "-C", repo, "merge-base", "--is-ancestor", commit, dev],
                       capture_output=True).returncode != 0:
-        return f"tag {tag} ({commit[:12]}) is not on {dev}"
+        return "", f"tag {tag} ({commit[:12]}) is not on {dev}"
     note = subprocess.run(["git", "-C", repo, "notes", f"--ref={notes_ref}", "show", commit],
                           capture_output=True, text=True)
     if note.returncode != 0 or not note.stdout.strip():
-        return f"tag {tag} ({commit[:12]}) has no release-gate note in refs/notes/{notes_ref}"
-    return ""
+        return "", f"tag {tag} ({commit[:12]}) has no release-gate note in refs/notes/{notes_ref}"
+    try:
+        gate = json.loads(note.stdout)
+    except json.JSONDecodeError:
+        return "", f"tag {tag} ({commit[:12]}) has a malformed release-gate note"
+    if not isinstance(gate, dict):
+        return "", "release-gate note must be an object"
+
+    # A dev_gate record takes precedence when present. Older release notes
+    # recorded the checked commit and cited the approver at the top level.
+    modern = "dev_gate" in gate
+    approval = gate["dev_gate"] if modern else gate
+    if not isinstance(approval, dict):
+        return "", "release-gate dev_gate must be an object"
+    if approval.get("commit") != commit:
+        return "", f"release-gate approval does not name the selected commit {commit}"
+    if approval.get("security") != "pass" or approval.get("authority_review") != "approved":
+        return "", "release-gate note must record passing security and approved authority review"
+    if modern and (approval.get("code_review") != "pass" or approval.get("tests") != "pass"):
+        return "", "release-gate dev_gate must record passing code review and tests"
+    for field in ("reviewer", "review_reference") if modern else ("authority",):
+        value = approval.get(field)
+        if not isinstance(value, str) or not value.strip():
+            return "", f"release-gate note must cite {field}"
+    return commit, ""
 
 
 def _run_gate(php: str, config: Path) -> dict:
@@ -196,7 +225,7 @@ def package_skins(*, repo: str, candidate: str, slugs: list[str], registry_path:
     that fails a rule is a result with ok=False, never an exception."""
     commit = _git(repo, "rev-parse", f"{candidate}^{{commit}}")
     tag = authority_tag or default_authority_tag(repo, commit)
-    problem = verify_authority(repo, tag, dev_ref=dev_ref, notes_ref=notes_ref)
+    authority_commit, problem = _check_authority(repo, tag, dev_ref, notes_ref)
     if problem:
         # BEFORE anything is exported or executed: an unverified authority
         # never gets to run its PHP.
@@ -214,7 +243,7 @@ def package_skins(*, repo: str, candidate: str, slugs: list[str], registry_path:
         authority.mkdir()
         cand.mkdir()
         log(f"Authority (rules): {tag}. Candidate (skins): {commit}.")
-        _export(repo, tag, authority, ["core", "smack-central/sc-skins.php", "assets/ASSET-INVENTORY.json"])
+        _export(repo, authority_commit, authority, ["core", "smack-central/sc-skins.php", "assets/ASSET-INVENTORY.json"])
         _export(repo, commit, cand, ["skins", "core/constants.php",
                                      "tests/fixtures/skin-version-content-baseline.json"])
 

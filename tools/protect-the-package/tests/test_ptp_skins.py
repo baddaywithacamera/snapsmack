@@ -76,11 +76,19 @@ class SkinFixture:
         run(["git", "config", "user.email", "t@example.invalid"], self.repo)
         run(["git", "config", "user.name", "t"], self.repo)
         run(["git", "config", "core.autocrlf", "false"], self.repo)
-        self.commit("authority release")
+        self.authority_commit = self.commit("authority release")
         run(["git", "tag", "v0.7.1000D"], self.repo)
-        run(["git", "notes", "--ref=release-gates", "add", "-m", '{"tier":"dev","security":"pass"}', "HEAD"],
-            self.repo)
+        self.approval = {
+            "commit": self.authority_commit, "security": "pass", "authority_review": "approved",
+            "tests": "pass", "code_review": "pass", "reviewer": "Fixture reviewer",
+            "review_reference": "Fixture independent review record",
+        }
+        self.write_gate_note(json.dumps({"dev_gate": self.approval}))
         self.registry = self.tmp / "registry.json"
+
+    def write_gate_note(self, text: str) -> None:
+        run(["git", "notes", "--ref=release-gates", "add", "-f", "-m", text, self.authority_commit],
+            self.repo)
 
     @property
     def manifest_path(self) -> Path:
@@ -355,9 +363,41 @@ class AuthorityVerificationTests(unittest.TestCase):
         self.assertEqual(self.gate_calls, 0, "no authority PHP may run before it is verified")
 
     def test_the_verified_authority_runs_the_gate(self):
-        (row,) = self.fx.package("HEAD", self.key).results
+        with patch("ptp_skins._export", wraps=ptp_skins._export) as export:
+            (row,) = self.fx.package("HEAD", self.key).results
+        self.assertEqual(export.call_args_list[0].args[1], self.fx.authority_commit)
         self.assertTrue(row.ok, row.message)
         self.assertEqual(self.gate_calls, 1)
+
+    def test_a_flat_historical_note_binds_approval_to_the_authority(self):
+        record = {
+            "commit": self.fx.authority_commit, "security": "pass",
+            "authority_review": "approved", "authority": "Fixture historical approval reference",
+        }
+        self.fx.write_gate_note(json.dumps(record))
+        self.assertEqual(ptp_skins.verify_authority(str(self.fx.repo), "v0.7.1000D"), "")
+
+    def test_an_invalid_note_never_runs_the_gate(self):
+        valid = self.fx.approval
+        for label, note, reason in (
+            ("malformed", "not-json", "malformed release-gate note"),
+            ("non-object", "[]", "must be an object"),
+            ("missing approval", json.dumps({"dev_gate": {**valid, "authority_review": None}}),
+             "approved authority review"),
+            ("wrong commit", json.dumps({"dev_gate": {**valid, "commit": "0" * 40}}),
+             "does not name the selected commit"),
+            ("failed review", json.dumps({"dev_gate": {**valid, "code_review": "fail"}}),
+             "passing code review and tests"),
+            ("missing review reference", json.dumps({"dev_gate": {**valid, "review_reference": " "}}),
+             "cite review_reference"),
+            ("invalid current record", json.dumps({**valid, "authority": "Fixture note", "dev_gate": []}),
+             "dev_gate must be an object"),
+            ("flat note with no source", json.dumps(valid), "cite authority"),
+        ):
+            with self.subTest(label=label):
+                self.fx.write_gate_note(note)
+                with patch("ptp_skins._run_gate", side_effect=AssertionError("unapproved authority reached PHP")):
+                    self.refused("v0.7.1000D", reason)
 
     def test_a_branch_name_is_not_an_authority(self):
         self.refused("dev", "is not a tag")
