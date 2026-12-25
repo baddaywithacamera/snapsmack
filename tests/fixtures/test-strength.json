@@ -4926,6 +4926,11 @@
         "predicates": 16,
         "thresholds": []
     },
+    "tag-dev-refuses-without-master-regression.php": {
+        "assertions": 29,
+        "predicates": 10,
+        "thresholds": []
+    },
     "tag-infinite-custom-selectors-regression.cjs": {
         "assertions": 17,
         "predicates": 0,

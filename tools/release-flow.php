@@ -1104,6 +1104,11 @@ if ($command === 'tag-dev') {
     if (rf_tag_target($tag) !== '') rf_fail("tag {$tag} already exists locally; use the next version");
     if (rf_remote_tag_target($tag) !== '') rf_fail("tag {$tag} already exists ON ORIGIN and is immutable; use the next version");
     rf_require_next_dev_version($version);
+    // SS-2131: a development tag must contain master, or its stable release
+    // cannot be promoted (master would not fast-forward).
+    require_once __DIR__ . '/_build/stable-candidate-check.php';
+    $masterProblem = rfc_dev_tag_master_problem('HEAD', 'Github');
+    if ($masterProblem !== '') rf_fail($masterProblem);
     rf_require_packaged_tag_alignment($version);
     rf_require_admin_style_quota($dev_version, rf_git(['rev-parse', 'HEAD']));
     rf_require_release_gate(null, 'dev');
