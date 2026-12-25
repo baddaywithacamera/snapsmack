@@ -241,6 +241,8 @@ function na_prepare_receipt(array $report, string $requestIp): ?array {
     ];
 }
 
+class NetworkAlertUnsignedRateLimit extends RuntimeException {}
+
 /**
  * Keep the receipt and replay record durable even if writing an alert fails.
  * A deadlock can abort the entire transaction, in which case the caller
@@ -249,9 +251,10 @@ function na_prepare_receipt(array $report, string $requestIp): ?array {
 function na_receive_report(PDO $db, string $payload, array $report, string $signature, array $receipt): void {
     $arrival = DateTimeImmutable::createFromFormat('U.u', sprintf('%.6F', $_SERVER['REQUEST_TIME_FLOAT'] ?? microtime(true)))
         ->format('Y-m-d H:i:s.u');
+    $unsignedSource = null;
     $db->beginTransaction();
     try {
-        $stored = na_store_report($db, $payload, $report, $signature, $receipt, $arrival);
+        $stored = na_store_report($db, $payload, $report, $signature, $receipt, $arrival, $unsignedSource);
         if ($stored['verified']) {
             $db->exec('SAVEPOINT network_alert_reaction');
             try {
@@ -271,6 +274,11 @@ function na_receive_report(PDO $db, string $payload, array $report, string $sign
             $db->rollBack();
         }
         throw $error;
+    } finally {
+        if ($unsignedSource !== null) {
+            $db->prepare("DO RELEASE_LOCK(SHA2(CONCAT('snap-network-report:', DATABASE(), ':', ?), 256))")
+                ->execute([$unsignedSource]);
+        }
     }
 }
 
@@ -280,7 +288,15 @@ function na_receive_report(PDO $db, string $payload, array $report, string $sign
  *
  * @return array{receipt_id:int,verified:bool}
  */
-function na_store_report(PDO $db, string $payload, array $report, string $signature, array $receipt, string $arrival): array {
+function na_store_report(
+    PDO $db,
+    string $payload,
+    array $report,
+    string $signature,
+    array $receipt,
+    string $arrival,
+    ?string &$unsignedSource
+): array {
     if (!$db->inTransaction()) {
         throw new LogicException('Report authorization and storage must share a transaction.');
     }
@@ -311,6 +327,26 @@ function na_store_report(PDO $db, string $payload, array $report, string $signat
                 // Give owner clears and verified arrivals one ordering across both routes.
                 na_lock_alert_control($db);
             }
+        }
+    }
+
+    if ($site === null) {
+        // Serialize only unauthenticated writes from the same source on both routes.
+        $source = $receipt['request_ip'];
+        $lock = $db->prepare("SELECT GET_LOCK(SHA2(CONCAT('snap-network-report:', DATABASE(), ':', ?), 256), 2)");
+        $lock->execute([$source]);
+        if ((int)$lock->fetchColumn() !== 1) {
+            throw new RuntimeException('Could not lock the unsigned report source.');
+        }
+        $unsignedSource = $source;
+        $recent = $db->prepare(
+            "SELECT COUNT(*) FROM sc_network_alert_reports
+             WHERE request_ip = ? AND received_at > DATE_SUB(NOW(), INTERVAL 1 HOUR)
+               AND receipt_status IN ('unsigned', 'unverified')"
+        );
+        $recent->execute([$source]);
+        if ((int)$recent->fetchColumn() >= 3) {
+            throw new NetworkAlertUnsignedRateLimit();
         }
     }
 

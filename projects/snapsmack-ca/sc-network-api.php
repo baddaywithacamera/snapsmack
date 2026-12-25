@@ -93,6 +93,8 @@ if ($route === 'report' && $method === 'POST') {
 
     try {
         na_receive_report($db, $raw, $body, (string)($_SERVER['HTTP_X_SNAPSMACK_REPORT_SIGNATURE'] ?? ''), $receipt);
+    } catch (NetworkAlertUnsignedRateLimit $error) {
+        na_err('Rate limit exceeded.', 429);
     } catch (Throwable $error) {
         error_log('Network Alert: failed to store a report receipt.');
         na_err('Report could not be stored.', 503);

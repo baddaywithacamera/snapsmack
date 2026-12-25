@@ -228,13 +228,13 @@ try {
         $assert("{$name}: a manual Yellow Slow stays Yellow Slow under reports",
             $held['level'] === 'yellow_slow' && $held['set_by'] === 'manual');
 
-        // A shared source address does not limit receipt of valid reports.
         $codes = [];
+        $beforeUnsigned = $stored();
         for ($n = 0; $n < 6; $n++) {
-            [$codes[]] = central_report_post($webPort, $router, "203.0.113.{$net}", $report(99));
+            [$codes[]] = central_report_post($webPort, $router, '127.0.0.1', $report(99));
         }
-        $assert("{$name}: same-address receipts are accepted without an intake rate cap",
-            $codes === [200, 200, 200, 200, 200, 200]);
+        $assert("{$name}: the existing unsigned allowance stores the first three and refuses the rest",
+            $codes === [200, 200, 200, 429, 429, 429] && $stored() === $beforeUnsigned + 3);
         na_set_manual_alert($db, 'green', '');
 
         $signed = $report(200 + $i);
@@ -251,8 +251,12 @@ try {
         $second = central_report_post($webPort, $router, '127.0.0.1', $signed, $signature);
         $unverified = $signed;
         $unverified['site_name'] = 'Different fixture metadata';
-        $third = central_report_post($webPort, $router, '127.0.0.1', $unverified, $signature);
-        $assert("{$name}: verified, repeated and unverified receipts are recorded successfully",
+        $beforeUnverified = $stored();
+        $refusal = central_report_post($webPort, $router, '127.0.0.1', $unverified, $signature);
+        $assert("{$name}: an unverified signature is subject to the unsigned allowance",
+            $refusal[0] === 429 && $stored() === $beforeUnverified);
+        $third = central_report_post($webPort, $router, "203.0.113.{$net}", $unverified, $signature);
+        $assert("{$name}: authenticated receipts and replays still arrive after the unsigned allowance is full",
             [$first[0], $second[0], $third[0]] === [200, 200, 200]);
         $verify = $db->prepare('SELECT receipt_status, reported_at FROM sc_network_alert_reports WHERE report_id = ? ORDER BY id');
         $verify->execute([$signed['report_id']]);
@@ -267,6 +271,15 @@ try {
         $vote->execute([$signed['report_id']]);
         $assert("{$name}: a legitimate late report contributes exactly one vote by arrival time",
             (int)$vote->fetchColumn() === 1);
+
+        $db->exec("UPDATE sc_network_alert_reports SET received_at = DATE_SUB(NOW(), INTERVAL 61 MINUTE)
+            WHERE request_ip = '127.0.0.1' AND receipt_status = 'unsigned'");
+        $codes = [];
+        for ($n = 0; $n < 4; $n++) {
+            [$codes[]] = central_report_post($webPort, $router, '127.0.0.1', $report(99));
+        }
+        $assert("{$name}: the unsigned hour resets and authenticated rows do not spend its allowance",
+            $codes === [200, 200, 200, 429]);
 
         $sendVerified = static function (int $site) use ($db, $report, $webPort, $router): int {
             $payload = $report($site);
@@ -688,6 +701,72 @@ echo json_encode([\$key, nalert_reporting_public_key(\$argv[1], \$key)]);
             && count($attempts) === 2 && $attempts[0][0] === $attempts[1][0]
             && $attempts[0][1] === [$subscriber, $otherSubscriber] && $attempts[1][1] === [$otherSubscriber]);
     }
+    na_set_manual_alert($db, 'green', '');
+    na_supersede_pending_alerts($db, 'fixture_reset');
+    na_save_alert_settings($db, 1, ['slow_threshold' => 1, 'fast_threshold' => 5, 'window_minutes' => 120,
+        'repeat_minutes' => 5, 'owner_weighting' => 0]);
+    if ($sendVerified(9056) !== 200 || $level()['level'] !== 'yellow_slow') {
+        throw new RuntimeException('Could not seed the repeat fixture.');
+    }
+
+    $offers = [];
+    $recovered = false;
+    $fanout = static function (
+        PDO $connection, string $level, string $message, string $since, array $targets, string $key
+    ) use ($otherSubscriber, &$recovered): int {
+        foreach ($targets as $target) {
+            $id = (int)$target['id'];
+            $accepted = $id !== $otherSubscriber || $recovered;
+            na_log_delivery($connection, $key, $level, $since, $id, $accepted ? 'delivered' : 'failed',
+                $accepted ? 200 : 503);
+        }
+        return count($targets);
+    };
+    $deliver = static function (array $entry) use ($db, $resolve, $fanout, &$offers): array {
+        $offers[] = $entry['delivery_key'];
+        return na_deliver_alert_entry($db, $entry, $resolve, $fanout);
+    };
+    $keys = [];
+    $dueCount = 0;
+    $offerBudgetHeld = true;
+    $recentOffers = [];
+    for ($tick = 0; $tick <= 25; ++$tick) {
+        if ($tick > 0) {
+            $db->exec('UPDATE sc_network_alert_control SET last_reaction_at = UTC_TIMESTAMP(6) - INTERVAL 6 MINUTE WHERE id = 1');
+            $db->beginTransaction();
+            $dueCount += (int)(na_queue_verified_alert($db) === 'yellow_slow');
+            $db->commit();
+        }
+        $keys[] = $db->query('SELECT delivery_key FROM sc_network_alert_outbox ORDER BY id DESC LIMIT 1')->fetchColumn();
+        $offers = [];
+        na_dispatch_alert_outbox($db, $deliver);
+        $recentOffers[$tick % 2] = $offers;
+        $offerBudgetHeld = $offerBudgetHeld && count($offers) <= 20
+            && count($offers) === count(array_unique($offers)) && in_array(end($keys), $offers, true);
+    }
+    $waiting = (int)$db->query('SELECT COUNT(*) FROM sc_network_alert_outbox WHERE finished_at IS NULL')->fetchColumn();
+    $firstPassCount = count(array_unique($keys));
+    $distinctAcknowledged = (int)$db->query("SELECT COUNT(o.delivery_key)
+        FROM sc_network_alert_outbox o
+        JOIN sc_network_alert_delivery_history d ON d.delivery_key = o.delivery_key
+        WHERE o.finished_at IS NULL AND d.outcome = 'delivered' AND d.subscriber_id = " . $subscriber)->fetchColumn();
+    $assert('Outbox: the initial alert and all 25 repeats reach the healthy receiver within the worker budget',
+        $dueCount === 25 && $firstPassCount === 26 && $waiting === 26 && $distinctAcknowledged === 26 && $offerBudgetHeld);
+    $assert('Outbox: all pending broadcasts still get retry turns while the receiver remains unreachable',
+        count(array_unique(array_merge(...$recentOffers))) === 26);
+    $recovered = true;
+    $offeredAgain = [];
+    for ($tick = 0; $tick < 2; ++$tick) {
+        $offers = [];
+        na_dispatch_alert_outbox($db, $deliver);
+        $offeredAgain = array_merge($offeredAgain, $offers);
+    }
+    $assert('Outbox: the returning receiver drains every pending key within the worker budget',
+        count(array_intersect(array_unique($keys), array_unique($offeredAgain))) === 26
+        && (int)$db->query('SELECT COUNT(*) FROM sc_network_alert_outbox WHERE finished_at IS NULL')->fetchColumn() === 0);
+    na_set_manual_alert($db, 'green', '');
+    na_save_alert_settings($db, 1, na_preferred_settings());
+
     $db->prepare('UPDATE sc_push_subscribers SET push_url = ? WHERE id = ?')
         ->execute(['https://example.com/outdated-notification-path', $subscriber]);
 
