@@ -645,6 +645,49 @@ def test_codex_case_missing_version_txt_same_version_is_recorded(tmp_path, _scra
         "0.7.62", second, hashlib.sha256(b"second build, same version\n").hexdigest())
 
 
+@pytest.mark.parametrize("recorded, flag", [("0.7.62", "--replace-same-version"),
+                                            ("0.7.63", "--replace-same-version"),
+                                            ("0.7.61", ""), (None, "")])
+def test_codex_case_undecodable_version_txt_falls_back_like_a_missing_one(
+        tmp_path, _scratch_appdata, recorded, flag):
+    """Codex 20947: version.txt exists but is not UTF-8. It must not crash the
+    check; SNAP HQ's record decides, exactly as for a missing version.txt."""
+    install = tmp_path / "suyb"
+    install.mkdir()
+    (install / "version.txt").write_bytes(b"\xff\xfe0.7.62\x80\n")
+    if recorded is not None:
+        _receipt(_scratch_appdata, recorded)
+    assert build_checks.replace_flag(install, "0.7.62") == flag
+    state, message = build_checks.compare_installed(install, "0.7.62")
+    # Only a newer build over an older record is "ok"; same/older and "no
+    # readable record at all" warn.
+    assert state == ("ok" if recorded == "0.7.61" else "warn")
+    if flag:
+        assert "version.txt in" in message and "missing or unreadable" in message
+    done = _run_checks("replace-flag", str(install), "0.7.62")
+    assert (done.returncode, done.stdout.strip()) == (0, flag)
+    # Beside it, the missing-sidecar case gives the same answer.
+    (install / "version.txt").unlink()
+    assert build_checks.replace_flag(install, "0.7.62") == flag
+
+
+def test_a_version_txt_read_error_falls_back_like_a_missing_one(tmp_path, _scratch_appdata, monkeypatch):
+    """A filesystem read error after is_file() is routed to the same fallback."""
+    install = tmp_path / "suyb"
+    install.mkdir()
+    (install / "version.txt").write_text("0.7.62\n", encoding="utf-8")
+    _receipt(_scratch_appdata, "0.7.62")
+    real = Path.read_text
+
+    def failing(self, *a, **k):
+        if self.name == "version.txt":
+            raise PermissionError("denied")
+        return real(self, *a, **k)
+
+    monkeypatch.setattr(Path, "read_text", failing)
+    assert build_checks.replace_flag(install, "0.7.62") == "--replace-same-version"
+
+
 @pytest.mark.parametrize("content", [None, "not a literal (", "([], [])"])
 def test_an_unreadable_or_empty_toc_fails_the_check_and_the_script_treats_it_as_dirty(tmp_path, content):
     repo, _git = _bundle_repo(tmp_path)
