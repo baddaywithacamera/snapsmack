@@ -84,11 +84,12 @@ echo "STAGE 1 — a kit that passes every earlier gate\n";
 $tmp = sys_get_temp_dir() . '/ss1425_' . bin2hex(random_bytes(6));
 mkdir($tmp . '/kit', 0777, true);
 
+$kitName = 'Prairie 2 < 3 & 3 > 2 — "prints" and \'negatives\' &amp;';
 $manifest = [
     'export_type'       => 'recovery-kit',
     'export_date'       => '2026-11-18T12:00:00+00:00',
     'snapsmack_version' => '0.7.500D',          // older than this build: allowed
-    'site_name'         => 'Found Textures',
+    'site_name'         => $kitName,
     'site_url'          => 'https://foundtextures.ca',
     'site_mode'         => 'photoblog',
     'site_uuid'         => 'uuid-aaa',
@@ -311,6 +312,18 @@ ob_start();
 $ok = $e2->importRecoveryKit($archive);
 $progress2 = (string)ob_get_clean();
 
+// SS-2056: the kit name must remain text in both the refusal and completed
+// import logs displayed by Backup & Recovery.
+$encodedKitName = 'Prairie 2 &lt; 3 &amp; 3 &gt; 2 — &quot;prints&quot; and &#039;negatives&#039; &amp;amp;';
+foreach (['refused import' => $progress, 'completed import' => $progress2] as $stage => $log) {
+    check("{$stage}: the real progress stream encodes the kit name and keeps the log markup",
+        str_contains($log, "<span class='info'>INFO:</span> Recovery Kit: {$encodedKitName} —")
+        && !str_contains($log, $kitName), $failures);
+    check("{$stage}: a single HTML decode returns the original kit name",
+        str_contains(html_entity_decode(strip_tags($log), ENT_QUOTES, 'UTF-8'), "Recovery Kit: {$kitName} —"),
+        $failures);
+}
+
 $snapFile = $ok['snapshot']['file'] ?? null;
 check('the snapshot was written', is_string($snapFile) && is_file($snapFile), $failures);
 check('its name ends .sql, which is the extension the root .htaccess denies',
@@ -337,6 +350,22 @@ check('and the result is NOT marked refused, because the site WAS changed',
 $out = $render($ok);
 check('so the page does not tell the owner the site is unchanged',
       !str_contains($out, $REFUSED), $failures);
+
+// The installer calls the same engine for its streamed image-file phase.
+// This ordinary missing file name exercises a caller that used to escape
+// its input before passing it to streamProgress().
+$missingPhoto = "img_uploads/2026/Prints & 'Proofs'.jpg";
+$pdo2->exec('CREATE TABLE snap_images (id INTEGER PRIMARY KEY, img_file TEXT)');
+$pdo2->prepare('INSERT INTO snap_images VALUES (1, ?)')->execute([$missingPhoto]);
+ob_start();
+$imageResult = $e2->restoreImages();
+$imageLog = (string)ob_get_clean();
+check('the installer image phase reports the missing fixture file',
+      ($imageResult['missing'] ?? 0) === 1, $failures);
+check('the streamed file name is escaped exactly once',
+      str_contains($imageLog, "MISSING: img_uploads/2026/Prints &amp; &#039;Proofs&#039;.jpg (id:1)")
+      && str_contains(html_entity_decode(strip_tags($imageLog), ENT_QUOTES, 'UTF-8'), $missingPhoto),
+      $failures);
 
 // ─────────────────────────────────────────────────────────────────────────────
 echo "\nSTAGE 5 — retention is the updater's policy, keep 3\n";

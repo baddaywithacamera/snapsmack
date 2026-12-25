@@ -462,7 +462,7 @@ class SnapSmackRecovery {
             if (!$this->safeRelativeTarget((string)$rel_path, $why)) {
                 $blocked++;
                 $this->streamProgress('BLOCKED unsafe image path (' . $why . '): '
-                    . htmlspecialchars((string)$rel_path), 'error');
+                    . $rel_path, 'error');
                 continue;
             }
 
@@ -498,7 +498,7 @@ class SnapSmackRecovery {
                     if (empty($admit['ok'])) {
                         $refused++;
                         $errors[] = "Refused {$basename}: " . $admit['error'];
-                        $this->streamProgress('REFUSED: ' . htmlspecialchars($basename) . ' (' . $admit['error'] . ')', 'error');
+                        $this->streamProgress('REFUSED: ' . $basename . ' (' . $admit['error'] . ')', 'error');
                         continue;
                     }
 
@@ -514,7 +514,7 @@ class SnapSmackRecovery {
             }
 
             $missing++;
-            $this->streamProgress("MISSING: " . htmlspecialchars($rel_path) . " (id:{$img['id']})", 'warn');
+            $this->streamProgress("MISSING: {$rel_path} (id:{$img['id']})", 'warn');
         }
 
         // 'blocked' IS REPORTED, not swallowed. A restore that refused to write
@@ -561,7 +561,7 @@ class SnapSmackRecovery {
             if (!$this->safeRelativeTarget((string)$img['img_file'], $why)) {
                 $skipped++;
                 $this->streamProgress('SKIPPED unsafe image path (' . $why . '): '
-                    . htmlspecialchars((string)$img['img_file']), 'error');
+                    . $img['img_file'], 'error');
                 continue;
             }
 
@@ -705,7 +705,7 @@ class SnapSmackRecovery {
             if (!$this->safeRelativeTarget((string)$asset['asset_path'], $why)) {
                 $blocked++;
                 $this->streamProgress('BLOCKED unsafe asset path (' . $why . '): '
-                    . htmlspecialchars((string)$asset['asset_path']), 'error');
+                    . $asset['asset_path'], 'error');
                 continue;
             }
 
@@ -724,7 +724,7 @@ class SnapSmackRecovery {
                     if (empty($admit['ok'])) {
                         $refused++;
                         $errors[] = 'Refused ' . basename($asset['asset_path']) . ': ' . $admit['error'];
-                        $this->streamProgress('REFUSED ASSET: ' . htmlspecialchars(basename($asset['asset_path'])) . ' (' . $admit['error'] . ')', 'error');
+                        $this->streamProgress('REFUSED ASSET: ' . basename($asset['asset_path']) . ' (' . $admit['error'] . ')', 'error');
                         continue;
                     }
                     $target_dir = dirname($abs_path);
@@ -738,7 +738,7 @@ class SnapSmackRecovery {
             }
 
             $missing++;
-            $this->streamProgress("MISSING ASSET: " . htmlspecialchars($asset['asset_path']), 'warn');
+            $this->streamProgress("MISSING ASSET: " . $asset['asset_path'], 'warn');
         }
 
         // Backfill checksums for restored assets
@@ -794,7 +794,7 @@ class SnapSmackRecovery {
             if (!$this->safeRelativeTarget($rel_path, $why)) {
                 $blocked++;
                 $this->streamProgress('BLOCKED unsafe branding path for ' . $key
-                    . ' (' . $why . '): ' . htmlspecialchars($rel_path), 'error');
+                    . ' (' . $why . '): ' . $rel_path, 'error');
                 continue;
             }
 
@@ -832,7 +832,7 @@ class SnapSmackRecovery {
             }
 
             $missing++;
-            $this->streamProgress("MISSING BRANDING: {$key} → " . htmlspecialchars($rel_path), 'warn');
+            $this->streamProgress("MISSING BRANDING: {$key} → {$rel_path}", 'warn');
         }
 
         return compact('restored', 'in_place', 'missing', 'blocked', 'refused', 'errors');
@@ -1131,7 +1131,7 @@ class SnapSmackRecovery {
                 $admit = $this->admitFile($sourcePath, $relTarget);
                 if (empty($admit['ok'])) {
                     $result['errors'][] = "Refused {$restoreTo}: " . $admit['error'];
-                    $this->streamProgress('REFUSED: ' . htmlspecialchars($restoreTo) . ' (' . $admit['error'] . ')', 'warn');
+                    $this->streamProgress('REFUSED: ' . $restoreTo . ' (' . $admit['error'] . ')', 'warn');
                     continue;
                 }
             }
@@ -1498,7 +1498,7 @@ class SnapSmackRecovery {
     }
 
     /**
-     * Outputs a progress message with HTML formatting and flushes the buffer.
+     * Outputs plain progress text inside the shared HTML log and flushes the buffer.
      */
     public function streamProgress(string $message, string $status = 'info'): void {
         $class = match($status) {
@@ -1507,7 +1507,9 @@ class SnapSmackRecovery {
             'error' => 'error',
             default => 'info',
         };
-        echo "<span class='{$class}'>" . strtoupper($status) . ":</span> {$message}<br>";
+        $label = htmlspecialchars(strtoupper($status), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $text = htmlspecialchars($message, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        echo "<span class='{$class}'>{$label}:</span> {$text}<br>";
         flush();
     }
 }
