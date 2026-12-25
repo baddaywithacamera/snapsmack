@@ -7,6 +7,9 @@ from .models import BackupPackage, ReplayChallenge, TargetTestBlog
 
 
 class FakeBackupCatalog:
+    # SS-1570: built-in sample data. The window says so and never reports a real restore.
+    IS_SAMPLE = True
+
     def list_backups(self) -> list[BackupPackage]:
         return [
             BackupPackage(
@@ -37,6 +40,8 @@ class FakeBackupCatalog:
 
 
 class FakeTestBlogTarget:
+    IS_SAMPLE = True  # SS-1570: a simulated test blog; nothing on any site is touched.
+
     """Offline test-blog target fixture simulating server-side TEST BLOG & challenge gates."""
 
     def __init__(self, *, corrupt_after_restore: bool = False):
