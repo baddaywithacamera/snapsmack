@@ -93,9 +93,15 @@ function na_dispatch_alert_outbox(PDO $db, callable $deliver): int {
     }
     $count = 0;
     try {
+        $batchSize = 20;
+        $attemptedIds = array_fill(0, $batchSize, 0);
+        $attemptSlots = implode(', ', array_fill(0, $batchSize, '?'));
+        // A first attempt takes priority; old misses rotate by their last attempt.
+        // Query again after each delivery so an in-flight transition is still seen.
         $pending = $db->prepare(
-            'SELECT id, delivery_key, delivery_mode, level, message, central_since FROM sc_network_alert_outbox
-             WHERE finished_at IS NULL AND id > ? ORDER BY id LIMIT 1'
+            "SELECT id, delivery_key, delivery_mode, level, message, central_since FROM sc_network_alert_outbox
+             WHERE finished_at IS NULL AND id NOT IN ({$attemptSlots})
+             ORDER BY last_attempt_at, id LIMIT 1"
         );
         $finish = $db->prepare(
             "UPDATE sc_network_alert_outbox SET finished_at = UTC_TIMESTAMP(6),
@@ -106,15 +112,14 @@ function na_dispatch_alert_outbox(PDO $db, callable $deliver): int {
             'UPDATE sc_network_alert_outbox SET last_attempt_at = UTC_TIMESTAMP(6), last_error = ?
              WHERE id = ? AND finished_at IS NULL'
         );
-        $lastId = 0;
-        for ($attempt = 0; $attempt < 20; $attempt++) {
-            $pending->execute([$lastId]);
+        for ($attempt = 0; $attempt < $batchSize; $attempt++) {
+            $pending->execute($attemptedIds);
             $entry = $pending->fetch(PDO::FETCH_ASSOC);
             $pending->closeCursor();
             if (!$entry) {
                 break;
             }
-            $lastId = $entry['id'];
+            $attemptedIds[$attempt] = (int)$entry['id'];
             try {
                 $result = $deliver($entry);
             } catch (Throwable $error) {
