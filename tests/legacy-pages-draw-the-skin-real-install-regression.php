@@ -307,11 +307,14 @@ ROUTER);
                 }
             }
         }
-        // /albums itself, beside albums.php, so the two can be compared.
+        // /albums itself, beside albums.php, and the owner's own static page,
+        // beside the two static pages, so each can be compared by eye.
         if ($mode === 'photoblog') {
             $browserCases[] = ['id' => 'photoblog-albums-route', 'url' => rtrim($base, '/') . '/albums', 'mode' => $mode,
                 'skin' => $config['active_skin'], 'width' => 1440, 'height' => 900, 'mobile' => false, 'ua' => $visitors['desktop'][0]];
         }
+        $browserCases[] = ['id' => "{$mode}-fixture-page", 'url' => rtrim($base, '/') . '/fixture-page', 'mode' => $mode,
+            'skin' => $config['active_skin'], 'width' => 1440, 'height' => 900, 'mobile' => false, 'ua' => $visitors['desktop'][0]];
         // ── the same pages in Chromium at 1440 ───────────────────────────────
         $modeCases = array_values(array_filter($browserCases, static fn(array $c): bool => $c['mode'] === $mode));
         file_put_contents("$work/cases-{$mode}.json", json_encode(['shots' => (string)getenv('SNAPSMACK_SS2144_SHOTS'), 'cases' => $modeCases]));
@@ -383,7 +386,9 @@ ROUTER);
     foreach ($phoneRuns as [$phoneSkin, $siteMode, $activeSkin, $ua, $mobile]) {
         $set(['site_mode' => $siteMode, 'active_skin' => $activeSkin]);
         $cases = [];
-        foreach (['/privacy-policy.php', '/board'] as $path) {
+        // /fixture-page is the owner's own static page through index.php: the
+        // reference each skin's page template is compared against by eye.
+        foreach (['/privacy-policy.php', '/board', '/fixture-page'] as $path) {
             $cases[] = ['id' => "{$phoneSkin}-" . trim(preg_replace('/[^a-z0-9]+/i', '-', $path), '-'),
                 'url' => rtrim($base, '/') . $path, 'width' => 390, 'height' => 844, 'mobile' => $mobile, 'ua' => $ua];
         }
