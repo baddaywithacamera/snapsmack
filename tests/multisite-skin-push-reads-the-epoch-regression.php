@@ -239,7 +239,7 @@ ep_test(str_contains((string)$code, '$installed_epoch !== $reg_epoch'),
 $regfile = sys_get_temp_dir() . '/snapsmack-push-registry-' . getmypid() . '.json';
 file_put_contents($regfile, json_encode(['skins' => ['rational-geo' => [
     'version' => '0.7.47', 'version_epoch' => 1, 'download_url' => 'https://example.test/rg-0.7.47.zip']]]));
-$_SESSION['skin_registry_cache'] = ['fetched' => time(), 'data' => ['skins' => ['rational-geo' => [
+$_SESSION[skin_registry_cache_key($regfile)] = ['fetched' => time(), 'data' => ['skins' => ['rational-geo' => [
     'version' => '0.7.46', 'version_epoch' => 1, 'download_url' => 'https://example.test/rg-0.7.46.zip']]]];
 // Asked first: a URL the session copy names is answered from it, no fetch.
 $p46 = skin_registry_package_for_push('rational-geo', 'https://example.test/rg-0.7.46.zip', $regfile);

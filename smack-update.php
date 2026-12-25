@@ -74,8 +74,9 @@ $mobile_slug = match ($mobile_site_mode) {
     default                 => '',
 };
 if ($mobile_slug !== '' && !is_dir(__DIR__ . '/skins/' . $mobile_slug)) {
-    $registry_url   = SKIN_REGISTRY_DEFAULT_URL;
-    $mobile_remote  = skin_registry_fetch($registry_url);
+    // This site's feed. On a dev-track site that includes the dev feed, so
+    // this repair can install a dev package of the mobile skin unasked.
+    $mobile_remote  = skin_registry_fetch_for_site($pdo);
     $mobile_entry   = $mobile_remote['skins'][$mobile_slug] ?? null;
     if ($mobile_entry && !empty($mobile_entry['download_url'])) {
         skin_registry_install(
