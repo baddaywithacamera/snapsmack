@@ -4634,6 +4634,19 @@
         "predicates": 12,
         "thresholds": []
     },
+    "ss1570-database-restore-round-trip-mariadb-regression.php": {
+        "assertions": 18,
+        "predicates": 2,
+        "thresholds": [
+            2,
+            2,
+            3,
+            4,
+            50,
+            100,
+            1000
+        ]
+    },
     "ss1802-solo-skin-keys-regression.php": {
         "assertions": 31,
         "predicates": 8,
