@@ -64,4 +64,23 @@ def test_instant_replay_pass_and_fail_verification_reports():
     assert "[FAIL] Posts count" in win_bad.report_box.toPlainText()
 
 
+def test_sample_data_never_reads_as_a_real_restore():
+    """SS-1570: on the built-in sample data a PASS is a rehearsal, and says so first."""
+    _app()
+    from replay_qt.main_window import SAMPLE_NOTICE
+    win = MainWindow(catalog=FakeBackupCatalog(), target_provider=FakeTestBlogTarget())
+    assert win._sample is True
+    assert "Nothing on any site was restored" in SAMPLE_NOTICE
+    win.target_combo.setCurrentIndex(0)
+    ch = win.request_challenge()
+    win.challenge_input.setText(ch.phrase)
+    win.totp_input.setText("123456")
+    assert win.execute_replay() == "PASS"
+    report = win.report_box.toPlainText()
+    assert report.startswith("REHEARSAL ONLY"), report[:80]
+    assert report.index("REHEARSAL ONLY") < report.index("PASS")
+    from PySide6.QtWidgets import QLabel
+    assert any(l.text() == SAMPLE_NOTICE for l in win.findChildren(QLabel)), "the window shows the notice"
+
+
 # ===== SNAPSMACK EOF =====

@@ -16,6 +16,10 @@ from replay_core.models import BackupPackage, ReplayChallenge, TargetTestBlog, f
 from replay_core.providers import FakeBackupCatalog, FakeTestBlogTarget
 from replay_core.verifier import verify_restored_blog
 
+SAMPLE_NOTICE = ("REHEARSAL ONLY \u2014 this uses built-in sample backups and a simulated test blog. "
+                 "Nothing on any site was restored. To restore a database, use Backup & Recovery "
+                 "in the site's SnapSmack admin.")
+
 
 class NoPasteLineEdit(QLineEdit):
     """Challenge input that blocks paste so the operator must read and type."""
@@ -48,6 +52,10 @@ class MainWindow(QMainWindow):
 
         self._catalog = catalog or FakeBackupCatalog()
         self._target_provider = target_provider or FakeTestBlogTarget()
+        # SS-1570: with the built-in sample data this is a rehearsal. A PASS here
+        # used to read as a restore that had happened; nothing had been restored.
+        self._sample = bool(getattr(self._catalog, 'IS_SAMPLE', False)
+                            or getattr(self._target_provider, 'IS_SAMPLE', False))
         self._backups: list[BackupPackage] = []
         self._targets: list[TargetTestBlog] = []
         self._challenge: ReplayChallenge | None = None
@@ -66,7 +74,9 @@ class MainWindow(QMainWindow):
         title = QLabel("INSTANT REPLAY")
         title.setObjectName("AppTitle")
         h_row.addWidget(title)
-        reminder = QLabel("Reminder: periodically test-restore a backup onto a designated TEST BLOG.")
+        reminder = QLabel(SAMPLE_NOTICE if self._sample else
+                          "Reminder: periodically test-restore a backup onto a designated TEST BLOG.")
+        reminder.setWordWrap(True)
         reminder.setObjectName("Muted")
         h_row.addWidget(reminder, 1)
         h_row.addWidget(QLabel("Target:"))
@@ -246,7 +256,7 @@ class MainWindow(QMainWindow):
             return "FAIL"
 
         res = verify_restored_blog(b, snapshot)
-        lines = [res.summary, ""]
+        lines = ([SAMPLE_NOTICE, ""] if self._sample else []) + [res.summary, ""]
         for chk in res.checks:
             mark = "PASS" if chk.passed else "FAIL"
             lines.append(f"[{mark}] {chk.name}: expected {chk.expected}, got {chk.actual}")
