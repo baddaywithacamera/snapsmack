@@ -18,12 +18,16 @@ REM     With uncommitted sources SNAP HQ's build record gets the last commit
 REM     AND "dirty": true (record-installed-build.py --dirty), so the record
 REM     never claims the build came from a clean commit. "Uncommitted" means
 REM     a tracked build source that differs from HEAD (checked before the
-REM     build) OR any file PyInstaller actually bundled that is untracked or
-REM     differs from HEAD (checked after the build, from the Analysis TOC:
-REM     build_checks.py bundled-state).
+REM     build) OR any file PyInstaller actually bundled that is untracked,
+REM     ignored by git, or differs from HEAD (checked after the build, from
+REM     the Analysis TOC: build_checks.py bundled-state). Only the build
+REM     environment roots named in build_checks.py DEPENDENCY_ROOTS are not
+REM     counted, and the check prints them.
 REM     A same-version or older reinstall passes --replace-same-version to the
 REM     record, so SNAP HQ's build record describes the executable just
-REM     installed instead of refusing it (PM ruling 2026-12-25).
+REM     installed instead of refusing it (PM ruling 2026-12-25). When the
+REM     installed version.txt cannot be read, the version in SNAP HQ's
+REM     existing build record decides the warning and the flag instead.
 REM  3. smackupyourbackup.spec builds the onedir bundle; verify_staged_build.py
 REM     checks the staged exe, its entry script, version, icon and every runtime
 REM     file before anything installed is touched.

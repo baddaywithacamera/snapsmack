@@ -17,6 +17,12 @@ Codex review + PM ruling, 2026-12-25: (1) a same-version or older reinstall
 passes --replace-same-version so the record is always written for it; (2) an
 untracked file PyInstaller actually bundled (read from its Analysis TOC)
 makes the build dirty. Both are executed below.
+Codex review + PM ruling, 2026-12-25, round 2: (1) a bundled file git IGNORES
+is dirty too; only build_checks.DEPENDENCY_ROOTS (the build environment, named
+one by one) are not counted; (2) when the installed version.txt cannot be
+read, SNAP HQ's existing build record decides the warning and the opt-in.
+Both are executed below. Every test runs with a scratch APPDATA, so the real
+SNAP HQ build record is never read.
 
 SNAPSMACK_EOF_HEADER: last non-empty line must be # ===== SNAPSMACK EOF =====
 """
@@ -38,6 +44,15 @@ BAT = (TOOL / "build.bat").read_text(encoding="utf-8")
 SH = (TOOL / "build.sh").read_text(encoding="utf-8")
 COMMANDS = [line.strip() for line in BAT.splitlines()
             if line.strip() and not line.strip().upper().startswith("REM")]
+
+
+@pytest.fixture(autouse=True)
+def _scratch_appdata(tmp_path, monkeypatch):
+    """build_checks reads SNAP HQ's build record from %APPDATA%: never the real one."""
+    appdata = tmp_path / "scratch-appdata"
+    appdata.mkdir()
+    monkeypatch.setenv("APPDATA", str(appdata))
+    return appdata
 
 
 def _tool_copy(tmp_path, version, headings):
@@ -81,7 +96,8 @@ def test_same_or_older_version_warns_and_never_refuses(tmp_path, installed, stat
 
 def test_first_install_has_nothing_to_compare(tmp_path):
     assert build_checks.compare_installed(tmp_path / "suyb", "0.7.62") == (
-        "ok", f"No installed version.txt in {tmp_path / 'suyb'}; nothing to compare.")
+        "ok", f"No installed version.txt in {tmp_path / 'suyb'} and no SNAP HQ build record "
+              "for SUYB; nothing to compare.")
 
 
 def _run_checks(*args):
@@ -475,15 +491,158 @@ def test_a_changed_or_staged_bundled_file_is_dirty_and_files_outside_the_repo_ar
     assert build_checks.bundled_state(repo, toc) == "M  tools/smack-up-your-backup/suyb_launcher.py"
 
 
-def test_an_ignored_bundled_file_is_not_counted(tmp_path):
-    """Limit, pinned: .python-build (the build runtime) is inside the repo and ignored."""
+# ── Codex finding 1, round 2: ignored bundled SOURCE is dirty ──
+
+def test_codex_case_ignored_shared_module_is_dirty(tmp_path):
+    """Ignored via .git/info/exclude, bundled by the spec's tools/_shared glob: dirty."""
     repo, git = _bundle_repo(tmp_path)
-    (repo / ".gitignore").write_text("runtime/\n", encoding="utf-8")
+    (repo / ".git" / "info").mkdir(exist_ok=True)
+    (repo / ".git" / "info" / "exclude").write_text("harmless_extra.py\n", encoding="utf-8")
+    (repo / "tools" / "_shared" / "harmless_extra.py").write_text("z = 1\n", encoding="utf-8")
+    assert git("status", "--porcelain") == ""   # git status alone does not see it
+    toc = _toc(tmp_path, repo)
+    assert "tools/_shared/harmless_extra.py" in build_checks.bundled_files(repo, toc)
+    assert build_checks.source_state(repo, ["tools/_shared"])[1] == ""
+    assert build_checks.bundled_state(repo, toc) == "!! tools/_shared/harmless_extra.py"
+    done = _run_checks("bundled-state", str(repo), str(toc))
+    assert (done.returncode, done.stdout.strip()) == (0, "dirty")
+    assert "!! tools/_shared/harmless_extra.py" in done.stderr
+    assert "ignored by git" in done.stderr
+
+
+def test_an_ignored_bundled_file_under_an_ignored_folder_is_dirty(tmp_path):
+    """git status collapses an ignored folder to one entry; each bundled file is still found."""
+    repo, git = _bundle_repo(tmp_path)
+    (repo / ".gitignore").write_text("tools/_shared/extra/\n", encoding="utf-8")
     git("add", ".gitignore")
     git("commit", "-q", "-m", "ignore")
-    (repo / "runtime").mkdir()
-    (repo / "runtime" / "python312.dll").write_bytes(b"dll")
-    assert build_checks.bundled_state(repo, _toc(tmp_path, repo, repo / "runtime" / "python312.dll")) == ""
+    (repo / "tools" / "_shared" / "extra").mkdir()
+    module = repo / "tools" / "_shared" / "extra" / "helper.py"
+    module.write_text("w = 1\n", encoding="utf-8")
+    assert build_checks.bundled_state(repo, _toc(tmp_path, repo, module)) == (
+        "!! tools/_shared/extra/helper.py")
+
+
+def test_only_the_named_build_environment_is_not_counted(tmp_path):
+    repo, git = _bundle_repo(tmp_path)
+    (repo / ".gitignore").write_text(".python-build/\nruntime/\n", encoding="utf-8")
+    git("add", ".gitignore")
+    git("commit", "-q", "-m", "ignore")
+    dll = repo / ".python-build" / "DLLs" / "python312.dll"
+    dll.parent.mkdir(parents=True)
+    dll.write_bytes(b"dll")
+    # A tracked, clean bundled file plus the build runtime: clean, and the root is printed.
+    toc = _toc(tmp_path, repo, dll)
+    assert ".python-build/DLLs/python312.dll" in build_checks.bundled_files(repo, toc)
+    assert build_checks.bundled_state(repo, toc) == ""
+    done = _run_checks("bundled-state", str(repo), str(toc))
+    assert (done.returncode, done.stdout.strip()) == (0, "clean")
+    assert "Not counted: 1 bundled file(s) under the build environment roots .python-build/" in done.stderr
+    # Any other ignored folder is NOT the build environment: dirty.
+    other = repo / "runtime" / "python312.dll"
+    other.parent.mkdir()
+    other.write_bytes(b"dll")
+    assert build_checks.bundled_state(repo, _toc(tmp_path, repo, dll, other)) == "!! runtime/python312.dll"
+
+
+def test_the_build_environment_roots_are_named_one_by_one():
+    assert build_checks.DEPENDENCY_ROOTS == (
+        ".python-build/", "tools/smack-up-your-backup/build/smackupyourbackup/")
+    assert all(r == r.lower() and r.endswith("/") and "*" not in r for r in build_checks.DEPENDENCY_ROOTS)
+    for source in ("tools/_shared/x.py", "tools/smack-up-your-backup/config.py",
+                   "tools/take-your-shit-with-you/x.py", "tools/hub/icons/suyb.ico",
+                   "tools/smack-up-your-backup/build.bat", ".python-buildx/a.py"):
+        assert build_checks.split_exempt([source]) == ([source], [])
+    assert "rmdir /s /q build" in COMMANDS   # the PyInstaller work folder is wiped before each build
+
+
+# ── Codex finding 2, round 2: no version.txt, SNAP HQ's record decides ──
+
+def _receipt(appdata, version, sha="a" * 64, commit="b" * 40):
+    path = appdata / "snapsmack-hub" / "tool-builds" / "suyb" / "installed.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"tool": "suyb", "version": version, "commit": commit,
+                                "sha256": sha, "runtime_sha256": None}), encoding="utf-8")
+    return path
+
+
+@pytest.mark.parametrize("sidecar,recorded,flag,words", [
+    (None, "0.7.62", "--replace-same-version", "already 0.7.62 (from SNAP HQ's build record"),
+    (None, "0.7.63", "--replace-same-version", "newer than 0.7.62"),
+    ("not a version", "0.7.62", "--replace-same-version", "already 0.7.62 (from SNAP HQ's build record"),
+    (None, "0.7.61", "", "Installed SUYB is 0.7.61 (from SNAP HQ's build record"),
+    (None, None, "", "nothing to compare"),
+    ("not a version", None, "", "unreadable"),
+    ("0.7.61", "0.7.62", "", "Installed SUYB is 0.7.61;"),   # a readable version.txt wins
+])
+def test_no_version_txt_falls_back_to_snap_hqs_record(tmp_path, _scratch_appdata,
+                                                     sidecar, recorded, flag, words):
+    install = tmp_path / "suyb"
+    install.mkdir()
+    if sidecar is not None:
+        (install / "version.txt").write_text(sidecar + "\n", encoding="utf-8")
+    if recorded is not None:
+        _receipt(_scratch_appdata, recorded)
+    assert build_checks.replace_flag(install, "0.7.62") == flag
+    state, message = build_checks.compare_installed(install, "0.7.62")
+    assert words in message
+    assert state == ("warn" if flag or words == "unreadable" else "ok")
+    done = _run_checks("replace-flag", str(install), "0.7.62")
+    assert (done.returncode, done.stdout.strip()) == (0, flag)
+
+
+def test_an_unreadable_snap_hq_record_gives_no_flag(tmp_path, _scratch_appdata):
+    install = tmp_path / "suyb"
+    install.mkdir()
+    path = _receipt(_scratch_appdata, "0.7.62")
+    path.write_text("{not json", encoding="utf-8")
+    assert build_checks.replace_flag(install, "0.7.62") == ""
+    _receipt(_scratch_appdata, "0.7.62", sha="not a sha")
+    assert build_checks.replace_flag(install, "0.7.62") == ""
+
+
+def test_codex_case_missing_version_txt_same_version_is_recorded(tmp_path, _scratch_appdata, monkeypatch):
+    """Valid same-version receipt, no version.txt: the flag is given and the new record written."""
+    pytest.importorskip("PIL")
+    pytest.importorskip("tkinter")
+    import hashlib
+    home = tmp_path / "home"
+    install = home / "suyb"
+    install.mkdir(parents=True)
+    exe = install / "suyb.exe"
+    exe.write_bytes(b"first build\n")
+    env = {**os.environ, "SNAPSMACK_HOME": str(home), "APPDATA": str(_scratch_appdata),
+           "LOCALAPPDATA": str(tmp_path / "local")}
+    first, second = "0123456789abcdef0123456789abcdef01234567", "f" * 40
+
+    def record(commit, *extra):
+        return subprocess.run(
+            [sys.executable, str(TOOL.parent / "hub" / "record-installed-build.py"), "suyb",
+             "--version", "0.7.62", "--commit", commit, *extra],
+            capture_output=True, text=True, env=env)
+
+    assert record(first).returncode == 0
+    assert _hq(env)["commit"] == first
+    assert not (install / "version.txt").exists()
+    # Missing both (no version.txt, no record): the first-install path gives no flag.
+    empty = tmp_path / "empty-appdata"
+    empty.mkdir()
+    monkeypatch.setenv("APPDATA", str(empty))
+    assert build_checks.replace_flag(install, "0.7.62") == ""
+    monkeypatch.setenv("APPDATA", str(_scratch_appdata))
+    # The rebuild: same version, new executable, version.txt still missing.
+    exe.write_bytes(b"second build, same version\n")
+    flag = build_checks.replace_flag(install, "0.7.62")
+    assert flag == "--replace-same-version"
+    assert build_checks.compare_installed(install, "0.7.62")[0] == "warn"
+    # Control: an ordinary caller without the flag is still refused.
+    refused = record(second)
+    assert refused.returncode == 1 and "bump the version first" in refused.stderr
+    done = record(second, flag)
+    assert done.returncode == 0, done.stderr
+    got = _hq(env)
+    assert (got["version"], got["commit"], got["sha256"]) == (
+        "0.7.62", second, hashlib.sha256(b"second build, same version\n").hexdigest())
 
 
 @pytest.mark.parametrize("content", [None, "not a literal (", "([], [])"])
