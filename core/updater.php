@@ -2652,10 +2652,11 @@ function updater_check_skin_registry(PDO $pdo, bool $fast = false): array {
     }
     require_once $registry_file;
 
-    $registry_url = SKIN_REGISTRY_DEFAULT_URL;
-
-    // Fetch remote registry
-    $remote = skin_registry_fetch($registry_url);
+    // Fetch this site's feed: stable, plus dev on a dev-track site.
+    $remote = skin_registry_fetch_for_site($pdo);
+    if (!empty($remote['notice'])) {
+        error_log('SnapSmack Updater: skin feed: ' . (string)$remote['notice']);
+    }
     if (empty($remote['skins'])) {
         return ['new_skins' => [], 'updated_skins' => [], 'total_notifications' => 0];
     }
@@ -2736,6 +2737,7 @@ function updater_check_skin_registry(PDO $pdo, bool $fast = false): array {
         'new_skins' => $new_skins,
         'updated_skins' => $updated_skins,
         'total_notifications' => count($new_skins) + count($updated_skins),
+        'notice' => (string)($remote['notice'] ?? ''),
     ];
 }
 

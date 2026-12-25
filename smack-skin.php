@@ -99,12 +99,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['gallery_action'])) {
             // is fine for installing what the gallery offered; recovery is a
             // repair of a trust record, so the package has to be the one the
             // registry names for this slug, looked up here, server side.
-            $registry_url_for_recovery = (string)($settings['skin_registry_url'] ?? '');
-            if ($registry_url_for_recovery === '') {
-                $registry_url_for_recovery = defined('SKIN_REGISTRY_DEFAULT_URL') ? SKIN_REGISTRY_DEFAULT_URL : '';
-            }
+            // '' = this site's own feed: a custom URL if one is set (as
+            // before), else the stable feed, plus the dev feed on a dev-track site.
             $recovery_message = null;
-            if (skin_registry_recover_provenance($pdo, $slug, $registry_url_for_recovery, $recovery_message)) {
+            if (skin_registry_recover_provenance($pdo, $slug, '', $recovery_message)) {
                 $gallery_msg = (string)$recovery_message;
             } else {
                 $gallery_err = (string)$recovery_message;
@@ -1959,7 +1957,13 @@ if (!empty($google_families)) {
           // See CHANGELOG.
 
     // Fetch registry and local skin data
-    $registry_url = SKIN_REGISTRY_DEFAULT_URL;
+    // This site's own feed: stable, plus the dev feed on a dev-track site,
+    // or the owner's custom feed. Shown as every URL that was read.
+    $feed_settings = skin_registry_site_feed_settings($pdo);
+    // The gallery used the built-in address before, and still ignores a
+    // custom skin_registry_url (PM 20473).
+    $registry_url = implode(' + ', skin_registry_feed_urls(
+        $feed_settings['update_track'], $feed_settings['skin_registry_url'], false));
     // FRESH. The cards rendered below carry the download URL and signature
     // that the install buttons post back, so this is not a display read --
     // whatever is rendered here is what gets installed. The ten-minute
@@ -1967,7 +1971,7 @@ if (!empty($google_families)) {
     // the owner opens immediately after publishing a package. Serving him a
     // cached registry here installs the previous package and says it worked,
     // which is the single-site half of SS-1023.
-    $registry     = skin_registry_fetch($registry_url, true);
+    $registry     = skin_registry_fetch_for_site($pdo, true);
     $local_skins  = skin_registry_local();
 
     // Service skins (features.fedistructure_only) belong to a FEDISTRUCTURE
@@ -2049,6 +2053,9 @@ if (!empty($google_families)) {
         // Registry loaded successfully — compare with local
         $gallery_skins = skin_registry_compare($registry, $local_skins);
         ?>
+        <?php if (!empty($registry['notice'])): ?>
+        <div class="gallery-alert error">> <?php echo htmlspecialchars((string)$registry['notice']); ?></div>
+        <?php endif; ?>
         <div class="registry-info">
             REGISTRY: <?php echo htmlspecialchars($registry_url); ?>
             &nbsp;|&nbsp;

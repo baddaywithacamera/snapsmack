@@ -1044,6 +1044,10 @@ if (isset($_POST['push_all_skins_all_spokes'])) {
         // skin it has and the owner asked for one button that updates only
         // what is older. (SS-1034.)
         $bulk_force   = !empty($_POST['push_all_skins_force']);
+        // HUB PUSHES ARE STABLE ONLY (PM ruling, room 20473). Every push on
+        // this page reads the stable feed (or the hub's custom URL, as before),
+        // never registry-dev.json, whatever track the hub or a spoke is on. A
+        // dev-track spoke gets dev skins only through its own update.
         $registry_url = $settings['skin_registry_url'] ?? SKIN_REGISTRY_DEFAULT_URL;
         // FRESH, never the session cache. Publishing a package warms that
         // cache, and publishing then pushing is the owner's actual sequence,
