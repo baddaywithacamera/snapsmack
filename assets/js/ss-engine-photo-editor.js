@@ -262,30 +262,58 @@ var SnapPhotoEditor = (function () {
         removeCropDrag();
     }
 
+    // The original turned and flipped as the preview shows it, at FULL
+    // resolution and with no brightness, contrast, sharpen or B&W applied:
+    // those stay in state and are applied once, by render() and save().
+    function orientedOriginal() {
+        var w = original.width;
+        var h = original.height;
+        var isRotated = (state.rotation === 90 || state.rotation === 270);
+        var full = document.createElement('canvas');
+        full.width  = isRotated ? h : w;
+        full.height = isRotated ? w : h;
+        var fCtx = full.getContext('2d');
+        fCtx.translate(full.width / 2, full.height / 2);
+        fCtx.rotate(state.rotation * Math.PI / 180);
+        if (state.flipH) fCtx.scale(-1, 1);
+        if (state.flipV) fCtx.scale(1, -1);
+        fCtx.drawImage(original, -w / 2, -h / 2, w, h);
+        return full;
+    }
+
+    // SS-2125. The crop box is drawn on the PREVIEW canvas, which render()
+    // scales down to fit the window. This used to copy the box out of the
+    // preview itself, so a 3840-pixel photograph was saved at the preview's
+    // 398 pixels, with the adjustments already baked in and then applied
+    // again on save. The box is now mapped back to the full-resolution image
+    // and cut from that.
     function applyCrop() {
         if (!state.crop) return;
         pushUndo();
 
-        // Get the crop in canvas coordinates and apply to actual image
+        var full = orientedOriginal();
+        // One factor for both axes, so a 1:1 box stays square at full size.
+        var s = full.width / canvas.width;
         var c = state.crop;
-        var tempCanvas = document.createElement('canvas');
-        tempCanvas.width = c.w;
-        tempCanvas.height = c.h;
-        var tCtx = tempCanvas.getContext('2d');
-        tCtx.drawImage(canvas, c.x, c.y, c.w, c.h, 0, 0, c.w, c.h);
+        var x = Math.max(0, Math.min(full.width  - 1, Math.round(c.x * s)));
+        var y = Math.max(0, Math.min(full.height - 1, Math.round(c.y * s)));
+        var w = Math.max(1, Math.min(full.width  - x, Math.round(c.w * s)));
+        var h = Math.max(1, Math.min(full.height - y, Math.round(c.h * s)));
 
-        // Replace original with cropped version
-        var croppedImg = new Image();
-        croppedImg.onload = function () {
-            original = croppedImg;
-            state.crop = null;
-            state.rotation = 0;
-            state.flipH = false;
-            state.flipV = false;
-            exitCropMode();
-            render();
-        };
-        croppedImg.src = tempCanvas.toDataURL('image/png');
+        var cropped = document.createElement('canvas');
+        cropped.width  = w;
+        cropped.height = h;
+        cropped.getContext('2d').drawImage(full, x, y, w, h, 0, 0, w, h);
+
+        // A canvas draws like an image, so it stands in for the original
+        // directly: no re-encode, no loss.
+        original = cropped;
+        state.crop = null;
+        state.rotation = 0;
+        state.flipH = false;
+        state.flipV = false;
+        exitCropMode();
+        render();
     }
 
     function setCropRatio(ratio) {

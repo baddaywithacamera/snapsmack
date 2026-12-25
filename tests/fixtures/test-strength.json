@@ -3013,6 +3013,14 @@
             4
         ]
     },
+    "photo-editor-crop-full-resolution-browser.cjs": {
+        "assertions": 12,
+        "predicates": 5,
+        "thresholds": [
+            1500,
+            1500
+        ]
+    },
     "photo-social-values-regression.php": {
         "assertions": 18,
         "predicates": 1,
