@@ -13,6 +13,7 @@
 //   node legacy-pages-draw-the-skin-harness.cjs <cases.json>
 //   cases.json: { shots: "<folder or empty>", cases: [{ id, url, width, height, mobile, ua }] }
 //   prints one JSON object { id: { status, url, skinRules, scrollWidth, innerWidth, errors } }
+//   a case with frameProbe: true also gets { frame: { sheets, sheetRules, framedTiles, firstTileSize, probe } } (SS-2152)
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('../../tools/browser-tests/runtime.cjs');
@@ -46,6 +47,36 @@ const { chromium } = require('../../tools/browser-tests/runtime.cjs');
           }
           return { url: location.href, skinRules, scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth };
         });
+        // SS-2152, only when a case asks: does the CMS frame-token stylesheet
+        // reach this page and apply? Counts its delivered rules, the framed
+        // tiles the page drew, and the custom properties the stylesheet sets
+        // on a probe element carrying the same data-frame-* tokens a tile does.
+        if (c.frameProbe) {
+          seen.frame = await page.evaluate(() => {
+            let sheetRules = 0;
+            let sheets = 0;
+            for (const sheet of [...document.styleSheets]) {
+              if (!/\/assets\/css\/ss-frame-tokens\.css/.test(sheet.href || '')) continue;
+              sheets++;
+              try { sheetRules += sheet.cssRules.length; } catch (e) { /* counted as 0 */ }
+            }
+            const framed = [...document.querySelectorAll('[data-frame-size]')].filter((el) => el.getAttribute('data-frame-size') !== '');
+            const probe = document.createElement('div');
+            probe.setAttribute('data-frame-size', '80');
+            probe.setAttribute('data-frame-border', '4');
+            probe.setAttribute('data-frame-shadow', '2');
+            document.body.appendChild(probe);
+            const cs = getComputedStyle(probe);
+            const probed = {
+              size: cs.getPropertyValue('--tile-img-size').trim(),
+              border: cs.getPropertyValue('--tile-border-w').trim(),
+              shadow: cs.getPropertyValue('--tile-shadow').trim(),
+            };
+            probe.remove();
+            const first = framed[0] ? getComputedStyle(framed[0]).getPropertyValue('--tile-img-size').trim() : null;
+            return { sheets, sheetRules, framedTiles: framed.length, firstTileSize: first, probe: probed };
+          });
+        }
         if (input.shots) {
           fs.mkdirSync(input.shots, { recursive: true });
           await page.screenshot({ path: path.join(input.shots, `${c.id}-${c.width}.png`), fullPage: true });
