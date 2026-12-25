@@ -394,6 +394,9 @@
             put(bg, '--bb-fall', Math.round(set.fall) + 'ms');
             put(bg, '--bb-boost', ((safe() ? Math.min(SAFE_BOOST, set.boost) : set.boost) / 100).toFixed(2));
             put(bg, '--bb-tint-sat', set.tint === 'grey' ? '0%' : '70%');
+            // The same saturation for page content, beside the hue on the
+            // document root: a grey light show gives a grey page accent.
+            put(document.documentElement, '--bb-tint-sat', set.tint === 'grey' ? '0%' : '70%');
             put(root, '--bb-thick', set.thick + 'px');
             put(root, '--bb-soft', set.soft + 'px');
             put(root, '--bb-pip-edge', (set.pipwidth / 2 * set.pipedge / 100).toFixed(2) + 'px');

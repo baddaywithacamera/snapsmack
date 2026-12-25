@@ -128,6 +128,32 @@ const rgb = (s) => (s.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
   check(`Follow: at every hue, page text is 7:1 or better on the dark backgrounds (weakest ${worst.r}:1 at hue ${worst.h} on ${worst.name})`, worst.r >= 7, worst);
   await p.context().close();
 
+  // 8. SS-2129 (0.1.30, PM 20552): with the light show's tint on GREY, Follow is grey too,
+  //    and the player's own Follow colour is left as it was.
+  const tinted = async (tint) => {
+    const pg = await open(build({ bb_page_accent: 'follow', bb_player_colour: 'follow',
+      bb_light_settings: JSON.stringify({ tint, hue: 120 }) }));
+    const got = await pg.evaluate(() => ({
+      sat: getComputedStyle(document.documentElement).getPropertyValue('--bb-tint-sat').trim(),
+      link: getComputedStyle(document.getElementById('page-link')).color,
+      date: getComputedStyle(document.getElementById('ev-date')).color,
+      player: getComputedStyle(document.querySelector('[data-music-bar]')).getPropertyValue('--bb-accent').trim(),
+    }));
+    await pg.context().close();
+    return got;
+  };
+  const grey = await tinted('grey');
+  const one = await tinted('colour');
+  const [gr, gg, gb] = rgb(grey.link);
+  check('Grey tint: the core shares saturation 0% with the page', grey.sat === '0%', grey);
+  check('Grey tint, Follow: page links and page content are grey (red = green = blue), light',
+    gr === gg && gg === gb && gr >= 190 && grey.link === grey.date, grey);
+  check('Grey tint, Follow: 7:1 or better on the Events card', ratio([gr, gg, gb], [35, 27, 38]) >= 7, { ratio: ratio([gr, gg, gb], [35, 27, 38]) });
+  check('One-colour tint, Follow: still the colour (saturation 70%), as in 0.1.29',
+    one.sat === '70%' && one.link === 'rgb(168, 240, 168)', one);
+  check('the player\'s Follow colour keeps its own 70% saturation under a grey tint',
+    /70%/.test(grey.player) && grey.player.replace(/\s+/g, '') === one.player.replace(/\s+/g, ''), { grey: grey.player, one: one.player });
+
   await browser.close();
   if (failures.length) { console.log(`FAILED: ${failures.length}`); process.exit(1); }
   console.log('PASS: beatbox-page-accent-follows-the-lights-browser');
