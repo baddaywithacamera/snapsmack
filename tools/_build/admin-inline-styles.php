@@ -36,8 +36,13 @@ const ADMIN_STYLE_QUOTA_FROM = '0.7.1033D';
  * match, so no other version (0.7.1051D, 0.7.1050, 0.7.10500D) is covered.
  * It waives only the minimum moved; a release that ADDS static styles is still
  * refused. Do not add versions here without the owner's word.
+ *
+ * v0.7.1052D: the same one-release waiver, by the PM in room message 20540 under
+ * Sean's grant (24 Dec 2026, 21:03 MT): "You have the discretion to waive the
+ * rule as needed." Only 22 static admin styles remained at 0.7.1051D, so no
+ * release could remove 50. Exact string; removing the 22 is a ticket of its own.
  */
-const ADMIN_STYLE_QUOTA_WAIVED = ['0.7.1050D'];
+const ADMIN_STYLE_QUOTA_WAIVED = ['0.7.1050D', '0.7.1052D'];
 
 /** True when a repository-relative path is an admin page this rule covers. */
 function admin_inline_style_path_matches(string $rel): bool
