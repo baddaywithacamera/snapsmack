@@ -4668,8 +4668,11 @@ class TakeMode(QWidget):
         if not self._has_open_draft_content():
             self.save_state.setText("Begin the story… changes will be safe on this computer.")
             return True
-        # Never auto-save an unmodified empty remote post as a duplicate 0-block draft
-        if getattr(self, "_remote_post_id", 0):
+        # Never auto-save an unmodified empty remote post as a duplicate 0-block draft.
+        # SS-1514: photos in the tray are the owner's work even when no block
+        # uses them yet. A published post that arrives with photos is saved
+        # when it opens, so tray photos that are not on disk were added here.
+        if getattr(self, "_remote_post_id", 0) and not self._bucket:
             has_body = bool(self.body.toPlainText().strip()) or any(
                 b.get("type") in ("image", "mosaic") for b in self.body.canvas.to_blocks()
             )
