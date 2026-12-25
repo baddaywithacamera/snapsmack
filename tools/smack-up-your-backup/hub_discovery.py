@@ -417,9 +417,18 @@ def _storable_name(name) -> str:
     """A profile name whose file is a plain file inside the profiles folder."""
     out = "".join("_" if ch in _RESERVED_CHARS or ord(ch) < 32 else ch
                   for ch in str(name or "")).strip()
-    if out.split(".", 1)[0].rstrip(" ").upper() in _RESERVED_STEMS:
-        out += "_"
-    return out
+    return _unreserved_stem(out)
+
+
+def _unreserved_stem(name: str) -> str:
+    """Windows reserves CON, NUL, COM1 and the rest by the part before the
+    FIRST dot, so "CON.txt" and "nul.tar.gz" are reserved too. The underscore
+    goes on that stem: "CON.txt" -> "CON_.txt", "Com1" -> "Com1_"."""
+    stem, dot, rest = name.partition(".")
+    core = stem.rstrip(" ")
+    if core.upper() in _RESERVED_STEMS:
+        return core + "_" + stem[len(core):] + dot + rest
+    return name
 
 
 def _profile_file_key(name) -> str:
@@ -524,7 +533,7 @@ def _safe_dirname(name: str) -> str:
     """Turn a blog name into a safe directory component."""
     safe = "".join("_" if ch in "/\\" or ch in _RESERVED_CHARS or ord(ch) < 32 else ch
                    for ch in name).strip()
-    return safe or "blog"
+    return _unreserved_stem(safe) or "blog"
 
 
 def _name_from_url(url: str) -> str:
