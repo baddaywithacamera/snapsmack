@@ -1957,11 +1957,10 @@ if (!empty($google_families)) {
           // See CHANGELOG.
 
     // Fetch registry and local skin data
-    // This site's own feed: stable, plus the dev feed on a dev-track site,
-    // or the owner's custom feed. Shown as every URL that was read.
+    // This site's own feed: stable, plus the dev feed on a dev-track site.
+    // Shown as every URL that was read. The gallery used the built-in address
+    // before, and still ignores a custom skin_registry_url (PM 20473).
     $feed_settings = skin_registry_site_feed_settings($pdo);
-    // The gallery used the built-in address before, and still ignores a
-    // custom skin_registry_url (PM 20473).
     $registry_url = implode(' + ', skin_registry_feed_urls(
         $feed_settings['update_track'], $feed_settings['skin_registry_url'], false));
     // FRESH. The cards rendered below carry the download URL and signature
