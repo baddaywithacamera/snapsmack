@@ -230,8 +230,20 @@ class ProxVoxP3Tests(unittest.TestCase):
         self.audit = AuditBuffer(self.audit_path)
         self.server = _ProxmoxMockServer(self.audit_path)
         self.clock = _FakeClock(1000.0)
+        self._clients = []
 
     def tearDown(self):
+        # SS-2127: end every client's session before anything else goes. A
+        # client on the real threading.Timer keeps a renewal timer running
+        # after the test (ticket_ttl=60 wakes it 1 s later). It outlived the
+        # test and wrote to an audit file whose folder had been removed: an
+        # unhandled thread exception in every full run (20 of 20 measured). Had
+        # it got as far as its request, it would have posted to a server that
+        # was gone, or to a later test's server on a reused port, and kept
+        # retrying. _clear_session cancels the timer
+        # (and any renewal retry) locally, without contacting the server.
+        for client in self._clients:
+            client._clear_session()
         self.server.close()
         if os.path.exists(self.audit_path):
             os.remove(self.audit_path)
@@ -248,7 +260,7 @@ class ProxVoxP3Tests(unittest.TestCase):
             extra["window_seconds"] = window_seconds
         if renew_margin is not None:
             extra["renew_margin"] = renew_margin
-        return WriteClient(
+        client = WriteClient(
             base_url=self.server.base_url,
             audit=self.audit,
             pinned_guid=self.PIN,
@@ -260,6 +272,8 @@ class ProxVoxP3Tests(unittest.TestCase):
             host_writer=host_writer,
             **extra,
         )
+        self._clients.append(client)
+        return client
 
     def test_a_host_that_returns_no_session_id_authorises_nothing(self):
         """A mutant survived here, and it was the dangerous kind.
