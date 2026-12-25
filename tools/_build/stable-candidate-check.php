@@ -347,4 +347,45 @@ function rfc_stable_candidate_refusals(
 
     return array_values(array_unique($refusals));
 }
+
+/**
+ * SS-2131. Why a development tag must not be cut here, or '' when it may.
+ *
+ * promote-stable pushes the stable candidate to master, and that push must
+ * fast-forward. The candidate sits one commit above the dev tag, so master
+ * has to be inside the dev tag already. It also refuses once anything lands
+ * on dev after the tag, so master cannot be merged in afterwards. v0.7.1052D
+ * was cut without master (the 0.7.1051 candidate) inside it, and stable
+ * 0.7.1052 could not be promoted from a correct, gated tag. For 0.7.1051 the
+ * same step had been done by hand (42670c147, "Merge master into dev so
+ * stable promotion can fast-forward master"); nothing enforced it.
+ *
+ * It refreshes master from the remote first, with that fetch's result
+ * checked (Codex, room 20590): tag-dev's own fetch is best-effort and its
+ * exit ignored, so a stale cached ref could read as an ancestor after origin's
+ * master had moved on. A refresh that fails, or a master that does not
+ * resolve, is a refusal: the answer would be unknown, and an unknown here is
+ * how the 1052D tag was cut.
+ */
+function rfc_dev_tag_master_problem(string $head = 'HEAD', string $remote = 'Github'): string {
+    $masterRef = "refs/remotes/{$remote}/master";
+    [$fetchCode, $fetchOut] = rfc_git(['fetch', '--quiet', '--no-tags', $remote, "+refs/heads/master:{$masterRef}"]);
+    if ($fetchCode !== 0) {
+        return "could not refresh master from {$remote} (" . trim(strtok($fetchOut . "\n", "\n")) . '), so it is unknown '
+            . 'whether master is inside this development tag; fix the fetch and try again';
+    }
+    $master = rfc_rev($masterRef);
+    if ($master === '') {
+        return "{$masterRef} does not resolve after refreshing it, so it is unknown whether master is "
+            . 'inside this development tag';
+    }
+    $headSha = rfc_rev($head);
+    if ($headSha === '') return "{$head} does not resolve to a commit";
+    [$code] = rfc_git(['merge-base', '--is-ancestor', $master, $headSha]);
+    if ($code === 0) return '';
+    return "master ({$masterRef} = " . substr($master, 0, 9) . ') is not inside this commit, so the '
+        . 'stable release made from this development tag could not be promoted: promotion '
+        . 'fast-forwards master to a commit on top of the tag. Merge master into dev first '
+        . '(git merge ' . $masterRef . ', keeping dev\'s version lines), then tag.';
+}
 // ===== SNAPSMACK EOF =====

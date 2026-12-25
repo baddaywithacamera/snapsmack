@@ -146,6 +146,14 @@ php tools/release-flow.php gate-note --security=pass --parity=pass \
 refuses a dirty tree, a missing/mismatched `D` tag, a non-fast-forward master,
 or an already-used stable tag.
 
+**Merge master into dev before cutting a `D` tag that is meant to become a
+stable release.** Promotion fast-forwards `master` to a commit one above the
+`D` tag, and refuses once anything lands on dev after the tag, so `master`
+has to be inside the `D` tag already: `git merge Github/master` on dev, keeping
+dev's version lines. `tag-dev` refuses a tag that does not contain `master`
+(SS-2131). v0.7.1052D was cut without this step and its stable release could
+not be promoted.
+
 ## Development and stable evidence
 
 For a D-build, the independent reviewer writes a note against the exact commit.
