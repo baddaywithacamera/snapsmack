@@ -109,34 +109,38 @@ function page_cache_eligible(array $settings): bool {
 }
 
 /**
- * SS-1911. The archive calendar's starting state is printed into the page
- * (the C button's aria-pressed, SMACK_CONFIG.calendar.open) from the owner's
- * STARTS OPEN and the visitor's smack_archive_calendar cookie, and the key
- * does not vary on that cookie. So a page that printed it is not stored from a
- * visitor carrying the cookie, and a copy marked as printing it is not served
- * to one. Two gaps remain, both showing at worst the owner's default, never
- * another visitor's choice: a copy cached before this change has no marker
- * until its TTL runs out, and a concurrent write for the same address can
- * remove a marker. Which pages print it is not
- * knowable from the address before the page is drawn (route aliases, an
- * archive home page, portfolio paths), so the page itself says so: a stored
- * copy that printed it gets a marker file beside it. The engine writes the
- * cookie on every archive load when STARTS OPEN is on, so a bypass on the
- * cookie alone would have turned the cache off site-wide for those visitors.
+ * SS-1911, SS-2141. Two archive choices are printed into the page from a
+ * visitor's cookie, and the key does not vary on either: the calendar's
+ * starting state (the C button's aria-pressed, SMACK_CONFIG.calendar.open)
+ * from smack_archive_calendar, and the T/M layout (the active button,
+ * html[data-archive-layout]) from smack_archive_layout. So a page that printed
+ * either is not stored from a visitor carrying either cookie, and a copy
+ * marked as printing one is not served to such a visitor. Which pages print
+ * them is not knowable from the address before the page is drawn (route
+ * aliases, an archive home page, portfolio paths), so the page itself says
+ * so: a stored copy that printed one gets a marker file beside it. The
+ * engines write these cookies on archive loads, so a bypass on the cookie
+ * alone would have turned the cache off site-wide for those visitors. One
+ * marker covers both: a visitor carrying only the cookie a page does not use
+ * is drawn fresh, never served a wrong page. Two gaps remain: a copy cached
+ * before this change has no marker until its TTL runs out or the cache is
+ * purged (and one stored by an older build may carry the visitor layout that
+ * drew it), and a concurrent write for the same address can remove a marker,
+ * which shows at worst the owner's defaults.
  */
-function page_cache_request_has_calendar_cookie(): bool {
-    return isset($_COOKIE['smack_archive_calendar']);
+function page_cache_request_has_archive_choice_cookie(): bool {
+    return isset($_COOKIE['smack_archive_calendar']) || isset($_COOKIE['smack_archive_layout']);
 }
 
-/** Marker beside a cached page that printed the calendar state. */
-function page_cache_calendar_marker(string $file): string {
-    return $file . '.calendar';
+/** Marker beside a cached page that printed a visitor's archive choice. */
+function page_cache_choice_marker(string $file): string {
+    return $file . '.choice';
 }
 
-/** True when the page being drawn printed the visitor's calendar state. */
-function page_cache_page_printed_calendar_state(): bool {
-    return function_exists('snapsmack_archive_calendar_state_printed')
-        && snapsmack_archive_calendar_state_printed();
+/** True when the page being drawn printed a visitor's archive choice. */
+function page_cache_page_printed_archive_choice(): bool {
+    return function_exists('snapsmack_archive_visitor_choice_printed')
+        && snapsmack_archive_visitor_choice_printed();
 }
 
 /**
@@ -172,10 +176,10 @@ function page_cache_serve_or_start(array $settings): void {
     if ($ttl < 1) $ttl = 300;
     $file = page_cache_file($settings);
 
-    // Serve a fresh hit -- unless it printed the calendar state and this
-    // visitor carries their own (SS-1911): then draw it for them.
+    // Serve a fresh hit -- unless it printed an archive choice and this
+    // visitor carries their own (SS-1911, SS-2141): then draw it for them.
     if (is_file($file) && (time() - filemtime($file)) < $ttl
-        && !(page_cache_request_has_calendar_cookie() && is_file(page_cache_calendar_marker($file)))) {
+        && !(page_cache_request_has_archive_choice_cookie() && is_file(page_cache_choice_marker($file)))) {
         header('X-SnapSmack-Cache: HIT');
         readfile($file);
         exit;
@@ -198,18 +202,19 @@ function page_cache_serve_or_start(array $settings): void {
         // visitor's token to everyone after -- whose likes and comments would
         // then be refused, because the token is not theirs. A page with no
         // session is not personal and caches as before.
-        // SS-1911: a page that printed this visitor's own calendar state is
-        // not stored. One that printed the owner's default is stored only
-        // after its marker has been written; if the marker cannot be
-        // written, the page is not stored at all (Codex review, room 20803).
-        $calendar = page_cache_page_printed_calendar_state();
+        // SS-1911, SS-2141: a page that printed this visitor's own archive
+        // choice is not stored. One that printed the owner's defaults is
+        // stored only after its marker has been written; if the marker
+        // cannot be written, the page is not stored at all (Codex review,
+        // room 20803).
+        $choice = page_cache_page_printed_archive_choice();
         if (strlen($buffer) > 0 && http_response_code() === 200
             && session_status() !== PHP_SESSION_ACTIVE
             && page_cache_headers_are_html(headers_list())
-            && !($calendar && page_cache_request_has_calendar_cookie())) {
-            if (!$calendar || @touch(page_cache_calendar_marker($file))) {
+            && !($choice && page_cache_request_has_archive_choice_cookie())) {
+            if (!$choice || @touch(page_cache_choice_marker($file))) {
                 @file_put_contents($file, $buffer, LOCK_EX);
-                if (!$calendar) @unlink(page_cache_calendar_marker($file));
+                if (!$choice) @unlink(page_cache_choice_marker($file));
             }
         }
         return $buffer;
@@ -223,7 +228,7 @@ function page_cache_purge_all(): void {
     foreach (glob($dir . '/*.html') ?: [] as $f) {
         @unlink($f);
     }
-    foreach (glob($dir . '/*.html.calendar') ?: [] as $f) {
+    foreach (glob($dir . '/*.html.choice') ?: [] as $f) {
         @unlink($f);
     }
 }
