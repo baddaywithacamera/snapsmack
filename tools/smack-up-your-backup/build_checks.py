@@ -12,8 +12,8 @@
         older than the installed one, or version.txt is unreadable, it prints
         a WARNING and the build continues (PM ruling, 2026-12-25: no new
         refusals without Sean's yes). SNAP HQ's build record refuses a second
-        executable under the same version, so after a same-version reinstall
-        the record step warns that the record was not updated.
+        executable under a version it already holds, so after such a
+        same-version reinstall the record step warns that it was not updated.
 
     python build_checks.py source-state <git root> <path> [<path> ...]
         Print "<full HEAD SHA> clean" or "<full HEAD SHA> dirty" on one line.
@@ -64,8 +64,8 @@ def compare_installed(install_dir: Path, version: str) -> tuple[str, str]:
     if new_parts == old_parts:
         return "warn", (
             f"WARNING: installed SUYB is already {installed}. Reinstalling the same version. "
-            "SNAP HQ's build record will refuse a second build under the same version, "
-            "so after the install the record will still describe the previous build."
+            "If SNAP HQ's build record already holds this version, it refuses a second "
+            "executable under it, and the record will still describe the previous build."
         )
     if new_parts < old_parts:
         return "warn", (
