@@ -85,7 +85,12 @@ if (snapsmack_render_standalone_route($pdo, $settings, (string)$active_skin, $sk
     ],
 ])) exit;
 
-snapsmack_log_hit($pdo, $settings, ['page_type' => 'privacy-policy']);
+// SS-2152: the renderer counts the visit before it draws. If the skin then
+// failed and this page is the fallback, that count stands (the beacon needs
+// its id); counting again here made two rows for one visit.
+if (empty($GLOBALS['snapsmack_hit'])) {
+    snapsmack_log_hit($pdo, $settings, ['page_type' => 'privacy-policy']);
+}
 
 if (file_exists(__DIR__ . '/' . $skin_path . '/skin-meta.php')) {
     include __DIR__ . '/' . $skin_path . '/skin-meta.php';

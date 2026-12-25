@@ -82,7 +82,9 @@ if (isset($skin_view)) {
     ])) exit;
 }
 
-if (function_exists('snapsmack_log_hit')) {
+// SS-2152: not again if the renderer above already counted this visit
+// before the skin failed and fell back to this page.
+if (function_exists('snapsmack_log_hit') && empty($GLOBALS['snapsmack_hit'])) {
     snapsmack_log_hit($pdo, $settings, ['page_type' => 'page', 'page_slug' => 'board']);
 }
 
