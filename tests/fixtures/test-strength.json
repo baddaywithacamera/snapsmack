@@ -478,10 +478,12 @@
         ]
     },
     "beatbox-page-accent-follows-the-lights-browser.cjs": {
-        "assertions": 11,
-        "predicates": 21,
+        "assertions": 17,
+        "predicates": 28,
         "thresholds": [
             7,
+            7,
+            190,
             215,
             215,
             360
