@@ -246,9 +246,12 @@ Packager enforces every rule below except the last; its checks live in
   see the new release as newer (`snap_release_version_with_epoch`). The
   re-baseline is one skin at a time, never a sweep, and PHOTOGRAM and THE GRID
   are excluded by name.
-- **A version bump is a recorded change.** Raise a skin's patch only in the same
-  commit as a change to that skin, and name the change in the changelog. Not
-  enforced by the packager.
+- **A version bump is a recorded change, and it happens once per publish.** The
+  published version is the last published version plus one, exactly, however
+  many changes go into the skin before the next publish. The first change to a
+  skin after a publish raises its patch by one, in the same commit; later
+  changes before the next publish do not raise it again. The changelog names
+  every change. Not enforced by the packager beyond the plus-one step.
 
 ## Recovery from an accidental stable push
 
