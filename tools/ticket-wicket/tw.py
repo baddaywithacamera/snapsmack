@@ -38,6 +38,7 @@ import re
 import sys
 import io
 import contextlib
+from datetime import datetime, timedelta
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 if BASE not in sys.path:
@@ -1074,6 +1075,19 @@ def cmd_sync_forum(args):
             else:
                 closed.append(t.id)
 
+    # ── 4. SCOREBOARD: rewrite the pinned counts thread, LAST ────────────────
+    # After every phase, so the counts it prints are the ones this run left.
+    # It follows the run's own --dry-run, and its failure is its own line: a
+    # scoreboard that did not update is not a ticket that did not publish.
+    sb_rc, out, err = _quietly(cmd_scoreboard, _sub(
+        args, thread=SCOREBOARD_THREAD, json=True))
+    try:
+        scoreboard = (json.loads(out) if out else {}).get("status") or ""
+    except ValueError:
+        scoreboard = ""
+    if sb_rc != 0:
+        scoreboard = "FAILED: " + _first_line(err, out)
+
     held_pulse = sorted(set(held_pulse))
     # Muse's nit on this branch, and it became true the moment the hold was
     # extended to the update phase: one ticket can now be held TWICE in a
@@ -1085,7 +1099,7 @@ def cmd_sync_forum(args):
     data = {"board": board, "dry_run": bool(args.dry_run), "phase": args.phase,
             "added": added, "updated": updated, "closed": closed,
             "held_security": held_security, "held_pulse": held_pulse,
-            "already": already,
+            "already": already, "scoreboard": scoreboard,
             "refused": [{"ticket": a, "phase": b, "why": c}
                         for a, b, c in refused]}
 
@@ -1103,7 +1117,8 @@ def cmd_sync_forum(args):
               "HELD, pulse             : %d  (a human answers these; escalate)"
               % len(held_pulse),
               "ALREADY in place        : %d" % len(already),
-              "REFUSED                 : %d" % len(refused)]
+              "REFUSED                 : %d" % len(refused),
+              "SCOREBOARD thread %-5d : %s" % (SCOREBOARD_THREAD, scoreboard)]
     for a, b, c in refused[:12]:
         lines.append("    %-9s %-6s %s" % (a, b, c[:96]))
     _out(args, data, "\n".join(lines))
@@ -1121,7 +1136,244 @@ def cmd_sync_forum(args):
     # anything; something broke. Those exit non-zero, because the alternative
     # is the fault Codex found -- a failed delivery reading exactly like a run
     # with nothing to deliver.
-    return 1 if delivery_failed else 0
+    #
+    # The scoreboard is the same kind of failure: nothing guarded anything,
+    # the counts thread simply did not get rewritten, so that exits non-zero
+    # too rather than reading like a clean run.
+    return 1 if (delivery_failed or sb_rc != 0) else 0
+
+
+# ── THE SCOREBOARD THREAD ────────────────────────────────────────────────────
+#
+# Sean, via the PM, 25 December 2026, asking for a small command here that
+# "rewrites that same thread's body from the store (edit, never a new thread), run at
+# the end of sync-forum, with --dry-run and tests".
+#
+# The thread already exists: it was made by hand, pinned on the ticket board,
+# and its first body is the agreed format. So the thread is a fixed address,
+# named once here, and --thread overrides it. This command EDITS that one
+# thread and has no path that creates one: a missing thread, or a thread that
+# is not titled "Ticket scoreboard", is a refusal, never a reason to post.
+#
+# DOOR OPEN is counted and never described. The body is built from counts
+# only; no ticket id or title is ever read into it.
+SCOREBOARD_THREAD = 987
+SCOREBOARD_TITLE = "Ticket scoreboard"
+
+_STATE_CHANGE = re.compile(r"state: '(\w+)' -> '(\w+)'")
+
+
+def _when(value):
+    try:
+        return datetime.fromisoformat(str(value or ""))
+    except (TypeError, ValueError):
+        return None
+
+
+def scoreboard_counts(tickets, now):
+    """Every number the scoreboard prints, from the store's tickets.
+
+    CLOSED IN THE LAST 7 DAYS is read from the audit log, because the ticket
+    row only knows its state now, not when it got there. A ticket counts when
+    its LATEST move from an open state to a non-open one is inside the window
+    AND it is not open now -- so a ticket reopened and closed again counts
+    once, and one closed then reopened does not count at all. It is filed
+    under the state it holds now.
+    """
+    since = now - timedelta(days=7)
+    non_open = [s for s in model.STATES if s not in model.OPEN_STATES]
+    c = {
+        "open": 0,
+        "band": {b: 0 for b in model.BANDS},
+        "state": {s: 0 for s in model.STATES},
+        "merged": {s: 0 for s in non_open},
+        "opened_7d": 0,
+        "closed_7d": {s: 0 for s in non_open},
+    }
+    for t in tickets:
+        if t.state in c["state"]:
+            c["state"][t.state] += 1
+        if t.state in model.OPEN_STATES:
+            c["open"] += 1
+            if t.band in c["band"]:
+                c["band"][t.band] += 1
+        elif str(t.merged_into or "").strip() and t.state in c["merged"]:
+            c["merged"][t.state] += 1
+
+        created = _when(t.created)
+        if created is not None and created >= since:
+            c["opened_7d"] += 1
+
+        if t.state in model.OPEN_STATES or t.state not in c["closed_7d"]:
+            continue
+        last = None
+        for e in t.entries:
+            if e.kind != "audit":
+                continue
+            for old, new in _STATE_CHANGE.findall(e.text or ""):
+                if old in model.OPEN_STATES and new not in model.OPEN_STATES:
+                    at = _when(e.at)
+                    if at is not None and (last is None or at >= last):
+                        last = at
+        if last is not None and last >= since:
+            c["closed_7d"][t.state] += 1
+    return c
+
+
+def _a_count(n, noun):
+    """'One closed ticket' / '2 closed tickets', for the start of a sentence."""
+    return ("One " + noun) if n == 1 else (str(n) + " " + noun + "s")
+
+
+def _and_list(parts):
+    return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
+
+
+def scoreboard_body(c, now):
+    """The thread body. Plain text: the forum renders no markdown, so emphasis
+    is CAPITALS, and one paragraph or list item per line."""
+    st = c["state"]
+    withdrawn = st[model.WITHDRAWN]
+    merged_w = c["merged"][model.WITHDRAWN]
+    if withdrawn and merged_w == withdrawn:
+        merged_line = f"All {withdrawn} were merged into another ticket."
+    elif merged_w:
+        merged_line = f"{merged_w} of them were merged into another ticket."
+    else:
+        merged_line = ""
+    others = [(s, c["merged"][s]) for s in (model.RESOLVED, model.CLOSED)
+              if c["merged"][s]]
+    if others:
+        total = merged_w + sum(n for _s, n in others)
+        first = _a_count(others[0][1], others[0][0] + " ticket")
+        rest = [_a_count(n, s + " ticket").replace("One ", "one ", 1)
+                for s, n in others[1:]]
+        verb = "was" if len(others) == 1 and others[0][1] == 1 else "were"
+        merged_line += (" " if merged_line else "") + (
+            f"{_and_list([first] + rest)} {verb} also merged, "
+            f"so {total} tickets in all were merged.")
+    withdrawn_line = f"- withdrawn: {withdrawn}." + (" " + merged_line if merged_line else "")
+
+    shut = [(s, n) for s, n in c["closed_7d"].items() if n]
+    closed_total = sum(n for _s, n in shut)
+    closed_line = f"- closed: {closed_total}."
+    if shut:
+        verb = "was" if shut[0][1] == 1 else "were"
+        parts = [f"{shut[0][1]} {verb} {shut[0][0]}"] + [f"{n} {s}" for s, n in shut[1:]]
+        closed_line += " " + _and_list(parts) + "."
+
+    when = f"{now.day} {now:%B %Y}, {now:%H:%M} MT"
+    lines = [
+        f"TICKET SCOREBOARD, as of {when}.",
+        "",
+        f"OPEN: {c['open']}",
+        "",
+        "By band:",
+    ]
+    lines += [f"- {b}: {c['band'][b]}" for b in model.BANDS]
+    lines += ["", "By state:"]
+    lines += [f"- {s}: {st[s]}" for s in model.STATES if s in model.OPEN_STATES]
+    lines += [
+        "",
+        "NOT OPEN:",
+        f"- resolved: {st[model.RESOLVED]}",
+        f"- closed: {st[model.CLOSED]}",
+        withdrawn_line,
+        "",
+        "LAST 7 DAYS:",
+        f"- opened: {c['opened_7d']}",
+        closed_line,
+        "",
+        "What the words mean:",
+        "- Open means not finished. It includes fixes that are built but not yet released.",
+        "- Band is how badly it hurts. LOSING WORK means data can be lost. DOOR OPEN is a "
+        "security weakness, so it is counted here and never described. STOPPED means "
+        "someone cannot do the thing. WORKING ROUND IT means there is a way around it. "
+        "WANTED is a request.",
+        "- new means not yet looked at, triaged means banded, answered means the reporter "
+        "has a reply, waiting means waiting on the person who reported it, and blocked "
+        "means waiting on us, for a bug fix, a build or a decision.",
+        "- resolved means fixed. closed means finished with no more work to do. withdrawn "
+        "means it was a duplicate or a mistake, and the original is still readable.",
+        "",
+        "This post was written and counted by Claude, an AI agent, from the TICKET "
+        "WICKET record.",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def _without_as_of(body):
+    """The body minus its first line, which carries the 'as of' time."""
+    return "\n".join((body or "").strip().replace("\r\n", "\n").split("\n")[1:])
+
+
+def cmd_scoreboard(args, now=None):
+    """Rewrite the scoreboard thread's body from the store. Edit only."""
+    thread = int(getattr(args, "thread", 0) or SCOREBOARD_THREAD)
+    s = _store(args)
+    try:
+        now = now or datetime.now()
+        body = scoreboard_body(scoreboard_counts(s.queue(open_only=False), now), now)
+    finally:
+        s.close()
+    data = {"thread": thread, "dry_run": bool(args.dry_run), "status": "", "body": body}
+
+    problems = snap_forum.body_shape_complaints(body)
+    if len(body) > FORUM_BODY_LIMIT:
+        problems.append(f"The body is {len(body):,} characters; the forum "
+                        f"rejects over {FORUM_BODY_LIMIT:,}.")
+    if problems:
+        data["status"] = "refused"
+        print("REFUSING THE SCOREBOARD - the body would not render or would be "
+              "rejected:\n  " + "\n  ".join(problems), file=sys.stderr)
+        return 1
+
+    current = None
+    if args.forum_url:
+        f = forummod.Forum(args.forum_url, args.forum_key)
+        try:
+            th = (f.thread(thread) or {})
+            th = th.get("thread") or th
+        except forummod.ForumError as exc:
+            th, why = {}, str(exc)
+        else:
+            why = ""
+        title = str(th.get("title") or "").strip()
+        if title != SCOREBOARD_TITLE:
+            data["status"] = "refused"
+            found = (f"could not be read ({why})" if why else
+                     f"is titled {title!r}" if title else "has no title")
+            print(f"REFUSING THE SCOREBOARD - thread {thread} {found}, and the "
+                  f"scoreboard is the thread titled {SCOREBOARD_TITLE!r}.\n\n"
+                  "This command only EDITS that thread. It never creates one: "
+                  "if the thread is gone, making a new one is a decision for "
+                  "a person. Pass --thread N if it has moved.", file=sys.stderr)
+            return 1
+        current = str(th.get("body") or "")
+    elif not args.dry_run:
+        print("--forum-url needed to edit the scoreboard thread.", file=sys.stderr)
+        return 2
+
+    unchanged = current is not None and _without_as_of(current) == _without_as_of(body)
+    if args.dry_run:
+        data["status"] = "dry-run"
+        note = ("(the thread already says this apart from the time; a real run "
+                "would leave it alone)" if unchanged else
+                "(title not checked: no --forum-url)" if current is None else
+                f"(thread {thread} is titled {SCOREBOARD_TITLE!r}; a real run "
+                "would rewrite its body)")
+        _out(args, data, f"DRY RUN - nothing was sent. Thread {thread} would "
+                         f"read:\n\n{body}\n{note}")
+        return 0
+    if unchanged:
+        data["status"] = "unchanged"
+        _out(args, data, f"Scoreboard thread {thread} already says this apart "
+                         "from the time; left alone.")
+        return 0
+    f.edit_thread(thread, body)
+    data["status"] = "edited"
+    _out(args, data, f"Scoreboard thread {thread} rewritten.")
+    return 0
 
 
 def build_parser():
@@ -1243,6 +1495,14 @@ def build_parser():
     sy.add_argument("--hold", action="append", default=[], metavar="TICKET",
                     help="keep this ticket out of the whole sync; repeatable")
     sy.set_defaults(func=cmd_sync_forum)
+    sb = sub.add_parser("scoreboard",
+                        help="rewrite the pinned 'Ticket scoreboard' thread's "
+                             "body from the store; edits, never creates")
+    sb.add_argument("--thread", type=int, default=SCOREBOARD_THREAD,
+                    help="the scoreboard thread id (default %(default)s)")
+    sb.add_argument("--dry-run", action="store_true",
+                    help="print the body and send nothing")
+    sb.set_defaults(func=cmd_scoreboard)
     sub.add_parser("mod-check").set_defaults(func=cmd_mod_check)
     sub.add_parser("agent", help="what Claude and Codex can do here"
                    ).set_defaults(func=cmd_agent)
