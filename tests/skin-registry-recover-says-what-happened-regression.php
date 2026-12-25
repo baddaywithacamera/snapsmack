@@ -114,6 +114,7 @@ switch ($path) {
     case '/403/registry.json':  $send(403, 'forbidden', 'text/plain');
     case '/500/registry.json':  $send(500, 'error', 'text/plain');
     case '/503/registry.json':  $send(503, 'unavailable', 'text/plain');
+    case '/moved/registry.json': http_response_code(302); header('Location: ' . $base . '/gone/registry.json'); exit;
 }
 $send(404, 'not found', 'text/html');
 PHP);
@@ -236,6 +237,16 @@ try {
     rw(str_contains($r['message'], 'Next step: The address is wrong'), 'next step: the address is wrong');
     rw(!str_contains($r['message'], 'Could not reach') && !str_contains($r['message'], 'could not connect'),
         'does not say the server could not be reached');
+
+    echo "\n4b. REDIRECT TO A MISSING PAGE, NO CURL (streams only; Codex review)\n";
+    $u = $L . '/moved/registry.json';
+    $r = $recover($u, 'stable', '-', '', ['disable_functions' => 'curl_init,curl_exec,curl_setopt,curl_setopt_array']);
+    $messages['302-404-streams'] = $r['message'];
+    echo "        -> {$r['message']}\n";
+    $nothing_changed($r, '302 then 404, streams');
+    rw(str_contains($r['message'], 'answered HTTP 404'), 'streams path reports the FINAL status (404), not the redirect');
+    rw(!str_contains($r['message'], 'answered HTTP 302'), 'streams path does not report the redirect status');
+    rw(str_contains($r['message'], 'Next step: The address is wrong'), 'streams path gives the 404 next step');
 
     echo "\n5. ANSWERED HTTP 403\n";
     $u = $L . '/403/registry.json';
