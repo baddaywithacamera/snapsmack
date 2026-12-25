@@ -670,7 +670,7 @@
         "thresholds": []
     },
     "calendar-starts-open-real-install-regression.php": {
-        "assertions": 28,
+        "assertions": 30,
         "predicates": 15,
         "thresholds": [
             2,
@@ -681,6 +681,8 @@
             3,
             80,
             100,
+            200,
+            200,
             200,
             200
         ]
