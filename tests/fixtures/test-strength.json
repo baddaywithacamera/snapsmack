@@ -4449,6 +4449,18 @@
         "predicates": 1,
         "thresholds": []
     },
+    "smack-central-network-alert-request-token-regression.php": {
+        "assertions": 31,
+        "predicates": 11,
+        "thresholds": [
+            2,
+            50,
+            200,
+            200,
+            403,
+            403
+        ]
+    },
     "smack-central-update-fetches-only-what-it-installs-regression.php": {
         "assertions": 34,
         "predicates": 22,
