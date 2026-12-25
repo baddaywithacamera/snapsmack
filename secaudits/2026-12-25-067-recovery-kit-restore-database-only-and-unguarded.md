@@ -96,6 +96,6 @@ Muse found the twelve faults. Claude Code built the fixes for 1, 4, 5, 6 and 7 a
 - I did not check whether any owner has imported a kit since 15 November, or what happened when they did.
 - I did not check that a restored site makes new federation keys.
 - The CSRF fix for the export (12) has been checked only by reading the source.
-- The CHANGELOG entry that says SS-1427 and SS-1431 are fixed is still there. Correcting it is outside what this record changes.
+- The 0.7.1002D CHANGELOG entry that says SS-1427 and SS-1431 are fixed stays visible as it was published. A correction dated 25 December 2026, under 0.7.1053D, retracts it: "We published that claim in the 0.7.1002D changelog. It was not true."
 
 <!-- ===== SNAPSMACK EOF ===== -->
