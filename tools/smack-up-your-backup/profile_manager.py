@@ -113,39 +113,55 @@ def sync_shared_profiles() -> int:
     except Exception:
         return 0
 
+    # SS-1152 / SS-1948: the same name, address and file rules as hub
+    # discovery. A shared name can share a profile FILE with a saved site
+    # ("A/B" and "A_B", "Foo" and "foo"), and a shared address can carry a
+    # user:password that must never reach a profile name, file or address.
+    try:
+        import hub_discovery
+    except Exception:
+        return 0
+
     os.makedirs(PROFILES_DIR, exist_ok=True)
-    existing_sites, existing_names = set(), set()
+    existing_sites, taken = set(), set()
     for fname in os.listdir(PROFILES_DIR):
-        if not fname.endswith(".json"):
+        if not fname.lower().endswith(".json"):
             continue
+        taken.add(fname[:-5].casefold())
         try:
             with open(os.path.join(PROFILES_DIR, fname), encoding="utf-8") as handle:
                 row = json.load(handle)
         except Exception:
             continue
         if isinstance(row, dict):
-            existing_names.add(str(row.get("name", "")).strip().lower())
+            taken.add(hub_discovery._profile_file_key(str(row.get("name", "")).strip()))
             existing_sites.add(str(row.get("site_url", "")).strip().rstrip("/").lower())
 
     added = 0
     for shared_profile in shared:
-        site = str(shared_profile.get("site_url", "")).strip()
+        try:
+            site = hub_discovery._without_url_credentials(shared_profile.get("site_url", ""))
+        except hub_discovery.DiscoveryError:
+            continue
         if not site or site.rstrip("/").lower() in existing_sites:
             continue
         profile = new_profile_template()
-        name = str(shared_profile.get("name", "")).strip() or site
-        if name.lower() in existing_names:
-            try:
-                from urllib.parse import urlparse
-                name = urlparse(site).hostname or site
-            except Exception:
-                name = site
+        from urllib.parse import urlsplit
+        try:
+            hostname = urlsplit(site).hostname or site
+        except ValueError:
+            hostname = site
+        hostname = hub_discovery._storable_name(hostname)
+        name = hub_discovery._storable_name(str(shared_profile.get("name", "")).strip()) or hostname
+        if hub_discovery._profile_file_key(name) in taken:
+            name = hostname
+        name = hub_discovery._unused_profile_name(name, site, taken)
         profile.update({"name": name, "site_url": site})
         try:
             save_profile(profile)
         except Exception:
             continue
-        existing_names.add(name.lower())
+        taken.add(hub_discovery._profile_file_key(name))
         existing_sites.add(site.rstrip("/").lower())
         added += 1
     return added
