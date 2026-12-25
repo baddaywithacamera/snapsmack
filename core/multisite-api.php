@@ -2731,6 +2731,9 @@ if ($resource === 'login-address' && $sub_action === 'rotate' && $method === 'PO
             $pending[] = ['id' => (int)$sp['id'], 'site_url' => $sp['site_url'], 'site_name' => $sp['site_name'], 'reason' => 'commit_failed'];
         }
     }
+    // The caller's answer keeps its 0.7.1052D shape: the stamps below stay on
+    // the hub.
+    $pendingReply = $pending;
     // SS-1905: stamp each entry with the rotation it missed, as Fleet Settings
     // does, so Fleet Settings can send the current address to it later.
     foreach ($pending as $i => $entry) {
@@ -2744,7 +2747,7 @@ if ($resource === 'login-address' && $sub_action === 'rotate' && $method === 'PO
     ms_ok([
         'rotated'        => true,
         'fleet_due_at'   => snapsmack_login_fleet_due_at(snapsmack_login_settings($pdo)),
-        'pending_spokes' => $pending,
+        'pending_spokes' => $pendingReply,
     ]);
 }
 

@@ -522,6 +522,16 @@ try {
             3 => ['offline', $b[1]['url'], $rotation, hash('sha256', $slug)],
             4 => ['commit_failed', $b[2]['url'], $rotation, hash('sha256', $slug)],
         ] && !str_contains(rs_setting($hub, 'fleet_login_pending_spokes'), $slug));
+    // The KEYS PLEASE caller's answer keeps its 0.7.1052D shape (4600315ca):
+    // the same three fields, and pending entries with only id, site_url,
+    // site_name and reason -- no rotation stamp and no address hash.
+    $replyEntries = is_array($rot['pending_spokes'] ?? null) ? $rot['pending_spokes'] : [];
+    $entryKeys = array_map(static fn($e) => is_array($e) ? array_keys($e) : [], $replyEntries);
+    $check('KEYS PLEASE rotation: the answer to the caller has exactly the 0.7.1052D shape',
+        is_array($rot) && array_keys($rot) === ['ok', 'rotated', 'fleet_due_at', 'pending_spokes']
+        && count($replyEntries) === 2
+        && $entryKeys === [['id', 'site_url', 'site_name', 'reason'], ['id', 'site_url', 'site_name', 'reason']]
+        && !str_contains($rotResp, hash('sha256', $slug)));
     // Blog two comes back online on the same address.
     $b[1]['proc'] = fl_serve($b[1]['dir'], $port2, $b[1]['dir'] . '/router.php');
     $all[] = $b[1];
