@@ -4372,8 +4372,8 @@
         "thresholds": []
     },
     "skin-registry-recover-says-what-happened-regression.php": {
-        "assertions": 38,
-        "predicates": 30,
+        "assertions": 41,
+        "predicates": 33,
         "thresholds": [
             4,
             100
