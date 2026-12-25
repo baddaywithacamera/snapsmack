@@ -161,4 +161,30 @@ def test_retyping_the_same_title_still_saves_nothing(take_mode):
     assert len(session.list_drafts()) == before
 
 
+
+@pytest.mark.parametrize("field, value", [
+    ("colophon", "Fujifilm X100V, handheld"),
+    ("tags", "#night #street"),
+])
+def test_a_colophon_or_tags_only_change_on_an_opened_empty_post_is_saved(take_mode, field, value):
+    """The same skip rule covered the colophon and tags: an edit to only one
+    of them is the owner's work too and must be written to a draft."""
+    app, mode, picks, _tmp = take_mode
+    _open(app, mode, picks, 4, "separate")
+    if field == "colophon":
+        mode.colophon_edit.setPlainText(value)
+    else:
+        mode.tags_edit.setText(value)
+    _autosave(app, mode)
+    assert mode.save_state.text() == "Safe on this computer"
+    session = mode.rail.ensure_session()
+    kept = [d for d in session.list_drafts() if d.remote_post_id == 4]
+    assert len(kept) == 1, f"the edited {field} was never written to a draft"
+    got = kept[0].colophon if field == "colophon" else kept[0].tags
+    assert value in str(got)
+    _open(app, mode, picks, 9, "separate")
+    kept = [d for d in session.list_drafts() if d.remote_post_id == 4]
+    assert len(kept) == 1
+
+
 # ===== SNAPSMACK EOF =====
