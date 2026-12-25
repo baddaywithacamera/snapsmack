@@ -789,6 +789,7 @@ CREATE TABLE IF NOT EXISTS `snap_stats` (
   `is_bot`        tinyint(1)    NOT NULL DEFAULT 0,
   `search_term`   varchar(255)  COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `dwell_ms`      int unsigned  DEFAULT NULL,
+  `bot_reason`    varchar(32)   COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Why is_bot=1: NULL = user-agent match; single-direct = behavioural (0.7.713D)',
   PRIMARY KEY (`id`),
   KEY `idx_hit_at`   (`hit_at`),
   KEY `idx_is_bot`   (`is_bot`),
