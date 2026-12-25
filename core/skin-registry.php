@@ -265,15 +265,6 @@ function skin_registry_recover_provenance(PDO $pdo, string $slug, string $regist
 
     if (empty($result['success'])) {
         $message = 'Recovery failed and nothing was changed: ' . (string)($result['message'] ?? 'the signed package could not be installed.');
-        // SS-1264: the package was still refused, exactly as before. What is
-        // added is the usual reason, which is not tampering: a core older
-        // than 0.7.992D carries the release key that was replaced in
-        // November 2026, and cannot check a package signed with the new one.
-        if (!empty($result['signature_failed'])) {
-            $message .= ' The most common cause is a SnapSmack core older than 0.7.992D, which was released before'
-                      . ' the November 2026 release-key change and cannot check packages signed with the new key.'
-                      . ' Next step: update SnapSmack first, then try Recover again.';
-        }
         return false;
     }
 
@@ -1228,7 +1219,7 @@ function skin_registry_install(string $slug, string $download_url, string $signa
         $sig_bin = sodium_hex2bin($signature);
         $key_bin = sodium_hex2bin($public_key);
         if (!sodium_crypto_sign_verify_detached($sig_bin, $zip_data, $key_bin)) {
-            return ['success' => false, 'message' => 'Signature verification FAILED. The download may have been tampered with.', 'signature_failed' => true];
+            return ['success' => false, 'message' => 'Signature verification FAILED. The download may have been tampered with.'];
         }
     } catch (\Throwable $e) {
         return ['success' => false, 'message' => 'Signature check error: ' . $e->getMessage()];
