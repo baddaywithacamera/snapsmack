@@ -13,8 +13,11 @@
 // here means its box is inside the window, not that a class name exists.
 //
 //   node calendar-starts-open-harness.cjs <cases.json>
-//   cases.json: [{ id, url, cookie: ''|'open'|'closed', width }]
-//   prints one JSON object { id: { button, pressed, panel, classOpen, inView, left, right, configOpen, cache, error } }
+//   cases.json: [{ id, url, cookie: ''|'open'|'closed', layoutCookie?: ''|'thumbs'|'masonry', width }]
+//   prints one JSON object { id: { button, pressed, panel, classOpen, inView, left, right, configOpen,
+//     layoutAttr, layoutActive, thumbsShown, wallShown, cache, error } }
+//   SS-2141: layoutCookie sets smack_archive_layout, and the layout fields say
+//   which archive grid the visitor sees (#browse-grid / #justified-grid).
 //   Cases run in the order given, which the page-cache checks rely on.
 const fs = require('node:fs');
 const { chromium } = require('../../tools/browser-tests/runtime.cjs');
@@ -29,6 +32,7 @@ const { chromium } = require('../../tools/browser-tests/runtime.cjs');
       try {
         const u = new URL(c.url);
         if (c.cookie) await context.addCookies([{ name: 'smack_archive_calendar', value: c.cookie, domain: u.hostname, path: '/' }]);
+        if (c.layoutCookie) await context.addCookies([{ name: 'smack_archive_layout', value: c.layoutCookie, domain: u.hostname, path: '/' }]);
         const page = await context.newPage();
         const errors = [];
         page.on('pageerror', (e) => errors.push(String(e && e.message ? e.message : e)));
@@ -64,7 +68,18 @@ const { chromium } = require('../../tools/browser-tests/runtime.cjs');
             // The server's resolved state as the engine reads it (SS-1911).
             configOpen: (window.SMACK_CONFIG && window.SMACK_CONFIG.calendar
               && typeof window.SMACK_CONFIG.calendar.open === 'boolean') ? window.SMACK_CONFIG.calendar.open : null,
+            // SS-2141: the archive layout the page was drawn in, and which
+            // grid is actually on screen (a box with height, not hidden).
+            layoutAttr: document.documentElement.getAttribute('data-archive-layout'),
+            layoutActive: (document.querySelector('.archive-layout-toggle .alt-btn--active[data-layout]') || { dataset: {} }).dataset.layout || null,
+            thumbsShown: shown(document.getElementById('browse-grid')),
+            wallShown: shown(document.getElementById('justified-grid')),
           };
+          function shown(el) {
+            if (!el) return null;
+            const cs = getComputedStyle(el);
+            return cs.display !== 'none' && cs.visibility !== 'hidden' && el.getBoundingClientRect().height > 20;
+          }
         });
         seen.status = response ? response.status() : 0;
         // HIT / MISS from the site's own page cache; absent when bypassed.
