@@ -29,6 +29,7 @@ import math
 import os
 import re
 from threading import Thread
+import weakref
 
 from PySide6.QtCore import Qt, QPointF, QRect, QRectF, QSize, QSizeF, QTimer, Signal
 from PySide6.QtGui import (
@@ -273,7 +274,15 @@ class _Objects(QPyTextObject):
 
     def __init__(self, canvas):
         super().__init__(canvas)
-        self.canvas = canvas
+        # SS-2149: a weak back-reference. The canvas owns this object as a Qt
+        # child, so a strong one made canvas -> _Objects -> canvas a cycle that
+        # only Python's cycle collector could free, and that collector can run
+        # on a worker thread and delete the widget off the GUI thread.
+        self._canvas_ref = weakref.ref(canvas)
+
+    @property
+    def canvas(self):
+        return self._canvas_ref()
 
     # width the object may use = the text column, minus a little breathing room
     def _width(self, doc):
@@ -544,7 +553,8 @@ class _Objects(QPyTextObject):
         in_sync = [True]
 
         def _on_ready(pix):
-            if not isValid(self.canvas) or pix is None or pix.isNull():
+            canvas = self.canvas
+            if canvas is None or not isValid(canvas) or pix is None or pix.isNull():
                 return
             scaled = pix.scaled(cell_size, Qt.KeepAspectRatio, Qt.FastTransformation)
             QPixmapCache.insert(ckey, scaled)
