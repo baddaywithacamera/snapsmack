@@ -429,8 +429,8 @@
         ]
     },
     "beatbox-clean-view-browser.cjs": {
-        "assertions": 24,
-        "predicates": 33,
+        "assertions": 26,
+        "predicates": 32,
         "thresholds": [
             3,
             4,
@@ -477,8 +477,18 @@
             60
         ]
     },
+    "beatbox-page-accent-follows-the-lights-browser.cjs": {
+        "assertions": 11,
+        "predicates": 21,
+        "thresholds": [
+            7,
+            215,
+            215,
+            360
+        ]
+    },
     "beatbox-page-panel-browser.cjs": {
-        "assertions": 17,
+        "assertions": 15,
         "predicates": 37,
         "thresholds": [
             2,
@@ -3013,6 +3023,14 @@
             4
         ]
     },
+    "photo-editor-crop-full-resolution-browser.cjs": {
+        "assertions": 12,
+        "predicates": 5,
+        "thresholds": [
+            1500,
+            1500
+        ]
+    },
     "photo-social-values-regression.php": {
         "assertions": 18,
         "predicates": 1,
@@ -3967,6 +3985,11 @@
             2
         ]
     },
+    "skin-feed-split-regression.php": {
+        "assertions": 155,
+        "predicates": 46,
+        "thresholds": []
+    },
     "skin-footer-contract-regression.php": {
         "assertions": 24,
         "predicates": 10,
@@ -4098,7 +4121,7 @@
     },
     "skin-provenance-recovery-regression.php": {
         "assertions": 67,
-        "predicates": 34,
+        "predicates": 35,
         "thresholds": [
             2,
             5
@@ -4655,6 +4678,13 @@
         "assertions": 19,
         "predicates": 1,
         "thresholds": []
+    },
+    "stable-tag-push-reads-the-dev-tag-gate-regression.php": {
+        "assertions": 21,
+        "predicates": 7,
+        "thresholds": [
+            15
+        ]
     },
     "stanley-0717-crossover-and-thumbs-regression.php": {
         "assertions": 26,

@@ -307,7 +307,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (function_exists('skin_registry_clear_cache')) {
             skin_registry_clear_cache();
         }
-        $remote = skin_registry_fetch(SKIN_REGISTRY_DEFAULT_URL);
+        $remote = skin_registry_fetch_for_site($pdo);
+        if (!empty($remote['notice'])) {
+            $log[] = "NOTICE: " . htmlspecialchars((string)$remote['notice']);
+        }
         if (!empty($remote['error']) || empty($remote['skins'])) {
             $log[] = "ERROR: Could not fetch the skin registry — " . htmlspecialchars($remote['error'] ?? 'no skins returned') . ".";
         } else {

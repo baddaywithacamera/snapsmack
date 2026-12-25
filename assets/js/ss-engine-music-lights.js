@@ -256,7 +256,49 @@
         return !/^[a-z][a-z0-9+.-]*:/i.test(u);
     }
 
+    // Follow GLIDE's Fullscreen API pattern. Keep the original anchor links on
+    // browsers where the API is unavailable.
+    function initFullscreen() {
+        var anchor = document.getElementById('bb-clean');
+        var enter = document.querySelector('.bb-fs-enter');
+        var exit = document.querySelector('.bb-fs-exit');
+        var root = document.documentElement;
+        if (!anchor || !enter || !exit || !document.fullscreenEnabled || !root.requestFullscreen) return;
+
+        function updateFullscreen() {
+            if (document.fullscreenElement === root) {
+                anchor.setAttribute('data-bb-fullscreen', '');
+                if (document.activeElement === enter) exit.focus({ preventScroll: true });
+            } else if (anchor.hasAttribute('data-bb-fullscreen')) {
+                anchor.removeAttribute('data-bb-fullscreen');
+                if (document.activeElement === exit) enter.focus({ preventScroll: true });
+            }
+        }
+
+        enter.addEventListener('click', async function (event) {
+            event.preventDefault();
+            try {
+                await root.requestFullscreen();
+            } catch {
+                location.hash = enter.hash;
+            }
+        });
+        exit.addEventListener('click', async function (event) {
+            // An old #bb-clean link may still be in use. Let that link exit
+            // normally when the document is already out of browser fullscreen.
+            if (document.fullscreenElement !== root) return;
+            event.preventDefault();
+            try {
+                await document.exitFullscreen();
+            } catch {
+                updateFullscreen();
+            }
+        });
+        document.addEventListener('fullscreenchange', updateFullscreen);
+    }
+
     function init() {
+        initFullscreen();
         var root = document.querySelector('[data-music]');
         var bar = document.querySelector('[data-music-bar]');
         if (!root || !bar) return;
@@ -463,7 +505,12 @@
             var hue = set.hue;
             if (set.tint === 'rgb') hue = reducedMotion ? 0 : (Date.now() / 1000 / set.cycle * 360) % 360;
             bg.style.setProperty('--bb-hue', hue.toFixed(1));
-            bar.style.setProperty('--bb-hue', (lightsOff || reducedMotion ? set.hue : hue).toFixed(1));
+            var steadyOrLive = (lightsOff || reducedMotion ? set.hue : hue).toFixed(1);
+            bar.style.setProperty('--bb-hue', steadyOrLive);
+            // The same live hue for page content, on the document root, so a
+            // page's own colours can follow the light show. Steady, like the
+            // bar, when the lights are off or the visitor asks for less motion.
+            document.documentElement.style.setProperty('--bb-hue', steadyOrLive);
         }
         setInterval(function () { if (set.tint === 'rgb' && !document.hidden) showTint(); }, 250);
 
@@ -1041,12 +1088,36 @@
         if (nextBtn) nextBtn.addEventListener('click', function () { step(1, !audio.paused); });
 
         if (progEl) {
-            progEl.addEventListener('click', function (e) {
+            function seekAt(clientX) {
                 if (!isFinite(audio.duration) || audio.duration <= 0) return;
                 var rect = progEl.getBoundingClientRect();
-                var ratio = clamp((e.clientX - rect.left) / Math.max(1, rect.width), 0, 1);
-                audio.currentTime = ratio * audio.duration;
+                var ratio = clamp((clientX - rect.left) / Math.max(1, rect.width), 0, 1);
+                var time = ratio * audio.duration;
+                if (audio.currentTime !== time) audio.currentTime = time;
                 playbackSelected = true;
+            }
+
+            var seekStartX = 0;
+            var seekDragged = false;
+            // A touch that moves on the seek strip belongs to the player.
+            progEl.addEventListener('touchmove', function (e) {
+                if (e.cancelable) e.preventDefault();
+            }, { passive: false });
+            progEl.addEventListener('click', function (e) { seekAt(e.clientX); });
+            progEl.addEventListener('pointerdown', function (e) {
+                if (!e.isPrimary || e.button !== 0) return;
+                seekStartX = e.clientX;
+                seekDragged = false;
+                progEl.setPointerCapture(e.pointerId);
+            });
+            progEl.addEventListener('pointermove', function (e) {
+                if (!progEl.hasPointerCapture(e.pointerId)) return;
+                if (!seekDragged && Math.abs(e.clientX - seekStartX) < 3) return;
+                seekDragged = true;
+                seekAt(e.clientX);
+            });
+            progEl.addEventListener('pointerup', function (e) {
+                if (seekDragged && progEl.hasPointerCapture(e.pointerId)) seekAt(e.clientX);
             });
         }
 

@@ -64,6 +64,10 @@ require_once __DIR__ . '/version-series.php';
 if (!defined('SKIN_REGISTRY_DEFAULT_URL')) {
     define('SKIN_REGISTRY_DEFAULT_URL', 'https://snapsmack.ca/releases/skins/registry.json');
 }
+// The dev skin feed, read only by dev-track (BITCHIN') sites; see skin_registry_feed_urls().
+if (!defined('SKIN_REGISTRY_DEV_URL')) {
+    define('SKIN_REGISTRY_DEV_URL', 'https://snapsmack.ca/releases/skins/registry-dev.json');
+}
 
 // Where skins live on disk
 if (!defined('SKINS_DIR')) define('SKINS_DIR', dirname(__DIR__) . '/skins');
@@ -203,17 +207,13 @@ function skin_registry_recover_provenance(PDO $pdo, string $slug, string $regist
 
     $before_reason = $_already;
 
-    if ($registry_url === '') {
-        $registry_url = defined('SKIN_REGISTRY_DEFAULT_URL') ? SKIN_REGISTRY_DEFAULT_URL : '';
-    }
-    if ($registry_url === '') {
-        $message = 'No skin registry is configured, so there is no signed package to recover from. Nothing was changed.';
-        return false;
-    }
-
     // FRESH. A cached registry is how a stale version gets reinstalled, and
     // recovery is exactly the moment to be reading the current truth.
-    $registry = skin_registry_fetch($registry_url, true);
+    // No URL given: the site's own feed, so a skin installed from the dev feed
+    // on a dev-track site finds its signed package there.
+    $registry = $registry_url === ''
+        ? skin_registry_fetch_for_site($pdo, true, true)
+        : skin_registry_fetch($registry_url, true);
     if (!empty($registry['error'])) {
         $message = 'The skin registry could not be read (' . (string)$registry['error'] . '), so the signed package is '
                  . 'not available right now. Nothing was changed. Try again when Smack Central is reachable.';
@@ -388,10 +388,12 @@ function snapsmack_skins_for_distribution(array $skins): array {
  * @param bool   $force_fresh   Ignore the session cache and re-fetch now
  * @return array  Decoded registry or ['error' => '...']
  */
-function skin_registry_fetch(string $registry_url, bool $force_fresh = false): array {
+function skin_registry_fetch(string $registry_url, bool $force_fresh = false, bool $fallback_to_default = true): array {
 
-    // Session cache: avoid re-fetching on every page load
-    $cache_key = 'skin_registry_cache';
+    // Session cache: avoid re-fetching on every page load. ONE KEY PER URL:
+    // a dev-track site reads two feeds, and a single shared key made each
+    // read overwrite the other's cache.
+    $cache_key = skin_registry_cache_key($registry_url);
     $cache_ttl = 600; // 10 minutes
 
     if (!$force_fresh && isset($_SESSION[$cache_key]) && ($_SESSION[$cache_key]['fetched'] ?? 0) > time() - $cache_ttl) {
@@ -462,7 +464,9 @@ function skin_registry_fetch(string $registry_url, bool $force_fresh = false): a
         $default = defined('SKIN_REGISTRY_DEFAULT_URL') ? SKIN_REGISTRY_DEFAULT_URL : '';
         // Only when there is somewhere else to go. Retrying the same URL would
         // just double the wait on an already slow failure.
-        if ($default !== '' && $default !== $registry_url) {
+        // Not for the dev feed: a dev-track site reads the stable feed as well,
+        // and skin_registry_fetch_for_site() reports a missing dev feed itself.
+        if ($fallback_to_default && $default !== '' && $default !== $registry_url) {
             $configuredWhy = $why;
             $why = [];
             $fallback = $attempt($default, $why);
@@ -512,7 +516,188 @@ function skin_registry_fetch(string $registry_url, bool $force_fresh = false): a
  * Clear the session-cached registry so the next load fetches fresh data.
  */
 function skin_registry_clear_cache(): void {
-    unset($_SESSION['skin_registry_cache']);
+    // Every feed's cache, and the single key older builds used.
+    if (!isset($_SESSION) || !is_array($_SESSION)) return;
+    foreach (array_keys($_SESSION) as $key) {
+        if ($key === 'skin_registry_cache' || str_starts_with((string)$key, 'skin_registry_cache:')) {
+            unset($_SESSION[$key]);
+        }
+    }
+}
+
+/** The session cache key for one feed URL. */
+function skin_registry_cache_key(string $registry_url): string {
+    return 'skin_registry_cache:' . md5($registry_url);
+}
+
+// ─── STABLE AND DEV SKIN FEEDS ──────────────────────────────────────────────
+//
+// A BORING (stable track) site reads releases/skins/registry.json, exactly as
+// before. A BITCHIN' (dev track) site reads that AND registry-dev.json, and
+// keeps, per skin, the newer entry it can install. The dev feed holds only dev
+// packages, so a stable publish reaches dev sites with no copying, and
+// publishing a dev package cannot change what a stable site sees.
+
+/**
+ * Is a stored skin_registry_url a deliberate custom feed?
+ *
+ * install.php writes the stable address into every new site, so a stored value
+ * is not by itself a choice. The stable address and the pre-move address
+ * (https://snapsmack.ca/skins/registry.json, see skin_registry_fetch) count as
+ * "not set"; anything else is the owner's own feed.
+ */
+function skin_registry_is_custom_url(string $stored): bool {
+    $stored = rtrim(trim($stored), '/');
+    if ($stored === '') return false;
+    $not_custom = [
+        rtrim(SKIN_REGISTRY_DEFAULT_URL, '/'),
+        'https://snapsmack.ca/skins/registry.json',
+    ];
+    return !in_array($stored, $not_custom, true);
+}
+
+/**
+ * The feed URLs a site reads, in order: stable first.
+ *
+ * Where the caller honours a custom URL, that URL is the only feed, whatever
+ * the track. Otherwise a dev-track site reads the stable feed and the dev feed,
+ * and every other site the stable feed.
+ *
+ * CUSTOM URLS ARE NOT EXTENDED (PM ruling, room 20473). Each caller keeps the
+ * custom handling it had: the provenance recovery honoured a custom
+ * skin_registry_url and still does; the skin gallery, the updater's skin check,
+ * the mobile-skin repair and maintenance used the built-in address and still
+ * ignore a custom one. They pass $honour_custom = false.
+ *
+ * @return list<string>
+ */
+function skin_registry_feed_urls(string $update_track, string $stored_url, bool $honour_custom = true): array {
+    if ($honour_custom && skin_registry_is_custom_url($stored_url)) {
+        return [trim($stored_url)];
+    }
+    if ($update_track === 'dev') {
+        return [SKIN_REGISTRY_DEFAULT_URL, SKIN_REGISTRY_DEV_URL];
+    }
+    return [SKIN_REGISTRY_DEFAULT_URL];
+}
+
+/**
+ * May a dev feed entry stand in for the stable one on this site?
+ *
+ * Whole entries only: the dev entry wins outright or not at all. It must carry
+ * a version this core can read and compare, not be status development (which
+ * skin_registry_compare() already treats as not installable), and not need a
+ * newer core than this one. A dev entry that cannot be installed here must
+ * never hide a stable one that can (Muse 20472, PM 20473).
+ *
+ * The requires_snapsmack check is made HERE ONLY. Nothing else enforces it
+ * today, and a stable entry is not filtered by it.
+ */
+function skin_registry_dev_entry_usable(array $entry, string $core_version = ''): bool {
+    $version = trim((string)($entry['version'] ?? ''));
+    if ($version === '' || snap_version_parts($version) === null) return false;
+    if (($entry['status'] ?? 'stable') === 'development') return false;
+    if (trim((string)($entry['download_url'] ?? '')) === '') return false;
+    $needs = trim((string)($entry['requires_snapsmack'] ?? ''));
+    if ($core_version === '' && defined('SNAPSMACK_VERSION_SHORT')) $core_version = (string)SNAPSMACK_VERSION_SHORT;
+    if ($needs !== '' && $core_version !== ''
+        && snap_compare_release_versions($needs, $core_version, '>')) {
+        return false;
+    }
+    return true;
+}
+
+/**
+ * Merge the stable and dev feeds for a dev-track site.
+ *
+ * Per slug, the dev entry replaces the stable one only when it is usable here
+ * and strictly newer (epoch-aware, the same comparison the update check uses).
+ * A tie keeps the stable entry. A dev-only skin appears only if usable.
+ */
+function skin_registry_merge_feeds(array $stable, array $dev, string $core_version = ''): array {
+    $merged = $stable;
+    $skins = is_array($stable['skins'] ?? null) ? $stable['skins'] : [];
+    foreach ((is_array($dev['skins'] ?? null) ? $dev['skins'] : []) as $slug => $entry) {
+        if (!is_array($entry) || !skin_registry_dev_entry_usable($entry, $core_version)) continue;
+        $have = $skins[$slug] ?? null;
+        if (is_array($have) && !snap_compare_release_versions(
+                snap_release_version_with_epoch($entry), snap_release_version_with_epoch($have), '>')) {
+            continue;
+        }
+        $skins[$slug] = $entry + ['feed' => 'dev'];
+    }
+    $merged['skins'] = $skins;
+    return $merged;
+}
+
+/** The site's update_track and stored skin_registry_url. */
+function skin_registry_site_feed_settings(?PDO $pdo): array {
+    $out = ['update_track' => 'stable', 'skin_registry_url' => ''];
+    if (!$pdo) return $out;
+    try {
+        $rows = $pdo->query("SELECT setting_key, setting_val FROM snap_settings
+                             WHERE setting_key IN ('update_track', 'skin_registry_url')")->fetchAll(PDO::FETCH_KEY_PAIR);
+        $out['update_track'] = ($rows['update_track'] ?? '') === 'dev' ? 'dev' : 'stable';
+        $out['skin_registry_url'] = (string)($rows['skin_registry_url'] ?? '');
+    } catch (Throwable $e) {
+        // No settings table yet (install): the stable feed is the safe default.
+    }
+    return $out;
+}
+
+/**
+ * The skin feed THIS site should use, merged when it reads two.
+ *
+ * Either feed alone serves if the other cannot be read, with a 'notice' naming
+ * the one that failed; it is an error only when nothing could be read.
+ *
+ * @param bool          $honour_custom  see skin_registry_feed_urls()
+ * @param callable|null $fetch  fn(string $url, bool $fresh, bool $fallback): array,
+ *                              for tests; defaults to skin_registry_fetch().
+ */
+function skin_registry_fetch_for_site(?PDO $pdo, bool $force_fresh = false, bool $honour_custom = false, ?callable $fetch = null): array {
+    $s = skin_registry_site_feed_settings($pdo);
+    return skin_registry_fetch_for_track($s['update_track'], $s['skin_registry_url'], $force_fresh, $honour_custom, $fetch);
+}
+
+/**
+ * The skin feed for an update track, merged when it reads two.
+ *
+ * skin_registry_fetch_for_site() asks this with the site's OWN track. The hub
+ * asks it once per spoke with THAT spoke's track (PM ruling, room 20481), so a
+ * dev-track hub never pushes a dev package to a BORING spoke, and a dev-track
+ * spoke is offered the dev package. Any track other than 'dev', including a
+ * missing or unknown one, reads the stable feed.
+ */
+function skin_registry_fetch_for_track(string $update_track, string $stored_url, bool $force_fresh = false,
+                                       bool $honour_custom = false, ?callable $fetch = null): array {
+    $fetch ??= static fn(string $url, bool $fresh, bool $fallback): array => skin_registry_fetch($url, $fresh, $fallback);
+    $urls = skin_registry_feed_urls($update_track === 'dev' ? 'dev' : 'stable', $stored_url, $honour_custom);
+    if (count($urls) === 1) {
+        // A custom URL keeps its fall-back to the default; the stable feed has nowhere else to go.
+        return $fetch($urls[0], $force_fresh, true);
+    }
+    [$stable_url, $dev_url] = $urls;
+    $stable = $fetch($stable_url, $force_fresh, false);
+    $dev    = $fetch($dev_url, $force_fresh, false);
+    $stable_ok = empty($stable['error']) && is_array($stable['skins'] ?? null);
+    $dev_ok    = empty($dev['error']) && is_array($dev['skins'] ?? null);
+    if (!$stable_ok && !$dev_ok) {
+        return ['error' => 'Neither skin feed could be read. Stable: ' . (string)($stable['error'] ?? 'no skins')
+            . ' Dev: ' . (string)($dev['error'] ?? 'no skins')];
+    }
+    if (!$dev_ok) {
+        $stable['notice'] = trim((string)($stable['notice'] ?? '') . ' The dev skin feed ' . $dev_url
+            . ' could not be read (' . (string)($dev['error'] ?? 'no skins') . '), so only stable skins are offered.');
+        return $stable;
+    }
+    if (!$stable_ok) {
+        $only = skin_registry_merge_feeds(['skins' => []], $dev);
+        $only['notice'] = 'The stable skin feed ' . $stable_url . ' could not be read ('
+            . (string)($stable['error'] ?? 'no skins') . '), so only dev skins are offered.';
+        return $only;
+    }
+    return skin_registry_merge_feeds($stable, $dev);
 }
 
 /**
