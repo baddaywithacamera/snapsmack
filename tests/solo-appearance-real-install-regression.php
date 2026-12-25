@@ -23,6 +23,33 @@
  * that declares such options and has no case below FAILS, so a new one cannot
  * slip past unmeasured.
  *
+ * SIGNED PACKAGES. Since the SS-1802 provenance change, the page refuses a
+ * skin's own options when the active skin has no signed-package integrity
+ * record (the gate smack-skin.php already applies), and still saves the
+ * site-wide fields posted in the same form. A skin copied from the source tree
+ * has no such record, so each skin is first held in that state:
+ *
+ *   A. the real form is posted with the skin's control changed AND a site-wide
+ *      field (download_link_required) changed: no <skin>__<key> row may be
+ *      written, the site-wide value must be, the page the redirect lands on
+ *      must say why, the reloaded form must still show the default, and the
+ *      solo page in the browser must still show the default at all three
+ *      widths.
+ *
+ * Then the skin is installed the way production installs it, with every row
+ * written by the production code (the pattern of tests/skin-provenance-
+ * survives-core-update-e2e-regression.php): tools/_build/package-skin.php
+ * builds the package, a throwaway Ed25519 key made here in memory and never
+ * stored signs it, a 127.0.0.1 PHP server serves it, and skin_registry_install()
+ * verifies the signature, extracts it and has smackback_init_skin_manifest()
+ * record it. The public key goes in as the install argument, as the registry
+ * entry supplies it; no trust hook is needed. Steps 1-5 above then run.
+ *
+ * CONTROL: SOLOAPP_SOURCE_ROOT=<dir> builds the site (core, skins, assets, the
+ * root pages, the schema and the packager) from another tree, for example a
+ * `git archive` of an older commit. Against a070024c4 (no refusal) step A must
+ * FAIL and steps 1-5 must PASS.
+ *
  * FAILS without SNAPSMACK_MARIADB_BIN or node rather than skipping.
  *
  * SNAPSMACK_EOF_HEADER
@@ -31,7 +58,11 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-$needs = array_filter(['pdo_mysql', 'gd', 'curl', 'mbstring', 'dom'], static fn(string $x): bool => !extension_loaded($x));
+// The tree the site is built from. The test, its harness and its checks always
+// come from $root; SOLOAPP_SOURCE_ROOT swaps only the product under test.
+$src = rtrim(str_replace('\\', '/', (string)(getenv('SOLOAPP_SOURCE_ROOT') ?: $root)), '/');
+if (!is_file("$src/smack-appearance-solo.php")) { fwrite(STDERR, "FAIL: SOLOAPP_SOURCE_ROOT {$src} holds no smack-appearance-solo.php\n"); exit(1); }
+$needs = array_filter(['pdo_mysql', 'gd', 'curl', 'mbstring', 'dom', 'sodium', 'zip'], static fn(string $x): bool => !extension_loaded($x));
 $flags = [];
 foreach ($needs as $extension) array_push($flags, '-d', "extension={$extension}");
 if ($needs && getenv('SNAPSMACK_SOLOAPP_REEXEC') !== '1') {
@@ -155,7 +186,7 @@ $cases = [
 
 // Every skin whose manifest puts options on this page must have a case.
 $declaring = [];
-foreach (glob("$root/skins/*/manifest.json") as $file) {
+foreach (glob("$src/skins/*/manifest.json") as $file) {
     $manifest = json_decode((string)file_get_contents($file), true);
     foreach ((array)($manifest['options'] ?? []) as $definition) {
         if (is_array($definition) && ($definition['admin_page'] ?? '') === 'solo') { $declaring[] = basename(dirname($file)); break; }
@@ -186,7 +217,7 @@ $work = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'soloapp-' . bin2hex(random_b
 $site = "$work/site";
 mkdir("$work/sessions", 0777, true);
 $null = PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null';
-$db = $web = null;
+$db = $web = $registry = null;
 $table = [];
 
 try {
@@ -206,7 +237,7 @@ try {
     if (!$pdo) throw new RuntimeException('the database never answered');
     $pdo->exec('CREATE DATABASE soloapp CHARACTER SET utf8mb4');
     $load = proc_open([$tool('mariadb'), '-h127.0.0.1', "-P{$dbPort}", '-uroot', '--batch', 'soloapp'],
-        [['file', "$root/database/schema/snapsmack_canonical.sql", 'r'], ['file', "$work/db.log", 'a'], ['file', "$work/db.log", 'a']],
+        [['file', "$src/database/schema/snapsmack_canonical.sql", 'r'], ['file', "$work/db.log", 'a'], ['file', "$work/db.log", 'a']],
         $p, null, ['MYSQL_PWD' => $secret] + getenv());
     if (proc_close($load) !== 0) throw new RuntimeException('the schema did not load');
     $pdo->exec('USE soloapp');
@@ -230,8 +261,8 @@ try {
             is_dir("$from/$f") ? $copy("$from/$f", "$to/$f") : copy("$from/$f", "$to/$f");
         }
     };
-    foreach (['core', 'skins', 'assets'] as $dir) $copy("$root/$dir", "$site/$dir");
-    foreach (glob("$root/*.php") as $f) copy($f, "$site/" . basename($f));
+    foreach (['core', 'skins', 'assets'] as $dir) $copy("$src/$dir", "$site/$dir");
+    foreach (glob("$src/*.php") as $f) copy($f, "$site/" . basename($f));
     file_put_contents("$site/core/db.php", "<?php\nrequire_once __DIR__ . '/constants.php';\n\$pdo = new PDO('mysql:host=127.0.0.1;port={$dbPort};dbname=soloapp;charset=utf8mb4','root','{$secret}',"
         . "[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);\n");
     // The owner, already signed in. Exists only in this throwaway copy.
@@ -273,10 +304,119 @@ try {
                 CURLOPT_HTTPHEADER => ['Content-Type: application/x-www-form-urlencoded']] : []));
         $out = (string)curl_exec($c);
         $status = (int)curl_getinfo($c, CURLINFO_RESPONSE_CODE);
+        $location = (string)curl_getinfo($c, CURLINFO_REDIRECT_URL);
         unset($c); // writes the cookie jar
-        return [$status, $out];
+        return [$status, $out, $location];
+    };
+    /** The admin page a save redirects to, as the owner's browser loads it next. */
+    $landing = static function (string $location) use ($request, $base): string {
+        if ($location === '') return '';
+        $path = str_starts_with($location, $base) ? substr($location, strlen($base)) : ltrim((string)preg_replace('#^https?://[^/]+#', '', $location), '/');
+        return $request($path)[1];
+    };
+    /** Every alert box on an admin page, as text, in page order. */
+    $alerts = static function (string $html): array {
+        $doc = new DOMDocument();
+        @$doc->loadHTML('<?xml encoding="utf-8"?>' . $html);
+        $found = [];
+        foreach ($doc->getElementsByTagName('div') as $div) {
+            if (preg_match('/(^|\s)alert(\s|$)/', $div->getAttribute('class'))) {
+                $found[] = trim((string)preg_replace('/\s+/u', ' ', $div->textContent));
+            }
+        }
+        return $found;
     };
     if (!str_contains($request('fixture-sign-in.php')[1], 'in')) throw new RuntimeException('could not sign in');
+
+    // ── the signed skin packages, built and signed the way the registry is ───
+    // The real packager from the tree under test; a throwaway key made here,
+    // held only in memory and wiped once every package is signed.
+    //
+    // The packager runs from a throwaway copy of the tree under test, because
+    // it refuses a skin whose manifest version breaks the alpha series rule and
+    // only Sean may change a skin's series. When it refuses on that rule alone,
+    // the copy (never the source tree) is given exactly the version and epoch
+    // the packager itself prescribes, and the package is built again. Each
+    // such skin is printed as a NOTE: its source manifest cannot be packaged
+    // as it stands. Any other packager refusal FAILS.
+    $registryDir = "$work/registry";
+    @mkdir($registryDir, 0777, true);
+    $pack = "$work/pack";
+    $copy("$src/core", "$pack/core");
+    $copy("$src/skins", "$pack/skins");
+    $copy("$src/assets", "$pack/assets");   // the skin security policy reads the asset catalogue
+    @mkdir("$pack/tools/_build", 0777, true);
+    copy("$src/tools/_build/package-skin.php", "$pack/tools/_build/package-skin.php");
+    $packages = [];
+    $rebaselined = [];
+    $packStart = microtime(true);
+    $keypair = sodium_crypto_sign_keypair();
+    $publicHex = sodium_bin2hex(sodium_crypto_sign_publickey($keypair));
+    $packageSkin = static function (string $skin) use ($pack, $flags, $registryDir): array {
+        $pkgOut = [];
+        exec(escapeshellarg(PHP_BINARY) . ' ' . implode(' ', array_map('escapeshellarg', $flags)) . ' '
+            . escapeshellarg("$pack/tools/_build/package-skin.php") . ' ' . escapeshellarg($skin)
+            . ' --output ' . escapeshellarg($registryDir) . ' 2>&1', $pkgOut, $pkgCode);
+        return [$pkgCode, implode("\n", $pkgOut)];
+    };
+    foreach (array_keys($cases) as $skin) {
+        [$pkgCode, $pkgText] = $packageSkin($skin);
+        $prescribed = '/set "version": "(0\.\d+\.\d+)" and "version_epoch": (\d+) in skins\/' . preg_quote($skin, '/') . '\/manifest\.json/';
+        if ($pkgCode !== 0 && preg_match($prescribed, $pkgText, $m)) {
+            $mf = "$pack/skins/{$skin}/manifest.json";
+            $json = (string)file_get_contents($mf);
+            $was = (string)(json_decode($json, true)['version'] ?? '?');
+            $json = (string)preg_replace('/"version"\s*:\s*"[^"]*"/', '"version": "' . $m[1] . '"', $json, 1);
+            $json = str_contains($json, '"version_epoch"')
+                ? (string)preg_replace('/"version_epoch"\s*:\s*\d+/', '"version_epoch": ' . $m[2], $json, 1)
+                : (string)preg_replace('/("version"\s*:\s*"[^"]*",)/', '$1 "version_epoch": ' . $m[2] . ',', $json, 1);
+            file_put_contents($mf, $json);
+            $rebaselined[$skin] = "source manifest version {$was} is refused by the packager's series rule; packaged as {$m[1]} epoch {$m[2]} in the throwaway copy only";
+            echo "NOTE {$skin}: {$rebaselined[$skin]}\n";
+            [$pkgCode, $pkgText] = $packageSkin($skin);
+        }
+        $zips = glob("$registryDir/{$skin}-*.zip") ?: [];
+        $check("{$skin}: the real skin packager built a package", $pkgCode === 0 && count($zips) === 1, substr(str_replace("\n", ' | ', $pkgText), -300));
+        if (count($zips) !== 1) continue;
+        $body = (string)file_get_contents($zips[0]);
+        $packages[$skin] = ['zip' => basename($zips[0]), 'size' => strlen($body),
+            'sig' => sodium_bin2hex(sodium_crypto_sign_detached($body, sodium_crypto_sign_secretkey($keypair)))];
+    }
+    sodium_memzero($keypair);
+    echo sprintf("packaged and signed %d skins in %.1fs\n", count($packages), microtime(true) - $packStart);
+    $registryPort = $port();
+    $registry = proc_open([PHP_BINARY, '-S', "127.0.0.1:{$registryPort}", '-t', $registryDir],
+        [['file', $null, 'r'], ['file', "$work/registry.log", 'w'], ['file', "$work/registry.log", 'a']], $p);
+    for ($i = 0; $i < 80; $i++) { if ($s = @fsockopen('127.0.0.1', $registryPort, $n, $e, 0.3)) { fclose($s); break; } usleep(150000); }
+
+    // One production call per process, as one request is on a site:
+    // skin_registry_install() into this site's skins/, or the save gate.
+    file_put_contents("$work/registry-run.php", '<?php
+declare(strict_types=1);
+[$_, $action, $site, $dsn, $pw, $arg] = $argv;
+define("SNAPSMACK_ROOT", $site);
+define("SKINS_DIR", $site . "/skins");
+define("SNAPSMACK_VERSION_SHORT", "0.7.9998");
+$pdo = new PDO($dsn, "root", $pw, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
+$GLOBALS["pdo"] = $pdo;
+$a = json_decode((string)base64_decode($arg, true), true);
+require $site . "/core/skin-registry.php";
+if ($action === "install") {
+    echo json_encode(skin_registry_install($a["slug"], $a["url"], $a["sig"], $a["pub"], (int)$a["size"]));
+} else {
+    $reason = null;
+    echo json_encode(["open" => skin_registry_verify_installed_provenance($pdo, $a["slug"], $reason), "reason" => $reason]);
+}
+');
+    $registryRun = static function (string $action, array $arg) use ($work, $site, $flags, $dbPort, $secret): array {
+        $out = [];
+        exec(escapeshellarg(PHP_BINARY) . ' ' . implode(' ', array_map('escapeshellarg', $flags)) . ' ' . escapeshellarg("$work/registry-run.php")
+            . ' ' . escapeshellarg($action) . ' ' . escapeshellarg($site)
+            . ' ' . escapeshellarg("mysql:host=127.0.0.1;port={$dbPort};dbname=soloapp;charset=utf8mb4") . ' ' . escapeshellarg($secret)
+            . ' ' . escapeshellarg(base64_encode((string)json_encode($arg))) . ' 2>&1', $out);
+        $json = json_decode((string)end($out), true);
+        return ['text' => implode("\n", $out), 'r' => is_array($json) ? $json : []];
+    };
 
     /** The form on the page, as [name => value] the way a browser would submit it. */
     $readForm = static function (string $html): ?array {
@@ -318,8 +458,87 @@ try {
         return null;
     };
 
+    /** The solo page (and any other page the skin draws the element on) in Chromium at 1920, 1440 and 1024. */
+    $measure = static function (array $case) use ($base, $work, $root): ?array {
+        $browserCases = [];
+        foreach ($case['paths'] ?? ['seed-2'] as $path) {
+            foreach ([1920, 1440, 1024] as $width) {
+                $browserCases[] = ['id' => "/{$path} @{$width}", 'url' => $base . $path, 'width' => $width, 'probes' => $case['probes']];
+            }
+        }
+        file_put_contents("$work/cases.json", json_encode($browserCases));
+        $raw = (string)shell_exec('node ' . escapeshellarg("$root/tests/support/solo-appearance-harness.cjs") . ' ' . escapeshellarg("$work/cases.json") . ' 2>&1');
+        $seen = json_decode($raw, true);
+        return (!is_array($seen) || isset($seen['__harness_error'])) ? ['__raw' => substr($raw, 0, 300)] : $seen;
+    };
+    $quoted = [];
+
     foreach ($cases as $skin => $case) {
         $set(['active_skin' => $skin]);
+        if (isset($rebaselined[$skin])) $table[$skin]['NOTE'] = $rebaselined[$skin];
+
+        // ── A. no signed record: the skin's options are refused, site-wide saves ─
+        $pdo->prepare('DELETE FROM snap_file_manifest WHERE skin_id = ?')->execute([$skin]);
+        $pdo->prepare('DELETE FROM snap_settings WHERE setting_key LIKE ?')->execute([$skin . '\\_\\_%']);
+        $label = "{$skin} with no signed record";
+        echo "\n── {$label} ──\n";
+        $gate = $registryRun('gate', ['slug' => $skin]);
+        $check("{$label}: the production gate is closed", ($gate['r']['open'] ?? null) === false, $gate['text']);
+        $state = $case['states'][0];
+        $default = $case['states'][count($case['states']) - 1];
+        [$status, $html] = $request('smack-appearance-solo.php');
+        $fields = $status === 200 ? $readForm($html) : null;
+        $check("{$label}: Solo Image Appearance offers its form", $fields !== null, "status {$status}");
+        if ($fields !== null) {
+            $siteWideWas = (string)$valueOf($fields, 'download_link_required');
+            $siteWide = $siteWideWas === '1' ? '0' : '1';
+            $check("{$label}: the form carries the site-wide field download_link_required", $siteWideWas !== '');
+            foreach ($fields as $i => [$name]) {
+                if ($name === 'settings[download_link_required]') $fields[$i][1] = $siteWide;
+                foreach ($state as $key => $value) if ($name === "settings[{$key}]") $fields[$i][1] = $value;
+            }
+            $body = implode('&', array_map(static fn(array $f): string => rawurlencode($f[0]) . '=' . rawurlencode($f[1]), $fields));
+            [$status, , $location] = $request('smack-appearance-solo.php', $body);
+            $check("{$label}: the save is answered", in_array($status, [200, 302, 303], true), "status {$status}");
+            foreach ($state as $key => $value) {
+                $check("{$label}: no {$skin}__{$key} row is written", $stored("{$skin}__{$key}") === null, (string)$stored("{$skin}__{$key}"));
+            }
+            $check("{$label}: the site-wide download_link_required posted in the same form IS saved ({$siteWide})",
+                $stored('download_link_required') === $siteWide, (string)$stored('download_link_required'));
+            $said = $alerts($landing($location));
+            $why = array_values(array_filter($said, static fn(string $a): bool => str_contains($a, 'no signed-package integrity record exists')));
+            $check("{$label}: the page the save lands on tells the owner why", $why !== [], json_encode($said));
+            $quoted["{$skin} refused + site-wide saved"] = $said;
+            [, $again] = $request('smack-appearance-solo.php');
+            $reloaded = $readForm($again);
+            foreach ($default as $key => $value) {
+                $check("{$label}: the reloaded admin page still shows {$key} = {$value}", $valueOf($reloaded, $key) === $value, (string)$valueOf($reloaded, $key));
+            }
+            $seen = $measure($case);
+            if (isset($seen['__raw'])) {
+                $check("{$label}: the browser harness ran", false, $seen['__raw']);
+            } else {
+                $bad = 0;
+                foreach ($seen as $where => $r) {
+                    $problems = (($r['status'] ?? 0) === 200) ? ($case['expect'])($default, (array)($r['probes'] ?? [])) : ['page answered ' . ($r['status'] ?? '?')];
+                    $check("{$label} {$where}: the page is unchanged (still the skin's default)", !$problems, implode('; ', $problems) . ' ' . json_encode($r['probes'] ?? []));
+                    if ($problems) $bad++;
+                }
+                $table[$skin]['A'] = ($bad === 0 ? 'PASS' : 'FAIL') . ' refused, page unchanged at 1920/1440/1024';
+            }
+        }
+
+        // ── the skin installed the way production installs it ───────────────
+        if (!isset($packages[$skin])) { $table[$skin]['install'] = 'FAIL (no package)'; continue; }
+        $installStart = microtime(true);
+        $installed = $registryRun('install', ['slug' => $skin, 'url' => "http://127.0.0.1:{$registryPort}/" . $packages[$skin]['zip'],
+            'sig' => $packages[$skin]['sig'], 'pub' => $publicHex, 'size' => $packages[$skin]['size']]);
+        $rows = (int)$pdo->query('SELECT COUNT(*) FROM snap_file_manifest WHERE skin_id = ' . $pdo->quote($skin))->fetchColumn();
+        $check("{$skin}: skin_registry_install() installed the signed package and recorded it ({$rows} rows)",
+            ($installed['r']['success'] ?? null) === true && $rows > 0, $installed['text']);
+        $gate = $registryRun('gate', ['slug' => $skin]);
+        $check("{$skin}: with the record, the production gate opens", ($gate['r']['open'] ?? null) === true, $gate['text']);
+        $table[$skin]['install'] = sprintf('%s %d signed rows, %.1fs', ($gate['r']['open'] ?? null) === true ? 'PASS' : 'FAIL', $rows, microtime(true) - $installStart);
         foreach ($case['states'] as $index => $state) {
             $label = "{$skin} state " . ($index + 1) . ' (' . http_build_query($state, '', ', ') . ')';
             echo "\n── {$label} ──\n";
@@ -347,17 +566,9 @@ try {
             }
             // 4. the solo page (and any other page the skin draws the same
             // element on), in a browser, at the three desktop widths.
-            $browserCases = [];
-            foreach ($case['paths'] ?? ['seed-2'] as $path) {
-                foreach ([1920, 1440, 1024] as $width) {
-                    $browserCases[] = ['id' => "/{$path} @{$width}", 'url' => $base . $path, 'width' => $width, 'probes' => $case['probes']];
-                }
-            }
-            file_put_contents("$work/cases.json", json_encode($browserCases));
-            $raw = (string)shell_exec('node ' . escapeshellarg("$root/tests/support/solo-appearance-harness.cjs") . ' ' . escapeshellarg("$work/cases.json") . ' 2>&1');
-            $seen = json_decode($raw, true);
-            if (!is_array($seen) || isset($seen['__harness_error'])) {
-                $check("{$label}: the browser harness ran", false, substr($raw, 0, 300));
+            $seen = $measure($case);
+            if (isset($seen['__raw'])) {
+                $check("{$label}: the browser harness ran", false, $seen['__raw']);
                 $table[$skin][$index] = 'FAIL (harness)';
                 continue;
             }
@@ -377,15 +588,17 @@ try {
     $fails[] = 'the test site could not be built: ' . $e->getMessage();
     echo 'FAIL ' . end($fails) . ' line ' . $e->getLine() . "\n";
 } finally {
-    foreach ([$web, $db] as $process) if (is_resource($process)) { proc_terminate($process); proc_close($process); }
+    foreach ([$web, $registry, $db] as $process) if (is_resource($process)) { proc_terminate($process); proc_close($process); }
     unset($pdo);
     if (getenv('SNAPSMACK_KEEP_SOLOAPP')) echo "kept {$work}\n"; else $erase($work);
 }
 
-echo "\nPER SKIN (state 1 = changed, state 2 = the skin's default)\n";
+echo "\nPER SKIN (A = no signed record; install = registry install; state 1 = changed, state 2 = the skin's default)\n";
 foreach ($table as $skin => $row) {
-    foreach ($row as $index => $result) echo '  ' . str_pad($skin, 18) . ' state ' . ($index + 1) . ': ' . $result . "\n";
+    foreach ($row as $index => $result) echo '  ' . str_pad($skin, 18) . ' ' . (is_int($index) ? 'state ' . ($index + 1) : $index) . ': ' . $result . "\n";
 }
+echo "\nWHAT THE PAGE SAID AFTER EACH REFUSED SAVE\n";
+foreach ($quoted as $what => $said) echo '  ' . str_pad($what, 40) . ' ' . json_encode($said, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
 
 if ($fails) { fwrite(STDERR, count($fails) . " of {$checks} failed\n"); exit(1); }
 echo "solo-appearance-real-install-regression: OK ({$checks} checks)\n";
