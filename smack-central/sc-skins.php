@@ -1176,7 +1176,7 @@ include __DIR__ . '/sc-layout-top.php';
                 </button>
                 <a href="sc-skins.php" class="sc-btn">← Change Ref</a>
                 <span class="sc-dim scq-skins-n27">
-                    Output: <code><?php echo htmlspecialchars(rtrim(RELEASES_DIR, '/') . '/skins/'); ?></code>
+                    Output: <code><?php echo htmlspecialchars($feed_dir . '/'); ?></code>
                 </span>
             </div>
         </form>
