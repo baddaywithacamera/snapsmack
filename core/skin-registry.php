@@ -554,9 +554,16 @@ function skin_registry_fetch(string $registry_url, bool $force_fresh = false, bo
                     $headers = function_exists('http_get_last_response_headers')
                         ? (http_get_last_response_headers() ?? []) : [];
                     $status = 0;
-                    if (isset($headers[0]) && preg_match('#^HTTP/\S+\s+(\d{3})#', (string)$headers[0], $m)) {
-                        $status = (int)$m[1];
-                    } elseif (preg_match('#HTTP/\S+\s+(\d{3})#', (string)($e['message'] ?? ''), $m)) {
+                    // A redirect leaves one status line per response in the
+                    // headers; the LAST one is the answer that counted
+                    // (Codex review: a 302 to a missing page is a 404).
+                    foreach ((array)$headers as $line) {
+                        if (preg_match('#^HTTP/\S+\s+(\d{3})#', (string)$line, $m)) {
+                            $status = (int)$m[1];
+                        }
+                    }
+                    if ($status === 0 && preg_match_all('#HTTP/\S+\s+(\d{3})#', (string)($e['message'] ?? ''), $all)) {
+                        $m = [1 => end($all[1])];
                         // PHP before 8.4 has no http_get_last_response_headers();
                         // the warning text carries the status line instead.
                         $status = (int)$m[1];
