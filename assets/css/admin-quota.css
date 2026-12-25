@@ -934,4 +934,13 @@
 .akismet-test-result { margin-top:4px !important; font-size:11px !important; }
 .fp-expired { opacity:0.45 !important; }
 
+/* SS-1548 (smack-community-settings.php): the "OVERRIDDEN" note on each
+   control the COMMUNITY SYSTEM master switch overrides. The words carry the
+   meaning; the colour is the active admin theme's accent. The note's own
+   hidden attribute is never overridden here. */
+.community-override { font-size:0.75rem; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:var(--accent); }
+.toggle-row > .community-override { grid-column:1; grid-row:3; }
+.field-row > .community-override { grid-column:1 / -1; }
+.box > .community-override:not([hidden]) { display:block; margin:-0.5rem 0 1rem; }
+
 /* ===== SNAPSMACK EOF ===== */
