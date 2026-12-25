@@ -27,16 +27,40 @@ def _replace_for_fixture(owner, name, replacement):
 
 @contextmanager
 def isolated_settings(directory):
+    """Route parity UI preferences and legacy tool files to the scratch home."""
     from PySide6.QtCore import QSettings
 
-    from coldsnap_qt import block_tray, body_editor, mode_take
+    import config
+    import profile_manager
+    import snap_creds
+    import snap_home
+    import snap_vault
+    from coldsnap_qt import block_tray, body_editor, cold_storage, main_window, mode_take
+
+    config_directory = directory / "config_files" / "coldsnap"
+    config_directory.mkdir(parents=True, exist_ok=True)
 
     def fixture_settings(org, app):
         return QSettings(str(directory / org / f"{app}.ini"), QSettings.IniFormat)
 
+    def fixture_config_path(name):
+        # The normal resolver may adopt files from beside the executable.
+        return str(config_directory / name)
+
     with ExitStack() as stack:
-        for module in (block_tray, body_editor, mode_take):
+        for module in (block_tray, body_editor, cold_storage, main_window, mode_take):
             stack.enter_context(_replace_for_fixture(module, "QSettings", fixture_settings))
+        stack.enter_context(_replace_for_fixture(config, "_resolve", fixture_config_path))
+        if not Path(snap_home.home()).resolve().is_relative_to(directory.resolve()):
+            raise RuntimeError("Parity capture requires a scratch SNAPSMACK_HOME")
+        auth_directory = os.path.abspath(snap_home.auth_dir())
+        # Fixture UI never needs to unlock or initialize a machine vault.
+        stack.enter_context(_replace_for_fixture(snap_creds, "_initialized_for", auth_directory))
+        stack.enter_context(_replace_for_fixture(snap_vault, "_meta_dir", auth_directory))
+        stack.enter_context(_replace_for_fixture(snap_vault, "_key", None))
+        stack.enter_context(_replace_for_fixture(
+            profile_manager, "PROFILES_DIR", str(config_directory / "profiles")
+        ))
         yield
 
 def take_resize_checks(mode, output):
