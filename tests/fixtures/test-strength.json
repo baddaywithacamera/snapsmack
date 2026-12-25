@@ -3196,6 +3196,28 @@
             2
         ]
     },
+    "pocket-album-share-two-installs-mariadb-regression.php": {
+        "assertions": 35,
+        "predicates": 13,
+        "thresholds": [
+            2,
+            3,
+            80,
+            100,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            302,
+            303,
+            404,
+            404
+        ]
+    },
     "portfolio-admin-controls-save-regression.php": {
         "assertions": 21,
         "predicates": 17,
