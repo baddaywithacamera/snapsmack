@@ -230,7 +230,6 @@ def _failure_reasons():
 KEPT_REFUSALS = [
     "has no PyInstaller or PySide6",          # new: a bundle without PySide6 passes the staged check
     "No changelog-matched BUILD_VERSION",     # dev refused this too
-    "git could not report the commit",        # no commit at all to record
     "PyInstaller build failed",               # dev refused this too
     "Staged SUYB verification failed",        # dev refused this too
     "is in use",                              # new: replacing a running exe half-replaces the install
@@ -259,7 +258,7 @@ def test_same_or_older_version_continues_with_a_warning():
 
 
 def test_uncommitted_sources_continue_and_say_what_the_record_shows():
-    i = _index(r'if /i "%SOURCE_STATE%"=="dirty" \(')
+    i = _index(r'\) else if /i "%SOURCE_STATE%"=="dirty" \(')
     block = COMMANDS[i:COMMANDS.index(") else (", i)]
     assert not any("goto fail" in c for c in block)
     assert any("WARNING: building from UNCOMMITTED sources" in c for c in block)
@@ -267,9 +266,18 @@ def test_uncommitted_sources_continue_and_say_what_the_record_shows():
     assert any("plus uncommitted changes" in c for c in COMMANDS[_index(r"Build and install complete"):])
 
 
+def test_git_failing_to_report_a_commit_continues_without_a_record():
+    i = _index(r"if not defined BUILD_COMMIT \(")
+    block = COMMANDS[i:_index(r'\) else if /i "%SOURCE_STATE%"=="dirty" \(')]
+    assert not any("goto fail" in c for c in block)
+    assert any("WARNING: git could not report the commit" in c for c in block)
+    assert _index(r"if not defined BUILD_COMMIT goto record_skipped") < _index(r"record-installed-build\.py suyb")
+    assert any("there is no commit to record" in c for c in COMMANDS[COMMANDS.index(":record_skipped"):])
+
+
 def test_a_refused_build_record_warns_after_the_install():
     i = _index(r"record-installed-build\.py suyb")
-    block = COMMANDS[i + 1:_index(r"Build and install complete")]
+    block = COMMANDS[i + 1:COMMANDS.index(":record_skipped")]
     assert block[0] == "if errorlevel 1 ("
     assert not any("goto fail" in c for c in block)
     assert any("WARNING: SNAP HQ's build record was NOT updated" in c for c in block)
