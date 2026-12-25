@@ -36,6 +36,21 @@ declare(strict_types=1);
  * address differs per site and per route alias, and the caller that knows it
  * builds the links. No markup: that is the component's job.
  */
+/**
+ * SS-1911. True once this request has resolved an archive calendar that the
+ * visitor's smack_archive_calendar cookie can change -- that is, the page
+ * being drawn prints a per-visitor starting state. core/page-cache.php asks
+ * this, so only such pages are kept out of the shared cache for a visitor who
+ * carries the cookie; every other page caches as before. The one side effect
+ * of the resolver below, and it records nothing but this request's yes/no.
+ */
+function snapsmack_archive_calendar_state_printed(bool $mark = false): bool
+{
+    static $printed = false;
+    if ($mark) $printed = true;
+    return $printed;
+}
+
 function snapsmack_archive_controls(array $settings, array $manifest, array $query = [], array $cookies = []): array
 {
     $features = is_array($manifest['features'] ?? null) ? $manifest['features'] : [];
@@ -123,6 +138,7 @@ function snapsmack_archive_controls(array $settings, array $manifest, array $que
     $calendarEnabled = $calendarSupported && !empty($settings['archive_calendar_enabled']);
     $calendarOpen = false;
     if ($calendarEnabled) {
+        snapsmack_archive_calendar_state_printed(true);
         if ($forceCalendarOpen) $calendarOpen = true;
         // Only "open" or "closed" is a visitor's choice -- the only values
         // the calendar ever writes. An absent cookie reaches here as '' from

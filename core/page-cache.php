@@ -105,14 +105,34 @@ function page_cache_eligible(array $settings): bool {
     // A signed-in or session-bearing request is never stored or served from
     // cache (same three tests as before, now shared with the headers).
     if (page_cache_request_is_personal()) return false;
-    // SS-1911: a visitor who has opened or shut the archive calendar carries
-    // smack_archive_calendar, and the server prints that choice into the page
-    // (the C button's aria-pressed, SMACK_CONFIG.calendar.open). The key does
-    // not vary on it, so such a request is neither served from nor stored
-    // into the shared copy -- the same bypass the cookies above get. Visitors
-    // without it all share the owner's STARTS OPEN default and still cache.
-    if (isset($_COOKIE['smack_archive_calendar'])) return false;
     return true;
+}
+
+/**
+ * SS-1911. The archive calendar's starting state is printed into the page
+ * (the C button's aria-pressed, SMACK_CONFIG.calendar.open) from the owner's
+ * STARTS OPEN and the visitor's smack_archive_calendar cookie, and the key
+ * does not vary on that cookie. So a page that printed it is never served to,
+ * or stored from, a visitor carrying the cookie. Which pages print it is not
+ * knowable from the address before the page is drawn (route aliases, an
+ * archive home page, portfolio paths), so the page itself says so: a stored
+ * copy that printed it gets a marker file beside it. The engine writes the
+ * cookie on every archive load when STARTS OPEN is on, so a bypass on the
+ * cookie alone would have turned the cache off site-wide for those visitors.
+ */
+function page_cache_request_has_calendar_cookie(): bool {
+    return isset($_COOKIE['smack_archive_calendar']);
+}
+
+/** Marker beside a cached page that printed the calendar state. */
+function page_cache_calendar_marker(string $file): string {
+    return $file . '.calendar';
+}
+
+/** True when the page being drawn printed the visitor's calendar state. */
+function page_cache_page_printed_calendar_state(): bool {
+    return function_exists('snapsmack_archive_calendar_state_printed')
+        && snapsmack_archive_calendar_state_printed();
 }
 
 /**
@@ -148,8 +168,10 @@ function page_cache_serve_or_start(array $settings): void {
     if ($ttl < 1) $ttl = 300;
     $file = page_cache_file($settings);
 
-    // Serve a fresh hit.
-    if (is_file($file) && (time() - filemtime($file)) < $ttl) {
+    // Serve a fresh hit -- unless it printed the calendar state and this
+    // visitor carries their own (SS-1911): then draw it for them.
+    if (is_file($file) && (time() - filemtime($file)) < $ttl
+        && !(page_cache_request_has_calendar_cookie() && is_file(page_cache_calendar_marker($file)))) {
         header('X-SnapSmack-Cache: HIT');
         readfile($file);
         exit;
@@ -172,10 +194,17 @@ function page_cache_serve_or_start(array $settings): void {
         // visitor's token to everyone after -- whose likes and comments would
         // then be refused, because the token is not theirs. A page with no
         // session is not personal and caches as before.
+        // SS-1911: a page that printed this visitor's own calendar state is
+        // not stored. One that printed the owner's default is stored with its
+        // marker written FIRST, so a stored calendar page never lacks it.
+        $calendar = page_cache_page_printed_calendar_state();
         if (strlen($buffer) > 0 && http_response_code() === 200
             && session_status() !== PHP_SESSION_ACTIVE
-            && page_cache_headers_are_html(headers_list())) {
+            && page_cache_headers_are_html(headers_list())
+            && !($calendar && page_cache_request_has_calendar_cookie())) {
+            if ($calendar) @touch(page_cache_calendar_marker($file));
             @file_put_contents($file, $buffer, LOCK_EX);
+            if (!$calendar) @unlink(page_cache_calendar_marker($file));
         }
         return $buffer;
     });
@@ -186,6 +215,9 @@ function page_cache_purge_all(): void {
     $dir = page_cache_dir();
     if (!is_dir($dir)) return;
     foreach (glob($dir . '/*.html') ?: [] as $f) {
+        @unlink($f);
+    }
+    foreach (glob($dir . '/*.html.calendar') ?: [] as $f) {
         @unlink($f);
     }
 }
