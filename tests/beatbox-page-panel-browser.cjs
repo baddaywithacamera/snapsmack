@@ -114,11 +114,18 @@ const render = (settings, kind) => execFileSync('php', [], { input: PHP, encodin
           g.overWall && g.underContent, g);
       }
     }
-    // Full screen hides the panel with everything else.
-    html = render({}, 'landing').replace('</head>', `<style>${css}</style></head>`);
-    await pg.goto(ORIGIN + '/#bb-clean');
-    const clean = await measure(pg);
-    check(`${w} full screen: the panel is hidden`, clean.display === 'none', clean);
+    // 0.1.28 (Sean on gg, PM 20486): full screen KEEPS the panel, on every page
+    // including the home grid, exactly as it is outside full screen.
+    for (const kind of ['landing', 'page', 'post']) {
+      html = render({}, kind).replace('</head>', `<style>${css}</style></head>`);
+      await pg.goto(ORIGIN + '/');
+      const normal = await measure(pg);
+      await pg.goto(ORIGIN + '/#bb-clean');
+      const clean = await measure(pg);
+      check(`${w} ${kind} full screen: the panel stays, with the same box and background, over the wall and under the content`,
+        clean.display !== 'none' && clean.bg === normal.bg && near(clean.width, normal.width) && near(clean.left, normal.left)
+          && clean.top === 0 && near(clean.height, clean.vh) && clean.overWall && clean.underContent, { normal, clean });
+    }
     await context.close();
   }
   await browser.close();

@@ -48,7 +48,8 @@ async function checkHashFallback(page, pathname, content) {
   assert.ok(await page.locator(content).isVisible(), `${pathname}: main content in clean view`);
   const nav = page.getByRole('navigation', { name: 'Site navigation' });
   assert.equal(await nav.isVisible(), false, `${pathname}: clean view hides navigation`);
-  assert.equal(await page.locator('.bb-panel').isVisible(), false, `${pathname}: clean view hides the panel`);
+  // 0.1.28 (PM 20486): the panel behind the content stays in clean view.
+  assert.ok(await page.locator('.bb-panel').isVisible(), `${pathname}: clean view keeps the panel`);
   await checkLights(page, pathname);
   await page.getByRole('link', { name: 'Exit full screen' }).click();
   await page.waitForFunction(() => location.hash !== '#bb-clean');
@@ -118,7 +119,8 @@ async function main() {
       await page.waitForFunction(() => document.fullscreenElement === document.documentElement &&
         document.getElementById('bb-clean').hasAttribute('data-bb-fullscreen'));
       assert.ok(await page.locator(content).isVisible(), `${pathname}: main content in fullscreen`);
-      assert.equal(await page.locator('.bb-panel').isVisible(), false, `${pathname}: panel hidden in fullscreen`);
+      // 0.1.28 (PM 20486): the panel behind the content stays in full screen.
+      assert.ok(await page.locator('.bb-panel').isVisible(), `${pathname}: panel kept in fullscreen`);
       assert.equal(await profile.isVisible(), false, `${pathname}: profile hidden`);
       assert.equal(await nav.isVisible(), false, `${pathname}: navigation hidden`);
       assert.equal(await page.locator('[data-bb="play"]').isVisible(), false, `${pathname}: transport hidden`);

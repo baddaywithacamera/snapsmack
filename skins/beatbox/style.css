@@ -1831,7 +1831,6 @@ body.beatbox-v2:has([data-music-bar]:not([hidden])) .bb-star { bottom: 78px; }
 #bb-clean:is(:target, [data-bb-fullscreen]) ~ .bb-content-wrap > .bb-sticky-nav,
 #bb-clean:is(:target, [data-bb-fullscreen]) ~ .bb-content-wrap > #system-footer,
 #bb-clean:is(:target, [data-bb-fullscreen]) ~ .bb-content-wrap > .ss-slider-dots,
-#bb-clean:is(:target, [data-bb-fullscreen]) ~ .bb-panel,
 #bb-clean:is(:target, [data-bb-fullscreen]) ~ [data-bb-tune] { display: none; }
 #bb-clean:is(:target, [data-bb-fullscreen]) ~ [data-music-bg] { inset: 0; }
 /* The Lights off switch is NEVER hidden (flash safety). The player bar folds down to that

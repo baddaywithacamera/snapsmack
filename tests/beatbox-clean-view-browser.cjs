@@ -73,13 +73,16 @@ const render = (settings, kind = 'page', songs = 1) => execFileSync('php', [], {
   const feed = render({}, 'feed').replace('</head>', `<style>${css}</style></head>`);
   const noSongs = render({}, 'page', 0).replace('</head>', `<style>${css}</style></head>`);
   const browser = await chromium.launch({ headless: true });
-  // The main content, wall, warning, Lights switch and cluster stay visible. The player's
-  // other controls are measured one by one: the bar itself stays, folded to its Lights switch.
-  const parts = ['.bb-profile', '.bb-sticky-nav', '#system-footer', '.bb-panel',
+  // The main content, the panel behind it (0.1.28: Sean on gg, PM 20486), wall, warning,
+  // Lights switch and cluster stay visible. The player's other controls are measured one by
+  // one: the bar itself stays, folded to its Lights switch.
+  const parts = ['.bb-profile', '.bb-sticky-nav', '#system-footer',
     '[data-music-bar] [data-bb="play"]', '[data-music-bar] [data-bb="prev"]', '[data-music-bar] [data-bb="next"]', '[data-music-bar] [data-bb="vol"]', '[data-music-bar] .bb-meta'];
   const boxes = (p) => p.evaluate((parts) => {
     const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)]; };
-    const o = {}; for (const s of [...parts, '#scroll-stage', '.bb-star', '[data-music-bar]', '[data-bb="lights"]', '[data-music-bg]', '.bb-fs-enter', '.bb-fs-exit', '[data-bb-warning]']) o[s] = r(s);
+    const o = {}; for (const s of [...parts, '#scroll-stage', '.bb-panel', '.bb-star', '[data-music-bar]', '[data-bb="lights"]', '[data-music-bg]', '.bb-fs-enter', '.bb-fs-exit', '[data-bb-warning]']) o[s] = r(s);
+    const panel = document.querySelector('.bb-panel');
+    o.panelBg = panel ? getComputedStyle(panel).backgroundColor : null;
     o.doc = document.documentElement.scrollHeight; return o;
   }, parts);
   const hit = (p, sel) => p.evaluate((sel) => { const e = document.querySelector(sel); const b = e.getBoundingClientRect();
@@ -133,6 +136,11 @@ const render = (settings, kind = 'page', songs = 1) => execFileSync('php', [], {
     check(`${w}: in the clean view every other part is gone, the player's other controls included`,
       parts.every((s) => !clean[s] || (clean[s][2] === 0 && clean[s][3] === 0)), clean);
     check(`${w}: the main stage stays visible`, clean['#scroll-stage'][2] > 0 && clean['#scroll-stage'][3] > 0, clean['#scroll-stage']);
+    check(`${w}: the panel behind the content stays, at its normal width and height`,
+      before['.bb-panel'] && before['.bb-panel'][2] > 0 && before['.bb-panel'][3] > 0
+        && JSON.stringify(clean['.bb-panel']) === JSON.stringify(before['.bb-panel']), { before: before['.bb-panel'], clean: clean['.bb-panel'] });
+    check(`${w}: the panel keeps its normal, solid background`,
+      before.panelBg && before.panelBg !== 'rgba(0, 0, 0, 0)' && clean.panelBg === before.panelBg, { before: before.panelBg, clean: clean.panelBg });
     check(`${w}: the photo wall fills the whole screen`,
       JSON.stringify(clean['[data-music-bg]']) === JSON.stringify([0, 0, w, h]), clean['[data-music-bg]']);
     check(`${w}: the flashing-lights warning is still shown`, clean['[data-bb-warning]'][2] > 0 && clean['[data-bb-warning]'][3] > 0, clean['[data-bb-warning]']);
