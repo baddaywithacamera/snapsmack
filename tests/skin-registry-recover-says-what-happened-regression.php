@@ -11,10 +11,9 @@ declare(strict_types=1);
  * at <url>", including HTTP 404, 403 and 500, where the server WAS reached and
  * answered. Recover then wrapped every one of them in the same closing
  * sentence, "Try again when Smack Central is reachable", which is the wrong
- * advice for a wrong address or a blocked server. And a signature failure on
- * Recover said only "The download may have been tampered with", when the
- * usual cause is a core older than 0.7.992D, released before the November
- * 2026 release-key change.
+ * advice for a wrong address or a blocked server. A signature failure on
+ * Recover is NOT reworded (PM ruling): the original refusal reaches the owner
+ * unchanged and nothing is installed.
  *
  * HOW THIS IS MEASURED. Real requests, no stubs: a fake registry runs under
  * `php -S` on loopback and answers each case the way a real host would. Each
@@ -300,18 +299,13 @@ try {
     $messages['signature'] = $r['message'];
     echo "        -> {$r['message']}\n";
     $nothing_changed($r, 'signature');
-    rw(str_contains($r['message'], 'Signature verification FAILED'), 'the refusal itself is unchanged: verification FAILED');
-    rw(str_contains($r['message'], 'The most common cause is a SnapSmack core older than 0.7.992D')
-        && str_contains($r['message'], 'November 2026 release-key change'),
-        'names the usual cause: a core older than 0.7.992D, from before the November key change');
-    rw(str_contains($r['message'], 'Next step: update SnapSmack first'), 'next step: update SnapSmack first');
+    rw($r['message'] === 'Recovery failed and nothing was changed: Signature verification FAILED. The download may have been tampered with.',
+        'the original refusal reaches the owner unchanged, with nothing appended');
 
     echo "\n12. THE INSTALL ITSELF STILL REFUSES (verification unchanged)\n";
     $src = (string)file_get_contents($root . '/core/skin-registry.php');
     rw(str_contains($src, "if (!sodium_crypto_sign_verify_detached(\$sig_bin, \$zip_data, \$key_bin)) {"),
         'the Ed25519 check in skin_registry_install() is still the same call');
-    rw(substr_count($src, 'The most common cause is a SnapSmack core older than 0.7.992D') === 1,
-        'the key-change advice is added in one place only (Recover), not to every install');
 } finally {
     foreach ($servers as $h) if (is_resource($h)) { proc_terminate($h); @proc_close($h); }
     $rm = static function (string $d) use (&$rm): void {
