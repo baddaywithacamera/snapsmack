@@ -686,6 +686,101 @@ try {
     $check('the nested-clone fixture was removed', !is_dir($nestRoot));
 }
 
+// ---------------------------------------------------------------------------
+// A WORKTREE THAT DOES NOT SIT INSIDE ITS MAIN REPOSITORY. (SS-2158.)
+//
+// The agreement check further up runs from wherever this suite sits, so in a
+// plain clone it passes and in a worktree made in a scratch folder it failed:
+// measured on 4e6d1eb1b, without git the default was <worktree>-builds and with
+// git it was <main>-builds. The climb only finds the main repository when it
+// is an ANCESTOR, as with .claude/worktrees; elsewhere nothing above the
+// worktree looks like a checkout. The packager now reads the worktree's .git
+// file and its commondir, which is what git itself does.
+//
+// Built here so the case is exercised in EVERY layout, a plain clone included,
+// rather than only when somebody happens to run the suite from such a
+// worktree. Same rule as the nested clone: the real tool is copied, not the
+// rule re-implemented.
+$wtRoot = sys_get_temp_dir() . '/ss-split-worktree-' . bin2hex(random_bytes(6));
+$wtMain = $wtRoot . '/main/snapsmack';
+$wtTree = $wtRoot . '/elsewhere/wt';
+try {
+    @mkdir($wtMain . '/skins', 0777, true);
+    @mkdir($wtMain . '/core', 0777, true);
+    @file_put_contents($wtMain . '/index.php', "<?php\n");
+    @file_put_contents($wtMain . '/skins/.keep', "");
+    @file_put_contents($wtMain . '/core/.keep', "");
+    $gitLines = [];
+    $gitOk = true;
+    foreach ([
+        'git -C ' . escapeshellarg($wtMain) . ' init -q .',
+        'git -C ' . escapeshellarg($wtMain) . ' add -A',
+        'git -C ' . escapeshellarg($wtMain) . ' -c user.name=fixture -c user.email=fixture@invalid'
+            . ' -c commit.gpgsign=false commit -q --no-verify -m fixture',
+        'git -C ' . escapeshellarg($wtMain) . ' worktree add -q ' . escapeshellarg($wtTree),
+    ] as $gitCmd) {
+        $gitCode = 1;
+        exec($gitCmd . ' 2>&1', $gitLines, $gitCode);
+        if ($gitCode !== 0) { $gitOk = false; break; }
+    }
+    $isWorktree = $gitOk && is_file($wtTree . '/.git');
+
+    if (!$isWorktree) {
+        echo "NOT CHECKED the split-worktree agreement: git could not create the "
+           . "fixture worktree: " . implode(' / ', $gitLines) . "\n";
+    } else {
+        // The real tool, copied into the worktree (untracked is fine: the
+        // packager reads files, not the index).
+        @mkdir($wtTree . '/tools/_build', 0777, true);
+        $copyTree($root . '/core', $wtTree . '/core');
+        @copy($root . '/tools/_build/package-skin.php', $wtTree . '/tools/_build/package-skin.php');
+        $wtPackager = $wtTree . '/tools/_build/package-skin.php';
+        $wtDefault = static function (string $gitBin) use ($wtPackager, $wtTree): string {
+            $previous = getenv('SNAPSMACK_GIT_BIN');
+            if ($gitBin !== '') { putenv('SNAPSMACK_GIT_BIN=' . $gitBin); }
+            else { putenv('SNAPSMACK_GIT_BIN'); }
+            try {
+                $lines = [];
+                $code = 1;
+                exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($wtPackager)
+                    . ' tilez --output=' . escapeshellarg($wtTree) . ' 2>&1', $lines, $code);
+                $text = implode("\n", $lines);
+                return preg_match('~default is (.+?)\.?$~m', $text, $mm) === 1
+                    ? rtrim(str_replace(chr(92), '/', trim($mm[1], " .\t\r\n")), '/')
+                    : '';
+            } finally {
+                if ($previous === false) { putenv('SNAPSMACK_GIT_BIN'); }
+                else { putenv('SNAPSMACK_GIT_BIN=' . $previous); }
+            }
+        };
+        $wtWithGit    = $wtDefault('');
+        $wtWithoutGit = $wtDefault($wtRoot . '/no-such-git-binary');
+        // realpath, because the temp directory can be reached by a short
+        // (8.3) or long name on Windows and git reports the long one.
+        $wtExpected = rtrim(str_replace(chr(92), '/', (string)realpath($wtMain)), '/') . '-builds';
+
+        $check('WITH GIT a split worktree builds beside its MAIN repository: ' . $wtWithGit,
+            $wtWithGit === $wtExpected);
+        $check('WITHOUT GIT it reaches the SAME answer, read from the .git file: '
+            . $wtWithoutGit, $wtWithoutGit === $wtExpected);
+        $check('and not beside the worktree itself',
+            $wtWithoutGit !== rtrim(str_replace(chr(92), '/', $wtTree), '/') . '-builds');
+    }
+} finally {
+    $wtRm = static function (string $dir) use (&$wtRm): void {
+        if (!is_dir($dir)) { return; }
+        foreach (scandir($dir) ?: [] as $entry) {
+            if ($entry === '.' || $entry === '..') { continue; }
+            $path = $dir . '/' . $entry;
+            @chmod($path, 0777);
+            is_dir($path) ? $wtRm($path) : @unlink($path);
+        }
+        @rmdir($dir);
+    };
+    $wtRm($wtRoot);
+    $check('the split-worktree fixture was removed', !is_dir($wtRoot));
+}
+
 
 echo "\n";
 if ($fails) {

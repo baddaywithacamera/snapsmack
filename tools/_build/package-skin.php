@@ -163,6 +163,39 @@ if ($default_output === null || trim($default_output) === '') {
     // climb still rises out of a worktree to its main repository -- .git is a
     // file there, not a directory -- and now stops at the first real
     // repository root it stands on.
+    // A WORKTREE OUTSIDE ITS MAIN REPOSITORY. (SS-2158.) The climb below only
+    // finds the main repository when it is an ANCESTOR of this worktree, as
+    // in .claude/worktrees. A worktree made anywhere else -- a temp folder, a
+    // sibling directory -- has no checkout above it, so without git the climb
+    // stopped at the worktree itself and the default became <worktree>-builds,
+    // while with git it was <main>-builds. Measured on 4e6d1eb1b from a
+    // worktree in a scratch folder: two directories for one checkout.
+    //
+    // The worktree's .git FILE already says where the main repository is:
+    // "gitdir: <main>/.git/worktrees/<name>", and that folder's commondir
+    // file names the shared .git ("../.."). Reading both is what
+    // rev-parse --git-common-dir does, needs no git binary, and gives the
+    // same answer. Only a gitdir WITH a commondir file is a linked worktree;
+    // anything else (a submodule, a malformed file) falls through to the
+    // climb unchanged.
+    if ($main_root === null && is_file($project_root . '/.git')) {
+        $pointer = (string)@file_get_contents($project_root . '/.git');
+        if (preg_match('~^gitdir:\s*(.+?)\s*$~m', $pointer, $gm) === 1) {
+            $gitdir = $gm[1];
+            if (!preg_match('~^(?:[a-zA-Z]:|/)~', $gitdir)) {
+                $gitdir = $project_root . '/' . $gitdir;
+            }
+            $commondir_file = $gitdir . '/commondir';
+            if (is_file($commondir_file)) {
+                $commondir = trim((string)@file_get_contents($commondir_file));
+                if ($commondir !== '' && !preg_match('~^(?:[a-zA-Z]:|/)~', $commondir)) {
+                    $commondir = $gitdir . '/' . $commondir;
+                }
+                $resolved = $commondir !== '' ? realpath($commondir) : false;
+                if ($resolved !== false) { $main_root = dirname($resolved); }
+            }
+        }
+    }
     $base = $main_root;
     if ($base === null) {
         $base = $project_root;
