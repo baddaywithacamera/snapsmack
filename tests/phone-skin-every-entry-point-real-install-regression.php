@@ -32,6 +32,11 @@
  * privacy-policy.php and /board draw no skin for any visitor at all; they are
  * listed, not passed.
  *
+ * The front door "/" is also opened as a phone and a desktop under each
+ * homepage_mode (latest_post, a static page, the archive) on both sites: the
+ * right skin draws it, the visitor gets the expected landing, and the
+ * server's PHP error log stays free of warnings and notices.
+ *
  * FAILS without SNAPSMACK_MARIADB_BIN or node rather than skipping.
  *
  * SNAPSMACK_EOF_HEADER
@@ -206,6 +211,7 @@ ROUTER);
         $pdo->exec("INSERT INTO snap_image_album_map (image_id,album_id) VALUES ({$image},1)");
     }
     $pdo->exec("INSERT INTO snap_pages (slug,title,content,is_active) VALUES ('fixture-page','Fixture Page','<p>Fixture page body.</p>',1)");
+    $fixturePageId = (int)$pdo->lastInsertId();
     $pdo->exec("INSERT INTO snap_collections (id,title,slug,published) VALUES (1,'Fixture Collection','fixture-collection',1)");
     $pdo->exec("INSERT INTO snap_collection_items (collection_id,item_type,item_id,image_id,sort_order,position) SELECT 1,'image',id,id,id,id FROM snap_images");
 
@@ -215,7 +221,7 @@ ROUTER);
         'privacy_policy_enabled' => '1', 'privacy_policy_content' => 'Fixture privacy policy.',
         'photochallenge_enabled' => '1', 'photochallenge_feed_enabled' => '1', 'blogroll_enabled' => '1',
         'homepage_mode' => 'latest_post', 'page_cache_enabled' => '0']);
-    $web = proc_open(array_merge([PHP_BINARY], $flags, ['-d', 'display_errors=0', '-d', 'memory_limit=512M',
+    $web = proc_open(array_merge([PHP_BINARY], $flags, ['-d', 'display_errors=0', '-d', 'log_errors=1', '-d', 'error_reporting=E_ALL', '-d', "error_log={$work}/php-errors.log", '-d', 'memory_limit=512M',
         '-S', "127.0.0.1:{$webPort}", '-t', $site, "$site/fixture-router.php"]), [['file', $null, 'r'], ['file', "$work/web.log", 'w'], ['file', "$work/web.log", 'a']], $p, $site);
     for ($i = 0; $i < 80; $i++) { if ($s = @fsockopen('127.0.0.1', $webPort, $n, $e, 0.3)) { fclose($s); break; } usleep(150000); }
 
@@ -275,6 +281,105 @@ ROUTER);
     }
     echo "\nNOT A SKIN PAGE FOR ANY VISITOR (no skin stylesheet at all; not checked, not passed)\n";
     foreach ($skinless as $line) echo "  {$line}\n";
+
+    // ── the front door when the owner moved the homepage (SS-1090) ───────────
+    //
+    // index.php has a rule that a phone in the phone skin opens to the post
+    // scroll whatever homepage_mode says, keyed on $_snapsmack_mobile_skin. A
+    // competing SS-1090 (7bc6100db) stopped setting that variable and kept
+    // the rule. Measured: the rule sits below both strict controllers and no
+    // installed skin reaches it (every manifest names cms_controller public
+    // or smacktalk), so both versions serve the same front door and log no
+    // warning. "/" is opened as a phone and as a desktop under each
+    // homepage_mode on both content models, and what a visitor sees there is
+    // pinned, so a change to which landing either visitor gets is caught.
+    $fetch = static function (string $path, string $ua, ?string $hint) use ($base): array {
+        $c = curl_init(rtrim($base, '/') . $path);
+        $headers = ['User-Agent: ' . $ua];
+        if ($hint !== null) $headers[] = 'Sec-CH-UA-Mobile: ' . $hint;
+        curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 60, CURLOPT_PROXY => '',
+            CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 6, CURLOPT_HTTPHEADER => $headers]);
+        $body = (string)curl_exec($c);
+        $status = (int)curl_getinfo($c, CURLINFO_RESPONSE_CODE);
+        $final = (string)curl_getinfo($c, CURLINFO_EFFECTIVE_URL);
+        unset($c);
+        preg_match_all('#<link\b[^>]*\bhref=["\'][^"\']*?/skins/([a-z0-9-]+)/[^"\']*\.css#i', $body, $m);
+        return ['status' => $status, 'final' => '/' . ltrim(substr($final, strlen(rtrim($base, '/'))), '/'),
+            'skins' => array_values(array_unique($m[1])), 'body' => $body];
+    };
+    if (($dump = (string)getenv('SNAPSMACK_PHONESKIN_DUMP')) !== '') @mkdir($dump, 0777, true);
+    // What the front door must show. 'scroll' is the phone skin's own post
+    // scroll as drawn under latest_post; 'page' is the fixture page set as
+    // the homepage; 'feed' is a landing feed rather than the solo newest
+    // photograph a latest_post desktop opens on.
+    $marks = [
+        'photogram' => '#class="pg-grid h-feed"#',
+        'telegram' => '#class="telegram-feed"#',
+        'page' => '#Fixture page body\.#',
+        'feed' => '#class="[^"]*\bh-feed\b#',
+        'solo' => '#class="[^"]*\bsingle-image-page\b#',
+    ];
+    // MEASURED, NOT PASSED. On 1f3953253 and on 7bc6100db alike (25 Dec
+    // 2026): a phone on a photoblog whose homepage is a static page is shown
+    // that page, drawn by PHOTOGRAM, not the post scroll -- the strict public
+    // controller serves the page before index.php's "phone opens to the
+    // scroll" rule, which no installed skin reaches. A SMACKTALK desktop is
+    // shown its feed whatever homepage_mode says. Whether either is right is
+    // a product decision; both are printed, neither is counted.
+    $unasserted = [];
+    foreach ($modes as $mode => $config) {
+        foreach (['latest_post', 'static_page', 'archive'] as $landing) {
+            $set(['site_mode' => $config['site_mode'], 'active_skin' => $config['active_skin'],
+                'homepage_mode' => $landing, 'homepage_page_id' => (string)$fixturePageId]);
+            foreach (['phone', 'desktop'] as $who) {
+                [$ua, $hint] = $visitors[$who];
+                $logBefore = is_file("$work/php-errors.log") ? (int)filesize("$work/php-errors.log") : 0;
+                $r = $fetch('/', $ua, $hint);
+                clearstatcache();
+                $logged = is_file("$work/php-errors.log") ? (string)file_get_contents("$work/php-errors.log", false, null, $logBefore) : '';
+                if ($dump !== '') file_put_contents("{$dump}/landing-{$mode}-{$landing}-{$who}.html", $r['body']);
+                $want = $who === 'phone' ? $config['phone'] : $config['active_skin'];
+                $label = "{$mode}, homepage_mode {$landing}: {$who} on /";
+                $seen = "{$r['status']} " . implode('+', $r['skins']) . " at {$r['final']}";
+                $check("{$label} is drawn by {$want} at /", $r['status'] === 200 && $r['skins'] === [$want] && $r['final'] === '/', $seen);
+                // The server runs with display_errors off, as a host does, so
+                // a warning would reach its error log rather than the page;
+                // both are read.
+                preg_match_all('#PHP (?:Warning|Notice|Fatal error|Parse error|Deprecated):[^\n]*#', $logged, $logHits);
+                $check("{$label} raises no PHP warning or notice",
+                    !preg_match('#<b>(?:Warning|Notice|Deprecated|Fatal error)</b>:|\b(?:Warning|Notice|Deprecated|Fatal error): .{0,200} on line \d+#', $r['body'])
+                    && $logHits[0] === [], implode(' | ', array_slice($logHits[0], 0, 3)));
+                if ($who === 'phone') {
+                    $scroll = (bool)preg_match($marks[$config['phone']], $r['body']);
+                    $gotPage = (bool)preg_match($marks['page'], $r['body']);
+                    if ($mode === 'photoblog' && $landing === 'static_page') {
+                        $unasserted[] = "{$label}: post scroll " . ($scroll ? 'yes' : 'no') . ', static page ' . ($gotPage ? 'yes' : 'no');
+                        continue;
+                    }
+                    $check("{$label} opens to the {$want} post scroll, not the owner's landing", $scroll && !$gotPage, $seen);
+                    continue;
+                }
+                if ($mode === 'smacktalk') {
+                    if ($landing !== 'latest_post') {
+                        $unasserted[] = "{$label}: static page " . (preg_match($marks['page'], $r['body']) ? 'yes' : 'no')
+                            . ', feed ' . (preg_match($marks['feed'], $r['body']) ? 'yes' : 'no');
+                    }
+                    continue;
+                }
+                if ($landing === 'static_page') {
+                    $check("{$label} gets the static page set as home", (bool)preg_match($marks['page'], $r['body']), $seen);
+                } elseif ($landing === 'archive') {
+                    $check("{$label} gets the archive feed, not the newest photograph",
+                        preg_match($marks['feed'], $r['body']) && !preg_match($marks['solo'], $r['body']) && !preg_match($marks['page'], $r['body']), $seen);
+                } else {
+                    $check("{$label} gets the newest photograph", preg_match($marks['solo'], $r['body']) && !preg_match($marks['page'], $r['body']), $seen);
+                }
+            }
+        }
+    }
+    $set(['homepage_mode' => 'latest_post', 'homepage_page_id' => '0']);
+    echo "\nMEASURED, NOT PASSED (a product decision, see the note above)\n";
+    foreach ($unasserted as $line) echo "  {$line}\n";
 
     // ── the wall page on a phone, in a browser at 390 px ─────────────────────
     $set(['site_mode' => 'photoblog', 'active_skin' => 'rational-geo']);
