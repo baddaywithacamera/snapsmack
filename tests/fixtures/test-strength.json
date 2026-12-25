@@ -4371,6 +4371,14 @@
         "predicates": 9,
         "thresholds": []
     },
+    "skin-registry-recover-says-what-happened-regression.php": {
+        "assertions": 41,
+        "predicates": 35,
+        "thresholds": [
+            4,
+            100
+        ]
+    },
     "skin-registry-transaction-regression.php": {
         "assertions": 1,
         "predicates": 6,
