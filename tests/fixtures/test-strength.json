@@ -3383,10 +3383,14 @@
         "thresholds": []
     },
     "pre-restore-snapshot-fails-closed-regression.php": {
-        "assertions": 54,
-        "predicates": 41,
+        "assertions": 58,
+        "predicates": 46,
         "thresholds": [
             2,
+            2,
+            2,
+            3,
+            3,
             3,
             3,
             6
