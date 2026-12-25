@@ -1157,30 +1157,18 @@ if ($command === 'promote-stable') {
     $head = rf_git(['rev-parse', 'HEAD']);
     $stable_tag = 'v' . $version;
 
-    // THE MASTER LINE IS A SEPARATE, UNRESOLVED PROBLEM. SS-1079.
-    //
-    // This command finishes by pushing HEAD to master. That cannot fast-forward
-    // today: master and the dev line have diverged, so master is not an
-    // ancestor of any dev commit and the remote would refuse the push. The old
-    // code tested this with `merge-base --is-ancestor master HEAD` through
-    // rf_git, which dies on a non-zero exit with git's own message and no
-    // explanation -- and it tested the LOCAL master, which in this checkout is
-    // seven weeks behind the remote one.
-    //
-    // Refuse here, before anything is tagged, and say what the actual problem
-    // is. Creating a tag and then failing at the push leaves a published tag
-    // behind for a promotion that did not happen.
-    [$ancestor_code] = rfc_git([
-        'merge-base', '--is-ancestor', 'refs/remotes/Github/master', 'HEAD',
-    ]);
-    if ($ancestor_code !== 0) {
-        rf_fail('Github/master is not an ancestor of this commit, so pushing the '
-            . "promotion to master cannot fast-forward and the remote will refuse it.\n"
-            . "  master and the development line have diverged; the current stable tag\n"
-            . "  sits on master and is not an ancestor of dev. What master is for has to\n"
-            . "  be decided before a stable release can be cut from the dev line --\n"
-            . "  Smack Central's skin packager still offers master as the BORING ref, so\n"
-            . "  it is not vestigial. SS-1079. Nothing has been tagged.");
+    // SS-1079: MASTER ONLY EVER MOVES FORWARD. Sean, 25 Dec 2026 (room 20644):
+    // no force push of master, now or later. master's version commit is never
+    // on dev, so master is not an ancestor of a new candidate after any
+    // release; rfc_additive_master_commit() gives master one new commit whose
+    // parents are its current commit and the candidate and whose tree is the
+    // candidate's. The push below is then a fast-forward. Read master fresh
+    // from the remote, and refuse before anything is tagged if that fails.
+    [$fetch_code, $fetch_out] = rfc_git(['fetch', '--quiet', '--no-tags', 'Github',
+        '+refs/heads/master:refs/remotes/Github/master']);
+    if ($fetch_code !== 0) {
+        rf_fail('could not read master from Github (' . trim(strtok($fetch_out . "\n", "\n"))
+            . '), so the promotion cannot be built on it. Nothing has been tagged.');
     }
     rf_tests();
     $gate_commit = rfc_promotion_gate_commit($version);
@@ -1189,10 +1177,13 @@ if ($command === 'promote-stable') {
             . 'promotion. Nothing has been tagged.');
     }
     rf_require_release_gate($gate_commit);
-    rf_git(['push', 'Github', 'HEAD:master'], false);
+    [$master_target, $master_problem] = rfc_additive_master_commit('refs/remotes/Github/master', 'HEAD', $version);
+    if ($master_problem !== '') rf_fail($master_problem . '. Nothing has been tagged.');
+    // Plain push, no force: the remote refuses it unless it fast-forwards.
+    rf_git(['push', 'Github', $master_target . ':refs/heads/master'], false);
     rf_git(['tag', $stable_tag]);
     rf_git(['push', 'Github', $stable_tag], false);
-    rf_git(['branch', '-f', 'master', 'HEAD']);
+    rf_git(['branch', '-f', 'master', $master_target]);
     echo "STABLE PROMOTED: {$stable_tag}. Build it in Smack Central's BORING panel.\n";
     exit(0);
 }
