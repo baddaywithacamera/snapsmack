@@ -178,7 +178,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['gallery_action'])) {
                 $pdo->prepare("INSERT INTO snap_settings (setting_key, setting_val) VALUES ('active_skin', ?) ON DUPLICATE KEY UPDATE setting_val = ?")
                     ->execute([$slug, $slug]);
                 $gallery_msg = 'Skin "' . $slug . '" is now active.';
-                $keep_skins = defined('SNAPSMACK_MOBILE_SKIN') ? [SNAPSMACK_MOBILE_SKIN] : [];
+                $keep_skins = skin_registry_phone_skins(); // PHOTOGRAM and TELEGRAM (SS-2143)
                 $evaporated = skin_registry_evaporate_inactive($slug, $keep_skins);
                 if (empty($evaporated['success'])) {
                     $gallery_err = 'The new skin is active, but some inactive skins could not be removed: ' . implode(' ', $evaporated['failed']);
@@ -667,7 +667,7 @@ if (isset($_POST['save_skin_settings'])) {
     $active_skin = $_requested_skin; // SECAUDIT 047 — sanitized, validated slug only
     $pdo->prepare("INSERT INTO snap_settings (setting_key, setting_val) VALUES ('active_skin', ?) ON DUPLICATE KEY UPDATE setting_val = ?")
         ->execute([$active_skin, $active_skin]);
-    $keep_skins = defined('SNAPSMACK_MOBILE_SKIN') ? [SNAPSMACK_MOBILE_SKIN] : [];
+    $keep_skins = skin_registry_phone_skins(); // PHOTOGRAM and TELEGRAM (SS-2143)
     $evaporated = skin_registry_evaporate_inactive($active_skin, $keep_skins);
     if (empty($evaporated['success'])) {
         $_SESSION['gallery_flash'] = 'The new skin is active, but some inactive skins could not be removed: ' . implode(' ', $evaporated['failed']);
