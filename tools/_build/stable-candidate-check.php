@@ -211,7 +211,9 @@ function rfc_stable_candidate_refusals(
     $stableTarget = rfc_tag_target($stableTag);
     if (!$atTagPush && $stableTarget !== '') {
         $refusals[] = "{$stableTag} already exists; a published release is never redefined";
-    } elseif ($atTagPush && $stableTarget !== '' && $stableTarget !== $headSha) {
+    } elseif ($atTagPush && $stableTarget === '') {
+        $refusals[] = "{$stableTag} does not exist; a stable tag push must name this commit";
+    } elseif ($atTagPush && $stableTarget !== $headSha) {
         $refusals[] = "{$stableTag} points at {$stableTarget}, not at {$headSha}";
     }
 
