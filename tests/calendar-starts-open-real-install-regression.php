@@ -22,7 +22,13 @@
  *      in Chromium on SLICKR and CHAPLIN -- never the cached copy another
  *      visitor's cookie drew; and the home page and a photo page, which
  *      print no calendar state, must still be a cache HIT for a visitor
- *      carrying the cookie, byte for byte the copy everyone else gets.
+ *      carrying the cookie, byte for byte the copy everyone else gets;
+ *   7. SS-2141: the same for the archive's T/M layout and its
+ *      smack_archive_layout cookie -- "masonry", "thumbs" and none in two
+ *      orders, with the calendar off and on and under each owner DEFAULT
+ *      LAYOUT, on every skin whose archive offers both grids, in the HTML and
+ *      in Chromium on CHAPLIN (which grid is on screen); and the home and
+ *      photo pages still a HIT for a visitor carrying the layout cookie.
  *
  * Then the owner un-ticks STARTS OPEN and it is all done again: a first-time
  * visitor must now get a closed panel, and an "open" cookie must still open it.
@@ -354,7 +360,10 @@ try {
     $purge = static function () use ($cacheDir): void { foreach (glob("$cacheDir/*.html") ?: [] as $f) @unlink($f); };
     // An anonymous visitor: a fresh request with only the calendar cookie --
     // never the owner's signed-in cookie jar.
-    $visit = static function (string $path, string $cookie) use ($base): array {
+    // SS-2141: the visitor may also carry the archive layout cookie.
+    $visit = static function (string $path, string $cookie, string $layoutCookie = '') use ($base): array {
+        $jar = array_merge($cookie !== '' ? ['smack_archive_calendar=' . $cookie] : [],
+            $layoutCookie !== '' ? ['smack_archive_layout=' . $layoutCookie] : []);
         $c = curl_init($base . $path);
         $headers = [];
         curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 60, CURLOPT_PROXY => '',
@@ -362,7 +371,7 @@ try {
                 if (preg_match('/^X-SnapSmack-Cache:\s*(\S+)/i', $h, $m)) $headers['cache'] = $m[1];
                 return strlen($h);
             }]
-            + ($cookie !== '' ? [CURLOPT_COOKIE => 'smack_archive_calendar=' . $cookie] : []));
+            + ($jar ? [CURLOPT_COOKIE => implode('; ', $jar)] : []));
         $body = (string)curl_exec($c);
         $status = (int)curl_getinfo($c, CURLINFO_RESPONSE_CODE);
         unset($c);
@@ -462,6 +471,138 @@ try {
             }
         }
     }
+    // 7. SS-2141: THE ARCHIVE LAYOUT, THE SAME WAY. The server prints the
+    // visitor's T/M choice -- from the smack_archive_layout cookie -- into the
+    // archive page (the active T/M button, html[data-archive-layout], the state
+    // script's data-layout), and the cache key does not vary on that cookie.
+    // Each visitor must get their own layout, or with no cookie the owner's
+    // DEFAULT LAYOUT. Run with the calendar OFF (only the layout can mark the
+    // page) and with it ON, under each owner default, in two orders; the home
+    // and photo pages must still be a HIT for a visitor carrying the cookie.
+    $layoutMarkup = static function (string $html): array {
+        $doc = new DOMDocument();
+        // An empty answer is read as a page that says nothing, and fails.
+        @$doc->loadHTML($html !== '' ? $html : '<html></html>');
+        $root = $doc->documentElement;
+        $attr = $root && $root->hasAttribute('data-archive-layout') ? $root->getAttribute('data-archive-layout') : null;
+        $active = null; $buttons = 0; $script = null;
+        foreach ($doc->getElementsByTagName('*') as $el) {
+            $mode = $el->getAttribute('data-layout');
+            if (!in_array($mode, ['thumbs', 'masonry'], true)) continue;
+            $class = ' ' . $el->getAttribute('class') . ' ';
+            if (str_contains($class, ' alt-btn ')) {
+                $buttons++;
+                if ($active === null && str_contains($class, ' alt-btn--active ')) $active = $mode;
+            } elseif ($script === null && strtolower($el->nodeName) === 'script' && str_contains($el->getAttribute('src'), 'ss-archive-state')) {
+                $script = $mode;
+            }
+        }
+        return ['htmlAttr' => $attr, 'activeButton' => $active, 'stateScript' => $script, 'buttons' => $buttons];
+    };
+    $layoutAgrees = static function (array $m, string $want): bool {
+        $said = array_filter([$m['htmlAttr'], $m['activeButton'], $m['stateScript']], static fn($v): bool => $v !== null);
+        return $m['activeButton'] !== null && count(array_unique($said)) === 1 && reset($said) === $want;
+    };
+    $layoutOrders = ['M, T, none, none' => ['masonry', 'thumbs', '', ''], 'none, T, M, none' => ['', 'thumbs', 'masonry', '']];
+    $layoutRuns = ['calendar off, default T' => ['0', 'thumbs'], 'calendar on, default M' => ['1', 'masonry']];
+    $layoutTable = [];
+    $layoutBrowser = [];
+    foreach ($layoutRuns as $runName => [$calendarOn, $default]) {
+        $label = "page cache on, layout cookie, {$runName}";
+        echo "\n── {$label} ──\n";
+        $set(['archive_calendar_enabled' => $calendarOn, 'archive_calendar_default_open' => '1', 'archive_layout' => $default,
+            'archive_show_layout_toggle' => '1', 'archive_view_thumbs_enabled' => '1', 'archive_view_masonry_enabled' => '1']);
+        foreach ($skins as $skin) {
+            $set(['active_skin' => $skin]);
+            // Only a skin whose archive offers both T and M can be changed by
+            // the cookie. Any other is reported, never counted as a pass.
+            $purge();
+            [$s0, $probe] = $visit('archive', '');
+            $p = $layoutMarkup($probe);
+            // A skin with no archive page of its own (the GRAMOFSMACK family)
+            // sends /archive elsewhere: nothing there prints a layout.
+            if (in_array($s0, [301, 302, 303, 307, 308], true)) {
+                $layoutTable[$skin][$runName] = "NOT OFFERED (archive redirects, status {$s0})";
+                continue;
+            }
+            if ($s0 !== 200 || $p['buttons'] < 2) {
+                $layoutTable[$skin][$runName] = $s0 !== 200 ? "FAIL (archive answered {$s0})" : 'NOT OFFERED (no T/M toggle)';
+                if ($s0 !== 200) $check("{$label}: {$skin}: archive opened", false, "status {$s0}");
+                continue;
+            }
+            $before = count($fails);
+            foreach ($layoutOrders as $orderName => $cookies) {
+                $purge();
+                $cache = null;
+                foreach ($cookies as $i => $cookie) {
+                    $want = $cookie === '' ? $default : $cookie;
+                    $who = $cookie === '' ? 'no layout cookie' : "layout cookie {$cookie}";
+                    [$status, $html, $cache] = $visit('archive', '', $cookie);
+                    $m = $layoutMarkup($html);
+                    $check("{$label}: {$skin} [{$orderName}] #" . ($i + 1) . " {$who}: the served archive is drawn " . strtoupper($want),
+                        $status === 200 && $layoutAgrees($m, $want), "status {$status}, cache " . var_export($cache, true) . ', ' . json_encode($m));
+                    if ($cookie !== '') {
+                        $check("{$label}: {$skin} [{$orderName}] #" . ($i + 1) . " {$who}: not served from the shared cache", $cache !== 'HIT', (string)$cache);
+                    }
+                }
+                $check("{$label}: {$skin} [{$orderName}]: the cache is really serving (last visit is a HIT)", $cache === 'HIT', var_export($cache, true));
+            }
+            // Pages that print no layout must still cache for a visitor with
+            // the cookie, whoever drew the copy.
+            foreach (['the home page' => '', 'a photo page' => 'seed-1'] as $pageName => $path) {
+                foreach (['', 'masonry'] as $first) {
+                    $purge();
+                    [$s1, $drawn, $c1] = $visit($path, '', $first);
+                    $check("{$label}: {$skin}: {$pageName} drawn " . ($first === '' ? 'without a layout cookie' : "with layout cookie {$first}") . ' is a 200 MISS',
+                        $s1 === 200 && $c1 === 'MISS', "status {$s1}, cache " . var_export($c1, true));
+                    foreach (array_values(array_diff(['', 'thumbs', 'masonry'], [$first])) as $then) {
+                        [$s2, $again, $c2] = $visit($path, '', $then);
+                        $check("{$label}: {$skin}: {$pageName} drawn " . ($first === '' ? 'without a layout cookie' : "with layout cookie {$first}")
+                            . ', then ' . ($then === '' ? 'no layout cookie' : "layout cookie {$then}") . ': a HIT, byte for byte the same page',
+                            $s2 === 200 && $c2 === 'HIT' && $again === $drawn, "status {$s2}, cache " . var_export($c2, true) . ', same bytes ' . var_export($again === $drawn, true));
+                    }
+                }
+            }
+            $layoutTable[$skin][$runName] = count($fails) === $before ? 'PASS' : 'FAIL';
+        }
+        // The same sequences in Chromium on CHAPLIN, which draws both grids
+        // and shows one through html[data-archive-layout]: which grid the
+        // visitor actually sees.
+        foreach (array_values(array_intersect(['chaplin'], array_keys(array_filter($layoutTable, static fn(array $r): bool => in_array($r[$runName] ?? '', ['PASS', 'FAIL'], true))))) as $skin) {
+            $layoutBrowser[] = $skin;
+            $set(['active_skin' => $skin]);
+            foreach ($layoutOrders as $orderName => $cookies) {
+                $purge();
+                $cases = [];
+                foreach ($cookies as $i => $cookie) $cases[] = ['id' => "$i", 'skin' => $skin, 'url' => $base . 'archive', 'cookie' => '', 'layoutCookie' => $cookie, 'width' => 1440];
+                file_put_contents("$work/cases.json", json_encode($cases));
+                $raw = (string)shell_exec('node ' . escapeshellarg("$root/tests/support/calendar-starts-open-harness.cjs") . ' ' . escapeshellarg("$work/cases.json") . ' 2>&1');
+                $got = json_decode($raw, true);
+                if (!is_array($got) || isset($got['__harness_error'])) { $check("{$label}: {$skin} [{$orderName}]: the browser harness ran", false, substr($raw, 0, 300)); continue; }
+                foreach ($cookies as $i => $cookie) {
+                    $want = $cookie === '' ? $default : $cookie;
+                    $who = $cookie === '' ? 'no layout cookie' : "layout cookie {$cookie}";
+                    $r = $got["$i"] ?? ['error' => 'not measured'];
+                    $check("{$label}: {$skin} @1440 in Chromium [{$orderName}] #" . ($i + 1) . " {$who}: the visitor sees the " . strtoupper($want) . ' grid',
+                        ($r['layoutAttr'] ?? null) === $want && ($r['layoutActive'] ?? null) === $want
+                        && ($r['thumbsShown'] ?? null) === ($want === 'thumbs') && ($r['wallShown'] ?? null) === ($want === 'masonry'),
+                        json_encode($r));
+                }
+                $check("{$label}: {$skin} in Chromium [{$orderName}]: the last visit is a HIT", ($got[(string)(count($cookies) - 1)]['cache'] ?? null) === 'HIT', json_encode($got[(string)(count($cookies) - 1)] ?? null));
+            }
+        }
+    }
+    $set(['archive_layout' => 'thumbs']);
+    $check('the layout page-cache checks covered CHAPLIN in Chromium', $layoutBrowser === ['chaplin', 'chaplin'] || !in_array('chaplin', $skins, true), implode(',', $layoutBrowser));
+    echo "\nPER SKIN, LAYOUT COOKIE WITH THE CACHE ON (T/M toggle present = layout choice offered)\n";
+    foreach ($layoutTable as $skin => $row) {
+        echo '  ' . str_pad($skin, 22);
+        foreach (array_keys($layoutRuns) as $runName) echo ' ' . str_pad((string)($row[$runName] ?? 'NOT CHECKED'), 32);
+        echo "\n";
+    }
+    $layoutOffered = array_filter($layoutTable, static fn(array $r): bool => in_array('PASS', $r, true) || in_array('FAIL', $r, true));
+    $check('the layout choice was offered on CHAPLIN and at least one other skin', isset($layoutOffered['chaplin']) && count($layoutOffered) >= 2 || count($skins) < 2, implode(',', array_keys($layoutOffered)));
+
     $set(['cache_enabled' => '0']);
     $check('the page-cache checks covered SLICKR and CHAPLIN in Chromium', $browserSkins === ['slickr', 'chaplin'] || count($skins) < count(glob("$root/skins/*/manifest.json")), implode(',', $browserSkins));
 
