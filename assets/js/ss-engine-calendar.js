@@ -512,6 +512,11 @@
         // Open if server said open (data-attr already set by the inline
         // script in archive.php from the cookie).
         var initialState = document.documentElement.getAttribute('data-archive-calendar');
+        // SS-1911: a strict archive page states the server's resolved state in
+        // SMACK_CONFIG.calendar.open (core/public-config.php). It is the same
+        // answer the shared C button's aria-pressed carries, and it reaches a
+        // skin whose own C button carries none (SLICKR).
+        if (!initialState && typeof cfg.open === 'boolean') initialState = cfg.open ? 'open' : 'closed';
         // SS-1911: strict skins print no data-archive-calendar. archive.php's
         // ss-archive-state.js set it; the strict path never loads that script,
         // so CALENDAR STARTS OPEN did nothing on every strict skin from
