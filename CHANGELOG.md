@@ -47,6 +47,12 @@
 - Fleet Settings can now offer the resend to blogs that missed a login address rotation started from OH SNAP KEYS PLEASE, as it already did for rotations started in Fleet Settings. The resend still needs the password and 2FA step, and the rotation's answer to KEYS PLEASE is unchanged. Checked through the real api.php on a test hub on a computer, not on the live hub. (SS-1905)
 - SMACK UP YOUR BACKUP: finding sites through the hub no longer overwrites a saved site's profile with another site's. Names that differ only by / or \ or by letter case, names with a drive letter, and names Windows reserves (CON, NUL) now get their own profile file and backup folder. Checked by tests on a computer, not in the installed build. (SS-1152, SS-1948)
 - DING DONG BELL: every operability audit on the page carries its number, OPAUDIT 048 is finished and listed, and the summaries for 047 and 050 to 056 are rewritten to say what we did. (SS-2133)
+- RELEASING.md now states the skin version rule: skins stay under 1.0 in alpha, the minor number is the owner's maturity score, a skin's version goes up by one per publish however many changes go in, a published version is never reused, and an old 1.x skin is re-baselined one skin at a time. Each rule says whether the Skin Packager enforces it or it is owner process. No code change. (SS-1512)
+- The admin dashboard and SMACKBACK now say when a SMACKBACK breach alert email failed to send, or was not sent because no alert address is set. Checked by tests with a local mail sink on a computer, not on a live site. (SS-1173)
+- SMACK CENTRAL's update request and its network alert forms now check a request token before acting. Checked by tests on a computer, not on the live SMACK CENTRAL. (SS-1741, SS-1927)
+- SMACK CENTRAL's network alert API has one implementation; both public addresses now use it and keep the report fields they had. Checked by tests on a computer, not on the live SMACK CENTRAL. (SS-1929)
+- Recovery Kit import and installer progress messages now show names as plain text. Checked with a real kit import and the installer's image step by tests on a computer, not on a live site. (SS-2056)
+- TILEZ 0.2.97 and COMRADE 0.1.2 ship through the skin registry, not in this package. A static page's saved image now shows on both, above the page text, where TILEZ showed it before and where ALFRED shows it; TILEZ keeps its page details sidebar. The static-page browser check now requires the image on both skins. (SS-2140)
 
 ## 0.7.1052D - opened
 
