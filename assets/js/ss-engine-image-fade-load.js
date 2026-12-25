@@ -53,6 +53,29 @@ function _ssFadeReduceMotion() {
     }
 }
 
+/* THE OWNER'S FADE-IN SPEED (SS-1290). Skin Admin shows a Fade-In Speed
+   slider, 0 to 800 ms, under the Lazy Loading Engine, and core already carries
+   the saved value to the page as SMACK_CONFIG.lazy.fadeDuration
+   (core/public-config.php). The lazy engine read it; THIS engine, which is the
+   one that fades the photographs themselves in, hardcoded 0.4s and read
+   nothing. So on every skin that shows the slider, moving it changed the
+   thumbnails and left the photographs at 400 ms.
+
+   Read the same value, the same way ss-engine-lazyload.js reads it: tested for
+   presence, not truthiness, because 0 is a real choice. Returns null when the
+   owner has not set it, and then this engine keeps its own 400 ms exactly as
+   before. Core emits the key only when the setting is stored, and Skin Admin
+   stores it per skin, so a skin that does not offer the slider never receives
+   one. Read per call, like the reduced-motion check, so a scan that runs
+   after a late config still sees it. */
+function _ssFadeOwnerDuration() {
+    var lazy = window.SMACK_CONFIG && window.SMACK_CONFIG.lazy;
+    if (!lazy || lazy.fadeDuration === undefined || lazy.fadeDuration === null) return null;
+    var ms = parseInt(lazy.fadeDuration, 10);
+    if (!Number.isFinite(ms) || ms < 0) return null;
+    return Math.min(ms, 800);
+}
+
 /* Reveal on the next frame so the transition has a start state to animate FROM.
    Setting opacity to 0 and then to 1 in the same tick is one style computation:
    the browser never sees the 0 and the photograph appears instantly. Two frames,
@@ -75,6 +98,15 @@ function _ssImageFadeInit(root) {
     root = root || document;
     var images = root.querySelectorAll(_ssImageFadeSelectors.join(','));
     var reduceMotion = _ssFadeReduceMotion();
+    // An owner's 0 takes the ordinary path with a 0 ms transition: still
+    // held at zero until it has loaded (the half-decoded flash the stylesheet
+    // guards against), then shown at once. Measured: shortcutting it through
+    // the reduced-motion branch below let public-base.css's own 0.4s opacity
+    // transition run instead, so 0 still faded for 400 ms.
+    var ownerMs = _ssFadeOwnerDuration();
+    var opacityTransition = ownerMs === null
+        ? 'opacity 0.4s ease-in-out'
+        : 'opacity ' + ownerMs + 'ms ease-in-out';
 
     images.forEach(function (img) {
         // Skip if already handled (idempotent across the initial scan + modal re-scans).
@@ -107,7 +139,6 @@ function _ssImageFadeInit(root) {
         // zoom). Replacing the complete shorthand here made the transform snap
         // immediately even though the stylesheet requested a smooth change.
         var existingTransition = window.getComputedStyle(img).transition;
-        var opacityTransition = 'opacity 0.4s ease-in-out';
         img.style.transition = (!existingTransition || existingTransition === 'none')
             ? opacityTransition
             : existingTransition + ', ' + opacityTransition;
