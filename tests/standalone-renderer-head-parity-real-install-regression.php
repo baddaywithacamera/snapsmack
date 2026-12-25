@@ -31,6 +31,13 @@
  * Chromium opens the AURORA pages at 1440 and checks the frame stylesheet
  * delivered its rules and sets the frame properties on a tokened element.
  *
+ * Then AURORA's template in the scratch copy is made to throw after the
+ * renderer has accepted the view and counted the visit. privacy-policy.php
+ * and /board must still answer 200 with their own fallback page and add
+ * exactly ONE snap_stats row each: the renderer's, under its page type.
+ * Before the fix each fallback counted the visit a second time (Codex,
+ * SS-2152 review).
+ *
  * FAILS without SNAPSMACK_MARIADB_BIN or node rather than skipping.
  *
  * SNAPSMACK_EOF_HEADER
@@ -318,6 +325,45 @@ ROUTER);
     }
     echo "\nFRAMED TILES DRAWN ON EACH AURORA PAGE (reported: these pages draw cover cards, not framed photographs)\n";
     foreach ($framedTiles as $line) echo "  {$line}\n";
+    // ── AURORA's template throws after the view is accepted ──────────────────
+    // Only the scratch copy is edited; the repository's skin is untouched.
+    $layoutFile = "$site/skins/aurora/layout.php";
+    $layoutGood = (string)file_get_contents($layoutFile);
+    $bodyAt = strpos($layoutGood, '<body class="aurora-v2');
+    $lineEnd = $bodyAt === false ? false : strpos($layoutGood, "\n", $bodyAt);
+    $check('aurora: the scratch layout has the <body> line the forced failure goes after', $lineEnd !== false);
+    if ($lineEnd !== false) {
+        $logBefore = strlen((string)@file_get_contents("$work/web.log"));
+        file_put_contents($layoutFile, substr($layoutGood, 0, $lineEnd + 1)
+            . "<?php throw new RuntimeException('SS2152 forced template failure'); ?>\n" . substr($layoutGood, $lineEnd + 1));
+        try {
+            $GLOBALS['ss2152_tag'] = 'aurora-throw-';
+            foreach (['/privacy-policy.php' => ['privacy-policy', null], '/board' => ['page', 'board']] as $path => [$type, $slug]) {
+                $before = $hitCount();
+                $c = curl_init($base . $path);
+                curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 60, CURLOPT_PROXY => '',
+                    CURLOPT_FOLLOWLOCATION => false, CURLOPT_HTTPHEADER => ['User-Agent: ' . $desktop]]);
+                $body = (string)curl_exec($c);
+                $status = (int)curl_getinfo($c, CURLINFO_RESPONSE_CODE);
+                unset($c);
+                $added = $hitCount() - $before;
+                $hit = $lastHit();
+                $check("aurora, template throws: {$path} answers 200 with its own fallback page, not the skin's",
+                    $status === 200 && str_contains($body, 'static-transmission') && !str_contains($body, 'aurora-v2'),
+                    $status . ' ' . substr(strip_tags($body), 0, 160));
+                $check("aurora, template throws: {$path} adds exactly one snap_stats row, the renderer's ('{$type}'"
+                    . ($slug !== null ? ", '{$slug}'" : '') . ')',
+                    $added === 1 && ($hit['page_type'] ?? '') === $type && ($hit['page_slug'] ?? null) === $slug,
+                    $added . ' ' . json_encode($hit));
+            }
+            $thrown = substr((string)@file_get_contents("$work/web.log"), $logBefore);
+            $check('aurora, template throws: the renderer logged the forced failure (the fallback really ran)',
+                substr_count($thrown, 'SS2152 forced template failure') === 2, substr($thrown, 0, 600));
+        } finally {
+            file_put_contents($layoutFile, $layoutGood);
+        }
+    }
+
     $log = (string)@file_get_contents("$work/web.log");
     $check('the web server logged no PHP fatal error or warning', !preg_match('/PHP (Fatal|Parse) error|PHP Warning/', $log),
         substr((string)preg_replace('/^(?!.*PHP (Fatal|Parse) error|.*PHP Warning).*$\R?/m', '', $log), 0, 600));
