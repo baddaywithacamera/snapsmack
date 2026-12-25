@@ -215,8 +215,12 @@ function skin_registry_recover_provenance(PDO $pdo, string $slug, string $regist
         ? skin_registry_fetch_for_site($pdo, true, true)
         : skin_registry_fetch($registry_url, true);
     if (!empty($registry['error'])) {
-        $message = 'The skin registry could not be read (' . (string)$registry['error'] . '), so the signed package is '
-                 . 'not available right now. Nothing was changed. Try again when Smack Central is reachable.';
+        // SS-1264: the fetch error now says what happened and the next step
+        // for that cause, so it is passed on rather than replaced with one
+        // fixed sentence that blamed reachability for every failure.
+        $message = 'The skin registry could not be read, so the signed package is not available right now. '
+                 . 'Nothing was changed. ' . (string)$registry['error']
+                 . (trim((string)($registry['advice'] ?? '')) === '' ? ' Next step: try again later.' : '');
         return false;
     }
 
@@ -261,6 +265,15 @@ function skin_registry_recover_provenance(PDO $pdo, string $slug, string $regist
 
     if (empty($result['success'])) {
         $message = 'Recovery failed and nothing was changed: ' . (string)($result['message'] ?? 'the signed package could not be installed.');
+        // SS-1264: the package was still refused, exactly as before. What is
+        // added is the usual reason, which is not tampering: a core older
+        // than 0.7.992D carries the release key that was replaced in
+        // November 2026, and cannot check a package signed with the new one.
+        if (!empty($result['signature_failed'])) {
+            $message .= ' The most common cause is a SnapSmack core older than 0.7.992D, which was released before'
+                      . ' the November 2026 release-key change and cannot check packages signed with the new key.'
+                      . ' Next step: update SnapSmack first, then try Recover again.';
+        }
         return false;
     }
 
@@ -369,6 +382,96 @@ function snapsmack_skins_for_distribution(array $skins): array {
 }
 
 /**
+ * Sort one failed registry read into what actually happened.
+ *
+ * SS-1264. Every failure used to read "Could not reach the skin registry",
+ * including an HTTP 404, 403 or 500, where the server WAS reached and
+ * answered. An owner told the server could not be reached goes and checks the
+ * wrong thing. HTTP status first: any status other than 200 means the
+ * registry's server answered. Status 0 means no answer, and curl's error
+ * number or text says whether it was a timeout, TLS, or a name lookup.
+ *
+ * @return array{kind: string, http: int}  kind is one of
+ *         http, timeout, tls, dns, connect.
+ */
+function skin_registry_classify_fetch_failure(int $http_code, int $curl_errno, string $err_text): array {
+    if ($http_code >= 100 && $http_code !== 200) {
+        return ['kind' => 'http', 'http' => $http_code];
+    }
+    $t = strtolower($err_text);
+    if ($curl_errno === 28 || str_contains($t, 'timed out') || str_contains($t, 'timeout')) {
+        return ['kind' => 'timeout', 'http' => 0];
+    }
+    // curl's TLS and certificate error numbers (35 connect, 51/60 peer
+    // verification, 53/54 engine, 58/59 client cert and cipher, 64 use-ssl,
+    // 66 init, 77 CA file, 80 shutdown, 82/83 CRL and issuer, 90/91 pinned
+    // key and cert status, 98 client cert).
+    if (in_array($curl_errno, [35, 51, 53, 54, 58, 59, 60, 64, 66, 77, 80, 82, 83, 90, 91, 98], true)
+        || preg_match('/\b(ssl|tls|certificate)\b/', $t) === 1) {
+        return ['kind' => 'tls', 'http' => 0];
+    }
+    if ($curl_errno === 6 || str_contains($t, 'resolve') || str_contains($t, 'getaddrinfo')
+        || str_contains($t, 'no such host') || str_contains($t, 'name or service not known')) {
+        return ['kind' => 'dns', 'http' => 0];
+    }
+    return ['kind' => 'connect', 'http' => 0];
+}
+
+/**
+ * What happened, in plain words, and the next step, for one failed read.
+ *
+ * @param array|null $fail  From skin_registry_classify_fetch_failure(), or
+ *                          ['kind' => 'no_transport'], or null if unknown.
+ * @return array{what: string, advice: string}
+ */
+function skin_registry_describe_fetch_failure(string $url, ?array $fail): array {
+    $kind = (string)($fail['kind'] ?? 'unknown');
+    $code = (int)($fail['http'] ?? 0);
+    $no_conn = 'This server could not connect to the skin registry at ' . $url;
+    switch ($kind) {
+        case 'http':
+            $what = 'The skin registry at ' . $url . ' answered HTTP ' . $code
+                  . '. The server was reached, but it did not send the registry.';
+            if ($code === 404 || $code === 410) {
+                $advice = 'the address is wrong, or the file is not at that address. Check the address above.'
+                        . ' If skin_registry_url is set in Settings, correct it or clear it to use the built-in address.';
+            } elseif ($code === 401 || $code === 403) {
+                $advice = 'this server may be blocked by the registry\'s host. Contact your web host and give them the address above.';
+            } elseif ($code >= 500) {
+                $advice = 'the registry\'s server had a fault. Try again later.';
+            } else {
+                $advice = 'check the address above, then try again.';
+            }
+            break;
+        case 'timeout':
+            $what = $no_conn . ': the request timed out.';
+            $advice = 'try again later. If it keeps timing out, ask your web host to check this server\'s outbound HTTPS.';
+            break;
+        case 'tls':
+            $what = $no_conn . ': the secure (TLS) connection failed.';
+            $advice = 'ask your web host to check this server\'s outbound HTTPS and its certificate (CA) bundle.';
+            break;
+        case 'dns':
+            $what = $no_conn . ': the host name could not be looked up.';
+            $advice = 'ask your web host to check this server\'s DNS and outbound HTTPS.';
+            break;
+        case 'connect':
+            $what = $no_conn . ': no connection could be made.';
+            $advice = 'ask your web host to check this server\'s outbound HTTPS, then try again.';
+            break;
+        case 'no_transport':
+            $what = 'This server has no way to request the skin registry at ' . $url
+                  . ': curl is not installed and allow_url_fopen is off.';
+            $advice = 'ask your web host to enable the PHP curl extension.';
+            break;
+        default:
+            $what = 'The skin registry at ' . $url . ' could not be read.';
+            $advice = 'try again later. If it keeps failing, report this message.';
+    }
+    return ['what' => $what, 'advice' => ucfirst($advice)];
+}
+
+/**
  * Fetch the remote skin registry JSON.
  *
  * Tries cURL first, falls back to file_get_contents. Returns decoded array
@@ -415,8 +518,9 @@ function skin_registry_fetch(string $registry_url, bool $force_fresh = false, bo
     // THE SETTING IS NEVER REWRITTEN. This function has no database handle and
     // acquires none. A self-healing fetch is not permission to edit somebody's
     // configuration behind their back; it reports what it did instead.
-    $attempt = static function (string $url, array &$why): string|false {
+    $attempt = static function (string $url, array &$why, ?array &$fail = null): string|false {
         $json = false;
+        $fail = null;
         if (!function_exists('curl_init')) {
             $why[] = 'curl is not installed on this server';
         }
@@ -432,14 +536,17 @@ function skin_registry_fetch(string $registry_url, bool $force_fresh = false, bo
             $json = curl_exec($ch);
             $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
             $err  = curl_error($ch);
+            $errno = curl_errno($ch);
             if ($code !== 200 || $json === false) {
                 $why[] = 'curl reached HTTP ' . (int)$code
                     . ($err !== '' ? ' and reported: ' . $err : ' with no error text');
+                $fail = skin_registry_classify_fetch_failure((int)$code, (int)$errno, (string)$err);
                 $json = false;
             }
         }
         if ($json === false && !ini_get('allow_url_fopen')) {
             $why[] = 'allow_url_fopen is off, so there was no fallback to try';
+            if ($fail === null) $fail = ['kind' => 'no_transport', 'http' => 0];
         }
         if ($json === false && ini_get('allow_url_fopen')) {
             $ctx = stream_context_create(['http' => [
@@ -451,14 +558,34 @@ function skin_registry_fetch(string $registry_url, bool $force_fresh = false, bo
                 $e = error_get_last();
                 $why[] = 'the file_get_contents fallback also failed'
                     . (!empty($e['message']) ? ': ' . $e['message'] : '');
+                // Only when curl gave no classification, i.e. curl is absent.
+                if ($fail === null) {
+                    $headers = function_exists('http_get_last_response_headers')
+                        ? (http_get_last_response_headers() ?? []) : [];
+                    $status = 0;
+                    if (isset($headers[0]) && preg_match('#^HTTP/\S+\s+(\d{3})#', (string)$headers[0], $m)) {
+                        $status = (int)$m[1];
+                    } elseif (preg_match('#HTTP/\S+\s+(\d{3})#', (string)($e['message'] ?? ''), $m)) {
+                        // PHP before 8.4 has no http_get_last_response_headers();
+                        // the warning text carries the status line instead.
+                        $status = (int)$m[1];
+                    }
+                    $fail = skin_registry_classify_fetch_failure($status, 0, (string)($e['message'] ?? ''));
+                }
+            } else {
+                $fail = null;
             }
         }
         return $json;
     };
 
     $why = [];
-    $json = $attempt($registry_url, $why);
+    $fail = null;
+    $json = $attempt($registry_url, $why, $fail);
     $notice = '';
+    // Which address actually supplied the body, for the "not a registry" message.
+    $source_url = $registry_url;
+    $failures = [[$registry_url, $fail]];
 
     if ($json === false) {
         $default = defined('SKIN_REGISTRY_DEFAULT_URL') ? SKIN_REGISTRY_DEFAULT_URL : '';
@@ -469,9 +596,10 @@ function skin_registry_fetch(string $registry_url, bool $force_fresh = false, bo
         if ($fallback_to_default && $default !== '' && $default !== $registry_url) {
             $configuredWhy = $why;
             $why = [];
-            $fallback = $attempt($default, $why);
+            $fallback = $attempt($default, $why, $fail);
             if ($fallback !== false) {
                 $json = $fallback;
+                $source_url = $default;
                 $notice = 'The configured skin registry URL ' . $registry_url
                     . ' could not be read (' . implode('. ', $configuredWhy)
                     . '), so the built-in default ' . $default
@@ -483,6 +611,7 @@ function skin_registry_fetch(string $registry_url, bool $force_fresh = false, bo
                     'the configured ' . $registry_url . ' failed: ' . implode('. ', $configuredWhy),
                     'and the built-in default ' . $default . ' failed too: ' . implode('. ', $why),
                 ];
+                $failures[] = [$default, $fail];
             }
         }
     }
@@ -491,13 +620,32 @@ function skin_registry_fetch(string $registry_url, bool $force_fresh = false, bo
         // The URL is named, because "the skin registry" is not something an
         // owner can go and look at, and a wrong or overridden
         // snap_settings.skin_registry_url is itself one of the causes.
-        return ['error' => 'Could not reach the skin registry at ' . $registry_url . '. '
-            . ($why === [] ? 'No reason was reported.' : implode('. ', $why) . '.')];
+        // SS-1264: and it says WHAT happened -- no connection, or an answer
+        // with an HTTP status -- with the next step for that cause. curl's
+        // own words follow as details.
+        $whats = [];
+        $advices = [];
+        foreach ($failures as $i => [$u, $f]) {
+            $d = skin_registry_describe_fetch_failure($u, $f);
+            $whats[] = ($i > 0 ? 'The built-in default was tried as well. ' : '') . $d['what'];
+            $advices[] = $d['advice'];
+        }
+        $advice = implode(' Also: ', array_values(array_unique($advices)));
+        return [
+            'error' => implode(' ', $whats) . ' Next step: ' . $advice
+                . ' Details: ' . ($why === [] ? 'No reason was reported.' : implode('. ', $why) . '.'),
+            'advice' => $advice,
+        ];
     }
 
     $data = json_decode($json, true);
     if (!is_array($data) || !isset($data['skins'])) {
-        return ['error' => 'Invalid registry format. Expected JSON with a "skins" key.'];
+        $advice = 'Check the address above. If it is the right address, the registry may be in the middle of an update; try again later.';
+        return [
+            'error' => 'The skin registry at ' . $source_url . ' answered, but what it sent is not a skin registry'
+                . ' (expected JSON with a "skins" key). Next step: ' . $advice,
+            'advice' => $advice,
+        ];
     }
 
     // A site quietly working off a different URL than its settings claim is its
@@ -683,8 +831,11 @@ function skin_registry_fetch_for_track(string $update_track, string $stored_url,
     $stable_ok = empty($stable['error']) && is_array($stable['skins'] ?? null);
     $dev_ok    = empty($dev['error']) && is_array($dev['skins'] ?? null);
     if (!$stable_ok && !$dev_ok) {
+        $advice = implode(' ', array_values(array_unique(array_filter([
+            trim((string)($stable['advice'] ?? '')), trim((string)($dev['advice'] ?? '')),
+        ]))));
         return ['error' => 'Neither skin feed could be read. Stable: ' . (string)($stable['error'] ?? 'no skins')
-            . ' Dev: ' . (string)($dev['error'] ?? 'no skins')];
+            . ' Dev: ' . (string)($dev['error'] ?? 'no skins'), 'advice' => $advice];
     }
     if (!$dev_ok) {
         $stable['notice'] = trim((string)($stable['notice'] ?? '') . ' The dev skin feed ' . $dev_url
@@ -1077,7 +1228,7 @@ function skin_registry_install(string $slug, string $download_url, string $signa
         $sig_bin = sodium_hex2bin($signature);
         $key_bin = sodium_hex2bin($public_key);
         if (!sodium_crypto_sign_verify_detached($sig_bin, $zip_data, $key_bin)) {
-            return ['success' => false, 'message' => 'Signature verification FAILED. The download may have been tampered with.'];
+            return ['success' => false, 'message' => 'Signature verification FAILED. The download may have been tampered with.', 'signature_failed' => true];
         }
     } catch (\Throwable $e) {
         return ['success' => false, 'message' => 'Signature check error: ' . $e->getMessage()];
