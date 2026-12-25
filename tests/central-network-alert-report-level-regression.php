@@ -191,7 +191,8 @@ try {
     $stored = static fn (): int => (int)$db->query('SELECT COUNT(*) FROM sc_network_alert_reports')->fetchColumn();
     $report = static fn (int $n): array => [
         'site_name' => "Fixture site {$n}", 'site_url' => "https://fixture-{$n}.example/",
-        'affected_files' => ['index.php'], 'file_hashes' => ['index.php' => str_repeat('a', 64)],
+        'affected_files' => ['index.php'],
+        'file_hashes' => ['index.php' => str_repeat('a', 64), '17' => str_repeat('b', 64)],
     ];
 
     require_once $source . '/core/network-alert.php';
@@ -220,6 +221,8 @@ try {
         }
         $assert("{$name}: every report is accepted (HTTP 200, received)", $accepted);
         $assert("{$name}: every report is stored", $stored() === 6);
+        $hashes = $db->query('SELECT file_hashes FROM sc_network_alert_reports ORDER BY id LIMIT 1')->fetchColumn();
+        $assert("{$name}: report keys are preserved", json_decode((string)$hashes, true) === $report(1)['file_hashes']);
         $after = $level();
         $assert("{$name}: six distinct sources leave the level at Green", $after['level'] === 'green');
         $assert("{$name}: nothing set the level automatically", $after['set_by'] !== 'auto');
@@ -233,13 +236,47 @@ try {
         $assert("{$name}: a manual Yellow Slow stays Yellow Slow under reports",
             $held['level'] === 'yellow_slow' && $held['set_by'] === 'manual');
 
+        $statusContext = stream_context_create(['http' => [
+            'ignore_errors' => true, 'follow_location' => 0, 'timeout' => 10,
+        ]]);
+        $rawStatus = file_get_contents("http://127.0.0.1:{$webPort}/{$router}?route=status", false, $statusContext);
+        $status = json_decode((string)$rawStatus, true);
+        $assert("{$name}: status reads the same manually set Yellow",
+            (int)substr($http_response_header[0] ?? '', 9, 3) === 200
+            && ($status['status'] ?? '') === 'ok' && ($status['level'] ?? '') === 'yellow_slow');
+
+        $subscriber = [
+            'uid' => str_repeat('a', 32),
+            'site_url' => "https://fixture-{$net}.example",
+            'site_name' => 'Local fixture',
+            'push_token' => str_repeat('b', 64),
+            'push_url' => "https://fixture-{$net}.example/network-alert-push.php",
+        ];
+        $ip = "203.0.113.{$net}";
+        [$code, $body] = central_report_post($webPort, $router, $ip, $subscriber, '', 'register');
+        $assert("{$name}: register accepts the fixture", $code === 200 && ($body['registered'] ?? false) === true);
+        $readSubscriber = $db->prepare('SELECT site_name FROM sc_push_subscribers WHERE site_url = ?');
+        $readSubscriber->execute([$subscriber['site_url']]);
+        $assert("{$name}: registration is present in the shared database", $readSubscriber->fetchColumn() === 'Local fixture');
+        [$code, $body] = central_report_post($webPort, $router, $ip, $subscriber, '', 'unregister');
+        $readSubscriber->execute([$subscriber['site_url']]);
+        $assert("{$name}: unregister removes the fixture", $code === 200
+            && ($body['unregistered'] ?? false) === true && $readSubscriber->fetchColumn() === false);
+
         $codes = [];
+        $refusalMessages = [];
         $beforeUnsigned = $stored();
         for ($n = 0; $n < 6; $n++) {
-            [$codes[]] = central_report_post($webPort, $router, '127.0.0.1', $report(99));
+            [$code, $body] = central_report_post($webPort, $router, '127.0.0.1', $report(99));
+            $codes[] = $code;
+            if ($code === 429) {
+                $refusalMessages[] = $body['message'] ?? '';
+            }
         }
         $assert("{$name}: the existing unsigned allowance stores the first three and refuses the rest",
             $codes === [200, 200, 200, 429, 429, 429] && $stored() === $beforeUnsigned + 3);
+        $assert("{$name}: the unsigned allowance preserves the existing rate-limit message",
+            $refusalMessages === array_fill(0, 3, 'Rate limit exceeded. Maximum 3 reports per hour per IP.'));
         na_set_manual_alert($db, 'green', '');
 
         $signed = $report(200 + $i);
