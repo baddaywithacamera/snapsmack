@@ -105,6 +105,11 @@ function fl_hub(string $root, string $dir, array $blogs, bool $failHubSave): voi
     foreach ($blogs as $i => $b) {
         $pdo->prepare("INSERT INTO snap_multisite_nodes VALUES (?,?,?,?, 'spoke', 'active')")->execute([$i + 1, $b['url'], $b['name'], $b['key']]);
     }
+    fl_hub_page($root, $dir, $db);
+}
+/** The real Fleet Settings page in $dir, signed in, with the password/2FA check stubbed, on the hub database $db. */
+function fl_hub_page(string $root, string $dir, string $db): void {
+    @mkdir($dir . '/core', 0777, true);
     file_put_contents($dir . '/core/auth-smack.php', "<?php\nfunction smack_require_admin(): void {}\ndefine('SNAPSMACK_VERSION_SHORT','fixture');\ndefine('BASE_URL','http://127.0.0.1/');\n\$pdo = new PDO('sqlite:{$db}', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);\n");
     file_put_contents($dir . '/core/reauth.php', "<?php\nfunction reauth_site_name(): string { return 'fixture hub'; }\nfunction reauth_verify(PDO \$p, string \$a, string \$b): array { return ['ok' => true, 'error' => '']; }\n");
     foreach (['admin-header.php', 'admin-footer.php', 'sidebar.php', 'ai-provider.php'] as $f) file_put_contents($dir . '/core/' . $f, '');
@@ -438,6 +443,114 @@ try {
         && $says($c, $b[2], 'Not sent — this blog was disconnected or its connection changed while this ran'));
     $check('rotation: the unchanged blog and the hub still change, and both others are pending',
         fl_hub_slug($dir9 . '/hub') === $slug && rs_blog_setting($b[0], 'login_slug') === $slug && rs_pending_ids($dir9 . '/hub') === [2, 3]);
+    rs_stop($b);
+
+    // HUB 10 (SS-1905): the KEYS PLEASE rotation (api.php multisite/login-address/rotate,
+    // the route OH SNAP KEYS PLEASE calls) must leave the same stamped list as
+    // Fleet Settings, so the blogs it missed are offered the resend. The hub's
+    // api.php runs the real core with a real password and 2FA code; Fleet
+    // Settings then reads the same hub database.
+    $dir10 = $work . '/h10';
+    $b = [fl_blog($root, $dir10 . '/blog1', $real('Blog one'), $slug), fl_blog($root, $dir10 . '/blog2', $real('Blog two'), $slug), fl_blog($root, $dir10 . '/blog3', $real('Blog three'), $slug)];
+    $all = array_merge($all, $b);
+    $hub = $dir10 . '/hub';
+    $api = $dir10 . '/api';
+    fl_rm($hub);
+    fl_rm($api);
+    mkdir($api . '/core', 0777, true);
+    mkdir($api . '/data/sessions', 0777, true);
+    $db = str_replace('\\', '/', $hub . '/hub.sqlite');
+    @mkdir($hub, 0777, true);
+    foreach (glob($root . '/core/*.php') as $f) { if (basename($f) !== 'db.php') copy($f, $api . '/core/' . basename($f)); }
+    copy($root . '/api.php', $api . '/api.php');
+    file_put_contents($api . '/core/db.php', "<?php\n\$pdo = new PDO('sqlite:{$db}');\n\$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);\n@\$pdo->sqliteCreateFunction('NOW', static fn() => gmdate('Y-m-d H:i:s'));\n");
+    require_once $root . '/core/totp.php';
+    $hp = new PDO('sqlite:' . $db, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $hp->exec("CREATE TABLE snap_settings (setting_key TEXT PRIMARY KEY, setting_val TEXT);
+        INSERT INTO snap_settings VALUES ('multisite_role','hub'),('site_url','http://127.0.0.1/'),('site_name','Test hub');
+        CREATE TABLE snap_users (id INTEGER PRIMARY KEY, username TEXT, user_role TEXT, password_hash TEXT, preferred_skin TEXT, force_password_change INTEGER DEFAULT 0, totp_enabled INTEGER DEFAULT 0, totp_secret TEXT, totp_recovery_json TEXT, email TEXT);
+        CREATE TABLE snap_multisite_nodes (id INTEGER PRIMARY KEY, role TEXT, site_url TEXT, site_name TEXT, api_key_local TEXT, api_key_remote TEXT, api_key_backup TEXT, status TEXT, connected_at TEXT, last_seen_at TEXT);
+        CREATE TABLE snap_totp_trusted_devices (id INTEGER PRIMARY KEY, user_id INTEGER, token_hash TEXT, expires_at TEXT);
+        CREATE TABLE snap_totp_attempts (id INTEGER PRIMARY KEY, user_id INTEGER, ip TEXT, attempted_at INTEGER);
+        CREATE TABLE snap_rate_limits (ip TEXT, action TEXT, count INTEGER, window_start TEXT);");
+    $totpSecret = 'JBSWY3DPEHPK3PXP';
+    $hp->prepare("INSERT INTO snap_users (id, username, user_role, password_hash, totp_enabled, totp_secret, email) VALUES (1, 'admin', 'admin', ?, 1, ?, '')")
+        ->execute([password_hash('fixture-password-10', PASSWORD_DEFAULT), $totpSecret]);
+    // Node 1 is the caller (the hub's own KEYS PLEASE key); blogs are nodes 2, 3 and 4.
+    $callKey = bin2hex(random_bytes(16));
+    $hp->prepare("INSERT INTO snap_multisite_nodes (id, role, site_url, site_name, api_key_local, api_key_remote, api_key_backup, status) VALUES (1, 'hub', 'http://127.0.0.1/', 'Caller', ?, '', '', 'active')")->execute([$callKey]);
+    foreach ($b as $i => $x) {
+        $hp->prepare("INSERT INTO snap_multisite_nodes (id, role, site_url, site_name, api_key_local, api_key_remote, api_key_backup, status) VALUES (?, 'spoke', ?, ?, ?, '', '', 'active')")->execute([$i + 2, $x['url'], $x['name'], $x['key']]);
+    }
+    $hp = null;
+    fl_hub_page($root, $hub, $db);
+    file_put_contents($api . '/router.php', "<?php\nreturn false;\n");
+    $apiPort = fl_port();
+    $apiProc = fl_serve($api, $apiPort, $api . '/router.php');
+    // Blog two is offline for the rotation; blog three passes the check, then refuses the commit once.
+    $port2 = (int)substr($b[1]['url'], strrpos($b[1]['url'], ':') + 1);
+    proc_terminate($b[1]['proc']);
+    for ($end = microtime(true) + 5; microtime(true) < $end; usleep(50000)) {
+        $c = @fsockopen('127.0.0.1', $port2, $e1, $e2, 0.2);
+        if (!$c) break;
+        fclose($c);
+    }
+    rs_hook($b[2], $hub, 'multisite/login-address/commit', "http_response_code(500); header('Content-Type: application/json'); echo json_encode(['ok' => false, 'error' => 'fixture: commit refused']); exit;");
+    $ch = curl_init("http://127.0.0.1:{$apiPort}/api.php?route=multisite/login-address/rotate");
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 60,
+        CURLOPT_HTTPHEADER => ["Authorization: Bearer {$callKey}", 'Content-Type: application/json'],
+        CURLOPT_POSTFIELDS => json_encode(['slug' => $slug, 'interval_months' => 1, 'reauth_password' => 'fixture-password-10', 'reauth_totp' => totp_code($totpSecret)]),
+    ]);
+    $rotResp = (string)curl_exec($ch);
+    $rotCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    if ($apiProc) { proc_terminate($apiProc); proc_close($apiProc); }
+    $rot = json_decode($rotResp, true);
+    $rotation = rs_setting($hub, 'fleet_login_set_at');
+    $byId = [];
+    foreach (rs_pending($hub) as $e) $byId[(int)$e['id']] = $e;
+    ksort($byId);
+    $stamps = array_map(static fn($e) => [(string)($e['reason'] ?? ''), (string)($e['site_url'] ?? ''), (string)($e['rotation'] ?? ''), (string)($e['address'] ?? '')], $byId);
+    if ($rotCode !== 200) echo "    [debug KEYS PLEASE rotate] code={$rotCode} resp=" . substr($rotResp, 0, 400) . "\n";
+    $check('KEYS PLEASE rotation: the hub and blog one change; the offline blog and the refused commit are pending',
+        $rotCode === 200 && !empty($rot['rotated']) && rs_slug_ok($hub, $slug) && rs_blog_setting($b[0], 'login_slug') === $slug
+        && rs_blog_setting($b[2], 'login_slug') === '' && array_keys($byId) === [3, 4]);
+    $check('KEYS PLEASE rotation: each pending blog is stamped with the hub\'s current rotation, address identity and its own address',
+        $rotation !== '' && $stamps === [
+            3 => ['offline', $b[1]['url'], $rotation, hash('sha256', $slug)],
+            4 => ['commit_failed', $b[2]['url'], $rotation, hash('sha256', $slug)],
+        ] && !str_contains(rs_setting($hub, 'fleet_login_pending_spokes'), $slug));
+    // Blog two comes back online on the same address.
+    $b[1]['proc'] = fl_serve($b[1]['dir'], $port2, $b[1]['dir'] . '/router.php');
+    $all[] = $b[1];
+    $page = rs_page($hub);
+    $check('KEYS PLEASE rotation: Fleet Settings offers the resend to both blogs it missed, and not to blog one',
+        str_contains($page, $heading) && str_contains($page, 'Send the current login address to Blog two')
+        && str_contains($page, 'Send the current login address to Blog three') && !str_contains($page, 'Send the current login address to Blog one'));
+    // The same entries stamped for an older rotation, or not stamped at all, are never offered.
+    $stamped = rs_pending($hub);
+    $n = array_map(static fn($x) => count(fl_log_lines($x['dir'])), $b);
+    rs_set_pending($hub, array_map(static fn($e) => array_replace($e, ['rotation' => '12345']), $stamped));
+    $r = rs_resend($hub, [3, 4]);
+    $check('KEYS PLEASE rotation: entries stamped for an older rotation are not offered and get nothing',
+        !str_contains(rs_page($hub), $heading) && str_contains($r['preview'], 'No blog is waiting for the current address')
+        && rs_new($b[1], $n[1]) === [] && rs_new($b[2], $n[2]) === []);
+    rs_set_pending($hub, array_map(static function ($e) { unset($e['rotation'], $e['address']); return $e; }, $stamped));
+    $r = rs_resend($hub, [3, 4]);
+    $check('KEYS PLEASE rotation: unstamped entries are still not offered and get nothing',
+        !str_contains(rs_page($hub), $heading) && str_contains($r['preview'], 'No blog is waiting for the current address')
+        && rs_new($b[1], $n[1]) === [] && rs_new($b[2], $n[2]) === []);
+    rs_set_pending($hub, $stamped);
+    $hubDue = rs_setting($hub, 'fleet_login_due_at');
+    $r = rs_resend($hub, [3, 4]);
+    $check('KEYS PLEASE rotation: the resend (password and 2FA) brings both blogs to the current address',
+        $says($r['confirm'], $b[1], 'Updated') && $says($r['confirm'], $b[2], 'Updated')
+        && rs_blog_setting($b[1], 'login_slug') === $slug && rs_blog_setting($b[2], 'login_slug') === $slug);
+    $check('KEYS PLEASE rotation: the pending list is empty after the resend, and the hub is unchanged',
+        rs_pending_ids($hub) === [] && rs_slug_ok($hub, $slug)
+        && rs_setting($hub, 'fleet_login_set_at') === $rotation && rs_setting($hub, 'fleet_login_due_at') === $hubDue);
     rs_stop($b);
 
     // The list write itself: a rotation saved while a writer holds the list
