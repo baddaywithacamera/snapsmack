@@ -107,8 +107,21 @@ def execute(args):
     return {"output": path, "layers": len(doc.layers)}
 
 
+COMMAND_SCOPES = {
+    "lewks": "read",
+    "lewk-validate": "inspect",
+    "lewk-save": "local_write",
+    "project-create": "local_write",
+    "project-inspect": "inspect",
+    "project-edit": "local_write",
+    "apply-lewk": "local_write",
+    "render": "local_write",
+    "export": "local_write",
+}
+
+
 def main(argv=None):
-    return C.run("slapper", configure, execute, argv)
+    return C.run("slapper", configure, execute, argv, command_scopes=COMMAND_SCOPES)
 
 
 if __name__ == "__main__":

@@ -1025,6 +1025,15 @@
         "predicates": 3,
         "thresholds": []
     },
+    "desktop-cli-python-tests-regression.php": {
+        "assertions": 3,
+        "predicates": 4,
+        "thresholds": [
+            2,
+            2,
+            19
+        ]
+    },
     "direct-access-guard-regression.php": {
         "assertions": 7,
         "predicates": 4,

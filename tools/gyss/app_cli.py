@@ -109,8 +109,20 @@ def execute(args):
         return client.audit()
 
 
+COMMAND_SCOPES = {
+    "images": "read",
+    "enrichment-list": "read",
+    "enrichment-import": "local_write",
+    "metadata-update": "metadata-update",
+    "enrichment-sync": "enrichment-sync",
+    "ping": "read",
+    "photos": "read",
+    "audit": "inspect",
+}
+
+
 def main(argv=None):
-    return C.run("gyss", configure, execute, argv)
+    return C.run("gyss", configure, execute, argv, command_scopes=COMMAND_SCOPES)
 
 
 if __name__ == "__main__":
