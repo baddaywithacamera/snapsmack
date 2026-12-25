@@ -86,7 +86,8 @@ if (preg_match('/push_all_skins_all_spokes.*?PUSH SKIN REINSTALL TO SPOKE/s', $h
     $push_block = $m[0];
 }
 bp_test($push_block !== '', 'the bulk push block was found, so the checks below mean something');
-bp_test(preg_match('/skin_registry_fetch\(\$registry_url,\s*true\)/', $push_block) === 1,
+// Since the per-track push (0.7.1052D, PM 20481): fetch_for_track with $force_fresh = true.
+bp_test(preg_match('/skin_registry_fetch_for_track\(\s*\$t,\s*\(string\)\(\$settings\[.skin_registry_url.\] \?\? \'\'\),\s*true,/', $push_block) === 1,
     'PUSH ALL SKINS re-fetches the registry instead of pushing whatever the session had');
 
 // ---------------------------------------------------------------------------

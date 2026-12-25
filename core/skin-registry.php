@@ -656,9 +656,23 @@ function skin_registry_site_feed_settings(?PDO $pdo): array {
  *                              for tests; defaults to skin_registry_fetch().
  */
 function skin_registry_fetch_for_site(?PDO $pdo, bool $force_fresh = false, bool $honour_custom = false, ?callable $fetch = null): array {
-    $fetch ??= static fn(string $url, bool $fresh, bool $fallback): array => skin_registry_fetch($url, $fresh, $fallback);
     $s = skin_registry_site_feed_settings($pdo);
-    $urls = skin_registry_feed_urls($s['update_track'], $s['skin_registry_url'], $honour_custom);
+    return skin_registry_fetch_for_track($s['update_track'], $s['skin_registry_url'], $force_fresh, $honour_custom, $fetch);
+}
+
+/**
+ * The skin feed for an update track, merged when it reads two.
+ *
+ * skin_registry_fetch_for_site() asks this with the site's OWN track. The hub
+ * asks it once per spoke with THAT spoke's track (PM ruling, room 20481), so a
+ * dev-track hub never pushes a dev package to a BORING spoke, and a dev-track
+ * spoke is offered the dev package. Any track other than 'dev', including a
+ * missing or unknown one, reads the stable feed.
+ */
+function skin_registry_fetch_for_track(string $update_track, string $stored_url, bool $force_fresh = false,
+                                       bool $honour_custom = false, ?callable $fetch = null): array {
+    $fetch ??= static fn(string $url, bool $fresh, bool $fallback): array => skin_registry_fetch($url, $fresh, $fallback);
+    $urls = skin_registry_feed_urls($update_track === 'dev' ? 'dev' : 'stable', $stored_url, $honour_custom);
     if (count($urls) === 1) {
         // A custom URL keeps its fall-back to the default; the stable feed has nowhere else to go.
         return $fetch($urls[0], $force_fresh, true);

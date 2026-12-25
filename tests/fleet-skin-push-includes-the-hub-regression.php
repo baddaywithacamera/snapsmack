@@ -77,7 +77,8 @@ cx(str_contains($hubBranch, 'skin_registry_install('),
 // MENTIONED -- and replacing the argument with an empty string leaves the
 // $hub_key assignment mentioning it, so an unverified install would have
 // passed. Assert the key reaches the CALL.
-cx((bool)preg_match('/skin_registry_install\(\s*\$skin_slug,\s*\$download_url,\s*\$signature,\s*\$hub_key,/s', $hubBranch),
+// Since the per-track push (0.7.1052D, PM 20481) the hub installs ITS OWN track's package.
+cx((bool)preg_match('/skin_registry_install\(\s*\$skin_slug,\s*\$hub_np\[.download_url.\],\s*\$hub_np\[.signature.\],\s*\$hub_key,/s', $hubBranch),
    'and the release public key is passed INTO skin_registry_install(), so the signature is verified as for a spoke');
 cx(str_contains($hubBranch, 'SNAPSMACK_RELEASE_PUBKEY'),
    'and it is the real release key, not a literal');
@@ -96,7 +97,7 @@ cx(str_contains($hubBranch, 'not installed on the hub'),
    'and it says so plainly when it is not, rather than installing it fresh');
 // Epoch-aware since the multisite false-success fix; the decision itself is
 // called for real in tests/multisite-skin-push-reads-the-epoch-regression.php.
-cx(str_contains($hubBranch, 'skin_fleet_is_behind($skin_want, snap_release_version_with_epoch($hub_mf)) === false'),
+cx(str_contains($hubBranch, 'skin_fleet_is_behind($want_for($hub_np), snap_release_version_with_epoch($hub_mf)) === false'),
    'IS BEHIND: the version, epoch included, is compared before reinstalling');
 cx(str_contains($hubBranch, 'already up to date'),
    'and an up-to-date hub is reported as skipped, not pushed to');

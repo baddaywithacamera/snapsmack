@@ -1044,17 +1044,24 @@ if (isset($_POST['push_all_skins_all_spokes'])) {
         // skin it has and the owner asked for one button that updates only
         // what is older. (SS-1034.)
         $bulk_force   = !empty($_POST['push_all_skins_force']);
-        // HUB PUSHES ARE STABLE ONLY (PM ruling, room 20473). Every push on
-        // this page reads the stable feed (or the hub's custom URL, as before),
-        // never registry-dev.json, whatever track the hub or a spoke is on. A
-        // dev-track spoke gets dev skins only through its own update.
-        $registry_url = $settings['skin_registry_url'] ?? SKIN_REGISTRY_DEFAULT_URL;
+        // PER SPOKE, BY ITS OWN TRACK (PM ruling, room 20481). Each target is
+        // compared with, and sent, the feed for ITS update_track: the stable
+        // feed for a BORING spoke (and for a missing or unknown track), the
+        // stable and dev feeds merged for a BITCHIN' spoke. The hub itself uses
+        // its own track. A custom skin_registry_url on the hub is honoured as
+        // before and then is the only feed.
         // FRESH, never the session cache. Publishing a package warms that
         // cache, and publishing then pushing is the owner's actual sequence,
         // so a cached registry handed every spoke the PREVIOUS download URL
         // and signature while the hub reported a clean push. (SS-1023.)
-        $reg          = skin_registry_fetch($registry_url, true);
-        $bulk_registry = $reg['skins'] ?? [];
+        $bulk_feeds   = [];
+        $skin_feed_fetch ??= null;   // null in production; tests pass a fetcher
+        $bulk_feed_for = function (string $track) use (&$bulk_feeds, $settings, $skin_feed_fetch): array {
+            $t = $track === 'dev' ? 'dev' : 'stable';
+            return $bulk_feeds[$t] ??= (skin_registry_fetch_for_track(
+                $t, (string)($settings['skin_registry_url'] ?? ''), true, true, $skin_feed_fetch)['skins'] ?? []);
+        };
+        $bulk_registry = $bulk_feed_for((string)($settings['update_track'] ?? 'stable'));
 
         if (empty($bulk_registry)) {
             $err = "Skin registry unavailable -- no packages were pushed.";
@@ -1142,6 +1149,7 @@ if (isset($_POST['push_all_skins_all_spokes'])) {
             }
 
             foreach ($target_nodes as $tn) {
+                $spoke_registry = $bulk_feed_for((string)($tn['update_track'] ?? 'stable'));
                 $installed_raw = $tn['installed_skins'] ?? '';
                 $installed     = ($installed_raw === '' || $installed_raw === null)
                     ? null
@@ -1178,7 +1186,7 @@ if (isset($_POST['push_all_skins_all_spokes'])) {
                 $current    = [];   // already on the registry version
                 $unknown    = [];   // spoke or registry did not say
                 foreach ($installed as $slug => $installedVersion) {
-                    $rskin = $bulk_registry[$slug] ?? null;
+                    $rskin = $spoke_registry[$slug] ?? null;
                     if (!$rskin || empty($rskin['download_url'])) continue;
                     $registryVersion = trim((string)($rskin['version'] ?? ''));
                     $spokeVersion    = trim((string)($installedVersion ?? ''));
@@ -1345,7 +1353,9 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
             $push_pkg = skin_registry_package_for_push(
                 $skin_slug, $download_url,
                 $settings['skin_registry_url'] ?? SKIN_REGISTRY_DEFAULT_URL);
-            $push_verify = static function (array $reply) use ($push_pkg): array {
+            $push_verify = static function (array $reply, ?array $pkg = null) use ($push_pkg): array {
+                // A target's own package (per-track, below) when it has one.
+                $push_pkg = $pkg ?? $push_pkg;
                 if ($push_pkg === null) {
                     return [false, ' NOT VERIFIED (the hub could not match this package to a registry release, so it cannot tell which version should now be installed).'];
                 }
@@ -1363,6 +1373,35 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
                 }
                 return [false, ' NOT VERIFIED (this site did not report which skin and version it ended up on).'];
             };
+            // PER SPOKE, BY ITS OWN TRACK (PM ruling, room 20481). Each target
+            // gets this skin's entry from ITS track's feed, fresh: stable for a
+            // BORING spoke or an unknown track, stable and dev merged for a
+            // BITCHIN' spoke; the hub uses its own track. Only if that feed has
+            // no entry for the skin is the package the page posted used.
+            $track_feeds = [];
+            $skin_feed_fetch ??= null;   // null in production; tests pass a fetcher
+            $node_package = function (string $track) use (&$track_feeds, $settings, $skin_slug, $download_url,
+                                                         $signature, $download_size, $push_pkg, $skin_feed_fetch): array {
+                $t = $track === 'dev' ? 'dev' : 'stable';
+                $track_feeds[$t] ??= (skin_registry_fetch_for_track(
+                    $t, (string)($settings['skin_registry_url'] ?? ''), true, true, $skin_feed_fetch)['skins'] ?? []);
+                $e = $track_feeds[$t][$skin_slug] ?? null;
+                if (is_array($e) && trim((string)($e['download_url'] ?? '')) !== '' && trim((string)($e['version'] ?? '')) !== '') {
+                    return ['download_url' => (string)$e['download_url'], 'signature' => (string)($e['signature'] ?? ''),
+                            'download_size' => (int)($e['download_size'] ?? 0),
+                            'pkg' => ['skin_slug' => $skin_slug, 'version' => trim((string)$e['version']),
+                                      'version_epoch' => (int)($e['version_epoch'] ?? 0)]];
+                }
+                return ['download_url' => $download_url, 'signature' => $signature,
+                        'download_size' => $download_size, 'pkg' => $push_pkg];
+            };
+            // What "already up to date" is measured against for one target.
+            $want_for = static function (array $np) use (&$skin_want): array {
+                return is_array($np['pkg'] ?? null)
+                    ? ['version' => $np['pkg']['version'], 'version_epoch' => $np['pkg']['version_epoch']]
+                    : $skin_want;
+            };
+
             if (isset($_POST['push_skin_all'])) {
                 $stmt = $pdo->prepare("SELECT * FROM snap_multisite_nodes WHERE role = 'spoke' AND status = 'active'");
                 $stmt->execute();
@@ -1424,7 +1463,8 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
                 if ($has === true) {
                     if ($only_stale && $skin_version !== '') {
                         $cur = (string)($node_skin_ver($tn, $skin_slug) ?? '');
-                        if ($cur !== '' && skin_fleet_is_behind($skin_want, $cur) === false) {
+                        $tn_want = $want_for($node_package((string)($tn['update_track'] ?? 'stable')));
+                        if ($cur !== '' && skin_fleet_is_behind($tn_want, $cur) === false) {
                             $skin_results[] = ['name' => $tn['site_name'] ?? $tn['site_url'], 'ok' => true, 'skipped' => true,
                                 'detail' => 'Skipped — already up to date (v' . skin_fleet_version_label($cur) . ').'];
                             continue;
@@ -1486,16 +1526,17 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
                     require_once __DIR__ . '/core/skin-manifest.php';
                     $hub_mf  = load_skin_manifest($skin_slug);
                     $hub_ver = (string)($hub_mf['version'] ?? '');
+                    $hub_np  = $node_package((string)($settings['update_track'] ?? 'stable'));
                     if ($only_stale && $skin_version !== '' && $hub_ver !== ''
-                        && skin_fleet_is_behind($skin_want, snap_release_version_with_epoch($hub_mf)) === false) {
+                        && skin_fleet_is_behind($want_for($hub_np), snap_release_version_with_epoch($hub_mf)) === false) {
                         $skin_results[] = ['name' => $hub_label, 'ok' => true, 'skipped' => true,
                             'detail' => 'Skipped — already up to date (v' . $hub_ver . ').'];
                     } else {
                         require_once __DIR__ . '/core/skin-registry.php';
                         require_once __DIR__ . '/core/release-pubkey.php';
                         $hub_key = defined('SNAPSMACK_RELEASE_PUBKEY') ? SNAPSMACK_RELEASE_PUBKEY : '';
-                        $hub_res = skin_registry_install($skin_slug, $download_url, $signature,
-                                                         $hub_key, $download_size);
+                        $hub_res = skin_registry_install($skin_slug, $hub_np['download_url'], $hub_np['signature'],
+                                                         $hub_key, $hub_np['download_size']);
                         $hub_ok     = !empty($hub_res['success']);
                         $hub_detail = (string)($hub_res['message'] ?? '')
                                     . ($hub_ver !== '' ? ' (was v' . $hub_ver . ')' : '');
@@ -1508,7 +1549,7 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
                                 'skin'              => basename(dirname($hub_manifest)),
                                 'version_installed' => trim((string)($hub_after['version'] ?? '')),
                                 'epoch_installed'   => (int)($hub_after['version_epoch'] ?? 0),
-                            ]);
+                            ], $hub_np['pkg']);
                             $hub_detail .= $hub_note;
                         }
                         $skin_results[] = [
@@ -1522,12 +1563,13 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
 
             foreach ($eligible as $tn) {
                 if (!$tn) continue;
+                $np = $node_package((string)($tn['update_track'] ?? 'stable'));
                 $ch = curl_init();
                 curl_setopt_array($ch, [
                     CURLOPT_URL            => rtrim($tn['site_url'], '/') . '/api.php?route=multisite/skins/reinstall',
                     CURLOPT_POST           => true,
-                    CURLOPT_POSTFIELDS     => json_encode(['skin_slug' => $skin_slug, 'download_url' => $download_url, 'signature' => $signature, 'download_size' => $download_size,
-                                                       'version' => $push_pkg['version'] ?? '', 'version_epoch' => $push_pkg['version_epoch'] ?? 0]),
+                    CURLOPT_POSTFIELDS     => json_encode(['skin_slug' => $skin_slug, 'download_url' => $np['download_url'], 'signature' => $np['signature'], 'download_size' => $np['download_size'],
+                                                       'version' => $np['pkg']['version'] ?? '', 'version_epoch' => $np['pkg']['version_epoch'] ?? 0]),
                     CURLOPT_RETURNTRANSFER => true,
                     CURLOPT_SSL_VERIFYPEER => true,
                     CURLOPT_TIMEOUT        => 120,
@@ -1554,7 +1596,7 @@ if (isset($_POST['push_skin']) || isset($_POST['push_skin_all'])) {
                         // "ok" from the site means the install ran, not that
                         // the release asked for is the one now running.
                         $reply = array_intersect_key($data, ['skin' => 1, 'version_installed' => 1, 'epoch_installed' => 1]);
-                        [$result['ok'], $note] = $push_verify($reply);
+                        [$result['ok'], $note] = $push_verify($reply, $np['pkg']);
                         $result['detail'] .= $note;
                     }
                 }
@@ -1813,7 +1855,17 @@ if ($multisite_role === 'hub') {
 // reported installed_skins yet returns reported=false ("not reported yet");
 // a spoke on an older build reports installed_skins but an empty active_skin,
 // so the board still shows update-ready badges, just without the ACTIVE flag.
-$skin_status_for_node = function (array $node) use ($registry_skins) {
+// Each spoke's badges compare against ITS OWN track's feed (PM room 20481);
+// session-cached like the list above.
+$status_feeds = [];
+$skin_status_for_node = function (array $node) use (&$status_feeds, $settings, $registry_skins) {
+    $t = (($node['update_track'] ?? '') === 'dev') ? 'dev' : 'stable';
+    if (!isset($status_feeds[$t])) {
+        $status_feeds[$t] = function_exists('skin_registry_fetch_for_track')
+            ? (skin_registry_fetch_for_track($t, (string)($settings['skin_registry_url'] ?? ''), false, true)['skins'] ?? [])
+            : $registry_skins;
+    }
+    $registry_for_node = $status_feeds[$t];
     $raw    = $node['installed_skins'] ?? '';
     $map    = ($raw === '' || $raw === null) ? null : json_decode($raw, true);
     $active = trim((string)($node['active_skin'] ?? ''));
@@ -1822,7 +1874,7 @@ $skin_status_for_node = function (array $node) use ($registry_skins) {
     }
     $rows = [];
     foreach ($map as $slug => $ver) {
-        $reg    = $registry_skins[$slug] ?? null;
+        $reg    = $registry_for_node[$slug] ?? null;
         $latest = $reg['version'] ?? null;
         if ($reg === null) {
             $state = 'custom';   // not in the registry — forked/local, no push offered
