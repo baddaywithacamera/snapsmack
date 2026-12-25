@@ -4664,6 +4664,13 @@
         "predicates": 1,
         "thresholds": []
     },
+    "stable-tag-push-reads-the-dev-tag-gate-regression.php": {
+        "assertions": 21,
+        "predicates": 7,
+        "thresholds": [
+            15
+        ]
+    },
     "stanley-0717-crossover-and-thumbs-regression.php": {
         "assertions": 26,
         "predicates": 20,
