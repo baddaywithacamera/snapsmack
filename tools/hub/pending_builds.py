@@ -89,6 +89,7 @@ class PendingBuilds:
                 or not re.fullmatch(r'[a-f0-9]{40}', str(receipt.get('commit', '')))
                 or (receipt.get('runtime_sha256') is not None
                     and not re.fullmatch(r'[a-f0-9]{64}', str(receipt['runtime_sha256'])))
+                or ('dirty' in receipt and not isinstance(receipt['dirty'], bool))
                 or not re.fullmatch(r'[0-9][a-zA-Z0-9.\-]{0,31}', str(receipt.get('version', '')))):
             raise ValueError(f'Invalid {name} build record for {slot}')
         return receipt
@@ -177,8 +178,13 @@ class PendingBuilds:
         finally:
             temp.unlink(missing_ok=True)
 
-    def record_installed(self, slot, version, commit, sha256=None):
-        """Record an already-installed executable in installed.json via _write_receipt."""
+    def record_installed(self, slot, version, commit, sha256=None, dirty=False):
+        """Record an already-installed executable in installed.json via _write_receipt.
+
+        dirty=True means the executable was built from `commit` PLUS uncommitted
+        changes (SS-1419). Only then does the receipt get "dirty": true; without
+        it the receipt is exactly what it was before the flag existed.
+        """
         folder = self._state(slot)
         with _slot_lock(folder):
             target = self.targets[slot]
@@ -203,6 +209,8 @@ class PendingBuilds:
                 'sha256': actual,
                 'runtime_sha256': runtime_digest(runtime) if runtime.is_dir() else None,
             }
+            if dirty:
+                receipt['dirty'] = True
             path = folder / 'installed.json'
             _write_receipt(path, receipt)
             return path

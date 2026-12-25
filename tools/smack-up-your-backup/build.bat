@@ -14,8 +14,9 @@ REM     Sean's yes): reinstalling the same or an older version than the one
 REM     installed, uncommitted build sources, and SNAP HQ's build record
 REM     refusing the write, and git failing to report the commit (then no
 REM     record is written). Each prints WARNING and the build continues.
-REM     SNAP HQ's build record takes only a clean 40-character commit, so with
-REM     uncommitted sources it records the last commit and this script says so.
+REM     With uncommitted sources SNAP HQ's build record gets the last commit
+REM     AND "dirty": true (record-installed-build.py --dirty), so the record
+REM     never claims the build came from a clean commit.
 REM  3. smackupyourbackup.spec builds the onedir bundle; verify_staged_build.py
 REM     checks the staged exe, its entry script, version, icon and every runtime
 REM     file before anything installed is touched.
@@ -42,6 +43,7 @@ set "INSTALL_DIR=%SUYB_ROOT%\suyb"
 set "STAGE_DIR=dist\suyb"
 set "COLLECT_TOC=build\smackupyourbackup\COLLECT-00.toc"
 set "WARNED="
+set "DIRTY_FLAG="
 
 "%BUILD_PYTHON%" -c "import PyInstaller, PySide6"
 if errorlevel 1 (
@@ -76,9 +78,10 @@ if not defined BUILD_COMMIT (
     echo WARNING: SNAP HQ's build record will NOT be written for this build.
 ) else if /i "%SOURCE_STATE%"=="dirty" (
     set "WARNED=1"
+    set "DIRTY_FLAG=--dirty"
     echo WARNING: building from UNCOMMITTED sources. Continuing.
-    echo WARNING: SNAP HQ's build record accepts only a clean commit, so it will show
-    echo          %BUILD_COMMIT%, the last commit, NOT the working tree this was built from.
+    echo WARNING: SNAP HQ's build record will mark this build dirty: commit %BUILD_COMMIT%
+    echo          PLUS uncommitted changes, not a clean commit.
     echo Build commit:  %BUILD_COMMIT% plus uncommitted changes
 ) else (
     echo Build commit:  %BUILD_COMMIT%
@@ -157,14 +160,14 @@ if not defined EXE_SHA (
 echo Trusted:       %INSTALL_DIR%\suyb.exe sha256 %EXE_SHA%
 
 if not defined BUILD_COMMIT goto record_skipped
-"%BUILD_PYTHON%" ..\hub\record-installed-build.py suyb --version "%BUILD_VER%" --commit "%BUILD_COMMIT%" --sha256 "%EXE_SHA%"
+"%BUILD_PYTHON%" ..\hub\record-installed-build.py suyb --version "%BUILD_VER%" --commit "%BUILD_COMMIT%" --sha256 "%EXE_SHA%" %DIRTY_FLAG%
 if errorlevel 1 (
     set "WARNED=1"
     echo WARNING: SNAP HQ's build record was NOT updated; it still describes the previous
     echo          install. The new build is installed and trusted. Continuing.
 ) else if /i "%SOURCE_STATE%"=="dirty" (
-    echo WARNING: SNAP HQ's build record says commit %BUILD_COMMIT%; the build came from
-    echo          that commit PLUS uncommitted changes.
+    echo WARNING: SNAP HQ's build record marks this build dirty: commit %BUILD_COMMIT%
+    echo          PLUS uncommitted changes. SNAP HQ's tool list does not show the mark.
 )
 goto record_done
 :record_skipped

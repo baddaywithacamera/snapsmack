@@ -9,8 +9,10 @@ PM ruling, 2026-12-25: no new refusals without Sean's yes. A same-version or
 older reinstall and uncommitted build sources WARN and continue; only the
 refusals dev already had, and the ones where continuing would damage the
 install, stop the script. SNAP HQ's build record accepts only a clean 40-char
-commit, so a "-dirty" marker cannot be recorded: the record tool's refusal is
-executed below, and build.bat prints that the record shows the last commit.
+commit, so a "-dirty" marker inside the commit is refused (executed below).
+PM ruling, room 20908: the record must not claim something untrue, so with
+uncommitted sources build.bat passes record-installed-build.py --dirty and the
+receipt carries "dirty": true next to the last commit (also executed below).
 
 SNAPSMACK_EOF_HEADER: last non-empty line must be # ===== SNAPSMACK EOF =====
 """
@@ -158,6 +160,36 @@ def test_snap_hq_record_refuses_a_dirty_marker_and_a_second_exe_per_version(tmp_
     assert again.returncode == 1 and "bump the version first" in again.stderr
 
 
+def test_snap_hq_record_takes_dirty_and_writes_it_only_when_given(tmp_path):
+    """build.bat's --dirty pass-through, executed against the real record tool."""
+    pytest.importorskip("PIL")
+    pytest.importorskip("tkinter")
+    home, appdata = tmp_path / "home", tmp_path / "appdata"
+    (home / "suyb").mkdir(parents=True)
+    appdata.mkdir()
+    (home / "suyb" / "suyb.exe").write_bytes(b"build\n")
+    env = {**os.environ, "SNAPSMACK_HOME": str(home), "APPDATA": str(appdata),
+           "LOCALAPPDATA": str(tmp_path / "local")}
+    commit = "0123456789abcdef0123456789abcdef01234567"
+    receipt = appdata / "snapsmack-hub" / "tool-builds" / "suyb" / "installed.json"
+
+    def record(*extra):
+        return subprocess.run(
+            [sys.executable, str(TOOL.parent / "hub" / "record-installed-build.py"), "suyb",
+             "--version", "0.7.62", "--commit", commit, *extra],
+            capture_output=True, text=True, env=env)
+
+    clean = record()
+    assert clean.returncode == 0, clean.stderr
+    assert clean.stdout.startswith("suyb 0.7.62 recorded at ")
+    assert "dirty" not in json.loads(receipt.read_text(encoding="utf-8"))
+    dirty = record("--dirty")
+    assert dirty.returncode == 0, dirty.stderr
+    assert "recorded as dirty" in dirty.stdout
+    stored = json.loads(receipt.read_text(encoding="utf-8"))
+    assert (stored["commit"], stored["dirty"]) == (commit, True)
+
+
 # ── build.bat: source level only (see module docstring) ──────────────────────
 
 def _index(pattern):
@@ -262,7 +294,8 @@ def test_uncommitted_sources_continue_and_say_what_the_record_shows():
     block = COMMANDS[i:COMMANDS.index(") else (", i)]
     assert not any("goto fail" in c for c in block)
     assert any("WARNING: building from UNCOMMITTED sources" in c for c in block)
-    assert any("NOT the working tree" in c for c in block)
+    assert any("will mark this build dirty" in c for c in block)
+    assert not any("NOT the working tree" in c for c in COMMANDS)
     assert any("plus uncommitted changes" in c for c in COMMANDS[_index(r"Build and install complete"):])
 
 
@@ -281,7 +314,20 @@ def test_a_refused_build_record_warns_after_the_install():
     assert block[0] == "if errorlevel 1 ("
     assert not any("goto fail" in c for c in block)
     assert any("WARNING: SNAP HQ's build record was NOT updated" in c for c in block)
-    assert any("WARNING: SNAP HQ's build record says commit %BUILD_COMMIT%" in c for c in block)
+    assert any("WARNING: SNAP HQ's build record marks this build dirty: commit %BUILD_COMMIT%" in c
+               for c in block)
+    assert not any("record says commit" in c for c in COMMANDS)
+
+
+def test_uncommitted_sources_pass_dirty_to_the_build_record():
+    assert COMMANDS.count('set "DIRTY_FLAG="') == 1
+    assert _index(r'^set "DIRTY_FLAG="$') < _index(r"build_checks\.py source-state")
+    sets = [i for i, c in enumerate(COMMANDS) if c == 'set "DIRTY_FLAG=--dirty"']
+    dirty_block = _index(r'\) else if /i "%SOURCE_STATE%"=="dirty" \(')
+    assert sets == [dirty_block + 2]
+    assert COMMANDS.index(") else (", dirty_block) > sets[0]
+    record = COMMANDS[_index(r"record-installed-build\.py suyb")]
+    assert record.endswith('--sha256 "%EXE_SHA%" %DIRTY_FLAG%')
 
 
 def test_build_sh_has_no_separate_build_path():
