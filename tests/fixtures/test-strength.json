@@ -2403,8 +2403,8 @@
         ]
     },
     "kit-import-photographs-round-trip-mariadb-regression.php": {
-        "assertions": 37,
-        "predicates": 9,
+        "assertions": 52,
+        "predicates": 21,
         "thresholds": [
             2,
             3,
@@ -2412,7 +2412,11 @@
             3,
             3,
             3,
+            3,
             6,
+            6,
+            7,
+            8,
             9,
             9,
             9,

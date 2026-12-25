@@ -552,12 +552,17 @@ class SnapSmackRecovery {
      * Regenerates missing thumbnails for all images and updates DB records
      * with thumb paths and checksums.
      *
-     * @return array{generated: int, skipped: int, errors: string[]}
+     * @return array{generated: int, skipped: int, errors: string[], generated_paths: string[]}
      */
     public function regenerateAndChecksum(): array {
         $generated = 0;
         $skipped   = 0;
         $errors    = [];
+        // SS-1427 review: the relative path of every thumbnail file THIS CALL
+        // wrote, so the kit import can tell a thumbnail it made (expected to
+        // differ from the kit's checksum) from a stale one that was already
+        // on disk (outstanding). The installer reads only the counts.
+        $generated_paths = [];
         $batch_counter = 0;
         $batch_size    = 25; // Throttle: pause after every N GD operations
 
@@ -637,6 +642,9 @@ class SnapSmackRecovery {
                     $this->prepAlpha($t_dst, $mime);
                     imagecopyresampled($t_dst, $src, 0, 0, $off_x, $off_y, $sq_size, $sq_size, $min_dim, $min_dim);
                     $this->saveImage($t_dst, $sq_abs, $mime);
+                    if (is_file($sq_abs)) {
+                        $generated_paths[] = str_replace('\\', '/', $sq_rel);
+                    }
                 }
 
                 // --- Aspect-preserved thumbnail (a_) ---
@@ -658,6 +666,9 @@ class SnapSmackRecovery {
                     $this->prepAlpha($a_dst, $mime);
                     imagecopyresampled($a_dst, $src, 0, 0, 0, 0, $a_w, $a_h, $w, $h);
                     $this->saveImage($a_dst, $asp_abs, $mime);
+                    if (is_file($asp_abs)) {
+                        $generated_paths[] = str_replace('\\', '/', $asp_rel);
+                    }
                 }
 
                 $generated++;
@@ -682,7 +693,7 @@ class SnapSmackRecovery {
             flush();
         }
 
-        return compact('generated', 'skipped', 'errors');
+        return compact('generated', 'skipped', 'errors', 'generated_paths');
     }
 
     // =================================================================
@@ -929,7 +940,13 @@ class SnapSmackRecovery {
             'thumbs_generated' => 0,
             // SS-1426/1427: the kit's inventory-only entries, checked against
             // this site's disk at step 5 once every phase has run.
-            'inventory_verified' => 0,
+            // verified = on disk with the kit's SHA-256. regenerated = a
+            // thumbnail THIS import wrote, which differs from the kit by
+            // nature. present = on disk, but the kit recorded no checksum, so
+            // only presence was checked. None of those three is outstanding.
+            'inventory_verified'    => 0,
+            'inventory_regenerated' => 0,
+            'inventory_present'     => 0,
             'inventory_absent'   => 0,
             'inventory_changed'  => 0,
             'remaining'      => [],     // SS-1427, what is still outstanding
@@ -1284,6 +1301,7 @@ class SnapSmackRecovery {
         // while the files were sitting there. Reporting less than happened is
         // the same class of lie as reporting more.
         $media = ['images' => null, 'thumbs' => null, 'assets' => null, 'branding' => null];
+        $regeneratedHere = [];   // normalised relative path => true, for step 4b
         $phases = [
             'images'   => fn(): array => $this->restoreImages($kitRoot),
             'thumbs'   => fn(): array => $this->regenerateAndChecksum(),
@@ -1332,6 +1350,9 @@ class SnapSmackRecovery {
             }
             if ($name === 'thumbs') {
                 $result['thumbs_generated'] = (int)($r['generated'] ?? 0);
+                foreach ((array)($r['generated_paths'] ?? []) as $gp) {
+                    $regeneratedHere[$this->normaliseInventoryPath((string)$gp)] = true;
+                }
             }
             $this->streamProgress($labels[$name] . ': ' . (int)($r['restored'] ?? 0)
                 . ' restored, ' . (int)($r['in_place'] ?? 0) . ' already in place, '
@@ -1364,8 +1385,17 @@ class SnapSmackRecovery {
         // phase above has had its chance to put it there:
         //   on disk, same SHA-256      verified, nothing outstanding;
         //   on disk, different SHA-256 outstanding: not the file the kit recorded
-        //                              (a regenerated thumbnail is expected to
-        //                              differ and is counted verified);
+        //                              -- UNLESS it is a thumbnail (thumbs/t_*
+        //                              or thumbs/a_*) that THIS import wrote at
+        //                              step 3c. That one is expected to differ
+        //                              and is counted regenerated, not outstanding.
+        //                              A thumbnail that was already on disk and
+        //                              differs is outstanding like any other file:
+        //                              a stale thumbnail is not a recovered one
+        //                              (SS-1427 review finding);
+        //   on disk, no SHA-256        present: presence only, never "matching".
+        //                              Not outstanding, as before -- the kit gave
+        //                              nothing to compare against;
         //   not on disk                outstanding.
         // A path that fails the same containment rules as the media phase is
         // not looked at and counts as not on disk. Read-only: nothing is
@@ -1379,25 +1409,35 @@ class SnapSmackRecovery {
             }
             if (!str_starts_with($sum, 'sha256:')) {
                 // No checksum recorded (SUYB fills these in client-side): the
-                // file is here, which is all that can be said.
-                $result['inventory_verified']++;
+                // file is here, which is all that can be said. PRESENT, not
+                // matching -- there was nothing to match against.
+                $result['inventory_present']++;
                 continue;
             }
+            $norm = $this->normaliseInventoryPath((string)$rel);
             if (hash_equals(substr($sum, 7), (string)hash_file('sha256', $abs))) {
                 $result['inventory_verified']++;
-            } elseif (preg_match('#(^|/)thumbs/[ta]_[^/]+$#', str_replace('\\', '/', (string)$rel))) {
-                $result['inventory_verified']++;
+            } elseif (isset($regeneratedHere[$norm])
+                      && preg_match('#(^|/)thumbs/[ta]_[^/]+$#', $norm)) {
+                $result['inventory_regenerated']++;
+                $this->streamProgress('REGENERATED BY THIS IMPORT (a new thumbnail, so it '
+                    . 'differs from the kit\'s record; not outstanding): '
+                    . htmlspecialchars((string)$rel), 'info');
             } else {
                 $result['inventory_changed']++;
-                $this->streamProgress('DIFFERS FROM KIT: ' . htmlspecialchars((string)$rel), 'warn');
+                $this->streamProgress('OUTSTANDING: DIFFERS FROM KIT: ' . htmlspecialchars((string)$rel), 'warn');
             }
         }
 
         if ($result['not_bundled'] > 0) {
             $this->streamProgress("{$result['not_bundled']} files listed in the kit's inventory: "
                 . "{$result['inventory_verified']} on this site and matching, "
+                . "{$result['inventory_regenerated']} thumbnail(s) regenerated by this import "
+                . "(differ from the kit by nature), "
+                . "{$result['inventory_present']} present (the kit recorded no checksum, so "
+                . "only presence was checked), "
                 . "{$result['inventory_absent']} not here, "
-                . "{$result['inventory_changed']} different from the kit's record.",
+                . "{$result['inventory_changed']} outstanding: different from the kit's record.",
                 ($result['inventory_absent'] + $result['inventory_changed']) > 0 ? 'warn' : 'ok');
         }
 
@@ -1441,8 +1481,10 @@ class SnapSmackRecovery {
         }
         if ($result['inventory_changed'] > 0) {
             $remaining[] = $result['inventory_changed'] . ' file(s) on this site are not the '
-                . 'files the kit recorded (the checksum differs). Check them against your own '
-                . 'backup.';
+                . 'files the kit recorded (the checksum differs). This includes any thumbnail '
+                . 'that was already on this site rather than made by this import; a thumbnail '
+                . 'this import made itself is expected to differ and is not counted here. '
+                . 'Check them against your own backup.';
         }
         if ($result['checksum_fail'] > 0) {
             $remaining[] = $result['checksum_fail'] . ' restored file(s) did not match the '
@@ -1728,6 +1770,18 @@ class SnapSmackRecovery {
             imagealphablending($resource, false);
             imagesavealpha($resource, true);
         }
+    }
+
+    /**
+     * SS-1427 review: one spelling for a relative path, so the kit's
+     * restores_to and the thumbnail regenerator's path compare equal.
+     */
+    private function normaliseInventoryPath(string $rel): string {
+        $rel = str_replace('\\', '/', $rel);
+        while (str_starts_with($rel, './')) {
+            $rel = substr($rel, 2);
+        }
+        return ltrim($rel, '/');
     }
 
     private function saveImage($resource, string $path, string $mime): void {
