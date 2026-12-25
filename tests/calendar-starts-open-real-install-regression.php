@@ -20,7 +20,9 @@
  *      and no cookie arrive in turn, in two orders, and each must be served
  *      their own starting state -- in the HTML on every skin that passed, and
  *      in Chromium on SLICKR and CHAPLIN -- never the cached copy another
- *      visitor's cookie drew.
+ *      visitor's cookie drew; and the home page and a photo page, which
+ *      print no calendar state, must still be a cache HIT for a visitor
+ *      carrying the cookie, byte for byte the copy everyone else gets.
  *
  * Then the owner un-ticks STARTS OPEN and it is all done again: a first-time
  * visitor must now get a closed panel, and an "open" cookie must still open it.
@@ -415,6 +417,24 @@ try {
                 // The last visit is cookie-free and follows another cookie-free
                 // one or a bypassed one: it must be a real HIT.
                 $check("{$label}: {$skin} [{$orderName}]: the cache is really serving (last visit is a HIT)", $cache === 'HIT', var_export($cache, true));
+            }
+            // Pages that print no calendar state must still cache for a visitor
+            // carrying the cookie: the engine writes it on every archive load
+            // when STARTS OPEN is on, so nearly every returning visitor has it.
+            // Whoever draws the copy, everyone after gets the same bytes.
+            foreach (['the home page' => '', 'a photo page' => 'seed-1'] as $pageName => $path) {
+                foreach (['', 'open'] as $first) {
+                    $purge();
+                    [$s1, $drawn, $c1] = $visit($path, $first);
+                    $check("{$label}: {$skin}: {$pageName} drawn " . ($first === '' ? 'without a cookie' : "with cookie {$first}") . ' is a 200 MISS',
+                        $s1 === 200 && $c1 === 'MISS', "status {$s1}, cache " . var_export($c1, true));
+                    foreach (array_values(array_diff(['', 'open', 'closed'], [$first])) as $then) {
+                        [$s2, $again, $c2] = $visit($path, $then);
+                        $check("{$label}: {$skin}: {$pageName} drawn " . ($first === '' ? 'without a cookie' : "with cookie {$first}")
+                            . ', then ' . ($then === '' ? 'no cookie' : "cookie {$then}") . ': a HIT, byte for byte the same page',
+                            $s2 === 200 && $c2 === 'HIT' && $again === $drawn, "status {$s2}, cache " . var_export($c2, true) . ', same bytes ' . var_export($again === $drawn, true));
+                    }
+                }
             }
         }
         // The same sequences in a browser: what the visitor sees.
