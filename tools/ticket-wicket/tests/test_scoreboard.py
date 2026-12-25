@@ -46,16 +46,17 @@ import snap_forum                                    # noqa: E402
 from ticketwicket import model, store as storemod     # noqa: E402
 
 NOW = datetime(2026, 12, 25, 10, 28)
-# The same moment as an instant: 17:28 UTC is 10:28 MST. The "as of" line is
-# Mountain Time whatever machine runs this, so any test that reads the line
-# gives it an instant; NOW stays the store's naive machine-local clock.
-AT = datetime(2026, 12, 25, 17, 28, tzinfo=timezone.utc)
+# The same wall-clock moment, aware, in whatever zone the machine running the
+# test is set to. The "as of" line is the machine's own clock labelled
+# "Alberta time" and is never converted through a zone database, so on any
+# machine both read 10:28.
+AT = NOW.astimezone()
 WEEK = timedelta(days=7)
 SECOND = timedelta(seconds=1)
 
 # The hand-built body of thread 987 as first published, and the counts it
 # carried. The composer must give back exactly this.
-V1_BODY = """TICKET SCOREBOARD, as of 25 December 2026, 10:28 MT.
+V1_BODY = """TICKET SCOREBOARD, as of 25 December 2026, 10:28 Alberta time.
 
 OPEN: 864
 
@@ -106,7 +107,7 @@ V1_COUNTS = {
 # ── NO TEST HERE MAY REACH THE LIVE BOARD ────────────────────────────────────
 #
 # This happened while this file was being written, on 25 December 2026 at
-# 10:34 MT. --forum-url and --forum-key default to SNAPSMACK_FORUM_URL and
+# 10:34 Alberta time. --forum-url and --forum-key default to SNAPSMACK_FORUM_URL and
 # SNAPSMACK_FORUM_KEY, the owner's machine exports both, and a test that
 # meant "no forum URL" built its arguments through the real parser, got the
 # live URL and key, found the real thread titled "Ticket scoreboard", and
@@ -126,20 +127,6 @@ def _never_the_live_board(monkeypatch):
     monkeypatch.delenv("SNAPSMACK_FORUM_URL", raising=False)
     monkeypatch.delenv("SNAPSMACK_FORUM_KEY", raising=False)
     monkeypatch.setattr(tw.forummod, "Forum", _NoRealForum)
-
-
-HAVE_MT = tw._mountain_zone() is not None
-WINTER_MT = timezone(timedelta(hours=-7), "MST")
-
-
-@pytest.fixture(autouse=True)
-def _a_mountain_zone(monkeypatch):
-    """The build python has no tzdata, so no America/Edmonton. The format
-    tests below are about the words, not the zone, and every date they use is
-    in winter, so there they get MST as a fixed offset. The zone itself is
-    tested by the January and July tests, which need the real one."""
-    if not HAVE_MT:
-        monkeypatch.setattr(tw, "_mountain_zone", lambda: WINTER_MT)
 
 
 def test_the_guard_is_in_place():
@@ -309,51 +296,63 @@ def test_the_composer_reproduces_the_agreed_body_exactly():
 
 
 def test_the_as_of_line_uses_the_day_without_a_leading_zero():
-    body = tw.scoreboard_body(V1_COUNTS, datetime(2027, 1, 5, 16, 7, tzinfo=timezone.utc))
-    assert body.splitlines()[0] == "TICKET SCOREBOARD, as of 5 January 2027, 09:07 MT."
+    body = tw.scoreboard_body(V1_COUNTS, datetime(2027, 1, 5, 9, 7))
+    assert body.splitlines()[0] == "TICKET SCOREBOARD, as of 5 January 2027, 09:07 Alberta time."
 
 
-needs_tzdata = pytest.mark.skipif(
-    not HAVE_MT, reason="no America/Edmonton zone in this python (tzdata missing)")
+# Alberta has been on UTC-6 all year since 1 November 2026. A zone database
+# older than that law gives UTC-7 for America/Edmonton in January, so the
+# line must print the machine's own clock and never convert through one.
+
+def test_an_aware_local_time_keeps_its_own_clock_digits():
+    """A January 2027 instant, given as Alberta's UTC-6 and as the machine's
+    own zone: the line shows the hour and minute it was given, labelled
+    Alberta time. A zone database that predates the law would say 09:28 for
+    the first; so would astimezone() on the owner's machine (measured)."""
+    utc6 = datetime(2027, 1, 15, 10, 28, tzinfo=timezone(timedelta(hours=-6)))
+    assert tw._as_of_text(utc6) == "15 January 2027, 10:28 Alberta time"
+    jan = datetime(2027, 1, 15, 10, 28).astimezone()     # machine-local, aware
+    assert tw._as_of_text(jan) == "15 January 2027, 10:28 Alberta time"
 
 
-@needs_tzdata
-def test_the_as_of_line_is_mountain_standard_time_in_january():
-    jan = datetime(2027, 1, 15, 17, 28, tzinfo=timezone.utc)      # 10:28 MST
-    assert tw._as_of_text(jan) == "15 January 2027, 10:28 MT"
+def test_a_naive_time_is_printed_as_it_stands():
+    """cmd_scoreboard's default is datetime.now(), naive machine-local."""
+    for naive in (datetime(2027, 1, 15, 10, 28), datetime(2027, 7, 15, 10, 28)):
+        assert tw._as_of_text(naive) == f"{naive.day} {naive:%B %Y}, 10:28 Alberta time"
 
 
-@needs_tzdata
-def test_the_as_of_line_is_mountain_daylight_time_in_july():
-    jul = datetime(2027, 7, 15, 16, 28, tzinfo=timezone.utc)      # 10:28 MDT
-    assert tw._as_of_text(jul) == "15 July 2027, 10:28 MT"
-    # The same UTC hour reads an hour differently either side of the change.
-    assert tw._as_of_text(datetime(2027, 7, 15, 17, 28, tzinfo=timezone.utc)) \
-        == "15 July 2027, 11:28 MT"
+def test_the_heading_renders_with_no_zone_database_at_all(monkeypatch):
+    """If anything on the scoreboard path reached for zoneinfo, this would
+    raise. The heading and the counts still come out."""
+    import zoneinfo
+
+    def _refuse(*a, **k):
+        raise AssertionError("the scoreboard reached for a zone database")
+    monkeypatch.setattr(zoneinfo, "ZoneInfo", _refuse)
+    body = tw.scoreboard_body(tw.scoreboard_counts([], AT), AT)
+    assert body.splitlines()[0] == \
+        "TICKET SCOREBOARD, as of 25 December 2026, 10:28 Alberta time."
+    body = tw.scoreboard_body(tw.scoreboard_counts([], NOW), NOW)
+    assert body.splitlines()[0] == \
+        "TICKET SCOREBOARD, as of 25 December 2026, 10:28 Alberta time."
+    assert " MT" not in body
 
 
-@needs_tzdata
-def test_a_naive_time_is_the_machines_clock_converted_to_mountain():
-    """cmd_scoreboard's default is datetime.now(), naive machine-local. It
-    must be converted, not printed: the owner's machine is not on Mountain."""
-    naive = datetime(2027, 1, 15, 12, 0)
-    want = naive.astimezone().astimezone(tw._mountain_zone())
-    assert tw._as_of_text(naive) == f"15 January 2027, {want:%H:%M} MT"
-
-
-def test_without_a_zone_database_it_never_claims_mt(monkeypatch):
-    monkeypatch.setattr(tw, "_mountain_zone", lambda: None)
-    text = tw._as_of_text(AT)
-    local = AT.astimezone()
-    assert not text.endswith(" MT"), text
-    assert text.startswith(f"{local.day} {local:%B %Y}, {local:%H:%M} "), text
-    assert text.split(", ")[1].split(" ", 1)[1] == tw._zone_label(local.tzname())
-
-
-def test_zone_labels_are_short():
-    assert tw._zone_label("Central Standard Time") == "CST"
-    assert tw._zone_label("CST") == "CST"
-    assert tw._zone_label("") == "local time"
+def test_counts_compare_on_the_store_s_naive_local_clock(tmp_path):
+    """The store writes naive machine-local times. now, naive or aware, is
+    compared on that clock by its own hour and minute: a ticket made now is
+    opened in the last 7 days, and is not once 7 days and a minute pass."""
+    s = _store(tmp_path)
+    t = s.create(title="fresh", body="The archive page will not load.")
+    tickets = s.queue(open_only=False)
+    s.close()
+    made = datetime.fromisoformat(t.created)
+    assert made.tzinfo is None                       # the store writes naive
+    for now in (made, made.astimezone(),
+                made.replace(tzinfo=timezone(timedelta(hours=-6)))):
+        assert tw.scoreboard_counts(tickets, now)["opened_7d"] == 1, now
+        assert tw.scoreboard_counts(tickets, now + WEEK)["opened_7d"] == 1, now
+        assert tw.scoreboard_counts(tickets, now + WEEK + SECOND)["opened_7d"] == 0, now
 
 
 def test_the_seven_day_closed_line_reads_for_one_and_for_none():
@@ -450,7 +449,7 @@ def test_dry_run_sends_nothing(tmp_path, monkeypatch, capsys):
     assert rc == 0
     assert F.calls == [("thread", 987)], F.calls      # one read, no edit
     assert "DRY RUN - nothing was sent" in out
-    assert "TICKET SCOREBOARD, as of 25 December 2026, 10:28 MT." in out
+    assert "TICKET SCOREBOARD, as of 25 December 2026, 10:28 Alberta time." in out
 
 
 def test_dry_run_without_a_forum_does_not_even_construct_one(tmp_path, monkeypatch, capsys):
@@ -497,7 +496,7 @@ def test_a_real_run_edits_that_thread_with_the_composed_body(tmp_path, monkeypat
     assert rc == 0
     edits = [c for c in F.calls if c[0] == "edit"]
     assert len(edits) == 1 and edits[0][1] == 55
-    assert edits[0][2].startswith("TICKET SCOREBOARD, as of 25 December 2026, 10:28 MT.")
+    assert edits[0][2].startswith("TICKET SCOREBOARD, as of 25 December 2026, 10:28 Alberta time.")
     assert "- STOPPED: 1" in edits[0][2]
 
 

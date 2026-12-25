@@ -1170,50 +1170,31 @@ def _when(value):
         return None
 
 
-# The "as of" line says MT, so the time on it is Mountain Time whatever
-# machine writes it. The first version printed the machine's own clock and
-# called it MT; the owner's machine is on Central, an hour out. Edmonton's
-# zone gives MST in winter and MDT in summer. Python on Windows has no zone
-# database of its own and needs the tzdata package for this; the build python
-# in .python-build has none. Without it the line uses the machine's clock and
-# names the machine's zone, rather than claim a zone it did not compute.
-SCOREBOARD_ZONE = "America/Edmonton"
-
-
-def _mountain_zone():
-    try:
-        from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
-    except ImportError:
-        return None
-    try:
-        return ZoneInfo(SCOREBOARD_ZONE)
-    except (ZoneInfoNotFoundError, ValueError, OSError):
-        return None
-
-
-def _zone_label(name):
-    """'Central Standard Time' (Windows) -> 'CST'; 'CST' stays 'CST'."""
-    name = str(name or "").strip()
-    words = name.split()
-    return "".join(w[0] for w in words).upper() if len(words) > 1 else (name or "local time")
-
-
-def _as_of_text(now):
-    """'25 December 2026, 10:28 MT'. A naive time is the machine's own clock,
-    which is what the store writes; an aware one is converted as it stands."""
-    moment = now if now.tzinfo else now.astimezone()
-    zone = _mountain_zone()
-    if zone is not None:
-        moment, label = moment.astimezone(zone), "MT"
-    else:
-        moment = moment.astimezone()
-        label = _zone_label(moment.tzname())
-    return f"{moment.day} {moment:%B %Y}, {moment:%H:%M} {label}"
+# The "as of" line is the machine's own clock, labelled "Alberta time".
+# Alberta stopped changing clocks on 1 November 2026 and stays on UTC-6 all
+# year (alberta.ca/albertas-new-time-system); the owner's machine is set to
+# it. A Python zone database can predate that law and give UTC-7 for
+# America/Edmonton in winter, which is wrong, so no zone database is used
+# here. Nor is astimezone(): measured on the owner's machine on 25 December
+# 2026, Python 3.10 and 3.12 turn noon on 15 January 2027 into UTC-7 through
+# the operating system's C clock rules, while Windows itself gives UTC-6.
+# So nothing is converted at all. The caller passes the machine's local
+# time -- cmd_scoreboard passes datetime.now() -- and its own hour and minute
+# are what is printed and what the counts compare against.
+SCOREBOARD_TIME_LABEL = "Alberta time"
 
 
 def _store_clock(now):
-    """The store writes naive machine-local times; counts compare in those."""
-    return now.astimezone().replace(tzinfo=None) if now.tzinfo else now
+    """The machine-local wall clock, naive, as the store writes it. An aware
+    value keeps its own hour and minute and loses only its zone; it is never
+    converted."""
+    return now.replace(tzinfo=None)
+
+
+def _as_of_text(now):
+    """'25 December 2026, 10:28 Alberta time', from the machine's clock."""
+    moment = _store_clock(now)
+    return f"{moment.day} {moment:%B %Y}, {moment:%H:%M} {SCOREBOARD_TIME_LABEL}"
 
 
 def scoreboard_counts(tickets, now):
