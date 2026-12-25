@@ -62,8 +62,8 @@ function totp_base32_decode(string $secret): string {
  * @param int    $offset  Time step offset (0 = current, -1 = previous, +1 = next)
  * @return string  6-digit zero-padded code
  */
-function totp_code(string $secret, int $offset = 0): string {
-    $step      = (int)floor(time() / 30) + $offset;
+function totp_code(string $secret, int $offset = 0, ?int $timestamp = null): string {
+    $step      = intdiv($timestamp ?? time(), 30) + $offset;
     $step_bytes = pack('J', $step);          // 8-byte big-endian unsigned
     $key       = totp_base32_decode($secret);
     $hash      = hash_hmac('sha1', $step_bytes, $key, true);
@@ -92,15 +92,23 @@ function totp_code(string $secret, int $offset = 0): string {
  * @return bool
  */
 function totp_verify(string $secret, string $code): bool {
-    $code = preg_replace('/\s+/', '', $code);
-    if (!preg_match('/^\d{6}$/', $code)) return false;
+    return totp_matching_step($secret, $code) !== null;
+}
 
-    foreach ([-1, 0, 1] as $offset) {
-        if (hash_equals(totp_code($secret, $offset), $code)) {
-            return true;
+/** Return the accepted step so callers can consume it once when required. */
+function totp_matching_step(string $secret, string $code, ?int $timestamp = null): ?int {
+    $code = preg_replace('/\s+/', '', $code);
+    if (!preg_match('/\A[0-9]{6}\z/', $code)) {
+        return null;
+    }
+
+    $timestamp ??= time();
+    foreach ([0, -1, 1] as $offset) {
+        if (hash_equals(totp_code($secret, $offset, $timestamp), $code)) {
+            return intdiv($timestamp, 30) + $offset;
         }
     }
-    return false;
+    return null;
 }
 
 // ── Recovery codes ─────────────────────────────────────────────────────────

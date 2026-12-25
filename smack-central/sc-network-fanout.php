@@ -45,18 +45,18 @@ function na_log_delivery(
  * curl_multi — all requests fire concurrently. Short timeouts, fire-and-forget.
  * Auto-prunes subscribers with 5+ consecutive delivery failures.
  */
-function na_fanout(PDO $db, string $level, string $message, string $since): void {
-    $key = bin2hex(random_bytes(32));
+function na_fanout(PDO $db, string $level, string $message, string $since, ?array $pinnedTargets = null, ?string $key = null): int {
+    $key ??= bin2hex(random_bytes(32));
     na_log_delivery($db, $key, $level, $since, null, 'issued', null);
-    if (!function_exists('curl_multi_init')) return;
+    if (!function_exists('curl_multi_init')) return 0;
 
     try {
-        $subs = $db->query(
+        $subs = $pinnedTargets ?? $db->query(
             "SELECT id, push_url, push_token FROM sc_push_subscribers WHERE push_failures < 5"
         )->fetchAll(PDO::FETCH_ASSOC);
-    } catch (PDOException $e) { return; }
+    } catch (PDOException $e) { return 0; }
 
-    if (empty($subs)) return;
+    if (empty($subs)) return 0;
 
     $payload = json_encode([
         'level' => $level,
@@ -66,6 +66,7 @@ function na_fanout(PDO $db, string $level, string $message, string $since): void
     ]);
     $mh      = curl_multi_init();
     $handles = [];
+    $registrations = [];
 
     foreach ($subs as $sub) {
         $ch = curl_init($sub['push_url']);
@@ -82,6 +83,23 @@ function na_fanout(PDO $db, string $level, string $message, string $since): void
                 'User-Agent: SnapSmack-SC-Push/1.0',
             ],
         ]);
+        if ($pinnedTargets !== null) {
+            $registrations[(int)$sub['id']] = $sub['registration_hash'];
+            $remaining = 65536;
+            curl_setopt_array($ch, [
+                CURLOPT_FOLLOWLOCATION => false,
+                CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+                CURLOPT_PROXY => '',
+                CURLOPT_RESOLVE => [$sub['pin']],
+                CURLOPT_SSL_VERIFYHOST => 2,
+                CURLOPT_WRITEFUNCTION => static function ($handle, string $data) use (&$remaining): int {
+                    $length = strlen($data);
+                    $remaining -= $length;
+                    return $remaining >= 0 ? $length : 0;
+                },
+            ]);
+            unset($remaining);
+        }
         curl_multi_add_handle($mh, $ch);
         $handles[$sub['id']] = $ch;
     }
@@ -91,16 +109,32 @@ function na_fanout(PDO $db, string $level, string $message, string $since): void
         curl_multi_exec($mh, $running);
         curl_multi_select($mh, 0.5);
     } while ($running > 0);
+    $results = [];
+    while ($completed = curl_multi_info_read($mh)) {
+        $results[spl_object_id($completed['handle'])] = $completed['result'];
+    }
 
     $stamp_ok  = $db->prepare("UPDATE sc_push_subscribers SET push_failures = 0, last_push_at = NOW() WHERE id = ?");
     $stamp_err = $db->prepare("UPDATE sc_push_subscribers SET push_failures = push_failures + 1 WHERE id = ?");
     $prune     = $db->prepare("DELETE FROM sc_push_subscribers WHERE id = ? AND push_failures >= 5");
+    $delivered = 0;
 
     foreach ($handles as $id => $ch) {
         $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        na_log_delivery($db, $key, $level, $since, (int)$id, $code === 200 ? 'delivered' : 'failed', $code);
+        $ok = $code === 200 && ($results[spl_object_id($ch)] ?? CURLE_FAILED_INIT) === CURLE_OK;
+        $delivered += (int)$ok;
+        na_log_delivery($db, $key, $level, $since, (int)$id, $ok ? 'delivered' : 'failed', $code);
         curl_multi_remove_handle($mh, $ch);
-        if ($code === 200) {
+        if ($pinnedTargets !== null && $ok) {
+            // A concurrent re-registration must not inherit the previous delivery outcome.
+            $db->prepare(
+                "UPDATE sc_push_subscribers SET last_push_at = NOW()
+                 WHERE id = ? AND SHA2(CONCAT_WS(CHAR(10), site_url, push_url, push_token), 256) = ?"
+            )->execute([$id, $registrations[(int)$id]]);
+        } elseif ($pinnedTargets !== null) {
+            // Unattended sends do not apply the legacy manual failure cutoff.
+            continue;
+        } elseif ($ok) {
             $stamp_ok->execute([$id]);
         } else {
             $stamp_err->execute([$id]);
@@ -109,5 +143,6 @@ function na_fanout(PDO $db, string $level, string $message, string $since): void
     }
 
     curl_multi_close($mh);
+    return $delivered;
 }
 // ===== SNAPSMACK EOF =====

@@ -10,8 +10,8 @@
  *   GET  ?route=status  — Returns current alert level for polling installs.
  *   POST ?route=report  — Receives breach report from a SnapSmack install.
  *
- * Rate limit on reports: max 3 POSTs per IP per hour.
- * Reports never change the alert level by themselves; the hub owner sets it.
+ * Valid reports are retained. Automatic reactions require an approved site signature.
+ * The owner can also set the level manually.
  *
  * SNAPSMACK_EOF_HEADER
  *     // ===== SNAPSMACK EOF =====
@@ -26,6 +26,9 @@
 require_once __DIR__ . '/smack-central/sc-config.php';
 require_once __DIR__ . '/smack-central/sc-db.php';
 require_once __DIR__ . '/smack-central/sc-network-fanout.php';
+require_once __DIR__ . '/smack-central/sc-network-signed-reports.php';
+require_once __DIR__ . '/smack-central/sc-network-push-registration.php';
+require_once __DIR__ . '/smack-central/sc-network-delivery.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, no-cache');
@@ -40,9 +43,13 @@ function na_ok(array $data = []): never {
     exit;
 }
 
-function na_err(string $msg, int $code = 400): never {
+function na_err(string $msg, int $code = 400, string $reason = ''): never {
     http_response_code($code);
-    echo json_encode(['status' => 'error', 'message' => $msg]);
+    $data = ['status' => 'error', 'message' => $msg];
+    if ($reason !== '') {
+        $data['reason'] = $reason;
+    }
+    echo json_encode($data);
     exit;
 }
 
@@ -72,69 +79,24 @@ if ($route === 'status' && $method === 'GET') {
 // ─── POST ?route=report ────────────────────────────────────────────────────────
 
 if ($route === 'report' && $method === 'POST') {
-
     $request_ip = substr(($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'), 0, 45);
-
-    // Rate limit: max 3 reports per IP per hour
-    $rate_stmt = $db->prepare(
-        "SELECT COUNT(*) FROM sc_network_alert_reports
-         WHERE request_ip = ? AND received_at > DATE_SUB(NOW(), INTERVAL 1 HOUR)"
-    );
-    $rate_stmt->execute([$request_ip]);
-    if ((int)$rate_stmt->fetchColumn() >= 3) {
-        na_err('Rate limit exceeded.', 429);
-    }
-
-    // Parse body
-    $body = json_decode(file_get_contents('php://input'), true);
+    $raw = file_get_contents('php://input');
+    $body = is_string($raw) ? json_decode($raw, true) : null;
     if (!is_array($body)) {
         na_err('Invalid JSON body.', 400);
     }
 
-    $site_name = substr(trim((string)($body['site_name'] ?? '')), 0, 255);
-    $site_url  = substr(trim((string)($body['site_url']  ?? '')), 0, 500);
-
-    $affected_files_raw = $body['affected_files'] ?? null;
-    $file_hashes_raw    = $body['file_hashes']    ?? null;
-
-    $affected_files = null;
-    if (is_array($affected_files_raw)) {
-        $affected_files = array_slice($affected_files_raw, 0, 200);
-        $affected_files = array_map(fn($v) => substr((string)$v, 0, 500), $affected_files);
-    }
-
-    $file_hashes = null;
-    if (is_array($file_hashes_raw)) {
-        $capped = [];
-        foreach (array_slice($file_hashes_raw, 0, 200, true) as $k => $v) {
-            $capped[substr((string)$k, 0, 500)] = substr((string)$v, 0, 128);
-        }
-        $file_hashes = $capped;
-    }
-
-    $file_count = is_array($affected_files) ? count($affected_files) : 0;
-
-    if (empty($site_name) && empty($site_url) && $file_count === 0) {
+    $receipt = na_prepare_receipt($body, $request_ip);
+    if ($receipt === null) {
         na_err('Report contains no useful data.', 422);
     }
 
-    $db->prepare(
-        "INSERT INTO sc_network_alert_reports
-             (site_name, site_url, request_ip, affected_files, file_hashes, file_count)
-         VALUES (?, ?, ?, ?, ?, ?)"
-    )->execute([
-        $site_name,
-        $site_url,
-        $request_ip,
-        $affected_files !== null ? json_encode($affected_files) : null,
-        $file_hashes    !== null ? json_encode($file_hashes)    : null,
-        $file_count,
-    ]);
-
-    // The alert level is not changed here. A report is stored for the hub
-    // owner to read; only the owner's own control in sc-network-alert.php
-    // sets the level (PM room 16965, stage 1). Automatic escalation returns
-    // only when reports carry a verified site identity.
+    try {
+        na_receive_report($db, $raw, $body, (string)($_SERVER['HTTP_X_SNAPSMACK_REPORT_SIGNATURE'] ?? ''), $receipt);
+    } catch (Throwable $error) {
+        error_log('Network Alert: failed to store a report receipt.');
+        na_err('Report could not be stored.', 503);
+    }
 
     na_ok(['received' => true]);
 }
@@ -142,38 +104,30 @@ if ($route === 'report' && $method === 'POST') {
 // ─── POST ?route=register ──────────────────────────────────────────────────────
 
 if ($route === 'register' && $method === 'POST') {
-    $body = json_decode(file_get_contents('php://input'), true);
-    if (!is_array($body)) na_err('Invalid JSON.', 400);
-
-    $uid        = preg_replace('/[^a-f0-9]/', '', strtolower((string)($body['uid']        ?? '')));
-    $site_url   = substr(trim((string)($body['site_url']   ?? '')), 0, 500);
-    $site_name  = substr(trim((string)($body['site_name']  ?? '')), 0, 255);
-    $push_token = preg_replace('/[^a-f0-9]/', '', strtolower((string)($body['push_token'] ?? '')));
-    $push_url   = substr(trim((string)($body['push_url']   ?? '')), 0, 600);
-
-    if (!filter_var($site_url, FILTER_VALIDATE_URL))  na_err('Invalid site_url.', 422);
-    if (strlen($push_token) !== 64)                   na_err('Invalid push_token.', 422);
-    if (!filter_var($push_url, FILTER_VALIDATE_URL))  na_err('Invalid push_url.', 422);
-    if (parse_url($push_url, PHP_URL_HOST) !== parse_url($site_url, PHP_URL_HOST)) {
-        na_err('push_url host must match site_url host.', 422);
+    $raw = file_get_contents('php://input', false, null, 0, 8193);
+    $body = is_string($raw) && strlen($raw) <= 8192 ? json_decode($raw, true) : null;
+    if (!is_array($body)) {
+        na_err('Invalid registration data.', 400);
     }
-
     try {
-        $db->prepare(
-            "INSERT INTO sc_push_subscribers (uid, site_url, site_name, push_token, push_url)
-             VALUES (?, ?, ?, ?, ?)
-             ON DUPLICATE KEY UPDATE
-                 uid        = VALUES(uid),
-                 site_name  = VALUES(site_name),
-                 push_token = VALUES(push_token),
-                 push_url   = VALUES(push_url),
-                 push_failures = 0"
-        )->execute([substr($uid, 0, 32), $site_url, $site_name, $push_token, $push_url]);
-    } catch (PDOException $e) {
-        na_err('Registration failed.', 500);
+        if (array_key_exists('key', $body)) {
+            if (!na_register_verified_push($db, $body)) {
+                na_err('Could not verify the current push registration.', 422);
+            }
+            na_ok(['registered' => true, 'verified' => true]);
+        }
+        if (!na_register_legacy_push($db, $body)) {
+            na_err('Could not verify the current push registration.', 422);
+        }
+        na_ok(['registered' => true]);
+    } catch (NetworkAlertIdentityRevoked $error) {
+        na_err($error->getMessage(), 403, 'identity_revoked');
+    } catch (InvalidArgumentException $error) {
+        na_err('Could not verify the current push registration.', 422);
+    } catch (Throwable $error) {
+        error_log('Network Alert: push registration did not complete.');
+        na_err('Registration temporarily unavailable.', 503);
     }
-
-    na_ok(['registered' => true]);
 }
 
 // ─── POST ?route=unregister ────────────────────────────────────────────────────
