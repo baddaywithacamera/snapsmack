@@ -4613,6 +4613,15 @@
             25
         ]
     },
+    "ss1079-master-promotion-is-additive-regression.php": {
+        "assertions": 24,
+        "predicates": 10,
+        "thresholds": [
+            2,
+            2,
+            2
+        ]
+    },
     "ss1094-gram-archive-redirect-regression.php": {
         "assertions": 13,
         "predicates": 0,
