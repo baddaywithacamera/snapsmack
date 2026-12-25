@@ -1626,6 +1626,10 @@ function updater_split_sql_statements(string $sql): array {
             // A trailing "-- comment" runs to the end of its line.
             $nl = strpos($sql, "\n", $i);
             $i  = $nl === false ? $len : $nl;
+        } elseif ($ch === '#') {
+            // MySQL and MariaDB also read "#" to the end of the line as a comment.
+            $nl = strpos($sql, "\n", $i);
+            $i  = $nl === false ? $len : $nl;
         } elseif ($ch === '/' && substr($sql, $i, 2) === '/*') {
             $end = strpos($sql, '*/', $i + 2);
             $i   = $end === false ? $len : $end + 1;
@@ -1713,14 +1717,14 @@ function updater_run_migrations(
         $migration_name = basename($file);
 
         try {
-            // Strip -- comments BEFORE splitting on semicolons, so semicolons
-            // inside comments never get treated as statement terminators.
-            $sql_stripped = preg_replace('/^\s*--.*$/m', '', $sql);
             // SS-1287: a semicolon inside a quoted COMMENT is not the end of a
             // statement. explode(';') cut migrate-trigram-type.sql in half, so
             // it failed with MySQL 1064 on every site that had not recorded it
-            // and stopped every migration after it, for ever.
-            foreach (updater_split_sql_statements($sql_stripped) as $raw) {
+            // and stopped every migration after it, for ever. The splitter
+            // knows quotes and comments itself, so the SQL goes to it as
+            // written: the old line-strip of "--" also deleted such a line
+            // from inside a multi-line quoted value.
+            foreach (updater_split_sql_statements($sql) as $raw) {
                 $stmt = trim($raw);
                 if ($stmt === '') continue;
 
