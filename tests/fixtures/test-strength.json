@@ -4631,6 +4631,15 @@
         "predicates": 43,
         "thresholds": []
     },
+    "ss1287-pending-db-updates-mariadb-regression.php": {
+        "assertions": 21,
+        "predicates": 5,
+        "thresholds": [
+            2,
+            40,
+            100
+        ]
+    },
     "ss1555-social-dock-outline-regression.php": {
         "assertions": 13,
         "predicates": 12,

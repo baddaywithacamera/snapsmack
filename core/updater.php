@@ -1589,6 +1589,59 @@ function updater_migration_status(PDO $pdo): array {
 }
 
 /**
+ * Split migration SQL into statements on the semicolons that end them.
+ *
+ * SS-1287. The runner used explode(';'), which also cut at a semicolon inside
+ * a quoted string. migrate-trigram-type.sql has one in a COMMENT, so on any
+ * site whose record did not already list it the runner sent half a statement,
+ * MySQL answered 1064, and the run stopped there: that file and every file
+ * sorted after it stayed PENDING and every update failed at that step.
+ *
+ * Only the cut points change. Text is passed through as it was, comments
+ * included, so a file with no semicolon inside quotes or a trailing comment
+ * splits exactly as explode(';') split it. A piece holding nothing but
+ * comments comes back empty, so the runner skips it instead of sending an
+ * empty query.
+ */
+function updater_split_sql_statements(string $sql): array {
+    $out   = [];
+    $start = 0;
+    $code  = false; // the current piece holds something other than comments
+    $len   = strlen($sql);
+    for ($i = 0; $i < $len; $i++) {
+        $ch = $sql[$i];
+        if ($ch === "'" || $ch === '"' || $ch === '`') {
+            $code = true;
+            // Skip to the closing quote. A doubled quote, or a backslash in a
+            // '...' or "..." string, escapes the next character.
+            for ($i++; $i < $len; $i++) {
+                if ($ch !== '`' && $sql[$i] === '\\') { $i++; continue; }
+                if ($sql[$i] === $ch) {
+                    if ($i + 1 < $len && $sql[$i + 1] === $ch) { $i++; continue; }
+                    break;
+                }
+            }
+        } elseif ($ch === '-' && substr($sql, $i, 2) === '--'
+                  && ($i + 2 >= $len || ctype_space($sql[$i + 2]))) {
+            // A trailing "-- comment" runs to the end of its line.
+            $nl = strpos($sql, "\n", $i);
+            $i  = $nl === false ? $len : $nl;
+        } elseif ($ch === '/' && substr($sql, $i, 2) === '/*') {
+            $end = strpos($sql, '*/', $i + 2);
+            $i   = $end === false ? $len : $end + 1;
+        } elseif ($ch === ';') {
+            $out[] = $code ? substr($sql, $start, $i - $start) : '';
+            $start = $i + 1;
+            $code  = false;
+        } elseif (!ctype_space($ch)) {
+            $code = true;
+        }
+    }
+    $out[] = $code ? substr($sql, $start) : '';
+    return $out;
+}
+
+/**
  * Execute a list of migration SQL files against the database.
  *
  * MySQL compatibility:
@@ -1663,7 +1716,11 @@ function updater_run_migrations(
             // Strip -- comments BEFORE splitting on semicolons, so semicolons
             // inside comments never get treated as statement terminators.
             $sql_stripped = preg_replace('/^\s*--.*$/m', '', $sql);
-            foreach (explode(';', $sql_stripped) as $raw) {
+            // SS-1287: a semicolon inside a quoted COMMENT is not the end of a
+            // statement. explode(';') cut migrate-trigram-type.sql in half, so
+            // it failed with MySQL 1064 on every site that had not recorded it
+            // and stopped every migration after it, for ever.
+            foreach (updater_split_sql_statements($sql_stripped) as $raw) {
                 $stmt = trim($raw);
                 if ($stmt === '') continue;
 
