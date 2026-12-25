@@ -128,7 +128,14 @@ def _installed_relation(install_dir: Path, version: str) -> tuple[str, str, str]
     sidecar = Path(install_dir) / "version.txt"
     relation, installed = "none", ""
     if sidecar.is_file():
-        relation, installed = "unreadable", sidecar.read_text(encoding="utf-8").strip()
+        relation = "unreadable"
+        try:
+            installed = sidecar.read_text(encoding="utf-8").strip()
+        except (OSError, UnicodeDecodeError):
+            # SS-1419 (Codex 20947, PM 20948): a version.txt that cannot be
+            # read or decoded is unreadable, the same as malformed text, so
+            # SNAP HQ's build record decides below.
+            installed = ""
     found, source = installed, "version.txt"
     if parts(found) is None:
         found, source = hq_receipt_version(install_dir) or "", "SNAP HQ's build record"
