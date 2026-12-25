@@ -1075,27 +1075,42 @@ function snapsmack_render_standalone_route(PDO $pdo, array $settings, string $ac
             $response['navigation'] = $skinView['navigation'];
         }
         if (!empty($skinView['about_url'])) $response['about_url'] = (string)$skinView['about_url'];
-        $assets = snapsmack_skin_declared_assets($manifest, $settings);
+        // SS-2152: the same list index.php registers, CMS-owned assets
+        // included -- the grid-family frame tokens were missing here.
+        $assets = snapsmack_strict_page_assets($activeSkin, $manifest, $settings);
         if (is_array($response['required_assets'] ?? null)) {
             $assets = snapsmack_merge_registered_assets($assets, $response['required_assets']);
         }
         $response = snapsmack_crossover_annotate_response($manifest, $response);
         snapsmack_public_css_refresh_if_stale($pdo, $activeSkin, $settings);
-        $layout = dirname(__DIR__) . '/skins/' . $activeSkin . '/layout.php';
-        if ((int)($response['status'] ?? 0) !== 200 || !is_file($layout)) return false;
+        // SS-2152: the template the manifest names for this kind, chosen as
+        // index.php chooses it (every public skin maps these kinds to layout.php).
+        $templates = is_array($manifest['templates'] ?? null) ? $manifest['templates'] : [];
+        $template = (string)($templates[$response['kind'] ?? ''] ?? $templates['default'] ?? 'layout.php');
+        $skinDir = dirname(__DIR__) . '/skins/' . $activeSkin;
+        if ((int)($response['status'] ?? 0) !== 200 || !is_file($skinDir . '/' . $template)) return false;
+        require_once __DIR__ . '/share-card.php';
         $view = snapsmack_build_skin_view($response, snapsmack_public_presentation(
             $pdo, $settings, $activeSkin, $manifest, $response['navigation'] ?? [],
             $assets + ['config' => true]
         ) + [
             'skin_canvas_width_option' => (string)($manifest['features']['canvas_width_option'] ?? ''),
             'xref' => snapsmack_crossover_site_refs($manifest),
+            // SS-2152: the share card index.php hands its strict pages
+            // (SS-1069), built from the response this page is drawn from.
+            'share_card' => snapsmack_share_card_for_response($settings, $response),
         ]);
-        if (!defined('SNAPSMACK_SKIN_RENDER')) define('SNAPSMACK_SKIN_RENDER', true);
-        ob_start();
-        include $layout;
-        ob_end_flush();
+        // Checked before the visit is counted, so a view the renderer would
+        // refuse falls back to the caller's own page uncounted, as before.
+        if (!snapsmack_validate_skin_view($view)) return false;
         // SS-2029: count the visit, with the page types index.php uses: the Collections
         // list is an archive, one collection is a page.
+        //
+        // SS-2152: BEFORE the page is drawn, as index.php does. The scroll-time
+        // beacon is printed by the page (the registered-assets component calls
+        // snapsmack_scrolltime_tag()) and needs this hit's id; counted after
+        // the page, there was no hit yet and the beacon never appeared. Still
+        // one count per visit: only the place moved.
         try {
             require_once __DIR__ . '/stats-logger.php';
             // SS-2144: a caller that counted its page under its own type
@@ -1107,10 +1122,16 @@ function snapsmack_render_standalone_route(PDO $pdo, array $settings, string $ac
             ]);
             snapsmack_maybe_rollup($pdo);
         } catch (Throwable $error) {
-            // The page has been sent. A visit that cannot be counted must not draw it twice.
+            // A visit that cannot be counted must not stop the page being drawn.
             error_log('SnapSmack visit not counted: ' . $error->getMessage());
         }
-        return true;
+        // SS-2152: drawn by index.php's own render step, which also adds the
+        // share card and favicon to the head. It was a bare include of
+        // layout.php, which is why these pages had no og:/twitter: tags.
+        ob_start();
+        $drawn = snapsmack_render_strict_skin_template($skinDir, $template, $view);
+        ob_end_flush();
+        return $drawn;
     } catch (Throwable $error) {
         // Logged, not shown: the caller falls back to its own page.
         while (ob_get_level() > $level) ob_end_clean();

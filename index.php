@@ -304,17 +304,11 @@ try {
             . '/variant-' . rawurlencode($_active_variant) . '.css?v=' . rawurlencode($_active_skin_version);
     }
     require_once __DIR__ . '/core/asset-registry.php';
-    $_registered_skin_assets = snapsmack_skin_declared_assets($_active_manifest, $settings);
-    // These strict grid-family skins render CMS frame tokens. The stylesheet is
-    // CMS-owned (skins must not declare it), so strict pages have to register it
-    // here just as legacy pages receive it through core/meta.php.
-    $_frame_token_skins = ['aurora', 'game-on', 'heuristic', 'instant-camera', 'jive-turkey', 'parade', 'sliders', 'sudden-impact', 'the-grid'];
-    if (in_array($active_skin, $_frame_token_skins, true)) {
-        $_registered_skin_assets = snapsmack_merge_registered_assets(
-            $_registered_skin_assets,
-            ['styles' => ['asset:public:ss-frame-tokens']]
-        );
-    }
+    // The skin's declared assets plus the CMS-owned ones it needs (the
+    // grid-family frame tokens). One function, shared with the standalone
+    // entry files' renderer (SS-2152).
+    require_once __DIR__ . '/core/public-controller.php';
+    $_registered_skin_assets = snapsmack_strict_page_assets((string)$active_skin, $_active_manifest, $settings);
     if (($_active_manifest['cms_controller'] ?? '') === 'smacktalk') {
         require_once __DIR__ . '/core/smacktalk-public-controller.php';
 

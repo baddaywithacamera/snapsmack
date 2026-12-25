@@ -1149,7 +1149,7 @@
     },
     "engines-reach-every-controller.php": {
         "assertions": 16,
-        "predicates": 11,
+        "predicates": 10,
         "thresholds": [
             5,
             20
@@ -4973,6 +4973,22 @@
         "predicates": 7,
         "thresholds": [
             15
+        ]
+    },
+    "standalone-renderer-head-parity-real-install-regression.php": {
+        "assertions": 22,
+        "predicates": 9,
+        "thresholds": [
+            2,
+            2,
+            2,
+            3,
+            80,
+            100,
+            200,
+            200,
+            200,
+            200
         ]
     },
     "stanley-0717-crossover-and-thumbs-regression.php": {

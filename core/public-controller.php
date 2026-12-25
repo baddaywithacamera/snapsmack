@@ -433,6 +433,36 @@ function snapsmack_justified_rows(array $items, array $settings, int $page): arr
     ];
 }
 
+/**
+ * A strict page's assets: what the skin declares, plus the CMS-owned assets
+ * the CMS adds for that skin.
+ *
+ * SS-2152. Moved unchanged from index.php, where the frame-token list sat
+ * inline, so the only strict pages that got ss-frame-tokens.css were the ones
+ * index.php drew. collections.php, collection.php, privacy-policy.php and
+ * /board are drawn by snapsmack_render_standalone_route()
+ * (core/public-runtime.php), which built its list from the skin's declaration
+ * alone, and a grid-family skin's frames lost their inset, border and shadow
+ * there. One function, both callers.
+ *
+ * Kept here beside snapsmack_grid_frame_items(), which already names these
+ * nine skins for the same frames: core learns no new skin
+ * (tests/agreed-rules-gate.php, rule 5).
+ */
+function snapsmack_strict_page_assets(string $activeSkin, array $manifest, array $settings): array
+{
+    require_once __DIR__ . '/asset-registry.php';
+    $assets = snapsmack_skin_declared_assets($manifest, $settings);
+    // These strict grid-family skins render CMS frame tokens. The stylesheet is
+    // CMS-owned (skins must not declare it), so strict pages have to register it
+    // here just as legacy pages receive it through core/meta.php.
+    $frameTokenSkins = ['aurora', 'game-on', 'heuristic', 'instant-camera', 'jive-turkey', 'parade', 'sliders', 'sudden-impact', 'the-grid'];
+    if (in_array($activeSkin, $frameTokenSkins, true)) {
+        $assets = snapsmack_merge_registered_assets($assets, ['styles' => ['asset:public:ss-frame-tokens']]);
+    }
+    return $assets;
+}
+
 function snapsmack_grid_frame_items(array $items, array $settings, string $skin): array
 {
     $prefixes = ['the-grid'=>'tg','aurora'=>'au','sudden-impact'=>'tg','parade'=>'pa','jive-turkey'=>'jt','heuristic'=>'he','instant-camera'=>'ic','game-on'=>'go','sliders'=>'ic'];
