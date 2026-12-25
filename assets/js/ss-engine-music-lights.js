@@ -505,7 +505,12 @@
             var hue = set.hue;
             if (set.tint === 'rgb') hue = reducedMotion ? 0 : (Date.now() / 1000 / set.cycle * 360) % 360;
             bg.style.setProperty('--bb-hue', hue.toFixed(1));
-            bar.style.setProperty('--bb-hue', (lightsOff || reducedMotion ? set.hue : hue).toFixed(1));
+            var steadyOrLive = (lightsOff || reducedMotion ? set.hue : hue).toFixed(1);
+            bar.style.setProperty('--bb-hue', steadyOrLive);
+            // The same live hue for page content, on the document root, so a
+            // page's own colours can follow the light show. Steady, like the
+            // bar, when the lights are off or the visitor asks for less motion.
+            document.documentElement.style.setProperty('--bb-hue', steadyOrLive);
         }
         setInterval(function () { if (set.tint === 'rgb' && !document.hidden) showTint(); }, 250);
 

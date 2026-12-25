@@ -929,7 +929,7 @@ body:has(#scroll-stage:not([data-inline-content="home"])) .bb-sticky-nav { backg
 
 .description a,
 .static-content a:not(.nav-menu a) {
-    color:                  var(--accent-color);
+    color:                  var(--bb-page-accent, var(--accent-color));
     text-decoration:        underline;
     text-underline-offset:  2px;
 }
@@ -1351,7 +1351,7 @@ body.bb-modal-open { overflow: hidden; }
 }
 
 .bb-static-body a {
-    color: var(--accent-color);
+    color: var(--bb-page-accent, var(--accent-color));
     text-decoration: none;
 }
 
@@ -1796,6 +1796,15 @@ body.beatbox-v2:has([data-music-bar]:not([hidden])) .bb-star { bottom: 78px; }
    Follow the background colour uses that hue at the wall's own 70% saturation. */
 [data-music-bar][data-bb-colour="custom"] { --bb-accent: var(--bb-player-custom, #e5a93c); }
 [data-music-bar][data-bb-colour="follow"] { --bb-accent: hsl(var(--bb-hue, 215) 70% 55%); }
+/* Page Accent Colour (0.1.29): the links in pages and posts, and any page content
+   that reads --bb-page-accent. "Same as Accent / Link Colour" (the default) keeps
+   the look every site had before. Follow uses the light show's hue at 70% saturation
+   and 80% lightness: at every hue that is 7.5:1 or better against BEATBOX's dark
+   panels and cards (measured; the weakest is blue). Without a core that shares the
+   hue with the page (0.7.1052 and later), Follow holds a steady warm tone. */
+body { --bb-page-accent: var(--accent-color); }
+body[data-bb-page-accent="custom"] { --bb-page-accent: var(--bb-page-accent-custom, #8b8b94); }
+body[data-bb-page-accent="follow"] { --bb-page-accent: hsl(var(--bb-hue, 30) 70% 80%); }
 
 @media (max-width: 720px) {
   [data-music-bar] .bb-meta { flex-basis: 96px; }
