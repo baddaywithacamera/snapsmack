@@ -140,4 +140,26 @@ def test_an_unreadable_keychain_is_not_overwritten_with_nothing(cfg, monkeypatch
     chain.fail_reads = False
     assert cfg.get("wp_app_password") == "kept-in-keychain"
 
+def test_a_failed_keychain_read_still_uses_a_readable_database_copy(cfg, monkeypatch):
+    """Codex 20647: the old get() fell back to the database when the keychain
+    could not be asked. A legacy install may hold a usable sealed copy there.
+    It is still read; the keychain's value stays unknown, so a blank save is
+    refused and a real value still lands."""
+    cfg.set("wp_app_password", "legacy-db-pw")          # no keychain yet: sealed in the DB
+    sealed = stored_row(cfg, "wp_app_password")
+    chain = FixtureKeychain()
+    chain.store["wp_app_password"] = "newer-keychain-pw"
+    monkeypatch.setattr(cfg, "_keyring", chain)
+    monkeypatch.setattr(cfg, "_keyring_ok", lambda: True)
+
+    chain.fail_reads = True
+    assert cfg.get("wp_app_password") == "legacy-db-pw", "the readable fallback is used"
+    assert "wp_app_password" in cfg.unreadable(), "the keychain value is still unknown"
+    cfg.set("wp_app_password", "")
+    assert chain.writes == [] and stored_row(cfg, "wp_app_password") == sealed, \
+        "a blank save replaces neither the keychain nor the database copy"
+    chain.fail_reads = False
+    assert cfg.get("wp_app_password") == "newer-keychain-pw"
+
+
 # ===== SNAPSMACK EOF =====
