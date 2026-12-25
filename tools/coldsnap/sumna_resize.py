@@ -96,7 +96,8 @@ def export_path(local_path: str, max_long_edge: int, *,
     If the image is already within `max_long_edge` (or `max_long_edge` <= 0), the
     ORIGINAL path is returned unchanged — upload it as-is. Otherwise a sized +
     (optionally) sharpened derivative is produced, cached, and its path
-    returned. Transparent PNGs keep alpha. The original is never written to.
+    returned. Images with transparency use PNG. A resize still uses only the
+    first frame of an animated source. The original is never written to.
 
     Never raises for a sizing problem — on any failure it falls back to the
     original path so a post is never blocked by the resize step."""
@@ -108,9 +109,7 @@ def export_path(local_path: str, max_long_edge: int, *,
 
         with Image.open(local_path) as probe:
             w, h = probe.size
-            alpha = probe.format == "PNG" and (
-                "A" in probe.getbands() or "transparency" in probe.info
-            )
+            alpha = "A" in probe.getbands() or "transparency" in probe.info
         if max(w, h) <= max_long_edge:
             return local_path  # within policy → upload original untouched
 

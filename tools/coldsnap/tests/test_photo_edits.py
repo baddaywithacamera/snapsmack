@@ -80,6 +80,24 @@ def check_transparent_exports(folder, profile):
         with Image.open(kept) as photo:
             assert photo.getchannel("A").getextrema() == (0, 255)
 
+    webp = folder / "transparent.webp"
+    rgba.save(webp, lossless=True)
+    gif = folder / "transparent.gif"
+    second_frame = Image.new("RGBA", rgba.size, (0, 255, 0, 255))
+    rgba.save(gif, save_all=True, append_images=[second_frame], duration=100)
+    with Image.open(gif) as animated:
+        assert animated.n_frames == 2
+    for source in (webp, gif):
+        original = digest(source)
+        assert sumna_resize.export_path(str(source), 80, cache_dir=str(folder)) == str(source)
+        ready = sumna_resize.export_path(str(source), 40, cache_dir=str(folder))
+        with Image.open(ready) as resized:
+            assert resized.format == "PNG" and resized.size == (40, 20)
+            assert resized.n_frames == 1
+            assert resized.getpixel((0, 10))[3] == 0
+            assert resized.getpixel((39, 10)) == (0, 0, 255, 255)
+        assert digest(source) == original
+
     jpeg_source = folder / "normal.jpg"
     rgba.convert("RGB").save(jpeg_source, exif=exif, icc_profile=profile)
     draft = O.DraftImage(local_path=str(jpeg_source), filename=jpeg_source.name, edit_flip_v=True)
