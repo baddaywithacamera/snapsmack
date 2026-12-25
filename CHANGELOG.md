@@ -12,6 +12,7 @@
 
 ## 0.7.1053D - opened
 
+- The visitor statistics table's bot_reason column is now part of the standard database layout. Before, it was only added the first time the bot check ran, so a new install was missing it until then. Nothing visible changes. Checked on a real MariaDB test database on a computer, not on a live site. (SS-2126)
 - **Updates no longer run the 38 old database migrations.** A site that had the old migration files on disk and no record of them ran 33 of them on its next update: it deleted every community sign-in, overwrote the modified date on every photograph, then stopped on one that failed, so every later update failed the same way. Those 38 are now retired: no update runs them, whatever is on disk or recorded, and the Schema Recovery panel no longer lists them as waiting. What they did to the database structure still reaches every site through the normal schema check. A new migration added later runs as before. Packaged sites never had these files, which is why they always showed 38 waiting. Checked on a real MariaDB test database on a computer, not on a live site. (SS-2116)
 
 ## 0.7.1052D - opened

@@ -4692,6 +4692,15 @@
             100
         ]
     },
+    "ss2126-bot-reason-in-canonical-mariadb-regression.php": {
+        "assertions": 15,
+        "predicates": 5,
+        "thresholds": [
+            2,
+            50,
+            100
+        ]
+    },
     "ss2117-beatbox-untouched-tile-has-no-border-regression.php": {
         "assertions": 19,
         "predicates": 1,
