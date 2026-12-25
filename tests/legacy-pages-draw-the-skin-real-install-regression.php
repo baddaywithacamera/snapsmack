@@ -1,6 +1,7 @@
 <?php
 /**
- * SS-2144. albums.php, privacy-policy.php and /board are drawn by the skin.
+ * SS-2144. privacy-policy.php and /board are drawn by the skin, and
+ * albums.php still lists the site's albums.
  *
  * All three pages built their document from skins/<slug>/skin-meta.php,
  * skin-header.php and skin-footer.php. The strict runtime conversion of
@@ -23,15 +24,23 @@
  * (RATIONAL GEO) and once on a SMACKTALK site (ALFRED). Each page must end at
  * 200, be drawn by the skin that draws a static page for the same desktop
  * visitor (a phone: by a phone skin), load the public base stylesheet, and
- * carry its own content as markup. albums.php must draw what /albums draws.
- * Then every skin is made the site's skin and checked the same way as a
- * desktop visitor, Chromium opens the pages at 1440 and checks the skin's
- * stylesheet applied rules, and PHOTOGRAM and TELEGRAM are opened at 390.
+ * carry its own content as markup. Then every skin is made the site's skin
+ * and checked the same way as a desktop visitor, Chromium opens the pages at
+ * 1440 and checks the skin's stylesheet applied rules, and PHOTOGRAM and
+ * TELEGRAM are opened at 390.
  *
- * HELD, not passed: albums.php on a SMACKTALK skin. That front controller
- * answers /albums with a 404 and no SMACKTALK layout draws an albums page,
- * so there is nothing styled to hand it to; a product decision. Also
- * reported, not failed: which phone skin a SMACKTALK phone gets (SS-1090).
+ * albums.php is NOT styled by this ticket. The first attempt handed it to
+ * the skin's own /albums page, and on 11 skins (aurora, game-on, heuristic,
+ * instant-camera, jive-turkey, parade, scroll, show-n-tell, sliders,
+ * sudden-impact, the-grid) that page lists no album at all, so albums.php
+ * went from listing the album to listing nothing (Codex's review, 25 Dec
+ * 2026). albums.php is dev's page again (4600315ca), unstyled. This test
+ * guards the listing instead: on every skin, both site modes and both
+ * visitors, albums.php must answer 200 with at least one link to the seeded
+ * album's archive whose text is the album's name -- what dev's albums.php
+ * draws on every one of them. Styling it waits until /albums lists albums
+ * on every skin. Reported, not failed: which phone skin a SMACKTALK phone
+ * gets (SS-1090).
  *
  * FAILS without SNAPSMACK_MARIADB_BIN or node rather than skipping. Set
  * SNAPSMACK_SS2144_SHOTS=<folder> to keep 1440 px screenshots.
@@ -104,7 +113,6 @@ $privacyText = 'SS2144 fixture privacy policy text.';
 $pages = [
     // Markup, not just words: an escaped '&lt;p&gt;' carries the words and
     // is still a broken page. The board must also link its own stylesheet.
-    '/albums.php' => ['label' => 'albums.php', 'content' => ['Fixture Album']],
     '/privacy-policy.php' => ['label' => 'privacy-policy.php', 'content' => ['<p>' . $privacyText . '</p>']],
     '/board' => ['label' => '/board (photochallenge-board.php via rewrite)',
         'content' => ['<div class="pc-board-rounds">', 'assets/css/photochallenge-board-embed.css']],
@@ -230,22 +238,27 @@ ROUTER);
             'base_css' => (bool)preg_match('#<link\b[^>]*href=["\'][^"\']*assets/css/public-base\.css#i', $body)];
     };
 
-    /** The links to the fixture album's archive a page carries. */
-    $albumLinks = static function (string $body): array {
-        preg_match_all('#href="([^"]*album=1[^"]*)"#', $body, $m);
-        $links = array_values(array_unique($m[1]));
-        sort($links);
-        return $links;
+    /**
+     * How many links to the seeded album's archive a page carries whose own
+     * text is the album's name. A count, and the guard asks for at least one:
+     * a page that lists nothing counts zero and fails, never "equals" another
+     * empty page.
+     */
+    $albumListed = static function (string $body): int {
+        preg_match_all('#<a\b[^>]*\bhref="[^"]*[?&](?:amp;)?album=1(?:[&"])[^>]*>(.*?)</a>#is', $body, $m);
+        return count(array_filter($m[1], static fn(string $inner): bool
+            => str_contains(trim(html_entity_decode(strip_tags($inner), ENT_QUOTES, 'UTF-8')), 'Fixture Album')));
+    };
+    /** SS-2144 guard: albums.php lists the seeded album, by link and name. */
+    $albumsGuard = static function (string $who, array $r) use ($check, $albumListed): void {
+        $n = $albumListed($r['body']);
+        $check("{$who} albums.php lists the seeded album (a link to its archive named 'Fixture Album')",
+            $r['status'] === 200 && $n >= 1, "{$r['status']}, {$n} named album link(s), " . strlen($r['body']) . ' bytes');
     };
     $table = [];
     $browserCases = [];
     $phoneNotes = [];
-    $heldSeen = [];
-    // NOT CHANGED, NOT PASSED. A SMACKTALK front controller answers /albums
-    // with a 404 and the SMACKTALK layouts draw no albums page, so there is no
-    // styled albums page to hand albums.php to. Which page a SMACKTALK
-    // visitor should get there is a product decision, held for the PM.
-    $held = ['smacktalk' => ['/albums.php' => 'HELD: no SMACKTALK albums page exists; product decision']];
+    $albumsInventory = [];
     foreach ($modes as $mode => $config) {
         $set(['site_mode' => $config['site_mode'], 'active_skin' => $config['active_skin']]);
         $dumpTag = $mode . '-';
@@ -257,15 +270,11 @@ ROUTER);
             $want = $ref['skins'];
             $check("{$mode}: {$who} reference static page is drawn by one skin", $ref['status'] === 200 && count($want) === 1,
                 $ref['status'] . ' ' . implode('+', $want));
-            $albumsRoute = $visit('/albums', $ua, $hint);
+            $albumsGuard("{$mode}: {$who}", $visit('/albums.php', $ua, $hint));
             foreach ($pages as $path => $page) {
                 $r = $visit($path, $ua, $hint);
                 $table[$mode][$path][$who] = $r['status'] . ' ' . ($r['skins'] === [] ? '(no skin stylesheet)' : implode('+', $r['skins']))
                     . ($r['final'] !== $path ? " at {$r['final']}" : '');
-                if (isset($held[$mode][$path])) {
-                    $heldSeen[] = "{$mode} {$who} {$path}: {$table[$mode][$path][$who]} -- {$held[$mode][$path]}";
-                    continue;
-                }
                 // Which skin a PHONE gets is SS-1090's (branch
                 // claude/ss1090-phone-skin-entry-points, not on dev): on dev
                 // every entry file but index.php hands a phone PHOTOGRAM, even
@@ -274,7 +283,8 @@ ROUTER);
                 // and reports any difference from the front controller.
                 $skinOk = $who === 'phone'
                     ? count($r['skins']) === 1 && in_array($r['skins'][0], ['photogram', 'telegram'], true)
-                    : $r['skins'] === $want;
+                    // Never "both drew nothing": the reference must name a skin.
+                    : $want !== [] && $r['skins'] === $want;
                 if ($who === 'phone' && $r['skins'] !== $want) {
                     $phoneNotes[] = "{$mode} {$path}: phone drawn by " . implode('+', $r['skins'])
                         . '; the front controller draws a static page for the same phone in ' . implode('+', $want);
@@ -291,15 +301,6 @@ ROUTER);
                 $check("{$mode}: {$who} opening {$page['label']} is not the legacy document",
                     !str_contains($r['body'], 'class="album-listing-page"') && !str_contains($r['body'], 'skin-meta.php'),
                     'legacy markup present');
-                if ($path === '/albums.php') {
-                    // The same page /albums draws: same status, same skin, and
-                    // the same link to the album's archive.
-                    $check("{$mode}: {$who} albums.php draws the page /albums draws",
-                        $r['status'] === $albumsRoute['status'] && $r['skins'] === $albumsRoute['skins']
-                        && $albumLinks($r['body']) !== [] && $albumLinks($r['body']) === $albumLinks($albumsRoute['body']),
-                        "albums.php {$r['status']} " . implode('+', $r['skins']) . ' ' . json_encode($albumLinks($r['body']))
-                        . "; /albums {$albumsRoute['status']} " . implode('+', $albumsRoute['skins']) . ' ' . json_encode($albumLinks($albumsRoute['body'])));
-                }
                 if ($who === 'desktop' && $path !== '/photochallenge-board.php') {
                     $browserCases[] = ['id' => "{$mode}-" . trim(preg_replace('/[^a-z0-9]+/i', '-', $path), '-'),
                         'url' => rtrim($base, '/') . $path, 'mode' => $mode, 'skin' => $want[0] ?? '',
@@ -307,12 +308,8 @@ ROUTER);
                 }
             }
         }
-        // /albums itself, beside albums.php, and the owner's own static page,
-        // beside the two static pages, so each can be compared by eye.
-        if ($mode === 'photoblog') {
-            $browserCases[] = ['id' => 'photoblog-albums-route', 'url' => rtrim($base, '/') . '/albums', 'mode' => $mode,
-                'skin' => $config['active_skin'], 'width' => 1440, 'height' => 900, 'mobile' => false, 'ua' => $visitors['desktop'][0]];
-        }
+        // The owner's own static page, beside the two static pages, so each
+        // can be compared by eye.
         $browserCases[] = ['id' => "{$mode}-fixture-page", 'url' => rtrim($base, '/') . '/fixture-page', 'mode' => $mode,
             'skin' => $config['active_skin'], 'width' => 1440, 'height' => 900, 'mobile' => false, 'ua' => $visitors['desktop'][0]];
         // ── the same pages in Chromium at 1440 ───────────────────────────────
@@ -339,35 +336,21 @@ ROUTER);
     // content model its manifest serves, and each page must be drawn by it.
     echo "\n── every skin, desktop ──\n";
     $inventory = [];
-    $namelessAlbums = [];
-    $emptyAlbums = [];
     foreach (glob("$root/skins/*/manifest.json") as $manifestFile) {
         $slug = basename(dirname($manifestFile));
         $controller = (string)(json_decode((string)file_get_contents($manifestFile), true)['cms_controller'] ?? '');
         $set(['site_mode' => $controller === 'smacktalk' ? 'smacktalk' : 'photoblog', 'active_skin' => $slug]);
         $dumpTag = 'skin-' . $slug . '-';
+        // The listing guard, on every skin: albums.php is dev's page and
+        // lists the album whatever the skin. It is not held to /albums, which
+        // lists nothing on 11 skins; that is the albums page's (SS-2018).
+        $albums = $visit('/albums.php', $visitors['desktop'][0], null);
+        $albumsGuard("every skin: {$slug}", $albums);
+        $albumsInventory[] = "{$slug}: {$albums['status']}, " . $albumListed($albums['body']) . ' named album link(s)';
         foreach ($pages as $path => $page) {
             if ($path === '/photochallenge-board.php') continue; // the same file /board opens
-            if ($path === '/albums.php' && $controller !== 'public') {
-                $inventory[] = "{$slug} {$path}: HELD (SMACKTALK; no albums page to draw)";
-                continue;
-            }
             $r = $visit($path, $visitors['desktop'][0], null);
-            if ($path === '/albums.php') {
-                // albums.php draws the skin's own albums page, so it is held to
-                // what /albums draws on the same skin, not to a word list. On
-                // some skins /albums itself draws no album at all; that is the
-                // albums page's business (SS-2018), listed below, never passed.
-                $route = $visit('/albums', $visitors['desktop'][0], null);
-                if ($albumLinks($route['body']) === []) $emptyAlbums[] = $slug;
-                $missing = $albumLinks($r['body']) === $albumLinks($route['body'])
-                    && $route['skins'] === $r['skins'] && $route['status'] === $r['status'] ? [] : ['the album links /albums carries'
-                    . ' (albums.php ' . json_encode($albumLinks($r['body'])) . ' ' . strlen($r['body']) . ' bytes; /albums '
-                    . $route['status'] . ' ' . json_encode($albumLinks($route['body'])) . ' ' . strlen($route['body']) . ' bytes)'];
-                if ($albumLinks($route['body']) !== [] && !str_contains($r['body'], 'Fixture Album')) $namelessAlbums[] = $slug;
-            } else {
-                $missing = array_values(array_filter($page['content'], static fn(string $m): bool => !str_contains($r['body'], $m)));
-            }
+            $missing = array_values(array_filter($page['content'], static fn(string $m): bool => !str_contains($r['body'], $m)));
             $ok = $r['status'] === 200 && $r['skins'] === [$slug] && $r['base_css'] && $missing === [];
             $inventory[] = "{$slug} {$path}: " . ($ok ? 'PASS' : 'FAIL') . " ({$r['status']} " . implode('+', $r['skins']) . ')';
             $check("every skin: {$slug} draws {$page['label']}", $ok,
@@ -416,12 +399,8 @@ ROUTER);
     }
     echo "\nEVERY SKIN, DESKTOP\n";
     foreach ($inventory as $line) echo "  {$line}\n";
-    echo "\nNOT CHECKED: SKINS WHOSE /albums DRAWS NO ALBUM (albums.php draws the same; SS-2018's page)\n";
-    echo '  ' . ($emptyAlbums ? implode(', ', $emptyAlbums) : 'none') . "\n";
-    echo "\nALBUMS PAGES THAT SHOW NO ALBUM NAME IN THE PAGE (same at /albums)\n";
-    echo '  ' . ($namelessAlbums ? implode(', ', $namelessAlbums) : 'none') . "\n";
-    echo "\nHELD (not changed, not checked, not passed)\n";
-    foreach ($heldSeen as $line) echo "  {$line}\n";
+    echo "\nalbums.php ON EVERY SKIN, DESKTOP (status, links to the seeded album named 'Fixture Album')\n";
+    foreach ($albumsInventory as $line) echo "  {$line}\n";
     echo "\nPHONE SKIN DIFFERENCES (SS-1090's, reported not failed)\n";
     foreach ($phoneNotes ?: ['none'] as $line) echo "  {$line}\n";
     $log = (string)@file_get_contents("$work/web.log");
