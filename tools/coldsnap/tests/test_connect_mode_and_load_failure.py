@@ -99,6 +99,46 @@ def test_28_profiles_with_23_modeless_stay_visible_and_resolve(tmp_path, monkeyp
     assert profile_manager._cached_site_mode("site-05") == "photoblog"
 
 
+def test_known_mode_site_without_stored_colours_gets_them_fetched(tmp_path, monkeypatch):
+    """The colour sync in _start_mode_discovery used snap_library without
+    importing it; the NameError was swallowed and no colours were stored."""
+    _app()
+    monkeypatch.setattr(profile_manager, "PROFILES_DIR", str(tmp_path))
+    monkeypatch.setattr(cfg_module, "load", lambda: {"url": "", "api_key": "", "smackpress_key": ""})
+    monkeypatch.setattr(cfg_module, "save", lambda _c: None)
+    profile = {"name": "known", "url": "https://known.example", "api_key": "k", "site_mode": "smacktalk"}
+    monkeypatch.setattr(profile_manager, "list_profiles", lambda: ["known"])
+    monkeypatch.setattr(profile_manager, "load_profile", lambda _n: dict(profile))
+
+    import snap_library
+    monkeypatch.setattr(snap_library, "site_mode", lambda _u: "smacktalk")
+    monkeypatch.setattr(snap_library, "meta", lambda _u, _k, default="": default)
+    stored = []
+    monkeypatch.setattr(snap_library, "set_site_colors",
+                        lambda url, bg_color="", fg_color="": stored.append((url, bg_color, fg_color)))
+
+    class _FakeConn:
+        def __init__(self, url, key):
+            self.url = url
+
+        def probe_site_mode(self, timeout=6):
+            return "smacktalk", True, "ok"
+
+        def fetch_site_colors(self, timeout=6):
+            return "#123456", "#abcdef"
+
+    import sumna_post
+    monkeypatch.setattr(sumna_post, "SumnaConnection", _FakeConn)
+
+    panel = ConnectPanel()
+    for _ in range(60):
+        _pump(50)
+        if stored:
+            break
+    assert stored == [("https://known.example", "#123456", "#abcdef")]
+    panel.close()
+
+
 def test_load_failures_show_clear_error_and_retry(monkeypatch):
     _app()
 
