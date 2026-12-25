@@ -4511,6 +4511,9 @@ class TakeMode(QWidget):
         self._editing_id = draft.draft_id
         self._remote_post_id = int(getattr(draft, "remote_post_id", 0) or 0)
         self._remote_slug = str(getattr(draft, "slug", "") or "")
+        # SS-1514: the title as loaded, so autosave can tell an edited title
+        # from an untouched empty published post.
+        self._loaded_title = str(draft.title or "").strip()
         self.title_edit.setText(draft.title)
         self.colophon_edit.setPlainText(self._colophon_text(draft.colophon))
         self.signature_check.setChecked(draft.signature_enabled)
@@ -4552,6 +4555,7 @@ class TakeMode(QWidget):
         self._editing_id = None
         self._remote_post_id = 0
         self._remote_slug = ""
+        self._loaded_title = ""
         self.title_edit.clear()
         self.colophon_edit.clear()
         self.signature_check.setChecked(True)
@@ -4677,7 +4681,10 @@ class TakeMode(QWidget):
                 b.get("type") in ("image", "mosaic") for b in self.body.canvas.to_blocks()
             )
             on_disk = bool(self._editing_id and self.rail.ensure_session().load_draft(self._editing_id))
-            if not has_body and not on_disk:
+            # SS-1514: an edited title is the owner's work too.
+            title_changed = (self.title_edit.text().strip()
+                             != getattr(self, "_loaded_title", ""))
+            if not has_body and not on_disk and not title_changed:
                 return True
         try:
             # Typing must never decode originals: only photos whose thumbs are
