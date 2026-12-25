@@ -60,7 +60,10 @@ function admin_inline_style_count_source(string $src): int
     $n = 0;
     foreach ($m as $hit) {
         $value = ($hit[1] ?? '') !== '' ? $hit[1] : ($hit[2] ?? '');
-        if (preg_match('/<\?|\$|\'\s*\.|\.\s*\'|"\s*\.|\.\s*"/', $value)) continue;
+        // Generated: PHP output, a PHP or JavaScript join, or an interpolation.
+        if (preg_match('/<\?|\$|\'\s*[.+]|[.+]\s*\'|"\s*[.+]|[.+]\s*"/', $value)) continue;
+        // No colon declares no CSS: a smackcode's own style= parameter in help text.
+        if (strpos($value, ':') === false) continue;
         $n++;
     }
     return $n;

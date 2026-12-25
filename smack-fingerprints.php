@@ -789,7 +789,7 @@ function loadIpSmacker() {
                 const banned  = new Date(row.banned_at).toLocaleString();
                 const expires = new Date(row.expires_at).toLocaleString();
                 const expired = new Date(row.expires_at) < new Date();
-                html += `<tr${expired ? ' style="opacity:0.45;"' : ''}>
+                html += `<tr${expired ? ' class="fp-expired"' : ''}>
                     <td><code>${row.ip}</code></td>
                     <td><span class="dim">${row.reason}</span></td>
                     <td><small>${banned}</small></td>

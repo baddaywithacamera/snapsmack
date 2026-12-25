@@ -921,4 +921,17 @@
    outrank one, and the rule is not !important, so ss-engine-gallery.js still opens them. */
 .gallery-bulk-bar.d-none, .gallery-quickedit.d-none { display:none; }
 
+/* 0.7.1053D (SS-2128): the last static admin styles. These panels start closed with the
+   hidden attribute, and their scripts set .hidden to open and close them. Several have
+   their own display rule (the light table's shell and overlay are flex), which would
+   outrank the browser's own [hidden] rule, so hidden wins here while it is set. */
+#sorter-touch-block[hidden], #sorter-shell[hidden], #sorter-sel-count[hidden], #sorter-sel-clear[hidden],
+#sorter-drag-ghost[hidden], #sorter-context-menu[hidden], #sorter-membership-popover[hidden],
+#sorter-swap-overlay[hidden], #sl-editor[hidden], #sl-trigram-pick[hidden], #sl-progress-wrap[hidden],
+.ce-exif-panel[hidden], #ce-add-zone[hidden], #gp-error[hidden], #gp-progress-wrap[hidden],
+#ai-assist-panel[hidden], #ai-assist-dump[hidden], #akismet-test-result[hidden] { display:none !important; }
+.ce-add-zone { border-top:1px dashed var(--border, #444) !important; padding-top:20px !important; margin-top:4px !important; }
+.akismet-test-result { margin-top:4px !important; font-size:11px !important; }
+.fp-expired { opacity:0.45 !important; }
+
 /* ===== SNAPSMACK EOF ===== */

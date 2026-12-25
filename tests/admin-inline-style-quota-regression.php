@@ -35,6 +35,10 @@ $expect(admin_inline_style_count_source('echo "<b style=\"color:${c}\">";') === 
 $expect(admin_inline_style_count_source("\$style = {$q}cropped{$q};") === 0, 'a PHP variable named $style is not an attribute');
 $expect(admin_inline_style_count_source("\$thumb_style = {$q}x{$q}; data-style=\"a:b\"") === 0, 'thumb_style and data-style are not style attributes');
 $expect(admin_inline_style_count_source('<a style="a:b"><b STYLE = "c:d">') === 2, 'case and spacing do not hide a style');
+$expect(admin_inline_style_count_source("html = '<div style=\"width:' + pct + '%\"></div>';") === 0, 'a JavaScript-joined style is the exception');
+$expect(admin_inline_style_count_source("x = '<i style=\"width:4px\">' + y;") === 1, 'a static style beside a JavaScript join still counts');
+$expect(admin_inline_style_count_source('[btn href="" style="primary"]label[/btn]') === 0, 'a smackcode style= with no CSS in it is not a style attribute');
+$expect(admin_inline_style_count_source('<div style="display:none">') === 1, 'a one-declaration style still counts');
 
 // 2. Which files.
 foreach (['smack-api-keys.php', 'smack-central/sc-release.php', 'core/admin-header.php'] as $p) {
