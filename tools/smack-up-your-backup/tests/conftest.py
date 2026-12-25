@@ -39,12 +39,33 @@ import pytest
 
 _OURS = []
 
+# The owner's own interrupted-backup records (SS-2138). batch_job.py keeps them
+# in %LOCALAPPDATA%\SnapSmack\suyb_batch_jobs unless SUYB_BATCH_JOBS_DIR says
+# otherwise, and SuybWindow reads that folder the moment it is created: on
+# 25 December 2026 a leftover job there opened a "Resume interrupted fleet
+# backup" dialog no test answers, and the whole run hung. Worse, the same code
+# can rename a corrupt record into quarantine. No test may read or write the
+# real folder, so every test gets a fresh, empty one of its own below, and
+# test_batch_jobs_isolation.py fails if that ever stops being true. The path
+# is worked out here once, before any test changes the environment; nothing
+# in this file opens it.
+REAL_BATCH_JOBS_DIR = os.path.join(
+    os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "SnapSmack", "suyb_batch_jobs"
+)
+
 
 @pytest.fixture(autouse=True)
 def _sandbox_snapsmack_home(tmp_path, monkeypatch):
     sandbox = tmp_path / "snapsmack_home"
     sandbox.mkdir(parents=True, exist_ok=True)
     monkeypatch.setenv("SNAPSMACK_HOME", str(sandbox))
+
+
+@pytest.fixture(autouse=True)
+def _sandbox_batch_jobs(tmp_path, monkeypatch):
+    jobs = tmp_path / "suyb_batch_jobs"
+    jobs.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setenv("SUYB_BATCH_JOBS_DIR", str(jobs))
 
 
 def pytest_configure(config):
