@@ -86,6 +86,15 @@ if (is_string($constants)
 $page = str_replace("\r\n", "\n", (string)@file_get_contents("{$authority}/smack-central/sc-skins.php"));
 if ($page === '') ptp_fail('the authority release has no smack-central/sc-skins.php');
 
+// RELEASES_DIR and RELEASES_URL, as sc-config.php defines them before
+// sc-skins.php runs. They must exist before the eval below: since a6b3d32f3
+// (24 December 2026) the text it runs ends with the stable/dev feed
+// variables, which read RELEASES_DIR at the top level of the page.
+$out_dir = rtrim(str_replace('\\', '/', (string)$config['out_dir']), '/');
+if (!is_dir("{$out_dir}/skins") && !@mkdir("{$out_dir}/skins", 0755, true)) ptp_fail('could not create the output folder');
+define('RELEASES_DIR', $out_dir);
+define('RELEASES_URL', rtrim((string)$config['releases_url'], '/'));
+
 // sc_read_manifests(), exactly as the authority defines it.
 eval(ptp_cut($page, 'function sc_read_manifests(string $skins_dir): array {', "\n// ── Load existing registry"));
 
@@ -114,11 +123,6 @@ $candidate_release = (is_string($candidate_constants)
 
 $registry = json_decode((string)@file_get_contents((string)$config['registry']), true);
 if (!is_array($registry) || !is_array($registry['skins'] ?? null)) ptp_fail('the registry copy could not be read');
-
-$out_dir = rtrim(str_replace('\\', '/', (string)$config['out_dir']), '/');
-if (!is_dir("{$out_dir}/skins") && !@mkdir("{$out_dir}/skins", 0755, true)) ptp_fail('could not create the output folder');
-define('RELEASES_DIR', $out_dir);
-define('RELEASES_URL', rtrim((string)$config['releases_url'], '/'));
 
 // The variables the block reads, named as sc-skins.php names them.
 $PTP_AUTHORITY = $authority;
