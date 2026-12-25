@@ -1160,7 +1160,10 @@ function snap_render_component(string $name, array $data): SnapTrustedHtml {
             $html .= snapsmack_public_config_markup(
                 is_array($GLOBALS['settings'] ?? null) ? $GLOBALS['settings'] : [],
                 defined('BASE_URL') ? (string)BASE_URL : '/',
-                defined('SNAPSMACK_VERSION_SHORT') ? (string)SNAPSMACK_VERSION_SHORT : '');
+                defined('SNAPSMACK_VERSION_SHORT') ? (string)SNAPSMACK_VERSION_SHORT : '',
+                // SS-1911: set by snapsmack_build_skin_view() on an archive
+                // with the calendar on, and nowhere else.
+                is_bool($assets['calendar_open'] ?? null) ? $assets['calendar_open'] : null);
         }
         foreach(($assets['styles']??[]) as $url)$html.='<link rel="stylesheet" href="'.snap_escape_url($url).'">';
         foreach(($assets['scripts']??[]) as $url)$html.='<script src="'.snap_escape_url($url).'" defer></script>';
