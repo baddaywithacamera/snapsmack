@@ -48,7 +48,9 @@ function mob_code(string $path): string {
 // reading the key does not count, because neither serves a page.
 $servingPaths = ['index.php', 'archive.php', 'albums.php', 'blogroll.php',
                  'collection.php', 'collections.php', 'page.php',
-                 'core/skin-view-model.php', 'core/public-controller.php'];
+                 'core/skin-view-model.php', 'core/public-controller.php',
+                 // SS-1090: where every entry point now gets its phone skin.
+                 'core/constants.php', 'photochallenge-board.php', 'privacy-policy.php'];
 $selectionReadsTheKey = false;
 foreach ($servingPaths as $rel) {
     $path = "$root/$rel";

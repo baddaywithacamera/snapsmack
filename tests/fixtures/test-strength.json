@@ -2490,8 +2490,8 @@
         ]
     },
     "mobile-skin-routing-regression.php": {
-        "assertions": 35,
-        "predicates": 6,
+        "assertions": 57,
+        "predicates": 8,
         "thresholds": []
     },
     "mobile-tab-says-what-the-code-does.php": {
@@ -3013,6 +3013,19 @@
         "assertions": 5,
         "predicates": 3,
         "thresholds": []
+    },
+    "phone-skin-every-entry-point-real-install-regression.php": {
+        "assertions": 14,
+        "predicates": 8,
+        "thresholds": [
+            2,
+            2,
+            2,
+            3,
+            80,
+            100,
+            390
+        ]
     },
     "photo-description-paragraph-regression.php": {
         "assertions": 21,
@@ -4935,7 +4948,7 @@
     },
     "telegram-mobile-skin-regression.php": {
         "assertions": 49,
-        "predicates": 35,
+        "predicates": 33,
         "thresholds": [
             2,
             2

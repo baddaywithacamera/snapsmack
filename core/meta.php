@@ -470,7 +470,7 @@ if (isset($pdo) && !empty($active_skin)) {
 // compiled) mismatches the target stamp → recompile inline, once.
 $_mobile_renderers = array_filter([
     defined('SNAPSMACK_MOBILE_SKIN') ? SNAPSMACK_MOBILE_SKIN : '',
-    'telegram',
+    defined('SNAPSMACK_ESSAY_MOBILE_SKIN') ? SNAPSMACK_ESSAY_MOBILE_SKIN : '',
 ]);
 if (in_array(($active_skin ?? ''), $_mobile_renderers, true) && isset($pdo)) {
     require_once __DIR__ . '/skin-compile-mobile.php';
