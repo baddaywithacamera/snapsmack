@@ -127,6 +127,13 @@ class SnapSmackRecovery {
             return ['imported' => 0, 'errors' => ['Could not open SQL file.']];
         }
 
+        try {
+            $this->invalidateAlertReportingKey();
+        } catch (PDOException $e) {
+            fclose($handle);
+            return ['imported' => 0, 'errors' => ['Could not invalidate the alert reporting key before recovery.']];
+        }
+
         while (($line = fgets($handle)) !== false) {
             $trimmed = trim($line);
 
@@ -176,8 +183,21 @@ class SnapSmackRecovery {
         // export side does nothing for dumps already written to disk, and those
         // are exactly the ones a recovery restores. Clear them here.
         $cleared = $this->clearRedactedCredentials();
+        $this->invalidateAlertReportingKey();
 
         return ['imported' => $imported, 'errors' => $errors, 'cleared_placeholders' => $cleared];
+    }
+
+    /** A restored installation needs a newly approved reporting key. */
+    private function invalidateAlertReportingKey(): void {
+        try {
+            $this->pdo->exec("DELETE FROM snap_settings WHERE setting_key = 'network_alert_reporting_key'");
+        } catch (PDOException $e) {
+            // A fresh or partial database can legitimately have no settings table.
+            if ($e->getCode() !== '42S02' && !str_contains($e->getMessage(), 'no such table: snap_settings')) {
+                throw $e;
+            }
+        }
     }
 
     /**

@@ -109,7 +109,11 @@ try {
     $schema = file_get_contents($source . '/database/schema/snapsmack_canonical.sql');
     $migration = file_get_contents($source . '/migrations/migrate-network-alert-receipts.sql');
     $ddl = receipt_test_table($schema, 'snap_network_alert_receipts');
-    $assert('canonical and migration table definitions agree', $ddl === receipt_test_table($migration, 'snap_network_alert_receipts'));
+    $oldDdl = receipt_test_table($migration, 'snap_network_alert_receipts');
+    $receiptMessageMigration = file_get_contents($source . '/migrations/migrate-network-receipt-message.sql');
+    $assert('history migration adds the only new column to the existing receipt table',
+        preg_replace('/^.*`message`.*\R/m', '', $ddl) === $oldDdl
+        && str_contains($receiptMessageMigration, "ADD COLUMN IF NOT EXISTS `message` VARCHAR(500) NOT NULL DEFAULT '' AFTER `central_since`"));
     foreach (['standard_fresh' => $ddl, 'fedistructure_upgrade' => $migration] as $name => $receipts) {
         $db->exec("CREATE DATABASE `{$name}`");
         $db->exec("USE `{$name}`");
@@ -117,6 +121,8 @@ try {
         $db->exec(receipt_test_table($schema, 'snap_smackback_log'));
         $db->exec($receipts);
         $db->exec($receipts);
+        $db->exec($receiptMessageMigration);
+        $db->exec($receiptMessageMigration);
         $token = bin2hex(random_bytes(32));
         $db->prepare("INSERT INTO snap_settings (setting_key,setting_val) VALUES
             ('network_alert_push_enabled','1'),('network_alert_push_registered','1'),
@@ -176,6 +182,17 @@ try {
         $assert("{$name}: clearing keeps earlier receipts",
             receipt_test_request($url, $token, $green) === 200 && $count() === 3
             && $db->query("SELECT setting_val FROM snap_settings WHERE setting_key='network_alert_status'")->fetchColumn() === 'green');
+        $assert("{$name}: the clear reason and earlier Yellow text remain in receipt history",
+            $db->query("SELECT message FROM snap_network_alert_receipts WHERE level='green'")->fetchColumn() === 'Fixture cleared'
+            && (int)$db->query("SELECT COUNT(*) FROM snap_network_alert_receipts WHERE message='Fixture'")->fetchColumn() === 2);
+        $accepted = [];
+        for ($delivery = 4; $delivery <= 12; ++$delivery) {
+            $notice = $green;
+            $notice['delivery_key'] = hash('sha256', "fixture-receipt-{$delivery}");
+            $accepted[] = receipt_test_request($url, $token, $notice);
+        }
+        $assert("{$name}: all twelve authenticated deliveries from one address record receipts",
+            $accepted === array_fill(0, 9, 200) && $count() === 12);
         $assert("{$name}: local SMACKBACK incident table stays independent",
             (int)$db->query('SELECT COUNT(*) FROM snap_smackback_log')->fetchColumn() === 0);
     }

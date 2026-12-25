@@ -44,6 +44,7 @@ if (file_exists(__DIR__ . '/sc-version.php')) require_once __DIR__ . '/sc-versio
       <span class="sc-nav-label scq-layout-top-n02">Security</span>
       <a href="sc-network-alert.php"
          class="<?php echo $sc_active_nav === 'sc-network-alert.php' ? 'active' : ''; ?>">Network Alert</a>
+      <a href="sc-account-security.php">Account security</a>
       <a href="sc-vax.php"
          class="<?php echo $sc_active_nav === 'sc-vax.php' ? 'active' : ''; ?>">VAX Generator</a>
       <span class="sc-nav-label scq-layout-top-n03">System</span>

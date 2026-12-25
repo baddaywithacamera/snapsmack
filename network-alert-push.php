@@ -12,7 +12,7 @@
  * timing-safe against brute force.
  *
  * This file lives at the web root. It accepts POST only, no auth session
- * required (it IS the inbound channel from SC). Rate-limited by IP.
+ * required (it IS the inbound channel from SC).
  *
  * SNAPSMACK_EOF_HEADER
  *     // ===== SNAPSMACK EOF =====
@@ -87,25 +87,6 @@ if (!$stored_token
     exit;
 }
 
-// Count only authenticated pushes that were applied and recorded.
-$ip = substr($_SERVER['REMOTE_ADDR'] ?? '', 0, 45);
-try {
-    $rate = $pdo->prepare(
-        "SELECT COUNT(*) FROM snap_network_alert_receipts
-         WHERE request_ip = ? AND received_at_utc > UTC_TIMESTAMP(6) - INTERVAL 1 MINUTE"
-    );
-    $rate->execute([$ip]);
-    if ((int)$rate->fetchColumn() >= 10) {
-        http_response_code(429);
-        echo json_encode(['ok' => false, 'error' => 'Rate limit exceeded.']);
-        exit;
-    }
-} catch (PDOException $e) {
-    http_response_code(503);
-    echo json_encode(['ok' => false]);
-    exit;
-}
-
 // ─── Parse push payload ───────────────────────────────────────────────────────
 
 $body = json_decode(file_get_contents('php://input'), true);
@@ -124,7 +105,7 @@ if ($level === null) {
     exit;
 }
 
-$message = substr(trim((string)($body['message'] ?? '')), 0, 500);
+$message = mb_strcut(trim((string)($body['message'] ?? '')), 0, 500, 'UTF-8');
 $since   = substr(trim((string)($body['since']   ?? '')), 0, 50);
 $now     = date('Y-m-d H:i:s');
 
@@ -139,15 +120,16 @@ $received_at = DateTimeImmutable::createFromFormat(
 )->format('Y-m-d H:i:s.u');
 
 // Apply the alert and record its receipt as a single operation.
+$ip = substr($_SERVER['REMOTE_ADDR'] ?? '', 0, 45);
 try {
     $pdo->beginTransaction();
     $receipt = $pdo->prepare(
         "INSERT INTO snap_network_alert_receipts
-         (delivery_key, level, central_since, request_ip, received_at_utc)
-         VALUES (?, ?, ?, ?, ?)"
+         (delivery_key, level, central_since, message, request_ip, received_at_utc)
+         VALUES (?, ?, ?, ?, ?, ?)"
     );
     try {
-        $receipt->execute([$delivery_key, $level, $since, $ip, $received_at]);
+        $receipt->execute([$delivery_key, $level, $since, $message, $ip, $received_at]);
     } catch (PDOException $e) {
         if ((int)($e->errorInfo[1] ?? 0) !== 1062) {
             throw $e;

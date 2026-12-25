@@ -19,6 +19,7 @@
 
 // Smack Central base URL — hardcoded, not user-configurable.
 define('NALERT_SC_URL', 'https://snapsmack.ca');
+require_once __DIR__ . '/network-alert-reporting-key.php';
 
 // ─── LOCAL STATE ─────────────────────────────────────────────────────────────
 
@@ -120,7 +121,7 @@ function nalert_poll_sc(string $sc_url): ?string {
 
     $valid   = ['green', 'yellow_slow', 'yellow_fast'];
     $level   = in_array($data['level'], $valid, true) ? $data['level'] : 'green';
-    $message = substr((string)($data['message'] ?? ''), 0, 500);
+    $message = mb_strcut((string)($data['message'] ?? ''), 0, 500, 'UTF-8');
     $since   = (string)($data['since'] ?? '');
     $now     = date('Y-m-d H:i:s');
 
@@ -133,6 +134,18 @@ function nalert_poll_sc(string $sc_url): ?string {
         $upsert->execute(['network_alert_message',      $message]);
         $upsert->execute(['network_alert_since',        $since]);
         $upsert->execute(['network_alert_last_checked', $now]);
+        if ($message !== '' && $since !== '') {
+            $key = hash('sha256', json_encode([$level, $since, $message], JSON_INVALID_UTF8_SUBSTITUTE));
+            $pdo->prepare(
+                "INSERT IGNORE INTO snap_network_alert_receipts
+                 (delivery_key, level, central_since, message, received_at_utc, applied_at_utc)
+                 SELECT ?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6)
+                 WHERE NOT EXISTS (
+                     SELECT 1 FROM snap_network_alert_receipts
+                     WHERE level = ? AND central_since = ? AND message = ?
+                 )"
+            )->execute([$key, $level, $since, $message, $level, $since, $message]);
+        }
     } catch (PDOException $e) {
         error_log('NETWORK ALERT: Failed to save polled status — ' . $e->getMessage());
     }
@@ -153,10 +166,14 @@ function nalert_maybe_poll(): void {
             "SELECT setting_key, setting_val FROM snap_settings
              WHERE setting_key IN (
                  'network_alert_receive',
+                 'network_alert_send',
+                 'site_url',
+                 'network_alert_reporting_key',
                  'network_alert_last_checked',
                  'network_alert_push_unregister_pending',
                  'network_alert_push_enabled',
-                 'network_alert_push_registered'
+                 'network_alert_push_registered',
+                 'network_alert_push_verified_key'
              )"
         )->fetchAll(PDO::FETCH_KEY_PAIR);
     } catch (PDOException $e) {
@@ -171,8 +188,15 @@ function nalert_maybe_poll(): void {
     // Auto-register push if enabled but not yet registered (covers stuck installs
     // that tried when the endpoint was broken, and hub-reset registrations).
     if (($rows['network_alert_push_enabled']    ?? '0') === '1'
-     && ($rows['network_alert_push_registered'] ?? '0') !== '1') {
+     && (($rows['network_alert_push_registered'] ?? '0') !== '1'
+        || ($rows['network_alert_push_verified_key'] ?? '') !== nalert_reporting_public_key(
+            $rows['site_url'] ?? '', $rows['network_alert_reporting_key'] ?? ''
+        ))) {
         nalert_register_push($sc_url);
+    }
+
+    if (($rows['network_alert_send'] ?? '0') === '1') {
+        nalert_ensure_reporting_key($pdo, $rows['site_url'] ?? '', $rows['network_alert_reporting_key'] ?? '');
     }
 
     // Only poll if receive is opted in
@@ -190,6 +214,97 @@ function nalert_maybe_poll(): void {
     nalert_poll_sc($sc_url);
 }
 
+
+/** Prepare over the site's own reporting path. A failed enrollment never stops a receipt. */
+function nalert_ensure_reporting_key(PDO $db, string $siteUrl, string $wrapped, bool $reporting = false): string {
+    if ($db->inTransaction() || !str_starts_with(strtolower($siteUrl), 'https://') || !function_exists('curl_init')) {
+        return $wrapped;
+    }
+    try {
+        $public = nalert_reporting_public_key($siteUrl, $wrapped);
+        if ($public === null) {
+            $db->beginTransaction();
+            // Lock the existing site address row, including when no key exists yet.
+            $lock = $db->query("SELECT setting_val FROM snap_settings WHERE setting_key = 'site_url' FOR UPDATE");
+            if ($lock->fetchColumn() !== $siteUrl) {
+                $db->rollBack();
+                return $wrapped;
+            }
+            $current = $db->query(
+                "SELECT setting_val FROM snap_settings WHERE setting_key = 'network_alert_reporting_key'"
+            )->fetchColumn() ?: '';
+            $public = nalert_reporting_public_key($siteUrl, $current);
+            if ($public === null) {
+                $current = nalert_new_reporting_key($siteUrl);
+                $db->prepare(
+                    "INSERT INTO snap_settings (setting_key, setting_val) VALUES ('network_alert_reporting_key', ?)
+                     ON DUPLICATE KEY UPDATE setting_val = VALUES(setting_val)"
+                )->execute([$current]);
+                $public = nalert_reporting_public_key($siteUrl, $current);
+            }
+            $db->commit();
+            $wrapped = $current;
+        }
+        if ($public !== null) {
+            nalert_attempt_reporting_enrollment($db, $siteUrl, $public, $reporting);
+        }
+    } catch (Throwable $error) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        error_log('Network Alert: reporting enrollment preparation failed.');
+    }
+    return $wrapped;
+}
+
+function nalert_attempt_reporting_enrollment(PDO $db, string $siteUrl, string $public, bool $reporting): void {
+    $db->beginTransaction();
+    $db->query("SELECT setting_val FROM snap_settings WHERE setting_key = 'site_url' FOR UPDATE")->fetchColumn();
+    $state = $db->query(
+        "SELECT setting_key, setting_val FROM snap_settings
+         WHERE setting_key IN ('network_alert_reporting_enrolled_key', 'network_alert_reporting_attempt')"
+    )->fetchAll(PDO::FETCH_KEY_PAIR);
+    if (($state['network_alert_reporting_enrolled_key'] ?? '') === $public) {
+        $db->commit();
+        return;
+    }
+    $attempt = explode(':', $state['network_alert_reporting_attempt'] ?? '');
+    $now = time();
+    if ($attempt[0] === $public && $now - (int)($attempt[1] ?? 0) < ($reporting ? 10 : 1800)) {
+        $db->commit();
+        return;
+    }
+    $db->prepare(
+        "INSERT INTO snap_settings (setting_key, setting_val) VALUES ('network_alert_reporting_attempt', ?)
+         ON DUPLICATE KEY UPDATE setting_val = VALUES(setting_val)"
+    )->execute([$public . ':' . $now]);
+    $db->commit();
+
+    $request = curl_init(NALERT_SC_URL . '/smack-central/sc-network-api.php?route=enroll-reporting-key');
+    curl_setopt_array($request, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => json_encode(['site_url' => $siteUrl, 'key' => $public], JSON_THROW_ON_ERROR),
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Accept: application/json'],
+        CURLOPT_TIMEOUT => 6,
+        CURLOPT_CONNECTTIMEOUT => 2,
+        CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_SSL_VERIFYHOST => 2,
+    ]);
+    $body = curl_exec($request);
+    $response = is_string($body) ? json_decode($body, true) : null;
+    $httpStatus = (int)curl_getinfo($request, CURLINFO_RESPONSE_CODE);
+    $accepted = $httpStatus === 200 && ($response['enrolled'] ?? null) === true;
+    $problem = $accepted ? '' : nalert_registration_problem($httpStatus, $response, true);
+    $save = $db->prepare(
+        'INSERT INTO snap_settings (setting_key, setting_val) VALUES (?, ?)
+         ON DUPLICATE KEY UPDATE setting_val = VALUES(setting_val)'
+    );
+    $save->execute(['network_alert_reporting_enrollment_error', $problem]);
+    if ($accepted) {
+        $save->execute(['network_alert_reporting_enrolled_key', $public]);
+    }
+}
 
 // ─── BREACH REPORTING ─────────────────────────────────────────────────────────
 
@@ -221,7 +336,8 @@ function nalert_send_report(
              WHERE setting_key IN (
                  'network_alert_send',
                  'site_name',
-                 'site_url'
+                 'site_url',
+                 'network_alert_reporting_key'
              )"
         )->fetchAll(PDO::FETCH_KEY_PAIR);
     } catch (PDOException $e) {
@@ -258,12 +374,36 @@ function nalert_send_report(
     }
 
     $payload = json_encode([
+        'report_id'      => bin2hex(random_bytes(16)),
         'site_name'      => $rows['site_name'] ?? '',
         'site_url'       => $rows['site_url']  ?? '',
         'affected_files' => $affected,
         'file_hashes'    => $file_hashes,
         'detected_at'    => date('c'),
     ]);
+
+    if (!is_string($payload)) {
+        error_log('Network Alert: SC report JSON could not be encoded.');
+        return;
+    }
+    $headers = [
+        'Content-Type: application/json',
+        'Accept: application/json',
+        'User-Agent: SnapSmack-NetworkAlert/' . (defined('SNAPSMACK_VERSION_SHORT') ? SNAPSMACK_VERSION_SHORT : '0'),
+    ];
+    $siteUrl = $rows['site_url'] ?? '';
+    $wrapped = nalert_ensure_reporting_key($pdo, $siteUrl, $rows['network_alert_reporting_key'] ?? '', true);
+    $seed = nalert_open_reporting_key($siteUrl, $wrapped);
+    try {
+        $signature = nalert_report_signature($payload, $seed);
+    } finally {
+        if ($seed !== null) {
+            sodium_memzero($seed);
+        }
+    }
+    if ($signature !== null) {
+        $headers[] = 'X-SnapSmack-Report-Signature: ' . $signature;
+    }
 
     $ch = curl_init($sc_url . '/sc-network-api.php?route=report');
     curl_setopt_array($ch, [
@@ -273,11 +413,7 @@ function nalert_send_report(
         CURLOPT_TIMEOUT        => 8,
         CURLOPT_CONNECTTIMEOUT => 4,
         CURLOPT_SSL_VERIFYPEER => true,
-        CURLOPT_HTTPHEADER     => [
-            'Content-Type: application/json',
-            'Accept: application/json',
-            'User-Agent: SnapSmack-NetworkAlert/' . (defined('SNAPSMACK_VERSION_SHORT') ? SNAPSMACK_VERSION_SHORT : '0'),
-        ],
+        CURLOPT_HTTPHEADER     => $headers,
     ]);
 
     $resp = curl_exec($ch);
@@ -299,11 +435,25 @@ function nalert_generate_push_token(): string {
     return bin2hex(random_bytes(32));
 }
 
+/** Map Central's response to known local copy. Remote text is never displayed. */
+function nalert_registration_problem(int $httpStatus, mixed $response, bool $enrollment = false): string {
+    if ($httpStatus === 403 && ($response['reason'] ?? null) === 'identity_revoked') {
+        return 'Smack Central revoked this site identity.';
+    }
+    if ($httpStatus >= 400 && $httpStatus < 500 && !in_array($httpStatus, [404, 429], true)
+        && ($response['status'] ?? null) === 'error') {
+        return $enrollment
+            ? 'Smack Central could not verify this site’s address and reporting key.'
+            : 'Smack Central refused registration because it could not verify this site’s push details.';
+    }
+    return 'Smack Central did not confirm registration. This site will retry automatically.';
+}
+
 /**
  * Register this install for SC push notifications.
  * POSTs site_url, site_name, uid, and push_token to SC.
  * On success, marks network_alert_push_registered = 1.
- * On failure, silently no-ops — retry happens on next admin load.
+ * On failure, records the last result and retries through the admin load path.
  *
  * @param string $sc_url  Base SC URL (no trailing slash).
  */
@@ -317,35 +467,65 @@ function nalert_register_push(string $sc_url): void {
             "SELECT setting_key, setting_val FROM snap_settings
              WHERE setting_key IN (
                  'network_alert_push_token',
-                 'network_alert_push_registered',
+                 'network_alert_push_enabled', 'network_alert_reporting_key',
                  'site_url', 'site_name', 'thomas_uid'
              )"
         )->fetchAll(PDO::FETCH_KEY_PAIR);
     } catch (PDOException $e) { return; }
 
-    // Generate token if missing
+    if (($rows['network_alert_push_enabled'] ?? '0') !== '1') {
+        return;
+    }
+
+    // Generate once even when two registration requests start together.
     $token = $rows['network_alert_push_token'] ?? '';
     if (!$token || strlen($token) !== 64) {
         $token = nalert_generate_push_token();
         try {
             $pdo->prepare(
                 "INSERT INTO snap_settings (setting_key, setting_val) VALUES ('network_alert_push_token', ?)
-                 ON DUPLICATE KEY UPDATE setting_val = VALUES(setting_val)"
+                 ON DUPLICATE KEY UPDATE setting_val = IF(CHAR_LENGTH(setting_val) = 64, setting_val, VALUES(setting_val))"
             )->execute([$token]);
+            $token = (string)$pdo->query(
+                "SELECT setting_val FROM snap_settings WHERE setting_key = 'network_alert_push_token'"
+            )->fetchColumn();
         } catch (PDOException $e) { return; }
     }
 
-    $site_url  = rtrim($rows['site_url']  ?? '', '/');
     $site_name = $rows['site_name'] ?? '';
-    $uid       = preg_replace('/[^a-f0-9]/', '', strtolower($rows['thomas_uid'] ?? ''));
-    $push_url  = $site_url . '/network-alert-push.php';
+    $uid       = substr(preg_replace('/[^a-f0-9]/', '', strtolower($rows['thomas_uid'] ?? '')), 0, 32);
 
+    $address = $rows['site_url'] ?? '';
+    $wrapped = nalert_ensure_reporting_key($pdo, $address, $rows['network_alert_reporting_key'] ?? '');
+    $key = nalert_reporting_public_key($address, $wrapped);
+    try {
+        $status = $pdo->query(
+            "SELECT setting_key, setting_val FROM snap_settings
+             WHERE setting_key IN ('network_alert_reporting_enrolled_key', 'network_alert_reporting_enrollment_error')"
+        )->fetchAll(PDO::FETCH_KEY_PAIR);
+        $saveError = $pdo->prepare(
+            "INSERT INTO snap_settings (setting_key, setting_val) VALUES ('network_alert_push_registration_error', ?)
+             ON DUPLICATE KEY UPDATE setting_val = VALUES(setting_val)"
+        );
+        if ($key === null) {
+            $saveError->execute([str_starts_with(strtolower($address), 'https://')
+                ? 'This site could not prepare its reporting key.'
+                : 'Push registration requires a public HTTPS site address.']);
+            return;
+        }
+        if (($status['network_alert_reporting_enrolled_key'] ?? '') !== $key) {
+            $saveError->execute([$status['network_alert_reporting_enrollment_error'] ?? '']);
+            return;
+        }
+    } catch (PDOException $error) {
+        return;
+    }
     $payload = json_encode([
+        'key'        => $key,
         'uid'        => $uid,
-        'site_url'   => $site_url,
+        'site_url'   => $address,
         'site_name'  => $site_name,
         'push_token' => $token,
-        'push_url'   => $push_url,
     ]);
 
     $ch = curl_init(rtrim($sc_url, '/') . '/sc-network-api.php?route=register');
@@ -366,17 +546,19 @@ function nalert_register_push(string $sc_url): void {
     $resp = curl_exec($ch);
     $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
-    if ($resp && $code === 200) {
-        $data = json_decode($resp, true);
-        if (!empty($data['registered'])) {
-            try {
-                $pdo->prepare(
-                    "INSERT INTO snap_settings (setting_key, setting_val) VALUES ('network_alert_push_registered', '1')
-                     ON DUPLICATE KEY UPDATE setting_val = '1'"
-                )->execute();
-            } catch (PDOException $e) { /* non-fatal */ }
+    $data = is_string($resp) ? json_decode($resp, true) : null;
+    try {
+        if ($code === 200 && ($data['registered'] ?? null) === true) {
+            $pdo->prepare(
+                "INSERT INTO snap_settings (setting_key, setting_val)
+                 VALUES ('network_alert_push_registered', '1'), ('network_alert_push_verified_key', ?),
+                     ('network_alert_push_registration_error', '')
+                 ON DUPLICATE KEY UPDATE setting_val = VALUES(setting_val)"
+            )->execute([!empty($data['verified']) ? $key : '']);
+        } else {
+            $saveError->execute([nalert_registration_problem((int)$code, $data)]);
         }
-    }
+    } catch (PDOException $error) { /* non-fatal */ }
 }
 
 /**

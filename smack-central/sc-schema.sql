@@ -13,6 +13,15 @@ CREATE TABLE IF NOT EXISTS sc_admin_users (
     UNIQUE KEY uq_username (username)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `sc_admin_totp` (
+    `admin_id` INT UNSIGNED NOT NULL,
+    `secret` VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `recovery_codes` JSON NOT NULL,
+    `last_step` BIGINT NOT NULL,
+    `enrolled_at` DATETIME(6) NOT NULL,
+    PRIMARY KEY (`admin_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ── Key-value settings ────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS sc_settings (
     setting_key VARCHAR(100) NOT NULL,
