@@ -39,9 +39,9 @@ function pt_check(string $label, bool $ok, array &$failures): void {
 $GLOBALS['pt_requests'] = [];
 function sv_fetch_json(string $url) {
     $GLOBALS['pt_requests'][] = $url;
+    if (!empty($GLOBALS['pt_mastodon_fallback']) && str_contains($url, '/api/pixelfed/')) return [];
     return $GLOBALS['pt_body'] ?? null;
 }
-function sv_account_actor_id(array $acct): string { return (string)($acct['id'] ?? ''); }
 function sv_client_plain_text(string $html): string { return strip_tags($html); }
 
 $src = (string)file_get_contents($root . '/core/fediverse.php');
@@ -50,6 +50,11 @@ if ($start === false) { fwrite(STDERR, "missing sv_public_timeline\n"); exit(1);
 $end  = strpos($src, "\nfunction ", $start + 1);
 $body = substr($src, $start, $end - $start);
 eval(substr($body, 0, strrpos($body, "\n}") + 2));
+foreach (['sv_account_actor_id', 'sv_rest_photo_metadata'] as $mapper) {
+    $start = strpos($src, 'function ' . $mapper . '(');
+    $end = strpos($src, "\n}", $start) + 2;
+    eval(substr($src, $start, $end - $start));
+}
 
 /**
  * sqlite that understands the one MySQL upsert the code under test runs.
@@ -91,7 +96,8 @@ function pt_body(string $id): array {
         'content' => '<p>Hello</p>',
         'media_attachments' => [['type' => 'image', 'url' => 'https://img.invalid/1.jpg']],
         'account' => ['acct' => 'someone@remote.invalid', 'display_name' => 'Someone',
-                      'avatar' => 'https://img.invalid/a.png', 'id' => 'https://remote.invalid/users/someone'],
+                      'avatar' => 'https://img.invalid/a.png', 'uri' => 'https://remote.invalid/users/someone',
+                      'url' => 'https://remote.invalid/@someone'],
     ]];
 }
 
@@ -194,9 +200,45 @@ try { sv_public_timeline($host, true, 30, $pdo3, 600); } catch (Throwable $e) { 
 pt_check('an unreadable entry is a miss, not an error',
          !$threw && $GLOBALS['pt_requests'] !== [], $failures);
 
+echo "\nSS-1252 — PHOTO METADATA SURVIVES BOTH PUBLIC TABS AND THEIR CACHE\n";
+$posts = pt_body('https://remote.invalid/p/metadata');
+$posts[0]['sensitive'] = true;
+$posts[0]['spoiler_text'] = 'Storm < lightning';
+$posts[0]['media_attachments'][0]['description'] = 'First photo';
+$posts[0]['media_attachments'][] = ['type' => 'video', 'url' => 'video.invalid'];
+$posts[0]['media_attachments'][] = ['type' => 'image', 'preview_url' => 'https://img.invalid/2.jpg', 'description' => 'Second photo'];
+$posts[] = pt_body('https://remote.invalid/p/ordinary')[0];
+$GLOBALS['pt_body'] = $posts;
+$pdo4 = pt_pdo();
+foreach ([true, false] as $local) {
+    $tab = $local ? 'local' : 'global';
+    $GLOBALS['pt_mastodon_fallback'] = !$local;
+    $GLOBALS['pt_requests'] = [];
+    $items = sv_public_timeline($host, $local, 30, $pdo4);
+    pt_check("$tab uses the expected REST endpoint", count($GLOBALS['pt_requests']) === ($local ? 1 : 2), $failures);
+    pt_check("$tab keeps the ActivityPub actor ID for post actions",
+        ($items[0]['author']['id'] ?? null) === 'https://remote.invalid/users/someone', $failures);
+    pt_check("$tab retains the warning and sensitivity",
+        ($items[0]['summary'] ?? null) === 'Storm < lightning' && ($items[0]['sensitive'] ?? null) === true, $failures);
+    pt_check("$tab keeps both descriptions in image order",
+        array_column($items[0]['attachments'] ?? [], 'description') === ['First photo', 'Second photo']
+        && ($items[0]['images'] ?? []) === ['https://img.invalid/1.jpg', 'https://img.invalid/2.jpg'], $failures);
+    pt_check("$tab leaves ordinary photos without a warning",
+        ($items[1]['summary'] ?? null) === '' && ($items[1]['sensitive'] ?? null) === false, $failures);
+    $GLOBALS['pt_requests'] = [];
+    pt_check("$tab warm entry preserves the same rows",
+        sv_public_timeline($host, $local, 30, $pdo4) === $items && $GLOBALS['pt_requests'] === [], $failures);
+}
+$legacy = json_encode(['at' => time(), 'items' => [['images' => ['https://img.invalid/1.jpg']]]]);
+$pdo4->prepare('UPDATE snap_settings SET setting_val = ?')->execute([$legacy]);
+$GLOBALS['pt_requests'] = [];
+$refetched = sv_public_timeline($host, true, 30, $pdo4);
+pt_check('an old cache entry is replaced even while still fresh',
+    $GLOBALS['pt_requests'] !== [] && ($refetched[0]['sensitive'] ?? null) === true, $failures);
+
 echo "\n";
 if ($failures) {
-    fwrite(STDERR, 'SS-1481 #15 FAILED — ' . count($failures) . " check(s):\n");
+    fwrite(STDERR, 'Public timeline fallback FAILED — ' . count($failures) . " check(s):\n");
     foreach ($failures as $f) fwrite(STDERR, "  - {$f}\n");
     exit(1);
 }

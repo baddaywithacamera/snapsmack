@@ -5825,7 +5825,8 @@ function sv_public_timeline(string $host, bool $local, int $limit = 30,
             $raw = (string)$q->fetchColumn();
             if ($raw !== '') {
                 $hit = json_decode($raw, true);
-                if (is_array($hit) && isset($hit['at'], $hit['items'])
+                // Older cached rows omit the content warning and attachment descriptions.
+                if (is_array($hit) && ($hit['version'] ?? null) === 2 && isset($hit['at'], $hit['items'])
                     && is_array($hit['items'])
                     && (time() - (int)$hit['at']) < $ttl) {
                     return $hit['items'];
@@ -5851,6 +5852,7 @@ function sv_public_timeline(string $host, bool $local, int $limit = 30,
         if (!$imgs) continue;
         $acct = is_array($st['account'] ?? null) ? $st['account'] : [];
         $actor_id = sv_account_actor_id($acct);
+        $metadata = sv_rest_photo_metadata($st);
         $out[] = [
             'id'        => (string)($st['uri'] ?? ($st['url'] ?? '')),
             'url'       => (string)($st['url'] ?? ($st['uri'] ?? '')),
@@ -5858,6 +5860,9 @@ function sv_public_timeline(string $host, bool $local, int $limit = 30,
             'text'      => (isset($st['content_text']) && $st['content_text'] !== '')
                             ? (string)$st['content_text']
                             : sv_client_plain_text((string)($st['content'] ?? '')),
+            'attachments' => $metadata['attachments'],
+            'sensitive' => $metadata['sensitive'],
+            'summary' => $metadata['summary'],
             'images'    => $imgs, 'count' => count($imgs),
             'author'    => [
                 'handle' => (string)($acct['acct'] ?? ''),
@@ -5874,7 +5879,7 @@ function sv_public_timeline(string $host, bool $local, int $limit = 30,
     // show is the case that would otherwise be re-fetched twice on every
     // refresh, which is the worst version of this fault rather than the best.
     if ($pdo !== null && $ttl > 0) {
-        $payload = json_encode(['at' => time(), 'items' => $out], JSON_UNESCAPED_SLASHES);
+        $payload = json_encode(['version' => 2, 'at' => time(), 'items' => $out], JSON_UNESCAPED_SLASHES);
         if (is_string($payload) && strlen($payload) <= 60000) {
             try {
                 $pdo->prepare("INSERT INTO snap_settings (setting_key, setting_val) VALUES (?, ?)

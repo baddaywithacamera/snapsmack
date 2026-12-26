@@ -3673,8 +3673,8 @@
         ]
     },
     "public-timeline-fallback-is-cached-regression.php": {
-        "assertions": 19,
-        "predicates": 2,
+        "assertions": 26,
+        "predicates": 5,
         "thresholds": [
             2,
             2
