@@ -13,8 +13,8 @@ from zipfile import ZipFile
 
 
 repo = Path(__file__).resolve().parents[1]
-target = "79193b80169693b54792f705354914c55d054ddd"
-stale = "4d530582"
+target = "c0979a578752a684f5756b06a4a87ec5e36abc7d"
+stale = "55fe23fee4fc40d39f0a8886bf9eb48a4355f37e"
 baseline = "tests/fixtures/skin-version-content-baseline.json"
 
 
@@ -126,7 +126,7 @@ def verify(root):
     create_source(stale)
     assert "files or rendering options disagree with the reviewed baseline" in package(fetch())
     assert not list((root / "releases").rglob("*.zip"))
-    print("Earlier ALFRED files refused under 1.0.29 and the reviewed baseline.")
+    print("Earlier ALFRED files refused under 0.7.37 and the reviewed baseline.")
     create_source(target)
     run = fetch()
     assert "do not belong to the selected reviewed commit" in package(run, "1" * 40)
@@ -134,7 +134,7 @@ def verify(root):
     print("A cached extraction refuses a different SHA.")
     result = package(run)
     registry = root / "releases/skins/registry.json"
-    published = root / "releases/skins/alfred-1.0.29.zip"
+    published = root / "releases/skins/alfred-0.7.37.zip"
     if not registry.is_file():
         raise RuntimeError(re.findall(r"BLOCKED[^<]*|Could not [^<]*|Failed to [^<]*", result))
     assert json.loads(registry.read_text())["skins"]["alfred"]["source_commit"] == target
@@ -142,11 +142,11 @@ def verify(root):
         assert json.loads(z.read("smackback-manifest.json"))["source_commit"] == target
         assert z.read("alfred/style.css") == git_bytes(target, "skins/alfred/style.css")
     print("Reviewed files and SHA are present in the registry and package.")
-    assert "Packaged from commit <code>" + target + "</code>" in result and "SnapSmack 0.7.1003D" in result
-    print("SS-1819: the results name the commit and the release it belongs to (0.7.1003D).")
+    assert "Packaged from commit <code>" + target + "</code>" in result and "SnapSmack 0.7.1014D" in result
+    print("SS-1819: the results name the commit and the release it belongs to (0.7.1014D).")
     previous = published.read_bytes()
     again = package(fetch(single=True))
-    assert "is not newer than the published 1.0.29" in again, again
+    assert "is not newer than the published 1:0.7.37" in again, again
     assert published.read_bytes() == previous
     print("Both fetch paths are pinned. Duplicate version refused as not newer, package bytes preserved.")
 
@@ -157,26 +157,26 @@ def verify(root):
         registry.write_text(json.dumps(data))
 
     # A zip of the candidate's version already on disk while the registry is lower.
-    set_registry("1.0.28")
+    set_registry("0.7.36")
     out = package(fetch())
-    assert "already exists in the releases folder (alfred-1.0.29.zip)" in out and "registry lists 1.0.28" in out, out
-    assert published.read_bytes() == previous and json.loads(registry.read_text())["skins"]["alfred"]["version"] == "1.0.28"
+    assert "already exists in the releases folder (alfred-0.7.37.zip)" in out and "registry lists 1:0.7.36" in out, out
+    assert published.read_bytes() == previous and json.loads(registry.read_text())["skins"]["alfred"]["version"] == "0.7.36"
     print("SS-1798: an existing zip is named as the reason, and nothing is overwritten or registered.")
 
     # A skip: the registry is two behind. Set the zip aside so only the step decides.
     held = root / "held.zip"
     published.rename(held)
-    set_registry("1.0.27")
+    set_registry("0.7.35")
     out = package(fetch())
-    assert "is not the next version after the published 1.0.27" in out and "the next is 1.0.28" in out, out
-    assert not published.exists() and json.loads(registry.read_text())["skins"]["alfred"]["version"] == "1.0.27"
-    print("SS-1819: 1.0.29 over a published 1.0.27 is refused as a skip, naming 1.0.28; nothing published.")
+    assert "is not the next version after the published 0.7.35" in out and "the next is 0.7.36" in out, out
+    assert not published.exists() and json.loads(registry.read_text())["skins"]["alfred"]["version"] == "0.7.35"
+    print("SS-1819: 0.7.37 over a published 0.7.35 is refused as a skip, naming 0.7.36; nothing published.")
 
     # The exact next version is allowed.
-    set_registry("1.0.28")
+    set_registry("0.7.36")
     out = package(fetch())
-    assert published.is_file() and json.loads(registry.read_text())["skins"]["alfred"]["version"] == "1.0.29", out
-    print("SS-1819: the exact next version, 1.0.29 over 1.0.28, publishes.")
+    assert published.is_file() and json.loads(registry.read_text())["skins"]["alfred"]["version"] == "0.7.37", out
+    print("SS-1819: the exact next version, 0.7.37 over 0.7.36, publishes.")
 
 
 if __name__ == "__main__":
