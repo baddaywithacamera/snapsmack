@@ -139,6 +139,10 @@ try {
     $pdo->exec('CREATE DATABASE central CHARACTER SET utf8mb4');
     $pdo = new PDO($dsn . ';dbname=central', 'root', $password,
                    [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
+    // SMACK CENTRAL's own schema, as a real install has it. sc-auth.php reads
+    // sc_admin_totp on every signed-in page since SS-1743, so a Central built
+    // without its schema cannot serve a page at all.
+    $pdo->exec((string)file_get_contents($root . '/smack-central/sc-schema.sql'));
 
     // --- SMACK CENTRAL ------------------------------------------------------------
     $copied = $copyTree($root . '/smack-central', $scDir);
