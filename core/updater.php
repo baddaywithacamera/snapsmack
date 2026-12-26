@@ -354,7 +354,6 @@ const UPDATER_KNOWN_MIGRATIONS = [
     'migrate-game-scores-ledger.sql',
     'migrate-posts-featured-visibility.sql',
     'migrate-community-token-hash.sql',
-    'migrate-network-receipt-message.sql',
 ];
 
 /**
