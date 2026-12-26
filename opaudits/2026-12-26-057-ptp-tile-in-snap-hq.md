@@ -76,8 +76,8 @@ It fails on 0.7.62's source and passes on the repair.
   (executable SHA-256
   `1f111bf97d53f09a708e315948417dfaf0f59fa4a330dab74d623d39f224de23`, built
   from `3800131da`). A start check opened its window as 0.7.63.
-- Sean's own screenshot at 22:25 MT on 25 December (04:25 UTC, 26 December)
-  shows SNAP HQ 0.7.63 running with no PROTECT YOUR PACKAGE tile.
+- Sean's own screenshot, taken the night of 25 December (reported in room
+  21331), shows SNAP HQ 0.7.63 running with no PROTECT YOUR PACKAGE tile.
 
 ## Still pending
 
