@@ -14,6 +14,12 @@ require_once 'core/auth-smack.php';
 require_once 'core/fediverse.php';
 require_once 'core/fediverse-admin-shared.php';
 
+$discovery_results = null;
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'check_discovery_routes') {
+    require_once 'core/fediverse-discovery-diagnostic.php';
+    $discovery_results = sv_discovery_diagnostic($sv_settings);
+}
+
 $page_title = 'Fediverse - Followers & Delivery';
 include 'core/admin-header.php';
 include 'core/sidebar.php';
@@ -48,18 +54,26 @@ include 'core/sidebar.php';
                 <span class="dim ml-10">NOT FEDERATING</span>
             <?php endif; ?>
         </p>
+        <form method="post" action="">
+            <input type="hidden" name="action" value="check_discovery_routes">
+            <button type="submit" class="btn-smack">CHECK PUBLIC DISCOVERY ROUTES</button>
+        </form>
         <table class="admin-table quota-sv-followers-m03">
             <tr>
                 <td>WebFinger rewrite (.htaccess)</td>
                 <td><?php echo $sv_rewrite_ok
                     ? '&#10003; found'
-                    : '&#10007; missing — add: <code>RewriteRule ^\.well-known/webfinger$ fediverse.php?ap=webfinger [QSA,L]</code>'; ?></td>
+                    : '&#10007; missing — add: <code>RewriteRule ^\.well-known/webfinger$ fediverse.php?ap=webfinger [QSA,L]</code>'; ?>
+                    <?php if ($discovery_results !== null): ?><div><?php echo htmlspecialchars($discovery_results[0], ENT_QUOTES, 'UTF-8'); ?></div><?php endif; ?>
+                </td>
             </tr>
             <tr>
                 <td>AP path routes (.htaccess)</td>
                 <td><?php echo $sv_aproute_ok
                     ? '&#10003; found'
-                    : '&#10007; missing — add: <code>RewriteRule ^ap/(.+)$ fediverse.php?appath=$1 [L,QSA]</code> (re-toggle Fediverse or run REPAIR .htaccess)'; ?></td>
+                    : '&#10007; missing — add: <code>RewriteRule ^ap/(.+)$ fediverse.php?appath=$1 [L,QSA]</code> (re-toggle Fediverse or run REPAIR .htaccess)'; ?>
+                    <?php if ($discovery_results !== null): ?><div><?php echo htmlspecialchars($discovery_results[1], ENT_QUOTES, 'UTF-8'); ?></div><?php endif; ?>
+                </td>
             </tr>
             <tr>
                 <td>Signing key</td>

@@ -1453,6 +1453,11 @@
             8
         ]
     },
+    "fediverse-discovery-diagnostic-regression.php": {
+        "assertions": 18,
+        "predicates": 8,
+        "thresholds": []
+    },
     "fediverse-following-count-regression.php": {
         "assertions": 1,
         "predicates": 3,
