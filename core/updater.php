@@ -2810,8 +2810,12 @@ function updater_check_skin_registry(PDO $pdo, bool $fast = false): array {
     // $fast = true: AJAX path — skip the remote skin registry fetch entirely.
     // The JS reload after a successful check will trigger a full non-fast page load
     // that re-runs this with $fast=false and picks up skin notifications then.
+    // 'registry_checked' => false says the empty lists mean "not looked", not
+    // "nothing found", so a caller must not save them over a cached result
+    // (SS-1511: the dashboard's daily refresh wiped the skin updates cron found).
     if ($fast) {
-        return ['new_skins' => [], 'updated_skins' => [], 'total_notifications' => 0];
+        return ['new_skins' => [], 'updated_skins' => [], 'total_notifications' => 0,
+                'registry_checked' => false];
     }
 
     // Load the skin registry helper if available

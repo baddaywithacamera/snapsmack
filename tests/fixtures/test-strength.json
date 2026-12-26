@@ -1080,6 +1080,15 @@
         "predicates": 16,
         "thresholds": []
     },
+    "dashboard-daily-check-keeps-skin-updates-regression.php": {
+        "assertions": 20,
+        "predicates": 7,
+        "thresholds": [
+            2,
+            80,
+            100
+        ]
+    },
     "declared-engine-reaches-skin-regression.php": {
         "assertions": 10,
         "predicates": 3,

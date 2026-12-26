@@ -108,6 +108,20 @@ try {
         require_once 'core/updater.php';
         $_release = updater_fetch_release_info(true);
         $_skin_info = updater_check_skin_registry($pdo, true);
+        // The fast check does not read the skin registry. Keep the skin updates
+        // the last full check (cron or the Update page) found instead of saving
+        // "none" over them; otherwise the banner drops to nothing on the first
+        // visit of the day. SS-1511.
+        if (isset($_skin_info['registry_checked']) && $_skin_info['registry_checked'] === false
+            && is_array($_update_notifications)) {
+            $_kept_skins = is_array($_update_notifications['updated_skins'] ?? null)
+                ? $_update_notifications['updated_skins'] : [];
+            $_skin_info = [
+                'new_skins'           => [],
+                'updated_skins'       => $_kept_skins,
+                'total_notifications' => count($_kept_skins),
+            ];
+        }
         $_core_status = updater_check_status(SNAPSMACK_VERSION_SHORT ?? '0.0', $_release);
 
         $_core_update = null;
