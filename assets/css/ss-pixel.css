@@ -246,7 +246,13 @@ button{ font-family:inherit; cursor:pointer; }
 .sx-cw{ margin:8px 14px; padding:8px 10px; border-left:3px solid var(--accent); background:var(--panel); font-size:.88rem; }
 .sx-media.sx-sensitive img,.sx-media.sx-sensitive video{ filter:blur(28px); transform:scale(1.06); }
 .sx-reveal{ position:absolute; z-index:2; inset:50% auto auto 50%; transform:translate(-50%,-50%); border:1px solid #fff; border-radius:4px; padding:9px 13px; background:rgba(0,0,0,.82); color:#fff; cursor:pointer; }
-.sx-media.sx-multi::after{ content:"▦"; position:absolute; top:10px; right:12px; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.6); font-size:1.1rem; }
+.sx-photo-open{ display:block; width:100%; padding:0; border:0; background:transparent; cursor:zoom-in; }
+.sx-photo-open:disabled{ cursor:default; }
+.sx-photo-open:focus-visible{ outline-offset:-3px; }
+.sx-sensitive .sx-frame-controls{ display:none; }
+.sx-frame-controls{ display:flex; align-items:center; justify-content:center; gap:12px; padding:4px; background:#0a0a0a; color:#fff; }
+.sx-frame-controls button{ min-width:36px; min-height:36px; border:1px solid #999; border-radius:4px; background:transparent; color:inherit; font-size:1.4rem; cursor:pointer; }
+.sx-frame-position{ min-width:4em; text-align:center; font-variant-numeric:tabular-nums; }
 .sx-actions{ display:flex; align-items:center; gap:6px; padding:10px 12px 6px; }
 .sx-act{ display:flex; align-items:center; gap:7px; background:transparent; border:none; color:var(--fg-2); font-size:.92rem; font-weight:600; padding:6px 8px; border-radius:8px; }
 .sx-act:hover{ background:var(--hover); }
@@ -516,7 +522,8 @@ button{ font-family:inherit; cursor:pointer; }
 /* lightbox (fullscreen image viewer) */
 .sx-lb{ position:fixed; inset:0; z-index:80; background:rgba(0,0,0,.94); display:none; align-items:center; justify-content:center; }
 .sx-lb.open{ display:flex; }
-.sx-lb img{ max-width:94vw; max-height:94vh; object-fit:contain; }
+.sx-lb img{ display:block; max-width:94vw; max-height:94vh; object-fit:contain; margin:0 auto; }
+.sx-lb-frame:has(.sx-frame-controls) img{ max-height:calc(94vh - 44px); }
 .sx-lb-x{ position:absolute; top:16px; right:22px; color:#fff; font-size:1.8rem; background:transparent; border:none; }
 
 /* Post-detail overlay (tile → full post; image lightbox z:80 still opens on top) */

@@ -149,10 +149,63 @@
   }
 
   /* ---- lightbox ---------------------------------------------------------- */
-  var lb = document.body.appendChild(node('<div class="sx-lb"><button class="sx-lb-x" aria-label="Close">&times;</button><img alt=""></div>'));
-  function openLightbox(src) { $("img", lb).src = src; lb.classList.add("open"); }
-  lb.addEventListener("click", function (e) { if (e.target === lb || e.target.classList.contains("sx-lb-x")) lb.classList.remove("open"); });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") lb.classList.remove("open"); });
+  function photoCarousel(container, photo, images, attachments, first) {
+    var current = first;
+    var controls = images.length > 1 ? container.appendChild(node(
+      '<div class="sx-frame-controls"><button type="button" data-frame-step="-1" aria-label="Previous photo">&#8249;</button>' +
+      '<span class="sx-frame-position" aria-live="polite"></span>' +
+      '<button type="button" data-frame-step="1" aria-label="Next photo">&#8250;</button></div>'
+    )) : null;
+    function show(index) {
+      current = (index + images.length) % images.length;
+      photo.alt = (attachments[current] || {}).description || "";
+      photo.src = images[current];
+      if (photo.parentElement.matches(".sx-photo-open")) {
+        photo.parentElement.setAttribute("aria-label", photo.alt ? "Enlarge photo: " + photo.alt : "Enlarge photo");
+      }
+      if (controls) $(".sx-frame-position", controls).textContent = (current + 1) + " / " + images.length;
+    }
+    if (controls) {
+      controls.addEventListener("click", function (e) {
+        var button = e.target.closest("[data-frame-step]");
+        if (button) show(current + Number(button.dataset.frameStep));
+      });
+      container.addEventListener("keydown", function (e) {
+        if (container.classList.contains("sx-sensitive")) return;
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+        e.preventDefault();
+        show(current + (e.key === "ArrowLeft" ? -1 : 1));
+      });
+    }
+    show(first);
+    return function () { return current; };
+  }
+
+  var lb = document.body.appendChild(node('<div class="sx-lb" role="dialog" aria-label="Photo viewer">' +
+    '<button type="button" class="sx-lb-x" aria-label="Close">&times;</button></div>'));
+  var closer = $(".sx-lb-x", lb);
+  var lightboxTrigger;
+  function openLightbox(images, attachments, index, trigger) {
+    if (lb.classList.contains("open")) return;
+    var frame = lb.appendChild(node('<div class="sx-lb-frame"><img alt=""></div>'));
+    photoCarousel(frame, $("img", frame), images, attachments, index);
+    lb.classList.add("open");
+    lightboxTrigger = trigger;
+    var next = $('[data-frame-step="1"]', frame);
+    (next || closer).focus();
+  }
+  function closeLightbox() {
+    lb.classList.remove("open");
+    $(".sx-lb-frame", lb).remove();
+    lightboxTrigger.focus();
+  }
+  lb.addEventListener("click", function (e) { if (e.target === lb || e.target === closer) closeLightbox(); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && lb.classList.contains("open")) {
+      e.preventDefault();
+      closeLightbox();
+    }
+  });
 
   /* ---- post detail overlay ------------------------------------------------ *
    * A grid/search tile opens the full POST (not straight to the image), like
@@ -171,22 +224,21 @@
     // tapping the author @handle inside the post navigates to their profile — close the post so it shows
     else if (e.target.closest("[data-search]")) closePost();
   });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !lb.classList.contains("open")) closePost(); });
+  document.addEventListener("keydown", function (e) { if (!e.defaultPrevented && e.key === "Escape") closePost(); });
 
   /* ---- feed card --------------------------------------------------------- */
   function feedCard(p) {
     var a = p.author || {};
     var booster = p.boosted_by || {};
-    var img0 = (p.images && p.images[0]) || "";
+    var images = p.images || [];
+    var attachments = p.attachments || [];
     var vid0 = (p.videos && p.videos[0] && p.videos[0].url) || "";
-    var attachment0 = (p.attachments && p.attachments[0]) || {};
-    var alt0 = attachment0.description || "";
-    var multi = (p.count || (p.images ? p.images.length : 0)) > 1;
     // Prefer the image; a video-only post gets a click-to-play player. We never
     // autoplay an untrusted remote file — scheme-checked, and preload="none" so it
     // costs no bandwidth until the reader hits play (consume-not-produce).
-    var mediaInner = img0
-      ? '<img src="' + esc(img0) + '" alt="' + esc(alt0) + '" loading="lazy">'
+    var mediaInner = images.length
+      ? '<button type="button" class="sx-photo-open" aria-label="Enlarge photo"' + (p.sensitive ? ' disabled' : '') +
+        '><img alt="" loading="lazy"></button>'
       : (vid0 ? '<video src="' + esc(safeUrl(vid0)) + '" controls preload="none" playsinline></video>' : "");
     if (p.sensitive) mediaInner += '<button type="button" class="sx-reveal">Show sensitive media</button>';
     var isMastodon = CFG.readerStyle === "mastodon";
@@ -212,18 +264,25 @@
       (p.is_boost ? '<div class="sx-boostline">' + BOOST + " Boosted" +
         (booster.handle || booster.name ? ' by <a href="#" data-search="' + esc(booster.handle || booster.id) + '">' + esc(booster.handle || booster.name) + '</a>' : '') + "</div>" : "") +
       (p.summary ? '<div class="sx-cw">Content warning: ' + esc(p.summary) + '</div>' : '') +
-      '<div class="sx-media' + (multi ? " sx-multi" : "") + (p.sensitive ? " sx-sensitive" : "") + '">' + mediaInner + "</div>" +
+      '<div class="sx-media' + (p.sensitive ? " sx-sensitive" : "") + '">' + mediaInner + "</div>" +
       '<div class="sx-actions">' + actions + "</div>" +
       (p.text ? '<div class="sx-caption">' + linkifyCaption(p.text) + "</div>" : "") +
       '<div class="sx-comments sx-hide"></div>';
 
-    var cardImage = $(".sx-media img", card);
-    if (cardImage) cardImage.addEventListener("click", function () { openLightbox(img0); });
+    var media = $(".sx-media", card);
+    var photoButton = $(".sx-photo-open", media);
+    if (photoButton) {
+      var currentPhoto = photoCarousel(media, $("img", photoButton), images, attachments, 0);
+      photoButton.addEventListener("click", function () { openLightbox(images, attachments, currentPhoto(), photoButton); });
+    }
     var reveal = $(".sx-reveal", card);
     if (reveal) reveal.addEventListener("click", function () {
-      var media = reveal.closest(".sx-media");
       media.classList.remove("sx-sensitive");
       reveal.remove();
+      if (photoButton) {
+        photoButton.disabled = false;
+        photoButton.focus();
+      }
     });
 
     var likeBtn = $(".sx-like", card);
