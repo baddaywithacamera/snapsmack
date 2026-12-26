@@ -10,6 +10,8 @@
 
 # SnapSmack Changelog
 
+## 0.7.1055D - opened
+
 ## 0.7.1054D - opened
 
 - **Yellow Alert groundwork (network alerts from SMACK CENTRAL).** SMACK CENTRAL can now take signed reports from member sites, asks for the owner's password and authenticator code again before alert settings change, and records each alert level change and each site's receipt of it with times, so the history survives later alerts and a SMACKBACK recovery. Member sites get a new receipt field through the normal schema update. The existing rate limits stay. Checked by tests on a computer with real MariaDB (alert levels and owner settings, site receivers, and SMACK CENTRAL's request check). Not yet deployed: SMACK CENTRAL must be updated, its schema synced and sites paired, which are Sean's steps, and no real alert has been run on the fleet. (SS-1743)
