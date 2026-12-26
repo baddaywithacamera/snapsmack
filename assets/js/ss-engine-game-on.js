@@ -69,14 +69,23 @@
         for (var i = 0; i < 15; i++) if (board.slots[i] !== i) return false;
         return board.slots[15] === null;
     }
+    // The 1-5 owner controls index five-entry tables below. A value that is
+    // not a whole number in range -- a saved 2.5, an empty or garbled
+    // attribute -- indexed past the table, threw inside the first
+    // scheduleMotion() and stopped the rest of start-up (SS-2169). Round as
+    // the border controls already did, and fall back to the default 3.
+    function level(value) {
+        var n = Math.round(Number(value || 3));
+        return isFinite(n) ? Math.max(1, Math.min(5, n)) : 3;
+    }
     function durationFor(board) {
         if (board.modal) return 210;
-        var speed = Math.max(1, Math.min(5, Number(root.dataset.speed || 3)));
+        var speed = level(root.dataset.speed);
         var ranges = [[520, 760], [390, 610], [280, 480], [190, 350], [120, 250]];
         return rand(ranges[speed - 1][0], ranges[speed - 1][1]);
     }
     function delayFor() {
-        var activity = Math.max(1, Math.min(5, Number(root.dataset.activity || 3)));
+        var activity = level(root.dataset.activity);
         var ranges = [[4200, 7000], [2600, 4800], [1000, 3000], [550, 1700], [250, 900]];
         return rand(ranges[activity - 1][0], ranges[activity - 1][1]);
     }
@@ -294,7 +303,7 @@
         window.clearTimeout(motionTimer);
         motionTimer = window.setTimeout(function tick() {
             if (!document.hidden && !reduced.matches && root.dataset.mode === 'moving') {
-                var activity = Math.max(1, Math.min(5, Number(root.dataset.activity || 3)));
+                var activity = level(root.dataset.activity);
                 var candidates = shuffled(boards.filter(function (board) {
                     return !board.paused && board.el.style.display !== 'none';
                 }));
@@ -471,7 +480,7 @@
         var pool = visibleFrames();
         if (pool.length < 2) return scheduleBorder();
         var occupied = new Set();
-        var activity = Math.max(1, Math.min(5, Math.round(Number(root.dataset.borderActivity || 3))));
+        var activity = level(root.dataset.borderActivity);
         var maximum = [1, 1, 3, 3, 3][activity - 1];
         var limit = Math.max(1, Math.min(maximum, Math.floor(pool.length / 2)));
         var changes = 1 + Math.floor(Math.random() * limit);
@@ -489,7 +498,7 @@
 
     function scheduleBorder() {
         window.clearTimeout(borderTimer);
-        var activity = Math.max(1, Math.min(5, Math.round(Number(root.dataset.borderActivity || 3))));
+        var activity = level(root.dataset.borderActivity);
         var intervals = [[4200, 7000], [2400, 4400], [700, 1500], [400, 1000], [220, 650]];
         borderTimer = window.setTimeout(handOffBorder, rand(intervals[activity - 1][0], intervals[activity - 1][1]));
     }

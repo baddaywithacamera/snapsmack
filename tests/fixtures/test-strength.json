@@ -1860,6 +1860,19 @@
         "predicates": 7,
         "thresholds": []
     },
+    "game-on-motion-real-install-regression.php": {
+        "assertions": 20,
+        "predicates": 6,
+        "thresholds": [
+            2,
+            2,
+            2,
+            8,
+            80,
+            100,
+            200
+        ]
+    },
     "game-on-scoreboard-regression.php": {
         "assertions": 1,
         "predicates": 0,
