@@ -345,6 +345,19 @@ $range_labels = [
     'all'   => 'All Time',
 ];
 $msg = $_GET['msg'] ?? '';
+
+// SS-1136: for 60 days after the one-time recount, say why the numbers rose.
+$measured_reads_note = '';
+try {
+    $rq = $pdo->prepare("SELECT setting_val FROM snap_settings WHERE setting_key = 'stats_measured_reads_reclaimed' LIMIT 1");
+    $rq->execute();
+    $reclaimed_on = (string)$rq->fetchColumn();
+    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $reclaimed_on) && strtotime($reclaimed_on . ' +60 days') >= time()) {
+        $measured_reads_note = $reclaimed_on;
+    }
+} catch (PDOException $e) {
+    $measured_reads_note = '';
+}
 ?>
 
 <div class="main">
@@ -358,6 +371,10 @@ $msg = $_GET['msg'] ?? '';
         <div class="alert alert-success">&gt; Re-rolled <?php echo (int)($_GET['days'] ?? 0); ?> day(s); <?php echo number_format((int)($_GET['n'] ?? 0)); ?> single-page, no-referrer hits moved to the bot column. The chart now counts readers.</div>
     <?php elseif ($msg === 'purge_ok'): ?>
         <div class="notice notice-success">Purged <?php echo (int)($_GET['n'] ?? 0); ?> old records.</div>
+    <?php endif; ?>
+
+    <?php if ($measured_reads_note): ?>
+        <div class="notice notice-warning">Since 0.7.1055D, a visitor who read a page for 10 seconds or more is counted as a reader, not a bot. Before, a visitor who came straight to one page and left was counted as a bot even after reading it, and their reading time was dropped. The days still held in detailed stats were counted again on <?php echo htmlspecialchars($measured_reads_note, ENT_QUOTES, 'UTF-8'); ?>, so views, unique visitors and Scroll Time are higher than before, for those days and from now on. The oldest day held was left as it was, because part of it has already been cleared.</div>
     <?php endif; ?>
 
     <?php if (!$table_exists): ?>

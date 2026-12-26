@@ -5049,6 +5049,17 @@
             302
         ]
     },
+    "ss1136-measured-reads-are-readers-mariadb-regression.php": {
+        "assertions": 31,
+        "predicates": 2,
+        "thresholds": [
+            2,
+            50,
+            55,
+            100,
+            10000
+        ]
+    },
     "ss1149-fresh-install-first-login-smackback-mariadb-regression.php": {
         "assertions": 33,
         "predicates": 20,

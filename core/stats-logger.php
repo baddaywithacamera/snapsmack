@@ -46,6 +46,9 @@ function snapsmack_maybe_rollup($pdo) {
                 ->execute([$yesterday]);
         }
 
+        // SS-1136: once per site, give back readers the old bot rule took.
+        snapsmack_reclaim_measured_reads($pdo);
+
         // Once daily, enforce the detailed-record retention window. Daily
         // aggregate counts remain available without retaining visit-level data.
         $today = date('Y-m-d');
@@ -742,11 +745,100 @@ function snapsmack_reclassify_single_direct($pdo, $date) {
             ) one ON one.ip_hash = s.ip_hash
             SET s.is_bot = 1, s.bot_reason = 'single-direct'
             WHERE s.hit_at >= ? AND s.hit_at < ? AND s.is_bot = 0 AND s.referrer_host IS NULL
+              AND (s.dwell_ms IS NULL OR s.dwell_ms < ?)
         ");
-        $stmt->execute([$from, $to, $from, $to]);
+        $stmt->execute([$from, $to, $from, $to, SNAPSMACK_MEASURED_READ_MS]);
         return $stmt->rowCount();
     } catch (PDOException $e) {
         return 0;
+    }
+}
+
+/**
+ * SS-1136: a measured read is a reader. The reading-time beacon is sent by the
+ * page's own script, so a visitor who sent SNAPSMACK_MEASURED_READ_MS or more
+ * of reading time ran the page in a real browser; the scrapers the rule above
+ * was written for run no script and send none. Until 0.7.1055D the rule flipped
+ * those readers too, and every Scroll Time reader excludes is_bot = 1, so their
+ * reading time left the figure for good. The threshold is the one the Scroll
+ * Time readers already use (dwell_ms >= 10000).
+ */
+if (!defined('SNAPSMACK_MEASURED_READ_MS')) define('SNAPSMACK_MEASURED_READ_MS', 10000);
+
+/**
+ * SS-1136, once per site: give back the readers the old rule took, and rebuild
+ * the daily rows of the days they were on. Nothing was ever deleted -- the rule
+ * only flipped is_bot -- so the rows are still in snap_stats.
+ *
+ * Runs from snapsmack_maybe_rollup(), so it starts by itself on the first page
+ * view after the update, on any host, with no shell. It works through at most
+ * $max_dates days per call and records which days are left, so a busy site is
+ * never held up and an interrupted run carries on where it stopped.
+ *
+ * Safe to run twice: the UPDATE only matches rows still marked single-direct
+ * with a measured read, and once the list of days is empty the done marker
+ * stops it for good.
+ *
+ * The oldest day still in snap_stats is left alone: the retention purge cuts
+ * it part-way through, so rebuilding its daily row from what is left would
+ * lower that day's totals. Today is left to the normal rollup.
+ *
+ * Returns the number of days rebuilt by this call.
+ */
+function snapsmack_reclaim_measured_reads($pdo, $max_dates = 31) {
+    $get = static function (string $key) use ($pdo) {
+        $s = $pdo->prepare("SELECT setting_val FROM snap_settings WHERE setting_key = ? LIMIT 1");
+        $s->execute([$key]);
+        return $s->fetchColumn();
+    };
+    $put = static function (string $key, string $val) use ($pdo): void {
+        $pdo->prepare("INSERT INTO snap_settings (setting_key, setting_val) VALUES (?, ?)
+                       ON DUPLICATE KEY UPDATE setting_val = VALUES(setting_val)")
+            ->execute([$key, $val]);
+    };
+    try {
+        if ((string)$get('stats_measured_reads_reclaimed') !== '') return 0;
+        snapsmack_ensure_bot_reason_column($pdo);
+
+        $pending = $get('stats_measured_reads_pending');
+        if ($pending === false || $pending === null) {
+            // First call: list the days before any row is touched, so a run
+            // interrupted after the UPDATE still knows which days to rebuild.
+            $oldest = (string)$pdo->query("SELECT DATE(MIN(hit_at)) FROM snap_stats")->fetchColumn();
+            $dates = $pdo->prepare("
+                SELECT DISTINCT DATE(hit_at) FROM snap_stats
+                WHERE bot_reason = 'single-direct' AND dwell_ms >= ? AND hit_at < CURDATE()
+                ORDER BY 1
+            ");
+            $dates->execute([SNAPSMACK_MEASURED_READ_MS]);
+            $list = array_values(array_filter(
+                array_map('strval', $dates->fetchAll(PDO::FETCH_COLUMN)),
+                static fn(string $d): bool => $d !== $oldest
+            ));
+            $put('stats_measured_reads_pending', json_encode($list));
+            $pending = json_encode($list);
+        }
+
+        // Idempotent: matches nothing once every row is back.
+        $pdo->prepare("UPDATE snap_stats SET is_bot = 0, bot_reason = NULL
+                       WHERE bot_reason = 'single-direct' AND dwell_ms >= ?")
+            ->execute([SNAPSMACK_MEASURED_READ_MS]);
+
+        $list = json_decode((string)$pending, true);
+        if (!is_array($list)) $list = [];
+        $done = 0;
+        while ($list && $done < max(1, (int)$max_dates)) {
+            snapsmack_rollup_daily($pdo, (string)array_shift($list));
+            $done++;
+            $put('stats_measured_reads_pending', json_encode(array_values($list)));
+        }
+        if (!$list) {
+            $put('stats_measured_reads_reclaimed', date('Y-m-d'));
+            $pdo->prepare("DELETE FROM snap_settings WHERE setting_key = 'stats_measured_reads_pending'")->execute();
+        }
+        return $done;
+    } catch (PDOException $e) {
+        return 0;   // stats are non-critical; the next page view tries again
     }
 }
 
