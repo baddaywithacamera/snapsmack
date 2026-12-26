@@ -187,6 +187,20 @@ CREATE TABLE IF NOT EXISTS `snap_images` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
+-- SS-1239: regenerable cache for the exact derivative served by ActivityPub.
+CREATE TABLE IF NOT EXISTS `snap_ap_derivative_metadata` (
+  `image_id`      int NOT NULL,
+  `variant`       enum('bake','frame') NOT NULL,
+  `relative_path` varchar(512) NOT NULL,
+  `file_digest`   char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `blurhash`      varchar(50) NOT NULL,
+  `width`         int unsigned NOT NULL,
+  `height`        int unsigned NOT NULL,
+  PRIMARY KEY (`image_id`, `variant`),
+  CONSTRAINT `fk_ap_derivative_image` FOREIGN KEY (`image_id`) REFERENCES `snap_images` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
 -- ─── POSTS (image wrappers for carousels, panoramas, longform) ───────────────
 
 CREATE TABLE IF NOT EXISTS `snap_posts` (

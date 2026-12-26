@@ -38,6 +38,7 @@ if (is_file(__DIR__ . '/smackcast-relay.php')) require_once __DIR__ . '/smackcas
 if (is_file(__DIR__ . '/curator-directory.php')) require_once __DIR__ . '/curator-directory.php'; // consent-directory curator — identity gated
 require_once __DIR__ . '/client-ip.php';  // mandatory security boundary — SECAUDIT 035
 require_once __DIR__ . '/alt-text.php';   // raw ALT resolver for JSON-LD attachments
+require_once __DIR__ . '/fediverse-derivative-metadata.php';
 
 function sv_enabled(array $settings): bool {
     // SMACKTHEMUP is a non-federated mode by design (spec §5.3). Federation-off
@@ -6323,8 +6324,7 @@ function sv_media_type(string $file): string {
 function sv_frame_url(array $img, array $settings): ?string {
     $file = $img['img_file'] ?? '';
     if ($file === '') return null;
-    $rel = dirname($file) . '/thumbs/f_' . basename($file);
-    $rel = ltrim(str_replace('\\', '/', $rel), '/');
+    $rel = snapsmack_fedi_derivative_path($file, 'frame');
     $abs = dirname(__DIR__) . '/' . $rel;   // core/.. = site root
     if (!is_file($abs)) return null;
     return sv_base($settings) . $rel;
@@ -6351,8 +6351,7 @@ function sv_focal_point(array $img): ?array {
 function sv_fedi_bake_url(array $img, array $settings): ?string {
     $file = $img['img_file'] ?? '';
     if ($file === '') return null;
-    $rel = dirname($file) . '/thumbs/p_' . pathinfo($file, PATHINFO_FILENAME) . '.jpg';
-    $rel = ltrim(str_replace('\\', '/', $rel), '/');
+    $rel = snapsmack_fedi_derivative_path($file, 'bake');
     $abs = dirname(__DIR__) . '/' . $rel;   // core/.. = site root
     if (!is_file($abs)) return null;
     return sv_base($settings) . $rel;
@@ -6365,7 +6364,7 @@ function sv_fedi_bake_url(array $img, array $settings): ?string {
  *   2. f_ legacy frame bake (older convention), 3. raw file at full res.
  * focalPoint ships only with the raw file — the bakes ARE the crop.
  */
-function sv_image_attachment(array $img, array $settings, string $alt = '', bool $derive = true): array {
+function sv_image_attachment(array $img, array $settings, string $alt = '', bool $derive = true, ?PDO $pdo = null): array {
     // Authored image descriptions take precedence over caller caption/title
     // fallbacks for singles, carousel members and longform attachments alike.
     // JSON encoding happens at the response boundary; do not HTML-escape here.
@@ -6393,8 +6392,16 @@ function sv_image_attachment(array $img, array $settings, string $alt = '', bool
         $w = (int)($img['img_width'] ?? 0);
         $h = (int)($img['img_height'] ?? 0);
         if ($w > 0 && $h > 0) { $att['width'] = $w; $att['height'] = $h; }
-        // Blurhash placeholder (populated lazily by the note builders).
-        if (!empty($img['blurhash'])) $att['blurhash'] = (string)$img['blurhash'];
+        $blurhash = (string)($img['blurhash'] ?? '');
+        if ($blurhash === '' && $pdo !== null && is_file(__DIR__ . '/blurhash.php')) {
+            require_once __DIR__ . '/blurhash.php';
+            $blurhash = snapsmack_ensure_image_blurhash($pdo, $img);
+        }
+        if ($blurhash !== '') $att['blurhash'] = $blurhash;
+    } elseif ($pdo !== null) {
+        $variant = $bake !== null ? 'bake' : 'frame';
+        $relative = snapsmack_fedi_derivative_path((string)($img['img_file'] ?? ''), $variant);
+        $att += snapsmack_fedi_derivative_metadata($pdo, (int)($img['id'] ?? 0), $variant, dirname(__DIR__), $relative);
     }
     return $att;
 }
@@ -6462,11 +6469,6 @@ function sv_note_for_image(PDO $pdo, array $img, array $settings): array {
     $permalink = $base . $img['img_slug'];
     $note_id   = $base . 'ap/note/i/' . (int)$img['id'] . sv_gen_suffix($settings);
 
-    // Populate the blurhash placeholder on first federation (cached thereafter).
-    if (is_file(__DIR__ . '/blurhash.php')) {
-        require_once __DIR__ . '/blurhash.php';
-        $img['blurhash'] = snapsmack_ensure_image_blurhash($pdo, $img);
-    }
 
     $title = trim($img['img_title'] ?? '');
     $desc  = trim($img['img_description'] ?? '');
@@ -6517,7 +6519,7 @@ function sv_note_for_image(PDO $pdo, array $img, array $settings): array {
         'summary'      => (!empty($img['content_warning']) ? trim($img['content_warning']) : null),
         'sensitive'    => (!empty($img['is_sensitive']) || !empty($img['content_warning'])),
         'content'      => $content,
-        'attachment'   => [sv_image_attachment($img, $settings, $title !== '' ? $title : $desc)],
+        'attachment'   => [sv_image_attachment($img, $settings, $title !== '' ? $title : $desc, true, $pdo)],
         'replies'      => preg_replace('/~\d+$/', '', $note_id) . '/replies',
     ];
     if (!empty($tagobjs)) $note['tag'] = $tagobjs;
@@ -6586,11 +6588,7 @@ function sv_note_for_post(PDO $pdo, array $post, array $settings): ?array {
         // caption, or every carousel frame repeats the whole essay. derive=false
         // stops the description fallback.
         $imAlt = trim($im['img_title'] ?? '');
-        if (is_file(__DIR__ . '/blurhash.php')) {
-            require_once __DIR__ . '/blurhash.php';
-            $im['blurhash'] = snapsmack_ensure_image_blurhash($pdo, $im);
-        }
-        $attachments[] = sv_image_attachment($im, $settings, $imAlt, false);
+        $attachments[] = sv_image_attachment($im, $settings, $imAlt, false, $pdo);
     }
 
     // Overflow pointer: when the post holds more images than the federated cap,
@@ -6720,12 +6718,7 @@ function sv_note_for_longform(PDO $pdo, array $post, array $settings): ?array {
         $im = $ish->fetch(PDO::FETCH_ASSOC);
         if (!$im) continue;
         $imAlt = trim($im['img_title'] ?? '');
-        // Blurhash placeholder (populated lazily), same as sv_note_for_post.
-        if (is_file(__DIR__ . '/blurhash.php')) {
-            require_once __DIR__ . '/blurhash.php';
-            $im['blurhash'] = snapsmack_ensure_image_blurhash($pdo, $im);
-        }
-        $attachments[] = sv_image_attachment($im, $settings, $imAlt, false);
+        $attachments[] = sv_image_attachment($im, $settings, $imAlt, false, $pdo);
     }
 
     // Overflow pointer — identical phrasing to sv_note_for_post: when the post

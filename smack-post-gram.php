@@ -431,7 +431,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_FILES['img_files'])) {
                             : ['size_pct' => (int)$s['size'], 'border_px' => (int)$s['bpx'],
                                'border_color' => (string)$s['bcol'], 'bg_color' => (string)$s['bg']];
                         snapsmack_generate_fedi_bake($img_file, __DIR__, $bake_style,
-                            (int)$s['fx'], (int)$s['fy'], (int)$s['zoom']);
+                            (int)$s['fx'], (int)$s['fy'], (int)$s['zoom'],
+                            metadataPdo: $pdo, imageId: (int)$img['image_id']);
                     }
                 }
             }

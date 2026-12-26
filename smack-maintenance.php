@@ -522,6 +522,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         set_time_limit(0);
         ini_set('memory_limit', '512M');
         require_once __DIR__ . '/core/thumb-generator.php';
+        require_once __DIR__ . '/core/fediverse-derivative-metadata.php';
 
         $batch_size = 25;
         $offset     = max(0, (int)($_POST['batch_offset'] ?? 0));
@@ -549,7 +550,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $done  = 0;
         $baked = 0;
         $fail  = 0;
+        $metadataDone = $metadataSkipped = 0;
         foreach ($rows as $row) {
+            $imageId = (int)$row['id'];
+            $frame = snapsmack_fedi_derivative_path($row['img_file'], 'frame');
+            if ($frame !== '' && is_file(__DIR__ . '/' . $frame)) {
+                if (snapsmack_prepare_fedi_derivative($pdo, $imageId, 'frame', __DIR__, $frame)) $metadataDone++;
+                else $metadataSkipped++;
+            }
             $pi_stmt->execute([$row['id']]);
             $pi = $pi_stmt->fetch(PDO::FETCH_ASSOC) ?: [];
             $fx = max(0,   min(100, (int)($pi['img_focus_x'] ?? 50)));
@@ -574,12 +582,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'border_color' => (string)($pi['img_border_color'] ?? '#000000'),
                     'bg_color'     => (string)($pi['img_bg_color']     ?? '#ffffff'),
                 ], $fx, $fy, $zm);
-                if ($bake) $baked++;
+                if ($bake) {
+                    $baked++;
+                    if (snapsmack_prepare_fedi_derivative($pdo, $imageId, 'bake', __DIR__, $bake)) $metadataDone++;
+                    else $metadataSkipped++;
+                }
             }
         }
 
         $msg = "BATCH {$offset}–{$batch_end} of {$total}: Regenerated {$done} thumb sets + {$baked} fediverse bakes.";
         if ($fail)    $msg .= " {$fail} skipped (missing/unreadable source).";
+        if ($metadataDone || $metadataSkipped) {
+            $msg .= " Prepared {$metadataDone} Fediverse BlurHash previews.";
+            if ($metadataSkipped) $msg .= " {$metadataSkipped} previews could not be prepared and can be retried.";
+        }
         if (!$has_more) {
             require_once __DIR__ . '/core/longform-image-rotation.php';
             $repaired_rot = snapsmack_repair_longform_rotation_squares(__DIR__);

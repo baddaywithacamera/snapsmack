@@ -201,7 +201,9 @@ function snapsmack_generate_fedi_bake(
     int    $focus_x = 50,
     int    $focus_y = 50,
     int    $zoom    = 100,
-    int    $size    = 1080
+    int    $size    = 1080,
+    ?PDO   $metadataPdo = null,
+    int    $imageId = 0
 ): string|false {
     $rel  = ltrim($img_file, '/');
     $full = rtrim($base_dir, '/') . '/' . $rel;
@@ -222,11 +224,10 @@ function snapsmack_generate_fedi_bake(
 
     $w = imagesx($src);
     $h = imagesy($src);
-    $dir           = dirname($rel);
-    $thumb_dir_rel = $dir . '/thumbs';
-    $thumb_dir     = rtrim($base_dir, '/') . '/' . $thumb_dir_rel;
+    require_once __DIR__ . '/fediverse-derivative-metadata.php';
+    $out_rel = snapsmack_fedi_derivative_path($rel, 'bake');
+    $thumb_dir = rtrim($base_dir, '/') . '/' . dirname($out_rel);
     if (!is_dir($thumb_dir)) mkdir($thumb_dir, 0755, true);
-    $out_rel  = $thumb_dir_rel . '/p_' . pathinfo($rel, PATHINFO_FILENAME) . '.jpg';
     $out_full = rtrim($base_dir, '/') . '/' . $out_rel;
 
     $sz_pct = max(10, min(100, (int)($style['size_pct']  ?? 100)));
@@ -276,6 +277,9 @@ function snapsmack_generate_fedi_bake(
     }
 
     $ok = imagejpeg($dst, $out_full, 88);
+    if ($ok && $metadataPdo !== null && $imageId > 0) {
+        snapsmack_prepare_fedi_derivative($metadataPdo, $imageId, 'bake', $base_dir, $out_rel);
+    }
     return $ok ? $out_rel : false;
 }
 // ===== SNAPSMACK EOF =====

@@ -351,7 +351,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $bk = $pdo->prepare(
             "SELECT pi.img_size_pct, pi.img_border_px, pi.img_border_color,
                     pi.img_bg_color, pi.img_focus_x, pi.img_focus_y, pi.img_zoom,
-                    i.img_file
+                    i.img_file, i.id
              FROM snap_post_images pi JOIN snap_images i ON i.id = pi.image_id
              WHERE pi.post_id = ?"
         );
@@ -362,7 +362,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'border_px'    => (int)$brow['img_border_px'],
                 'border_color' => (string)$brow['img_border_color'],
                 'bg_color'     => (string)$brow['img_bg_color'],
-            ], (int)$brow['img_focus_x'], (int)$brow['img_focus_y'], (int)$brow['img_zoom']);
+            ], (int)$brow['img_focus_x'], (int)$brow['img_focus_y'], (int)$brow['img_zoom'],
+                metadataPdo: $pdo, imageId: (int)$brow['id']);
         }
     }
 
