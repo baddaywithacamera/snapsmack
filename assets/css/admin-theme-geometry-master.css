@@ -1983,11 +1983,8 @@ input[type="range"]:active::-webkit-slider-thumb {
     border-color: #1e8c3a;
     color: #5ddd72;
 }
-.alert-warning {
-    background: #2e1f00;
-    border-color: #c47f00;
-    color: #ffbb33;
-}
+/* SS-2160 */
+.alert-warning { background: color-mix(in srgb, var(--accent) 12%, transparent); border-color: var(--accent); border-left-width: 6px; }
 
 /* SS-1677: the login-address notice printed above every admin page. Clears
    the fixed sidebar the way the SMACKBACK banner does. */

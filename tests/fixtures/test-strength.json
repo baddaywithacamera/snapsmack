@@ -110,6 +110,18 @@
             404
         ]
     },
+    "alert-warning-follows-admin-theme-real-install-regression.php": {
+        "assertions": 21,
+        "predicates": 2,
+        "thresholds": [
+            2,
+            2,
+            2,
+            4.5,
+            80,
+            100
+        ]
+    },
     "alfred-caption-controls-change-nothing-until-moved-regression.php": {
         "assertions": 25,
         "predicates": 15,
