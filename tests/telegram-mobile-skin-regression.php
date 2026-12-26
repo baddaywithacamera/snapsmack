@@ -37,10 +37,13 @@ $updater   = file_get_contents($root . '/core/updater.php');
 $updateUi  = file_get_contents($root . '/smack-update.php');
 $meta      = file_get_contents($root . '/core/meta.php');
 
-tg_check(strpos($index, "=== 'smacktalk'") !== false
-    && strpos($index, "'/skins/telegram'") !== false,
+// SS-1090: the choice moved from index.php into core/constants.php, which
+// every public entry point asks. Called, not grepped.
+require_once $root . '/core/constants.php';
+tg_check(snapsmack_mobile_skin_for_site(['site_mode' => 'smacktalk']) === 'telegram',
     'SMACKTALK selects TELEGRAM when it is installed');
-tg_check(strpos($index, '$_snapsmack_mobile_skin = SNAPSMACK_MOBILE_SKIN') !== false,
+tg_check(snapsmack_mobile_skin_for_site(['site_mode' => 'photoblog']) === SNAPSMACK_MOBILE_SKIN
+    && strpos($index, 'snapsmack_mobile_skin_for_site($settings)') !== false,
     'mobile routing retains the PHOTOGRAM fallback');
 tg_check(strpos($installer, "'smacktalk'            => 'telegram'") !== false
     && strpos($installer, "'photoblog', 'carousel' => 'photogram'") !== false
@@ -50,7 +53,7 @@ tg_check(strpos($updater, "'smacktalk'             => 'telegram'") !== false
     && strpos($updater, "'photoblog', 'carousel' => 'photogram'") !== false
     && strpos($updateUi, "'smacktalk'             => 'telegram'") !== false,
     'existing blog installs self-repair the correct mobile renderer');
-tg_check(strpos($meta, "'telegram'") !== false
+tg_check(strpos($meta, 'SNAPSMACK_ESSAY_MOBILE_SKIN') !== false && SNAPSMACK_ESSAY_MOBILE_SKIN === 'telegram'
     && strpos($meta, 'snapsmack_mobile_css_target_stamp($_mobile_render_slug)') !== false,
     'TELEGRAM receives mobile skin option CSS');
 tg_check(($manifest['features']['mobile_only'] ?? false) === true

@@ -50,6 +50,8 @@ if SHARED not in sys.path:
 
 import argparse                                      # noqa: E402
 
+import pytest                                        # noqa: E402
+
 import tw                                            # noqa: E402
 import snap_forum                                    # noqa: E402
 from ticketwicket import model, store as storemod     # noqa: E402
@@ -81,6 +83,19 @@ def _args(db, **over):
 
 def _store(tmp_path):
     return storemod.Store(path=_db(tmp_path), actor=model.CLAUDE)
+
+
+@pytest.fixture(autouse=True)
+def _no_scoreboard(monkeypatch):
+    """sync-forum rewrites the scoreboard thread last. These tests are about
+    the three ticket phases and use a fake forum URL, so the scoreboard step
+    is stubbed here: otherwise it would try to reach that URL -- or, with
+    SNAPSMACK_FORUM_URL and _KEY exported, the live board. Its own tests,
+    including that sync calls it last, are in test_scoreboard.py."""
+    monkeypatch.delenv("SNAPSMACK_FORUM_URL", raising=False)
+    monkeypatch.delenv("SNAPSMACK_FORUM_KEY", raising=False)
+    monkeypatch.setattr(tw, "cmd_scoreboard",
+                        lambda a: print(json.dumps({"status": "stubbed"})) or 0)
 
 
 # ── 1. an open security ticket is not announced ─────────────────────────────

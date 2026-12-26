@@ -331,6 +331,7 @@ include 'core/sidebar.php';
         <h2>SYSTEM DASHBOARD</h2>
     </div>
     <?php require_once __DIR__ . '/core/installer-cleanup.php'; snapsmack_render_installer_warning(); ?>
+    <?php require __DIR__ . '/core/admin-smackback-alert-notice.php'; ?>
 
     <?php if ($_pimpmobile_offer): ?>
     <div class="pimpmobile-offer">

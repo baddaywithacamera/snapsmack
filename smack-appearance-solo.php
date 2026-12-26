@@ -56,6 +56,9 @@ if (is_array($manifest)) {
 
 // --- POST HANDLER ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_solo_appearance'])) {
+    // What actually reached snap_settings decides what the owner is told.
+    $solo_wrote_any = false;
+    $solo_skin_allowed = true;
     if (isset($_POST['settings']) && is_array($_POST['settings'])) {
         $solo_skin_keys = [];
         foreach ($solo_manifest_opts as $sk => $so) {
@@ -64,22 +67,63 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_solo_appearance'
                 $solo_skin_keys[$sk . '_size'] = true;
             }
         }
-        $stmt = $pdo->prepare("INSERT INTO snap_settings (setting_key, setting_val) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_val = ?");
+        $has_posted_solo_skin = false;
         foreach ($_POST['settings'] as $k => $v) {
-            $db_key = ($active_skin !== '' && isset($solo_skin_keys[$k])) ? ($active_skin . '__' . $k) : $k;
+            if (isset($solo_skin_keys[$k])) {
+                $has_posted_solo_skin = true;
+                break;
+            }
+        }
+        // Skin controls retain the same signed-package boundary as Skin Admin and
+        // Archive Appearance: refuse only the skin's own options when its signed
+        // package record is missing/invalid, while still saving site-wide options.
+        $solo_skin_allowed = true;
+        if ($has_posted_solo_skin && $active_skin !== '') {
+            if (!function_exists('skin_registry_verify_installed_provenance')) {
+                require_once __DIR__ . '/core/skin-registry.php';
+            }
+            $reason = null;
+            if (!skin_registry_verify_installed_provenance($pdo, $active_skin, $reason)) {
+                $solo_skin_allowed = false;
+                $_SESSION['solo_appearance_flash'] = 'Solo skin options were not saved: ' . $reason;
+            }
+        }
+        $stmt = $pdo->prepare("INSERT INTO snap_settings (setting_key, setting_val) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_val = ?");
+        $wrote_solo_skin = false;
+        foreach ($_POST['settings'] as $k => $v) {
+            $is_skin_key = ($active_skin !== '' && isset($solo_skin_keys[$k]));
+            if ($is_skin_key && !$solo_skin_allowed) {
+                continue;
+            }
+            $db_key = $is_skin_key ? ($active_skin . '__' . $k) : $k;
             $stmt->execute([$db_key, $v, $v]);
+            $solo_wrote_any = true;
+            if ($is_skin_key) {
+                $wrote_solo_skin = true;
+            }
         }
         // Skin option values just landed in snap_settings, but the compiled skin
         // CSS blob is still stale. Recompile it here so the moved solo controls
         // take effect without a separate Smooth-Your-Skin re-save. Isolated copy
         // of the compile — smack-skin.php's own path is untouched.
-        if (!empty($solo_manifest_opts) && $active_skin) {
+        if ($wrote_solo_skin && !empty($solo_manifest_opts) && $active_skin) {
             require_once __DIR__ . '/core/skin-css-recompile.php';
             snapsmack_recompile_public_skin_css($pdo, $active_skin);
         }
     }
-    header("Location: smack-appearance-solo.php?msg=SAVED");
+    // Success is reported only for what was written. Nothing written (only
+    // refused skin options were posted): no success, the refusal stands alone.
+    // Skin options refused but site-wide options written: the success line
+    // says only the site-wide settings were saved.
+    $solo_msg = !$solo_wrote_any ? '' : ($solo_skin_allowed ? '?msg=SAVED' : '?msg=SITE_SAVED');
+    header('Location: smack-appearance-solo.php' . $solo_msg);
     exit;
+}
+
+$solo_flash = '';
+if (isset($_SESSION['solo_appearance_flash'])) {
+    $solo_flash = (string)$_SESSION['solo_appearance_flash'];
+    unset($_SESSION['solo_appearance_flash']);
 }
 
 $page_title = "Solo Image Appearance";
@@ -92,8 +136,13 @@ if ($active_skin !== '') snapsmack_apply_skin_settings($settings, $active_skin);
     <h2>SOLO IMAGE APPEARANCE</h2>
     <p class="dim mb-20">Controls how individual post pages look and behave — EXIF display, download behaviour, and typography.</p>
 
-    <?php if (isset($_GET['msg'])): ?>
+    <?php if ($solo_flash !== ''): ?>
+        <div class="alert" role="alert"><?php echo htmlspecialchars($solo_flash, ENT_QUOTES, 'UTF-8'); ?> <a href="smack-skin.php">Open Skin Admin</a></div>
+    <?php endif; ?>
+    <?php if (($_GET['msg'] ?? '') === 'SAVED'): ?>
         <div class="alert alert-success">> SOLO IMAGE APPEARANCE SAVED</div>
+    <?php elseif (($_GET['msg'] ?? '') === 'SITE_SAVED'): ?>
+        <div class="alert alert-success">> SITE-WIDE SOLO IMAGE SETTINGS SAVED</div>
     <?php endif; ?>
 
     <form method="POST">

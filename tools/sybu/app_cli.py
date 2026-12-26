@@ -74,8 +74,17 @@ def execute(args):
     return {"status": "stored-locally" if args.apply else "planned", "files": sorted(seen), "posted": False}
 
 
+COMMAND_SCOPES = {
+    "images": "read",
+    "enrichment-list": "read",
+    "enrichment-import": "local_write",
+    "queue": "read",
+    "queue-import": "local_write",
+}
+
+
 def main(argv=None):
-    return C.run("sybu", configure, execute, argv)
+    return C.run("sybu", configure, execute, argv, command_scopes=COMMAND_SCOPES)
 
 
 if __name__ == "__main__":

@@ -50,7 +50,7 @@
         mode = m; modeInput.value = m;
         document.getElementById('sl-mode-triptych').classList.toggle('active', m === 'triptych');
         document.getElementById('sl-mode-trigram').classList.toggle('active', m === 'trigram');
-        trigPick.style.display = (m === 'trigram') ? '' : 'none';
+        trigPick.hidden = (m !== 'trigram');
         submitBtn.textContent = (m === 'trigram') ? 'SLICE & ASSIGN AS COVERS' : 'SLICE INTO THREE POSTS';
         refreshSubmit();
     }
@@ -74,7 +74,7 @@
         srcImg.onload = () => {
             loaded = true;
             img.src = srcImg.src;
-            editor.style.display = '';
+            editor.hidden = false;
             fa = 1/3; fb = 2/3;
             layout(); redraw(); refreshSubmit();
         };
@@ -196,7 +196,7 @@
         if (!fileInput.files.length) return;
         if (mode === 'trigram' && !slots.every(s => s !== null)) return;
         submitBtn.disabled = true;
-        progWrap.style.display = ''; progBar.style.width = '0%';
+        progWrap.hidden = false; progBar.style.width = '0%';
 
         const xhr = new XMLHttpRequest();
         xhr.open('POST', window.location.href);
@@ -211,12 +211,12 @@
                     (mode === 'trigram' ? 'TRIGRAM_CREATED' : 'TRIPTYCH_CREATED');
             } else {
                 alert(xhr.responseText || 'Slice failed.');
-                submitBtn.disabled = false; progWrap.style.display = 'none';
+                submitBtn.disabled = false; progWrap.hidden = true;
             }
         });
         xhr.addEventListener('error', () => {
             alert('Network error during upload.');
-            submitBtn.disabled = false; progWrap.style.display = 'none';
+            submitBtn.disabled = false; progWrap.hidden = true;
         });
         xhr.send(new FormData(form));
     });

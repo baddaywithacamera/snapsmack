@@ -130,33 +130,87 @@ def _conn() -> sqlite3.Connection:
     return con
 
 
+# SS-1088: secrets that exist but could not be opened on the last read. A
+# locked vault used to hand back the sealed text itself, the settings pane put
+# that in the password field, and Save sealed it a second time: the stored
+# password became the sealed text. Now an unreadable secret reads as '' and
+# set() will not replace it with ''.
+_UNREADABLE: set = set()
+
+
+def unreadable() -> frozenset:
+    """Secret keys that are stored but could not be opened on the last read."""
+    return frozenset(_UNREADABLE)   # this module defines its own set()
+
+
 def get(key: str) -> str:
     if key in _SESSION_ONLY:
         return _SESSION_ONLY[key]
+    keychain_failed = False
     if key in _SECRET_KEYS and _keyring_ok():
         try:
             v = _keyring.get_password(_KR_SERVICE, key)
             if v is not None:
+                _UNREADABLE.discard(key)
                 return v
         except Exception:
-            pass  # fall through to DB
+            # The keychain could not be asked. Fall back to the database copy as
+            # before (an install that predates the keychain may still hold a
+            # usable sealed value there), but the keychain's own value is now
+            # unknown, so a later save with '' must not replace it (Codex 20647).
+            keychain_failed = True
     with _conn() as con:
         row = con.execute("SELECT value FROM config WHERE key=?", (key,)).fetchone()
     if not row:
+        if keychain_failed:
+            _UNREADABLE.add(key)
+            return ''
         return _DEFAULTS.get(key, "")
+    if key in _SECRET_KEYS and keychain_failed:
+        value = _open_db_secret(str(row["value"]))
+        _UNREADABLE.add(key)          # usable or not, the keychain value is unknown
+        return value
     if key in _SECRET_KEYS:
         # Vault-sealed (enc1:) since 2026-09-21; an older plaintext row still reads
         # and is re-sealed on the next set(). Never written as plaintext again.
+        stored = str(row["value"])
+        if not stored.startswith("enc1:"):
+            _UNREADABLE.discard(key)
+            return stored
         try:
             import snap_creds
-            return snap_creds.open_local(row["value"]) if str(row["value"]).startswith("enc1:") else row["value"]
+            opened = snap_creds.open_local(stored)
         except Exception:
-            return row["value"]
+            # Never the sealed text: it would be shown, saved and sealed again.
+            _UNREADABLE.add(key)
+            return ''
+        _UNREADABLE.discard(key)
+        return opened
     return row["value"]
+
+
+def _open_db_secret(stored: str) -> str:
+    """A database copy of a secret as text, or '' -- never the sealed text."""
+    if not stored.startswith("enc1:"):
+        return stored
+    try:
+        import snap_creds
+        return snap_creds.open_local(stored)
+    except Exception:
+        return ''
 
 
 def set(key: str, value: str) -> None:
     value = str(value)
+    if key in _SECRET_KEYS:
+        if value.startswith("enc1:"):
+            # Already sealed text is never a password; sealing it again would
+            # replace the real secret with this text.
+            return
+        if not value and key in _UNREADABLE:
+            # The stored secret could not be read, so '' here means "unknown",
+            # not "clear it". Keep what is stored.
+            return
     if key in _SECRET_KEYS and _keyring_ok():
         try:
             _keyring.set_password(_KR_SERVICE, key, value)
@@ -202,14 +256,9 @@ def get_all() -> dict:
         rows = con.execute("SELECT key, value FROM config").fetchall()
         out = {r["key"]: r["value"] for r in rows}
     # Overlay keychain-held secrets (DB copies are blanked when the keychain is used).
-    if _keyring_ok():
-        for k in _SECRET_KEYS:
-            try:
-                v = _keyring.get_password(_KR_SERVICE, k)
-                if v is not None:
-                    out[k] = v
-            except Exception:
-                pass
+    # Secrets go through get(), so a sealed or unreadable one is never handed out as text.
+    for k in _SECRET_KEYS:
+        out[k] = get(k)
     if snap_connections:
         shared = snap_connections.resolve(out.get("snap_url", ""), "smackpress")
         if shared and shared.get("api_key"):

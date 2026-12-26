@@ -277,10 +277,19 @@ function pocket_album_remote_sources(PDO $pdo): array
  * -- emptying the cache on a failure -- turns one bad minute at the source
  * into a blank page on the displaying site.
  *
+ * $fetch IS THE TEST SEAM AND NOTHING ELSE. Production never passes it, so
+ * every real refresh goes through snap_safe_remote_get(), which refuses
+ * loopback and private addresses -- correctly, and that refusal is why two
+ * installs on one machine could never be checked against each other (SS-1600).
+ * The two-install regression passes a fetcher that reaches the source over
+ * real HTTP on 127.0.0.1; everything after the fetch is this function as it
+ * runs in the cron. Same signature and return shape as snap_safe_remote_get().
+ *
  * @return array{ok:bool,source:string,album:int,fetched:int,pages:int,error:string}
  */
-function pocket_album_refresh_one(PDO $pdo, string $src, int $album, ?callable $log = null): array
+function pocket_album_refresh_one(PDO $pdo, string $src, int $album, ?callable $log = null, ?callable $fetch = null): array
 {
+    $fetch = $fetch ?: 'snap_safe_remote_get';
     $say = $log ?: static function (string $line): void {};
     $report = ['ok' => false, 'source' => $src, 'album' => $album,
                'fetched' => 0, 'pages' => 0, 'error' => ''];
@@ -296,8 +305,8 @@ function pocket_album_refresh_one(PDO $pdo, string $src, int $album, ?callable $
     $page = 1;
     while ($page <= POCKET_ALBUM_REFRESH_MAX_PAGES) {
         $url = $src . '/api.php?route=pocket-album&album=' . $album . '&page=' . $page;
-        $answer = snap_safe_remote_get($url, 'SnapSmack POCKET ALBUM/1.0 (+' . $src . ')',
-                                      ['Accept: application/json']);
+        $answer = $fetch($url, 'SnapSmack POCKET ALBUM/1.0 (+' . $src . ')',
+                         ['Accept: application/json']);
         if (!$answer['ok']) {
             $report['error'] = 'page ' . $page . ': ' . $answer['error'];
             $say('  ' . $report['error']);

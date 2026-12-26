@@ -1013,6 +1013,30 @@ class SnapSmack {
         return $fallback;
     }
 
+    /**
+     * SS-1817. Is this display file as wide as a display-size image is meant
+     * to be: the ingest long side (SNAPSMACK_THUMB_ASPECT_LONG, 900), or the
+     * whole original when the original is narrower than that?
+     *
+     * Read from the files themselves, not computed from the constant, because
+     * the desktop tools and older builds wrote their own derivatives. An
+     * unreadable display file is not trusted; the original is served.
+     */
+    private function display_file_is_full_width(string $display, string $original, $asset): bool
+    {
+        $root = dirname(__DIR__);
+        $displaySize = @getimagesize($root . '/' . ltrim($display, '/'));
+        $displayWidth = is_array($displaySize) ? (int)$displaySize[0] : 0;
+        if ($displayWidth <= 0) return false;
+        $originalWidth = is_array($asset) ? (int)($asset['width'] ?? 0) : 0;
+        if ($originalWidth <= 0) {
+            $originalSize = @getimagesize($root . '/' . ltrim($original, '/'));
+            $originalWidth = is_array($originalSize) ? (int)$originalSize[0] : 0;
+        }
+        $long = defined('SNAPSMACK_THUMB_ASPECT_LONG') ? (int)SNAPSMACK_THUMB_ASPECT_LONG : 900;
+        return $displayWidth >= ($originalWidth > 0 ? min($originalWidth, $long) : $long);
+    }
+
     private function parseImages($content) {
         require_once __DIR__ . '/longform-image-rotation.php';
         require_once __DIR__ . '/alternates.php';
@@ -1172,6 +1196,18 @@ class SnapSmack {
                         $folder . 'thumbs/a_' . $filename,
                         $raw_path,
                     ], $raw_path);
+                    // SS-1817. The display file is 900px on its LONG side, so
+                    // a portrait's is about 600px wide, and every SMACKTALK
+                    // reading column was measured painting a post photograph
+                    // at 680-800 CSS px (1920/1440/1024, DPR 1). Serving it
+                    // there enlarged the photograph. A post placement takes
+                    // the display file only when it is the full display width
+                    // (or the whole original); otherwise the original stays.
+                    // WALL is untouched: its tiles are not reading columns.
+                    if ($size !== 'wall' && $final_path !== $raw_path
+                        && !$this->display_file_is_full_width($final_path, $raw_path, $asset)) {
+                        $final_path = $raw_path;
+                    }
                 } else {
                     $final_path = $raw_path;
                 }

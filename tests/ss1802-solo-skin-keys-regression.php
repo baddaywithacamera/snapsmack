@@ -51,6 +51,10 @@ class SoloTestPDO extends PDO {
         return parent::prepare($query, $options);
     }
 }
+function skin_registry_verify_installed_provenance(PDO $pdo, string $skin, ?string &$reason = null): bool {
+    $reason = 'test unsigned package';
+    return $GLOBALS['solo_test_provenance'];
+}
 
 $start = strpos($src, '        $solo_skin_keys = [];');
 $end = strpos($src, '        // Skin option values just landed', $start);
@@ -66,6 +70,23 @@ $solo_manifest_opts = [
     'pg_solo_font' => ['type' => 'select', 'is_font' => true, 'property' => 'font-family'],
 ];
 $active_skin = 'photogram';
+$_SESSION = [];
+$GLOBALS['solo_test_provenance'] = false;
+$_POST = ['settings' => [
+    'pg_solo_bg'           => '#999999',
+    'pg_solo_font'         => 'Roboto',
+    'pg_solo_font_size'    => '2.0',
+    'exif_display_enabled' => '1',
+]];
+eval($saveSlice);
+
+$refusedRows = $pdo->query('SELECT setting_key, setting_val FROM snap_settings')->fetchAll(PDO::FETCH_KEY_PAIR);
+s1802_test(!isset($refusedRows['photogram__pg_solo_bg']) && !isset($refusedRows['photogram__pg_solo_font_size']), 'provenance refusal skips skin-owned solo keys');
+s1802_test(($refusedRows['exif_display_enabled'] ?? '') === '1', 'provenance refusal still saves site-wide keys');
+s1802_test(str_contains($_SESSION['solo_appearance_flash'] ?? '', 'test unsigned package'), 'provenance refusal sets solo_appearance_flash with reason');
+
+$GLOBALS['solo_test_provenance'] = true;
+$_SESSION = [];
 $_POST = ['settings' => [
     'pg_solo_bg'           => '#121212',
     'pg_solo_font'         => 'Inter',

@@ -1826,9 +1826,17 @@ class TakeMode(QWidget):
                     walk(value)
 
         try:
-            walk(self.body.authoring_blocks())
-        except Exception:
-            return set()
+            try:
+                walk(self.body.authoring_blocks())
+            except Exception:
+                return set()
+        finally:
+            # SS-2149: walk() calls itself, so it holds itself through its own
+            # closure cell. Left alone, that cycle keeps walk, _claim and this
+            # TakeMode alive until Python's cycle collector runs, which can be
+            # on a worker thread. Emptying the cell here lets plain reference
+            # counting free them when the call returns.
+            del walk
 
         return used - set(keep or [])
 
@@ -4511,10 +4519,17 @@ class TakeMode(QWidget):
         self._editing_id = draft.draft_id
         self._remote_post_id = int(getattr(draft, "remote_post_id", 0) or 0)
         self._remote_slug = str(getattr(draft, "slug", "") or "")
+        # SS-1514: the title as loaded, so autosave can tell an edited title
+        # from an untouched empty published post.
+        self._loaded_title = str(draft.title or "").strip()
         self.title_edit.setText(draft.title)
         self.colophon_edit.setPlainText(self._colophon_text(draft.colophon))
         self.signature_check.setChecked(draft.signature_enabled)
         self.tags_edit.setText(draft.tags)
+        # SS-1514: the colophon and tags as shown after loading, so an edit
+        # to only one of them is saved like an edited title.
+        self._loaded_details = (self.colophon_edit.toPlainText().strip(),
+                                self.tags_edit.text().strip())
         self.status_combo.setCurrentText(draft.img_status)
         self._bucket = [O.DraftImage(local_path=im.local_path, filename=im.filename,
                                      thumb_square=im.thumb_square, is_cover=im.is_cover,
@@ -4552,6 +4567,8 @@ class TakeMode(QWidget):
         self._editing_id = None
         self._remote_post_id = 0
         self._remote_slug = ""
+        self._loaded_title = ""
+        self._loaded_details = ("", "")
         self.title_edit.clear()
         self.colophon_edit.clear()
         self.signature_check.setChecked(True)
@@ -4664,17 +4681,32 @@ class TakeMode(QWidget):
             draft.images.append(saved)
         return draft
 
+    def _remote_post_edited(self) -> bool:
+        """SS-1514: an opened published post whose title, colophon or tags
+        differ from what was loaded has been edited, even when the editor now
+        holds nothing else (a cleared title, tags on an untitled post)."""
+        if not getattr(self, "_remote_post_id", 0):
+            return False
+        if self.title_edit.text().strip() != getattr(self, "_loaded_title", ""):
+            return True
+        return ((self.colophon_edit.toPlainText().strip(), self.tags_edit.text().strip())
+                != getattr(self, "_loaded_details", ("", "")))
+
     def _autosave_now(self):
-        if not self._has_open_draft_content():
+        if not self._has_open_draft_content() and not self._remote_post_edited():
             self.save_state.setText("Begin the story… changes will be safe on this computer.")
             return True
-        # Never auto-save an unmodified empty remote post as a duplicate 0-block draft
-        if getattr(self, "_remote_post_id", 0):
+        # Never auto-save an unmodified empty remote post as a duplicate 0-block draft.
+        # SS-1514: photos in the tray are the owner's work even when no block
+        # uses them yet. A published post that arrives with photos is saved
+        # when it opens, so tray photos that are not on disk were added here.
+        if getattr(self, "_remote_post_id", 0) and not self._bucket:
             has_body = bool(self.body.toPlainText().strip()) or any(
                 b.get("type") in ("image", "mosaic") for b in self.body.canvas.to_blocks()
             )
             on_disk = bool(self._editing_id and self.rail.ensure_session().load_draft(self._editing_id))
-            if not has_body and not on_disk:
+            # SS-1514: an edited title, colophon or tags is the owner's work too.
+            if not has_body and not on_disk and not self._remote_post_edited():
                 return True
         try:
             # Typing must never decode originals: only photos whose thumbs are

@@ -12,6 +12,8 @@ def configure(sub):
         p.add_argument("--days", type=int, default=60)
         if name == "reschedule":
             p.add_argument("--id", type=int, required=True); p.add_argument("--date", required=True)
+            p.add_argument("--kind", choices=("image", "longform"),
+                           help="Post type; by default it is read from the site's schedule")
             p.add_argument("--apply", action="store_true")
             C.add_stepup_options(p)
 
@@ -35,14 +37,29 @@ def execute(args):
     if not args.apply:
         return {"status": "planned", "site": site.url, "id": args.id, "date": date.isoformat()}
     C.require_stepup(site.url, site.api_key, route="multisite/authorize", action="reschedule", args=args)
-    reply = client.reschedule(site, args.id, date)
+    # SS-1855: a SMACKTALK site refuses a reschedule that does not say it is
+    # for a long-form post (409). Send the kind the site's own schedule gives
+    # the post, as the window does; a post not in the schedule keeps the old
+    # default, image.
+    kind = getattr(args, "kind", None)
+    if not kind:
+        listed = client.list_scheduled(site, args.days)
+        kind = next((p.kind for p in listed.posts if p.snap_id == args.id), "image")
+    reply = client.reschedule(site, args.id, date, kind=kind)
     if reply.status != client.ApiStatus.OK:
-        raise ValueError(f"Scheduling API: {reply.status.value}")
+        detail = f" ({reply.message})" if reply.message else ""
+        raise ValueError(f"Scheduling API: {reply.status.value}{detail}")
     return {"status": "rescheduled", "id": args.id, "date": date.isoformat()}
 
 
+COMMAND_SCOPES = {
+    "scheduled": "read",
+    "reschedule": "reschedule",
+}
+
+
 def main(argv=None):
-    return C.run("shots-fired", configure, execute, argv)
+    return C.run("shots-fired", configure, execute, argv, command_scopes=COMMAND_SCOPES)
 
 
 if __name__ == "__main__":

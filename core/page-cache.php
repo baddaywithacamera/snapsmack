@@ -109,6 +109,41 @@ function page_cache_eligible(array $settings): bool {
 }
 
 /**
+ * SS-1911, SS-2141. Two archive choices are printed into the page from a
+ * visitor's cookie, and the key does not vary on either: the calendar's
+ * starting state (the C button's aria-pressed, SMACK_CONFIG.calendar.open)
+ * from smack_archive_calendar, and the T/M layout (the active button,
+ * html[data-archive-layout]) from smack_archive_layout. So a page that printed
+ * either is not stored from a visitor carrying either cookie, and a copy
+ * marked as printing one is not served to such a visitor. Which pages print
+ * them is not knowable from the address before the page is drawn (route
+ * aliases, an archive home page, portfolio paths), so the page itself says
+ * so: a stored copy that printed one gets a marker file beside it. The
+ * engines write these cookies on archive loads, so a bypass on the cookie
+ * alone would have turned the cache off site-wide for those visitors. One
+ * marker covers both: a visitor carrying only the cookie a page does not use
+ * is drawn fresh, never served a wrong page. Two gaps remain: a copy cached
+ * before this change has no marker until its TTL runs out or the cache is
+ * purged (and one stored by an older build may carry the visitor layout that
+ * drew it), and a concurrent write for the same address can remove a marker,
+ * which shows at worst the owner's defaults.
+ */
+function page_cache_request_has_archive_choice_cookie(): bool {
+    return isset($_COOKIE['smack_archive_calendar']) || isset($_COOKIE['smack_archive_layout']);
+}
+
+/** Marker beside a cached page that printed a visitor's archive choice. */
+function page_cache_choice_marker(string $file): string {
+    return $file . '.choice';
+}
+
+/** True when the page being drawn printed a visitor's archive choice. */
+function page_cache_page_printed_archive_choice(): bool {
+    return function_exists('snapsmack_archive_visitor_choice_printed')
+        && snapsmack_archive_visitor_choice_printed();
+}
+
+/**
  * True when the response may be stored as an HTML page. A non-HTML 200 served
  * through content negotiation on a cacheable URL -- the ActivityPub actor or
  * object JSON on a profile slug being the one that matters -- must NOT land in
@@ -141,8 +176,10 @@ function page_cache_serve_or_start(array $settings): void {
     if ($ttl < 1) $ttl = 300;
     $file = page_cache_file($settings);
 
-    // Serve a fresh hit.
-    if (is_file($file) && (time() - filemtime($file)) < $ttl) {
+    // Serve a fresh hit -- unless it printed an archive choice and this
+    // visitor carries their own (SS-1911, SS-2141): then draw it for them.
+    if (is_file($file) && (time() - filemtime($file)) < $ttl
+        && !(page_cache_request_has_archive_choice_cookie() && is_file(page_cache_choice_marker($file)))) {
         header('X-SnapSmack-Cache: HIT');
         readfile($file);
         exit;
@@ -165,10 +202,20 @@ function page_cache_serve_or_start(array $settings): void {
         // visitor's token to everyone after -- whose likes and comments would
         // then be refused, because the token is not theirs. A page with no
         // session is not personal and caches as before.
+        // SS-1911, SS-2141: a page that printed this visitor's own archive
+        // choice is not stored. One that printed the owner's defaults is
+        // stored only after its marker has been written; if the marker
+        // cannot be written, the page is not stored at all (Codex review,
+        // room 20803).
+        $choice = page_cache_page_printed_archive_choice();
         if (strlen($buffer) > 0 && http_response_code() === 200
             && session_status() !== PHP_SESSION_ACTIVE
-            && page_cache_headers_are_html(headers_list())) {
-            @file_put_contents($file, $buffer, LOCK_EX);
+            && page_cache_headers_are_html(headers_list())
+            && !($choice && page_cache_request_has_archive_choice_cookie())) {
+            if (!$choice || @touch(page_cache_choice_marker($file))) {
+                @file_put_contents($file, $buffer, LOCK_EX);
+                if (!$choice) @unlink(page_cache_choice_marker($file));
+            }
         }
         return $buffer;
     });
@@ -179,6 +226,9 @@ function page_cache_purge_all(): void {
     $dir = page_cache_dir();
     if (!is_dir($dir)) return;
     foreach (glob($dir . '/*.html') ?: [] as $f) {
+        @unlink($f);
+    }
+    foreach (glob($dir . '/*.html.choice') ?: [] as $f) {
         @unlink($f);
     }
 }

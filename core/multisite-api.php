@@ -2652,6 +2652,7 @@ if ($resource === 'login-address' && $sub_action === 'rotate' && $method === 'PO
     require_once __DIR__ . '/ohsnap-keys-helpers.php';
     require_once __DIR__ . '/reauth.php';
     require_once __DIR__ . '/login-address.php';
+    require_once __DIR__ . '/fleet-login-pending.php';
 
     $body     = json_decode(file_get_contents('php://input') ?: '', true) ?: [];
     $slug     = strtolower(trim((string)($body['slug'] ?? ''), " /\t\n\r"));
@@ -2713,7 +2714,10 @@ if ($resource === 'login-address' && $sub_action === 'rotate' && $method === 'PO
     // Phase 2: COMMIT on hub and all reachable spokes
     $hubUrl  = rtrim((string)($settings['site_url'] ?? ''), '/');
     $hubName = (string)($settings['site_name'] ?? 'Hub');
-    snapsmack_login_fleet_apply($pdo, $slug, $interval, $hubUrl, $hubName);
+    // This request's rotation: the time the hub saves it, and which address.
+    $rotation_at = time();
+    $rotation = [(string)$rotation_at, hash('sha256', $slug)];
+    snapsmack_login_fleet_apply($pdo, $slug, $interval, $hubUrl, $hubName, $rotation_at);
 
     $pending = $offline;
     foreach ($spokes as $sp) {
@@ -2727,11 +2731,23 @@ if ($resource === 'login-address' && $sub_action === 'rotate' && $method === 'PO
             $pending[] = ['id' => (int)$sp['id'], 'site_url' => $sp['site_url'], 'site_name' => $sp['site_name'], 'reason' => 'commit_failed'];
         }
     }
-    snapsmack_login_upsert_setting($pdo, 'fleet_login_pending_spokes', json_encode($pending));
+    // The caller's answer keeps its 0.7.1052D shape: the stamps below stay on
+    // the hub.
+    $pendingReply = $pending;
+    // SS-1905: stamp each entry with the rotation it missed, as Fleet Settings
+    // does, so Fleet Settings can send the current address to it later.
+    foreach ($pending as $i => $entry) {
+        $pending[$i]['rotation'] = $rotation[0];
+        $pending[$i]['address'] = $rotation[1];
+    }
+    // Written only while this request's rotation is still the hub's current one;
+    // a newer rotation that finished meanwhile keeps its own list.
+    fleet_settings_update_pending($pdo, static fn(array $list, array $ls): ?array =>
+        fleet_settings_rotation_id($ls) === $rotation ? array_values($pending) : null);
     ms_ok([
         'rotated'        => true,
         'fleet_due_at'   => snapsmack_login_fleet_due_at(snapsmack_login_settings($pdo)),
-        'pending_spokes' => $pending,
+        'pending_spokes' => $pendingReply,
     ]);
 }
 

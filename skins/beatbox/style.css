@@ -1801,10 +1801,13 @@ body.beatbox-v2:has([data-music-bar]:not([hidden])) .bb-star { bottom: 78px; }
    the look every site had before. Follow uses the light show's hue at 70% saturation
    and 80% lightness: at every hue that is 7.5:1 or better against BEATBOX's dark
    panels and cards (measured; the weakest is blue). Without a core that shares the
-   hue with the page (0.7.1052 and later), Follow holds a steady warm tone. */
+   hue with the page (0.7.1052 and later), Follow holds a steady warm tone.
+   0.1.30 (SS-2129): with the light show's tint on GREY, Follow is grey too:
+   the core (0.7.1053 and later) shares the tint saturation with the page, 0%
+   for grey. On an older core the saturation falls back to 70%, as in 0.1.29. */
 body { --bb-page-accent: var(--accent-color); }
 body[data-bb-page-accent="custom"] { --bb-page-accent: var(--bb-page-accent-custom, #8b8b94); }
-body[data-bb-page-accent="follow"] { --bb-page-accent: hsl(var(--bb-hue, 30) 70% 80%); }
+body[data-bb-page-accent="follow"] { --bb-page-accent: hsl(var(--bb-hue, 30) var(--bb-tint-sat, 70%) 80%); }
 
 @media (max-width: 720px) {
   [data-music-bar] .bb-meta { flex-basis: 96px; }

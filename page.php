@@ -71,10 +71,8 @@ try {
     $active_skin = $settings['active_skin'] ?? 'smackdown';
     $site_name = $settings['site_name'] ?? $site_name;
 
-    // Force Pocket Rocket on mobile devices (phones only, not tablets)
-    if (snapsmack_is_mobile() && is_dir(__DIR__ . '/skins/' . SNAPSMACK_MOBILE_SKIN)) {
-        $active_skin = SNAPSMACK_MOBILE_SKIN;
-    }
+    // A phone gets the site's phone skin, chosen by content model (SS-1090).
+    $active_skin = snapsmack_visitor_skin($settings, (string)$active_skin);
 
     // Overlay skin-scoped settings so each skin retains its own customizations
     snapsmack_apply_skin_settings($settings, $active_skin);

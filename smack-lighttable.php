@@ -496,7 +496,7 @@ include 'core/admin-header.php';
 <div class="main sorter-main" id="sorter-root">
 
 <!-- Desktop block — shown by JS if viewport too small or touch pointer -->
-<div class="sorter-touch-block" id="sorter-touch-block" style="display:none;">
+<div class="sorter-touch-block" id="sorter-touch-block" hidden>
     <div class="sorter-touch-msg">
         <h2>GET YOUR ASS TO A COMPUTER.</h2>
         <p>The Light Table is a desktop tool. Drag and drop with thousands of photos on a touchscreen is suffering. Come back when you're at a real keyboard.</p>
@@ -504,7 +504,7 @@ include 'core/admin-header.php';
 </div>
 
 <!-- Sorter shell — hidden until JS initialises -->
-<div class="sorter-shell" id="sorter-shell" style="display:none;">
+<div class="sorter-shell" id="sorter-shell" hidden>
 
     <!-- Top bar -->
     <div class="sorter-topbar" id="sorter-topbar">
@@ -539,8 +539,8 @@ include 'core/admin-header.php';
             </label>
             <span class="sorter-save-status" id="sorter-save-status"></span>
             <button class="sorter-confirm-order" id="sorter-confirm-order" title="Write this exact order to the library. Nothing saves until you click this.">&#10003; CONFIRM ORDER</button>
-            <span class="sorter-sel-count" id="sorter-sel-count" style="display:none;"></span>
-            <button class="sorter-sel-clear" id="sorter-sel-clear" style="display:none;">Clear selection</button>
+            <span class="sorter-sel-count" id="sorter-sel-count" hidden></span>
+            <button class="sorter-sel-clear" id="sorter-sel-clear" hidden>Clear selection</button>
             <span class="sorter-photo-count" id="sorter-photo-count"></span>
         </div>
     </div>
@@ -591,10 +591,10 @@ include 'core/admin-header.php';
 </div><!-- /.sorter-shell -->
 
 <!-- Drag ghost -->
-<div class="sorter-drag-ghost" id="sorter-drag-ghost" style="display:none;"></div>
+<div class="sorter-drag-ghost" id="sorter-drag-ghost" hidden></div>
 
 <!-- Context menu -->
-<div class="sorter-context-menu" id="sorter-context-menu" style="display:none;">
+<div class="sorter-context-menu" id="sorter-context-menu" hidden>
     <ul>
         <li data-action="memberships">Show memberships</li>
         <li data-action="remove_from" class="sorter-ctx-submenu-trigger">Remove from ▶
@@ -607,7 +607,7 @@ include 'core/admin-header.php';
 </div>
 
 <!-- Membership popover -->
-<div class="sorter-membership-popover" id="sorter-membership-popover" style="display:none;">
+<div class="sorter-membership-popover" id="sorter-membership-popover" hidden>
     <div class="sorter-popover-header">
         <span>Memberships</span>
         <button class="sorter-popover-close" id="sorter-popover-close">✕</button>
@@ -616,7 +616,7 @@ include 'core/admin-header.php';
 </div>
 
 <!-- Swap modal (Shift+drop on full collection) -->
-<div class="sorter-overlay" id="sorter-swap-overlay" style="display:none;">
+<div class="sorter-overlay" id="sorter-swap-overlay" hidden>
     <div class="sorter-swap-modal" id="sorter-swap-modal">
         <div class="sorter-swap-header">
             <h3 id="sorter-swap-title">Collection is full</h3>

@@ -150,10 +150,23 @@ $check($registered, 'ss-frame-tokens.css is not a public asset in ASSET-INVENTOR
 $check(str_contains((string)file_get_contents($root . '/core/meta.php'), 'ss-frame-tokens.css'),
     'core/meta.php no longer ships ss-frame-tokens.css. Nothing else does, so every '
     . 'photograph on every grid skin would lose its inset, border and shadow.');
-$index = (string)file_get_contents($root . '/index.php');
-$check(str_contains($index, "['styles' => ['asset:public:ss-frame-tokens']]")
-    && str_contains($index, "'the-grid'"),
-    'Strict grid-family pages do not register the CMS-owned frame-token stylesheet.');
+// SS-2152: the list moved from index.php into snapsmack_strict_page_assets()
+// (core/public-controller.php), so the standalone entry files' renderer gets it
+// too. Executed rather than read: every family skin, from both callers.
+require_once $root . '/core/public-controller.php';
+foreach ($family as $skin) {
+    $manifest = json_decode((string)file_get_contents($root . '/skins/' . $skin . '/manifest.json'), true) ?: [];
+    $styles = implode(' ', snapsmack_strict_page_assets($skin, $manifest, [])['styles']);
+    $check(str_contains($styles, 'assets/css/ss-frame-tokens.css'),
+        strtoupper($skin) . ': a strict page does not register the CMS-owned frame-token stylesheet.');
+}
+$plain = json_decode((string)file_get_contents($root . '/skins/rational-geo/manifest.json'), true) ?: [];
+$check(!str_contains(implode(' ', snapsmack_strict_page_assets('rational-geo', $plain, [])['styles']), 'ss-frame-tokens'),
+    'RATIONAL GEO is not a grid-family skin and must not be handed the frame-token stylesheet.');
+foreach (['index.php', 'core/public-runtime.php'] as $caller) {
+    $check(str_contains((string)file_get_contents($root . '/' . $caller), 'snapsmack_strict_page_assets('),
+        "{$caller} no longer builds its strict page assets with snapsmack_strict_page_assets(); its grid-family pages lose the frame tokens.");
+}
 
 // ---------------------------------------------------------------------------
 // 3b. The skin chooses which key it reads; the CMS does not sniff

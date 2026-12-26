@@ -70,9 +70,15 @@ def _without_url_credentials(url: str) -> str:
         raise DiscoveryError("Discovery received an invalid site URL.") from None
     if not parts.netloc and "@" in parts.path.lstrip("/").split("/", 1)[0]:
         raise DiscoveryError("Discovery received an invalid site URL.")
-    if "@" not in parts.netloc:
-        return value
-    return urlunsplit(parts._replace(netloc=parts.netloc.rsplit("@", 1)[1]))
+    if "@" in parts.netloc:
+        value = urlunsplit(parts._replace(netloc=parts.netloc.rsplit("@", 1)[1]))
+    # SS-1948: a password holding "/", "?" or "#" ends the address early, so
+    # its tail and the real host land after the authority and survive the
+    # strip above. A site address never contains "@"; refuse rather than keep
+    # what may be part of a password.
+    if "@" in value:
+        raise DiscoveryError("Discovery received an invalid site URL.")
+    return value
 
 
 class HubDiscovery:
@@ -399,8 +405,70 @@ def _backup_dir_identity(path):
     return target
 
 
+# Characters Windows refuses in a file name. ":" also turns "Q:Photos.json"
+# into a path on drive Q, outside the profiles folder.
+_RESERVED_CHARS = set('<>:"|?*')
+_RESERVED_STEMS = {"CON", "PRN", "AUX", "NUL",
+                   *("COM%d" % i for i in range(1, 10)),
+                   *("LPT%d" % i for i in range(1, 10))}
+
+
+def _storable_name(name) -> str:
+    """A profile name whose file is a plain file inside the profiles folder."""
+    out = "".join("_" if ch in _RESERVED_CHARS or ord(ch) < 32 else ch
+                  for ch in str(name or "")).strip()
+    return _unreserved_stem(out)
+
+
+def _unreserved_stem(name: str) -> str:
+    """Windows reserves CON, NUL, COM1 and the rest by the part before the
+    FIRST dot, so "CON.txt" and "nul.tar.gz" are reserved too. The underscore
+    goes on that stem: "CON.txt" -> "CON_.txt", "Com1" -> "Com1_"."""
+    stem, dot, rest = name.partition(".")
+    core = stem.rstrip(" ")
+    if core.upper() in _RESERVED_STEMS:
+        return core + "_" + stem[len(core):] + dot + rest
+    return name
+
+
+def _profile_file_key(name) -> str:
+    """The profile file a name is stored in (profile_manager._profile_path),
+    compared the way Windows compares file names."""
+    return str(name).replace("/", "_").replace("\\", "_").casefold()
+
+
+def _taken_profile_files(manager, names) -> set:
+    """Every profile file in use: saved names, and on real storage every .json
+    already in the folder, profile or not (a Drive auth file lives there)."""
+    taken = {_profile_file_key(n) for n in names}
+    folder = getattr(manager, "PROFILES_DIR", "")
+    if isinstance(folder, str) and folder and os.path.isdir(folder):
+        for fname in os.listdir(folder):
+            if fname.lower().endswith(".json"):
+                taken.add(fname[:-5].casefold())
+    return taken
+
+
+def _unused_profile_name(name: str, site: str, taken: set) -> str:
+    """Keep the name if its file is free, else name it after its site."""
+    if _profile_file_key(name) not in taken:
+        return name
+    base = name + " (" + _safe_dirname(site) + ")"
+    candidate = base
+    suffix = 2
+    while _profile_file_key(candidate) in taken:
+        candidate = base + " " + str(suffix)
+        suffix += 1
+    return candidate
+
+
 def save_discovered_profiles(profiles, manager):
-    """Add new sites only; preserve existing names, secrets and local settings."""
+    """Add new sites only; preserve existing names, secrets and local settings.
+
+    Every name, profile file and backup folder is settled for the whole batch
+    before the first write, so a failure part-way reports exactly what was
+    saved and what was not, and a retry skips the saved sites by address.
+    """
     names = set(manager.list_profiles())
     sites = set()
     destinations = set()
@@ -409,30 +477,29 @@ def save_discovered_profiles(profiles, manager):
         if not saved:
             continue
         if saved.get("site_url"):
-            sites.add(_site_identity(saved["site_url"]))
+            try:
+                sites.add(_site_identity(saved["site_url"]))
+            except DiscoveryError:
+                sites.add(str(saved["site_url"]).strip().rstrip("/"))
         if saved.get("backup_dir"):
             destinations.add(_backup_dir_identity(saved["backup_dir"]))
-    created = []
+    taken = _taken_profile_files(manager, names)
+    plan = []
     skipped = 0
-    profiles = list(profiles)
-    for index, profile in enumerate(profiles):
-        name = profile.get("name", "")
+    for profile in list(profiles):
+        original = profile.get("name", "")
         url = _without_url_credentials(profile.get("site_url", ""))
         site = _site_identity(url)
+        name = _storable_name(original)
         if not name or not site or site in sites:
             skipped += 1
             continue
         profile = dict(profile, site_url=url)
         if "discovered_from_hub" in profile:
             profile["discovered_from_hub"] = _without_url_credentials(profile["discovered_from_hub"])
-        if name in names:
-            base = name + " (" + _safe_dirname(site) + ")"
-            name = base
-            suffix = 2
-            while name in names:
-                name = base + " " + str(suffix)
-                suffix += 1
-            profile = dict(profile, name=name)
+        name = _unused_profile_name(name, site, taken)
+        if name != original:
+            profile["name"] = name
             if profile.get("backup_dir"):
                 profile["backup_dir"] = os.path.join(
                     os.path.dirname(profile["backup_dir"]), _safe_dirname(name))
@@ -448,22 +515,25 @@ def save_discovered_profiles(profiles, manager):
                     suffix += 1
                 profile["backup_dir"] = destination
             destinations.add(identity)
+        taken.add(_profile_file_key(name))
+        sites.add(site)
+        plan.append(profile)
+    created = []
+    for index, profile in enumerate(plan):
         try:
             manager.save_profile(profile)
         except Exception:
-            remaining = [p.get("name", "") for p in profiles[index:]]
-            remaining[0] = name
+            remaining = [p["name"] for p in plan[index:]]
             raise DiscoverySaveError(created, skipped, remaining) from None
-        names.add(name)
-        sites.add(site)
-        created.append(name)
+        created.append(profile["name"])
     return created, skipped
 
 
 def _safe_dirname(name: str) -> str:
     """Turn a blog name into a safe directory component."""
-    safe = name.replace("/", "_").replace("\\", "_").replace(":", "_").strip()
-    return safe or "blog"
+    safe = "".join("_" if ch in "/\\" or ch in _RESERVED_CHARS or ord(ch) < 32 else ch
+                   for ch in name).strip()
+    return _unreserved_stem(safe) or "blog"
 
 
 def _name_from_url(url: str) -> str:

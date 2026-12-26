@@ -500,7 +500,7 @@ include 'core/sidebar.php';
                                    class="quota-settings-s02">
                             <button type="button" id="akismet-test-btn" class="master-update-btn btn-mt-0 settings-s01">TEST KEY</button>
                         </div>
-                        <span id="akismet-test-result" style="display:none;margin-top:4px;font-size:11px;"></span>
+                        <span id="akismet-test-result" class="akismet-test-result" hidden></span>
                     <?php endif; ?>
                 </div>
 
@@ -1231,14 +1231,14 @@ $_sc_capurl   = $_sc_caps[$_sc_provider] ?? '';
         var key = document.querySelector('input[name="settings[akismet_key]"]').value.trim();
         var result = document.getElementById('akismet-test-result');
         if (!key) {
-            result.style.display = '';
+            result.hidden = false;
             result.style.color = '#aaa';
             result.textContent = 'Enter a key first.';
             return;
         }
         btn.disabled = true;
         btn.textContent = 'TESTING…';
-        result.style.display = 'none';
+        result.hidden = true;
         var fd = new FormData();
         fd.append('action', 'akismet_test');
         fd.append('key', key);
@@ -1246,12 +1246,12 @@ $_sc_capurl   = $_sc_caps[$_sc_provider] ?? '';
             headers: { 'X-Requested-With': 'XMLHttpRequest' } })
         .then(function (r) { return r.json(); })
         .then(function (d) {
-            result.style.display = '';
+            result.hidden = false;
             result.style.color = d.ok ? '#4caf50' : '#e74c3c';
             result.textContent = d.message;
         })
         .catch(function () {
-            result.style.display = '';
+            result.hidden = false;
             result.style.color = '#e74c3c';
             result.textContent = 'Request failed — check console.';
         })

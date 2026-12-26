@@ -15,6 +15,15 @@
 // Missing or different = truncated/corrupted. Restore before saving.
 
 require_once __DIR__ . '/sc-auth.php';
+$sc_network_alert_csrf = $_SESSION['sc_network_alert_csrf'] ??= bin2hex(random_bytes(32));
+$sc_network_alert_post = $_SERVER['REQUEST_METHOD'] === 'POST';
+if ($sc_network_alert_post) {
+    $submitted_csrf = $_POST['csrf'] ?? null;
+    if (!is_string($submitted_csrf) || !hash_equals($sc_network_alert_csrf, $submitted_csrf)) {
+        http_response_code(403);
+        exit('Reload the Network Alert page and try again.');
+    }
+}
 require_once __DIR__ . '/sc-network-fanout.php';
 $sc_active_nav = 'sc-network-alert.php';
 $sc_page_title = 'Network Alert';
@@ -24,7 +33,7 @@ $msg = '';
 
 // ─── ACTIONS ──────────────────────────────────────────────────────────────────
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($sc_network_alert_post) {
 
     // Set alert level + message
     if (isset($_POST['set_level'])) {
@@ -227,6 +236,7 @@ require __DIR__ . '/sc-layout-top.php';
   <div class="sc-box-header"><span class="sc-box-title">Set Alert Level</span></div>
   <div class="sc-box-body">
     <form method="post">
+      <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_network_alert_csrf, ENT_QUOTES, 'UTF-8'); ?>">
       <div class="scq-network-alert-n03">
         <button type="submit" name="set_level" value="1"
                 onclick="this.form.querySelector('[name=level]').value='green'"
@@ -257,6 +267,7 @@ require __DIR__ . '/sc-layout-top.php';
     </form>
 
     <form method="post" class="scq-network-alert-n10">
+      <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_network_alert_csrf, ENT_QUOTES, 'UTF-8'); ?>">
       <button type="submit" name="run_auto_check" value="1" class="sc-btn">Run Auto-Escalation Check</button>
     </form>
   </div>
@@ -268,6 +279,7 @@ require __DIR__ . '/sc-layout-top.php';
     <span class="sc-box-title">Breach Reports</span>
     <?php if ($unreviewed > 0): ?>
       <form method="post" class="scq-network-alert-n11">
+        <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_network_alert_csrf, ENT_QUOTES, 'UTF-8'); ?>">
         <button type="submit" name="mark_all_reviewed" value="1" class="sc-btn sc-btn--sm">Mark All Reviewed</button>
       </form>
     <?php endif; ?>
@@ -313,6 +325,7 @@ require __DIR__ . '/sc-layout-top.php';
             <td class="scq-network-alert-n26">
               <?php if (!$r['reviewed']): ?>
               <form method="post" class="scq-network-alert-n27">
+                <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_network_alert_csrf, ENT_QUOTES, 'UTF-8'); ?>">
                 <input type="hidden" name="report_id" value="<?php echo (int)$r['id']; ?>">
                 <button type="submit" name="mark_reviewed" value="1" class="sc-btn sc-btn--sm">Review</button>
               </form>
@@ -333,6 +346,7 @@ require __DIR__ . '/sc-layout-top.php';
     <span class="sc-dim scq-network-alert-n55"><?php echo $push_sub_count; ?> active<?php echo $push_fail_count > 0 ? " &bull; <span style=\"color:#e45735;\">{$push_fail_count} failed</span> (reset failures to re-enable)" : ''; ?></span>
     <?php if ($push_sub_count > 0 || $push_fail_count > 0): ?>
     <form method="post" class="scq-network-alert-n28">
+      <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_network_alert_csrf, ENT_QUOTES, 'UTF-8'); ?>">
       <button type="submit" name="manual_push" value="1" class="sc-btn"
               <?php echo $push_sub_count === 0 ? 'disabled title="No active subscribers — reset failures first"' : ''; ?>>
         &#9654; Push Current Level Now
@@ -378,11 +392,13 @@ require __DIR__ . '/sc-layout-top.php';
             <td class="scq-network-alert-n42">
               <?php if ($s['push_failures'] > 0): ?>
               <form method="post" class="scq-network-alert-n43">
+                <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_network_alert_csrf, ENT_QUOTES, 'UTF-8'); ?>">
                 <input type="hidden" name="sub_id" value="<?php echo (int)$s['id']; ?>">
                 <button type="submit" name="reset_sub_failures" value="1" class="sc-btn sc-btn--sm" title="Reset failure count to 0 — re-enables this subscriber">Reset</button>
               </form>
               <?php endif; ?>
               <form method="post" class="scq-network-alert-n44" onsubmit="return confirm('Remove this subscriber?');">
+                <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_network_alert_csrf, ENT_QUOTES, 'UTF-8'); ?>">
                 <input type="hidden" name="sub_id" value="<?php echo (int)$s['id']; ?>">
                 <button type="submit" name="delete_sub" value="1" class="sc-btn sc-btn--sm sc-btn--danger">Remove</button>
               </form>
@@ -401,6 +417,7 @@ require __DIR__ . '/sc-layout-top.php';
   <div class="sc-box-body">
     <form method="post" class="scq-network-alert-n45"
           onsubmit="return confirm('Delete old reports?');">
+      <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_network_alert_csrf, ENT_QUOTES, 'UTF-8'); ?>">
       <label class="scq-network-alert-n46">Clear reports older than</label>
       <input type="number" name="clear_days" value="30" min="1" max="365" class="scq-network-alert-n47">
       <label class="scq-network-alert-n48">days</label>

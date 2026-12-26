@@ -41,10 +41,8 @@ try {
     }
 
     $active_skin = $settings['active_skin'] ?? 'smackdown';
-    if (function_exists('snapsmack_is_mobile') && defined('SNAPSMACK_MOBILE_SKIN')
-        && snapsmack_is_mobile() && is_dir(__DIR__ . '/skins/' . SNAPSMACK_MOBILE_SKIN)) {
-        $active_skin = SNAPSMACK_MOBILE_SKIN;
-    }
+    // A phone gets the site's phone skin, chosen by content model (SS-1090).
+    $active_skin = snapsmack_visitor_skin($settings, (string)$active_skin);
     if (function_exists('snapsmack_apply_skin_settings')) {
         snapsmack_apply_skin_settings($settings, $active_skin);
         $skin_view = snapsmack_prepare_skin_view($pdo, $settings, $active_skin);
@@ -65,7 +63,26 @@ $esc        = static fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8')
 $page_title = 'The Board';
 $skin_path  = 'skins/' . $active_skin;
 
-if (function_exists('snapsmack_log_hit')) {
+// SS-2144: the document below wraps the board in skins/<slug>/skin-meta.php,
+// skin-header.php and skin-footer.php (0.7.622D, "serve /board through the
+// CMS"). The strict conversion of 28 September (0.7.773D) deleted those from
+// every skin, so /board loaded no stylesheet at all; 0.7.772D is the last
+// release that drew it styled. A strict skin now draws /board as the static
+// page it was: "The Board" over the same [board] renderer the body below
+// calls, inside the skin's own page template. Any failure falls through to
+// the page below rather than showing the visitor an error.
+if (isset($skin_view)) {
+    require_once __DIR__ . '/core/public-runtime.php';
+    if (snapsmack_render_standalone_route($pdo, $settings, (string)$active_skin, $skin_view, [
+        'view' => 'page',
+        'slug' => 'board',
+        'page_item' => ['slug' => 'board', 'title' => $page_title, 'content' => '[board]'],
+    ])) exit;
+}
+
+// SS-2152: not again if the renderer above already counted this visit
+// before the skin failed and fell back to this page.
+if (function_exists('snapsmack_log_hit') && empty($GLOBALS['snapsmack_hit'])) {
     snapsmack_log_hit($pdo, $settings, ['page_type' => 'page', 'page_slug' => 'board']);
 }
 
