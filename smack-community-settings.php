@@ -147,6 +147,15 @@ include 'core/sidebar.php';
             $override_hidden = ($settings['community_enabled'] ?? '1') === '1' ? ' hidden' : '';
             $override_note = '<span class="community-override"' . $override_hidden . '>'
                 . 'OVERRIDDEN: COMMUNITY SYSTEM is off. This saved setting is kept.</span>';
+            // The select and the radio group are not wrapped in a label, so their
+            // notes carry an id the control names in aria-describedby -- only
+            // while the note shows, because a description is read even from a
+            // hidden element. admin-community-settings.js keeps it in step.
+            $override_on = $override_hidden === '';
+            $override_note_id = static function (string $id) use ($override_hidden): string {
+                return '<span class="community-override" id="' . $id . '"' . $override_hidden . '>'
+                    . 'OVERRIDDEN: COMMUNITY SYSTEM is off. This saved setting is kept.</span>';
+            };
             ?>
 
             <label class="toggle-row">
@@ -160,7 +169,8 @@ include 'core/sidebar.php';
 
             <div class="field-row identity-row">
                 <label for="comment_identity">COMMENT IDENTITY</label>
-                <select id="comment_identity" name="comment_identity">
+                <select id="comment_identity" name="comment_identity"
+                        data-override-note="community-override-identity"<?php echo $override_on ? ' aria-describedby="community-override-identity"' : ''; ?>>
                     <?php
                     $ci = $settings['comment_identity'] ?? 'open';
                     $ci_opts = [
@@ -175,7 +185,7 @@ include 'core/sidebar.php';
                     </option>
                     <?php endforeach; ?>
                 </select>
-                <?php echo $override_note; ?>
+                <?php echo $override_note_id('community-override-identity'); ?>
             </div>
 
             <label class="toggle-row">
@@ -203,12 +213,12 @@ include 'core/sidebar.php';
          SECTION 2: DOCK POSITION
          ==================================================================== -->
     <div class="box">
-        <h3>DOCK POSITION</h3>
+        <h3 id="community-dock-heading">DOCK POSITION</h3>
         <p class="box-desc">
             Where the likes dock floats on the photo page.
             If the social dock is in the same corner, the community dock shifts inward automatically.
         </p>
-        <?php echo $override_note; ?>
+        <?php echo $override_note_id('community-override-dock'); ?>
 
         <?php
         $dock_pos = $settings['community_dock_position'] ?? 'bottom-right';
@@ -223,7 +233,8 @@ include 'core/sidebar.php';
             'right-bottom'  => 'RIGHT SIDE (BOTTOM)',
         ];
         ?>
-        <div class="radio-grid">
+        <div class="radio-grid" role="radiogroup" aria-labelledby="community-dock-heading"
+             data-override-note="community-override-dock"<?php echo $override_on ? ' aria-describedby="community-override-dock"' : ''; ?>>
             <?php foreach ($positions as $val => $label): ?>
             <label class="radio-option <?php echo $dock_pos === $val ? 'is-selected' : ''; ?>">
                 <input type="radio" name="community_dock_position" value="<?php echo $val; ?>"

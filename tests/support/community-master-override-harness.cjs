@@ -64,6 +64,16 @@ const read = (page) => page.evaluate((controls) => {
       noteText: note ? note.innerText.replace(/\s+/g, ' ').trim() : '',
       noteColour: note ? getComputedStyle(note).color : '',
       labelText: name.replace(/\s+/g, ' ').trim(),
+      // What a screen reader is given as the control's description: the
+      // elements its aria-describedby names (on the control, or on the radio
+      // group that holds it). Read as text even when hidden, which is why the
+      // page must name the note only while it shows.
+      described: (() => {
+        const owner = input ? (input.closest('[role="radiogroup"]') || input) : null;
+        const ids = owner ? (owner.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean) : [];
+        return ids.map((id) => { const el = document.getElementById(id); return el ? el.textContent : ''; })
+          .join(' ').replace(/\s+/g, ' ').trim();
+      })(),
       rowOverflow: row ? row.scrollWidth > row.clientWidth + 1 : null,
     };
   }
