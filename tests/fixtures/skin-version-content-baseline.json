@@ -33,7 +33,7 @@
             "description_sha256": "ba7c25cd91fa673cfe068b6fe451f92936f8a819ddf4038f9ba52bdb228d606c"
         },
         "chaplin": {
-            "version": "0.2.40",
+            "version": "0.2.41",
             "files_sha256": "275ade808aa97d8ce5338d10e37495e47fb0249c6861b73ac6a442c73b52aef7",
             "manifest_css_sha256": "cacdcd08466ceb27312b39f3f704f865595b9e477a1b195e1719608e36c7ae15",
             "description_sha256": "ef37d8d4b21bca83841362fbd2ebe9480f97c821ef3e8e0ba8d4b1992b63214d"
@@ -51,7 +51,7 @@
             "description_sha256": "686b734652aa12c41eba4b68b77ce4da333910f4f7227b73862aeb3d2572e2c7"
         },
         "galleria": {
-            "version": "0.9.0",
+            "version": "0.9.1",
             "files_sha256": "ce5942ef2786c8e03852498269f29ac9b8d64fbc411a201aaa0964645f4a7a5a",
             "manifest_css_sha256": "82dd12ca562dc273ad9c02d53eb2d180c944ab7ba2833eacbb1bbfd189e89c8c",
             "description_sha256": "845433a72a104854aa75ac451a4679af93ab972b59eab91b8013f8d8a7d7a71b"
@@ -81,7 +81,7 @@
             "description_sha256": "ee263861cfa773d12cf38b371829fd40750bdf572fff721c7482a13b8fa2b2af"
         },
         "impact-printer": {
-            "version": "0.9.0",
+            "version": "0.9.1",
             "files_sha256": "7e8b40e883350091d926b2e71016a673b456ca4ee0a09761fe29454aba2b7637",
             "manifest_css_sha256": "d2a0b39e356447d57b3044f24062ba7436f0bad37d375b476fcda5ef7cbacdfb",
             "description_sha256": "c97be2797b0416a8eff8da9160034eb1491d3b4d13d66c0b04faebf85fe302ec"
@@ -105,7 +105,7 @@
             "description_sha256": "19143c6b66f79aa901be47419b42e128209ca39fe1e68ff868cb6173b1b963ff"
         },
         "onyx": {
-            "version": "0.1.29",
+            "version": "0.1.30",
             "files_sha256": "5b611cce3950c81a728fc0ea190c1024497c3c27fb58e7268437a290692fdc06",
             "manifest_css_sha256": "d140a8d1a2446bb436bf161c5223d8a1e02ba36b7607318565a7d1a9acaa09b7",
             "description_sha256": "a48645dfc929da6242775305e257e137a54701bc5c4d8d2824691e2a0dae1bfe"
@@ -123,8 +123,8 @@
             "description_sha256": "1b4aec08f1890fbc8406bd26a97e378ea3d5f0fecba18f4577f5c1638c839a57"
         },
         "rational-geo": {
-            "version": "0.7.50",
-            "files_sha256": "88fd2b5dc85960ec56414b6c68d2beea5b46d03e34559ca17fbf954af1d849ad",
+            "version": "0.7.51",
+            "files_sha256": "99c5f4dadc5c1ff9131c34558696b4e34fd29077859d4a9a4c009475a0d08854",
             "manifest_css_sha256": "a1f5658d8ba757965e60af97702c2fbc6fa516b5fb153e1509967ae0c09a0d0f",
             "description_sha256": "a1c05dd5dc3bf4b5eb855f4f4cea2ce93729fead248ec882ac104b956a5242c5"
         },
@@ -141,8 +141,8 @@
             "description_sha256": "771ff4c71b934a80b7ddd0de96bf27ab61a20aff3e927d14a8a6b8f6d3e63055"
         },
         "slickr": {
-            "version": "0.9.2",
-            "files_sha256": "7f6485cb39d389e4dc01b7a9cd14b4929d82fbefd5f79edf6ba4a69f9be7868e",
+            "version": "0.9.3",
+            "files_sha256": "b5eeb5af7ecd7cb3fa0c4d5737ee1f6e518a3f2a820979afc64f42a49b4ef3ca",
             "manifest_css_sha256": "00f4c68332312cba078d32b419a366b7bec518ec322a17748e5c1884bc7245df",
             "description_sha256": "cbae4f877c80944bb118480462b16d99276bd2951dfa60638c231ee841781d5b"
         },
@@ -183,8 +183,8 @@
             "description_sha256": "93d31c5f5f48a4a071f5665082ff5ca1e230fb41068ad4c1f9c5764dfe1bebd0"
         },
         "true-grit": {
-            "version": "0.7.35",
-            "files_sha256": "d79c29d401eb2f5d0ba25eb2eefa232f6d1bd3b6b98ca9b7f01bccf7ac38069a",
+            "version": "0.7.36",
+            "files_sha256": "12d09aa2692db21948dea97ba7b7f9ad74ffa6c9f528f600b6797f38e394f333",
             "manifest_css_sha256": "1a23cbc672ce9923b6011615dd9dd10c68e23a32ac9591ccf915e59fec2067d6",
             "description_sha256": "9bf0c478ac3a5326d64712ed57b89b9aff8b2b5586ac495994b94484b459b235"
         },
