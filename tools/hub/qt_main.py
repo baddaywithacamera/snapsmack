@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import os
 import sys
+import threading
+from datetime import datetime
 
 import requests
 
@@ -18,6 +20,8 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QFil
 
 import main as core
 import snap_creds
+import snap_device_auth
+import snap_session_gate
 import snap_discovery
 import snap_hq_gate
 import snap_profiles
@@ -60,6 +64,9 @@ QComboBox { background:#0b0f0c; border:1px solid #334238; border-radius:8px; pad
 QComboBox QAbstractItemView { background:#0b0f0c; selection-background-color:#243129; }
 QScrollArea { border:0; }
 QCheckBox { background:transparent; spacing:9px; }
+QLabel[auth="full"], QPushButton[auth="full"] { color:#63ef3d; }
+QLabel[auth="grace"], QPushButton[auth="grace"] { color:#ffb000; }
+QLabel[auth="restricted"], QPushButton[auth="restricted"] { color:#ff5555; }
 """
 
 
@@ -129,6 +136,111 @@ class CredentialTestWorker(QObject):
                                (f" — {detail[:120]}" if detail else "."))
         except Exception as exc:
             self.finished.emit(False, str(exc)[:160])
+
+
+def device_auth_text(result):
+    """The words and level SNAP HQ shows for this computer's authorization.
+
+    SS-2172. Moved from the Tk HQ's _show_device_auth_status (main.py), which
+    the Qt window never carried over: since 12 Sep nothing in HQ showed,
+    renewed or re-authorized this computer, so its authorization lapsed and
+    SNAP SLAPPER opened restricted. Same three states, same wording.
+    """
+    result = result or {}
+    status = result.get("status", "restricted")
+    payload = result.get("payload") or {}
+    if status == "full":
+        expiry = datetime.fromtimestamp(int(payload.get("expires_at", 0))).strftime("%Y-%m-%d")
+        return f"\u2713 AUTHORIZED \u00b7 renew by {expiry}", "full"
+    if status == "grace":
+        expiry = datetime.fromtimestamp(int(payload.get("grace_ends_at", 0))).strftime("%Y-%m-%d")
+        return f"! GRACE PERIOD \u00b7 connect by {expiry}", "grace"
+    return "RESTRICTED \u00b7 SNAP SLAPPER opens and exports only", "restricted"
+
+
+def _set_auth_level(widget, level):
+    widget.setProperty("auth", level)
+    widget.style().unpolish(widget); widget.style().polish(widget)
+
+
+class CallWorker(QObject):
+    """Run one blocking call (the site may take 30 s) off the window thread.
+
+    A daemon thread, not a QThread: closing HQ while a check-in is still
+    waiting on the site must not abort the process ("QThread destroyed while
+    running"). The result comes back through a queued signal on this object,
+    which lives on the window thread.
+    """
+    finished = Signal(object)
+    failed = Signal(str)
+
+    def __init__(self, call):
+        super().__init__(); self.call = call
+
+    def start(self):
+        threading.Thread(target=self._run, name="snap-hq-device-auth", daemon=True).start()
+
+    def _run(self):
+        try:
+            result = self.call()
+        except Exception as exc:
+            self._send(self.failed, str(exc)); return
+        self._send(self.finished, result)
+
+    @staticmethod
+    def _send(signal, value):
+        # The window or dialog that asked may have closed while the site was
+        # answering; then there is nobody left to tell.
+        try:
+            signal.emit(value)
+        except RuntimeError:
+            pass
+
+
+def _run_in_thread(owner, call, on_done, on_fail):
+    worker = CallWorker(call); worker.setParent(owner)
+    worker.finished.connect(on_done, Qt.QueuedConnection)
+    worker.failed.connect(on_fail, Qt.QueuedConnection)
+    worker.start()
+    return worker
+
+
+class StepUpDialog(QDialog):
+    """Username, password and authenticator code for AUTHORIZE THIS COMPUTER.
+
+    The Qt form of snap_stepup.prompt_stepup_dialog, which is Tk-only. Same
+    three fields, same required-field rule; nothing is stored.
+    """
+
+    def __init__(self, site_url="", username_default="", parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Authorize this computer"); self.setModal(True); self.setMinimumWidth(420)
+        box = QVBoxLayout(self); box.setContentsMargins(20, 18, 20, 18); box.setSpacing(8)
+        head = QLabel("Authorizing this computer needs a fresh password + 2FA check"); head.setWordWrap(True); box.addWidget(head)
+        sub = QLabel("Your Hub API key keeps you connected, but authorizing a computer requires step-up auth.")
+        sub.setObjectName("muted"); sub.setWordWrap(True); box.addWidget(sub)
+        if site_url:
+            where = QLabel(site_url); where.setObjectName("sectionTitle"); box.addWidget(where)
+        self.username = QLineEdit(username_default); self.password = QLineEdit(); self.code = QLineEdit()
+        self.password.setEchoMode(QLineEdit.Password); self.code.setMaxLength(6)
+        for caption, edit in (("Username", self.username), ("Password", self.password),
+                              ("Authenticator code (6 digits)", self.code)):
+            box.addWidget(QLabel(caption)); box.addWidget(edit)
+        self.error = QLabel(""); self.error.setObjectName("muted"); self.error.setWordWrap(True)
+        _set_auth_level(self.error, "restricted"); box.addWidget(self.error)
+        row = QHBoxLayout(); row.addStretch(1)
+        ok = QPushButton("AUTHORIZE"); ok.setObjectName("primary"); ok.setDefault(True); ok.clicked.connect(self._submit)
+        cancel = QPushButton("CANCEL"); cancel.clicked.connect(self.reject)
+        row.addWidget(ok); row.addWidget(cancel); box.addLayout(row)
+        (self.password if username_default else self.username).setFocus()
+
+    def _submit(self):
+        if not self.username.text().strip() or not self.password.text() or not self.code.text().strip():
+            self.error.setText("Username, password and code are all required."); return
+        self.accept()
+
+    def values(self):
+        return self.username.text().strip(), self.password.text(), self.code.text().strip()
 
 
 class ToolCard(QFrame):
@@ -269,6 +381,22 @@ class SettingsDialog(QDialog):
             if key == "google_credentials":
                 choose = QPushButton("CHOOSE"); choose.clicked.connect(lambda _=False, e=edit: self._choose(e)); line.addWidget(choose)
             outer.addLayout(line)
+        # DEVICE AUTHORIZATION, moved from the Tk HQ's _build_setup (SS-2172).
+        auth_title = QLabel("DEVICE AUTHORIZATION  \u00b7  one CMS licence, up to four computers")
+        auth_title.setObjectName("sectionTitle"); outer.addWidget(auth_title)
+        auth_line = QHBoxLayout(); auth_caption = QLabel("CMS site URL"); auth_caption.setMinimumWidth(185)
+        auth_line.addWidget(auth_caption)
+        cached = snap_device_auth.decision()
+        self.device_site = QLineEdit(str(cached.get("site_url") or self.fields["hub_url"].text().strip()))
+        auth_line.addWidget(self.device_site, 1); outer.addLayout(auth_line)
+        auth_buttons = QHBoxLayout()
+        self.authorize_button = QPushButton("AUTHORIZE THIS COMPUTER"); self.authorize_button.setObjectName("primary")
+        self.authorize_button.clicked.connect(self._authorize_device); auth_buttons.addWidget(self.authorize_button)
+        self.check_button = QPushButton("CHECK NOW"); self.check_button.clicked.connect(self._check_device)
+        auth_buttons.addWidget(self.check_button)
+        self.device_status = QLabel(""); self.device_status.setWordWrap(True); auth_buttons.addWidget(self.device_status, 1)
+        outer.addLayout(auth_buttons); self.device_job = None
+        self._show_device_status(cached)
         cli_cfg = snap_hq_gate.cli_settings()
         self.cli_enabled_check = QCheckBox("Enable Desktop CLI (default OFF — live-site writes require password + 2FA step-up)")
         self.cli_enabled_check.setChecked(bool(cli_cfg.get("cli_enabled", False)))
@@ -291,6 +419,50 @@ class SettingsDialog(QDialog):
         self.discover_button = QPushButton("DISCOVER FLEET"); self.discover_button.setObjectName("primary")
         self.discover_button.clicked.connect(self._discover); actions.addWidget(self.discover_button)
         actions.addStretch(1); close = QPushButton("DONE"); close.clicked.connect(self.accept); actions.addWidget(close); outer.addLayout(actions)
+
+    def _show_device_status(self, result=None, note=""):
+        result = result if result is not None else snap_device_auth.decision()
+        text, level = device_auth_text(result)
+        self.device_status.setText(text + (f"  \u00b7  {note}" if note else ""))
+        _set_auth_level(self.device_status, level)
+        parent = self.parent()
+        if parent is not None and hasattr(parent, "_show_device_status"):
+            parent._show_device_status(result)
+
+    def _device_busy(self, busy, text=""):
+        self.authorize_button.setEnabled(not busy); self.check_button.setEnabled(not busy)
+        if busy:
+            self.device_status.setText(text); _set_auth_level(self.device_status, "")
+
+    def _authorize_device(self):
+        site = self.device_site.text().strip(); hub_key = self.fields["hub_key"].text().strip()
+        if not site or not hub_key:
+            QMessageBox.warning(self, "Device authorization",
+                                "Enter the CMS site and save its Hub API key first.")
+            return
+        try: username = snap_session_gate.load().username
+        except Exception: username = ""
+        prompt = StepUpDialog(site, username, self)
+        if prompt.exec() != QDialog.Accepted:
+            return
+        user, password, code = prompt.values()
+        self._device_busy(True, "authorizing\u2026")
+        self.device_job = _run_in_thread(
+            self, lambda: snap_device_auth.enroll(site, hub_key, user, password, code, core.BUILD_VERSION),
+            self._device_done, lambda message: self._device_failed("authorization failed", message))
+
+    def _check_device(self):
+        self._device_busy(True, "checking\u2026")
+        self.device_job = _run_in_thread(
+            self, lambda: snap_device_auth.refresh(core.BUILD_VERSION),
+            self._device_done, lambda message: self._device_failed("check failed", message))
+
+    def _device_done(self, result):
+        self._device_busy(False); self.device_job = None; self._show_device_status(result)
+
+    def _device_failed(self, what, message):
+        self._device_busy(False); self.device_job = None
+        self._show_device_status(None, f"{what}: {message}")
 
     def _choose(self, edit):
         path, _ = QFileDialog.getOpenFileName(self, "Choose Google credentials", "", "JSON (*.json);;All files (*)")
@@ -482,6 +654,9 @@ class Window(QMainWindow):
         tagline = QLabel("local desktop headquarters"); tagline.setObjectName("muted"); self.header_line.addWidget(tagline); self.header_line.addStretch(1)
         self.migrate_btn = QPushButton("MIGRATION CENTRE"); self.migrate_btn.clicked.connect(self._migration); self.header_line.addWidget(self.migrate_btn)
         prompts = QPushButton("AI PROMPTS"); prompts.clicked.connect(self._prompts); self.header_line.addWidget(prompts)
+        self.device_button = QPushButton(""); self.device_button.setObjectName("quiet")
+        self.device_button.setToolTip("This computer\u2019s CMS authorization. Click to open SETTINGS.")
+        self.device_button.clicked.connect(self._settings); self.header_line.addWidget(self.device_button)
         settings = QPushButton("SETTINGS"); settings.setObjectName("primary"); settings.clicked.connect(self._settings); self.header_line.addWidget(settings)
         shell.addWidget(header)
         scroll = QScrollArea(); self.scroll = scroll; scroll.setWidgetResizable(True)
@@ -495,6 +670,8 @@ class Window(QMainWindow):
             self.body.addWidget(section)
         self.body.setAlignment(Qt.AlignTop); scroll.setWidget(content); shell.addWidget(scroll, 1); self.setCentralWidget(root)
         self._scale = 1.0; self._apply_settings(); self._fit_to_screen()
+        self._device_check = None; self._show_device_status()
+        QTimer.singleShot(0, self._check_in_device)
         self._restore_saved_geometry()
         self._restore_maximized = self.settings.value("window/maximized", False, type=bool)
         if self._restore_maximized:
@@ -542,9 +719,40 @@ class Window(QMainWindow):
         self.resize(width, height)
         self.move(available.center() - self.rect().center())
 
+    def _show_device_status(self, result=None, note=""):
+        result = result if result is not None else snap_device_auth.decision()
+        text, level = device_auth_text(result)
+        if level == "restricted":
+            text += "  \u00b7  open SETTINGS to authorize this computer"
+        self.device_button.setText(text + (f"  \u00b7  {note}" if note else ""))
+        _set_auth_level(self.device_button, level)
+
+    def _check_in_device(self):
+        """Check in with the CMS once at start, the automatic path (SS-2172).
+
+        Device-signed, no password. The site renews a computer that is inside
+        its term or grace window and due; one past grace is told to authorize
+        again, which needs the owner's password and 2FA in SETTINGS. A
+        computer that was never authorized has nothing to check in with.
+        """
+        state = snap_device_auth.decision()
+        if not state.get("site_url"):
+            return
+        self._device_check = _run_in_thread(
+            self, lambda: snap_device_auth.refresh(core.BUILD_VERSION),
+            self._device_checked, self._device_check_failed)
+
+    def _device_checked(self, result):
+        self._device_check = None; self._show_device_status(result)
+
+    def _device_check_failed(self, message):
+        # Offline or refused: keep the signed copy's verdict and say why.
+        self._device_check = None
+        self._show_device_status(None, f"check failed: {message}")
+
     def _settings(self):
         dialog = SettingsDialog(self.settings, self)
-        dialog.exec(); self._apply_settings()
+        dialog.exec(); self._apply_settings(); self._show_device_status()
 
     def _prompts(self):
         PromptsDialog(self).exec()
