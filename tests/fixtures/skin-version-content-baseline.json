@@ -99,8 +99,8 @@
             "description_sha256": "b2d0af1e465fe82a0653a0662cd83ce022295ee3c56b2cc23438d3259e7276e2"
         },
         "new-horizon": {
-            "version": "0.9.1",
-            "files_sha256": "17fd67f15ed3089bd61d06d42ddc372941ccdadfccbffdd9fa7db6ac2b700977",
+            "version": "0.9.2",
+            "files_sha256": "f418c346103a47aabd13e7b6095cdc9d86f228c35ec40e818a2fa530038c1e9c",
             "manifest_css_sha256": "8115a330b3651845ceef7b1c8dfb3d19a4f7de8cb81dea5c486863dc50873d9a",
             "description_sha256": "19143c6b66f79aa901be47419b42e128209ca39fe1e68ff868cb6173b1b963ff"
         },
