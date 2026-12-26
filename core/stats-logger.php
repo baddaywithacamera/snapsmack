@@ -802,6 +802,15 @@ function snapsmack_reclaim_measured_reads($pdo, $max_dates = 31) {
 
         $pending = $get('stats_measured_reads_pending');
         if ($pending === false || $pending === null) {
+            // A site with nothing to give back is marked 'none', not a date,
+            // so the Traffic Stats page does not announce a rise that is not
+            // coming.
+            $owed = $pdo->prepare("SELECT COUNT(*) FROM snap_stats WHERE bot_reason = 'single-direct' AND dwell_ms >= ?");
+            $owed->execute([SNAPSMACK_MEASURED_READ_MS]);
+            if ((int)$owed->fetchColumn() === 0) {
+                $put('stats_measured_reads_reclaimed', 'none');
+                return 0;
+            }
             // First call: list the days before any row is touched, so a run
             // interrupted after the UPDATE still knows which days to rebuild.
             $oldest = (string)$pdo->query("SELECT DATE(MIN(hit_at)) FROM snap_stats")->fetchColumn();

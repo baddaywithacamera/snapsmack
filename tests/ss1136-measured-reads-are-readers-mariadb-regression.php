@@ -228,6 +228,13 @@ try {
         $daily($pdo, $D3) === ['total_views' => 1, 'unique_visitors' => 1, 'bot_views' => 2, 'top_image_id' => 0],
         json_encode($daily($pdo, $D3)));
 
+    // ── A site with nothing to give back ───────────────────────────────
+    $quiet = $load('quiet');
+    $hit($quiet, $D1, 'q-fetcher', ['bot' => 1, 'reason' => 'single-direct']);
+    $check('a site with nothing to give back rebuilds nothing', snapsmack_reclaim_measured_reads($quiet, 31) === 0);
+    $check('and is marked "none", not a date, so its stats page announces no rise',
+        $setting($quiet, 'stats_measured_reads_reclaimed') === 'none', (string)$setting($quiet, 'stats_measured_reads_reclaimed'));
+
     // ── 4. It starts by itself ─────────────────────────────────────────
     $auto = $load('auto');
     $hit($auto, $D0, 'a0', ['dwell' => 1000]);
