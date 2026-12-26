@@ -69,6 +69,11 @@ async function checkReader(browser, style, width) {
             await enlarge.click();
             await expectPhoto(lightbox, count, count);
             if (count > 1) {
+                for (const name of ['Close', 'Previous photo', 'Next photo']) {
+                    const button = lightbox.getByRole('button', { name });
+                    assert.equal(await button.isVisible(), true);
+                    assert.equal(await button.isEnabled(), true);
+                }
                 await page.keyboard.press('Tab');
                 assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Close');
                 await page.keyboard.press('ArrowRight');
@@ -85,6 +90,9 @@ async function checkReader(browser, style, width) {
                 await expectPhoto(lightbox, count, count === 2 ? 2 : count - 2);
             } else {
                 assert.equal(await lightbox.locator('.sx-frame-controls').count(), 0);
+                await page.keyboard.press('Tab');
+                await page.keyboard.press('Shift+Tab');
+                assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Close');
             }
             await page.keyboard.press('Escape');
             assert.equal(await lightbox.isVisible(), false);
