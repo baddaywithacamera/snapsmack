@@ -733,7 +733,12 @@ function snapsmack_public_runtime(PDO $pdo, array $input, array $settings): arra
         // the field is made, not before it.
         $exifOff = (($settings['exif_display_enabled'] ?? '1') !== '1');
         $exif = $exifOff ? [] : json_decode((string)($item['img_exif'] ?? ''), true);
-        $item['exif'] = is_array($exif) ? $exif : [];
+        $exif = is_array($exif) ? $exif : [];
+        // SS-2177. Skins get the photograph's real technical details, keyed
+        // by plain field name, and nothing else: no raw camera tags, no raw
+        // numbers, no other stored keys (six skins print this list
+        // key => value). The map link below reads the stored record itself.
+        $item['exif'] = snapsmack_photo_technical_fields($exif);
         if ($exifOff) { $item['technical'] = []; $item['img_exif'] = ''; }
 
         // A readable date. Twelve templates printed the raw database column,
@@ -746,8 +751,8 @@ function snapsmack_public_runtime(PDO $pdo, array $input, array $settings): arra
         $when = $stamp !== '' ? strtotime($stamp) : false;
         $item['date_display'] = $when === false ? ''
             : date((string)($settings['date_format'] ?? 'F j, Y'), $when);
-        $lat = filter_var($item['exif']['latitude'] ?? null, FILTER_VALIDATE_FLOAT);
-        $lon = filter_var($item['exif']['longitude'] ?? null, FILTER_VALIDATE_FLOAT);
+        $lat = filter_var($exif['latitude'] ?? null, FILTER_VALIDATE_FLOAT);
+        $lon = filter_var($exif['longitude'] ?? null, FILTER_VALIDATE_FLOAT);
         $item['geo_url'] = ($lat !== false && $lon !== false && $lat >= -90 && $lat <= 90 && $lon >= -180 && $lon <= 180)
             ? 'https://www.openstreetmap.org/?mlat=' . rawurlencode((string)$lat) . '&mlon=' . rawurlencode((string)$lon)
             : '';
