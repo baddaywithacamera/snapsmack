@@ -12,6 +12,7 @@
 
 ## 0.7.1054D - opened
 
+- **Yellow Alert groundwork (network alerts from SMACK CENTRAL).** SMACK CENTRAL can now take signed reports from member sites, asks for the owner's password and authenticator code again before alert settings change, and records each alert level change and each site's receipt of it with times, so the history survives later alerts and a SMACKBACK recovery. Member sites get a new receipt field through the normal schema update. The existing rate limits stay. Checked by tests on a computer with real MariaDB (alert levels and owner settings, site receivers, and SMACK CENTRAL's request check). Not yet deployed: SMACK CENTRAL must be updated, its schema synced and sites paired, which are Sean's steps, and no real alert has been run on the fleet. (SS-1743)
 ## 0.7.1053D - opened
 
 - **Correction to 0.7.1002D.** That entry says a Recovery Kit import brings the photographs back and no longer claims success when files are missing (SS-1426, SS-1431, SS-1427). We published that claim in the 0.7.1002D changelog. It was not true: we wrote those fixes on 19 November and never merged them, and every release since has carried the old behaviour. The site's Backup & Recovery import still restores the database rows only and still says IMPORTED SUCCESSFULLY when photographs are missing. Found on 25 December while writing SECAUDIT 067. The fixes are being brought in now; until they ship, check a restored site's photographs yourself. (SS-1426, SS-1431, SS-1427)
