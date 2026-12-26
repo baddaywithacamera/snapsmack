@@ -1144,6 +1144,22 @@
             19
         ]
     },
+    "desktop-skin-update-keeps-settings-real-install-regression.php": {
+        "assertions": 42,
+        "predicates": 14,
+        "thresholds": [
+            2,
+            2,
+            3,
+            80,
+            100,
+            200,
+            200,
+            200,
+            200,
+            200
+        ]
+    },
     "direct-access-guard-regression.php": {
         "assertions": 7,
         "predicates": 4,
