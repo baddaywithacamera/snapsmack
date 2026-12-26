@@ -21,6 +21,14 @@
             overrideNotes.forEach(function (note) {
                 note.hidden = master.checked;
             });
+            // A control outside a label names its note only while it shows.
+            document.querySelectorAll('[data-override-note]').forEach(function (control) {
+                if (master.checked) {
+                    control.removeAttribute('aria-describedby');
+                } else {
+                    control.setAttribute('aria-describedby', control.getAttribute('data-override-note'));
+                }
+            });
         };
         master.addEventListener('change', syncMasterWarning);
         syncMasterWarning();

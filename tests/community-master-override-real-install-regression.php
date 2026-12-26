@@ -191,6 +191,17 @@ try {
                     ($c['noteColour'] ?? '') . ' vs ' . ($r['accentRgb'] ?? ''));
             }
             $check("{$label}: {$name} row does not overflow", ($c['rowOverflow'] ?? true) === false);
+            // Codex review 21185: the select and the radio group sit outside a
+            // label, so a screen reader reaches their note only through
+            // aria-describedby -- and must not hear it while the master is on.
+            if (in_array($name, ['identity', 'dock'], true)) {
+                $said = (string)($c['described'] ?? '');
+                $check("{$label}: {$name} " . ($notes
+                        ? 'is described to a screen reader as overridden by COMMUNITY SYSTEM'
+                        : 'carries no override description for a screen reader'),
+                    $notes ? (stripos($said, 'OVERRIDDEN') !== false && stripos($said, 'COMMUNITY SYSTEM') !== false) : $said === '',
+                    $said);
+            }
         }
     };
     $storedOk = static function (string $label, string $master) use ($check, $stored, $dependents): void {
