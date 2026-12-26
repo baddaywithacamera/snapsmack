@@ -8,7 +8,7 @@
 -- SS-2182: every table here is copied verbatim from the forum server's own
 -- schema, projects/forum-server/forum-schema.sql, which creates the forum
 -- database. This file had fallen behind it: it lacked ss_forum_attachments,
--- which sc-forum.php reads on every page, and newer columns of the other
+-- which sc-forum.php reads to show a thread, and newer columns of the other
 -- tables, so a forum database built from it could not serve the SMACK
 -- CENTRAL forum page. tests/smack-central-forum-canonical-schema-real-install-
 -- regression.php keeps the two in step for every table SMACK CENTRAL reads.
