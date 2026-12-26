@@ -10,6 +10,8 @@
 
 # SnapSmack Changelog
 
+## 0.7.1054D - opened
+
 ## 0.7.1053D - opened
 
 - **Correction to 0.7.1002D.** That entry says a Recovery Kit import brings the photographs back and no longer claims success when files are missing (SS-1426, SS-1431, SS-1427). We published that claim in the 0.7.1002D changelog. It was not true: we wrote those fixes on 19 November and never merged them, and every release since has carried the old behaviour. The site's Backup & Recovery import still restores the database rows only and still says IMPORTED SUCCESSFULLY when photographs are missing. Found on 25 December while writing SECAUDIT 067. The fixes are being brought in now; until they ship, check a restored site's photographs yourself. (SS-1426, SS-1431, SS-1427)
