@@ -593,8 +593,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $msg = "BATCH {$offset}–{$batch_end} of {$total}: Regenerated {$done} thumb sets + {$baked} fediverse bakes.";
         if ($fail)    $msg .= " {$fail} skipped (missing/unreadable source).";
         if ($metadataDone || $metadataSkipped) {
-            $msg .= " Prepared {$metadataDone} Fediverse BlurHash previews.";
-            if ($metadataSkipped) $msg .= " {$metadataSkipped} previews could not be prepared and can be retried.";
+            $msg .= " Fediverse BlurHash previews prepared: {$metadataDone}.";
+            if ($metadataSkipped) $msg .= " Previews to retry: {$metadataSkipped}.";
         }
         if (!$has_more) {
             require_once __DIR__ . '/core/longform-image-rotation.php';

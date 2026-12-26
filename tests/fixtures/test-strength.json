@@ -1363,6 +1363,20 @@
             3
         ]
     },
+    "federation-derivative-metadata-regression.php": {
+        "assertions": 40,
+        "predicates": 6,
+        "thresholds": [
+            100,
+            240,
+            320,
+            380,
+            1080,
+            1080,
+            1080,
+            1080
+        ]
+    },
     "federation-image-alt-regression.php": {
         "assertions": 4,
         "predicates": 2,

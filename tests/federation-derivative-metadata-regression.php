@@ -14,6 +14,7 @@ if ($extensions) throw new RuntimeException('GD and PDO MySQL are required.');
 require_once __DIR__ . '/../core/fediverse.php';
 require_once __DIR__ . '/../core/thumb-generator.php';
 require_once __DIR__ . '/../core/blurhash.php';
+require_once __DIR__ . '/../core/schema-sync.php';
 
 function variant_check(bool $ok, string $label): void
 {
@@ -21,11 +22,13 @@ function variant_check(bool $ok, string $label): void
     echo "PASS $label\n";
 }
 
-function variant_image(string $path, int $width, int $height, array $rgb): string
+function variant_image(string $path, int $width, int $height, array $rgb, int $padTo = 0): string
 {
     $image = imagecreatetruecolor($width, $height);
     imagefill($image, 0, 0, imagecolorallocate($image, ...$rgb));
     imagejpeg($image, $path, 92);
+    clearstatcache(true, $path);
+    if ($padTo > filesize($path)) file_put_contents($path, str_repeat("\0", $padTo - filesize($path)), FILE_APPEND);
     $encoded = imagecreatefromjpeg($path);
     $sample = imagecreatetruecolor(32, 32);
     imagecopyresampled($sample, $encoded, 0, 0, 0, 0, 32, 32, $width, $height);
@@ -81,7 +84,7 @@ try {
     $frame = snapsmack_fedi_derivative_path($raw, 'frame');
     $bake = snapsmack_fedi_derivative_path($raw, 'bake');
     $rawHash = variant_image("$root/$raw", 320, 180, [225, 20, 20]);
-    $frameHash = variant_image("$root/$frame", 380, 240, [25, 220, 25]);
+    $frameHash = variant_image("$root/$frame", 380, 240, [25, 220, 25], 5000);
     $insert = $pdo->prepare("INSERT INTO snap_images (img_title,img_slug,img_file,img_date,img_status,img_width,img_height,blurhash)
         VALUES ('Fixture','fixture',?,NOW(),'published',320,180,?)");
     $insert->execute([$raw, $rawHash]);
@@ -89,19 +92,29 @@ try {
     $image = sv_image_row($pdo, $imageId) + ['img_focus_x' => 75, 'img_focus_y' => 30];
     $settings = ['site_url' => 'https://fixture.invalid/'];
 
+    // Simulate an older install with a pre-existing image and no cache table.
+    $pdo->exec('DROP TABLE snap_ap_derivative_metadata');
     $attachment = sv_image_attachment($image, $settings, '', true, $pdo);
     variant_check($attachment['url'] === 'https://fixture.invalid/' . $frame && !isset($attachment['blurhash']),
-        'an unprepared frame never inherits the original BlurHash');
+        'an install without the cache table can serve a frame without inheriting the original BlurHash');
+    $firstSync = snap_schema_sync($pdo);
+    $secondSync = snap_schema_sync($pdo);
+    variant_check($firstSync['errors'] === [] && $secondSync['errors'] === []
+        && (int)$pdo->query('SELECT COUNT(*) FROM snap_ap_derivative_metadata')->fetchColumn() === 0,
+        'normal schema sync creates the empty cache and can safely run twice');
     variant_check(snapsmack_prepare_fedi_derivative($pdo, $imageId, 'frame', $root, $frame), 'legacy frame metadata prepares from encoded pixels');
     $attachment = sv_image_attachment($image, $settings, '', true, $pdo);
     variant_check($attachment['blurhash'] === $frameHash && $attachment['width'] === 380 && $attachment['height'] === 240
         && !isset($attachment['focalPoint']), 'frame emits verified hash and dimensions without the raw crop focus');
 
     $mtime = filemtime("$root/$frame");
-    $replacementHash = variant_image("$root/$frame", 380, 240, [20, 30, 220]);
+    $originalSize = filesize("$root/$frame");
+    $replacementHash = variant_image("$root/$frame", 380, 240, [20, 30, 220], 5000);
     touch("$root/$frame", $mtime);
-    variant_check($frameHash !== $replacementHash && !isset(sv_image_attachment($image, $settings, '', true, $pdo)['blurhash']),
-        'replacing the frame invalidates metadata even with the same timestamp');
+    clearstatcache(true, "$root/$frame");
+    variant_check($frameHash !== $replacementHash && filesize("$root/$frame") === $originalSize
+        && filemtime("$root/$frame") === $mtime && !isset(sv_image_attachment($image, $settings, '', true, $pdo)['blurhash']),
+        'replacing the frame invalidates metadata even with the same size and timestamp');
     variant_check(snapsmack_prepare_fedi_derivative($pdo, $imageId, 'frame', $root, $frame), 'maintenance can retry a replaced derivative');
 
     $generated = snapsmack_generate_fedi_bake($raw, $root, ['size_pct' => 70, 'bg_color' => '#18446d'], metadataPdo: $pdo, imageId: $imageId);
@@ -120,6 +133,16 @@ try {
     variant_check($grouped['attachment'][0]['blurhash'] === $baked['blurhash'], 'grouped Note uses the prepared bake metadata');
     $longform = sv_note_for_longform($pdo, array_replace($post, ['featured_image_id' => $imageId]), $settings);
     variant_check($longform['attachment'][0]['blurhash'] === $baked['blurhash'], 'longform Note uses the prepared bake metadata');
+
+    $saved = $pdo->prepare('SELECT attachments_json FROM snap_ap_timeline WHERE object_id = ?');
+    foreach ([$single, $grouped, $longform] as $note) {
+        $decoded = json_decode(json_encode($note, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
+        variant_check(sv_ingest_timeline($pdo, $decoded, $decoded['attributedTo']) === null, 'local SnapSmack receiver accepts the serialized Note');
+        $saved->execute([$decoded['id']]);
+        $received = json_decode($saved->fetchColumn(), true, flags: JSON_THROW_ON_ERROR)[0];
+        variant_check($received['blurhash'] === $baked['blurhash'] && $received['width'] === 1080 && $received['height'] === 1080,
+            'local SnapSmack receiver retains the derivative metadata');
+    }
 
     unlink("$root/$bake");
     variant_check(sv_image_attachment($image, $settings, '', true, $pdo)['blurhash'] === $replacementHash,
