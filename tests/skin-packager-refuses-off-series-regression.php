@@ -710,13 +710,19 @@ try {
     @file_put_contents($wtMain . '/index.php', "<?php\n");
     @file_put_contents($wtMain . '/skins/.keep', "");
     @file_put_contents($wtMain . '/core/.keep', "");
+    // The fixture's one commit must not run this repository's hooks (a global
+    // core.hooksPath would point there). House rule: never skip hooks with a
+    // flag, so point this throwaway repository at an empty hooks folder.
+    $wtHooks = $wtRoot . '/no-hooks';
+    @mkdir($wtHooks, 0777, true);
     $gitLines = [];
     $gitOk = true;
     foreach ([
         'git -C ' . escapeshellarg($wtMain) . ' init -q .',
         'git -C ' . escapeshellarg($wtMain) . ' add -A',
-        'git -C ' . escapeshellarg($wtMain) . ' -c user.name=fixture -c user.email=fixture@invalid'
-            . ' -c commit.gpgsign=false commit -q --no-verify -m fixture',
+        'git -C ' . escapeshellarg($wtMain) . ' -c core.hooksPath=' . escapeshellarg($wtHooks)
+            . ' -c user.name=fixture -c user.email=fixture@invalid'
+            . ' -c commit.gpgsign=false commit -q -m fixture',
         'git -C ' . escapeshellarg($wtMain) . ' worktree add -q ' . escapeshellarg($wtTree),
     ] as $gitCmd) {
         $gitCode = 1;
