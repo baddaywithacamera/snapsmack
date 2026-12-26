@@ -27,7 +27,7 @@ from PIL import Image, ImageTk
 
 from pending_builds import PendingBuilds
 
-BUILD_VERSION = "0.7.60"
+BUILD_VERSION = "0.7.64"
 
 # Ã¢â€â‚¬Ã¢â€â‚¬ shared plumbing (C:\snapsmack\_shared at runtime, ../_shared in source) Ã¢â€â‚¬Ã¢â€â‚¬
 def _add_shared_to_path():
@@ -123,7 +123,6 @@ LAUNCH_SECTIONS = [
         ("KEYS PLEASE",         "API key manager & audit",  [os.path.join(_R, "keysplease", "keysplease.exe")]),
         ("DRIVE BY",            "backup inventory & pruning",[os.path.join(_R, "driveby", "driveby.exe")]),
         ("TRAFFIC COP",         "web & tool logs",          [os.path.join(_R, "traffic-cop", "traffic-cop.exe")]),
-        ("PROTECT YOUR PACKAGE", "release packager",         [os.path.join(_R, "protect-the-package", "ptp.exe")]),
     ]),
 ]
 ROSTER = [row for _title, rows in LAUNCH_SECTIONS for row in rows]
@@ -181,7 +180,6 @@ TOOL_ICON_FILES = {
     "FLKR FCKR": "flkr-fckr-simple.ico",
     "DRIVE BY": "driveby-simple.ico",
     "TRAFFIC COP": "traffic-cop-simple.ico",
-    "PROTECT YOUR PACKAGE": "ptp-simple.ico",
 }
 
 TOOL_IMAGE_FILES = {

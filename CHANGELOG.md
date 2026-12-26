@@ -12,6 +12,11 @@
 
 ## 0.7.1055D - opened
 
+- **SNAP HQ can authorize this computer again, and keeps it authorized by itself.** When SNAP HQ moved to its current window in September, the Settings controls to authorize the computer were left behind, so nothing could renew it. Its authorization ran out and SNAP SLAPPER opened with editing, organizing and publishing locked. SNAP HQ 0.7.63 puts AUTHORIZE THIS COMPUTER and CHECK NOW back in Settings, and checks in with your site each time it starts, which renews a computer your site still recognizes without a password. A computer whose SNAP HQ has not been opened for more than about 104 days needs your password and 2FA once; one your site has blocked or disabled is refused until you deal with it there. (SS-2172)
+- **PROTECT YOUR PACKAGE no longer appears in SNAP HQ.** An AI agent added it as a tile on 6 December without being asked, and SNAP HQ 0.7.62 put it on screen. SNAP HQ 0.7.63 removes it; the packager itself is untouched. OPAUDIT 057 records how it got in. (SS-2173)
+- **SNAP HQ 0.7.64 shows the authorization in its title bar only when something needs doing**: in the grace period, or when the computer needs authorizing again. When everything is in order the title bar says nothing; Settings always shows the status. (SS-2175)
+- **SNAP HQ 0.7.62: the Migration Centre window has no CLOSE button.** The title-bar X and the Esc key close it, as before, and the window opens at the height its tiles need. The same build put back the build labels on SNAP HQ's tiles and the safer install step (SS-1891).
+
 ## 0.7.1054D - opened
 
 - **Yellow Alert groundwork (network alerts from SMACK CENTRAL).** SMACK CENTRAL can now take signed reports from member sites, asks for the owner's password and authenticator code again before alert settings change, and records each alert level change and each site's receipt of it with times, so the history survives later alerts and a SMACKBACK recovery. Member sites get a new receipt field through the normal schema update. The existing rate limits stay. Checked by tests on a computer with real MariaDB (alert levels and owner settings, site receivers, and SMACK CENTRAL's request check). Not yet deployed: SMACK CENTRAL must be updated, its schema synced and sites paired, which are Sean's steps, and no real alert has been run on the fleet. (SS-1743)
