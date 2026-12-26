@@ -191,9 +191,10 @@ try {
             $check("{$name} has words to read", $texts !== []);
             foreach ($texts as $t) {
                 $c = (float)$t['contrast'];
+                $raw = (float)($t['contrastRaw'] ?? -1);
                 if ($c < $lowest) { $lowest = $c; $lowestAt = "{$theme} {$t['tag']}"; }
                 if ($c > $highest) $highest = $c;
-                $check("{$name} <{$t['tag']}> text contrast {$c}:1 is at least 4.5:1", $c >= 4.5, (string)$t['colour']);
+                $check("{$name} <{$t['tag']}> text contrast {$c}:1 is at least 4.5:1", $raw >= 4.5, (string)$t['colour'] . ' raw ' . $raw);
             }
         }
     };

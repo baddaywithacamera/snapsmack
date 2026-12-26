@@ -78,7 +78,9 @@ const read = (page) => page.evaluate(() => {
         const fg = parse(getComputedStyle(el).color);
         const bg = behind(el);
         return { tag: el.tagName.toLowerCase(), colour: getComputedStyle(el).color,
-          contrast: Math.round(contrast(fg, bg) * 100) / 100 };
+          contrast: Math.round(contrast(fg, bg) * 100) / 100,
+          // Unrounded, for the 4.5:1 check (Muse 21230: 4.496 must not round up to pass).
+          contrastRaw: contrast(fg, bg) };
       });
     const r = box.getBoundingClientRect();
     return {
