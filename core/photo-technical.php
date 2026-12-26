@@ -68,6 +68,22 @@ function snapsmack_photo_technical_number($value): float
     return is_numeric($text) ? (float)$text : 0.0;
 }
 
+/**
+ * True when a number field holds zero: "0", "0/1", "f/0", "0mm", "0s".
+ * Text that is not a number is left to the owner and never counts as zero.
+ */
+function snapsmack_photo_technical_zero(string $field, $value): bool
+{
+    if (!in_array($field, ['aperture', 'shutter', 'iso', 'focal'], true)) return false;
+    if (is_array($value)) $value = reset($value);
+    if (!is_scalar($value)) return false;
+    $text = strtolower(trim((string)$value));
+    $text = preg_replace('/^f\//', '', $text);
+    $text = preg_replace('/\s*(mm|s|sec)$/', '', (string)$text);
+    if (!is_numeric($text) && !preg_match('#^[0-9.]+\s*/\s*[0-9.]+$#', (string)$text)) return false;
+    return snapsmack_photo_technical_number($text) == 0.0;
+}
+
 /** Trim a decimal: 2.80 -> "2.8", 50.0 -> "50". */
 function snapsmack_photo_technical_decimal(float $value): string
 {
@@ -90,7 +106,11 @@ function snapsmack_photo_technical_fields(array $stored): array
     $out = [];
     foreach (array_keys(SNAPSMACK_PHOTO_TECHNICAL_FIELDS) as $field) {
         // The editor's own field wins. It is what the owner typed or kept.
-        if (!snapsmack_photo_technical_blank($stored[$field] ?? '')) {
+        // A zero in a number field is empty too (Muse, room 21380): the
+        // editor's fields are free text, so "0" can be saved, and it must
+        // neither print as a value nor hide the camera's own tag.
+        if (!snapsmack_photo_technical_blank($stored[$field] ?? '')
+                && !snapsmack_photo_technical_zero($field, $stored[$field])) {
             $value = $text($stored[$field]);
             if ($field === 'aperture' && is_numeric($value)) $value = 'f/' . snapsmack_photo_technical_decimal((float)$value);
             if ($field === 'focal' && (is_numeric($value) || strpos($value, '/') !== false)) {

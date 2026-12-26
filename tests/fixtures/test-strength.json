@@ -3223,6 +3223,11 @@
             12
         ]
     },
+    "photo-technical-fields-regression.php": {
+        "assertions": 1,
+        "predicates": 0,
+        "thresholds": []
+    },
     "photoblog-family-v2-regression.php": {
         "assertions": 11,
         "predicates": 12,
