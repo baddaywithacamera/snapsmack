@@ -106,7 +106,6 @@ if ($pdo && $_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-
 // ── Style analysis helper ─────────────────────────────────────────────────────
 
 /**
