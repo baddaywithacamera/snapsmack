@@ -221,6 +221,45 @@ For 0.7.1031D, update Smack Central before packaging AURORA, GAME ON, HEURISTIC,
 INSTANT CAMERA, JIVE TURKEY, PARADE, SLIDERS, SUDDEN IMPACT, and THE GRID. Their
 manifests require `smack-feed-rollback`, introduced in that core release.
 
+### Skin version numbers
+
+SS-1512, from Sean's rulings of 21 November and 1 December 2026. Rules marked
+ENFORCED are refused by the Skin Packager (`smack-central/sc-skins.php`, using
+`core/version-series.php`, the one place versions are compared). Rules marked
+OWNER PROCESS are not checked by any code; they are kept by the people involved.
+
+- **Under 1.0 while SNAPSMACK is in alpha.** ENFORCED: nothing is published at
+  1.0 or above (`snap_version_series_problem`). "Stable" and "beta" are labels,
+  never part of a version number.
+- **The minor is Sean's maturity score for the skin, 0.1 to 0.9.** OWNER
+  PROCESS: only Sean changes it, and the packager does not know who did (it
+  accepts 0.8.1 after 0.7.10). A skin reaches 1.0 only when it passes review and
+  the demo-parity check and ships through the Gallery, and not while SNAPSMACK
+  is in alpha.
+- **The patch moves by exactly one per publish.** ENFORCED: with the same epoch
+  and the same major.minor as the published entry, the next version is the
+  published patch plus one, with the build letter unchanged
+  (`snap_skin_publish_step_problem`). 0.7.46 is followed by 0.7.47, never 0.7.48.
+  A version that is not newer than the published one is refused too.
+- **A version that has been published is never reused.** ENFORCED: a package
+  already in the releases folder for that version is refused, and removing it
+  is Sean's decision.
+- **Re-baselining an old 1.x skin uses the epoch.** A skin that was published at
+  1.x before this rule moves to its scored 0.x minor with `version_epoch` set in
+  its manifest, so sites that hold the old 1.x number see the new release as
+  newer. ENFORCED: the comparison uses the epoch
+  (`snap_release_version_with_epoch`). OWNER PROCESS: the re-baseline is one
+  skin at a time, never a sweep, and PHOTOGRAM and THE GRID are excluded by
+  name.
+- **A version bump is a recorded change, and it happens once per publish.**
+  Within the same epoch and major.minor, the published version is the last
+  published version plus one, exactly, however many changes go into the skin
+  before the next publish. The first change to a skin after a publish raises its
+  patch by one, in the same commit; later changes before the next publish do not
+  raise it again. A change of maturity score or a re-baseline follows the rules
+  above instead. ENFORCED: only the plus-one step. OWNER PROCESS: when the bump
+  is made, and that the changelog names every change.
+
 ## Recovery from an accidental stable push
 
 If the stable manifest was not published, preserve the commit on `dev`, revert

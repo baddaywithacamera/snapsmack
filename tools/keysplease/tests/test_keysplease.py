@@ -154,4 +154,16 @@ def test_active_key_delete_refused_and_batch_preview_matches_execution():
         assert "admin-pass" not in raw_log and "123456" not in raw_log
 
 
+def test_fleet_rotation_without_step_up_warns_instead_of_raising(monkeypatch):
+    """The step-up warning in rotate_fleet_login_address must show, not NameError."""
+    from PySide6.QtWidgets import QMessageBox
+
+    _app()
+    shown = []
+    monkeypatch.setattr(QMessageBox, "warning", staticmethod(lambda *a, **k: shown.append(a[1])))
+    win = MainWindow(provider=FakeKeysProvider(vault_store={}))
+    win.rotate_fleet_login_address()
+    assert shown == ["Step-Up Required"]
+
+
 # ===== SNAPSMACK EOF =====

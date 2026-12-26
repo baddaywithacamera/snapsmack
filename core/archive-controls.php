@@ -36,6 +36,22 @@ declare(strict_types=1);
  * address differs per site and per route alias, and the caller that knows it
  * builds the links. No markup: that is the component's job.
  */
+/**
+ * SS-1911, SS-2141. True once this request has resolved an archive choice a
+ * visitor's cookie can change -- an enabled calendar (smack_archive_calendar)
+ * or a choice of T and M (smack_archive_layout) -- that is, the page being
+ * drawn prints a per-visitor state. core/page-cache.php asks this, so only
+ * such pages are kept out of the shared cache for a visitor who carries one
+ * of those cookies; every other page caches as before. The one side effect of
+ * the resolver below, and it records nothing but this request's yes/no.
+ */
+function snapsmack_archive_visitor_choice_printed(bool $mark = false): bool
+{
+    static $printed = false;
+    if ($mark) $printed = true;
+    return $printed;
+}
+
 function snapsmack_archive_controls(array $settings, array $manifest, array $query = [], array $cookies = []): array
 {
     $features = is_array($manifest['features'] ?? null) ? $manifest['features'] : [];
@@ -100,6 +116,9 @@ function snapsmack_archive_controls(array $settings, array $manifest, array $que
         if (in_array($stored, ['thumbs', 'masonry'], true)) $override = $stored;
     }
     $active = in_array($override, $modes, true) ? $override : $default;
+    // SS-2141: with two grids on offer, the cookie can change which one this
+    // page is drawn in, and the page prints it.
+    if (count($modes) > 1) snapsmack_archive_visitor_choice_printed(true);
 
     // --- THUMB STYLE ----------------------------------------------------
     // Independent of layout: it is the shape of a tile when the layout is
@@ -123,6 +142,7 @@ function snapsmack_archive_controls(array $settings, array $manifest, array $que
     $calendarEnabled = $calendarSupported && !empty($settings['archive_calendar_enabled']);
     $calendarOpen = false;
     if ($calendarEnabled) {
+        snapsmack_archive_visitor_choice_printed(true);
         if ($forceCalendarOpen) $calendarOpen = true;
         // Only "open" or "closed" is a visitor's choice -- the only values
         // the calendar ever writes. An absent cookie reaches here as '' from

@@ -347,4 +347,41 @@ function rfc_stable_candidate_refusals(
 
     return array_values(array_unique($refusals));
 }
+/**
+ * SS-1079. THE COMMIT MASTER MOVES TO, BUILT SO THE PUSH ONLY ADDS.
+ *
+ * Sean, 25 Dec 2026 (PM room 20644): "why would we not make changes to the
+ * /master branch additive rather than destructive?" No force push, ever.
+ *
+ * The stable tag stays on the single-parent candidate, so the candidate rule
+ * above is unchanged. master's own version commit is never on dev, so after
+ * any release master is not an ancestor of the next candidate. Instead of
+ * pushing the candidate over master, master gets one new commit whose parents
+ * are master's current commit and the candidate, and whose tree is exactly the
+ * candidate's. Pushing it is a fast-forward: nothing on master is replaced.
+ * When master is already inside the candidate, master simply moves to it.
+ *
+ * Returns [the commit to push to master, ''] or ['', why not].
+ */
+function rfc_additive_master_commit(string $oldMaster, string $candidate, string $version): array {
+    $old = rfc_rev($oldMaster);
+    if ($old === '') return ['', "{$oldMaster} does not resolve, so master's current commit is unknown"];
+    $cand = rfc_rev($candidate);
+    if ($cand === '') return ['', "{$candidate} does not resolve"];
+    [$inside] = rfc_git(['merge-base', '--is-ancestor', $old, $cand]);
+    if ($inside === 0) return [$cand, ''];
+    [$tc, $tree] = rfc_git(['rev-parse', $cand . '^{tree}']);
+    if ($tc !== 0) return ['', 'could not read the candidate tree: ' . $tree];
+    [$mc, $merge] = rfc_git(['commit-tree', $tree, '-p', $old, '-p', $cand,
+        '-m', "Stable {$version}: master takes the v{$version} candidate (additive, SS-1079)"]);
+    if ($mc !== 0 || !preg_match('/^[0-9a-f]{40}$/', $merge)) {
+        return ['', 'could not create the master commit: ' . $merge];
+    }
+    [, $tree2] = rfc_git(['rev-parse', $merge . '^{tree}']);
+    if ($tree2 !== $tree || rfc_parents($merge) !== [$old, $cand]) {
+        return ['', "the master commit {$merge} did not come out as built (tree or parents differ)"];
+    }
+    return [$merge, ''];
+}
+
 // ===== SNAPSMACK EOF =====

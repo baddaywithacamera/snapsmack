@@ -1035,7 +1035,7 @@ include 'core/sidebar.php';
 
                     <!-- EXIF toggle + panel -->
                     <button type="button" class="ce-exif-toggle cp-exif-toggle">EXIF ▸</button>
-                    <div class="ce-exif-panel cp-exif-panel" style="display:none;">
+                    <div class="ce-exif-panel cp-exif-panel" hidden>
                         <div class="cp-exif-grid">
                             <?php
                             $exif_fields = [
@@ -1074,7 +1074,7 @@ include 'core/sidebar.php';
             </div>
 
             <!-- Add-more section (collapsed by default) -->
-            <div id="ce-add-zone" data-snap-scaledown style="display:none; border-top:1px dashed var(--border, #444); padding-top:20px; margin-top:4px;">
+            <div id="ce-add-zone" class="ce-add-zone" data-snap-scaledown hidden>
                 <input type="file" id="ce-file-input" accept="image/jpeg,image/png,image/webp" multiple class="d-none">
                 <div id="ce-drop-zone" class="cp-drop-zone">
                     <div class="cp-drop-icon">⊕</div>

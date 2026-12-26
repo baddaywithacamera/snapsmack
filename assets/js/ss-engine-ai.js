@@ -148,12 +148,12 @@
     // ── AI Assist panel ──────────────────────────────────────────────────────
 
     function openPanel() {
-        panel.style.display = '';
+        panel.hidden = false;
         if (input) input.focus();
     }
 
     function closePanel() {
-        panel.style.display = 'none';
+        panel.hidden = true;
     }
 
     function appendMessage(role, text) {
@@ -170,14 +170,14 @@
         appendMessage('user', msg);
         input.value = '';
         setWorking(btnSend, true);
-        if (btnDump) btnDump.style.display = 'none';
+        if (btnDump) btnDump.hidden = true;
 
         post({ mode: 'chat', message: msg, content: desc.value }, function (res) {
             setWorking(btnSend, false);
             if (!res.ok) { appendMessage('error', 'Error: ' + res.error); return; }
             lastAiText = res.text;
             appendMessage('ai', res.text);
-            if (btnDump) btnDump.style.display = '';
+            if (btnDump) btnDump.hidden = false;
         });
     }
 
@@ -187,7 +187,7 @@
 
     btnAssist.addEventListener('click', function () {
         if (!panel) return;
-        panel.style.display === 'none' ? openPanel() : closePanel();
+        panel.hidden ? openPanel() : closePanel();
     });
 
     if (btnClose)  btnClose.addEventListener('click', closePanel);

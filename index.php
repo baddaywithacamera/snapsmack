@@ -134,19 +134,10 @@ try {
     $_snapsmack_pwa_shell = $_snapsmack_explicit_pwa
         || ((($_COOKIE['snapsmack_pwa'] ?? '') === '1') && !$_snapsmack_desktop_hint);
 
-    // Choose the phone presentation by content model. PHOTOGRAM serves photo
-    // and carousel sites; TELEGRAM gives SMACKTALK essays a proper reading view.
-    // The PHOTOGRAM fallback keeps older installs usable until TELEGRAM arrives.
-    $_snapsmack_mobile_skin = SNAPSMACK_MOBILE_SKIN;
-    if (($settings['site_mode'] ?? 'photoblog') === 'smacktalk'
-        && is_dir(__DIR__ . '/skins/telegram')) {
-        $_snapsmack_mobile_skin = 'telegram';
-    }
-    if ((snapsmack_is_mobile() || $_snapsmack_pwa_shell)
-        && $_snapsmack_mobile_skin !== ''
-        && is_dir(__DIR__ . '/skins/' . $_snapsmack_mobile_skin)) {
-        $active_skin = $_snapsmack_mobile_skin;
-    }
+    // Choose the phone presentation by content model (core/constants.php,
+    // SS-1090: the same function every public entry point asks).
+    $_snapsmack_mobile_skin = snapsmack_mobile_skin_for_site($settings);
+    $active_skin = snapsmack_visitor_skin($settings, (string)$active_skin, $_snapsmack_pwa_shell);
 
     // Overlay skin-scoped settings so each skin retains its own customizations
     snapsmack_apply_skin_settings($settings, $active_skin);
@@ -313,17 +304,11 @@ try {
             . '/variant-' . rawurlencode($_active_variant) . '.css?v=' . rawurlencode($_active_skin_version);
     }
     require_once __DIR__ . '/core/asset-registry.php';
-    $_registered_skin_assets = snapsmack_skin_declared_assets($_active_manifest, $settings);
-    // These strict grid-family skins render CMS frame tokens. The stylesheet is
-    // CMS-owned (skins must not declare it), so strict pages have to register it
-    // here just as legacy pages receive it through core/meta.php.
-    $_frame_token_skins = ['aurora', 'game-on', 'heuristic', 'instant-camera', 'jive-turkey', 'parade', 'sliders', 'sudden-impact', 'the-grid'];
-    if (in_array($active_skin, $_frame_token_skins, true)) {
-        $_registered_skin_assets = snapsmack_merge_registered_assets(
-            $_registered_skin_assets,
-            ['styles' => ['asset:public:ss-frame-tokens']]
-        );
-    }
+    // The skin's declared assets plus the CMS-owned ones it needs (the
+    // grid-family frame tokens). One function, shared with the standalone
+    // entry files' renderer (SS-2152).
+    require_once __DIR__ . '/core/public-controller.php';
+    $_registered_skin_assets = snapsmack_strict_page_assets((string)$active_skin, $_active_manifest, $settings);
     if (($_active_manifest['cms_controller'] ?? '') === 'smacktalk') {
         require_once __DIR__ . '/core/smacktalk-public-controller.php';
 

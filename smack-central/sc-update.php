@@ -17,6 +17,17 @@
 
 
 require_once __DIR__ . '/sc-auth.php';
+
+$sc_update_csrf = $_SESSION['sc_update_csrf'] ??= bin2hex(random_bytes(32));
+$sc_update_pull = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_POST['action'] ?? '') === 'pull';
+if ($sc_update_pull) {
+    $submitted_csrf = $_POST['csrf'] ?? null;
+    if (!is_string($submitted_csrf) || !hash_equals($sc_update_csrf, $submitted_csrf)) {
+        http_response_code(403);
+        exit('Invalid update request. Reload the Update page and try again.');
+    }
+}
+
 require_once __DIR__ . '/sc-version.php';
 require_once __DIR__ . '/sc-copy-reason.php';   // SS-1820: say why a copy failed
 require_once __DIR__ . '/sc-update-fetch.php';  // SS-1820: fetch only what is installed
@@ -179,7 +190,7 @@ $up_to_date = $latest_tag && $installed_ref && ($installed_ref === $latest_tag);
 $result_log  = [];
 $result_ok   = null;
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'pull') {
+if ($sc_update_pull) {
 
     if (!$latest_tag) {
         $result_log[] = ['err', 'No tags found on GitHub — cannot pull.'];
@@ -674,6 +685,7 @@ include __DIR__ . '/sc-layout-top.php';
         <form method="post" action="sc-update.php" class="scq-update-n06"
               onsubmit="return confirm('Pull <?php echo htmlspecialchars($latest_tag, ENT_QUOTES); ?> from GitHub and apply?\n\nsc-config.php will not be touched.');">
             <input type="hidden" name="action" value="pull">
+            <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_update_csrf, ENT_QUOTES, 'UTF-8'); ?>">
             <button type="submit" class="sc-btn sc-btn-primary">
                 <?php echo $up_to_date ? 'Re-pull ' . htmlspecialchars($latest_tag) : 'Pull ' . htmlspecialchars($latest_tag); ?>
             </button>

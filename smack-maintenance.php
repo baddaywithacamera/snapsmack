@@ -296,7 +296,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     // FORCE MOBILE SKIN UPDATE
-    // Mobile-only skins (Photogram) are hidden from the gallery, so they can only
+    // Phone skins (Photogram, and Telegram on a SMACKTALK site) are hidden from the gallery, so they can only
     // self-heal via the updater when the registry version is HIGHER than installed.
     // This forces a fresh reinstall from the registry regardless of version —
     // skin_registry_install() removes the existing dir first, so it's a safe
@@ -304,6 +304,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // we pull the freshly published registry, not a stale copy.
     if ($action === 'force_mobile_skin_update') {
         require_once 'core/skin-registry.php';
+        // SS-2146: the key the signed package is checked against. Nothing on
+        // this page loaded it, so the install below was handed an empty key
+        // and refused every package ("signature or public key is missing").
+        // smack-skin.php loads it the same way before its own install.
+        require_once __DIR__ . '/core/release-pubkey.php';
         if (function_exists('skin_registry_clear_cache')) {
             skin_registry_clear_cache();
         }
@@ -314,9 +319,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!empty($remote['error']) || empty($remote['skins'])) {
             $log[] = "ERROR: Could not fetch the skin registry — " . htmlspecialchars($remote['error'] ?? 'no skins returned') . ".";
         } else {
-            $mobile_slugs = (defined('SNAPSMACK_MOBILE_SKIN') && SNAPSMACK_MOBILE_SKIN !== '')
-                ? [SNAPSMACK_MOBILE_SKIN]
-                : [];
+            // SS-2146: PHOTOGRAM, as before, and TELEGRAM on a SMACKTALK site,
+            // whose phones it serves. The list named PHOTOGRAM only, so an
+            // essay site's missing TELEGRAM was never put back. A photo site
+            // does not get TELEGRAM installed; the updater's self-heal makes
+            // the same choice by site mode. PHOTOGRAM is listed first so the
+            // option CSS compiled last is the one this site's phones use.
+            $phone_site_mode = (string)($pdo->query("SELECT setting_val FROM snap_settings WHERE setting_key='site_mode' LIMIT 1")->fetchColumn() ?: 'photoblog');
+            $mobile_slugs = array_values(array_filter(skin_registry_phone_skins(), static fn(string $phone_slug): bool =>
+                !defined('SNAPSMACK_ESSAY_MOBILE_SKIN') || $phone_slug !== SNAPSMACK_ESSAY_MOBILE_SKIN || $phone_site_mode === 'smacktalk'));
             if (!$mobile_slugs) {
                 $log[] = "NOTICE: No mobile skin is configured (SNAPSMACK_MOBILE_SKIN is empty).";
             }
@@ -339,7 +350,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     // compiler never runs for it (core/skin-compile-mobile.php).
                     require_once __DIR__ . '/core/skin-compile-mobile.php';
                     try {
-                        if (snapsmack_compile_mobile_css($pdo)) {
+                        if (snapsmack_compile_mobile_css($pdo, $slug)) {
                             $log[] = "SUCCESS: Recompiled \"" . htmlspecialchars($slug) . "\" option CSS (custom_css_mobile).";
                         }
                     } catch (Throwable $e) {
@@ -1353,7 +1364,7 @@ include 'core/sidebar.php';
 
         <div class="box box-flex">
             <h3>FORCE MOBILE SKIN UPDATE</h3>
-            <p class="skin-desc-text">Reinstalls the mobile-only skin (Photogram) from the skin registry, ignoring version checks. Photogram is hidden from the gallery and normally only self-updates when the registry version is newer &mdash; use this to force it into sync after republishing the registry.</p>
+            <p class="skin-desc-text">Reinstalls the phone skin (Photogram, and Telegram on a SMACKTALK site) from the skin registry, ignoring version checks. Phone skins are hidden from the gallery and normally only self-update when the registry version is newer &mdash; use this to force it into sync after republishing the registry.</p>
             <form method="POST"
                   onsubmit="return confirm('This will reinstall the mobile skin from the registry, overwriting the current copy. Continue?')">
                 <input type="hidden" name="action" value="force_mobile_skin_update">

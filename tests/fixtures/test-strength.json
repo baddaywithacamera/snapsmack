@@ -46,14 +46,10 @@
         ]
     },
     "admin-inline-style-quota-regression.php": {
-        "assertions": 53,
-        "predicates": 14,
+        "assertions": 48,
+        "predicates": 6,
         "thresholds": [
-            2,
-            2,
-            2,
-            75,
-            75
+            2
         ]
     },
     "admin-pages-link-to-files-that-exist-regression.php": {
@@ -478,10 +474,12 @@
         ]
     },
     "beatbox-page-accent-follows-the-lights-browser.cjs": {
-        "assertions": 11,
-        "predicates": 21,
+        "assertions": 17,
+        "predicates": 28,
         "thresholds": [
             7,
+            7,
+            190,
             215,
             215,
             360
@@ -669,6 +667,34 @@
         "predicates": 5,
         "thresholds": []
     },
+    "calendar-starts-open-real-install-regression.php": {
+        "assertions": 42,
+        "predicates": 26,
+        "thresholds": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            3,
+            80,
+            100,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200
+        ]
+    },
     "calendar-top-reachable-browser.cjs": {
         "assertions": 10,
         "predicates": 2,
@@ -700,8 +726,8 @@
         ]
     },
     "central-network-alert-report-level-regression.php": {
-        "assertions": 16,
-        "predicates": 3,
+        "assertions": 22,
+        "predicates": 8,
         "thresholds": [
             4,
             6,
@@ -709,6 +735,9 @@
             12,
             50,
             100,
+            200,
+            200,
+            200,
             200
         ]
     },
@@ -1027,6 +1056,15 @@
         "predicates": 3,
         "thresholds": []
     },
+    "desktop-cli-python-tests-regression.php": {
+        "assertions": 3,
+        "predicates": 4,
+        "thresholds": [
+            2,
+            2,
+            19
+        ]
+    },
     "direct-access-guard-regression.php": {
         "assertions": 7,
         "predicates": 4,
@@ -1114,7 +1152,7 @@
     },
     "engines-reach-every-controller.php": {
         "assertions": 16,
-        "predicates": 11,
+        "predicates": 10,
         "thresholds": [
             5,
             20
@@ -1194,6 +1232,21 @@
         "assertions": 2,
         "predicates": 31,
         "thresholds": []
+    },
+    "fade-in-speed-reaches-the-photograph-browser.cjs": {
+        "assertions": 15,
+        "predicates": 52,
+        "thresholds": [
+            300,
+            400,
+            400,
+            700,
+            800,
+            800,
+            800,
+            800,
+            1100
+        ]
     },
     "fedboard-regression.php": {
         "assertions": 74,
@@ -1464,10 +1517,13 @@
         ]
     },
     "fleet-login-resend-current-regression.php": {
-        "assertions": 41,
-        "predicates": 30,
+        "assertions": 49,
+        "predicates": 40,
         "thresholds": [
-            3
+            2,
+            3,
+            200,
+            200
         ]
     },
     "fleet-marker-guard-rejects-case-variants-regression.php": {
@@ -1964,8 +2020,8 @@
         ]
     },
     "image-fade-load-engine-regression.cjs": {
-        "assertions": 34,
-        "predicates": 23,
+        "assertions": 52,
+        "predicates": 29,
         "thresholds": []
     },
     "image-fade-resume-regression.php": {
@@ -2181,6 +2237,26 @@
         "predicates": 9,
         "thresholds": []
     },
+    "legacy-pages-draw-the-skin-real-install-regression.php": {
+        "assertions": 20,
+        "predicates": 15,
+        "thresholds": [
+            2,
+            2,
+            2,
+            2,
+            3,
+            80,
+            100,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            390
+        ]
+    },
     "lightbox-after-tile-builders-strict-regression.php": {
         "assertions": 26,
         "predicates": 7,
@@ -2342,6 +2418,17 @@
             86400
         ]
     },
+    "maintenance-reinstalls-phone-skin-real-install-regression.php": {
+        "assertions": 19,
+        "predicates": 9,
+        "thresholds": [
+            2,
+            2,
+            3,
+            80,
+            100
+        ]
+    },
     "manifest-option-change-requires-version-bump-regression.php": {
         "assertions": 35,
         "predicates": 2,
@@ -2490,8 +2577,8 @@
         ]
     },
     "mobile-skin-routing-regression.php": {
-        "assertions": 35,
-        "predicates": 6,
+        "assertions": 57,
+        "predicates": 8,
         "thresholds": []
     },
     "mobile-tab-says-what-the-code-does.php": {
@@ -3014,6 +3101,20 @@
         "predicates": 3,
         "thresholds": []
     },
+    "phone-skin-every-entry-point-real-install-regression.php": {
+        "assertions": 20,
+        "predicates": 21,
+        "thresholds": [
+            2,
+            2,
+            2,
+            3,
+            80,
+            100,
+            200,
+            390
+        ]
+    },
     "photo-description-paragraph-regression.php": {
         "assertions": 21,
         "predicates": 9,
@@ -3198,6 +3299,28 @@
             2
         ]
     },
+    "pocket-album-share-two-installs-mariadb-regression.php": {
+        "assertions": 35,
+        "predicates": 13,
+        "thresholds": [
+            2,
+            3,
+            80,
+            100,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            302,
+            303,
+            404,
+            404
+        ]
+    },
     "portfolio-admin-controls-save-regression.php": {
         "assertions": 21,
         "predicates": 17,
@@ -3260,10 +3383,14 @@
         "thresholds": []
     },
     "pre-restore-snapshot-fails-closed-regression.php": {
-        "assertions": 54,
-        "predicates": 41,
+        "assertions": 58,
+        "predicates": 46,
         "thresholds": [
             2,
+            2,
+            2,
+            3,
+            3,
             3,
             3,
             6
@@ -4127,6 +4254,18 @@
             5
         ]
     },
+    "skin-provenance-survives-core-update-e2e-regression.php": {
+        "assertions": 64,
+        "predicates": 4,
+        "thresholds": [
+            2,
+            2,
+            2,
+            50,
+            100,
+            600
+        ]
+    },
     "skin-provenance-survives-disk-baseline-regression.php": {
         "assertions": 37,
         "predicates": 9,
@@ -4237,6 +4376,16 @@
             25
         ]
     },
+    "skin-switch-keeps-phone-skins-real-install-regression.php": {
+        "assertions": 15,
+        "predicates": 4,
+        "thresholds": [
+            2,
+            3,
+            80,
+            100
+        ]
+    },
     "skin-version-content-regression.php": {
         "assertions": 2,
         "predicates": 0,
@@ -4307,12 +4456,34 @@
         "predicates": 1,
         "thresholds": []
     },
+    "smack-central-network-alert-request-token-regression.php": {
+        "assertions": 31,
+        "predicates": 11,
+        "thresholds": [
+            2,
+            50,
+            200,
+            200,
+            403,
+            403
+        ]
+    },
     "smack-central-update-fetches-only-what-it-installs-regression.php": {
         "assertions": 34,
         "predicates": 22,
         "thresholds": [
             5,
             1000
+        ]
+    },
+    "smack-central-update-request-token-regression.php": {
+        "assertions": 22,
+        "predicates": 5,
+        "thresholds": [
+            50,
+            200,
+            200,
+            403
         ]
     },
     "smack-central-update-says-why-a-copy-failed-regression.php": {
@@ -4454,6 +4625,16 @@
         "predicates": 10,
         "thresholds": []
     },
+    "smacktalk-post-photo-display-size-browser.cjs": {
+        "assertions": 12,
+        "predicates": 19,
+        "thresholds": [
+            2,
+            6,
+            8,
+            768
+        ]
+    },
     "smacktalk-search-route-regression.php": {
         "assertions": 23,
         "predicates": 6,
@@ -4527,6 +4708,25 @@
             200,
             404,
             404
+        ]
+    },
+    "solo-appearance-real-install-regression.php": {
+        "assertions": 43,
+        "predicates": 26,
+        "thresholds": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            3,
+            80,
+            80,
+            100,
+            200,
+            200,
+            200,
+            200
         ]
     },
     "solo-page-hotkeys-regression.php": {
@@ -4615,6 +4815,29 @@
             25
         ]
     },
+    "ss1069-share-tags-reach-every-skin-regression.php": {
+        "assertions": 17,
+        "predicates": 8,
+        "thresholds": [
+            2,
+            30,
+            80,
+            100,
+            200,
+            200,
+            200,
+            600
+        ]
+    },
+    "ss1079-master-promotion-is-additive-regression.php": {
+        "assertions": 24,
+        "predicates": 10,
+        "thresholds": [
+            2,
+            2,
+            2
+        ]
+    },
     "ss1094-gram-archive-redirect-regression.php": {
         "assertions": 13,
         "predicates": 0,
@@ -4626,20 +4849,73 @@
             302
         ]
     },
+    "ss1149-fresh-install-first-login-smackback-mariadb-regression.php": {
+        "assertions": 33,
+        "predicates": 20,
+        "thresholds": [
+            2,
+            40,
+            50,
+            100,
+            200,
+            200
+        ]
+    },
     "ss1284-updater-temp-dir-regression.php": {
         "assertions": 4,
         "predicates": 43,
         "thresholds": []
+    },
+    "ss1287-pending-db-updates-mariadb-regression.php": {
+        "assertions": 24,
+        "predicates": 7,
+        "thresholds": [
+            2,
+            38,
+            38,
+            40,
+            100
+        ]
     },
     "ss1555-social-dock-outline-regression.php": {
         "assertions": 13,
         "predicates": 12,
         "thresholds": []
     },
+    "ss1570-database-restore-round-trip-mariadb-regression.php": {
+        "assertions": 18,
+        "predicates": 2,
+        "thresholds": [
+            2,
+            2,
+            3,
+            4,
+            50,
+            100,
+            1000
+        ]
+    },
     "ss1802-solo-skin-keys-regression.php": {
         "assertions": 31,
         "predicates": 8,
         "thresholds": []
+    },
+    "ss1855-shots-fired-smacktalk-schedule-http-mariadb-regression.php": {
+        "assertions": 30,
+        "predicates": 8,
+        "thresholds": [
+            2,
+            2,
+            2,
+            7,
+            80,
+            100,
+            200,
+            200,
+            404,
+            404,
+            600
+        ]
     },
     "ss1904-expired-hub-can-rotate-regression.php": {
         "assertions": 14,
@@ -4674,16 +4950,81 @@
         "predicates": 1,
         "thresholds": []
     },
+    "ss2116-migration-safety-regression.php": {
+        "assertions": 6,
+        "predicates": 14,
+        "thresholds": [
+            38
+        ]
+    },
+    "ss2116-retired-migrations-mariadb-regression.php": {
+        "assertions": 24,
+        "predicates": 2,
+        "thresholds": [
+            2,
+            3,
+            38,
+            38,
+            100
+        ]
+    },
+    "ss2126-bot-reason-in-canonical-mariadb-regression.php": {
+        "assertions": 15,
+        "predicates": 5,
+        "thresholds": [
+            2,
+            50,
+            100
+        ]
+    },
     "ss2117-beatbox-untouched-tile-has-no-border-regression.php": {
         "assertions": 19,
         "predicates": 1,
         "thresholds": []
+    },
+    "ss2136-grid-shuffle-mixes-singles-regression.php": {
+        "assertions": 13,
+        "predicates": 3,
+        "thresholds": [
+            2,
+            2,
+            3,
+            3,
+            3,
+            5,
+            20,
+            21,
+            22,
+            22,
+            22,
+            22,
+            150,
+            195
+        ]
     },
     "stable-tag-push-reads-the-dev-tag-gate-regression.php": {
         "assertions": 21,
         "predicates": 7,
         "thresholds": [
             15
+        ]
+    },
+    "standalone-renderer-head-parity-real-install-regression.php": {
+        "assertions": 28,
+        "predicates": 14,
+        "thresholds": [
+            2,
+            2,
+            2,
+            2,
+            3,
+            80,
+            100,
+            200,
+            200,
+            200,
+            200,
+            200
         ]
     },
     "stanley-0717-crossover-and-thumbs-regression.php": {
@@ -4935,7 +5276,7 @@
     },
     "telegram-mobile-skin-regression.php": {
         "assertions": 49,
-        "predicates": 35,
+        "predicates": 33,
         "thresholds": [
             2,
             2
@@ -5241,8 +5582,8 @@
         ]
     },
     "wall-shortcode-never-points-at-a-missing-file.php": {
-        "assertions": 14,
-        "predicates": 16,
+        "assertions": 17,
+        "predicates": 20,
         "thresholds": []
     },
     "wall-tile-dimensions-regression.php": {

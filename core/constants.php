@@ -67,8 +67,8 @@ if (PHP_SAPI !== 'cli' && !defined('SNAPSMACK_IS_UPDATER')) {
 // UPGRADED installs even where this constants.php is frozen. SECAUDIT 048
 // follow-up (2026-08-15) — do not re-inline header() calls here.
 
-define('SNAPSMACK_VERSION', 'Alpha 0.7.1052');
-define('SNAPSMACK_VERSION_SHORT', '0.7.1052');
+define('SNAPSMACK_VERSION', 'Alpha 0.7.1053');
+define('SNAPSMACK_VERSION_SHORT', '0.7.1053');
 define("SNAPSMACK_VERSION_CODENAME", "HEISENBERG DECOMPENSATOR");
 
 // --- THUMBNAIL DIMENSIONS (single source of truth) ---
@@ -181,6 +181,46 @@ function snapsmack_is_mobile(): bool {
     // older or niche handsets. Tablets (iPad, Android without 'Mobile') are
     // intentionally excluded so they receive the normal desktop skin.
     return (bool) preg_match('/Mobile|iPhone|iPod|Android.*Mobile|webOS|BlackBerry|Opera Mini|IEMobile|Windows Phone/i', $ua);
+}
+
+// The phone skin for SMACKTALK essay sites. Named here beside
+// SNAPSMACK_MOBILE_SKIN so core reads the one name (SS-1090).
+define('SNAPSMACK_ESSAY_MOBILE_SKIN', 'telegram');
+
+/**
+ * Which phone skin this site serves, chosen by its content model: TELEGRAM
+ * gives SMACKTALK essay sites a reading view, PHOTOGRAM serves photo and
+ * carousel sites. The PHOTOGRAM fallback keeps an install usable when
+ * TELEGRAM is not installed.
+ *
+ * SS-1090: MOVED unchanged from index.php, which was the only entry point
+ * that applied it; every other entry point used the bare constant, so an
+ * essay site served PHOTOGRAM to phones on /collections and collection.php.
+ * Every public entry point now asks this one function.
+ */
+function snapsmack_mobile_skin_for_site(array $settings): string {
+    $slug = SNAPSMACK_MOBILE_SKIN;
+    if (($settings['site_mode'] ?? 'photoblog') === 'smacktalk'
+        && is_dir(dirname(__DIR__) . '/skins/' . SNAPSMACK_ESSAY_MOBILE_SKIN)) {
+        $slug = SNAPSMACK_ESSAY_MOBILE_SKIN;
+    }
+    return $slug;
+}
+
+/**
+ * The skin that draws this request: the site's phone skin for a phone
+ * (snapsmack_is_mobile(), so tablets and a phone's "Desktop site" switch keep
+ * the desktop skin), otherwise $active_skin. $phone_shell is the front
+ * controller's installed-app flag, which also selects the phone skin.
+ */
+function snapsmack_visitor_skin(array $settings, string $active_skin, bool $phone_shell = false): string {
+    $mobile = snapsmack_mobile_skin_for_site($settings);
+    if ((snapsmack_is_mobile() || $phone_shell)
+        && $mobile !== ''
+        && is_dir(dirname(__DIR__) . '/skins/' . $mobile)) {
+        return $mobile;
+    }
+    return $active_skin;
 }
 
 // Skin manifests are declarative JSON and are available everywhere constants

@@ -106,6 +106,10 @@ $check('fifteen skins were drawn, twice each', $drawn === 30);
 
 // SS-2021: the two pages with files of their own take the same steps as every
 // other page. They showed a menu of their own and an unstyled cookie notice.
+// SS-2152: the renderer now builds the share card (core/share-card.php), which
+// asks snap_is_https(). Every real entry file has it, from core/db.php loading
+// core/constants.php; this test loads the core files by hand, so it loads that too.
+require_once $root . '/core/constants.php';
 require_once $root . '/core/skin-settings.php';
 require_once $root . '/core/skin-view-model.php';
 require_once $root . '/core/public-runtime.php';
@@ -138,8 +142,14 @@ foreach ($neither as $skin) {
 // SS-2029: these two pages have files of their own and never counted a visit.
 $runtime = (string)file_get_contents($root . '/core/public-runtime.php');
 $drawn_at = strpos($runtime, 'function snapsmack_render_standalone_route(');
-$check('a visit is counted, after the page is drawn and only then',
-    ($hit = strpos($runtime, 'snapsmack_log_hit(', $drawn_at)) !== false && $hit > strpos($runtime, 'include $layout;', $drawn_at));
+// SS-2152: counted once the view has passed the check the renderer makes, and
+// BEFORE the page is drawn, as index.php does: the scroll-time beacon the page
+// prints needs this visit's hit id. A page the skin cannot draw is still not counted.
+$validated = strpos($runtime, 'if (!snapsmack_validate_skin_view($view)) return false;', $drawn_at);
+$hit = strpos($runtime, 'snapsmack_log_hit(', $drawn_at);
+$draws = strpos($runtime, 'snapsmack_render_strict_skin_template($skinDir', $drawn_at);
+$check('a visit is counted once the skin can draw the page, before it is drawn',
+    $validated !== false && $hit !== false && $draws !== false && $validated < $hit && $hit < $draws);
 $entry = (string)file_get_contents($root . '/collection.php');
 $check('/collection/<name> is sent to the address the links use, before anything is drawn',
     ($to = strpos($entry, '/collection.php?slug=\' . rawurlencode($slug), true, 301)')) !== false && $to < strpos($entry, 'page_cache_serve_or_start'));

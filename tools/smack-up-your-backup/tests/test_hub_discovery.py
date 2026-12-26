@@ -82,7 +82,9 @@ class DiscoverySaveTests(unittest.TestCase):
             incoming[1]["backup_dir"] = str(root / "." / "A_B")
             incoming[2]["backup_dir"] = str(root / "a_b" if os.name == "nt" else custom)
             created, skipped = hub_discovery.save_discovered_profiles(incoming, manager)
-            self.assertEqual(created, ["Hub", "A/B", "A:B", "Unique"])
+            # SS-1948: "A:B" is not a storable file name and "A_B" is the file
+            # "A/B" already uses, so the second site is named after its address.
+            self.assertEqual(created, ["Hub", "A/B", "A_B (https___b.example)", "Unique"])
             self.assertEqual(skipped, 0)
             self.assertEqual(manager.saved["Existing"], before)
             self.assertEqual(manager.saved["Unique"]["backup_dir"], str(root / "Unique"))

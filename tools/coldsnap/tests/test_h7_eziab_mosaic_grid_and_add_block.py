@@ -6,11 +6,13 @@
 4. + Add block inserts at the cursor (above an image) with a real mouse click on the button/menu.
 """
 
+import gc
 import os
 import sys
+import time
 
 from PIL import Image
-from PySide6.QtCore import Qt, QPoint, QTimer
+from PySide6.QtCore import QEvent, Qt, QPoint, QTimer
 from PySide6.QtGui import QTextCursor
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog
@@ -56,6 +58,7 @@ def test_tray_orientation_badges_and_true_aspect_tiles(monkeypatch, tmp_path):
     mode.show()
     app.processEvents()
     mode._clear()
+    tiles = []
     try:
         mode._add_photo_paths([p_port, p_land, p_sq], insert=False)
         app.processEvents()
@@ -67,6 +70,13 @@ def test_tray_orientation_badges_and_true_aspect_tiles(monkeypatch, tmp_path):
         ]
         assert len(tiles) == 3
         assert [t._orientation for t in tiles] == ["P", "L", "SQ"]
+        # Since COLD SNAP 0.7.71 (f9ba16d8a) tray previews are decoded off the
+        # GUI thread by PhotoLoader and set on the tile when ready, so a tile
+        # starts with an empty pixmap. Wait for the real previews to arrive.
+        deadline = time.monotonic() + 10.0
+        while any(t._pixmap.isNull() for t in tiles) and time.monotonic() < deadline:
+            QTest.qWait(20)
+        assert not any(t._pixmap.isNull() for t in tiles)
         # True aspect ratio preserved on pixmaps (portrait taller than wide, landscape wider than tall)
         assert tiles[0]._pixmap.height() > tiles[0]._pixmap.width()
         assert tiles[1]._pixmap.width() > tiles[1]._pixmap.height()
@@ -75,6 +85,17 @@ def test_tray_orientation_badges_and_true_aspect_tiles(monkeypatch, tmp_path):
         mode.close()
         mode.deleteLater()
         app.processEvents()
+        # SS-2145. Waiting for the previews leaves Python reference cycles
+        # (e.g. _used_photo_indices' recursive walk closure) that hold this
+        # TakeMode and, through it, live Qt objects such as the drafts rail.
+        # processEvents() does not run a deleteLater() posted outside an event
+        # loop, so all of it outlived the test and was destroyed by whichever
+        # thread next ran Python's cycle collector -- a worker thread in a
+        # later test, which crashed the whole run. Destroy it here, on the GUI
+        # thread: run the deferred delete, drop our references, collect.
+        QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        del mode, tiles
+        gc.collect()
 
 
 def test_mosaic_dialog_pre_ticks_tray_selection_renders_grid_preview_and_layouts(monkeypatch, tmp_path):

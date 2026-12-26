@@ -393,6 +393,17 @@ function snapsmack_build_skin_view(array $response, array $presentation = []): a
             $response['archive_controls'] = snap_render_component('collection-heading', $response['collection_heading']);
         }
         unset($_archiveBase, $_archiveAliases, $_archiveMode, $_archiveOptions, $_archiveWidth, $_opt, $_candidate, $_archiveSelected, $_taxonomy);
+        // SS-1911: CALENDAR STARTS OPEN. The calendar engine opens the panel
+        // from the state the server resolved. archive.php puts it on <html>;
+        // here it rides with the page's settings tag (SMACK_CONFIG.calendar
+        // .open, core/public-config.php), which every strict page already
+        // prints, so it reaches every skin whatever its C button looks like.
+        // Only on a page that prints that tag, and only with the calendar on.
+        if (!empty($response['archive_calendar']['enabled'])
+            && is_array($presentation['registered_assets'] ?? null)
+            && ($presentation['registered_assets']['config'] ?? false) === true) {
+            $presentation['registered_assets']['calendar_open'] = !empty($response['archive_calendar']['open']);
+        }
     }
 
     snap_community_dock_block(

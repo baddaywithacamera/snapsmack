@@ -28,8 +28,15 @@
  * Last non-empty line of this file MUST match the line above.
  */
 
-/** The SMACK_CONFIG object. Add keys here as new engine options appear. */
-function snapsmack_public_engine_config(array $settings, string $base_url): array
+/**
+ * The SMACK_CONFIG object. Add keys here as new engine options appear.
+ *
+ * $calendarOpen is the archive calendar's resolved starting state (SS-1911):
+ * null everywhere except a strict archive page with the calendar switched on,
+ * where it is the answer snapsmack_archive_controls() gave -- the visitor's
+ * last "open" or "closed", else CALENDAR STARTS OPEN.
+ */
+function snapsmack_public_engine_config(array $settings, string $base_url, ?bool $calendarOpen = null): array
 {
     $config = [];
 
@@ -66,6 +73,13 @@ function snapsmack_public_engine_config(array $settings, string $base_url): arra
         'postCount' => (int)($settings['calendar_post_count'] ?? 10),
         'endpoint'  => $base_url . 'api-calendar.php',
     ];
+    // SS-1911. archive.php hands its resolved state to the calendar engine on
+    // <html data-archive-calendar> (assets/js/ss-archive-state.js). A strict
+    // page never runs that file, and the engine's later fallback -- the
+    // pressed state of the first C button -- misses a skin that draws its own
+    // C button without one (SLICKR's tab bar). So the strict page states it
+    // here, where every strict page's engines already read their settings.
+    if ($calendarOpen !== null) $config['calendar']['open'] = $calendarOpen;
 
     if (($settings['rollback_enabled'] ?? '0') === '1') {
         $cutoff = (int)($settings['rollback_cutoff_months'] ?? 2);
@@ -110,9 +124,9 @@ function snapsmack_public_bootstrap_tags(array $settings, string $base_url, stri
  * The SMACK_CONFIG tag. No defer: printed before the deferred engines, it runs
  * first, so the engines find SMACK_CONFIG when they initialise.
  */
-function snapsmack_public_engine_config_tag(array $settings, string $base_url, string $version): string
+function snapsmack_public_engine_config_tag(array $settings, string $base_url, string $version, ?bool $calendarOpen = null): string
 {
-    $config = snapsmack_public_engine_config($settings, $base_url);
+    $config = snapsmack_public_engine_config($settings, $base_url, $calendarOpen);
     if (empty($config)) return '';
     return '<script src="' . htmlspecialchars($base_url, ENT_QUOTES, 'UTF-8') . 'assets/js/ss-engine-config.js?v=' . $version . '"'
         . ' data-smack-config="' . htmlspecialchars(
@@ -125,10 +139,10 @@ function snapsmack_public_engine_config_tag(array $settings, string $base_url, s
  * site.registered_assets.config and the registered-assets component prints
  * ahead of the engine scripts.
  */
-function snapsmack_public_config_markup(array $settings, string $base_url, string $version): string
+function snapsmack_public_config_markup(array $settings, string $base_url, string $version, ?bool $calendarOpen = null): string
 {
     return snapsmack_public_bootstrap_tags($settings, $base_url, $version)
-        . snapsmack_public_engine_config_tag($settings, $base_url, $version);
+        . snapsmack_public_engine_config_tag($settings, $base_url, $version, $calendarOpen);
 }
 /**
  * SS-1028. The sticky header's two saved looks, as CSS variables, or '' when
