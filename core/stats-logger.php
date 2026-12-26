@@ -773,7 +773,8 @@ if (!defined('SNAPSMACK_MEASURED_READ_MS')) define('SNAPSMACK_MEASURED_READ_MS',
  * Runs from snapsmack_maybe_rollup(), so it starts by itself on the first page
  * view after the update, on any host, with no shell. It works through at most
  * $max_dates days per call and records which days are left, so a busy site is
- * never held up and an interrupted run carries on where it stopped.
+ * never held up and an interrupted run carries on where it stopped. Seven days
+ * a call measured about 0.1 s on 110,000 rows (31 took 0.2-0.4 s; room 21582).
  *
  * Safe to run twice: the UPDATE only matches rows still marked single-direct
  * with a measured read, and once the list of days is empty the done marker
@@ -785,7 +786,7 @@ if (!defined('SNAPSMACK_MEASURED_READ_MS')) define('SNAPSMACK_MEASURED_READ_MS',
  *
  * Returns the number of days rebuilt by this call.
  */
-function snapsmack_reclaim_measured_reads($pdo, $max_dates = 31) {
+function snapsmack_reclaim_measured_reads($pdo, $max_dates = 7) {
     $get = static function (string $key) use ($pdo) {
         $s = $pdo->prepare("SELECT setting_val FROM snap_settings WHERE setting_key = ? LIMIT 1");
         $s->execute([$key]);
