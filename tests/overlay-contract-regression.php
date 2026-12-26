@@ -33,8 +33,8 @@ $check = static function (bool $ok, string $what) use (&$fail): void {
 // declare the engine. Checking only one lets the other drift, which is how
 // the fork came to render comments inline while 21 overlay rules sat dead.
 $surfaces = [
-    'GALLERIA' => ['src' => '/core/galleria-page-component.php', 'manifest' => '/skins/galleria/manifest.json'],
-    'HIP TO BE SQUARE' => ['src' => '/skins/hip-to-be-square/layout.php', 'manifest' => '/skins/hip-to-be-square/manifest.json'],
+    'GALLERIA' => ['src' => '/core/galleria-page-component.php', 'manifest' => '/skins/galleria/manifest.json', 'details_key' => 'technical'],
+    'HIP TO BE SQUARE' => ['src' => '/skins/hip-to-be-square/layout.php', 'manifest' => '/skins/hip-to-be-square/manifest.json', 'details_key' => 'exif'],
 ];
 foreach ($surfaces as $name => $where) {
 $galleria = (string)file_get_contents($root . $where['src']);
@@ -54,7 +54,7 @@ foreach ([
 }
 
 // The panes must carry what the overlay exists to show.
-$check(str_contains($galleria, "\$view['response']['item']['exif']"),
+$check(str_contains($galleria, "\$view['response']['item']['{$where['details_key']}']"),
     $name . ': the INFO pane dropped the EXIF table again');
 $check(str_contains($galleria, "snap_render_component('comments'"),
     $name . ': the SIGNALS pane renders no comments, which is the whole point of it');

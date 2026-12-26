@@ -13,9 +13,9 @@ foreach(['sl-masthead','sl-cover','sl-profile-tabs','sl-search-input','sl-cal-to
 if(!str_contains($html,'name="q"')||!str_contains($html,'action="/"'))throw new RuntimeException('SLICKR search presentation is no longer connected to the CMS-owned search route.');
 $css=(string)file_get_contents($dir.'/style.css');
 if(!preg_match('/#justified-grid\\.ss-scroll-wall\\s*\\{[^}]*--ss-gap:\\s*var\\(--justified-gap\\);[^}]*display:\\s*block/s',$css))throw new RuntimeException('SLICKR no longer presents the CMS row wall in normal block flow.');
-$photo=snapsmack_build_skin_view(['status'=>200,'kind'=>'photo','item'=>['img_title'=>'Photo','img_file'=>'/media/photo.jpg','img_description'=>snapsmack_trusted_html('<p>Description</p>'),'exif'=>['Camera'=>'Test']],'comments'=>[],'navigation'=>[]],['site_name'=>'Example','language'=>'en','direction'=>'ltr','skin_style_url'=>'/skins/slickr/style.css','skin_presentation'=>snapsmack_skin_presentation([], 'slickr')]);
+$photo=snapsmack_build_skin_view(['status'=>200,'kind'=>'photo','item'=>['img_title'=>'Photo','img_file'=>'/media/photo.jpg','img_description'=>snapsmack_trusted_html('<p>Description</p>'),'technical'=>['Camera'=>'Fixture Camera']],'comments'=>[],'navigation'=>[]],['site_name'=>'Example','language'=>'en','direction'=>'ltr','skin_style_url'=>'/skins/slickr/style.css','skin_presentation'=>snapsmack_skin_presentation([], 'slickr')]);
 ob_start();$ok=snapsmack_render_strict_skin_template($dir,'layout.php',$photo);$html=(string)ob_get_clean();
-foreach(['sl-single-flow','sl-main-column','sl-photo-wrap','sl-description-block','sl-sidebar','sl-metadata-table'] as $hook)if(!$ok||!str_contains($html,$hook))throw new RuntimeException("SLICKR photo route lost its {$hook} presentation structure.");
+foreach(['sl-single-flow','sl-main-column','sl-photo-wrap','sl-description-block','sl-sidebar','sl-metadata-table','>Camera<','>Fixture Camera<'] as $hook)if(!$ok||!str_contains($html,$hook))throw new RuntimeException("SLICKR photo route lost its {$hook} presentation structure.");
 echo "PASS: slickr behavior is CMS-owned and its presentation contract is strict.
 ";
 
