@@ -9,8 +9,8 @@
 -- schema, projects/forum-server/forum-schema.sql, which creates the forum
 -- database. This file had fallen behind it: it lacked ss_forum_attachments,
 -- which sc-forum.php reads to show a thread, and newer columns of the other
--- tables, so a forum database built from it could not serve the SMACK
--- CENTRAL forum page. tests/smack-central-forum-canonical-schema-real-install-
+-- tables, so a forum database built from it could not open a thread in
+-- SMACK CENTRAL's forum page. tests/smack-central-forum-canonical-schema-real-install-
 -- regression.php keeps the two in step for every table SMACK CENTRAL reads.
 --
 -- Tables (in dependency order):
