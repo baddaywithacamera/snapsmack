@@ -137,6 +137,7 @@ try {
             $upgrade = updater_run_migrations($db, []);
             $assert('normal canonical update adds the message column without a migration file',
                 $upgrade['success'] && $upgrade['errors'] === [] && $upgrade['applied'] === []
+                && in_array('snap_network_alert_receipts.message', $upgrade['schema']['columns_added'], true)
                 && $db->query("SELECT message FROM snap_network_alert_receipts WHERE delivery_key = REPEAT('f', 64)")->fetchColumn() === '');
 
             $db->exec("UPDATE snap_network_alert_receipts SET message = 'Saved receipt' WHERE delivery_key = REPEAT('f', 64)");
