@@ -1987,8 +1987,7 @@ input[type="range"]:active::-webkit-slider-thumb {
 .alert-warning { background: color-mix(in srgb, var(--accent) 12%, transparent); border-color: var(--accent); border-left-width: 6px; }
 .alert-warning a { color: inherit; text-decoration: underline; }
 
-/* SS-1677: the login-address notice printed above every admin page. Clears
-   the fixed sidebar the way the SMACKBACK banner does. */
+/* SS-1677: login notices clear the fixed sidebar. */
 .admin-top-notice { margin: 0 0 0 240px; border-radius: 0; }
 .admin-top-notice a { margin-left: 12px; color: inherit; }
 @media (max-width: 1024px) { .admin-top-notice { margin-left: 0; } }
