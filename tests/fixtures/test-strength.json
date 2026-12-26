@@ -5106,6 +5106,19 @@
             600
         ]
     },
+    "ss2166-central-asset-delete-single-lookup-mariadb-regression.php": {
+        "assertions": 21,
+        "predicates": 11,
+        "thresholds": [
+            2,
+            20,
+            80,
+            100,
+            200,
+            200,
+            200
+        ]
+    },
     "stable-tag-push-reads-the-dev-tag-gate-regression.php": {
         "assertions": 21,
         "predicates": 7,
