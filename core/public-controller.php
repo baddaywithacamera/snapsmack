@@ -9,6 +9,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/public-repository.php';
+require_once __DIR__ . '/photo-technical.php';
 
 /** Turn ambient request input into a small, typed route request. */
 function snapsmack_public_parse_request(array $input): array
@@ -123,25 +124,19 @@ function snapsmack_photo_destination(?array $destination): ?array
     return $destination;
 }
 
-/** Format stored photograph metadata once, outside every presentation skin. */
+/**
+ * Format stored photograph metadata once, outside every presentation skin.
+ *
+ * SS-2177: built from snapsmack_photo_technical_fields(), which reads the
+ * editor's fields first and invents nothing. It used to go through
+ * get_smack_exif(), which knows only the old camera tags, so every photograph
+ * saved by today's editor read "Unknown Camera" and "Flash No".
+ */
 function snapsmack_photo_technical_details(array $item): array
 {
     $raw = json_decode((string)($item['img_exif'] ?? ''), true);
     if (!is_array($raw) || $raw === []) return [];
-    require_once __DIR__ . '/fix-exif.php';
-    $formatted = get_smack_exif($raw);
-    if (!is_array($formatted)) return [];
-    $labels = [
-        'Camera' => $formatted['camera'] ?? '',
-        'Lens' => $formatted['lens'] ?? '',
-        'Aperture' => $formatted['aperture'] ?? '',
-        'Shutter' => $formatted['shutter'] ?? '',
-        'ISO' => $formatted['iso'] ?? '',
-        'Focal Length' => $formatted['focal'] ?? '',
-        'Film' => $formatted['film'] ?? '',
-        'Flash' => $formatted['flash'] ?? '',
-    ];
-    return array_filter($labels, static fn($value): bool => $value !== '' && $value !== 'N/A' && $value !== 'f/0' && $value !== '0mm');
+    return snapsmack_photo_technical_labelled(snapsmack_photo_technical_fields($raw));
 }
 
 /** Complete bounded detail model shared by traditional single-photo skins. */
