@@ -1237,12 +1237,13 @@ try {
     // = id DESC). img_date is display-only and never drives navigation; the
     // img_date <= now check is the scheduling gate, not a sort.
     // Timezone is configured globally in core/db.php.
+    // The date is bound as a parameter, not written into the SQL (SS-2165).
     $now_local = date('Y-m-d H:i:s');
-    $where_live = "WHERE img_status = 'published' AND img_date <= '$now_local'";
 
     // One ordered id => slug map, newest-position first (canonical order).
-    $nav_map = $pdo->query("SELECT id, img_slug FROM snap_images $where_live ORDER BY sort_order ASC, id DESC")
-                   ->fetchAll(PDO::FETCH_KEY_PAIR);
+    $nav_stmt = $pdo->prepare("SELECT id, img_slug FROM snap_images WHERE img_status = 'published' AND img_date <= ? ORDER BY sort_order ASC, id DESC");
+    $nav_stmt->execute([$now_local]);
+    $nav_map = $nav_stmt->fetchAll(PDO::FETCH_KEY_PAIR);
     $nav_ids = array_keys($nav_map);
     $nav_n   = count($nav_ids);
 
