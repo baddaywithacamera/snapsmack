@@ -1494,8 +1494,8 @@
         "paragraphs": 2,
         "links": 3,
         "headings": 1,
-        "words": 19,
-        "text_sha256": "f6235b57317171eb1abe1fe82a4a9fc334f462bc5ce94a523c743142c91c3d60"
+        "words": 17,
+        "text_sha256": "030ee6c3d58bdd8b1031c040cca0af6d892ca51dafc4c73e707dc1fcbb0743b5"
     },
     "new-horizon/post": {
         "images": [],
@@ -1507,8 +1507,8 @@
         "paragraphs": 3,
         "links": 3,
         "headings": 1,
-        "words": 15,
-        "text_sha256": "3284a4f6e7e3a4076cef94f249e4d37e0433901b993f95f390fc2b3bb41feda0"
+        "words": 13,
+        "text_sha256": "4842da217ae0603e24a35797cc99dfaf9c6da34e9079b712019d754b1b5ad60d"
     },
     "new-horizon/post-mixed": {
         "images": [
@@ -1522,8 +1522,8 @@
         "paragraphs": 5,
         "links": 3,
         "headings": 1,
-        "words": 34,
-        "text_sha256": "5b441634ecdf46e6865f8ceb8ad801dff48153b722d9182054d43c995029a644"
+        "words": 32,
+        "text_sha256": "874d6d5ee2232a01ba361b22a20a4e1f4fc4ecbcc47067c17f295696689ae218"
     },
     "onyx/archive": {
         "images": [
