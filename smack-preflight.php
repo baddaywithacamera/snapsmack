@@ -98,7 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['image_file'])) {
                 'aperture' => $aperture,
                 'shutter'  => $exif['ExposureTime'] ?? '',
                 'focal'    => $focal,
-                'flash'    => (isset($exif['Flash']) && ($exif['Flash'] & 1)) ? 'Yes' : 'No',
+                'flash'    => isset($exif['Flash']) ? ((($exif['Flash'] & 1)) ? 'Yes' : 'No') : 'No info',
                 'date'     => $exif['DateTimeOriginal'] ?? ''
             ];
         }
