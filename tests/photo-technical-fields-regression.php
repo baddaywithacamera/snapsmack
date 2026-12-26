@@ -59,6 +59,9 @@ $same('an editor zero does not hide the camera tag',
     ['aperture' => '0', 'FNumber' => '56/10', 'focal' => '0', 'FocalLength' => '35/1', 'iso' => '0', 'ISOSpeedRatings' => 800,
      'shutter' => '0', 'ExposureTime' => '1/60'],
     ['aperture' => 'f/5.6', 'shutter' => '1/60', 'iso' => '800', 'focal' => '35mm']);
+$same('an impossible fraction (zero below the line) prints nothing and lets the camera tag through',
+    ['shutter' => '1/0', 'focal' => '0/0', 'ExposureTime' => '1/500', 'FocalLength' => '24/1'],
+    ['shutter' => '1/500', 'focal' => '24mm']);
 $same('a zero aperture never becomes "f/0"', ['camera' => 'NIKON D850', 'aperture' => '0'], ['camera' => 'NIKON D850']);
 $same('text that is not a number is the owner\'s and is kept', ['camera' => 'NIKON D850', 'shutter' => 'bulb'], ['camera' => 'NIKON D850', 'shutter' => 'bulb']);
 
