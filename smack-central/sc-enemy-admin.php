@@ -18,6 +18,11 @@ try {
     $pdo = null;
 }
 
+// The scoring functions are loaded before the actions: Resolve cluster
+// recomputes scores with ste_recompute_score(). Loaded after them, as it was
+// since 0.7.159, that call ended the request in a fatal error (SS-2181).
+if ($pdo) require_once __DIR__ . '/sc-enemy-scoring.php';
+
 // ── POST actions ──────────────────────────────────────────────────────────────
 
 if ($pdo && $_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -101,7 +106,6 @@ if ($pdo && $_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-if ($pdo) require_once __DIR__ . '/sc-enemy-scoring.php';
 
 // ── Style analysis helper ─────────────────────────────────────────────────────
 

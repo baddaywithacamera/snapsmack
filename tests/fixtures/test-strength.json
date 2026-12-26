@@ -4625,6 +4625,16 @@
             403
         ]
     },
+    "smack-central-resolve-cluster-recomputes-scores-real-install-regression.php": {
+        "assertions": 16,
+        "predicates": 9,
+        "thresholds": [
+            2,
+            80,
+            100,
+            403
+        ]
+    },
     "smack-central-update-fetches-only-what-it-installs-regression.php": {
         "assertions": 34,
         "predicates": 22,
