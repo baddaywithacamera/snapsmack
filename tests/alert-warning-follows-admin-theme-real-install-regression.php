@@ -209,6 +209,21 @@ try {
         $useTheme(basename($dir));
         foreach ($pages as $page => $words) $measure("{$theme} 1440 {$page}", $harness(1440, $page), $words);
     }
+    // An expired fleet address with no spokes renders a link inside the warning.
+    // Measure it in every theme: the theme's default link can be much lighter
+    // than the warning text on a tinted background.
+    $set([
+        'multisite_role' => 'hub',
+        'login_slug' => 'fixture-login-address',
+        'login_slug_chosen_at' => gmdate('Y-m-d H:i:s'),
+        'fleet_login_enabled' => '1',
+        'fleet_login_due_at' => (string)(time() - 3600),
+    ]);
+    foreach (glob("$src/assets/adminthemes/*", GLOB_ONLYDIR) as $dir) {
+        $useTheme(basename($dir));
+        $page = 'smack-fleet-settings.php';
+        $measure("{$theme} 1440 {$page}", $harness(1440, $page), 'The fleet login address expired');
+    }
     echo "contrast across every theme: lowest {$lowest}:1 ({$lowestAt}), highest {$highest}:1\n";
 } catch (Throwable $e) {
     $check('the fixture ran to the end', false, $e->getMessage());
