@@ -181,25 +181,37 @@
     return function () { return current; };
   }
 
-  var lb = document.body.appendChild(node('<div class="sx-lb" role="dialog" aria-label="Photo viewer">' +
-    '<button type="button" class="sx-lb-x" aria-label="Close">&times;</button></div>'));
-  var closer = $(".sx-lb-x", lb);
+  var lb = document.body.appendChild(node('<div class="sx-lb" role="dialog" aria-modal="true" aria-label="Photo viewer"></div>'));
   var lightboxTrigger;
   function openLightbox(images, attachments, index, trigger) {
     if (lb.classList.contains("open")) return;
-    var frame = lb.appendChild(node('<div class="sx-lb-frame"><img alt=""></div>'));
+    var frame = lb.appendChild(node('<div class="sx-lb-frame">' +
+      '<button type="button" class="sx-lb-x" aria-label="Close">&times;</button><img alt=""></div>'));
     photoCarousel(frame, $("img", frame), images, attachments, index);
     lb.classList.add("open");
     lightboxTrigger = trigger;
     var next = $('[data-frame-step="1"]', frame);
-    (next || closer).focus();
+    (next || $(".sx-lb-x", frame)).focus();
   }
   function closeLightbox() {
     lb.classList.remove("open");
     $(".sx-lb-frame", lb).remove();
     lightboxTrigger.focus();
   }
-  lb.addEventListener("click", function (e) { if (e.target === lb || e.target === closer) closeLightbox(); });
+  lb.addEventListener("click", function (e) { if (e.target === lb || e.target.closest(".sx-lb-x")) closeLightbox(); });
+  lb.addEventListener("keydown", function (e) {
+    if (e.key !== "Tab") return;
+    var buttons = $all("button", lb);
+    var first = buttons[0];
+    var last = buttons[buttons.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && lb.classList.contains("open")) {
       e.preventDefault();

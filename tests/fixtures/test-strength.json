@@ -1899,7 +1899,7 @@
         "thresholds": []
     },
     "gateway-remote-carousel-browser.cjs": {
-        "assertions": 27,
+        "assertions": 31,
         "predicates": 7,
         "thresholds": [
             2,

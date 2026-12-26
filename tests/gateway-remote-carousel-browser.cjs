@@ -69,6 +69,14 @@ async function checkReader(browser, style, width) {
             await enlarge.click();
             await expectPhoto(lightbox, count, count);
             if (count > 1) {
+                await page.keyboard.press('Tab');
+                assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Close');
+                await page.keyboard.press('ArrowRight');
+                await expectPhoto(lightbox, count, 1);
+                await page.keyboard.press('ArrowLeft');
+                await expectPhoto(lightbox, count, count);
+                await page.keyboard.press('Shift+Tab');
+                assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Next photo');
                 for (let frame = 1; frame < count; frame++) {
                     await page.keyboard.press('ArrowRight');
                     await expectPhoto(lightbox, count, frame);
