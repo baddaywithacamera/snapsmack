@@ -77,7 +77,13 @@ def hq(monkeypatch, tmp_path):
     monkeypatch.setattr(qt_main.snap_device_auth, "enroll", enroll)
     monkeypatch.setattr(qt_main.snap_session_gate, "load",
                         lambda: type("S", (), {"username": "owner"})())
+    # The window saves its size and position on close. Keep that out of the
+    # owner's real SNAP HQ settings.
+    from PySide6.QtCore import QSettings
+    scratch = QSettings("SnapSmack", "SNAP HQ SS-2172 Test"); scratch.clear()
+    monkeypatch.setattr(qt_main, "QSettings", lambda *a, **k: QSettings("SnapSmack", "SNAP HQ SS-2172 Test"))
     yield app, qt_main, calls, state
+    scratch.clear(); scratch.sync()
 
 
 def _spin(app, until, seconds=5.0):
@@ -166,8 +172,7 @@ def test_the_header_status_opens_settings(hq, monkeypatch):
 
 def _settings(qt_main, monkeypatch, creds):
     monkeypatch.setattr(qt_main.snap_creds, "get", lambda key, default="": creds.get(key, default))
-    from PySide6.QtCore import QSettings
-    return qt_main.SettingsDialog(QSettings("SnapSmackTest", "SS2172"))
+    return qt_main.SettingsDialog(qt_main.QSettings())
 
 
 def test_settings_has_the_authorization_card(hq, monkeypatch):
