@@ -15,6 +15,12 @@ declare(strict_types=1);
  * Recover is NOT reworded (PM ruling): the original refusal reaches the owner
  * unchanged and nothing is installed.
  *
+ * NO MESSAGE OFFERS WAITING (Sean's standing rule): "try again later" is not
+ * a next step. Every message names what failed and something the owner can
+ * do now -- check an address, ask the web host, or report it on the Community
+ * Forum. Checked on every message produced here, on every advice the
+ * describer can return, and on every string literal in skin-registry.php.
+ *
  * HOW THIS IS MEASURED. Real requests, no stubs: a fake registry runs under
  * `php -S` on loopback and answers each case the way a real host would. Each
  * Recover runs in its own PHP process, because the registry address is a
@@ -110,6 +116,13 @@ switch ($path) {
             'signature' => trim(file_get_contents(__DIR__ . '/www/sig.txt')),
             'size' => filesize(__DIR__ . '/www/pkg.zip'),
         ]]]));
+    case '/pkg404/registry.json':
+        $send(200, json_encode(['registry_version' => 1, 'skins' => ['ss-test-skin' => [
+            'version' => '1.0',
+            'download_url' => $base . '/nopkg/ss-test-skin.zip',
+            'signature' => trim(file_get_contents(__DIR__ . '/www/sig.txt')),
+            'size' => filesize(__DIR__ . '/www/pkg.zip'),
+        ]]]));
     case '/html/registry.json': $send(200, '<html>maintenance</html>', 'text/html');
     case '/403/registry.json':  $send(403, 'forbidden', 'text/plain');
     case '/500/registry.json':  $send(500, 'error', 'text/plain');
@@ -194,7 +207,25 @@ try {
         $d = skin_registry_describe_fetch_failure('https://x.example/registry.json', ['kind' => 'dns', 'http' => 0]);
         rw(str_contains($d['what'], 'host name could not be looked up') && str_contains($d['advice'], 'DNS'),
             'a DNS failure says so and points at DNS and outbound HTTPS');
+        // Every advice the describer can give, for every kind and a spread of statuses.
+        $cases = [['kind' => 'timeout', 'http' => 0], ['kind' => 'tls', 'http' => 0], ['kind' => 'dns', 'http' => 0],
+            ['kind' => 'connect', 'http' => 0], ['kind' => 'no_transport'], null];
+        foreach ([400, 401, 403, 404, 410, 418, 429, 500, 502, 503, 504] as $c) $cases[] = ['kind' => 'http', 'http' => $c];
+        foreach ($cases as $c) {
+            $d = skin_registry_describe_fetch_failure('https://x.example/registry.json', $c);
+            $label = ($c['kind'] ?? 'unknown') . (isset($c['http']) && $c['http'] ? ' ' . $c['http'] : '');
+            $messages['describe ' . $label] = $d['what'] . ' Next step: ' . $d['advice'];
+        }
     }
+    // String literals only: a comment explaining the rule must not count.
+    $literals = [];
+    foreach (token_get_all((string)file_get_contents($root . '/core/skin-registry.php')) as $t) {
+        if (is_array($t) && in_array($t[0], [T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE], true)) $literals[] = $t[1];
+    }
+    $waiting = '/\\b(later|wait\\w*|shortly|a minute|in a while)\\b/i';
+    $bad = array_values(array_filter($literals, static fn(string $l): bool => preg_match($waiting, $l) === 1));
+    rw(count($literals) > 100 && $bad === [], 'no string in core/skin-registry.php offers waiting'
+        . ($bad === [] ? ' (' . count($literals) . ' strings read)' : ': ' . implode(' | ', $bad)));
 
     echo "\n1. NO CONNECTION: connection refused\n";
     $r = $recover($DEAD);
@@ -225,7 +256,8 @@ try {
     $nothing_changed($r, 'timeout');
     rw(str_contains($r['message'], 'could not connect to the skin registry at ' . $slow . ': the request timed out'),
         'says the request timed out, with the URL');
-    rw(str_contains($r['message'], 'Next step: Try again later'), 'next step: try again later');
+    rw(str_contains($r['message'], "Next step: Ask your web host to check this server's outbound HTTPS to the address above."),
+        'next step: the host\'s outbound HTTPS to the named address');
 
     echo "\n4. ANSWERED HTTP 404\n";
     $u = $L . '/missing/registry.json';
@@ -235,6 +267,8 @@ try {
     $nothing_changed($r, '404');
     rw(str_contains($r['message'], 'The skin registry at ' . $u . ' answered HTTP 404'), 'says the registry answered HTTP 404, with the URL used');
     rw(str_contains($r['message'], 'Next step: The address is wrong'), 'next step: the address is wrong');
+    rw(str_contains($r['message'], 'Check the address above') && str_contains($r['message'], 'skin_registry_url is set in Settings, correct it or clear it'),
+        'next step: check the address, and correct or clear skin_registry_url');
     rw(!str_contains($r['message'], 'Could not reach') && !str_contains($r['message'], 'could not connect'),
         'does not say the server could not be reached');
 
@@ -247,6 +281,17 @@ try {
     rw(str_contains($r['message'], 'answered HTTP 404'), 'streams path reports the FINAL status (404), not the redirect');
     rw(!str_contains($r['message'], 'answered HTTP 302'), 'streams path does not report the redirect status');
     rw(str_contains($r['message'], 'Next step: The address is wrong'), 'streams path gives the 404 next step');
+
+    echo "\n4c. THE REGISTRY LISTS THE SKIN BUT ITS PACKAGE ANSWERS HTTP 404\n";
+    $r = $recover($L . '/pkg404/registry.json');
+    $messages['package-404'] = $r['message'];
+    echo "        -> {$r['message']}\n";
+    $nothing_changed($r, 'package 404');
+    rw(str_contains($r['message'], 'the registry lists this version, but ' . $L . '/nopkg/ss-test-skin.zip answered HTTP 404'),
+        'names the package address and the 404 it answered');
+    rw(str_contains($r['message'], "the package is missing from the registry's server"), 'says what the 404 means');
+    rw(str_contains($r['message'], 'Next step: Report this message on the Community Forum (under Help in the admin menu)'),
+        'next step: report it on the Community Forum');
 
     echo "\n5. ANSWERED HTTP 403\n";
     $u = $L . '/403/registry.json';
@@ -265,7 +310,8 @@ try {
     echo "        -> {$r['message']}\n";
     $nothing_changed($r, '500');
     rw(str_contains($r['message'], 'The skin registry at ' . $u . ' answered HTTP 500'), 'says the registry answered HTTP 500, with the URL');
-    rw(str_contains($r['message'], "Next step: The registry's server had a fault. Try again later."), 'next step: try again later');
+    rw(str_contains($r['message'], "Next step: The fault is on the registry's server, not this site. Report this message on the Community Forum (under Help in the admin menu).")
+        , 'next step: the fault is the registry\'s; report it on the Community Forum');
 
     echo "\n7. ANSWERED 200, BUT NOT A REGISTRY\n";
     $u = $L . '/html/registry.json';
@@ -276,6 +322,8 @@ try {
     rw(str_contains($r['message'], 'The skin registry at ' . $u . ' answered, but what it sent is not a skin registry'),
         'says it answered with something that is not a registry, with the URL');
     rw(str_contains($r['message'], 'Next step: Check the address above'), 'next step: check the address');
+    rw(str_contains($r['message'], 'If it is the built-in address, report this message on the Community Forum (under Help in the admin menu)'),
+        'and, for the built-in address, report it on the Community Forum');
 
     echo "\n8. A CONFIGURED ADDRESS 404s AND THE BUILT-IN DEFAULT 503s\n";
     $cu = $L . '/missing/registry.json';
@@ -287,7 +335,7 @@ try {
     rw(str_contains($r['message'], 'The skin registry at ' . $cu . ' answered HTTP 404')
         && str_contains($r['message'], 'The built-in default was tried as well. The skin registry at ' . $du . ' answered HTTP 503'),
         'names both addresses and what each answered');
-    rw(str_contains($r['message'], 'The address is wrong') && str_contains($r['message'], 'Try again later'),
+    rw(str_contains($r['message'], 'The address is wrong') && str_contains($r['message'], "Also: The fault is on the registry's server"),
         'and gives the next step for each');
 
     echo "\n9. DEV TRACK: BOTH FEEDS 404\n";
@@ -301,6 +349,8 @@ try {
     echo "\n10. EVERY REGISTRY FAILURE DROPS THE OLD FIXED SENTENCE\n";
     foreach ($messages as $k => $m) {
         rw(!str_contains((string)$m, 'Try again when Smack Central is reachable'), "{$k}: no longer says \"Try again when Smack Central is reachable\"");
+        rw(preg_match($waiting, (string)$m) !== 1, "{$k}: does not offer waiting as the next step");
+        rw($k === 'signature' || str_contains((string)$m, 'Next step: '), "{$k}: gives a next step");
     }
     rw(count(array_unique([$messages['refused'], $messages['404'], $messages['403'], $messages['500']])) === 4,
         'refused, 404, 403 and 500 give four different messages');
