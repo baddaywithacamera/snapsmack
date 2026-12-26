@@ -338,7 +338,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['img_file'])) {
         // Reads camera and shot settings from JPEG EXIF data where available.
         // User-provided values take precedence over auto-detected metadata.
         $camera = $lens = $focal = $iso = $aperture = $shutter = "";
-        $flash = "No";
+        // No flash tag in the file: "No info", not "No" (SS-2177).
+        $flash = "No info";
 
         if (in_array($file_ext, ['jpg', 'jpeg'])) {
             $exif_data = @exif_read_data($target_path);
@@ -1051,6 +1052,7 @@ include 'core/sidebar.php';
                     <label>FLASH FIRED</label>
                     <select name="flash_fire" class="full-width-select">
                         <option value="">Auto-detect</option>
+                        <option value="No info">No info</option>
                         <option value="No">No</option>
                         <option value="Yes">Yes</option>
                     </select>

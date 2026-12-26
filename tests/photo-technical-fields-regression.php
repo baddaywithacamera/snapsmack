@@ -46,6 +46,8 @@ $same('placeholders give nothing',
     ['camera' => 'Unknown Camera', 'aperture' => 'f/0', 'focal' => '0mm', 'iso' => 'N/A', 'shutter' => 'N/A', 'lens' => '-'], []);
 $same('a lone flash "No" (the upload\'s default) gives nothing', ['flash' => 'No'], []);
 $same('a lone flash tag gives nothing', ['Flash' => 0], []);
+$same('a lone flash "No info" gives nothing', ['flash' => 'No info'], []);
+$same('flash "No info" beside a real value is shown as "No info"', ['camera' => 'NIKON D850', 'flash' => 'No info'], ['camera' => 'NIKON D850', 'flash' => 'No info']);
 $same('flash beside a real value is kept', ['camera' => 'NIKON D850', 'flash' => 'Yes'], ['camera' => 'NIKON D850', 'flash' => 'Yes']);
 
 // Muse 21380: a zero in an editor number field is empty, and lets the camera tag through.

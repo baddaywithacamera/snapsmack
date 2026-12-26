@@ -1559,6 +1559,17 @@
         "predicates": 5,
         "thresholds": []
     },
+    "flash-no-info-real-install-regression.php": {
+        "assertions": 18,
+        "predicates": 9,
+        "thresholds": [
+            2,
+            80,
+            100,
+            200,
+            200
+        ]
+    },
     "fleet-behind-uses-each-sites-own-track-regression.php": {
         "assertions": 17,
         "predicates": 3,

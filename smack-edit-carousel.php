@@ -381,7 +381,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'iso'      => trim($fields['iso']      ?? ($existing_exif['iso']      ?? '')),
             'aperture' => trim($fields['aperture'] ?? ($existing_exif['aperture'] ?? '')),
             'shutter'  => trim($fields['shutter']  ?? ($existing_exif['shutter']  ?? '')),
-            'flash'    => $fields['flash']         ?? ($existing_exif['flash']    ?? 'No'),
+            'flash'    => $fields['flash']         ?? ($existing_exif['flash']    ?? 'No info'),
         ]);
 
         $pdo->prepare("UPDATE snap_images SET img_exif = ? WHERE id = ?")
@@ -435,7 +435,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // EXIF extraction
             $camera = $lens = $focal = $iso = $aperture = $shutter = '';
-            $flash  = 'No';
+            $flash  = 'No info';   // no flash tag in the file (SS-2177)
             if (in_array($file_ext, ['jpg', 'jpeg'])) {
                 $exif_data = @exif_read_data($target_path);
                 if ($exif_data) {
@@ -1058,8 +1058,9 @@ include 'core/sidebar.php';
                             <div class="lens-input-wrapper">
                                 <label>FLASH</label>
                                 <select name="exif[<?php echo $pimg['id']; ?>][flash]">
-                                    <option value="No" <?php echo ($exif['flash'] ?? 'No') === 'No' ? 'selected' : ''; ?>>No</option>
-                                    <option value="Yes" <?php echo ($exif['flash'] ?? 'No') === 'Yes' ? 'selected' : ''; ?>>Yes</option>
+                                    <option value="No info" <?php echo !in_array(($exif['flash'] ?? ''), ['No', 'Yes'], true) ? 'selected' : ''; ?>>No info</option>
+                                    <option value="No" <?php echo ($exif['flash'] ?? '') === 'No' ? 'selected' : ''; ?>>No</option>
+                                    <option value="Yes" <?php echo ($exif['flash'] ?? '') === 'Yes' ? 'selected' : ''; ?>>Yes</option>
                                 </select>
                             </div>
                         </div>

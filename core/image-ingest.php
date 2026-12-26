@@ -327,7 +327,9 @@ function snap_ingest_image(PDO $pdo, array $settings, array $file, array $opts =
 
     // --- EXIF METADATA EXTRACTION ---
     $camera = $lens = $focal = $iso = $aperture = $shutter = "";
-    $flash = "No";
+    // No flash tag in the file means no flash information, not "No" (Sean,
+    // SS-2177): a scan, a PNG or a stripped file says nothing about flash.
+    $flash = "No info";
     if (in_array($file_ext, ['jpg', 'jpeg'], true)) {
         $exif_data = @exif_read_data($target_path);
         if ($exif_data) {

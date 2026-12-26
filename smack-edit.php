@@ -148,7 +148,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'iso'      => $_POST['iso_speed'] ?? 'N/A',
         'aperture' => $_POST['aperture'] ?? '',
         'shutter'  => $_POST['shutter_speed'] ?? '',
-        'flash'    => $_POST['flash_fire'] ?? 'No'
+        'flash'    => $_POST['flash_fire'] ?? 'No info'
     ]);
 
     // --- FRAME & DISPLAY OPTIONS ---
@@ -645,6 +645,7 @@ include 'core/sidebar.php';
                 <div class="lens-input-wrapper">
                     <label>FLASH FIRED</label>
                     <select name="flash_fire" class="full-width-select">
+                        <option value="No info" <?php echo !in_array(($exif['flash'] ?? ''), ['No', 'Yes'], true) ? 'selected' : ''; ?>>No info</option>
                         <option value="No" <?php echo ($exif['flash'] ?? '') === 'No' ? 'selected' : ''; ?>>No</option>
                         <option value="Yes" <?php echo ($exif['flash'] ?? '') === 'Yes' ? 'selected' : ''; ?>>Yes</option>
                     </select>

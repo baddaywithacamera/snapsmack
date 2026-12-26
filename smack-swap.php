@@ -55,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['new_image'])) {
         $iso_manual      = $_POST['iso_speed'] ?? '';
         $aperture_manual = $_POST['aperture'] ?? '';
         $shutter_manual  = $_POST['shutter_speed'] ?? '';
-        $flash_manual    = $_POST['flash_fire'] ?? 'No';
+        $flash_manual    = $_POST['flash_fire'] ?? 'No info';
         $orientation     = (int)($_POST['img_orientation'] ?? 0);
 
         // Terminate existing physical assets to prevent server bloat.
@@ -258,6 +258,7 @@ include 'core/sidebar.php';
                 <div class="lens-input-wrapper">
                     <label>FLASH FIRED</label>
                     <select name="flash_fire">
+                        <option value="No info">No info</option>
                         <option value="No">No</option>
                         <option value="Yes">Yes</option>
                     </select>
