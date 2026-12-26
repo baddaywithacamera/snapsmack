@@ -110,19 +110,42 @@ try {
     $migration = file_get_contents($source . '/migrations/migrate-network-alert-receipts.sql');
     $ddl = receipt_test_table($schema, 'snap_network_alert_receipts');
     $oldDdl = receipt_test_table($migration, 'snap_network_alert_receipts');
-    $receiptMessageMigration = file_get_contents($source . '/migrations/migrate-network-receipt-message.sql');
-    $assert('history migration adds the only new column to the existing receipt table',
-        preg_replace('/^.*`message`.*\R/m', '', $ddl) === $oldDdl
-        && str_contains($receiptMessageMigration, "ADD COLUMN IF NOT EXISTS `message` VARCHAR(500) NOT NULL DEFAULT '' AFTER `central_since`"));
-    foreach (['standard_fresh' => $ddl, 'fedistructure_upgrade' => $migration] as $name => $receipts) {
+    $assert('canonical schema adds only the message column to the previous receipt table',
+        preg_replace('/^.*`message`.*\R/m', '', $ddl) === $oldDdl);
+    // The normal updater also repairs local configuration files. Run it in
+    // the disposable fixture, not from the working checkout.
+    $upgradeRoot = $tmp . '/upgrade';
+    mkdir($upgradeRoot . '/core', 0700, true);
+    mkdir($upgradeRoot . '/database/schema', 0700, true);
+    foreach (['updater.php', 'diaglog.php', 'version-series.php', 'release-pubkey.php',
+              'site-files.php', 'htaccess-template'] as $file) {
+        copy($source . '/core/' . $file, $upgradeRoot . '/core/' . $file);
+    }
+    file_put_contents($upgradeRoot . '/database/schema/snapsmack_canonical.sql', $schema);
+    require_once $upgradeRoot . '/core/updater.php';
+    $previousSchema = str_replace($ddl, $oldDdl, $schema);
+    foreach (['standard_fresh' => $schema, 'fedistructure_upgrade' => $previousSchema] as $name => $installSchema) {
         $db->exec("CREATE DATABASE `{$name}`");
         $db->exec("USE `{$name}`");
-        $db->exec(receipt_test_table($schema, 'snap_settings'));
-        $db->exec(receipt_test_table($schema, 'snap_smackback_log'));
-        $db->exec($receipts);
-        $db->exec($receipts);
-        $db->exec($receiptMessageMigration);
-        $db->exec($receiptMessageMigration);
+        $db->exec($installSchema);
+        if ($name === 'fedistructure_upgrade') {
+            $db->exec("INSERT INTO snap_network_alert_receipts (delivery_key, level, received_at_utc)
+                VALUES (REPEAT('f', 64), 'green', UTC_TIMESTAMP(6))");
+            $assert('previous receipt schema has no message column',
+                $db->query("SHOW COLUMNS FROM snap_network_alert_receipts LIKE 'message'")->fetch() === false);
+
+            $upgrade = updater_run_migrations($db, []);
+            $assert('normal canonical update adds the message column without a migration file',
+                $upgrade['success'] && $upgrade['errors'] === [] && $upgrade['applied'] === []
+                && $db->query("SELECT message FROM snap_network_alert_receipts WHERE delivery_key = REPEAT('f', 64)")->fetchColumn() === '');
+
+            $db->exec("UPDATE snap_network_alert_receipts SET message = 'Saved receipt' WHERE delivery_key = REPEAT('f', 64)");
+            $repeat = updater_run_migrations($db, []);
+            $assert('repeating the canonical update preserves the receipt and its message',
+                $repeat['success'] && $repeat['errors'] === []
+                && $db->query("SELECT message FROM snap_network_alert_receipts WHERE delivery_key = REPEAT('f', 64)")->fetchColumn() === 'Saved receipt');
+            $db->exec("DELETE FROM snap_network_alert_receipts WHERE delivery_key = REPEAT('f', 64)");
+        }
         $token = bin2hex(random_bytes(32));
         $db->prepare("INSERT INTO snap_settings (setting_key,setting_val) VALUES
             ('network_alert_push_enabled','1'),('network_alert_push_registered','1'),

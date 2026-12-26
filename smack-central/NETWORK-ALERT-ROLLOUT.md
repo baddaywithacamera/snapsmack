@@ -5,7 +5,7 @@
 - Reconfirm release authorization and the approved Central, website and receiver revisions.
 - Create and verify current backups of the Central database before synchronizing its schema.
 - Synchronize Central against the reviewed canonical schema before installing Central code. Check `auto_clear_hours`, `yellow_started_at`, `auto_cleared_through_receipt`, the signed enrollment and vote tables, the outbox and its delivery fields, and the receipt archive tables.
-- Apply the site receipt-message migration before replacing the site's push receiver. Verify `snap_network_alert_receipts.message` exists on both standard and Fedistructure installs.
+- Run the site's normal canonical schema update before enabling the new push receiver. Verify `snap_network_alert_receipts.message` exists on both standard and Fedistructure installs.
 - Ship `902e029ed` and `bfa495643` together. The former must never be deployed alone. It does not persist the marker that prevents unsigned token changes after a verified registration.
 - Confirm both production registration entry points load the same matching shared code. Check the worker schedule and its schema before enabling automatic Yellow.
 - Keep the unused recipient-approval table in any existing Central database. Remove it only during separately authorized cleanup.
