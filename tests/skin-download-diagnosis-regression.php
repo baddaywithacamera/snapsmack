@@ -36,7 +36,7 @@ $check(str_contains($registry, '$expected_size > 0 && $got !== $expected_size'),
 
 // ── each failure names itself ────────────────────────────────────────────────
 foreach ([
-    'the package is not there yet (404)' => 'a 404 is reported as a missing package',
+    'answered HTTP 404, so the package is missing' => 'a 404 is reported as a missing package',
     'answered HTTP '                     => 'a non-200 reports its status code',
     'bytes, which is not a skin package' => 'a short body is reported as a short body',
     'The package is incomplete'          => 'a size mismatch is reported as incomplete',

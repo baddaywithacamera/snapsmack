@@ -220,7 +220,7 @@ function skin_registry_recover_provenance(PDO $pdo, string $slug, string $regist
         // fixed sentence that blamed reachability for every failure.
         $message = 'The skin registry could not be read, so the signed package is not available right now. '
                  . 'Nothing was changed. ' . (string)$registry['error']
-                 . (trim((string)($registry['advice'] ?? '')) === '' ? ' Next step: try again later.' : '');
+                 . (trim((string)($registry['advice'] ?? '')) === '' ? ' Next step: Report this message on the Community Forum (under Help in the admin menu).' : '');
         return false;
     }
 
@@ -429,14 +429,14 @@ function skin_registry_describe_fetch_failure(string $url, ?array $fail): array 
             } elseif ($code === 401 || $code === 403) {
                 $advice = 'this server may be blocked by the registry\'s host. Contact your web host and give them the address above.';
             } elseif ($code >= 500) {
-                $advice = 'the registry\'s server had a fault. Try again later.';
+                $advice = 'the fault is on the registry\'s server, not this site. Report this message on the Community Forum (under Help in the admin menu).';
             } else {
                 $advice = 'check the address above, then try again.';
             }
             break;
         case 'timeout':
             $what = $no_conn . ': the request timed out.';
-            $advice = 'try again later. If it keeps timing out, ask your web host to check this server\'s outbound HTTPS.';
+            $advice = 'ask your web host to check this server\'s outbound HTTPS to the address above.';
             break;
         case 'tls':
             $what = $no_conn . ': the secure (TLS) connection failed.';
@@ -457,7 +457,7 @@ function skin_registry_describe_fetch_failure(string $url, ?array $fail): array 
             break;
         default:
             $what = 'The skin registry at ' . $url . ' could not be read.';
-            $advice = 'try again later. If it keeps failing, report this message.';
+            $advice = 'report this message on the Community Forum (under Help in the admin menu).';
     }
     return ['what' => $what, 'advice' => ucfirst($advice)];
 }
@@ -638,7 +638,8 @@ function skin_registry_fetch(string $registry_url, bool $force_fresh = false, bo
 
     $data = json_decode($json, true);
     if (!is_array($data) || !isset($data['skins'])) {
-        $advice = 'Check the address above. If it is the right address, the registry may be in the middle of an update; try again later.';
+        $advice = 'Check the address above. If skin_registry_url is set in Settings, correct it or clear it to use the built-in address.'
+                . ' If it is the built-in address, report this message on the Community Forum (under Help in the admin menu).';
         return [
             'error' => 'The skin registry at ' . $source_url . ' answered, but what it sent is not a skin registry'
                 . ' (expected JSON with a "skins" key). Next step: ' . $advice,
@@ -1193,7 +1194,7 @@ function skin_registry_install(string $slug, string $download_url, string $signa
             return ['success' => false, 'message' => 'Download failed before any data arrived: ' . $curl_err . '. The registry may be unreachable from this server.'];
         }
         if ($http_code === 404) {
-            return ['success' => false, 'message' => 'Download failed: the registry lists this version but the package is not there yet (404). If it was just published, give the upload a minute and try again.'];
+            return ['success' => false, 'message' => 'Download failed: the registry lists this version, but ' . $download_url . ' answered HTTP 404, so the package is missing from the registry\'s server. Next step: Report this message on the Community Forum (under Help in the admin menu).'];
         }
         if ($http_code > 0) {
             return ['success' => false, 'message' => 'Download failed: the registry answered HTTP ' . $http_code . ' for this package.'];
@@ -1211,7 +1212,7 @@ function skin_registry_install(string $slug, string $download_url, string $signa
     // failure that looks identical to success until the signature check.
     if ($expected_size > 0 && $got !== $expected_size) {
         return ['success' => false, 'message' => 'Download failed: expected ' . number_format($expected_size)
-            . ' bytes, received ' . number_format($got) . '. The package is incomplete -- usually a publish still in progress. Try again shortly.'];
+            . ' bytes, received ' . number_format($got) . '. The package is incomplete -- usually a publish still in progress. Next step: Report this message, with the address ' . $download_url . ', on the Community Forum (under Help in the admin menu).'];
     }
 
     // --- SIGNATURE VERIFICATION (mandatory: skins contain executable templates) ---
