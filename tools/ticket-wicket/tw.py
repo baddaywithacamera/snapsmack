@@ -10,6 +10,7 @@ stamps it on everything. Everyone signs as themselves; nobody signs as another.
     tw show SS-1042               one ticket, whole history
     tw new --title "..."          open a ticket
     tw triage SS-1042 --security --usability stopped --affected 3
+    tw amend SS-1042 --body-file draft.txt   new body text; the state stays
     tw post SS-1042               put it in the tracking forum (anonymised)
     tw reply SS-1042 --text "..." QUEUE a reply. does not send.
     tw ack SS-1042                queue the fixed acknowledgement
@@ -187,6 +188,29 @@ def cmd_triage(args):
     if t.pulse:
         note += "\n  PULSE set. Nothing auto-sends on this ticket now (GL-4)."
     _out(args, t.public_dict(), note)
+    return 0
+
+
+def cmd_amend(args):
+    """Replace a ticket's body without touching its state.
+
+    SS-1125. `tw triage --body` was the only way to write a body, and triage
+    also sets the state to TRIAGED: adding a note to a resolved ticket moved
+    it back to triaged, and a new ticket was triaged as a side effect of
+    being written to, with nothing in the output to say so. On a store whose
+    states are published on the board, that is drift nobody asked for.
+    """
+    s = _store(args)
+    body = _body_from_args(args)
+    if not body.strip():
+        print("Nothing to write: pass --body or --body-file.", file=sys.stderr)
+        return 2
+    before = s.get(args.id)
+    if before is None:
+        print(f"No such ticket: {args.id}", file=sys.stderr)
+        return 2
+    t = s.update(args.id, body=body)
+    _out(args, t.public_dict(), f"{t.id} body updated; state stays {t.state}")
     return 0
 
 
@@ -1601,6 +1625,13 @@ def build_parser():
     tr.add_argument("--body-file", default="",
                     help="read the body from a file; the only safe way to amend a long ticket (SS-1133)")
     tr.set_defaults(func=cmd_triage)
+
+    am = sub.add_parser("amend", help="replace a ticket's body; the state does not change (SS-1125)")
+    am.add_argument("id")
+    am.add_argument("--body", default="")
+    am.add_argument("--body-file", default="",
+                    help="read the body from a file; needed for long bodies (SS-1133)")
+    am.set_defaults(func=cmd_amend)
 
     po = sub.add_parser("post"); po.add_argument("id")
     # AGENTS.md: "tickets are published to the ROACH MOTEL board". The
