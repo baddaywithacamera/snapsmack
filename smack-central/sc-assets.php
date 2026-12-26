@@ -230,8 +230,6 @@ if ($action === 'upload_script' && $preflight_ok) {
 if ($action === 'delete_asset' && $preflight_ok) {
     $del_id = (int)($_POST['asset_id'] ?? 0);
     if ($del_id > 0) {
-        $row = sc_db()->prepare("SELECT * FROM sc_assets WHERE id = ?")->execute([$del_id]) ? sc_db()->query("SELECT * FROM sc_assets WHERE id = {$del_id}")->fetch() : null;
-        // Re-query cleanly
         $stmt = sc_db()->prepare("SELECT * FROM sc_assets WHERE id = ?");
         $stmt->execute([$del_id]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
