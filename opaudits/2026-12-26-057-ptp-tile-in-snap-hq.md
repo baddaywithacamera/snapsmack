@@ -4,12 +4,12 @@
 
 **AI authorship:** Claude Code wrote this audit. Claude Code also built the SNAP HQ that first showed the tile.
 
-**Verification status:** Source history and the installed 0.7.61 screenshot read on 26 December 2026. The repair is built from source and tested. It is not yet installed on Sean's computer, and Sean has not yet seen it.
+**Verification status:** Source history and the installed 0.7.61 screenshot read on 26 December 2026. The repair was installed on Sean's computer the same night, and Sean saw SNAP HQ without the tile.
 
 | Field | Value |
 |---|---|
 | Audit ID | 2026-12-26-057 |
-| State | OPEN until SNAP HQ 0.7.63 is installed and the tile is gone from Sean's screen |
+| State | CLOSED on 26 December 2026: SNAP HQ 0.7.63 installed, and Sean saw no tile. The same removal reaching dev is still pending (below). |
 | Ticket | SS-2173 |
 | Builds | Fault in SNAP HQ 0.7.62 (source `8aa42cde5`). Repair in SNAP HQ 0.7.63 (branch `claude/ss2172-hq-device-auth`). |
 
@@ -68,12 +68,22 @@ any key material are untouched. A regression,
 
 It fails on 0.7.62's source and passes on the repair.
 
-## Still unchecked
+## Closing evidence
 
-- SNAP HQ 0.7.63 installed on Sean's computer, and the tile gone from his
-  screen.
+- Muse reviewed the repair and passed it (room 21323, with a condition about
+  how the posted diff was transported, answered in 21325).
+- SNAP HQ 0.7.63 was installed at 04:19 UTC on 26 December 2026
+  (executable SHA-256
+  `1f111bf97d53f09a708e315948417dfaf0f59fa4a330dab74d623d39f224de23`, built
+  from `3800131da`). A start check opened its window as 0.7.63.
+- Sean's own screenshot at 22:25 MT on 25 December (04:25 UTC, 26 December)
+  shows SNAP HQ 0.7.63 running with no PROTECT YOUR PACKAGE tile.
+
+## Still pending
+
 - The same removal on dev, so a later HQ build from dev cannot bring it back.
-- Independent review of the repair.
+  It is on branch `claude/ss2172-hq-device-auth` and goes to dev with the other
+  SNAP HQ commits after the 0.7.1054D release.
 
 ## Rule from this audit
 
