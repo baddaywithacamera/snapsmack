@@ -64,9 +64,9 @@ QComboBox { background:#0b0f0c; border:1px solid #334238; border-radius:8px; pad
 QComboBox QAbstractItemView { background:#0b0f0c; selection-background-color:#243129; }
 QScrollArea { border:0; }
 QCheckBox { background:transparent; spacing:9px; }
-QLabel[auth="full"], QPushButton[auth="full"] { color:#63ef3d; }
-QLabel[auth="grace"], QPushButton[auth="grace"] { color:#ffb000; }
-QLabel[auth="restricted"], QPushButton[auth="restricted"] { color:#ff5555; }
+QLabel[auth="full"], QPushButton#quiet[auth="full"] { color:#63ef3d; }
+QLabel[auth="grace"], QPushButton#quiet[auth="grace"] { color:#ffb000; }
+QLabel[auth="restricted"], QPushButton#quiet[auth="restricted"] { color:#ff5555; }
 """
 
 
@@ -350,7 +350,7 @@ class ToolSection(QFrame):
 class SettingsDialog(QDialog):
     def __init__(self, settings, parent=None):
         super().__init__(parent); self.settings = settings
-        self.setWindowTitle("SNAP HQ SETTINGS"); self.resize(720, 620); self.setMinimumSize(560, 480)
+        self.setWindowTitle("SNAP HQ SETTINGS"); self.resize(720, 720); self.setMinimumSize(560, 480)
         outer = QVBoxLayout(self); outer.setContentsMargins(22, 20, 22, 20); outer.setSpacing(13)
         title = QLabel("SETTINGS"); title.setObjectName("brand"); outer.addWidget(title)
         hint = QLabel("Set it once. Every desktop tool uses it."); hint.setObjectName("muted"); outer.addWidget(hint)
