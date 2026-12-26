@@ -267,8 +267,11 @@ try {
     $nothing_changed($r, '404');
     rw(str_contains($r['message'], 'The skin registry at ' . $u . ' answered HTTP 404'), 'says the registry answered HTTP 404, with the URL used');
     rw(str_contains($r['message'], 'Next step: The address is wrong'), 'next step: the address is wrong');
-    rw(str_contains($r['message'], 'Check the address above') && str_contains($r['message'], 'skin_registry_url is set in Settings, correct it or clear it'),
-        'next step: check the address, and correct or clear skin_registry_url');
+    rw(str_contains($r['message'], 'Check the address above, then report this message on the Community Forum (under Help in the admin menu)'),
+        'next step: check the address, then report it on the Community Forum');
+    // Codex review 21252: there is no Settings control for the registry address, so no message sends the owner to one.
+    rw(!str_contains($r['message'], 'skin_registry_url') && !str_contains($r['message'], 'in Settings'),
+        'does not point the owner at a Settings control that does not exist');
     rw(!str_contains($r['message'], 'Could not reach') && !str_contains($r['message'], 'could not connect'),
         'does not say the server could not be reached');
 
@@ -287,11 +290,15 @@ try {
     $messages['package-404'] = $r['message'];
     echo "        -> {$r['message']}\n";
     $nothing_changed($r, 'package 404');
-    rw(str_contains($r['message'], 'the registry lists this version, but ' . $L . '/nopkg/ss-test-skin.zip answered HTTP 404'),
-        'names the package address and the 404 it answered');
+    rw(str_contains($r['message'], 'the registry lists skin ss-test-skin, but its package answered HTTP 404'),
+        'names the skin and the 404 its package answered');
+    // Codex review 21252: a custom feed's package address can be private or signed, and the
+    // owner is told to post this message publicly, so the address is not in it.
+    rw(!str_contains($r['message'], '/nopkg/') && !str_contains($r['message'], 'http://') && !str_contains($r['message'], 'https://'),
+        'does not include the package address in a message the owner is told to post');
     rw(str_contains($r['message'], "the package is missing from the registry's server"), 'says what the 404 means');
-    rw(str_contains($r['message'], 'Next step: Report this message on the Community Forum (under Help in the admin menu)'),
-        'next step: report it on the Community Forum');
+    rw(str_contains($r['message'], 'Next step: Report this on the Community Forum (under Help in the admin menu), naming the skin and the HTTP 404'),
+        'next step: report it on the Community Forum, naming the skin and the status');
 
     echo "\n5. ANSWERED HTTP 403\n";
     $u = $L . '/403/registry.json';
@@ -322,8 +329,8 @@ try {
     rw(str_contains($r['message'], 'The skin registry at ' . $u . ' answered, but what it sent is not a skin registry'),
         'says it answered with something that is not a registry, with the URL');
     rw(str_contains($r['message'], 'Next step: Check the address above'), 'next step: check the address');
-    rw(str_contains($r['message'], 'If it is the built-in address, report this message on the Community Forum (under Help in the admin menu)'),
-        'and, for the built-in address, report it on the Community Forum');
+    rw(str_contains($r['message'], 'Check the address above, then report this message on the Community Forum (under Help in the admin menu)'),
+        'and then report it on the Community Forum');
 
     echo "\n8. A CONFIGURED ADDRESS 404s AND THE BUILT-IN DEFAULT 503s\n";
     $cu = $L . '/missing/registry.json';

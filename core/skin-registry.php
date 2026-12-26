@@ -424,8 +424,8 @@ function skin_registry_describe_fetch_failure(string $url, ?array $fail): array 
             $what = 'The skin registry at ' . $url . ' answered HTTP ' . $code
                   . '. The server was reached, but it did not send the registry.';
             if ($code === 404 || $code === 410) {
-                $advice = 'the address is wrong, or the file is not at that address. Check the address above.'
-                        . ' If skin_registry_url is set in Settings, correct it or clear it to use the built-in address.';
+                $advice = 'the address is wrong, or the file is not at that address. Check the address above,'
+                        . ' then report this message on the Community Forum (under Help in the admin menu).';
             } elseif ($code === 401 || $code === 403) {
                 $advice = 'this server may be blocked by the registry\'s host. Contact your web host and give them the address above.';
             } elseif ($code >= 500) {
@@ -638,8 +638,7 @@ function skin_registry_fetch(string $registry_url, bool $force_fresh = false, bo
 
     $data = json_decode($json, true);
     if (!is_array($data) || !isset($data['skins'])) {
-        $advice = 'Check the address above. If skin_registry_url is set in Settings, correct it or clear it to use the built-in address.'
-                . ' If it is the built-in address, report this message on the Community Forum (under Help in the admin menu).';
+        $advice = 'Check the address above, then report this message on the Community Forum (under Help in the admin menu).';
         return [
             'error' => 'The skin registry at ' . $source_url . ' answered, but what it sent is not a skin registry'
                 . ' (expected JSON with a "skins" key). Next step: ' . $advice,
@@ -1194,7 +1193,7 @@ function skin_registry_install(string $slug, string $download_url, string $signa
             return ['success' => false, 'message' => 'Download failed before any data arrived: ' . $curl_err . '. The registry may be unreachable from this server.'];
         }
         if ($http_code === 404) {
-            return ['success' => false, 'message' => 'Download failed: the registry lists this version, but ' . $download_url . ' answered HTTP 404, so the package is missing from the registry\'s server. Next step: Report this message on the Community Forum (under Help in the admin menu).'];
+            return ['success' => false, 'message' => 'Download failed: the registry lists skin ' . $slug . ', but its package answered HTTP 404, so the package is missing from the registry\'s server. Next step: Report this on the Community Forum (under Help in the admin menu), naming the skin and the HTTP 404.'];
         }
         if ($http_code > 0) {
             return ['success' => false, 'message' => 'Download failed: the registry answered HTTP ' . $http_code . ' for this package.'];
@@ -1212,7 +1211,7 @@ function skin_registry_install(string $slug, string $download_url, string $signa
     // failure that looks identical to success until the signature check.
     if ($expected_size > 0 && $got !== $expected_size) {
         return ['success' => false, 'message' => 'Download failed: expected ' . number_format($expected_size)
-            . ' bytes, received ' . number_format($got) . '. The package is incomplete -- usually a publish still in progress. Next step: Report this message, with the address ' . $download_url . ', on the Community Forum (under Help in the admin menu).'];
+            . ' bytes, received ' . number_format($got) . '. The package is incomplete -- usually a publish still in progress. Next step: Report this on the Community Forum (under Help in the admin menu), naming the skin and the two sizes above.'];
     }
 
     // --- SIGNATURE VERIFICATION (mandatory: skins contain executable templates) ---
