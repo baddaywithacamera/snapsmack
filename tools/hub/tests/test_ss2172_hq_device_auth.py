@@ -295,6 +295,6 @@ def test_status_wording_matches_the_tk_hq_it_replaces(hq):
 def test_hq_version_moves_forward():
     import re
     source = open(os.path.join(HUB, "main.py"), encoding="utf-8").read()
-    assert re.search(r'^BUILD_VERSION = "0\.7\.63"$', source, re.M)
+    assert re.search(r'^BUILD_VERSION = "0\.7\.64"$', source, re.M)
 
 # ===== SNAPSMACK EOF =====

@@ -726,6 +726,11 @@ class Window(QMainWindow):
             text += "  \u00b7  open SETTINGS to authorize this computer"
         self.device_button.setText(text + (f"  \u00b7  {note}" if note else ""))
         _set_auth_level(self.device_button, level)
+        # SS-2175, Sean: "doesn't have to show all the time". The title bar
+        # speaks only when something needs doing: grace or restricted (a
+        # blocked or disabled computer lands in restricted). Settings keeps
+        # the status line in every state.
+        self.device_button.setVisible(level != "full")
 
     def _check_in_device(self):
         """Check in with the CMS once at start, the automatic path (SS-2172).
