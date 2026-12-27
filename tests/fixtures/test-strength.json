@@ -5181,6 +5181,14 @@
             403
         ]
     },
+    "ss1950-schema-sync-keeps-multiline-not-null-mariadb-regression.php": {
+        "assertions": 16,
+        "predicates": 4,
+        "thresholds": [
+            2,
+            100
+        ]
+    },
     "ss2077-gram-tile-heart-regression.php": {
         "assertions": 27,
         "predicates": 27,
