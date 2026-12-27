@@ -13,6 +13,14 @@
 // is inside it (so it is really on top, not covered). Also reports requests
 // to any host other than the site, and page errors.
 //
+// Then it exercises what the dialog is for, with the site's AI endpoint
+// (smack-ai-assist.php) answered by the browser itself with a fixed reply,
+// so nothing reaches the server's AI code or any provider: SP/GR on text in
+// the editor (the corrected text is shown, REPLACE puts it in the editor),
+// and a chat message (sent, the reply shown, INSERT puts it in the editor).
+// Every request the page makes to that endpoint is recorded with its mode
+// and whether it carried the session token.
+//
 //   node ai-assist-dialog-harness.cjs <base-url> <width>
 //   prints one JSON object.
 const { chromium } = require('../../tools/browser-tests/runtime.cjs');
@@ -48,6 +56,16 @@ const read = (page) => page.evaluate(() => {
     const origin = new URL(base).origin;
     page.on('pageerror', (e) => errors.push(String(e && e.message ? e.message : e)));
     page.on('request', (req) => { if (!req.url().startsWith(origin) && !req.url().startsWith('data:')) foreign.push(req.url()); });
+    const aiCalls = [];
+    await page.route('**/smack-ai-assist.php', async (route) => {
+      const req = route.request();
+      const body = req.postData() || '';
+      const m = body.match(/name="mode"\r?\n\r?\n([^\r\n]*)/);
+      const mode = m ? m[1] : '';
+      aiCalls.push({ mode, token: !!(await req.allHeaders())['x-csrf-token'] });
+      const text = mode === 'spellcheck' ? 'The corrected fixture sentence.' : 'Fixture reply from the assistant.';
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, text }) });
+    });
     await page.goto(base + 'fixture-sign-in.php');
     await page.goto(base + 'smack-post-solo.php', { waitUntil: 'load' });
     await page.waitForTimeout(200);
@@ -67,7 +85,34 @@ const read = (page) => page.evaluate(() => {
         closed = await read(page);
       }
     }
-    out = { width: Number(width), hasButton, before, opened, closed, errors, foreign };
+    let spell = null, chat = null;
+    if (hasButton) {
+      // SP/GR on the whole text.
+      await page.locator('#desc').fill('Teh fixture sentance.');
+      await page.locator('#btn-spellcheck').click();
+      await page.locator('#ss-spell-overlay').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+      const shown = await page.locator('#ss-spell-result').count()
+        ? await page.locator('#ss-spell-result').inputValue() : null;
+      const minHeight = await page.locator('#ss-spell-result').count()
+        ? await page.locator('#ss-spell-result').evaluate((el) => getComputedStyle(el).minHeight) : null;
+      if (await page.locator('#ss-spell-apply').count()) await page.locator('#ss-spell-apply').click();
+      spell = { shown, minHeight, editor: await page.locator('#desc').inputValue(),
+                overlayGone: (await page.locator('#ss-spell-overlay').count()) === 0 };
+      // A chat message, then INSERT -- only if the dialog exists to type in.
+      if (opened && opened.present) {
+      await page.locator('#btn-ai-assist').click();
+      await page.locator('#ai-assist-input').fill('Make it shorter.');
+      await page.locator('#ai-assist-send').click();
+      await page.locator('#ai-assist-messages .ai-msg-ai').waitFor({ timeout: 5000 }).catch(() => {});
+      const said = await page.locator('#ai-assist-messages .ai-msg').evaluateAll((els) => els.map((e) => [e.className, e.textContent]));
+      const dump = page.locator('#ai-assist-dump');
+      const dumpShown = await dump.isVisible();
+      await page.locator('#desc').evaluate((el) => { el.setSelectionRange(el.value.length, el.value.length); });
+      if (dumpShown) await dump.click();
+      chat = { said, dumpShown, editor: await page.locator('#desc').inputValue() };
+      }
+    }
+    out = { width: Number(width), hasButton, before, opened, closed, spell, chat, aiCalls, errors, foreign };
   } catch (e) {
     out = { error: String(e && e.stack ? e.stack : e) };
   } finally {

@@ -13,8 +13,13 @@
  * Throwaway site on a real MariaDB, owner signed in, AI set up with a
  * stand-in key (no provider is called: nothing is sent). Chromium at 1920,
  * 1440 and 1024: the dialog is hidden on load, shown on top and inside the
- * window after the click, hidden again after close; no request leaves the
- * site; no page error (tests/support/ai-assist-dialog-harness.cjs).
+ * window after the click, hidden again after close. Then what it is for,
+ * with the AI endpoint answered by the browser with a fixed reply: SP/GR
+ * shows the corrected text and REPLACE puts it in the editor; a chat
+ * message shows the reply and INSERT puts it in the editor; each request
+ * carries the session token. No request leaves the site; no page error.
+ * Consent: with the cost not accepted, there is no button, no dialog and no
+ * request (tests/support/ai-assist-dialog-harness.cjs).
  *
  * CONTROL: SS1733_SOURCE_ROOT=<dir> builds the site from another tree (a
  * `git archive` of eebbaaa99^, before the fix): it must FAIL there.
@@ -147,9 +152,34 @@ try {
         $check("{$width}: nothing covers it", ($o['onTop'] ?? false) === true, json_encode($o));
         $check("{$width}: the typing box has the cursor", ($o['focusInInput'] ?? false) === true, json_encode($o));
         $check("{$width}: its close button shuts it", ($c['hidden'] ?? false) === true && ($c['display'] ?? '') === 'none', json_encode($c));
+        $sp = $r['spell'] ?? []; $ch = $r['chat'] ?? [];
+        $check("{$width}: SP/GR shows the corrected text", ($sp['shown'] ?? null) === 'The corrected fixture sentence.', json_encode($sp));
+        $check("{$width}: and its box is drawn at its own size, not unstyled", ($sp['minHeight'] ?? '') === '140px', json_encode($sp));
+        $check("{$width}: REPLACE puts it in the editor and closes the box",
+            ($sp['editor'] ?? '') === 'The corrected fixture sentence.' && ($sp['overlayGone'] ?? false) === true, json_encode($sp));
+        $said = $ch['said'] ?? [];
+        $check("{$width}: a chat message is shown, then the reply",
+            count($said) === 2 && str_contains($said[0][0], 'ai-msg-user') && $said[0][1] === 'Make it shorter.'
+            && str_contains($said[1][0], 'ai-msg-ai') && $said[1][1] === 'Fixture reply from the assistant.', json_encode($said));
+        $check("{$width}: INSERT appears with the reply and puts it in the editor",
+            ($ch['dumpShown'] ?? false) === true
+            && ($ch['editor'] ?? '') === "The corrected fixture sentence.\n\nFixture reply from the assistant.", json_encode($ch));
+        $modes = array_map(static fn($c) => $c['mode'], $r['aiCalls']);
+        $check("{$width}: exactly one spellcheck and one chat request were made", $modes === ['spellcheck', 'chat'], json_encode($r['aiCalls']));
+        $check("{$width}: both carried the session token", $r['aiCalls'] !== [] && !in_array(false, array_column($r['aiCalls'], 'token'), true), json_encode($r['aiCalls']));
         $check("{$width}: no request left the site", $r['foreign'] === [], json_encode($r['foreign']));
         $check("{$width}: no page error", $r['errors'] === [], json_encode($r['errors']));
     }
+
+    // ── consent: AI stays off until the owner accepts the cost ───────────────
+    $q->execute(['ai_cost_accepted', '0']);
+    $raw = (string)shell_exec('node ' . escapeshellarg("$root/tests/support/ai-assist-dialog-harness.cjs") . ' '
+        . escapeshellarg($base) . ' 1440 2>&1');
+    $r = json_decode($raw, true);
+    if (!is_array($r) || isset($r['error'])) throw new RuntimeException('the browser harness failed (cost not accepted): ' . substr($raw, -400));
+    $check('cost not accepted: no AI ASSIST button and no dialog on the page',
+        $r['hasButton'] === false && ($r['before']['present'] ?? true) === false, json_encode([$r['hasButton'], $r['before']]));
+    $check('cost not accepted: no AI request is made', $r['aiCalls'] === [], json_encode($r['aiCalls']));
 } catch (Throwable $e) {
     $check('the fixture ran to the end', false, $e->getMessage());
 } finally {
@@ -158,7 +188,7 @@ try {
     if (getenv('SNAPSMACK_KEEP_SS1733')) echo "kept {$work}\n"; else $erase($work);
 }
 
-echo ($fails ? 'FAIL' : 'PASS') . ': the AI Assist dialog opens and closes on the single-photo composer (SS-1733)'
+echo ($fails ? 'FAIL' : 'PASS') . ': AI Assist opens, spellchecks, chats and inserts on the single-photo composer (SS-1733)'
     . ($fails ? ' -- ' . count($fails) . ' failed' : '') . "\n";
 exit($fails ? 1 : 0);
 // ===== SNAPSMACK EOF =====
