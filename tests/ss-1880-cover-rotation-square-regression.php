@@ -92,6 +92,7 @@ if (function_exists('imagecreatetruecolor')) {
     @unlink($sbSquare);
     @unlink($sandbox . '/img_uploads/longform-rotations/r270/img_uploads/post1/thumbs/a_cover.jpg');
     copy($root . '/smack-maintenance.php', $sandbox . '/smack-maintenance.php');
+    copy($root . '/core/fediverse-derivative-metadata.php', $sandbox . '/core/fediverse-derivative-metadata.php');
     file_put_contents($sandbox . '/core/auth-smack.php', "<?php\n"
         . "\$_SESSION = ['user_id' => 1, 'csrf_token' => 't'];\n"
         . "function smack_require_admin() {}\n"
