@@ -101,6 +101,19 @@
         "predicates": 0,
         "thresholds": []
     },
+    "ai-assist-dialog-opens-real-install-regression.php": {
+        "assertions": 18,
+        "predicates": 1,
+        "thresholds": [
+            2,
+            2,
+            2,
+            80,
+            100,
+            100,
+            200
+        ]
+    },
     "ai-connection-window-regression.php": {
         "assertions": 5,
         "predicates": 3,
