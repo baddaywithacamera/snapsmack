@@ -5143,6 +5143,11 @@
             1000
         ]
     },
+    "ss1693-central-update-supplies-missing-forum-renderer-regression.php": {
+        "assertions": 18,
+        "predicates": 2,
+        "thresholds": []
+    },
     "ss1802-solo-skin-keys-regression.php": {
         "assertions": 31,
         "predicates": 8,
