@@ -3044,34 +3044,6 @@
             "purpose": "TILE LIKE (SS-1323) A heart inside a photograph's tile."
         },
         {
-            "file": "assets/js/ss-engine-updater.js",
-            "owner": "cms",
-            "scope": "public",
-            "registry_handle": "asset:public:ss-engine-updater",
-            "legacy_handle": null,
-            "callers": [
-                "core/admin-footer.php",
-                "core/asset-security-reviews.php"
-            ],
-            "security_signals": [
-                "html-sink",
-                "network"
-            ],
-            "security_review": {
-                "signals": [
-                    "html-sink",
-                    "network"
-                ],
-                "reviewer": "SECAUDIT-059",
-                "review": "Reviewed authenticated CMS/admin calls; admin CSP restricts connections to same-origin. Reviewed DOM construction: fixed markup, escaped scalar values, or CMS-rendered same-origin fragments; script CSP blocks inline and remote execution."
-            },
-            "enable": "declare in the skin manifest require_scripts, or it loads via core/footer-scripts.php",
-            "family": "Skin engines (ss-engine-*) \u2014 public-facing behaviour a skin can switch on",
-            "vendor": false,
-            "requires": [],
-            "purpose": "Update Manager Modal XHR-driven update modal."
-        },
-        {
             "file": "assets/js/ss-engine-upload-scaledown.js",
             "owner": "cms",
             "scope": "admin",
@@ -4482,29 +4454,6 @@
             "security_review": null,
             "requires": [],
             "purpose": "SNAPSMACK ENGINE: Thomas the Bear ========================================================================== Real Thomas image + dedication banner."
-        },
-        {
-            "file": "assets/css/ss-engine-updater.css",
-            "owner": "cms",
-            "scope": "public",
-            "registry_handle": "asset:public:ss-engine-updater",
-            "legacy_handle": null,
-            "callers": [
-                "core/admin-header.php",
-                "core/asset-security-reviews.php"
-            ],
-            "security_signals": [
-                "concealment"
-            ],
-            "security_review": {
-                "signals": [
-                    "concealment"
-                ],
-                "reviewer": "Claude Code (restorer review; Muse requested)",
-                "review": "SS-2188: restored byte for byte from b06bae3fb^, where it was removed as unreferenced. It keeps the update dialog of assets/js/ss-engine-updater.js (built on every admin page by admin-footer.php) closed until SnapUpdater.open() adds su-open, and hides that dialog's inactive panels and file lists. Admin pages only, all behind sign-in; CSS is not used as an authorization boundary."
-            },
-            "requires": [],
-            "purpose": "Update Manager Modal"
         },
         {
             "file": "assets/css/ss-engine-wall.css",

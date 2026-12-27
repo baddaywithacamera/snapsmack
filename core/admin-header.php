@@ -122,8 +122,6 @@ ob_start();
 
     <link rel="stylesheet" href="assets/css/admin-theme-geometry-master.css?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>">
     <link rel="stylesheet" href="assets/css/admin-quota.css?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>">
-    <!-- SS-2188: the update dialog (assets/js/ss-engine-updater.js, loaded by admin-footer.php on every admin page) needs its stylesheet, or its raw text sits under the footer. -->
-    <link rel="stylesheet" href="assets/css/ss-engine-updater.css?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>">
     <link rel="stylesheet" href="<?php echo $active_skin_path; ?>?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>">
     <link rel="stylesheet" href="assets/adminthemes/admin-theme-colours-shared.css?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>">
     <?php if (!empty($GLOBALS['SNAPSMACK_APP_COMPOSER'])): ?>

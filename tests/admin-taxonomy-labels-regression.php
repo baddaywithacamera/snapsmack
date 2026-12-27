@@ -111,7 +111,6 @@ $keep = [
     'smack-tools.php'                    => ['REGISTRY'],
     'tools/_build/generate-registry.php' => ['REGISTRY', 'registry'],
     'tools/_build/sign-registry.php'     => ['REGISTRY', 'registry'],
-    'assets/js/ss-engine-updater.js'     => ['codename'],
 ];
 foreach ($keep as $rel => $words) {
     $body = tl_read($root, $rel);
