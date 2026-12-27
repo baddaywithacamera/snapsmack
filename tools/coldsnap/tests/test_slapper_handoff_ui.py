@@ -9,38 +9,26 @@ import os
 from pathlib import Path
 import sys
 import tempfile
-
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-os.environ["SNAPSMACK_HOME"] = tempfile.mkdtemp(prefix="coldsnap-slapper-ui-")
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT.parent / "_shared"))
-
-from PIL import Image  # noqa: E402
-from PySide6.QtWidgets import QApplication  # noqa: E402
-
-import sumna_offline as O  # noqa: E402
-
-
-SESSION_ROOT = tempfile.mkdtemp(prefix="coldsnap-slapper-sessions-")
-REAL_STORE = O.SessionStore
-
-
-class TestStore(REAL_STORE):
-    def __init__(self, root=SESSION_ROOT):
-        super().__init__(root)
-
-
-O.SessionStore = TestStore
-
-from coldsnap_qt import theme  # noqa: E402
-from coldsnap_qt.mode_take import TakeMode  # noqa: E402
+from unittest.mock import patch
 
 
 def main():
-    app = QApplication.instance() or QApplication([])
-    app.setStyleSheet(theme.stylesheet())
-    with tempfile.TemporaryDirectory(prefix="coldsnap-slapper-images-") as folder:
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    root = Path(__file__).resolve().parents[1]
+    sys.path[:0] = [str(root), str(root.parent / "_shared")]
+
+    from PIL import Image
+    from PySide6.QtWidgets import QApplication
+
+    with tempfile.TemporaryDirectory(prefix="coldsnap-slapper-ui-") as folder, patch.dict(
+        os.environ, {"SNAPSMACK_HOME": folder}
+    ):
+        import sumna_offline as O
+        from coldsnap_qt import theme
+        from coldsnap_qt.mode_take import TakeMode
+
+        app = QApplication.instance() or QApplication([])
+        app.setStyleSheet(theme.stylesheet())
         source = Path(folder) / "farm.jpg"
         edited = Path(folder) / "farm_edit.jpg"
         Image.new("RGB", (800, 600), "#663322").save(source)
