@@ -161,7 +161,7 @@
 - **Tiny5** — Display/branding typeface. Skins reference it by family name in @font-face / CSS. (licence: tiny5-license.txt)
 - **Victorious** — Display/branding typeface. Skins reference it by family name in @font-face / CSS. (licence: license.txt)
 
-## Shared CSS (44 files)
+## Shared CSS (45 files)
 
 - **`admin-quota.css`** — Admin quota stylesheet (0.7.1037D) Static inline styles extracted from smack-multisite.php (69 attributes, 0.7.1037D) and smack-multisite-stats.php (26) + smack-multisite-blogroll.php (25) (0.7.103...
 - **`admin-theme-geometry-master.css`** — Admin theme master geometry file Pure geometry and layout.
@@ -200,6 +200,7 @@
 - **`ss-engine-social-dock.css`** — Social Profile Dock Floating dock of social profile links styled as independent circles matching the download button aesthetic.
 - **`ss-engine-sticky-header.css`** — Sticky Header Engine Makes the site header stick to the top on scroll with a glass-morphism transparency effect.
 - **`ss-engine-thomas.css`** — SNAPSMACK ENGINE: Thomas the Bear ========================================================================== Real Thomas image + dedication banner.
+- **`ss-engine-updater.css`** — Update Manager Modal
 - **`ss-engine-wall.css`** — Floating Gallery Engine 3D perspective gallery with zoom, smooth physics, and metadata display.
 - **`ss-frame-tokens.css`** — FRAME TOKENS — the GRAMOFSMACK per-photograph frame, without CSS in PHP -------------------------------------------------------------------------- The owner picks a photograph's inset, border thi...
 - **`ss-gram-pwa-composer.css`** — GRAMOFSMACK phone/tablet composer.

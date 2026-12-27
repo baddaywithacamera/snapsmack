@@ -1476,7 +1476,7 @@ if (!empty($google_families)) {
                                     <input type="color" name="skin_opt[<?php echo $k; ?>]" value="<?php echo htmlspecialchars($val); ?>">
                                     <span class="hex-display"><?php echo strtoupper(htmlspecialchars($val)); ?></span>
                                     <?php if (!empty($o['omit_if_default']) || !empty($o['reset_to_default'])): ?>
-                                    <button type="button" data-default="<?php echo htmlspecialchars($o['default'] ?? '#000000', ENT_QUOTES); ?>" onclick="var c=this.parentElement;c.querySelector('input').value=this.dataset.default;c.querySelector('.hex-display').textContent=this.dataset.default.toUpperCase();">Use skin default</button>
+                                    <button type="button" class="btn-secondary" data-default="<?php echo htmlspecialchars($o['default'] ?? '#000000', ENT_QUOTES); ?>" onclick="var c=this.parentElement;c.querySelector('input').value=this.dataset.default;c.querySelector('.hex-display').textContent=this.dataset.default.toUpperCase();">Use skin default</button>
                                     <?php endif; ?>
                                 </div>
                             <?php elseif ($o['type'] === 'range'):

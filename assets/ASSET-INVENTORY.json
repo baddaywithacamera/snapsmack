@@ -4484,6 +4484,29 @@
             "purpose": "SNAPSMACK ENGINE: Thomas the Bear ========================================================================== Real Thomas image + dedication banner."
         },
         {
+            "file": "assets/css/ss-engine-updater.css",
+            "owner": "cms",
+            "scope": "public",
+            "registry_handle": "asset:public:ss-engine-updater",
+            "legacy_handle": null,
+            "callers": [
+                "core/admin-header.php",
+                "core/asset-security-reviews.php"
+            ],
+            "security_signals": [
+                "concealment"
+            ],
+            "security_review": {
+                "signals": [
+                    "concealment"
+                ],
+                "reviewer": "Claude Code (restorer review; Muse requested)",
+                "review": "SS-2188: restored byte for byte from b06bae3fb^, where it was removed as unreferenced. It keeps the update dialog of assets/js/ss-engine-updater.js (built on every admin page by admin-footer.php) closed until SnapUpdater.open() adds su-open, and hides that dialog's inactive panels and file lists. Admin pages only, all behind sign-in; CSS is not used as an authorization boundary."
+            },
+            "requires": [],
+            "purpose": "Update Manager Modal"
+        },
+        {
             "file": "assets/css/ss-engine-wall.css",
             "owner": "cms",
             "scope": "public",

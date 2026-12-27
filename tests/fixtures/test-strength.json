@@ -19,6 +19,20 @@
             20
         ]
     },
+    "admin-buttons-are-styled-real-install-regression.php": {
+        "assertions": 15,
+        "predicates": 3,
+        "thresholds": [
+            2,
+            2,
+            2,
+            60,
+            80,
+            100,
+            200,
+            500
+        ]
+    },
     "admin-content-preview-regression.php": {
         "assertions": 7,
         "predicates": 7,

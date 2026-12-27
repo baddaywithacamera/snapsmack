@@ -562,7 +562,7 @@ include 'core/sidebar.php';
 
     <div class="header-row header-row--ruled">
         <h2>MOSAICS</h2>
-        <a href="smack-mosaics.php?new=1"><button type="button">+ NEW MOSAIC</button></a>
+        <a href="smack-mosaics.php?new=1"><button type="button" class="btn-smack btn-auto">+ NEW MOSAIC</button></a>
     </div>
 
     <form method="get" action="smack-mosaics.php" class="box">
