@@ -34,6 +34,7 @@ because that is exactly when somebody wants to look inside.
 
 import os
 import shutil
+import sys
 
 import pytest
 
@@ -48,8 +49,15 @@ def _sandbox_snapsmack_home(tmp_path, monkeypatch):
 
 
 def pytest_configure(config):
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if sys.platform == "win32":
+        # The tests construct widgets directly and bypass the app's graphics setup.
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        from coldsnap_qt.app import configure_windows_graphics
+
+        configure_windows_graphics()
     if not config.option.basetemp:
-        here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         scratch = os.path.join(here, "build", "_pytest_tmp")
         os.makedirs(scratch, exist_ok=True)
         config.option.basetemp = scratch
