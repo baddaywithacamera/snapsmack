@@ -57,16 +57,6 @@ $knownFailures = [
         'tests/test_driveby_inert_tile.py::test_driveby_tile_looks_normal_and_click_is_noop'
             => 'SS-2135: whether DRIVE BY is a live tile is held for Sean (PM 20770)',
     ],
-    'coldsnap' => [
-        'tests/test_ss1514_title_autosave_open_published.py::test_a_title_only_change_on_an_opened_empty_post_is_saved'
-            => 'SS-2187: passes alone, fails only in the full COLD SNAP run',
-        'tests/test_ss1514_title_autosave_open_published.py::test_a_colophon_or_tags_only_change_on_an_opened_empty_post_is_saved'
-            => 'SS-2187: passes alone, fails only in the full COLD SNAP run',
-        'tests/test_ss1514_title_autosave_open_published.py::test_clearing_the_only_title_of_an_opened_empty_post_is_saved'
-            => 'SS-2187: passes alone, fails only in the full COLD SNAP run',
-        'tests/test_ss1514_tray_survives_open_published.py::test_tray_photos_on_an_opened_empty_post_survive_open_published'
-            => 'SS-2187: passes alone, fails only in the full COLD SNAP run',
-    ],
 ];
 
 $only = null;
