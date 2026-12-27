@@ -39,9 +39,9 @@
             "description_sha256": "ef37d8d4b21bca83841362fbd2ebe9480f97c821ef3e8e0ba8d4b1992b63214d"
         },
         "comrade": {
-            "version": "0.1.2",
+            "version": "0.1.3",
             "files_sha256": "a8c64564b66ebf45b68b7cc67e675848b4ad41cbbc67d0cebbb1346cbebf28ed",
-            "manifest_css_sha256": "fe29edd0b5299f9d5654ec30af67ea67f2954ce8f2a8e10420717def1aa02682",
+            "manifest_css_sha256": "f6a0fef6956892e00765bad36c95080fc455ac7416c66871fa5293cd83e133b8",
             "description_sha256": "f205024f01bdae3c9e3829981b1d4143d384a6ddb4086fc290e729653f9ac646"
         },
         "full-monty": {
@@ -153,9 +153,9 @@
             "description_sha256": "420130b6374ae404e3aba6f44393780590050d4db9a6ad9ca08854075d9e5c48"
         },
         "stanley": {
-            "version": "0.7.22",
+            "version": "0.7.23",
             "files_sha256": "85a823b4dffb6b47101794433496018e30a2d4f9939f4db39972f28cdeb14db5",
-            "manifest_css_sha256": "ed2c38c8daec6235f335008c725bff7206b461b058ede158575d454f42d407a9",
+            "manifest_css_sha256": "c8ff98d57c04fe6b91303637989e6b3c8343c15b3b17ecb4a1413d7a86733485",
             "description_sha256": "5d827e3417ade836d1da4538ee07831c41e614390feef0569d7de8fc7aca2e69"
         },
         "sudden-impact": {
@@ -189,9 +189,9 @@
             "description_sha256": "9bf0c478ac3a5326d64712ed57b89b9aff8b2b5586ac495994b94484b459b235"
         },
         "writing-with-impact": {
-            "version": "0.4.2",
+            "version": "0.4.3",
             "files_sha256": "1663c01508ddf020347059d589698fc35d65af4862f3763151f9821081091321",
-            "manifest_css_sha256": "966a3100730364273022b64a94a5672722c5b9b1379f651e24c8ee772065b828",
+            "manifest_css_sha256": "231a37072c54027c1481948f7d72949225e66f72b003deec985082e0b63887c2",
             "description_sha256": "929574f5725f939b70df81f5ff0a40af07d63f97fe66280a60f722e3ea4310bc"
         }
     }
