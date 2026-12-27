@@ -374,7 +374,7 @@ try {
     <?php endif; ?>
 
     <?php if ($measured_reads_note): ?>
-        <div class="notice notice-warning">Since 0.7.1055D, a visitor who read a page for 10 seconds or more is counted as a reader, not a bot. Before, a visitor who came straight to one page and left was counted as a bot even after reading it, and their reading time was dropped. The days still held in detailed stats were counted again on <?php echo htmlspecialchars($measured_reads_note, ENT_QUOTES, 'UTF-8'); ?>, so views, unique visitors and Scroll Time are higher than before, for those days and from now on. The oldest day held was left as it was, because part of it has already been cleared.</div>
+        <div class="notice notice-warning">Since 0.7.1055D, a visitor who read a page for 10 seconds or more is counted as a reader, not a bot. Before, a visitor who came straight to one page and left was counted as a bot even after reading it, and their reading time was dropped. The days still held in detailed stats were counted again on <?php echo htmlspecialchars($measured_reads_note, ENT_QUOTES, 'UTF-8'); ?>, so views, unique visitors and Scroll Time are higher than before, for those days and from now on. The oldest day held keeps its old daily totals, because part of that day has already been cleared.</div>
     <?php endif; ?>
 
     <?php if (!$table_exists): ?>

@@ -704,8 +704,11 @@ function snapsmack_rollup_daily($pdo, $date = null) {
             $top_image['image_id'] ?? null,
             $top_referrer['referrer_host'] ?? null,
         ]);
+        return true;
     } catch (PDOException $e) {
-        // Silently fail
+        // Silently fail for the page view; SS-1136's recount reads the false
+        // and keeps the day to try again rather than marking it done.
+        return false;
     }
 }
 
@@ -838,7 +841,11 @@ function snapsmack_reclaim_measured_reads($pdo, $max_dates = 7) {
         if (!is_array($list)) $list = [];
         $done = 0;
         while ($list && $done < max(1, (int)$max_dates)) {
-            snapsmack_rollup_daily($pdo, (string)array_shift($list));
+            // A day whose recount failed stays on the list and the run stops,
+            // so the next page view retries it instead of the site being
+            // marked done with a stale daily row (Muse, room 21636).
+            if (!snapsmack_rollup_daily($pdo, (string)$list[0])) break;
+            array_shift($list);
             $done++;
             $put('stats_measured_reads_pending', json_encode(array_values($list)));
         }

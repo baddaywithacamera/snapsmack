@@ -235,6 +235,22 @@ try {
     $check('and is marked "none", not a date, so its stats page announces no rise',
         $setting($quiet, 'stats_measured_reads_reclaimed') === 'none', (string)$setting($quiet, 'stats_measured_reads_reclaimed'));
 
+    // ── A recount that fails is retried, not marked done ───────────────
+    $fail = $load('fail');
+    $hit($fail, $D0, 'f0', ['dwell' => 1000]);
+    $hit($fail, $D2, 'f2-reader', ['bot' => 1, 'reason' => 'single-direct', 'dwell' => 20000]);
+    $fail->exec('RENAME TABLE snap_stats_daily TO snap_stats_daily_away');
+    $check('a day whose recount fails is not counted as rebuilt', snapsmack_reclaim_measured_reads($fail, 7) === 0);
+    $check('and the site is not marked done', $setting($fail, 'stats_measured_reads_reclaimed') === false,
+        (string)$setting($fail, 'stats_measured_reads_reclaimed'));
+    $check('and the day stays on the list to retry', json_decode((string)$setting($fail, 'stats_measured_reads_pending'), true) === [$D2],
+        (string)$setting($fail, 'stats_measured_reads_pending'));
+    $fail->exec('RENAME TABLE snap_stats_daily_away TO snap_stats_daily');
+    $check('the next page view rebuilds it and finishes',
+        snapsmack_reclaim_measured_reads($fail, 7) === 1 && $setting($fail, 'stats_measured_reads_reclaimed') === date('Y-m-d')
+        && $daily($fail, $D2) === ['total_views' => 1, 'unique_visitors' => 1, 'bot_views' => 0, 'top_image_id' => 0],
+        json_encode([$setting($fail, 'stats_measured_reads_reclaimed'), $daily($fail, $D2)]));
+
     // ── 4. It starts by itself ─────────────────────────────────────────
     $auto = $load('auto');
     $hit($auto, $D0, 'a0', ['dwell' => 1000]);
