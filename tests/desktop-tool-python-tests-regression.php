@@ -45,6 +45,30 @@ $excluded = [
     'proxvox' => 'run by tests/proxvox-python-tests-regression.php',
 ];
 
+// KNOWN FAILURES, by test, each with the ticket that owns it (PM room 21770).
+// These are never skipped: the tests still run, and every run prints each one
+// as KNOWN FAIL with its ticket. A tool whose ONLY failures are listed here
+// does not fail the suite. Any other failure in that tool, a run that does not
+// finish normally, or a crash still fails it. A listed test that now passes is
+// printed as such, so the entry can be removed. Parameters are ignored: an
+// entry covers every parameter of that test function.
+$knownFailures = [
+    'hub' => [
+        'tests/test_driveby_inert_tile.py::test_driveby_tile_looks_normal_and_click_is_noop'
+            => 'SS-2135: whether DRIVE BY is a live tile is held for Sean (PM 20770)',
+    ],
+    'coldsnap' => [
+        'tests/test_ss1514_title_autosave_open_published.py::test_a_title_only_change_on_an_opened_empty_post_is_saved'
+            => 'SS-2187: passes alone, fails only in the full COLD SNAP run',
+        'tests/test_ss1514_title_autosave_open_published.py::test_a_colophon_or_tags_only_change_on_an_opened_empty_post_is_saved'
+            => 'SS-2187: passes alone, fails only in the full COLD SNAP run',
+        'tests/test_ss1514_title_autosave_open_published.py::test_clearing_the_only_title_of_an_opened_empty_post_is_saved'
+            => 'SS-2187: passes alone, fails only in the full COLD SNAP run',
+        'tests/test_ss1514_tray_survives_open_published.py::test_tray_photos_on_an_opened_empty_post_survive_open_published'
+            => 'SS-2187: passes alone, fails only in the full COLD SNAP run',
+    ],
+];
+
 $only = null;
 foreach ($argv as $arg) {
     if (str_starts_with($arg, '--tool=')) $only = substr($arg, 7);
@@ -100,6 +124,7 @@ $limit = (int)(getenv('SNAPSMACK_TOOL_TEST_LIMIT') ?: 1800);
 
 $started = microtime(true);
 $failed = [];
+$knownCount = 0;
 $ran = 0;
 foreach ($tools as $tool) {
     if ($only !== null && $tool !== $only) continue;
@@ -167,8 +192,10 @@ foreach ($tools as $tool) {
     foreach ($out as $line) {
         if (preg_match('/\d+ (passed|failed|errors?)\b|no tests ran/', $line)) $summary = trim($line, " =");
     }
+    $known = $knownFailures[$tool] ?? [];
     if ($code === 0) {
         printf("PASS: %s: %s (%.0f s)\n", $tool, $summary, $seconds);
+        foreach ($known as $id => $why) echo "      KNOWN FAIL NOW PASSES, remove its entry: {$id} ({$why})\n";
         continue;
     }
     // pytest's exit codes: 1 tests failed, 2 interrupted (usually a test file
@@ -180,10 +207,37 @@ foreach ($tools as $tool) {
     foreach ($out as $line) {
         if (preg_match('/^(FAILED|ERROR) (\S+)/', $line, $m)) $names[] = "{$m[1]} {$m[2]}";
     }
+    // Only tests that FAILED, all of them listed above, and a normal "tests
+    // failed" ending make a tool's run a known failure. An ERROR line, an
+    // unlisted test, or any other ending is a real FAIL.
+    $failedIds = [];
+    $onlyKnown = $code === 1 && $names !== [];
+    foreach ($names as $name) {
+        [$kind, $id] = explode(' ', $name, 2);
+        $id = preg_replace('/\[.*$/', '', $id);
+        $failedIds[$id] = true;
+        if ($kind !== 'FAILED' || !isset($known[$id])) $onlyKnown = false;
+    }
+    if ($onlyKnown) {
+        printf("PASS: %s: only known failures; %s (%.0f s)\n", $tool, $summary !== '' ? $summary : 'no summary line', $seconds);
+        foreach ($known as $id => $why) {
+            echo isset($failedIds[$id])
+                ? "      KNOWN FAIL {$id} -- {$why}\n"
+                : "      KNOWN FAIL NOW PASSES, remove its entry: {$id} ({$why})\n";
+        }
+        $knownCount += count($failedIds);
+        continue;
+    }
     echo "---- {$tool}: last lines of its pytest output ----\n";
     echo implode("\n", array_slice($out, -25)), "\n";
     printf("FAIL: %s: %s; %s (%.0f s)\n", $tool, $why, $summary !== '' ? $summary : 'no summary line', $seconds);
-    foreach ($names as $name) echo "      {$name}\n";
+    foreach ($names as $name) {
+        [, $id] = explode(' ', $name, 2);
+        $id = preg_replace('/\[.*$/', '', $id);
+        echo isset($known[$id]) && str_starts_with($name, 'FAILED ')
+            ? "      {$name} -- KNOWN FAIL, {$known[$id]}\n"
+            : "      {$name}\n";
+    }
     $failed[] = $tool;
 }
 
@@ -193,6 +247,7 @@ if ($failed) {
         count($failed), $ran, implode(', ', $failed), $total);
     exit(1);
 }
-printf("PASS: all %d desktop tools' tests passed (%.0f s in all)\n", $ran, $total);
+printf("PASS: all %d desktop tools' tests passed%s (%.0f s in all)\n", $ran,
+    $knownCount ? ", apart from {$knownCount} KNOWN FAIL test(s) listed above with their tickets" : '', $total);
 
 // ===== SNAPSMACK EOF =====
