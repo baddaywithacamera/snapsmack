@@ -1172,6 +1172,15 @@
             200
         ]
     },
+    "desktop-tool-python-tests-regression.php": {
+        "assertions": 4,
+        "predicates": 13,
+        "thresholds": [
+            2,
+            2,
+            20
+        ]
+    },
     "direct-access-guard-regression.php": {
         "assertions": 7,
         "predicates": 4,
