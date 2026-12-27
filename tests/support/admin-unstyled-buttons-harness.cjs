@@ -84,6 +84,12 @@ const pages = pagesArg.split(',').filter(Boolean);
           entry.unstyled = found.bad;
           entry.classless = found.classless;
           // Optional evidence: SS2188_SHOT_DIR=<dir> keeps a full-page picture of each page at each width.
+          // Optional evidence: SS2188_OPEN_UPDATER=1 opens the update dialog first, so
+          // the picture shows its open state (it is hidden until opened).
+          if (process.env.SS2188_OPEN_UPDATER) {
+            await page.evaluate(() => window.SnapUpdater && window.SnapUpdater.open());
+            await page.waitForTimeout(1500);
+          }
           if (process.env.SS2188_SHOT_DIR) {
             await page.screenshot({ fullPage: true, path: require('node:path').join(process.env.SS2188_SHOT_DIR, `${name.replace(/\.php$/, '')}-${width}.png`) });
           }
