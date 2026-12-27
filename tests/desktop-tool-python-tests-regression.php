@@ -25,8 +25,8 @@ declare(strict_types=1);
  *
  * Nothing is skipped to make this go green. A tool whose tests cannot even be
  * collected is a FAIL, named, with its output. Where no Python with pytest is
- * found at all, this says NOT CHECKED, loudly, as the PROX VOX runner does,
- * and does not pretend to have passed.
+ * found at all, this says NOT CHECKED and FAILS (Muse, room 21808): unlike the
+ * PROX VOX runner it stands for 23 tools, and must not pass having run none.
  *
  * Python: SNAPSMACK_TOOL_PYTHON, then SNAPSMACK_PROXVOX_PYTHON, then the usual
  * places. Run one tool only with --tool=<folder name>.
@@ -50,8 +50,9 @@ $excluded = [
 // as KNOWN FAIL with its ticket. A tool whose ONLY failures are listed here
 // does not fail the suite. Any other failure in that tool, a run that does not
 // finish normally, or a crash still fails it. A listed test that now passes is
-// printed as such, so the entry can be removed. Parameters are ignored: an
-// entry covers every parameter of that test function.
+// a FAIL (Muse, room 21808), so its entry comes out in the change that fixes
+// it and can never excuse a later regression of the same test. Parameters are
+// ignored: an entry covers every parameter of that test function.
 $knownFailures = [
     'hub' => [
         'tests/test_driveby_inert_tile.py::test_driveby_tile_looks_normal_and_click_is_noop'
@@ -77,9 +78,11 @@ foreach ($candidates as $candidate) {
     if ($code === 0) { $python = $candidate; break; }
 }
 if ($python === null) {
-    echo "NOT CHECKED: no Python with pytest was found, so no desktop tool's tests ran.\n"
+    // Muse, room 21808: with 23 tools behind it, a green result that ran none of
+    // them is a silent pass. So this is a FAIL, still saying NOT CHECKED.
+    echo "FAIL (NOT CHECKED): no Python with pytest was found, so no desktop tool's tests ran.\n"
        . "Set SNAPSMACK_TOOL_PYTHON to a Python that has pytest and the tools' requirements.\n";
-    exit(0);
+    exit(1);
 }
 
 $tools = [];
@@ -183,9 +186,14 @@ foreach ($tools as $tool) {
         if (preg_match('/\d+ (passed|failed|errors?)\b|no tests ran/', $line)) $summary = trim($line, " =");
     }
     $known = $knownFailures[$tool] ?? [];
-    if ($code === 0) {
+    if ($code === 0 && $known === []) {
         printf("PASS: %s: %s (%.0f s)\n", $tool, $summary, $seconds);
+        continue;
+    }
+    if ($code === 0) {
+        printf("FAIL: %s: every test passed, but it has KNOWN FAIL entries that are now stale; %s (%.0f s)\n", $tool, $summary, $seconds);
         foreach ($known as $id => $why) echo "      KNOWN FAIL NOW PASSES, remove its entry: {$id} ({$why})\n";
+        $failed[] = $tool;
         continue;
     }
     // pytest's exit codes: 1 tests failed, 2 interrupted (usually a test file
@@ -208,14 +216,21 @@ foreach ($tools as $tool) {
         $failedIds[$id] = true;
         if ($kind !== 'FAILED' || !isset($known[$id])) $onlyKnown = false;
     }
-    if ($onlyKnown) {
+    $stale = array_diff_key($known, $failedIds);
+    if ($onlyKnown && $stale === []) {
         printf("PASS: %s: only known failures; %s (%.0f s)\n", $tool, $summary !== '' ? $summary : 'no summary line', $seconds);
+        foreach ($known as $id => $why) echo "      KNOWN FAIL {$id} -- {$why}\n";
+        $knownCount += count($failedIds);
+        continue;
+    }
+    if ($onlyKnown) {
+        printf("FAIL: %s: only known failures, but some KNOWN FAIL entries are now stale; %s (%.0f s)\n", $tool, $summary !== '' ? $summary : 'no summary line', $seconds);
         foreach ($known as $id => $why) {
             echo isset($failedIds[$id])
                 ? "      KNOWN FAIL {$id} -- {$why}\n"
                 : "      KNOWN FAIL NOW PASSES, remove its entry: {$id} ({$why})\n";
         }
-        $knownCount += count($failedIds);
+        $failed[] = $tool;
         continue;
     }
     echo "---- {$tool}: last lines of its pytest output ----\n";
