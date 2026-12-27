@@ -5254,6 +5254,11 @@
             200
         ]
     },
+    "ss2186-updater-reports-failed-public-copies-regression.php": {
+        "assertions": 28,
+        "predicates": 8,
+        "thresholds": []
+    },
     "stable-tag-push-reads-the-dev-tag-gate-regression.php": {
         "assertions": 21,
         "predicates": 7,

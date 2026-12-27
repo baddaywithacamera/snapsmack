@@ -393,6 +393,7 @@ if ($sc_update_pull) {
             $skip_extensions = ['zip'];
             $skip_files      = ['.gitignore'];
             $wr_copied       = 0;
+            $wr_failed       = 0;
 
             $wr_iter = new RecursiveIteratorIterator(
                 new RecursiveDirectoryIterator($webroot_src, FilesystemIterator::SKIP_DOTS),
@@ -420,10 +421,19 @@ if ($sc_update_pull) {
                 if (in_array($fname, $skip_files, true)) continue;
                 if (in_array($ext, $skip_extensions, true)) continue;
 
-                copy($wr_item->getPathname(), $dest);
+                // SS-2186: checked like the smack-central/ copy (SS-1820). A
+                // file that did not copy is reported with its reason and is
+                // not counted as installed.
+                $wr_why = sc_copy_or_reason($wr_item->getPathname(), $dest);
+                if ($wr_why !== '') {
+                    $result_log[] = ['err', "web root {$rel} NOT installed ({$wr_why})"];
+                    $wr_failed++;
+                    continue;
+                }
                 $wr_copied++;
             }
-            $result_log[] = ['ok', "snapsmack.ca web root: {$wr_copied} files installed"];
+            $result_log[] = [$wr_failed ? 'warn' : 'ok', "snapsmack.ca web root: {$wr_copied} files installed"
+                . ($wr_failed ? ", {$wr_failed} NOT installed (listed above)" : '')];
         } else {
             $result_log[] = ['warn', 'projects/snapsmack-ca/ not found in archive — web-root files not updated'];
         }
@@ -477,6 +487,7 @@ if ($sc_update_pull) {
             $forum_protected = ['config.php'];
             $fr_copied       = 0;
             $fr_skipped      = 0;
+            $fr_failed       = 0;
 
             $fr_iter = new RecursiveIteratorIterator(
                 new RecursiveDirectoryIterator($forum_src, FilesystemIterator::SKIP_DOTS),
@@ -491,7 +502,12 @@ if ($sc_update_pull) {
                     continue;
                 }
                 if (in_array(basename($rel), $forum_protected, true)) { $fr_skipped++; continue; }
-                copy($fr_item->getPathname(), $dest);
+                $fr_why = sc_copy_or_reason($fr_item->getPathname(), $dest);   // SS-2186
+                if ($fr_why !== '') {
+                    $result_log[] = ['err', "api/forum/{$rel} NOT installed ({$fr_why})"];
+                    $fr_failed++;
+                    continue;
+                }
                 $fr_copied++;
             }
 
@@ -512,7 +528,9 @@ if ($sc_update_pull) {
                   . "</FilesMatch>\n"
                 );
             }
-            $result_log[] = ['ok', "api/forum/: {$fr_copied} files installed" . ($fr_skipped ? ", {$fr_skipped} protected skipped" : '')];
+            $result_log[] = [$fr_failed ? 'warn' : 'ok', "api/forum/: {$fr_copied} files installed"
+                . ($fr_skipped ? ", {$fr_skipped} protected skipped" : '')
+                . ($fr_failed ? ", {$fr_failed} NOT installed (listed above)" : '')];
         } else {
             $forum_src = '';   // signal "no forum in archive" to the schema step
             $result_log[] = ['warn', 'projects/forum-server/api/forum/ not found in archive — forum not updated'];
