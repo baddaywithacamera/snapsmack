@@ -1,8 +1,11 @@
 """Tests for BIGGIE skin CSS parsing and approximate fallback banner."""
 
+# SNAPSMACK_EOF_HEADER: the last non-empty line is the canonical EOF marker.
+
 import os
 import sys
 
+import pytest
 from PySide6.QtWidgets import QApplication
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -58,6 +61,21 @@ def test_parse_tilez_skin_css_extracts_font_line_height_and_margins():
     assert parsed["caption_pt"] == 10.5
     assert parsed["caption_italic"] is True
     assert abs(parsed["caption_padding_top_px"] - 12.0) < 1e-6
+
+
+@pytest.mark.parametrize(
+    ("css", "expected"),
+    [
+        (":root { --tilez-bg: #fff; } body { background: var(--tilez-bg); }", "#fff"),
+        ("body { --page-bg: #fff; } .entry-content { background-color: var(--page-bg); }", "#fff"),
+        ("body { background: var(--missing, #fff); }", "#fff"),
+        ("body { background: #fff; } .entry-content { background: var(--missing); }", "#fff"),
+        ("body { background: var(--missing); }", ""),
+        (":root { --other: #fff; } body { background: var(--Other); }", ""),
+    ],
+)
+def test_static_background_resolves_literal_custom_property(css, expected):
+    assert parse_skin_css(css)["bg"] == expected
 
 
 def test_biggie_applies_skin_typography_and_shows_approximate_when_unloaded(monkeypatch, tmp_path):
@@ -199,3 +217,5 @@ def test_alfred_sybu_data_caption_controls_flow_into_biggie(monkeypatch, tmp_pat
         assert mode._preview_width == 800
     finally:
         mode.close()
+
+# ===== SNAPSMACK EOF =====

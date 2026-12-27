@@ -1,5 +1,7 @@
 """Fetch and resolve the active site's real rendered styles for BIGGIE WYSIWYG fidelity."""
 
+# SNAPSMACK_EOF_HEADER: the last non-empty line is the canonical EOF marker.
+
 import asyncio
 import json
 import os
@@ -97,6 +99,20 @@ def _first_prop(bodies: list, prop: str) -> str:
     return val
 
 
+def _background_hex(rules: list, inherited_rules: list) -> str:
+    value = _first_prop(rules, "background") or _first_prop(rules, "background-color")
+    reference = re.fullmatch(r"var\(\s*(--[\w-]+)\s*(?:,\s*([^)]*))?\)", value)
+    if reference:
+        variables = {
+            name: raw.strip()
+            for rule in inherited_rules
+            for name, raw in re.findall(r"(?:^|;)\s*(--[\w-]+)\s*:\s*([^;]+)", rule)
+        }
+        name, fallback = reference.groups()
+        value = variables.get(name, (fallback or "").strip())
+    return value if re.fullmatch(r"#[0-9a-fA-F]{3,8}", value) else ""
+
+
 def parse_skin_css(css_text: str) -> dict:
     """Extract typography, colours, and post-spacing rules from a skin stylesheet."""
     body_rules = _extract_rule_bodies(
@@ -115,11 +131,10 @@ def parse_skin_css(css_text: str) -> dict:
     declared_webfonts = re.findall(r"@font-face\s*\{[^}]*font-family\s*:\s*([^;}\n]+)", css_text or "", re.I)
     loaded_wf = [w.strip().strip("'\"") for w in declared_webfonts]
 
-    bg = _first_prop(entry_rules, "background") or _first_prop(entry_rules, "background-color")
-    if not re.match(r"^#[0-9a-fA-F]{3,8}$", bg):
-        bg = _first_prop(body_rules, "background") or _first_prop(body_rules, "background-color")
-    if not re.match(r"^#[0-9a-fA-F]{3,8}$", bg):
-        bg = ""
+    root_rules = _extract_rule_bodies(css_text, r":root")
+    bg = _background_hex(entry_rules, root_rules + body_rules + entry_rules)
+    if not bg:
+        bg = _background_hex(body_rules, root_rules + body_rules)
     fg = _first_prop(entry_rules, "color") or _first_prop(body_rules, "color")
     if not re.match(r"^#[0-9a-fA-F]{3,8}$", fg):
         fg = ""
@@ -481,3 +496,5 @@ def fetch_site_skin_styles(site_url: str, *, timeout: float = 6.0) -> dict:
         return parsed
     except Exception:  # noqa: BLE001
         return {"loaded": False}
+
+# ===== SNAPSMACK EOF =====
