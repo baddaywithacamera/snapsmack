@@ -32,12 +32,15 @@ declare(strict_types=1);
  * Last non-empty line of this file MUST match the line above.
  */
 
-$opts = getopt('', ['root:', 'mode:', 'kit::', 'photos::', 'keep-kit::', 'out:']);
+$opts = getopt('', ['root:', 'mode:', 'kit::', 'photos::', 'keep-kit::', 'seed-photos::', 'photo-kb::', 'out:']);
 $root = rtrim(str_replace('\\', '/', (string)($opts['root'] ?? '')), '/');
 $mode = (string)($opts['mode'] ?? 'selftest');
 $kitIn = (string)($opts['kit'] ?? '');
 $photosIn = (string)($opts['photos'] ?? '');
 $keepKit = (string)($opts['keep-kit'] ?? '');   // self-test: also save the backup kit here
+// Self-test size, for timing a big blog (PM room 21991): photo count and size of each.
+$seedPhotos = max(1, min(20000, (int)($opts['seed-photos'] ?? 4)));
+$photoKb = max(0, min(20480, (int)($opts['photo-kb'] ?? 0)));
 $outFile = (string)($opts['out'] ?? '');
 $report = ['mode' => $mode, 'verdict' => 'FAIL', 'checks' => [], 'before' => null, 'after' => null,
            'notes' => [], 'error' => null, 'restore' => null, 'kit_manifest_stats' => null];
@@ -177,11 +180,12 @@ try {
             foreach ([['About', 'about', 'About this blog.'], ['Contact', 'contact', 'Write to me.']] as $row) $page->execute($row);
         } catch (Throwable $e) { $report['notes'][] = 'Pages could not be seeded: ' . $e->getMessage(); }
         $img = $pdo->prepare('INSERT INTO snap_images (img_title, img_slug, img_date, img_file) VALUES (?, ?, ?, ?)');
-        for ($n = 1; $n <= 4; $n++) {
+        for ($n = 1; $n <= $seedPhotos; $n++) {
             $rel = "img_uploads/2026/12/replay-{$n}.jpg";
             @mkdir(dirname($site . '/' . $rel), 0777, true);
-            file_put_contents($site . '/' . $rel, $jpeg($n));
-            $img->execute(["Photo {$n}", "photo-{$n}", "2026-12-0{$n} 12:00:00", $rel]);
+            // Padding after the JPEG's end marker makes a big file without GD; viewers ignore it.
+            file_put_contents($site . '/' . $rel, $jpeg($n) . ($photoKb > 0 ? str_repeat("\0", $photoKb * 1024) : ''));
+            $img->execute(["Photo {$n}", "photo-{$n}", sprintf('2026-12-%02d 12:00:00', 1 + ($n % 28)), $rel]);
         }
         try {
             $com = $pdo->prepare('INSERT INTO snap_comments (img_id, comment_author, comment_text, is_approved) VALUES (?, ?, ?, 1)');
@@ -249,7 +253,9 @@ try {
 
     // RESTORE with the CMS's own import: the one path that puts a database back.
     ob_start();
+    $t0 = microtime(true);
     $res = (new SnapSmackRecovery($pdo, $site))->importRecoveryKit($kitPath);
+    $report['import_seconds'] = round(microtime(true) - $t0, 2);
     ob_end_clean();
     $report['restore'] = ['refused' => $res['refused'] ?? null, 'sql_imported' => $res['sql_imported'] ?? 0,
         'files_restored' => $res['files_restored'] ?? 0, 'not_bundled' => $res['not_bundled'] ?? 0,
