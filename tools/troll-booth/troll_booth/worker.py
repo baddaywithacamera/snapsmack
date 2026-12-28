@@ -199,7 +199,7 @@ CLAIM_EVERY_SECONDS = 5
 
 def run(base: str, token: str, config: Path, history: Path, worker_id: str, once: bool = False) -> None:
     registry = CapabilityRegistry(config, history)
-    last_heartbeat = 0.0
+    last_heartbeat = float("-inf")  # the first loop always sends one, even just after boot
     while True:
         try:
             if once or time.monotonic() - last_heartbeat >= HEARTBEAT_EVERY_SECONDS:
