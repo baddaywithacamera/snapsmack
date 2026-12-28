@@ -5197,8 +5197,8 @@
         ]
     },
     "ss1524-offline-signed-release-rehearsal-regression.php": {
-        "assertions": 32,
-        "predicates": 16,
+        "assertions": 40,
+        "predicates": 20,
         "thresholds": [
             2,
             60

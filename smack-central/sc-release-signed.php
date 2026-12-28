@@ -135,6 +135,71 @@ function sc_signed_check(array $in, array $env): array {
     return ['ok' => true, 'msg' => 'Verified.', 'manifest' => $manifest, 'version' => $version];
 }
 
+/** The marker smack-central/sc-release.php adds to every FEDISTRUCTURE package. */
+const SC_SIGNED_FED_MARKER = "<?php\n/** SNAPSMACK FEDISTRUCTURE package marker. */\n"
+    . "define('SNAPSMACK_DISTRIBUTION', 'fedistructure');\n"
+    . "// ===== SNAPSMACK EOF =====\n";
+
+/**
+ * Check the FEDISTRUCTURE package that goes with a verified blog release.
+ * Pure: writes nothing.
+ *
+ * $fed = [zip, manifest_json, fedup]  (path, JSON text, the fedup.php to publish)
+ * $blog = the blog manifest sc_signed_check() verified (same version and commit)
+ * $env adds: tag_fedup (callable tag => fedup.php at that tag, or '' if it cannot be fetched)
+ *
+ * @return array{ok:bool, msg:string, manifest?:array}
+ */
+function sc_signed_fed_check(array $fed, array $blog, array $env): array {
+    $no = static fn (string $why): array => ['ok' => false, 'msg' => 'FEDISTRUCTURE: ' . $why];
+    $pub = (string)($env['pubkey'] ?? '');
+    $m = json_decode((string)($fed['manifest_json'] ?? ''), true);
+    if (!is_array($m)) return $no('the manifest is not valid JSON.');
+    foreach (['version', 'version_full', 'checksum_sha256', 'signature', 'source_commit', 'signing_pubkey', 'track', 'distribution'] as $field) {
+        if (!is_string($m[$field] ?? null)) return $no("the manifest field {$field} is missing or not text.");
+    }
+    if (!is_int($m['download_size'] ?? null)) return $no('the manifest field download_size is missing or not a whole number.');
+    if (!empty($m['test_draft']) || isset($m['status'])) return $no('this is a TEST DRAFT manifest. Build it with --final.');
+    if ($m['distribution'] !== 'fedistructure' || $m['track'] !== 'dev') return $no('the manifest is not a FEDISTRUCTURE development release.');
+    if ($m['version'] !== $blog['version'] || $m['version_full'] !== $blog['version_full']
+        || strtolower($m['source_commit']) !== strtolower($blog['source_commit'])) {
+        return $no('the package is not the same version and commit as the blog release.');
+    }
+    if (strtolower($m['signing_pubkey']) !== $pub) return $no('the package was signed with a different key from the one installs trust.');
+    $checksum = strtolower($m['checksum_sha256']);
+    $zip_path = (string)($fed['zip'] ?? '');
+    if (!preg_match('/^[0-9a-f]{64}$/', $checksum) || !is_file($zip_path) || hash_file('sha256', $zip_path) !== $checksum) {
+        return $no('the package does not match the checksum in its manifest.');
+    }
+    if (!sc_signed_verify_hex($checksum, $m['signature'], $pub)) return $no('the package signature does not verify against the trusted public key.');
+    if ((int)filesize($zip_path) !== $m['download_size']) return $no('the package size does not match its manifest.');
+    $zip = new ZipArchive();
+    if ($zip->open($zip_path) !== true) return $no('the package is not a readable ZIP.');
+    $marker = $zip->getFromName('core/fedistructure-package.php');
+    $constants = (string)$zip->getFromName('core/constants.php');
+    $smackback = json_decode((string)$zip->getFromName('smackback-manifest.json'), true);
+    $has_fedup = $zip->locateName('fedup.php') !== false;
+    $has_setup = $zip->locateName('setup.php') !== false;
+    $zip->close();
+    if ($marker !== SC_SIGNED_FED_MARKER) return $no('the package lacks the FEDISTRUCTURE marker.');
+    $row = is_array($smackback) ? ($smackback['files']['core/fedistructure-package.php'] ?? null) : null;
+    if (!is_array($row) || ($row['hash'] ?? null) !== hash('sha256', SC_SIGNED_FED_MARKER)) return $no('the SMACKBACK manifest does not list the marker.');
+    if ($has_fedup) return $no('fedup.php is inside the package; it is published on its own.');
+    if ($has_setup) return $no('setup.php is inside the package; FEDISTRUCTURE does not ship it.');
+    if (!preg_match("/define\('SNAPSMACK_VERSION_SHORT',\s*'([^']*)'\)/", $constants, $vm) || $vm[1] !== $m['version']) {
+        return $no('the package is not stamped with the manifest version.');
+    }
+    // fedup.php: the file at the published tag, with only its key line set to the trusted key.
+    $at_tag = (string)($env['tag_fedup'])('v' . $m['version']);
+    $key_re = "/define\s*\(\s*'FEDUP_RELEASE_PUBKEY'\s*,\s*'[0-9a-fA-F]{64}'\s*\)/";
+    if ($at_tag === '' || preg_match($key_re, $at_tag) !== 1) return $no('fedup.php could not be fetched from the published tag.');
+    $expected = preg_replace($key_re, "define('FEDUP_RELEASE_PUBKEY', '{$pub}')", $at_tag, 1);
+    if (!is_string($fed['fedup'] ?? null) || $fed['fedup'] !== $expected) {
+        return $no('fedup.php is not the published tag\'s file with the trusted key written in.');
+    }
+    return ['ok' => true, 'msg' => 'Verified.', 'manifest' => $m];
+}
+
 /**
  * Check, then publish. Writes the ZIP, the schema and its signature, the
  * ledger entry and latest-dev.json, in that order, only after the check.
@@ -151,6 +216,13 @@ function sc_signed_publish_dev(array $in, array $form, array $env): array {
     $m = $check['manifest'];
     $version = $check['version'];
     $log[] = '→ Verified: checksum, package signature, version stamp, setup.php key, canonical schema signature, tag v' . $version;
+    // The FEDISTRUCTURE package, if one came with it, is checked before anything is written.
+    $fed = null;
+    if (is_array($in['fed'] ?? null)) {
+        $fed = sc_signed_fed_check($in['fed'], $m, $env);
+        if (!$fed['ok']) return ['ok' => false, 'msg' => $fed['msg'], 'log' => $log];
+        $log[] = '→ Verified FEDISTRUCTURE: checksum, signature, marker, no fedup.php inside, fedup.php = the tag\'s with the trusted key';
+    }
 
     $dir = rtrim((string)$env['releases_dir'], '/');
     $url = rtrim((string)$env['releases_url'], '/');
@@ -175,6 +247,30 @@ function sc_signed_publish_dev(array $in, array $form, array $env): array {
         return ['ok' => false, 'msg' => "The package is placed and {$version} is recorded as used, but the canonical schema could not be written, so latest-dev.json was NOT changed and installs see nothing new. Recorded versions are permanent: build the next version to publish.", 'log' => $log];
     }
     $log[] = '→ snapsmack_canonical.sql published with its offline signature';
+    if ($fed !== null) {
+        // As sc_build_fedistructure_release() publishes it: the package, the
+        // standalone fedup.php bootstrap, then latest-fedistructure-dev.json.
+        $fm = $fed['manifest'];
+        $fed_name = 'snapsmack-fedistructure-' . preg_replace('/[^a-zA-Z0-9._\-]/', '', $version) . '.zip';
+        $fed_dest = $dir . '/' . $fed_name;
+        $fedup_tmp = $dir . '/fedup.php.tmp-' . bin2hex(random_bytes(8));
+        $fed_manifest = ['distribution' => 'fedistructure', 'version' => $version, 'version_full' => $fm['version_full'],
+            'codename' => (string)($fm['codename'] ?? ''), 'released' => (string)$form['released'],
+            'download_url' => $url . '/' . $fed_name, 'checksum_sha256' => strtolower($fm['checksum_sha256']),
+            'signature' => strtolower($fm['signature']), 'signing_pubkey' => (string)$env['pubkey'],
+            'changelog' => array_values($form['changelog']), 'requires_php' => (string)$form['requires_php'],
+            'requires_mysql' => (string)$form['requires_mysql'], 'download_size' => (int)$fm['download_size'],
+            'profiles' => ['photo-challenge', 'daily-photo', 'smackcast'], 'track' => 'dev', 'source_commit' => $m['source_commit']];
+        $fed_json = json_encode($fed_manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        if (file_exists($fed_dest) || !@copy((string)$in['fed']['zip'], $fed_dest)
+            || hash_file('sha256', $fed_dest) !== strtolower($fm['checksum_sha256'])
+            || file_put_contents($fedup_tmp, (string)$in['fed']['fedup'], LOCK_EX) === false || !@rename($fedup_tmp, $dir . '/fedup.php')
+            || !is_string($fed_json) || !sc_write_dev_manifest_atomically($dir . '/latest-fedistructure-dev.json', $fed_json)) {
+            @unlink($fedup_tmp);
+            return ['ok' => false, 'msg' => "The blog package is placed and {$version} is recorded as used, but the FEDISTRUCTURE package could not be published, so latest-dev.json was NOT changed. Recorded versions are permanent: build the next version to publish.", 'log' => $log];
+        }
+        $log[] = "→ FEDISTRUCTURE published: {$fed_name}, fedup.php, latest-fedistructure-dev.json";
+    }
     $manifest = [
         'version'              => $version,
         'version_full'         => $m['version_full'],
@@ -198,7 +294,7 @@ function sc_signed_publish_dev(array $in, array $form, array $env): array {
         return ['ok' => false, 'msg' => "The package and schema are placed and {$version} is recorded as used, but latest-dev.json could not be written, so installs see nothing new. Recorded versions are permanent: build the next version to publish.", 'log' => $log];
     }
     $log[] = '→ latest-dev.json written';
-    $log[] = '→ NOT DONE by this path: the FEDISTRUCTURE dev package was not rebuilt or republished.';
+    if ($fed === null) $log[] = '→ NOT DONE by this path: no FEDISTRUCTURE package came with this release, so it was not republished.';
     return ['ok' => true, 'msg' => "Published {$version}, verified against the trusted key.", 'log' => $log, 'manifest' => $manifest];
 }
 // ===== SNAPSMACK EOF =====

@@ -148,7 +148,7 @@ import ptp_offline
 cfg = json.loads(sys.argv[2])
 args = Namespace(tag=cfg["tag"], commit=cfg["commit"], sequence=1, bundle=Path(cfg["bundle"]),
                  output=Path(cfg["carry"]), key_dir=Path(cfg["key"]), track="dev", version_full=None,
-                 distribution="blog", public_key=cfg["pub"], key_id="rehearsal", pq_public_key=None,
+                 distribution=cfg.get("dist", "blog"), public_key=cfg["pub"], key_id="rehearsal", pq_public_key=None,
                  pq_key_id="unused", final=True)
 mounts = [("carry", {"rw"}), ("carry", {"rw"}), ("key", {"ro"})]
 with patch.object(ptp_offline, "usb_mount", side_effect=mounts):
@@ -273,6 +273,75 @@ PY);
     $check('the published schema signature verifies the way installs check it',
         sc_signed_verify_hex(hash('sha256', (string)file_get_contents("$rel/snapsmack_canonical.sql")),
             trim((string)file_get_contents("$rel/snapsmack_canonical.sql.sig")), $trustedPub));
+
+    // ── 5b. FEDISTRUCTURE: built offline, published with the blog release ───
+    [$code, $out, $err] = $run([$python, '-I', $driver, $root . '/tools/protect-the-package', json_encode([
+        'tag' => $tag, 'commit' => $commit, 'bundle' => $bundle, 'carry' => $carry, 'key' => $keyDir, 'pub' => $trustedPub,
+        'dist' => 'fedistructure',
+    ])], null, array_merge(getenv(), ['PYTHONUTF8' => '1']));
+    $fedLines = array_values(array_filter(array_map('trim', explode("\n", $out))));
+    $fedDraft = (string)end($fedLines);
+    $fedZip = (glob("$fedDraft/*.zip") ?: [''])[0];
+    $fedManifestJson = (string)@file_get_contents($fedZip . '.release.json');
+    $fedup = (string)@file_get_contents($fedZip . '.fedup.php');
+    $fm = json_decode($fedManifestJson, true) ?: [];
+    $check('the offline launcher built and signed the FEDISTRUCTURE package and its fedup.php',
+        $code === 0 && is_file($fedZip) && $fedup !== '' && ($fm['distribution'] ?? '') === 'fedistructure' && !isset($fm['test_draft']),
+        trim($err . ' ' . $out));
+    $fz = new ZipArchive();
+    $fz->open($fedZip);
+    $check('that package has the marker, no fedup.php and no setup.php, as Central builds it',
+        $fz->getFromName('core/fedistructure-package.php') === SC_SIGNED_FED_MARKER
+        && $fz->locateName('fedup.php') === false && $fz->locateName('setup.php') === false);
+    $fz->close();
+    $tagFedup = (string)file_get_contents("$src/fedup.php");
+    $rel2 = "$work/releases2";
+    mkdir($rel2, 0777, true);
+    $env2 = static function (string $tagFedupText, array &$ledger) use ($trustedPub, $commit, $rel2): array {
+        return ['pubkey' => $trustedPub, 'tag_commit' => static fn (string $t): string => $commit,
+                'identifier_used' => static fn (string $v): bool => isset($ledger[$v]),
+                'record' => static function ($tr, $v, $t, $c, $sum, $sig) use (&$ledger): bool { $ledger[$v] = 1; return true; },
+                'tag_fedup' => static fn (string $t): string => $tagFedupText,
+                'releases_dir' => $rel2, 'releases_url' => 'https://releases.invalid/releases'];
+    };
+    $fedIn = ['zip' => $fedZip, 'manifest_json' => $fedManifestJson, 'fedup' => $fedup];
+    $fedWithFedup = "$work/fed-with-fedup.zip";
+    copy($fedZip, $fedWithFedup);
+    $fz = new ZipArchive(); $fz->open($fedWithFedup); $fz->addFromString('fedup.php', $fedup); $fz->close();
+    $fwSum = hash_file('sha256', $fedWithFedup);
+    $fedWrong = [
+        'a fedup.php changed beyond its key line' => [['fedup' => $fedup . "\n// added\n"], $tagFedup, 'fedup.php is not'],
+        'fedup.php not fetchable from the tag (fails closed)' => [[], '', 'could not be fetched'],
+        'a FEDISTRUCTURE package carrying fedup.php, re-signed' => [['zip' => $fedWithFedup, 'manifest_json' => json_encode(array_merge($fm,
+            ['checksum_sha256' => $fwSum, 'download_size' => filesize($fedWithFedup),
+             'signature' => sodium_bin2hex(sodium_crypto_sign_detached($fwSum, $trustedSecret))]))], $tagFedup, 'inside the package'],
+        'a FEDISTRUCTURE package of another version' => [['manifest_json' => json_encode(array_merge($fm, ['version' => '0.7.9998D']))], $tagFedup, 'same version'],
+        'a FEDISTRUCTURE manifest signed by another key' => [['manifest_json' => json_encode(array_merge($fm,
+            ['signature' => sodium_bin2hex(sodium_crypto_sign_detached((string)($fm['checksum_sha256'] ?? ''), $otherSecret))]))], $tagFedup, 'signature'],
+    ];
+    foreach ($fedWrong as $label => [$swap, $tagText, $needle]) {
+        $l = [];
+        $r = sc_signed_publish_dev(array_merge($in, ['fed' => array_merge($fedIn, $swap)]), $form, $env2($tagText, $l));
+        $check("refused before anything is written: {$label}", !$r['ok'] && str_contains($r['msg'], $needle)
+            && $listDir($rel2) === [] && $l === [], $r['msg'] . ' | wrote: ' . json_encode($listDir($rel2)));
+    }
+    $l2 = [];
+    $r = sc_signed_publish_dev(array_merge($in, ['fed' => $fedIn]), $form, $env2($tagFedup, $l2));
+    $check('Central publishes the blog and FEDISTRUCTURE packages together', $r['ok'], $r['msg'] . ' ' . json_encode($r['log']));
+    $fedLatest = json_decode((string)@file_get_contents("$rel2/latest-fedistructure-dev.json"), true) ?: [];
+    $pubFedup = (string)@file_get_contents("$rel2/fedup.php");
+    $pubFedZip = "$rel2/snapsmack-fedistructure-$version.zip";
+    $check('latest-fedistructure-dev.json names the package, its checksum and signature, and the trusted key',
+        ($fedLatest['distribution'] ?? '') === 'fedistructure' && ($fedLatest['version'] ?? '') === $version
+        && ($fedLatest['checksum_sha256'] ?? '') === hash_file('sha256', $pubFedZip)
+        && ($fedLatest['signing_pubkey'] ?? '') === $trustedPub && ($fedLatest['track'] ?? '') === 'dev', json_encode($fedLatest));
+    // fedup.php's own check: its compiled key, the manifest's signature over the checksum hex.
+    preg_match("/define\\('FEDUP_RELEASE_PUBKEY', '([0-9a-f]{64})'\\)/", $pubFedup, $fk);
+    $check('the published fedup.php carries the trusted key and would accept the published package',
+        ($fk[1] ?? '') === $trustedPub && sodium_crypto_sign_verify_detached(sodium_hex2bin((string)$fedLatest['signature']),
+            hash_file('sha256', $pubFedZip), sodium_hex2bin($fk[1] ?? str_repeat('0', 64))));
+    $check('latest-dev.json is written last, after the FEDISTRUCTURE files', is_file("$rel2/latest-dev.json")
+        && filemtime("$rel2/latest-dev.json") >= filemtime("$rel2/latest-fedistructure-dev.json"));
 
     // ── 6. the root-signed rotation notice moves an install to the new key ───
     // A throwaway ROOT key stands in for the fleet's (core/updater.php lets a

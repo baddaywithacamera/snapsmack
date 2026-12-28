@@ -134,12 +134,17 @@ def build_draft(args: argparse.Namespace) -> Path:
         # its detached signature (core/updater.php updater_canonical_diff): the
         # Ed25519 signature over the schema's lowercase SHA-256 hex, as Central
         # signs it. Sign the copy staged from this ZIP, nothing else.
-        if not build.publication_dir:
-            raise ValueError("The build did not stage the canonical schema for signing.")
-        schema_path = Path(build.publication_dir) / "snapsmack_canonical.sql"
-        schema_hex = hashlib.sha256(schema_path.read_bytes()).hexdigest()
-        (schema_path.parent / "snapsmack_canonical.sql.sig").write_text(
-            SigningKey(secret[:32]).sign(schema_hex.encode("ascii")).signature.hex(), encoding="ascii")
+        if args.distribution == "blog":
+            if not build.publication_dir:
+                raise ValueError("The build did not stage the canonical schema for signing.")
+            schema_path = Path(build.publication_dir) / "snapsmack_canonical.sql"
+            schema_hex = hashlib.sha256(schema_path.read_bytes()).hexdigest()
+            (schema_path.parent / "snapsmack_canonical.sql.sig").write_text(
+                SigningKey(secret[:32]).sign(schema_hex.encode("ascii")).signature.hex(), encoding="ascii")
+        elif not build.fedup_path or not Path(build.fedup_path).is_file():
+            # FEDISTRUCTURE: fedup.php leaves the package and is published on its
+            # own with the trusted key written in, as SMACK CENTRAL does (SS-1524).
+            raise ValueError("The FEDISTRUCTURE build did not produce its fedup.php.")
         pq_secret = None
         if args.pq_public_key is not None:
             pq_secret = read_hex(key_dir / "release-slh-dsa-192s.hex", (96,))
@@ -240,10 +245,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--registry-sha256", help="Separately verified SHA-256 of the registry snapshot")
     parser.add_argument("--version-full")
     parser.add_argument("--final", action="store_true",
-                        help="Write a release SMACK CENTRAL can publish, not a TEST DRAFT (core dev releases only)")
+                        help="Write a release SMACK CENTRAL can publish, not a TEST DRAFT (core dev releases, blog or fedistructure)")
     args = parser.parse_args(argv)
-    if args.final and (args.skin or args.track != "dev" or args.distribution != "blog"):
-        parser.error("--final covers core development releases of the blog package only")
+    if args.final and (args.skin or args.track != "dev"):
+        parser.error("--final covers core development releases (blog or fedistructure) only")
     if args.sequence is None:
         if not args.skin:
             parser.error("--sequence is required for CMS drafts")

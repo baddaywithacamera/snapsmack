@@ -158,6 +158,7 @@ class BuildResult:
     monitored_count: int = 0
     source_commit: str = ""
     publication_dir: Optional[str] = None
+    fedup_path: Optional[str] = None
 
 
 def export_git_archive_zip(repo_path: str, git_ref: str, dest_zip: str, prefix: str = "snapsmack/") -> None:
@@ -473,6 +474,49 @@ def _publication_files(zip_path: Path, tag: str, version: str, result: BuildResu
     }
 
 
+# SS-1524: exactly what smack-central/sc-release.php sc_build_fedistructure_release()
+# adds to a FEDISTRUCTURE package before it is checksummed and signed.
+FEDISTRUCTURE_MARKER = (
+    "<?php\n/** SNAPSMACK FEDISTRUCTURE package marker. */\n"
+    "define('SNAPSMACK_DISTRIBUTION', 'fedistructure');\n"
+    "// ===== SNAPSMACK EOF =====\n"
+).encode("ascii")
+_FEDUP_KEY_RE = re.compile(rb"define\s*\(\s*'FEDUP_RELEASE_PUBKEY'\s*,\s*'[0-9a-fA-F]{64}'\s*\)")
+
+
+def finalize_fedistructure(zip_path: str, public_key: Optional[str]) -> bytes:
+    """Add the distribution marker and its SMACKBACK row, take fedup.php out of
+    the package, and return it with the trusted key written in, as Central does."""
+    with zipfile.ZipFile(zip_path) as zin:
+        entries = [(info, zin.read(info.filename)) for info in zin.infolist()]
+    names = {info.filename for info, _ in entries}
+    if "fedup.php" not in names:
+        raise ValueError("fedup.php is absent from the FEDISTRUCTURE artifact.")
+    if "smackback-manifest.json" not in names:
+        raise ValueError("Could not extend the SMACKBACK manifest for FEDISTRUCTURE.")
+    fedup = next(data for info, data in entries if info.filename == "fedup.php")
+    if public_key is not None:
+        if not re.fullmatch(r"[0-9a-fA-F]{64}", public_key) or not _FEDUP_KEY_RE.search(fedup):
+            raise ValueError("Could not locate the signing key in fedup.php.")
+        fedup = _FEDUP_KEY_RE.sub(f"define('FEDUP_RELEASE_PUBKEY', '{public_key.lower()}')".encode("ascii"), fedup, count=1)
+    manifest = json.loads(next(data for info, data in entries if info.filename == "smackback-manifest.json"))
+    manifest["files"]["core/fedistructure-package.php"] = {
+        "hash": hashlib.sha256(FEDISTRUCTURE_MARKER).hexdigest(),
+        "size": len(FEDISTRUCTURE_MARKER),
+        "eof_signature": "// ===== SNAPSMACK EOF =====",
+    }
+    tmp_path = zip_path + ".fed.tmp"
+    with zipfile.ZipFile(tmp_path, "w", compression=zipfile.ZIP_DEFLATED) as zout:
+        for info, data in entries:
+            if info.filename in ("fedup.php", "smackback-manifest.json", "core/fedistructure-package.php"):
+                continue
+            zout.writestr(info, data)
+        zout.writestr("core/fedistructure-package.php", FEDISTRUCTURE_MARKER)
+        zout.writestr("smackback-manifest.json", json.dumps(manifest, indent=4))
+    os.replace(tmp_path, zip_path)
+    return fedup
+
+
 def build_release_from_git(
     repo_path: str,
     git_ref: str,
@@ -512,6 +556,11 @@ def build_release_from_git(
                 )
                 if not ok:
                     return BuildResult(ok=False, message=message)
+                if distribution == "fedistructure":
+                    fedup = finalize_fedistructure(str(package), setup_public_key)
+                    fedup_out = output.with_name(f"{output.name}.fedup.php")
+                    fedup_out.write_bytes(fedup)
+                    result.fedup_path = str(fedup_out)
                 result.checksum_sha256 = sha256_file(str(package))
                 result.size_bytes = package.stat().st_size
 

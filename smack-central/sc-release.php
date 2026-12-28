@@ -1778,7 +1778,10 @@ if ($action === 'publish_signed_dev' && $preflight_ok) {
         $released = trim((string)($_POST['released'] ?? gmdate('Y-m-d')));
         $signed = sc_signed_publish_dev(
             ['zip' => $up('signed_zip'), 'manifest_json' => $read($up('signed_manifest')),
-             'schema' => $read($up('signed_schema')), 'schema_sig' => $read($up('signed_schema_sig'))],
+             'schema' => $read($up('signed_schema')), 'schema_sig' => $read($up('signed_schema_sig')),
+             // Optional: the FEDISTRUCTURE package of the same release (SS-1524).
+             'fed' => $up('signed_fed_zip') === '' ? null : ['zip' => $up('signed_fed_zip'),
+                 'manifest_json' => $read($up('signed_fed_manifest')), 'fedup' => $read($up('signed_fed_fedup'))]],
             ['released' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $released) ? $released : gmdate('Y-m-d'),
              'requires_php' => trim((string)($_POST['requires_php'] ?? '8.3')),
              'requires_mysql' => trim((string)($_POST['requires_mysql'] ?? '5.7')),
@@ -1786,6 +1789,12 @@ if ($action === 'publish_signed_dev' && $preflight_ok) {
             ['pubkey' => sc_signed_pinned_pubkey(dirname(__DIR__) . '/core/release-pubkey.php'),
              'tag_commit' => static function (string $tag): string { $a = null; return sc_tag_commit($tag, $a); },
              'identifier_used' => 'sc_release_identifier_used',
+             // fedup.php at the published tag, from GitHub; '' on any failure, which refuses.
+             'tag_fedup' => static function (string $tag): string {
+                 $entry = sc_github_get('repos/' . SNAPSMACK_GITHUB_REPO . '/contents/fedup.php?ref=' . rawurlencode($tag));
+                 $raw = is_array($entry) && ($entry['encoding'] ?? '') === 'base64' ? base64_decode((string)($entry['content'] ?? ''), true) : false;
+                 return is_string($raw) ? $raw : '';
+             },
              'record' => 'sc_record_release_identifier',
              'releases_dir' => RELEASES_DIR, 'releases_url' => RELEASES_URL]
         );
@@ -2499,6 +2508,21 @@ require __DIR__ . '/sc-layout-top.php';
               <label>Release manifest (.zip.release.json)</label>
               <input type="file" name="signed_manifest" accept=".json" required>
             </div>
+          </div>
+          <p class="sc-dim">Optional, the FEDISTRUCTURE package of the same release: all three files, or none.</p>
+          <div class="sc-grid-2 sc-release-form-grid">
+            <div class="sc-field">
+              <label>FEDISTRUCTURE package (.zip)</label>
+              <input type="file" name="signed_fed_zip" accept=".zip">
+            </div>
+            <div class="sc-field">
+              <label>FEDISTRUCTURE manifest (.zip.release.json)</label>
+              <input type="file" name="signed_fed_manifest" accept=".json">
+            </div>
+          </div>
+          <div class="sc-field">
+            <label>FEDISTRUCTURE bootstrap (.zip.fedup.php)</label>
+            <input type="file" name="signed_fed_fedup" accept=".php">
           </div>
           <div class="sc-grid-2 sc-release-form-grid">
             <div class="sc-field">
