@@ -2479,8 +2479,8 @@
         "thresholds": []
     },
     "login-2fa-step-at-login-address-http-regression.php": {
-        "assertions": 22,
-        "predicates": 16,
+        "assertions": 24,
+        "predicates": 17,
         "thresholds": [
             2,
             5,
@@ -2518,7 +2518,7 @@
         ]
     },
     "login-never-answers-on-php-http-regression.php": {
-        "assertions": 20,
+        "assertions": 21,
         "predicates": 7,
         "thresholds": [
             2,
