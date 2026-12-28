@@ -24,6 +24,35 @@ def _json_default(value):
     raise TypeError(f"Cannot identify render input {type(value).__name__}")
 
 
+_MASK_DIGEST_LOCK = threading.Lock()
+_MASK_DIGEST_CACHE: OrderedDict[str, tuple[str, int]] = OrderedDict()
+_MASK_DIGEST_MAX = 64
+_MASK_DIGEST_MAX_BYTES = 8 * 1024 * 1024
+_mask_digest_bytes = 0
+
+
+def mask_digest(mask: str) -> str:
+    """Return a cached SHA-256 hex digest for a serialized mask string."""
+    global _mask_digest_bytes
+    with _MASK_DIGEST_LOCK:
+        entry = _MASK_DIGEST_CACHE.get(mask)
+        if entry is not None:
+            _MASK_DIGEST_CACHE.move_to_end(mask)
+            return entry[0]
+    digest = hashlib.sha256(mask.encode("utf-8")).hexdigest()
+    size = len(mask)
+    if size <= _MASK_DIGEST_MAX_BYTES:
+        with _MASK_DIGEST_LOCK:
+            if mask not in _MASK_DIGEST_CACHE:
+                _MASK_DIGEST_CACHE[mask] = (digest, size)
+                _mask_digest_bytes += size
+            _MASK_DIGEST_CACHE.move_to_end(mask)
+            while len(_MASK_DIGEST_CACHE) > _MASK_DIGEST_MAX or _mask_digest_bytes > _MASK_DIGEST_MAX_BYTES:
+                _, (_, old_size) = _MASK_DIGEST_CACHE.popitem(last=False)
+                _mask_digest_bytes -= old_size
+    return digest
+
+
 def stable_identity(value) -> str:
     encoded = json.dumps(value, sort_keys=True, separators=(",", ":"),
                          ensure_ascii=True, default=_json_default).encode("utf-8")

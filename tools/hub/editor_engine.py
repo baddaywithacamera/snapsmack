@@ -2062,7 +2062,12 @@ class EditorDocument:
 
     @staticmethod
     def _graph_layer_identity(layer):
-        identity = copy.deepcopy(layer)
+        mask = layer.get("mask")
+        if isinstance(mask, str) and mask:
+            identity = {k: copy.deepcopy(v) for k, v in layer.items() if k != "mask"}
+            identity["mask_sha256"] = render_graph.mask_digest(mask)
+        else:
+            identity = copy.deepcopy(layer)
         path = identity.get("path")
         if path:
             identity["path_identity"] = render_graph.file_identity(path)

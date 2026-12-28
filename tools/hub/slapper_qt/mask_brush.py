@@ -116,6 +116,9 @@ class MaskStroke:
         mask.paste(Image.fromarray(pixels.astype(np.uint8)), (left, top))
 
 
+_OVERLAY_UNSET = object()
+
+
 class MaskBrushCanvas(QWidget):
     """Paint white/black onto a layer mask with a soft round brush."""
 
@@ -129,6 +132,7 @@ class MaskBrushCanvas(QWidget):
         self._photo = None        # QPixmap scaled to the display box
         self._baseline = None     # the mask as loaded, for delta merges
         self._mask = None         # QImage Grayscale8 at display size
+        self._cached_overlay = _OVERLAY_UNSET
         self._paint_white = False  # False = hide (black), True = reveal (white)
         self._radius = 22
         self._hardness = 70
@@ -167,6 +171,7 @@ class MaskBrushCanvas(QWidget):
         # widget actually changed instead of replacing a detailed mask with an
         # enlargement of a 238-pixel-wide one.
         self._baseline = self._mask.copy()
+        self._cached_overlay = _OVERLAY_UNSET
         self.setFixedSize(width, height)
         self.update()
 
@@ -182,6 +187,7 @@ class MaskBrushCanvas(QWidget):
         if self._mask is not None:
             self._mask = pil_to_qimage_l(mask, (self._mask.width(), self._mask.height()))
             self._baseline = self._mask.copy()
+            self._cached_overlay = _OVERLAY_UNSET
             self.update()
 
     def set_paint_white(self, white):
@@ -209,6 +215,7 @@ class MaskBrushCanvas(QWidget):
         if self._mask is None:
             return
         self._mask.fill(255 if white else 0)
+        self._cached_overlay = _OVERLAY_UNSET
         self.update()
         self.mask_changed.emit()
 
@@ -248,6 +255,7 @@ class MaskBrushCanvas(QWidget):
             painter.setPen(pen)
             painter.drawLine(self._last, point)
         painter.end()
+        self._cached_overlay = _OVERLAY_UNSET
 
     def mousePressEvent(self, event):
         if self._mask is None or event.button() != Qt.LeftButton:
@@ -285,7 +293,9 @@ class MaskBrushCanvas(QWidget):
         """
         if self._mask is None:
             return None
-        return red_wash(qimage_l_to_pil(self._mask), self._tint_white)
+        if self._cached_overlay is _OVERLAY_UNSET:
+            self._cached_overlay = red_wash(qimage_l_to_pil(self._mask), self._tint_white)
+        return self._cached_overlay
 
     def paintEvent(self, event):
         painter = QPainter(self)
