@@ -319,6 +319,14 @@ PY);
         'a FEDISTRUCTURE manifest signed by another key' => [['manifest_json' => json_encode(array_merge($fm,
             ['signature' => sodium_bin2hex(sodium_crypto_sign_detached((string)($fm['checksum_sha256'] ?? ''), $otherSecret))]))], $tagFedup, 'signature'],
     ];
+    // An existing FEDISTRUCTURE package is refused before anything is written (Muse 22129).
+    file_put_contents("$rel2/snapsmack-fedistructure-$version.zip", 'already here');
+    $l = [];
+    $r = sc_signed_publish_dev(array_merge($in, ['fed' => $fedIn]), $form, $env2($tagFedup, $l));
+    $check('refused before anything is written: a FEDISTRUCTURE package that already exists',
+        !$r['ok'] && str_contains($r['msg'], 'already exists') && $listDir($rel2) === ["snapsmack-fedistructure-$version.zip"] && $l === [],
+        $r['msg'] . ' | ' . json_encode($listDir($rel2)));
+    unlink("$rel2/snapsmack-fedistructure-$version.zip");
     foreach ($fedWrong as $label => [$swap, $tagText, $needle]) {
         $l = [];
         $r = sc_signed_publish_dev(array_merge($in, ['fed' => array_merge($fedIn, $swap)]), $form, $env2($tagText, $l));

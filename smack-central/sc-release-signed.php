@@ -221,6 +221,13 @@ function sc_signed_publish_dev(array $in, array $form, array $env): array {
     if (is_array($in['fed'] ?? null)) {
         $fed = sc_signed_fed_check($in['fed'], $m, $env);
         if (!$fed['ok']) return ['ok' => false, 'msg' => $fed['msg'], 'log' => $log];
+        // Muse 22129: an existing FEDISTRUCTURE package is refused here, before the
+        // blog package is placed or the version recorded, like every other check.
+        $fed_existing = rtrim((string)$env['releases_dir'], '/') . '/snapsmack-fedistructure-'
+            . preg_replace('/[^a-zA-Z0-9._\-]/', '', $version) . '.zip';
+        if (file_exists($fed_existing)) {
+            return ['ok' => false, 'msg' => 'FEDISTRUCTURE: ' . basename($fed_existing) . ' already exists in the releases folder. Nothing was written.', 'log' => $log];
+        }
         $log[] = '→ Verified FEDISTRUCTURE: checksum, signature, marker, no fedup.php inside, fedup.php = the tag\'s with the trusted key';
     }
 
