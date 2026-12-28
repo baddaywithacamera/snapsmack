@@ -12,6 +12,9 @@
  */
 
 require_once __DIR__ . '/sc-auth.php';
+require_once __DIR__ . '/sc-skins-signed.php';            // SS-1524: publish skins signed off this server
+require_once dirname(__DIR__) . '/core/skin-screenshots.php';
+$sc_skins_csrf = $_SESSION['sc_skins_csrf'] ??= bin2hex(random_bytes(32));
 require_once dirname(__DIR__) . '/core/skin-version-digest.php';
 // THE EPOCH IS PART OF A VERSION. core/version-series.php is pure functions
 // and constants with no side effects, and it is the ONE definition of how two
@@ -39,8 +42,12 @@ if (!class_exists('ZipArchive')) {
 if (!function_exists('curl_init') && !ini_get('allow_url_fopen')) {
     $preflight[] = ['err', 'No HTTP fetch method available. Enable curl or allow_url_fopen in php.ini.'];
 }
-if (!defined('SMACK_RELEASE_PRIVKEY') || strlen(SMACK_RELEASE_PRIVKEY) !== 128) {
-    $preflight[] = ['err', 'SMACK_RELEASE_PRIVKEY not set or wrong length. Check sc-config.php.'];
+// SS-1524: with the signing key moved to the owner's offline machine, this
+// server cannot build and sign a package. That turns off Package & Publish
+// and nothing else; Publish Signed Skins verifies and needs no private key.
+$sc_server_signing = defined('SMACK_RELEASE_PRIVKEY') && strlen(SMACK_RELEASE_PRIVKEY) === 128;
+if (!$sc_server_signing) {
+    $preflight[] = ['warn', 'No signing key on this server. Packaging here is off; use Publish Signed Skins with packages signed by PROTECT YOUR PACKAGE.'];
 }
 if (!defined('RELEASES_DIR') || RELEASES_DIR === '' || RELEASES_DIR === '/') {
     $preflight[] = ['err', 'RELEASES_DIR is not configured. Check sc-config.php.'];
@@ -575,7 +582,75 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
         }
     }
 
+    // ── SS-1524: publish skins signed off this server ───────────────────────
+    elseif (isset($_POST['publish_signed_skins'])) {
+        $phase = 'results';
+        $submitted = $_POST['csrf'] ?? null;
+        if (!is_string($submitted) || !hash_equals($sc_skins_csrf, $submitted)) {
+            $build_errors[] = 'Reload the Skin Packager page and try again.';
+            goto render;
+        }
+        $publish_lock = @fopen(sc_skin_workroot() . '/publish.lock', 'c');
+        if ($publish_lock === false || !flock($publish_lock, LOCK_EX)) {
+            $build_errors[] = 'Could not lock the Skin Packager. Try again.';
+            goto render;
+        }
+        if (is_file($registry_path)) {
+            $latest = json_decode((string)@file_get_contents($registry_path), true);
+            if (!is_array($latest) || !is_array($latest['skins'] ?? null)) {
+                $build_errors[] = 'The published skin registry could not be read.';
+                goto render;
+            }
+            $existing_registry = $latest;
+        }
+        $upload_ok = static fn ($f, int $i = -1): bool => is_array($f)
+            && (($i < 0 ? ($f['error'] ?? 1) : ($f['error'][$i] ?? 1)) === UPLOAD_ERR_OK)
+            && is_uploaded_file((string)($i < 0 ? $f['tmp_name'] : $f['tmp_name'][$i]));
+        $fragment = $upload_ok($_FILES['signed_fragment'] ?? null)
+            ? json_decode((string)file_get_contents($_FILES['signed_fragment']['tmp_name']), true) : null;
+        $uploads = [];
+        $zips = $_FILES['signed_zips'] ?? null;
+        if (is_array($zips) && is_array($zips['name'] ?? null)) {
+            foreach ($zips['name'] as $i => $name) {
+                if (is_string($name) && $upload_ok($zips, (int)$i)) $uploads[basename($name)] = (string)$zips['tmp_name'][$i];
+            }
+        }
+        if (!is_array($fragment)) {
+            $build_errors[] = 'Upload registry-fragment.json from PROTECT YOUR PACKAGE.';
+            goto render;
+        }
+        $published = sc_skin_signed_publish($fragment, $uploads, [
+            'pubkey' => (static function (): string {
+                $src = (string)@file_get_contents(dirname(__DIR__) . '/core/release-pubkey.php');
+                return preg_match("/define\\s*\\(\\s*'SNAPSMACK_RELEASE_PUBKEY'\\s*,\\s*'([0-9a-f]{64})'\\s*\\)/", $src, $m) ? $m[1] : '';
+            })(),
+            'authority_root' => dirname(__DIR__),
+            'feed' => $feed, 'feed_dir' => $feed_dir, 'feed_url' => $feed_url,
+            'registry_path' => $registry_path, 'registry' => $existing_registry,
+            // The reviewed skin, fetched by this server from GitHub at the fragment's commit.
+            'fetch' => static function (string $slug, string $commit): array {
+                $got = sc_extract_one_skin($commit, $slug);
+                if (!$got['ok']) return ['ok' => false, 'msg' => $got['msg']];
+                $dir = $got['tmp_dir'];
+                $source = json_decode((string)@file_get_contents($dir . 'source.json'), true);
+                $metas = sc_read_manifests($dir . 'skins/');
+                if (!is_array($source) || ($source['commit'] ?? null) !== $commit || !isset($metas[$slug])) {
+                    sc_rrmdir($dir);
+                    return ['ok' => false, 'msg' => 'The fetched files do not belong to the fragment\'s source commit.'];
+                }
+                return ['ok' => true, 'dir' => $dir . 'skins/' . $slug, 'baseline' => $source['skins'][$slug] ?? null,
+                        'meta' => $metas[$slug], 'cleanup' => static fn () => sc_rrmdir($dir)];
+            },
+        ]);
+        $build_results = $published['results'];
+        $existing_registry = $published['registry'];
+    }
+
     // ── Phase 3: package selected skins ──────────────────────────────────────
+    elseif (isset($_POST['package']) && !$sc_server_signing) {
+        $phase = 'results';
+        $build_errors[] = 'This server has no signing key. Sign skins offline with PROTECT YOUR PACKAGE and use Publish Signed Skins.';
+    }
     elseif (isset($_POST['package'])) {
         $phase = 'results';
         $publish_lock = @fopen(sc_skin_workroot() . '/publish.lock', 'c');
@@ -1057,6 +1132,37 @@ include __DIR__ . '/sc-layout-top.php';
             </div>
             <button type="submit" name="fetch_one_skin" value="1" class="sc-btn sc-btn--primary">
                 Fetch One Skin
+            </button>
+        </form>
+    </div>
+
+    <div class="sc-card">
+        <h2 class="sc-card-title">Publish Signed Skins</h2>
+        <p class="sc-dim">
+            For skins packaged and signed by PROTECT YOUR PACKAGE on another computer. This server signs nothing:
+            it fetches each reviewed skin from GitHub at the fragment's commit, checks the package holds exactly those
+            files, checks the signature against the key installs trust, applies the usual packager rules, and only
+            then publishes.
+        </p>
+        <form method="POST" action="sc-skins.php" enctype="multipart/form-data">
+            <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_skins_csrf, ENT_QUOTES); ?>">
+            <div class="sc-field">
+                <label for="signed-fragment">REGISTRY FRAGMENT (registry-fragment.json)</label>
+                <input id="signed-fragment" type="file" name="signed_fragment" accept=".json" required>
+            </div>
+            <div class="sc-field">
+                <label for="signed-zips">SKIN PACKAGES (slug-version.zip, one or more)</label>
+                <input id="signed-zips" type="file" name="signed_zips[]" accept=".zip" multiple required>
+            </div>
+            <div class="sc-field">
+                <label for="signed-feed">FEED</label>
+                <select id="signed-feed" name="feed">
+                    <option value="stable"<?php echo $feed === 'stable' ? ' selected' : ''; ?>>Stable (registry.json)</option>
+                    <option value="development"<?php echo $feed === 'dev' ? ' selected' : ''; ?>>Development (registry-dev.json)</option>
+                </select>
+            </div>
+            <button type="submit" name="publish_signed_skins" value="1" class="sc-btn sc-btn--primary">
+                Verify &amp; Publish
             </button>
         </form>
     </div>

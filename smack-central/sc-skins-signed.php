@@ -201,4 +201,127 @@ function sc_skin_signed_check(array $in, array $env): array {
     }
     return ['ok' => true, 'msg' => 'Verified.', 'meta' => $manifest, 'screenshots' => $shots];
 }
+/**
+ * Publish the skins in a signed fragment. For each skin: fetch the reviewed
+ * copy (env fetch: slug => [ok, msg, dir, baseline, meta, cleanup]), run
+ * sc_skin_signed_check(), and only then place the ZIP and the screenshots and
+ * build the registry entry exactly as the packager's build does. The
+ * registry is written once, atomically (tmp + rename), and if that fails the
+ * ZIPs placed by this run are removed again.
+ *
+ * $fragment = decoded registry-fragment.json; $uploads = [file name => path]
+ * $env = [pubkey, authority_root, feed ('stable'|'dev'), feed_dir, feed_url,
+ *         registry_path, registry (decoded), fetch (callable)]
+ *
+ * @return array{results: list<array>, registry: array}
+ */
+function sc_skin_signed_publish(array $fragment, array $uploads, array $env): array {
+    $results = [];
+    $registry = is_array($env['registry'] ?? null) ? $env['registry'] : ['registry_version' => 1, 'generated' => '', 'skins' => []];
+    if (!is_array($registry['skins'] ?? null)) $registry['skins'] = [];
+    if (($fragment['schema_version'] ?? null) !== 1 || !is_array($fragment['skins'] ?? null) || !$fragment['skins']) {
+        return ['results' => [['slug' => '', 'ok' => false, 'msg' => 'The fragment is not a PROTECT YOUR PACKAGE registry fragment.']], 'registry' => $registry];
+    }
+    $commit = is_string($fragment['source_commit'] ?? null) ? $fragment['source_commit'] : '';
+    $feed_dir = rtrim((string)$env['feed_dir'], '/');
+    $feed_url = rtrim((string)$env['feed_url'], '/');
+    $placed = [];
+    $previous = [];
+    foreach ($fragment['skins'] as $slug => $entry) {
+        $slug = (string)$slug;
+        $version = is_array($entry) && is_string($entry['version'] ?? null) ? $entry['version'] : '';
+        if (!preg_match('/^[a-z0-9][a-z0-9-]*$/', $slug) || !preg_match('/^[0-9][a-zA-Z0-9.+-]*$/D', $version)) {
+            $results[] = ['slug' => $slug, 'ok' => false, 'msg' => 'The fragment entry has no valid skin name or version.'];
+            continue;
+        }
+        $zip_name = $slug . '-' . $version . '.zip';
+        $upload = $uploads[$zip_name] ?? '';
+        if ($upload === '') {
+            $results[] = ['slug' => $slug, 'ok' => false, 'msg' => "No uploaded file named {$zip_name}."];
+            continue;
+        }
+        $reviewed = ($env['fetch'])($slug, $commit);
+        if (!($reviewed['ok'] ?? false)) {
+            $results[] = ['slug' => $slug, 'ok' => false, 'msg' => (string)($reviewed['msg'] ?? 'The reviewed skin could not be fetched.')];
+            continue;
+        }
+        $published = is_array($registry['skins'][$slug] ?? null) ? $registry['skins'][$slug] : null;
+        $zip_dest = $feed_dir . '/' . $zip_name;
+        $check = sc_skin_signed_check(
+            ['slug' => $slug, 'entry' => $entry, 'zip' => $upload, 'source_commit' => $commit,
+             'reviewed_dir' => $reviewed['dir'], 'reviewed_baseline' => $reviewed['baseline'] ?? null],
+            ['pubkey' => $env['pubkey'], 'authority_root' => $env['authority_root'], 'published_entry' => $published, 'zip_dest' => $zip_dest]
+        );
+        if (!$check['ok']) {
+            $results[] = ['slug' => $slug, 'ok' => false, 'msg' => $check['msg']];
+            if (is_callable($reviewed['cleanup'] ?? null)) ($reviewed['cleanup'])();
+            continue;
+        }
+        if (!is_dir($feed_dir)) @mkdir($feed_dir, 0755, true);
+        if (!@copy($upload, $zip_dest) || hash_file('sha256', $zip_dest) !== hash_file('sha256', $upload)) {
+            @unlink($zip_dest);
+            $results[] = ['slug' => $slug, 'ok' => false, 'msg' => 'Could not place the package in the releases folder.'];
+            if (is_callable($reviewed['cleanup'] ?? null)) ($reviewed['cleanup'])();
+            continue;
+        }
+        $placed[] = $zip_dest;
+        $published_version = is_array($published) ? ($published['version'] ?? null) : null;
+        if (($env['feed'] ?? 'stable') !== 'dev' && is_string($published_version) && preg_match('/^[0-9][a-zA-Z0-9.+-]*$/D', $published_version)) {
+            $previous[] = $feed_dir . '/' . $slug . '-' . $published_version . '.zip';
+        }
+        // Screenshots: the same plan and URLs as the packager's build.
+        $ss_dir = $feed_dir . '/screenshots/' . $slug;
+        $ss_url = $feed_url . '/screenshots/' . $slug;
+        $detected = [];
+        $screenshot = '';
+        foreach ($check['screenshots'] as $shot) {
+            if (!is_dir($ss_dir)) @mkdir($ss_dir, 0755, true);
+            foreach ($shot['publish'] as $pub_name) @copy($shot['src'], $ss_dir . '/' . $pub_name);
+            $detected[] = ['src' => $ss_url . '/' . $shot['publish'][0], 'label' => $shot['label']];
+            if ($screenshot === '') $screenshot = $ss_url . '/' . $shot['publish'][0];
+        }
+        if ($screenshot === '') $screenshot = (string)($published['screenshot'] ?? '');
+        $meta = is_array($reviewed['meta'] ?? null) ? $reviewed['meta'] : [];
+        $sig = sc_skin_signed_signature_for($entry, (string)$env['pubkey']);
+        $registry['skins'][$slug] = [
+            'name'               => $meta['name'] ?? ucfirst($slug),
+            'version'            => $version,
+            'source_commit'      => $commit,
+            'status'             => $meta['status'] ?? 'stable',
+            'modes'              => $meta['modes'] ?? [],
+            'author'             => $meta['author'] ?? 'Unknown',
+            'description'        => $meta['description'] ?? '',
+            'screenshot'         => $screenshot,
+            'screenshots'        => snapsmack_registry_screenshots($detected, (array)($published ?? [])),
+            'download_url'       => $feed_url . '/' . $zip_name,
+            'download_size'      => (int)filesize($zip_dest),
+            'signature'          => $sig,
+            'requires_php'       => $meta['requires_php'] ?? '8.3',
+            'requires_snapsmack' => $meta['requires_snapsmack'] ?? '0.7',
+            'features'           => $meta['features'] ?? [],
+            'version_epoch'      => (int)($meta['version_epoch'] ?? 0),
+        ];
+        $results[] = ['slug' => $slug, 'name' => $meta['name'] ?? $slug, 'ok' => true, 'zip_name' => $zip_name,
+                      'zip_size' => (int)filesize($zip_dest), 'signature' => $sig,
+                      'files' => (static function (string $z): int { $a = new ZipArchive(); if ($a->open($z) !== true) return 0; $n = $a->numFiles; $a->close(); return $n; })($zip_dest)];
+        if (is_callable($reviewed['cleanup'] ?? null)) ($reviewed['cleanup'])();
+    }
+    if ($placed) {
+        $registry['generated'] = gmdate('Y-m-d\TH:i:s\Z');
+        $json = json_encode($registry, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        $path = (string)$env['registry_path'];
+        $pending = $path . '.' . bin2hex(random_bytes(12)) . '.tmp';
+        if (!is_string($json) || @file_put_contents($pending, $json) !== strlen($json) || !@rename($pending, $path)) {
+            @unlink($pending);
+            foreach ($placed as $zip) @unlink($zip);
+            foreach ($results as &$r) {
+                if ($r['ok']) $r = ['slug' => $r['slug'], 'ok' => false, 'msg' => 'Could not publish the skin registry.'];
+            }
+            unset($r);
+        } else {
+            foreach ($previous as $old) @unlink($old);
+        }
+    }
+    return ['results' => $results, 'registry' => $registry];
+}
 // ===== SNAPSMACK EOF =====
