@@ -5211,6 +5211,14 @@
             2
         ]
     },
+    "ss1524-offline-signed-vax-rehearsal-regression.php": {
+        "assertions": 11,
+        "predicates": 5,
+        "thresholds": [
+            2,
+            4
+        ]
+    },
     "ss1555-social-dock-outline-regression.php": {
         "assertions": 13,
         "predicates": 12,

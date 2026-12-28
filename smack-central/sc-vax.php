@@ -16,6 +16,8 @@
  */
 
 require_once __DIR__ . '/sc-auth.php';
+require_once __DIR__ . '/sc-vax-signed.php';   // SS-1524: payloads signed off this server
+$sc_vax_csrf = $_SESSION['sc_vax_csrf'] ??= bin2hex(random_bytes(32));
 $sc_active_nav = 'sc-vax.php';
 $sc_page_title = 'VAX Generator';
 
@@ -33,8 +35,12 @@ $preflight = [];
 if (!function_exists('sodium_crypto_sign_detached')) {
     $preflight[] = ['err', 'sodium extension not available.'];
 }
-if (!defined('SMACK_RELEASE_PRIVKEY') || strlen(SMACK_RELEASE_PRIVKEY) !== 128) {
-    $preflight[] = ['err', 'SMACK_RELEASE_PRIVKEY not set or wrong length in sc-config.php.'];
+// SS-1524: with the signing key moved to the owner's offline machine, this
+// server cannot sign. That turns off CREATE and nothing else; uploading a
+// payload signed by PROTECT YOUR PACKAGE verifies and needs no private key.
+$sc_server_signing = defined('SMACK_RELEASE_PRIVKEY') && strlen(SMACK_RELEASE_PRIVKEY) === 128;
+if (!$sc_server_signing) {
+    $preflight[] = ['warn', 'No signing key on this server. Creating payloads here is off; upload payloads signed by PROTECT YOUR PACKAGE (ptp_vax.py).'];
 }
 if (!defined('RELEASES_DIR') || !is_dir(RELEASES_DIR)) {
     $preflight[] = ['err', 'RELEASES_DIR not configured or does not exist.'];
@@ -63,14 +69,8 @@ function vax_gen_token(int $bytes = 32): string {
     return bin2hex(random_bytes($bytes));
 }
 
-function vax_build_payload(string $pkg, string $token, int $expires, string $sql): string {
-    $expires_str = $expires > 0 ? (string)$expires : '0';
-    return "VAX-PKG: {$pkg}\n"
-         . "VAX-TOKEN: {$token}\n"
-         . "VAX-EXPIRES: {$expires_str}\n"
-         . "----\n"
-         . rtrim($sql) . "\n";
-}
+// vax_build_payload() lives in sc-vax-signed.php (SS-1524), unchanged, so the
+// offline-signed upload check rebuilds payloads with the very same function.
 
 function vax_sign(string $payload): string|false {
     try {
@@ -120,8 +120,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
 
     $action = $_POST['action'] ?? '';
 
+    // ── UPLOAD a payload signed off this server (SS-1524) ────────────────────
+    if ($action === 'upload_signed') {
+        $file = static function (string $field): ?string {
+            $f = $_FILES[$field] ?? null;
+            return (is_array($f) && ($f['error'] ?? 1) === UPLOAD_ERR_OK && is_uploaded_file((string)$f['tmp_name']))
+                ? (string)file_get_contents((string)$f['tmp_name']) : null;
+        };
+        $submitted = $_POST['csrf'] ?? null;
+        $payload = $file('vax_payload');
+        $sig = $file('vax_sig');
+        if (!is_string($submitted) || !hash_equals($sc_vax_csrf, $submitted)) {
+            $action_result = ['type' => 'err', 'msg' => 'Reload the VAX Generator page and try again.'];
+        } elseif ($payload === null || $sig === null) {
+            $action_result = ['type' => 'err', 'msg' => 'Upload both {pkg}.vax and {pkg}.vax.sig from PROTECT YOUR PACKAGE.'];
+        } else {
+            $pub_src = (string)@file_get_contents(dirname(__DIR__) . '/core/release-pubkey.php');
+            $pubkey = preg_match("/define\\s*\\(\\s*'SNAPSMACK_RELEASE_PUBKEY'\\s*,\\s*'([0-9a-f]{64})'\\s*\\)/", $pub_src, $pm) ? $pm[1] : '';
+            $checked = sc_vax_signed_check($payload, $sig, $pubkey, time(),
+                static fn (string $pkg): bool => file_exists(VAX_DIR . $pkg . '.vax'));
+            if (!$checked['ok']) {
+                $action_result = ['type' => 'err', 'msg' => $checked['msg']];
+            } elseif (file_put_contents(VAX_DIR . $checked['pkg'] . '.vax', $payload) === false
+                || file_put_contents(VAX_DIR . $checked['pkg'] . '.vax.sig', strtolower(trim($sig))) === false) {
+                $action_result = ['type' => 'err', 'msg' => 'Failed to write payload files. Check permissions on ' . VAX_DIR];
+            } else {
+                $action_result = [
+                    'type'  => 'ok',
+                    'msg'   => "Payload {$checked['pkg']} verified and published.",
+                    'pkg'   => $checked['pkg'],
+                    'token' => $checked['token'],
+                    'url'   => VAX_URL . rawurlencode($checked['pkg']) . '.vax',
+                ];
+            }
+        }
+    }
+
     // ── CREATE payload ────────────────────────────────────────────────────────
-    if ($action === 'create') {
+    if ($action === 'create' && !$sc_server_signing) {
+        $action_result = ['type' => 'err', 'msg' => 'This server has no signing key. Sign the payload offline with PROTECT YOUR PACKAGE and upload it.'];
+    }
+    if ($action === 'create' && $sc_server_signing) {
 
         $pkg = trim($_POST['pkg'] ?? '');
         if ($pkg === '') $pkg = vax_gen_pkg();
@@ -319,6 +358,31 @@ require_once __DIR__ . '/sc-layout-top.php';
 
       <div class="sc-btn-row">
         <button type="submit" class="sc-btn sc-btn--primary">CREATE &amp; SIGN PAYLOAD</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<?php // ── Upload a signed payload (SS-1524) ─────────────────────────────── ?>
+<div class="sc-box scq-vax-n15">
+  <div class="sc-box-header"><span class="sc-box-title">Upload a Signed Payload</span></div>
+  <div class="sc-box-body">
+    <p class="sc-dim">For a payload signed by PROTECT YOUR PACKAGE (ptp_vax.py) on another computer. This server signs nothing: it checks the signature against the key installs trust and that the payload is exactly in this generator's format, then publishes it.</p>
+    <form method="POST" action="sc-vax.php" enctype="multipart/form-data">
+      <input type="hidden" name="action" value="upload_signed">
+      <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_vax_csrf); ?>">
+      <div class="scq-vax-n16">
+        <div>
+          <label class="sc-label" for="vax-upload-payload">{pkg}.vax</label>
+          <input type="file" id="vax-upload-payload" name="vax_payload" accept=".vax" required>
+        </div>
+        <div>
+          <label class="sc-label" for="vax-upload-sig">{pkg}.vax.sig</label>
+          <input type="file" id="vax-upload-sig" name="vax_sig" accept=".sig" required>
+        </div>
+      </div>
+      <div class="sc-btn-row">
+        <button type="submit" class="sc-btn sc-btn--primary">VERIFY &amp; PUBLISH PAYLOAD</button>
       </div>
     </form>
   </div>
