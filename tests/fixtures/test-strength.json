@@ -2519,7 +2519,7 @@
     },
     "login-never-answers-on-php-http-regression.php": {
         "assertions": 21,
-        "predicates": 7,
+        "predicates": 8,
         "thresholds": [
             2,
             80,

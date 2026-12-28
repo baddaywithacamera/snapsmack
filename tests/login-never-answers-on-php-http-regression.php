@@ -183,6 +183,12 @@ if ($file !== '/' && is_file(__DIR__ . $file)) {
     if ($file === $path) return false;
     $_SERVER['SCRIPT_FILENAME'] = __DIR__ . $file; require __DIR__ . $file; return true;
 }
+// Apache also runs a .php file when more path follows it (/snap-in.php/x is
+// snap-in.php with PATH_INFO /x); php -S does not, so the router does that too.
+if (preg_match('#^(/[^/]+\.php)(/.*)$#i', $file, $pm) && is_file(__DIR__ . $pm[1])) {
+    $_SERVER['PATH_INFO'] = $pm[2];
+    $_SERVER['SCRIPT_FILENAME'] = __DIR__ . $pm[1]; require __DIR__ . $pm[1]; return true;
+}
 if ($path === '/snap-in') { $_SERVER['SCRIPT_FILENAME'] = __DIR__ . '/snap-in.php'; require __DIR__ . '/snap-in.php'; return true; }
 $_GET['name'] = ltrim($path, '/');
 $_SERVER['SCRIPT_FILENAME'] = __DIR__ . '/index.php';
@@ -231,7 +237,11 @@ PHP);
     $r = $signIn('snap-in');
     $check('control: the owner can sign in at /snap-in', $signedIn($r), "status {$r['status']} location '{$r['location']}'");
 
-    foreach (['snap-in.php', 'snap-in.php?key=anything', 'SNAP-IN.PHP', 'snap-in.Php', 'snap-in%2ephp', 'snap-in.ph%70'] as $path) {
+    // /snap-in.php%20 and /snap-in.php. are left to tests/login-address-regression.php:
+    // only Windows trims a trailing space or dot from a file name, and php -S
+    // does not, so here they would never reach snap-in.php and could not fail.
+    foreach (['snap-in.php', 'snap-in.php?key=anything', 'SNAP-IN.PHP', 'snap-in.Php', 'snap-in%2ephp', 'snap-in.ph%70',
+              'snap-in.php/anything'] as $path) {
         $r = $http('GET', $path);
         $check("/{$path} shows no login form", !$hasLoginForm($r), 'status ' . $r['status']);
     }
