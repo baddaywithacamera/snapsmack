@@ -2618,6 +2618,28 @@
         "predicates": 7,
         "thresholds": []
     },
+    "mail-per-address-cap-http-regression.php": {
+        "assertions": 25,
+        "predicates": 8,
+        "thresholds": [
+            2,
+            2,
+            3,
+            3,
+            3,
+            3,
+            3,
+            4,
+            4,
+            4,
+            80,
+            80,
+            100,
+            200,
+            200,
+            600
+        ]
+    },
     "maintenance-lets-the-owner-through-regression.php": {
         "assertions": 19,
         "predicates": 12,
