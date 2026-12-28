@@ -137,12 +137,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
         } else {
             $pub_src = (string)@file_get_contents(dirname(__DIR__) . '/core/release-pubkey.php');
             $pubkey = preg_match("/define\\s*\\(\\s*'SNAPSMACK_RELEASE_PUBKEY'\\s*,\\s*'([0-9a-f]{64})'\\s*\\)/", $pub_src, $pm) ? $pm[1] : '';
-            $checked = sc_vax_signed_check($payload, $sig, $pubkey, time(),
-                static fn (string $pkg): bool => file_exists(VAX_DIR . $pkg . '.vax'));
+            // Muse 22142: one upload at a time (the check and the write under one
+            // lock), and the files land by rename, the signature first and the
+            // payload last, so a payload is never published without its
+            // signature. A crash between the two leaves only a .sig, which the
+            // exists check (on .vax) does not count, so the upload can be redone.
+            $vax_lock = @fopen(VAX_DIR . '.upload.lock', 'c');
+            $locked = $vax_lock !== false && flock($vax_lock, LOCK_EX);
+            $checked = $locked ? sc_vax_signed_check($payload, $sig, $pubkey, time(),
+                static fn (string $pkg): bool => file_exists(VAX_DIR . $pkg . '.vax'))
+                : ['ok' => false, 'msg' => 'Could not lock the VAX Generator. Try again.'];
+            $suffix = '.tmp-' . bin2hex(random_bytes(8));
             if (!$checked['ok']) {
                 $action_result = ['type' => 'err', 'msg' => $checked['msg']];
-            } elseif (file_put_contents(VAX_DIR . $checked['pkg'] . '.vax', $payload) === false
-                || file_put_contents(VAX_DIR . $checked['pkg'] . '.vax.sig', strtolower(trim($sig))) === false) {
+            } elseif (file_put_contents(VAX_DIR . $checked['pkg'] . '.vax.sig' . $suffix, strtolower(trim($sig)), LOCK_EX) === false
+                || file_put_contents(VAX_DIR . $checked['pkg'] . '.vax' . $suffix, $payload, LOCK_EX) === false
+                || !@rename(VAX_DIR . $checked['pkg'] . '.vax.sig' . $suffix, VAX_DIR . $checked['pkg'] . '.vax.sig')
+                || !@rename(VAX_DIR . $checked['pkg'] . '.vax' . $suffix, VAX_DIR . $checked['pkg'] . '.vax')) {
+                @unlink(VAX_DIR . $checked['pkg'] . '.vax.sig' . $suffix);
+                @unlink(VAX_DIR . $checked['pkg'] . '.vax' . $suffix);
                 $action_result = ['type' => 'err', 'msg' => 'Failed to write payload files. Check permissions on ' . VAX_DIR];
             } else {
                 $action_result = [
@@ -153,6 +166,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
                     'url'   => VAX_URL . rawurlencode($checked['pkg']) . '.vax',
                 ];
             }
+            if (is_resource($vax_lock)) { flock($vax_lock, LOCK_UN); fclose($vax_lock); }
         }
     }
 
