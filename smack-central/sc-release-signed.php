@@ -57,6 +57,12 @@ function sc_signed_check(array $in, array $env): array {
     }
     $manifest = json_decode((string)($in['manifest_json'] ?? ''), true);
     if (!is_array($manifest)) return $no('The release manifest is not valid JSON.');
+    // Every field used below has its exact type before any of it reaches a
+    // check, a file name or the published manifest (Muse 22083).
+    foreach (['version', 'version_full', 'checksum_sha256', 'signature', 'source_commit', 'signing_pubkey', 'track', 'distribution'] as $field) {
+        if (!is_string($manifest[$field] ?? null)) return $no("The manifest field {$field} is missing or not text.");
+    }
+    if (!is_int($manifest['download_size'] ?? null)) return $no('The manifest field download_size is missing or not a whole number.');
     if (!empty($manifest['test_draft']) || isset($manifest['status'])) {
         return $no('This is a TEST DRAFT manifest. Build the release with --final to publish it.');
     }
@@ -71,7 +77,9 @@ function sc_signed_check(array $in, array $env): array {
     if ($version_full === '' || !str_ends_with($version_full, $version)) {
         return $no('Version Full must end with the version.');
     }
+    if (!preg_match('/^[0-9]+\.[0-9]+\.[0-9]+D$/', $version)) return $no('The manifest version is not a development version such as 0.7.1055D.');
     $checksum = strtolower((string)($manifest['checksum_sha256'] ?? ''));
+    if (!preg_match('/^[0-9a-f]{64}$/', $checksum)) return $no('The manifest checksum is not a SHA-256.');
     $signature = (string)($manifest['signature'] ?? '');
     $commit = strtolower((string)($manifest['source_commit'] ?? ''));
     if (!preg_match('/^[0-9a-f]{40}$/', $commit)) return $no('The manifest has no full source commit.');
@@ -114,7 +122,8 @@ function sc_signed_check(array $in, array $env): array {
         return $no('The canonical schema signature does not verify against the trusted public key.');
     }
 
-    // Bound to the reviewed tag, and never a version already used.
+    // Bound to the reviewed tag, and never a version already used. A failed
+    // GitHub lookup returns '' and is refused here: it never matches a commit.
     $tag = 'v' . $version;
     $tag_commit = strtolower((string)($env['tag_commit'])($tag));
     if ($tag_commit !== $commit) {
@@ -163,7 +172,7 @@ function sc_signed_publish_dev(array $in, array $form, array $env): array {
     $sig = strtolower(trim((string)$in['schema_sig']));
     if (file_put_contents($dir . '/snapsmack_canonical.sql', (string)$in['schema']) === false
         || file_put_contents($dir . '/snapsmack_canonical.sql.sig', $sig) === false) {
-        return ['ok' => false, 'msg' => 'The package is placed and recorded, but the canonical schema could not be written. latest-dev.json was NOT changed.', 'log' => $log];
+        return ['ok' => false, 'msg' => "The package is placed and {$version} is recorded as used, but the canonical schema could not be written, so latest-dev.json was NOT changed and installs see nothing new. Recorded versions are permanent: build the next version to publish.", 'log' => $log];
     }
     $log[] = '→ snapsmack_canonical.sql published with its offline signature';
     $manifest = [
@@ -186,7 +195,7 @@ function sc_signed_publish_dev(array $in, array $form, array $env): array {
     ];
     $bytes = json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
     if (!is_string($bytes) || !sc_write_dev_manifest_atomically($dir . '/latest-dev.json', $bytes)) {
-        return ['ok' => false, 'msg' => 'The package is placed and recorded, but latest-dev.json could not be written.', 'log' => $log];
+        return ['ok' => false, 'msg' => "The package and schema are placed and {$version} is recorded as used, but latest-dev.json could not be written, so installs see nothing new. Recorded versions are permanent: build the next version to publish.", 'log' => $log];
     }
     $log[] = '→ latest-dev.json written';
     $log[] = '→ NOT DONE by this path: the FEDISTRUCTURE dev package was not rebuilt or republished.';

@@ -223,6 +223,9 @@ PY);
         'a schema signed by another key'               => [['schema_sig' => $otherSchemaSig], $trustedPub, $commit, 'schema signature'],
         'a setup.php without the trusted key (re-signed)' => [['zip' => $noSetupKey, 'manifest_json' => $nsManifest], $trustedPub, $commit, 'setup.php'],
         'a package not built from the published tag'   => [[], $trustedPub, str_repeat('a', 40), 'not built from the published tag'],
+        'a GitHub tag lookup that failed (fails closed)' => [[], $trustedPub, '', 'not built from the published tag'],
+        'a version that is not text'                   => [['manifest_json' => json_encode(array_merge($m, ['version' => ['../../x']]))], $trustedPub, $commit, 'field version'],
+        'a size that is not a whole number'            => [['manifest_json' => json_encode(array_merge($m, ['download_size' => (string)($m['download_size'] ?? '')]))], $trustedPub, $commit, 'download_size'],
         'a hotfix version'                             => [['manifest_json' => json_encode(array_merge($m, ['version' => $version . '.1', 'version_full' => 'Alpha ' . $version . '.1']))], $trustedPub, $commit, 'Hotfix'],
     ];
     foreach ($wrong as $label => [$swap, $pub, $tagCommit, $needle]) {
