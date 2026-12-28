@@ -33,12 +33,22 @@ import SQL, and it must not claim to.
 
 ## INSTANT REPLAY
 
-A rehearsal of the restore-and-verify steps. Its only providers are built-in
-sample backups and a simulated test blog; nothing on any site is touched. When
-it runs on that sample data it says so in the window and at the top of every
-report ("REHEARSAL ONLY … Nothing on any site was restored"). A provider that
-really restores to a test blog does not exist yet; if one is written, it must
-call the site's Backup & Recovery path above, not a second importer.
+Two parts. The challenge-and-execute panel is still a rehearsal on built-in
+sample backups and a simulated test blog, and says so ("REHEARSAL ONLY").
+
+The REAL test restore (27 December 2026, PM rooms 21962-21964) uses the path
+above and no second importer. `tools/instantreplay/replay_core/local_test_blog.php`
+makes a throwaway SnapSmack blog on this computer (a private MariaDB on a local
+port, deleted afterwards), backs it up with `exportRecoveryKit()`, damages it,
+brings it back with `importRecoveryKit()`, and compares every table, the
+settings, every photo file by sha256, and the photos the blog serves over HTTP.
+It can also take an owner's downloaded kit. Nothing on the internet is touched
+and no site sign-in or key is used. Proved by
+`tests/instantreplay-real-restore-mariadb-regression.php`.
+
+A recovery kit carries the DATABASE ONLY: the manifest lists the photo files
+but bundles none of them. The photographs come from the owner's file backup,
+laid flat beside the unpacked kit, which is the layout `restoreImages()` reads.
 
 ## Hourly database dumps
 
