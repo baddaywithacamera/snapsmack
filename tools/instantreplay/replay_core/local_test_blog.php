@@ -155,7 +155,15 @@ $tarNames = static function (string $file): array {
             $data = $size > 0 ? (string)gzread($h, (int)(ceil($size / 512) * 512)) : '';
             if ($type === 'L') { $long = rtrim(substr($data, 0, $size), "\0"); continue; }
             if ($long !== null) { $name = $long; $long = null; }
-            if ($type !== 'x' && $type !== 'g') $names[] = $name;
+            if ($type === 'x' || $type === 'g') continue;   // pax headers, not entries
+            // Only plain files and folders. A link (1, 2), device (3, 4), FIFO (6)
+            // or anything else could point outside the kit however clean its
+            // name is (Muse, room 22031), so it refuses the kit by itself.
+            if (!in_array($type, ['0', "\0", '7', '5'], true)) {
+                throw new RuntimeException('The kit contains an entry that is not a plain file or folder ('
+                    . substr($name, 0, 120) . ', tar type ' . ($type === "\0" ? '0' : $type) . '). Nothing was unpacked.');
+            }
+            $names[] = $name;
         }
     } finally { gzclose($h); }
     return $names;

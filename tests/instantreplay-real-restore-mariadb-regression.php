@@ -81,10 +81,10 @@ $check('while the database rows still came back', ($byName($ctl, 'Rows in snap_i
     json_encode($byName($ctl, 'Rows in snap_images (kit says total_images)')));
 
 echo "\nHOSTILE KIT: an entry named outside the kit is refused before unpacking\n";
-$tarEntry = static function (string $name, string $data): string {
+$tarEntry = static function (string $name, string $data, string $type = '0', string $link = ''): string {
     $h = str_pad($name, 100, "\0") . str_pad('0000644', 8, "\0") . str_pad('0000000', 8, "\0") . str_pad('0000000', 8, "\0")
        . str_pad(sprintf('%011o', strlen($data)), 12, "\0") . str_pad(sprintf('%011o', time()), 12, "\0") . str_repeat(' ', 8)
-       . '0' . str_repeat("\0", 100) . "ustar\0" . '00' . str_repeat("\0", 247);
+       . $type . str_pad($link, 100, "\0") . "ustar\0" . '00' . str_repeat("\0", 247);
     $sum = 0; for ($i = 0; $i < 512; $i++) $sum += ord($h[$i]);
     $h = substr_replace($h, str_pad(sprintf('%06o', $sum), 7, "\0") . ' ', 148, 8);
     return $h . str_pad($data, (int)(ceil(strlen($data) / 512) * 512), "\0");
@@ -102,6 +102,20 @@ $found = [];
 foreach ([sys_get_temp_dir(), dirname(sys_get_temp_dir()), $tmp] as $d) if (is_file($d . DIRECTORY_SEPARATOR . $escapeName)) $found[] = $d;
 $check('nothing was written outside the temp folder', $found === [], implode(', ', $found));
 @unlink($hostile);
+
+echo "\nLINK KIT: an entry that is a link, not a plain file, is refused (Muse, room 22031)\n";
+$linkKit = $tmp . DIRECTORY_SEPARATOR . 'link.tar.gz';
+file_put_contents($linkKit, gzencode($tarEntry('kit/manifest.json', '{"export_type":"recovery-kit"}')
+    . $tarEntry('kit/media', '', '2', sys_get_temp_dir()) . $tarEntry('kit/media/' . $escapeName, 'escaped')
+    . str_repeat("\0", 1024)));
+[$lk] = $run(['--mode=kit', '--kit=' . $linkKit]);
+$check('a kit with a symbolic link entry is refused as not a plain file',
+    str_contains((string)($lk['error'] ?? ''), 'not a plain file or folder') && str_contains((string)($lk['error'] ?? ''), 'tar type 2'),
+    (string)($lk['error'] ?? 'no error'));
+$found = [];
+foreach ([sys_get_temp_dir(), $tmp] as $d) if (is_file($d . DIRECTORY_SEPARATOR . $escapeName)) $found[] = $d;
+$check('and nothing was written through the link', $found === [], implode(', ', $found));
+@unlink($linkKit);
 
 @unlink($kit);
 foreach (glob($tmp . DIRECTORY_SEPARATOR . '*') ?: [] as $f) @unlink($f);
