@@ -245,11 +245,6 @@ ROUTER);
                 // its grid engine fetches as ?modal=1 (ss-engine-grid-modal).
                 $r = $visit('/' . $photo['slug'] . ($mode === 'carousel' ? '-gram?modal=1' : ''));
                 $where = "{$skin} ({$mode}) switch {$switch}, {$kind} photograph";
-                // NEW HORIZON prints its heading unconditionally and reads
-                // field names no record carries. That is its own template,
-                // repaired in SS-2176 (Codex). Reported, not counted, until it
-                // lands; every other check still runs on it.
-                $knownTemplate = $skin === 'new-horizon';
                 if ($r['status'] !== 200) {
                     $check("{$where}: the photograph's page opens", false, (string)$r['status']);
                     continue;
@@ -265,13 +260,11 @@ ROUTER);
                     $leaked = array_values(array_filter(array_merge($photos['current']['want'], $photos['older']['want']),
                         static fn(string $w): bool => strlen($w) > 3 && str_contains($r['text'], $w)));
                     $check("{$where}: no technical value", $leaked === [], implode(' | ', $leaked));
-                    if ($knownTemplate && $heading !== []) { $known[] = "{$where}: heading shown (SS-2176)"; continue; }
                     $check("{$where}: no technical section heading", $heading === [], implode(' | ', $heading));
                     continue;
                 }
                 if ($kind === 'nothing') {
-                    if ($knownTemplate && $heading !== []) $known[] = "{$where}: heading shown (SS-2176)";
-                    else $check("{$where}: no technical section for a photograph with nothing to show", $heading === [], implode(' | ', $heading));
+                    $check("{$where}: no technical section for a photograph with nothing to show", $heading === [], implode(' | ', $heading));
                     // A lone flash row is the placeholder this ticket removes.
                     $check("{$where}: no lone Flash row",
                         !preg_match('/\bFlash\b\s*No\b/i', $r['text']), 'Flash No present');
