@@ -98,7 +98,13 @@ try {
     preg_match("/define\\('SNAPSMACK_VERSION_SHORT',\\s*'([^']+)'\\)/", (string)file_get_contents("$src/core/constants.php"), $vm);
     $tag = 'v' . ($vm[1] ?? '');
     $g('tag', $tag);
-    $g('notes', '--ref=release-gates', 'add', '-m', 'rehearsal gate note', $commit);
+    // A note shaped like the real ones (refs/notes/release-gates on v0.7.1055D):
+    // since SS-1942 the packager reads it as JSON and requires a passing
+    // dev_gate that names this exact commit. Plain text is refused.
+    $g('notes', '--ref=release-gates', 'add', '-m', (string)json_encode(['dev_gate' => [
+        'commit' => $commit, 'security' => 'pass', 'tests' => 'pass', 'code_review' => 'pass',
+        'authority_review' => 'approved', 'reviewer' => 'SS-1524 rehearsal',
+        'review_reference' => 'rehearsal, no room message']]), $commit);
     $registryPath = "$work/registry.json";
     file_put_contents($registryPath, json_encode(['registry_version' => 1, 'skins' => [$slug => [
         'version' => $previous, 'version_epoch' => (int)($manifest['version_epoch'] ?? 0)]]]));
