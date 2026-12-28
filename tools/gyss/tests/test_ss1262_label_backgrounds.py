@@ -64,3 +64,4 @@ def test_labels_and_badges_across_gyss_screens():
     app.processEvents()
     assert _sample_bg(selected_titles[0].parentWidget(), selected_titles[0], max(1, selected_titles[0].width() - 2), 1) == "#18231c"
     win.close()
+# ===== SNAPSMACK EOF =====

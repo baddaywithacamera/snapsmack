@@ -85,3 +85,4 @@ def test_mask_brush_overlay_cached_until_mask_mutates(monkeypatch):
     fifth = canvas._tint_overlay()
     assert fifth is not fourth
     assert rebuilds == 4
+# ===== SNAPSMACK EOF =====
