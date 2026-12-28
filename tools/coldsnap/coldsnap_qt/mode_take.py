@@ -2200,6 +2200,10 @@ class TakeMode(QWidget):
                         constraint["history_recorded"] = True
                 current_state = state
             update_history_buttons()
+            active = active_bucket_idx[0]
+            active_position = inc.index(active) if active in inc else -1
+            up.setEnabled(active_position > 0)
+            down.setEnabled(0 <= active_position < len(inc) - 1)
             tiles = [
                 (pos, self._bucket[bi].local_path, self._bucket[bi].thumb_aspect)
                 for pos, bi in enumerate(display_order)
@@ -2547,19 +2551,13 @@ class TakeMode(QWidget):
         preview.clustersChanged.connect(cluster_status)
         break_all.clicked.connect(break_every_cluster)
 
-        def move(delta):
+        def move_active_photo(delta):
             bi = active_bucket_idx[0]
-            if bi is None or bi not in display_order:
-                return
-            pos = display_order.index(bi)
-            target = pos + delta
-            if 0 <= target < len(display_order):
-                display_order[pos], display_order[target] = display_order[target], display_order[pos]
-                rebuild_grid()
-                refresh_preview()
+            if bi in checked_set:
+                move_preview_row(display_order.index(bi), delta)
 
-        up.clicked.connect(lambda: move(-1))
-        down.clicked.connect(lambda: move(1))
+        up.clicked.connect(lambda: move_active_photo(-1))
+        down.clicked.connect(lambda: move_active_photo(1))
         undo.clicked.connect(lambda: restore_history(undo_history, redo_history))
         redo.clicked.connect(lambda: restore_history(redo_history, undo_history))
         QShortcut(QKeySequence(QKeySequence.Undo), dialog,
