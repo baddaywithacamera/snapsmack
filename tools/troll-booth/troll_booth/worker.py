@@ -187,11 +187,24 @@ class CapabilityRegistry:
         raise ValueError("capability is not available to this TROLL BOOTH worker")
 
 
+# How often the worker talks to the server. It used to send a heartbeat AND a
+# claim every 2 seconds, about 80,000 requests a day from one desktop (PM, room
+# 21936). Both stay under the server's own limits: store.status() shows a worker
+# offline once its last heartbeat is more than 30 s old, and _queued() in
+# server.py waits only 30 s for the worker to pick up a room job, so a claim
+# interval near 30 s would make room reads and posts time out.
+HEARTBEAT_EVERY_SECONDS = 25
+CLAIM_EVERY_SECONDS = 5
+
+
 def run(base: str, token: str, config: Path, history: Path, worker_id: str, once: bool = False) -> None:
     registry = CapabilityRegistry(config, history)
+    last_heartbeat = 0.0
     while True:
         try:
-            _request(base, token, "/worker/heartbeat", {"worker_id": worker_id, "version": __version__, "apps": registry.summary()})
+            if once or time.monotonic() - last_heartbeat >= HEARTBEAT_EVERY_SECONDS:
+                _request(base, token, "/worker/heartbeat", {"worker_id": worker_id, "version": __version__, "apps": registry.summary()})
+                last_heartbeat = time.monotonic()
             response = _request(base, token, "/worker/claim", {"worker_id": worker_id})
             job = response.get("job")
             if job:
@@ -205,7 +218,7 @@ def run(base: str, token: str, config: Path, history: Path, worker_id: str, once
                 raise
         if once:
             return
-        time.sleep(2)
+        time.sleep(CLAIM_EVERY_SECONDS)
 
 
 def main() -> None:
