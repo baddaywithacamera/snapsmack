@@ -131,7 +131,10 @@ if (!function_exists('sc_github_get')) {
 // ── Preflight: required constants ─────────────────────────────────────────────
 
 $preflight_errors = [];
-foreach (['SNAPSMACK_GITHUB_REPO', 'SMACK_RELEASE_PRIVKEY'] as $_const) {
+// SS-1524: the self-update reads GitHub and signs nothing, so it does not need
+// the release signing key. Requiring it would have stopped SMACK CENTRAL
+// updating itself once that key moved off this server.
+foreach (['SNAPSMACK_GITHUB_REPO'] as $_const) {
     if (!defined($_const) || !constant($_const)) {
         $preflight_errors[] = "<code>{$_const}</code> is not defined in sc-config.php.";
     }

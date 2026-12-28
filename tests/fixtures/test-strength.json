@@ -5187,6 +5187,15 @@
             100
         ]
     },
+    "ss1524-central-self-update-needs-no-signing-key-regression.php": {
+        "assertions": 4,
+        "predicates": 4,
+        "thresholds": [
+            50,
+            200,
+            200
+        ]
+    },
     "ss1524-offline-signed-release-rehearsal-regression.php": {
         "assertions": 32,
         "predicates": 16,
