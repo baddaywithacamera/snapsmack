@@ -374,6 +374,35 @@ foreach ($stored as $name => $ignored) {
     return $problems;
 }
 
+/**
+ * Everything the record under-reports because a test grew stronger without --update.
+ *
+ * Keeps the ratchet non-blocking while making stale floors visible in gate output.
+ */
+function strength_warnings(array $current, array $stored): array
+{
+    $warnings = [];
+    foreach ($current as $name => $now) {
+        if (!array_key_exists($name, $stored)) {
+            continue;
+        }
+        $was = $stored[$name];
+        foreach (['assertions' => 'asserts', 'predicates' => 'asks'] as $field => $verb) {
+            $wasCount = (int)($was[$field] ?? 0);
+            if ($now[$field] > $wasCount) {
+                $warnings[] = sprintf(
+                    '%s: %s more than recorded — %d, was %d (run --update to raise the floor).',
+                    $name,
+                    $verb,
+                    $now[$field],
+                    $wasCount
+                );
+            }
+        }
+    }
+    return $warnings;
+}
+
 /* ── the gate, watched failing ────────────────────────────────────────────
  * A check nobody has seen fail is not a check. These run every time and cost
  * nothing: five made-up records, each a way a check has actually been
@@ -406,6 +435,15 @@ if (strength_thresholds("<?php\n// >= 99\n/* >= 88 */\nexec('cmd 2>&1');\n\$s = 
 if (strength_thresholds("// >= 99\nconst r = /a\\/\\/b/;\nif (x >= 7) {}\n", true) !== [7]) {
     $caught[] = 'JS comment/regex-literal threshold control failed';
 }
+if (count(strength_warnings(['example.php' => ['assertions' => 14, 'predicates' => 31, 'thresholds' => [3, 23]]], ['example.php' => $solid])) !== 2) {
+    $caught[] = 'this gate does not warn when assertion or predicate counts drift up';
+}
+if (strength_warnings(['example.php' => $solid], ['example.php' => $solid]) !== []) {
+    $caught[] = 'this gate warns when counts match the record';
+}
+if (strength_warnings(['example.php' => ['assertions' => 11, 'predicates' => 29, 'thresholds' => [3, 23]]], ['example.php' => $solid]) !== []) {
+    $caught[] = 'this gate warns instead of only failing when counts drop';
+}
 if ($caught !== []) {
     fwrite(STDERR, "This gate cannot catch what it is for:
 ");
@@ -423,6 +461,14 @@ if ($problems !== []) {
     fwrite(STDERR, "That is OPAUDIT 026: 23 became 22 and the phone skin lost its menu.\n");
     fwrite(STDERR, "Run with --update only once you can say what each change is for.\n");
     exit(1);
+}
+
+$warnings = strength_warnings($current, $stored);
+if ($warnings !== []) {
+    echo "WARN: " . count($warnings) . " stale strength floor(s) drifted up without --update:\n";
+    foreach ($warnings as $warning) {
+        echo "  WARN: {$warning}\n";
+    }
 }
 
 echo "Test strength holds across " . count($current) . " test files.\n";
