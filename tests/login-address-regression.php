@@ -82,6 +82,15 @@ $check('mod_php shape: /snap-in, rewritten to snap-in.php, still logs in',
 $check('mod_php shape: a request for /snap-in.php itself is refused',
     !snapsmack_login_entry_allowed(['REQUEST_URI' => '/snap-in.php'], $none)
     && !snapsmack_login_entry_allowed(['REQUEST_URI' => '/snap-in.php/extra', 'PATH_INFO' => '/extra'], $none));
+// Spellings Apache decodes before it finds snap-in.php, measured on Apache 2.4
+// under mod_php and CGI (Muse 22312): each ran snap-in.php with ".php" absent
+// from the raw REQUEST_URI.
+foreach (['/snap-in%2ephp', '/snap-in%2Ephp', '/snap-in.ph%70', '/snap-in.php%20', '/snap-in.php.',
+          '/snap%2din.php', '/snap-in%252ephp', '/blog/snap-in%2ephp'] as $uri) {
+    $check("before a choice, refused: {$uri}", !snapsmack_login_entry_allowed(['REQUEST_URI' => $uri], $none));
+}
+$check('control: a clean address with an encoded character is not mistaken for .php',
+    snapsmack_login_entry_allowed(['REQUEST_URI' => '/snap-in?next=%2Fsmack-admin.php'], $none));
 $check('a chosen address is never matched with .php on it either',
     !snapsmack_login_entry_allowed($req('GET /my-front-door.php HTTP/1.1'), $chosen));
 $check('after a choice /snap-in is shut', !snapsmack_login_entry_allowed($req('GET /snap-in HTTP/1.1', '/snap-in.php'), $chosen));

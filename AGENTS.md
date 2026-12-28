@@ -85,6 +85,16 @@ him the month.
   out, you do not move it.
 - **Never FTP to a SnapSmack install.** Ever. SMACKBACK will see it.
 - **Never a remote lockout.** The hub informs; the site owner decides.
+- **No login page answers at a .php address.** Sean's ruling, 28 December
+  2026 (Brain Trust 22291 and 22296): *"login is only ever supposed to work
+  for a slug and auto reject any address ending with .php"* and *"no SS login
+  page should ever respond to .php on the end."* The refusal is
+  `snapsmack_login_entry_allowed()` in `core/login-address.php`. Do not remove
+  or loosen it without Sean's yes. If it causes a lockout or a blank page, fix
+  that and keep the refusal. It was removed once already without him, in
+  0.7.765D (8b773fbc, 27 September 2026).
+  `tests/login-never-answers-on-php-http-regression.php` fails the suite if a
+  login page answers on .php again; do not edit the test to make it pass.
 - **No site joins a hub without authentication.** Sean's rule, stated on
   29 October 2026 after an agent joined one without a password or a 2FA code:
   *"sites aren't supposed to join a hub without authentication."* Never join a

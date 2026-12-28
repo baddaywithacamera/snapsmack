@@ -123,14 +123,29 @@ function snapsmack_login_request_is_chosen_address(array $server, array $setting
 }
 
 /**
- * Does this request name a .php file? True for /snap-in.php, /SNAP-IN.PHP and
- * /snap-in.php/anything (Apache runs snap-in.php for that last one too, with
- * the rest as PATH_INFO; the refusal removed in 0.7.765D missed it).
+ * Does this request name a .php file, however it is spelled?
+ *
+ * The path is DECODED first, because Apache decodes it before it looks for the
+ * file and PHP is handed the raw form. Measured on Apache 2.4, mod_php and CGI
+ * (SS-2061, Muse 22312): /snap-in%2ephp, /snap-in.ph%70, /snap-in.php%20 and
+ * /snap-in.php. all ran snap-in.php with ".php" absent from the raw
+ * REQUEST_URI. /snap-in.php/anything runs it too (the rest is PATH_INFO; the
+ * refusal removed in 0.7.765D missed that one).
+ *
+ * So: decode until it stops changing, then refuse ".php" ANYWHERE in it. No
+ * login address can contain it: /snap-in has none, and a chosen address is
+ * letters, digits and hyphens only (snapsmack_login_slug_shape_ok).
  */
 function snapsmack_login_request_names_php(array $server): bool
 {
     require_once __DIR__ . '/login-route.php';
-    return preg_match('#\.php(?:/|$)#i', snapsmack_login_requested_path($server)) === 1;
+    $path = snapsmack_login_requested_path($server);
+    for ($i = 0; $i < 4; $i++) {
+        $decoded = rawurldecode($path);
+        if ($decoded === $path) break;
+        $path = $decoded;
+    }
+    return stripos($path, '.php') !== false;
 }
 
 /**
@@ -141,6 +156,12 @@ function snapsmack_login_request_names_php(array $server): bool
  * ending with .php", "no SS login page should ever respond to .php on the
  * end". This is the refusal that existed up to 0.7.764D and was removed in
  * 8b773fbc, now answering as an ordinary missing page instead of a blank 403.
+ *
+ * DO NOT REMOVE OR LOOSEN THIS REFUSAL WITHOUT SEAN'S YES. He agreed to it,
+ * and it has already been undone once without him (0.7.765D). If it ever
+ * causes a lockout or a blank page, fix THAT and keep the refusal. The test
+ * tests/login-never-answers-on-php-http-regression.php fails the suite if a
+ * login page answers at a .php address; do not edit the test to pass.
  *
  * Why it cannot shut out /snap-in: measured on real Apache 2.4 with this
  * install's own .htaccess, under mod_php (what the fleet runs) and under CGI,

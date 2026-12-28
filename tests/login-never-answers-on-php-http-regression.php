@@ -175,7 +175,14 @@ try {
     file_put_contents($siteDir . '/router.php', <<<'PHP'
 <?php
 $path = (string)parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
-if ($path !== '/' && is_file(__DIR__ . $path)) return false;
+// Apache decodes the path before it looks for the file, so /snap-in%2ephp
+// runs snap-in.php; php -S does not, so the router decodes for it. PHP still
+// sees the raw REQUEST_URI, exactly as under Apache.
+$file = rawurldecode($path);
+if ($file !== '/' && is_file(__DIR__ . $file)) {
+    if ($file === $path) return false;
+    $_SERVER['SCRIPT_FILENAME'] = __DIR__ . $file; require __DIR__ . $file; return true;
+}
 if ($path === '/snap-in') { $_SERVER['SCRIPT_FILENAME'] = __DIR__ . '/snap-in.php'; require __DIR__ . '/snap-in.php'; return true; }
 $_GET['name'] = ltrim($path, '/');
 $_SERVER['SCRIPT_FILENAME'] = __DIR__ . '/index.php';
@@ -224,13 +231,15 @@ PHP);
     $r = $signIn('snap-in');
     $check('control: the owner can sign in at /snap-in', $signedIn($r), "status {$r['status']} location '{$r['location']}'");
 
-    foreach (['snap-in.php', 'snap-in.php?key=anything', 'SNAP-IN.PHP'] as $path) {
+    foreach (['snap-in.php', 'snap-in.php?key=anything', 'SNAP-IN.PHP', 'snap-in%2ephp', 'snap-in.ph%70'] as $path) {
         $r = $http('GET', $path);
         $check("/{$path} shows no login form", !$hasLoginForm($r), 'status ' . $r['status']);
     }
     $r = $http('GET', 'snap-in.php');
     $check('/snap-in.php answers as a missing page (404), not a blank 403', $r['status'] === 404 && trim($r['body']) !== '',
            'status ' . $r['status'] . ', ' . strlen($r['body']) . ' bytes');
+    $r = $signIn('snap-in%2ephp');
+    $check('the right password posted to /snap-in%2ephp does not sign in', !$signedIn($r), "status {$r['status']} location '{$r['location']}'");
     $r = $signIn('snap-in.php');
     $check('the right password posted to /snap-in.php does not sign in', !$signedIn($r), "status {$r['status']} location '{$r['location']}'");
 

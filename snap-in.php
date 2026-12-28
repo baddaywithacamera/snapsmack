@@ -2,13 +2,17 @@
 /**
  * SNAPSMACK - Admin login portal
  *
- * Until the owner chooses this site's login address, it answers at /snap-in
- * (and /snap-in.php) as it always has. Once an address is chosen (SS-1677,
- * core/login-address.php), index.php serves this file at that address and
- * every other path is handed to index.php as an ordinary missing page.
- * (The old "direct access is blocked" rule and the ?key= recovery redirect
- * were removed on 27 Sep 2026, 8b773fbc; this comment said otherwise until
- * SS-1677.)
+ * Until the owner chooses this site's login address, it answers at /snap-in.
+ * Once an address is chosen (SS-1677, core/login-address.php), index.php
+ * serves this file at that address and every other path is handed to
+ * index.php as an ordinary missing page.
+ *
+ * IT NEVER ANSWERS AT A .php ADDRESS (SS-2061, Sean, 28 December 2026):
+ * /snap-in.php, however it is spelled, is a missing page, before and after a
+ * choice. The refusal lives in snapsmack_login_entry_allowed(). Do not remove
+ * or loosen it without Sean's yes; if it causes a lockout or a blank page, fix
+ * that and keep the refusal. (It was removed once before, on 27 Sep 2026 in
+ * 8b773fbc, together with the ?key= recovery redirect, which stays gone.)
  */
 
 /**
@@ -21,9 +25,10 @@
 
 require_once 'core/db.php';
 
-// SS-1677. Once this site has its own login address, the old door is shut:
-// /snap-in and /snap-in.php answer exactly as any missing page does, by
-// handing the request to index.php's 404, so a scanner learns nothing.
+// SS-1677 and SS-2061. A .php address never reaches the login, and once this
+// site has its own login address /snap-in is shut too: both answer exactly as
+// any missing page does, by handing the request to index.php's 404, so a
+// scanner learns nothing.
 require_once __DIR__ . '/core/login-address.php';
 if (!snapsmack_login_entry_allowed($_SERVER, snapsmack_login_settings($pdo))) {
     $_GET = ['name' => 'snap-in'];
