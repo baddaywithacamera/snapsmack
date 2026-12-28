@@ -354,11 +354,12 @@ class SnapSmackRecovery {
         // phase needs the identical check and HAVING TWO COPIES IS WHAT CAUSED
         // THIS. I wrote this helper by copying the manifest phase's guard, so
         // I copied its bug too, and repairing one left the other holding the
-        // same hole. One implementation, SIX callers on this line of
+        // same hole. One implementation, SEVEN callers on this line of
         // development: restoreImages(), restoreMediaAssets(), restoreBranding(),
-        // regenerateAndChecksum() and the kit import's read-only inventory
-        // check (step 4b, SS-1426/1427) through safeRelativeTarget(), plus the
-        // manifest phase calling pathStaysInsideBase() directly.
+        // restoreSkinImages() (SS-2042), regenerateAndChecksum() and the kit
+        // import's read-only inventory check (step 4b, SS-1426/1427) through
+        // safeRelativeTarget(), plus the manifest phase calling
+        // pathStaysInsideBase() directly.
         //
         // THIS COMMENT HAS NOW BEEN WRONG TWICE, WHICH IS THE POINT OF IT. The
         // branch this was split out of said TWO, because its media phase was
@@ -366,8 +367,11 @@ class SnapSmackRecovery {
         // restoreMediaAssets() and regenerateAndChecksum() and did not come
         // back to it -- so it shipped naming three of five, in the very commit
         // whose message says a comment that miscounts its own callers is how
-        // the second copy got missed. Muse caught it on review. If you add a
-        // seventh caller, change this line in the same edit.
+        // the second copy got missed. Muse caught it on review. It went from
+        // six to seven with restoreSkinImages() (SS-2042), and Muse caught that
+        // this line had not moved with it. If you add an eighth caller, change
+        // this line in the same edit, and the count in
+        // tests/recovery-restore-paths-cannot-escape-regression.php.
         return $this->pathStaysInsideBase($norm, $why);
     }
 
@@ -1226,8 +1230,9 @@ class SnapSmackRecovery {
             // It no longer asks about the parent. pathStaysInsideBase() walks
             // every component that exists and stops at the first that does not,
             // because nothing beneath a directory that is not there can exist.
-            // Same function as the four other callers, so a repair here cannot
-            // drift from a repair there.
+            // Same function as the six other callers (listed at
+            // safeRelativeTarget()), so a repair here cannot drift from a
+            // repair there.
             $escapeWhy = '';
             if (!$this->pathStaysInsideBase($relTarget, $escapeWhy)) {
                 $result['errors'][] = "Restore target escapes base dir ({$escapeWhy}): {$restoreTo}";
