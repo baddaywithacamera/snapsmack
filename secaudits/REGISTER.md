@@ -41,7 +41,8 @@ Numbers are **not strictly chronological** (for example, `064` is dated `2026-11
 | `071` | Used | `2026-12-09-071-private-login-address-shown-to-signed-out-visitors.md` (SS-1876, fixed in 0.7.1034D) |
 | `072` | **Unknown** | Reserved on 11 December 2026 for "the audit waiting on 0.7.1039D". We did not record which audit that was, and nothing in the repository, the tickets or the changelog says. Unconfirmed candidate: SS-1889 (two-factor sign-in under the fleet login expiry, fixed in 0.7.1039D). Recorded as unknown on 25 December 2026; the number is not reused. |
 | `073` | Used | `2026-12-11-073-iswa-database-password-in-public-history.md` (password rotated 2026-12-11; history left in place) |
-| `074`+ | Open | Next available sequential SECAUDIT number |
+| `074` | Used | `2026-12-27-074-yellow-alert-live-drill.md` (SS-1743, reviewed public cut) |
+| `075`+ | Open | Next available sequential SECAUDIT number |
 
 ## Unnumbered audits (outside the numbered sequence)
 

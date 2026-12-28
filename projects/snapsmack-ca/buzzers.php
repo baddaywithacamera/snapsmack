@@ -252,6 +252,13 @@ require_once __DIR__ . '/includes/header.php';
     <section class="posts">
         <div class="wrap">
 
+            <article class="post" id="a074">
+                <div class="post-meta"><span class="post-date">December 27, 2026</span><span class="post-tag">Live Fleet Exercise</span></div>
+                <h2>Yellow Alert Live Fleet Exercise</h2>
+                <p>On 27 December, we ran two owner-authorized Yellow Alert exercises on the live SnapSmack fleet. In both runs, SMACK CENTRAL raised Slow Yellow and Fast Yellow automatically, Found Textures displayed both alerts, and the five reporting sites returned to CLEAN. Delivery records showed three failures at each stage.</p>
+                <a class="report-link" href="secaudits/2026-12-27-074-yellow-alert-live-drill.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a>
+            </article>
+
             <article class="post" id="a067">
                 <div class="post-meta"><span class="post-date">November 15, 2026 &mdash; recorded December 25</span><span class="post-tag">Partly Fixed &mdash; Open Items Named</span></div>
                 <h2>Recovery Kit Restore &mdash; Database Only, Unguarded, and Two Fixes We Claimed but Never Merged</h2>
