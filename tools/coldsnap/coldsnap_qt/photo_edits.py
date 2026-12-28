@@ -80,19 +80,27 @@ def render_non_destructive(image) -> str:
         repr((source, stamp, state, "icc-v1")).encode("utf-8")).hexdigest()[:16]
     folder = os.path.join(tempfile.gettempdir(), "coldsnap-photo-edits")
     os.makedirs(folder, exist_ok=True)
-    target = os.path.join(folder, f"{getattr(image, 'asset_uuid', 'photo')}-{token}.jpg")
+    with Image.open(source) as opened:
+        alpha = "A" in opened.getbands() or "transparency" in opened.info
+        ext = ".png" if alpha else ".jpg"
+        target = os.path.join(folder, f"{getattr(image, 'asset_uuid', 'photo')}-{token}{ext}")
 
-    if not os.path.isfile(target):
-        with Image.open(source) as opened:
+        if not os.path.isfile(target):
             icc_profile = opened.info.get("icc_profile") or b""
-            result = ImageOps.exif_transpose(opened).convert("RGB")
+            result = ImageOps.exif_transpose(opened).convert("RGBA" if alpha else "RGB")
             if state[0]:
                 result = ImageOps.mirror(result)
             if state[1]:
                 result = ImageOps.flip(result)
             result = result.crop(_crop_box(result.width, result.height, state))
-            result.save(target, "JPEG", quality=95, optimize=True,
-                        icc_profile=icc_profile if icc_profile[16:20] == b"RGB " else None)
+            profile = icc_profile if icc_profile[16:20] == b"RGB " else None
+            if alpha:
+                # An edit derivative has never carried EXIF; PNG otherwise
+                # picks it up implicitly from Pillow's image info.
+                result.info.clear()
+                result.save(target, "PNG", icc_profile=profile)
+            else:
+                result.save(target, "JPEG", quality=95, optimize=True, icc_profile=profile)
 
     with Image.open(target) as rendered:
         image.width, image.height = rendered.size

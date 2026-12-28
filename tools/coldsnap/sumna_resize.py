@@ -81,9 +81,9 @@ def without_location(path: str) -> str:
 
 
 def _cache_key(src_hash: str, max_long_edge: int, quality: int,
-               sharpen: bool, preset: str) -> str:
+               sharpen: bool, preset: str, ext: str = ".jpg") -> str:
     tag = f"{src_hash[:16]}_{int(max_long_edge)}_q{int(quality)}_{preset if sharpen else 'nosharp'}"
-    return tag + ".jpg"
+    return tag + ext
 
 
 def export_path(local_path: str, max_long_edge: int, *,
@@ -95,8 +95,9 @@ def export_path(local_path: str, max_long_edge: int, *,
 
     If the image is already within `max_long_edge` (or `max_long_edge` <= 0), the
     ORIGINAL path is returned unchanged — upload it as-is. Otherwise a sized +
-    (optionally) sharpened JPEG derivative is produced, cached, and its path
-    returned. The original file is never written to.
+    (optionally) sharpened derivative is produced, cached, and its path
+    returned. Images with transparency use PNG. A resize still uses only the
+    first frame of an animated source. The original is never written to.
 
     Never raises for a sizing problem — on any failure it falls back to the
     original path so a post is never blocked by the resize step."""
@@ -108,13 +109,14 @@ def export_path(local_path: str, max_long_edge: int, *,
 
         with Image.open(local_path) as probe:
             w, h = probe.size
+            alpha = "A" in probe.getbands() or "transparency" in probe.info
         if max(w, h) <= max_long_edge:
             return local_path  # within policy → upload original untouched
 
         cache_dir = cache_dir or _cache_root()
         os.makedirs(cache_dir, exist_ok=True)
         key = _cache_key(_file_hash(local_path), max_long_edge, jpeg_quality,
-                         sharpen, sharpen_preset)
+                         sharpen, sharpen_preset, ".png" if alpha else ".jpg")
         out_path = os.path.join(cache_dir, key)
         if os.path.isfile(out_path):
             return out_path  # cached from an earlier attempt
@@ -123,20 +125,27 @@ def export_path(local_path: str, max_long_edge: int, *,
             im.load()
             exif = im.info.get("exif")
             icc = im.info.get("icc_profile")
-            rgb = im.convert("RGB") if im.mode not in ("RGB", "L") else im
-            sized, downsized = snap_sizing.size_for_export(
-                rgb, max_long_edge,
-                sharpen_on_downsize=sharpen, sharpen_preset=sharpen_preset)
+            if alpha:
+                sized, downsized = snap_sizing.fit_long_edge(im.convert("RGBA"), max_long_edge)
+                if downsized and sharpen:
+                    alpha_channel = sized.getchannel("A")
+                    sized = snap_sharpen.sharpen(sized.convert("RGB"), sharpen_preset)
+                    sized.putalpha(alpha_channel)
+            else:
+                rgb = im.convert("RGB") if im.mode not in ("RGB", "L") else im
+                sized, downsized = snap_sizing.size_for_export(
+                    rgb, max_long_edge,
+                    sharpen_on_downsize=sharpen, sharpen_preset=sharpen_preset)
             if not downsized:
                 return local_path  # nothing to do (shouldn't happen after the guard)
 
-            save_kwargs = {"quality": int(jpeg_quality), "optimize": True}
+            save_kwargs = {} if alpha else {"quality": int(jpeg_quality), "optimize": True}
             if exif:
                 save_kwargs["exif"] = exif
             if icc:
                 save_kwargs["icc_profile"] = icc
             tmp = out_path + ".tmp"
-            sized.save(tmp, "JPEG", **save_kwargs)
+            sized.save(tmp, "PNG" if alpha else "JPEG", **save_kwargs)
         os.replace(tmp, out_path)  # atomic
         return out_path
     except Exception:
