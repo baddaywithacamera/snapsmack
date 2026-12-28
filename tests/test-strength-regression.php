@@ -169,6 +169,112 @@ function strength_predicates(string $source, bool $isJs): int
 }
 
 /**
+ * Strip JS/CJS/MJS comments with a small scanner that remembers the last
+ * significant token across comments, so a "/" after a return + block comment
+ * still read as the start of a regex literal. Non-comments are copied byte for
+ * byte; comments become as many newlines as they held.
+ */
+function strength_strip_js_comments(string $s): string
+{
+    // After these, a "/" starts a regex literal; after anything else it divides.
+    $regexAfterWord = ['return' => 1, 'typeof' => 1, 'case' => 1, 'do' => 1, 'else' => 1, 'in' => 1,
+        'of' => 1, 'void' => 1, 'yield' => 1, 'await' => 1, 'delete' => 1, 'throw' => 1, 'new' => 1,
+        'instanceof' => 1];
+    $out = '';
+    $n = strlen($s);
+    $i = 0;
+    $regexOk = true;   // what the last significant token allows next: true at the start of the file
+    while ($i < $n) {
+        $c = $s[$i];
+        $d = $i + 1 < $n ? $s[$i + 1] : '';
+        if ($c === '/' && $d === '/') {                       // line comment: drop it, keep the newline
+            $e = strpos($s, "\n", $i);
+            $i = $e === false ? $n : $e;
+            continue;                                         // $regexOk unchanged: comments are not tokens
+        }
+        if ($c === '/' && $d === '*') {                       // block comment
+            $e = strpos($s, '*/', $i + 2);
+            $end = $e === false ? $n : $e + 2;
+            $out .= str_repeat("\n", substr_count($s, "\n", $i, $end - $i));
+            $i = $end;
+            continue;
+        }
+        if ($c === '"' || $c === "'" || $c === '`') {         // string or template literal, copied whole
+            $j = $i + 1;
+            while ($j < $n && $s[$j] !== $c) $j += $s[$j] === '\\' ? 2 : 1;
+            $j = min($j + 1, $n);
+            $out .= substr($s, $i, $j - $i);
+            $i = $j;
+            $regexOk = false;
+            continue;
+        }
+        if ($c === '/' && $regexOk) {                         // regex literal, copied whole with its flags
+            $j = $i + 1;
+            $class = false;
+            while ($j < $n && $s[$j] !== "\n") {
+                if ($s[$j] === '\\') { $j += 2; continue; }
+                if ($s[$j] === '[') $class = true;
+                elseif ($s[$j] === ']') $class = false;
+                elseif ($s[$j] === '/' && !$class) break;
+                $j++;
+            }
+            $j = min($j + 1, $n);
+            while ($j < $n && ctype_alpha($s[$j])) $j++;
+            $out .= substr($s, $i, $j - $i);
+            $i = $j;
+            $regexOk = false;
+            continue;
+        }
+        if (ctype_alpha($c) || $c === '_' || $c === '$') {    // identifier or keyword
+            $j = $i + 1;
+            while ($j < $n && (ctype_alnum($s[$j]) || $s[$j] === '_' || $s[$j] === '$')) $j++;
+            $word = substr($s, $i, $j - $i);
+            // A keyword used as a property (x.return / 2) is a value, not a keyword.
+            $prev = rtrim($out);
+            $isProperty = $prev !== '' && substr($prev, -1) === '.';
+            $regexOk = !$isProperty && isset($regexAfterWord[$word]);
+            $out .= $word;
+            $i = $j;
+            continue;
+        }
+        if (ctype_digit($c)) {
+            $j = $i + 1;
+            while ($j < $n && (ctype_alnum($s[$j]) || $s[$j] === '.' || $s[$j] === '_')) $j++;
+            $out .= substr($s, $i, $j - $i);
+            $i = $j;
+            $regexOk = false;
+            continue;
+        }
+        $out .= $c;
+        $i++;
+        if (ctype_space($c)) continue;                        // whitespace is not a token either
+        $regexOk = !($c === ')' || $c === ']');               // after a closing bracket "/" divides
+    }
+    return $out;
+}
+
+/**
+ * Strip PHP or JS comments before scanning for comparison thresholds so prose
+ * like `// >= 200` or docblocks are not mistaken for test assertions.
+ */
+function strength_strip_comments(string $source, bool $isJs): string
+{
+    if (!$isJs) {
+        $out = '';
+        foreach (@token_get_all($source) as $tok) {
+            if (is_array($tok) && ($tok[0] === T_COMMENT || $tok[0] === T_DOC_COMMENT)) {
+                $out .= str_repeat("\n", substr_count($tok[1], "\n"));
+            } else {
+                $out .= is_array($tok) ? $tok[1] : $tok;
+            }
+        }
+        return $out;
+    }
+
+    return strength_strip_js_comments($source);
+}
+
+/**
  * Every number this file holds something to, sorted, smallest first.
  *
  * Both sides are read: `count($x) >= 23` and `23 <= count($x)` are the same
@@ -176,14 +282,15 @@ function strength_predicates(string $source, bool $isJs): int
  * file with three separate `>= 5` checks records 5 three times and losing one
  * of them shows up.
  */
-function strength_thresholds(string $source): array
+function strength_thresholds(string $source, bool $isJs = false): array
 {
+    $clean = strength_strip_comments($source, $isJs);
     $found = [];
-    // A bare < or > must not match PHP's => arrow or -> operator, or every
-    // array value in the file gets recorded as a bar the code is held to.
-    $operator = '(?:<=|>=|===|!==|==|!=|(?<![-=!<>])[<>](?![=>]))';
-    preg_match_all('/' . $operator . '\s*(-?\d+(?:\.\d+)?)\b/', $source, $right);
-    preg_match_all('/\b(-?\d+(?:\.\d+)?)\s*' . $operator . '/', $source, $left);
+    // A bare < or > must not match PHP's => arrow or -> operator, or shell
+    // redirects like 2>&1, or every array value / redirect gets recorded as a bar.
+    $operator = '(?:<=|>=|===|!==|==|!=|(?<![-=!<>])[<>](?![=>&]))';
+    preg_match_all('/' . $operator . '\s*(-?\d+(?:\.\d+)?)\b/', $clean, $right);
+    preg_match_all('/\b(-?\d+(?:\.\d+)?)\s*' . $operator . '/', $clean, $left);
     foreach (array_merge($right[1] ?? [], $left[1] ?? []) as $raw) {
         $value = (float)$raw;
         if (abs($value) < 2) continue;
@@ -217,7 +324,7 @@ foreach ($paths as $path) {
     $current[$name] = [
         'assertions' => strength_assertions($source),
         'predicates' => strength_predicates($source, $isJs),
-        'thresholds' => strength_thresholds($source),
+        'thresholds' => strength_thresholds($source, $isJs),
     ];
 }
 ksort($current);
@@ -397,6 +504,27 @@ if ($mutation($solid, ['assertions' => 14, 'predicates' => 31, 'thresholds' => [
 }
 if (strength_problems([], ['gone.php' => $solid]) === []) {
     $caught[] = 'this gate does not notice a whole test file disappearing';
+}
+if (strength_thresholds("<?php\n// >= 99\n/* >= 88 */\nexec('cmd 2>&1');\n\$s = <<<TXT\nhi\nTXT;\nif (\$n >= 9) {}\n", false) !== [9]) {
+    $caught[] = 'PHP comment/redirect/heredoc threshold control failed';
+}
+if (strength_thresholds("// >= 99\nconst r = /a\\/\\/b/;\nif (x >= 7) {}\n", true) !== [7]) {
+    $caught[] = 'JS comment/regex-literal threshold control failed';
+}
+if (strength_thresholds("function f() { return /\\/*/; }\nif (count >= 7) {}\n/* later */\n", true) !== [7]) {
+    $caught[] = 'JS regex-literal after return keyword threshold control failed';
+}
+if (strength_thresholds("function f() { return /* note */ /\\/*/; }\nif (count >= 7) {}\n/* later */\n", true) !== [7]) {
+    $caught[] = 'JS regex-literal with comment after return keyword threshold control failed';
+}
+if (strength_thresholds("if (typeof /x\\/*/ === 'object' && k >= 3) {}\n/* later */\n", true) !== [3]) {
+    $caught[] = 'JS regex-literal after typeof keyword threshold control failed';
+}
+if (strength_thresholds("function g() { return /* >= 99 */ count >= 5; }\n", true) !== [5]) {
+    $caught[] = 'JS block comment after return keyword was not stripped';
+}
+if (strength_thresholds("var t = o.return / 2; if (w >= 11) {} /* >= 99 */\n", true) !== [11]) {
+    $caught[] = 'JS property named return followed by division threshold control failed';
 }
 if (count(strength_warnings(['example.php' => ['assertions' => 14, 'predicates' => 31, 'thresholds' => [3, 23]]], ['example.php' => $solid])) !== 2) {
     $caught[] = 'this gate does not warn when assertion or predicate counts drift up';

@@ -23,9 +23,6 @@
         "assertions": 15,
         "predicates": 3,
         "thresholds": [
-            2,
-            2,
-            2,
             60,
             80,
             100,
@@ -92,7 +89,6 @@
             2,
             2,
             2,
-            2,
             2
         ]
     },
@@ -105,10 +101,6 @@
         "assertions": 28,
         "predicates": 5,
         "thresholds": [
-            2,
-            2,
-            2,
-            2,
             2,
             80,
             100,
@@ -133,7 +125,7 @@
     },
     "albums-and-collections-cards-regression.php": {
         "assertions": 24,
-        "predicates": 24,
+        "predicates": 25,
         "thresholds": [
             30,
             404
@@ -143,9 +135,6 @@
         "assertions": 21,
         "predicates": 2,
         "thresholds": [
-            2,
-            2,
-            2,
             4.5,
             80,
             100
@@ -240,7 +229,6 @@
         "assertions": 18,
         "predicates": 15,
         "thresholds": [
-            2,
             100,
             300,
             1200
@@ -466,8 +454,8 @@
         ]
     },
     "beatbox-clean-view-browser.cjs": {
-        "assertions": 26,
-        "predicates": 32,
+        "assertions": 28,
+        "predicates": 35,
         "thresholds": [
             3,
             4,
@@ -528,7 +516,7 @@
     },
     "beatbox-page-panel-browser.cjs": {
         "assertions": 15,
-        "predicates": 37,
+        "predicates": 39,
         "thresholds": [
             2,
             3,
@@ -650,9 +638,7 @@
     "bootstrap-can-install-the-dev-channel.php": {
         "assertions": 49,
         "predicates": 25,
-        "thresholds": [
-            2
-        ]
+        "thresholds": []
     },
     "bootstrap-signature-refusal-regression.php": {
         "assertions": 40,
@@ -716,11 +702,6 @@
             2,
             2,
             2,
-            2,
-            2,
-            2,
-            2,
-            2,
             3,
             80,
             100,
@@ -767,10 +748,9 @@
         ]
     },
     "carousel-archive-route-guard-real-install-regression.php": {
-        "assertions": 24,
+        "assertions": 25,
         "predicates": 7,
         "thresholds": [
-            2,
             3,
             80,
             100,
@@ -983,12 +963,9 @@
         "thresholds": []
     },
     "community-master-override-real-install-regression.php": {
-        "assertions": 32,
-        "predicates": 1,
+        "assertions": 33,
+        "predicates": 4,
         "thresholds": [
-            2,
-            2,
-            2,
             80,
             100
         ]
@@ -1042,26 +1019,17 @@
     "cron-per-site-lines-regression.php": {
         "assertions": 28,
         "predicates": 6,
-        "thresholds": [
-            2,
-            2,
-            2,
-            2
-        ]
+        "thresholds": []
     },
     "cron-run-now-regression.php": {
         "assertions": 3,
         "predicates": 3,
-        "thresholds": [
-            2
-        ]
+        "thresholds": []
     },
     "cron-scripts-define-what-they-call-regression.php": {
         "assertions": 12,
         "predicates": 8,
-        "thresholds": [
-            2
-        ]
+        "thresholds": []
     },
     "cron-scripts-refuse-web-requests-regression.php": {
         "assertions": 15,
@@ -1125,7 +1093,6 @@
         "assertions": 20,
         "predicates": 7,
         "thresholds": [
-            2,
             80,
             100
         ]
@@ -1165,8 +1132,6 @@
         "thresholds": [
             2,
             2,
-            2,
-            2,
             6,
             120
         ]
@@ -1180,8 +1145,6 @@
         "assertions": 3,
         "predicates": 4,
         "thresholds": [
-            2,
-            2,
             19
         ]
     },
@@ -1189,8 +1152,6 @@
         "assertions": 42,
         "predicates": 14,
         "thresholds": [
-            2,
-            2,
             3,
             80,
             100,
@@ -1202,10 +1163,9 @@
         ]
     },
     "desktop-tool-python-tests-regression.php": {
-        "assertions": 4,
+        "assertions": 7,
         "predicates": 13,
         "thresholds": [
-            2,
             2,
             20
         ]
@@ -1234,7 +1194,6 @@
         "assertions": 22,
         "predicates": 25,
         "thresholds": [
-            2,
             50
         ]
     },
@@ -1316,11 +1275,7 @@
     "eof-marker-gate-regression.php": {
         "assertions": 11,
         "predicates": 7,
-        "thresholds": [
-            2,
-            2,
-            2
-        ]
+        "thresholds": []
     },
     "every-page-kind-renders-a-whole-document.php": {
         "assertions": 7,
@@ -1349,7 +1304,6 @@
         "assertions": 23,
         "predicates": 5,
         "thresholds": [
-            2,
             24,
             80,
             100,
@@ -1549,9 +1503,7 @@
     "fediverse-kick-launcher-regression.php": {
         "assertions": 1,
         "predicates": 3,
-        "thresholds": [
-            2
-        ]
+        "thresholds": []
     },
     "fediverse-mesh-follow-regression.php": {
         "assertions": 1,
@@ -1662,7 +1614,6 @@
         "assertions": 18,
         "predicates": 9,
         "thresholds": [
-            2,
             80,
             100,
             200,
@@ -1692,7 +1643,6 @@
         "assertions": 13,
         "predicates": 4,
         "thresholds": [
-            2,
             100
         ]
     },
@@ -1854,8 +1804,8 @@
         "thresholds": []
     },
     "frame-token-contract.php": {
-        "assertions": 54,
-        "predicates": 24,
+        "assertions": 58,
+        "predicates": 25,
         "thresholds": []
     },
     "fresh-install-serves-and-unlocks-regression.php": {
@@ -1926,9 +1876,6 @@
         "assertions": 20,
         "predicates": 6,
         "thresholds": [
-            2,
-            2,
-            2,
             8,
             80,
             100,
@@ -1980,9 +1927,7 @@
     "git-hooks-installed-regression.php": {
         "assertions": 8,
         "predicates": 2,
-        "thresholds": [
-            2
-        ]
+        "thresholds": []
     },
     "glide-along-axis-motion-regression.cjs": {
         "assertions": 60,
@@ -2320,9 +2265,7 @@
     "installer-configured-refusal-regression.php": {
         "assertions": 2,
         "predicates": 0,
-        "thresholds": [
-            2
-        ]
+        "thresholds": []
     },
     "installer-offers-only-tested-modes-regression.php": {
         "assertions": 6,
@@ -2334,11 +2277,7 @@
     "installer-refuses-to-invent-its-version.php": {
         "assertions": 30,
         "predicates": 13,
-        "thresholds": [
-            2,
-            2,
-            2
-        ]
+        "thresholds": []
     },
     "installer-schema-regression.php": {
         "assertions": 3,
@@ -2364,7 +2303,6 @@
         "assertions": 15,
         "predicates": 5,
         "thresholds": [
-            2,
             512
         ]
     },
@@ -2414,7 +2352,6 @@
         "assertions": 52,
         "predicates": 21,
         "thresholds": [
-            2,
             3,
             3,
             3,
@@ -2435,8 +2372,8 @@
         ]
     },
     "kit-import-restores-media-regression.php": {
-        "assertions": 30,
-        "predicates": 13,
+        "assertions": 34,
+        "predicates": 14,
         "thresholds": [
             2,
             100
@@ -2446,7 +2383,6 @@
         "assertions": 21,
         "predicates": 11,
         "thresholds": [
-            2,
             2
         ]
     },
@@ -2491,10 +2427,6 @@
         "assertions": 20,
         "predicates": 15,
         "thresholds": [
-            2,
-            2,
-            2,
-            2,
             3,
             80,
             100,
@@ -2550,7 +2482,6 @@
         "assertions": 20,
         "predicates": 9,
         "thresholds": [
-            2,
             80,
             100,
             200,
@@ -2662,8 +2593,6 @@
         "assertions": 19,
         "predicates": 12,
         "thresholds": [
-            2,
-            2,
             86400,
             86400
         ]
@@ -2672,8 +2601,6 @@
         "assertions": 19,
         "predicates": 9,
         "thresholds": [
-            2,
-            2,
             3,
             80,
             100
@@ -2822,9 +2749,7 @@
     "missing-membership-table-is-loud-regression.php": {
         "assertions": 13,
         "predicates": 7,
-        "thresholds": [
-            2
-        ]
+        "thresholds": []
     },
     "mobile-skin-routing-regression.php": {
         "assertions": 57,
@@ -2861,7 +2786,6 @@
         "assertions": 46,
         "predicates": 13,
         "thresholds": [
-            2,
             100,
             600
         ]
@@ -3083,9 +3007,7 @@
         "thresholds": [
             2,
             2,
-            2.1,
-            5,
-            7.47
+            5
         ]
     },
     "multisite-spoke-count-regression.php": {
@@ -3132,7 +3054,7 @@
         ]
     },
     "network-alert-push-receipt-regression.php": {
-        "assertions": 38,
+        "assertions": 39,
         "predicates": 4,
         "thresholds": [
             2,
@@ -3365,9 +3287,6 @@
         "assertions": 20,
         "predicates": 21,
         "thresholds": [
-            2,
-            2,
-            2,
             3,
             80,
             100,
@@ -3568,7 +3487,6 @@
         "assertions": 35,
         "predicates": 13,
         "thresholds": [
-            2,
             3,
             80,
             100,
@@ -3614,10 +3532,7 @@
     "portfolio-visibility-predicate-regression.php": {
         "assertions": 53,
         "predicates": 10,
-        "thresholds": [
-            6,
-            6
-        ]
+        "thresholds": []
     },
     "post-editor-columns-balanced-regression.php": {
         "assertions": 7,
@@ -3688,16 +3603,13 @@
         "assertions": 18,
         "predicates": 1,
         "thresholds": [
-            2,
             2
         ]
     },
     "promote-stable-reads-the-gate-on-the-dev-tag.php": {
         "assertions": 10,
         "predicates": 3,
-        "thresholds": [
-            2
-        ]
+        "thresholds": []
     },
     "prompt-card-bottom-border-regression.php": {
         "assertions": 5,
@@ -3715,8 +3627,6 @@
         "assertions": 1,
         "predicates": 1,
         "thresholds": [
-            2,
-            2,
             2
         ]
     },
@@ -3867,7 +3777,6 @@
             2,
             2,
             2,
-            5,
             800,
             800,
             900
@@ -3913,8 +3822,7 @@
         "predicates": 3,
         "thresholds": [
             2,
-            4,
-            8.1
+            4
         ]
     },
     "recovery-kit-redacts-every-node-key-regression.php": {
@@ -3977,7 +3885,7 @@
         "thresholds": []
     },
     "release-demo-parity-gate-regression.php": {
-        "assertions": 30,
+        "assertions": 40,
         "predicates": 2,
         "thresholds": [
             2
@@ -3987,7 +3895,6 @@
         "assertions": 26,
         "predicates": 18,
         "thresholds": [
-            2,
             17,
             17
         ]
@@ -3996,7 +3903,6 @@
         "assertions": 151,
         "predicates": 62,
         "thresholds": [
-            2,
             2,
             2
         ]
@@ -4021,9 +3927,7 @@
     "release-gate-runs-every-test-regression.php": {
         "assertions": 24,
         "predicates": 11,
-        "thresholds": [
-            2
-        ]
+        "thresholds": []
     },
     "release-gate-scope-regression.php": {
         "assertions": 34,
@@ -4032,7 +3936,7 @@
     },
     "release-key-rotation-form-regression.php": {
         "assertions": 19,
-        "predicates": 8,
+        "predicates": 9,
         "thresholds": []
     },
     "release-schema-completeness-regression.php": {
@@ -4057,7 +3961,6 @@
         "assertions": 18,
         "predicates": 4,
         "thresholds": [
-            2,
             2,
             1000
         ]
@@ -4127,8 +4030,6 @@
         "assertions": 42,
         "predicates": 10,
         "thresholds": [
-            2,
-            2,
             3
         ]
     },
@@ -4160,9 +4061,7 @@
     "scrolltime-component-regression.php": {
         "assertions": 28,
         "predicates": 3,
-        "thresholds": [
-            2
-        ]
+        "thresholds": []
     },
     "scrolltime-covers-every-site-mode.php": {
         "assertions": 37,
@@ -4206,10 +4105,7 @@
     "secaudit-028-root-pubkey-match-regression.php": {
         "assertions": 3,
         "predicates": 2,
-        "thresholds": [
-            64,
-            64
-        ]
+        "thresholds": []
     },
     "secaudit-028-smackback-forbidden-files-regression.php": {
         "assertions": 13,
@@ -4460,22 +4356,12 @@
     "skin-packager-publishes-an-epoch-regression.php": {
         "assertions": 20,
         "predicates": 9,
-        "thresholds": [
-            3
-        ]
+        "thresholds": []
     },
     "skin-packager-refuses-off-series-regression.php": {
-        "assertions": 89,
-        "predicates": 46,
+        "assertions": 93,
+        "predicates": 47,
         "thresholds": [
-            2,
-            2,
-            2,
-            2,
-            2,
-            2,
-            2,
-            2,
             32
         ]
     },
@@ -4525,9 +4411,6 @@
         "assertions": 64,
         "predicates": 4,
         "thresholds": [
-            2,
-            2,
-            2,
             50,
             100,
             600
@@ -4537,8 +4420,6 @@
         "assertions": 37,
         "predicates": 9,
         "thresholds": [
-            2,
-            2,
             100,
             600
         ]
@@ -4559,8 +4440,8 @@
         "thresholds": []
     },
     "skin-registry-recover-says-what-happened-regression.php": {
-        "assertions": 41,
-        "predicates": 33,
+        "assertions": 51,
+        "predicates": 48,
         "thresholds": [
             4,
             100,
@@ -4656,7 +4537,6 @@
         "assertions": 15,
         "predicates": 4,
         "thresholds": [
-            2,
             3,
             80,
             100
@@ -4736,7 +4616,6 @@
         "assertions": 17,
         "predicates": 13,
         "thresholds": [
-            2,
             5,
             80,
             100,
@@ -4761,7 +4640,6 @@
         "assertions": 16,
         "predicates": 9,
         "thresholds": [
-            2,
             80,
             100,
             403
@@ -4791,8 +4669,8 @@
         "thresholds": []
     },
     "smackback-alert-all-admins-regression.php": {
-        "assertions": 37,
-        "predicates": 11,
+        "assertions": 49,
+        "predicates": 15,
         "thresholds": []
     },
     "smackback-breach-panel-regression.php": {
@@ -4815,9 +4693,7 @@
     "smackback-walk-skips-excluded-dirs-regression.php": {
         "assertions": 6,
         "predicates": 2,
-        "thresholds": [
-            2
-        ]
+        "thresholds": []
     },
     "smackcast-relay-regression.php": {
         "assertions": 97,
@@ -4854,7 +4730,6 @@
         "assertions": 45,
         "predicates": 4,
         "thresholds": [
-            2,
             40,
             41,
             80,
@@ -5013,11 +4888,6 @@
         "assertions": 43,
         "predicates": 26,
         "thresholds": [
-            2,
-            2,
-            2,
-            2,
-            2,
             3,
             80,
             80,
@@ -5038,10 +4908,7 @@
     "solo-photo-swipe-goes-where-the-arrows-go-regression.php": {
         "assertions": 14,
         "predicates": 11,
-        "thresholds": [
-            2,
-            2
-        ]
+        "thresholds": []
     },
     "sound-library-only-on-a-music-skin-regression.php": {
         "assertions": 16,
@@ -5125,7 +4992,6 @@
         "assertions": 17,
         "predicates": 8,
         "thresholds": [
-            2,
             30,
             80,
             100,
@@ -5139,7 +5005,6 @@
         "assertions": 24,
         "predicates": 10,
         "thresholds": [
-            2,
             2,
             2
         ]
@@ -5156,10 +5021,9 @@
         ]
     },
     "ss1136-measured-reads-are-readers-mariadb-regression.php": {
-        "assertions": 31,
+        "assertions": 37,
         "predicates": 2,
         "thresholds": [
-            2,
             50,
             55,
             100,
@@ -5170,7 +5034,6 @@
         "assertions": 33,
         "predicates": 20,
         "thresholds": [
-            2,
             40,
             50,
             100,
@@ -5187,7 +5050,6 @@
         "assertions": 24,
         "predicates": 7,
         "thresholds": [
-            2,
             38,
             38,
             40,
@@ -5207,22 +5069,18 @@
         "assertions": 41,
         "predicates": 21,
         "thresholds": [
-            2,
             60
         ]
     },
     "ss1524-offline-signed-skin-rehearsal-regression.php": {
         "assertions": 23,
         "predicates": 5,
-        "thresholds": [
-            2
-        ]
+        "thresholds": []
     },
     "ss1524-offline-signed-vax-rehearsal-regression.php": {
         "assertions": 11,
         "predicates": 5,
         "thresholds": [
-            2,
             4
         ]
     },
@@ -5235,7 +5093,6 @@
         "assertions": 18,
         "predicates": 2,
         "thresholds": [
-            2,
             2,
             3,
             4,
@@ -5250,17 +5107,14 @@
         "thresholds": []
     },
     "ss1802-solo-skin-keys-regression.php": {
-        "assertions": 31,
-        "predicates": 8,
+        "assertions": 38,
+        "predicates": 11,
         "thresholds": []
     },
     "ss1855-shots-fired-smacktalk-schedule-http-mariadb-regression.php": {
         "assertions": 30,
         "predicates": 8,
         "thresholds": [
-            2,
-            2,
-            2,
             7,
             80,
             100,
@@ -5287,11 +5141,19 @@
             403
         ]
     },
+    "ss1949-kit-import-inline-primary-key-mariadb-regression.php": {
+        "assertions": 22,
+        "predicates": 9,
+        "thresholds": [
+            50,
+            100,
+            4243
+        ]
+    },
     "ss1950-schema-sync-keeps-multiline-not-null-mariadb-regression.php": {
         "assertions": 16,
         "predicates": 4,
         "thresholds": [
-            2,
             100
         ]
     },
@@ -5323,19 +5185,9 @@
         "assertions": 24,
         "predicates": 2,
         "thresholds": [
-            2,
             3,
             38,
             38,
-            100
-        ]
-    },
-    "ss2126-bot-reason-in-canonical-mariadb-regression.php": {
-        "assertions": 15,
-        "predicates": 5,
-        "thresholds": [
-            2,
-            50,
             100
         ]
     },
@@ -5343,6 +5195,14 @@
         "assertions": 19,
         "predicates": 1,
         "thresholds": []
+    },
+    "ss2126-bot-reason-in-canonical-mariadb-regression.php": {
+        "assertions": 15,
+        "predicates": 5,
+        "thresholds": [
+            50,
+            100
+        ]
     },
     "ss2136-grid-shuffle-mixes-singles-regression.php": {
         "assertions": 13,
@@ -5368,7 +5228,6 @@
         "assertions": 22,
         "predicates": 12,
         "thresholds": [
-            2,
             80,
             100,
             200,
@@ -5382,7 +5241,6 @@
         "assertions": 21,
         "predicates": 11,
         "thresholds": [
-            2,
             20,
             80,
             100,
@@ -5397,8 +5255,8 @@
         "thresholds": []
     },
     "stable-tag-push-reads-the-dev-tag-gate-regression.php": {
-        "assertions": 21,
-        "predicates": 7,
+        "assertions": 29,
+        "predicates": 10,
         "thresholds": [
             15
         ]
@@ -5407,9 +5265,6 @@
         "assertions": 28,
         "predicates": 14,
         "thresholds": [
-            2,
-            2,
-            2,
             2,
             3,
             80,
@@ -5513,8 +5368,6 @@
         "assertions": 10,
         "predicates": 6,
         "thresholds": [
-            10000,
-            10000,
             52000
         ]
     },
@@ -5637,16 +5490,12 @@
     "tag-infinite-custom-selectors-regression.cjs": {
         "assertions": 17,
         "predicates": 0,
-        "thresholds": [
-            24
-        ]
+        "thresholds": []
     },
     "tag-infinite-next-url-regression.cjs": {
         "assertions": 16,
         "predicates": 0,
-        "thresholds": [
-            24
-        ]
+        "thresholds": []
     },
     "tag-infinite-paging-browser.cjs": {
         "assertions": 5,
@@ -5667,7 +5516,6 @@
         "assertions": 13,
         "predicates": 6,
         "thresholds": [
-            2,
             3,
             80,
             100,
@@ -5863,7 +5711,6 @@
         "assertions": 49,
         "predicates": 11,
         "thresholds": [
-            2,
             2
         ]
     },
@@ -5883,9 +5730,7 @@
     "updater-codename-quotes-regression.php": {
         "assertions": 20,
         "predicates": 9,
-        "thresholds": [
-            2
-        ]
+        "thresholds": []
     },
     "updater-installer-cleanup-regression.php": {
         "assertions": 6,
@@ -6014,15 +5859,5 @@
         "assertions": 7,
         "predicates": 8,
         "thresholds": []
-    },
-    "ss1949-kit-import-inline-primary-key-mariadb-regression.php": {
-        "assertions": 22,
-        "predicates": 9,
-        "thresholds": [
-            2,
-            50,
-            100,
-            4243
-        ]
     }
 }
