@@ -2500,6 +2500,20 @@
             30
         ]
     },
+    "login-never-answers-on-php-http-regression.php": {
+        "assertions": 20,
+        "predicates": 7,
+        "thresholds": [
+            2,
+            80,
+            100,
+            200,
+            200,
+            200,
+            404,
+            600
+        ]
+    },
     "login-recovery-code-types-regression.php": {
         "assertions": 3,
         "predicates": 0,
