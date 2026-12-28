@@ -22,7 +22,7 @@
 <h2>What happened</h2>
 <p>SMACK CENTRAL is the control site that sends updates and skins to the SnapSmack sites. Sean updates it with its own Pull button. On 28 December 2026 at 14:49, his Pull of v0.7.1055D stopped part-way with:</p>
 <p class="doctrine">Could not deploy trusted skin authority file: core/version-series.php (Permission denied; target exists, mode 0644, owner root (0); folder writable; process www-data (33))</p>
-<p>By then 51 SMACK CENTRAL files and one skin-checking file had already been replaced. The version SMACK CENTRAL reported stayed at v0.7.1047D. So it was left half-updated, during the evening Sean had set aside for signing.</p>
+<p>By then 51 SMACK CENTRAL files and one skin-checking file had already been replaced. The version SMACK CENTRAL reported stayed at v0.7.1047D. So it was left half-updated, and Sean hit it while he was signing.</p>
 <h2>What blocked it</h2>
 <p>The web server writes the update as its own user. Codex checked, as that user, all 437 files the update writes. 95 existing files could not be overwritten. No folder blocked it.</p>
 <ul><li>48 of the 95 belonged to the system's administrator account (root), and all 95 had read-only permissions for the web server's group (mode 0644).</li><li>The other 47 belonged to the site owner's account, also mode 0644.</li></ul>

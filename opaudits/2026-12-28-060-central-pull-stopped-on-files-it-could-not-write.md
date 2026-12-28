@@ -29,7 +29,7 @@ SnapSmack sites. Sean updates it with its own Pull button. On 28 December
 
 By then 51 SMACK CENTRAL files and one skin-checking file had already been
 replaced. The version SMACK CENTRAL reported stayed at v0.7.1047D. So it was
-left half-updated, during the evening Sean had set aside for signing.
+left half-updated, and Sean hit it while he was signing.
 
 ## What blocked it
 
