@@ -2360,6 +2360,13 @@
         "predicates": 0,
         "thresholds": []
     },
+    "instantreplay-real-restore-mariadb-regression.php": {
+        "assertions": 10,
+        "predicates": 1,
+        "thresholds": [
+            2
+        ]
+    },
     "jive-border-geometry-browser.cjs": {
         "assertions": 3,
         "predicates": 0,

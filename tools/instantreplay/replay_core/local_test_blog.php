@@ -25,18 +25,19 @@ declare(strict_types=1);
  * same moment as the kit.
  * Everything is deleted afterwards. The result is JSON on --out.
  *
- * Usage: php local_test_blog.php --root=<snapsmack> --mode=selftest|kit [--kit=<file>] [--photos=<folder>] --out=<json>
+ * Usage: php local_test_blog.php --root=<snapsmack> --mode=selftest|kit [--kit=<file>] [--photos=<folder>] [--keep-kit=<file>] --out=<json>
  *
  * SNAPSMACK_EOF_HEADER
  *     // ===== SNAPSMACK EOF =====
  * Last non-empty line of this file MUST match the line above.
  */
 
-$opts = getopt('', ['root:', 'mode:', 'kit::', 'photos::', 'out:']);
+$opts = getopt('', ['root:', 'mode:', 'kit::', 'photos::', 'keep-kit::', 'out:']);
 $root = rtrim(str_replace('\\', '/', (string)($opts['root'] ?? '')), '/');
 $mode = (string)($opts['mode'] ?? 'selftest');
 $kitIn = (string)($opts['kit'] ?? '');
 $photosIn = (string)($opts['photos'] ?? '');
+$keepKit = (string)($opts['keep-kit'] ?? '');   // self-test: also save the backup kit here
 $outFile = (string)($opts['out'] ?? '');
 $report = ['mode' => $mode, 'verdict' => 'FAIL', 'checks' => [], 'before' => null, 'after' => null,
            'notes' => [], 'error' => null, 'restore' => null, 'kit_manifest_stats' => null];
@@ -195,6 +196,7 @@ try {
         $kit = (new SnapSmackExport($pdo, $site))->exportRecoveryKit();
         ob_end_clean();
         $report['notes'][] = 'Backup made by SnapSmackExport::exportRecoveryKit(): ' . basename($kit) . ' (' . filesize($kit) . ' bytes)';
+        if ($keepKit !== '') copy($kit, $keepKit);
         // The owner's file backup of the photographs, taken at the same moment.
         $photosIn = $work . DIRECTORY_SEPARATOR . 'file-backup';
         @mkdir($photosIn, 0777, true);
