@@ -14,6 +14,11 @@ declare(strict_types=1);
  * must FAIL on the photos, so the photo checks are shown to catch a missing
  * photograph rather than pass on anything.
  *
+ * HOSTILE KIT (Muse, room 22014): a kit with an entry named kit/../../<file>
+ * must be refused before anything is unpacked, and nothing may be written
+ * outside the temp folder. PharData drops such an entry silently, so the tar
+ * is built byte by byte here.
+ *
  * Needs SNAPSMACK_MARIADB_BIN. It does NOT skip: without it, it FAILS.
  *
  * SNAPSMACK_EOF_HEADER
@@ -74,6 +79,29 @@ $check('without the photo backup the verdict is FAIL', ($ctl['verdict'] ?? '') =
 $check('and the failing check is the photos', $c !== null && !$c['passed'], json_encode($c));
 $check('while the database rows still came back', ($byName($ctl, 'Rows in snap_images (kit says total_images)')['passed'] ?? false) === true,
     json_encode($byName($ctl, 'Rows in snap_images (kit says total_images)')));
+
+echo "\nHOSTILE KIT: an entry named outside the kit is refused before unpacking\n";
+$tarEntry = static function (string $name, string $data): string {
+    $h = str_pad($name, 100, "\0") . str_pad('0000644', 8, "\0") . str_pad('0000000', 8, "\0") . str_pad('0000000', 8, "\0")
+       . str_pad(sprintf('%011o', strlen($data)), 12, "\0") . str_pad(sprintf('%011o', time()), 12, "\0") . str_repeat(' ', 8)
+       . '0' . str_repeat("\0", 100) . "ustar\0" . '00' . str_repeat("\0", 247);
+    $sum = 0; for ($i = 0; $i < 512; $i++) $sum += ord($h[$i]);
+    $h = substr_replace($h, str_pad(sprintf('%06o', $sum), 7, "\0") . ' ', 148, 8);
+    return $h . str_pad($data, (int)(ceil(strlen($data) / 512) * 512), "\0");
+};
+$escapeName = 'ir-escape-' . bin2hex(random_bytes(3)) . '.txt';
+$hostile = $tmp . DIRECTORY_SEPARATOR . 'hostile.tar.gz';
+file_put_contents($hostile, gzencode($tarEntry('kit/manifest.json', '{"export_type":"recovery-kit"}')
+    . $tarEntry('kit/../../' . $escapeName, 'escaped') . str_repeat("\0", 1024)));
+[$bad] = $run(['--mode=kit', '--kit=' . $hostile]);
+$check('the hostile kit is refused with a reason naming the bad entry',
+    str_contains((string)($bad['error'] ?? ''), 'points outside the kit') && str_contains((string)($bad['error'] ?? ''), $escapeName),
+    (string)($bad['error'] ?? 'no error'));
+$check('and its verdict is not PASS', ($bad['verdict'] ?? 'PASS') !== 'PASS', (string)($bad['verdict'] ?? ''));
+$found = [];
+foreach ([sys_get_temp_dir(), dirname(sys_get_temp_dir()), $tmp] as $d) if (is_file($d . DIRECTORY_SEPARATOR . $escapeName)) $found[] = $d;
+$check('nothing was written outside the temp folder', $found === [], implode(', ', $found));
+@unlink($hostile);
 
 @unlink($kit);
 foreach (glob($tmp . DIRECTORY_SEPARATOR . '*') ?: [] as $f) @unlink($f);

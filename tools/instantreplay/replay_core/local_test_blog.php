@@ -135,6 +135,37 @@ $files = static function (string $dir): array {
     ksort($out);
     return $out;
 };
+// Every entry name in a tar or tar.gz, read from the raw headers. PharData drops
+// an entry whose name contains '..' without a word, so its own listing cannot
+// show that a kit tried it; the headers can. Handles ustar prefixes and GNU long names.
+$tarNames = static function (string $file): array {
+    $h = @gzopen($file, 'rb');
+    if ($h === false) throw new RuntimeException('The kit could not be read.');
+    $names = []; $long = null;
+    try {
+        while (($hdr = gzread($h, 512)) !== false && strlen($hdr) === 512) {
+            if (trim($hdr, "\0") === '') break;
+            $name = rtrim(substr($hdr, 0, 100), "\0");
+            if (substr($hdr, 257, 5) === 'ustar') {
+                $pre = rtrim(substr($hdr, 345, 155), "\0");
+                if ($pre !== '') $name = $pre . '/' . $name;
+            }
+            $size = octdec(trim(substr($hdr, 124, 12), "\0 "));
+            $type = $hdr[156];
+            $data = $size > 0 ? (string)gzread($h, (int)(ceil($size / 512) * 512)) : '';
+            if ($type === 'L') { $long = rtrim(substr($data, 0, $size), "\0"); continue; }
+            if ($long !== null) { $name = $long; $long = null; }
+            if ($type !== 'x' && $type !== 'g') $names[] = $name;
+        }
+    } finally { gzclose($h); }
+    return $names;
+};
+$badName = static function (string $rel): bool {
+    $rel = str_replace('\\', '/', $rel);
+    return $rel === '' || str_contains($rel, "\0") || $rel[0] === '/' || (bool)preg_match('#^[A-Za-z]:#', $rel)
+        || array_intersect(explode('/', rtrim($rel, '/')), ['..', '.', '']) !== [];
+};
+
 $state = static function (PDO $pdo, string $site) use ($counts, $files): array {
     $s = $pdo->query("SELECT setting_key, setting_val FROM snap_settings WHERE setting_key IN ('site_name','active_skin','site_mode')")->fetchAll(PDO::FETCH_KEY_PAIR) ?: [];
     ksort($s);
@@ -235,7 +266,32 @@ try {
     // Unpack the kit and lay the photos from the file backup flat beside it.
     $unpacked = $work . DIRECTORY_SEPARATOR . 'kit-unpacked';
     @mkdir($unpacked, 0777, true);
-    (new PharData($kitPath))->extractTo($unpacked, null, true);
+    // Unpacked entry by entry, not with extractTo(): every name is checked first
+    // (no absolute path, no drive, no '..' or '.' segment, no NUL), and each file
+    // is written only inside $unpacked. Any bad name refuses the whole kit before
+    // anything of it is written (Muse, room 22014).
+    foreach ($tarNames($kitPath) as $raw) {
+        if ($badName($raw)) {
+            throw new RuntimeException('The kit contains a file whose name points outside the kit ('
+                . substr($raw, 0, 120) . '). Nothing was unpacked.');
+        }
+    }
+    $prefix = 'phar://' . str_replace('\\', '/', $kitPath) . '/';
+    $entries = [];
+    foreach (new RecursiveIteratorIterator(new PharData($kitPath)) as $f) {
+        $path = str_replace('\\', '/', $f->getPathname());
+        $rel = str_starts_with($path, $prefix) ? substr($path, strlen($prefix)) : '';
+        if ($badName($rel)) {
+            throw new RuntimeException('The kit contains a file whose name points outside the kit ('
+                . substr($rel !== '' ? $rel : $path, 0, 120) . '). Nothing was unpacked.');
+        }
+        $entries[$rel] = $f->getPathname();
+    }
+    foreach ($entries as $rel => $src) {
+        $dest = $unpacked . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $rel);
+        @mkdir(dirname($dest), 0777, true);
+        file_put_contents($dest, file_get_contents($src));
+    }
     $kitRoot = null;
     foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($unpacked, FilesystemIterator::SKIP_DOTS)) as $f) {
         if ($f->getFilename() === 'manifest.json') { $kitRoot = dirname($f->getPathname()); break; }
@@ -306,6 +362,11 @@ try {
     $check('Photos the restored blog serves over HTTP', (string)count($rows), (string)$served);
 
     $report['verdict'] = array_reduce($report['checks'], static fn($ok, $c) => $ok && $c['passed'], $report['checks'] !== []) ? 'PASS' : 'FAIL';
+    // What a PASS does and does not prove (Muse, room 22014).
+    $report['scope'] = 'A PASS proves that this backup restores and comes back complete on a throwaway copy '
+        . 'on this computer. It does not prove the kit is safe to open, and the throwaway copy is set up '
+        . 'to match the kit, so it does not prove that a site set up differently (another site mode or '
+        . 'SnapSmack version) would accept it.';
 } catch (Throwable $e) {
     $report['error'] = $e->getMessage();
 } finally {

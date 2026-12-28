@@ -59,6 +59,8 @@ def summary_lines(report: dict) -> list[str]:
         if not c["passed"]:
             lines.append(f"FAIL  {c['name']}: expected {c['expected']}, found {c['actual']}")
     lines.extend("NOTE  " + n for n in report.get("notes") or [])
+    if report.get("scope"):
+        lines.append("WHAT THIS PROVES  " + str(report["scope"]))
     return lines
 
 

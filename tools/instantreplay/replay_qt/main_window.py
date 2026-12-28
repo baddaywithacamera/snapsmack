@@ -172,7 +172,8 @@ class MainWindow(QMainWindow):
         real.setObjectName("SummaryBar")
         r_row = QHBoxLayout(real)
         r_row.setContentsMargins(16, 8, 16, 8)
-        r_lbl = QLabel("REAL test restore on this computer:")
+        r_lbl = QLabel("REAL test restore on this computer. A PASS proves your backup restores complete; "
+                       "it does not prove a kit is safe to open. Test your own kits.")
         r_lbl.setWordWrap(True)
         r_row.addWidget(r_lbl, 1)
         self.selftest_btn = QPushButton("Back up and restore a test blog")
