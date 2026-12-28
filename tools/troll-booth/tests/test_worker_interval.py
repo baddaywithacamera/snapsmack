@@ -1,4 +1,4 @@
-"""SS-2191: the worker heartbeats every 25 s and claims every 5 s, under the server's limits.
+"""SS-2191: the worker heartbeats every 20 s and claims every 5 s, under the server's limits.
 
 The desktop worker used to send a heartbeat AND a claim every 2 seconds, about
 80,000 requests a day (PM, room 21936). The new intervals must stay under two
@@ -68,7 +68,10 @@ def _simulate(monkeypatch, seconds: float) -> list[tuple[float, str]]:
 
 
 def test_intervals_stay_under_the_servers_own_limits():
-    assert w.HEARTBEAT_EVERY_SECONDS < _offline_after_seconds(), "a worker would show offline between heartbeats"
+    # Muse, room 22014: the heartbeat is only checked at the top of a loop that
+    # also claims and sleeps, so a heartbeat can land up to one claim interval
+    # (plus request time) late. Keep heartbeat + claim interval under the line.
+    assert w.HEARTBEAT_EVERY_SECONDS + w.CLAIM_EVERY_SECONDS < _offline_after_seconds(), "a worker could show offline between heartbeats"
     assert w.CLAIM_EVERY_SECONDS < _job_wait_seconds(), "a room job could time out before the worker claims it"
 
 
@@ -76,10 +79,10 @@ def test_two_minutes_of_the_loop(monkeypatch):
     calls = _simulate(monkeypatch, 120)
     beats = [t for t, p in calls if p.endswith("/worker/heartbeat")]
     claims = [t for t, p in calls if p.endswith("/worker/claim")]
-    assert beats == [0.0, 25.0, 50.0, 75.0, 100.0]
+    assert beats == [0.0, 20.0, 40.0, 60.0, 80.0, 100.0]
     assert len(claims) == 24 and claims[1] - claims[0] == 5.0
-    # The old loop sent 120 requests in two minutes; this one sends 29.
-    assert len(calls) == 29
+    # The old loop sent 120 requests in two minutes; this one sends 30.
+    assert len(calls) == 30
 
 
 def test_once_still_sends_one_heartbeat_and_one_claim(monkeypatch):

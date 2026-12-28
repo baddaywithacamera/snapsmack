@@ -192,8 +192,10 @@ class CapabilityRegistry:
 # 21936). Both stay under the server's own limits: store.status() shows a worker
 # offline once its last heartbeat is more than 30 s old, and _queued() in
 # server.py waits only 30 s for the worker to pick up a room job, so a claim
-# interval near 30 s would make room reads and posts time out.
-HEARTBEAT_EVERY_SECONDS = 25
+# interval near 30 s would make room reads and posts time out. The heartbeat is
+# 20, not 25: it is checked only at the top of a loop that also claims and
+# sleeps, so one can land a claim interval late (Muse, room 22014).
+HEARTBEAT_EVERY_SECONDS = 20
 CLAIM_EVERY_SECONDS = 5
 
 
