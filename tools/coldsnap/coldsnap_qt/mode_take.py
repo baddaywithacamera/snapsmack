@@ -2602,8 +2602,9 @@ class TakeMode(QWidget):
                 image.local_path, image.original_path, image.width, image.height = state
             QMessageBox.warning(self, "Empty mosaic", "Choose at least one photo.")
             return None
-        # A rotate changed a working copy: the canvas must repaint from the new file.
+        # Refresh both indexed and stable asset lookups after a rotation.
         self.body.set_bucket([im.local_path for im in self._bucket])
+        self.body.canvas.set_assets({im.asset_uuid: im.local_path for im in self._bucket})
         self._last_mosaic_weights = {
             bi + 1: weights_by_idx[bi]
             for bi in display_order

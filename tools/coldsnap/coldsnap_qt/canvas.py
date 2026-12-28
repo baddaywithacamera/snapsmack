@@ -28,6 +28,7 @@ import json
 import math
 import os
 import re
+from stat import S_ISREG
 from threading import Thread
 import weakref
 
@@ -113,17 +114,11 @@ def _mosaic_images(canvas, data):
             selected.append((index, identity, bucket[int(identity) - 1]))
         elif str(identity) in canvas.assets:
             selected.append((index, identity, canvas.assets[str(identity)]))
-    size_cache = getattr(canvas, "_mosaic_size_cache", None)
     raw_weights = data.get("weights") or {}
     paths = []
     images = []
     for idx, identity, path in selected:
-        if size_cache is not None and path in size_cache:
-            width, height = size_cache[path]
-        else:
-            width, height = _image_size(path)
-            if size_cache is not None:
-                size_cache[path] = (width, height)
+        width, height = _image_size(path)
         w_val = 0
         if isinstance(raw_weights, dict):
             w_val = int(raw_weights.get(str(identity), raw_weights.get(identity, 0)) or 0)
@@ -173,7 +168,8 @@ def mosaic_cells(canvas, data, width):
     w_int = max(1, int(round(width)))
     weight_key = tuple(image["weight"] for image in images)
     cache = getattr(canvas, "_mosaic_layout_cache", None)
-    key = (tuple(paths), layout, gap, w_int, weight_key)
+    sizes = tuple((image["width"], image["height"]) for image in images)
+    key = (tuple(paths), layout, gap, w_int, weight_key, sizes)
     if cache is not None and key in cache:
         return cache[key]
     # For 1-4 photos, compose at the actual column width (760px/360px) so
@@ -526,18 +522,15 @@ class _Objects(QPyTextObject):
         if not path:
             return None
         path = self.canvas._local_preview_paths.get(path, path)
-        stat_cache = getattr(self.canvas, "_mosaic_stat_cache", None)
-        if stat_cache is not None and path in stat_cache:
-            stamp = stat_cache[path]
-        else:
-            if not os.path.isfile(path):
-                return None
-            try:
-                stamp = os.stat(path).st_mtime_ns
-            except OSError:
-                return None
-            if stat_cache is not None:
-                stat_cache[path] = stamp
+        # A photo can be replaced at the same path while this canvas is open.
+        # Check its stamp before any pixmap cache hit. Decoding stays off-thread.
+        try:
+            source = os.stat(path)
+        except OSError:
+            return None
+        if not S_ISREG(source.st_mode):
+            return None
+        stamp = source.st_mtime_ns
         cw, ch = max(1, cell_size.width()), max(1, cell_size.height())
         ckey = f"biggie_cell:{path}:{stamp}:{cw}x{ch}"
         cached = QPixmap()
@@ -923,8 +916,6 @@ class BiggieCanvas(QTextEdit):
         self._local_preview_paths = {}
         self._mosaic_retry_scheduled = False
         self._mosaic_layout_cache = {}
-        self._mosaic_size_cache = {}
-        self._mosaic_stat_cache = {}
         self._inline_browser = None
         self._inline_browser_error = ''
         self._inline_browser_active = None
@@ -983,8 +974,9 @@ class BiggieCanvas(QTextEdit):
         width = max(1, round(width))
         mirrors = tuple(data.get('mirrors') or ()) if len(paths) == len(data.get('order', ())) else ()
         emphasis = (data.get('remote_mosaic') or {}).get('emphasis') or 'natural'
+        sizes = tuple((item['width'], item['height']) for item in images)
         key = (tuple(paths), tuple(str(item['identity']) for item in images),
-               tuple(item['weight'] for item in images), layout, gap, width, mirrors, emphasis)
+               tuple(item['weight'] for item in images), layout, gap, width, mirrors, emphasis, sizes)
         if key in self._inline_browser_cache:
             return paths, self._inline_browser_cache[key]
         if key != self._inline_browser_active and key not in self._inline_browser_jobs:
@@ -1000,7 +992,7 @@ class BiggieCanvas(QTextEdit):
             self._inline_browser.geometry_ready.connect(self._finish_inline_mosaic)
             self._inline_browser.failed.connect(self._fail_inline_mosaic)
         key = next(iter(self._inline_browser_jobs))
-        paths, _identities, weights, layout, gap, width, mirrors, emphasis = key
+        paths, _identities, weights, layout, gap, width, mirrors, emphasis, _sizes = key
         self._inline_browser_active = key
         self._inline_browser.set_mosaic(list(enumerate(paths)), layout, gap,
                                         {str(i): w for i, w in enumerate(weights, 1)}, width, mirrors,
@@ -1118,8 +1110,6 @@ class BiggieCanvas(QTextEdit):
     def set_bucket(self, paths):
         self.bucket = [str(p) for p in (paths or [])]
         self._mosaic_layout_cache.clear()
-        self._mosaic_size_cache.clear()
-        self._mosaic_stat_cache.clear()
         self.document().markContentsDirty(0, self.document().characterCount())
         self._sync_canvas_height()
         self.viewport().update()
@@ -1128,8 +1118,6 @@ class BiggieCanvas(QTextEdit):
         """Provide stable local identities independently of filmstrip order."""
         self.assets = {str(key): str(path) for key, path in dict(assets or {}).items()}
         self._mosaic_layout_cache.clear()
-        self._mosaic_size_cache.clear()
-        self._mosaic_stat_cache.clear()
         self.document().markContentsDirty(0, self.document().characterCount())
         self._sync_canvas_height()
         self.viewport().update()

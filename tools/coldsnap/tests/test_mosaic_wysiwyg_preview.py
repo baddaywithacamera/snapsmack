@@ -22,7 +22,7 @@ if _SHARED not in sys.path:
     sys.path.insert(0, _SHARED)
 
 from coldsnap_qt import theme
-from coldsnap_qt.canvas import BiggieCanvas
+from coldsnap_qt.canvas import BiggieCanvas, mosaic_cells
 from coldsnap_qt.mode_take import MosaicPreview, TakeMode
 from coldsnap_qt.mosaic_clusters import break_cluster_weights, uniform_clusters
 
@@ -262,6 +262,76 @@ def test_long_dialog_fits_the_site_geometry_beside_the_picker(monkeypatch, tmp_p
         mode._mosaic_dialog(list(range(14)), "asymmetric")
     finally:
         mode.close()
+
+
+def test_repaint_uses_new_pixels_and_mosaic_geometry_for_a_replaced_photo(tmp_path):
+    app = _app()
+    path = tmp_path / "photo.png"
+    Image.new("RGB", (320, 240), "#dc1414").save(path)
+    canvas = BiggieCanvas()
+    canvas.resize(900, 600)
+    canvas.set_bucket([str(path)])
+    canvas.show()
+    canvas.insert_image("bucket:1", "full", "center")
+    mosaic = {"order": [1], "layout": "asymmetric"}
+
+    def painted_color():
+        canvas.viewport().update()
+        return canvas.grab().toImage().pixelColor(450, 120).name()
+
+    try:
+        _wait_for(lambda: painted_color() == "#dc1414")
+        _, before = mosaic_cells(canvas, mosaic, 760)
+        _wait_for(lambda: bool(canvas.browser_mosaic_cells(mosaic, 760)[1]["items"]))
+        _, browser_before = canvas.browser_mosaic_cells(mosaic, 760)
+
+        original = path.stat()
+        replacement = tmp_path / "replacement.png"
+        Image.new("RGB", (240, 320), "#15c814").save(replacement)
+        os.utime(replacement, ns=(original.st_atime_ns, original.st_mtime_ns + 2_000_000_000))
+        replacement.replace(path)
+
+        _wait_for(lambda: painted_color() == "#15c814")
+        _, after = mosaic_cells(canvas, mosaic, 760)
+        assert after["height"] > before["height"]
+        _wait_for(lambda: canvas.browser_mosaic_cells(mosaic, 760)[1]["height"] > browser_before["height"])
+    finally:
+        canvas.close()
+        app.processEvents()
+
+
+def test_confirming_rotation_refreshes_the_canvas_asset_lookup(monkeypatch, tmp_path):
+    monkeypatch.setenv("SNAPSMACK_HOME", str(tmp_path))
+    monkeypatch.setattr("tempfile.tempdir", str(tmp_path))
+    app = _app()
+    mode = TakeMode(lambda: {"url": "https://mosaic-fixture.invalid"})
+    path = _make_photo(tmp_path / "landscape.jpg", (600, 400))
+    mode._add_photo_paths([path], insert=False)
+    photo = mode._bucket[0]
+    canvas = mode.body.canvas
+    identity = "asset:" + photo.asset_uuid
+    assert canvas._image_path(identity) == path
+
+    def rotate_and_accept(dialog):
+        dialog.show()
+        rotate_left = next(
+            button for button in dialog.findChildren(QPushButton)
+            if "Rotate left" in button.text()
+        )
+        QTest.mouseClick(rotate_left, Qt.LeftButton)
+        assert (photo.width, photo.height) == (400, 600)
+        dialog.accept()
+        return QDialog.Accepted
+
+    monkeypatch.setattr(QDialog, "exec", rotate_and_accept)
+    try:
+        assert mode._mosaic_dialog([0], "asymmetric")
+        assert photo.local_path != path
+        assert canvas._image_path(identity) == photo.local_path
+        assert canvas._image_path("bucket:1") == photo.local_path
+    finally:
+        mode.close()
+        app.processEvents()
 
 
 # ===== SNAPSMACK EOF =====
