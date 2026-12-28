@@ -327,7 +327,7 @@ try {
     $pdo = new PDO("mysql:host=127.0.0.1;port={$port};charset=utf8mb4;dbname=testblog", 'root', $password, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $report['after'] = $state($pdo, $site);
 
-    $check('The restore was carried out (not refused)', 'false', var_export($res['refused'] ?? null, true));
+    $check('The restore was carried out (not refused)', 'false', json_encode($res['refused'] ?? null));
     $check('Restore errors', '0', (string)count($res['errors'] ?? []));
     if ($mode === 'selftest') {
         foreach ($report['before']['tables'] as $t => $n) {
