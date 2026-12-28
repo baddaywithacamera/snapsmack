@@ -509,10 +509,25 @@ if (isset($_POST['disconnect'])) {
         $dc_code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $dc_err  = curl_error($ch);
 
+        // SS-1054 (Codex 22136, PM 22139): an HTTP 200 alone is not the spoke
+        // saying it revoked its key. Its disconnect endpoint answers
+        // {"ok":true,...} only after deleting its row (core/multisite-api.php,
+        // ms_ok). Without that acknowledgement, revocation is NOT claimed or
+        // logged. What happens to this hub's row on a 200 is unchanged for now:
+        // whether to keep it is Sean's decision.
+        $dc_ack  = is_string($dc_resp) ? json_decode($dc_resp, true) : null;
+        $dc_confirmed = is_array($dc_ack) && ($dc_ack['ok'] ?? null) === true;
+
         if ($dc_code === 200) {
-            // Spoke confirmed: it deleted its record and cleared the keys. Safe
-            // to delete our side — clean slate for re-registration.
             $pdo->prepare("DELETE FROM snap_multisite_nodes WHERE id = ?")->execute([$node_id]);
+        }
+        if ($dc_code === 200 && !$dc_confirmed) {
+            $err = "Removed from this hub, but the spoke did not confirm it revoked its key "
+                 . "(it answered without the disconnect acknowledgement). Its key may still be live. "
+                 . "Check the spoke; if it still lists this hub, disconnect it from the spoke's own "
+                 . "Multisite page, or rotate the relationship keys.";
+        } elseif ($dc_code === 200) {
+            // Spoke confirmed: it deleted its record and cleared the keys.
             require_once 'core/enrollment-grant.php';
             snap_enrollment_audit($pdo, 'revoked', [
                 'reason'       => 'hub_disconnect',
