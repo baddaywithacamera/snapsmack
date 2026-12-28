@@ -5188,10 +5188,11 @@
         ]
     },
     "ss1524-offline-signed-release-rehearsal-regression.php": {
-        "assertions": 22,
-        "predicates": 10,
+        "assertions": 32,
+        "predicates": 16,
         "thresholds": [
-            2
+            2,
+            60
         ]
     },
     "ss1555-social-dock-outline-regression.php": {

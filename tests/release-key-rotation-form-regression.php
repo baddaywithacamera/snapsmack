@@ -41,8 +41,9 @@ $check(
     'server must verify the submitted blob timestamp instead of regenerating it'
 );
 $check(
-    str_contains($source, "!hash_equals(\$sc_derived_pubkey, \$new_pub)"),
-    'rotation target must match the active release-signing private key'
+    str_contains($source, "!hash_equals(\$rot_expected, \$new_pub)")
+    && str_contains($source, "\$rot_expected = \$sc_server_signing ? \$sc_derived_pubkey"),
+    'rotation target must match the active release-signing private key (or, with no key on the server, core/release-pubkey.php: SS-1524)'
 );
 $check(
     str_contains($source, "hash_equals(\$sc_release_csrf, \$submitted_csrf)"),

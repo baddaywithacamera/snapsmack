@@ -24,9 +24,16 @@ declare(strict_types=1);
  *      published package, and refuses it under a different trusted key.
  *   5. Each way a package can be wrong is refused, and a refusal leaves the
  *      releases folder untouched.
+ *   6. The ROOT-signed rotation notice, written by ptp_rotation.py with a
+ *      throwaway root key, is byte-for-byte what SMACK CENTRAL checks; an
+ *      install still on the OLD key refuses the new package, fetches the
+ *      notice over HTTP, verifies it against the root key, takes the new key,
+ *      and then accepts the package. A notice signed by another key is ignored.
  *
  * NOT covered here: the GitHub tag lookup (a stub returns the bundle's
- * commit), the key-rotation announcement, a real USB stick, Mint itself.
+ * commit), SMACK CENTRAL's rotation page itself (its root key is compiled in,
+ * so a throwaway root cannot pass it; the bytes it rebuilds are checked
+ * instead), a real USB stick, Mint itself.
  */
 
 $root = dirname(__DIR__);
@@ -263,6 +270,96 @@ PY);
     $check('the published schema signature verifies the way installs check it',
         sc_signed_verify_hex(hash('sha256', (string)file_get_contents("$rel/snapsmack_canonical.sql")),
             trim((string)file_get_contents("$rel/snapsmack_canonical.sql.sig")), $trustedPub));
+
+    // ── 6. the root-signed rotation notice moves an install to the new key ───
+    // A throwaway ROOT key stands in for the fleet's (core/updater.php lets a
+    // caller define SNAPSMACK_ROOT_PUBKEY first; installs never do).
+    $rootKp = sodium_crypto_sign_keypair();
+    $rootSecretHex = sodium_bin2hex(sodium_crypto_sign_secretkey($rootKp));
+    $rootPub = sodium_bin2hex(sodium_crypto_sign_publickey($rootKp));
+    $rotDir = "$work/rotation";
+    mkdir($rotDir, 0777, true);
+    $reason = 'Release signing moved offline / rehearsal "test"';
+    $rotDriver = "$work/rotate.py";
+    file_put_contents($rotDriver, <<<'PY'
+import sys, json
+sys.path.insert(0, sys.argv[1])
+import ptp_rotation
+cfg = json.loads(sys.argv[2])
+secret = bytes.fromhex(cfg["root_secret"])
+blob, sig = ptp_rotation.sign_rotation(secret, cfg["root_pub"], cfg["new"], cfg["old"], cfg["reason"], cfg["issued_at"])
+open(cfg["dir"] + "/key-rotation.json", "wb").write(blob)
+open(cfg["dir"] + "/key-rotation.sig", "w", encoding="ascii").write(sig)
+try:
+    ptp_rotation.sign_rotation(secret, "0" * 64, cfg["new"], cfg["old"], "", cfg["issued_at"])
+    print("WRONG-ROOT-ACCEPTED")
+except ValueError as error:
+    print("wrong root refused:", error)
+PY);
+    $issuedAt = '2026-12-28T09:00:00Z';
+    [$code, $out, $err] = $run([$python, '-I', $rotDriver, $root . '/tools/protect-the-package', json_encode([
+        'root_secret' => $rootSecretHex, 'root_pub' => $rootPub, 'new' => $trustedPub, 'old' => $otherPub,
+        'reason' => $reason, 'issued_at' => $issuedAt, 'dir' => $rotDir,
+    ])], null, array_merge(getenv(), ['PYTHONUTF8' => '1']));
+    $rotJson = (string)@file_get_contents("$rotDir/key-rotation.json");
+    $rotSig = trim((string)@file_get_contents("$rotDir/key-rotation.sig"));
+    $check('the offline rotation signer wrote a notice signed by the root key',
+        $code === 0 && $rotJson !== '' && preg_match('/^[0-9a-f]{128}$/', $rotSig) === 1
+        && sodium_crypto_sign_verify_detached(sodium_hex2bin($rotSig), $rotJson, sodium_hex2bin($rootPub)),
+        trim($err . ' ' . $out));
+    $check('the signer refuses a root stick that is not the expected root key',
+        str_contains($out, 'wrong root refused') && !str_contains($out, 'WRONG-ROOT-ACCEPTED'), $out);
+    // SMACK CENTRAL rebuilds the blob with json_encode(..., JSON_UNESCAPED_SLASHES)
+    // and publishes the uploaded bytes only if they are exactly that.
+    $centralBlob = json_encode(['new_pubkey' => $trustedPub, 'old_pubkey' => $otherPub, 'issued_at' => $issuedAt,
+                                'reason' => $reason], JSON_UNESCAPED_SLASHES);
+    $check('the notice is byte-for-byte the blob SMACK CENTRAL rebuilds and checks', $rotJson === $centralBlob,
+        $rotJson . ' vs ' . $centralBlob);
+
+    // An install that still trusts the OLD key, fetching the notice over HTTP.
+    $site = "$work/rotating-site";
+    $copyTree($root . '/core', "$site/core");
+    $trustOld = static fn () => file_put_contents("$site/core/release-pubkey.php",
+        "<?php\ndefine('SNAPSMACK_RELEASE_PUBKEY', '{$otherPub}');\n// ===== SNAPSMACK EOF =====\n");
+    $trustOld();
+    $sock = stream_socket_server('tcp://127.0.0.1:0');
+    $sockName = (string)stream_socket_get_name($sock, false);
+    fclose($sock);
+    $port = (int)substr($sockName, strrpos($sockName, ':') + 1);
+    $nullIn = PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null';
+    $web = proc_open([PHP_BINARY, '-S', "127.0.0.1:$port", '-t', $rotDir],
+        [0 => ['file', $nullIn, 'r'], 1 => ['file', "$work/web.log", 'w'], 2 => ['file', "$work/web.log", 'a']], $webPipes);
+    for ($i = 0; $i < 60; $i++) { $c = @fsockopen('127.0.0.1', $port, $e1, $e2, 0.3); if ($c) { fclose($c); break; } usleep(100000); }
+    $probe = static function (string $body) use ($site, $run, $rootPub, $port): array {
+        $file = "$site/probe-" . bin2hex(random_bytes(3)) . '.php';
+        file_put_contents($file, "<?php define('SNAPSMACK_ROOT_PUBKEY', '{$rootPub}');\n"
+            . "define('UPDATER_KEY_ROTATION_URL', 'http://127.0.0.1:{$port}/key-rotation.json');\n"
+            . "define('UPDATER_KEY_ROTATION_SIG_URL', 'http://127.0.0.1:{$port}/key-rotation.sig');\n"
+            . "require '" . str_replace('\\', '/', "$site/core/updater.php") . "';\n" . $body);
+        [, $out, $err] = $run([PHP_BINARY, $file], $site);
+        return json_decode(trim((string)preg_replace('/^.*?(\{)/s', '$1', $out)), true) ?: ['raw' => trim($err . ' ' . $out)];
+    };
+    $verifyCall = "\$e=''; \$ok = updater_verify_package('" . str_replace('\\', '/', "$rel/snapsmack-$version.zip") . "', '"
+        . $latest['checksum_sha256'] . "', '" . $latest['signature'] . "', \$e);";
+    $before = $probe($verifyCall . " \$r = updater_fetch_key_rotation(); echo json_encode(['ok' => \$ok, 'error' => \$e, 'rotation' => \$r]);");
+    $check('an install on the old key refuses the new package with a signature failure',
+        ($before['ok'] ?? null) === false && str_contains((string)($before['error'] ?? ''), 'signature'), json_encode($before));
+    $check('that install fetches the notice and verifies it against the root key',
+        ($before['rotation']['new_pubkey'] ?? '') === $trustedPub && ($before['rotation']['old_pubkey'] ?? '') === $otherPub,
+        json_encode($before));
+    $applied = $probe("\$e=''; \$ok = updater_repair_pubkey('{$trustedPub}', \$e); echo json_encode(['ok' => \$ok, 'error' => \$e]);");
+    $check('applying the notice writes the new key into the install', ($applied['ok'] ?? null) === true
+        && str_contains((string)file_get_contents("$site/core/release-pubkey.php"), $trustedPub), json_encode($applied));
+    $after = $probe($verifyCall . " echo json_encode(['ok' => \$ok, 'error' => \$e, 'key' => SNAPSMACK_RELEASE_PUBKEY]);");
+    $check('the same install now accepts the package signed offline', ($after['ok'] ?? null) === true
+        && ($after['key'] ?? '') === $trustedPub, json_encode($after));
+    // A notice signed by any key but the root is ignored.
+    file_put_contents("$rotDir/key-rotation.sig", sodium_bin2hex(sodium_crypto_sign_detached($rotJson, $otherSecret)));
+    $trustOld();
+    $forged = $probe("echo json_encode(['rotation' => updater_fetch_key_rotation()]);");
+    $check('a notice not signed by the root key is ignored', array_key_exists('rotation', $forged) && $forged['rotation'] === null,
+        json_encode($forged));
+    if (is_resource($web)) { proc_terminate($web); proc_close($web); }
 } catch (Throwable $e) {
     $check('the rehearsal ran', false, $e->getMessage());
 } finally {

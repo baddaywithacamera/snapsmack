@@ -1210,6 +1210,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_rotation'])) 
     $issued_at      = trim((string)($_POST['rotation_issued_at'] ?? ''));
     $reason         = trim((string)($_POST['rotation_reason'] ?? ''));
     $sig_input      = strtolower(preg_replace('/[^0-9a-fA-F]/', '', $_POST['rotation_sig'] ?? ''));
+    // SS-1524: or the two files PROTECT YOUR PACKAGE's offline rotation signer
+    // wrote (tools/protect-the-package/ptp_rotation.py). Their bytes must be
+    // exactly the blob rebuilt below, so what is published is what was signed.
+    $rot_uploaded = null;
+    $rot_file = static function (string $field): ?string {
+        $f = $_FILES[$field] ?? null;
+        return (is_array($f) && ($f['error'] ?? 1) === UPLOAD_ERR_OK && is_uploaded_file((string)$f['tmp_name']))
+            ? (string)file_get_contents((string)$f['tmp_name']) : null;
+    };
+    $rot_json_upload = $rot_file('rotation_json_file');
+    if ($rot_json_upload !== null) {
+        $rot_fields = json_decode($rot_json_upload, true);
+        $rot_uploaded = $rot_json_upload;
+        $new_pub   = strtolower((string)($rot_fields['new_pubkey'] ?? ''));
+        $old_pub   = strtolower((string)($rot_fields['old_pubkey'] ?? ''));
+        $issued_at = (string)($rot_fields['issued_at'] ?? '');
+        $reason    = (string)($rot_fields['reason'] ?? '');
+        $sig_input = strtolower(preg_replace('/[^0-9a-fA-F]/', '', (string)$rot_file('rotation_sig_file')));
+    }
+    // The new key must be the one this hub publishes with: derived from the
+    // server key while there is one, otherwise the key in core/release-pubkey.php.
+    $rot_expected = $sc_server_signing ? $sc_derived_pubkey
+        : sc_signed_pinned_pubkey(dirname(__DIR__) . '/core/release-pubkey.php');
 
     $issued = DateTimeImmutable::createFromFormat(
         '!Y-m-d\TH:i:s\Z',
@@ -1223,8 +1246,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_rotation'])) 
         $rot_error = 'Rotation refused: the form expired. Reload the page and try again.';
     } elseif (strlen($new_pub) !== 64) {
         $rot_error = 'New pubkey must be exactly 64 hex characters.';
-    } elseif ($sc_derived_pubkey === '' || !hash_equals($sc_derived_pubkey, $new_pub)) {
-        $rot_error = 'New pubkey does not match the active release-signing private key. Stop and correct sc-config.php before rotating.';
+    } elseif ($rot_expected === '' || !hash_equals($rot_expected, $new_pub)) {
+        $rot_error = $sc_server_signing
+            ? 'New pubkey does not match the active release-signing private key. Stop and correct sc-config.php before rotating.'
+            : 'New pubkey does not match core/release-pubkey.php on this hub. Put the new public key there before publishing the rotation.';
     } elseif (strlen($old_pub) !== 64) {
         $rot_error = 'Old pubkey must be exactly 64 hex characters.';
     } elseif (hash_equals($new_pub, $old_pub)) {
@@ -1260,6 +1285,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_rotation'])) 
             $valid = false;
         }
 
+        if ($rot_uploaded !== null && $rot_uploaded !== $rot_blob) {
+            $valid = false;
+        }
         if (!$valid) {
             $rot_error = 'Signature did not verify against the fleet root public key. Re-sign the exact displayed blob and try again.';
         } else {
@@ -2709,6 +2737,25 @@ require __DIR__ . '/sc-layout-top.php';
                  
                   onclick="return confirm('Publish this key rotation? Installs will pick it up automatically on next signature failure.');">
             PUBLISH ROTATION
+          </button>
+        </form>
+
+        <p class="sc-dim sc-release-rotation-step">OR — upload the two files PROTECT YOUR PACKAGE's offline rotation signer wrote (ptp_rotation.py). They are checked the same way and published exactly as signed.</p>
+        <form method="POST" enctype="multipart/form-data">
+          <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_release_csrf); ?>">
+          <div class="sc-release-rotation-fields">
+            <div>
+              <label class="sc-label">key-rotation.json</label>
+              <input type="file" name="rotation_json_file" accept=".json" required>
+            </div>
+            <div>
+              <label class="sc-label">key-rotation.sig</label>
+              <input type="file" name="rotation_sig_file" accept=".sig" required>
+            </div>
+          </div>
+          <button type="submit" name="publish_rotation" value="1" class="sc-btn scq-release-n10"
+                  onclick="return confirm('Publish this key rotation from the signed files?');">
+            PUBLISH SIGNED ROTATION FILES
           </button>
         </form>
 
