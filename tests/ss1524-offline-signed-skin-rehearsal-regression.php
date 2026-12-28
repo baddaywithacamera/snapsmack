@@ -235,6 +235,11 @@ PY);
         ['feed_dir' => $feed2, 'registry_path' => "$work/no-such-dir/registry.json", 'registry' => $liveRegistry]));
     $check('publish: when the registry cannot be written, the placed ZIP is removed and the skin is not published',
         ($bad['results'][0]['ok'] ?? true) === false && !is_file("$feed2/{$slug}-{$version}.zip"), json_encode($bad['results']));
+    $check('publish: after a failed registry write, the registry reported back is the one before (Muse 22117)',
+        ($bad['registry']['skins'][$slug]['version'] ?? '') === $previous, json_encode($bad['registry']['skins'][$slug] ?? null));
+    $capped = sc_skin_signed_zip_files($zip, 2000, 1024);
+    $check('a package over the byte cap is refused (the cap counts unpacked bytes)',
+        $capped['ok'] === false && str_contains($capped['msg'], 'larger than'), json_encode($capped['msg'] ?? ''));
     $missing = sc_skin_signed_publish($fragment, [], $pubEnv);
     $check('publish: a fragment skin with no uploaded file is refused by name',
         ($missing['results'][0]['ok'] ?? true) === false && str_contains((string)$missing['results'][0]['msg'], "{$slug}-{$version}.zip"));

@@ -61,6 +61,11 @@ function sc_skin_signed_zip_files(string $zip_path, int $max_files = 2000, int $
             return ['ok' => false, 'msg' => 'The package is larger than a skin package can be.'];
         }
         $bytes = $zip->getFromIndex($i);
+        // Muse 22117: count what was really unpacked, not only what the header claims.
+        if (is_string($bytes) && ($total += strlen($bytes) - (int)$stat['size']) > $max_bytes) {
+            $zip->close();
+            return ['ok' => false, 'msg' => 'The package is larger than a skin package can be.'];
+        }
         if (!is_string($bytes) || isset($files[$name])) {
             $zip->close();
             return ['ok' => false, 'msg' => 'The package has an unreadable or repeated entry.'];
@@ -221,6 +226,7 @@ function sc_skin_signed_publish(array $fragment, array $uploads, array $env): ar
     $results = [];
     $registry = is_array($env['registry'] ?? null) ? $env['registry'] : ['registry_version' => 1, 'generated' => '', 'skins' => []];
     if (!is_array($registry['skins'] ?? null)) $registry['skins'] = [];
+    $before = $registry;
     if (($fragment['schema_version'] ?? null) !== 1 || !is_array($fragment['skins'] ?? null) || !$fragment['skins']) {
         return ['results' => [['slug' => '', 'ok' => false, 'msg' => 'The fragment is not a PROTECT YOUR PACKAGE registry fragment.']], 'registry' => $registry];
     }
@@ -316,6 +322,7 @@ function sc_skin_signed_publish(array $fragment, array $uploads, array $env): ar
         if (!is_string($json) || @file_put_contents($pending, $json) !== strlen($json) || !@rename($pending, $path)) {
             @unlink($pending);
             foreach ($placed as $zip) @unlink($zip);
+            $registry = $before;   // Muse 22117: nothing was published, so report the registry as it stands.
             foreach ($results as &$r) {
                 if ($r['ok']) $r = ['slug' => $r['slug'], 'ok' => false, 'msg' => 'Could not publish the skin registry.'];
             }
