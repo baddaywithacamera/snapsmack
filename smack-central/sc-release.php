@@ -1223,10 +1223,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_rotation'])) 
     if ($rot_json_upload !== null) {
         $rot_fields = json_decode($rot_json_upload, true);
         $rot_uploaded = $rot_json_upload;
-        $new_pub   = strtolower((string)($rot_fields['new_pubkey'] ?? ''));
-        $old_pub   = strtolower((string)($rot_fields['old_pubkey'] ?? ''));
-        $issued_at = (string)($rot_fields['issued_at'] ?? '');
-        $reason    = (string)($rot_fields['reason'] ?? '');
+        // A field that is not text (or a file that is not a JSON object) becomes
+        // '' and is refused by the checks below, never a TypeError (Muse 22103).
+        $rot_text = static fn (string $k): string => (is_array($rot_fields) && is_string($rot_fields[$k] ?? null)) ? $rot_fields[$k] : '';
+        $new_pub   = strtolower($rot_text('new_pubkey'));
+        $old_pub   = strtolower($rot_text('old_pubkey'));
+        $issued_at = $rot_text('issued_at');
+        $reason    = $rot_text('reason');
         $sig_input = strtolower(preg_replace('/[^0-9a-fA-F]/', '', (string)$rot_file('rotation_sig_file')));
     }
     // The new key must be the one this hub publishes with: derived from the
