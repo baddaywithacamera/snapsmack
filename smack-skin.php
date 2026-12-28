@@ -585,6 +585,14 @@ if (isset($_POST['save_skin_settings'])) {
             }
             $pdo->prepare("INSERT INTO snap_settings (setting_key, setting_val) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_val = ?")
                 ->execute([$scoped_key, $s_val, $s_val]);
+            // SS-1012: distinguish an owner's explicit font choice from a historical
+            // leaked row so snapsmack_apply_skin_settings() preserves it.
+            if (($save_skin === 'true-grit' && $s_key === 'header_font_family')
+                || ($save_skin === 'galleria' && $s_key === 'htbs_title_font')) {
+                $confirmed_key = $scoped_key . '__confirmed';
+                $pdo->prepare("INSERT INTO snap_settings (setting_key, setting_val) VALUES (?, '1') ON DUPLICATE KEY UPDATE setting_val = '1'")
+                    ->execute([$confirmed_key]);
+            }
         }
     }
 

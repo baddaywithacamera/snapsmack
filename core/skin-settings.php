@@ -161,8 +161,10 @@ function snapsmack_apply_skin_settings(array &$settings, string $skin_slug, bool
         $matches_profile = true;
         foreach ($leak_profile as $bare_key => $leaked_value) {
             $scoped_key = $prefix . $bare_key;
+            $confirmed_key = $scoped_key . '__confirmed';
             if (!array_key_exists($scoped_key, $settings)
-                || (string)$settings[$scoped_key] !== $leaked_value) {
+                || (string)$settings[$scoped_key] !== $leaked_value
+                || (string)($settings[$confirmed_key] ?? '') === '1') {
                 $matches_profile = false;
                 break;
             }
