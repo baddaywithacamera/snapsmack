@@ -168,7 +168,7 @@ try {
         // under test here, so it is raised. The admin page's limit of 5 is kept.
         'rate_limit_resets' => '50',
     ] as $k => $v) { $set->execute([$k, $v]); }
-    // Two owners, so the fail-open check uses an address with no count yet.
+    // Three owners; the third is for the fail-open check, an address with no count yet.
     $pdo->exec("INSERT INTO snap_users (id, username, email, password_hash, user_role) VALUES
                 (1, 'owner', 'owner@example.test', 'x', 'admin'),
                 (2, 'second', 'second@example.test', 'x', 'admin'),
