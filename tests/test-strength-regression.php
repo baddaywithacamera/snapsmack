@@ -169,6 +169,36 @@ function strength_predicates(string $source, bool $isJs): int
 }
 
 /**
+ * Strip comments from PHP or JS/CJS/MJS source without altering string literals.
+ */
+function strength_strip_comments(string $source, bool $isJs): string
+{
+    if (!$isJs) {
+        $out = '';
+        foreach (@token_get_all($source) as $tok) {
+            if (is_array($tok) && ($tok[0] === T_COMMENT || $tok[0] === T_DOC_COMMENT)) {
+                $out .= str_repeat("\n", substr_count($tok[1], "\n"));
+            } else {
+                $out .= is_array($tok) ? $tok[1] : $tok;
+            }
+        }
+        return $out;
+    }
+
+    return (string)preg_replace_callback(
+        "#'(?:\\\\.|[^'\\\\])*'|\"(?:\\\\.|[^\"\\\\])*\"|`(?:\\\\.|[^`\\\\])*`|(?<=[=(:,;!\\[?&|{}\n]|^)\\s*/(?:\\\\.|\\[(?:\\\\.|[^\\]\\\\])*\\]|[^/\\\\\\n])+/[gimsuy]*|//[^\\n]*|/\\*.*?\\*/#s",
+        static function (array $m): string {
+            $trimmed = ltrim($m[0]);
+            if (str_starts_with($trimmed, '//') || str_starts_with($trimmed, '/*')) {
+                return str_repeat("\n", substr_count($m[0], "\n"));
+            }
+            return $m[0];
+        },
+        $source
+    );
+}
+
+/**
  * Every number this file holds something to, sorted, smallest first.
  *
  * Both sides are read: `count($x) >= 23` and `23 <= count($x)` are the same
@@ -176,14 +206,15 @@ function strength_predicates(string $source, bool $isJs): int
  * file with three separate `>= 5` checks records 5 three times and losing one
  * of them shows up.
  */
-function strength_thresholds(string $source): array
+function strength_thresholds(string $source, bool $isJs = false): array
 {
+    $clean = strength_strip_comments($source, $isJs);
     $found = [];
-    // A bare < or > must not match PHP's => arrow or -> operator, or every
-    // array value in the file gets recorded as a bar the code is held to.
-    $operator = '(?:<=|>=|===|!==|==|!=|(?<![-=!<>])[<>](?![=>]))';
-    preg_match_all('/' . $operator . '\s*(-?\d+(?:\.\d+)?)\b/', $source, $right);
-    preg_match_all('/\b(-?\d+(?:\.\d+)?)\s*' . $operator . '/', $source, $left);
+    // A bare < or > must not match PHP's => arrow or -> operator, or shell
+    // redirects like 2>&1, or every array value / redirect gets recorded as a bar.
+    $operator = '(?:<=|>=|===|!==|==|!=|(?<![-=!<>])[<>](?![=>&]))';
+    preg_match_all('/' . $operator . '\s*(-?\d+(?:\.\d+)?)\b/', $clean, $right);
+    preg_match_all('/\b(-?\d+(?:\.\d+)?)\s*' . $operator . '/', $clean, $left);
     foreach (array_merge($right[1] ?? [], $left[1] ?? []) as $raw) {
         $value = (float)$raw;
         if (abs($value) < 2) continue;
@@ -217,7 +248,7 @@ foreach ($paths as $path) {
     $current[$name] = [
         'assertions' => strength_assertions($source),
         'predicates' => strength_predicates($source, $isJs),
-        'thresholds' => strength_thresholds($source),
+        'thresholds' => strength_thresholds($source, $isJs),
     ];
 }
 ksort($current);
@@ -368,6 +399,12 @@ if ($mutation($solid, ['assertions' => 14, 'predicates' => 31, 'thresholds' => [
 }
 if (strength_problems([], ['gone.php' => $solid]) === []) {
     $caught[] = 'this gate does not notice a whole test file disappearing';
+}
+if (strength_thresholds("<?php\n// >= 99\n/* >= 88 */\nexec('cmd 2>&1');\n\$s = <<<TXT\nhi\nTXT;\nif (\$n >= 9) {}\n", false) !== [9]) {
+    $caught[] = 'PHP comment/redirect/heredoc threshold control failed';
+}
+if (strength_thresholds("// >= 99\nconst r = /a\\/\\/b/;\nif (x >= 7) {}\n", true) !== [7]) {
+    $caught[] = 'JS comment/regex-literal threshold control failed';
 }
 if ($caught !== []) {
     fwrite(STDERR, "This gate cannot catch what it is for:
