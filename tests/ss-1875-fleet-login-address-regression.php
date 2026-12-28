@@ -137,6 +137,13 @@ foreach (glob($root . '/core/*.php') ?: [] as $cf) {
     copy($cf, $tmpDir . '/core/' . basename($cf));
 }
 copy($root . '/smack-2fa-verify.php', $tmpDir . '/smack-2fa-verify.php');
+// SS-2061: the 2FA step answers only through the login address; snap-in.php
+// defines this constant and includes the file for ?step=2fa. This fixture has
+// no snap-in.php (it tests the 2FA logic on SQLite), so a one-line entry file
+// enters exactly as snap-in.php does. The real route is proven on MariaDB by
+// tests/login-2fa-step-at-login-address-http-regression.php.
+file_put_contents($tmpDir . '/login-2fa-step.php',
+    "<?php\ndefine('SNAPSMACK_2FA_AT_LOGIN_ADDRESS', true);\nrequire __DIR__ . '/smack-2fa-verify.php';\n");
 copy($root . '/api.php', $tmpDir . '/api.php');
 $dbPath = str_replace('\\', '/', $tmpDir . '/test.sqlite');
 file_put_contents($tmpDir . '/core/db.php', "<?php\n\$pdo = new PDO('sqlite:{$dbPath}');\n\$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);\n@\$pdo->sqliteCreateFunction('NOW', static fn() => gmdate('Y-m-d H:i:s'));\n");
@@ -226,7 +233,7 @@ if ($spokeSrv && $hubSrv) {
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_COOKIEJAR => $cookieFile]);
     curl_exec($ch);
 
-    $ch = curl_init("http://127.0.0.1:{$hubPort}/smack-2fa-verify.php");
+    $ch = curl_init("http://127.0.0.1:{$hubPort}/login-2fa-step.php");
     curl_setopt_array($ch, [
         CURLOPT_POST => true,
         CURLOPT_RETURNTRANSFER => true,
@@ -260,7 +267,7 @@ if ($spokeSrv && $hubSrv) {
     $ch = curl_init("http://127.0.0.1:{$hubPort}/seed_2fa.php");
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_COOKIEJAR => $cookieFile]);
     curl_exec($ch);
-    $ch = curl_init("http://127.0.0.1:{$hubPort}/smack-2fa-verify.php");
+    $ch = curl_init("http://127.0.0.1:{$hubPort}/login-2fa-step.php");
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_FOLLOWLOCATION => false,

@@ -49,6 +49,18 @@ require_once 'core/client-ip.php';
 // above any output so headers_sent() is still false.
 require_once 'core/http-security-headers.php';
 
+// SS-2061. The 2FA step answers at the login address itself (?step=2fa), never
+// at smack-2fa-verify.php: Sean, 28 December 2026, "no SS login page should
+// ever respond to .php on the end". The entry gate above has already refused
+// any .php address and, after a choice, anything but the chosen address, so
+// this step can only be reached where the login itself answers. The included
+// file starts the session with the same settings as below.
+if (($_GET['step'] ?? '') === '2fa') {
+    define('SNAPSMACK_2FA_AT_LOGIN_ADDRESS', true);
+    require __DIR__ . '/smack-2fa-verify.php';
+    exit;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // LOGIN PROTECTION HELPERS
 // ─────────────────────────────────────────────────────────────────────────────
@@ -289,7 +301,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 } else {
                     session_regenerate_id(true);
                     $_SESSION['totp_pending_user_id'] = $user['id'];
-                    header("Location: smack-2fa-verify.php");
+                    // SS-2061: the 2FA step is this same login address with
+                    // ?step=2fa. A relative reference keeps whatever address
+                    // the login answered at, /snap-in or the private one,
+                    // in a subfolder or not.
+                    header('Location: ?step=2fa');
                     exit;
                 }
             } elseif (snapsmack_login_fleet_spoke_expired($pdo)) {

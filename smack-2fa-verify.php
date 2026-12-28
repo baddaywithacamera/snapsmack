@@ -16,6 +16,18 @@
 
 
 require_once 'core/db.php';
+
+// SS-2061. This step answers only through the login address (?step=2fa), which
+// snap-in.php serves. Asked for by its own .php name it is an ordinary missing
+// page: Sean, 28 December 2026, "no SS login page should ever respond to .php
+// on the end". Do not remove or loosen this without Sean's yes.
+if (!defined('SNAPSMACK_2FA_AT_LOGIN_ADDRESS')) {
+    $_GET  = ['name' => 'smack-2fa-verify'];
+    $_POST = [];
+    require __DIR__ . '/index.php';
+    exit;
+}
+
 require_once 'core/totp.php';
 
 // --- SESSION INITIALIZATION ---

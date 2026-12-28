@@ -12,7 +12,7 @@
 
 ## 0.7.1056D - opened
 
-- **The login no longer answers at /snap-in.php.** It answers only at /snap-in, or at your chosen private address; any address naming the .php file now shows the site's ordinary missing page, before and after you choose an address. The Recovery Token setting's tip now says the token is not used: nothing has read it since 0.7.765D, and snap-in.php?key= does not lead to your login. Checked on real Apache with the site's own rules, and by a test that signs in with the right password at /snap-in.php and is refused. Not checked: hosts running PHP through FastCGI. (SS-2061)
+- **The login no longer answers at /snap-in.php.** It answers only at /snap-in, or at your chosen private address; any address naming the .php file, however it is spelled, now shows the site's ordinary missing page, before and after you choose an address. The two-factor code step now answers at the login address too (it adds ?step=2fa), not at smack-2fa-verify.php; wrong codes, the five-try lockout and recovery codes work as before. The Recovery Token setting's tip now says the token is not used: nothing has read it since 0.7.765D, and snap-in.php?key= does not lead to your login. Checked on real Apache with the site's own rules, and by a test that signs in with the right password at /snap-in.php and is refused. Not checked: hosts running PHP through FastCGI. (SS-2061)
 
 ## 0.7.1055D - opened
 

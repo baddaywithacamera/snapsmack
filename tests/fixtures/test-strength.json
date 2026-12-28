@@ -2478,6 +2478,23 @@
         "predicates": 11,
         "thresholds": []
     },
+    "login-2fa-step-at-login-address-http-regression.php": {
+        "assertions": 22,
+        "predicates": 16,
+        "thresholds": [
+            2,
+            5,
+            80,
+            100,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            600
+        ]
+    },
     "login-address-never-told-to-anonymous-http-regression.php": {
         "assertions": 20,
         "predicates": 9,
