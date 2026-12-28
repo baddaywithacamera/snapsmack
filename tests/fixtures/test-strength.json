@@ -5205,7 +5205,7 @@
         ]
     },
     "ss1524-offline-signed-skin-rehearsal-regression.php": {
-        "assertions": 23,
+        "assertions": 21,
         "predicates": 4,
         "thresholds": [
             2

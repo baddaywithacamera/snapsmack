@@ -19,15 +19,17 @@
  * version series, newer than published, one step, no existing file) run on
  * that fetched copy, as they do when this server builds a package itself.
  *
- * The signature is read as signatures[trusted key] if present, else
- * signature, so a second signature can be added later (SS-1524 design note)
- * without changing the format. Only one trusted key is checked today.
+ * Only the entry's `signature` is read and checked against the one trusted
+ * key (PM 22116). A second signature, if Sean chooses one, would be read in
+ * sc_skin_signed_signature_for() only.
  */
 
-/** The signature to check for $pubkey: signatures[$pubkey] if the entry has one, else signature. */
+/**
+ * The signature to check against $pubkey. Today only `signature` is read
+ * (PM 22116): a second-signature map goes in if and when Sean chooses two
+ * signatures, and this one function is where it would be read.
+ */
 function sc_skin_signed_signature_for(array $entry, string $pubkey): string {
-    $map = $entry['signatures'] ?? null;
-    if (is_array($map) && is_string($map[$pubkey] ?? null)) return strtolower($map[$pubkey]);
     return is_string($entry['signature'] ?? null) ? strtolower($entry['signature']) : '';
 }
 

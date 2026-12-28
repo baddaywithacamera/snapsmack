@@ -190,13 +190,6 @@ PY);
         $check("refused: {$label}", $r['ok'] === false && stripos($r['msg'], $needle) !== false, $r['msg']);
     }
 
-    // A second signature can ride along later; the trusted key's own is the one checked.
-    $two = (array)$entry;
-    $two['signatures'] = [$pub => $entry['signature'], sodium_bin2hex(sodium_crypto_sign_publickey($other)) => str_repeat('0', 128)];
-    $two['signature'] = str_repeat('0', 128);
-    $r = sc_skin_signed_check(array_merge($base, ['entry' => $two]), $env);
-    $check('with a signatures map, the trusted key\'s entry is the one checked', $r['ok'] === true, $r['msg']);
-
     // ── 5. publish: ZIP, screenshots, registry, the old stable package ──────
     require_once $root . '/core/skin-screenshots.php';
     $feedDir = "$work/releases/skins";
