@@ -3198,9 +3198,20 @@ if ($recovery_mode && $step === 'r4' && $_SERVER['REQUEST_METHOD'] === 'POST' &&
         echo "</div>";
         flush();
 
+        // 6. Restore images uploaded in a skin's settings (SS-2042)
+        echo "<h3>PHASE 6: SKIN IMAGES</h3>";
+        $skin_img_result = $engine->restoreSkinImages($flat_dir);
+        echo "<div class='summary'>";
+        echo "Restored: {$skin_img_result['restored']} | In place: {$skin_img_result['in_place']} | Missing: {$skin_img_result['missing']}";
+        if (!empty($skin_img_result['refused'])) echo " | Refused (not an admissible image): " . (int)$skin_img_result['refused'];
+        if (!empty($skin_img_result['blocked'])) echo " | Blocked (path outside the site): " . (int)$skin_img_result['blocked'];
+        foreach (($skin_img_result['errors'] ?? []) as $e) echo "<br>" . htmlspecialchars((string)$e);
+        echo "</div>";
+        flush();
+
         // Final summary
-        $total_restored = $img_result['restored'] + $asset_result['restored'] + $brand_result['restored'];
-        $total_missing  = $img_result['missing'] + $asset_result['missing'] + $brand_result['missing'];
+        $total_restored = $img_result['restored'] + $asset_result['restored'] + $brand_result['restored'] + $skin_img_result['restored'];
+        $total_missing  = $img_result['missing'] + $asset_result['missing'] + $brand_result['missing'] + $skin_img_result['missing'];
 
         echo "<hr><h2 style='margin-top:20px;'>RECOVERY COMPLETE</h2>";
         echo "<div class='summary'>";

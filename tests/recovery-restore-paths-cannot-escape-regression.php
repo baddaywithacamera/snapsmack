@@ -151,6 +151,21 @@ try {
     $check('and a leading slash was not quietly turned into a safe path',
         !is_file($outside . '/logo.png'));
 
+    echo "\nSTAGE 3b — restoreSkinImages() (SS-2042): skin-setting paths, equally kit-controlled\n";
+    // Only values directly inside uploads/skin-avatars/ are taken up at all;
+    // these three get past that first test and must then be blocked.
+    $pdo->exec("INSERT INTO snap_settings VALUES ('the-grid__a', 'uploads/skin-avatars/..')");
+    $pdo->exec("INSERT INTO snap_settings VALUES ('the-grid__b', '/uploads/skin-avatars/..\\..\\..\\outside\\logo.png')");
+    $pdo->exec("INSERT INTO snap_settings VALUES ('the-grid__c', 'uploads/skin-avatars/shell.php.png')");
+    $pdo->exec("INSERT INTO snap_settings VALUES ('the-grid__d', 'uploads/skin-avatars/logo.png')");
+    $before = $filesUnder($outside);
+    $k = (new SnapSmackRecovery($pdo, $siteDir))->restoreSkinImages($flatDir);
+    $check('all three hostile skin-image paths were blocked and counted',
+        ($k['blocked'] ?? -1) === 3, json_encode($k));
+    $check('the legitimate skin image restored, inside the site',
+        ($k['restored'] ?? 0) === 1 && is_file($siteDir . '/uploads/skin-avatars/logo.png'));
+    $check('NOTHING was written outside the site', $filesUnder($outside) === $before);
+
     echo "\nSTAGE 4 — regenerateAndChecksum(): the door that stays open otherwise\n";
     // The hostile row is STILL in snap_images: a blocked restore does not
     // delete it. Give the escape target a real file so the function would
@@ -185,8 +200,9 @@ try {
     // kit import's read-only inventory check, which looks at each listed
     // file at its own path and must not look outside the site to do it.
     $callers = preg_match_all('/\$this->(?:safeRelativeTarget|pathStaysInsideBase)\(/', $code);
-    $check('all six guarded paths still call the shared check (found '
-        . $callers . ', expecting 7 including the helper\'s own call)', $callers === 7);
+    // The seventh (SS-2042) is restoreSkinImages(), stage 3b.
+    $check('all seven guarded paths still call the shared check (found '
+        . $callers . ', expecting 8 including the helper\'s own call)', $callers === 8);
 } finally {
     $cleanup($tmp);
 }

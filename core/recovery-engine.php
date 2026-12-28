@@ -870,6 +870,83 @@ class SnapSmackRecovery {
         return compact('restored', 'in_place', 'missing', 'blocked', 'refused', 'errors');
     }
 
+    /**
+     * SS-2042. Puts back the images uploaded in a skin's settings (a profile
+     * picture, a background), which smack-skin.php saves in
+     * uploads/skin-avatars/ and records as a setting whose value is that path.
+     * The kit has listed them since 9e84f8f1f, but nothing put them back from a
+     * kit's flat directory, so a site rebuilt that way pointed at a picture it
+     * no longer had (measured 28 December 2026 on the kit round trip).
+     *
+     * Driven by the restored settings, as restoreBranding() is: every setting
+     * whose value is a file directly inside uploads/skin-avatars/. The same
+     * path containment and the same upload admission check as every other
+     * restored image.
+     *
+     * @return array{restored: int, in_place: int, missing: int, blocked: int, refused: int, errors: list<string>}
+     */
+    public function restoreSkinImages(?string $flatDir = null): array {
+        $restored = 0;
+        $in_place = 0;
+        $missing  = 0;
+        $blocked  = 0;
+        $refused  = 0;
+        $errors   = [];
+
+        $rows = $this->pdo->query("SELECT setting_key, setting_val FROM snap_settings "
+            . "WHERE setting_val LIKE 'uploads/skin-avatars/%' OR setting_val LIKE '/uploads/skin-avatars/%'")
+            ->fetchAll(PDO::FETCH_KEY_PAIR);
+        $seen = [];
+        foreach ($rows as $key => $val) {
+            $rel_path = ltrim((string)$val, '/');
+            // Only a file directly in the folder, the only place a skin save writes.
+            if (!preg_match('#^uploads/skin-avatars/[^/]+$#D', $rel_path) || isset($seen[$rel_path])) continue;
+            $seen[$rel_path] = true;
+
+            // The setting came from the kit's SQL dump, so it is as
+            // kit-controlled as img_file (SECAUDIT 047).
+            $why = '';
+            if (!$this->safeRelativeTarget($rel_path, $why)) {
+                $blocked++;
+                $this->streamProgress('BLOCKED unsafe skin image path for ' . $key
+                    . ' (' . $why . '): ' . $rel_path, 'error');
+                continue;
+            }
+
+            $abs_path = $this->baseDir . '/' . $rel_path;
+            if (file_exists($abs_path)) {
+                $in_place++;
+                continue;
+            }
+
+            if ($flatDir) {
+                $flat_file = rtrim($flatDir, '/') . '/' . basename($rel_path);
+                if (file_exists($flat_file)) {
+                    // SS-1806: the check an upload of this file would have had.
+                    $admit = $this->admitImage($flat_file);
+                    if (empty($admit['ok'])) {
+                        $refused++;
+                        $errors[] = "Refused skin image {$key}: " . $admit['error'];
+                        $this->streamProgress("REFUSED SKIN IMAGE: {$key} (" . $admit['error'] . ')', 'error');
+                        continue;
+                    }
+                    $target_dir = dirname($abs_path);
+                    if (!is_dir($target_dir)) { @mkdir($target_dir, 0755, true); }
+                    if (copy($flat_file, $abs_path)) {
+                        $restored++;
+                        $this->streamProgress("RESTORED SKIN IMAGE: {$key} → " . basename($rel_path), 'ok');
+                        continue;
+                    }
+                }
+            }
+
+            $missing++;
+            $this->streamProgress("MISSING SKIN IMAGE: {$key} → {$rel_path}", 'warn');
+        }
+
+        return compact('restored', 'in_place', 'missing', 'blocked', 'refused', 'errors');
+    }
+
     // =================================================================
     // DIRECTORY STRUCTURE
     // =================================================================
@@ -1300,16 +1377,17 @@ class SnapSmackRecovery {
         // skipped the accounting, and the owner was told 0 files restored
         // while the files were sitting there. Reporting less than happened is
         // the same class of lie as reporting more.
-        $media = ['images' => null, 'thumbs' => null, 'assets' => null, 'branding' => null];
+        $media = ['images' => null, 'thumbs' => null, 'assets' => null, 'branding' => null, 'skin_images' => null];
         $regeneratedHere = [];   // normalised relative path => true, for step 4b
         $phases = [
             'images'   => fn(): array => $this->restoreImages($kitRoot),
             'thumbs'   => fn(): array => $this->regenerateAndChecksum(),
             'assets'   => fn(): array => $this->restoreMediaAssets($kitRoot),
             'branding' => fn(): array => $this->restoreBranding($kitRoot),
+            'skin_images' => fn(): array => $this->restoreSkinImages($kitRoot),
         ];
         $labels = ['images' => 'Images', 'thumbs' => 'Thumbnails',
-                   'assets' => 'Assets', 'branding' => 'Branding'];
+                   'assets' => 'Assets', 'branding' => 'Branding', 'skin_images' => 'Skin images'];
 
         foreach ($phases as $name => $run) {
             try {

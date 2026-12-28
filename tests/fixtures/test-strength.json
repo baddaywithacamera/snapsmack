@@ -2379,6 +2379,14 @@
             100
         ]
     },
+    "kit-import-restores-skin-images-mariadb-regression.php": {
+        "assertions": 25,
+        "predicates": 3,
+        "thresholds": [
+            50,
+            100
+        ]
+    },
     "kit-manifest-cannot-escape-the-site-regression.php": {
         "assertions": 21,
         "predicates": 11,
@@ -3884,11 +3892,12 @@
         ]
     },
     "recovery-restore-paths-cannot-escape-regression.php": {
-        "assertions": 25,
+        "assertions": 28,
         "predicates": 4,
         "thresholds": [
             2,
-            7
+            3,
+            8
         ]
     },
     "registry-keeps-curated-screenshots-regression.php": {
