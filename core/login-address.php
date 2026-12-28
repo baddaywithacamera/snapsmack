@@ -123,12 +123,37 @@ function snapsmack_login_request_is_chosen_address(array $server, array $setting
 }
 
 /**
- * May snap-in.php answer this request? Before a choice: always, as today.
- * After a choice: only through the chosen address -- not /snap-in, not
- * /snap-in.php -- so the old door looks like any other missing page.
+ * Does this request name a .php file? True for /snap-in.php, /SNAP-IN.PHP and
+ * /snap-in.php/anything (Apache runs snap-in.php for that last one too, with
+ * the rest as PATH_INFO; the refusal removed in 0.7.765D missed it).
+ */
+function snapsmack_login_request_names_php(array $server): bool
+{
+    require_once __DIR__ . '/login-route.php';
+    return preg_match('#\.php(?:/|$)#i', snapsmack_login_requested_path($server)) === 1;
+}
+
+/**
+ * May snap-in.php answer this request?
+ *
+ * NEVER AT AN ADDRESS NAMING A .php FILE. SS-2061, Sean, 28 December 2026:
+ * "login is only ever supposed to work for a slug and auto reject any address
+ * ending with .php", "no SS login page should ever respond to .php on the
+ * end". This is the refusal that existed up to 0.7.764D and was removed in
+ * 8b773fbc, now answering as an ordinary missing page instead of a blank 403.
+ *
+ * Why it cannot shut out /snap-in: measured on real Apache 2.4 with this
+ * install's own .htaccess, under mod_php (what the fleet runs) and under CGI,
+ * a request for /snap-in reaches PHP with REQUEST_URI "/snap-in"; only a
+ * request that itself names the .php file carries ".php" there.
+ *
+ * Otherwise: before a choice, /snap-in, as before. After a choice, only the
+ * chosen address -- not /snap-in -- so the old door looks like any other
+ * missing page.
  */
 function snapsmack_login_entry_allowed(array $server, array $settings): bool
 {
+    if (snapsmack_login_request_names_php($server)) return false;
     if (!snapsmack_login_slug_chosen($settings)) return true;
     return snapsmack_login_request_is_chosen_address($server, $settings);
 }

@@ -151,8 +151,19 @@ try {
             'fedi_enabled' => '0', 'fediverse_enabled' => '0', 'page_cache_enabled' => '0', 'cache_enabled' => '0',
         ] as $k => $v) $q->execute([$k, $v]);
 
+        $router = "{$work}/{$name}-router.php";
+        file_put_contents($router, "<?php\n"
+            // SS-2061: /snap-in.php no longer answers, so the login is reached as
+            // a browser reaches it, at /snap-in, which .htaccess routes to
+            // snap-in.php. php -S reads no .htaccess; this router does that one
+            // rewrite and leaves every other request to php -S. It lives outside
+            // the site folder so it is never one of the site's files.
+            . "\$p = (string)parse_url(\$_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);\n"
+            . "if (\$p !== '/snap-in') return false;\n"
+            . "chdir(" . var_export($dir, true) . "); \$_SERVER['SCRIPT_FILENAME'] = " . var_export($dir, true) . " . '/snap-in.php'; \$_SERVER['SCRIPT_NAME'] = '/snap-in.php';\n"
+            . "require " . var_export($dir, true) . " . '/snap-in.php';\n");
         $web = proc_open(array_merge([PHP_BINARY], $flags, ['-d', 'display_errors=0', '-d', 'log_errors=1',
-            '-d', "error_log={$work}/{$name}-php.log", '-S', "127.0.0.1:{$webPort}", '-t', $dir]),
+            '-d', "error_log={$work}/{$name}-php.log", '-S', "127.0.0.1:{$webPort}", '-t', $dir, $router]),
             [['file', $null, 'r'], ['file', "$work/{$name}-web.log", 'w'], ['file', "$work/{$name}-web.log", 'a']], $p);
         $webs[] = $web;
         for ($i = 0; $i < 80; $i++) { if ($s = @fsockopen('127.0.0.1', $webPort, $n, $e, 0.3)) { fclose($s); break; } usleep(150000); }
@@ -285,9 +296,9 @@ try {
     $check('with sharing off, the display site\'s page shows no photographs from the source', $hrefs === [], implode(' ', $hrefs));
 
     // ════ 2. THE OWNER SIGNS IN AND SAVES THE REAL FORM ══════════════════════
-    [$status] = $http($source, 'snap-in.php');
+    [$status] = $http($source, 'snap-in');
     $check('the source\'s login page answers', $status === 200, (string)$status);
-    [$status, $body] = $http($source, 'snap-in.php',
+    [$status, $body] = $http($source, 'snap-in',
         http_build_query(['login_type' => 'password', 'username' => 'fixture-owner', 'password' => $password]));
     $check('the owner\'s password is accepted (the login redirects)', $status === 302 || $status === 303, $status . ' ' . substr(strip_tags($body), 0, 200));
     [$status, $html] = $http($source, 'smack-settings.php');

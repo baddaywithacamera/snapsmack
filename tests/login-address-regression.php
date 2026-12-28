@@ -65,9 +65,25 @@ $check('in a subfolder install', snapsmack_login_request_is_chosen_address($req(
 $check('a prefix of it is not it', !snapsmack_login_request_is_chosen_address($req('GET /my-front-door-x HTTP/1.1'), $chosen)
     && !snapsmack_login_request_is_chosen_address($req('GET /my-front HTTP/1.1'), $chosen));
 $check('before a choice nothing is intercepted', !snapsmack_login_request_is_chosen_address($req('GET /my-old-door HTTP/1.1'), $legacy));
-$check('before a choice /snap-in and /snap-in.php still log in, as today',
-    snapsmack_login_entry_allowed($req('GET /snap-in HTTP/1.1', '/snap-in.php'), $none)
-    && snapsmack_login_entry_allowed($req('GET /snap-in.php HTTP/1.1'), $none));
+$check('before a choice /snap-in logs in, as today',
+    snapsmack_login_entry_allowed($req('GET /snap-in HTTP/1.1', '/snap-in.php'), $none));
+// SS-2061 (Sean, 28 Dec 2026): no login page answers an address ending .php,
+// before a choice or after it.
+foreach (['GET /snap-in.php HTTP/1.1', 'GET /SNAP-IN.PHP HTTP/1.1', 'GET /snap-in.php?key=x HTTP/1.1',
+          'GET /snap-in.php/anything HTTP/1.1', 'POST /snap-in.php HTTP/1.1', 'GET /blog/snap-in.php HTTP/1.1'] as $line) {
+    $check("before a choice, refused: {$line}", !snapsmack_login_entry_allowed($req($line), $none));
+}
+// The two shapes measured on real Apache 2.4 with this install's .htaccess
+// under mod_php, the fleet's PHP: there is no THE_REQUEST, and REQUEST_URI is
+// what the browser asked for.
+$check('mod_php shape: /snap-in, rewritten to snap-in.php, still logs in',
+    snapsmack_login_entry_allowed(['REQUEST_URI' => '/snap-in', 'REDIRECT_URL' => '/snap-in'], $none)
+    && snapsmack_login_entry_allowed(['REQUEST_URI' => '/snap-in?x=1', 'REDIRECT_URL' => '/snap-in'], $none));
+$check('mod_php shape: a request for /snap-in.php itself is refused',
+    !snapsmack_login_entry_allowed(['REQUEST_URI' => '/snap-in.php'], $none)
+    && !snapsmack_login_entry_allowed(['REQUEST_URI' => '/snap-in.php/extra', 'PATH_INFO' => '/extra'], $none));
+$check('a chosen address is never matched with .php on it either',
+    !snapsmack_login_entry_allowed($req('GET /my-front-door.php HTTP/1.1'), $chosen));
 $check('after a choice /snap-in is shut', !snapsmack_login_entry_allowed($req('GET /snap-in HTTP/1.1', '/snap-in.php'), $chosen));
 $check('after a choice /snap-in.php is shut', !snapsmack_login_entry_allowed($req('GET /snap-in.php HTTP/1.1'), $chosen));
 $check('after a choice the chosen address opens it', snapsmack_login_entry_allowed($req('GET /my-front-door HTTP/1.1', '/index.php'), $chosen));

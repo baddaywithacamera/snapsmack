@@ -163,9 +163,20 @@ try {
     $env = getenv();
     foreach (['http_proxy', 'https_proxy', 'all_proxy', 'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY'] as $k) $env[$k] = $dead;
     unset($env['no_proxy'], $env['NO_PROXY']);
+    $router = "{$work}/router.php";
+    file_put_contents($router, "<?php\n"
+            // SS-2061: /snap-in.php no longer answers, so the login is reached as
+            // a browser reaches it, at /snap-in, which .htaccess routes to
+            // snap-in.php. php -S reads no .htaccess; this router does that one
+            // rewrite and leaves every other request to php -S. It lives outside
+            // the site folder so it is never one of the site's files.
+            . "\$p = (string)parse_url(\$_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);\n"
+            . "if (\$p !== '/snap-in') return false;\n"
+            . "chdir(" . var_export($site, true) . "); \$_SERVER['SCRIPT_FILENAME'] = " . var_export($site, true) . " . '/snap-in.php'; \$_SERVER['SCRIPT_NAME'] = '/snap-in.php';\n"
+            . "require " . var_export($site, true) . " . '/snap-in.php';\n");
     $web = proc_open([PHP_BINARY, '-d', 'extension=pdo_mysql', '-d', 'allow_url_fopen=0',
                       '-d', 'SMTP=127.0.0.1', '-d', "smtp_port={$deadPort}",
-                      '-S', "127.0.0.1:{$webPort}", '-t', $site],
+                      '-S', "127.0.0.1:{$webPort}", '-t', $site, $router],
                      [0 => ['file', $nullIn, 'r'], 1 => ['file', "$work/web.log", 'w'], 2 => ['file', "$work/web.log", 'a']],
                      $webPipes, $site, $env);
 
@@ -274,9 +285,9 @@ try {
         $summary($v));
 
     // ── 3. First login as the new owner, then the dashboard ─────────────────
-    $http('snap-in.php');
-    $login = $http('snap-in.php', ['login_type' => 'password', 'username' => $ownerUser, 'password' => $ownerPass]);
-    $check('login: snap-in.php accepted the new owner and sent them to the dashboard',
+    $http('snap-in');
+    $login = $http('snap-in', ['login_type' => 'password', 'username' => $ownerUser, 'password' => $ownerPass]);
+    $check('login: /snap-in accepted the new owner and sent them to the dashboard',
         in_array($login['status'], [302, 303], true) && str_contains($login['location'], 'smack-admin.php'),
         "status {$login['status']} location '{$login['location']}' " . $text($login['body']));
     $dash = $http('smack-admin.php');
@@ -305,7 +316,7 @@ try {
     $pdo->exec("DELETE FROM snap_settings WHERE setting_key = 'smackback_last_full_verify'");   // make the next dashboard load verify
     $dash = $http('smack-admin.php');
     if (in_array($dash['status'], [302, 303], true)) {   // the import replaced the session's database rows: sign in again
-        $http('snap-in.php', ['login_type' => 'password', 'username' => $ownerUser, 'password' => $ownerPass]);
+        $http('snap-in', ['login_type' => 'password', 'username' => $ownerUser, 'password' => $ownerPass]);
         $dash = $http('smack-admin.php');
     }
     $check('kit: the dashboard after the import verifies again and is not restricted',
