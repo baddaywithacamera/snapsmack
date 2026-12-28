@@ -192,7 +192,7 @@ def check_file(rel_path: str) -> list[str]:
     if ext not in EXTENSIONS:
         return []
 
-    abs_path = os.path.join(REPO_ROOT, rel_path)
+    abs_path = rel_path if os.path.isabs(rel_path) else os.path.join(REPO_ROOT, rel_path)
     try:
         data = read_nocache(abs_path)
     except FileNotFoundError:
@@ -255,11 +255,68 @@ def gate_issues(rel_path: str) -> list[str]:
             if 'NULL BYTES' in i or 'EOF MARKER' in i or 'NOT UTF-8' in i or i.startswith('  MISSING:')]
 
 
-def main():
-    args = sys.argv[1:]
-    if '--markers' in args:
+def _to_scan_path(abs_path: str) -> str:
+    """Return a repo-relative POSIX path when inside REPO_ROOT, else abs_path."""
+    repo_abs = os.path.abspath(REPO_ROOT)
+    file_abs = os.path.abspath(abs_path)
+    try:
+        if os.path.commonpath([repo_abs, file_abs]) == repo_abs:
+            return os.path.relpath(file_abs, repo_abs).replace('\\', '/')
+    except ValueError:
+        pass
+    return file_abs
+
+
+def _resolve_target_paths(path_args: list[str]) -> tuple[list[str], list[str]]:
+    """Expand CLI path arguments into scan paths plus any missing explicit paths."""
+    skip_dirs = {'.git', 'vendor', 'node_modules', '__pycache__'}
+    resolved: list[str] = []
+    missing: list[str] = []
+    seen: set[str] = set()
+
+    for arg in path_args:
+        candidate = os.path.abspath(arg) if os.path.exists(arg) else os.path.abspath(os.path.join(REPO_ROOT, arg))
+        if not os.path.exists(candidate):
+            display = arg.replace('\\', '/')
+            if display not in seen:
+                seen.add(display)
+                missing.append(display)
+            continue
+        if os.path.isdir(candidate):
+            for dirpath, dirnames, filenames in os.walk(candidate):
+                dirnames[:] = [d for d in dirnames if d not in skip_dirs]
+                for fname in filenames:
+                    ext = os.path.splitext(fname)[1].lower()
+                    if ext not in EXTENSIONS:
+                        continue
+                    scan_path = _to_scan_path(os.path.join(dirpath, fname))
+                    if scan_path not in seen:
+                        seen.add(scan_path)
+                        resolved.append(scan_path)
+            continue
+        scan_path = _to_scan_path(candidate)
+        if scan_path not in seen:
+            seen.add(scan_path)
+            resolved.append(scan_path)
+
+    return resolved, missing
+
+
+def main(argv: list[str] | None = None):
+    args = sys.argv[1:] if argv is None else list(argv)
+    path_args = [a for a in args if not a.startswith('-')]
+    missing_targets: list[str] = []
+    if path_args:
+        files, missing_targets = _resolve_target_paths(path_args)
+    else:
         files = staged_files() if '--staged' in args else get_tracked_files()
+
+    if '--markers' in args:
         failed = []
+        for display in missing_targets:
+            failed.append(display)
+            print(f"FAIL  {display}")
+            print("  MISSING: file not found")
         for rel_path in sorted(files):
             if os.path.splitext(rel_path)[1].lower() not in EXTENSIONS or is_excluded(rel_path):
                 continue
@@ -276,12 +333,18 @@ def main():
                   "A truncated file is what the marker exists to catch: add the marker as the last line.")
             return 1
         return 0
-    files = get_tracked_files()
     checked = 0
     failed = 0
     skipped_excluded = 0
 
-    print(f"Scanning {len(files)} tracked files in {REPO_ROOT}\n")
+    scope_label = f"{len(files) + len(missing_targets)} specified file(s)" if path_args else f"{len(files)} tracked files"
+    print(f"Scanning {scope_label} in {REPO_ROOT}\n")
+
+    for display in missing_targets:
+        checked += 1
+        failed += 1
+        print(f"FAIL  {display}")
+        print("  MISSING: file not found")
 
     for rel_path in sorted(files):
         ext = os.path.splitext(rel_path)[1].lower()
