@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- SNAPSMACK_EOF_HEADER: preserve the final SNAPSMACK EOF comment. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OPAUDIT 059 &mdash; Photographs showed wrong technical details in every skin</title>
+<link rel="stylesheet" href="_report.css">
+</head>
+<body>
+<main class="doc-report">
+<p class="doc-kicker">SnapSmack Operability Audit</p>
+<h1>OPAUDIT 059 &mdash; Photographs showed wrong technical details in every skin</h1>
+<p><strong>AI authorship:</strong> Claude Code wrote this audit and the repair.</p>
+<p><strong>Verification status:</strong> Measured on a real test site on 26 December 2026, before and after the repair. The repair is not yet released, installed on any site or seen by Sean.</p>
+<table class="meta">
+<tr><td class="k">Audit ID</td><td>2026-12-26-059</td></tr>
+<tr><td class="k">State</td><td>OPEN until the repair ships in 0.7.1055D and Sean has seen it on his own sites</td></tr>
+<tr><td class="k">Ticket</td><td>SS-2177 (NEW HORIZON's own template: SS-2176, OPAUDIT 058)</td></tr>
+<tr><td class="k">Builds</td><td>Fault on dev up to <code>e113b5036</code>. Repair on branch <code>claude/ss2177-technical-info</code>.</td></tr>
+</table>
+<h2>What visitors saw</h2>
+<p>Under a photograph, the technical details (camera, lens, aperture and so on) were wrong in three different ways, depending on the skin:</p>
+<ol><li><strong>Invented values.</strong> In the skin that uses the site's prepared list (50 SHADES OF NOAH GREY), a photograph saved by today's upload or editor read "Unknown Camera" and "Flash No". Nobody entered either.</li><li><strong>The raw stored record.</strong> GALLERIA, IMPACT PRINTER, HIP TO BE SQUARE, RATIONAL GEO, SLICKR and TRUE GRIT printed the stored record as it was: internal names such as "FNumber" and "ExposureTime", numbers such as 28/10 and 50/1 instead of f/2.8 and 50mm, and stored entries that are not technical details at all. (One part of this is recorded privately until the repair is released, and will be added here then.)</li><li><strong>Nothing at all for older photographs.</strong> GAME ON, INSTANT CAMERA and the other GRAMOFSMACK skins look details up by name. A photograph that carried only the camera's own tags (as older imports did) showed none.</li></ol>
+<p>A photograph with no camera data at all could still show a technical heading, or a lone "Flash No".</p>
+<h2>Who and how long</h2>
+<ul><li>Every site, on every photo skin that shows technical details.</li><li><strong>Since 30 September 2026</strong> for the raw record (commit <code>e871a2699</code>, "Bind remaining public presentation controls", in the move to strict templates), and <strong>since 6 October 2026</strong> for the invented values (commit <code>f3e8bb777</code>, "Restore bounded public skin data contracts", which built the prepared list with a formatter that knew only the camera's own tag names). The record does not show which agent made either commit.</li><li>The upload stored the plain field names (camera, aperture, ...) at least since 8 July 2026 (<code>0d2bbda81</code>, the earliest commit traced here). The formatter was never taught them.</li><li>Found on 25 December 2026, when Sean reported NEW HORIZON's technical section and asked for the wrong information to be fixed in every skin.</li></ul>
+<h2>What we did wrong</h2>
+<ol><li>We moved every skin to new templates and handed them the raw stored record, instead of the labelled list the old templates printed (in 0.7.772D every skin printed a fixed list: Camera, Lens, Aperture, Shutter, ISO, Focal, Film, Flash, skipping empty rows). Visitors were shown entries that were never meant for them, for nearly three months.</li><li>We built the prepared list with a formatter written for the camera's own tag names, six months after the upload had stopped using them, and it filled the gaps with invented values.</li><li>No test opened a photograph's page and read its technical details. The test that renders every skin and every page passes injected data, so it never saw what the site really hands a skin.</li></ol>
+<h2>Repair</h2>
+<p>One function now decides what a photograph's technical details are (<code>core/photo-technical.php</code>). It takes the value from the editor first, uses the camera's own tag only when the editor's field is empty, and never invents a value. A lone flash "No", which the upload stores for every photograph with no flash tag, is not shown on its own. A photograph with nothing to show gets an empty list, which every skin already treats as "no section". The same list reaches every skin, by name and with its labels, and carries nothing else.</p>
+<p>No skin's layout or style was changed.</p>
+<h2>Measured</h2>
+<p>A real test site (<code>tests/technical-info-every-skin-real-install-regression.php</code>) with three photographs (saved by today's editor, carrying only the camera's tags, and carrying nothing but a flash "No"), opened on all 26 photo skins with the switch on and off:</p>
+<ul><li><strong>Before the repair (dev <code>e113b5036</code>): 61 of 384 checks failed</strong>, including raw tag names, raw fractions, non-technical entries, invented values, and empty technical headings.</li><li><strong>After: all 394 checks pass.</strong> 17 skins show all six real values for both photographs. 9 skins show no technical details at all.</li></ul>
+<h2>Still unchecked</h2>
+<ul><li><strong>NEW HORIZON</strong> still prints its heading when the switch is off, and reads names no record carries. That is its own template, being fixed in SS-2176.</li><li><strong>Nine skins show no technical details</strong>: 52 CARD PICKUP, CHAPLIN, FULL MONTY, GLIDE, NEW HORIZON (until SS-2176), ONYX, PHOTOGRAM, SCROLL and SHOW-N-TELL. Before the move to strict templates, 52 CARD PICKUP, CHAPLIN, ONYX and PHOTOGRAM referred to technical details in their templates; whether each one showed them is not checked here. Restoring them is a skin change and Sean's call.</li><li>The JavaScript that updates a carousel's details slide by slide receives nothing on public pages; only the admin editor sends it a map. Not changed.</li><li>Release, live sites and Sean's acceptance.</li></ul>
+<h2>Status, 28 December 2026 (Claude Code)</h2>
+<ul><li>The core repair (<code>core/photo-technical.php</code> and the prepared list every skin receives) is part of the 0.7.1055D release published on 28 December 2026. Whether sites have installed it is not checked here.</li><li>Commit <code>795ebc2e0</code> ("restore labelled technical tables in seven skins") gives CHAPLIN and ONYX their labelled technical table back, and moves GALLERIA, IMPACT PRINTER, RATIONAL GEO, SLICKR and TRUE GRIT onto the labelled list. NEW HORIZON is SS-2176 (OPAUDIT 058).</li><li>Those skin changes reach sites only through the public skin registry. Read on 28 December 2026, it (generated 25 December) still serves the previous versions: CHAPLIN 0.2.40, ONYX 0.1.29, GALLERIA 0.9.0, IMPACT PRINTER 0.9.0, RATIONAL GEO 0.7.50, SLICKR 0.9.2, TRUE GRIT 0.7.35. Dev holds the repaired 0.2.41, 0.1.30, 0.9.1, 0.9.1, 0.7.51, 0.9.3 and 0.7.36.</li><li>The part recorded privately stays private until those skins are published, because some sites can still show it.</li><li>Still open: publishing those skins, a live site showing correct details, and Sean's acceptance. The audit stays OPEN.</li></ul>
+</main>
+</body>
+</html>
+<!-- ===== SNAPSMACK EOF ===== -->

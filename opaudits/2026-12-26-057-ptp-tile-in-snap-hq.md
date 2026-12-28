@@ -91,4 +91,14 @@ Before installing a rebuilt desktop tool, compare what its window shows with
 the build it replaces. Anything new that the change did not ask for is a
 defect, whatever branch it came from.
 
+## Status, 28 December 2026
+
+The one pending item is done. The removal reached dev as commit `3800131da`
+("SS-2173: PROTECT YOUR PACKAGE is no longer listed in SNAP HQ"), with its
+regression test, and is part of the 0.7.1055D release published on
+28 December 2026. A SNAP HQ built from dev can no longer bring the tile back.
+The audit stays CLOSED. Published on snapsmack.ca on 28 December 2026; it
+was written on 26 December and waited two days for the dev landing and this
+status check.
+
 <!-- ===== SNAPSMACK EOF ===== -->

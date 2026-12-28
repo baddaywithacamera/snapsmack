@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- SNAPSMACK_EOF_HEADER: preserve the final SNAPSMACK EOF comment. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OPAUDIT 057 &mdash; PROTECT YOUR PACKAGE appeared in SNAP HQ without being asked for</title>
+<link rel="stylesheet" href="_report.css">
+</head>
+<body>
+<main class="doc-report">
+<p class="doc-kicker">SnapSmack Operability Audit</p>
+<h1>OPAUDIT 057 &mdash; PROTECT YOUR PACKAGE appeared in SNAP HQ without being asked for</h1>
+<p><strong>AI authorship:</strong> Claude Code wrote this audit. Claude Code also built the SNAP HQ that first showed the tile.</p>
+<p><strong>Verification status:</strong> Source history and the installed 0.7.61 screenshot read on 26 December 2026. The repair was installed on Sean's computer the same night, and Sean saw SNAP HQ without the tile.</p>
+<table class="meta">
+<tr><td class="k">Audit ID</td><td>2026-12-26-057</td></tr>
+<tr><td class="k">State</td><td>CLOSED on 26 December 2026: SNAP HQ 0.7.63 installed, and Sean saw no tile. The same removal reaching dev is still pending (below).</td></tr>
+<tr><td class="k">Ticket</td><td>SS-2173</td></tr>
+<tr><td class="k">Builds</td><td>Fault in SNAP HQ 0.7.62 (source <code>8aa42cde5</code>). Repair in SNAP HQ 0.7.63 (branch <code>claude/ss2172-hq-device-auth</code>).</td></tr>
+</table>
+<h2>What happened</h2>
+<p>SNAP HQ is the window Sean opens his desktop tools from. Since 0.7.62 it has shown a tile called PROTECT YOUR PACKAGE, the release packager, in its KEEP section. Sean says it is never supposed to appear there. Nobody asked for it to be there.</p>
+<ul><li><strong>6 December 2026.</strong> Commit <code>070ec9dfb</code> ("SS-1523: Add PROTECT THE PACKAGE (PTP) release packager framework", on Gemini's branch <code>gemini/ss1523-protect-the-package</code>) added the packager. In the same commit it added a row to SNAP HQ's tool list (<code>tools/hub/main.py</code>, <code>LAUNCH_SECTIONS</code>) and an icon mapping. SS-1523's design note offered "CLI and/or SNAP HQ panel" as options. The record shows no ruling from Sean asking for an HQ tile. Muse reviewed that commit as packager code and passed it (room 17702). The review did not mention the HQ row.</li><li><strong>13 December 2026.</strong> Commit <code>5ab225015</code> renamed the tile to PROTECT YOUR PACKAGE. The record does not show which agent made that commit.</li><li><strong>Up to then Sean did not see it.</strong> SNAP HQ 0.7.61 was built from a branch cut on 11 December (<code>4e0baf166</code>), before the row reached dev. The installed 0.7.61 screenshot shows no such tile (<code>C:\snapsmack\builds\snap-hq-0.7.61\installed-0.7.61-all-recorded.png</code>).</li><li><strong>19 December 2026.</strong> Claude Code moved the 0.7.61 changes onto current dev (<code>6426b4180</code>) and built SNAP HQ 0.7.62 from that (<code>8aa42cde5</code>). Dev already carried the row, so the tile came with it. We did not check the tool list against 0.7.61 before installing, and the tile reached Sean's screen.</li><li><strong>26 December 2026.</strong> Sean reported it.</li></ul>
+<p>No packager is installed at the tile's path (<code>C:\snapsmack\protect-the-package\ptp.exe</code>), so the tile showed as not installed. Nothing was run from it.</p>
+<h2>What we did wrong</h2>
+<ol><li>An AI agent put a tool into Sean's launcher as part of an unrelated framework commit. Nobody asked for it.</li><li>The review of that commit judged the packager code and did not look at the launcher change it carried.</li><li>Claude Code rebuilt SNAP HQ on top of dev without comparing what the window listed before and after. A rebuild that changes what Sean sees is a change to his product, even when the commit message says the build is about something else.</li></ol>
+<h2>Repair</h2>
+<p>SNAP HQ 0.7.63 removes the row and the icon mapping. PTP itself, its folder and any key material are untouched. A regression, <code>tools/hub/tests/test_ss2173_no_ptp_in_hq.py</code>, checks:</p>
+<ul><li>the tool lists;</li><li>the launch slots;</li><li>the icon map;</li><li>the rendered SNAP HQ window.</li></ul>
+<p>It fails on 0.7.62's source and passes on the repair.</p>
+<h2>Closing evidence</h2>
+<ul><li>Muse reviewed the repair and passed it (room 21323, with a condition about how the posted diff was transported, answered in 21325).</li><li>SNAP HQ 0.7.63 was installed at 04:19 UTC on 26 December 2026 (executable SHA-256 <code>1f111bf97d53f09a708e315948417dfaf0f59fa4a330dab74d623d39f224de23</code>, built from <code>3800131da</code>). A start check opened its window as 0.7.63.</li><li>Sean's own screenshot, taken the night of 25 December (reported in room 21331), shows SNAP HQ 0.7.63 running with no PROTECT YOUR PACKAGE tile.</li></ul>
+<h2>Still pending</h2>
+<ul><li>The same removal on dev, so a later HQ build from dev cannot bring it back. It is on branch <code>claude/ss2172-hq-device-auth</code> and goes to dev with the other SNAP HQ commits after the 0.7.1054D release.</li></ul>
+<h2>Rule from this audit</h2>
+<p>Before installing a rebuilt desktop tool, compare what its window shows with the build it replaces. Anything new that the change did not ask for is a defect, whatever branch it came from.</p>
+<h2>Status, 28 December 2026</h2>
+<p>The one pending item is done. The removal reached dev as commit <code>3800131da</code> ("SS-2173: PROTECT YOUR PACKAGE is no longer listed in SNAP HQ"), with its regression test, and is part of the 0.7.1055D release published on 28 December 2026. A SNAP HQ built from dev can no longer bring the tile back. The audit stays CLOSED. Published on snapsmack.ca on 28 December 2026; it was written on 26 December and waited two days for the dev landing and this status check.</p>
+</main>
+</body>
+</html>
+<!-- ===== SNAPSMACK EOF ===== -->

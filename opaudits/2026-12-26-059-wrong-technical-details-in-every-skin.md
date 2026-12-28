@@ -104,4 +104,23 @@ opened on all 26 photo skins with the switch on and off:
   nothing on public pages; only the admin editor sends it a map. Not changed.
 - Release, live sites and Sean's acceptance.
 
+## Status, 28 December 2026 (Claude Code)
+
+- The core repair (`core/photo-technical.php` and the prepared list every
+  skin receives) is part of the 0.7.1055D release published on 28 December
+  2026. Whether sites have installed it is not checked here.
+- Commit `795ebc2e0` ("restore labelled technical tables in seven skins")
+  gives CHAPLIN and ONYX their labelled technical table back, and moves
+  GALLERIA, IMPACT PRINTER, RATIONAL GEO, SLICKR and TRUE GRIT onto the
+  labelled list. NEW HORIZON is SS-2176 (OPAUDIT 058).
+- Those skin changes reach sites only through the public skin registry.
+  Read on 28 December 2026, it (generated 25 December) still serves the
+  previous versions: CHAPLIN 0.2.40, ONYX 0.1.29, GALLERIA 0.9.0, IMPACT
+  PRINTER 0.9.0, RATIONAL GEO 0.7.50, SLICKR 0.9.2, TRUE GRIT 0.7.35. Dev
+  holds the repaired 0.2.41, 0.1.30, 0.9.1, 0.9.1, 0.7.51, 0.9.3 and 0.7.36.
+- The part recorded privately stays private until those skins are
+  published, because some sites can still show it.
+- Still open: publishing those skins, a live site showing correct details,
+  and Sean's acceptance. The audit stays OPEN.
+
 <!-- ===== SNAPSMACK EOF ===== -->

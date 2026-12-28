@@ -1,0 +1,39 @@
+<!doctype html>
+<!-- SNAPSMACK_EOF_HEADER: preserve the final SNAPSMACK EOF comment. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OPAUDIT 060 &mdash; SMACK CENTRAL's update stopped half-way on files it was not allowed to write</title>
+<link rel="stylesheet" href="_report.css">
+</head>
+<body>
+<main class="doc-report">
+<p class="doc-kicker">SnapSmack Operability Audit</p>
+<h1>OPAUDIT 060 &mdash; SMACK CENTRAL's update stopped half-way on files it was not allowed to write</h1>
+<p><strong>AI authorship:</strong> Claude Code wrote this audit from the record in SS-2201. Codex measured the files and repaired their permissions. Claude Code did not re-check those measurements.</p>
+<p><strong>Verification status:</strong> The blocked files, their owners and modes were measured by Codex on the server on 28 December 2026, before and after the repair. How the files came to be that way is not known.</p>
+<table class="meta">
+<tr><td class="k">Audit ID</td><td>2026-12-28-060</td></tr>
+<tr><td class="k">State</td><td>OPEN. The files were repaired and the update could go ahead; the cause is not found, and Sean has not decided whether anything should change.</td></tr>
+<tr><td class="k">Ticket</td><td>SS-2201</td></tr>
+<tr><td class="k">Builds</td><td>The update was SMACK CENTRAL to v0.7.1055D, on snapsmack.ca.</td></tr>
+</table>
+<h2>What happened</h2>
+<p>SMACK CENTRAL is the control site that sends updates and skins to the SnapSmack sites. Sean updates it with its own Pull button. On 28 December 2026 at 14:49, his Pull of v0.7.1055D stopped part-way with:</p>
+<p class="doctrine">Could not deploy trusted skin authority file: core/version-series.php (Permission denied; target exists, mode 0644, owner root (0); folder writable; process www-data (33))</p>
+<p>By then 51 SMACK CENTRAL files and one skin-checking file had already been replaced. The version SMACK CENTRAL reported stayed at v0.7.1047D. So it was left half-updated, during the evening Sean had set aside for signing.</p>
+<h2>What blocked it</h2>
+<p>The web server writes the update as its own user. Codex checked, as that user, all 437 files the update writes. 95 existing files could not be overwritten. No folder blocked it.</p>
+<ul><li>48 of the 95 belonged to the system's administrator account (root), and all 95 had read-only permissions for the web server's group (mode 0644).</li><li>The other 47 belonged to the site owner's account, also mode 0644.</li></ul>
+<p>So two things stood in the way: 48 files owned by root, and 95 files without group write permission. <code>core/version-series.php</code> was created on 19 December 2026 at 02:56 UTC, owned by root, and nothing changed it after.</p>
+<h2>What we did wrong</h2>
+<ol><li>Something put files onto the server as root, on or before 19 December. The record does not show what did it, or who. Every later update was waiting to fail on those files.</li><li>The update writes files one at a time and stops at the first one it cannot write. It did not check beforehand that it could write all of them, so a refusal halfway left SMACK CENTRAL half-updated instead of unchanged.</li></ol>
+<h2>Repair</h2>
+<p>Codex changed exactly those 95 files to the owner's account and the web server's group, with group write (mode 0664), the agreed standard. Then it checked each one again as the web server's user, and all could be written. The change was made through PROX VOX, the authorised write channel. The before and after measurements are kept with the ticket.</p>
+<h2>Still open</h2>
+<ul><li><strong>The cause.</strong> How 48 files came to be owned by root, and why all 95 were read-only to the group, is not known. Not yet checked: the shell history, scheduled jobs, any copy or unpack run as root on the server, and the steps used to put files there on 19 December.</li><li><strong>Sean's decision.</strong> Nothing new has been built. The options recorded on the ticket are: (a) before a Pull writes anything, a read-only check that lists every file the web server cannot write, and stops; (b) a written rule that nothing is copied onto the server as root; (c) leave it as it is.</li><li>After the repair, the project manager recorded on 28 December that v0.7.1055D is installed on SMACK CENTRAL (Brain Trust 22401). That installation was not re-checked for this audit.</li></ul>
+</main>
+</body>
+</html>
+<!-- ===== SNAPSMACK EOF ===== -->

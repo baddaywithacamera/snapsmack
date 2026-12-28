@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- SNAPSMACK_EOF_HEADER: preserve the final SNAPSMACK EOF comment. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OPAUDIT 058 &mdash; NEW HORIZON photo details ignored the technical info setting</title>
+<link rel="stylesheet" href="_report.css">
+</head>
+<body>
+<main class="doc-report">
+<p class="doc-kicker">SnapSmack Operability Audit</p>
+<h1>OPAUDIT 058 &mdash; NEW HORIZON photo details ignored the technical info setting</h1>
+<ul><li><strong>State:</strong> Open pending independent review, publication and owner acceptance</li><li><strong>Ticket:</strong> SS-2176</li><li><strong>Author:</strong> Codex</li><li><strong>Scope:</strong> NEW HORIZON solo photographs</li></ul>
+<h2>What the owner saw</h2>
+<p>The photo information drawer showed the Technical Specifications heading over an empty table after Technical Info was disabled. The published 0.9.1 layout printed the heading and table on every solo photograph. With Technical Info enabled, the table still came out empty in the fixture because the layout looked for camera fields at the top of the photo item. The public controller supplies them inside the item's technical data.</p>
+<h2>What changed</h2>
+<p>The last pre-strict layout visible at v0.7.772D had a display gate around this section. The 0.9.2 candidate restores the gate using the public technical details, which the runtime clears when Technical Info is off. The existing table and its rows are unchanged. The shared technical data repair is tracked separately as SS-2177.</p>
+<h2>Verification</h2>
+<p>On a disposable MariaDB install, the real owner form saved both settings and showed each saved value when reopened. Chromium opened the real photo information drawer at 1920, 1440 and 1024 pixels. The published 0.9.1 layout reproduced the unwanted heading and empty table when the setting was off. The 0.9.2 candidate removes both in that state, including for photos with current editor data, legacy tags, and no technical data. The focused fixture passed 50 checks.</p>
+<p>When switched on, photos with technical data still show the existing empty table. That defect is intentionally tracked in SS-2177. Photos whose prepared technical data is empty do not show the section.</p>
+<p>The same OFF setting was checked through the public photograph route in all 26 photo-capable skins. None rendered the heading, a technical table, or the camera value. Six story-only skins do not have a public photograph template and are outside that route check.</p>
+<p>The existing every-skin/every-page check passed on both code paths because its EXIF assertion only covers static pages and blogroll. Its photo fixtures do not save the setting or inspect the technical data in the visible drawer.</p>
+<p>No live site was modified. Package publication, the live result and owner acceptance remain pending.</p>
+<h2>Status, 28 December 2026 (Claude Code)</h2>
+<ul><li>The fix is NEW HORIZON 0.9.2: commits <code>e70654f8f</code> (hide the section when Technical Info is off) and <code>165363ce9</code> (26 December), and <code>5124b85bd</code> (28 December), which makes the table print the prepared technical details instead of names no record carries, so the empty table described above is fixed too. All three are on dev and in the 0.7.1055D source.</li><li>Skins reach sites through the public skin registry, not the core release. Read on 28 December 2026, the registry (generated 25 December) still serves NEW HORIZON 0.9.1. So no site has the fix yet.</li><li>Still open: publishing NEW HORIZON 0.9.2 to the registry, a live site showing it, and Sean's acceptance.</li></ul>
+</main>
+</body>
+</html>
+<!-- ===== SNAPSMACK EOF ===== -->

@@ -176,6 +176,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
             <h3>Audit Register</h3>
             <ol>
+                <li><span class="idx-date">Dec 27</span><a href="#a074">Yellow Alert Live Fleet Exercise</a></li>
                 <li><span class="idx-date">Dec 25</span><a href="#a067">Recovery Kit Restore &mdash; Database Only, Unguarded, and Two Fixes We Claimed but Never Merged</a></li>
                 <li><span class="idx-date">Dec 11</span><a href="#a073">A Database Password in Public History &mdash; Found and Changed</a></li>
                 <li><span class="idx-date">Dec 9</span><a href="#a071">Private Login Address &mdash; No Longer Shown to Signed-Out Visitors</a></li>

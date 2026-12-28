@@ -27,4 +27,17 @@ The existing every-skin/every-page check passed on both code paths because its E
 
 No live site was modified. Package publication, the live result and owner acceptance remain pending.
 
+## Status, 28 December 2026 (Claude Code)
+
+- The fix is NEW HORIZON 0.9.2: commits `e70654f8f` (hide the section when
+  Technical Info is off) and `165363ce9` (26 December), and `5124b85bd`
+  (28 December), which makes the table print the prepared technical details
+  instead of names no record carries, so the empty table described above is
+  fixed too. All three are on dev and in the 0.7.1055D source.
+- Skins reach sites through the public skin registry, not the core release.
+  Read on 28 December 2026, the registry (generated 25 December) still
+  serves NEW HORIZON 0.9.1. So no site has the fix yet.
+- Still open: publishing NEW HORIZON 0.9.2 to the registry, a live site
+  showing it, and Sean's acceptance.
+
 <!-- ===== SNAPSMACK EOF ===== -->
