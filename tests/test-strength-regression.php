@@ -186,7 +186,7 @@ function strength_strip_comments(string $source, bool $isJs): string
     }
 
     return (string)preg_replace_callback(
-        "#'(?:\\\\.|[^'\\\\])*'|\"(?:\\\\.|[^\"\\\\])*\"|`(?:\\\\.|[^`\\\\])*`|(?<=[=(:,;!\\[?&|{}\n]|^)\\s*/(?:\\\\.|\\[(?:\\\\.|[^\\]\\\\])*\\]|[^/\\\\\\n])+/[gimsuy]*|//[^\\n]*|/\\*.*?\\*/#s",
+        "#'(?:\\\\.|[^'\\\\])*'|\"(?:\\\\.|[^\"\\\\])*\"|`(?:\\\\.|[^`\\\\])*`|(?:[=(:,;!\\[?&|{}\n]|^|\\b(?:return|typeof|case|do|else|in|of|void|yield|await|delete|throw|new)\\b)\\s*/(?![*/])(?:\\\\.|\\[(?:\\\\.|[^\\]\\\\])*\\]|[^/\\\\\\n])+/[gimsuy]*|//[^\\n]*|/\\*.*?\\*/#s",
         static function (array $m): string {
             $trimmed = ltrim($m[0]);
             if (str_starts_with($trimmed, '//') || str_starts_with($trimmed, '/*')) {
@@ -434,6 +434,15 @@ if (strength_thresholds("<?php\n// >= 99\n/* >= 88 */\nexec('cmd 2>&1');\n\$s = 
 }
 if (strength_thresholds("// >= 99\nconst r = /a\\/\\/b/;\nif (x >= 7) {}\n", true) !== [7]) {
     $caught[] = 'JS comment/regex-literal threshold control failed';
+}
+if (strength_thresholds("function f() { return /\\/*/; }\nif (count >= 7) {}\n/* later */\n", true) !== [7]) {
+    $caught[] = 'JS regex-literal after return keyword threshold control failed';
+}
+if (strength_thresholds("if (typeof /x\\/*/ === 'object' && k >= 3) {}\n/* later */\n", true) !== [3]) {
+    $caught[] = 'JS regex-literal after typeof keyword threshold control failed';
+}
+if (strength_thresholds("function g() { return /* >= 99 */ count >= 5; }\n", true) !== [5]) {
+    $caught[] = 'JS block comment after return keyword was not stripped';
 }
 if (count(strength_warnings(['example.php' => ['assertions' => 14, 'predicates' => 31, 'thresholds' => [3, 23]]], ['example.php' => $solid])) !== 2) {
     $caught[] = 'this gate does not warn when assertion or predicate counts drift up';
