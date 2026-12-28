@@ -1794,10 +1794,39 @@ if ($action === 'publish_signed_dev' && $preflight_ok) {
             $dev_build_error = $signed['msg'];
         } else {
             $sm = $signed['manifest'];
+            // The same follow-up steps as build_dev below, in the same order:
+            // the promo dev version on snapsmack.ca, then the dev build
+            // history (table created if missing, last 10 kept).
+            $sv_path = '/var/www/snapsmack.ca/includes/site-version.php';
+            if (file_exists($sv_path)) {
+                $sv = file_get_contents($sv_path);
+                $sv = preg_replace(
+                    "/define\('SS_PROMO_DEV_VERSION',\s*'[^']*'\)/",
+                    "define('SS_PROMO_DEV_VERSION', '" . addslashes($sm['version']) . "')",
+                    $sv
+                );
+                file_put_contents($sv_path, $sv);
+                $dev_build_log[] = "→ site-version.php dev version updated ({$sm['version']})";
+            }
             try {
-                sc_db()->prepare("INSERT INTO sc_dev_builds (version, version_full, git_tag, checksum_sha256, download_url, download_size)
-                                  VALUES (?, ?, ?, ?, ?, ?)")
+                $db = sc_db();
+                $db->exec("CREATE TABLE IF NOT EXISTS `sc_dev_builds` (
+                    `id`              INT UNSIGNED  NOT NULL AUTO_INCREMENT,
+                    `version`         VARCHAR(20)   NOT NULL,
+                    `version_full`    VARCHAR(50)   NOT NULL,
+                    `git_tag`         VARCHAR(100)  NOT NULL,
+                    `checksum_sha256` VARCHAR(64)   NOT NULL,
+                    `download_url`    VARCHAR(500)  NOT NULL,
+                    `download_size`   INT UNSIGNED  NOT NULL DEFAULT 0,
+                    `built_at`        TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    PRIMARY KEY (`id`),
+                    KEY `idx_built_at` (`built_at`)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+                $db->prepare("INSERT INTO sc_dev_builds (version, version_full, git_tag, checksum_sha256, download_url, download_size)
+                              VALUES (?, ?, ?, ?, ?, ?)")
                     ->execute([$sm['version'], $sm['version_full'], 'v' . $sm['version'], $sm['checksum_sha256'], $sm['download_url'], $sm['download_size']]);
+                $db->exec("DELETE FROM sc_dev_builds WHERE id NOT IN (SELECT id FROM (SELECT id FROM sc_dev_builds ORDER BY id DESC LIMIT 10) t)");
+                $dev_build_log[] = "→ Dev build history recorded";
             } catch (Throwable $e) {
                 $dev_build_log[] = '→ WARNING: Could not write dev build history: ' . $e->getMessage();
             }
