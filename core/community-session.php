@@ -307,12 +307,7 @@ function community_rate_limit(string $action): bool {
         ON DUPLICATE KEY UPDATE count = count + 1
     ")->execute([$ip, $action, $window]);
 
-    $count = (int)$pdo->prepare("
-        SELECT count FROM snap_rate_limits
-        WHERE ip = ? AND action = ? AND window_start = ?
-    ")->execute([$ip, $action, $window]) ? $pdo->query("SELECT FOUND_ROWS()")->fetchColumn() : 0;
-
-    // Re-fetch the actual count after upsert
+    // Read the count after the upsert.
     $stmt = $pdo->prepare("
         SELECT count FROM snap_rate_limits
         WHERE ip = ? AND action = ? AND window_start = ?

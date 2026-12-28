@@ -24,6 +24,7 @@
 
 require_once 'core/db.php';
 require_once 'core/community-session.php';
+require_once 'core/mail-address-limit.php'; // SS-1105
 
 // --- SETTINGS ---
 $settings = $pdo->query("SELECT setting_key, setting_val FROM snap_settings")
@@ -154,7 +155,11 @@ if ($action === 'signup' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                         VALUES (?, ?, 'verify_email', ?)
                     ")->execute([$new_user_id, community_token_hash($verify_token), $expires]);
 
-                    community_send_verification_email($email, $username, $verify_token, $settings);
+                    // SS-1105: at most 3 reset or verification emails per
+                    // address per hour; a failed limiter allows it.
+                    if (snap_mail_address_allowed($pdo, $email)) {
+                        community_send_verification_email($email, $username, $verify_token, $settings);
+                    }
                     $action  = 'signup-pending';
                     $success = "Account created. Check your email to verify your address before signing in.";
                 } else {
@@ -225,7 +230,11 @@ if ($action === 'reset' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->execute([$email]);
             $user = $stmt->fetch();
 
-            if ($user) {
+            // SS-1105: at most 3 reset or verification emails per address per
+            // hour, counted only for a registered address before a token is
+            // made; a failed limiter allows it. The answer below is the same
+            // either way.
+            if ($user && snap_mail_address_allowed($pdo, $email)) {
                 $reset_token = community_generate_token();
                 $expires = date('Y-m-d H:i:s', strtotime('+1 hour'));
                 $pdo->prepare("

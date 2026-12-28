@@ -20,6 +20,7 @@ require_once 'core/db.php';
 require_once 'core/auth-recovery.php';
 require_once 'core/client-ip.php';
 require_once 'core/login-address.php';
+require_once 'core/mail-address-limit.php'; // SS-1105
 // "Back to login" goes wherever the login answers now (SS-1677).
 // SS-1876: this page needs no login, so its "Back to login" links must never
 // carry the private login address: /snap-in before a choice, the home page after.
@@ -116,18 +117,24 @@ if ($step === 'request' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $err = 'Please enter a valid email address.';
         } else {
-            $reset_token = snapsmack_generate_reset_token($pdo, $email);
-
             // Always show the same message whether the email exists or not
-            // (prevents user enumeration)
+            // (prevents user enumeration), and whether the SS-1105 cap held
+            // the mail back.
             $msg = 'If that email address is registered, a reset link has been sent. Check your inbox and spam folder.';
 
-            if ($reset_token) {
-                // Look up username for personalised email
-                $u = $pdo->prepare("SELECT username FROM snap_users WHERE LOWER(email) = ?");
-                $u->execute([$email]);
-                $username = $u->fetchColumn() ?: 'User';
-                snapsmack_send_reset_email($email, $username, $reset_token, $site_name, $site_url);
+            // Look up username for personalised email
+            $u = $pdo->prepare("SELECT username FROM snap_users WHERE LOWER(email) = ?");
+            $u->execute([$email]);
+            $username = $u->fetchColumn();
+
+            // SS-1105 (Sean, 28 Dec 2026): at most 3 reset or verification
+            // emails per address per hour. Counted only for a registered
+            // address, before a token is made; a failed limiter allows it.
+            if ($username !== false && snap_mail_address_allowed($pdo, $email)) {
+                $reset_token = snapsmack_generate_reset_token($pdo, $email);
+                if ($reset_token) {
+                    snapsmack_send_reset_email($email, $username ?: 'User', $reset_token, $site_name, $site_url);
+                }
             }
         }
     }
