@@ -1,0 +1,195 @@
+<?php
+/**
+ * SMACK CENTRAL - publish a development release that was signed OFF this server
+ *
+ * SNAPSMACK_EOF_HEADER
+ * Last non-empty line must be: // ===== SNAPSMACK EOF =====
+ *
+ * SS-1524 / SS-1281. The release signing key is meant to live on the owner's
+ * offline machine, not in sc-config.php. PROTECT YOUR PACKAGE builds and signs
+ * a core ZIP there (tools/protect-the-package/ptp_offline.py). This file is the
+ * online half: it takes that ZIP, its release manifest, and the canonical
+ * schema with its signature, VERIFIES all of it against the public key the
+ * fleet already trusts (core/release-pubkey.php), and only then publishes it
+ * the way the server-signed dev build does. It never holds or needs a private
+ * key, and nothing here signs.
+ *
+ * Every check is a refusal with a plain reason. Nothing is written to the
+ * releases directory until every check has passed.
+ *
+ * Not covered yet, and said so on the page: stable releases, hotfix (.N)
+ * versions, the FEDISTRUCTURE package, and skins.
+ */
+
+/** The public key every install trusts, read from core/release-pubkey.php. */
+function sc_signed_pinned_pubkey(string $pubkey_file): string {
+    $src = is_file($pubkey_file) ? (string)file_get_contents($pubkey_file) : '';
+    return preg_match("/define\\s*\\(\\s*'SNAPSMACK_RELEASE_PUBKEY'\\s*,\\s*'([0-9a-f]{64})'\\s*\\)/", $src, $m) ? $m[1] : '';
+}
+
+/** Ed25519 over the lowercase hex digest, exactly as installs verify it. */
+function sc_signed_verify_hex(string $digest_hex, string $signature_hex, string $pubkey_hex): bool {
+    if (!preg_match('/^[0-9a-f]{64}$/', $digest_hex) || !preg_match('/^[0-9a-fA-F]{128}$/', $signature_hex)
+        || !preg_match('/^[0-9a-f]{64}$/', $pubkey_hex)) {
+        return false;
+    }
+    try {
+        return sodium_crypto_sign_verify_detached(sodium_hex2bin(strtolower($signature_hex)), $digest_hex, sodium_hex2bin($pubkey_hex));
+    } catch (Throwable $e) {
+        return false;
+    }
+}
+
+/**
+ * Check one signed development package. Pure: reads the given files and
+ * calls the given lookups, writes nothing.
+ *
+ * $in = [zip, manifest_json, schema, schema_sig]   (paths / strings)
+ * $env = [pubkey, tag_commit(callable tag => sha), identifier_used(callable version => bool)]
+ *
+ * @return array{ok:bool, msg:string, manifest?:array, version?:string}
+ */
+function sc_signed_check(array $in, array $env): array {
+    $no = static fn (string $why): array => ['ok' => false, 'msg' => $why];
+    $pub = (string)($env['pubkey'] ?? '');
+    if (!preg_match('/^[0-9a-f]{64}$/', $pub)) {
+        return $no('core/release-pubkey.php does not hold a valid public key, so nothing can be verified.');
+    }
+    $manifest = json_decode((string)($in['manifest_json'] ?? ''), true);
+    if (!is_array($manifest)) return $no('The release manifest is not valid JSON.');
+    if (!empty($manifest['test_draft']) || isset($manifest['status'])) {
+        return $no('This is a TEST DRAFT manifest. Build the release with --final to publish it.');
+    }
+    if (($manifest['track'] ?? '') !== 'dev' || ($manifest['distribution'] ?? '') !== 'blog') {
+        return $no('Only development releases of the blog package can be published here so far.');
+    }
+    $version = (string)($manifest['version'] ?? '');
+    $parts = function_exists('snap_dev_release_parts') ? snap_dev_release_parts($version) : null;
+    if ($parts === null) return $no('The manifest version is not a development version such as 0.7.1055D.');
+    if ($parts[3] > 0) return $no('Hotfix versions (.N) cannot be published here yet. Use the next D version.');
+    $version_full = (string)($manifest['version_full'] ?? '');
+    if ($version_full === '' || !str_ends_with($version_full, $version)) {
+        return $no('Version Full must end with the version.');
+    }
+    $checksum = strtolower((string)($manifest['checksum_sha256'] ?? ''));
+    $signature = (string)($manifest['signature'] ?? '');
+    $commit = strtolower((string)($manifest['source_commit'] ?? ''));
+    if (!preg_match('/^[0-9a-f]{40}$/', $commit)) return $no('The manifest has no full source commit.');
+    if (strtolower((string)($manifest['signing_pubkey'] ?? '')) !== $pub) {
+        return $no('The package was signed with a different key from the one installs trust.');
+    }
+
+    // The ZIP itself.
+    $zip_path = (string)($in['zip'] ?? '');
+    if (!is_file($zip_path)) return $no('No package was uploaded.');
+    if (hash_file('sha256', $zip_path) !== $checksum) {
+        return $no('The package does not match the checksum in its manifest.');
+    }
+    if (!sc_signed_verify_hex($checksum, $signature, $pub)) {
+        return $no('The package signature does not verify against the trusted public key.');
+    }
+    if ((int)filesize($zip_path) !== (int)($manifest['download_size'] ?? -1)) {
+        return $no('The package size does not match its manifest.');
+    }
+    $zip = new ZipArchive();
+    if ($zip->open($zip_path) !== true) return $no('The package is not a readable ZIP.');
+    $constants = (string)$zip->getFromName('core/constants.php');
+    $setup = (string)$zip->getFromName('setup.php');
+    $schema_in_zip = $zip->getFromName('database/schema/snapsmack_canonical.sql');
+    $zip->close();
+    if (!preg_match("/define\\('SNAPSMACK_VERSION_SHORT',\\s*'([^']*)'\\)/", $constants, $vm) || $vm[1] !== $version) {
+        return $no('The package is not stamped with the manifest version.');
+    }
+    if (!preg_match("/define\\s*\\(\\s*'SETUP_RELEASE_PUBKEY'\\s*,\\s*'([0-9a-fA-F]{64})'\\s*\\)/", $setup, $sm)
+        || strtolower($sm[1]) !== $pub) {
+        return $no('The package setup.php does not carry the trusted public key, so fresh installs would reject updates.');
+    }
+
+    // The canonical schema, published beside the ZIP: it must be the ZIP's own copy, signed.
+    $schema = (string)($in['schema'] ?? '');
+    if ($schema_in_zip === false || $schema === '' || $schema !== $schema_in_zip) {
+        return $no('The canonical schema is not the copy inside the package.');
+    }
+    if (!sc_signed_verify_hex(hash('sha256', $schema), trim((string)($in['schema_sig'] ?? '')), $pub)) {
+        return $no('The canonical schema signature does not verify against the trusted public key.');
+    }
+
+    // Bound to the reviewed tag, and never a version already used.
+    $tag = 'v' . $version;
+    $tag_commit = strtolower((string)($env['tag_commit'])($tag));
+    if ($tag_commit !== $commit) {
+        return $no("The package was not built from the published tag {$tag}.");
+    }
+    if (($env['identifier_used'])($version)) {
+        return $no('That version has already been published. Published versions are immutable.');
+    }
+    return ['ok' => true, 'msg' => 'Verified.', 'manifest' => $manifest, 'version' => $version];
+}
+
+/**
+ * Check, then publish. Writes the ZIP, the schema and its signature, the
+ * ledger entry and latest-dev.json, in that order, only after the check.
+ *
+ * $form = [released, requires_php, requires_mysql, changelog(list)]
+ * $env adds: releases_dir, releases_url, record(callable)
+ *
+ * @return array{ok:bool, msg:string, log:list<string>, manifest?:array}
+ */
+function sc_signed_publish_dev(array $in, array $form, array $env): array {
+    $log = [];
+    $check = sc_signed_check($in, $env);
+    if (!$check['ok']) return ['ok' => false, 'msg' => $check['msg'], 'log' => $log];
+    $m = $check['manifest'];
+    $version = $check['version'];
+    $log[] = '→ Verified: checksum, package signature, version stamp, setup.php key, canonical schema signature, tag v' . $version;
+
+    $dir = rtrim((string)$env['releases_dir'], '/');
+    $url = rtrim((string)$env['releases_url'], '/');
+    $zip_name = 'snapsmack-' . preg_replace('/[^a-zA-Z0-9._\-]/', '', $version) . '.zip';
+    $zip_dest = $dir . '/' . $zip_name;
+    if (file_exists($zip_dest)) {
+        return ['ok' => false, 'msg' => "{$zip_name} already exists in the releases folder.", 'log' => $log];
+    }
+    if (!@copy((string)$in['zip'], $zip_dest) || hash_file('sha256', $zip_dest) !== $m['checksum_sha256']) {
+        @unlink($zip_dest);
+        return ['ok' => false, 'msg' => 'Could not place the package in the releases folder.', 'log' => $log];
+    }
+    $log[] = "→ Package placed: {$zip_name}";
+    if (!($env['record'])('dev', $version, 'v' . $version, $m['source_commit'], $m['checksum_sha256'], $m['signature'])) {
+        @unlink($zip_dest);
+        return ['ok' => false, 'msg' => 'Could not write the immutable release ledger; nothing was published.', 'log' => $log];
+    }
+    $log[] = '→ Release identifier recorded';
+    $sig = strtolower(trim((string)$in['schema_sig']));
+    if (file_put_contents($dir . '/snapsmack_canonical.sql', (string)$in['schema']) === false
+        || file_put_contents($dir . '/snapsmack_canonical.sql.sig', $sig) === false) {
+        return ['ok' => false, 'msg' => 'The package is placed and recorded, but the canonical schema could not be written. latest-dev.json was NOT changed.', 'log' => $log];
+    }
+    $log[] = '→ snapsmack_canonical.sql published with its offline signature';
+    $manifest = [
+        'version'              => $version,
+        'version_full'         => $m['version_full'],
+        'released'             => (string)$form['released'],
+        'download_url'         => $url . '/' . $zip_name,
+        'checksum_sha256'      => $m['checksum_sha256'],
+        'signature'            => strtolower($m['signature']),
+        'signing_pubkey'       => (string)$env['pubkey'],
+        'changelog'            => array_values($form['changelog']),
+        'schema_changes'       => false,
+        'requires_php'         => (string)$form['requires_php'],
+        'requires_mysql'       => (string)$form['requires_mysql'],
+        'download_size'        => (int)$m['download_size'],
+        'track'                => 'dev',
+        'canonical_schema_url' => $url . '/snapsmack_canonical.sql',
+        'canonical_schema_sig' => $url . '/snapsmack_canonical.sql.sig',
+        'source_commit'        => $m['source_commit'],
+    ];
+    $bytes = json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+    if (!is_string($bytes) || !sc_write_dev_manifest_atomically($dir . '/latest-dev.json', $bytes)) {
+        return ['ok' => false, 'msg' => 'The package is placed and recorded, but latest-dev.json could not be written.', 'log' => $log];
+    }
+    $log[] = '→ latest-dev.json written';
+    $log[] = '→ NOT DONE by this path: the FEDISTRUCTURE dev package was not rebuilt or republished.';
+    return ['ok' => true, 'msg' => "Published {$version}, verified against the trusted key.", 'log' => $log, 'manifest' => $manifest];
+}
+// ===== SNAPSMACK EOF =====

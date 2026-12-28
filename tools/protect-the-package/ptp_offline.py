@@ -114,18 +114,32 @@ def build_draft(args: argparse.Namespace) -> Path:
         payload = staged / "draft"
         payload.mkdir()
         import_bundle(bundle, repository, args.tag, args.commit)
+        if not re.fullmatch(r"[0-9a-fA-F]{64}", args.public_key):
+            raise ValueError("Supply the expected Ed25519 public key as 64 hex characters.")
         archive = payload / f"snapsmack-{args.distribution}-{version}.zip"
+        # setup.php carries the public key a fresh install trusts, exactly as
+        # SMACK CENTRAL injects it before it checksums and signs (SS-1524).
         build = build_release_from_git(
             str(repository), args.tag, str(archive), distribution=args.distribution,
-            stamp_version=(version, version_full),
+            stamp_version=(version, version_full), setup_public_key=args.public_key.lower(),
         )
         if not build.ok or build.source_commit != args.commit:
             raise ValueError("The reviewed source did not build a matching draft: " + build.message)
 
         secret = read_hex(key_dir / "release-ed25519.hex", (32, 64))
         public = bytes(SigningKey(secret[:32]).verify_key)
-        if not re.fullmatch(r"[0-9a-fA-F]{64}", args.public_key) or public.hex() != args.public_key.lower():
+        if public.hex() != args.public_key.lower():
             raise ValueError("The IronKey does not match the expected Ed25519 public key.")
+        # The canonical schema is published beside the ZIP and installs check
+        # its detached signature (core/updater.php updater_canonical_diff): the
+        # Ed25519 signature over the schema's lowercase SHA-256 hex, as Central
+        # signs it. Sign the copy staged from this ZIP, nothing else.
+        if not build.publication_dir:
+            raise ValueError("The build did not stage the canonical schema for signing.")
+        schema_path = Path(build.publication_dir) / "snapsmack_canonical.sql"
+        schema_hex = hashlib.sha256(schema_path.read_bytes()).hexdigest()
+        (schema_path.parent / "snapsmack_canonical.sql.sig").write_text(
+            SigningKey(secret[:32]).sign(schema_hex.encode("ascii")).signature.hex(), encoding="ascii")
         pq_secret = None
         if args.pq_public_key is not None:
             pq_secret = read_hex(key_dir / "release-slh-dsa-192s.hex", (96,))
@@ -141,6 +155,13 @@ def build_draft(args: argparse.Namespace) -> Path:
             metadata, ed25519_key_id=args.key_id, ed25519_secret_key=secret,
             pq_secret_key=pq_secret, pq_key_id=args.pq_key_id if pq_secret is not None else None,
         )
+        if getattr(args, "final", False):
+            # SS-1524: a release for SMACK CENTRAL's "Publish a signed release",
+            # which refuses any manifest still marked TEST DRAFT. The markers sit
+            # outside every signed byte, so removing them changes no signature.
+            for document in (legacy, envelope):
+                document.pop("status", None)
+                document.pop("test_draft", None)
         write_dual_manifests(str(archive), legacy, envelope)
         payload.rename(result_folder)
     return result_folder
@@ -218,7 +239,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--skin-registry", type=Path, help="Published skin registry snapshot on the carry stick")
     parser.add_argument("--registry-sha256", help="Separately verified SHA-256 of the registry snapshot")
     parser.add_argument("--version-full")
+    parser.add_argument("--final", action="store_true",
+                        help="Write a release SMACK CENTRAL can publish, not a TEST DRAFT (core dev releases only)")
     args = parser.parse_args(argv)
+    if args.final and (args.skin or args.track != "dev" or args.distribution != "blog"):
+        parser.error("--final covers core development releases of the blog package only")
     if args.sequence is None:
         if not args.skin:
             parser.error("--sequence is required for CMS drafts")
@@ -235,7 +260,7 @@ def main(argv: list[str] | None = None) -> int:
         folder = build_draft(args)
     except (ValueError, OSError, RuntimeError, subprocess.SubprocessError, KeyError, IndexError) as error:
         parser.exit(2, f"Draft stopped: {error}\n")
-    print(f"Test draft only. Output: {folder}")
+    print(f"{'FINAL release for SMACK CENTRAL' if args.final else 'Test draft only'}. Output: {folder}")
     return 0
 
 

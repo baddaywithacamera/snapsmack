@@ -15,6 +15,7 @@
 require_once __DIR__ . '/sc-auth.php';
 require_once __DIR__ . '/sc-release-sequence.php';
 require_once __DIR__ . '/sc-release-paths.php';   // SS-1784: evidence / runtime-PNG rules
+require_once __DIR__ . '/sc-release-signed.php';  // SS-1524: publish a package signed off this server
 $sc_release_csrf = $_SESSION['sc_release_csrf'] ??= bin2hex(random_bytes(32));
 $sc_active_nav = 'sc-release.php';
 $sc_page_title = 'Release Packager';
@@ -43,8 +44,12 @@ if (!class_exists('ZipArchive')) {
 if (!function_exists('curl_init') && !ini_get('allow_url_fopen')) {
     $preflight[] = ['err', 'No HTTP fetch method available. Enable curl or allow_url_fopen in php.ini.'];
 }
-if (!defined('SMACK_RELEASE_PRIVKEY') || strlen(SMACK_RELEASE_PRIVKEY) !== 128) {
-    $preflight[] = ['err', 'SMACK_RELEASE_PRIVKEY is not set or is the wrong length. Check sc-config.php.'];
+// SS-1524: with the signing key moved to the owner's offline machine, this
+// server cannot sign. That turns off the two server-signed builds below and
+// nothing else; "Publish a signed release" verifies and needs no private key.
+$sc_server_signing = defined('SMACK_RELEASE_PRIVKEY') && strlen(SMACK_RELEASE_PRIVKEY) === 128;
+if (!$sc_server_signing) {
+    $preflight[] = ['warn', 'No signing key on this server. Building here is off; use Publish a signed release with a package signed by PROTECT YOUR PACKAGE.'];
 }
 if (!defined('RELEASES_DIR') || RELEASES_DIR === '' || RELEASES_DIR === '/') {
     $preflight[] = ['err', 'RELEASES_DIR is not configured. Set it to the absolute server path of your releases folder in sc-config.php (e.g. /home/youruser/public_html/releases/).'];
@@ -1390,7 +1395,10 @@ if (isset($_SESSION['sc_release_cleanup'])) {
     unset($_SESSION['sc_release_cleanup']);
 }
 
-if ($action === 'build' && $preflight_ok) {
+if ($action === 'build' && $preflight_ok && !$sc_server_signing) {
+    $build_error = 'This server has no signing key. Sign the release offline and use Publish a signed release.';
+}
+if ($action === 'build' && $preflight_ok && $sc_server_signing) {
 
     $tag            = trim($_POST['tag']            ?? '');
     $version        = trim($_POST['version']        ?? '');
@@ -1710,7 +1718,71 @@ if ($action === 'build' && $preflight_ok) {
 //   • Writes latest-dev.json — does NOT overwrite latest.json
 //   • Does NOT update sc_releases DB
 //   • DOES publish canonical SQL (both tracks must keep it current)
-if ($action === 'build_dev' && $preflight_ok) {
+if ($action === 'build_dev' && $preflight_ok && !$sc_server_signing) {
+    $dev_build_error = 'This server has no signing key. Sign the release offline and use Publish a signed release.';
+}
+
+// ── POST: Publish a development release signed OFF this server (SS-1524) ─────
+// Verifies against core/release-pubkey.php; never signs. See sc-release-signed.php.
+if ($action === 'publish_signed_dev' && $preflight_ok) {
+    $submitted_csrf = (string)($_POST['csrf'] ?? '');
+    $up = static function (string $field): string {
+        $f = $_FILES[$field] ?? null;
+        return (is_array($f) && ($f['error'] ?? 1) === UPLOAD_ERR_OK && is_uploaded_file((string)$f['tmp_name'])) ? (string)$f['tmp_name'] : '';
+    };
+    $read = static fn (string $path): string => $path !== '' ? (string)file_get_contents($path) : '';
+    $dev_json_path = rtrim(RELEASES_DIR, '/') . '/latest-dev.json';
+    $signed_lock = null;
+    if ($submitted_csrf === '' || !hash_equals($sc_release_csrf, $submitted_csrf)) {
+        $dev_build_error = 'Reload the Release Packager page and try again.';
+    } else {
+        $signed_lock = @fopen($dev_json_path . '.lock', 'c');
+        if ($signed_lock === false || !flock($signed_lock, LOCK_EX | LOCK_NB)) {
+            $dev_build_error = 'Could not lock development publishing. Check for another build in progress.';
+        } else {
+            $dev_build_error = sc_archive_live_hotfix_manifest($dev_json_path);
+        }
+    }
+    if (!$dev_build_error) {
+        $released = trim((string)($_POST['released'] ?? gmdate('Y-m-d')));
+        $signed = sc_signed_publish_dev(
+            ['zip' => $up('signed_zip'), 'manifest_json' => $read($up('signed_manifest')),
+             'schema' => $read($up('signed_schema')), 'schema_sig' => $read($up('signed_schema_sig'))],
+            ['released' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $released) ? $released : gmdate('Y-m-d'),
+             'requires_php' => trim((string)($_POST['requires_php'] ?? '8.3')),
+             'requires_mysql' => trim((string)($_POST['requires_mysql'] ?? '5.7')),
+             'changelog' => array_values(array_filter(array_map('trim', explode("\n", (string)($_POST['changelog'] ?? '')))))],
+            ['pubkey' => sc_signed_pinned_pubkey(dirname(__DIR__) . '/core/release-pubkey.php'),
+             'tag_commit' => static function (string $tag): string { $a = null; return sc_tag_commit($tag, $a); },
+             'identifier_used' => 'sc_release_identifier_used',
+             'record' => 'sc_record_release_identifier',
+             'releases_dir' => RELEASES_DIR, 'releases_url' => RELEASES_URL]
+        );
+        $dev_build_log = $signed['log'];
+        if (!$signed['ok']) {
+            $dev_build_error = $signed['msg'];
+        } else {
+            $sm = $signed['manifest'];
+            try {
+                sc_db()->prepare("INSERT INTO sc_dev_builds (version, version_full, git_tag, checksum_sha256, download_url, download_size)
+                                  VALUES (?, ?, ?, ?, ?, ?)")
+                    ->execute([$sm['version'], $sm['version_full'], 'v' . $sm['version'], $sm['checksum_sha256'], $sm['download_url'], $sm['download_size']]);
+            } catch (Throwable $e) {
+                $dev_build_log[] = '→ WARNING: Could not write dev build history: ' . $e->getMessage();
+            }
+            $_SESSION['sc_dev_built'] = [
+                'version' => $sm['version_full'], 'tag' => 'v' . $sm['version'], 'checksum' => $sm['checksum_sha256'],
+                'signature' => $sm['signature'], 'download_url' => $sm['download_url'], 'file_size' => $sm['download_size'],
+                'log' => $dev_build_log,
+            ];
+            header('Location: sc-release.php?dev_built=1');
+            exit;
+        }
+    }
+    if (is_resource($signed_lock)) fclose($signed_lock);
+}
+
+if ($action === 'build_dev' && $preflight_ok && $sc_server_signing) {
 
     // Defensive table creation — sc_schema_parse() silently drops this table;
     // create it here so the INSERT below never fails on first run.
@@ -2345,6 +2417,66 @@ require __DIR__ . '/sc-layout-top.php';
 
       </div>
     </div><!-- /.sc-box dev -->
+
+    <div class="sc-box sc-release-section-spacing">
+      <div class="sc-box-header">
+        <span class="sc-box-title">Publish a Signed Release</span>
+      </div>
+      <div class="sc-box-body">
+        <p class="sc-dim">For a development release built and signed offline by PROTECT YOUR PACKAGE. This page signs nothing: it checks the package, its manifest and the canonical schema against the public key installs already trust, and refuses on any mismatch before anything is published. Not yet covered: stable releases, hotfix (.N) versions, the FEDISTRUCTURE package and skins.</p>
+        <?php if (!$preflight_ok): ?>
+        <p class="sc-dim">Fix the errors above before publishing.</p>
+        <?php else: ?>
+        <form method="post" action="sc-release.php" enctype="multipart/form-data">
+          <input type="hidden" name="action" value="publish_signed_dev">
+          <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_release_csrf); ?>">
+          <div class="sc-grid-2 sc-release-form-grid">
+            <div class="sc-field">
+              <label>Package (.zip)</label>
+              <input type="file" name="signed_zip" accept=".zip" required>
+            </div>
+            <div class="sc-field">
+              <label>Release manifest (.zip.release.json)</label>
+              <input type="file" name="signed_manifest" accept=".json" required>
+            </div>
+          </div>
+          <div class="sc-grid-2 sc-release-form-grid">
+            <div class="sc-field">
+              <label>Canonical schema (snapsmack_canonical.sql)</label>
+              <input type="file" name="signed_schema" accept=".sql" required>
+            </div>
+            <div class="sc-field">
+              <label>Schema signature (snapsmack_canonical.sql.sig)</label>
+              <input type="file" name="signed_schema_sig" accept=".sig" required>
+            </div>
+          </div>
+          <div class="sc-grid-2 sc-release-form-grid">
+            <div class="sc-field">
+              <label>Release Date</label>
+              <input type="date" name="released" value="<?php echo date('Y-m-d'); ?>">
+            </div>
+            <div class="sc-release-requirements">
+              <div class="sc-field sc-release-requirement-field">
+                <label>Min PHP</label>
+                <input type="text" name="requires_php" value="8.3" class="sc-release-full-width">
+              </div>
+              <div class="sc-field sc-release-requirement-field">
+                <label>Min MySQL</label>
+                <input type="text" name="requires_mysql" value="5.7" class="sc-release-full-width">
+              </div>
+            </div>
+          </div>
+          <div class="sc-field">
+            <label>Changelog</label>
+            <textarea name="changelog" rows="5" placeholder="One entry per line." class="sc-release-changelog-input"></textarea>
+          </div>
+          <div class="sc-btn-row sc-release-submit-row">
+            <button type="submit" class="sc-btn scq-release-n06">VERIFY &amp; PUBLISH</button>
+          </div>
+        </form>
+        <?php endif; ?>
+      </div>
+    </div><!-- /.sc-box signed -->
 
   </div>
 
