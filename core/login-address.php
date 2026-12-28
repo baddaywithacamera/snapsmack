@@ -132,11 +132,18 @@ function snapsmack_login_request_is_chosen_address(array $server, array $setting
  * REQUEST_URI. /snap-in.php/anything runs it too (the rest is PATH_INFO; the
  * refusal removed in 0.7.765D missed that one).
  *
- * So: decode until it stops changing, then refuse ".php" ANYWHERE in it. No
- * login address can contain it: /snap-in has none, and a chosen address is
- * letters, digits and hyphens only (snapsmack_login_slug_shape_ok).
+ * So: decode until it stops changing, then refuse ".php" ANYWHERE in it, in
+ * any letter case (stripos): /snap-in.PHP and /snap-in.Php too. No login
+ * address can contain it: /snap-in has none, and a chosen address is letters,
+ * digits and hyphens only (snapsmack_login_slug_shape_ok).
+ *
+ * THE SITE'S OWN FOLDER IS TAKEN OFF FIRST (Muse 22322). A site installed in a
+ * folder whose name contains ".php" would otherwise have every login address
+ * refused, which is an owner lockout with no way in. Only the part after the
+ * install's base path (from site_url) is checked; a request outside that base
+ * is checked whole.
  */
-function snapsmack_login_request_names_php(array $server): bool
+function snapsmack_login_request_names_php(array $server, array $settings = []): bool
 {
     require_once __DIR__ . '/login-route.php';
     $path = snapsmack_login_requested_path($server);
@@ -144,6 +151,10 @@ function snapsmack_login_request_names_php(array $server): bool
         $decoded = rawurldecode($path);
         if ($decoded === $path) break;
         $path = $decoded;
+    }
+    $base = snapsmack_login_base_path($settings);
+    if ($base !== '/' && str_starts_with($path, $base)) {
+        $path = substr($path, strlen($base) - 1);
     }
     return stripos($path, '.php') !== false;
 }
@@ -174,7 +185,7 @@ function snapsmack_login_request_names_php(array $server): bool
  */
 function snapsmack_login_entry_allowed(array $server, array $settings): bool
 {
-    if (snapsmack_login_request_names_php($server)) return false;
+    if (snapsmack_login_request_names_php($server, $settings)) return false;
     if (!snapsmack_login_slug_chosen($settings)) return true;
     return snapsmack_login_request_is_chosen_address($server, $settings);
 }

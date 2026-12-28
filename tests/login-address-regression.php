@@ -89,6 +89,21 @@ foreach (['/snap-in%2ephp', '/snap-in%2Ephp', '/snap-in.ph%70', '/snap-in.php%20
           '/snap%2din.php', '/snap-in%252ephp', '/blog/snap-in%2ephp'] as $uri) {
     $check("before a choice, refused: {$uri}", !snapsmack_login_entry_allowed(['REQUEST_URI' => $uri], $none));
 }
+// Any letter case (Muse 22322): a case-insensitive file system serves these.
+foreach (['/snap-in.PHP', '/snap-in.Php', '/snap-in.pHp/x'] as $uri) {
+    $check("before a choice, refused: {$uri}", !snapsmack_login_entry_allowed(['REQUEST_URI' => $uri], $none));
+}
+// A site installed in a folder whose name contains ".php" (Muse 22322): its own
+// folder is taken off before the check, so its login is not locked out.
+$dotted       = ['site_url' => 'https://example.ca/photos.php/blog/'];
+$dottedChosen = $dotted + ['login_slug' => 'my-front-door', 'login_slug_chosen_at' => '2026-12-03 10:00:00'];
+$check('dotted install folder, before a choice: /photos.php/blog/snap-in logs in',
+    snapsmack_login_entry_allowed(['REQUEST_URI' => '/photos.php/blog/snap-in'], $dotted));
+$check('dotted install folder, after a choice: the chosen address logs in',
+    snapsmack_login_entry_allowed(['REQUEST_URI' => '/photos.php/blog/my-front-door'], $dottedChosen));
+$check('dotted install folder: /photos.php/blog/snap-in.php is still refused',
+    !snapsmack_login_entry_allowed(['REQUEST_URI' => '/photos.php/blog/snap-in.php'], $dotted)
+    && !snapsmack_login_entry_allowed(['REQUEST_URI' => '/photos.php/blog/snap-in%2Ephp'], $dotted));
 $check('control: a clean address with an encoded character is not mistaken for .php',
     snapsmack_login_entry_allowed(['REQUEST_URI' => '/snap-in?next=%2Fsmack-admin.php'], $none));
 $check('a chosen address is never matched with .php on it either',

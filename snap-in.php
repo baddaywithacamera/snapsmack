@@ -49,18 +49,6 @@ require_once 'core/client-ip.php';
 // above any output so headers_sent() is still false.
 require_once 'core/http-security-headers.php';
 
-// SS-2061. The 2FA step answers at the login address itself (?step=2fa), never
-// at smack-2fa-verify.php: Sean, 28 December 2026, "no SS login page should
-// ever respond to .php on the end". The entry gate above has already refused
-// any .php address and, after a choice, anything but the chosen address, so
-// this step can only be reached where the login itself answers. The included
-// file starts the session with the same settings as below.
-if (($_GET['step'] ?? '') === '2fa') {
-    define('SNAPSMACK_2FA_AT_LOGIN_ADDRESS', true);
-    require __DIR__ . '/smack-2fa-verify.php';
-    exit;
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // LOGIN PROTECTION HELPERS
 // ─────────────────────────────────────────────────────────────────────────────
@@ -191,6 +179,18 @@ if (session_status() === PHP_SESSION_NONE) {
     ]);
     ini_set('session.gc_maxlifetime', 86400);
     session_start();
+}
+
+// SS-2061. The 2FA step answers at the login address itself (?step=2fa), never
+// at smack-2fa-verify.php: Sean, 28 December 2026, "no SS login page should
+// ever respond to .php on the end". It sits HERE, after the entry gate (which
+// has refused every .php spelling and, after a choice, anything but the chosen
+// address), after the IP ban gate (a banned address never reaches the code
+// form) and after the session is started with the login's own settings.
+if (($_GET['step'] ?? '') === '2fa') {
+    define('SNAPSMACK_2FA_AT_LOGIN_ADDRESS', true);
+    require __DIR__ . '/smack-2fa-verify.php';
+    exit;
 }
 
 if (!function_exists('snapsmack_login_destination')) {

@@ -231,7 +231,7 @@ PHP);
     $r = $signIn('snap-in');
     $check('control: the owner can sign in at /snap-in', $signedIn($r), "status {$r['status']} location '{$r['location']}'");
 
-    foreach (['snap-in.php', 'snap-in.php?key=anything', 'SNAP-IN.PHP', 'snap-in%2ephp', 'snap-in.ph%70'] as $path) {
+    foreach (['snap-in.php', 'snap-in.php?key=anything', 'SNAP-IN.PHP', 'snap-in.Php', 'snap-in%2ephp', 'snap-in.ph%70'] as $path) {
         $r = $http('GET', $path);
         $check("/{$path} shows no login form", !$hasLoginForm($r), 'status ' . $r['status']);
     }

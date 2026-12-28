@@ -252,8 +252,10 @@ PHP);
         $check("{$when}: /{$address}?step=2fa shows the code form", $r['status'] === 200 && $codeForm($r), 'status ' . $r['status']);
         $r = $http('GET', 'smack-2fa-verify.php');
         $check("{$when}: smack-2fa-verify.php, with the same pending login, shows no code form", !$codeForm($r), 'status ' . $r['status']);
-        $r = $http('GET', 'smack-2fa-verify%2ephp');
-        $check("{$when}: smack-2fa-verify%2ephp shows no code form either", !$codeForm($r), 'status ' . $r['status']);
+        foreach (['smack-2fa-verify%2ephp', 'smack-2fa-verify.PHP', 'SMACK-2FA-VERIFY.Php'] as $spelling) {
+            $r = $http('GET', $spelling);
+            $check("{$when}: {$spelling} shows no code form either", !$codeForm($r), 'status ' . $r['status']);
+        }
         $r = $http('POST', $address . '?step=2fa', ['verify_type' => 'totp', 'totp_code' => totp_code($totpSecret)]);
         $check("{$when}: the right code signs the owner in",
                in_array($r['status'], [302, 303], true) && str_contains($r['location'], 'smack-admin.php') && $signedIn(),
@@ -292,6 +294,19 @@ PHP);
     $jar = [];
     $r = $http('GET', 'snap-in?step=2fa');
     $check('after a choice, /snap-in?step=2fa shows neither form', !$codeForm($r) && !$loginForm($r), 'status ' . $r['status']);
+
+    // A banned address never reaches the code form (Muse 22323): the step sits
+    // after the login's IP ban gate. A ban the owner adds by hand, on the
+    // address this test connects from, with a login already pending.
+    $jar = [];
+    $password1($slug);
+    $pdo->exec("INSERT INTO snap_ip_bans (ip, reason, expires_at) VALUES ('127.0.0.1', 'manual:test', DATE_ADD(NOW(), INTERVAL 1 HOUR))");
+    $r = $http('GET', $slug . '?step=2fa');
+    $check('a banned address with a pending login does not get the code form', !$codeForm($r), 'status ' . $r['status']);
+    $r = $http('POST', $slug . '?step=2fa', ['verify_type' => 'totp', 'totp_code' => totp_code($totpSecret)]);
+    $check('and the right code from a banned address does not sign in', !in_array($r['status'], [302, 303], true) && !$signedIn(),
+           "status {$r['status']} location '{$r['location']}'");
+    $pdo->exec("DELETE FROM snap_ip_bans WHERE reason = 'manual:test'");
 } catch (Throwable $e) {
     $check('the fixture ran', false, $e->getMessage());
 } finally {
