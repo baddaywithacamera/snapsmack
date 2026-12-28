@@ -712,8 +712,8 @@ include 'core/sidebar.php';
                     <a href="smack-login-address.php" class="master-update-btn">CHANGE LOGIN ADDRESS</a>
                 </div>
                 <div class="lens-input-wrapper">
-                    <label>RECOVERY TOKEN <span class="field-tip" data-tip="If you forget your login slug, visit snap-in.php?key=TOKEN to be redirected to it. Leave blank to disable. Use a long random string.">ⓘ</span></label>
-                    <input type="text" name="settings[login_recovery_key]" value="<?php echo htmlspecialchars($settings['login_recovery_key'] ?? ''); ?>" placeholder="leave blank to disable" autocomplete="off">
+                    <label>RECOVERY TOKEN <span class="field-tip" data-tip="Not used. Nothing has read this token since 0.7.765D, and snap-in.php?key= does not lead to your login. Your login address is shown above, and your Break-Glass card records it.">ⓘ</span></label>
+                    <input type="text" name="settings[login_recovery_key]" value="<?php echo htmlspecialchars($settings['login_recovery_key'] ?? ''); ?>" placeholder="not used" autocomplete="off">
                 </div>
                 <div class="lens-input-wrapper">
                     <label>TRUSTED PROXIES <span class="field-tip" data-tip="Only these peers may assert a forwarded client address. Use comma-separated IPs or CIDR ranges. Never add the whole internet.">i</span></label>

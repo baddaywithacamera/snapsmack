@@ -917,7 +917,7 @@ require_once __DIR__ . '/includes/header.php';
 
                 <p>The standard WordPress login URL is <code>/wp-login.php</code>. Every bot on the internet knows this. They scan every server they find, try the URL, and start spraying credentials. The attacks are not sophisticated. They do not need to be. They just need enough targets and enough time.</p>
 
-                <p>SNAPSMACK's login does not live at a predictable path. You set the URL slug yourself — anything you want, under Configuration → Security. The default is <code>/snap-in</code>, but it could be anything. The actual <code>snap-in.php</code> file returns a 403 if accessed directly. The only way in is through the slug. Bots scanning <code>wp-login.php</code>, <code>admin</code>, <code>login</code>, and several hundred other common paths get nothing. No error page that confirms the software. No redirect. Nothing to work with.</p>
+                <p>SNAPSMACK's login does not live at a predictable path. You set the URL slug yourself — anything you want, under Configuration → Security. The default is <code>/snap-in</code>, but it could be anything. Asking for the <code>snap-in.php</code> file directly gets the site’s ordinary missing page. The only way in is through the slug. Bots scanning <code>wp-login.php</code>, <code>admin</code>, <code>login</code>, and several hundred other common paths get nothing. No error page that confirms the software. No redirect. Nothing to work with.</p>
 
                 <p>The second gate is the Probe Guard. A list of known scanner paths — <code>wp-login.php</code>, <code>xmlrpc.php</code>, <code>.env</code>, shell upload filenames, phpmyadmin variants, Git directory probes, SQL dump filenames, and others — is wired into the server routing layer. Any request for one of those paths is intercepted before it reaches any application code, the source IP is automatically banned for thirty days, and a 403 is returned with no body. There is no error message. There is no application fingerprint. The scanner learns nothing except that the request stopped.</p>
 
@@ -925,7 +925,7 @@ require_once __DIR__ . '/includes/header.php';
 
                 <p>The fourth gate is automatic IP banning on failed logins. Failed login attempts are counted per IP in a ten-minute window. Five failures means a seven-day ban. The IP is blocked at the start of every subsequent request — before the page renders, before credentials are checked. The counter resets when the ban is issued. The ban is noted in the database with a reason and an expiry time. You can review the list and lift individual bans early from the IP Shield tab in Troll Control if the system catches a real user who fat-fingered their password too many times.</p>
 
-                <p>If you forget your own login slug, there is a recovery token. Put a long random string in Configuration → Security as the Recovery Token. If you need to find the login page again, visit <code>snap-in.php?key=TOKEN</code> and you will be redirected to the correct URL. The recovery path is disabled by default and is only active when you have set a token.</p>
+                <p>If you forget your own login slug, your Break-Glass card records it.</p>
 
                 <p>None of this stops a determined, targeted attack from a human being who knows what they are looking at. What it stops is the automated, undifferentiated internet noise that hits every server constantly and compromises the ones that were not paying attention.</p>
             </article>

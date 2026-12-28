@@ -10,6 +10,10 @@
 
 # SnapSmack Changelog
 
+## 0.7.1056D - opened
+
+- **The login no longer answers at /snap-in.php.** It answers only at /snap-in, or at your chosen private address; any address naming the .php file now shows the site's ordinary missing page, before and after you choose an address. The Recovery Token setting's tip now says the token is not used: nothing has read it since 0.7.765D, and snap-in.php?key= does not lead to your login. Checked on real Apache with the site's own rules, and by a test that signs in with the right password at /snap-in.php and is refused. Not checked: hosts running PHP through FastCGI. (SS-2061)
+
 ## 0.7.1055D - opened
 
 - Multisite, removing a spoke from its hub: the hub now says the spoke revoked its key only when the spoke actually confirms it. A spoke that answered without that confirmation was reported as revoked; now the hub says the key may still be live and how to check, and does not log a revocation. What the hub does with its own record is unchanged. Checked by running the hub's removal against a stand-in spoke answering six different ways. (SS-1054)
