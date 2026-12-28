@@ -294,9 +294,14 @@ try {
     $rows = $pdo->query('SELECT img_file FROM snap_images ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);
     $served = 0;
     for ($i = 0; $i < 50; $i++) { $c = @fsockopen('127.0.0.1', $webPort); if ($c) { fclose($c); break; } usleep(100000); }
+    $siteReal = (string)realpath($site);
     foreach ($rows as $rel) {
+        // The path comes from the restored database (in kit mode, the owner's kit):
+        // only a file that really sits inside the throwaway site is read or fetched.
+        $local = realpath($site . '/' . $rel);
+        if ($local === false || !str_starts_with($local, $siteReal . DIRECTORY_SEPARATOR) || !is_file($local)) continue;
         $body = @file_get_contents("http://127.0.0.1:{$webPort}/" . ltrim(str_replace('\\', '/', (string)$rel), '/'));
-        if ($body !== false && $body !== '' && is_file($site . '/' . $rel) && hash('sha256', $body) === hash_file('sha256', $site . '/' . $rel)) $served++;
+        if ($body !== false && $body !== '' && hash('sha256', $body) === hash_file('sha256', $local)) $served++;
     }
     $check('Photos the restored blog serves over HTTP', (string)count($rows), (string)$served);
 
