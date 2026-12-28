@@ -15,10 +15,19 @@ def configure(sub):
     p = sub.add_parser("verify", help="Verify a backup snapshot against INSTANT REPLAY rules")
     p.add_argument("--backup-id", required=True)
     p.add_argument("--input", required=True, help="JSON snapshot file")
+    sub.add_parser("selftest", help="REAL restore: back up, damage and restore a throwaway test blog on this computer")
+    k = sub.add_parser("check-kit", help="REAL restore of a downloaded recovery kit onto a throwaway test blog on this computer")
+    k.add_argument("--kit", required=True, help="Recovery kit file (.tar.gz) from the site's Backup & Recovery")
+    k.add_argument("--photos", help="Folder with the blog's photo files from its file backup")
 
 
 def execute(args):
-    from replay_core import providers, verifier
+    from replay_core import providers, real_restore, verifier
+
+    if args.command == "selftest":
+        return real_restore.run("selftest")
+    if args.command == "check-kit":
+        return real_restore.run("kit", kit=args.kit, photos=args.photos)
 
     catalog = providers.FakeBackupCatalog()
     targets = providers.FakeTestBlogTarget()
@@ -38,7 +47,7 @@ def execute(args):
     raise ValueError(f"Unknown command: {args.command}")
 
 
-COMMAND_SCOPES = {'backups': 'read', 'targets': 'read', 'verify': 'inspect'}
+COMMAND_SCOPES = {'backups': 'read', 'targets': 'read', 'verify': 'inspect', 'selftest': 'inspect', 'check-kit': 'inspect'}
 
 def main(argv=None):
     return C.run("instantreplay", configure, execute, argv, command_scopes=COMMAND_SCOPES)

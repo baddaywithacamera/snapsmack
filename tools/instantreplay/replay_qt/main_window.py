@@ -2,17 +2,19 @@
 
 import os
 import sys
+import threading
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtGui import QFontDatabase, QKeySequence
 from PySide6.QtWidgets import (
-    QComboBox, QFrame, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
+    QComboBox, QFileDialog, QFrame, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
     QMainWindow, QPushButton, QTableWidget, QTableWidgetItem, QTextEdit,
     QVBoxLayout, QWidget,
 )
 
 from _version import BUILD_VERSION
 from replay_core.models import BackupPackage, ReplayChallenge, TargetTestBlog, format_bytes
+from replay_core import real_restore
 from replay_core.providers import FakeBackupCatalog, FakeTestBlogTarget
 from replay_core.verifier import verify_restored_blog
 
@@ -39,6 +41,10 @@ class NoPasteLineEdit(QLineEdit):
             event.ignore()
             return
         super().keyPressEvent(event)
+
+
+class _RealRestoreSignals(QObject):
+    finished = Signal(list)
 
 
 class MainWindow(QMainWindow):
@@ -159,6 +165,26 @@ class MainWindow(QMainWindow):
 
         root.addWidget(confirm)
 
+        # REAL test restore (PM rooms 21962-21964): a throwaway test blog on this
+        # computer, backed up and restored through the CMS's own Backup & Recovery
+        # code. Nothing on the internet is touched; no site sign-in is used.
+        real = QFrame()
+        real.setObjectName("SummaryBar")
+        r_row = QHBoxLayout(real)
+        r_row.setContentsMargins(16, 8, 16, 8)
+        r_lbl = QLabel("REAL test restore on this computer:")
+        r_lbl.setWordWrap(True)
+        r_row.addWidget(r_lbl, 1)
+        self.selftest_btn = QPushButton("Back up and restore a test blog")
+        self.selftest_btn.clicked.connect(self.run_real_selftest)
+        r_row.addWidget(self.selftest_btn)
+        self.check_kit_btn = QPushButton("Test-restore my backup\u2026")
+        self.check_kit_btn.clicked.connect(self.run_real_kit)
+        r_row.addWidget(self.check_kit_btn)
+        root.addWidget(real)
+        self._real_signals = _RealRestoreSignals()
+        self._real_signals.finished.connect(self._show_real_result)
+
         # PASS/FAIL report box
         self.report_box = QTextEdit()
         self.report_box.setReadOnly(True)
@@ -168,6 +194,37 @@ class MainWindow(QMainWindow):
 
         self.setCentralWidget(central)
         self.refresh_catalog()
+
+    def _start_real(self, mode: str, kit: str | None = None, photos: str | None = None) -> None:
+        self.selftest_btn.setEnabled(False)
+        self.check_kit_btn.setEnabled(False)
+        self.report_box.setPlainText("Working: making a throwaway test blog on this computer, backing it up "
+                                     "and restoring it. This takes a minute or two.")
+
+        def work():
+            try:
+                lines = real_restore.summary_lines(real_restore.run(mode, kit=kit, photos=photos))
+            except Exception as exc:  # shown to the owner, never swallowed
+                lines = ["FAIL: the test restore could not run.", str(exc)]
+            self._real_signals.finished.emit(lines)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _show_real_result(self, lines: list) -> None:
+        self.report_box.setPlainText("\n".join(lines))
+        self.selftest_btn.setEnabled(True)
+        self.check_kit_btn.setEnabled(True)
+
+    def run_real_selftest(self) -> None:
+        self._start_real("selftest")
+
+    def run_real_kit(self) -> None:
+        kit, _ = QFileDialog.getOpenFileName(self, "Recovery kit from your site's Backup & Recovery",
+                                             "", "Recovery kit (*.tar.gz *.tgz *.tar)")
+        if not kit:
+            return
+        photos = QFileDialog.getExistingDirectory(self, "Folder with your blog's photos from its file backup (Cancel if none)")
+        self._start_real("kit", kit=kit, photos=photos or None)
 
     def refresh_catalog(self):
         self._backups = self._catalog.list_backups()
