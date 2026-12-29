@@ -49,13 +49,8 @@ $img_row->execute([$id]);
 $post_id = (int)($img_row->fetchColumn() ?? 0);
 
 if (!$post_id) {
-    // Image has no post container — fall back silently to standard edit page.
-    // This can happen for orphaned legacy images before migration, or if the
-    // user navigates directly. Reset include guards and load the standard page.
-    include __DIR__ . '/smack-edit.php';
-    // smack-edit.php will re-run the routing hook; prevent infinite recursion
-    // by letting execution fall through to the standard handler after the hook.
-    return;
+    // A legacy standalone image belongs in the standard editor that delegated here.
+    return false;
 }
 
 set_time_limit(600);
