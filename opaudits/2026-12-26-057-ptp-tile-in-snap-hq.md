@@ -97,8 +97,8 @@ The one pending item is done. The removal reached dev as commit `3800131da`
 ("SS-2173: PROTECT YOUR PACKAGE is no longer listed in SNAP HQ"), with its
 regression test, and is part of the 0.7.1055D release published on
 28 December 2026. A SNAP HQ built from dev can no longer bring the tile back.
-The audit stays CLOSED. Published on snapsmack.ca on 28 December 2026; it
-was written on 26 December and waited two days for the dev landing and this
-status check.
+The audit stays CLOSED. It was written on 26 December and was not published
+until this status check was added; the date it reaches snapsmack.ca is the
+date of that publication, not recorded here.
 
 <!-- ===== SNAPSMACK EOF ===== -->

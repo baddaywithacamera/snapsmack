@@ -113,6 +113,12 @@ opened on all 26 photo skins with the switch on and off:
   gives CHAPLIN and ONYX their labelled technical table back, and moves
   GALLERIA, IMPACT PRINTER, RATIONAL GEO, SLICKR and TRUE GRIT onto the
   labelled list. NEW HORIZON is SS-2176 (OPAUDIT 058).
+- Why the two lists of skins differ: the core repair alone fixes every skin
+  that reads the prepared list or looks details up by name (50 SHADES OF NOAH
+  GREY, HIP TO BE SQUARE, GAME ON, INSTANT CAMERA and the other GRAMOFSMACK
+  skins). Seven skins also needed their own template changed (`795ebc2e0`):
+  CHAPLIN and ONYX to show a table at all, and the five above to stop
+  printing the raw record. Those seven wait for the registry.
 - Those skin changes reach sites only through the public skin registry.
   Read on 28 December 2026, it (generated 25 December) still serves the
   previous versions: CHAPLIN 0.2.40, ONYX 0.1.29, GALLERIA 0.9.0, IMPACT
