@@ -541,13 +541,22 @@ if (isset($_POST['disconnect'])) {
             'remote_addr'  => (string)($_SERVER['REMOTE_ADDR'] ?? ''),
         ];
         if (!$dc_confirmed) $dc_audit['reason'] = 'hub_disconnect_unconfirmed';
+        // The audit call never throws and never reports failure, so ask first
+        // whether its table can be written. If it cannot, the removal still
+        // stands (it is the block), but the owner is told the record is
+        // missing and given the site's address to note (Muse 22528).
+        $dc_recorded = snap_enrollment_audit_table($pdo);
         snap_enrollment_audit($pdo, 'revoked', $dc_audit);
+        if (!$dc_recorded) {
+            $err = "This removal could not be written to the hub's audit log. Note the site's "
+                 . "address yourself: " . rtrim((string)$node['site_url'], '/') . ". ";
+        }
         if ($dc_confirmed) {
             $msg = "Spoke disconnected and removed. The spoke confirmed and revoked its key.";
         } else {
             $why = $dc_code === 200 ? 'it answered without the disconnect acknowledgement'
                  : ($dc_err !== '' ? $dc_err : "HTTP {$dc_code}");
-            $err = "Removed from this hub and blocked: this hub no longer accepts its keys. "
+            $err = ($err ?? '') . "Removed from this hub and blocked: this hub no longer accepts its keys. "
                  . "The spoke did not confirm ({$why}), so it may still list this hub on its own "
                  . "Multisite page until its owner disconnects there. It can rejoin only through "
                  . "the add-site steps, with password and 2FA.";

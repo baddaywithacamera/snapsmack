@@ -5060,10 +5060,20 @@
         "thresholds": []
     },
     "ss1054-disconnect-needs-acknowledgement-regression.php": {
-        "assertions": 8,
-        "predicates": 12,
+        "assertions": 10,
+        "predicates": 16,
         "thresholds": [
             60
+        ]
+    },
+    "ss1054-removed-spoke-is-refused-by-the-hub-http-regression.php": {
+        "assertions": 9,
+        "predicates": 6,
+        "thresholds": [
+            60,
+            200,
+            401,
+            401
         ]
     },
     "ss1069-share-cards-on-strict-pages-regression.php": {
