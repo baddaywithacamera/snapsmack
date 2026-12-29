@@ -87,6 +87,9 @@ if (isset($_GET['action']) && $_GET['action'] === 'push_now') {
     echo "FTP Connection established.\n";
     echo "────────────────────────────────────────\n\n";
 
+    $push_issues = [];
+    $recovery_aborted = false;
+
     // Include export engine if we need recovery kit
     if ($scope === 'recovery' || $scope === 'full') {
         require_once 'core/export-engine.php';
@@ -99,6 +102,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'push_now') {
         ob_flush();
         flush();
 
+        $recovery_path = null;
         try {
             $recovery_path = $exporter->exportRecoveryKit();
             echo "Recovery kit generated: " . basename($recovery_path) . "\n\n";
@@ -107,23 +111,29 @@ if (isset($_GET['action']) && $_GET['action'] === 'push_now') {
             ob_flush();
             flush();
 
-            $ftp->pushRecoveryKit($recovery_path, function($msg, $status) {
+            $uploaded = $ftp->pushRecoveryKit($recovery_path, function($msg, $status) {
                 echo "[$status] " . $msg . "\n";
                 ob_flush();
                 flush();
             });
 
-            // Clean up local temporary file
-            @unlink($recovery_path);
-            echo "\nRecovery kit uploaded successfully.\n\n";
+            if (!$uploaded) {
+                $push_issues[] = "recovery kit upload failed";
+            }
         } catch (Exception $e) {
-            echo "ERROR generating recovery kit: " . $e->getMessage() . "\n";
-            exit;
+            echo "ERROR processing recovery kit: " . $e->getMessage() . "\n";
+            $push_issues[] = "recovery kit backup stopped";
+            $recovery_aborted = true;
+        } finally {
+            if ($recovery_path !== null) {
+                @unlink($recovery_path);
+            }
         }
+        echo "\n";
     }
 
     // Push image directories
-    if ($scope === 'images' || $scope === 'full') {
+    if (!$recovery_aborted && ($scope === 'images' || $scope === 'full')) {
         if ($scope === 'full') {
             echo "STEP 3: Uploading image library...\n";
         } else {
@@ -148,18 +158,27 @@ if (isset($_GET['action']) && $_GET['action'] === 'push_now') {
             echo "  Failed:   " . $stats['failed'] . "\n";
             echo "  Total:    " . ($stats['bytes'] / 1048576) . " MB\n";
             echo str_repeat("─", 40) . "\n\n";
+
+            if ($stats['failed'] > 0) {
+                $push_issues[] = $stats['failed'] . " image file(s) failed to upload";
+            }
         } else {
             echo "No img_uploads directory found. Skipping image library.\n\n";
+            $push_issues[] = "image library skipped because the upload directory is missing";
         }
     }
 
     // Update last push timestamp and status in settings
-    $push_status = "Push completed at " . date('Y-m-d H:i:s');
+    $push_result = $push_issues
+        ? "Push incomplete: " . implode("; ", $push_issues)
+        : "Push completed";
+    $push_status = $push_result . " at " . date('Y-m-d H:i:s');
+    $push_time = date('c');
     $stmt = $pdo->prepare("INSERT INTO snap_settings (setting_key, setting_val) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_val = ?");
-    $stmt->execute(['ftp_last_push', date('c'), date('c')]);
+    $stmt->execute(['ftp_last_push', $push_time, $push_time]);
     $stmt->execute(['ftp_last_status', $push_status, $push_status]);
 
-    echo "Push operation completed and logged.\n";
+    echo $push_result . ". Result logged.\n";
     exit;
 }
 
