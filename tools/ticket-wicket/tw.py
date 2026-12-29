@@ -1005,11 +1005,26 @@ def _release_line(t, links) -> str:
     commit = str(links.get("commit", "") or "").strip()
     if not re.fullmatch(r"[0-9a-fA-F]{7,40}", commit):
         return ""
-    tags = _release_tags_containing(commit)
-    if tags is None:
-        return "Whether this fix is in a release was not checked."
-    if tags:
-        return "Released: the fix is in " + tags[0] + " and later."
+    # A ticket keeps one commit link, and a later link overwrites the earlier
+    # one; the history keeps them all. A fix that took several commits is
+    # released only when one release carries every one of them, so an older
+    # released commit cannot speak for a newer one that has not shipped.
+    commits = [commit]
+    for e in getattr(t, "entries", None) or []:
+        m = re.fullmatch(r"link commit=([0-9a-fA-F]{7,40})",
+                         str(getattr(e, "text", "") or "").strip())
+        if m and m.group(1) not in commits:
+            commits.append(m.group(1))
+    common = None
+    for c in commits:
+        tags = _release_tags_containing(c)
+        if tags is None:
+            return "Whether this fix is in a release was not checked."
+        if not tags:
+            return "Fixed in development. It is not yet in a release."
+        common = [x for x in tags if common is None or x in common]
+    if common:
+        return "Released: the fix is in " + common[0] + " and later."
     return "Fixed in development. It is not yet in a release."
 
 
