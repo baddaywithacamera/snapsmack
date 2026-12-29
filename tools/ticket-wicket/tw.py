@@ -957,8 +957,14 @@ def _closure_note(t) -> str:
     return "\n\n".join(out)
 
 
-# A release tag, as tag-dev writes them: v0.7.1055D, v0.7.1053.
-_RELEASE_TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)([A-Za-z]?)$")
+# The two published channels, as the updater reads them (core/updater.php).
+# What is published is what these say, not what git tags say (AGENTS.md:
+# shipped truth is the manifest, not git tag).
+_PUBLISHED_MANIFESTS = (
+    ("stable", "https://snapsmack.ca/releases/latest.json"),
+    ("development", "https://snapsmack.ca/releases/latest-dev.json"),
+)
+_published_cache = None
 
 
 def _repo_root() -> str:
@@ -967,38 +973,58 @@ def _repo_root() -> str:
         os.path.dirname(os.path.abspath(__file__))))
 
 
-def _release_tags_containing(commit: str):
-    """Release tags that contain this commit, oldest first; None if git
-    cannot answer (no git, or a commit this checkout does not have)."""
+def _published_versions():
+    """{channel: version} read from the published manifests, once per run;
+    None if any manifest cannot be read. TW_PUBLISHED (a JSON object) stands
+    in for the manifests in tests."""
+    global _published_cache
+    override = os.environ.get("TW_PUBLISHED")
+    if override is not None:
+        try:
+            got = json.loads(override)
+        except ValueError:
+            return None
+        return got if isinstance(got, dict) and got else None
+    if _published_cache is not None:
+        return _published_cache or None
+    import urllib.request
+    got = {}
+    for channel, url in _PUBLISHED_MANIFESTS:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (TicketWicket)"})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                version = str(json.loads(r.read().decode("utf-8")).get("version") or "").strip()
+        except Exception:
+            _published_cache = {}
+            return None
+        if not re.fullmatch(r"\d+\.\d+\.\d+[A-Za-z]?", version):
+            _published_cache = {}
+            return None
+        got[channel] = version
+    _published_cache = got
+    return got
+
+
+def _git_ok(*args) -> bool:
     import subprocess
     try:
-        known = subprocess.run(["git", "-C", _repo_root(), "cat-file", "-e", commit + "^{commit}"],
-                               capture_output=True, timeout=30)
-        if known.returncode != 0:
-            return None
-        res = subprocess.run(["git", "-C", _repo_root(), "tag", "--contains", commit],
-                             capture_output=True, text=True, timeout=60)
+        return subprocess.run(["git", "-C", _repo_root(), *args],
+                              capture_output=True, timeout=60).returncode == 0
     except (OSError, subprocess.SubprocessError):
-        return None
-    if res.returncode != 0:
-        return None
-    tags = []
-    for name in res.stdout.split():
-        m = _RELEASE_TAG.match(name.strip())
-        if m:
-            tags.append((int(m.group(1)), int(m.group(2)), int(m.group(3)), m.group(4), name.strip()))
-    return [t[4] for t in sorted(tags)]
+        return False
 
 
 def _release_line(t, links) -> str:
-    """Whether a resolved ticket's fix is in a release, read from git.
+    """Whether a resolved ticket's fix is in a PUBLISHED release.
 
-    A ticket can be resolved because its fix is on dev, before any release
-    carries it. The closing note says which, so a reader is not told a fix
-    reached their site when it has not. Read from the tags of this checkout:
-    a checkout whose tags are behind says "not yet" for a fix that has shipped,
-    which under-claims and never over-claims. Deterministic for a given
-    checkout, so a second run composes the same bytes.
+    A ticket can be resolved because its fix is on dev, before any published
+    build carries it, and a tag alone is not a published build. So the line
+    names a channel only when that channel's manifest says which version is
+    published AND every commit the ticket was ever linked to is inside that
+    version's tag. It names that exact version and nothing after it. Anything
+    it cannot establish -- a manifest it cannot read, a published version
+    with no tag in this checkout, a commit git cannot find or a short sha
+    naming two commits -- makes it say it did not check, never more.
     """
     if t.state != model.RESOLVED:
         return ""
@@ -1006,26 +1032,38 @@ def _release_line(t, links) -> str:
     if not re.fullmatch(r"[0-9a-fA-F]{7,40}", commit):
         return ""
     # A ticket keeps one commit link, and a later link overwrites the earlier
-    # one; the history keeps them all. A fix that took several commits is
-    # released only when one release carries every one of them, so an older
-    # released commit cannot speak for a newer one that has not shipped.
+    # one; the history keeps them all. Every one of them must be published.
     commits = [commit]
     for e in getattr(t, "entries", None) or []:
         m = re.fullmatch(r"link commit=([0-9a-fA-F]{7,40})",
                          str(getattr(e, "text", "") or "").strip())
         if m and m.group(1) not in commits:
             commits.append(m.group(1))
-    common = None
+    unchecked = "Whether this fix is in a published release was not checked."
     for c in commits:
-        tags = _release_tags_containing(c)
-        if tags is None:
-            return "Whether this fix is in a release was not checked."
-        if not tags:
-            return "Fixed in development. It is not yet in a release."
-        common = [x for x in tags if common is None or x in common]
-    if common:
-        return "Released: the fix is in " + common[0] + " and later."
-    return "Fixed in development. It is not yet in a release."
+        if not _git_ok("cat-file", "-e", c + "^{commit}"):
+            return unchecked
+    published = _published_versions()
+    if not published:
+        return unchecked
+    carries = {}
+    for channel, version in published.items():
+        tag = "v" + version
+        if not _git_ok("cat-file", "-e", "refs/tags/" + tag + "^{commit}"):
+            return unchecked
+        carries[channel] = all(_git_ok("merge-base", "--is-ancestor", c, "refs/tags/" + tag)
+                               for c in commits)
+    stable, dev = published.get("stable"), published.get("development")
+    if carries.get("stable") and carries.get("development"):
+        return ("Released: the fix is in the published release " + stable
+                + " and the published development release " + dev + ".")
+    if carries.get("stable"):
+        return "Released: the fix is in the published release " + stable + "."
+    if carries.get("development"):
+        return ("Released for testing: the fix is in the published development "
+                "release " + dev + ". It is not yet in the published release"
+                + (" " + stable if stable else "") + ".")
+    return "Fixed in development. It is not yet in a published release."
 
 
 def _sub(args, **over):
