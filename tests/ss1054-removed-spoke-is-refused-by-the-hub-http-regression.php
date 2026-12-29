@@ -147,6 +147,22 @@ try {
     $check('a handshake with a made-up registration token is refused with 401, and adds no row',
         $code === 401 && str_contains($body, 'Invalid or expired registration token') && $after === $before,
         "HTTP {$code} rows {$before}->{$after} " . substr($body, 0, 160));
+
+    // 5. The REAL audit function says whether its row landed (Muse 22537): the
+    //    handler warns the owner off this answer. A table that exists and reads
+    //    fine but refuses the INSERT must answer false, not just log it.
+    $check('control: the real snap_enrollment_audit() was loaded by the handler', function_exists('snap_enrollment_audit'));
+    $good = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $good->exec("CREATE TABLE snap_enrollment_audit (id INTEGER PRIMARY KEY, event TEXT, reason TEXT, grant_digest TEXT,
+        nonce TEXT, spoke_origin TEXT, hub_origin TEXT, admin_id INTEGER, stepup_at TEXT, remote_addr TEXT, created_at TEXT)");
+    $check('the real audit call answers true when its row is written',
+        snap_enrollment_audit($good, 'revoked', ['reason' => 'hub_disconnect']) === true
+        && (int)$good->query("SELECT COUNT(*) FROM snap_enrollment_audit")->fetchColumn() === 1);
+    $bad = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $bad->exec("CREATE TABLE snap_enrollment_audit (id INTEGER PRIMARY KEY, event TEXT)");
+    $readable = $bad->query("SELECT 1 FROM snap_enrollment_audit LIMIT 1") !== false;
+    $check('the real audit call answers false when the table reads fine but the write is refused',
+        $readable && snap_enrollment_audit($bad, 'revoked', ['reason' => 'hub_disconnect']) === false);
 } catch (Throwable $e) {
     $check('the fixture ran', false, $e->getMessage());
 } finally {

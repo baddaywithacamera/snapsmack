@@ -524,15 +524,19 @@ if (isset($_POST['disconnect'])) {
         // SEAN, 28 December 2026 (room 22288, PM 22522): "remove and block it
         // from communicating with hub unless rejoined with proper signing".
         // The hub removes its row for the spoke WHATEVER the spoke answered.
-        // Every hub route authenticates a spoke against this row (api_key_local
-        // or api_key_remote, core/multisite-api.php), so removing it is the
-        // block. Coming back needs a fresh registration grant, which only a
+        // A spoke's three relationship keys (api_key_local, api_key_remote,
+        // api_key_backup) are checked against this row and nowhere else
+        // (core/multisite-api.php), so removing it is the block. The only other
+        // keys the hub API accepts are the hub's own fleet-tool keys in
+        // snap_ohsnap_keys, for its heartbeat and login address; those belong
+        // to the hub's owner, not to a spoke, and removal does not touch them.
+        // Coming back needs a fresh registration grant, which only a
         // password-and-2FA step-up issues. The removal is always recorded, as
         // confirmed or unconfirmed, so the hub keeps a record that the
         // relationship existed and how it ended. Nothing is done to the spoke:
         // the hub informs, the owner decides.
-        $pdo->prepare("DELETE FROM snap_multisite_nodes WHERE id = ?")->execute([$node_id]);
         require_once 'core/enrollment-grant.php';
+        $pdo->prepare("DELETE FROM snap_multisite_nodes WHERE id = ?")->execute([$node_id]);
         $dc_audit = [
             'reason'       => 'hub_disconnect',
             'spoke_origin' => rtrim((string)$node['site_url'], '/'),
@@ -541,12 +545,11 @@ if (isset($_POST['disconnect'])) {
             'remote_addr'  => (string)($_SERVER['REMOTE_ADDR'] ?? ''),
         ];
         if (!$dc_confirmed) $dc_audit['reason'] = 'hub_disconnect_unconfirmed';
-        // The audit call never throws and never reports failure, so ask first
-        // whether its table can be written. If it cannot, the removal still
-        // stands (it is the block), but the owner is told the record is
-        // missing and given the site's address to note (Muse 22528).
-        $dc_recorded = snap_enrollment_audit_table($pdo);
-        snap_enrollment_audit($pdo, 'revoked', $dc_audit);
+        // The audit call never throws; it returns true only once the row is
+        // written. If it was not, the removal still stands (it is the block),
+        // but the owner is told the record is missing and given the site's
+        // address to note (Muse 22528, 22537).
+        $dc_recorded = snap_enrollment_audit($pdo, 'revoked', $dc_audit);
         if (!$dc_recorded) {
             $err = "This removal could not be written to the hub's audit log. Note the site's "
                  . "address yourself: " . rtrim((string)$node['site_url'], '/') . ". ";

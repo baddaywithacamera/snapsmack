@@ -5060,14 +5060,14 @@
         "thresholds": []
     },
     "ss1054-disconnect-needs-acknowledgement-regression.php": {
-        "assertions": 10,
-        "predicates": 16,
+        "assertions": 12,
+        "predicates": 20,
         "thresholds": [
             60
         ]
     },
     "ss1054-removed-spoke-is-refused-by-the-hub-http-regression.php": {
-        "assertions": 9,
+        "assertions": 12,
         "predicates": 6,
         "thresholds": [
             60,

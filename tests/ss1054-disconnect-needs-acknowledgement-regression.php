@@ -59,10 +59,13 @@ $check('control: the hub disconnect handler was found', $handler !== '' && str_c
 $work = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'ss1054-' . bin2hex(random_bytes(4));
 mkdir("$work/hub/core", 0777, true);
 mkdir("$work/spoke", 0777, true);
-// The audit call, recorded instead of written: the event and its reason.
+// The audit call, recorded instead of written: the event and its reason. It
+// answers as the real one does: true only when the row was written. 'table'
+// says what happens: true writes; false is a table that cannot be made or read;
+// 'insert' is a table that reads fine but refuses the INSERT (Muse 22537).
 file_put_contents("$work/hub/core/enrollment-grant.php",
-    "<?php\nfunction snap_enrollment_audit(\$pdo, string \$event, array \$data): void { if (\$GLOBALS['ss1054_table'] ?? true) \$GLOBALS['ss1054_audit'][] = \$event . ':' . (\$data['reason'] ?? ''); }\n"
-    . "function snap_enrollment_audit_table(\$pdo): bool { return \$GLOBALS['ss1054_table'] ?? true; }\n");
+    "<?php\nfunction snap_enrollment_audit(\$pdo, string \$event, array \$data): bool { if ((\$GLOBALS['ss1054_table'] ?? true) !== true) return false; \$GLOBALS['ss1054_audit'][] = \$event . ':' . (\$data['reason'] ?? ''); return true; }\n"
+    . "function snap_enrollment_audit_table(\$pdo): bool { return (\$GLOBALS['ss1054_table'] ?? true) !== false; }\n");
 // The stand-in spoke answers with whatever the test put in mode.txt.
 file_put_contents("$work/spoke/api.php", '<?php $m = json_decode((string)file_get_contents(__DIR__ . "/mode.json"), true);'
     . ' http_response_code((int)$m["code"]); header("Content-Type: application/json"); echo $m["body"];');
@@ -80,7 +83,7 @@ $deadName = (string)stream_socket_get_name($sock, false);
 fclose($sock);
 $deadPort = (int)substr($deadName, strrpos($deadName, ':') + 1);
 
-$run = static function (int $spokePort, ?array $mode, bool $table = true) use ($handler, $work): array {
+$run = static function (int $spokePort, ?array $mode, bool|string $table = true) use ($handler, $work): array {
     if ($mode !== null) file_put_contents("$work/spoke/mode.json", json_encode($mode));
     $pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $pdo->exec("CREATE TABLE snap_multisite_nodes (id INTEGER PRIMARY KEY, site_url TEXT, api_key_local TEXT, role TEXT)");
@@ -135,6 +138,14 @@ try {
         !$r['row_kept'] && $r['audit'] === [] && str_contains($r['err'], 'could not be written') && str_contains($r['err'], "127.0.0.1:{$port}"), $said($r));
     $r = $run($deadPort, null, false);
     $check('audit unavailable, spoke unreachable: still removed and blocked, and both facts are said',
+        !$r['row_kept'] && str_contains($r['err'], 'could not be written') && str_contains($r['err'], 'blocked'), $said($r));
+    // The table reads fine but the INSERT is refused (Muse 22537): asking the
+    // table was not enough, only the write itself says whether it landed.
+    $r = $run($port, ['code' => 200, 'body' => json_encode(['ok' => true])], 'insert');
+    $check('audit table readable but the write refused, spoke confirmed: still removed, and the owner is told it was not recorded',
+        !$r['row_kept'] && $r['audit'] === [] && str_contains($r['err'], 'could not be written') && str_contains($r['err'], "127.0.0.1:{$port}"), $said($r));
+    $r = $run($deadPort, null, 'insert');
+    $check('audit table readable but the write refused, spoke unreachable: still removed and blocked, and both facts are said',
         !$r['row_kept'] && str_contains($r['err'], 'could not be written') && str_contains($r['err'], 'blocked'), $said($r));
 } catch (Throwable $e) {
     $check('the handler ran', false, $e->getMessage());

@@ -321,14 +321,18 @@ function snap_enrollment_audit_table(PDO $pdo): bool {
  * Record an enrollment event. Never throws: an enrollment must not fail
  * because its audit row could not be written, and a lost row must not be
  * silent either, so it goes to the error log.
+ *
+ * Returns true only when the row was written (SS-1054, Muse 22537), so a
+ * caller that must tell a person the record is missing can. Callers that do
+ * not care may ignore it, as they always have.
  */
-function snap_enrollment_audit(PDO $pdo, string $event, array $f = []): void {
+function snap_enrollment_audit(PDO $pdo, string $event, array $f = []): bool {
     static $ready = null;
     if ($ready === null) $ready = snap_enrollment_audit_table($pdo);
     if (!$ready) {
         error_log('SnapSmack enrollment audit: NOT RECORDED event=' . $event
             . ' reason=' . (string)($f['reason'] ?? ''));
-        return;
+        return false;
     }
     // Whatever the caller passes, only these columns exist, so a secret has
     // nowhere to land even if someone hands this function a whole grant.
@@ -349,8 +353,10 @@ function snap_enrollment_audit(PDO $pdo, string $event, array $f = []): void {
                 $stepup > 0 ? date('Y-m-d H:i:s', $stepup) : null,
                 substr((string)($f['remote_addr'] ?? ''), 0, 64),
             ]);
+        return true;
     } catch (PDOException $e) {
         error_log('SnapSmack enrollment audit: insert failed — ' . $e->getMessage());
+        return false;
     }
 }
 
