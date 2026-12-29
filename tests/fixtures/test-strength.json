@@ -1424,6 +1424,14 @@
             5000
         ]
     },
+    "federation-signature-spoof-refused-regression.php": {
+        "assertions": 49,
+        "predicates": 13,
+        "thresholds": [
+            401,
+            401
+        ]
+    },
     "fedistructure-onyx-fleet-regression.php": {
         "assertions": 2,
         "predicates": 2,
