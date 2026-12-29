@@ -495,10 +495,9 @@ if (isset($_POST['disconnect'])) {
         // and deleted the hub's record regardless. If the spoke was down, slow or
         // returned an error, the hub forgot it while the spoke kept its row and a
         // LIVE api_key_local, so the admin was told access was revoked when it was
-        // not. Remove our side only once the spoke CONFIRMS it wiped its record
-        // (HTTP 200). Otherwise keep the relationship and say plainly that the
-        // spoke's key is still live, so the owner retries rather than trusting a
-        // revocation that did not happen.
+        // not. The hub now reads the answer and never CLAIMS a revocation the
+        // spoke did not acknowledge. What it does with its own row is Sean's
+        // 28 December ruling, below: it always removes and blocks.
         $ch = curl_init();
         curl_setopt_array($ch, [
             CURLOPT_URL            => rtrim($node['site_url'], '/') . '/api.php?route=multisite/disconnect',
