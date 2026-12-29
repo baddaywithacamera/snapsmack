@@ -2,6 +2,8 @@
 // SNAPSMACK_EOF_HEADER: last non-empty line must be the SNAPSMACK EOF comment.
 declare(strict_types=1);
 
+require_once __DIR__ . '/search-engine.php';
+
 /**
  * The only unauthenticated content repository. Every method is public-only,
  * uses explicit columns, and applies state and publication-time constraints at
@@ -831,8 +833,9 @@ final class SnapPublicRepository
         $scope = '';
         $params = [];
         foreach (array_slice($terms, 0, 8) as $term) {
-            $scope .= ' AND (title LIKE ? OR description LIKE ? OR content LIKE ?)';
-            array_push($params, '%' . $term . '%', '%' . $term . '%', '%' . $term . '%');
+            $scope .= " AND (title LIKE ? ESCAPE '!' OR description LIKE ? ESCAPE '!' OR content LIKE ? ESCAPE '!')";
+            $like = snapsmack_search_contains_pattern($term);
+            array_push($params, $like, $like, $like);
         }
         return $this->all(
             "SELECT id,title,slug,description FROM snap_posts
@@ -985,17 +988,17 @@ final class SnapPublicRepository
             foreach (array_slice($terms, 0, 8) as $term) {
                 $term = ltrim($term, '#');
                 if ($term === '') continue;
-                $like = '%' . $term . '%';
-                $scope .= " AND (i.img_title LIKE ? OR i.img_description LIKE ?"
+                $like = snapsmack_search_contains_pattern($term);
+                $scope .= " AND (i.img_title LIKE ? ESCAPE '!' OR i.img_description LIKE ? ESCAPE '!'"
                     . " OR EXISTS (SELECT 1 FROM snap_image_tags _sit JOIN snap_tags _st ON _st.id = _sit.tag_id"
-                    . " WHERE _sit.image_id = i.id AND (_st.slug LIKE ? OR _st.color_family = ?))"
+                    . " WHERE _sit.image_id = i.id AND (_st.slug LIKE ? ESCAPE '!' OR _st.color_family = ?))"
                     . " OR EXISTS (SELECT 1 FROM snap_image_album_map _sam JOIN snap_albums _sa ON _sa.id = _sam.album_id"
-                    . " WHERE _sam.image_id = i.id AND _sa.album_name LIKE ?)"
+                    . " WHERE _sam.image_id = i.id AND _sa.album_name LIKE ? ESCAPE '!')"
                     . " OR EXISTS (SELECT 1 FROM snap_image_cat_map _scm JOIN snap_categories _sca ON _sca.id = _scm.cat_id"
-                    . " WHERE _scm.image_id = i.id AND _sca.cat_name LIKE ?))";
+                    . " WHERE _scm.image_id = i.id AND _sca.cat_name LIKE ? ESCAPE '!'))";
                 $params[] = $like;                  // img_title
                 $params[] = $like;                  // img_description
-                $params[] = '%' . strtolower($term) . '%';  // tag slug
+                $params[] = snapsmack_search_contains_pattern(strtolower($term));  // tag slug
                 $params[] = strtolower($term);      // colour family
                 $params[] = $like;                  // album name
                 $params[] = $like;                  // category name
@@ -1111,13 +1114,13 @@ final class SnapPublicRepository
     public function search(string $term, int $limit = 50, int $offset = 0, bool $structured = false): array {
         $ix = $this->imageFilter('exclude_from_search', 'i');
         $px = $this->postFilter('exclude_from_search', '');
-        $like = '%' . $term . '%';
+        $like = snapsmack_search_contains_pattern($term);
         // SS-1409. A LEADING # IS NOT PART OF THE SLUG. snap_tags stores
         // 'drumheller', so '%#drumheller%' matched no tag and "#drumheller"
         // only appeared to work, by hitting the # still sitting in the raw
         // caption text. Searching with and without the hash must reach the
         // same tag.
-        $tagLike = '%' . ltrim(strtolower($term), '#') . '%';
+        $tagLike = snapsmack_search_contains_pattern(ltrim(strtolower($term), '#'));
         $limit = max(1, min(100, $limit));
         $offset = max(0, $offset);
         $med = $this->mediumThumbSelect('i.');
@@ -1135,11 +1138,11 @@ final class SnapPublicRepository
                  LEFT JOIN snap_image_tags it ON it.image_id=i.id
                  LEFT JOIN snap_tags t ON t.id=it.tag_id
                  WHERE i.img_status='published' AND i.img_date <= NOW(){$ix}
-                   AND (i.img_title LIKE ? OR i.img_description LIKE ? OR i.img_alt LIKE ? OR t.slug LIKE ?
+                   AND (i.img_title LIKE ? ESCAPE '!' OR i.img_description LIKE ? ESCAPE '!' OR i.img_alt LIKE ? ESCAPE '!' OR t.slug LIKE ? ESCAPE '!'
                         OR EXISTS (SELECT 1 FROM snap_image_album_map sam JOIN snap_albums a ON a.id=sam.album_id
-                                   WHERE sam.image_id=i.id AND a.album_name LIKE ?)
+                                   WHERE sam.image_id=i.id AND a.album_name LIKE ? ESCAPE '!')
                         OR EXISTS (SELECT 1 FROM snap_image_cat_map scm JOIN snap_categories c ON c.id=scm.cat_id
-                                   WHERE scm.image_id=i.id AND c.cat_name LIKE ?))
+                                   WHERE scm.image_id=i.id AND c.cat_name LIKE ? ESCAPE '!'))
                  ORDER BY i.img_date DESC,i.id DESC LIMIT ? OFFSET ?",
                 [$like, $like, $like, $tagLike, $like, $like, $limit, $offset]
             ),
@@ -1147,7 +1150,7 @@ final class SnapPublicRepository
                 "SELECT id,title,slug,description,post_type,created_at,featured_image_id
                  FROM snap_posts
                  WHERE status='published' AND created_at <= NOW(){$px}
-                   AND (title LIKE ? OR description LIKE ? OR content LIKE ?)
+                   AND (title LIKE ? ESCAPE '!' OR description LIKE ? ESCAPE '!' OR content LIKE ? ESCAPE '!')
                  ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?",
                 [$like, $like, $like, $limit, $offset]
             ),

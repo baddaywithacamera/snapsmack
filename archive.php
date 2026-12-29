@@ -20,6 +20,7 @@ error_reporting(E_ALL);
 
 require_once __DIR__ . '/core/db.php';
 require_once __DIR__ . '/core/parser.php';
+require_once __DIR__ . '/core/search-engine.php';
 require_once __DIR__ . '/core/skin-settings.php';
 require_once __DIR__ . '/core/skin-view-model.php';
 require_once __DIR__ . '/core/skin-view-contract.php';
@@ -359,13 +360,13 @@ try {
         $terms = preg_split('/\s+/', trim($search_query), -1, PREG_SPLIT_NO_EMPTY);
         if (empty($terms)) { $terms = [$search_query]; }
         foreach ($terms as $term) {
-            $like         = '%' . $term . '%';
-            $tag_like     = '%' . strtolower($term) . '%';
+            $like         = snapsmack_search_contains_pattern($term);
+            $tag_like     = snapsmack_search_contains_pattern(strtolower($term));
             $family_exact = strtolower($term);
-            $where_clauses[] = "(i.img_title LIKE ? OR i.img_description LIKE ?"
-                . " OR EXISTS (SELECT 1 FROM snap_image_tags _sit JOIN snap_tags _st ON _st.id = _sit.tag_id WHERE _sit.image_id = i.id AND (_st.slug LIKE ? OR _st.color_family = ?))"
-                . " OR EXISTS (SELECT 1 FROM snap_image_album_map _sam JOIN snap_albums _sa ON _sa.id = _sam.album_id WHERE _sam.image_id = i.id AND _sa.album_name LIKE ?)"
-                . " OR EXISTS (SELECT 1 FROM snap_image_cat_map _scm JOIN snap_categories _sca ON _sca.id = _scm.cat_id WHERE _scm.image_id = i.id AND _sca.cat_name LIKE ?))";
+            $where_clauses[] = "(i.img_title LIKE ? ESCAPE '!' OR i.img_description LIKE ? ESCAPE '!'"
+                . " OR EXISTS (SELECT 1 FROM snap_image_tags _sit JOIN snap_tags _st ON _st.id = _sit.tag_id WHERE _sit.image_id = i.id AND (_st.slug LIKE ? ESCAPE '!' OR _st.color_family = ?))"
+                . " OR EXISTS (SELECT 1 FROM snap_image_album_map _sam JOIN snap_albums _sa ON _sa.id = _sam.album_id WHERE _sam.image_id = i.id AND _sa.album_name LIKE ? ESCAPE '!')"
+                . " OR EXISTS (SELECT 1 FROM snap_image_cat_map _scm JOIN snap_categories _sca ON _sca.id = _scm.cat_id WHERE _scm.image_id = i.id AND _sca.cat_name LIKE ? ESCAPE '!'))";
             $params[] = $like;         // img_title
             $params[] = $like;         // img_description
             $params[] = $tag_like;     // tag slug
@@ -543,12 +544,12 @@ try {
     // Includes colour-family matches so searching "teal" surfaces #007a8b etc.
     $matched_tags = [];
     if ($search_query !== '') {
-        $tag_like     = '%' . strtolower($search_query) . '%';
+        $tag_like     = snapsmack_search_contains_pattern(strtolower($search_query));
         $family_exact = strtolower(trim($search_query));
         $tag_stmt = $pdo->prepare("
             SELECT slug, use_count, color_family
             FROM snap_tags
-            WHERE (slug LIKE ? OR color_family = ?)
+            WHERE (slug LIKE ? ESCAPE '!' OR color_family = ?)
               AND use_count > 0
             ORDER BY
                 CASE WHEN color_family = ? THEN 0 ELSE 1 END,

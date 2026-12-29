@@ -18,6 +18,14 @@
  */
 
 /**
+ * A literal substring pattern. Use with LIKE ? ESCAPE '!' on both supported
+ * database engines, independent of their default backslash interpretation.
+ */
+function snapsmack_search_contains_pattern(string $term): string {
+    return '%' . strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+}
+
+/**
  * Map a plain-English colour word to the color_family value stored on
  * snap_tags, so "teal" surfaces #007a8b etc. Returns null if the term is not
  * a recognised colour.
@@ -75,8 +83,8 @@ function snapsmack_search($pdo, $q, $limit = 60) {
     $now          = date('Y-m-d H:i:s');
     $color_family = snapsmack_search_color_family($q);
     // SS-1409: a leading # is not part of the stored slug.
-    $tag_term     = '%' . ltrim(strtolower($q), '#') . '%';
-    $search_term  = '%' . $q . '%';
+    $tag_term     = snapsmack_search_contains_pattern(ltrim(strtolower($q), '#'));
+    $search_term  = snapsmack_search_contains_pattern($q);
     $limit        = max(1, (int)$limit);
 
     try {
@@ -85,7 +93,7 @@ function snapsmack_search($pdo, $q, $limit = 60) {
             $tag_stmt = $pdo->prepare("
                 SELECT id, tag, slug, use_count
                 FROM snap_tags
-                WHERE (slug LIKE ? OR color_family = ?)
+                WHERE (slug LIKE ? ESCAPE '!' OR color_family = ?)
                   AND use_count > 0
                 ORDER BY CASE WHEN color_family = ? THEN 0 ELSE 1 END, use_count DESC
                 LIMIT 10
@@ -95,7 +103,7 @@ function snapsmack_search($pdo, $q, $limit = 60) {
             $tag_stmt = $pdo->prepare("
                 SELECT id, tag, slug, use_count
                 FROM snap_tags
-                WHERE slug LIKE ? AND use_count > 0
+                WHERE slug LIKE ? ESCAPE '!' AND use_count > 0
                 ORDER BY use_count DESC
                 LIMIT 10
             ");
@@ -113,10 +121,10 @@ function snapsmack_search($pdo, $q, $limit = 60) {
                 LEFT JOIN snap_tags t ON t.id = it.tag_id
                 WHERE i.img_status = 'published'
                   AND i.img_date  <= ?
-                  AND (i.img_title LIKE ? OR i.img_description LIKE ?
-                       OR t.slug LIKE ? OR t.color_family = ?
-                       OR EXISTS (SELECT 1 FROM snap_image_album_map _sam JOIN snap_albums _sa ON _sa.id = _sam.album_id WHERE _sam.image_id = i.id AND _sa.album_name LIKE ?)
-                       OR EXISTS (SELECT 1 FROM snap_image_cat_map _scm JOIN snap_categories _sca ON _sca.id = _scm.cat_id WHERE _scm.image_id = i.id AND _sca.cat_name LIKE ?))
+                  AND (i.img_title LIKE ? ESCAPE '!' OR i.img_description LIKE ? ESCAPE '!'
+                       OR t.slug LIKE ? ESCAPE '!' OR t.color_family = ?
+                       OR EXISTS (SELECT 1 FROM snap_image_album_map _sam JOIN snap_albums _sa ON _sa.id = _sam.album_id WHERE _sam.image_id = i.id AND _sa.album_name LIKE ? ESCAPE '!')
+                       OR EXISTS (SELECT 1 FROM snap_image_cat_map _scm JOIN snap_categories _sca ON _sca.id = _scm.cat_id WHERE _scm.image_id = i.id AND _sca.cat_name LIKE ? ESCAPE '!'))
                 ORDER BY i.sort_order ASC, i.id DESC
                 LIMIT " . $limit . "
             ");
@@ -130,9 +138,9 @@ function snapsmack_search($pdo, $q, $limit = 60) {
                 LEFT JOIN snap_tags t ON t.id = it.tag_id
                 WHERE i.img_status = 'published'
                   AND i.img_date  <= ?
-                  AND (i.img_title LIKE ? OR i.img_description LIKE ? OR t.slug LIKE ?
-                       OR EXISTS (SELECT 1 FROM snap_image_album_map _sam JOIN snap_albums _sa ON _sa.id = _sam.album_id WHERE _sam.image_id = i.id AND _sa.album_name LIKE ?)
-                       OR EXISTS (SELECT 1 FROM snap_image_cat_map _scm JOIN snap_categories _sca ON _sca.id = _scm.cat_id WHERE _scm.image_id = i.id AND _sca.cat_name LIKE ?))
+                  AND (i.img_title LIKE ? ESCAPE '!' OR i.img_description LIKE ? ESCAPE '!' OR t.slug LIKE ? ESCAPE '!'
+                       OR EXISTS (SELECT 1 FROM snap_image_album_map _sam JOIN snap_albums _sa ON _sa.id = _sam.album_id WHERE _sam.image_id = i.id AND _sa.album_name LIKE ? ESCAPE '!')
+                       OR EXISTS (SELECT 1 FROM snap_image_cat_map _scm JOIN snap_categories _sca ON _sca.id = _scm.cat_id WHERE _scm.image_id = i.id AND _sca.cat_name LIKE ? ESCAPE '!'))
                 ORDER BY i.sort_order ASC, i.id DESC
                 LIMIT " . $limit . "
             ");
@@ -151,7 +159,7 @@ function snapsmack_search($pdo, $q, $limit = 60) {
             SELECT object_id, actor_url, actor_handle, content, media_json,
                    url, source, published
             FROM snap_ap_timeline
-            WHERE (content LIKE ? OR actor_handle LIKE ?)
+            WHERE (content LIKE ? ESCAPE '!' OR actor_handle LIKE ? ESCAPE '!')
               AND (in_reply_to IS NULL OR in_reply_to = '')
               AND (published IS NULL OR published <= ?)
             ORDER BY published DESC
