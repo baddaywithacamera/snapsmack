@@ -2482,7 +2482,6 @@
         "assertions": 24,
         "predicates": 17,
         "thresholds": [
-            2,
             5,
             80,
             100,
@@ -2521,7 +2520,6 @@
         "assertions": 21,
         "predicates": 8,
         "thresholds": [
-            2,
             80,
             100,
             200,
