@@ -66,10 +66,37 @@ def _line(t) -> str:
 
 
 def cmd_queue(args):
+    if not args.compact and (args.page is not None or args.limit is not None):
+        print("Queue pagination requires --compact.", file=sys.stderr)
+        return 2
+    page = args.page if args.page is not None else 1
+    limit = args.limit if args.limit is not None else 25
+    if page < 1 or not 1 <= limit <= 50:
+        print("Use a page of at least 1 and a page size from 1 to 50.", file=sys.stderr)
+        return 2
+
     s = _store(args)
     tickets = s.queue(open_only=not args.all)
     if args.band:
         tickets = [t for t in tickets if t.band == args.band.upper()]
+    if args.compact:
+        start = (page - 1) * limit
+        stop = start + limit
+        rows = [
+            {"id": t.id, "state": t.state, "band": t.band, "title": t.title[:240]}
+            for t in tickets[start:stop]
+        ]
+        next_page = page + 1 if stop < len(tickets) else None
+        payload = {"tickets": rows, "total": len(tickets), "page": page,
+                   "limit": limit, "next_page": next_page}
+        lines = [f"{len(tickets)} tickets, page {page}", ""]
+        lines += [f"  {row['id']}  {row['band']}  {row['state']}  {row['title']}"
+                  for row in rows]
+        if next_page is not None:
+            lines.extend(["", f"Next page: {next_page}"])
+        _out(args, payload, "\n".join(lines))
+        return 0
+
     text = "\n".join([f"{len(tickets)} tickets", ""] + [_line(t) for t in tickets])
     _out(args, [t.public_dict() for t in tickets], text or "Nothing open.")
     return 0
@@ -1426,7 +1453,11 @@ def build_parser():
     sub = p.add_subparsers(dest="cmd", required=True)
 
     q = sub.add_parser("queue"); q.add_argument("--all", action="store_true")
-    q.add_argument("--band", default=""); q.set_defaults(func=cmd_queue)
+    q.add_argument("--band", default="")
+    q.add_argument("--compact", action="store_true", help="List only ID, state, band and title")
+    q.add_argument("--page", type=int, help="Compact page number, starting at 1")
+    q.add_argument("--limit", type=int, help="Compact page size, 1 to 50 (default: 25)")
+    q.set_defaults(func=cmd_queue)
 
     sh = sub.add_parser("show"); sh.add_argument("id")
     sh.add_argument("--private", action="store_true",
