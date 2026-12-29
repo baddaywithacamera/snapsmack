@@ -176,6 +176,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
             <h3>Audit Register</h3>
             <ol>
+                <li><span class="idx-date">Dec 28</span><a href="#a078">Six Earlier Fixes We Never Wrote Up &mdash; Installer, Update Check, and What Pages Gave Away</a></li>
                 <li><span class="idx-date">Dec 28</span><a href="#a077">SMACK CENTRAL Network Alerts &mdash; Request Tokens and One Copy of the Alert Service</a></li>
                 <li><span class="idx-date">Dec 28</span><a href="#a076">Two-Factor Sign-In &mdash; No Longer Skips an Expired Fleet Login Address</a></li>
                 <li><span class="idx-date">Dec 28</span><a href="#a075">Recovery Kit and Backup &mdash; Four Fixes Since the December 25 Audit</a></li>
@@ -255,6 +256,13 @@ require_once __DIR__ . '/includes/header.php';
 
     <section class="posts">
         <div class="wrap">
+
+            <article class="post" id="a078">
+                <div class="post-meta"><span class="post-date">December 28, 2026 &mdash; fixed October 30 to December 4</span><span class="post-tag">Fixed and Shipped &mdash; Written Up Late</span></div>
+                <h2>Six Earlier Fixes We Never Wrote Up &mdash; Installer, Update Check, and What Pages Gave Away</h2>
+                <p>These six security fixes shipped between 30 October and 4 December, and we never wrote them up; we found them on 28 December by checking every security ticket against every published audit. The installer, if the file declaring the site&rsquo;s version was missing, invented an old version number, and the updater then acted on it; it now refuses. On servers that run PHP other than as an Apache module, a fresh install answered every address with an error; it now works on them. Anyone on the web could make a site run its scheduled update check, and so make a whole fleet contact the update registry at once; it now runs only from the server&rsquo;s scheduler. The admin Help page switched PHP error display on, so an error there could show server file paths to signed-in users; it no longer does. Any visitor could set Scroll Time, the reading-time figure in a site&rsquo;s own statistics, to its maximum, and a shipped source comment described how; each reading is now tied to its page view and cannot exceed the time since the page was served. And the guard that bans attackers&rsquo; probes banned anyone who asked for <code>setup.php</code>, a file we ship; it no longer does. All six are in stable 0.7.1053, and each has a passing test.</p>
+                <a class="report-link" href="secaudits/2026-12-28-078-installer-update-and-exposure-fixes.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a>
+            </article>
 
             <article class="post" id="a077">
                 <div class="post-meta"><span class="post-date">December 28, 2026 &mdash; fixed December 25</span><span class="post-tag">Hardening Shipped in Stable 0.7.1053</span></div>
