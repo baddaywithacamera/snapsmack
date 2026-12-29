@@ -4730,6 +4730,22 @@
             403
         ]
     },
+    "smack-central-sign-out-ends-session-http-regression.php": {
+        "assertions": 20,
+        "predicates": 12,
+        "thresholds": [
+            8,
+            20,
+            80,
+            100,
+            200,
+            200,
+            200,
+            302,
+            302,
+            302
+        ]
+    },
     "smack-central-update-fetches-only-what-it-installs-regression.php": {
         "assertions": 34,
         "predicates": 22,
