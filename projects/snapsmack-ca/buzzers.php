@@ -176,6 +176,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
             <h3>Audit Register</h3>
             <ol>
+                <li><span class="idx-date">Dec 28</span><a href="#a076">Two-Factor Sign-In &mdash; No Longer Skips an Expired Fleet Login Address</a></li>
                 <li><span class="idx-date">Dec 28</span><a href="#a075">Recovery Kit and Backup &mdash; Four Fixes Since the December 25 Audit</a></li>
                 <li><span class="idx-date">Dec 27</span><a href="#a074">Yellow Alert Live Fleet Exercise</a></li>
                 <li><span class="idx-date">Dec 25</span><a href="#a067">Recovery Kit Restore &mdash; Database Only, Unguarded, and Two Fixes We Claimed but Never Merged</a></li>
@@ -253,6 +254,13 @@ require_once __DIR__ . '/includes/header.php';
 
     <section class="posts">
         <div class="wrap">
+
+            <article class="post" id="a076">
+                <div class="post-meta"><span class="post-date">December 28, 2026 &mdash; fixed December 10</span><span class="post-tag">Fixed in 0.7.1039D and Stable 0.7.1053</span></div>
+                <h2>Two-Factor Sign-In &mdash; No Longer Skips an Expired Fleet Login Address</h2>
+                <p>When a fleet site&rsquo;s private login address expires, the site refuses every sign-in until the owner rotates it from the hub. Signing in with two-factor authentication is two steps, the password and then the code, and the code step had a shortcut for an account whose two-factor setting was removed between the two: it signed the account straight in, without checking the expiry. So on an expired fleet site, an account in that position got in when everyone else was refused. The shortcut now checks the expiry first, shows the notice without the private address, and signs nobody in. Gemini fixed it on 10 December; it shipped in 0.7.1039D and stable 0.7.1053, and a test runs the case through a real web request. We found no record of it being used. This write-up is late: we reserved number 072 for it on 11 December without recording which audit it was for, so 072 stays unknown and this is 076.</p>
+                <a class="report-link" href="secaudits/2026-12-28-076-two-factor-step-and-fleet-login-expiry.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a>
+            </article>
 
             <article class="post" id="a075">
                 <div class="post-meta"><span class="post-date">December 28, 2026</span><span class="post-tag">Four Fixes Shipped &mdash; Two Items Still Open</span></div>
