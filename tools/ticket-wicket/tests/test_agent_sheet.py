@@ -12,6 +12,7 @@ build_parser(), both ways.
 # Last non-empty line must be the Python SNAPSMACK EOF marker.
 """
 
+import json
 import os
 import sys
 
@@ -21,6 +22,7 @@ if BASE not in sys.path:
 
 import tw as cli
 from ticketwicket import agent
+from ticketwicket.store import Store
 
 
 def _real_commands():
@@ -74,5 +76,41 @@ def test_json_works_in_the_position_an_agent_will_actually_type_it():
     use. Both orders must work."""
     assert cli.main(["queue", "--json"]) == 0      # as documented
     assert cli.main(["--json", "queue"]) == 0      # as argparse prefers
+
+
+def test_compact_queue_paginates_without_disclosing_ticket_details(tmp_path, capsys):
+    path = tmp_path / "tickets.sqlite"
+    store = Store(path=str(path), actor="chatgpt")
+    for index in range(55):
+        store.create(f"Ticket {index} " + "\U0001f30c" * 300, body="Full description " * 400)
+    store.create("Urgent", data_at_risk=True)
+    expected = [t.id for t in store.queue() if t.band == "WANTED"]
+    command = ["--db", str(path), "queue", "--band", "wanted", "--compact", "--limit", "50", "--json"]
+    assert cli.main(command) == 0
+    raw = capsys.readouterr().out
+    first = json.loads(raw)
+    assert len(raw.encode("utf-8")) < 262144
+    assert first["total"] == 55 and first["next_page"] == 2
+    assert [t["id"] for t in first["tickets"]] == expected[:50]
+    assert all(set(t) == {"id", "state", "band", "title"} and len(t["title"]) == 240
+               for t in first["tickets"])
+    assert cli.main(command + ["--page", str(first["next_page"])]) == 0
+    last = json.loads(capsys.readouterr().out)
+    assert [t["id"] for t in last["tickets"]] == expected[50:]
+    assert last["next_page"] is None
+    assert cli.main(command + ["--page", "3"]) == 0
+    assert json.loads(capsys.readouterr().out)["tickets"] == []
+
+    assert cli.main(["--db", str(path), "queue", "--json"]) == 0
+    full = json.loads(capsys.readouterr().out)
+    assert full[0]["title"] == "Urgent"
+    assert full[1]["body"].startswith("Full description ")
+
+
+def test_compact_queue_refuses_invalid_pagination(capsys):
+    assert cli.main(["queue", "--page", "2"]) == 2
+    assert cli.main(["queue", "--compact", "--page", "0"]) == 2
+    assert cli.main(["queue", "--compact", "--limit", "51"]) == 2
+    assert capsys.readouterr().out == ""
 
 # ===== SNAPSMACK EOF =====

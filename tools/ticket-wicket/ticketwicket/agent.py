@@ -24,9 +24,15 @@ PURPOSE = ("Turns a real issue into a numbered, tracked, PUBLIC ticket that "
 
 COMMANDS = [
     {"name": "queue", "does": "What needs attention, worst band first.",
-     "returns": "list of public ticket dicts", "args": ["--all", "--band BAND"],
-     "example": ENTRY + " queue --json",
-     "notes": "Open tickets only unless --all. Sorted by band then age."},
+     "returns": "compact page with tickets, total, page, limit and next_page; "
+                "without --compact, the existing full ticket list",
+     "args": ["--all", "--band BAND", "--compact", "--page N", "--limit N"],
+     "example": ENTRY + " queue --compact --page 1 --limit 25 --json",
+     "notes": "Open tickets only unless --all. Sorted by band then age. "
+              "Use compact pages through the room. Rows contain only id, state, "
+              "band and title (first 240 characters). Page size is 1 to 50, "
+              "default 25. Use next_page with the same filters and page size; "
+              "null means the queue is exhausted."},
     {"name": "show", "does": "One ticket and its whole history.",
      "returns": "public dict; the text view adds the entry log",
      "args": ["ID", "--private"],

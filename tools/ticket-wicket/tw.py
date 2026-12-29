@@ -66,10 +66,37 @@ def _line(t) -> str:
 
 
 def cmd_queue(args):
+    if not args.compact and (args.page is not None or args.limit is not None):
+        print("Queue pagination requires --compact.", file=sys.stderr)
+        return 2
+    page = args.page if args.page is not None else 1
+    limit = args.limit if args.limit is not None else 25
+    if page < 1 or not 1 <= limit <= 50:
+        print("Use a page of at least 1 and a page size from 1 to 50.", file=sys.stderr)
+        return 2
+
     s = _store(args)
     tickets = s.queue(open_only=not args.all)
     if args.band:
         tickets = [t for t in tickets if t.band == args.band.upper()]
+    if args.compact:
+        start = (page - 1) * limit
+        stop = start + limit
+        rows = [
+            {"id": t.id, "state": t.state, "band": t.band, "title": t.title[:240]}
+            for t in tickets[start:stop]
+        ]
+        next_page = page + 1 if stop < len(tickets) else None
+        payload = {"tickets": rows, "total": len(tickets), "page": page,
+                   "limit": limit, "next_page": next_page}
+        lines = [f"{len(tickets)} tickets, page {page}", ""]
+        lines += [f"  {row['id']}  {row['band']}  {row['state']}  {row['title']}"
+                  for row in rows]
+        if next_page is not None:
+            lines.extend(["", f"Next page: {next_page}"])
+        _out(args, payload, "\n".join(lines))
+        return 0
+
     text = "\n".join([f"{len(tickets)} tickets", ""] + [_line(t) for t in tickets])
     _out(args, [t.public_dict() for t in tickets], text or "Nothing open.")
     return 0
@@ -922,9 +949,83 @@ def _closure_note(t) -> str:
         # to fill the gap would be worse than saying the gap is there.
         out.append("No build or commit is recorded against this ticket, so "
                    "this note does not claim one.")
+    release = _release_line(t, links)
+    if release:
+        out.append(release)
     if str(getattr(t, "merged_into", "") or "").strip():
         out.append("Carried on under " + str(t.merged_into) + ".")
     return "\n\n".join(out)
+
+
+# A release tag, as tag-dev writes them: v0.7.1055D, v0.7.1053.
+_RELEASE_TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)([A-Za-z]?)$")
+
+
+def _repo_root() -> str:
+    """The SnapSmack checkout this tool lives in, or TW_REPO for tests."""
+    return os.environ.get("TW_REPO") or os.path.dirname(os.path.dirname(
+        os.path.dirname(os.path.abspath(__file__))))
+
+
+def _release_tags_containing(commit: str):
+    """Release tags that contain this commit, oldest first; None if git
+    cannot answer (no git, or a commit this checkout does not have)."""
+    import subprocess
+    try:
+        known = subprocess.run(["git", "-C", _repo_root(), "cat-file", "-e", commit + "^{commit}"],
+                               capture_output=True, timeout=30)
+        if known.returncode != 0:
+            return None
+        res = subprocess.run(["git", "-C", _repo_root(), "tag", "--contains", commit],
+                             capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if res.returncode != 0:
+        return None
+    tags = []
+    for name in res.stdout.split():
+        m = _RELEASE_TAG.match(name.strip())
+        if m:
+            tags.append((int(m.group(1)), int(m.group(2)), int(m.group(3)), m.group(4), name.strip()))
+    return [t[4] for t in sorted(tags)]
+
+
+def _release_line(t, links) -> str:
+    """Whether a resolved ticket's fix is in a release, read from git.
+
+    A ticket can be resolved because its fix is on dev, before any release
+    carries it. The closing note says which, so a reader is not told a fix
+    reached their site when it has not. Read from the tags of this checkout:
+    a checkout whose tags are behind says "not yet" for a fix that has shipped,
+    which under-claims and never over-claims. Deterministic for a given
+    checkout, so a second run composes the same bytes.
+    """
+    if t.state != model.RESOLVED:
+        return ""
+    commit = str(links.get("commit", "") or "").strip()
+    if not re.fullmatch(r"[0-9a-fA-F]{7,40}", commit):
+        return ""
+    # A ticket keeps one commit link, and a later link overwrites the earlier
+    # one; the history keeps them all. A fix that took several commits is
+    # released only when one release carries every one of them, so an older
+    # released commit cannot speak for a newer one that has not shipped.
+    commits = [commit]
+    for e in getattr(t, "entries", None) or []:
+        m = re.fullmatch(r"link commit=([0-9a-fA-F]{7,40})",
+                         str(getattr(e, "text", "") or "").strip())
+        if m and m.group(1) not in commits:
+            commits.append(m.group(1))
+    common = None
+    for c in commits:
+        tags = _release_tags_containing(c)
+        if tags is None:
+            return "Whether this fix is in a release was not checked."
+        if not tags:
+            return "Fixed in development. It is not yet in a release."
+        common = [x for x in tags if common is None or x in common]
+    if common:
+        return "Released: the fix is in " + common[0] + " and later."
+    return "Fixed in development. It is not yet in a release."
 
 
 def _sub(args, **over):
@@ -1426,7 +1527,11 @@ def build_parser():
     sub = p.add_subparsers(dest="cmd", required=True)
 
     q = sub.add_parser("queue"); q.add_argument("--all", action="store_true")
-    q.add_argument("--band", default=""); q.set_defaults(func=cmd_queue)
+    q.add_argument("--band", default="")
+    q.add_argument("--compact", action="store_true", help="List only ID, state, band and title")
+    q.add_argument("--page", type=int, help="Compact page number, starting at 1")
+    q.add_argument("--limit", type=int, help="Compact page size, 1 to 50 (default: 25)")
+    q.set_defaults(func=cmd_queue)
 
     sh = sub.add_parser("show"); sh.add_argument("id")
     sh.add_argument("--private", action="store_true",

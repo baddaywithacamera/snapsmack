@@ -38,6 +38,7 @@ Run:  python -m pytest tools/ticket-wicket/tests/test_sync_forum.py -q
 
 import json
 import os
+import re
 import sys
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -186,7 +187,129 @@ def test_closure_note_is_byte_identical_across_runs():
         "STATE: RESOLVED. The problem described above was fixed."
         "\n\n"
         "What carries it: BUILD 0.7.1002D; COMMIT abc1234."
+        "\n\n"
+        "Whether this fix is in a release was not checked."
     ), repr(note)
+
+
+def _git(repo, *args):
+    import subprocess
+    out = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=True)
+    return out.stdout.strip()
+
+
+def _repo_with_a_release(tmp_path):
+    """A throwaway repository: commit A, tagged as a release; then commit B."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q")
+    _git(repo, "config", "user.email", "fixture@example.test")
+    _git(repo, "config", "user.name", "Fixture")
+    (repo / "f.txt").write_text("a", encoding="utf-8")
+    _git(repo, "add", "f.txt")
+    _git(repo, "commit", "-q", "-m", "A")
+    a = _git(repo, "rev-parse", "HEAD")
+    _git(repo, "tag", "v0.7.10D")
+    _git(repo, "tag", "vSYBU-0.7.9")       # a companion-tool tag, never a release
+    (repo / "f.txt").write_text("b", encoding="utf-8")
+    _git(repo, "commit", "-q", "-am", "B")
+    b = _git(repo, "rev-parse", "HEAD")
+    _git(repo, "tag", "v0.7.11D", a)       # a later release on the same commit
+    return repo, a, b
+
+
+def test_closure_note_says_when_a_fix_is_not_yet_in_a_release(tmp_path, monkeypatch):
+    repo, a, b = _repo_with_a_release(tmp_path)
+    monkeypatch.setenv("TW_REPO", str(repo))
+    note = tw._closure_note(_T(model.RESOLVED, {"commit": b}))
+    assert note.endswith("\n\nFixed in development. It is not yet in a release."), repr(note)
+    assert "Released" not in note
+
+
+def test_closure_note_names_the_first_release_that_carries_the_fix(tmp_path, monkeypatch):
+    repo, a, b = _repo_with_a_release(tmp_path)
+    monkeypatch.setenv("TW_REPO", str(repo))
+    note = tw._closure_note(_T(model.RESOLVED, {"commit": a[:10]}))
+    assert note.endswith("\n\nReleased: the fix is in v0.7.10D and later."), repr(note)
+    assert "not yet" not in note and "SYBU" not in note
+
+
+def test_closure_note_does_not_guess_about_a_commit_it_cannot_find(tmp_path, monkeypatch):
+    repo, a, b = _repo_with_a_release(tmp_path)
+    monkeypatch.setenv("TW_REPO", str(repo))
+    note = tw._closure_note(_T(model.RESOLVED, {"commit": "0" * 40}))
+    assert note.endswith("\n\nWhether this fix is in a release was not checked."), repr(note)
+
+
+def test_closure_note_release_line_is_the_same_on_every_run(tmp_path, monkeypatch):
+    repo, a, b = _repo_with_a_release(tmp_path)
+    monkeypatch.setenv("TW_REPO", str(repo))
+    t = _T(model.RESOLVED, {"commit": b, "build": "0.7.11D"})
+    assert tw._closure_note(t) == tw._closure_note(t)
+
+
+class _E:
+    def __init__(self, text):
+        self.text = text
+
+
+def test_an_older_released_commit_does_not_speak_for_a_newer_one(tmp_path, monkeypatch):
+    """The ticket's link was overwritten with the released commit A, but its
+    history shows commit B was also linked, and B is in no release."""
+    repo, a, b = _repo_with_a_release(tmp_path)
+    monkeypatch.setenv("TW_REPO", str(repo))
+    t = _T(model.RESOLVED, {"commit": a})
+    t.entries = [_E("link commit=" + b), _E("link commit=" + a)]
+    note = tw._closure_note(t)
+    assert note.endswith("\n\nFixed in development. It is not yet in a release."), repr(note)
+
+
+def test_several_released_commits_name_the_release_that_has_them_all(tmp_path, monkeypatch):
+    repo, a, b = _repo_with_a_release(tmp_path)
+    _git(repo, "tag", "v0.7.12D", b)
+    monkeypatch.setenv("TW_REPO", str(repo))
+    t = _T(model.RESOLVED, {"commit": b})
+    t.entries = [_E("link commit=" + a), _E("link build=0.7.12D")]
+    note = tw._closure_note(t)
+    assert note.endswith("\n\nReleased: the fix is in v0.7.12D and later."), repr(note)
+
+
+def test_an_unknown_earlier_commit_makes_the_line_not_checked(tmp_path, monkeypatch):
+    repo, a, b = _repo_with_a_release(tmp_path)
+    monkeypatch.setenv("TW_REPO", str(repo))
+    t = _T(model.RESOLVED, {"commit": a})
+    t.entries = [_E("link commit=" + "1" * 40)]
+    assert tw._closure_note(t).endswith("\n\nWhether this fix is in a release was not checked.")
+
+
+def test_an_ambiguous_short_sha_is_not_checked_rather_than_guessed(tmp_path, monkeypatch):
+    """Two commits share the prefix asked for. cat-file refuses a prefix that
+    names more than one commit, so the lookup says it cannot tell rather than
+    letting tag --contains pick one."""
+    import subprocess
+    repo, a, b = _repo_with_a_release(tmp_path)
+    tree = _git(repo, "rev-parse", a + "^{tree}")
+    seen = {a[:4]: a, b[:4]: b}
+    clash = None
+    for n in range(5000):
+        c = subprocess.run(["git", "-C", str(repo), "commit-tree", tree, "-p", b, "-m", str(n)],
+                           capture_output=True, text=True, check=True).stdout.strip()
+        if c[:4] in seen:
+            clash = c[:4]
+            break
+        seen[c[:4]] = c
+    assert clash, "no two commits shared a 4-character prefix"
+    assert tw._release_tags_containing(clash) is None
+
+
+def test_only_a_resolved_ticket_gets_a_release_line(tmp_path, monkeypatch):
+    repo, a, b = _repo_with_a_release(tmp_path)
+    monkeypatch.setenv("TW_REPO", str(repo))
+    for state in (model.WITHDRAWN,):
+        note = tw._closure_note(_T(state, {"commit": b}))
+        assert "release" not in note.lower(), repr(note)
+    note = tw._closure_note(_T(model.RESOLVED, {"build": "0.7.11D"}))
+    assert "release" not in note.lower(), repr(note)
 
 
 def test_closure_note_does_not_depend_on_link_order():
