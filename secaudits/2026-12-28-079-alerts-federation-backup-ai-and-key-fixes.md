@@ -13,7 +13,7 @@
 | Audit date | 2026-12-28, from the code on `dev` at `8a81091b0` |
 | Tickets | SS-1173, SS-1243, SS-1254, SS-1413, SS-1844, SS-1070 |
 | Method | Each fix was read in git, its first release found from the tags, and its test run on 2026-12-28 against `dev` at `8a81091b0`. Codex also proved four of them on isolated local installs on 28 December (sections 1 to 3 and 6). |
-| Status | FIXED AND SHIPPED, between 0.7.990D (November) and stable 0.7.1053 (December). All six are in stable 0.7.1053. |
+| Status | FIXED AND SHIPPED, between 0.7.990D (November) and stable 0.7.1053 (December). Five are in stable SnapSmack 0.7.1053; the sixth (section 4) is in the desktop tool SMACK UP YOUR BACKUP 0.7.53. |
 | Author | Claude Code, an AI agent, at the project manager's request |
 
 ## Why this record exists, and why it is late
@@ -58,7 +58,7 @@ Like SECAUDIT 078, these are security fixes that shipped without a SECAUDIT. We 
 
 ## 7. What owners should do
 
-Update to stable SnapSmack 0.7.1053 or later, which carries all of these, and keep SMACK UP YOUR BACKUP at 0.7.53 or later.
+Update to stable SnapSmack 0.7.1053 or later, which carries the other five, and keep SMACK UP YOUR BACKUP at 0.7.53 or later.
 
 ## 8. Limits of this record
 
