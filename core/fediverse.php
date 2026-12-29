@@ -8242,7 +8242,7 @@ function sv_reverse_trigram_group_units(array $units): array {
  * Federate content published since the last sweep. Two independent
  * streams, each with its own datetime marker (no item can be skipped by
  * the per-sweep cap — the next cron resumes where this one stopped):
- *   - standalone images (post_id NULL)  → one Note each
+ *   - standalone images (post_id NULL)  → one Note each outside Carousel
  *     marker: fediverse_last_img_federated_at
  *   - grouped posts (single/carousel/panorama) → ONE multi-attachment
  *     Note per post (Pixelfed carousel shape)
@@ -8312,9 +8312,13 @@ function sv_sweep_new_posts(PDO $pdo, array &$settings): array {
     );
     $stmt->execute([$img_marker, $img_marker, $img_marker_id, $now]);
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    foreach ($rows as $img) {
-        $fanout(sv_note_for_image($pdo, $img, $settings));
-        $units++;
+    // The Carousel feed is posts only, matching the outbox and backfill.
+    // Keep advancing the image cursor so a mode change does not replay this batch.
+    if (($settings['site_mode'] ?? 'photoblog') !== 'carousel') {
+        foreach ($rows as $img) {
+            $fanout(sv_note_for_image($pdo, $img, $settings));
+            $units++;
+        }
     }
     if ($rows) {
         $last = $rows[count($rows) - 1];
