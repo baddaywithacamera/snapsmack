@@ -2,6 +2,8 @@
 
 # PHOTOFRI.DAY — deploy (step 1: the @participate signup actor)
 
+> **NOT DEPLOYABLE AS IT STANDS (SS-2205, 28 December 2026).** The live relay and the Photo Friday service run SnapSmack core, not this code, and this code has not been brought up to the core's current federation standard. Do not follow this runbook until SS-2205 is closed. Removing it is the owner's decision.
+
 Standalone ActivityPub service on its own Proxmox CT + TLS host `photofri.day`.
 Whole-fediverse Photo Friday. **FOLLOW `@participate@photofri.day` = JOIN** (auto-Accept
 + follow-back); **unfollow = LEAVE** (participant deleted, our follow-back Undone). The

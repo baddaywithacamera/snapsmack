@@ -4,6 +4,11 @@
  * PHOTOFRI.DAY — ActivityPub primitives (keys, actor doc, HTTP-signature
  * sign + verify, SSRF-guarded fetch, signed POST delivery + queue). Faithful to
  * the SnapSmack core/fediverse.php implementation, stripped to @participate signup needs.
+ *
+ * NOT DEPLOYABLE AS IT STANDS (SS-2205, 28 December 2026). The live relay and
+ * the Photo Friday service run SnapSmack core, not this copy, and this copy has
+ * not been brought up to the core's current federation standard. Do not deploy
+ * it until SS-2205 is closed. Removing it is the owner's decision.
  */
 
 require_once __DIR__ . '/db.php';

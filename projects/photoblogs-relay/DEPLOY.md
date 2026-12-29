@@ -4,6 +4,8 @@
 
 # photoblogs.fyi Relay — deploy runbook (Proxmox CT)
 
+> **NOT DEPLOYABLE AS IT STANDS (SS-2205, 28 December 2026).** The live relay and the Photo Friday service run SnapSmack core, not this code, and this code has not been brought up to the core's current federation standard. Do not follow this runbook until SS-2205 is closed. Removing it is the owner's decision.
+
 Copy-paste standup for `photoblogs.fyi`. The relay code is complete;
 this is the only remaining step. Give it its **own** CT — do NOT co-locate on the
 1 GiB snapsmack LXC (it OOMs on packaging). Low traffic by design (no images), so
