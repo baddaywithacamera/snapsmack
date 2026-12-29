@@ -2009,7 +2009,7 @@ if (!empty($google_families)) {
                     if ($is_smacktalk && !$skin_smacktalk) continue;
                     if (!$is_carousel && !$is_smacktalk && ($skin_carousel || $skin_smacktalk)) continue;
                 ?>
-                    <div class="skin-card cursor-pointer" onclick="openSkinModal('<?php echo htmlspecialchars($slug); ?>')">
+                    <div class="skin-card cursor-pointer" tabindex="0" data-skin-details="<?php echo htmlspecialchars($slug, ENT_QUOTES); ?>">
                         <div class="skin-card-screenshot">
                             <?php render_skin_screenshots($slug, $skin['name']); ?>
                         </div>
@@ -2091,7 +2091,7 @@ if (!empty($google_families)) {
                 if ($is_smacktalk && !$skin_smacktalk) continue;
                 if (!$is_carousel && !$is_smacktalk && ($skin_carousel || $skin_smacktalk)) continue;
             ?>
-                <div class="skin-card cursor-pointer" onclick="openSkinModal('<?php echo htmlspecialchars($slug); ?>')">
+                <div class="skin-card cursor-pointer" tabindex="0" data-skin-details="<?php echo htmlspecialchars($slug, ENT_QUOTES); ?>">
                     <!-- Screenshot(s) -->
                     <div class="skin-card-screenshot">
                         <?php render_skin_screenshots($slug, $skin['name'] ?? $slug, $skin['screenshot'] ?? null, $skin['screenshots'] ?? []); ?>
@@ -2237,7 +2237,7 @@ if (!empty($google_families)) {
                 $skin_carousel = !empty($skin['features']['carousel']);
                 if ($skin_carousel !== $is_carousel) continue;
             ?>
-                <div class="skin-card cursor-pointer" onclick="openSkinModal('<?php echo htmlspecialchars($slug); ?>')">
+                <div class="skin-card cursor-pointer" tabindex="0" data-skin-details="<?php echo htmlspecialchars($slug, ENT_QUOTES); ?>">
                     <div class="skin-card-screenshot">
                         <?php render_skin_screenshots($slug, $skin['name']); ?>
                     </div>
@@ -2330,7 +2330,7 @@ if (!empty($google_families)) {
 <!-- ============================================================
      SKIN DETAIL MODAL
      ============================================================ -->
-<div id="skin-modal-overlay" class="quota-skin-q02 d-none" onclick="if(event.target===this)closeSkinModal()">
+<div id="skin-modal-overlay" class="quota-skin-q02 d-none" role="dialog" aria-modal="true" aria-labelledby="sm-name">
     <div id="skin-modal" class="quota-skin-n06">
         <!-- Header -->
         <div id="sm-header" class="quota-skin-n07">
@@ -2338,7 +2338,7 @@ if (!empty($google_families)) {
                 <span id="sm-name" class="quota-skin-n08"></span>
                 <span id="sm-version" class="quota-skin-n09"></span>
             </div>
-            <button onclick="closeSkinModal()" class="quota-skin-n10">&times;</button>
+            <button type="button" data-close-skin-details class="quota-skin-n10" aria-label="Close skin details">&times;</button>
         </div>
 
         <!-- Screenshots side by side -->
@@ -2362,9 +2362,18 @@ if (!empty($google_families)) {
             </div>
 
             <!-- Actions -->
-            <div id="sm-actions" class="quota-skin-n17"></div>
+            <div id="sm-actions" class="quota-skin-n17">
+                <button type="button" id="sm-dismiss" class="skin-gallery-dismiss">CLOSE</button>
+            </div>
         </div>
     </div>
+</div>
+
+<div id="skin-gallery-lightbox" role="dialog" aria-modal="true" aria-label="Skin screenshot" hidden>
+    <button type="button" class="skin-gallery-lightbox-close" aria-label="Close screenshot">
+        <img alt="">
+    </button>
+    <span id="skin-gallery-lightbox-label"></span>
 </div>
 
 <?php

@@ -19,4 +19,23 @@
     color: #474747;
 }
 
+/* Skin Gallery details and screenshot previews. */
+.skin-gallery-shot, .skin-gallery-lightbox-close { background: transparent; }
+.skin-gallery-shot-label, #skin-gallery-lightbox-label {
+    background: rgba(0, 0, 0, .6);
+    color: var(--text, #fff);
+}
+.skin-gallery-no-preview { color: var(--text-muted, #555); }
+.skin-gallery-badge-stable { color: #4caf50; border-color: #4caf50; }
+.skin-gallery-badge-beta { color: #ff9800; border-color: #ff9800; }
+.skin-gallery-badge-other { color: #999; border-color: #666; }
+.skin-gallery-badge-active { color: var(--link, #4a9eff); border-color: var(--link, #4a9eff); }
+.skin-gallery-badge-installed { color: var(--text-muted, #888); border-color: var(--border, #555); }
+.skin-gallery-demo { color: var(--accent, #4a9eff); }
+.skin-gallery-cap { background: rgba(128, 128, 128, .1); color: #888; border-color: rgba(128, 128, 128, .2); }
+.skin-gallery-cap-enabled { background: rgba(76, 175, 80, .15); color: #4caf50; border-color: rgba(76, 175, 80, .3); }
+.skin-gallery-dismiss { background: var(--bg-secondary, #333); color: var(--text-primary, #ccc); border-color: var(--border, #444); }
+#skin-gallery-lightbox { background: rgba(0, 0, 0, .92); }
+.skin-gallery-lightbox-close img { box-shadow: 0 0 60px rgba(0, 0, 0, .8); }
+
 /* ===== SNAPSMACK EOF ===== */

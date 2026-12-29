@@ -35,7 +35,7 @@
 - **`smack-pwa.js`** — SMACK THAT APP UP service-worker registration.
 - **`smack-sc-forum.js`** — SMACK CENTRAL — Forum JS Shared utilities for sc-forum.php: emoji insertion, the role-change guard, and inline install name editing.
 - **`smack-shortcodes-copy.js`** — Copy buttons on the Smackcodes reference page (smack-shortcodes.php).
-- **`smack-skin-gallery-modal.js`** — Skin gallery details and screenshot lightbox on the authenticated admin page.
+- **`smack-skin-gallery-modal.js`** — Skin Gallery details and screenshot previews on the authenticated admin page.
 
 ### Shared front-end helpers (ss-*)
 

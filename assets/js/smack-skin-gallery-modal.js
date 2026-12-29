@@ -1,113 +1,158 @@
 /**
- * Skin gallery details and screenshot lightbox on the authenticated admin page.
+ * Skin Gallery details and screenshot previews on the authenticated admin page.
  * SNAPSMACK_EOF_HEADER: preserve the final SNAPSMACK EOF marker.
  */
-var skinModalData = JSON.parse(document.getElementById('skin-modal-data').textContent);
+(function () {
+    'use strict';
 
-function openSkinModal(slug) {
-    var skin = skinModalData[slug];
-    if (!skin) return;
+    const data = document.getElementById('skin-modal-data');
+    const modal = document.getElementById('skin-modal-overlay');
+    if (!data || !modal) return;
 
-    document.getElementById('sm-name').textContent = skin.name;
-    document.getElementById('sm-version').textContent = 'v' + skin.version;
+    const skins = JSON.parse(data.textContent);
+    const close = modal.querySelector('[data-close-skin-details]');
+    const dismiss = document.getElementById('sm-dismiss');
+    const lightbox = document.getElementById('skin-gallery-lightbox');
+    const lightboxImage = lightbox.querySelector('img');
+    const lightboxLabel = document.getElementById('skin-gallery-lightbox-label');
+    const closePreview = lightbox.querySelector('button');
+    let selectedCard = null;
+    let selectedShot = null;
 
-    // Screenshots side by side
-    var ssHtml = '';
-    if (skin.screenshots.length > 0) {
-        skin.screenshots.forEach(function(s) {
-            ssHtml += '<div style="flex:1;position:relative;aspect-ratio:16/9;overflow:hidden;cursor:pointer;" onclick="openScreenshotLightbox(\'' + s.src.replace(/'/g, "\\'") + '\',\'' + s.label.replace(/'/g, "\\'") + '\')">' +
-                '<img src="' + s.src + '" alt="' + s.label + '" style="width:100%;height:100%;object-fit:contain;display:block;" loading="lazy">' +
-                '<div style="position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,0.6);color:var(--text, #fff);font-size:0.65rem;text-transform:uppercase;letter-spacing:1px;padding:4px 8px;text-align:center;">' + s.label + '</div>' +
-                '</div>';
+    function safeLink(value) {
+        if (typeof value !== 'string' || value.trim() === '') return null;
+        try {
+            const url = new URL(value, document.baseURI);
+            return (url.protocol === 'https:' || url.protocol === 'http:') && !url.username && !url.password
+                ? url.href
+                : null;
+        } catch {
+            return null;
+        }
+    }
+
+    function label(text, className) {
+        const span = document.createElement('span');
+        span.className = className;
+        span.textContent = text;
+        return span;
+    }
+
+    function renderScreenshots(screenshots) {
+        const strip = document.getElementById('sm-screenshots');
+        strip.replaceChildren();
+        for (const screenshot of screenshots) {
+            const src = safeLink(screenshot.src);
+            if (!src) continue;
+
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'skin-gallery-shot';
+            const img = document.createElement('img');
+            img.src = src;
+            img.alt = screenshot.label;
+            img.loading = 'lazy';
+            button.append(img, label(screenshot.label, 'skin-gallery-shot-label'));
+            button.addEventListener('click', () => {
+                selectedShot = button;
+                lightboxImage.src = src;
+                lightboxImage.alt = screenshot.label;
+                lightboxLabel.textContent = screenshot.label;
+                lightbox.hidden = false;
+                closePreview.focus();
+            });
+            strip.append(button);
+        }
+        if (!strip.childElementCount) {
+            strip.append(label('No Preview Available', 'skin-gallery-no-preview'));
+        }
+    }
+
+    function renderBadges(skin) {
+        const badges = document.getElementById('sm-badges');
+        const status = skin.status === 'stable' || skin.status === 'beta' ? skin.status : 'other';
+        badges.replaceChildren(label(skin.status.toUpperCase(), 'skin-gallery-badge skin-gallery-badge-' + status));
+        if (skin.is_active) badges.append(label('ACTIVE', 'skin-gallery-badge skin-gallery-badge-active'));
+        else if (skin.installed) badges.append(label('INSTALLED', 'skin-gallery-badge skin-gallery-badge-installed'));
+    }
+
+    function renderMeta(skin) {
+        const meta = document.getElementById('sm-meta');
+        meta.textContent = 'BY ' + skin.author.toUpperCase();
+        const demo = safeLink(skin.demo_url);
+        if (!demo) return;
+
+        const link = document.createElement('a');
+        link.className = 'skin-gallery-demo';
+        link.href = demo;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent = 'LIVE DEMO';
+        meta.append(' | ', link);
+    }
+
+    function renderCapabilities(features) {
+        const caps = document.getElementById('sm-caps');
+        caps.replaceChildren();
+        function add(name, enabled = true) {
+            caps.append(label(name, enabled ? 'skin-gallery-cap skin-gallery-cap-enabled' : 'skin-gallery-cap'));
+        }
+        add('LANDING PAGE', Boolean(features.has_landing));
+        if (features.instagram_mode) add('INSTAGRAM MODE');
+        if (features.carousel) add('CAROUSEL');
+        if (features.supports_wall) add('PHOTO WALL');
+        for (const mode of features.post_modes || ['image']) add(mode.toUpperCase() + ' POSTS');
+        for (const layout of features.archive_layouts || []) add(layout.toUpperCase());
+        for (const item of features.community || []) add(item.toUpperCase());
+    }
+
+    function showDetails(card) {
+        if (!Object.hasOwn(skins, card.dataset.skinDetails)) return;
+        const skin = skins[card.dataset.skinDetails];
+        selectedCard = card;
+        document.getElementById('sm-name').textContent = skin.name;
+        document.getElementById('sm-version').textContent = 'v' + skin.version;
+        document.getElementById('sm-desc').textContent = skin.description;
+        renderScreenshots(skin.screenshots);
+        renderBadges(skin);
+        renderMeta(skin);
+        renderCapabilities(skin.features || {});
+        modal.classList.remove('d-none');
+        close.focus();
+    }
+
+    function hideDetails() {
+        modal.classList.add('d-none');
+        if (selectedCard) selectedCard.focus();
+    }
+
+    function hidePreview() {
+        lightbox.hidden = true;
+        lightboxImage.removeAttribute('src');
+        if (selectedShot) selectedShot.focus();
+    }
+
+    for (const card of document.querySelectorAll('[data-skin-details]')) {
+        card.addEventListener('click', event => {
+            if (!event.target.closest('.skin-card-actions, .ss-nav, .ss-dot')) showDetails(card);
         });
-    } else {
-        ssHtml = '<div style="flex:1;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;color:var(--text-muted, #555);font-size:0.8rem;text-transform:uppercase;letter-spacing:2px;">No Preview Available</div>';
+        card.addEventListener('keydown', event => {
+            if (event.target === card && (event.key === 'Enter' || event.key === ' ')) {
+                event.preventDefault();
+                showDetails(card);
+            }
+        });
     }
-    document.getElementById('sm-screenshots').innerHTML = ssHtml;
-
-    // Badges
-    var badges = '';
-    var statusClass = skin.status === 'stable' ? 'color:#4caf50;border-color:#4caf50;' :
-                      skin.status === 'beta' ? 'color:#ff9800;border-color:#ff9800;' :
-                      'color:#999;border-color:#666;';
-    badges += '<span style="font-size:0.7rem;text-transform:uppercase;letter-spacing:1px;padding:2px 8px;border:1px solid;border-radius:3px;' + statusClass + '">' + skin.status.toUpperCase() + '</span>';
-    if (skin.is_active) badges += '<span style="font-size:0.7rem;text-transform:uppercase;letter-spacing:1px;padding:2px 8px;border:1px solid;border-radius:3px;color:var(--link, #4a9eff);border-color:var(--link, #4a9eff);">ACTIVE</span>';
-    else if (skin.installed) badges += '<span style="font-size:0.7rem;text-transform:uppercase;letter-spacing:1px;padding:2px 8px;border:1px solid;border-radius:3px;color:var(--text-muted, #888);border-color:var(--border, #555);">INSTALLED</span>';
-    document.getElementById('sm-badges').innerHTML = badges;
-
-    // Description
-    document.getElementById('sm-desc').textContent = skin.description;
-
-    // Meta
-    var meta = 'BY ' + skin.author.toUpperCase();
-    if (skin.demo_url) meta += ' | <a href="' + skin.demo_url + '" target="_blank" rel="noopener" style="color:var(--accent, #4a9eff);">LIVE DEMO</a>';
-    document.getElementById('sm-meta').innerHTML = meta;
-
-    // Capabilities
-    var f = skin.features || {};
-    var caps = '';
-    function cap(label, val, good) {
-        var style = good ? 'background:rgba(76,175,80,0.15);color:#4caf50;border:1px solid rgba(76,175,80,0.3);' :
-                           'background:rgba(128,128,128,0.1);color:#888;border:1px solid rgba(128,128,128,0.2);';
-        return '<span style="font-size:0.7rem;padding:3px 10px;border-radius:3px;' + style + '">' + label + '</span>';
-    }
-
-    caps += cap('LANDING PAGE', f.has_landing, f.has_landing);
-    if (f.instagram_mode) caps += cap('INSTAGRAM MODE', true, true);
-    if (f.carousel) caps += cap('CAROUSEL', true, true);
-    if (f.supports_wall) caps += cap('PHOTO WALL', true, true);
-
-    // Post modes
-    var modes = f.post_modes || ['image'];
-    modes.forEach(function(m) { caps += cap(m.toUpperCase() + ' POSTS', true, true); });
-
-    // Archive layouts
-    (f.archive_layouts || []).forEach(function(l) { caps += cap(l.toUpperCase(), true, true); });
-
-    // Community
-    (f.community || []).forEach(function(c) { caps += cap(c.toUpperCase(), true, true); });
-
-    document.getElementById('sm-caps').innerHTML = caps;
-
-    // Actions placeholder (view-only for now)
-    document.getElementById('sm-actions').innerHTML = '<button onclick="closeSkinModal()" style="padding:8px 20px;background:var(--bg-secondary, #333);border:1px solid var(--border, #444);border-radius:4px;color:var(--text-primary, #ccc);cursor:pointer;">CLOSE</button>';
-
-    document.getElementById('skin-modal-overlay').style.display = 'block';
-    document.addEventListener('keydown', skinModalEsc);
-}
-
-function closeSkinModal() {
-    document.getElementById('skin-modal-overlay').style.display = 'none';
-    document.removeEventListener('keydown', skinModalEsc);
-}
-function skinModalEsc(e) { if (e.key === 'Escape') closeSkinModal(); }
-
-function openScreenshotLightbox(src, label) {
-    var lb = document.getElementById('ss-lightbox');
-    if (!lb) {
-        lb = document.createElement('div');
-        lb.id = 'ss-lightbox';
-        lb.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.92);display:flex;align-items:center;justify-content:center;cursor:zoom-out;';
-        lb.innerHTML = '<img id="ss-lightbox-img" style="max-width:95vw;max-height:95vh;object-fit:contain;display:block;box-shadow:0 0 60px rgba(0,0,0,0.8);" src="" alt="">' +
-                       '<div id="ss-lightbox-label" style="position:fixed;bottom:24px;left:50%;transform:translateX(-50%);color:var(--text, #fff);font-size:0.7rem;text-transform:uppercase;letter-spacing:2px;background:rgba(0,0,0,0.5);padding:4px 14px;border-radius:3px;pointer-events:none;"></div>';
-        lb.addEventListener('click', closeScreenshotLightbox);
-        document.body.appendChild(lb);
-    }
-    document.getElementById('ss-lightbox-img').src = src;
-    document.getElementById('ss-lightbox-img').alt = label || '';
-    document.getElementById('ss-lightbox-label').textContent = label || '';
-    lb.style.display = 'flex';
-    document.addEventListener('keydown', ssLightboxEsc);
-}
-function closeScreenshotLightbox() {
-    var lb = document.getElementById('ss-lightbox');
-    if (lb) lb.style.display = 'none';
-    document.removeEventListener('keydown', ssLightboxEsc);
-}
-function ssLightboxEsc(e) { if (e.key === 'Escape') closeScreenshotLightbox(); }
-
-// Prevent button/form clicks inside skin cards from opening the modal
-document.querySelectorAll('.skin-card-actions, .skin-card-actions button, .skin-card-actions form, .ss-nav, .ss-dot').forEach(function(el) {
-    el.addEventListener('click', function(e) { e.stopPropagation(); });
-});
+    close.addEventListener('click', hideDetails);
+    dismiss.addEventListener('click', hideDetails);
+    modal.addEventListener('click', event => {
+        if (event.target === modal) hideDetails();
+    });
+    lightbox.addEventListener('click', hidePreview);
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        if (!lightbox.hidden) hidePreview();
+        else if (!modal.classList.contains('d-none')) hideDetails();
+    });
+})();
 // ===== SNAPSMACK EOF =====

@@ -4,7 +4,6 @@ declare(strict_types=1);
 // Explicit SECAUDIT-059 dispositions for heuristic asset signals.
 // A changed signal set invalidates the matching review in the inventory gate.
 return [
-    'assets/js/smack-skin-gallery-modal.js' => ['signals' => ['html-sink'], 'reviewer' => 'Codex', 'review' => 'Reviewed extraction from the authenticated Skin Gallery. The inert JSON transfer hex-escapes tags. Inputs remain the existing local and configured registry skin metadata. The modal HTML sinks are unchanged by this move.'],
     'assets/js/smack-mosaic-editor.js' => ['signals' => ['html-sink', 'network'], 'reviewer' => 'Codex', 'review' => 'The editor calls the same-origin authenticated mosaic admin endpoint. Generated preview markup uses numeric positions and dimensions and escapes interpolated filenames, titles and attribute values.'],
     'assets/js/fjGallery.min.js' => ['signals' => ['remote-url'], 'reviewer' => 'SECAUDIT-059', 'review' => 'Reviewed vendor header citations only; no remote request is made.'],
     'assets/js/smack-fleet-update.js' => ['signals' => ['html-sink', 'network'], 'reviewer' => 'Claude Code (mover; independent review requested in room)', 'review' => 'MOVED from the inline script in smack-multisite.php, with a fourth count added. One same-origin POST per site to the page it is on, CSRF handled by ss-engine-admin-csrf.js as before. Markup is fixed text and numbers; site names and reasons go through esc().'],
