@@ -42,6 +42,7 @@ if (!defined('BASE_URL')) {
 }
 
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/public-address.php'; // SS-2205: the one public-address check
 require_once __DIR__ . '/constants.php';
 require_once __DIR__ . '/mesh-helpers.php';
 require_once __DIR__ . '/stats-logger.php';
@@ -1586,7 +1587,7 @@ if ($resource === 'posts' && $sub_action === 'create' && $method === 'POST') {
     $img_host  = (string)($img_parts['host'] ?? '');
     $img_port  = (int)($img_parts['port'] ?? (strtolower((string)($img_parts['scheme'] ?? 'http')) === 'https' ? 443 : 80));
     $img_ip    = filter_var($img_host, FILTER_VALIDATE_IP) ? $img_host : (string)@gethostbyname($img_host);
-    if (!filter_var($img_ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+    if (!snap_ip_is_public($img_ip)) { // SS-2205: shared range check
         ms_err('img_url must resolve to a public address', 403);
     }
 

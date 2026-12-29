@@ -26,6 +26,7 @@
  */
 
 require_once __DIR__ . '/core/constants.php';
+require_once __DIR__ . '/core/public-address.php'; // SS-2205: the one public-address check
 require_once __DIR__ . '/core/db.php';   // provides $pdo
 
 header('Content-Type: application/json; charset=utf-8');
@@ -106,7 +107,7 @@ function pbdir_verify_site(string $site_url): ?array {
     if (in_array(strtolower($host), ['localhost', 'ip6-localhost', 'ip6-loopback', '::1', '0.0.0.0'], true)) return null;
     $port = (int)($p['port'] ?? (strtolower((string)($p['scheme'] ?? 'http')) === 'https' ? 443 : 80));
     $ip   = filter_var($host, FILTER_VALIDATE_IP) ? $host : (string)@gethostbyname($host);
-    if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) return null;
+    if (!snap_ip_is_public($ip)) return null; // SS-2205: shared range check
 
     $ch = curl_init($verify_url);
     curl_setopt_array($ch, [

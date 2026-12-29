@@ -36,6 +36,7 @@
 if (is_file(__DIR__ . '/photochallenge.php')) require_once __DIR__ . '/photochallenge.php';  // FEDISTRUCTURE photo-challenge profile — inert unless enabled
 if (is_file(__DIR__ . '/smackcast-relay.php')) require_once __DIR__ . '/smackcast-relay.php'; // FEDISTRUCTURE 4.0 hub policy — inert unless explicitly enabled
 if (is_file(__DIR__ . '/curator-directory.php')) require_once __DIR__ . '/curator-directory.php'; // consent-directory curator — identity gated
+require_once __DIR__ . '/public-address.php';  // SS-2205: the one public-address check
 require_once __DIR__ . '/client-ip.php';  // mandatory security boundary — SECAUDIT 035
 require_once __DIR__ . '/alt-text.php';   // raw ALT resolver for JSON-LD attachments
 require_once __DIR__ . '/fediverse-derivative-metadata.php';
@@ -695,8 +696,7 @@ function sv_resolve_public(string $url): ?array {
     $port = (int)($p['port'] ?? (($p['scheme'] === 'https') ? 443 : 80));
     $ip = filter_var($host, FILTER_VALIDATE_IP) ? $host : sv_resolve_host_bounded($host);
     if (!filter_var($ip, FILTER_VALIDATE_IP)) return null; // did not resolve
-    if (!filter_var($ip, FILTER_VALIDATE_IP,
-        FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) return null;
+    if (!snap_ip_is_public($ip)) return null; // SS-2205: shared range check
     return ['host' => $host, 'port' => $port, 'ip' => $ip,
             'pin' => [$host . ':' . $port . ':' . $ip]];
 }

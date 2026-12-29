@@ -10,6 +10,7 @@
  */
 
 require_once __DIR__ . '/mailer.php';
+require_once __DIR__ . '/public-address.php'; // SS-2205: the one public-address check
 
 if (!function_exists('snap_monthly_period')) {
 function snap_monthly_period(?DateTimeImmutable $now = null): array {
@@ -66,7 +67,7 @@ function snap_monthly_public_url(string $url): bool {
     $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : array_filter([gethostbyname($host)]);
     if (!$ips || $ips[0] === $host && !filter_var($host, FILTER_VALIDATE_IP)) return false;
     foreach ($ips as $ip) {
-        if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) return false;
+        if (!snap_ip_is_public($ip)) return false; // SS-2205: shared range check
     }
     return true;
 }

@@ -15,7 +15,11 @@ $expect = function (bool $ok, string $message) use (&$fail): void { if (!$ok) $f
 $expect(str_contains($payload, "'feed_url'"), 'directory registration must advertise RSS');
 $expect(str_contains($api, 'last_post_at'), 'hub must store publishing activity');
 $expect(str_contains($cron, "GET_LOCK('photoblogs_directory_feeds'"), 'poller must prevent overlapping runs');
-$expect(str_contains($cron, 'FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE'), 'poller must block private/reserved targets');
+// SS-2205: the range check moved into the shared snap_ip_is_public(), which
+// keeps PHP's flags and adds the ranges they miss; it is executed against
+// pbfeed_safe_target in tests/remote-address-ranges-refused-everywhere-regression.php.
+$expect(str_contains($cron, "require_once __DIR__ . '/core/public-address.php'")
+    && str_contains($cron, 'snap_ip_is_public($ip)'), 'poller must block private/reserved targets');
 $expect(str_contains($cron, 'CURLOPT_RESOLVE'), 'poller must pin validated DNS results');
 $expect(str_contains($cron, 'CURLOPT_FOLLOWLOCATION => false'), 'poller must not follow unvalidated redirects');
 $expect(str_contains($cron, 'PBDIR_MAX_FEED_BYTES'), 'poller must cap response size');

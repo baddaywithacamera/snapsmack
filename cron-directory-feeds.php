@@ -14,6 +14,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(403); exit("CLI only.\n"); }
 
 define('SNAPSMACK_CRON', true);
 require_once __DIR__ . '/core/db.php';
+require_once __DIR__ . '/core/public-address.php'; // SS-2205: the one public-address check
 
 const PBDIR_MAX_FEED_BYTES = 2097152;
 const PBDIR_DEAD_FAILURES   = 168; // seven days at the recommended hourly cadence
@@ -72,7 +73,7 @@ function pbfeed_safe_target(string $url): ?array {
         }
     }
     foreach (array_unique($ips) as $ip) {
-        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+        if (snap_ip_is_public($ip)) { // SS-2205: shared range check
             return [$host, $port, $ip];
         }
     }

@@ -8,6 +8,7 @@
  */
 
 require_once 'core/auth-smack.php';
+require_once __DIR__ . '/core/public-address.php'; // SS-2205: the one public-address check
 
 // FALLBACK for installs whose core/constants.php does not define
 // snap_reading_age(). SS-1337: THE FLEET BOARD STOPPED LISTING SPOKES.
@@ -117,9 +118,14 @@ function snap_is_private_url(string $url): bool {
     $h = strtolower($host);
     if (in_array($h, ['localhost', 'ip6-localhost', 'ip6-loopback', '::1', '0.0.0.0'], true)) return true;
     // Resolve hostname and check against private/reserved ranges
+    // SS-2205: an address written as an IP is judged as that IP. Before, its
+    // gethostbyname() answer equalled the host, read as "DNS failed", and
+    // 127.0.0.1, 10.x and 169.254.169.254 written as numbers were allowed.
+    $bare = trim($h, '[]');
+    if (filter_var($bare, FILTER_VALIDATE_IP)) return !snap_ip_is_public($bare);
     $ip = gethostbyname($host);
     if ($ip === $host) return false; // DNS failed — allow, let cURL fail naturally
-    return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
+    return !snap_ip_is_public($ip); // SS-2205: shared range check
 }
 
 // --- FORM SUBMISSION HANDLERS ---

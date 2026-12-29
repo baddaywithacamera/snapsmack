@@ -22,6 +22,8 @@
  *   These map to the boolean columns added in migration 054.
  */
 
+require_once __DIR__ . '/public-address.php'; // SS-2205: the one public-address check
+
 /**
  * SNAPSMACK_EOF_HEADER
  *     // ===== SNAPSMACK EOF =====
@@ -43,7 +45,7 @@ function ms_is_safe_remote_url(string $url): bool {
     if ($host === '') return false;
     if (in_array(strtolower($host), ['localhost', 'ip6-localhost', 'ip6-loopback', '::1', '0.0.0.0'], true)) return false;
     $ip = filter_var($host, FILTER_VALIDATE_IP) ? $host : (string)@gethostbyname($host);
-    return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
+    return snap_ip_is_public($ip); // SS-2205: shared range check
 }
 
 /**

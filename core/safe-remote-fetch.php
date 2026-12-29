@@ -31,6 +31,8 @@ declare(strict_types=1);
  * redirect is a second request to an address nobody checked.
  */
 
+require_once __DIR__ . '/public-address.php'; // SS-2205: the one public-address check
+
 /** Hard ceiling on a single response, so a hostile server cannot fill the disk. */
 const SNAP_REMOTE_MAX_BYTES = 2097152;
 
@@ -82,7 +84,7 @@ function snap_safe_remote_target(string $url): ?array
     // taking the first public answer and ignoring the rest would let the
     // ordering of a DNS reply decide whether the check passes.
     foreach (array_unique($ips) as $ip) {
-        if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+        if (!snap_ip_is_public($ip)) { // SS-2205: shared range check
             return null;
         }
     }

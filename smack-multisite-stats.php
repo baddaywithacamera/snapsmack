@@ -17,6 +17,7 @@
 
 
 require_once 'core/auth-smack.php';
+require_once __DIR__ . '/core/public-address.php'; // SS-2205: the one public-address check
 $settings = $pdo->query("SELECT setting_key, setting_val FROM snap_settings")->fetchAll(PDO::FETCH_KEY_PAIR);
 
 // --- SSRF GUARD (mirrors smack-multisite.php) ---
@@ -27,7 +28,7 @@ if (!function_exists('snap_is_private_url')) {
         if (!$h) return true;
         if (in_array($h, ['localhost', 'ip6-localhost', 'ip6-loopback', '::1', '0.0.0.0'], true)) return true;
         $ip = filter_var($h, FILTER_VALIDATE_IP) ? $h : gethostbyname($h);
-        return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
+        return !snap_ip_is_public($ip); // SS-2205: shared range check
     }
 }
 

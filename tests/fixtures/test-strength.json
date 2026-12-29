@@ -1179,7 +1179,7 @@
     },
     "directory-feed-regression.php": {
         "assertions": 43,
-        "predicates": 21,
+        "predicates": 22,
         "thresholds": []
     },
     "document-head-asset-regression.php": {
@@ -4045,6 +4045,11 @@
             30,
             100
         ]
+    },
+    "remote-address-ranges-refused-everywhere-regression.php": {
+        "assertions": 34,
+        "predicates": 4,
+        "thresholds": []
     },
     "remote-fetch-guard-refuses-internal-addresses-regression.php": {
         "assertions": 8,

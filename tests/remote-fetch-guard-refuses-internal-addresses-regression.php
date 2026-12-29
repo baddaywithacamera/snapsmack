@@ -28,6 +28,7 @@ $ok = static function (bool $cond, string $label) use (&$failures, &$checks): vo
     $failures[] = $label;
 };
 
+require_once $root . '/core/public-address.php'; // SS-2205: sv_resolve_public calls the shared check
 $source = (string)file_get_contents($root . '/core/fediverse.php');
 foreach (['sv_resolve_public', 'sv_resolve_host_bounded'] as $name) {
     $start = strpos($source, 'function ' . $name . '(');
