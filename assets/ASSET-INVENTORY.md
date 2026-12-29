@@ -160,7 +160,7 @@
 - **Tiny5** — Display/branding typeface. Skins reference it by family name in @font-face / CSS. (licence: tiny5-license.txt)
 - **Victorious** — Display/branding typeface. Skins reference it by family name in @font-face / CSS. (licence: license.txt)
 
-## Shared CSS (44 files)
+## Shared CSS (45 files)
 
 - **`admin-quota.css`** — Admin quota stylesheet (0.7.1037D) Static inline styles extracted from smack-multisite.php (69 attributes, 0.7.1037D) and smack-multisite-stats.php (26) + smack-multisite-blogroll.php (25) (0.7.103...
 - **`admin-theme-geometry-master.css`** — Admin theme master geometry file Pure geometry and layout.
@@ -178,6 +178,7 @@
 - **`public-facing.css`** — Public-facing CSS (DEPRECATION SHIM, 0.7.81) This file used to be the single global stylesheet for the public side.
 - **`shortcodes.css`** — Shortcode Base Styles
 - **`smack-app.css`** — SMACK THAT APP UP composer styling.
+- **`smack-skin-gallery.css`** — Skin Gallery modal geometry and screenshot layout for the authenticated Skin Admin page.
 - **`ss-community.css`** — Community Component + Dock Styles Two distinct blocks: 1.
 - **`ss-engine-52-pickup.css`** — SNAPSMACK ===== — 52 PICKUP interaction layer base styles.
 - **`ss-engine-ai-enrichment.css`** — AI metadata enrichment controls Shared geometry for title, caption/body, and hashtag enrichment.

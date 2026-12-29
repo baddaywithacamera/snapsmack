@@ -3803,6 +3803,29 @@
             "purpose": "SMACK THAT APP UP composer styling."
         },
         {
+            "file": "assets/css/smack-skin-gallery.css",
+            "owner": "cms",
+            "scope": "admin",
+            "registry_handle": "asset:admin:smack-skin-gallery",
+            "legacy_handle": null,
+            "callers": [
+                "smack-skin.php",
+                "core/asset-security-reviews.php"
+            ],
+            "security_signals": [
+                "concealment"
+            ],
+            "security_review": {
+                "signals": [
+                    "concealment"
+                ],
+                "reviewer": "SS-1740",
+                "review": "The hidden attribute closes the screenshot lightbox until someone opens a preview on the authenticated Skin Admin page. CSS does not control access."
+            },
+            "requires": [],
+            "purpose": "Skin Gallery modal geometry and screenshot layout for the authenticated Skin Admin page."
+        },
+        {
             "file": "assets/css/ss-community.css",
             "owner": "cms",
             "scope": "public",

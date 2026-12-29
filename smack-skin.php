@@ -881,6 +881,9 @@ if (isset($_POST['save_skin_settings'])) {
 
 $page_title = "SKIN ADMIN";
 include 'core/admin-header.php';
+?>
+<link rel="stylesheet" href="assets/css/smack-skin-gallery.css?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>">
+<?php
 include 'core/sidebar.php';
 
 // --- LOCAL FONT @FONT-FACE DECLARATIONS ---
