@@ -186,7 +186,75 @@ def test_closure_note_is_byte_identical_across_runs():
         "STATE: RESOLVED. The problem described above was fixed."
         "\n\n"
         "What carries it: BUILD 0.7.1002D; COMMIT abc1234."
+        "\n\n"
+        "Whether this fix is in a release was not checked."
     ), repr(note)
+
+
+def _git(repo, *args):
+    import subprocess
+    out = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=True)
+    return out.stdout.strip()
+
+
+def _repo_with_a_release(tmp_path):
+    """A throwaway repository: commit A, tagged as a release; then commit B."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q")
+    _git(repo, "config", "user.email", "fixture@example.test")
+    _git(repo, "config", "user.name", "Fixture")
+    (repo / "f.txt").write_text("a", encoding="utf-8")
+    _git(repo, "add", "f.txt")
+    _git(repo, "commit", "-q", "-m", "A")
+    a = _git(repo, "rev-parse", "HEAD")
+    _git(repo, "tag", "v0.7.10D")
+    _git(repo, "tag", "vSYBU-0.7.9")       # a companion-tool tag, never a release
+    (repo / "f.txt").write_text("b", encoding="utf-8")
+    _git(repo, "commit", "-q", "-am", "B")
+    b = _git(repo, "rev-parse", "HEAD")
+    _git(repo, "tag", "v0.7.11D", a)       # a later release on the same commit
+    return repo, a, b
+
+
+def test_closure_note_says_when_a_fix_is_not_yet_in_a_release(tmp_path, monkeypatch):
+    repo, a, b = _repo_with_a_release(tmp_path)
+    monkeypatch.setenv("TW_REPO", str(repo))
+    note = tw._closure_note(_T(model.RESOLVED, {"commit": b}))
+    assert note.endswith("\n\nFixed in development. It is not yet in a release."), repr(note)
+    assert "Released" not in note
+
+
+def test_closure_note_names_the_first_release_that_carries_the_fix(tmp_path, monkeypatch):
+    repo, a, b = _repo_with_a_release(tmp_path)
+    monkeypatch.setenv("TW_REPO", str(repo))
+    note = tw._closure_note(_T(model.RESOLVED, {"commit": a[:10]}))
+    assert note.endswith("\n\nReleased: the fix is in v0.7.10D and later."), repr(note)
+    assert "not yet" not in note and "SYBU" not in note
+
+
+def test_closure_note_does_not_guess_about_a_commit_it_cannot_find(tmp_path, monkeypatch):
+    repo, a, b = _repo_with_a_release(tmp_path)
+    monkeypatch.setenv("TW_REPO", str(repo))
+    note = tw._closure_note(_T(model.RESOLVED, {"commit": "0" * 40}))
+    assert note.endswith("\n\nWhether this fix is in a release was not checked."), repr(note)
+
+
+def test_closure_note_release_line_is_the_same_on_every_run(tmp_path, monkeypatch):
+    repo, a, b = _repo_with_a_release(tmp_path)
+    monkeypatch.setenv("TW_REPO", str(repo))
+    t = _T(model.RESOLVED, {"commit": b, "build": "0.7.11D"})
+    assert tw._closure_note(t) == tw._closure_note(t)
+
+
+def test_only_a_resolved_ticket_gets_a_release_line(tmp_path, monkeypatch):
+    repo, a, b = _repo_with_a_release(tmp_path)
+    monkeypatch.setenv("TW_REPO", str(repo))
+    for state in (model.WITHDRAWN,):
+        note = tw._closure_note(_T(state, {"commit": b}))
+        assert "release" not in note.lower(), repr(note)
+    note = tw._closure_note(_T(model.RESOLVED, {"build": "0.7.11D"}))
+    assert "release" not in note.lower(), repr(note)
 
 
 def test_closure_note_does_not_depend_on_link_order():

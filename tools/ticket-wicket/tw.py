@@ -949,9 +949,68 @@ def _closure_note(t) -> str:
         # to fill the gap would be worse than saying the gap is there.
         out.append("No build or commit is recorded against this ticket, so "
                    "this note does not claim one.")
+    release = _release_line(t, links)
+    if release:
+        out.append(release)
     if str(getattr(t, "merged_into", "") or "").strip():
         out.append("Carried on under " + str(t.merged_into) + ".")
     return "\n\n".join(out)
+
+
+# A release tag, as tag-dev writes them: v0.7.1055D, v0.7.1053.
+_RELEASE_TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)([A-Za-z]?)$")
+
+
+def _repo_root() -> str:
+    """The SnapSmack checkout this tool lives in, or TW_REPO for tests."""
+    return os.environ.get("TW_REPO") or os.path.dirname(os.path.dirname(
+        os.path.dirname(os.path.abspath(__file__))))
+
+
+def _release_tags_containing(commit: str):
+    """Release tags that contain this commit, oldest first; None if git
+    cannot answer (no git, or a commit this checkout does not have)."""
+    import subprocess
+    try:
+        known = subprocess.run(["git", "-C", _repo_root(), "cat-file", "-e", commit + "^{commit}"],
+                               capture_output=True, timeout=30)
+        if known.returncode != 0:
+            return None
+        res = subprocess.run(["git", "-C", _repo_root(), "tag", "--contains", commit],
+                             capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if res.returncode != 0:
+        return None
+    tags = []
+    for name in res.stdout.split():
+        m = _RELEASE_TAG.match(name.strip())
+        if m:
+            tags.append((int(m.group(1)), int(m.group(2)), int(m.group(3)), m.group(4), name.strip()))
+    return [t[4] for t in sorted(tags)]
+
+
+def _release_line(t, links) -> str:
+    """Whether a resolved ticket's fix is in a release, read from git.
+
+    A ticket can be resolved because its fix is on dev, before any release
+    carries it. The closing note says which, so a reader is not told a fix
+    reached their site when it has not. Read from the tags of this checkout:
+    a checkout whose tags are behind says "not yet" for a fix that has shipped,
+    which under-claims and never over-claims. Deterministic for a given
+    checkout, so a second run composes the same bytes.
+    """
+    if t.state != model.RESOLVED:
+        return ""
+    commit = str(links.get("commit", "") or "").strip()
+    if not re.fullmatch(r"[0-9a-fA-F]{7,40}", commit):
+        return ""
+    tags = _release_tags_containing(commit)
+    if tags is None:
+        return "Whether this fix is in a release was not checked."
+    if tags:
+        return "Released: the fix is in " + tags[0] + " and later."
+    return "Fixed in development. It is not yet in a release."
 
 
 def _sub(args, **over):
