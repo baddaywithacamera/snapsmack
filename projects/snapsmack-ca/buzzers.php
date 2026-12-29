@@ -176,6 +176,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
             <h3>Audit Register</h3>
             <ol>
+                <li><span class="idx-date">Dec 28</span><a href="#a079">Six More Earlier Fixes &mdash; Alerts, Federation, Backups, AI and Desktop Keys</a></li>
                 <li><span class="idx-date">Dec 28</span><a href="#a078">Six Earlier Fixes We Never Wrote Up &mdash; Installer, Update Check, and What Pages Gave Away</a></li>
                 <li><span class="idx-date">Dec 28</span><a href="#a077">SMACK CENTRAL Network Alerts &mdash; Request Tokens and One Copy of the Alert Service</a></li>
                 <li><span class="idx-date">Dec 28</span><a href="#a076">Two-Factor Sign-In &mdash; No Longer Skips an Expired Fleet Login Address</a></li>
@@ -256,6 +257,13 @@ require_once __DIR__ . '/includes/header.php';
 
     <section class="posts">
         <div class="wrap">
+
+            <article class="post" id="a079">
+                <div class="post-meta"><span class="post-date">December 28, 2026 &mdash; fixed November 8 to December 25</span><span class="post-tag">Fixed and Shipped &mdash; Written Up Late</span></div>
+                <h2>Six More Earlier Fixes &mdash; Alerts, Federation, Backups, AI and Desktop Keys</h2>
+                <p>Six more security fixes that shipped without a write-up, found the same way as SECAUDIT 078. A SMACKBACK breach alert went to one address and a failed send looked like success; it now goes to every administrator, and a failure shows on the dashboard. With the fediverse switched off, a site&rsquo;s fediverse profile could still be looked up; it now follows the switch. Two direct fediverse addresses could return posts the owner had kept out of the fediverse, and drafts and scheduled posts; they now refuse them, and the shared post count is right. SMACK UP YOUR BACKUP could delete backups from cloud storage, the copies meant to survive a disaster; it is now write-only there (0.7.53). The button that tests an AI connection ignored the owner&rsquo;s cost consent and could make a paid call; it now follows it. And photo details changed through a desktop key left no record; each change is now recorded with the old value and the key that made it. All are in stable 0.7.1053, each has a passing test, and Codex proved four of them again on local installs.</p>
+                <a class="report-link" href="secaudits/2026-12-28-079-alerts-federation-backup-ai-and-key-fixes.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a>
+            </article>
 
             <article class="post" id="a078">
                 <div class="post-meta"><span class="post-date">December 28, 2026 &mdash; fixed October 30 to December 4</span><span class="post-tag">Fixed and Shipped &mdash; Written Up Late</span></div>

@@ -46,7 +46,8 @@ Numbers are **not strictly chronological** (for example, `064` is dated `2026-11
 | `076` | Used | `2026-12-28-076-two-factor-step-and-fleet-login-expiry.md` (SS-1889, fixed in 0.7.1039D) |
 | `077` | Used | `2026-12-28-077-central-network-alert-hardening.md` (SS-1927, SS-1929) |
 | `078` | Used | `2026-12-28-078-installer-update-and-exposure-fixes.md` (SS-1078, SS-1154, SS-1627, SS-1158, SS-1083, SS-1170; shipped Oct-Dec, written up late) |
-| `079`+ | Open | Next available sequential SECAUDIT number |
+| `079` | Used | `2026-12-28-079-alerts-federation-backup-ai-and-key-fixes.md` (SS-1173, SS-1243, SS-1254, SS-1413, SS-1844, SS-1070; shipped Nov-Dec, written up late) |
+| `080`+ | Open | Next available sequential SECAUDIT number |
 
 ## Unnumbered audits (outside the numbered sequence)
 
