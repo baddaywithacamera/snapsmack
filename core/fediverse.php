@@ -1590,6 +1590,11 @@ function sv_verify_signature_9421(string $raw_body): ?array {
     }
     $pem = $actor['publicKey']['publicKeyPem'] ?? '';
     if ($pem === '') { $reject('RFC-9421: signer actor has no publicKeyPem'); return null; }
+    // SS-2205 (Sean, 29 Dec 2026: "do whatever is the most secure choice"):
+    // the key must belong to the actor document that serves it, the same
+    // check the cavage path makes. This path lacked it.
+    $owner = $actor['publicKey']['owner'] ?? ($actor['id'] ?? '');
+    if ($owner !== ($actor['id'] ?? '')) { $reject('RFC-9421: publicKey.owner != actor.id'); return null; }
     // SECAUDIT 047 — bind key origin to actor id origin (same as cavage path).
     $actor_id   = (string)($actor['id'] ?? '');
     $key_id     = (string)($actor['publicKey']['id'] ?? '');

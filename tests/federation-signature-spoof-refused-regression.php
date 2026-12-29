@@ -210,6 +210,13 @@ $rfc9421($body, 'https://good.example/users/keyswap#main-key', $mallory_priv);
 $ok(sv_verify_signature($body) === null && str_contains($why(), 'publicKey.id'),
     'RFC-9421: an actor whose declared key id is not the signing key is refused (got: ' . $why() . ')');
 
+// SS-2205, Sean 29 Dec 2026: the 9421 path now makes the owner check the
+// cavage path makes. Before, this request verified as the ownerswap actor.
+$rfc9421($body, 'https://good.example/users/ownerswap#main-key', $mallory_priv);
+$r = sv_verify_signature($body);
+$ok($r === null && str_contains($why(), 'owner'),
+    'RFC-9421: a key whose owner is a different actor is refused (got: ' . $verified_as($r) . ' / ' . $why() . ')');
+
 // 3. Same host, different actor: mallory really signs, and claims alice wrote it.
 $pdo      = new PDO('sqlite::memory:');
 $settings = [];

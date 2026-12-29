@@ -1425,8 +1425,8 @@
         ]
     },
     "federation-signature-spoof-refused-regression.php": {
-        "assertions": 49,
-        "predicates": 13,
+        "assertions": 52,
+        "predicates": 14,
         "thresholds": [
             401,
             401

@@ -16,6 +16,8 @@
 - **Password-reset and verification emails are limited to 3 per address per hour.** The owner's reset, members' resets and the new-member verification email share the count. The page answers the same way whether a mail was sent or held back, and if the limit can't be checked the mail is sent, so recovery still works. Checked by a test on a real MariaDB on a computer that counts the mails that actually leave PHP. (SS-1105)
 - Restoring a site from a Recovery Kit, or from the installer's recovery folder, now puts back the images uploaded in a skin's settings, such as a profile picture. Before, the photographs came back and those images did not, and the restore said one file was still missing (SS-2042).
 
+- **Fediverse posts signed the newer way (RFC 9421) are now checked as strictly as the older way.** The signing key must belong to the account that sends the post, the check the older signature method already made. Signatures from Mastodon, Pixelfed and other servers that sign correctly are accepted as before. Checked by a test with real keys that refuses a key belonging to another account and accepts an honest one. (SS-2205)
+
 ## 0.7.1055D - opened
 
 - Multisite, removing a spoke from its hub: the hub now says the spoke revoked its key only when the spoke actually confirms it. A spoke that answered without that confirmation was reported as revoked; now the hub says the key may still be live and how to check, and does not log a revocation. What the hub does with its own record is unchanged. Checked by running the hub's removal against a stand-in spoke answering six different ways. (SS-1054)
