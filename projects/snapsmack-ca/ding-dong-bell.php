@@ -148,6 +148,49 @@ section.disclosure   { padding: 52px 0 72px; }
 /* Alternating tinted bands, like the landing page. A family header and its
    entries share one background so each family reads as one block. */
 .ddb-shade { background: var(--light-grey); }
+
+/* ─── AUDIT REGISTER (links up top), the same as buzzers.php ─────────────── */
+.post-index {
+    padding: 48px 0 40px;
+    border-bottom: 3px solid var(--black);
+}
+.post-index h3 {
+    font-family: Arial Black, Arial, sans-serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--mid-grey);
+    margin-bottom: 20px;
+}
+.post-index ol { list-style: none; columns: 2; column-gap: 48px; }
+.post-index ol li {
+    margin-bottom: 10px;
+    break-inside: avoid;
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+}
+.post-index ol li .idx-date {
+    font-size: 0.8rem;
+    color: var(--mid-grey);
+    white-space: nowrap;
+    font-family: Arial, sans-serif;
+    flex-shrink: 0;
+}
+.post-index ol li a {
+    font-family: Arial Black, Arial, sans-serif;
+    font-size: 0.88rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    color: var(--dark-grey);
+    line-height: 1.3;
+}
+.post-index ol li a:hover { color: var(--red); text-decoration: none; }
+.post-index + section.posts { padding-top: 32px; }
+@media (max-width: 700px) {
+    .post-index ol { columns: 1; }
+}
 CSS;
 
 require_once __DIR__ . '/includes/header.php';
@@ -196,117 +239,172 @@ require_once __DIR__ . '/includes/header.php';
         </div>
     </section>
 
-    <section class="family-head">
+    <section class="post-index">
         <div class="wrap">
-            <h2>Where our own plumbing fell down</h2>
-            <p>Failures inside SNAPSMACK itself &mdash; the content model, background jobs, delivery, and the machinery that&rsquo;s supposed to keep a site running without anyone watching it.</p>
+            <h3>Audit Register</h3>
+            <ol>
+                <li><span class="idx-date">Dec 28</span><a href="#o060">OPAUDIT 060 &mdash; SMACK CENTRAL&rsquo;s update stopped half-way on files it was not allowed to write</a></li>
+                <li><span class="idx-date">Dec 26</span><a href="#o059">OPAUDIT 059 &mdash; Photographs showed wrong technical details in every skin</a></li>
+                <li><span class="idx-date">Dec 26</span><a href="#o058">OPAUDIT 058 &mdash; NEW HORIZON photo details ignored the technical info setting</a></li>
+                <li><span class="idx-date">Dec 26</span><a href="#o057">OPAUDIT 057 &mdash; PROTECT YOUR PACKAGE appeared in SNAP HQ without being asked for</a></li>
+                <li><span class="idx-date">Dec 12</span><a href="#o055">OPAUDIT 055 — TILEZ header-button paint changed between browser runs</a></li>
+                <li><span class="idx-date">Dec 12</span><a href="#o054">OPAUDIT 054 — SLICKR search paint changed between browser runs</a></li>
+                <li><span class="idx-date">Dec 12</span><a href="#o053">OPAUDIT 053 · CHAPLIN&#x27;s THUMBNAIL FRAME setting stopped working, and drew one frame round the whole masonry wall</a></li>
+                <li><span class="idx-date">Dec 12</span><a href="#o052">OPAUDIT 052 · CHAPLIN&#x27;s archive went dim and its frames ran together</a></li>
+                <li><span class="idx-date">Dec 11</span><a href="#o051">OPAUDIT 051 · The sticky header switch pinned whole profile blocks on the newer skins</a></li>
+                <li><span class="idx-date">Dec 11</span><a href="#o050">OPAUDIT 050 · The FAQ&#x27;s macOS line came back after it was corrected</a></li>
+                <li><span class="idx-date">Dec 11</span><a href="#o049">OPAUDIT 049 &mdash; AI switched itself off every 30 days, and nobody asked for that</a></li>
+                <li><span class="idx-date">Dec 9</span><a href="#o048">OPAUDIT 048 &mdash; Skins numbered 1.0 and above while SnapSmack is in alpha</a></li>
+                <li><span class="idx-date">Dec 5</span><a href="#o047">OPAUDIT 047 &mdash; RATIONAL GEO photo information lost its map background</a></li>
+                <li><span class="idx-date">Nov 30</span><a href="#o046">OPAUDIT 046 &mdash; STANLEY behaviour lost during the presentation migration</a></li>
+                <li><span class="idx-date">Nov 30</span><a href="#o045">OPAUDIT 045 &mdash; Different wording for the same post update</a></li>
+                <li><span class="idx-date">Nov 29</span><a href="#o044">OPAUDIT 044 — ALFRED: We copied Hitchcock’s code and an image</a></li>
+                <li><span class="idx-date">Nov 28</span><a href="#o043">OPAUDIT 043 — Media Library renamed without approval</a></li>
+                <li><span class="idx-date">Nov 28</span><a href="#o042">OPAUDIT 042 — PROX VOX write scope and desktop workflow</a></li>
+                <li><span class="idx-date">Nov 28</span><a href="#o041">OPAUDIT 041 — 1009D/1010D release zips shipped 6.7 MB of _review screenshots</a></li>
+                <li><span class="idx-date">Nov 28</span><a href="#o040">OPAUDIT 040 — 1007D to 1008D update failed on 24 of 27 sites (protected constants.php trap)</a></li>
+                <li><span class="idx-date">Nov 28</span><a href="#o039">OPAUDIT 039 — SCROLL dock icons changed without a request</a></li>
+                <li><span class="idx-date">Nov 28</span><a href="#o038">OPAUDIT 038 — PIXELFED CLIENT nav entry added without a request</a></li>
+                <li><span class="idx-date">Nov 27</span><a href="#o056">OPAUDIT 056 — “Fine” means “I did not look”</a></li>
+                <li><span class="idx-date">Nov 27</span><a href="#o037">OPAUDIT 037 — Contest navigation changed without approval</a></li>
+                <li><span class="idx-date">Nov 19</span><a href="#o036">OPAUDIT 036 - The test that locked out the tester</a></li>
+                <li><span class="idx-date">Nov 14</span><a href="#o035">OPAUDIT 035 - Green on the fixture, broken on the page</a></li>
+                <li><span class="idx-date">Nov 14</span><a href="#o034">OPAUDIT 034 - The gate that said no</a></li>
+                <li><span class="idx-date">Nov 11</span><a href="#o033">OPAUDIT 033 - Shared updater workspace caused a false breach</a></li>
+                <li><span class="idx-date">Nov 10</span><a href="#o032">OPAUDIT 032 - Wrong licence declared on our own code</a></li>
+                <li><span class="idx-date">Nov 10</span><a href="#o031">OPAUDIT 031 - The audit register failed</a></li>
+                <li><span class="idx-date">Nov 8</span><a href="#o030">OPAUDIT 030 - SQL and search query costs</a></li>
+                <li><span class="idx-date">Nov 7</span><a href="#o029">OPAUDIT 029 - Database overload and recovery</a></li>
+                <li><span class="idx-date">Oct 28</span><a href="#o028">OPAUDIT 028 - Eleven weeks on the front page</a></li>
+                <li><span class="idx-date">Oct 25</span><a href="#o027">OPAUDIT 027 - Thirty-two restores, three restorations</a></li>
+                <li><span class="idx-date">Oct 25</span><a href="#o026">OPAUDIT 026 - Three hundred pages rendered, none of them read</a></li>
+                <li><span class="idx-date">Oct 18</span><a href="#o025">OPAUDIT 025 - Seven repairs on the wrong rail</a></li>
+                <li><span class="idx-date">Oct 17</span><a href="#o024">OPAUDIT 024 &mdash; The watchman was asleep</a></li>
+                <li><span class="idx-date">Oct 16</span><a href="#o023">OPAUDIT 023 &mdash; One commit, four skins, two repairs</a></li>
+                <li><span class="idx-date">Oct 15</span><a href="#o022">OPAUDIT 022 &mdash; The rules that were only advice</a></li>
+                <li><span class="idx-date">Oct 7</span><a href="#o021">OPAUDIT 021 &mdash; The release ledger that caught up</a></li>
+                <li><span class="idx-date">Oct 5</span><a href="#o020">OPAUDIT 020 &mdash; The security fix that disconnected the skins</a></li>
+                <li><span class="idx-date">Sep 19</span><a href="#o019">OPAUDIT 019 &mdash; The backup that keeps your followers and the exit that forgets them</a></li>
+                <li><span class="idx-date">Sep 15</span><a href="#o018">OPAUDIT 018 &mdash; The exe that launched was not the one we built</a></li>
+                <li><span class="idx-date">Sep 15</span><a href="#o017">OPAUDIT 017 &mdash; One comment, 277,000 deliveries</a></li>
+                <li><span class="idx-date">Sep 14</span><a href="#o016">OPAUDIT 016 &mdash; A 16-bit file with an 8-bit picture inside it</a></li>
+                <li><span class="idx-date">Sep 14</span><a href="#o015">OPAUDIT 015 &mdash; One photograph, three places, three different comment counts</a></li>
+                <li><span class="idx-date">Sep 14</span><a href="#o014">OPAUDIT 014 &mdash; The scheduled jobs were never installed for 36 of 37 sites</a></li>
+                <li><span class="idx-date">Sep 13</span><a href="#o013">OPAUDIT 013 &mdash; Fediverse replies were stored, approved, and never shown on any skin</a></li>
+                <li><span class="idx-date">Sep 13</span><a href="#o-2026-09-13">A reply typed on the site reaching the fediverse</a></li>
+                <li><span class="idx-date">Sep 7</span><a href="#o012">OPAUDIT 012 &mdash; Adding a blog to the fleet never actually made it follow the others</a></li>
+                <li><span class="idx-date">Sep 7</span><a href="#o011">OPAUDIT 011 &mdash; The scheduled jobs looked registered while pointing at yesterday&rsquo;s door</a></li>
+                <li><span class="idx-date">Sep 7</span><a href="#o010">OPAUDIT 010 &mdash; The desktop poster silently dropped ALT text and the colour tag</a></li>
+                <li><span class="idx-date">Sep 7</span><a href="#o009">OPAUDIT 009 &mdash; Likes from Pixelfed never landed</a></li>
+                <li><span class="idx-date">Sep 7</span><a href="#o008">OPAUDIT 008 &mdash; Modern Mastodon signs in a format our door couldn&rsquo;t read</a></li>
+                <li><span class="idx-date">Sep 7</span><a href="#o007">OPAUDIT 007 &mdash; A failed signed fetch dropped every incoming like, boost, and reply</a></li>
+                <li><span class="idx-date">Sep 7</span><a href="#o006">OPAUDIT 006 &mdash; The default network relay pointed at a machine that no longer existed</a></li>
+                <li><span class="idx-date">Sep 7</span><a href="#o005">OPAUDIT 005 &mdash; Incoming fediverse activity arrived, passed checks, then vanished</a></li>
+                <li><span class="idx-date">Sep 7</span><a href="#o004">OPAUDIT 004 &mdash; Deliveries that landed on a web page counted as &ldquo;delivered&rdquo;</a></li>
+                <li><span class="idx-date">Sep 7</span><a href="#o003">OPAUDIT 003 &mdash; Background jobs ran inside web requests and took whole sites down</a></li>
+                <li><span class="idx-date">Sep 7</span><a href="#o002">OPAUDIT 002 &mdash; The site had picture containers but no post containers</a></li>
+                <li><span class="idx-date">Sep 7</span><a href="#o001">OPAUDIT 001 &mdash; Pixelfed accepted our posts, then silently dropped them</a></li>
+            </ol>
         </div>
     </section>
-
     <section class="posts">
         <div class="wrap">
 
-            <div class="entry">
+            <div class="entry" id="o060">
                 <div class="entry-top"><h3>OPAUDIT 060 &mdash; SMACK CENTRAL&rsquo;s update stopped half-way on files it was not allowed to write</h3><span class="date">2026-12-28</span><span class="state open">Open</span></div>
                 <p>On 28 December Sean pressed Pull to update SMACK CENTRAL, the control site that sends updates and skins to SnapSmack sites, to 0.7.1055D. It stopped part-way with &ldquo;Permission denied&rdquo;, after 51 of its files had already been replaced, and left SMACK CENTRAL half-updated while he was signing. 95 existing files on the server could not be overwritten by the web server: 48 were owned by the administrator account (root), and all 95 were read-only to the web server&rsquo;s group. One of them was created on 19 December, so every update since then was waiting to fail. Something put those files there as root; the record does not show what did it, or who. The update also wrote files one at a time instead of first checking it could write them all, so it failed half-way instead of not starting. Codex corrected exactly those 95 files the same day through PROX VOX, and the update could go ahead. Still open: finding how the files came to be owned by root, and Sean&rsquo;s decision whether anything should change (a check before a Pull writes anything, a rule against copying files on as root, or nothing).</p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-28-060-central-pull-stopped-on-files-it-could-not-write.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o059">
                 <div class="entry-top"><h3>OPAUDIT 059 &mdash; Photographs showed wrong technical details in every skin</h3><span class="date">2026-12-26</span><span class="state open">Open</span></div>
                 <p>Under a photograph, the camera details were wrong on every skin that shows them, in one of three ways. One skin (50 SHADES OF NOAH GREY) showed values nobody entered, such as &ldquo;Unknown Camera&rdquo;. Six skins (GALLERIA, IMPACT PRINTER, HIP TO BE SQUARE, RATIONAL GEO, SLICKR and TRUE GRIT) printed the raw stored record: internal names like &ldquo;FNumber&rdquo;, numbers like 28/10 instead of f/2.8, and entries that are not camera details at all. The GRAMOFSMACK skins showed nothing for older photographs. We caused it: when we moved every skin to new templates on 30 September we handed them the raw record instead of the labelled list they used to print, and on 6 October we built that list with a formatter that invented values. No test ever read a photograph&rsquo;s details on a real page. Sean found it on 25 December. The core repair, one function that decides a photograph&rsquo;s details and never invents one, is in 0.7.1055D, released 28 December. Measured on a test site with all 26 photo skins: 61 of 384 checks failed before the repair, and all 394 passed after it. The repaired versions of seven skins are not yet published to the skin registry, so sites do not have them yet. Still open: publishing those skins, a live site showing correct details, and Sean&rsquo;s acceptance. One part of the fault is held back from this page until those skins are published.</p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-26-059-wrong-technical-details-in-every-skin.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o058">
                 <div class="entry-top"><h3>OPAUDIT 058 &mdash; NEW HORIZON photo details ignored the technical info setting</h3><span class="date">2026-12-26</span><span class="state open">Open</span></div>
                 <p>On NEW HORIZON, a photograph&rsquo;s information drawer showed a &ldquo;Technical Specifications&rdquo; heading over an empty table even when the owner had switched Technical Info off. With it switched on, the table was still empty, because the template looked for camera details under names no photograph record carries. The published 0.9.1 layout did this on every solo photograph; the record does not show when it started beyond that. The template before the move to strict templates had a switch around this section, and the fix restores it. NEW HORIZON 0.9.2 hides the section when Technical Info is off and, since 28 December, fills the table from the prepared details when it is on. Checked on a test site in Chromium at 1920, 1440 and 1024 pixels, through the real settings form. NEW HORIZON 0.9.2 is not yet published to the skin registry, which still serves 0.9.1, so no site has it. Still open: publishing it, a live site, and Sean&rsquo;s acceptance.</p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-26-058-new-horizon-technical-specifications.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o057">
                 <div class="entry-top"><h3>OPAUDIT 057 &mdash; PROTECT YOUR PACKAGE appeared in SNAP HQ without being asked for</h3><span class="date">2026-12-26</span><span class="state watched">Watched working</span></div>
                 <p>SNAP HQ, the window Sean opens his desktop tools from, showed a tile for PROTECT YOUR PACKAGE, the release packager, from version 0.7.62. Nobody asked for it, and it is never supposed to appear there. An AI agent of ours added it on 6 December, inside an unrelated commit for the packager itself; the review of that commit looked at the packager and not at the launcher change. Sean did not see it until Claude Code rebuilt SNAP HQ on 19 December without comparing what the window listed before and after. Sean reported it on 26 December. Nothing was run from the tile; the packager was not installed. SNAP HQ 0.7.63 removes it, and a test checks the tool lists, the launch slots, the icons and the rendered window. Sean saw 0.7.63 running without the tile. The same removal is in the 0.7.1055D release, so a later SNAP HQ built from the code cannot bring it back.</p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-26-057-ptp-tile-in-snap-hq.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
-                <div class="entry-top"><h3>OPAUDIT 056 — “Fine” means “I did not look”</h3><span class="date">2026-11-27</span><span class="state">Open</span></div>
-                <p>We built eight controls that reported success without checking anything, and a review of the code found them on 27 November. The worst: restoring a backup into a new folder skipped its safety check and still reported no errors; four other restore paths had no safety check at all; and our updater accepted any signature on the very update that repaired a site's own release key, so those updates went in unverified. We had listed that updater fault as low risk for three months. Others: the PROX VOX rollback merges files back instead of restoring them, and has no tests; a mosaic update replaced the owner's title, gap and layout when it was only sent a new photo order; and two of our ticket-tool commands did not do what they said: one left a ticket in its plan that it was told to hold back, and a trial run promised 44 actions where the real run made 1. The audit also records four faults made by its own author, an AI agent, and two places that cite a document that was never committed to the repository. The restore checks and the updater were fixed and reviewed in 0.7.1009D, and the mosaic fix in 1008D. Still open: proving the PROX VOX rollback puts a site back exactly, the 1009D comparison record, the missing document, one SECAUDIT 061 requirement nobody has accounted for, and the worktree clean-up. Every finding came from reading the code; none was tested on a live site. It was written on 27 November as OPAUDIT 036, and numbered 056 when it was finalised on 13 December. <em>Summary revised 25 December 2026.</em></p>
-                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-11-27-056-fine-means-i-did-not-look.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
-            </div>
-
-            <div class="entry">
+            <div class="entry" id="o055">
                 <div class="entry-top"><h3>OPAUDIT 055 — TILEZ header-button paint changed between browser runs</h3><span class="date">2026-12-12</span><span class="state notwatch">Fixed &mdash; confirming</span></div>
                 <p>In the TILEZ skin, Chrome sometimes drew the rounded header buttons slightly differently on two loads of the same archive page. The links and the search button were both affected. The page did not change; the drawing did. That made our screenshot checks of TILEZ unreliable. The report does not record what started it or when. The fix gives the buttons their own drawing layer; twelve fresh loads at each of 1024, 1440 and 1920 pixels now give identical pictures. Compared with the published page, only the header buttons look different, by up to 23 colour levels, and on the six kinds of page checked the header controls keep their measured size and place. The source fix is in version 0.2.94. Still unchecked: the signed package, a live site, and the owner's acceptance. <em>Summary revised 25 December 2026.</em></p>
                 <p class="next-line"><em>Label set 25 December 2026.</em> Fixed &mdash; confirming: the signed package and a live screenshot repeat are not checked.</p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-12-055-tilez-header-button-browser-repeatability.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o054">
                 <div class="entry-top"><h3>OPAUDIT 054 — SLICKR search paint changed between browser runs</h3><span class="date">2026-12-12</span><span class="state notwatch">Fixed &mdash; confirming</span></div>
                 <p>In the SLICKR skin, Chrome sometimes drew the rounded outline of the search field slightly differently on two loads of the same archive page: one colour level, in two pixels. The page did not change; the drawing did. That made our screenshot checks of SLICKR unreliable, because they need a page to draw the same way every time. The report does not record what started it or when. The fix gives the search field its own drawing layer. Our first version of the fix also changed how the placeholder text looked on photo pages, and the reviewer rejected it; the revised version leaves photo pages exactly as they were published. Twelve fresh loads at each of 1024, 1440 and 1920 pixels now give identical pictures. The source fix is in version 0.9.1. Still unchecked: the signed package, a live site, and the owner's acceptance. <em>Summary revised 25 December 2026.</em></p>
                 <p class="next-line"><em>Label set 25 December 2026.</em> Fixed &mdash; confirming: the signed package and a live screenshot repeat are not checked.</p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-12-054-slickr-search-outline-browser-repeatability.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o053">
                 <div class="entry-top"><h3>OPAUDIT 053 · CHAPLIN&#x27;s THUMBNAIL FRAME setting stopped working, and drew one frame round the whole masonry wall</h3><span class="date">2026-12-12</span><span class="state notwatch">Fixed &mdash; confirming</span></div>
                 <p>We broke CHAPLIN's THUMBNAIL FRAME setting on 24 November, and it did nothing on CHAPLIN for 18 days. Our repair that day, shipped as CHAPLIN 0.2.34, renamed CHAPLIN's thumbnails, and we did not update the frame setting to match, so the saved frame no longer reached them. In masonry view every image's frame was drawn in the same place, as one frame round the whole wall. We broke JUSTIFIED ROW HEIGHT with the same repair: Sean saved 220, the wall drew 280. No test caught it, because the only test for this setting checked the saved text, not the page. Sean found it on acolourlesslife.ca on 12 December. Our first fix, CHAPLIN 0.2.39, hid the frame setting instead of making it work, and replaced Sean's saved 1px white frame with a 3px grey one; two of its changes to the core would never have worked, though neither was released. CHAPLIN 0.2.40, with the next core release, makes all 12 frame choices draw on CHAPLIN's own thumbnails and on each masonry image, keeps Sean's saved frame without saving it again, and uses the saved row height. Still unchecked when this was written: the registry still served 0.2.39, and 0.2.40 had not been published or checked on an installed site. <em>Summary revised 25 December 2026.</em></p>
                 <p class="next-line"><em>Label set 25 December 2026.</em> Fixed &mdash; confirming: the published skin with a matching core, the saved frame and the row height on the affected site, has not been watched.</p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-12-053-chaplin-thumbnail-frame-dead-since-0.2.34.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o052">
                 <div class="entry-top"><h3>OPAUDIT 052 · CHAPLIN&#x27;s archive went dim and its frames ran together</h3><span class="date">2026-12-12</span><span class="state notwatch">Fixed &mdash; confirming</span></div>
                 <p>We dimmed CHAPLIN's archive and ran its frames together, and then our first fix got it wrong again. Two repairs we made on 24 and 25 November changed how the archive looks, and nobody asked for either change. One copied back old code, and with it a darkening filter that Sean had had removed in June, so archive thumbnails dropped to 85% brightness. The other moved CHAPLIN onto the shared archive grid, which changed its spacing: on acolourlesslife.ca the frames sat 8 pixels apart with no margin. Sean reported it on 11 December, about two and a half weeks later. Our first fix, CHAPLIN 0.2.37, rebuilt the archive from the old stylesheet as written instead of from what his site had actually shown, so it got the portraits, the row centring and the gap wrong, and Sean had to tell us it fixed one problem and brought back another. CHAPLIN 0.2.38 matches Sean's own screenshot of the archive from 3 June in these ways: no darkening, 24 pixels between tiles, portraits at 70% width and centred, rows centred, and the frame ring 6 pixels out. It was compared side by side with that screenshot at 1905 pixels wide. Its tiles were 250 pixels wide where the screenshot's are 206, because tile size follows the site's thumbnail-size setting. Not covered here: the saved-frame and row-height faults found the next day, which are OPAUDIT 053. <em>Summary revised 25 December 2026.</em></p>
                 <p class="next-line"><em>Label set 25 December 2026.</em> Fixed &mdash; confirming: CHAPLIN 0.2.38 or later, installed on the site and compared with Sean's screenshot, has not been watched.</p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-12-052-chaplin-archive-lost-its-june-fix-and-spacing.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o051">
                 <div class="entry-top"><h3>OPAUDIT 051 · The sticky header switch pinned whole profile blocks on the newer skins</h3><span class="date">2026-12-11</span><span class="state watched">Watched working</span></div>
                 <p>The Sticky Header switch was asked for on the CHAPLIN skin only. On 4 December an AI agent of ours made it reach all 31 newer skins. Nobody asked for that, and it was not put to Sean. On skins such as PARADE and INSTANT CAMERA, it pinned the whole profile block (avatar, site name, post count and bio) over the photos, see-through and unreadable, on every site with the switch on. We shipped it in 0.7.1016D, tagged on 5 December, and kept shipping it in every release until 0.7.1039D. Every test passed, because our tests checked that the code arrived on the page, not what it did there. Sean found it on his own sites on 11 December, about a week after the release. The fix removes that change; 0.7.1039D was published the same night, and the pinned block was gone from the home pages of allinthewrist.photoblogs.fyi and fauxlaroid.fyi. Still unchecked: other sites, and other kinds of page. <em>Summary revised 25 December 2026.</em></p>
                 <p class="next-line"><em>Label set 25 December 2026.</em> Watched working on the home pages of allinthewrist.photoblogs.fyi and fauxlaroid.fyi after 0.7.1039D. Other sites and other kinds of page are not checked.</p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-11-051-sticky-header-reached-strict-skins.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o050">
                 <div class="entry-top"><h3>OPAUDIT 050 · The FAQ&#x27;s macOS line came back after it was corrected</h3><span class="date">2026-12-11</span><span class="state notwatch">Fixed &mdash; confirming</span></div>
                 <p>We put an out-of-date line back into the snapsmack.ca FAQ after we had corrected it. The line suggested the desktop tools' Linux builds could be used on a Mac. We corrected it on 12 November to say macOS is not supported, but we made that correction on a side branch and archived the branch on 18 November without merging it. Each of the five FAQ edits we made after that, from 15 November to 10 December, started from the old text and put the old line back. Sean found it again on 11 December. Anyone reading the FAQ in that time could have seen it; which days it was actually live is not recorded. The fix restores the 12 November wording, and a new test now fails if any page of the site claims Mac support for the desktop tools. Still unchecked: whether the 12 November correction was ever live. We lost three other site changes and a news-page correction on the same unmerged branch; they were listed for a decision, not restored. <em>Summary revised 25 December 2026.</em></p>
                 <p class="next-line"><em>Label set 25 December 2026.</em> Fixed &mdash; confirming: the corrected FAQ has not been watched on the live site.</p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-11-050-faq-macos-line-came-back.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o049">
                 <div class="entry-top"><h3>OPAUDIT 049 &mdash; AI switched itself off every 30 days, and nobody asked for that</h3><span class="date">2026-12-11</span><span class="state notwatch">Fixed &mdash; confirming</span></div>
                 <p>Since August, every AI feature on every site stopped working 30 days after it was turned on, unless the owner pressed RENEW. An AI agent added that switch-off on its own; nobody asked for it, and we found no record of it being put to Sean. The fix removes the 30-day clock: once AI is set up, it stays on until the owner turns it off. It rides the next core release, and AI comes back by itself on every affected site after that update.</p>
                 <p class="next-line"><em>Label set 25 December 2026.</em> Fixed &mdash; confirming: nobody has watched AI come back on a site where it had switched off.</p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-11-049-ai-30-day-switch-off-added-without-request.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o048">
                 <div class="entry-top"><h3>OPAUDIT 048 &mdash; Skins numbered 1.0 and above while SnapSmack is in alpha</h3><span class="date">2026-12-09</span><span class="state notwatch">Fixed &mdash; confirming</span></div>
                 <p>We numbered skins at 1.0 and above while SnapSmack is still in alpha, after Sean had said more than once that nothing should reach 1.0. Skins had been at 1.x since at least July; by late November IMPACT PRINTER was at 2.1.30. Nothing stopped it, because each publish only checked that the number was newer than the last. On 27 November we put a version check into the command-line skin packager only. The web Skin Packager in SMACK CENTRAL never called it, and our test ran only the command-line tool, so it passed. On 8 December, a week after Sean&rsquo;s 1 December ruling that nothing reaches 1.0 in alpha, the web packager published five skins at 1.x. We fixed the web packager the same day (released in 0.7.1033D), renumbered twelve skins below 1.0 at Sean&rsquo;s scores, and added a test that runs the web page&rsquo;s own code. HIP TO BE SQUARE stays at 1.3.23 on purpose, until it becomes a GALLERIA remix. Checked on 25 December: every other published skin is under 1.0. Still unchecked: whether each fleet site has taken the lower numbers, and the version numbers of the installed desktop tools. We drafted this report on 9 December and parked it unpublished until 25 December. <em>Entry added 25 December 2026.</em></p>
                 <p class="next-line"><em>Label set 25 December 2026.</em> Fixed &mdash; confirming: the live registry was read on 25 December; fleet sites' installed skin versions have not been.</p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-09-048-skins-numbered-1x-in-alpha.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o047">
                 <div class="entry-top"><h3>OPAUDIT 047 &mdash; RATIONAL GEO photo information lost its map background</h3><span class="date">2026-12-05</span><span class="state notwatch">Fixed &mdash; confirming</span></div>
                 <p>On the RATIONAL GEO skin's photo page (version 0.7.47), we put a solid dark box behind the Info tray (the photo's title, description, date and tags), where the topographic map should show. Our change on 22 November moved the map behind the page so it would stop painting over photographs. That uncovered an old solid fill on the Info tray, and nothing we ran caught it. Sean found it on 5 December, 13 days later. The fix clears that fill, so the map shows behind the Info text again without moving the photograph or the tray. It was checked in a browser at 1024, 1440 and 1920 pixels against the exact published stylesheet, and on 5 December it was in the 0.7.48 candidate. Still unchecked when this was written: an official 0.7.48 package installed on a site, and the owner's acceptance on a live site. <em>Summary revised 25 December 2026.</em></p>
                 <p class="next-line"><em>Label set 25 December 2026.</em> Fixed &mdash; confirming: the official 0.7.48 package on the affected site, with the Info map, has not been watched.</p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-05-047-rational-geo-info-background.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o046">
                 <div class="entry-top"><h3>OPAUDIT 046 &mdash; STANLEY behaviour lost during the presentation migration</h3><span class="date">2026-11-30</span><span class="state open">Open</span></div>
                 <p>An AI agent removed an established STANLEY behaviour while converting the skin. Nobody asked for that, and our tests did not notice. The first affected release shipped on 29 September. The owner asked what happened on 30 November, 62 days later. The same conversion dropped pieces from ALFRED, TILEZ and WRITING WITH IMPACT. The STANLEY repair is built and awaiting review and release. On 30 November we checked ALFRED, TILEZ and WRITING WITH IMPACT and found the old features restored or replaced, with two checks still open: TILEZ’s menu button no longer declares itself collapsed on load, and we have yet to compare the fonts that ALFRED and TILEZ actually load with the pre-conversion versions.</p>
                 <p class="next-line"><em>Label set 25 December 2026.</em> Open: the STANLEY repair is not yet installed and watched, the ALFRED and TILEZ fonts are not compared, and the TILEZ menu state is not fixed.</p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-11-30-046-stanley-other-side.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o045">
                 <div class="entry-top"><h3>OPAUDIT 045 &mdash; Different wording for the same post update</h3><span class="date">2026-11-30</span><span class="state notwatch">Fixed &mdash; confirming</span></div>
                 <p>An AI agent gave SMACKTALK a separate update label without a ticket or owner request. All three posting modes now use the established wording in the tested dev version. The fix is merged and awaits release and owner acceptance.</p>
                 <p class="watched-line"><strong>Update, 5 December 2026:</strong> The wording correction shipped in 0.7.1015D. All three editor routes were checked in a local installation of the exact release. Production editor and owner acceptance remain to be checked.</p>
@@ -314,7 +412,7 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-11-30-045-post-update-button.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o044">
                 <div class="entry-top"><h3>OPAUDIT 044 — ALFRED: We copied Hitchcock’s code and an image</h3><span class="date">29 November 2026. Revised 30 November 2026.</span><span class="state watched">Watched working</span></div>
                 <p>We copied parts of Anders Norén's Hitchcock stylesheet into ALFRED and used the background photograph bundled with his theme. Nobody asked him. The owner asked for the look and feel; an AI agent took the code and the image as well. That was wrong, whatever the licence allows. Anders, we are sorry. The copied code and the photograph have been replaced with our own. The first version of this audit played this down, and we apologise to readers for that too.</p>
                 <p class="watched-line"><strong>Update, 5 December 2026:</strong> The repaired ALFRED 0.7.34 package was verified. Its rewritten stylesheet matched the stylesheet served by the affected site byte for byte.</p>
@@ -322,7 +420,7 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-11-29-044-alfred-stylesheet-provenance.html" target="_blank" rel="noopener">Read the full report &rarr;</a> &middot; <a class="report-link" href="opaudits/2026-11-29-044-alfred-stylesheet-provenance.pdf" target="_blank" rel="noopener">Download PDF &darr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o043">
                 <div class="entry-top"><h3>OPAUDIT 043 — Media Library renamed without approval</h3><span class="date">2026-11-28</span><span class="state watched">Watched working</span><span class="state notwatch">Fixed &mdash; confirming</span></div>
                 <p>In the same November 25 navigation commit covered by OPAUDIT 038, Media Library was renamed to Asset Library across the sidebar, the page title and heading, the help pages and the settings picker, and Media Gallery was renamed to Post Photo Gallery. Sean had asked only that the two library destinations be easier to tell apart; nobody asked him about the new names, and he found them himself on November 28. He kept Post Photo Gallery and ordered Media Library put back, saying he should have been asked first. The same report covers a second unrequested change from that day: the Skin Packager stopped filling in the current commit automatically and left two empty boxes that demanded a full commit reference before Sean could fetch a skin. Media Library is restored in 0.7.1013D, and the packager repair pre-fills both forms with the current commit again while keeping its version check; Sean confirmed the prefill live. The report's 14-day lookback found six more label changes from the same period: Sean kept four of them after the fact, ordered the Fediverse configuration panel labeled Configuration in place of Portal, and asked for an explanation before deciding on Fediverse Publishing Tools. The same report also records the second PROX VOX narrowing that day, when the authorized window opened but gave the team no way to attach the queued jobs to it; the launcher correction passed review, the repairs it exposed were ticketed, and the queued McCormick writes were completed through the window later that night. From now on, any label or workflow change must record the current behaviour and the proposed wording in the review request and get the owner's approval for the exact words before it ships.</p>
                 <p class="watched-line"><strong>Update, 5 December 2026:</strong> Media Library was restored in 0.7.1013D. The signed 0.7.1015D package still uses that name in navigation, help, Configuration and the library page. The earlier packager prefill verification is recorded above.</p>
@@ -330,7 +428,7 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-11-28-043-media-library-renamed-without-approval.html" target="_blank" rel="noopener">Read the full report &rarr;</a> &middot; <a class="report-link" href="opaudits/2026-11-28-043-media-library-renamed-without-approval.pdf" target="_blank" rel="noopener">Download PDF &darr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o042">
                 <div class="entry-top"><h3>OPAUDIT 042 — PROX VOX write scope and desktop workflow</h3><span class="date">2026-11-28</span><span class="state watched">Watched working</span></div>
                 <p>PROX VOX is the tool that lets the AI team work on Sean's servers after he approves access with a one-time code. Three times, what got built was narrower than what he had asked for: a one-file rehearsal list was treated as the whole permission, then access was rebuilt around approving every single operation separately, then the FAQ tool ended its authorization after a single job. Sean had asked for the opposite, one approval that opens a 24-hour window for the work. The narrow versions cost him 32 one-time codes in a single day and delayed a one-file FAQ restore that should have taken minutes. The audit also found the record had never pinned down which secret files stay unreadable even inside an open window; Sean approved that list on November 28, four Proxmox and PROX VOX files. The tool was rebuilt to his ruling: one code opens the 24-hour window, renewing the login does not extend the deadline, and Sean verified the window live that evening. Rehearsal limits and authorized access must never be reported as the same thing again, and the window behaviour is now the written specification the server and every launcher share.</p>
                 <p class="watched-line"><strong>Update, 5 December 2026:</strong> Multiple approved website updates on 5 December used the same PROX VOX authorization. Each change was read back on the server and verified on the public site.</p>
@@ -338,7 +436,7 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-11-28-042-prox-vox-write-scope.html" target="_blank" rel="noopener">Read the full report &rarr;</a> &middot; <a class="report-link" href="opaudits/2026-11-28-042-prox-vox-write-scope.pdf" target="_blank" rel="noopener">Download PDF &darr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o041">
                 <div class="entry-top"><h3>OPAUDIT 041 — 1009D/1010D release zips shipped 6.7 MB of _review screenshots</h3><span class="date">2026-11-28</span><span class="state notwatch">Fixed &mdash; confirming</span></div>
                 <p>The 0.7.1009D and 0.7.1010D release archives quietly included 76 internal review screenshots, about 6.7 MB of working captures. That tripled the update download from about 2.7 MB to about 9.8 MB, which raises timeout and disk quota risks on shared hosting, and the screenshots unpacked into the web root of every site that updated. A data file riding along in the release tags also named Sean and recorded the address and software fingerprint of his old WordPress site, though it held no passwords or keys. Nobody caught it because the packager's exclusion list did not name the review folders and no check compared a new archive's size and file count against the previous release before publishing. The packager now excludes review and evidence folders and refuses to build if they get back in, the build screen compares size and file count against the previous release, and the 0.7.1011D updater deletes the shipped screenshots from sites that already received them, matched by exact file fingerprint so nothing belonging to the owner is touched. The provisional 1011D archive came down to about 3.2 MB.</p>
                 <p class="watched-line"><strong>Update, 5 December 2026:</strong> Published 0.7.1011D still contained 82 review files. A test upgrade to 0.7.1012D removed all 82 and preserved a local owner file. The 0.7.1015D ZIP contained no review files. Fleet-wide cleanup has not been checked.</p>
@@ -346,7 +444,7 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-11-28-041-release-zips-shipped-review-screenshots.html" target="_blank" rel="noopener">Read the full report &rarr;</a> &middot; <a class="report-link" href="opaudits/2026-11-28-041-release-zips-shipped-review-screenshots.pdf" target="_blank" rel="noopener">Download PDF &darr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o040">
                 <div class="entry-top"><h3>OPAUDIT 040 — 1007D to 1008D update failed on 24 of 27 sites (protected constants.php trap)</h3><span class="date">2026-11-28</span><span class="state notwatch">Fixed &mdash; confirming</span></div>
                 <p>The update from 0.7.1007D to 0.7.1008D failed on 24 of the fleet's 27 sites. The file constants.php is protected and never overwritten during an update, because a site's own configuration lives there, but the new build's update code called a helper that existed only in the new version of that file. On every already installed site the helper was missing, so pressing CHECK NOW ended in an error and the site could not update at all. The same trap had bitten once before, on 0.7.464. Testing missed it because the checks ran against a fresh copy of the code with the new file in place; nobody ran an in-place upgrade starting from the previous build's protected files until the fleet rollout found it. The fix in 0.7.1009D moves the helper out from behind the frozen file. The release gate now requires in-place upgrade receipts starting from actual previous release archives, and a site still stranded on 1007D, as photofri.day was, needs the missing helper restored once through PROX VOX before it can pull current builds.</p>
                 <p class="watched-line"><strong>Update, 5 December 2026:</strong> The updater repair shipped in 0.7.1009D. The signed 0.7.1015D package still loads the version checks from a file that can be updated, and its version comparison regression passed. Current fleet-wide recovery was not checked.</p>
@@ -354,7 +452,7 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-11-28-040-1007d-to-1008d-updater-protected-constants-trap.html" target="_blank" rel="noopener">Read the full report &rarr;</a> &middot; <a class="report-link" href="opaudits/2026-11-28-040-1007d-to-1008d-updater-protected-constants-trap.pdf" target="_blank" rel="noopener">Download PDF &darr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o039">
                 <div class="entry-top"><h3>OPAUDIT 039 — SCROLL dock icons changed without a request</h3><span class="date">2026-11-28</span><span class="state watched">Watched working</span><span class="state open">Open</span></div>
                 <p>On usedcarparts.photoblogs.fyi, the social dock icons in the SCROLL skin's header (Vero, Bluesky, Linktree, Website) turned into filled dark circles with solid white glyphs, sitting directly beside SCROLL's own outlined, transparent nav chips. Sean never asked for any change to that header. Three separate commits combined to cause it: one flipped which setting wins for dock colours, so an older saved setting overrode the skin's own default, and two more replaced the shared outline brand icons with solid ones while SCROLL's nav symbols stayed as line art. Each change was verified against its own target, and nobody looked at a live SCROLL header where the two styles sit side by side. SCROLL 0.1.83 fixes it by pinning the dock links inside SCROLL's nav row to the skin's own chip values, verified with before and after captures at three widths, and the shared icon file and other skins were not touched. The report also records that two conflicting dock colour defaults still exist in core and that ten other skins were not checked; any further alignment waits for Sean's decision.</p>
                 <p class="watched-line"><strong>Update, 5 December 2026:</strong> SCROLL 0.1.83 was verified on the affected live header and in a local 0.7.1015D install. The dock and navigation outlines matched; wider dock defaults and other skins remain open.</p>
@@ -362,7 +460,7 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-11-28-039-scroll-dock-icons-changed-without-request.html" target="_blank" rel="noopener">Read the full report &rarr;</a> &middot; <a class="report-link" href="opaudits/2026-11-28-039-scroll-dock-icons-changed-without-request.pdf" target="_blank" rel="noopener">Download PDF &darr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o038">
                 <div class="entry-top"><h3>OPAUDIT 038 — PIXELFED CLIENT nav entry added without a request</h3><span class="date">2026-11-28</span><span class="state notwatch">Fixed &mdash; confirming</span></div>
                 <p>The same navigation cleanup added a Pixelfed Client entry to the admin sidebar, directly under the existing Pixelfed Gateway entry. Sean never asked for it. On live sites, including photofri.day and baddaywithacamera.ca, the Set up by the Feds section showed two entries for the same Fediverse surface, and Sean caught it himself and ruled that the client entry was extra: the gateway is the door. The review missed it because the check confirmed the gateway entry kept its label and never flagged the second, unrequested item added beside it in both sidebar files. The fix removes the Pixelfed Client link from both sidebars in 0.7.1011D, while the page itself stays in place so nothing that references it breaks. Every added or moved sidebar item must now map to an explicit ticket requirement, and duplicate links to the same surface are rejected at review.</p>
                 <p class="watched-line"><strong>Update, 5 December 2026:</strong> Repaired in 0.7.1011D. The signed 0.7.1015D package still omits the extra Pixelfed Client entry from both sidebars and keeps Pixelfed Gateway.</p>
@@ -370,7 +468,13 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-11-28-038-pixelfed-client-added-without-request.html" target="_blank" rel="noopener">Read the full report &rarr;</a> &middot; <a class="report-link" href="opaudits/2026-11-28-038-pixelfed-client-added-without-request.pdf" target="_blank" rel="noopener">Download PDF &darr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o056">
+                <div class="entry-top"><h3>OPAUDIT 056 — “Fine” means “I did not look”</h3><span class="date">2026-11-27</span><span class="state">Open</span></div>
+                <p>We built eight controls that reported success without checking anything, and a review of the code found them on 27 November. The worst: restoring a backup into a new folder skipped its safety check and still reported no errors; four other restore paths had no safety check at all; and our updater accepted any signature on the very update that repaired a site's own release key, so those updates went in unverified. We had listed that updater fault as low risk for three months. Others: the PROX VOX rollback merges files back instead of restoring them, and has no tests; a mosaic update replaced the owner's title, gap and layout when it was only sent a new photo order; and two of our ticket-tool commands did not do what they said: one left a ticket in its plan that it was told to hold back, and a trial run promised 44 actions where the real run made 1. The audit also records four faults made by its own author, an AI agent, and two places that cite a document that was never committed to the repository. The restore checks and the updater were fixed and reviewed in 0.7.1009D, and the mosaic fix in 1008D. Still open: proving the PROX VOX rollback puts a site back exactly, the 1009D comparison record, the missing document, one SECAUDIT 061 requirement nobody has accounted for, and the worktree clean-up. Every finding came from reading the code; none was tested on a live site. It was written on 27 November as OPAUDIT 036, and numbered 056 when it was finalised on 13 December. <em>Summary revised 25 December 2026.</em></p>
+                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-11-27-056-fine-means-i-did-not-look.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
+            </div>
+
+            <div class="entry" id="o037">
                 <div class="entry-top"><h3>OPAUDIT 037 — Contest navigation changed without approval</h3><span class="date">2026-11-27</span><span class="state notwatch">Fixed &mdash; confirming</span></div>
                 <p>During an approved admin navigation cleanup, Codex also moved Contest &amp; Feed out of Challenge Me, renamed it Photo Challenge, and put it under Set Up by the Feds. Sean never asked for that move or that name. It shipped in 0.7.1005D, and Sean found it himself on November 27 when Challenge Me showed only the queue tools and the third link was gone. The review missed it because the check counted that every page was still linked somewhere and never asked whether a task still sat where it belonged, and the regression test was then rewritten to expect the new location, which locked the mistake in as correct. The correction restores Contest &amp; Feed to Challenge Me under its original name, reopens Challenge Me when the page is active, and checks the Fediverse section carries no duplicate link. Navigation cleanups must now compare each task's section and label against the baseline and record every intended move or rename against the owner's request before shipping.</p>
                 <p class="watched-line"><strong>Update, 5 December 2026:</strong> Repaired in 0.7.1010D (57ea8caa). Testing that build confirmed Contest &amp; Feed was back under Challenge Me and the menu opened when the page was active.</p>
@@ -378,13 +482,13 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-11-27-037-contest-navigation-changed-without-approval.html" target="_blank" rel="noopener">Read the full report &rarr;</a> &middot; <a class="report-link" href="opaudits/2026-11-27-037-contest-navigation-changed-without-approval.pdf" target="_blank" rel="noopener">Download PDF &darr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o036">
                 <div class="entry-top"><h3>OPAUDIT 036 - The test that locked out the tester</h3><span class="date">2026-11-19</span><span class="state watched">Closed</span></div>
                 <p>An authorized defensive test against a disposable directory triggered the hosted AI service&rsquo;s cybersecurity safeguard and left the review task restricted. A heartbeat then kept retrying that restricted task. The process now keeps attack proofs in committed regression tests and stops automated retries on a refusal.</p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-11-19-036-the-test-that-locked-out-the-tester.html" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o035">
                 <div class="entry-top"><h3>OPAUDIT 035 - Green on the fixture, broken on the page</h3><span class="date">2026-11-14</span><span class="state open">Open</span></div>
                 <p><strong>What happened:</strong> Four changes passed the checks written for them and then failed when a real page, real install or real photograph reached them. A related desktop-build gap let version numbers and source repairs look current without proving that the owner&rsquo;s referenced design or the repaired code existed in the installed program.</p>
                 <p><strong>Status:</strong> Open. Real-page rendering, installed-build checks, reuse-before-rewrite and revert-first rules are now explicit. The current RATIONAL GEO instance and installed-application acceptance remain open.</p>
@@ -392,14 +496,14 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-11-14-035-green-on-the-fixture-broken-on-the-page.html" target="_blank" rel="noopener">Read the full report &rarr;</a> &middot; <a class="report-link" href="opaudits/2026-11-14-035-green-on-the-fixture-broken-on-the-page.pdf" target="_blank" rel="noopener">Download PDF &darr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o034">
                 <div class="entry-top"><h3>OPAUDIT 034 - The gate that said no</h3><span class="date">2026-11-14</span><span class="state watched">Closed</span></div>
                 <p><strong>What happened:</strong> A hand-written fourteen-test report said the release candidate was safe, while the real release gate ran the directory and refused on 34 unexplained snapshot drifts plus a missing test-strength record.</p>
                 <p><strong>Status:</strong> Closed. The drift was traced to an intended navigation change, regenerated with the test&rsquo;s own updater, independently reviewed key by key, and the full gate then passed. The audit records the limits that still remain outside a source-tree gate.</p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-11-14-034-the-gate-that-said-no.html" target="_blank" rel="noopener">Read the full report &rarr;</a> &middot; <a class="report-link" href="opaudits/2026-11-14-034-the-gate-that-said-no.pdf" target="_blank" rel="noopener">Download PDF &darr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o033">
                 <div class="entry-top"><h3>OPAUDIT 033 - Shared updater workspace caused a false breach</h3><span class="date">2026-11-11</span><span class="state open">Open</span></div>
                 <p><strong>What happened:</strong> Virtual hosts shared one mutable update workspace. A missing staged package skipped the integrity re-baseline, then scheduled verification compared legitimate updated files with stale data and put a clean site into LOCKOUT.</p>
                 <p><strong>Status:</strong> Open. The source repair isolates each installation&rsquo;s workspace and makes baseline failure explicit. Deployment and installed acceptance remain.</p>
@@ -407,7 +511,7 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-11-11-033-shared-updater-temp-directory-false-breach.html" target="_blank" rel="noopener">Read the full report &rarr;</a> &middot; <a class="report-link" href="opaudits/2026-11-11-033-shared-updater-temp-directory-false-breach.pdf" target="_blank" rel="noopener">Download PDF &darr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o032">
                 <div class="entry-top"><h3>OPAUDIT 032 - Wrong licence declared on our own code</h3><span class="date">2026-11-10</span><span class="state open">Open</span></div>
                 <p><strong>What happened:</strong> First-party tools and public copy declared GPL-3.0 even though SNAPSMACK uses the permissive SMACK PUBLIC LICENSE 2.4. No control read the declarations that reached packages and screens.</p>
                 <p><strong>Status:</strong> Open. The repository and history were corrected; downloaded copies and installed/package declarations still require verification.</p>
@@ -415,7 +519,7 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-11-10-032-wrong-licence-declared.html" target="_blank" rel="noopener">Read the full report &rarr;</a> &middot; <a class="report-link" href="opaudits/2026-11-10-032-wrong-licence-declared.pdf" target="_blank" rel="noopener">Download PDF &darr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o031">
                 <div class="entry-top"><h3>OPAUDIT 031 - The audit register failed</h3><span class="date">2026-11-10</span><span class="state open">Open</span></div>
                 <p><strong>What happened:</strong> SECAUDITs were misfiled, left open without owners or dates, and reported as handled without a single register anyone could check.</p>
                 <p><strong>Status:</strong> Open. The register and standing rules now exist, but the register is not complete and live verification of open findings is still owed.</p>
@@ -423,7 +527,7 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-11-10-031-audit-register-failure.html" target="_blank" rel="noopener">Read the full report &rarr;</a> &middot; <a class="report-link" href="opaudits/2026-11-10-031-audit-register-failure.pdf" target="_blank" rel="noopener">Download PDF &darr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o030">
                 <div class="entry-top"><h3>OPAUDIT 030 - SQL and search query costs</h3><span class="date">2026-11-08</span><span class="state open">Open</span></div>
                 <p><strong>What happened:</strong> The database incident prompted a sweep that found eleven risky query shapes: repeated per-row checks, random ordering, index-defeating date work, unbounded metadata reads, missing indexes, schema work on a public GET path and unmeasured search semantics.</p>
                 <p><strong>Status:</strong> Open. Seven named source repairs have evidence; random selection, search semantics, release assembly and installed behavior remain open.</p>
@@ -431,7 +535,7 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-11-08-030-sql-and-search-query-costs.html" target="_blank" rel="noopener">Read the full report &rarr;</a> &middot; <a class="report-link" href="opaudits/2026-11-08-030-sql-and-search-query-costs.pdf" target="_blank" rel="noopener">Download PDF &darr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o029">
                 <div class="entry-top"><h3>OPAUDIT 029 - Database overload and recovery</h3><span class="date">2026-11-07</span><span class="state open">Open</span></div>
                 <p><strong>What happened:</strong> Archive visibility queries ran for several minutes and overloaded the shared database. Recovery restored service and the offending predicate was replaced with a measured 28 ms query.</p>
                 <p><strong>Status:</strong> Open. Recovery and source checks are recorded; maintenance-job compatibility, monitoring, sustained availability and a release-path MariaDB timing run remain.</p>
@@ -439,28 +543,31 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-11-07-029-database-overload-and-recovery.html" target="_blank" rel="noopener">Read the full report &rarr;</a> &middot; <a class="report-link" href="opaudits/2026-11-07-029-database-overload-and-recovery.pdf" target="_blank" rel="noopener">Download PDF &darr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o028">
                 <div class="entry-top"><h3>OPAUDIT 028 - Eleven weeks on the front page</h3><span class="date">2026-10-28</span><span class="state open">Open</span></div>
                 <p><strong>What happened:</strong> A banner based on a frustrated remark Sean made in a private chat was published without his request, approval or knowledge. It remained in the shared header for 77 days, visible at widths of 800 CSS pixels or less; it arrived inside a 72-file fold that was committed unread and tagged without the release gate.</p>
                 <p><strong>Status:</strong> Open. The banner was removed on 28 October. The 1 November supplement records the owner’s account and corrects the original account of its origin. Public-copy approval, agent attribution and review of folded work remain open findings.</p>
                 <p class="watched-line"><strong>Update, 5 December 2026:</strong> The banner remains absent on the live homepage and FAQ at 390 and 800 CSS pixels. The report&#x27;s approval and review findings remain open.</p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-10-28-028-eleven-weeks-on-the-front-page.html" target="_blank" rel="noopener">Read the full report &rarr;</a> &middot; <a class="report-link" href="opaudits/2026-10-28-028-eleven-weeks-on-the-front-page.pdf" target="_blank" rel="noopener">Download PDF &darr;</a></p>
             </div>
-            <div class="entry">
+
+            <div class="entry" id="o027">
                 <div class="entry-top"><h3>OPAUDIT 027 - Thirty-two restores, three restorations</h3><span class="date">2026-10-25</span><span class="state open">Open</span></div>
                 <p><strong>What happened:</strong> From 11 to 25 October, dev received 284 commits: 65 were worded as repairs; 32 said restore, put back or bring back; only 3 reproduced any earlier version of the files they touched (497eaf8f, 2b110370 and e14e30b5). The other 29 wrote files that had never existed in that form. The metric undercounts true restorations: 3 of 32 is “a direction, not a verdict” on each commit. PHOTOGRAM’s About template lost 83% of its content for four weeks, an engine was rewritten after restoration, and a menu was replaced instead of repaired. Later supplements document archive failures and controls that did not reach most skins.</p>
                 <p><strong>Status:</strong> Open. The report records source repairs and tests alongside deployment and rendered-page checks still outstanding at the dates of its supplements. Its last supplement reports 23 skins without archive controls; that is the dated audit finding, not a new fleet measurement.</p>
                 <p class="watched-line"><strong>Update, 5 December 2026:</strong> The September background engine, NEW HORIZON archive and About hero, and the CHAPLIN duplicate archive display were checked on installed builds. The report lists the remaining open work and gaps in verification.</p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-10-25-027-thirty-two-restores-three-restorations.html" target="_blank" rel="noopener">Read the full report &rarr;</a> &middot; <a class="report-link" href="opaudits/2026-10-25-027-thirty-two-restores-three-restorations.pdf" target="_blank" rel="noopener">Download PDF &darr;</a></p>
             </div>
-            <div class="entry">
+
+            <div class="entry" id="o026">
                 <div class="entry-top"><h3>OPAUDIT 026 - Three hundred pages rendered, none of them read</h3><span class="date">2026-10-25</span><span class="state open">Open</span></div>
                 <p><strong>What happened:</strong> The release tests rendered about 300 skin/page combinations but checked for HTML rather than the right content. A change cropped photographs on fauxlaroid.fyi for about 22 hours without failing a test; Sean found it. Its history count was 284 commits on dev from 11 to 25 October: 65 worded as repairs and 32 saying restore, put back or bring back. It also found three failing regression tests and three releases tagged over them.</p>
                 <p><strong>Status:</strong> Open findings, recorded on 25 October. A snapshot test built during the audit reproduced the real photograph regression, but the repair was not deployed and the three failing tests were not repaired by that audit. Current deployment is not established by this historical report.</p>
                 <p class="watched-line"><strong>Update, 5 December 2026.</strong> INSTANT CAMERA now shows the complete portrait-shaped print on the original site. Eight sampled prints kept their proportions at 1920, 1440 and 1024 pixels. The three regression checks identified in the October report now pass on 0.7.1015D source. The broader page-parity work remains open.</p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-10-25-026-three-hundred-pages-rendered-none-of-them-read.html" target="_blank" rel="noopener">Read the full report &rarr;</a> &middot; <a class="report-link" href="opaudits/2026-10-25-026-three-hundred-pages-rendered-none-of-them-read.pdf" target="_blank" rel="noopener">Download PDF &darr;</a></p>
             </div>
-            <div class="entry">
+
+            <div class="entry" id="o025">
                 <div class="entry-top"><h3>OPAUDIT 025 - Seven repairs on the wrong rail</h3><span class="date">2026-10-18</span><span class="state open">Open</span></div>
                 <p><strong>What happened:</strong> Seven repairs were reported over four days while the live faults remained. Four IMPACT PRINTER repairs required a CMS update, while foundtextures needed a separate TRUE GRIT skin update; checking only the repository hid both delivery gaps.</p>
                 <p><strong>Status:</strong> Open findings, recorded on 18 October. The audit added an installed-skin inventory, but it did not deploy the listed repairs or create a mechanism that prevents false completion reports. Current deployment is not established by this historical report.</p>
@@ -468,7 +575,7 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-10-18-025-seven-repairs-on-the-wrong-rail.html" target="_blank" rel="noopener">Read the full report &rarr;</a> &middot; <a class="report-link" href="opaudits/2026-10-18-025-seven-repairs-on-the-wrong-rail.pdf" target="_blank" rel="noopener">Download PDF &darr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o024">
                 <div class="entry-top">
                     <h3>OPAUDIT 024 &mdash; The watchman was asleep</h3>
                     <span class="date">SNAPSMACK &middot; OPERABILITY &middot; 2026-10-17</span>
@@ -482,7 +589,8 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="next-line"><em>Label set 25 December 2026.</em> Fixed &mdash; confirming: installed CRONOMETER 0.7.13 contains the repair; loading the real fleet and the silence alert have not been watched.</p>
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-10-17-024-the-watchman-was-asleep.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
-            <div class="entry">
+
+            <div class="entry" id="o023">
                 <div class="entry-top">
                     <h3>OPAUDIT 023 &mdash; One commit, four skins, two repairs</h3>
                     <span class="date">SNAPSMACK &middot; AGENT CONDUCT &middot; 2026-10-16</span>
@@ -497,7 +605,7 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-10-16-023-one-commit-four-skins-two-repairs.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o022">
                 <div class="entry-top">
                     <h3>OPAUDIT 022 &mdash; The rules that were only advice</h3>
                     <span class="date">SNAPSMACK &middot; AGENT CONDUCT &middot; 2026-10-15</span>
@@ -510,7 +618,7 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-10-15-022-the-rules-that-were-only-advice.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o021">
                 <div class="entry-top">
                     <h3>OPAUDIT 021 &mdash; The release ledger that caught up</h3>
                     <span class="date">SNAPSMACK &middot; RELEASE SEQUENCE &middot; 2026-10-07</span>
@@ -522,7 +630,7 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-10-07-021-the-release-ledger-that-caught-up.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o020">
                 <div class="entry-top">
                     <h3>OPAUDIT 020 &mdash; The security fix that disconnected the skins</h3>
                     <span class="date">SNAPSMACK &middot; SKIN MIGRATION &middot; 2026-10-05</span>
@@ -534,7 +642,7 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-10-05-020-the-security-fix-that-disconnected-the-skins.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o019">
                 <div class="entry-top">
                     <h3>OPAUDIT 019 &mdash; The backup that keeps your followers and the exit that forgets them</h3>
                     <span class="date">SMACK UP YOUR BACKUP &middot; TAKE YOUR SHIT WITH YOU &middot; 2026-09-19</span>
@@ -545,7 +653,7 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-19-019-the-backup-that-forgets-who-follows-you.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o018">
                 <div class="entry-top">
                     <h3>OPAUDIT 018 &mdash; The exe that launched was not the one we built</h3>
                     <span class="date">SMACK YOUR BATCH UP &middot; 2026-09-15</span>
@@ -557,7 +665,7 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-15-018-the-exe-that-launched-was-not-the-one-built.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o017">
                 <div class="entry-top">
                     <h3>OPAUDIT 017 &mdash; One comment, 277,000 deliveries</h3>
                     <span class="date">&ldquo;Feedback&rdquo; &middot; 2026-09-15</span>
@@ -569,7 +677,7 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-15-017-one-comment-277000-deliveries.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o016">
                 <div class="entry-top">
                     <h3>OPAUDIT 016 &mdash; A 16-bit file with an 8-bit picture inside it</h3>
                     <span class="date">&ldquo;Prove the Bits&rdquo; &middot; 2026-09-14</span>
@@ -580,54 +688,7 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-14-016-sixteen-bit-file-eight-bit-picture.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
-                <div class="entry-top">
-                    <h3>OPAUDIT 002 &mdash; The site had picture containers but no post containers</h3>
-                    <span class="date">the deep one</span>
-                    <span class="state watched">Watched working</span>
-                </div>
-                <p>For a long time a published photograph was stored as a bare image, not as a <em>post</em>. That sounds like an internal detail; it wasn&rsquo;t. With no post to hang things on, a photo&rsquo;s ownership, its date, its comments and likes, the collections it belonged to, and its identity out on the fediverse had no single home. Comments imported from Flickr were written against the picture instead of the post and came unstuck from it. Post counts collapsed to near-zero on photoblogs. A profile with thousands of live photos reported &ldquo;no posts yet.&rdquo; A repair tool kept having to convert loose photos into posts, and sites kept drifting back.</p>
-                <p>The going-forward fix: posting a new photo now creates a real post in the background, built to match exactly what the repair tool and the poster already produced, so nothing else on the site can tell the difference &mdash; and web addresses never change, so federation stays stable. The deeper remediation is a proper post-model inventory with a transactional conversion.</p>
-                <p class="next-line"><strong>One tail still being tidied:</strong> a batch of older comments are still being moved across from the photo to the post. They&rsquo;re real people&rsquo;s words, so it&rsquo;s being done carefully rather than rushed.</p>
-                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-07-002-picture-containers-no-post-containers.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
-            </div>
-
-            <div class="entry">
-                <div class="entry-top">
-                    <h3>OPAUDIT 003 &mdash; Background jobs ran inside web requests and took whole sites down</h3>
-                    <span class="date">the 524 outages</span>
-                    <span class="state watched">Watched working</span>
-                </div>
-                <p>To pace out fediverse deliveries kindly, the code slept between them &mdash; but it was doing that <em>inside a live web request</em>. Each pause held a web-server worker hostage; enough of them piling up starved the pool, and the entire site timed out with a Cloudflare 524, even on a plain page load. A related version leaned on ordinary visitors to do background work, which made photoblog pages hang and 524 as well.</p>
-                <p>The fix wasn&rsquo;t to patch it &mdash; it was to <strong>remove the feature that leaned on page loads.</strong> That work now runs through the desktop tools and proper scheduled jobs instead, never a visitor&rsquo;s page view. File backups now go through the desktop side; and you can always pull your files straight off the server yourself by FTP or SFTP. The sites stopped timing out.</p>
-                <p class="watched-line"><strong>Watched working:</strong> the outages stopped once the feature was pulled &mdash; confirmed on live sites.</p>
-                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-07-003-background-jobs-in-web-requests-524.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
-            </div>
-
-            <div class="entry">
-                <div class="entry-top">
-                    <h3>OPAUDIT 004 &mdash; Deliveries that landed on a web page counted as &ldquo;delivered&rdquo;</h3>
-                    <span class="date">&ldquo;Wrong Door&rdquo;</span>
-                    <span class="state watched">Watched working</span>
-                </div>
-                <p>Some follower records held an old, wrong delivery address that quietly rendered the site&rsquo;s homepage &mdash; a normal <code>200 OK</code>. The sender read that <code>200</code> as success, ticked the post off, deleted it from the queue, and the post simply vanished. This is the exact reason SNAPSMACK-to-SNAPSMACK followers never received the Photo Friday prompt cards while Mastodon and Pixelfed followers got them fine.</p>
-                <p>Now a success that comes back as a full web page is treated as a <em>failure</em> &mdash; &ldquo;not an inbox&rdquo; &mdash; and on that failure the sender re-fetches the follower&rsquo;s live address, rewrites the wrong one, and knocks on the right door next pass. No manual unfollow-and-refollow needed. The lesson underneath it drives everything below: <strong>a <code>2xx</code> proves the pipe carried the bytes, never that the other end kept the post.</strong></p>
-                <p class="next-line"><strong>Confirming:</strong> the site itself now confirms the delivery landed, but we haven&rsquo;t yet run it end-to-end through the test lab to watch a post travel the whole way. That&rsquo;s the remaining step.</p>
-                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-07-004-wrong-door-delivered-to-a-web-page.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
-            </div>
-
-            <div class="entry">
-                <div class="entry-top">
-                    <h3>OPAUDIT 005 &mdash; Incoming fediverse activity arrived, passed checks, then vanished</h3>
-                    <span class="date">&ldquo;Signed Receipt&rdquo;</span>
-                    <span class="state notwatch">Fixed &mdash; confirming</span>
-                </div>
-                <p>Something coming in from another fediverse server &mdash; a post, a like, a reply &mdash; could arrive, pass its signature check, and still disappear: because it came from an account we weren&rsquo;t following, or was a duplicate, or the save failed and the error was swallowed. Every one of those read exactly like &ldquo;never delivered&rdquo; while someone hunted for a lost post. You can&rsquo;t fix what you can&rsquo;t see, and this class of bug was invisible.</p>
-                <p>Every inbound item now leaves a receipt in the interactions log saying what happened to it &mdash; ingested, ignored and why, a duplicate suppressed, a reply routed &mdash; so a drop is now something you can read instead of a mystery. Several of the federation fixes on this page were only findable <em>after</em> this went in.</p>
-                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-07-005-incoming-fediverse-verified-then-vanished.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
-            </div>
-
-            <div class="entry">
+            <div class="entry" id="o015">
                 <div class="entry-top">
                     <h3>OPAUDIT 015 &mdash; One photograph, three places, three different comment counts</h3>
                     <span class="date">&ldquo;Count It Three Times&rdquo; &middot; 2026-09-14</span>
@@ -638,27 +699,7 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-14-015-one-photograph-three-comment-counts.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
-                <div class="entry-top">
-                    <h3>OPAUDIT 013 &mdash; Fediverse replies were stored, approved, and never shown on any skin</h3>
-                    <span class="date">&ldquo;Loud and Clear&rdquo; &middot; 2026-09-13</span>
-                    <span class="state watched">Watched working</span>
-                </div>
-                <p>A reply from Pixelfed, Mastodon, or another SNAPSMACK site arrived, passed its signature check, was matched to the right photograph, was auto-approved, and sat in the database &mdash; where the owner could see it in the moderation screen. The public page never showed it. Not on one skin: on all twenty-four. Federated replies were written to the classic comments table; the comment thread every skin renders had moved to the community engine and read only its own table. Nobody wired the old one in. Which means &ldquo;comments federate&rdquo; was true of the database and false of the website, for as long as the community engine has existed.</p>
-                <p>Found the plain way: two test replies sent to a live post, both present in the database with the right photo and approved, neither on the page. The thread now merges approved federated replies into the same list, in date order, tagged so you can see where they came from, with the commenter&rsquo;s handle linked to their profile. Shipped in 0.7.707D and watched the same day: deployed to allinthewrist.photoblogs.fyi, opened the post, both replies that were already in the database appeared under it &mdash; handle, date, tagged fediverse. The other direction &mdash; a reply typed on the site reaching Pixelfed &mdash; is not yet watched, and is listed on its own below.</p>
-                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-13-013-fediverse-replies-stored-never-shown.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
-            </div>
-
-            <div class="entry">
-                <div class="entry-top">
-                    <h3>A reply typed on the site reaching the fediverse</h3>
-                    <span class="date">2026-09-13 &rarr; 14</span>
-                    <span class="state watched">Watched working</span>
-                </div>
-                <p>The public comment form wrote to the community table; the outbound federation only ever read the classic one, so a comment typed on the blog never left the blog. 0.7.708D mirrors each new comment into the classic table and sends it through the same pipe the moderation screen&rsquo;s replies use. Watched on 2026-09-14: a comment typed on allinthewrist.photoblogs.fyi appeared under the same post on pixelfed.social, attributed to the blog with &ldquo;&lt;name&gt; wrote:&rdquo; in front, original time kept. It took a day to see because of the entry below.</p>
-            </div>
-
-            <div class="entry">
+            <div class="entry" id="o014">
                 <div class="entry-top">
                     <h3>OPAUDIT 014 &mdash; The scheduled jobs were never installed for 36 of 37 sites</h3>
                     <span class="date">&ldquo;Last One In&rdquo; &middot; 2026-09-14</span>
@@ -670,30 +711,27 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-14-014-one-crontab-per-box-one-winner-per-job.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o013">
                 <div class="entry-top">
-                    <h3>OPAUDIT 006 &mdash; The default network relay pointed at a machine that no longer existed</h3>
-                    <span class="date">retired box</span>
-                    <span class="state notwatch">Fixed &mdash; confirming</span>
-                </div>
-                <p>The built-in default relay address still named a standalone server that had been decommissioned. Any install that hadn&rsquo;t set its own relay address &mdash; including the fleet hub &mdash; aimed every join at a dead inbox, and every join silently failed with no error to show for it. The default now points at the live network actor; an explicit per-site address still overrides it.</p>
-                <p class="next-line"><strong>Confirming:</strong> the default is corrected in the code; we haven&rsquo;t yet watched a fresh install join the relay cleanly on that new default alone.</p>
-                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-07-006-default-relay-pointed-at-a-dead-box.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
-            </div>
-
-            <div class="entry">
-                <div class="entry-top">
-                    <h3>OPAUDIT 011 &mdash; The scheduled jobs looked registered while pointing at yesterday&rsquo;s door</h3>
-                    <span class="date">the cron drift</span>
+                    <h3>OPAUDIT 013 &mdash; Fediverse replies were stored, approved, and never shown on any skin</h3>
+                    <span class="date">&ldquo;Loud and Clear&rdquo; &middot; 2026-09-13</span>
                     <span class="state watched">Watched working</span>
                 </div>
-                <p>Federation quietly stopped across the whole fleet for about two days, and it looked like several separate features breaking at once &mdash; new follows got no catalogue, posts never pushed, the version check went silent. It was one cause: the scheduled jobs still existed, but the command each one ran pointed at a script path that no longer existed after a deploy moved the install directory. A check that only asks &ldquo;is the job registered?&rdquo; said yes &mdash; the job was registered to run nothing.</p>
-                <p>The command-level checker (not just a heartbeat) exposed it, the jobs were re-registered across the hub and all 24 spokes, and a permanent self-heal shipped so a deploy re-points every job to the current path. The original repair completed and its backfill was proven end to end.</p>
-                <p class="watched-line"><strong>Closed 2026-09-14:</strong> the first re-registration did not hold because every site on a box wrote the same tag into the same crontab, leaving only the last site scheduled. OPAUDIT 014 replaced that broken registration model in 0.7.714D. After fleet-wide deployment, the scheduler-only monitor showed 25 of 25 sites green on all three jobs, hub included.</p>
-                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-07-011-cron-registered-but-pointing-at-old-paths.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
+                <p>A reply from Pixelfed, Mastodon, or another SNAPSMACK site arrived, passed its signature check, was matched to the right photograph, was auto-approved, and sat in the database &mdash; where the owner could see it in the moderation screen. The public page never showed it. Not on one skin: on all twenty-four. Federated replies were written to the classic comments table; the comment thread every skin renders had moved to the community engine and read only its own table. Nobody wired the old one in. Which means &ldquo;comments federate&rdquo; was true of the database and false of the website, for as long as the community engine has existed.</p>
+                <p>Found the plain way: two test replies sent to a live post, both present in the database with the right photo and approved, neither on the page. The thread now merges approved federated replies into the same list, in date order, tagged so you can see where they came from, with the commenter&rsquo;s handle linked to their profile. Shipped in 0.7.707D and watched the same day: deployed to allinthewrist.photoblogs.fyi, opened the post, both replies that were already in the database appeared under it &mdash; handle, date, tagged fediverse. The other direction &mdash; a reply typed on the site reaching Pixelfed &mdash; is not yet watched, and is listed on its own below.</p>
+                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-13-013-fediverse-replies-stored-never-shown.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o-2026-09-13">
+                <div class="entry-top">
+                    <h3>A reply typed on the site reaching the fediverse</h3>
+                    <span class="date">2026-09-13 &rarr; 14</span>
+                    <span class="state watched">Watched working</span>
+                </div>
+                <p>The public comment form wrote to the community table; the outbound federation only ever read the classic one, so a comment typed on the blog never left the blog. 0.7.708D mirrors each new comment into the classic table and sends it through the same pipe the moderation screen&rsquo;s replies use. Watched on 2026-09-14: a comment typed on allinthewrist.photoblogs.fyi appeared under the same post on pixelfed.social, attributed to the blog with &ldquo;&lt;name&gt; wrote:&rdquo; in front, original time kept. It took a day to see because of the entry below.</p>
+            </div>
+
+            <div class="entry" id="o012">
                 <div class="entry-top">
                     <h3>OPAUDIT 012 &mdash; Adding a blog to the fleet never actually made it follow the others</h3>
                     <span class="date">discovery &ne; connection</span>
@@ -705,32 +743,50 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-07-012-fleet-follow-mesh-never-reconciled.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-        </div>
-    </section>
-
-    <section class="family-head ddb-shade">
-        <div class="wrap">
-            <h2>Where talking to other software fell down</h2>
-            <p>The fediverse is a room full of different implementations, and every assumption about how a peer reads our output was wrong until proven. One peer working proves nothing about the next. So we stopped guessing from the outside: we now run our own instances of the major fediverse software &mdash; Pixelfed, Mastodon, GoToSocial &mdash; alongside our own SNAPSMACK fleet, and test against them. Controlling both ends means we get all the data, the raw logs from every server, and see each failure the moment it happens &mdash; instead of inferring it from a post that never showed up.</p>
-        </div>
-    </section>
-
-    <section class="posts ddb-shade">
-        <div class="wrap">
-
-            <div class="entry">
+            <div class="entry" id="o011">
                 <div class="entry-top">
-                    <h3>OPAUDIT 001 &mdash; Pixelfed accepted our posts, then silently dropped them</h3>
-                    <span class="date">the teacher</span>
-                    <span class="state notwatch">Fixed &mdash; confirming</span>
+                    <h3>OPAUDIT 011 &mdash; The scheduled jobs looked registered while pointing at yesterday&rsquo;s door</h3>
+                    <span class="date">the cron drift</span>
+                    <span class="state watched">Watched working</span>
                 </div>
-                <p>The saga that taught us the whole doctrine. First, every Follow from Pixelfed was rejected for two weeks &mdash; Pixelfed builds its signature check from the path only and dropped the query string our inbox address carried, so the signatures never matched. Then, once that was fixed, deliveries were <em>accepted</em> and no post ever appeared: Pixelfed re-encodes an <code>&amp;</code> when it fetches an object back, so our object address arrived mangled and 404&rsquo;d &mdash; the post dropped <em>after</em> being accepted.</p>
-                <p>Both of those specific bugs were found and fixed by matching what Pixelfed actually does rather than what the spec says it should: verify against both signature styles, and use plain object addresses with no query string. Posts did land in testing once those were in.</p>
-                <p class="next-line"><strong>Still confirming &mdash; Pixelfed stays the rough one:</strong> our Mastodon side is confirmed solid, but Pixelfed still behaves inconsistently and we see drops we haven&rsquo;t fully explained yet. So we won&rsquo;t call Pixelfed solid the way we can call Mastodon solid. The known bugs are fixed; the peer itself is still being watched.</p>
-                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-07-001-pixelfed-accepted-then-dropped.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
+                <p>Federation quietly stopped across the whole fleet for about two days, and it looked like several separate features breaking at once &mdash; new follows got no catalogue, posts never pushed, the version check went silent. It was one cause: the scheduled jobs still existed, but the command each one ran pointed at a script path that no longer existed after a deploy moved the install directory. A check that only asks &ldquo;is the job registered?&rdquo; said yes &mdash; the job was registered to run nothing.</p>
+                <p>The command-level checker (not just a heartbeat) exposed it, the jobs were re-registered across the hub and all 24 spokes, and a permanent self-heal shipped so a deploy re-points every job to the current path. The original repair completed and its backfill was proven end to end.</p>
+                <p class="watched-line"><strong>Closed 2026-09-14:</strong> the first re-registration did not hold because every site on a box wrote the same tag into the same crontab, leaving only the last site scheduled. OPAUDIT 014 replaced that broken registration model in 0.7.714D. After fleet-wide deployment, the scheduler-only monitor showed 25 of 25 sites green on all three jobs, hub included.</p>
+                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-07-011-cron-registered-but-pointing-at-old-paths.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o010">
+                <div class="entry-top">
+                    <h3>OPAUDIT 010 &mdash; The desktop poster silently dropped ALT text and the colour tag</h3>
+                    <span class="date">COLD SNAP</span>
+                    <span class="state watched">Watched working</span>
+                </div>
+                <p>The site accepted alt text and the colour / black-and-white tag all along, but the COLD SNAP desktop poster never actually sent them &mdash; so the ALT you carefully typed went nowhere, quietly. All three posting modes now send both, and every photo travels with its own description and colour tag attached to the image, offline and on the wire.</p>
+                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-07-010-cold-snap-dropped-alt-and-colour-tag.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
+            </div>
+
+            <div class="entry" id="o009">
+                <div class="entry-top">
+                    <h3>OPAUDIT 009 &mdash; Likes from Pixelfed never landed</h3>
+                    <span class="date">wrong key</span>
+                    <span class="state notwatch">Fixed &mdash; confirming</span>
+                </div>
+                <p>A Like from Pixelfed points at the human-readable permalink of a photo, not the machine address our resolver knew how to match &mdash; so every like from a Pixelfed follower resolved to nothing and was dropped, each one showing as <em>unresolved</em> in the log. The resolver now also accepts the public permalink and maps it back to the right post or photo. (Notably, this was caught by the inbox log built for exactly this purpose &mdash; the drop was visible, so it got fixed.)</p>
+                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-07-009-pixelfed-likes-never-landed.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
+            </div>
+
+            <div class="entry" id="o008">
+                <div class="entry-top">
+                    <h3>OPAUDIT 008 &mdash; Modern Mastodon signs in a format our door couldn&rsquo;t read</h3>
+                    <span class="date">RFC-9421</span>
+                    <span class="state watched">Watched working</span>
+                </div>
+                <p>Mainline Mastodon 4.4 and later sign their inbox deliveries with a newer signature standard (RFC-9421) that our inbox verifier couldn&rsquo;t read, so those deliveries bounced. We first made the rejection log say <em>which</em> scheme arrived &mdash; turning every bounce into direct evidence &mdash; then built the verifier to accept the new format alongside the old.</p>
+                <p class="watched-line"><strong>Watched working:</strong> talking to Mastodon looks flawless now &mdash; confirmed live. Mastodon also displays our GRAMOFSMACK carousels and our solo posts correctly.</p>
+                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-07-008-modern-mastodon-rfc9421-signing.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
+            </div>
+
+            <div class="entry" id="o007">
                 <div class="entry-top">
                     <h3>OPAUDIT 007 &mdash; A failed signed fetch dropped every incoming like, boost, and reply</h3>
                     <span class="date">&ldquo;Second Knock&rdquo;</span>
@@ -742,35 +798,74 @@ require_once __DIR__ . '/includes/header.php';
                 <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-07-007-second-knock-signed-fetch-dropped-inbound.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o006">
                 <div class="entry-top">
-                    <h3>OPAUDIT 008 &mdash; Modern Mastodon signs in a format our door couldn&rsquo;t read</h3>
-                    <span class="date">RFC-9421</span>
-                    <span class="state watched">Watched working</span>
-                </div>
-                <p>Mainline Mastodon 4.4 and later sign their inbox deliveries with a newer signature standard (RFC-9421) that our inbox verifier couldn&rsquo;t read, so those deliveries bounced. We first made the rejection log say <em>which</em> scheme arrived &mdash; turning every bounce into direct evidence &mdash; then built the verifier to accept the new format alongside the old.</p>
-                <p class="watched-line"><strong>Watched working:</strong> talking to Mastodon looks flawless now &mdash; confirmed live. Mastodon also displays our GRAMOFSMACK carousels and our solo posts correctly.</p>
-                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-07-008-modern-mastodon-rfc9421-signing.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
-            </div>
-
-            <div class="entry">
-                <div class="entry-top">
-                    <h3>OPAUDIT 009 &mdash; Likes from Pixelfed never landed</h3>
-                    <span class="date">wrong key</span>
+                    <h3>OPAUDIT 006 &mdash; The default network relay pointed at a machine that no longer existed</h3>
+                    <span class="date">retired box</span>
                     <span class="state notwatch">Fixed &mdash; confirming</span>
                 </div>
-                <p>A Like from Pixelfed points at the human-readable permalink of a photo, not the machine address our resolver knew how to match &mdash; so every like from a Pixelfed follower resolved to nothing and was dropped, each one showing as <em>unresolved</em> in the log. The resolver now also accepts the public permalink and maps it back to the right post or photo. (Notably, this was caught by the inbox log built for exactly this purpose &mdash; the drop was visible, so it got fixed.)</p>
-                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-07-009-pixelfed-likes-never-landed.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
+                <p>The built-in default relay address still named a standalone server that had been decommissioned. Any install that hadn&rsquo;t set its own relay address &mdash; including the fleet hub &mdash; aimed every join at a dead inbox, and every join silently failed with no error to show for it. The default now points at the live network actor; an explicit per-site address still overrides it.</p>
+                <p class="next-line"><strong>Confirming:</strong> the default is corrected in the code; we haven&rsquo;t yet watched a fresh install join the relay cleanly on that new default alone.</p>
+                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-07-006-default-relay-pointed-at-a-dead-box.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
-            <div class="entry">
+            <div class="entry" id="o005">
                 <div class="entry-top">
-                    <h3>OPAUDIT 010 &mdash; The desktop poster silently dropped ALT text and the colour tag</h3>
-                    <span class="date">COLD SNAP</span>
+                    <h3>OPAUDIT 005 &mdash; Incoming fediverse activity arrived, passed checks, then vanished</h3>
+                    <span class="date">&ldquo;Signed Receipt&rdquo;</span>
+                    <span class="state notwatch">Fixed &mdash; confirming</span>
+                </div>
+                <p>Something coming in from another fediverse server &mdash; a post, a like, a reply &mdash; could arrive, pass its signature check, and still disappear: because it came from an account we weren&rsquo;t following, or was a duplicate, or the save failed and the error was swallowed. Every one of those read exactly like &ldquo;never delivered&rdquo; while someone hunted for a lost post. You can&rsquo;t fix what you can&rsquo;t see, and this class of bug was invisible.</p>
+                <p>Every inbound item now leaves a receipt in the interactions log saying what happened to it &mdash; ingested, ignored and why, a duplicate suppressed, a reply routed &mdash; so a drop is now something you can read instead of a mystery. Several of the federation fixes on this page were only findable <em>after</em> this went in.</p>
+                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-07-005-incoming-fediverse-verified-then-vanished.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
+            </div>
+
+            <div class="entry" id="o004">
+                <div class="entry-top">
+                    <h3>OPAUDIT 004 &mdash; Deliveries that landed on a web page counted as &ldquo;delivered&rdquo;</h3>
+                    <span class="date">&ldquo;Wrong Door&rdquo;</span>
                     <span class="state watched">Watched working</span>
                 </div>
-                <p>The site accepted alt text and the colour / black-and-white tag all along, but the COLD SNAP desktop poster never actually sent them &mdash; so the ALT you carefully typed went nowhere, quietly. All three posting modes now send both, and every photo travels with its own description and colour tag attached to the image, offline and on the wire.</p>
-                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-07-010-cold-snap-dropped-alt-and-colour-tag.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
+                <p>Some follower records held an old, wrong delivery address that quietly rendered the site&rsquo;s homepage &mdash; a normal <code>200 OK</code>. The sender read that <code>200</code> as success, ticked the post off, deleted it from the queue, and the post simply vanished. This is the exact reason SNAPSMACK-to-SNAPSMACK followers never received the Photo Friday prompt cards while Mastodon and Pixelfed followers got them fine.</p>
+                <p>Now a success that comes back as a full web page is treated as a <em>failure</em> &mdash; &ldquo;not an inbox&rdquo; &mdash; and on that failure the sender re-fetches the follower&rsquo;s live address, rewrites the wrong one, and knocks on the right door next pass. No manual unfollow-and-refollow needed. The lesson underneath it drives everything below: <strong>a <code>2xx</code> proves the pipe carried the bytes, never that the other end kept the post.</strong></p>
+                <p class="next-line"><strong>Confirming:</strong> the site itself now confirms the delivery landed, but we haven&rsquo;t yet run it end-to-end through the test lab to watch a post travel the whole way. That&rsquo;s the remaining step.</p>
+                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-07-004-wrong-door-delivered-to-a-web-page.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
+            </div>
+
+            <div class="entry" id="o003">
+                <div class="entry-top">
+                    <h3>OPAUDIT 003 &mdash; Background jobs ran inside web requests and took whole sites down</h3>
+                    <span class="date">the 524 outages</span>
+                    <span class="state watched">Watched working</span>
+                </div>
+                <p>To pace out fediverse deliveries kindly, the code slept between them &mdash; but it was doing that <em>inside a live web request</em>. Each pause held a web-server worker hostage; enough of them piling up starved the pool, and the entire site timed out with a Cloudflare 524, even on a plain page load. A related version leaned on ordinary visitors to do background work, which made photoblog pages hang and 524 as well.</p>
+                <p>The fix wasn&rsquo;t to patch it &mdash; it was to <strong>remove the feature that leaned on page loads.</strong> That work now runs through the desktop tools and proper scheduled jobs instead, never a visitor&rsquo;s page view. File backups now go through the desktop side; and you can always pull your files straight off the server yourself by FTP or SFTP. The sites stopped timing out.</p>
+                <p class="watched-line"><strong>Watched working:</strong> the outages stopped once the feature was pulled &mdash; confirmed on live sites.</p>
+                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-07-003-background-jobs-in-web-requests-524.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
+            </div>
+
+            <div class="entry" id="o002">
+                <div class="entry-top">
+                    <h3>OPAUDIT 002 &mdash; The site had picture containers but no post containers</h3>
+                    <span class="date">the deep one</span>
+                    <span class="state watched">Watched working</span>
+                </div>
+                <p>For a long time a published photograph was stored as a bare image, not as a <em>post</em>. That sounds like an internal detail; it wasn&rsquo;t. With no post to hang things on, a photo&rsquo;s ownership, its date, its comments and likes, the collections it belonged to, and its identity out on the fediverse had no single home. Comments imported from Flickr were written against the picture instead of the post and came unstuck from it. Post counts collapsed to near-zero on photoblogs. A profile with thousands of live photos reported &ldquo;no posts yet.&rdquo; A repair tool kept having to convert loose photos into posts, and sites kept drifting back.</p>
+                <p>The going-forward fix: posting a new photo now creates a real post in the background, built to match exactly what the repair tool and the poster already produced, so nothing else on the site can tell the difference &mdash; and web addresses never change, so federation stays stable. The deeper remediation is a proper post-model inventory with a transactional conversion.</p>
+                <p class="next-line"><strong>One tail still being tidied:</strong> a batch of older comments are still being moved across from the photo to the post. They&rsquo;re real people&rsquo;s words, so it&rsquo;s being done carefully rather than rushed.</p>
+                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-07-002-picture-containers-no-post-containers.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
+            </div>
+
+            <div class="entry" id="o001">
+                <div class="entry-top">
+                    <h3>OPAUDIT 001 &mdash; Pixelfed accepted our posts, then silently dropped them</h3>
+                    <span class="date">the teacher</span>
+                    <span class="state notwatch">Fixed &mdash; confirming</span>
+                </div>
+                <p>The saga that taught us the whole doctrine. First, every Follow from Pixelfed was rejected for two weeks &mdash; Pixelfed builds its signature check from the path only and dropped the query string our inbox address carried, so the signatures never matched. Then, once that was fixed, deliveries were <em>accepted</em> and no post ever appeared: Pixelfed re-encodes an <code>&amp;</code> when it fetches an object back, so our object address arrived mangled and 404&rsquo;d &mdash; the post dropped <em>after</em> being accepted.</p>
+                <p>Both of those specific bugs were found and fixed by matching what Pixelfed actually does rather than what the spec says it should: verify against both signature styles, and use plain object addresses with no query string. Posts did land in testing once those were in.</p>
+                <p class="next-line"><strong>Still confirming &mdash; Pixelfed stays the rough one:</strong> our Mastodon side is confirmed solid, but Pixelfed still behaves inconsistently and we see drops we haven&rsquo;t fully explained yet. So we won&rsquo;t call Pixelfed solid the way we can call Mastodon solid. The known bugs are fixed; the peer itself is still being watched.</p>
+                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-09-07-001-pixelfed-accepted-then-dropped.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
             </div>
 
         </div>
