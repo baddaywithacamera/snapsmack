@@ -2676,6 +2676,50 @@ function sv_target_image_id(PDO $pdo, array $target): int {
     return 0;
 }
 
+/**
+ * SS-2205 (Sean, 29 Dec 2026, room 22487): may a remote actor interact with
+ * this target of ours? Only if we would serve it. An inbound Like, Announce or
+ * reply aimed at a draft, a scheduled post, or one kept out of the fediverse
+ * must not be recorded, notified or forwarded. The rule is the note endpoint's
+ * own (fediverse.php, case 'note'), so what a remote server can interact with
+ * is exactly what it can see.
+ */
+function sv_target_is_public(PDO $pdo, array $target, array $settings): bool {
+    $type = (string)($target['type'] ?? '');
+    $id   = (int)($target['id'] ?? 0);
+    if ($id <= 0) return false;
+    try {
+        if ($type === 'reply') return true; // our own outbound reply: already public
+        if ($type === 'post') return sv_federated_post_row($pdo, $id, $settings) !== null;
+        if ($type === 'longform') {
+            $row = sv_federated_post_row($pdo, $id, $settings);
+            return $row !== null && ($row['post_type'] ?? '') === 'longform';
+        }
+        if ($type === 'image') {
+            // An image inside a post is public only as part of its post.
+            $st = $pdo->prepare("SELECT post_id FROM snap_images WHERE id = ? LIMIT 1");
+            $st->execute([$id]);
+            $pid = $st->fetchColumn();
+            if ($pid === false) return false;
+            if ((int)$pid > 0) return sv_federated_post_row($pdo, (int)$pid, $settings) !== null;
+            return sv_image_row($pdo, $id) !== null;
+        }
+        if ($type === 'comment') {
+            // A local comment is public when approved and its photograph or post is.
+            $st = $pdo->prepare("SELECT img_id, post_id FROM snap_comments WHERE id = ? AND is_approved = 1 LIMIT 1");
+            $st->execute([$id]);
+            $c = $st->fetch(PDO::FETCH_ASSOC);
+            if (!$c) return false;
+            if ((int)($c['post_id'] ?? 0) > 0) return sv_target_is_public($pdo, ['type' => 'post', 'id' => (int)$c['post_id']], $settings)
+                || sv_target_is_public($pdo, ['type' => 'longform', 'id' => (int)$c['post_id']], $settings);
+            return sv_target_is_public($pdo, ['type' => 'image', 'id' => (int)($c['img_id'] ?? 0)], $settings);
+        }
+    } catch (Throwable $e) {
+        return false; // cannot tell: treat as not public
+    }
+    return false;
+}
+
 // ─── Inbox handling ──────────────────────────────────────────────────────────
 
 /**
@@ -3821,6 +3865,12 @@ function sv_handle_inbox(PDO $pdo, array &$settings, array $activity, array $act
         $obj = sv_activity_object_uri($activity['object'] ?? null);
         $obj_s = $obj;
         $t = (is_string($obj) && sv_url_is_ours($obj, $settings)) ? sv_resolve_target($obj, $pdo) : null;
+        // SS-2205: a like on something we would not serve (draft, scheduled,
+        // kept out of the fediverse) is acknowledged and changes nothing.
+        if ($t && !sv_target_is_public($pdo, $t, $settings)) {
+            sv_inbox_log($pdo, 'Like', $actor_id, $obj_s, 'ignored: the liked post is not public');
+            return 202;
+        }
         if ($t && $t['type'] === 'reply') {
             // Like on the blog's OWN outbound reply. There's no photo to add it
             // to (the like tally is per image/post), but it IS a real interaction
@@ -3904,6 +3954,13 @@ function sv_handle_inbox(PDO $pdo, array &$settings, array $activity, array $act
         // post", who did the same. One comment, 277,000 deliveries. FEEDBACK.
         $target = ($in_reply !== '' && sv_url_is_ours($in_reply, $settings))
             ? sv_resolve_target($in_reply, $pdo) : null;
+        // SS-2205: a reply to something we would not serve is acknowledged and
+        // changes nothing: not stored, not notified, not forwarded.
+        if ($target && !sv_target_is_public($pdo, $target, $settings)) {
+            sv_inbox_log($pdo, 'Create', $actor_id, $note_id !== '' ? $note_id : null,
+                'ignored: the post replied to is not public');
+            return 202;
+        }
         $img_id = $target ? sv_target_image_id($pdo, $target) : 0;
         // Longform posts carry NO image row (sv_target_image_id → 0), so a reply
         // to one attaches by post_id instead. Same ap_* + approval logic; the
@@ -4161,7 +4218,8 @@ function sv_handle_inbox(PDO $pdo, array &$settings, array $activity, array $act
             $handle = ($actor_doc['preferredUsername'] ?? 'someone') . '@' . (parse_url($actor_id, PHP_URL_HOST) ?: '');
             // Boost of OUR post → notification + counted tally.
             $t = sv_url_is_ours($obj_id, $settings) ? sv_resolve_target($obj_id, $pdo) : null;
-            if ($t && $t['type'] !== 'comment') {
+            // SS-2205: a boost of something we would not serve is not counted or notified.
+            if ($t && $t['type'] !== 'comment' && sv_target_is_public($pdo, $t, $settings)) {
                 sv_cache_actor($pdo, $actor_doc);
                 sv_notify($pdo, 'boost', $actor_id, $handle, $obj_id, $obj_id, null);
                 // Record a per-post boost tally, mirroring the Like path, so

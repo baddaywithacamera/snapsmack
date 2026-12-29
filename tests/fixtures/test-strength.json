@@ -2257,6 +2257,14 @@
             86400
         ]
     },
+    "inbox-ignores-interactions-with-unpublished-posts-mariadb-regression.php": {
+        "assertions": 10,
+        "predicates": 3,
+        "thresholds": [
+            3,
+            100
+        ]
+    },
     "indieweb-semantics-regression.php": {
         "assertions": 31,
         "predicates": 12,
