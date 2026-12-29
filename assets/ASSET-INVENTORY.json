@@ -538,24 +538,15 @@
             "registry_handle": "asset:admin:smack-skin-gallery-modal",
             "legacy_handle": null,
             "callers": [
-                "smack-skin.php",
-                "core/asset-security-reviews.php"
+                "smack-skin.php"
             ],
-            "security_signals": [
-                "html-sink"
-            ],
-            "security_review": {
-                "signals": [
-                    "html-sink"
-                ],
-                "reviewer": "Codex",
-                "review": "Reviewed extraction from the authenticated Skin Gallery. The inert JSON transfer hex-escapes tags. Inputs remain the existing local and configured registry skin metadata. The modal HTML sinks are unchanged by this move."
-            },
+            "security_signals": [],
+            "security_review": null,
             "enable": "loaded by the CMS where needed",
             "family": "Admin & tool scripts (smack-*) \u2014 the CMS back office",
             "vendor": false,
             "requires": [],
-            "purpose": "Skin gallery details and screenshot lightbox on the authenticated admin page."
+            "purpose": "Skin Gallery details and screenshot previews on the authenticated admin page."
         },
         {
             "file": "assets/js/ss-ai-spendcap.js",
@@ -3810,6 +3801,29 @@
             },
             "requires": [],
             "purpose": "SMACK THAT APP UP composer styling."
+        },
+        {
+            "file": "assets/css/smack-skin-gallery.css",
+            "owner": "cms",
+            "scope": "admin",
+            "registry_handle": "asset:admin:smack-skin-gallery",
+            "legacy_handle": null,
+            "callers": [
+                "smack-skin.php",
+                "core/asset-security-reviews.php"
+            ],
+            "security_signals": [
+                "concealment"
+            ],
+            "security_review": {
+                "signals": [
+                    "concealment"
+                ],
+                "reviewer": "SS-1740",
+                "review": "The hidden attribute closes the screenshot lightbox until someone opens a preview on the authenticated Skin Admin page. CSS does not control access."
+            },
+            "requires": [],
+            "purpose": "Skin Gallery modal geometry and screenshot layout for the authenticated Skin Admin page."
         },
         {
             "file": "assets/css/ss-community.css",
