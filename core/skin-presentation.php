@@ -395,7 +395,7 @@ function snapsmack_skin_presentation(array $settings, string $skinSlug): array
     }
     if ($skinSlug === 'chaplin') {
         $presentation += snapsmack_chaplin_presentation($presentation['options']);
-        // CHAPLIN's masonry packer (core/chaplin-page-component.php) reads these
+        // CHAPLIN's masonry packer (core/intertitle-page-component.php) reads these
         // two from skin_presentation.chaplin. Neither was ever put there, so
         // JUSTIFIED ROW HEIGHT was dead on CHAPLIN since SS-1569 (Sean saved
         // 220, the wall drew 280) and 0.2.39's masonry gap never reached the

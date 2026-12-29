@@ -14,7 +14,7 @@ declare(strict_types=1);
  *
  * The repair MOVES v0.7.600D skins/galleria/archive-layout.php's masonry
  * branch into the shared 'justified-grid' component (core/skin-render-helpers.php),
- * which core/galleria-page-component.php calls. This test renders the real
+ * which core/framed-gallery-page-component.php calls. This test renders the real
  * skin through the strict renderer and checks:
  *  - masonry prints #justified-grid with .justified-row / .justified-item,
  *    the old packer's rows, and no frames;
@@ -154,7 +154,7 @@ $check('the engine honours data-item-selector for a non-prefix grid',
        str_contains($engine, 'sentinel.dataset.itemSelector'));
 
 echo "\nCONTROL: the component before this fix had no masonry branch\n";
-$before = @shell_exec('git -C ' . escapeshellarg($root) . ' show 40b1e5bcd:core/galleria-page-component.php 2>' . (DIRECTORY_SEPARATOR === '\\' ? 'NUL' : '/dev/null'));
+$before = @shell_exec('git -C ' . escapeshellarg($root) . ' show 40b1e5bcd:core/framed-gallery-page-component.php 2>' . (DIRECTORY_SEPARATOR === '\\' ? 'NUL' : '/dev/null'));
 if (is_string($before) && $before !== '') {
     $check('CONTROL: 40b1e5bc never printed #justified-grid', !str_contains($before, 'justified-grid'));
 } else {

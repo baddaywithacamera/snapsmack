@@ -12,7 +12,7 @@ declare(strict_types=1);
  * I chose CROPPED (NATURAL ASPECT) -- did anything change?
  *
  * For CHAPLIN the answer was no, twice over. First because
- * core/chaplin-page-component.php never read archive_thumb_style at all and
+ * core/intertitle-page-component.php never read archive_thumb_style at all and
  * asked for img_thumb_square unconditionally. Then, after that was fixed,
  * because the fix tested the NORMALISED archive_layout, which folds any
  * unrecognised value to 'square' -- and DEFAULT LAYOUT writes 'thumbs'. So

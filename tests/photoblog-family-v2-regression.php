@@ -88,10 +88,10 @@ if(!str_contains($entry,"['skin_has_landing'] = !empty(\$_active_manifest['featu
 // dimensions, colours and frame controls.
 foreach(['50-shades-of-noah-grey','52-card-pickup','full-monty','galleria','glide','hip-to-be-square','impact-printer','new-horizon','onyx','rational-geo','true-grit'] as $skin){
  $cmsComponents=[
-  '50-shades-of-noah-grey'=>'50-shades-page-component.php',
-  'galleria'=>'galleria-page-component.php',
-  'impact-printer'=>'impact-printer-page-component.php',
-  'onyx'=>'onyx-page-component.php',
+  '50-shades-of-noah-grey'=>'archive-attribute-page-component.php',
+  'galleria'=>'framed-gallery-page-component.php',
+  'impact-printer'=>'ascii-frame-page-component.php',
+  'onyx'=>'dual-pane-page-component.php',
  ];
  $layout=(string)file_get_contents(isset($cmsComponents[$skin])
   ? $root.'/core/'.$cmsComponents[$skin]

@@ -74,7 +74,7 @@ $check($withFooter >= 24, 'expected at least 24 skins rendering the shared foote
 $check($delegating >= 4, 'expected at least 4 skins delegating to a CMS renderer, found ' . $delegating);
 
 // --- and the CMS renderers themselves ------------------------------------
-foreach (['50-shades', 'chaplin', 'galleria', 'impact-printer'] as $slug) {
+foreach (['archive-attribute', 'intertitle', 'framed-gallery', 'ascii-frame'] as $slug) {
     $src = (string)@file_get_contents($root . '/core/' . $slug . '-page-component.php');
     $check(str_contains($src, "snap_render_component('footer'"),
         $slug . ' renderer must render the shared footer');

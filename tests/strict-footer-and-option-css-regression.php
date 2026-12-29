@@ -52,7 +52,7 @@ $check(str_contains($footerScript, "field.classList.toggle('d-none', this.value 
     'the footer slot handler must remove d-none when Custom Text is selected');
 
 // --- every strict renderer must render the shared footer ----------------
-$renderers = ['50-shades', 'chaplin', 'galleria', 'impact-printer'];
+$renderers = ['archive-attribute', 'intertitle', 'framed-gallery', 'ascii-frame'];
 foreach ($renderers as $slug) {
     $src = (string)@file_get_contents($root . '/core/' . $slug . '-page-component.php');
     $check($src !== '', $slug . ' renderer must exist');

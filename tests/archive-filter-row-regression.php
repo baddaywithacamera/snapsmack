@@ -133,7 +133,7 @@ $check(str_contains($bar, '--archive-content-width:1650px'),
 $check(str_contains((string)snap_render_component('archive-filters', ['content_width' => '1650']),
     '--archive-content-width:1650px'),
     'a bare number of pixels must be accepted; that is how a skin control stores it');
-$check(str_contains($renderer_src = (string)@file_get_contents($root . '/core/50-shades-page-component.php'),
+$check(str_contains($renderer_src = (string)@file_get_contents($root . '/core/archive-attribute-page-component.php'),
     "['options']['main_canvas_width']"),
     'the row must read the width control the skin actually has');
 foreach (['999999px', 'javascript:x', '40', 'calc(100% - 2px)'] as $bad) {
@@ -205,7 +205,7 @@ $check(str_contains($engine, 'requestSubmit'),
     'a legacy selection must submit its bounded GET form');
 
 // --- and the skin renderer must actually call it -------------------------
-$renderer = (string)@file_get_contents($root . '/core/50-shades-page-component.php');
+$renderer = (string)@file_get_contents($root . '/core/archive-attribute-page-component.php');
 $check(str_contains($renderer, "snap_render_component('archive-filters'"),
     'the 50 Shades archive must render the control row');
 $check(!preg_match("/'show_all_url'\s*=>\s*snap_route_url\('archive'\)/", $renderer),

@@ -512,6 +512,13 @@ const UPDATER_DEPRECATED_FILES = [
     'core/smackverse-webcron.php'            => '0.7.585D', // → core/fediverse-webcron.php
     'cron-smackverse.php'                    => '0.7.585D', // → cron-fediverse.php
     'assets/js/ss-engine-smackverse-admin.js' => '0.7.585D', // → ss-engine-fediverse-admin.js
+    // SS-2163: page components renamed by what they draw, contents unchanged.
+    'core/50-shades-page-component.php'      => '0.7.1056D', // → core/archive-attribute-page-component.php
+    'core/chaplin-page-component.php'        => '0.7.1056D', // → core/intertitle-page-component.php
+    'core/galleria-page-component.php'       => '0.7.1056D', // → core/framed-gallery-page-component.php
+    'core/impact-printer-page-component.php' => '0.7.1056D', // → core/ascii-frame-page-component.php
+    'core/onyx-page-component.php'           => '0.7.1056D', // → core/dual-pane-page-component.php
+    'core/rational-geo-page-component.php'   => '0.7.1056D', // → core/hero-static-page-component.php
 ];
 
 /**

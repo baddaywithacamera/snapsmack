@@ -118,7 +118,7 @@ $check(preg_match("/in_array\(\(\\\$response\['kind'\] \?\? ''\), \['photo', 'po
 // four faults with it: the menu in the wrong place, the missing nav bar, the
 // dead arrow keys (the bar carries rel="prev"/"next") and the comments
 // hotkey (the bar honours comments_enabled).
-foreach (['core/impact-printer-page-component.php', 'core/50-shades-page-component.php',
+foreach (['core/ascii-frame-page-component.php', 'core/archive-attribute-page-component.php',
           'skins/new-horizon/layout.php', 'skins/rational-geo/layout.php',
           'skins/true-grit/layout.php'] as $template) {
     $src = (string)@file_get_contents($root . '/' . $template);

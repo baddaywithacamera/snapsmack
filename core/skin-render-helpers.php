@@ -524,20 +524,46 @@ function snapsmack_social_dock_markup(array $model, string $position = 'inline',
     return $html . '</div>';
 }
 
+/**
+ * SS-2163 (SECAUDIT 063 D): page components are named by what they draw,
+ * never by a skin. The files moved unchanged on 29 December 2026.
+ */
+const PAGE_COMPONENT_FILES = [
+    'archive-attribute-page' => 'archive-attribute-page-component.php',
+    'intertitle-page'        => 'intertitle-page-component.php',
+    'framed-gallery-page'    => 'framed-gallery-page-component.php',
+    'ascii-frame-page'       => 'ascii-frame-page-component.php',
+    'dual-pane-page'         => 'dual-pane-page-component.php',
+    'hero-static-page'       => 'hero-static-page-component.php',
+];
+
+/**
+ * Old page-component names. A skin already installed on a site still asks for
+ * its component by the old name, and installed skins do not update with core,
+ * so these keep working. Remove one only once no published skin package asks
+ * for it.
+ */
+const SKIN_PAGE_ALIASES = [
+    '50-shades-page'      => 'archive-attribute-page',
+    'chaplin-page'        => 'intertitle-page',
+    'galleria-page'       => 'framed-gallery-page',
+    'impact-printer-page' => 'ascii-frame-page',
+    'onyx-page'           => 'dual-pane-page',
+    'rational-geo-page'   => 'hero-static-page',
+];
+
+/** The file of a page component, by its name or an old alias; null if none. */
+function snap_page_component_file(string $name): ?string {
+    $name = SKIN_PAGE_ALIASES[$name] ?? $name;
+    return isset(PAGE_COMPONENT_FILES[$name]) ? __DIR__ . '/' . PAGE_COMPONENT_FILES[$name] : null;
+}
+
 function snap_render_component(string $name, array $data): SnapTrustedHtml {
     $html = '';
-    if (in_array($name, ['50-shades-page', 'chaplin-page', 'galleria-page', 'impact-printer-page', 'onyx-page', 'rational-geo-page'], true)) {
-        $componentFiles = [
-            '50-shades-page' => '50-shades-page-component.php',
-            'chaplin-page' => 'chaplin-page-component.php',
-            'galleria-page' => 'galleria-page-component.php',
-            'impact-printer-page' => 'impact-printer-page-component.php',
-            'onyx-page' => 'onyx-page-component.php',
-            'rational-geo-page' => 'rational-geo-page-component.php',
-        ];
+    if (($pageFile = snap_page_component_file($name)) !== null) {
         $view = $data;
         ob_start();
-        require __DIR__ . '/' . $componentFiles[$name];
+        require $pageFile;
         $html = (string)ob_get_clean();
     } elseif ($name === 'grid-photo-fragment') {
         $prefix = preg_replace('/[^a-z]/', '', strtolower((string)($data['prefix'] ?? 'tg')));

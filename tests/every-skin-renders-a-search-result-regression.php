@@ -66,6 +66,9 @@ $held = [
     // this test outright.
 ];
 
+if (!defined('SNAPSMACK_SKIN_RENDER')) define('SNAPSMACK_SKIN_RENDER', true);
+require_once $root . '/core/skin-render-helpers.php';
+
 /** Does this file, or a core page component it delegates to, handle kind 'search'? */
 $handlesSearch = static function (string $layout) use ($root): bool {
     $body = (string)@file_get_contents($layout);
@@ -74,8 +77,9 @@ $handlesSearch = static function (string $layout) use ($root): bool {
     // Thin layout -> core page component.
     if (preg_match_all("/snap_render_component\(\s*'([a-z0-9-]+-page)'/", $body, $m)) {
         foreach ($m[1] as $component) {
-            $file = $root . '/core/' . $component . '-component.php';
-            if (!is_file($file)) continue;
+            // The same lookup snap_render_component() uses, old names included.
+            $file = snap_page_component_file($component);
+            if ($file === null || !is_file($file)) continue;
             if (preg_match('/==\s*[\'"]search[\'"]/', (string)@file_get_contents($file))) return true;
         }
     }

@@ -51,7 +51,7 @@ function render_component(string $name, string $variant_url): string {
         ],
     ];
     ob_start();
-    require __DIR__ . '/../core/' . $name . '-page-component.php';
+    require snap_page_component_file($name . '-page');
     return (string)ob_get_clean();
 }
 

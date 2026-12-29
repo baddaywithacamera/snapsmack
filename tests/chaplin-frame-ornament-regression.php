@@ -96,7 +96,7 @@ echo "\nThe owner's switches reach markup\n";
 cf_test(!empty($on['chaplin']['mid_tb']), 'mid_tb is prepared when the owner turns it on');
 cf_test(!empty($on['chaplin']['mid_lr']), 'mid_lr is prepared when the owner turns it on');
 
-$component = (string) file_get_contents($root . '/core/chaplin-page-component.php');
+$component = (string) file_get_contents($root . '/core/intertitle-page-component.php');
 cf_test(str_contains($component, 'chap-orn-mid-top') && str_contains($component, 'chap-orn-mid-bot'),
     'the component emits the top and bottom centre ornaments mid_tb controls');
 cf_test(str_contains($component, 'chap-orn-mid-lft') && str_contains($component, 'chap-orn-mid-rgt'),

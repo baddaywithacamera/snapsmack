@@ -45,8 +45,16 @@ foreach ($templates as $template) {
     if (!preg_match('/<a[^>]*class="([^"]*(?:site-title|logo-area)[^"]*)"/', $src, $m)) continue;
 
     if (str_contains($template, '/core/')) {
-        $slug = str_replace('-page-component.php', '', basename($template));
-        if ($slug === '50-shades') $slug = '50-shades-of-noah-grey';
+        // Components are named by what they draw (SS-2163); this is the skin
+        // each one draws for, whose stylesheet styles the anchor.
+        $slug = [
+            'archive-attribute' => '50-shades-of-noah-grey',
+            'intertitle'        => 'chaplin',
+            'framed-gallery'    => 'galleria',
+            'ascii-frame'       => 'impact-printer',
+            'dual-pane'         => 'onyx',
+            'hero-static'       => 'rational-geo',
+        ][str_replace('-page-component.php', '', basename($template))] ?? '';
     } else {
         $slug = basename(dirname($template));
     }

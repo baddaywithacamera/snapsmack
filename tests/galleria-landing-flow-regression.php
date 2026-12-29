@@ -3,7 +3,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/core/version-series.php';  // Epoch-aware since the 1033D re-baseline (PM room 15217): 1:0.9.0 is newer than 2.1.33.
 
 $root = dirname(__DIR__);
-$component = (string)file_get_contents($root . '/core/galleria-page-component.php');
+$component = (string)file_get_contents($root . '/core/framed-gallery-page-component.php');
 $css = (string)file_get_contents($root . '/skins/galleria/style.css');
 $manifest = json_decode((string)file_get_contents($root . '/skins/galleria/manifest.json'), true, 512, JSON_THROW_ON_ERROR);
 

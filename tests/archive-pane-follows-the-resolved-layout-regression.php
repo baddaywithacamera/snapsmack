@@ -70,10 +70,10 @@ if (snap_archive_pane($view('square', 'masonry')) !== 'masonry') {
 
 // 4. Every component that renders an archive asks, and none re-derives.
 $components = [
-    'core/50-shades-page-component.php',
-    'core/chaplin-page-component.php',
-    'core/onyx-page-component.php',
-    'core/impact-printer-page-component.php',
+    'core/archive-attribute-page-component.php',
+    'core/intertitle-page-component.php',
+    'core/dual-pane-page-component.php',
+    'core/ascii-frame-page-component.php',
 ];
 foreach ($components as $relative) {
     $source = (string)@file_get_contents(dirname(__DIR__) . '/' . $relative);
@@ -94,7 +94,7 @@ foreach ($components as $relative) {
 
 // 5. ONYX specifically: no comparison of the stored setting against 'thumbs',
 //    which is not a value it can hold.
-$onyx = (string)@file_get_contents(dirname(__DIR__) . '/core/onyx-page-component.php');
+$onyx = (string)@file_get_contents(dirname(__DIR__) . '/core/dual-pane-page-component.php');
 if (strpos($onyx, "\$view['site']['archive_layout'] ?? '') !== 'thumbs'") !== false
     || strpos($onyx, "\$view['site']['archive_layout'] ?? '') === 'thumbs'") !== false) {
     $failures[] = 'onyx still compares the stored archive_layout against "thumbs", which it never holds';

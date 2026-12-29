@@ -11,11 +11,11 @@ function snapsmack_assert_strict_skin_feature(string $slug): void {
     if(!in_array('layout.php',$php,true)||$php!==$declared)throw new RuntimeException("{$slug} retains feature PHP outside its declared templates.");
     $inventory=require $root.'/core/manifest-inventory.php';require_once $root.'/core/asset-registry.php';$publicAssets=snapsmack_asset_registry();foreach(($manifest['require_scripts']??[]) as $handle)if(empty($inventory['scripts'][$handle]['path'])&&empty($publicAssets[$handle]['path']))throw new RuntimeException("{$slug} requests unknown CMS engine {$handle}.");
     $cmsComponents=[
-        '50-shades-of-noah-grey'=>'50-shades-page-component.php',
-        'chaplin'=>'chaplin-page-component.php',
-        'galleria'=>'galleria-page-component.php',
-        'impact-printer'=>'impact-printer-page-component.php',
-        'onyx'=>'onyx-page-component.php',
+        '50-shades-of-noah-grey'=>'archive-attribute-page-component.php',
+        'chaplin'=>'intertitle-page-component.php',
+        'galleria'=>'framed-gallery-page-component.php',
+        'impact-printer'=>'ascii-frame-page-component.php',
+        'onyx'=>'dual-pane-page-component.php',
     ];
     $layout=(string)file_get_contents(isset($cmsComponents[$slug])
         ? $root.'/core/'.$cmsComponents[$slug]

@@ -41,7 +41,7 @@ function cac(string $label, bool $ok): void {
 }
 
 $css       = (string) @file_get_contents($root . '/skins/chaplin/style.css');
-$component = (string) @file_get_contents($root . '/core/chaplin-page-component.php');
+$component = (string) @file_get_contents($root . '/core/intertitle-page-component.php');
 $metrics   = (string) @file_get_contents($root . '/core/skin-view-model.php');
 
 cac('chaplin style.css is readable',            $css       !== '');

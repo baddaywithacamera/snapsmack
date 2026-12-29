@@ -28,7 +28,7 @@ $view = [
 ];
 
 ob_start();
-require __DIR__ . '/../core/onyx-page-component.php';
+require __DIR__ . '/../core/dual-pane-page-component.php';
 $html = (string)ob_get_clean();
 
 if (!str_contains($html, '<link rel="stylesheet" href="/skins/onyx/variant-topaz.css">')) {

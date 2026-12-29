@@ -864,7 +864,7 @@
             "callers": [
                 "archive.php",
                 "core/asset-security-reviews.php",
-                "core/chaplin-page-component.php",
+                "core/intertitle-page-component.php",
                 "core/public-runtime.php",
                 "core/skin-render-helpers.php",
                 "skins/chaplin/manifest.json",
@@ -2429,7 +2429,7 @@
             "registry_handle": "asset:public:ss-engine-overlay",
             "legacy_handle": "smack-overlay",
             "callers": [
-                "core/galleria-page-component.php",
+                "core/framed-gallery-page-component.php",
                 "skins/52-card-pickup/manifest.json",
                 "skins/galleria/manifest.json",
                 "skins/hip-to-be-square/manifest.json",
@@ -2645,7 +2645,7 @@
             "legacy_handle": "smack-rows",
             "callers": [
                 "smack-mosaics.php",
-                "core/50-shades-page-component.php",
+                "core/archive-attribute-page-component.php",
                 "core/asset-security-reviews.php",
                 "core/meta.php",
                 "core/public-runtime.php",
@@ -2908,7 +2908,7 @@
             "legacy_handle": "smack-tag-infinite",
             "callers": [
                 "core/asset-security-reviews.php",
-                "core/galleria-page-component.php",
+                "core/framed-gallery-page-component.php",
                 "core/skin-render-helpers.php",
                 "skins/alfred/manifest.json",
                 "skins/aurora/manifest.json",
@@ -3575,7 +3575,7 @@
             "legacy_handle": "smack-archive-toggle:css",
             "callers": [
                 "core/asset-security-reviews.php",
-                "core/chaplin-page-component.php",
+                "core/intertitle-page-component.php",
                 "core/meta.php",
                 "core/public-runtime.php",
                 "core/skin-presentation.php",

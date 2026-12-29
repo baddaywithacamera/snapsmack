@@ -20,8 +20,8 @@ $contracts = [
 
 foreach ($contracts as $skin => $needles) {
     $cmsComponents = [
-        '50-shades-of-noah-grey' => '50-shades-page-component.php',
-        'impact-printer' => 'impact-printer-page-component.php',
+        '50-shades-of-noah-grey' => 'archive-attribute-page-component.php',
+        'impact-printer' => 'ascii-frame-page-component.php',
     ];
     $source = (string) file_get_contents(isset($cmsComponents[$skin])
         ? dirname(__DIR__) . '/core/' . $cmsComponents[$skin]
@@ -68,7 +68,7 @@ $view = [
                                 'img_width' => 3000, 'img_height' => 2000]]],
 ];
 ob_start();
-include dirname(__DIR__) . '/core/50-shades-page-component.php';
+include dirname(__DIR__) . '/core/archive-attribute-page-component.php';
 $fsogHtml = (string)ob_get_clean();
 foreach (['ss-masonry-item', 'data-w="3000"', 'data-h="2000"', 'id="justified-grid"',
           'fsog-archive-item', 'scroll-wall-sentinel'] as $needle) {

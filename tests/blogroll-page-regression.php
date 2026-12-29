@@ -100,7 +100,7 @@ $check(!str_contains($nasty, '<b>bold</b>') && !str_contains($nasty, '<i>y</i>')
     'names and notes must be escaped');
 
 // --- every strict renderer must answer a blogroll ------------------------
-foreach (['50-shades', 'chaplin', 'galleria', 'impact-printer'] as $slug) {
+foreach (['archive-attribute', 'intertitle', 'framed-gallery', 'ascii-frame'] as $slug) {
     $src = (string)@file_get_contents($root . '/core/' . $slug . '-page-component.php');
     $check(str_contains($src, "=== 'blogroll'"),
         $slug . ' must have a blogroll branch, or a blogroll renders as an empty archive');
@@ -117,7 +117,7 @@ $view = [
                    'navigation' => [], 'blogroll_groups' => $groups],
 ];
 ob_start();
-include $root . '/core/50-shades-page-component.php';
+include $root . '/core/archive-attribute-page-component.php';
 $page = (string)ob_get_clean();
 
 $check(str_contains($page, 'static-transmission'),

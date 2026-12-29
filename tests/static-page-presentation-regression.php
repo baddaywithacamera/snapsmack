@@ -43,7 +43,7 @@ $render = static function (array $item, string $kind = 'page') use ($root): stri
         'response' => ['kind' => $kind, 'page_title' => 'About', 'item' => $item, 'navigation' => []],
     ];
     ob_start();
-    include $root . '/core/50-shades-page-component.php';
+    include $root . '/core/archive-attribute-page-component.php';
     return (string)ob_get_clean();
 };
 
@@ -93,7 +93,7 @@ $photo = $render(['img_title' => 'A robin', 'img_file' => 'https://example.test/
 $check(str_contains($photo, 'fsog-photobox'), 'a photograph still renders the photograph article');
 
 // --- the classes the skin styles must be the ones emitted ---------------
-$renderer = (string)file_get_contents($root . '/core/50-shades-page-component.php');
+$renderer = (string)file_get_contents($root . '/core/archive-attribute-page-component.php');
 $check(!preg_match("/\['photo', 'post', 'page', 'collection'\]/", $renderer),
     "'page' must not share the photograph branch again");
 
