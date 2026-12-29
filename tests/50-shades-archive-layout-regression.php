@@ -31,7 +31,7 @@ $render = static function (string $layout) use ($response): string {
         'archive_layout' => $layout,
     ]);
     ob_start();
-    include dirname(__DIR__) . '/core/50-shades-page-component.php';
+    include dirname(__DIR__) . '/core/archive-attribute-page-component.php';
     return (string)ob_get_clean();
 };
 

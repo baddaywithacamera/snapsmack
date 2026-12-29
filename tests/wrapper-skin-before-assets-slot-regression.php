@@ -189,7 +189,7 @@ if ($declaring === '') {
 }
 
 echo "\nA FRAGMENT COMPONENT DID NOT GROW A SLOT IT CANNOT HONOUR\n";
-$rg = (string)file_get_contents($root . '/core/rational-geo-page-component.php');
+$rg = (string)file_get_contents($root . '/core/hero-static-page-component.php');
 cx(!str_contains($rg, 'before_assets'),
    "rational-geo-page has no slot: despite the name it is a fragment, with no doctype and no </html>");
 cx(!str_contains($rg, '<!doctype') && !str_contains($rg, '</html>'),
@@ -201,7 +201,7 @@ echo "\nTHE SLOT IS GENERIC, NOT A SCROLL-TIME GRANT\n";
 // itself, the manifest-grant-plus-skin-call contract has quietly moved into
 // core and this check is the thing that says so.
 foreach (WRAPPERS as $w) {
-    $file = $root . '/core/' . str_replace('-page', '-page-component.php', $w);
+    $file = (string)snap_page_component_file($w);
     $src = (string)file_get_contents($file);
     cx(!str_contains($src, "snap_render_component('scroll-time'")
        && !str_contains($src, 'snapsmack_scrolltime_tag'),

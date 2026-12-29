@@ -333,7 +333,7 @@ function ts_thumbs(string $html): array {
 }
 
 // CORE'S OWN LANE: 50 SHADES draws its thumbs pane inside
-// core/50-shades-page-component.php, so nothing in a skin file can excuse it.
+// core/archive-attribute-page-component.php, so nothing in a skin file can excuse it.
 // Muse's count correction is what turned this one up.
 $fsogCropped = ts_render($root, '50-shades-of-noah-grey', 'cropped');
 $fsogSquare  = ts_render($root, '50-shades-of-noah-grey', 'square');

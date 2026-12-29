@@ -62,7 +62,7 @@ $check(!str_contains($unsafe, '<script>x'), 'a tile title must be escaped');
 $check(!str_contains($unsafe, 'href="javascript:'), 'a tile link must never carry a script scheme');
 
 // --- the page and the feed must build tiles the SAME way -----------------
-$renderer = (string)file_get_contents($root . '/core/50-shades-page-component.php');
+$renderer = (string)file_get_contents($root . '/core/archive-attribute-page-component.php');
 $index = (string)file_get_contents($root . '/index.php');
 $check(str_contains($renderer, "snap_render_component('wall-tile'"),
     'the page renderer must build its wall from the shared tile');
@@ -82,7 +82,7 @@ $render = static function (?int $next) use ($root): string {
                                     'img_width' => 3000, 'img_height' => 2000]]],
     ];
     ob_start();
-    include $root . '/core/50-shades-page-component.php';
+    include $root . '/core/archive-attribute-page-component.php';
     return (string)ob_get_clean();
 };
 $more = $render(2);

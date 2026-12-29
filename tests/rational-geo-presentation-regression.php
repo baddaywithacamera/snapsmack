@@ -10,7 +10,7 @@ $presentation = snapsmack_skin_presentation([
 ], 'rational-geo');
 $style = (string)($presentation['style'] ?? '');
 $layout = (string)file_get_contents(dirname(__DIR__) . '/skins/rational-geo/layout.php');
-$pageComponent = (string)file_get_contents(dirname(__DIR__) . '/core/rational-geo-page-component.php');
+$pageComponent = (string)file_get_contents(dirname(__DIR__) . '/core/hero-static-page-component.php');
 $css = (string)file_get_contents(dirname(__DIR__) . '/skins/rational-geo/style.css');
 $manifest = json_decode((string)file_get_contents(dirname(__DIR__) . '/skins/rational-geo/manifest.json'), true, 512, JSON_THROW_ON_ERROR);
 $inventory = include dirname(__DIR__) . '/core/manifest-inventory.php';

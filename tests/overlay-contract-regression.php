@@ -33,7 +33,7 @@ $check = static function (bool $ok, string $what) use (&$fail): void {
 // declare the engine. Checking only one lets the other drift, which is how
 // the fork came to render comments inline while 21 overlay rules sat dead.
 $surfaces = [
-    'GALLERIA' => ['src' => '/core/galleria-page-component.php', 'manifest' => '/skins/galleria/manifest.json', 'details_key' => 'technical'],
+    'GALLERIA' => ['src' => '/core/framed-gallery-page-component.php', 'manifest' => '/skins/galleria/manifest.json', 'details_key' => 'technical'],
     'HIP TO BE SQUARE' => ['src' => '/skins/hip-to-be-square/layout.php', 'manifest' => '/skins/hip-to-be-square/manifest.json', 'details_key' => 'exif'],
 ];
 foreach ($surfaces as $name => $where) {

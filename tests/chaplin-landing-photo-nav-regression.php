@@ -20,7 +20,7 @@ declare(strict_types=1);
  *    items, rows, navigation and a photo count -- and no previous, next,
  *    first or last. There was nothing to draw a photo navigation FROM.
  *
- * 2. The landing branch of core/chaplin-page-component.php rendered
+ * 2. The landing branch of core/intertitle-page-component.php rendered
  *    <div id="infobox" aria-hidden="true"></div>. Empty, and marked hidden
  *    from assistive technology, which is the correct marking for an empty box
  *    and the wrong box entirely.
@@ -61,7 +61,7 @@ cl_test(str_contains($block, 'if ($heroId > 0)'),
     'and only looks when there is a hero photograph to be adjacent to');
 
 echo "\nThe landing branch renders the navigation instead of an empty box\n";
-$component = (string) file_get_contents($root . '/core/chaplin-page-component.php');
+$component = (string) file_get_contents($root . '/core/intertitle-page-component.php');
 cl_test(!str_contains($component, '<div id="infobox" aria-hidden="true"></div>'),
     'the empty aria-hidden infobox is gone');
 cl_test(substr_count($component, "snap_render_component('photo-navigation'") >= 2,

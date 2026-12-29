@@ -108,7 +108,7 @@ echo "\nTHE EMITTED RULE REACHES THE TILE THE ARCHIVE ACTUALLY RENDERS\n";
 // A selector that matches nothing is the fault one layer along. GALLERIA
 // renders its archive through a wrapper page component, so this reads that
 // component rather than the layout.
-$component = (string)@file_get_contents($root . '/core/galleria-page-component.php');
+$component = (string)@file_get_contents($root . '/core/framed-gallery-page-component.php');
 gq(str_contains($component, 'class="htbs-archive-item"'),
    'the archive tile carries htbs-archive-item');
 gq(str_contains($component, 'class="frame-image"'),

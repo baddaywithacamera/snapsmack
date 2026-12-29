@@ -69,7 +69,7 @@ cof($fresh['row'] === 280, 'unsaved row height keeps 0.7.188D\'s 280');
 $gap = cof_render(['chaplin__masonry_gap' => '12']);
 cof($gap['gap'] === 12, 'the masonry gap setting reaches the packer (' . var_export($gap['gap'], true) . ')');
 cof($fresh['gap'] === 4, 'unsaved masonry gap is 4');
-$component = (string)@file_get_contents($root . '/core/chaplin-page-component.php');
+$component = (string)@file_get_contents($root . '/core/intertitle-page-component.php');
 cof(str_contains($component, "\$chapPresent['justified_row_height']") && str_contains($component, "\$chapPresent['masonry_gap']"),
     'the packer reads those two keys from skin_presentation.chaplin');
 

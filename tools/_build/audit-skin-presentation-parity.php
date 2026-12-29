@@ -113,10 +113,10 @@ try {
     $sharedHelper = (string)file_get_contents($root . '/core/skin-render-helpers.php');
     $sharedClasses = literal_html_classes($sharedHelper);
     $cmsOwnedComponents = [
-        '50-shades-of-noah-grey' => [$root . '/core/50-shades-page-component.php'],
-        'chaplin' => [$root . '/core/chaplin-page-component.php'],
-        'galleria' => [$root . '/core/galleria-page-component.php'],
-        'impact-printer' => [$root . '/core/impact-printer-page-component.php'],
+        '50-shades-of-noah-grey' => [$root . '/core/archive-attribute-page-component.php'],
+        'chaplin' => [$root . '/core/intertitle-page-component.php'],
+        'galleria' => [$root . '/core/framed-gallery-page-component.php'],
+        'impact-printer' => [$root . '/core/ascii-frame-page-component.php'],
     ];
     $skins = [];
     $totalCandidates = 0;
