@@ -5911,6 +5911,11 @@
             414
         ]
     },
+    "vax-token-forms-regression.php": {
+        "assertions": 15,
+        "predicates": 5,
+        "thresholds": []
+    },
     "version-epoch-reaches-the-fleet-regression.php": {
         "assertions": 22,
         "predicates": 2,

@@ -22,7 +22,7 @@
  *
  * Payload format (.vax file — plaintext):
  *   VAX-PKG: {code}
- *   VAX-TOKEN: {hex, 32–128 chars}
+ *   VAX-TOKEN: {hex, 32–128 chars}   or   VAX-TOKEN-HASH: {SHA-256 of it, 64 hex}
  *   VAX-EXPIRES: {unix timestamp, 0 = no expiry}
  *   ----
  *   SQL statements...
@@ -59,6 +59,7 @@ if (!preg_match('/^[a-zA-Z0-9_-]{1,64}$/', $pkg)) {
 
 require_once __DIR__ . '/db.php';       // sets $pdo
 require_once __DIR__ . '/updater.php';  // provides SNAPSMACK_RELEASE_PUBKEY
+require_once __DIR__ . '/vax-token.php'; // the token check, plain or hashed
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -185,7 +186,6 @@ foreach ($lines as $line) {
 }
 
 $payload_pkg     = $headers['PKG']     ?? '';
-$payload_token   = $headers['TOKEN']   ?? '';
 $payload_expires = (int)($headers['EXPIRES'] ?? 0);
 $sql             = trim(implode("\n", $sql_lines));
 
@@ -206,7 +206,7 @@ if ($payload_expires > 0 && time() > $payload_expires) {
 
 // ── Token compare (constant-time) ────────────────────────────────────────────
 
-if (!hash_equals($payload_token, $token)) {
+if (!vax_token_matches($headers, $token)) {
     _vax_fail($pdo, $fail_count);
     http_response_code(403);
     exit("403 Token mismatch.\n");
