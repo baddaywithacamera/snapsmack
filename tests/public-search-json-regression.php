@@ -88,5 +88,26 @@ $htmlPath = snapsmack_public_controller(new SnapPublicRepository($pdo), ['route'
 if (isset($htmlPath['search_json']) || array_column($htmlPath['results']['photographs'], 'id') !== [2, 1]) {
     throw new RuntimeException('The normal search representation changed.');
 }
+$literal = $pdo->prepare("INSERT INTO snap_images
+    (id,img_title,img_slug,img_date,img_file,img_width,img_height,img_status,exclude_from_search)
+    VALUES (?, ?, ?, '2026-01-01', 'fixture.jpg', 30, 20, 'published', 0)");
+foreach ([
+    [21, 'Battery 80% marker', 'battery-percent'],
+    [22, 'Battery 80X marker', 'battery-control'],
+    [23, 'File A_B marker', 'file-underscore'],
+    [24, 'File ACB marker', 'file-control'],
+    [25, 'File A!B marker', 'file-exclamation'],
+    [26, 'File A!_B marker', 'file-combined'],
+] as $row) {
+    $literal->execute($row);
+}
+foreach (['80%' => [21], 'A_B' => [23], 'A!B' => [25], 'A!_B' => [26]] as $term => $expected) {
+    $result = snapsmack_public_runtime($pdo, ['query' => $term, 'search_json' => true],
+        ['posts_per_page' => 10])['search_json'];
+    if (array_column($result['photos'], 'id') !== $expected) {
+        throw new RuntimeException('Public search did not match the literal term: ' . $term);
+    }
+}
+
 echo "Public search JSON, pagination, rights, and visibility passed.\n";
 // ===== SNAPSMACK EOF =====
