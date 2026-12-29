@@ -21,8 +21,12 @@
 
 /* Skin Gallery details and screenshot previews. */
 .skin-gallery-shot, .skin-gallery-lightbox-close { background: transparent; }
-.skin-gallery-shot-label, #skin-gallery-lightbox-label {
+.skin-gallery-shot-label {
     background: rgba(0, 0, 0, .6);
+    color: var(--text, #fff);
+}
+#skin-gallery-lightbox-label {
+    background: rgba(0, 0, 0, .5);
     color: var(--text, #fff);
 }
 .skin-gallery-no-preview { color: var(--text-muted, #555); }
