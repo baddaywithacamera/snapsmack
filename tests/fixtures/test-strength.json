@@ -5319,6 +5319,14 @@
             195
         ]
     },
+    "ss2164-dynamic-sql-regression.php": {
+        "assertions": 15,
+        "predicates": 4,
+        "thresholds": [
+            5,
+            5
+        ]
+    },
     "ss2165-landing-nav-date-bound-mariadb-regression.php": {
         "assertions": 22,
         "predicates": 12,
