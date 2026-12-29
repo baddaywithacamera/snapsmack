@@ -2706,6 +2706,12 @@ function sv_target_is_public(PDO $pdo, array $target, array $settings): bool {
         }
         if ($type === 'comment') {
             // A local comment is public when approved and its photograph or post is.
+            // DELIBERATE (SS-2205, Muse 22513): unlike the note endpoint, which
+            // serves only comments with ap_source <> 'fediverse', an APPROVED
+            // comment that came from the fediverse also counts here. The owner
+            // approved it and its photograph is public, so a reply to it leaks
+            // nothing unpublished; refusing it would be a new refusal nobody asked
+            // for. Do not "fix" the mismatch without deciding that on purpose.
             $st = $pdo->prepare("SELECT img_id, post_id FROM snap_comments WHERE id = ? AND is_approved = 1 LIMIT 1");
             $st->execute([$id]);
             $c = $st->fetch(PDO::FETCH_ASSOC);
