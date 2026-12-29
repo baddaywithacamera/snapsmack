@@ -163,6 +163,14 @@ try {
     $img->execute([21, 'Standalone', 'ig-standalone-21', date('Y-m-d H:i:s', strtotime('-1 day')), 's21.jpg', 'published', null]);
     $img->execute([22, 'Draft photo', 'ig-standalone-22', date('Y-m-d H:i:s', strtotime('-1 day')), 's22.jpg', 'draft', null]);
 
+    // Local comments, the target of a reply to a comment (/ap/note/c/N):
+    // 31 approved on the published post's photograph (control), 32 approved on
+    // the draft post's photograph, 33 not approved on the published post's.
+    $cmt = $pdo->prepare("INSERT INTO snap_comments (id, img_id, comment_author, comment_text, is_approved, ap_source) VALUES (?, ?, 'owner', 'a comment', ?, 'local')");
+    $cmt->execute([31, 11, 1]);
+    $cmt->execute([32, 12, 1]);
+    $cmt->execute([33, 11, 0]);
+
     $settings = [];
     $stranger = 'https://other.example/users/stranger';
     $actor = ['id' => $stranger, 'preferredUsername' => 'stranger'];
@@ -211,6 +219,32 @@ try {
                 $likes === 0 && $boosts === 0 && $comments === 0, "likes={$likes} boosts={$boosts} comments={$comments}");
             $check("{$label}: nothing is notified or forwarded",
                 $notes === 0 && $fwd === 0, "notifications={$notes} forwards={$fwd}");
+        }
+    }
+
+    // A reply to one of our comments. A like or boost of a comment is not
+    // recorded in any case, so only the reply is exercised here.
+    $comment_targets = [
+        'reply to an approved comment on a published post (control)' => [31, true],
+        'reply to an approved comment on a draft post'                => [32, false],
+        'reply to a comment that is not approved'                     => [33, false],
+    ];
+    foreach ($comment_targets as $label => [$cid, $public]) {
+        $GLOBALS['ia_notes'] = []; $GLOBALS['ia_fwd'] = [];
+        $n++;
+        $send(['type' => 'Create', 'to' => ['https://www.w3.org/ns/activitystreams#Public'],
+               'object' => ['id' => "https://other.example/notes/{$n}", 'type' => 'Note', 'attributedTo' => $stranger,
+                            'to' => ['https://www.w3.org/ns/activitystreams#Public'],
+                            'inReplyTo' => 'https://site.example/ap/note/c/' . $cid, 'content' => '<p>a reply to a comment</p>']]);
+        $comments = $count("SELECT COUNT(*) FROM snap_comments WHERE ap_object_id = ?", ["https://other.example/notes/{$n}"]);
+        $notes = count($GLOBALS['ia_notes']);
+        $fwd = count($GLOBALS['ia_fwd']);
+        if ($public) {
+            $check("{$label}: stored, notified and forwarded",
+                $comments === 1 && $notes === 1 && $fwd === 1, "comments={$comments} notifications={$notes} forwards={$fwd}");
+        } else {
+            $check("{$label}: not stored, notified or forwarded",
+                $comments === 0 && $notes === 0 && $fwd === 0, "comments={$comments} notifications={$notes} forwards={$fwd}");
         }
     }
 } catch (Throwable $e) {

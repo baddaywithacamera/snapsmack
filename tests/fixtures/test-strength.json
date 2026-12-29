@@ -2258,7 +2258,7 @@
         ]
     },
     "inbox-ignores-interactions-with-unpublished-posts-mariadb-regression.php": {
-        "assertions": 10,
+        "assertions": 12,
         "predicates": 3,
         "thresholds": [
             3,
