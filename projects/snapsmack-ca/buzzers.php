@@ -176,6 +176,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
             <h3>Audit Register</h3>
             <ol>
+                <li><span class="idx-date">Dec 28</span><a href="#a075">Recovery Kit and Backup &mdash; Four Fixes Since the December 25 Audit</a></li>
                 <li><span class="idx-date">Dec 27</span><a href="#a074">Yellow Alert Live Fleet Exercise</a></li>
                 <li><span class="idx-date">Dec 25</span><a href="#a067">Recovery Kit Restore &mdash; Database Only, Unguarded, and Two Fixes We Claimed but Never Merged</a></li>
                 <li><span class="idx-date">Dec 11</span><a href="#a073">A Database Password in Public History &mdash; Found and Changed</a></li>
@@ -252,6 +253,13 @@ require_once __DIR__ . '/includes/header.php';
 
     <section class="posts">
         <div class="wrap">
+
+            <article class="post" id="a075">
+                <div class="post-meta"><span class="post-date">December 28, 2026</span><span class="post-tag">Four Fixes Shipped &mdash; Two Items Still Open</span></div>
+                <h2>Recovery Kit and Backup &mdash; Four Fixes Since the December 25 Audit</h2>
+                <p>SECAUDIT 067 named what was still wrong with the Recovery Kit on 25 December. Four fixes have shipped since. The import log printed names read from a kit as raw HTML, so a tampered kit could put its own markup into your admin page during an import; it now prints them as plain text (0.7.1053). A restore now brings photographs back, checks every listed file against the disk, and only says it succeeded when nothing is missing; this is the fix we had wrongly recorded as done (0.7.1055D). The Help page called a kit &ldquo;encrypted&rdquo;; it is not, and the page now says so (0.7.1053). And SMACK UP YOUR BACKUP&rsquo;s site discovery no longer overwrites another site&rsquo;s settings or keeps sign-in details in stored addresses (0.7.61). Still open: a kit carries account sign-in material, so keep kit files private, and a restored copy keeps the original site&rsquo;s identity.</p>
+                <a class="report-link" href="secaudits/2026-12-28-075-recovery-kit-and-backup-follow-ups.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a>
+            </article>
 
             <article class="post" id="a074">
                 <div class="post-meta"><span class="post-date">December 27, 2026</span><span class="post-tag">Live Fleet Exercise</span></div>
