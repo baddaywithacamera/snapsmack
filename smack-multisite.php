@@ -518,39 +518,40 @@ if (isset($_POST['disconnect'])) {
         // SS-1054 (Codex 22136, PM 22139): an HTTP 200 alone is not the spoke
         // saying it revoked its key. Its disconnect endpoint answers
         // {"ok":true,...} only after deleting its row (core/multisite-api.php,
-        // ms_ok). Without that acknowledgement, revocation is NOT claimed or
-        // logged. What happens to this hub's row on a 200 is unchanged for now:
-        // whether to keep it is Sean's decision.
+        // ms_ok). Only that acknowledgement lets the hub CLAIM a revocation.
         $dc_ack  = is_string($dc_resp) ? json_decode($dc_resp, true) : null;
-        $dc_confirmed = is_array($dc_ack) && ($dc_ack['ok'] ?? null) === true;
+        $dc_confirmed = $dc_code === 200 && is_array($dc_ack) && ($dc_ack['ok'] ?? null) === true;
 
-        if ($dc_code === 200) {
-            $pdo->prepare("DELETE FROM snap_multisite_nodes WHERE id = ?")->execute([$node_id]);
-        }
-        if ($dc_code === 200 && !$dc_confirmed) {
-            $err = "Removed from this hub, but the spoke did not confirm it revoked its key "
-                 . "(it answered without the disconnect acknowledgement). Its key may still be live. "
-                 . "Check the spoke; if it still lists this hub, disconnect it from the spoke's own "
-                 . "Multisite page, or rotate the relationship keys.";
-        } elseif ($dc_code === 200) {
-            // Spoke confirmed: it deleted its record and cleared the keys.
-            require_once 'core/enrollment-grant.php';
-            snap_enrollment_audit($pdo, 'revoked', [
-                'reason'       => 'hub_disconnect',
-                'spoke_origin' => rtrim((string)$node['site_url'], '/'),
-                'hub_origin'   => defined('BASE_URL') ? rtrim((string)BASE_URL, '/') : '',
-                'admin_id'     => (int)($_SESSION['user_id'] ?? 0),
-                'remote_addr'  => (string)($_SERVER['REMOTE_ADDR'] ?? ''),
-            ]);
+        // SEAN, 28 December 2026 (room 22288, PM 22522): "remove and block it
+        // from communicating with hub unless rejoined with proper signing".
+        // The hub removes its row for the spoke WHATEVER the spoke answered.
+        // Every hub route authenticates a spoke against this row (api_key_local
+        // or api_key_remote, core/multisite-api.php), so removing it is the
+        // block. Coming back needs a fresh registration grant, which only a
+        // password-and-2FA step-up issues. The removal is always recorded, as
+        // confirmed or unconfirmed, so the hub keeps a record that the
+        // relationship existed and how it ended. Nothing is done to the spoke:
+        // the hub informs, the owner decides.
+        $pdo->prepare("DELETE FROM snap_multisite_nodes WHERE id = ?")->execute([$node_id]);
+        require_once 'core/enrollment-grant.php';
+        $dc_audit = [
+            'reason'       => 'hub_disconnect',
+            'spoke_origin' => rtrim((string)$node['site_url'], '/'),
+            'hub_origin'   => defined('BASE_URL') ? rtrim((string)BASE_URL, '/') : '',
+            'admin_id'     => (int)($_SESSION['user_id'] ?? 0),
+            'remote_addr'  => (string)($_SERVER['REMOTE_ADDR'] ?? ''),
+        ];
+        if (!$dc_confirmed) $dc_audit['reason'] = 'hub_disconnect_unconfirmed';
+        snap_enrollment_audit($pdo, 'revoked', $dc_audit);
+        if ($dc_confirmed) {
             $msg = "Spoke disconnected and removed. The spoke confirmed and revoked its key.";
         } else {
-            // Do NOT delete: the spoke still holds a live api_key_local, and
-            // forgetting it here would leave that key valid with no record of it.
-            $err = "Not removed: the spoke did not confirm the disconnect ("
-                 . ($dc_err !== '' ? $dc_err : "HTTP {$dc_code}")
-                 . "). Its key is still live. Retry when the spoke is reachable; "
-                 . "if it is permanently gone, rotate the relationship keys or take "
-                 . "the spoke down so the key cannot be used.";
+            $why = $dc_code === 200 ? 'it answered without the disconnect acknowledgement'
+                 : ($dc_err !== '' ? $dc_err : "HTTP {$dc_code}");
+            $err = "Removed from this hub and blocked: this hub no longer accepts its keys. "
+                 . "The spoke did not confirm ({$why}), so it may still list this hub on its own "
+                 . "Multisite page until its owner disconnects there. It can rejoin only through "
+                 . "the add-site steps, with password and 2FA.";
         }
     }
 }

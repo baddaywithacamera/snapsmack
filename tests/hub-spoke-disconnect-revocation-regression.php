@@ -12,11 +12,15 @@ declare(strict_types=1);
  * key while the hub reported "disconnected and removed" — a revocation the owner
  * believed happened but did not.
  *
- * The fix gates the hub-side DELETE on the spoke CONFIRMING with HTTP 200, and
- * on any other outcome keeps the relationship and sets $err. This is a static
- * check (the real path needs a hub, a spoke and the network); it reads the
- * handler block and asserts the shape of the gate so a later edit cannot quietly
- * restore fire-and-forget.
+ * SEAN, 28 December 2026 (room 22288, PM 22522), replaced the earlier rule that
+ * kept the relationship when the spoke did not confirm: "remove and block it
+ * from communicating with hub unless rejoined with proper signing". The hub now
+ * removes its row whatever the spoke answers, ALWAYS records the removal as
+ * confirmed or unconfirmed, claims a revocation only on the spoke's JSON
+ * acknowledgement, and tells the owner how the spoke can rejoin. This is a
+ * static check of the handler's shape; the executed proof, with a stand-in
+ * spoke answering every way, is tests/ss1054-disconnect-needs-acknowledgement-
+ * regression.php.
  *
  * SNAPSMACK_EOF_HEADER
  *     // ===== SNAPSMACK EOF =====
@@ -53,17 +57,20 @@ if ($at !== false) {
 dc_test(str_contains($body, 'CURLINFO_HTTP_CODE'),
     "the handler captures the spoke's HTTP status (not fire-and-forget)");
 
-// The hub-side DELETE must be gated on a 200 confirmation, and must come AFTER
-// that check in the source — never unconditionally.
-$check200 = strpos($body, '=== 200');
-$delete   = strpos($body, 'DELETE FROM snap_multisite_nodes WHERE id');
-dc_test($check200 !== false, "there is an HTTP 200 confirmation check");
-dc_test($delete !== false && $check200 !== false && $delete > $check200,
-    "the hub-side DELETE happens only after the 200 check, not unconditionally");
+// A revocation is claimed only on the spoke's JSON acknowledgement, not on a
+// bare HTTP 200.
+dc_test(str_contains($body, "(\$dc_ack['ok'] ?? null) === true") && str_contains($body, '$dc_code === 200'),
+    "a confirmed revocation needs both HTTP 200 and the spoke's {\"ok\":true}");
 
-// A non-confirming spoke must be reported, not silently removed.
-dc_test((bool) preg_match('/else\s*\{[^}]*\$err\s*=/s', $body),
-    "a non-200 outcome sets \$err (the spoke is not silently forgotten)");
+// The hub removes its row (Sean, 28 Dec) and ALWAYS records how it ended.
+dc_test(str_contains($body, 'DELETE FROM snap_multisite_nodes WHERE id'),
+    "the hub removes its row for the spoke");
+dc_test(str_contains($body, "'hub_disconnect'") && str_contains($body, "'hub_disconnect_unconfirmed'"),
+    "the removal is recorded as confirmed or unconfirmed, never silently");
+
+// An unconfirmed removal is reported to the owner, with the way back.
+dc_test((bool) preg_match('/else\s*\{.*?\$err\s*=.*?password and 2FA/s', $body),
+    "an unconfirmed removal sets \$err and says rejoining needs password and 2FA");
 
 // The old fire-and-forget promise must be gone.
 dc_test(!str_contains($body, 'regardless of whether the spoke responds'),

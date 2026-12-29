@@ -6,10 +6,18 @@ declare(strict_types=1);
 
 /**
  * SS-1054 (Codex 22136, PM 22139). When the hub removes a spoke, it must only
- * CLAIM and LOG that the spoke revoked its key when the spoke says so: its
+ * CLAIM that the spoke revoked its key when the spoke says so: its
  * multisite/disconnect endpoint answers {"ok":true,...} after deleting its row.
- * An HTTP 200 with anything else is not that. What the hub does with its own
- * row on a 200 is unchanged here (whether to keep it is Sean's decision).
+ * An HTTP 200 with anything else is not that.
+ *
+ * SEAN, 28 December 2026 (room 22288, PM 22522): "remove and block it from
+ * communicating with hub unless rejoined with proper signing". So the hub
+ * removes its row for the spoke WHATEVER the spoke answers -- every hub route
+ * authenticates against that row, so removing it blocks the spoke -- and it
+ * always records the removal, as hub_disconnect when the spoke confirmed and
+ * hub_disconnect_unconfirmed when it did not. Rejoining needs a fresh
+ * step-up registration grant. This replaces the earlier rule that kept the
+ * row when the spoke did not answer.
  *
  * Executed, not read: the REAL handler block is cut from smack-multisite.php
  * and run against a scratch SQLite hub database, POSTing to a local php -S
@@ -21,7 +29,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $source = (string)(getenv('SNAPSMACK_SS1054_CONTROL_FILE') ?: $root . '/smack-multisite.php');
-echo "SS-1054: the hub claims a revocation only on the spoke's acknowledgement\n";
+echo "SS-1054: the hub removes and blocks a spoke, and claims a revocation only on its acknowledgement\n";
 if (getenv('SNAPSMACK_SS1054_CONTROL_FILE')) echo "  CONTROL RUN: {$source}\n";
 echo "\n";
 $fails = [];
@@ -51,9 +59,9 @@ $check('control: the hub disconnect handler was found', $handler !== '' && str_c
 $work = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'ss1054-' . bin2hex(random_bytes(4));
 mkdir("$work/hub/core", 0777, true);
 mkdir("$work/spoke", 0777, true);
-// The audit call, recorded instead of written.
+// The audit call, recorded instead of written: the event and its reason.
 file_put_contents("$work/hub/core/enrollment-grant.php",
-    "<?php\nfunction snap_enrollment_audit(\$pdo, string \$event, array \$data): void { \$GLOBALS['ss1054_audit'][] = \$event; }\n");
+    "<?php\nfunction snap_enrollment_audit(\$pdo, string \$event, array \$data): void { \$GLOBALS['ss1054_audit'][] = \$event . ':' . (\$data['reason'] ?? ''); }\n");
 // The stand-in spoke answers with whatever the test put in mode.txt.
 file_put_contents("$work/spoke/api.php", '<?php $m = json_decode((string)file_get_contents(__DIR__ . "/mode.json"), true);'
     . ' http_response_code((int)$m["code"]); header("Content-Type: application/json"); echo $m["body"];');
@@ -94,27 +102,29 @@ $said = static fn (array $r): string => json_encode($r);
 
 try {
     $ok = $run($port, ['code' => 200, 'body' => json_encode(['ok' => true, 'message' => 'Disconnected'])]);
-    $check('the spoke\'s acknowledgement: row removed, revocation logged and claimed',
-        !$ok['row_kept'] && $ok['audit'] === ['revoked'] && str_contains($ok['msg'], 'revoked its key') && $ok['err'] === '', $said($ok));
+    $check('the spoke\'s acknowledgement: row removed, recorded as confirmed, and revocation claimed',
+        !$ok['row_kept'] && $ok['audit'] === ['revoked:hub_disconnect'] && str_contains($ok['msg'], 'revoked its key') && $ok['err'] === '', $said($ok));
+    $check('the spoke\'s acknowledgement: the owner is not told the spoke may still list this hub',
+        !str_contains($ok['msg'] . $ok['err'], 'may still list this hub') && !str_contains($ok['msg'] . $ok['err'], 'did not confirm'), $said($ok));
 
+    // Every answer that is not the acknowledgement: the hub still removes and
+    // blocks (Sean, 28 Dec), records it as unconfirmed, claims no revocation,
+    // and tells the owner the spoke may still list this hub.
     foreach ([
-        'an empty 200'                 => ['code' => 200, 'body' => ''],
-        'a 200 saying ok:false'        => ['code' => 200, 'body' => json_encode(['ok' => false, 'error' => 'no'])],
-        'a 200 that is not JSON'       => ['code' => 200, 'body' => '<html>hello</html>'],
-        'a 200 with ok:"true" as text' => ['code' => 200, 'body' => json_encode(['ok' => 'true'])],
-    ] as $label => $mode) {
-        $r = $run($port, $mode);
-        $check("{$label}: no revocation logged or claimed, and the owner is told the key may still be live",
-            $r['audit'] === [] && !str_contains($r['msg'], 'revoked its key') && str_contains($r['err'], 'may still be live'), $said($r));
-        $check("{$label}: the hub row is handled as before (removed on a 200)", !$r['row_kept'], $said($r));
+        'an empty 200'                 => [$port, ['code' => 200, 'body' => '']],
+        'a 200 saying ok:false'        => [$port, ['code' => 200, 'body' => json_encode(['ok' => false, 'error' => 'no'])]],
+        'a 200 that is not JSON'       => [$port, ['code' => 200, 'body' => '<html>hello</html>']],
+        'a 200 with ok:"true" as text' => [$port, ['code' => 200, 'body' => json_encode(['ok' => 'true'])]],
+        'a server error'               => [$port, ['code' => 500, 'body' => json_encode(['ok' => false])]],
+        'an unreachable spoke'         => [$deadPort, null],
+    ] as $label => [$p, $mode]) {
+        $r = $run($p, $mode);
+        $check("{$label}: the hub row is removed, so the spoke's keys no longer authenticate at the hub", !$r['row_kept'], $said($r));
+        $check("{$label}: recorded as an unconfirmed removal, and no revocation is claimed",
+            $r['audit'] === ['revoked:hub_disconnect_unconfirmed'] && !str_contains($r['msg'] . $r['err'], 'revoked its key'), $said($r));
+        $check("{$label}: the owner is told it is blocked, that the spoke may still list this hub, and how it can rejoin",
+            str_contains($r['err'], 'blocked') && str_contains($r['err'], 'may still list this hub') && str_contains($r['err'], 'password and 2FA'), $said($r));
     }
-
-    $r = $run($port, ['code' => 500, 'body' => json_encode(['ok' => false])]);
-    $check('a server error: row kept, nothing logged, the owner is told the key is still live',
-        $r['row_kept'] && $r['audit'] === [] && str_contains($r['err'], 'still live'), $said($r));
-    $r = $run($deadPort, null);
-    $check('an unreachable spoke: row kept, nothing logged, the owner is told the key is still live',
-        $r['row_kept'] && $r['audit'] === [] && str_contains($r['err'], 'still live'), $said($r));
 } catch (Throwable $e) {
     $check('the handler ran', false, $e->getMessage());
 } finally {

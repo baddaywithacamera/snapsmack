@@ -2144,8 +2144,8 @@
         ]
     },
     "hub-spoke-disconnect-revocation-regression.php": {
-        "assertions": 18,
-        "predicates": 8,
+        "assertions": 19,
+        "predicates": 11,
         "thresholds": [
             200
         ]
@@ -5061,7 +5061,7 @@
     },
     "ss1054-disconnect-needs-acknowledgement-regression.php": {
         "assertions": 8,
-        "predicates": 10,
+        "predicates": 12,
         "thresholds": [
             60
         ]
