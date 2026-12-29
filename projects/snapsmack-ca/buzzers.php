@@ -176,6 +176,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
             <h3>Audit Register</h3>
             <ol>
+                <li><span class="idx-date">Dec 28</span><a href="#a077">SMACK CENTRAL Network Alerts &mdash; Request Tokens and One Copy of the Alert Service</a></li>
                 <li><span class="idx-date">Dec 28</span><a href="#a076">Two-Factor Sign-In &mdash; No Longer Skips an Expired Fleet Login Address</a></li>
                 <li><span class="idx-date">Dec 28</span><a href="#a075">Recovery Kit and Backup &mdash; Four Fixes Since the December 25 Audit</a></li>
                 <li><span class="idx-date">Dec 27</span><a href="#a074">Yellow Alert Live Fleet Exercise</a></li>
@@ -254,6 +255,13 @@ require_once __DIR__ . '/includes/header.php';
 
     <section class="posts">
         <div class="wrap">
+
+            <article class="post" id="a077">
+                <div class="post-meta"><span class="post-date">December 28, 2026 &mdash; fixed December 25</span><span class="post-tag">Hardening Shipped in Stable 0.7.1053</span></div>
+                <h2>SMACK CENTRAL Network Alerts &mdash; Request Tokens and One Copy of the Alert Service</h2>
+                <p>Two pieces of hardening on SMACK CENTRAL, the control site that sends network alerts to SnapSmack sites. Its alert page relied on the owner&rsquo;s sign-in alone and did not also check a per-session token in each form, the usual second check against a request forged by another website. Sign-in was already required and the sign-in cookie already refused cross-site requests in current browsers, so this was a missing second layer, not an open way in; every form now carries a token, and a missing, wrong or borrowed one is refused. And the service sites report to existed as two drifting copies, so a fix made to one could miss the address sites actually use; there is now one, and the public address forwards to it. Both shipped in stable 0.7.1053, and their tests pass (35 and 140 checks). The installed files on SMACK CENTRAL were checked against the release. We found no record of a forged request.</p>
+                <a class="report-link" href="secaudits/2026-12-28-077-central-network-alert-hardening.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a>
+            </article>
 
             <article class="post" id="a076">
                 <div class="post-meta"><span class="post-date">December 28, 2026 &mdash; fixed December 10</span><span class="post-tag">Fixed in 0.7.1039D and Stable 0.7.1053</span></div>
