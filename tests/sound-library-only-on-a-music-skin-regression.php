@@ -38,6 +38,9 @@ try {
     file_put_contents($fixture . '/core/auth-smack.php', <<<'PHP'
 <?php
 session_start();
+// The real core/db.php loads constants.php (core/sample.db.php:20), and admin
+// pages print SNAPSMACK_VERSION_SHORT on their stylesheet links (SS-1740).
+require_once __DIR__ . '/constants.php';
 if (!defined('BASE_URL')) define('BASE_URL', '/');
 function smack_require_admin(): void {}
 $pdo = new PDO('sqlite::memory:');
