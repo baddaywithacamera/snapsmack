@@ -2623,7 +2623,6 @@
         "predicates": 8,
         "thresholds": [
             2,
-            2,
             3,
             3,
             3,
