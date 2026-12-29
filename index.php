@@ -251,6 +251,15 @@ try {
         }
     }
 
+    // Legacy skins used the same archive renderer through the old Apache rewrite.
+    // Strict controllers and owner content continue through their normal routes.
+    if ($requested_slug === 'archive'
+        && !in_array((string)(load_skin_manifest($active_skin)['cms_controller'] ?? ''), ['smacktalk', 'public'], true)
+        && !snapsmack_public_archive_slug_taken($pdo)) {
+        require __DIR__ . '/archive.php';
+        exit;
+    }
+
     page_cache_serve_or_start($settings);
 
     // --- CMS-OWNED PUBLIC CONTROLLER ---
