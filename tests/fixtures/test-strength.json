@@ -4046,6 +4046,11 @@
             100
         ]
     },
+    "remote-fetch-guard-refuses-internal-addresses-regression.php": {
+        "assertions": 8,
+        "predicates": 2,
+        "thresholds": []
+    },
     "rendered-content-paragraph-regression.php": {
         "assertions": 21,
         "predicates": 7,
