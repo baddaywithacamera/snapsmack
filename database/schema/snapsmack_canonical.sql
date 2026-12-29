@@ -445,7 +445,7 @@ CREATE TABLE IF NOT EXISTS `snap_pages` (
 
 CREATE TABLE IF NOT EXISTS `snap_settings` (
   `setting_key` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `setting_val` text         COLLATE utf8mb4_unicode_ci,
+  `setting_val` longtext     COLLATE utf8mb4_unicode_ci,
   PRIMARY KEY (`setting_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
