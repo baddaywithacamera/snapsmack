@@ -77,8 +77,10 @@ if ($_ss_active_skin && preg_match('/^[a-z0-9][a-z0-9\-]*$/', $_ss_active_skin))
         if ($_ss_edit_override && preg_match('/^[a-z0-9][a-z0-9\-]*$/', $_ss_edit_override)) {
             $_ss_edit_file = __DIR__ . '/smack-edit-' . $_ss_edit_override . '.php';
             if (is_file($_ss_edit_file)) {
-                include $_ss_edit_file;
-                exit;
+                // A custom editor can decline this image and return to the standard form.
+                if ((include $_ss_edit_file) !== false) {
+                    exit;
+                }
             }
         }
     }
