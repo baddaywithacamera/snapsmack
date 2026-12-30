@@ -74,7 +74,6 @@
 .site-discovery .footer-discovery a:focus-visible {
     color: var(--white);
     background: #242424;
-    box-shadow: inset 0 -3px 0 var(--red);
 }
 .site-discovery .footer-discovery a:hover span,
 .site-discovery .footer-discovery a:focus-visible span { color: #ddd; }

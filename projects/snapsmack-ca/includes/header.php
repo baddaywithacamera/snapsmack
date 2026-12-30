@@ -261,6 +261,7 @@ echo json_encode($_schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
                     ['Shoot on manual, post on automatic.', ['manual', 'automatic']],
                     ['You handle the shoot, we handle the shit.', ['shoot', 'shit']],
                     ['Take back your art.', ['back', 'art']],
+                    ['If your photos matter to you then they matter to us.', ['you', 'us']],
                     ["We're here to show you off.", 'you'],
                     ['Because photographers deserve respect.', 'respect'],
                     ['Camera in your pocket, or happy to see us?', ['pocket', 'happy']],
@@ -286,6 +287,7 @@ echo json_encode($_schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
                     ['shoot MORE. spend LESS.', ['MORE', 'LESS']],
                     ['CANCEL your subscriptions', 'CANCEL'],
                     ['toy cameras are GOOD. toy software is NOT.', ['GOOD', 'NOT']],
+                    ['Playful. Elegant. Yours.', 'Yours'],
                 ];
                 // Each line has one red word or phrase, or a list of them.
                 // Match whole words with the exact case in that line only.
