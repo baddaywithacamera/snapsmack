@@ -8287,6 +8287,7 @@ function sv_sweep_new_posts(PDO $pdo, array &$settings): array {
         $relay_inbox = (string)($rs->fetchColumn() ?: '');
     }
     $units = 0; $queued = 0;
+    $isCarousel = ($settings['site_mode'] ?? 'photoblog') === 'carousel';
 
     $fanout = function (?array $note) use ($pdo, $settings, $inboxes, $relay_inbox, &$queued) {
         if ($note === null) return;
@@ -8314,7 +8315,7 @@ function sv_sweep_new_posts(PDO $pdo, array &$settings): array {
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
     // The Carousel feed is posts only, matching the outbox and backfill.
     // Keep advancing the image cursor so a mode change does not replay this batch.
-    if (($settings['site_mode'] ?? 'photoblog') !== 'carousel') {
+    if (!$isCarousel) {
         foreach ($rows as $img) {
             $fanout(sv_note_for_image($pdo, $img, $settings));
             $units++;
@@ -8352,10 +8353,14 @@ function sv_sweep_new_posts(PDO $pdo, array &$settings): array {
     $rows = array_slice($rows, 0, 20);
     $sweep_mark = $pdo->prepare("UPDATE snap_posts SET fedi_pushed_at = NOW() WHERE id = ?");
     foreach (sv_reverse_trigram_groups($rows) as $post) {
+        $postType = $post['post_type'] ?? '';
+        // Carousel outbox and backfill omit longform. Leave it unmarked
+        // but advance the cursor over its row, as with standalone images.
+        if ($isCarousel && $postType === 'longform') continue;
         // Longform posts build their Note differently (slug permalink, l/ id
         // space, body-scraped images). Everything else keeps the exact
         // grouped-post path. Null (no live content) skips, as today.
-        $note = (($post['post_type'] ?? '') === 'longform')
+        $note = $postType === 'longform'
             ? sv_note_for_longform($pdo, $post, $settings)
             : sv_note_for_post($pdo, $post, $settings);
         $fanout($note);
