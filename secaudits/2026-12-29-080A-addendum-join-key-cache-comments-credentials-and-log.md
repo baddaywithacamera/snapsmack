@@ -27,11 +27,11 @@ If your site runs stable SnapSmack **0.7.1053 or later**, all of these are fixed
 | 4 | A desktop tool could save a wrong value over a stored password or key (SS-1087) | Medium (data loss) | Nobody: a plain fault, when the sealed store could not be reached | The owner's stored password or key in a desktop tool, replaced and needing re-entry | Before 0.7.994D; earliest not known | 0.7.994D |
 | 5 | A password typed into a PROX VOX command was written into its audit log (commit `eb5f1329d`) | Low | Anyone who could already read that log on the owner's computer | A password or token the owner had typed into a command | Before 0.7.1013D; earliest not known | 0.7.1013D |
 
-Medium means real harm to one site's content, privacy or settings, but not a takeover. Low means an inconvenience, or a fault the owner could see and recover from. None of these gave anyone control of a site.
+Medium means real harm to one site's content, privacy or settings, but not a takeover. Low means an inconvenience, or a fault the owner could see and recover from. None of these let an outsider take over a site. Section 5 is the one that exposed a secret: a password or token typed into a PROX VOX command could be read by anyone able to read that tool's log on the owner's computer.
 
 ## Why this addendum exists
 
-The owner asked why many security tickets were closed while few write-ups were published, and said he was sure the gap went further back. He was right. The count behind SECAUDIT 080 could only see tickets marked as security issues. A second, independent check by Muse, an AI reviewer, read the code history instead, and found these five: two tickets never marked as security issues, one still open for other reasons, one closed earlier, and one change with no matching ticket. They are published late, and this record says so. The like-button and password-reset token fixes the second check also listed (SS-1385, SS-1603) are already written up in SECAUDIT 070 and are not repeated here.
+The owner asked why many security tickets were closed while few write-ups were published, and said he was sure the gap went further back. He was right. The count behind SECAUDIT 080 could only see tickets marked as security issues. A second, independent check by Muse, an AI reviewer, read the code history instead, and found these five. They are published late, and this record says so. The like-button and password-reset token fixes the second check also listed (SS-1385, SS-1603) are already written up in SECAUDIT 070 and are not repeated here.
 
 ## 1. Joining a site to a hub locked its admin the next day (SS-2038)
 
@@ -49,11 +49,13 @@ The owner asked why many security tickets were closed while few write-ups were p
 
 **What an owner would have seen.** With the page cache on, the archive calendar sometimes starting open or closed against the site's own setting.
 
-**How it was found.** By an audit of the Archive Appearance options on 12 December. The caching part was found and fixed on 25 December.
+**How it was found.** By Claude Code, in an audit of the Archive Appearance options on 12 December. The caching part was found and fixed by Claude Code on 25 December.
 
 **What changed.** A visitor's own calendar choice is kept out of the shared page cache, so every visitor sees the site's default unless they have chosen otherwise themselves. Commit `d2335c2d7`, 25 December.
 
 **How it was proved.** `calendar-starts-open-real-install-regression.php`, 782 checks, PASS on a real local install with the cache on, in the full test run on 29 December.
+
+**Not proved.** A live site with its page cache on.
 
 **What to do.** Update. Nothing else.
 
@@ -67,6 +69,8 @@ The owner asked why many security tickets were closed while few write-ups were p
 
 **How it was proved.** `comment-token-strict-regression.php`, 17 checks, and `csrf-public-endpoints-regression.php`, PASS on 29 December. On 29 December an exact 0.7.1055D local install accepted a comment with the token into moderation and refused one without it, storing nothing.
 
+**Not proved.** A request from another site against a live site.
+
 **What to do.** Update. Before banning an address because of a guest comment received before 0.7.1016D, check the comment itself, since the address may not have been the sender's.
 
 ## 4. A desktop tool could save a wrong value over a stored password or key (SS-1087)
@@ -78,6 +82,8 @@ The owner asked why many security tickets were closed while few write-ups were p
 **What changed.** When the sealed store could not be reached, an older reading method could turn a damaged entry into a wrong but readable value, and the next save sealed that over the real one. A damaged entry is now reported as unreadable instead, so a save keeps what is stored. A genuine entry in the older format still reads. Commits `d8aeb3141` and `dcd432a13`, 13 November.
 
 **How it was proved.** The shared desktop library's `test_legacy_credential_decode.py`, 12 checks, PASS on 29 December.
+
+**Not proved.** The installed desktop tools on the owner's computer.
 
 **What to do.** Update the desktop tools. If one of them stopped signing in before 0.7.994D, enter its password or key again.
 
@@ -91,7 +97,9 @@ The owner asked why many security tickets were closed while few write-ups were p
 
 **How it was proved.** `test_proxvox_secrets.py`, 26 checks, PASS on 29 December, with real-looking commands.
 
-**What to do.** If a password was typed into a PROX VOX command before 0.7.1013D, change that password.
+**Not proved.** The installed PROX VOX on the owner's computer.
+
+**What to do.** Update PROX VOX. If a password or token was typed into a PROX VOX command before 0.7.1013D, change it.
 
 ## Limits of this record
 

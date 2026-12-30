@@ -12,7 +12,7 @@
 | Audit ID | 2026-12-29-080 |
 | Audit date | 2026-12-29, from the code on `dev` at `7ba76095d` |
 | Tickets | SS-1053, SS-1149, SS-1250, SS-1252, SS-1618, SS-1634, SS-1641 |
-| Status | FIXED AND SHIPPED. Six are in stable SnapSmack 0.7.1053. One (section 4) is in the development release 0.7.1055D and reaches stable sites with the next stable release. |
+| Status | FIXED. Six shipped in stable SnapSmack 0.7.1053. Section 4 has shipped only in the development release 0.7.1055D so far, and reaches stable sites with the next stable release. |
 | Author | Claude Code, an AI agent, at the project manager's request |
 
 ## Summary: was I exposed, and what do I do?
@@ -21,7 +21,7 @@ If your site runs stable SnapSmack **0.7.1053 or later**, sections 1, 2, 3, 5, 6
 
 | # | Fix | Severity | Who could do it | What they could get or break | Affected versions | Fixed in |
 |---|---|---|---|---|---|---|
-| 1 | Joining a site to a hub without re-entering password and 2FA (SS-1053) | Medium | Someone already signed in as the owner on a hub, for example on a computer left signed in | Add a site to the owner's fleet, which gives the hub admin-level reach into that site | Before 0.7.971D; earliest not known | 0.7.971D |
+| 1 | Joining a site to a hub without re-entering password and 2FA (SS-1053) | Medium | Someone already signed in as the owner on a hub, for example on a computer left signed in | Add a site to the owner's fleet without the password and 2FA check the owner would otherwise face; the site still had to agree to the join with its own one-time code | Before 0.7.971D; earliest not known | 0.7.971D |
 | 2 | A brand-new install locked its owner out at the first login (SS-1149) | Low | Nobody: a plain fault | The owner's own admin access on a new site, until restored | Before 0.7.974D; earliest not known | 0.7.974D |
 | 3 | A private fediverse reply could become a public comment (SS-1250) | Medium | Anyone with a fediverse account, by replying privately | A reply meant only for some people shown publicly on the photograph's page | Before 0.7.990D; earliest not known | 0.7.990D |
 | 4 | Photo descriptions and content warnings dropped in fediverse apps (SS-1252) | Low | Nobody: a plain fault | A photograph marked sensitive could show in an app without its warning; screen-reader descriptions missing | Before 0.7.1055D; earliest not known | 0.7.1055D (development); next stable |
@@ -29,11 +29,11 @@ If your site runs stable SnapSmack **0.7.1053 or later**, sections 1, 2, 3, 5, 6
 | 6 | Another site could post or delete comments in a signed-in member's name (SS-1634) | Medium | Anyone who could get a signed-in member to visit their page | Post words under that member's name, or hide their comments (hidden, not destroyed) | Before 0.7.1015D; earliest not known | 0.7.1015D |
 | 7 | Saving a post from SMACKPRESS could empty its albums and categories (SS-1641) | Medium (data loss) | Nobody: a plain fault, triggered by a normal save | A post's album and category memberships | Before 0.7.1010D; earliest not known | 0.7.1010D |
 
-Medium means real harm to one site's content, privacy or settings, but not a takeover. Low means an inconvenience or a fault the owner could see and recover from. None of these gave anyone the owner's password or control of a site.
+Medium means real harm to one site's content, privacy or settings, but not a takeover. Low means an inconvenience or a fault the owner could see and recover from. None of these let an outsider take over a site.
 
 ## Why this record exists, and why it is late
 
-Like SECAUDIT 078 and 079, these are security fixes that shipped without a write-up. The owner asked on 29 December why many security tickets had been closed while few write-ups were published. Every ticket marked as a security issue and closed since 1 December was then checked against the published SECAUDITs, by ticket number and by subject, and these seven had none. They are published late, and this record says so. From now on a security ticket is not closed until its write-up is published (fix released) or drafted and held (fix not yet released).
+Like SECAUDIT 078 and 079, these are security fixes that shipped without a write-up. The owner asked on 29 December why many security tickets had been closed while few write-ups were published. Every ticket marked as a security issue and closed since 1 December was then checked against the published SECAUDITs, by ticket number and by subject, and these seven had none. These are the first seven found. SECAUDIT 080A adds more found by a second check, and fixes not yet released are written up and published when their release ships. They are published late, and this record says so. From now on a security ticket is not closed until its write-up is published (fix released) or drafted and held (fix not yet released).
 
 ## 1. Joining a site to a hub did not ask for the owner's password and 2FA code (SS-1053)
 
@@ -57,7 +57,9 @@ Like SECAUDIT 078 and 079, these are security fixes that shipped without a write
 
 **How it was proved.** `fresh-install-serves-and-unlocks-regression.php`, PASS on 29 December. Codex also ran a fresh install, first sign-in, Recovery Kit round trip and integrity check on a local install: all clean, and a planted stray file was still caught.
 
-**What to do.** Update. A site already set up is not affected by this fault.
+**Not proved.** A fresh install on a live host.
+
+**What to do.** Update before installing a new site. If a new site is already restricted this way, updating alone may not release it; how to release it was not checked for this record.
 
 ## 3. A private fediverse reply could become a public comment (SS-1250)
 
@@ -81,6 +83,8 @@ Like SECAUDIT 078 and 079, these are security fixes that shipped without a write
 
 **How it was proved.** The timeline checks and `public-timeline-fallback-is-cached-regression.php`, PASS on 29 December. Codex also checked it on an exact 0.7.1055D local install.
 
+**Not proved.** A real fediverse app reading a live site.
+
 **What to do.** Development-channel sites: update to 0.7.1055D or later. Stable sites: this arrives with the next stable release. Whether the first thumbnails in a profile or hashtag grid should be covered until revealed is a separate decision for the owner.
 
 ## 5. A scheduled-task admin page was open to every signed-in account (SS-1618)
@@ -91,7 +95,9 @@ Like SECAUDIT 078 and 079, these are security fixes that shipped without a write
 
 **What changed.** The page is on the central list of administrator-only pages and also checks for an administrator itself, so either guard alone still holds. Commit `2382b8fdb`, 26 November.
 
-**How it was proved.** `pocket-album-share-control-regression.php`, PASS on 29 December, checks both guards. On 4 December an editor account on a real local install got "Administrator access required" on the page and on a direct form post to it, while an administrator used it normally.
+**How it was proved.** `pocket-album-share-control-regression.php`, PASS on 29 December. The guard was added in the same change that moved album sharing onto this page, so that change's test checks both guards ("CRON & JOBS has an administrator check of its own" and "CRON & JOBS is administrator-only in the central denylist too"). On 4 December an editor account on a real local install got "Administrator access required" on the page and on a direct form post to it, while an administrator used it normally.
+
+**Not proved.** The same refusal on a live site.
 
 **What to do.** Update. If you have editor accounts, check on CRON & JOBS that the scheduled tasks are set the way you expect.
 
@@ -116,6 +122,8 @@ Like SECAUDIT 078 and 079, these are security fixes that shipped without a write
 **What changed.** A save that does not mention albums or categories now leaves them as they were. They are cleared only when a save asks for that outright. Commit `29298f12`, 28 November.
 
 **How it was proved.** `smackpress-keeps-albums-it-was-not-told-about-regression.php`, 30 checks, PASS on 29 December, against the real endpoint over HTTP.
+
+**Not proved.** SMACKPRESS itself saving to a live site; the test calls the site's endpoint directly.
 
 **What to do.** Update. If a post lost its albums or categories after a SMACKPRESS save before 0.7.1010D, put them back by hand or from a backup. Whether lost memberships on affected sites can be restored from backups was not checked here.
 
