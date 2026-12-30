@@ -140,7 +140,6 @@ ep_test(($o['invented#POST']['writes'] ?? null) === true,
  * gate in the wrong place takes the fleet down -- see SS-1055 acceptance.
  */
 $OPEN_BY_OMISSION = [
-    'run-crons#ANY'              => 'WRITES snap_settings. The LAST ungated write (SS-1055): CRONOMETER drives it and which key it presents is still UNCONFIRMED, so it is not gated until that is established -- a role gate in the wrong place takes fleet cron down.',
     'fediverse/status#GET'       => 'reads',
     'fediverse/relay-admit#POST' => 'no direct SQL in the block, which is not the same as no effect',
     'heartbeat#GET'              => 'reads. DIRECTION NOT ESTABLISHED -- do not gate until it is.',

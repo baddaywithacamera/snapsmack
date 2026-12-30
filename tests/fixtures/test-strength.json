@@ -5099,6 +5099,16 @@
             401
         ]
     },
+    "ss1055-run-crons-needs-the-hub-key-http-regression.php": {
+        "assertions": 6,
+        "predicates": 4,
+        "thresholds": [
+            60,
+            200,
+            200,
+            200
+        ]
+    },
     "ss1069-share-cards-on-strict-pages-regression.php": {
         "assertions": 28,
         "predicates": 4,
