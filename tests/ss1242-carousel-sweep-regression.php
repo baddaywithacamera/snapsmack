@@ -12,6 +12,7 @@ eval(substr($source, $start, $end + 2 - $start));
 function sv_follower_inboxes(PDO $pdo): array { return ['https://fixture.invalid/inbox']; }
 function sv_note_for_image(PDO $pdo, array $row, array $settings): array { return ['id' => 'image:' . $row['id']]; }
 function sv_note_for_post(PDO $pdo, array $row, array $settings): array { return ['id' => 'post:' . $row['id']]; }
+function sv_note_for_longform(PDO $pdo, array $row, array $settings): array { return ['id' => 'longform:' . $row['id']]; }
 function sv_create_for_note(array $note, array $settings): array { return ['object' => $note]; }
 function sv_reverse_trigram_groups(array $rows): array { return $rows; }
 function sv_set_setting(PDO $pdo, array &$settings, string $key, string $value): void { $settings[$key] = $value; }
@@ -27,10 +28,19 @@ $pdo->exec('CREATE TABLE snap_images (id INTEGER PRIMARY KEY, img_status TEXT, i
 $pdo->exec('CREATE TABLE snap_posts (id INTEGER PRIMARY KEY, status TEXT, created_at TEXT, post_type TEXT, fedi_enabled INTEGER, fedi_pushed_at TEXT)');
 $pdo->exec('CREATE TABLE recorded_deliveries (payload TEXT)');
 $pdo->exec("INSERT INTO snap_images VALUES (1, 'published', '2020-01-02 00:00:00', NULL), (2, 'published', '2020-01-02 00:00:00', 3)");
-$pdo->exec("INSERT INTO snap_posts VALUES (3, 'published', '2020-01-02 00:00:00', 'carousel', 1, NULL), (4, 'published', '2020-01-02 00:00:00', 'single', 0, NULL)");
+$pdo->exec("INSERT INTO snap_posts VALUES
+    (3, 'published', '2020-01-02 00:00:00', 'carousel', 1, NULL),
+    (4, 'published', '2020-01-02 00:00:00', 'single', 0, NULL),
+    (5, 'published', '2020-01-02 00:00:00', 'longform', 1, NULL),
+    (6, 'published', '2020-01-02 00:00:00', 'panorama', 1, NULL),
+    (7, 'published', '2020-01-02 00:00:00', 'longform', 1, NULL),
+    (8, 'draft',     '2020-01-02 00:00:00', 'single', 1, NULL),
+    (9, 'published', '2999-01-02 00:00:00', 'single', 1, NULL)");
 
-foreach (['carousel' => ['post:3'], 'photoblog' => ['image:1', 'post:3'], 'smacktalk' => ['image:1', 'post:3']] as $mode => $expected) {
+$essayDelivery = ['image:1', 'post:3', 'longform:5', 'post:6', 'longform:7'];
+foreach (['carousel' => ['post:3', 'post:6'], 'photoblog' => $essayDelivery, 'smacktalk' => $essayDelivery] as $mode => $expected) {
     $pdo->exec('DELETE FROM recorded_deliveries');
+    $pdo->exec('UPDATE snap_posts SET fedi_pushed_at = NULL');
     $settings = [
         'site_mode' => $mode,
         'fediverse_last_img_federated_at' => '2020-01-01 00:00:00',
@@ -44,7 +54,15 @@ foreach (['carousel' => ['post:3'], 'photoblog' => ['image:1', 'post:3'], 'smack
     if ($ids !== $expected || $result !== [count($expected), count($expected)]) {
         throw new RuntimeException("$mode queued " . implode(', ', $ids) . '; expected ' . implode(', ', $expected));
     }
-    if (sv_sweep_new_posts($pdo, $settings) !== [0, 0] || $settings['fediverse_last_img_federated_id'] !== '1') {
+    $marked = $pdo->query('SELECT id FROM snap_posts WHERE fedi_pushed_at IS NOT NULL ORDER BY id')
+        ->fetchAll(PDO::FETCH_COLUMN);
+    $expectedMarked = $mode === 'carousel' ? [3, 6] : [3, 5, 6, 7];
+    if (array_map('intval', $marked) !== $expectedMarked) {
+        throw new RuntimeException("$mode must only mark eligible posts as pushed");
+    }
+    if (sv_sweep_new_posts($pdo, $settings) !== [0, 0]
+        || $settings['fediverse_last_img_federated_id'] !== '1'
+        || $settings['fediverse_last_post_federated_id'] !== '7') {
         throw new RuntimeException("$mode must advance both cursors without queuing duplicates");
     }
     echo "PASS $mode queues only eligible Create activities and advances both cursors\n";
