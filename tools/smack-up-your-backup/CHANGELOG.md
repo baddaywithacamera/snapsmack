@@ -19,6 +19,18 @@ Historical entries used a `0.7.9x` letter-suffix scheme. That scheme is retired.
 
 ---
 
+## 0.7.61 - 2026-12-17
+
+Every SUYB commit since the 0.7.60 entry (git log 647851e9f..c36302ca9 -- tools/smack-up-your-backup), plus SS-1419.
+
+- SS-2034: the backup log is written after the verdict, so a good backup's log says "Success: True" (it said False every time). It also says whether the site was told the backup finished.
+- SS-1570: desktop media recovery is reported without claiming database recovery, is blocked when database import is unavailable, and its confirmation is labelled accurately.
+- Backup discovery keeps same-named sites separate across discovery paths, keeps discovered backup folders distinct, strips inline URL credentials, and reports partial saves.
+- Build: the complete staged build is verified before installation. SS-1419: build.bat is the one release build; it reads this version instead of bumping it, installs into the folder SNAP HQ launches, then trusts and records the install.
+- SS-1419: a build from uncommitted sources is recorded in SNAP HQ's build record as dirty (the last commit plus `"dirty": true`), never as a clean commit.
+- SS-1419: "uncommitted" now also covers an untracked file the build actually bundled, read from PyInstaller's own Analysis file list after the build.
+- SS-1419: reinstalling the same or an older version replaces SNAP HQ's build record for it (`record-installed-build.py --replace-same-version`, passed only by this build.bat), so the record always describes the executable installed.
+
 ## 0.7.60 - 2026-12-12
 
 - Show file counts, last activity and a running indicator during backups.

@@ -75,6 +75,13 @@ def main(argv=None) -> None:
     commit = parser.add_mutually_exclusive_group(required=True)
     commit.add_argument("--commit")
     commit.add_argument("--commit-from-git", action="store_true")
+    # SS-1419: SUYB's build records a build from uncommitted sources as dirty,
+    # and lets a same-version or older reinstall replace the record. Both go
+    # straight to PendingBuilds.record_installed(); no other build passes them.
+    parser.add_argument("--dirty", action="store_true",
+                        help='built from the commit PLUS uncommitted changes; the record gets "dirty": true')
+    parser.add_argument("--replace-same-version", action="store_true",
+                        help="let a different executable replace the record of the version already recorded")
     args = parser.parse_args(argv)
 
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -92,13 +99,23 @@ def main(argv=None) -> None:
             raise ValueError("--version-from-exe: the exe has no Windows FileVersion. Pass --version.")
         sha = args.commit or _commit_from_git()
         digest = trust(exe)
+    except (OSError, ValueError) as exc:
+        parser.exit(1, f"{exc}\n")
+    # The pin is written. If only the build record is then refused, say so
+    # with exit 3 and still print the digest first, so a caller can tell
+    # "trusted, not recorded" from "not trusted" (SS-1419). Every caller that
+    # treats any non-zero exit as failure behaves exactly as before.
+    try:
         from pending_builds import PendingBuilds
         targets = dict(hub._tool_launch_paths())
         targets["hub"] = os.path.join(hub._R, "hub", "SNAP HQ.exe")
         builds = PendingBuilds(hub._pending_builds().state_dir, targets)
-        path = builds.record_installed(slot, ver, sha, sha256=digest)
+        path = builds.record_installed(slot, ver, sha, sha256=digest, dirty=args.dirty,
+                                       replace_same_version=args.replace_same_version)
     except (OSError, ValueError) as exc:
-        parser.exit(1, f"{exc}\n")
+        print(digest)
+        sys.stdout.flush()
+        parser.exit(3, f"trusted, but the build record was not written: {exc}\n")
     print(digest)
     print(f"{slot} {ver} @ {sha[:9]} recorded at {path}.")
 

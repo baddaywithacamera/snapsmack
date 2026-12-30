@@ -4,8 +4,8 @@
 # Last non-empty line of this file MUST match the line above.
 # Missing or different = truncated/corrupted. Restore before saving.
 # Generic PyInstaller spec for Smack Up Your Backup.
-# The exe name's version comes from the SUYB_BUILD_VER env var, which build.bat /
-# build.sh set from bump_version.py. One spec for every build — no per-version
+# The version resource comes from BUILD_VERSION in _version.py. build.bat also sets
+# SUYB_BUILD_VER from it (changelog-checked, never bumped; SS-1419). One spec for every build — no per-version
 # copies. Falls back to "dev" when run directly without the env var.
 import sys, os
 sys.setrecursionlimit(sys.getrecursionlimit() * 5)
