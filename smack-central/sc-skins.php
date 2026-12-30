@@ -493,6 +493,19 @@ $published_zips = [];
 $previous_zips = [];
 $source_release = '';   // SS-1819: the release the source commit belongs to
 
+// ── Request token for delete, prune, fetch and package ──────────────────────
+// These carry the page's request token, as Publish Signed Skins below already
+// does. Without it the action is refused here, before anything is fetched,
+// packaged or removed.
+$sc_skins_token_actions = ['delete_skin', 'prune_old_packages', 'fetch_skins', 'fetch_one_skin', 'package'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && array_intersect($sc_skins_token_actions, array_keys($_POST)) !== []) {
+    $submitted = $_POST['csrf'] ?? null;
+    if (!is_string($submitted) || !hash_equals($sc_skins_csrf, $submitted)) {
+        foreach ($sc_skins_token_actions as $refused) unset($_POST[$refused]);
+        $fetch_error = 'Reload the Skin Packager page and try again.';
+    }
+}
+
 // ── Delete skin from registry (no preflight required) ─────────────────────
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_skin'])) {
     $slug = preg_replace('/[^a-z0-9-]/', '', $_POST['slug'] ?? '');
@@ -1059,6 +1072,7 @@ include __DIR__ . '/sc-layout-top.php';
         </p>
         <form method="POST" action="sc-skins.php"
               onsubmit="return confirm('Delete all but the latest version of each skin zip?');">
+            <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_skins_csrf, ENT_QUOTES); ?>">
             <button type="submit" name="prune_old_packages" value="1"
                     class="scq-skins-n36">
                 PRUNE OLD PACKAGES
@@ -1089,6 +1103,7 @@ include __DIR__ . '/sc-layout-top.php';
             <p class="sc-dim">GitHub did not return the current <code>dev</code> commit. Reload or enter a full commit SHA.</p>
         <?php endif; ?>
         <form method="POST" action="sc-skins.php">
+            <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_skins_csrf, ENT_QUOTES); ?>">
             <div class="sc-field">
                 <label for="all-skins-ref">COMMIT SHA</label>
                 <input id="all-skins-ref" name="ref" type="text" pattern="[a-fA-F0-9]{40}"
@@ -1113,6 +1128,7 @@ include __DIR__ . '/sc-layout-top.php';
         </p>
         <form method="POST" action="sc-skins.php"
               class="scq-skins-n37">
+            <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_skins_csrf, ENT_QUOTES); ?>">
             <div class="sc-field scq-skins-n13">
                 <label for="one-skin-ref">COMMIT SHA</label>
                 <input id="one-skin-ref" name="ref" type="text" pattern="[a-fA-F0-9]{40}"
@@ -1187,6 +1203,7 @@ include __DIR__ . '/sc-layout-top.php';
         </p>
 
         <form method="POST" action="sc-skins.php">
+            <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_skins_csrf, ENT_QUOTES); ?>">
             <input type="hidden" name="ref"     value="<?php echo htmlspecialchars($ref); ?>">
             <input type="hidden" name="tmp_key" value="<?php echo htmlspecialchars($tmp_key); ?>">
             <input type="hidden" name="feed"    value="<?php echo htmlspecialchars($feed_param); ?>">
@@ -1381,6 +1398,7 @@ include __DIR__ . '/sc-layout-top.php';
                         <form method="POST" action="sc-skins.php" class="scq-skins-n49"
                               onsubmit="return confirm('Remove \'<?php echo addslashes(htmlspecialchars($entry['name'] ?? $slug)); ?>\' from registry and delete its zip?');">
                             <input type="hidden" name="delete_skin" value="1">
+                            <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_skins_csrf, ENT_QUOTES); ?>">
                             <input type="hidden" name="slug" value="<?php echo htmlspecialchars($slug); ?>">
                             <input type="hidden" name="feed" value="<?php echo htmlspecialchars($feed_param); ?>">
                                                         <button type="submit" class="scq-skins-n50">DELETE</button>

@@ -4761,6 +4761,15 @@
             302
         ]
     },
+    "smack-central-skin-packager-request-token-regression.php": {
+        "assertions": 41,
+        "predicates": 19,
+        "thresholds": [
+            50,
+            200,
+            302
+        ]
+    },
     "smack-central-update-fetches-only-what-it-installs-regression.php": {
         "assertions": 34,
         "predicates": 22,
