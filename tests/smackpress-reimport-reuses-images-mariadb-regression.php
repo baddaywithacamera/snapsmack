@@ -176,7 +176,7 @@ try {
         [$sigAgain, $reused, $said] = $upload($signature, 'signature.jpg');
         $check("the signature on post " . ($n + 2) . " is the one already held", $sigAgain === $sig && $reused, "first {$sig}, now {$sigAgain}; {$said}");
     }
-    $check('the re-run added no records', $rows() === $rowsAfterFirst, "{$rowsAfterFirst} before, " . $rows() . ' after');
+    $check('the re-run keeps exactly the original two image records', $rowsAfterFirst === 2 && $rows() === $rowsAfterFirst, "{$rowsAfterFirst} before, " . $rows() . ' after');
     $check('the re-run left no extra files', $files() === $filesAfterFirst, "{$filesAfterFirst} before, " . $files() . ' after');
 
     // ── the signature lookup ─────────────────────────────────────────────────
