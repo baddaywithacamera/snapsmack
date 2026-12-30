@@ -4728,6 +4728,14 @@
             403
         ]
     },
+    "smack-central-release-packager-request-token-regression.php": {
+        "assertions": 31,
+        "predicates": 11,
+        "thresholds": [
+            50,
+            200
+        ]
+    },
     "smack-central-resolve-cluster-recomputes-scores-real-install-regression.php": {
         "assertions": 16,
         "predicates": 9,
