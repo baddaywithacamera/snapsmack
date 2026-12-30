@@ -5,69 +5,122 @@
   string SNAPSMACK EOF, a space, and five equals.
 -->
 
-# SECAUDIT 080 - Seven more earlier fixes we never wrote up: joining sites to a hub, fresh installs, federation, an admin page, member comments and post albums
+# SECAUDIT 080 - Seven earlier fixes we never wrote up: joining sites to a hub, fresh installs, federation, an admin page, member comments and post albums
 
 | Field | Value |
 |---|---|
 | Audit ID | 2026-12-29-080 |
 | Audit date | 2026-12-29, from the code on `dev` at `7ba76095d` |
 | Tickets | SS-1053, SS-1149, SS-1250, SS-1252, SS-1618, SS-1634, SS-1641 |
-| Method | Every ticket flagged as a security issue and closed since 1 December was checked against every published SECAUDIT, by ticket number and by subject. These seven had no write-up. Each fix was read in git, its first release found from the tags, and its test run on 2026-12-29 against `dev` at `7ba76095d`. |
-| Status | FIXED AND SHIPPED, between 0.7.971D (October) and 0.7.1055D (December). Six are in stable SnapSmack 0.7.1053; the seventh (section 4) is in the development release 0.7.1055D. |
+| Status | FIXED AND SHIPPED. Six are in stable SnapSmack 0.7.1053. One (section 4) is in the development release 0.7.1055D and reaches stable sites with the next stable release. |
 | Author | Claude Code, an AI agent, at the project manager's request |
+
+## Summary: was I exposed, and what do I do?
+
+If your site runs stable SnapSmack **0.7.1053 or later**, sections 1, 2, 3, 5, 6 and 7 are fixed on it. Section 4 is fixed on development-channel sites from 0.7.1055D. We found no record of any of these being used against a site, but we did not check sites' logs.
+
+| # | Fix | Severity | Who could do it | What they could get or break | Affected versions | Fixed in |
+|---|---|---|---|---|---|---|
+| 1 | Joining a site to a hub without re-entering password and 2FA (SS-1053) | Medium | Someone already signed in as the owner on a hub, for example on a computer left signed in | Add a site to the owner's fleet, which gives the hub admin-level reach into that site | Before 0.7.971D; earliest not known | 0.7.971D |
+| 2 | A brand-new install locked its owner out at the first login (SS-1149) | Low | Nobody: a plain fault | The owner's own admin access on a new site, until restored | Before 0.7.974D; earliest not known | 0.7.974D |
+| 3 | A private fediverse reply could become a public comment (SS-1250) | Medium | Anyone with a fediverse account, by replying privately | A reply meant only for some people shown publicly on the photograph's page | Before 0.7.990D; earliest not known | 0.7.990D |
+| 4 | Photo descriptions and content warnings dropped in fediverse apps (SS-1252) | Low | Nobody: a plain fault | A photograph marked sensitive could show in an app without its warning; screen-reader descriptions missing | Before 0.7.1055D; earliest not known | 0.7.1055D (development); next stable |
+| 5 | A scheduled-task admin page open to editors (SS-1618) | Medium | A signed-in editor or other non-administrator account | Change or run the site's scheduled tasks | Before 0.7.1007D; earliest not known | 0.7.1007D |
+| 6 | Another site could post or delete comments in a signed-in member's name (SS-1634) | Medium | Anyone who could get a signed-in member to visit their page | Post words under that member's name, or hide their comments (hidden, not destroyed) | Before 0.7.1015D; earliest not known | 0.7.1015D |
+| 7 | Saving a post from SMACKPRESS could empty its albums and categories (SS-1641) | Medium (data loss) | Nobody: a plain fault, triggered by a normal save | A post's album and category memberships | Before 0.7.1010D; earliest not known | 0.7.1010D |
+
+Medium means real harm to one site's content, privacy or settings, but not a takeover. Low means an inconvenience or a fault the owner could see and recover from. None of these gave anyone the owner's password or control of a site.
 
 ## Why this record exists, and why it is late
 
-Like SECAUDIT 078 and 079, these are security fixes that shipped without a SECAUDIT. We found them on 29 December when the owner asked where security write-ups stood, and the project manager asked for a count of every security ticket closed since 1 December against the published SECAUDITs. Of 58 such tickets, these seven had shipped with no write-up. They are published late, and this record says so. From now on a security ticket is not closed until its write-up is published (fix released) or drafted and held (fix not yet released).
+Like SECAUDIT 078 and 079, these are security fixes that shipped without a write-up. The owner asked on 29 December why many security tickets had been closed while few write-ups were published. Every ticket marked as a security issue and closed since 1 December was then checked against the published SECAUDITs, by ticket number and by subject, and these seven had none. They are published late, and this record says so. From now on a security ticket is not closed until its write-up is published (fix released) or drafted and held (fix not yet released).
 
 ## 1. Joining a site to a hub did not ask for the owner's password and 2FA code (SS-1053)
 
-**What was wrong.** On a hub, the page that adds a site to the fleet sent the join request and saved the new site's keys without asking the signed-in owner to re-enter a password and a current two-factor code. Joining a site gives the hub administrator-level reach into it, and the neighbouring actions on the same page (creating the join code, changing hub permissions) already asked for both.
+**What an owner would have seen.** Nothing unusual. The hub's Register Spoke form joined a site without asking for the password and two-factor code that the neighbouring hub actions on the same page already asked for.
 
-**What is fixed.** Adding a site now asks for the owner's password and a current two-factor code first. A wrong or missing answer stops before the join request is sent, and nothing is saved. The form carries both fields, so the owner can still add sites. Fixed on 29 October (commit `742e5be42`), first released in 0.7.971D. Test: `hub-spoke-registration-stepup-regression.php`, 21 assertions, PASS. Codex also confirmed in a test fixture on 29 December that a failed check stops the join and writes nothing. A real join on a live hub was not checked.
+**How it was found.** By Claude Code on 29 October, while checking an earlier hub audit (SECAUDIT 061) against the current code rather than trusting the report.
+
+**What changed.** Adding a site now asks for the owner's password and a current two-factor code first. A wrong or missing answer stops before anything is sent to the site, and nothing is saved. Commit `742e5be42`, 29 October.
+
+**How it was proved.** `hub-spoke-registration-stepup-regression.php`, 21 assertions, PASS on 29 December. Codex also confirmed in a test fixture that a failed check sends nothing and writes nothing. Not proved: a real join on a live hub.
+
+**What to do.** Update. If you run a hub and are unsure about a site in your fleet list, remove it from the hub and join it again.
 
 ## 2. A brand-new install could lock its owner out at the first login (SS-1149)
 
-**What was wrong.** During installation, the installer keeps a temporary state file. SMACKBACK, the site's file-integrity watch, recorded that file in its list of known files, and the installer then deleted it. At the first login the file was missing from the list, SMACKBACK reported tampering, and admin access was restricted on a brand-new site.
+**What an owner would have seen.** On the first sign-in to a newly installed site, a SMACKBACK notice that files had been tampered with, and restricted admin access, on a site nobody else had touched.
 
-**What is fixed.** The installer's temporary file is kept out of SMACKBACK's list, the way the installer's other files already were, and is removed when installation finishes. A real stray file is still detected. Fixed on 1 November (commit `44e9ac0f8`), first released in 0.7.974D. Test: `fresh-install-serves-and-unlocks-regression.php`, PASS. Codex also ran a fresh install, first login, Recovery Kit round trip and integrity check on a local install on 29 December: all clean, with a planted stray file still caught. Live sites were not checked.
+**How it was found.** By Codex on 31 October, from a fresh install test. Claude Code measured the cause on 1 November.
 
-## 3. A private fediverse reply could be shown as a public comment (SS-1250)
+**What changed.** The installer keeps a temporary file during setup. SMACKBACK, the site's file-integrity watch, had recorded it and then reported it missing when the installer removed it. That file is now kept out of SMACKBACK's records, as the installer's other files already were. A real unexpected file is still caught. Commit `44e9ac0f8`, 1 November.
 
-**What was wrong.** Muse's federation audit of 8 November found that a reply sent from another fediverse server was not checked for who it was addressed to before being stored as a comment. A reply meant only for some people could appear publicly on the photograph's page.
+**How it was proved.** `fresh-install-serves-and-unlocks-regression.php`, PASS on 29 December. Codex also ran a fresh install, first sign-in, Recovery Kit round trip and integrity check on a local install: all clean, and a planted stray file was still caught.
 
-**What is fixed.** A reply's audience is now checked first. Only a public reply becomes a public comment; private and direct replies do not. Fixed on 8 November (commit `137b1acaf`), first released in 0.7.990D. Test: `federation-reply-audience-regression.php`, 30 checks, PASS, covering public, private and direct replies. A complete signed delivery from another server through to a stored comment, and live federation, were not checked.
+**What to do.** Update. A site already set up is not affected by this fault.
 
-## 4. Photos read through the app interface lost their descriptions and content warnings (SS-1252)
+## 3. A private fediverse reply could become a public comment (SS-1250)
 
-**What was wrong.** The same audit found that the timelines SnapSmack serves to fediverse apps did not always carry a photograph's description for people who use screen readers, its sensitive flag, or its content warning. A photograph the owner had marked with a warning could appear in an app without it. One public timeline fell back to a path that dropped these fields.
+**What an owner would have seen.** Possibly a comment on a photograph that its writer had meant only for some people.
 
-**What is fixed.** The timelines now carry the description, the sensitive flag and the warning text, including on the fallback path. Fixed on 26 December (commit `f5887b0c1`), first released in the development release 0.7.1055D; it is not yet in a stable release. Tests: the timeline metadata checks and `public-timeline-fallback-is-cached-regression.php`, PASS. Codex also checked it on an exact 0.7.1055D local install. Whether the first thumbnails in a profile or hashtag grid should be covered until revealed is a separate product question left to the owner. Live federation was not checked.
+**How it was found.** By Muse, an AI reviewer, in a fediverse compatibility audit on 8 November, by reading the code.
+
+**What changed.** A reply arriving from another fediverse server is now checked for who it was addressed to before it is stored. Only a public reply becomes a public comment; private and direct replies do not. Commit `137b1acaf`, 8 November.
+
+**How it was proved.** `federation-reply-audience-regression.php`, 30 checks, PASS on 29 December, covering public, private and direct replies. Not proved: a complete delivery from a real fediverse server to a stored comment.
+
+**What to do.** Update. If a comment on your site looks like it was meant to be private, you can remove it in Comments.
+
+## 4. Photo descriptions and content warnings could be dropped in fediverse apps (SS-1252)
+
+**What an owner would have seen.** In a fediverse app reading the site, a photograph marked sensitive could appear without its warning, and the description written for screen-reader users could be missing.
+
+**How it was found.** By Muse in the same audit on 8 November. A remaining gap in one public timeline was fixed on 26 December.
+
+**What changed.** The timelines SnapSmack serves to fediverse apps now carry the description, the sensitive flag and the warning text, including on that public timeline's fallback path. Commit `f5887b0c1`, 26 December.
+
+**How it was proved.** The timeline checks and `public-timeline-fallback-is-cached-regression.php`, PASS on 29 December. Codex also checked it on an exact 0.7.1055D local install.
+
+**What to do.** Development-channel sites: update to 0.7.1055D or later. Stable sites: this arrives with the next stable release. Whether the first thumbnails in a profile or hashtag grid should be covered until revealed is a separate decision for the owner.
 
 ## 5. A scheduled-task admin page was open to every signed-in account (SS-1618)
 
-**What was wrong.** The CRON & JOBS page, which sets up the site's scheduled tasks and can run them, had no administrator check of its own and was missing from the central list of administrator-only pages. Any signed-in account with content permissions, such as an editor, could open it and change or run the scheduled tasks. It could not be reached without signing in.
+**What an owner would have seen.** Nothing, unless another account used it. The CRON & JOBS page opened for editors as well as administrators.
 
-**What is fixed.** The page is on the central administrator-only list and also checks for an administrator itself. Fixed on 26 November (commit `2382b8fdb`), first released in 0.7.1007D. Test: `pocket-album-share-control-regression.php`, PASS, which checks both. On 4 December an editor account on a real local install got "Administrator access required" on the page and on a direct form post to it, while an administrator could use it normally. Live sites were not checked.
+**How it was found.** By Claude Code on 26 November, while working on the page.
+
+**What changed.** The page is on the central list of administrator-only pages and also checks for an administrator itself, so either guard alone still holds. Commit `2382b8fdb`, 26 November.
+
+**How it was proved.** `pocket-album-share-control-regression.php`, PASS on 29 December, checks both guards. On 4 December an editor account on a real local install got "Administrator access required" on the page and on a direct form post to it, while an administrator used it normally.
+
+**What to do.** Update. If you have editor accounts, check on CRON & JOBS that the scheduled tasks are set the way you expect.
 
 ## 6. Another site could post or delete comments in a signed-in member's name (SS-1634)
 
-**What was wrong.** The address that posts and deletes community comments checked only that a member was signed in. It did not check that the request came from the site's own page. A page on any other site could post a comment in that member's name, or delete one of their comments, while they were signed in. Deleted comments were kept and could be restored, and the endpoint never reached an administrator account or a photograph.
+**What an owner would have seen.** Possibly a community comment its member says they did not write, or a member's comment missing.
 
-**What is fixed.** Posting and deleting a community comment now require the site's own form token, as every admin form already did. Fixed on 4 December (commit `98bd91625`), first released in 0.7.1015D. Test: `community-comment-token-regression.php`, 27 checks, PASS. A cross-site attempt against a live site was not checked.
+**How it was found.** By Claude Code on 27 November, in a sweep of the site's public forms.
+
+**What changed.** Posting and deleting a community comment now require the site's own form token, as every admin form already did. A request from another site is refused. Commit `98bd91625`, 4 December.
+
+**How it was proved.** `community-comment-token-regression.php`, 27 checks, PASS on 29 December. Not proved: an attempt from another site against a live site.
+
+**What to do.** Update. A deleted community comment is marked deleted, not erased, so its text is still in the site's database if a member says they did not delete it.
 
 ## 7. Saving a post from SMACKPRESS could empty its albums and categories (SS-1641)
 
-**What was wrong.** This is a data-loss fault rather than an attack, and it is recorded here because it was filed as a security issue. When SMACKPRESS saved changes to a post and the save did not resend the post's albums and categories, the site removed the post from all of them. Re-saving a post to fix its text was enough.
+**What an owner would have seen.** A post that had been in albums or categories suddenly in none, after it was saved from SMACKPRESS. This is a data-loss fault rather than an attack; it is recorded here because it was filed as a security issue.
 
-**What is fixed.** A save that does not mention albums or categories now leaves them as they were. They are cleared only when a save asks for that outright. Fixed on 28 November (commit `29298f12`), first released in 0.7.1010D. Test: `smackpress-keeps-albums-it-was-not-told-about-regression.php`, 30 checks, PASS, against the real endpoint over HTTP. Whether memberships already lost on affected sites can be restored from backups was not checked here.
+**How it was found.** Reported by the owner on 27 November.
 
-## 8. What owners should do
+**What changed.** A save that does not mention albums or categories now leaves them as they were. They are cleared only when a save asks for that outright. Commit `29298f12`, 28 November.
 
-Update to stable SnapSmack 0.7.1053 or later, which carries sections 1, 2, 3, 5, 6 and 7. Section 4 reaches stable sites with the next stable release; development-channel sites have it from 0.7.1055D. If a post's albums or categories went missing after a SMACKPRESS save before 0.7.1010D, they can be put back by hand or from a backup.
+**How it was proved.** `smackpress-keeps-albums-it-was-not-told-about-regression.php`, 30 checks, PASS on 29 December, against the real endpoint over HTTP.
 
-## 9. Limits of this record
+**What to do.** Update. If a post lost its albums or categories after a SMACKPRESS save before 0.7.1010D, put them back by hand or from a backup. Whether lost memberships on affected sites can be restored from backups was not checked here.
 
-Each fix was checked by its test on 29 December and by reading the code, and three were also proved on isolated local installs (sections 2, 4 and 5). None was re-watched on a live site for this record; live federation and live cross-site requests were not tested. We found no record of any of the seven being used against a site, and we did not check sites' logs: NOT CHECKED.
+## Limits of this record
+
+Each fix was checked by its test on 29 December and by reading the code, and three were also proved on local installs (sections 2, 4 and 5). None was re-watched on a live site for this record. "Earliest not known" means neither git nor the ticket shows when the fault first appeared; we have not guessed. We found no record of any of these being used against a site, and we did not check sites' logs: NOT CHECKED.
 
 <!-- ===== SNAPSMACK EOF ===== -->
