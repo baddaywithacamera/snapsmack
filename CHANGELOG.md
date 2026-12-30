@@ -19,7 +19,7 @@
 - **Removing a site from your hub now always removes and blocks it.** The hub stops accepting that site's keys straight away, whether or not the site answers, and keeps a record of the removal. If the site did not confirm, the hub says so: the site may still list your hub on its own Multisite page until its owner disconnects there. It can come back only through the normal add-site steps, with password and 2FA. Nothing is changed on the removed site. (SS-1054)
 - SMACK CENTRAL: Sign out now always ends your session and removes its cookie. (SS-2207)
 - Six shared page layouts in core are now named for what they draw rather than for a skin. Nothing on a page changes, installed skins keep working under the old names, and the update removes the old files. (SS-2163)
-- NEW HORIZON 0.9.3: the Heading Colour you set now reaches the title of static pages such as About. Unset, the title keeps its grey. (SS-1255)
+- NEW HORIZON 0.9.2: the Heading Colour you set now reaches the title of static pages such as About. Unset, the title keeps its grey. (SS-1255)
 
 ## 0.7.1055D - opened
 
