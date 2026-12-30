@@ -4,6 +4,8 @@
  *
  * This file is deliberately independent of the CMS bootstrap so build tools,
  * registry code, installers, and tests can all apply the same rules.
+ *
+ * SNAPSMACK_EOF_HEADER — preserve the canonical EOF marker below.
  */
 
 const SNAPSMACK_SKIN_POLICY_VERSION = 2;
@@ -277,6 +279,83 @@ function snapsmack_skin_policy_scan_markup(string $path, string $rel): array {
     return $findings;
 }
 
+/**
+ * SVG in a skin package is read as XML before it is accepted (SECAUDIT 063 B).
+ * It must parse, have an <svg> root, and carry nothing that can run or reach
+ * out: no DOCTYPE or entity declarations, no script, no on* handler, no
+ * javascript: or other script URI, no external reference, and no embedded
+ * foreign content. Parsing never loads a DTD, an entity or the network.
+ */
+function snapsmack_skin_policy_scan_svg(string $path, string $rel): array {
+    $source = @file_get_contents($path);
+    if ($source === false) return [snapsmack_skin_policy_finding($rel, 0, 'svg-unreadable', 'The SVG could not be read.')];
+    if (preg_match('/<!\s*(?:DOCTYPE|ENTITY)/i', $source)) {
+        return [snapsmack_skin_policy_finding($rel, 0, 'svg-doctype', 'SVG files may not declare a DOCTYPE or entities.')];
+    }
+    $previous = libxml_use_internal_errors(true);
+    $doc = new DOMDocument();
+    $loaded = $source !== '' && $doc->loadXML($source, LIBXML_NONET);
+    libxml_clear_errors();
+    libxml_use_internal_errors($previous);
+    if (!$loaded || $doc->documentElement === null) {
+        return [snapsmack_skin_policy_finding($rel, 0, 'svg-malformed', 'The SVG is not well-formed XML.')];
+    }
+    $findings = [];
+    if (strtolower($doc->documentElement->localName) !== 'svg') {
+        $findings[] = snapsmack_skin_policy_finding($rel, 0, 'svg-root', 'The root element must be <svg>.');
+    }
+    $banned = ['script', 'foreignobject', 'iframe', 'object', 'embed', 'handler', 'listener'];
+    foreach ($doc->getElementsByTagName('*') as $el) {
+        $name = strtolower($el->localName);
+        if (in_array($name, $banned, true)) {
+            $findings[] = snapsmack_skin_policy_finding($rel, $el->getLineNo(), 'svg-active-element', '<' . $el->nodeName . '>');
+        }
+        foreach ($el->attributes ?? [] as $attr) {
+            $aname = strtolower($attr->localName);
+            $value = preg_replace('/[\x00-\x20]+/', '', strtolower((string)$attr->value));
+            if (str_starts_with($aname, 'on')) {
+                $findings[] = snapsmack_skin_policy_finding($rel, $el->getLineNo(), 'svg-event-handler', $attr->nodeName);
+            } elseif (preg_match('/^(?:javascript|vbscript|data:text\/html)/', $value)
+                || str_contains($value, 'javascript:')) {
+                $findings[] = snapsmack_skin_policy_finding($rel, $el->getLineNo(), 'svg-script-uri', $attr->nodeName);
+            } elseif (($aname === 'href' || $aname === 'src') && snapsmack_skin_policy_svg_remote($value)) {
+                $findings[] = snapsmack_skin_policy_finding($rel, $el->getLineNo(), 'svg-external-reference', $attr->nodeName . '=' . $attr->value);
+            } elseif ($aname !== 'xmlns' && preg_match_all('/url\s*\(\s*["\']?([^"\')\s]*)/i', (string)$attr->value, $um)
+                && array_filter($um[1], 'snapsmack_skin_policy_svg_remote') !== []) {
+                $findings[] = snapsmack_skin_policy_finding($rel, $el->getLineNo(), 'svg-external-reference', $attr->nodeName . '=' . $attr->value);
+            }
+        }
+        $css = (string)$el->textContent;
+        if ($name === 'style' && (preg_match('/@import/i', $css)
+            || (preg_match_all('/url\s*\(\s*["\']?([^"\')\s]*)/i', $css, $sm) && array_filter($sm[1], 'snapsmack_skin_policy_svg_remote') !== []))) {
+            $findings[] = snapsmack_skin_policy_finding($rel, $el->getLineNo(), 'svg-external-reference', 'style element: import or url()');
+        }
+    }
+    return $findings;
+}
+
+/** A reference that leaves the package: any scheme (http:, ftp:, ...) or a
+ *  protocol-relative //host, except an embedded data: image. Fragments (#id)
+ *  and plain relative paths inside the package are not remote. */
+function snapsmack_skin_policy_svg_remote(string $value): bool {
+    $v = preg_replace('/[\x00-\x20]+/', '', strtolower($value));
+    if ($v === '' || str_starts_with($v, '#')) return false;
+    if (preg_match('/^data:image\/(?:png|jpe?g|gif|webp);/', $v)) return false;
+    return str_starts_with($v, '//') || preg_match('/^[a-z][a-z0-9+.-]*:/', $v) === 1;
+}
+
+/** JSON in a skin package must be valid JSON (SECAUDIT 063 B). */
+function snapsmack_skin_policy_scan_json(string $path, string $rel): array {
+    $source = @file_get_contents($path);
+    if ($source === false) return [snapsmack_skin_policy_finding($rel, 0, 'json-unreadable', 'The JSON could not be read.')];
+    try {
+        json_decode($source, false, 512, JSON_THROW_ON_ERROR);
+    } catch (JsonException $e) {
+        return [snapsmack_skin_policy_finding($rel, 0, 'json-malformed', $e->getMessage())];
+    }
+    return [];
+}
+
 function snapsmack_skin_policy_scan_css(string $path, string $rel): array {
     $source = @file_get_contents($path);
     if ($source === false) return [];
@@ -369,6 +448,10 @@ function snapsmack_skin_security_findings(string $skin_dir, ?string $authority_r
             array_push($findings, ...snapsmack_skin_policy_scan_markup($path, $rel));
         } elseif ($ext === 'css') {
             array_push($findings, ...snapsmack_skin_policy_scan_css($path, $rel));
+        } elseif ($ext === 'svg') {
+            array_push($findings, ...snapsmack_skin_policy_scan_svg($path, $rel));
+        } elseif ($ext === 'json') {
+            array_push($findings, ...snapsmack_skin_policy_scan_json($path, $rel));
         }
     }
     usort($findings, static fn(array $a, array $b): int =>

@@ -4433,6 +4433,13 @@
         "predicates": 2,
         "thresholds": []
     },
+    "skin-package-svg-json-content-regression.php": {
+        "assertions": 11,
+        "predicates": 6,
+        "thresholds": [
+            30
+        ]
+    },
     "skin-package-upload-regression.php": {
         "assertions": 30,
         "predicates": 16,
