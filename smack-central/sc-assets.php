@@ -13,6 +13,7 @@
  */
 
 require_once __DIR__ . '/sc-auth.php';
+$sc_assets_csrf = $_SESSION['sc_assets_csrf'] ??= bin2hex(random_bytes(32));
 $sc_active_nav = 'sc-assets.php';
 $sc_page_title = 'Asset Repository';
 
@@ -93,6 +94,16 @@ function sc_asset_rel_path(string $type, string $family, string $filename): stri
 $flash      = '';
 $flash_type = '';
 $action     = $_POST['action'] ?? '';
+
+// Every action on this page carries the page's request token. Without it the
+// action is refused here, before anything is uploaded, deleted or rewritten.
+if (in_array($action, ['upload_font', 'upload_script', 'delete_asset', 'regen_manifest', 'rescan_disk'], true)) {
+    $submitted = $_POST['csrf'] ?? null;
+    if (!is_string($submitted) || !hash_equals($sc_assets_csrf, $submitted)) {
+        $flash = 'Reload the Asset Repository page and try again.'; $flash_type = 'error';
+        $action = '';
+    }
+}
 
 // ── Upload font family (ZIP) ───────────────────────────────────────────────
 if ($action === 'upload_font' && $preflight_ok) {
@@ -346,10 +357,12 @@ require __DIR__ . '/sc-layout-top.php';
     <div class="scq-assets-n03">
       <form method="post" class="scq-assets-n04">
         <input type="hidden" name="action" value="regen_manifest">
+        <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_assets_csrf); ?>">
         <button class="sc-btn sc-btn--sm sc-btn--primary" type="submit">Regenerate</button>
       </form>
       <form method="post" class="scq-assets-n05">
         <input type="hidden" name="action" value="rescan_disk">
+        <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_assets_csrf); ?>">
         <button class="sc-btn sc-btn--sm sc-btn--primary" type="submit">Rescan Disk</button>
       </form>
       <?php if ($manifest_url): ?>
@@ -397,6 +410,7 @@ require __DIR__ . '/sc-layout-top.php';
         <td>
           <form method="post" onsubmit="return confirm('Delete <?php echo htmlspecialchars(addslashes($f['filename'])); ?>?')">
             <input type="hidden" name="action"   value="delete_asset">
+            <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_assets_csrf); ?>">
             <input type="hidden" name="asset_id" value="<?php echo $f['id']; ?>">
             <button class="sc-btn sc-btn--sm sc-btn--danger" type="submit">Delete</button>
           </form>
@@ -435,6 +449,7 @@ require __DIR__ . '/sc-layout-top.php';
         <td>
           <form method="post" onsubmit="return confirm('Delete <?php echo htmlspecialchars(addslashes($f['filename'])); ?>?')">
             <input type="hidden" name="action"   value="delete_asset">
+            <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_assets_csrf); ?>">
             <input type="hidden" name="asset_id" value="<?php echo $f['id']; ?>">
             <button class="sc-btn sc-btn--sm sc-btn--danger" type="submit">Delete</button>
           </form>
@@ -458,6 +473,7 @@ require __DIR__ . '/sc-layout-top.php';
       <p class="sc-dim scq-assets-n12">Upload a ZIP of a font family. All TTF / OTF / WOFF / WOFF2 files found inside will be extracted and registered. The family name defaults to the zip filename — override below if needed.</p>
       <form method="post" enctype="multipart/form-data">
         <input type="hidden" name="action" value="upload_font">
+        <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_assets_csrf); ?>">
         <div class="sc-field">
           <label>Font Family ZIP</label>
           <input type="file" name="font_zip" accept=".zip" required>
@@ -479,6 +495,7 @@ require __DIR__ . '/sc-layout-top.php';
       <p class="sc-dim scq-assets-n13">Upload a JS engine file and its optional companion CSS. Filenames must match exactly what manifest-inventory.php declares in the <code>path</code> and <code>css</code> fields.</p>
       <form method="post" enctype="multipart/form-data">
         <input type="hidden" name="action" value="upload_script">
+        <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_assets_csrf); ?>">
         <div class="sc-field">
           <label>JS Engine File <span class="sc-dim">(.js)</span></label>
           <input type="file" name="script_js" accept=".js">
