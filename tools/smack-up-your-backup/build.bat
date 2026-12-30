@@ -13,8 +13,8 @@ REM  2. WARNINGS, not refusals (PM ruling 2026-12-25: no new refusals without
 REM     Sean's yes): reinstalling the same or an older version than the one
 REM     installed, uncommitted build sources, and SNAP HQ's build record
 REM     refusing the write. Each prints WARNING and the build continues.
-REM     git failing to report the commit warns too, but SNAP HQ cannot trust
-REM     a build without one (SS-1891), so the trust step then stops it.
+REM     git failing to report the commit STOPS the build before anything is
+REM     installed: SNAP HQ cannot trust a build without one (SS-1891).
 REM     With uncommitted sources SNAP HQ's build record gets the last commit
 REM     AND "dirty": true (trust-installed-exe.py --dirty), so the record
 REM     never claims the build came from a clean commit. "Uncommitted" means
@@ -87,10 +87,9 @@ for /f "tokens=1,2" %%C in ('call "%BUILD_PYTHON%" build_checks.py source-state 
     set "SOURCE_STATE=%%D"
 )
 if not defined BUILD_COMMIT (
-    set "WARNED=1"
-    set "SOURCE_STATE=unknown"
-    echo WARNING: git could not report the commit of the SUYB build sources. Continuing.
-    echo WARNING: SNAP HQ cannot trust a build with no commit; the trust step will fail.
+    echo ERROR: git could not report the commit of the SUYB build sources.
+    echo SNAP HQ cannot trust a build with no commit. The installed build was not changed.
+    goto fail
 ) else if /i "%SOURCE_STATE%"=="dirty" (
     set "WARNED=1"
     set "DIRTY_FLAG=--dirty"
@@ -186,11 +185,6 @@ REM SNAP HQ pins and records in ONE step (SS-1891): trust-installed-exe.py
 REM needs the version and the commit. The dirty and replace flags ride along
 REM (SS-1419). Exit 3 means the pin is written but the record was refused:
 REM a warning, as before. Any other non-zero exit means not trusted.
-if not defined BUILD_COMMIT (
-    echo ERROR: git could not report the commit, so SNAP HQ cannot trust this build.
-    echo It is installed but NOT trusted or recorded. Fix git and run this again.
-    goto fail
-)
 set "TRUST_OUT=%TEMP%\suyb-trust-%RANDOM%%RANDOM%.txt"
 "%BUILD_PYTHON%" ..\hub\trust-installed-exe.py "%INSTALL_DIR%\suyb.exe" --version "%BUILD_VER%" --commit "%BUILD_COMMIT%" %DIRTY_FLAG% %REPLACE_FLAG% > "%TRUST_OUT%"
 set "TRUST_RC=%ERRORLEVEL%"

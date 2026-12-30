@@ -242,7 +242,6 @@ def test_install_happens_only_after_every_check_and_in_order():
         _index(r'robocopy "%STAGE_DIR%\\_internal" "%INSTALL_DIR%\\_internal" /MIR'),
         _index(r'move /y "%INSTALL_DIR%\\suyb\.exe\.new" "%INSTALL_DIR%\\suyb\.exe"'),
         _index(r'verify_staged_build\.py "%INSTALL_DIR%"'),
-        _index(r'if not defined BUILD_COMMIT \($', after=_index(r'verify_staged_build\.py "%INSTALL_DIR%"')),
         _index(r'''trust-installed-exe\.py "%INSTALL_DIR%\\suyb\.exe" --version "%BUILD_VER%" --commit "%BUILD_COMMIT%"'''),
     ]
     assert order == sorted(order)
@@ -282,6 +281,7 @@ def _failure_reasons():
 KEPT_REFUSALS = [
     "has no PyInstaller or PySide6",          # new: a bundle without PySide6 passes the staged check
     "No changelog-matched BUILD_VERSION",     # dev refused this too
+    "git could not report the commit of the SUYB build sources",  # SS-1891: no pin without a commit
     "PyInstaller build failed",               # dev refused this too
     "Staged SUYB verification failed",        # dev refused this too
     "is in use",                              # new: replacing a running exe half-replaces the install
@@ -290,7 +290,6 @@ KEPT_REFUSALS = [
     "Could not replace %INSTALL_DIR%\\suyb.exe",
     "Could not copy version.txt",
     "The installed SUYB folder does not match",  # new: never trust or record a mismatched install
-    "git could not report the commit, so SNAP HQ cannot trust",  # SS-1891: no pin without a commit
     "Failed to record the trusted executable pin",  # dev refused this too
 ]
 
@@ -320,17 +319,14 @@ def test_uncommitted_sources_continue_and_say_what_the_record_shows():
     assert any("plus uncommitted changes" in c for c in COMMANDS[_index(r"Build and install complete"):])
 
 
-def test_git_failing_to_report_a_commit_warns_then_the_trust_step_stops_it():
+def test_git_failing_to_report_a_commit_stops_before_anything_is_installed():
     """SS-1891 made the pin and the record one step that needs a commit, so a
-    build with no commit cannot be trusted. The early check still only warns;
-    the trust step is where it stops, after the install, as dev already did."""
+    build with no commit could never be trusted. It stops before the build."""
     i = _index(r"if not defined BUILD_COMMIT \(")
     block = COMMANDS[i:_index(r'\) else if /i "%SOURCE_STATE%"=="dirty" \(')]
-    assert not any("goto fail" in c for c in block)
-    assert any("WARNING: git could not report the commit" in c for c in block)
-    j = _index(r"if not defined BUILD_COMMIT \($", after=i + 1)
-    assert j < _index(r"trust-installed-exe\.py")
-    assert "goto fail" in COMMANDS[j + 1:j + 4]
+    assert "goto fail" in block
+    assert any("The installed build was not changed" in c for c in block)
+    assert i < _index(r"-m PyInstaller") < _index(r'copy /b /y "%STAGE_DIR%')
     assert not any("record-installed-build" in c for c in COMMANDS)
 
 
