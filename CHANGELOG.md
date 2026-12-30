@@ -18,6 +18,7 @@
 - **Fediverse posts signed the newer way (RFC 9421) are now checked as strictly as the older way.** The signing key must belong to the account that sends the post, the check the older signature method already made. Signatures from Mastodon, Pixelfed and other servers that sign correctly are accepted as before. Checked by a test with real keys that refuses a key belonging to another account and accepts an honest one. (SS-2205)
 - **Removing a site from your hub now always removes and blocks it.** The hub stops accepting that site's keys straight away, whether or not the site answers, and keeps a record of the removal. If the site did not confirm, the hub says so: the site may still list your hub on its own Multisite page until its owner disconnects there. It can come back only through the normal add-site steps, with password and 2FA. Nothing is changed on the removed site. (SS-1054)
 - SMACK CENTRAL: Sign out now always ends your session and removes its cookie. (SS-2207)
+- NEW HORIZON 0.9.3: the Heading Colour you set now reaches the title of static pages such as About. Unset, the title keeps its grey. (SS-1255)
 
 ## 0.7.1055D - opened
 

@@ -19,6 +19,7 @@
     --ss-scroll-thumb-hover: #555555;
     --ss-scroll-thumb-active: #666666;
     --nh-heading-colour: var(--nh-heading-dark, var(--text-bright));
+    --nh-static-heading-colour: var(--nh-heading-dark, var(--text-secondary));
     --nh-body-colour: var(--nh-body-dark, var(--text-primary));
     --nh-description-colour: var(--nh-body-dark, var(--text-secondary));
     --nh-footer-colour: var(--nh-footer-dark, var(--text-primary));

@@ -857,7 +857,10 @@ body.static-transmission #system-footer {
     display: block !important;
     box-sizing: border-box !important;
     font-family: 'Inter', sans-serif !important;
-    color: var(--text-secondary) !important;
+    /* SS-1255: the owner's Heading Colour wins; unset keeps the nav-voice
+       secondary shade this rule has carried since b6b9dbdc7. The !important
+       stays: it is what keeps the title in this voice over shared styles. */
+    color: var(--nh-static-heading-colour, var(--text-secondary)) !important;
     text-transform: uppercase !important;
     letter-spacing: 2px !important;
     font-size: 24px !important;
