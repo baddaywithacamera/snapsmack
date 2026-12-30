@@ -75,7 +75,7 @@ include __DIR__ . '/includes/header.php';
             <div class="content">
                 <h2>Let's Chat</h2>
                 <img src="<?php echo htmlspecialchars(ss_site_image_url('img/sean-paddleboard.jpg')); ?>" alt="Sean on a paddleboard" style="width: 100%; display: block; margin-bottom: 1.5em;" width="1950" height="1300" loading="lazy">
-                <p>Got questions about SNAPSMACK? Just want to say hello? Reach out using any of the methods below.</p>
+                <p>Got questions about SNAPSMACK? Just want to say hello? Reach me by email or through the forum.</p>
 
                 <div class="contact-card">
                     <h3>Sean McCormick</h3>
@@ -87,12 +87,12 @@ include __DIR__ . '/includes/header.php';
                     </div>
 
                     <div class="contact-info">
-                        <label>Links</label>
-                        <a href="https://linktr.ee/mccormickphotography" target="_blank">linktr.ee/mccormickphotography</a>
+                        <label>Forum</label>
+                        <span>The support forum inside your SNAPSMACK admin.</span>
                     </div>
 
                     <div class="contact-note">
-                        <strong>Note on communication:</strong> I don't do voice or video calls due to hearing impairment. Email is best. I have a hard time keeping a normal schedule (Asperger's).
+                        <strong>Note on communication:</strong> Email or forum only.
                     </div>
                 </div>
             </div>
