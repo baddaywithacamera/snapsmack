@@ -243,6 +243,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
             <h3>Audit Register</h3>
             <ol>
+                <li><span class="idx-date">Dec 30</span><a href="#o061">OPAUDIT 061 &mdash; Central Pull overwrote newer public pages</a></li>
                 <li><span class="idx-date">Dec 28</span><a href="#o060">OPAUDIT 060 &mdash; SMACK CENTRAL&rsquo;s update stopped half-way on files it was not allowed to write</a></li>
                 <li><span class="idx-date">Dec 26</span><a href="#o059">OPAUDIT 059 &mdash; Photographs showed wrong technical details in every skin</a></li>
                 <li><span class="idx-date">Dec 26</span><a href="#o058">OPAUDIT 058 &mdash; NEW HORIZON photo details ignored the technical info setting</a></li>
@@ -309,6 +310,12 @@ require_once __DIR__ . '/includes/header.php';
     </section>
     <section class="posts">
         <div class="wrap">
+
+            <div class="entry" id="o061">
+                <div class="entry-top"><h3>OPAUDIT 061 &mdash; Central Pull overwrote newer public pages</h3><span class="date">2026-12-30</span><span class="state open">Open</span></div>
+                <p>On December 28, Central Pull replaced newer pages on snapsmack.ca with older release copies. Readers lost the FAQ&rsquo;s question links and updated answers, and two other pages lost edits. The approved copies had never been pushed to GitHub. We restored and checked ten public files about 34 hours later and committed them to GitHub. SS-2213 proposes publishing the public site separately from Central updates. That change is awaiting approval and has not been built or tested.</p>
+                <p class="report-link-wrap"><a class="report-link" href="opaudits/2026-12-30-061-central-pull-overwrote-public-pages.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a></p>
+            </div>
 
             <div class="entry" id="o060">
                 <div class="entry-top"><h3>OPAUDIT 060 &mdash; SMACK CENTRAL&rsquo;s update stopped half-way on files it was not allowed to write</h3><span class="date">2026-12-28</span><span class="state open">Open</span></div>
