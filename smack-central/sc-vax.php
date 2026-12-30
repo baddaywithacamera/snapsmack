@@ -120,6 +120,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
 
     $action = $_POST['action'] ?? '';
 
+    // CREATE and DELETE carry the page's request token, as the signed upload
+    // below does; a post without it is refused before anything is written or
+    // removed.
+    if (in_array($action, ['create', 'delete'], true)) {
+        $submitted = $_POST['csrf'] ?? null;
+        if (!is_string($submitted) || !hash_equals($sc_vax_csrf, $submitted)) {
+            $action_result = ['type' => 'err', 'msg' => 'Reload the VAX Generator page and try again.'];
+            $action = '';
+        }
+    }
+
     // ── UPLOAD a payload signed off this server (SS-1524) ────────────────────
     if ($action === 'upload_signed') {
         $file = static function (string $field): ?string {
@@ -337,6 +348,7 @@ require_once __DIR__ . '/sc-layout-top.php';
   <div class="sc-box-body">
     <form method="POST" action="sc-vax.php">
       <input type="hidden" name="action" value="create">
+      <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_vax_csrf); ?>">
 
       <div class="scq-vax-n16">
         <div>
@@ -464,6 +476,7 @@ require_once __DIR__ . '/sc-layout-top.php';
                 <form method="POST" action="sc-vax.php"
                       onsubmit="return confirm('Delete <?php echo htmlspecialchars(addslashes($p['pkg'])); ?>? This cannot be undone.');">
                   <input type="hidden" name="action" value="delete">
+                  <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_vax_csrf); ?>">
                   <input type="hidden" name="pkg" value="<?php echo htmlspecialchars($p['pkg']); ?>">
                   <button type="submit" class="sc-btn sc-btn--danger sc-btn--sm">DELETE</button>
                 </form>

@@ -4776,6 +4776,15 @@
         "predicates": 13,
         "thresholds": []
     },
+    "smack-central-vax-generator-request-token-regression.php": {
+        "assertions": 28,
+        "predicates": 7,
+        "thresholds": [
+            2,
+            50,
+            200
+        ]
+    },
     "smackback-alert-all-admins-regression.php": {
         "assertions": 49,
         "predicates": 15,
