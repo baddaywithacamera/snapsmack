@@ -384,62 +384,24 @@ if ($sc_update_pull) {
         $sc_runtime_codename = $tag_codename;
         $result_log[] = ['ok', "sc-version.php updated to {$tag_version}"];
 
-        // 3b. Copy projects/snapsmack-ca/ files to web root ───────────────────
-        // These are the public-facing SC API endpoints and snapsmack.ca assets.
-        // Protected: release zips/manifests (managed by Release Packager),
-        //   .gitignore, .sc-sessions/ session storage.
-        $webroot_src = $wrapper . 'projects/snapsmack-ca/';
-
-        if (is_dir($webroot_src)) {
-            $webroot_dest    = dirname(__DIR__) . '/';
-            $skip_dirs       = ['.sc-sessions', '.git'];
-            $skip_extensions = ['zip'];
-            $skip_files      = ['.gitignore'];
-            $wr_copied       = 0;
-            $wr_failed       = 0;
-
-            $wr_iter = new RecursiveIteratorIterator(
-                new RecursiveDirectoryIterator($webroot_src, FilesystemIterator::SKIP_DOTS),
-                RecursiveIteratorIterator::SELF_FIRST
-            );
-            foreach ($wr_iter as $wr_item) {
-                $rel  = $wr_iter->getSubPathname();
-                $dest = $webroot_dest . $rel;
-
-                // Skip protected directories (check any path segment)
-                $skip = false;
-                foreach (explode('/', str_replace('\\', '/', $rel)) as $seg) {
-                    if (in_array($seg, $skip_dirs, true)) { $skip = true; break; }
-                }
-                if ($skip) continue;
-
-                if ($wr_item->isDir()) {
-                    if (!is_dir($dest)) mkdir($dest, 0755, true);
-                    continue;
-                }
-
-                $fname = basename($rel);
-                $ext   = strtolower(pathinfo($fname, PATHINFO_EXTENSION));
-
-                if (in_array($fname, $skip_files, true)) continue;
-                if (in_array($ext, $skip_extensions, true)) continue;
-
-                // SS-2186: checked like the smack-central/ copy (SS-1820). A
-                // file that did not copy is reported with its reason and is
-                // not counted as installed.
-                $wr_why = sc_copy_or_reason($wr_item->getPathname(), $dest);
-                if ($wr_why !== '') {
-                    $result_log[] = ['err', "web root {$rel} NOT installed ({$wr_why})"];
-                    $wr_failed++;
-                    continue;
-                }
-                $wr_copied++;
+        // 3b. Install the web-root service files used by Central and site installers.
+        // Public pages and assets have a separate publication workflow.
+        $webroot_dest = dirname(__DIR__) . '/';
+        $wr_copied = 0;
+        $wr_failed = 0;
+        foreach (SC_UPDATE_WEBROOT_FILES as $webroot_path) {
+            $webroot_file = basename($webroot_path);
+            $wr_why = sc_copy_or_reason($wrapper . $webroot_path, $webroot_dest . $webroot_file);
+            if ($wr_why !== '') {
+                $result_log[] = ['err', "web root {$webroot_file} NOT installed ({$wr_why})"];
+                $wr_failed++;
+                continue;
             }
-            $result_log[] = [$wr_failed ? 'warn' : 'ok', "snapsmack.ca web root: {$wr_copied} files installed"
-                . ($wr_failed ? ", {$wr_failed} NOT installed (listed above)" : '')];
-        } else {
-            $result_log[] = ['warn', 'projects/snapsmack-ca/ not found in archive — web-root files not updated'];
+            $result_log[] = ['ok', "web root {$webroot_file} installed"];
+            $wr_copied++;
         }
+        $result_log[] = [$wr_failed ? 'warn' : 'ok', "snapsmack.ca web root: {$wr_copied} files installed"
+            . ($wr_failed ? ", {$wr_failed} NOT installed (listed above)" : '')];
 
         // 3c. Copy projects/forum-server/api/forum/ to the forum web root ─────
         // The admin support forum API. Deploys to <webroot>/api/forum/ so the

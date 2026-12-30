@@ -72,6 +72,12 @@ try {
     $check($r['ok'] && $fetched === $expected, 'exactly the installed paths are fetched, nothing else (' . count($fetched) . ' files)', $r['msg']);
     $check(!array_filter($fetched, static fn($p) => str_starts_with($p, 'skins/') || str_starts_with($p, 'tools/coldsnap/')),
         'no skin and no desktop tool is downloaded');
+    $webroot = array_values(array_filter($fetched, static fn($p) => str_starts_with($p, 'projects/snapsmack-ca/')));
+    $check($webroot === [
+        'projects/snapsmack-ca/install-manifest.php',
+        'projects/snapsmack-ca/sc-network-api.php',
+        'projects/snapsmack-ca/sc-subscribe-redirect.php',
+    ], 'the site subtree supplies only the three service files, with no public pages or assets', implode(', ', $webroot));
     $wantBytes = array_sum(array_map(static fn($e) => in_array($e['path'], $expected, true) ? $e['size'] : 0, $tree));
     $check($wantBytes < $total / 2, sprintf('it fetches %.0f MB of a %.0f MB repository', $wantBytes / 1048576, $total / 1048576));
     $check(is_file($r['dest'] . '/smack-central/sc-update.php') && is_file($r['dest'] . '/core/manifest-inventory.php')
@@ -117,7 +123,7 @@ $page = (string)file_get_contents($root . '/smack-central/sc-update.php');
 preg_match_all('/\$wrapper \. \'([^\']+)\'/', $page, $m);
 preg_match('/\$authority_files = \[(.*?)\];/s', $page, $authority);
 preg_match_all("/'([^']+)'/", $authority[1] ?? '', $authorityPaths);
-$used = array_merge($m[1], ['core/forum-post-body.php'], $authorityPaths[1]);
+$used = array_merge($m[1], ['core/forum-post-body.php'], $authorityPaths[1], SC_UPDATE_WEBROOT_FILES);
 $missing = array_values(array_filter(array_unique($used), static function (string $p): bool {
     foreach (SC_UPDATE_RELEASE_PATHS as $want) {
         if (str_ends_with($want, '/') ? str_starts_with($p, $want) : $p === $want) return false;

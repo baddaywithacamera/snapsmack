@@ -8,16 +8,21 @@ declare(strict_types=1);
  *
  * SS-1820 (PM 13703, option 1). The updater downloaded the whole repository
  * archive for the tag -- 446,682 KB on 5 December -- to install SMACK CENTRAL,
- * the trusted skin authority files, the snapsmack.ca website and the forum
- * API. Those are about 162 MB of a 480 MB repository. This lists the tree once
- * through the GitHub API and downloads only the paths below, into the same
- * layout the archive gave, so every later step of sc-update.php reads exactly
- * what it read before.
+ * the trusted skin authority files, the web-root service files and the forum
+ * API. This lists the tree once through the GitHub API and downloads only
+ * the paths below, in their original archive layout.
  *
  * THE LIST IS EVERY PATH sc-update.php READS FROM THE RELEASE. If a step is
  * added that reads another path, add it here; the regression test reads
  * sc-update.php and fails if a release path it uses is missing from this list.
  */
+// Exact release paths shared by the selective fetch and the web-root copy.
+const SC_UPDATE_WEBROOT_FILES = [
+    'projects/snapsmack-ca/sc-network-api.php',
+    'projects/snapsmack-ca/sc-subscribe-redirect.php',
+    'projects/snapsmack-ca/install-manifest.php',
+];
+
 const SC_UPDATE_RELEASE_PATHS = [
     'smack-central/',
     'core/forum-post-body.php',
@@ -26,7 +31,7 @@ const SC_UPDATE_RELEASE_PATHS = [
     'core/manifest-inventory.php',
     'core/version-series.php',
     'assets/ASSET-INVENTORY.json',
-    'projects/snapsmack-ca/',
+    ...SC_UPDATE_WEBROOT_FILES,
     'projects/forum-server/api/forum/',
     'projects/forum-server/forum-schema.sql',
 ];
