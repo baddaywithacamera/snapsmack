@@ -111,7 +111,11 @@ function snapsmack_scan_control_selectors(string $root): array {
         preg_match_all("/snap_render_component\(\s*'([^']+)'/", $layout, $cm);
         foreach (array_unique($cm[1] ?? []) as $cname) {
             if ($cname === 'navigation-tree') continue;
-            $cf = $root."/core/".$cname."-component.php";
+            // A page component is found the way snap_render_component() finds
+            // it, so an installed skin's old name still reaches the renamed
+            // file (SS-2163). Under $root, whichever checkout loaded the helpers.
+            $pf = snap_page_component_file($cname);
+            $cf = $pf !== null ? $root."/core/".basename($pf) : $root."/core/".$cname."-component.php";
             if (is_file($cf)) $markup .= "\n".scs_strip_php((string)file_get_contents($cf));
             else $markup .= "\n".scs_component_markup($cname, $srh);
         }
