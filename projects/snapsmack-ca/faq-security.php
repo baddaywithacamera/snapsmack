@@ -40,6 +40,11 @@ $faq_qas = <<<'HTML'
                 <h3>What happens if my site gets hacked?</h3>
                 <p>Short version: SMACKBACK notices tampering and, depending on your settings, locks the site down; with paranoid settings on, you replace tampered files with clean, digitally signed versions through the provided tools. Lockdown behaviour is configuration-dependent and signed recovery is a path, not a guarantee — which is why the real answer is the boring one: you've been running the backup tools daily, right? RIGHT? Full picture on <a href="buzzers.php">BUZZERS!</a> and in the <a href="security.php">security documentation</a>.</p>
             </div>
+
+            <div class="qa" id="q-contribute">
+                <h3>Can I contribute?</h3>
+                <p>To the codebase, no — we don't need our own XZ Utils backdoor, and that was a social-engineering job years in the making. What you can contribute: bug reports, skin submissions through the gallery process, feedback. All welcome. The codebase is public for inspection any time and gets ongoing security audits; high and medium findings are treated as fix-first priority, low ones on a schedule — that's policy and disposition, not an unconditional SLA, and anyone promising you 'immediately' forever is selling something. Find something we missed? Tell us.</p>
+            </div>
 HTML;
 if (defined('SNAPSMACK_FAQ_ASSEMBLY')) {
     return;

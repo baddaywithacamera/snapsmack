@@ -24,12 +24,13 @@ $faq_qas = <<<'HTML'
 
             <div class="qa" id="q-business">
                 <h3>Can I use SNAPSMACK to run my business website?</h3>
-                <p>Business owner who wants a real photoblog to show customers your work — hair styles, tattoos, custom rods, dishes, pets, yards, pottery? Hells, yes; that's sharing images you're proud of, in style, and SNAPSMACK helps you do it. Running your business website on it, with ads? Probably possible, but you're not our target audience, there is no commercial support, and you'll hear crickets in the support forum. Free software from an unpaid volunteer is not your support department. Don't base a business-critical function on it.</p>
+                <p>Probably, but you're not our target audience and you'll hear crickets in the support forum if you ask for help. This is free software from an unpaid volunteer who is not your support department. Neither are the other photographers using SNAPSMACK.</p>
             </div>
 
             <div class="qa" id="q-business-photoblog">
                 <h3>I'm a business owner, but I want to have a real photoblog to show my work to my customers. Is that okay?</h3>
-                <p>See <a href="#q-business">Can I use SNAPSMACK to run my business website?</a></p>
+                <p>Hells, yes. You're sharing images that tell a story you're proud of. If you're a hair stylist with pics of hair styles. If you're a tattoo artist with photos of amazeballs work you're doing. If you're showing off custom rods you've built, dishes from your restaurant, pets you've groomed, yards you've cleaned, pottery you have made, etc. There are people who want to see it and they want to see it in style. SNAPSMACK helps you with that.</p>
+                <p>Just please remember, we are not a commercial product and there is no commercial support. We'll try to have your back, but it happens when it happens. Keep that in mind before basing a business critical function on this software, please. Other than that, go for it.</p>
             </div>
 
             <div class="qa" id="q-artist">

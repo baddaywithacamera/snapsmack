@@ -12,11 +12,6 @@ $faq_slug    = 'faq-future';
 $faq_section = 'Trust &amp; the future';
 $faq_lede    = 'Why trust it, will it stay free, and what is (and isn\'t) coming.';
 $faq_qas = <<<'HTML'
-            <div class="qa" id="q-contribute">
-                <h3>Can I contribute?</h3>
-                <p>To the codebase, no — we don't need our own XZ Utils backdoor, and that was a social-engineering job years in the making. What you can contribute: bug reports, skin submissions through the gallery process, feedback. All welcome. The codebase is public for inspection any time and gets ongoing security audits; high and medium findings are treated as fix-first priority, low ones on a schedule — that's policy and disposition, not an unconditional SLA, and anyone promising you 'immediately' forever is selling something. Find something we missed? Tell us.</p>
-            </div>
-
             <div class="qa" id="q-trust">
                 <h3>Why should I trust you or your software?</h3>
                 <p>You should not. Assume the software will fail; assume I will fail; at some point we both will. I've been on the Net since 1992 and nothing I used then still exists. I give my word I'll do my best while I can, and the day will come when I can't. So: a succession plan, already chosen and coming up to speed, to be named when the time is right; and every line of code on GitHub, so anyone can carry it forward with or without me. Backup and export tools are separate desktop downloads, not inside every install — get them, run them, and test your own backups anyhow. Don't trust my word. Distrust is the sanest choice.</p>
