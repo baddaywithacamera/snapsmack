@@ -176,6 +176,10 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
             <h3>Audit Register</h3>
             <ol>
+                <li><span class="idx-date">Dec 30</span><a href="#a080b">Seven earlier fixes for installs, Recovery Kits and desktop settings</a></li>
+                <li><span class="idx-date">Dec 30</span><a href="#a080c">Release signing key replacement and the SMACKBACK baseline</a></li>
+                <li><span class="idx-date">Dec 29</span><a href="#a080">Seven more fixes for fleet setup, federation and publishing</a></li>
+                <li><span class="idx-date">Dec 29</span><a href="#a080a">Five more fixes for site access, comments and desktop credentials</a></li>
                 <li><span class="idx-date">Dec 28</span><a href="#a079">Six More Earlier Fixes &mdash; Alerts, Federation, Backups, AI and Desktop Keys</a></li>
                 <li><span class="idx-date">Dec 28</span><a href="#a078">Six Earlier Fixes We Never Wrote Up &mdash; Installer, Update Check, and What Pages Gave Away</a></li>
                 <li><span class="idx-date">Dec 28</span><a href="#a077">SMACK CENTRAL Network Alerts &mdash; Request Tokens and One Copy of the Alert Service</a></li>
@@ -257,6 +261,34 @@ require_once __DIR__ . '/includes/header.php';
 
     <section class="posts">
         <div class="wrap">
+
+            <article class="post" id="a080b">
+                <div class="post-meta"><span class="post-date">December 30, 2026</span><span class="post-tag">SECAUDIT 080B</span></div>
+                <h2>Seven earlier fixes for installs, Recovery Kits and desktop settings</h2>
+                <p>This addendum covers fixes to the one-file installer, the update channel assigned to new sites, Recovery Kit and fleet keys, saved COLD SNAP credentials, and the way page settings are loaded.</p>
+                <a class="report-link" href="secaudits/2026-12-30-080B-addendum-installs-recovery-kit-fleet-keys-and-desktop-credentials.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a>
+            </article>
+
+            <article class="post" id="a080c">
+                <div class="post-meta"><span class="post-date">December 30, 2026</span><span class="post-tag">SECAUDIT 080C</span></div>
+                <h2>Release signing key replacement and the SMACKBACK baseline</h2>
+                <p>This addendum records the replacement of the release signing key and a SMACKBACK change that lets owners remove stray secrets files without triggering a site lockdown. Both fixes are in stable SnapSmack 0.7.1053.</p>
+                <a class="report-link" href="secaudits/2026-12-30-080C-addendum-release-key-rotation-and-smackback-baseline.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a>
+            </article>
+
+            <article class="post" id="a080">
+                <div class="post-meta"><span class="post-date">December 29, 2026</span><span class="post-tag">Fixed and Shipped &mdash; Written Up Late</span></div>
+                <h2>Seven more fixes for fleet setup, federation and publishing</h2>
+                <p>Seven fixes that had shipped without a write-up. The report covers hub enrollment, first login after installation, fediverse reply privacy, photo descriptions and content warnings in app timelines, access to scheduled-task settings, member comments, and album and category assignments in SMACKPRESS. Six fixes are in stable SnapSmack 0.7.1053. The app timeline fix is in development release 0.7.1055D.</p>
+                <a class="report-link" href="secaudits/2026-12-29-080-fleet-install-federation-admin-and-post-fixes.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a>
+            </article>
+
+            <article class="post" id="a080a">
+                <div class="post-meta"><span class="post-date">December 29, 2026</span><span class="post-tag">SECAUDIT 080A</span></div>
+                <h2>Five more fixes for site access, comments and desktop credentials</h2>
+                <p>The addendum covers fixes to hub join-key handling, calendar caching, guest comment forms, desktop credential import, and secret redaction in the PROX VOX log. The report explains which updates owners need and how to respond if a password or token appeared in a local log.</p>
+                <a class="report-link" href="secaudits/2026-12-29-080A-addendum-join-key-cache-comments-credentials-and-log.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a>
+            </article>
 
             <article class="post" id="a079">
                 <div class="post-meta"><span class="post-date">December 28, 2026 &mdash; fixed November 8 to December 25</span><span class="post-tag">Fixed and Shipped &mdash; Written Up Late</span></div>
