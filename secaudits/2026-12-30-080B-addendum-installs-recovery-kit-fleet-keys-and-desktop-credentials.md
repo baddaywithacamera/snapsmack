@@ -33,7 +33,7 @@ Medium means real harm to one site's content, privacy or settings, but not a tak
 
 ## Why this addendum exists
 
-The owner asked on 29 December whether the gap in security write-ups went back before December. It did. Every ticket marked as a security issue and closed before 1 December was checked against every published SECAUDIT, by number and by subject. Seven of nine had none, and SS-1016, found on 29 December to have shipped in October, is added here too. One more ticket from that period concerns a published record; how to record it without repeating its subject is awaiting a decision. These are published late, and this record says so.
+The owner asked on 29 December whether the gap in security write-ups went back before December. It did. Every ticket marked as a security issue and closed before 1 December was checked against every published SECAUDIT, by number and by subject. Seven of the nine had none. Six of those seven are here; the seventh concerns a published record, and how to record it without repeating its subject is awaiting a decision. The seventh section here is SS-1016, found on 29 December to have shipped in October without a write-up. These are published late, and this record says so.
 
 ## 1. The one-file installer could only install an old stable build (SS-1075)
 
