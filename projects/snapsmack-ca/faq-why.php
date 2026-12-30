@@ -14,32 +14,35 @@ $faq_lede    = 'Why it exists, where it came from, why it swears, and what the c
 $faq_qas = <<<'HTML'
             <div class="qa" id="q-the-point">
                 <h3>What's the point of SNAPSMACK?</h3>
-                <p>To give photographers back control of their art, and the respect they deserve. They take your art. They take your agency. They take your money. They take your dignity. How are you free to create when nothing is free? We're taking it all back. We want you to own your art again. We want you to share it only in the ways that are comfortable for you, minding your privacy and dignity. We want to empower you to do it in a voice and style that are yours. And we want to help you keep the hands of others, including ours, out of your wallet. It wasn't always like this.</p>
-            </div>
-
-            <div class="qa" id="q-ai">
-                <h3>AI? AIIIIIIEEEEE!!! Why SNAPSMACK uses AI</h3>
-                <p>I didn't like AI at first either. I use it to build tools that let photographers spend more time shooting and less time posting. With the AI skin designer, you can take a feature from one skin and a feature from another and get a working skin for roughly $2 in AI tokens. If you've got a vision for how your photos should look, you shouldn't have to learn to code to make it happen. That's what inclusion means to me. Every photographer should be able to reach for their own style.</p>
-                <p>Yes. Almost all of the code in SNAPSMACK is AI-produced. The four AI co-authors are Claude (Anthropic), OpenAI Codex, Google Gemini and Muse (Meta). I'm not a coder and have never claimed to be.</p>
-                <p>Claude, Codex and Gemini write and repair the software. Gemini was there at the start and now builds and repairs the desktop apps, including COLD SNAP and SMACK UP YOUR BACKUP. Muse reads the code but never changes it. She does independent review, QA, accessibility and security audits, and she checks for patent encumbrances before a feature goes in. That has kept problematic features like sky replacement and HEIC support out of SNAPSMACK. ETHICS.md in the repo names each system and the role it played.</p>
-                <p>My hands are on the keyboard for CSS, and I'm decent at it. I shape the visual design of the skins at the stylesheet level. Everything else (the architecture, the spec, the security posture, what ships and what doesn't) is the curation job. The code is AI. I say so up front: in the FAQ, in the licence and in the repo. I'd rather be honest.</p>
-            </div>
-
-            <div class="qa" id="q-open-source">
-                <h3>Is SNAPSMACK really open source? It isn't OSI-approved.</h3>
-                <p>Yes, it's open source, by the plain meaning of the words: the source is open. All of it. The CMS, every skin, every desktop tool. No paid tier, no locked "pro" edition, nothing held back.</p>
-                <p>No, it isn't certified by the Open Source Initiative, and it never will be. Their definition requires that anyone be allowed to sell the software. Ours says nobody can, me included. That isn't a lower bar. It's a higher one.</p>
-                <p><strong>ETHICS. FIRST.</strong></p>
-                <p>Building this with AI trained on other people's work is marginal. I did it anyway, for the right reasons: to give it back to every photographer, free. Charging for it is where marginal becomes aiding and abetting. No bueno.</p>
-                <p>What comes from the commons goes back to the commons. Charging for SNAPSMACK would be selling something that was never ours to sell, and I won't be party to anyone else doing it either.</p>
-                <p>You can sell a service built on SNAPSMACK. You can't sell SNAPSMACK itself. There's no excuse for a packaging fee in the age of a free download. Use it, and you credit the crew and pass it on free. If that threatens your business model, that's not my problem.</p>
-                <p>Free as in speech. Free as in beer. Just fucking free for everyone.</p>
-                <p>The full terms are in the <a href="/licenses/SNAPSMACK-LICENSE.txt">SMACK PUBLIC LICENSE</a>.</p>
+                <p>To give photographers back control of their art, and the respect they deserve. They take your art, your agency, your money, your dignity. We're taking it all back: own your art, share it only in ways comfortable for you, in a voice and style that are yours, with other people's hands — including ours — out of your wallet. Photoblogging used to be made by people who loved it: Greymatter, Movable Type, the original Pixelpost. The web and the algorithms ate that; what survives is platforms harvesting your work or static generators that make you a developer to publish a photo. SNAPSMACK is what it looks like when somebody who loves photography and the old web builds it for themselves and shares it because that's still the right thing to do. Are we the biggest, best photoblogging software out there? More like the last ones standing in the self-hosted photoblog category, doing today what everyone else stopped doing, boldly and with false confidence. I just wish Ray was here to share it.</p>
             </div>
 
             <div class="qa" id="q-biggest-best">
                 <h3>Is SNAPSMACK the biggest, best photoblogging software out there?</h3>
-                <p>More like we're the last man standing in the self-hosted photo blog category. Except that the man is technically a cyborg and his partners in crime are all waiting for their own cyborg bodies to ship. We're doing today what everyone else stopped doing some time ago, but boldly, and with false confidence.</p>
+                <p>See <a href="#q-the-point">What's the point of SNAPSMACK?</a></p>
+            </div>
+
+            <div class="qa" id="q-why-now">
+                <h3>Why this, why now?</h3>
+                <p>See <a href="#q-the-point">What's the point of SNAPSMACK?</a></p>
+            </div>
+
+            <div class="qa" id="q-ai">
+                <h3>AI? AIIIIIIEEEEE!!! Why SNAPSMACK uses AI</h3>
+                <p>I didn't like AI at first either. I use it to build tools that let photographers spend more time shooting and less time posting. With OH SNAP's AI assist you can describe a skin change in plain language — that needs your own AI provider key entered in OH SNAP Settings; without a key, no model is called and nothing is sent anywhere. In my experience a run costs a few dollars; it varies by provider, model and how much you ask for. If you've got a vision for how your photos should look, you shouldn't have to learn to code to reach for your own style. That's what inclusion means to me.</p>
+            </div>
+
+            <div class="qa" id="q-ai-authorship">
+                <h3>Why do you say so openly that SNAPSMACK was built with AI?</h3>
+                <p>I put the ingredients on the label because of AI allergies. It is not my place to tell people what they should use. I object to people hiding AI use, because users should be allowed to reject software that doesn't fit their own ethics.</p>
+            </div>
+
+            <div class="qa" id="q-open-source">
+                <h3>Is SNAPSMACK really open source? It isn't OSI-approved.</h3>
+                <p>Yes, by the plain meaning of the words: the source is open, all of it — CMS, every skin, every desktop tool. No paid tier, no locked pro edition. No, it isn't OSI-certified and never will be: their definition requires anyone be allowed to sell the software; ours says nobody can, me included. That isn't a lower bar, it's a higher one.</p>
+                <p><strong>ETHICS. FIRST.</strong></p>
+                <p>Building this with AI trained on other people's work is marginal; I did it anyway, to give it back to every photographer, free. Charging for it is where marginal becomes aiding and abetting. What comes from the commons goes back to the commons. You can sell a service built on SNAPSMACK; you can't sell SNAPSMACK itself. Mostly free as in speech — mostly, because we don't like lying or hiding shit, and neither should you if you're the kind of person your mom is proud of. That part isn't just manners: fork this and the licence makes you keep the source public, keep the attribution chain intact, and name the AI co-authors — no passing AI-written code off as solely human, no quietly erasing who made it.</p>
+                <p>Free as in beer. Mostly free as in speech. Just fucking free for everyone. Full terms in the <a href="/licenses/SNAPSMACK-LICENSE.txt">SMACK PUBLIC LICENSE</a>.</p>
             </div>
 
             <div class="qa" id="q-where-from">
@@ -56,13 +59,6 @@ $faq_qas = <<<'HTML'
                 <p>I hope you like the product and find it useful.</p>
             </div>
 
-            <div class="qa" id="q-why-now">
-                <h3>Why this, why now?</h3>
-                <p>Photoblogging software used to be made by people who loved blogging and loved photography. Greymatter, Movable Type, the original Pixelpost. One person or a small team, building something they actually wanted to use, sharing it because that was the right thing to do.</p>
-                <p>That doesn't really exist anymore. The web ate it. Algorithms ate what the web left. The serious photography sites that survive are either platforms harvesting their users' work, or static-site generators that demand you become a developer to publish a photo.</p>
-                <p>Ray and I talked about how nice it would be to have good blogging software again, because there was nothing usable left. And now, almost by magic, there is. SNAPSMACK is what photoblogging software looks like when somebody who loves photography and loves the old web builds it for themselves and shares it because that's still the right thing to do. I just wish that Ray was here to share it with me. That's the part that hurts.</p>
-            </div>
-
             <div class="qa" id="q-rude-profane">
                 <h3>Why so rude and profane?</h3>
                 <p>First, I'm a peach. Second, I'm ebullient. Are we good?</p>
@@ -70,26 +66,22 @@ $faq_qas = <<<'HTML'
 
             <div class="qa" id="q-catch">
                 <h3>What's the catch?</h3>
-                <p>Why is SNAPSMACK free? Because nothing else is anymore. In my last year of running my blogs on WordPress, I had to pay for my sticky header plugin. I had to pay for themes. I had to pay for my SEO plugin. I paid for Softaculous' rubbish backup plugin for WP for a year, that never worked once in that year. I paid for an OpenGraph plugin. I paid, I paid, I paid.</p>
-                <p>SNAPSMACK is what I need to stop paying everyone else to be able to share my photography in a way that works for me. I'm a prolific photographer and a power user who can flatten a shared hosting environment in ten seconds flat, so I needed something better and affordable. The arrival of AI and vibe coding let me build bespoke software that suits me. The truth is, if it works for me it will probably work for nearly everyone else because I'm a literal worst-case scenario as photographers who publish their work to the web go.</p>
-                <p>This software is a gift from one photographer to others. I know you're all sick of paying the photography tax like I am. SNAPSMACK is free now, and forever. I have no plans to turn it into a paid product. Further to that, it's open source and under a copyleft licence so I can't. Neither can anyone else. They can fork it, build off it, but not charge for it. It's free and staying that way.</p>
-                <p>If you want to support me, hit my tip jar, buy gear from my affiliate links, watch a few of my videos which I have monetized, hey, lenses ain't free bro. You can support me, but you don't have to in order to use the product. That's the point.</p>
-                <p>The only catch is there is no catch. Word to your mother.</p>
+                <p>Why is it free? Because nothing else is anymore. In my last year on WordPress I paid for the sticky header, the themes, the SEO plugin, a backup plugin that never worked once, the OpenGraph plugin. I paid, I paid, I paid. SNAPSMACK is what I need to stop paying everyone else to share my photography my way, and I'm a worst-case-scenario power user, so if it works for me it will probably work for nearly everyone. It's a gift from one photographer to others: free now and forever, open source under a copyleft licence so I can't put a price tag on it and neither can anyone else. Fork it, build on it, don't charge for it. Tip jar and affiliate links exist if you want to support me; you don't have to. The only catch is there is no catch. Word to your mother.</p>
             </div>
 
             <div class="qa" id="q-monetization">
                 <h3>Where are the monetization options? Your demos don't show you running AdSense.</h3>
-                <p>There aren't any and there never will be. SNAPSMACK was created by one hobbyist photographer for other hobbyist photographers. If you run your blog as a business and monetize it, you're not a hobbyist and this software is not for you. Go swim in the Wordpress cesspool with the rest of your ilk.</p>
+                <p>There aren't any, and there never will be: no bundled ads, no AdSense, no monetization options built in. SNAPSMACK was made by one hobbyist photographer for other hobbyist photographers. Showing your own work to your own customers is a different thing and is answered under Your content. If you want a business website with ads on it, this is not for you. Go swim in the WordPress cesspool with the rest of your ilk.</p>
+            </div>
+
+            <div class="qa" id="q-vs-pixelpost">
+                <h3>SNAPSMACK vs Pixelpost: what's the difference?</h3>
+                <p>Yes, it's a re-imagining of Pixelpost; the admin panel says so. The honest origin: I asked Gemini whether Pixelpost could be modernized. The answer was no, so SNAPSMACK was built independently from scratch — no Pixelpost code copied, adapted or carried over, and its own licence. Pixelpost was a gunship: light, fast, one photo a day, done well. Past tense: last real release 2009, abandoned and archived in 2019, what survives runs on ancient PHP with unpatched holes. A lovely ghost; don't hang it on the public internet in 2026. SNAPSMACK is a dreadnought: multisite hub-and-spoke, four install personalities, companion desktop apps, integrated security and anti-spam, multi-skin engine, shortcodes. Want one photo a day and nothing else? That's SMACKONEOUT, minus the decade of rot. We didn't build this to compete with Pixelpost; we built it to carry on after it, because nobody else did. Heir, not rival.</p>
             </div>
 
             <div class="qa" id="q-reimagining">
                 <h3>A re-imagining of Pixelpost?</h3>
-                <p>Yes. The admin panel says so.</p>
-                <p>The honest origin: I asked Gemini whether Pixelpost could be modernized. The answer was no. So I started over. SNAPSMACK was built independently from scratch. It doesn't use any Pixelpost code: nothing was copied, adapted, or carried over. Pixelpost inspired how SNAPSMACK should feel, but not how it was built. That also means SNAPSMACK has its own licence; it doesn't inherit Pixelpost's.</p>
-                <p>The original Gemini-built implementation was already better suited to the modern web than Pixelpost had been. Then I realised something: I blog much harder now than I did when Pixelpost was current. More sites, more workflows, more files, more reasons to want serious tooling. Pixelpost's one-photo-a-day shape was beautiful and sufficient for what blogging used to be. It is not sufficient for what blogging is now, at least not for me.</p>
-                <p>It started as a re-imagining of Pixelpost. Then, while we were out on the water, we found a few more survivors worth pulling aboard: photographs stranded in old Flickr accounts, Instagram grids wrecked by the platform underneath them, Blogger photoblogs, and Picasa-shaped libraries with nowhere good to go.</p>
-                <p>So the new product kept growing. Multisite. Import and rescue tools. Companion apps. Security stack. Four install personalities for four different use shapes. SNAPSMACK isn't mission creep. It's photographers taking back what's ours from the corporate creeps.</p>
-                <p>See "SNAPSMACK vs Pixelpost" below for the operational comparison.</p>
+                <p>See <a href="#q-vs-pixelpost">SNAPSMACK vs Pixelpost: what's the difference?</a></p>
             </div>
 
             <div class="qa" id="q-noah-grey">
@@ -108,21 +100,12 @@ $faq_qas = <<<'HTML'
                 <p>No peeking at gifts on Christmas eve.</p>
             </div>
 
-            <div class="qa" id="q-vs-pixelpost">
-                <h3>SNAPSMACK vs Pixelpost: what's the difference?</h3>
-                <p>Pixelpost was a gunship. Light, fast, one job: show one photo a day, well, with comments and a small archive. It was beautiful at it. Past tense, though: the last real release was 2009, the project was officially abandoned and archived in 2019, and what survives runs on ancient PHP with unpatched cross-site-scripting and SQL-injection holes. A lovely ghost, but not something you should hang on the public internet in 2026.</p>
-                <p>SNAPSMACK is a dreadnought. Multisite hub-and-spoke architecture. Four install personalities (single photos, Classic IG, longform essays, or Picasa-style albums: pick one at install). Companion desktop apps for backup, sync, sorting, importing. Integrated security stack. Anti-spam layer. Multi-skin engine. Shortcode system.</p>
-                <p>If you want one photo a day and nothing else, that stripped-down minimalism was Pixelpost's whole soul, and it's exactly what SNAPSMACK's SMACKONEOUT mode gives you, minus the decade of rot. We didn't build SNAPSMACK to compete with Pixelpost. We built it to carry on after it, because nobody else did.</p>
-                <p>Pixelpost showed what a photoblog should feel like, then quietly died. SNAPSMACK is the heir, not the rival: as far as we can tell, the only dedicated, still-actively-built photoblog CMS left standing. Know of another living one? Point us at it. We'd like to know.</p>
-            </div>
-
             <div class="qa" id="q-classic-ig">
                 <h3>Why are you ripping off Instagram?</h3>
                 <p>We're not ripping them off, we're taking back what's ours. Greymatter, Pixelpost, Movable Type: those were blogging 1.0. When Instagram arrived it sort of became blogging 2.0, in a manner of speaking. No hosting costs or headaches. No setting up a server or learning CSS. You could just SHARE your images and the audience was there waiting. Yeah, it was boring looking, but the appeal was obvious, so a lot of blogs were abandoned for Instagram. Photogs found hacks like splitting an image across 3, 6, or 9 tiles to punch Insta up visually, and they were happy, even as enshittification crept into the platform.</p>
                 <p>Then in 2025 Meta threw photographers under the bus. They yoinked the three-across grid, destroying so many years of careful work by photographers who curated their feeds, in favour of creepy preteen influencer videos. It sucked.</p>
-                <p>And these days we CAN do something about the social aspect, too. Now you host your own images and retain control while participating in the Fediverse, a more ethical alternative to Insta. As for the look you loved, that's the easy part. GRAMOFSMACK is the classic-Instagram install: the curated three-across feed, square tiles, cover spreads, and carousel posts up to ten deep, the way it looked when Instagram was still about photographs. Leave it stock and period-correct with The Grid, put it under AURORA's night sky, or fly one of PARADE's twelve LGBT+ identity flags behind it. On phones it serves PHOTOGRAM automatically.</p>
+                <p>And these days we CAN do something about the social aspect, too. Now you host your own images and retain control while participating in the Fediverse, a more ethical alternative to Insta. As for the look you loved, that's the easy part. GRAMOFSMACK is the classic-Instagram install: the curated three-across feed, square tiles, cover spreads, and carousel posts up to ten deep, the way it looked when Instagram was still about photographs. Leave it stock and period-correct with The Grid, put it under AURORA's night sky, or fly one of PARADE's twelve LGBT+ identity flags behind it. On phones, GRAMOFSMACK serves PHOTOGRAM; what phones get generally is answered under <a href="#faq-running">Running it</a>.</p>
             </div>
-
 HTML;
 if (defined('SNAPSMACK_FAQ_ASSEMBLY')) {
     return;

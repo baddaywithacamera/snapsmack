@@ -6,11 +6,11 @@
  *     // ===== SNAPSMACK EOF =====
  */
 $page_title       = 'BRASS TACKS! Fediverse | Free photoblog software';
-$page_description = 'SNAPSMACK FAQ, fediverse & discovery: The network, the directory, the weekly challenge, and why you need a password to join.';
+$page_description = 'SNAPSMACK FAQ, fediverse & discovery: The network, the directory, the weekly challenge, and how to take part.';
 $page_og_url      = 'https://snapsmack.ca/faq-fediverse.php';
 $faq_slug    = 'faq-fediverse';
 $faq_section = 'Fediverse &amp; discovery';
-$faq_lede    = 'The network, the directory, the weekly challenge, and why you need a password to join.';
+$faq_lede    = 'The network, the directory, the weekly challenge, and how to take part.';
 $faq_qas = <<<'HTML'
             <div class="qa" id="q-fediverse-what">
                 <h3>What is the Fediverse, and why do I want it in my photo blog?</h3>
@@ -19,13 +19,12 @@ $faq_qas = <<<'HTML'
                 <p>New to all this and not sure where to start? <a href="https://fediverse.info" target="_blank" rel="noopener">fediverse.info</a> is the friendly front door: it explains the whole thing in plain language and, more to the point, helps you <em>find real people to follow</em> so you don't land in an empty feed. (That "find real people" idea is exactly what we're building <a href="#q-photoblogs-fyi">photoblogs.fyi</a> around, scoped to photographers.)</p>
                 <p>And here's the part most "social" quietly skips: with SNAPSMACK you get all of that without handing over a single thing. Your photos, your captions, your comments, your DMs, your data: they stay on <strong>your</strong> server, under your domain. SNAPSMACK federates by pointing the world at your work, not by uploading it to some stranger's box to host, mine and monetize. You're a peer on the network, not a tenant in someone's silo. Flip it on, flip it off: either way it's yours.</p>
                 <p>Why you need it: it's simply how people find your work now. A blog nobody can stumble onto is a lonely blog. Federation is the reach of social, without becoming the product.</p>
+                <p>SNAPSMACK is not trying to replace Pixelfed, Mastodon or the rest of the Fediverse; it's another door into the same network, built for one shape of independent photography blog. Your blog stays the source of your work; credit and traffic point back to the original posts.</p>
             </div>
 
             <div class="qa" id="q-fediverse-ethics">
                 <h3>Why did you build SNAPSMACK on the Fediverse?</h3>
-                <p>Because we believe social software should serve the people using it, not capture them. The Fediverse gives photographers control over their identities, work, relationships, and choice of platform.</p>
-                <p>SNAPSMACK is for photographers who want their own domain and their own place on the web while still participating in a larger community. Your blog remains the source of your work. Follows and interactions use established Fediverse standards, credit and traffic point back to the original posts, and people remain free to use whichever compatible software suits them.</p>
-                <p>SNAPSMACK is not trying to replace Pixelfed, Mastodon, Vernissage, or the rest of the Fediverse. It is another door into the same network, built for a particular kind of independent photography blog. We want to strengthen photography culture across the Fediverse, not trap it inside one platform.</p>
+                <p>See <a href="#q-fediverse-what">What is the Fediverse, and why do I want it in my photo blog?</a></p>
             </div>
 
             <div class="qa" id="q-posse">
@@ -44,25 +43,18 @@ $faq_qas = <<<'HTML'
 
             <div class="qa" id="q-photofriday">
                 <h3>What is PHOTOFRI.DAY?</h3>
-                <p>Want to connect with other photographers across the Fediverse? Join the PHOTOFRI.DAY challenge. One theme a week, with up to five posts a week. Photographers from across the Fediverse enter. They'll see you. You'll see them. You'll find more friends together and hilarity will ensue. Best of all, people will stop calling you Jethro behind your back.</p>
-                <p>Discoverability across server instances. And it's fun. You're welcome.</p>
+                <p>One theme a week, up to five posts a week, photographers from across the Fediverse. Follow the PHOTOFRI.DAY account and it follows you back; every Friday a prompt appears with that week's hashtag. Put the hashtag on an eligible image post inside the entry window and the server boosts it across the Fediverse, traffic back to your own instance. Honest limits: a hashtag alone doesn't guarantee a boost — the window, an eligible image, active participation and the weekly cap all apply. Want to leave? Unfollow. You're out. Discoverability, and fun. You're welcome.</p>
             </div>
 
             <div class="qa" id="q-join-photofriday">
                 <h3>How do I join PHOTOFRI.DAY?</h3>
-                <p>Follow <!--email_off-->@participate@photofri.day<!--/email_off-->. It will follow you back.</p>
-                <p>Every Friday morning a new prompt appears as an image post in your global feed, or find it any time by looking at our profile. The post carries the hashtag for that week. Put that hashtag in your posts and our server boosts and reposts your image previews across the Fediverse, sending all traffic back to your profile on your own server instance.</p>
-                <p>Want to leave? Unfollow. You're out.</p>
-                <p>That's it.</p>
+                <p>See <a href="#q-photofriday">What is PHOTOFRI.DAY?</a></p>
             </div>
 
             <div class="qa" id="q-join-conduct">
                 <h3>Why do I need a password and 2FA just to join, and do I have to behave myself?</h3>
-                <p>Both photoblogs.fyi and PHOTOFRI.DAY are opt-in, and turning either on takes a deliberate step-up: your password and a TOTP code. That's friction on purpose. You're not just flipping a setting: you're joining a community, and we want you to stop for a second and mean it before you opt in.</p>
-                <p>Here's why we make you pause. The Fediverse keeps itself clean by defederation: instances simply stop talking to servers that harbour bad actors. So if you show up to spam, harass, or generally act the goat, the damage isn't only yours to wear: other instances can decide our whole relay is trouble and cut it off entirely. That doesn't kick out just you: it kicks out every photographer sharing the relay, people who did nothing but stand next to you. Your bad behaviour can get your neighbours defederated off servers they were perfectly welcome on. The password and 2FA aren't bureaucracy; they're a speed bump to make sure you're joining on purpose, eyes open, knowing you're now part of something bigger than your own blog.</p>
-                <p>So behave. These are photographers' spaces: show up with your work, be decent, and don't be a spammer or a jackass. Abuse it and you're gone, and we'll cut you loose fast, because keeping everyone else's connection to the wider Fediverse intact matters a hell of a lot more than protecting yours. Common decency is the house rule. Simple as that.</p>
+                <p>Two different doors, don't confuse them. If you run SNAPSMACK and turn on photoblogs.fyi or PHOTOFRI.DAY from your admin, that opt-in takes a step-up: password and TOTP. Friction on purpose — you're joining a community, and we want you to mean it. If you're on Mastodon, Pixelfed or any other Fediverse server, nobody here asks for your password or 2FA; you just follow and post from your own account. Why the pause for our own: the Fediverse keeps itself clean by defederation. Spam or harass through the relay and other instances can cut the whole relay off — not just you, every photographer sharing it. Behave: show up with your work, be decent, don't be a spammer or a jackass. Abuse it and you're gone, fast. Common decency is the house rule.</p>
             </div>
-
 HTML;
 if (defined('SNAPSMACK_FAQ_ASSEMBLY')) {
     return;

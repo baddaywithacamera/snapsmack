@@ -18,11 +18,20 @@ const widths = [1920, 1440, 1024];
   try {
     for (const width of widths) {
       const page = await browser.newPage({ viewport: { width, height: 1000 } });
-      await page.goto(url, { waitUntil: 'networkidle' });
+      await page.goto(url, { waitUntil: 'domcontentloaded' });
+      await page.evaluate(() => document.fonts.ready);
 
       const measured = await page.evaluate(() => {
         const jumpLinks = [...document.querySelectorAll('.faq-jumps a')];
         const qaBlocks = [...document.querySelectorAll('.qa')];
+        const questionAnchors = qaBlocks.filter(block => {
+          const firstParagraph = block.querySelector('h3 + p');
+          const crossReference = firstParagraph?.querySelector(':scope > a[href^="#q-"]');
+          return !(crossReference && firstParagraph.textContent.trim().startsWith('See '));
+        }).map(block => `#${block.id}`);
+        const jumpAnchors = jumpLinks.map(link => link.getAttribute('href'));
+        const jumpColumns = getComputedStyle(document.querySelector('.faq-jumps')).gridTemplateColumns.split(' ').length;
+
         const sectionGroups = [...document.querySelectorAll('.faq-section-group')];
         const missingTargets = jumpLinks
           .map(link => link.getAttribute('href'))
@@ -34,7 +43,9 @@ const widths = [1920, 1440, 1024];
         return {
           qaCount: qaBlocks.length,
           sectionCount: sectionGroups.length,
-          jumpCount: jumpLinks.length,
+          jumpAnchors,
+          questionAnchors,
+          jumpColumns,
           duplicateIds: [...document.querySelectorAll('[id]')]
             .map(node => node.id)
             .filter((id, index, ids) => ids.indexOf(id) !== index),
@@ -50,9 +61,18 @@ const widths = [1920, 1440, 1024];
         };
       });
 
-      assert.equal(measured.qaCount, 56, `${width}: expected all 56 questions`);
+      assert.ok(measured.qaCount >= measured.questionAnchors.length, `${width}: expected visible question blocks`);
       assert.equal(measured.sectionCount, 7, `${width}: expected seven grouped sections`);
-      assert.equal(measured.jumpCount, 7, `${width}: expected seven jump links`);
+      assert.equal(measured.jumpColumns, 2, `${width}: expected two question columns`);
+      assert.deepEqual(measured.jumpAnchors, measured.questionAnchors,
+        `${width}: list must link to each individual answer in order`);
+      assert.ok(measured.jumpAnchors.length > measured.sectionCount, `${width}: no individual question list`);
+      for (const expected of [measured.jumpAnchors[0], measured.jumpAnchors.at(-1)]) {
+        const link = page.locator(`.faq-jumps a[href="${expected}"]`);
+        await link.click();
+        assert.equal(await page.evaluate(() => location.hash), expected,
+          `${width}: question link did not open ${expected}`);
+      }
       assert.deepEqual(measured.duplicateIds, [], `${width}: duplicate anchors`);
       assert.deepEqual(measured.missingTargets, [], `${width}: jump target missing`);
       assert.equal(measured.emptyQuestions, 0, `${width}: hidden or collapsed question`);

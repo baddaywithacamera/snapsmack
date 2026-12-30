@@ -14,18 +14,18 @@ $faq_lede    = 'Is it secure, what SMACKBACK is, why you keep re-authenticating,
 $faq_qas = <<<'HTML'
             <div class="qa" id="q-secure">
                 <h3>Is SNAPSMACK secure?</h3>
-                <p>As secure as Claude, Codex, Muse and I could make it. But perfectly secure? No. Assume there are holes. Every software package has holes they've found and aren't telling you about, and worse ones nobody has found yet. Practice good file and backup hygiene, rotate passwords and API keys regularly, and keep them safe. Anyone who tells you their platform is bulletproof is lying.</p>
-                <p>Hobbyist software or not, I have a duty of care to everyone who uses it: to make it as secure as possible, to protect it from breach and tampering, and to protect your data from loss. Upholding that matters to me. The receipts are public: <a href="buzzers.php">BUZZERS!</a> lists every audit we've run, open and closed.</p>
-            </div>
-
-            <div class="qa" id="q-smackback">
-                <h3>What is SMACKBACK?</h3>
-                <p>SMACKBACK is a file tamper and file system intrusion monitor. It's like an immune system for your CMS. It can trigger a response on your blog to alert you to it being screwed with. If enough of the network of blogs gets screwed with and notifies the main hub, the upstream version of SMACKBACK pushes out a Yellow Alert to all SNAPSMACK site operators to let them know a coordinated attack is possibly underway. That means backup, change passwords, rotate API keys, the works. We'd rather tell you in real time that you're getting hax0red than give you a lame apology two weeks after your work is destroyed.</p>
+                <p>As secure as Claude, Codex, Muse and I could make it. Perfectly secure? No. Assume there are holes; anyone who says their platform is bulletproof is lying. Practice good file and backup hygiene, rotate passwords and API keys, keep them safe. Hobbyist software or not, I have a duty of care to everyone who uses it, and the receipts are public: <a href="buzzers.php">BUZZERS!</a> lists every audit, open and closed. Why care this much? I've been trolled and catfished personally and it sucked, and I'm a senior insurance broker who understands cyber liability. Anyone can get hacked and probably will; you can slow it down enough that they go after softer targets.</p>
             </div>
 
             <div class="qa" id="q-why-security">
                 <h3>Why does SNAPSMACK care so much about security?</h3>
-                <p>I've been trolled and catfished personally online and it sucked. I'm not dumb and neither was the troll who made my life hell. The answer to that is a troll control system that isn't dumb either. I'm also a senior insurance broker with a solid understanding of cyber liability and how often companies get hacked. Spoiler: anyone can get hacked and probably will. You can slow it down and make it hard enough that the hackers go after softer targets.</p>
+                <p>See <a href="#q-secure">Is SNAPSMACK secure?</a></p>
+            </div>
+
+            <div class="qa" id="q-smackback">
+                <h3>What is SMACKBACK?</h3>
+                <p>SMACKBACK is a file-tamper and filesystem intrusion monitor, an immune system for your CMS, and it can alert you that your blog is being screwed with. When an alert is raised, the response for opted-in owners is to back up, change passwords and rotate API keys.</p>
+                <p><strong>Update, 13 December 2026.</strong> Automatic Yellow Alerts have been off since 12 December while we rebuild them to use signed reports. Smack Central still records reports. For now, the Central administrator can raise Yellow by hand. We’ll update this page when automatic alerts return.</p>
             </div>
 
             <div class="qa" id="q-reauth">
@@ -38,16 +38,8 @@ $faq_qas = <<<'HTML'
 
             <div class="qa" id="q-hacked">
                 <h3>What happens if my site gets hacked?</h3>
-                <p>See <a href="buzzers.php">BUZZERS!</a> and the security documentation for the full picture. The short version: SMACKBACK has a hair trigger and will notice changes and lock down your site. With paranoid settings enabled you can't do anything except use the provided tools in the interface to replace tampered files with clean, digitally signed versions. Besides, this isn't a big deal because you've been using our excellent backup tools daily, right? RIGHT?</p>
+                <p>Short version: SMACKBACK notices tampering and, depending on your settings, locks the site down; with paranoid settings on, you replace tampered files with clean, digitally signed versions through the provided tools. Lockdown behaviour is configuration-dependent and signed recovery is a path, not a guarantee — which is why the real answer is the boring one: you've been running the backup tools daily, right? RIGHT? Full picture on <a href="buzzers.php">BUZZERS!</a> and in the <a href="security.php">security documentation</a>.</p>
             </div>
-
-            <div class="qa" id="q-contribute">
-                <h3>Can I contribute?</h3>
-                <p>To the codebase, no. We don't need our own version of the XZ Utils backdoor, one of the most sophisticated supply chain attacks in open source history was a social engineering job that took years of patient groundwork. We're not leaving that door open.</p>
-                <p>What you can contribute: bug reports, skin submissions through the gallery process, and feedback. All of it is welcome.</p>
-                <p>The codebase is publicly available in our repository for inspection at any time. Claude performs ongoing security audits of the codebase: high and medium risk items are fixed immediately, low risk items are addressed on a schedule. If you find something we missed, tell us.</p>
-            </div>
-
 HTML;
 if (defined('SNAPSMACK_FAQ_ASSEMBLY')) {
     return;

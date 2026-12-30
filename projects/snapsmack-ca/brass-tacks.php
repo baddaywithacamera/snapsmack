@@ -20,7 +20,7 @@ $faq_pages = [
     'faq-running' => ['Running it', 'How techie you need to be, what it needs, what it runs on, and why the phone is second fiddle.'],
     'faq-content' => ['Your content', 'Lock-in (none), what you can bring, and who this is for.'],
     'faq-tools' => ['Desktop tools', 'The free Windows and Linux suite: which tool does what, where your files go, and what it never does.'],
-    'faq-fediverse' => ['Fediverse &amp; discovery', 'The network, the directory, the weekly challenge, and why you need a password to join.'],
+    'faq-fediverse' => ['Fediverse &amp; discovery', 'The network, the directory, the weekly challenge, and how to take part.'],
     'faq-security' => ['Security', 'Is it secure, what SMACKBACK is, why you keep re-authenticating, and what happens if you get hacked.'],
     'faq-future' => ['Trust &amp; the future', 'Why trust it, will it stay free, and what is (and isn\'t) coming.'],
 ];
@@ -36,8 +36,7 @@ foreach ($faq_pages as $slug => [$title, $lede]) {
     ];
 }
 
-// The answer copy is unchanged; only old section-page links now point directly
-// at their destination on this page.
+// Point old section-page links directly at their destinations on this page.
 $old_section_links = array_map(static fn (string $slug): string => $slug . '.php#', array_keys($faq_pages));
 foreach ($faq_sections as &$section) {
     $section['qas'] = str_replace($old_section_links, '#', $section['qas']);
@@ -46,6 +45,19 @@ foreach ($faq_sections as &$section) {
     }
 }
 unset($section);
+
+$faq_questions = [];
+foreach ($faq_sections as $section) {
+    preg_match_all(
+        '~<div class="qa" id="(q-[a-z-]+)">\s*<h3>((?:(?!</h3>).)*)</h3>\s*<p>(?!See <a href="#q-)~s',
+        $section['qas'],
+        $questions,
+        PREG_SET_ORDER
+    );
+    foreach ($questions as [, $id, $heading]) {
+        $faq_questions[$id] = html_entity_decode(strip_tags($heading), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+}
 
 $page_title       = 'BRASS TACKS! SNAPSMACK FAQ | Free photoblog software';
 $page_description = 'The SNAPSMACK FAQ. The facts, no fluff, where it came from, what it costs (nothing), the desktop tools, the fediverse, security, and why it is built the way it is.';
@@ -59,12 +71,9 @@ $page_css = <<<'CSS'
 .slang { background: var(--light-grey); border-left: 4px solid var(--black); padding: 20px 24px; margin: 8px 0 0; font-size: 0.97rem; }
 .slang p { margin-bottom: 0; }
 .slang strong { color: var(--black); }
-.faq-jumps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--border); border-left: 1px solid var(--border); margin-top: 8px; }
-.faq-jumps a { display: block; padding: 18px 20px; background: var(--white); color: var(--black); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-.faq-jumps a strong { display: block; font: 900 .85rem/1.2 Arial Black, Arial, sans-serif; text-transform: uppercase; }
-.faq-jumps a strong::after { content: " \2193"; color: var(--red); }
-.faq-jumps a span { display: block; margin-top: 5px; color: var(--mid-grey); font-size: .82rem; line-height: 1.45; }
-.faq-jumps a:hover { background: var(--white); text-decoration: none; box-shadow: inset 0 -4px 0 var(--red); }
+.faq-jumps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(16px, 5vw, 56px); margin-top: 16px; }
+.faq-jumps a { display: block; overflow-wrap: anywhere; padding: 7px 0; color: var(--black); font-weight: 700; line-height: 1.4; text-decoration: none; }
+.faq-jumps a:hover, .faq-jumps a:focus-visible { text-decoration: underline; text-underline-offset: .18em; }
 .faq-section-group { padding: 54px 0 72px; border-top: 8px solid var(--black); scroll-margin-top: 78px; }
 .faq-section-group:nth-of-type(even) { background: var(--light-grey); }
 .faq-section-heading { max-width: 820px; margin-bottom: 6px; }
@@ -77,8 +86,6 @@ $page_css = <<<'CSS'
 .qa p:last-child { margin-bottom: 0; }
 .qa ul { margin: 0 0 1.2em 1.4em; max-width: 72ch; }
 .faq-signoff { padding: 34px 0 70px; border-top: 1px solid var(--border); }
-@media (max-width: 850px) { .faq-jumps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 700px) { .faq-jumps { grid-template-columns: 1fr; } }
 CSS;
 
 require_once __DIR__ . '/includes/header.php';
@@ -100,9 +107,9 @@ require_once __DIR__ . '/includes/header.php';
                     <p><strong>"Brass tacks"?</strong> As in <em>get down to brass tacks</em>: get down to the facts, the real stuff, the part that actually matters. In Cockney rhyming slang, brass tacks = facts. (Purists will tell you the phrase is older than the rhyme. They're not wrong. The facts are still what this page is.)</p>
                 </div>
             </div>
-            <nav class="faq-jumps" aria-label="Jump to an FAQ section">
-<?php foreach ($faq_pages as $slug => [$title, $lede]): ?>
-                <a href="#<?php echo $slug; ?>"><strong><?php echo $title; ?></strong><span><?php echo $lede; ?></span></a>
+            <nav class="faq-jumps" aria-label="Jump to a question">
+<?php foreach ($faq_questions as $id => $heading): ?>
+                <a href="#<?php echo htmlspecialchars($id, ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($heading, ENT_QUOTES, 'UTF-8'); ?></a>
 <?php endforeach; ?>
             </nav>
         </div>
