@@ -23,16 +23,27 @@ def main() -> None:
     parser.add_argument("--version", required=True, help="Tool version, e.g. 0.1.1")
     parser.add_argument("--commit", required=True, help="Full 40-char git commit SHA")
     parser.add_argument("--sha256", default=None, help="Optional expected 64-char executable SHA-256")
+    parser.add_argument(
+        "--dirty", action="store_true",
+        help='Built from --commit PLUS uncommitted changes; the record gets "dirty": true',
+    )
+    parser.add_argument(
+        "--replace-same-version", action="store_true",
+        help="Let a different executable replace the record of the version already recorded. "
+             "Only for a reinstall of the same or an older version the caller has already warned about.",
+    )
     args = parser.parse_args()
     try:
         from pending_builds import PendingBuilds
         builds = PendingBuilds(hub._pending_builds().state_dir, targets)
         path = builds.record_installed(
-            args.tool, args.version, args.commit, sha256=args.sha256
+            args.tool, args.version, args.commit, sha256=args.sha256, dirty=args.dirty,
+            replace_same_version=args.replace_same_version,
         )
     except (OSError, ValueError) as exc:
         parser.exit(1, f"{exc}\n")
-    print(f"{args.tool} {args.version} recorded at {path}.")
+    dirty = ", built with uncommitted changes (recorded as dirty)," if args.dirty else ""
+    print(f"{args.tool} {args.version}{dirty} recorded at {path}.")
 
 
 if __name__ == "__main__":
