@@ -4433,6 +4433,13 @@
         "predicates": 2,
         "thresholds": []
     },
+    "skin-package-svg-json-content-regression.php": {
+        "assertions": 11,
+        "predicates": 6,
+        "thresholds": [
+            30
+        ]
+    },
     "skin-package-upload-regression.php": {
         "assertions": 30,
         "predicates": 16,
@@ -4728,6 +4735,14 @@
             403
         ]
     },
+    "smack-central-release-packager-request-token-regression.php": {
+        "assertions": 31,
+        "predicates": 11,
+        "thresholds": [
+            50,
+            200
+        ]
+    },
     "smack-central-resolve-cluster-recomputes-scores-real-install-regression.php": {
         "assertions": 16,
         "predicates": 9,
@@ -4753,6 +4768,15 @@
             302
         ]
     },
+    "smack-central-skin-packager-request-token-regression.php": {
+        "assertions": 41,
+        "predicates": 19,
+        "thresholds": [
+            50,
+            200,
+            302
+        ]
+    },
     "smack-central-update-fetches-only-what-it-installs-regression.php": {
         "assertions": 34,
         "predicates": 22,
@@ -4775,6 +4799,15 @@
         "assertions": 28,
         "predicates": 13,
         "thresholds": []
+    },
+    "smack-central-vax-generator-request-token-regression.php": {
+        "assertions": 28,
+        "predicates": 7,
+        "thresholds": [
+            2,
+            50,
+            200
+        ]
     },
     "smackback-alert-all-admins-regression.php": {
         "assertions": 49,
@@ -5369,12 +5402,15 @@
         ]
     },
     "ss2166-central-asset-delete-single-lookup-mariadb-regression.php": {
-        "assertions": 21,
-        "predicates": 11,
+        "assertions": 25,
+        "predicates": 20,
         "thresholds": [
+            2,
+            4,
             20,
             80,
             100,
+            200,
             200,
             200,
             200

@@ -1106,6 +1106,28 @@ function sc_build_fedistructure_release(string $tag, string $version, string $ve
     ];
 }
 
+// ── Request token for build and delete ────────────────────────────────────────
+// Building a release or a development build, and deleting either, carry the
+// page's request token, as the cleanup, key-rotation and signed-publish actions
+// below already do. Without it the action is refused here, before anything is
+// built or removed.
+$sc_release_token_refused = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST'
+    && in_array((string)($_POST['action'] ?? ''), ['build', 'build_dev', 'delete_release', 'delete_dev_build'], true)) {
+    $submitted_csrf = (string)($_POST['csrf'] ?? '');
+    if ($submitted_csrf === '' || !hash_equals($sc_release_csrf, $submitted_csrf)) {
+        $sc_release_token_refused = (string)$_POST['action'];
+        $_POST['action'] = '';
+        if ($sc_release_token_refused === 'delete_release' || $sc_release_token_refused === 'delete_dev_build') {
+            $_SESSION['sc_release_cleanup'] = [
+                'ok' => false,
+                'deleted' => 0,
+                'msg' => 'Delete refused: the form expired. Reload the page and try again.',
+            ];
+        }
+    }
+}
+
 // ── POST: Delete release ──────────────────────────────────────────────────────
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete_release') {
     $del_tag = trim($_POST['del_tag'] ?? '');
@@ -1411,6 +1433,12 @@ $dev_build_notice = '';
 $dev_build_log    = [];
 $dev_build_result = null;
 $cleanup_result   = null;
+if ($sc_release_token_refused === 'build') {
+    $build_error = 'Reload the Release Packager page and try again.';
+}
+if ($sc_release_token_refused === 'build_dev') {
+    $dev_build_error = 'Reload the Release Packager page and try again.';
+}
 
 // Retrieve flash results from session after redirect.
 if (isset($_SESSION['sc_release_built'])) {
@@ -2298,6 +2326,7 @@ require __DIR__ . '/sc-layout-top.php';
         <?php else: ?>
         <form method="post" action="sc-release.php">
           <input type="hidden" name="action" value="build">
+          <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_release_csrf); ?>">
 
           <div class="sc-field">
             <label>Git Tag</label>
@@ -2419,6 +2448,7 @@ require __DIR__ . '/sc-layout-top.php';
         <?php else: ?>
         <form method="post" action="sc-release.php">
           <input type="hidden" name="action" value="build_dev">
+          <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_release_csrf); ?>">
 
           <div class="sc-field">
             <label>Git Tag <span class="sc-release-tag-requirement">D-suffix only</span></label>
@@ -2617,6 +2647,7 @@ require __DIR__ . '/sc-layout-top.php';
             <td>
               <form method="post" onsubmit="return confirm('Delete <?php echo htmlspecialchars($rel['version_full']); ?>? This removes the zip and DB record.')">
                 <input type="hidden" name="action"  value="delete_release">
+                <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_release_csrf); ?>">
                 <input type="hidden" name="del_tag" value="<?php echo htmlspecialchars($rel['git_tag']); ?>">
                 <button class="sc-btn sc-btn--sm sc-btn--danger">Delete</button>
               </form>
@@ -2678,6 +2709,7 @@ require __DIR__ . '/sc-layout-top.php';
             <td>
               <form method="post" onsubmit="return confirm('Delete <?php echo htmlspecialchars($b['version_full']); ?>? This removes the zip and DB record.')">
                 <input type="hidden" name="action" value="delete_dev_build">
+                <input type="hidden" name="csrf" value="<?php echo htmlspecialchars($sc_release_csrf); ?>">
                 <input type="hidden" name="del_id" value="<?php echo (int)$b['id']; ?>">
                 <button class="sc-btn sc-btn--sm sc-btn--danger">Delete</button>
               </form>

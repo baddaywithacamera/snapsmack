@@ -194,6 +194,10 @@ try {
                                    WHERE TABLE_SCHEMA = 'central' AND TABLE_NAME = 'sc_assets'")->fetchColumn();
     $check('control: the signed-in page loads (200) and creates its sc_assets table', $status === 200 && $hasTable === 1,
         "status {$status}; " . substr(strip_tags($body), 0, 200));
+    // The page's forms carry its request token; the posts below send it, as a browser would.
+    $token = preg_match('/name="csrf" value="([0-9a-f]{64})"/', $body, $tm) === 1 ? $tm[1] : '';
+    $check('control: the page renders its request token in its forms', $token !== '' && substr_count($body, 'name="csrf" value="' . $token . '"') >= 4,
+        (string)substr_count($body, 'name="csrf"') . ' token fields');
 
     // Two assets, stored as the upload handler stores them, each with its file.
     $ins = $pdo->prepare("INSERT INTO sc_assets (id, asset_type, family, filename, rel_path, file_path, download_url, file_size, sha256)
@@ -206,11 +210,35 @@ try {
     }
     $rows = static fn (): array => $pdo->query('SELECT id, filename FROM sc_assets ORDER BY id')->fetchAll(PDO::FETCH_KEY_PAIR);
 
+    // Regenerate and rescan without the token are refused too: an unregistered
+    // file on disk stays unregistered, and the manifest is not reported rewritten.
+    file_put_contents($assetsDir . 'js/stray.js', "/* stray */\n");
+    [$status, $body] = $request(['action' => 'rescan_disk']);
+    $check('token: a rescan with no token is refused and registers nothing',
+        str_contains($body, 'Reload the Asset Repository page and try again.') && !isset($rows()[3]) && count($rows()) === 2,
+        json_encode($rows()));
+    [$status, $body] = $request(['action' => 'regen_manifest']);
+    $check('token: a manifest regenerate with no token is refused',
+        str_contains($body, 'Reload the Asset Repository page and try again.') && !str_contains($body, 'regenerated'));
+    @unlink($assetsDir . 'js/stray.js');
+
+    // A delete that does not carry the page's token, or carries a wrong one, changes nothing.
+    foreach (['no token' => null, 'a wrong token' => str_repeat('e', 64)] as $label => $sent) {
+        $form = ['action' => 'delete_asset', 'asset_id' => '2'] + ($sent === null ? [] : ['csrf' => $sent]);
+        [$status, $body] = $request($form);
+        clearstatcache();
+        $check("token: a delete with {$label} is refused and removes nothing",
+            $status === 200 && str_contains($body, 'Reload the Asset Repository page and try again.')
+            && !str_contains($body, 'Deleted:') && $rows() === [1 => 'keep-me.js', 2 => 'delete-me.js']
+            && is_file($assetsDir . 'js/delete-me.js'),
+            "status {$status}; " . json_encode($rows()));
+    }
+
     // Count the delete request's lookups in MariaDB's own query log.
     $pdo->exec("SET GLOBAL log_output = 'TABLE'");
     $pdo->exec('TRUNCATE TABLE mysql.general_log');
     $pdo->exec('SET GLOBAL general_log = ON');
-    [$status, $body] = $request(['action' => 'delete_asset', 'asset_id' => '2']);
+    [$status, $body] = $request(['action' => 'delete_asset', 'asset_id' => '2', 'csrf' => $token]);
     $pdo->exec('SET GLOBAL general_log = OFF');
     $lookups = $pdo->query("SELECT command_type, CONVERT(argument USING utf8mb4) AS sql_text FROM mysql.general_log
                             WHERE command_type IN ('Query', 'Execute')
@@ -220,6 +248,7 @@ try {
     $check('delete: the page answers 200 and reports the deleted file', $status === 200 && str_contains($body, 'Deleted: delete-me.js'),
         "status {$status}; " . substr(strip_tags($body), 0, 200));
     $check('delete: the row is gone and the other asset row is still there', $rows() === [1 => 'keep-me.js'], json_encode($rows()));
+    clearstatcache();   // the server is another process; the token checks above looked at these files
     $check('delete: the file is gone from disk and the other file is still there',
         !is_file($assetsDir . 'js/delete-me.js') && is_file($assetsDir . 'js/keep-me.js'));
     $manifest = json_decode((string)@file_get_contents($relDir . 'asset-manifest.json'), true);
@@ -230,7 +259,7 @@ try {
 
     // An id with no row: nothing changes, nothing is reported deleted.
     $before = (string)@file_get_contents($relDir . 'asset-manifest.json');
-    [$status, $body] = $request(['action' => 'delete_asset', 'asset_id' => '999']);
+    [$status, $body] = $request(['action' => 'delete_asset', 'asset_id' => '999', 'csrf' => $token]);
     $check('missing id: 200, nothing reported deleted, rows, file and manifest unchanged',
         $status === 200 && !str_contains($body, 'Deleted:') && $rows() === [1 => 'keep-me.js']
         && is_file($assetsDir . 'js/keep-me.js') && (string)@file_get_contents($relDir . 'asset-manifest.json') === $before,
