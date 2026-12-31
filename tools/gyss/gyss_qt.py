@@ -632,7 +632,7 @@ class Window(QMainWindow):
         def work():
             self.worker.progress.emit("Reading local library",0,1)
             index,_=self.local(); rows=list(index.get("images",{}).values())
-            using_fallback=not rows
+            using_fallback=(not rows) and bool(snap_library and snap_library.is_synced(site_url))
             if using_fallback:
                 rows=self._shared_catalog_rows(site_url)
             else:
@@ -782,8 +782,12 @@ class Window(QMainWindow):
             if local_only:QMessageBox.information(self,"Local-only photographs",f"{local_only} selected photograph(s) exist only in the local shared library and have no site ID yet.")
             else:QMessageBox.information(self,"Details already filled","The selected photographs have all the displayed details. Use Images for custom re-enrichment.")
             return
-        skipped=len(selected)-len(jobs)
-        if QMessageBox.question(self,"Enrich selected photographs?",f"Fill missing details for {len(jobs)} selected photograph(s)?"+(f"\n{skipped} already complete will be skipped." if skipped else "")+f"\n\nUp to {len(jobs)} paid AI calls may be made using this site's provider. Existing values will be kept. You can stop after the current image.",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
+        complete_skipped=len(selected)-len(jobs)-local_only
+        notes=[]
+        if complete_skipped:notes.append(f"{complete_skipped} already complete will be skipped.")
+        if local_only:notes.append(f"{local_only} local-only photograph(s) without a site ID will be skipped.")
+        detail=("\n"+"\n".join(notes)) if notes else ""
+        if QMessageBox.question(self,"Enrich selected photographs?",f"Fill missing details for {len(jobs)} selected photograph(s)?{detail}\n\nUp to {len(jobs)} paid AI calls may be made using this site's provider. Existing values will be kept. You can stop after the current image.",QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
         self.cancel=False;self.sort_stop.setEnabled(True);self.sort_enrich.setEnabled(False)
         restore_ids={item.data(Qt.UserRole)["id"] for item in selected}
         def work():
@@ -799,7 +803,7 @@ class Window(QMainWindow):
             return completed,failed,self.cancel
         def finished(result):
             completed,failed,stopped=result;self.sort_stop.setEnabled(False);self.sort_enrich.setEnabled(True);self.progress.hide()
-            summary=f"Enriched: {len(completed)}\nFailed: {len(failed)}\nSkipped as complete: {skipped}"+("\nStopped before remaining photographs." if stopped else "")
+            summary=f"Enriched: {len(completed)}\nFailed: {len(failed)}\nSkipped as complete: {complete_skipped}"+(f"\nSkipped as local-only: {local_only}" if local_only else "")+("\nStopped before remaining photographs." if stopped else "")
             if failed:summary+="\n\n"+"\n".join(f"Photo {n} of {len(jobs)} (ID {i}): {error}" for n,i,error in failed[:5])
             (QMessageBox.warning if failed else QMessageBox.information)(self,"Enrichment finished",summary)
             if completed:
