@@ -34,7 +34,7 @@ $check = static function (bool $ok, string $what) use (&$fail): void {
 // the fork came to render comments inline while 21 overlay rules sat dead.
 $surfaces = [
     'GALLERIA' => ['src' => '/core/framed-gallery-page-component.php', 'manifest' => '/skins/galleria/manifest.json', 'details_key' => 'technical'],
-    'HIP TO BE SQUARE' => ['src' => '/skins/hip-to-be-square/layout.php', 'manifest' => '/skins/hip-to-be-square/manifest.json', 'details_key' => 'exif'],
+    'HIP TO BE SQUARE' => ['src' => '/core/framed-gallery-page-component.php', 'manifest' => '/skins/hip-to-be-square/manifest.json', 'details_key' => 'technical'],
 ];
 foreach ($surfaces as $name => $where) {
 $galleria = (string)file_get_contents($root . $where['src']);
@@ -109,6 +109,13 @@ foreach (['galleria', 'hip-to-be-square'] as $skin) {
         $skin . ' does not cap the single view to one screen, so it scrolls by '
         . 'the height of the header and footer');
 }
+// HIP TO BE SQUARE 0.9.0 draws the same framed-gallery page as GALLERIA, so the
+// component checks above cover it only while its layout really calls that page.
+$htbsLayout = (string)file_get_contents($root . '/skins/hip-to-be-square/layout.php');
+$check(substr_count($htbsLayout, "snap_render_component('galleria-page'") === 2,
+    'HIP TO BE SQUARE no longer draws the shared framed-gallery page for every view');
+$check(substr_count($htbsLayout, "'frame_body_class' => 'hip-to-be-square-v2'") === 2,
+    'HIP TO BE SQUARE lost its own body class');
 
 if ($fail) {
     fwrite(STDERR, "FAIL: the overlay engine drives nothing\n  - " . implode("\n  - ", $fail) . "\n");

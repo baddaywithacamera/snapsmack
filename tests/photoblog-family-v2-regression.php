@@ -90,6 +90,7 @@ foreach(['50-shades-of-noah-grey','52-card-pickup','full-monty','galleria','glid
  $cmsComponents=[
   '50-shades-of-noah-grey'=>'archive-attribute-page-component.php',
   'galleria'=>'framed-gallery-page-component.php',
+  'hip-to-be-square'=>'framed-gallery-page-component.php',
   'impact-printer'=>'ascii-frame-page-component.php',
   'onyx'=>'dual-pane-page-component.php',
  ];
