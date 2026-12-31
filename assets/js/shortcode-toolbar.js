@@ -152,7 +152,8 @@
             // opened. Do NOT call insertAtCursor() here — it reads selectionStart/End
             // from the textarea again and appends the selection text after `before`,
             // which would duplicate the link text since linkText is already baked in.
-            var replacement = tag + linkText + closing;
+            var replacement = window.SnapShortcodeVocabulary?.formatLink(url, linkText, newTab, nofollow)
+                ?? (tag + linkText + closing);
             var val = textarea.value;
             textarea.value = val.substring(0, selStart) + replacement + val.substring(selEnd);
             textarea.focus();

@@ -46,6 +46,20 @@ if (snap_normalize_greycodes('{{image:g42|full|center|75|r90}} {{columns=2}}{{co
     !== '[img:g42|full|center|75|r90] [columns=2][col]one[/col][/columns]') {
     throw new RuntimeException('Image arguments and nested block tokens must survive conversion.');
 }
+$links = [
+    '{{link https://example.test/ Example & Details}}' => '<a href="https://example.test/">Example &amp; Details</a>',
+    '{{linkblank https://example.test/}}' => '<a href="https://example.test/" target="_blank" rel="noopener">https://example.test/</a>',
+    '{{email editor@example.test Contact}}' => '<a href="mailto:editor@example.test">Contact</a>',
+];
+foreach ($links as $sample => $html) {
+    if ((new SnapSmack($dbc))->parseContent($sample) !== (new SnapSmack($dbc))->parseContent($html)) {
+        throw new RuntimeException('Classic link code did not preserve the corresponding anchor behavior.');
+    }
+}
+if (snap_greycode_link('same_window', ' invalid-url caption') !== null
+    || snap_greycode_link('email', ' invalid-address caption') !== null) {
+    throw new RuntimeException('Unusable link targets must not be emitted as anchors.');
+}
 echo "Shortcode vocabulary parity passed with both modes and mixed input.\n";
 
 // ===== SNAPSMACK EOF =====

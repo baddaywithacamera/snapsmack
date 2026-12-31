@@ -210,6 +210,7 @@ echo json_encode([
     'shortcode_vocabulary' => [
         'greycodes' => snap_greycodes_enabled($authoring_settings),
         'names' => (object)snap_shortcode_names(),
+        'links' => (object)(snap_shortcode_vocabulary()['links'] ?? []),
     ],
     'publishing_policy' => $publishing_policy,
     // post_content_width is NOT a separate field: it is one of the skin's

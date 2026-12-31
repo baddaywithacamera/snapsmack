@@ -79,6 +79,23 @@ check("composed mosaic parses back",
 check("para verbatim", S({"type": "para", "text": "hello <em>there</em>"}),
       "hello <em>there</em>")
 
+# The CMS supplies this mapping. It applies to the visual editor's own tokens,
+# not to text the writer typed, imported markup, or unresolved upload markers.
+names = {"pullquote": "pullquote", "img": "image", "columns": "columns", "col": "column"}
+check("visual quote uses site vocabulary without changing its copy",
+      S({"type": "pullquote", "text": "[site_name] is ours."}, names),
+      "{{pullquote}}[site_name] is ours.{{/pullquote}}")
+check("unresolved upload placeholder stays canonical",
+      S({"type": "image", "img_id": "bucket:2", "gallery": True}, names), "[img:gbucket:2]")
+check("site image can use an alias",
+      S({"type": "image", "img_id": "42", "gallery": True}, names), "{{image:g42}}")
+original = "<p>[img:42] existing caption</p>\n"
+check("switch does not rewrite imported source",
+      biggie.serialize_blocks([{"type": "raw", "src": original}], names), original)
+grey_body = "{{columns=2}}\n\nFirst\n\n{{column}}\n\nSecond\n\n{{/columns}}"
+check("grey blocks stay whole and verbatim when read back",
+      biggie.parse_body(grey_body), [{"type": "raw", "text": grey_body}])
+
 # --- parse: recognised constructs come back typed ----------------------------
 body = ("<h2>Title</h2>\n\n"
         "A paragraph with <strong>bold</strong>.\n\n"

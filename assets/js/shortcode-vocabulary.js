@@ -4,7 +4,9 @@
 (() => {
     'use strict';
     const settings = document.querySelector('meta[name="snapsmack-shortcode-vocabulary"]');
-    const names = settings ? JSON.parse(settings.content) : {};
+    const vocabulary = settings ? JSON.parse(settings.content) : {};
+    const names = vocabulary.names ?? {};
+    const links = vocabulary.links ?? {};
     const enabled = settings?.dataset.greycodes === '1';
     const format = (template, useGreys = enabled) => {
         if (!useGreys) return template;
@@ -13,7 +15,16 @@
             return Object.hasOwn(names, key) ? '{{' + slash + names[key] + args + '}}' : token;
         });
     };
-    window.SnapShortcodeVocabulary = Object.freeze({ names: Object.freeze(names), enabled, format });
+    function formatLink(url, label, newTab, nofollow) {
+        if (!enabled || nofollow || /[{}<>\r\n]/.test(label) || /[{}<>\s]/.test(url)) return null;
+        const email = /^mailto:/i.test(url);
+        if (!email && !/^https?:\/\//i.test(url)) return null;
+        if (email && newTab) return null;
+        const name = links[email ? 'email' : newTab ? 'new_window' : 'same_window'];
+        if (!name) return null;
+        return '{{' + name + ' ' + url.replace(/^mailto:/i, '') + ' ' + label + '}}';
+    }
+    window.SnapShortcodeVocabulary = Object.freeze({ names: Object.freeze(names), enabled, format, formatLink });
 })();
 
 // ===== SNAPSMACK EOF =====

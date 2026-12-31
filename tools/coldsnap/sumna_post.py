@@ -493,6 +493,9 @@ class SumnaConnection:
         names = vocabulary.get("names")
         if not isinstance(names, dict):
             return {}
+        links = vocabulary.get("links")
+        if isinstance(links, dict):
+            names = {**names, **links}
         valid_name = re.compile(r"[a-z][a-z0-9_-]*").fullmatch
         return {key: value for key, value in names.items()
                 if valid_name(key) and isinstance(value, str) and valid_name(value)}

@@ -4265,7 +4265,7 @@
         "thresholds": []
     },
     "shortcode-vocabulary-regression.php": {
-        "assertions": 6,
+        "assertions": 8,
         "predicates": 2,
         "thresholds": [
             40

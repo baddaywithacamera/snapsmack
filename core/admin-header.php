@@ -115,7 +115,7 @@ ob_start();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="snapsmack-shortcode-vocabulary" data-greycodes="<?php echo $greycodes_enabled ? '1' : '0'; ?>" content="<?php echo htmlspecialchars((string)json_encode(snap_shortcode_names()), ENT_QUOTES, 'UTF-8'); ?>">
+    <meta name="snapsmack-shortcode-vocabulary" data-greycodes="<?php echo $greycodes_enabled ? '1' : '0'; ?>" content="<?php echo htmlspecialchars((string)json_encode(snap_shortcode_vocabulary()), ENT_QUOTES, 'UTF-8'); ?>">
     <script src="assets/js/shortcode-vocabulary.js?v=<?php echo SNAPSMACK_VERSION_SHORT; ?>"></script>
     <?php require_once __DIR__ . '/csrf.php'; csrf_meta_tag(); ?>
     <?php /* SS-1151: display photos are offered a scale-down to 4000 px on the

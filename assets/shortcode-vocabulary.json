@@ -43,5 +43,10 @@
     "accent-card": "accentcard",
     "feature-box": "featurebox",
     "bio": "bio"
+  },
+  "links": {
+    "same_window": "link",
+    "new_window": "linkblank",
+    "email": "email"
   }
 }

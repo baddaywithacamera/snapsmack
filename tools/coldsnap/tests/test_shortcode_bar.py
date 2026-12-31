@@ -21,6 +21,7 @@ from PySide6.QtWidgets import QApplication, QPlainTextEdit  # noqa: E402
 app = QApplication.instance() or QApplication([])
 
 from coldsnap_qt.shortcode_bar import ShortcodeBar  # noqa: E402
+from coldsnap_qt.shortcode_bar import link_markup  # noqa: E402
 from coldsnap_qt.widgets import SliderRow  # noqa: E402
 
 passed = 0
@@ -69,6 +70,12 @@ bar.shortcode_names = {}
 bar.insert("[site_name]")
 check("switching back does not rewrite existing tokens", ed.toPlainText(),
       "{{pullquote}}[site_name]{{/pullquote}}[site_name]")
+check("classic link uses the shared name",
+      link_markup("https://example.test/", "Example", True, grey_names={"new_window": "linkblank"}),
+      "{{linkblank https://example.test/ Example}}")
+check("nofollow survives even when the selected vocabulary has no matching option",
+      link_markup("https://example.test/", "Example", True, True, grey_names={"new_window": "linkblank"}),
+      '<a href="https://example.test/" target="_blank" rel="noopener nofollow">Example</a>')
 
 # --- list: selected lines become <li> items (web insertList) -----------------
 ed, bar = fresh("alpha\nbeta\ngamma", select=True)

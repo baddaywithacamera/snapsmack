@@ -187,6 +187,7 @@ include 'core/sidebar.php';
     <p class="admin-lede">Available in posts and pages on SMACKONEOUT and SMACKTALK installs. Paste the syntax into any content field — the parser handles the rest.</p>
     <?php if ($greycodes): ?>
     <p>Greycodes and Smackcodes can be mixed in the same post. Greymatter template variables, karma, mood and music, custom fields, and GIF emoticons have no post-code equivalent here.</p>
+    <p>The link button can insert classic <code>{{link}}</code>, <code>{{linkblank}}</code> and <code>{{email}}</code> codes. Links with extra options still use HTML.</p>
     <?php endif; ?>
 
     <?php foreach ($shortcodes as $sc): $syntax = $greycodes ? snap_greycode_example($sc['syntax']) : $sc['syntax']; ?>
