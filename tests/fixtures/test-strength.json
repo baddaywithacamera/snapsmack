@@ -3325,8 +3325,8 @@
         "thresholds": []
     },
     "owner-sees-smackcodes-not-shortcodes-regression.php": {
-        "assertions": 8,
-        "predicates": 13,
+        "assertions": 10,
+        "predicates": 14,
         "thresholds": []
     },
     "page-cache-federation-bypass-regression.php": {

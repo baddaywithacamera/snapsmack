@@ -17,6 +17,8 @@
 require_once 'core/auth-smack.php';
 require_once 'core/parser.php';
 
+$settings = $pdo->query("SELECT setting_key, setting_val FROM snap_settings")->fetchAll(PDO::FETCH_KEY_PAIR);
+
 // --- CAROUSEL GUARD ---
 // Shortcodes not available on GRAMOFSMACK installs.
 if (($settings['site_mode'] ?? 'photoblog') === 'carousel') {
