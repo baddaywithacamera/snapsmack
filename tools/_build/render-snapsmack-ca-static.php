@@ -44,7 +44,9 @@ const LIVE_DATA_PAGES = ['index.php', 'skins.php'];
 const SERVER_PAGES = ['install-manifest.php', 'sc-network-api.php', 'sc-subscribe-redirect.php'];
 const FRAGMENT_PATTERN = '/^faq-[a-z]+\.php$/';
 const PLAIN_DIRS = ['img', 'opaudits', 'secaudits', 'assets', 'licenses', '.well-known'];
-const PLAIN_FILES = ['logo.png', 'ss_favicon.png', 'sitemap.xml', 'robots.txt', 'llms.txt'];
+const PLAIN_FILES = ['logo.png', 'favicon.png', 'ss_favicon.png', 'sitemap.xml', 'robots.txt', 'llms.txt'];
+// Top-level names that are deliberately never published (not site content).
+const NOT_PUBLISHED = ['.gitignore', 'includes'];
 const RELEASE_FEEDS = [
     'stable' => 'https://snapsmack.ca/releases/latest.json',
     'dev'    => 'https://snapsmack.ca/releases/latest-dev.json',
@@ -71,19 +73,45 @@ function rs_erase(string $dir): void {
     rmdir($dir);
 }
 
-/** Every top-level .php file must be in exactly one group. */
+/**
+ * Every top-level name in the source must be placed: a page group, a FAQ
+ * fragment, a plain file or folder, or NOT_PUBLISHED. favicon.png was missed
+ * once (Muse 23424) because a hand-made inventory was cut short; this makes
+ * the build refuse instead.
+ */
 function rs_unclassified(string $src): array {
-    $known = array_merge(STATIC_PAGES, LIVE_DATA_PAGES, SERVER_PAGES);
+    $known = array_merge(STATIC_PAGES, LIVE_DATA_PAGES, SERVER_PAGES, PLAIN_FILES, PLAIN_DIRS, NOT_PUBLISHED);
     $out = [];
-    foreach (glob($src . '/*.php') ?: [] as $f) {
-        $name = basename($f);
+    foreach (scandir($src) ?: [] as $name) {
+        if ($name === '.' || $name === '..') continue;
         if (in_array($name, $known, true) || preg_match(FRAGMENT_PATTERN, $name)) continue;
         $out[] = $name;
     }
-    foreach ($known as $name) {
+    foreach (array_merge(STATIC_PAGES, LIVE_DATA_PAGES, SERVER_PAGES, PLAIN_FILES) as $name) {
         if (!is_file("$src/$name")) $out[] = "{$name} (listed, but not in the source)";
     }
     return $out;
+}
+
+/**
+ * The old FAQ addresses. Each faq-*.php fragment, opened directly, answers a
+ * 301 to its section of brass-tacks.php, and brass-tacks.php says those
+ * addresses must keep redirecting. The target is read from the fragment's own
+ * header() call, so there is no second list to keep in step.
+ */
+function rs_fragment_redirects(string $src): array {
+    $lines = [];
+    foreach (glob($src . '/faq-*.php') ?: [] as $f) {
+        $name = basename($f);
+        if (!preg_match(FRAGMENT_PATTERN, $name)) continue;
+        $code = (string)file_get_contents($f);
+        if (!preg_match("/header\\('Location: ([^']+)', true, 301\\)/", $code, $m)) {
+            rs_fail("{$name} has no 301 to copy; decide what its address should do");
+        }
+        $lines[] = "/{$name} /{$m[1]} 301";
+    }
+    sort($lines);
+    return $lines;
 }
 
 function rs_version_file(array $feeds): string {
@@ -115,6 +143,12 @@ if (!is_dir($src)) rs_fail("no site source at {$src}");
 $loose = rs_unclassified($src);
 if ($loose !== []) rs_fail("put these pages in a group first: " . implode(', ', $loose));
 
+// Refuse to empty a folder that holds anything but a previous build: the out
+// folder is erased first, so a mistyped path must not cost anyone their files.
+if (is_dir($out) && (scandir($out) ?: []) !== ['.', '..'] && !is_file($out . '/_headers')) {
+    rs_fail("{$out} is not empty and is not a previous build; pick an empty or new folder");
+}
+$redirects = rs_fragment_redirects($src);
 $work = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'snapsmack-ca-pages-' . bin2hex(random_bytes(4));
 rs_erase($out);
 mkdir($out, 0777, true);
@@ -168,7 +202,7 @@ try {
     // 308 to the extensionless address and the URL changes. "/" is served
     // from index.php by one rewrite, and needs the same header.
     file_put_contents("$out/_headers", "/*.php\n  Content-Type: text/html; charset=utf-8\n/\n  Content-Type: text/html; charset=utf-8\n");
-    file_put_contents("$out/_redirects", "/ /index.php 200\n");
+    file_put_contents("$out/_redirects", implode("\n", array_merge(['/ /index.php 200'], $redirects)) . "\n");
     echo "{$written} pages rendered to {$out}\n";
 } finally {
     rs_erase($work);

@@ -49,7 +49,24 @@ $check('every top-level page of the site is in a group' . ($loose ? ': ' . implo
 foreach ($all as $name) $check("{$name} exists in the site source", is_file($root . '/projects/snapsmack-ca/' . $name));
 
 $check('.php addresses are served as web pages', str_contains($script, '"/*.php\n  Content-Type: text/html; charset=utf-8\n'));
-$check('the home address serves index.php', str_contains($script, '"/ /index.php 200\n"'));
+$check('the home address serves index.php', str_contains($script, "'/ /index.php 200'"));
+$check('favicon.png, live today, is published', in_array('favicon.png', $list('PLAIN_FILES'), true));
+// Every top-level name in the source is placed somewhere, not only .php files.
+$placed = array_merge($all, $list('PLAIN_FILES'), $list('PLAIN_DIRS'), $list('NOT_PUBLISHED'));
+$unplaced = [];
+foreach (scandir($root . '/projects/snapsmack-ca') ?: [] as $name) {
+    if ($name === '.' || $name === '..' || preg_match('/^faq-[a-z]+\.php$/', $name)) continue;
+    if (!in_array($name, $placed, true)) $unplaced[] = $name;
+}
+$check('every top-level file and folder is placed' . ($unplaced ? ': ' . implode(', ', $unplaced) : ''), $unplaced === []);
+// The old FAQ addresses keep their 301s: the build copies each fragment's own target.
+$check('the build writes the FAQ fragments\' 301s into _redirects', str_contains($script, 'rs_fragment_redirects($src)')
+    && str_contains($script, '"/{$name} /{$m[1]} 301"'));
+foreach (glob($root . '/projects/snapsmack-ca/faq-*.php') ?: [] as $f) {
+    $check(basename($f) . ' has a 301 the build can copy',
+        (bool)preg_match("/header\\('Location: brass-tacks\\.php#faq-[a-z]+', true, 301\\)/", (string)file_get_contents($f)));
+}
+$check('the build refuses to empty a folder that is not a previous build', str_contains($script, 'is not empty and is not a previous build'));
 $check('the source folder is never written to', str_contains($script, "rs_copy_tree(\$src, \$work)") && !str_contains($script, 'file_put_contents("$src'));
 
 $wf = (string)file_get_contents($root . '/.github/workflows/snapsmack-ca-pages.yml');
