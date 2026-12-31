@@ -107,6 +107,25 @@ $GLOBALS['http']=201;
 check(snapsmack_send_mail('owner@example.com','Test','Test',$options), 'Brevo acceptance');
 check($GLOBALS['payload']['sender']['email']==='sender@example.com', 'Saved sender used');
 check($GLOBALS['payload']['to'][0]['email']==='owner@example.com', 'Requested recipient used');
+$sender_cases = [
+    'absent sender' => [null, null, 'noreply@example.com'],
+    'empty sender' => ['', null, 'noreply@example.com'],
+    'whitespace sender' => [" \t", null, 'noreply@example.com'],
+    'explicit sender' => ['', 'override@example.com', 'override@example.com'],
+];
+foreach ($sender_cases as $label => [$saved_sender, $override, $expected_sender]) {
+    $case = $options;
+    if ($saved_sender === null) {
+        unset($case['settings']['email_from']);
+    } else {
+        $case['settings']['email_from'] = $saved_sender;
+    }
+    if ($override !== null) {
+        $case['from_email'] = $override;
+    }
+    check(snapsmack_send_mail('owner@example.com', 'Test', 'Test', $case), $label . ' accepted');
+    check($GLOBALS['payload']['sender']['email'] === $expected_sender, $label . ' uses expected sender');
+}
 $options['settings']['brevo_api_key']='';
 check(!snapsmack_send_mail('owner@example.com','Test','Test',$options), 'Missing key must not fall back');
 check(!snapsmack_send_mail('invalid','Test','Test',$options), 'Invalid recipient rejected');
