@@ -79,7 +79,7 @@ class BoothStore:
         self.audit(actor, "pair-code.issued", {"expires_at": now + ttl, "scopes": scopes})
         return code
 
-    def consume_pair_code(self, code: str) -> dict[str, Any] | None:
+    def consume_pair_code(self, code: str, *, required_scope: str | None = None) -> dict[str, Any] | None:
         now = int(time.time())
         digest = self._hash_code(code.strip().upper())
         with self._connect() as db:
@@ -89,13 +89,16 @@ class BoothStore:
             ).fetchone()
             if not row:
                 return None
+            scopes = json.loads(row["scopes_json"])
+            if required_scope is not None and required_scope not in scopes:
+                return None
             changed = db.execute(
                 "UPDATE pair_codes SET used_at=? WHERE code_hash=? AND used_at IS NULL",
                 (now, digest),
             ).rowcount
             if changed != 1:
                 return None
-        data = {"actor": row["actor"], "scopes": json.loads(row["scopes_json"])}
+        data = {"actor": row["actor"], "scopes": scopes}
         self.audit(data["actor"], "pair-code.consumed", {"scopes": data["scopes"]})
         return data
 
