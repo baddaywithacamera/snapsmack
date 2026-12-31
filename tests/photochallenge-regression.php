@@ -388,6 +388,28 @@ pc_test(str_contains($photo, 'function pc_failed_entry_dm_drafts')
     && str_contains($admin, 'DM DRAFTS &mdash; REVIEW ONLY')
     && str_contains($admin, 'No messages are sent from this page.'),
     'failed-entry messages are not review-only drafts');
+pc_test(str_contains($admin, "action === 'reopen_round'")
+    && str_contains($admin, 'name="action" value="reopen_round"')
+    && !str_contains($admin, 'reopen_week_key')
+    && !str_contains($admin, 'reopen_start')
+    && str_contains($admin, 'name="reopen_until"')
+    && str_contains($admin, 'value="open"')
+    && str_contains($admin, '>REOPEN</button>'),
+    'closed photo challenge is missing explicit server-derived REOPEN control with closing-time / keep-open choices');
+$reopen_extended = pc_window([
+    'photochallenge_window_mode'    => 'extended',
+    'photochallenge_open_since'     => '2026-09-03 10:00:00',
+    'photochallenge_open_week_key'  => '2026-W36',
+    'photochallenge_extended_until' => '2026-09-06 12:00:00',
+], strtotime('2026-09-05 18:00:00 UTC'));
+$reopen_open = pc_window([
+    'photochallenge_window_mode'   => 'open',
+    'photochallenge_open_since'    => '2026-09-03 10:00:00',
+    'photochallenge_open_week_key' => '2026-W36',
+], strtotime('2026-09-10 18:00:00 UTC'));
+pc_test($reopen_extended['open'] === true && $reopen_extended['week_key'] === '2026-W36'
+    && $reopen_open['open'] === true && $reopen_open['week_key'] === '2026-W36',
+    'reopening a closed round via extended or open mode must show OPEN and preserve week_key');
 
 if ($failures) {
     fwrite(STDERR, "FAIL\n- " . implode("\n- ", $failures) . "\n");
