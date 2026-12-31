@@ -21,7 +21,7 @@ require_once __DIR__ . '/includes/header.php';
 <main>
     <section class="page-header">
         <div class="wrap">
-            <h1>How we work</h1>
+            <h1>How we work &middot; <span>SLAP &amp; TICKLE!</span></h1>
         </div>
     </section>
 
