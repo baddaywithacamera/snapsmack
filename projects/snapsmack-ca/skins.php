@@ -32,6 +32,7 @@ $skins = [
     ['Jive Turkey', ['primary' => ['jturk-primary.png'], 'secondary' => ['jturk-secondary.png'], 'tertiary' => ['jturk-tertiary.png']], 'craptasti.ca', 'https://craptasti.ca', 'Deliberately loud seventies maximalism: kaleidoscopes, flower fields, racing ribbons, sunbursts, Bauhaus shapes, animated borders, and SURPRISE rolling a fresh combination on each visit. Under the commotion is a serious three-across carousel feed with per-image framing and enough controls to decide exactly how badly it behaves.', 'GRAMOFSMACK (2.0)', 'Three-column maximalist grid / carousel archive'],
     ['SCROLL', ['primary' => ['scroll-primary.png'], 'secondary' => ['scroll-secondary.png'], 'tertiary' => ['scroll-tertiary.png']], 'usedcarparts.photoblogs.fyi', 'https://usedcarparts.photoblogs.fyi', 'A hard typographic masthead above a four-column wall that respects every photograph&rsquo;s native proportions—portraits stand tall, panoramas stay wide, and nothing is bullied into a square. It suits visual stories assembled from details, fragments, found objects, and photographs that refuse to show the whole damn car.', 'SMACKONEOUT (1.0)', 'Native-ratio photo wall / solo photoblog'],
     ['STANLEY', ['primary' => ['stanley-primary.png', 'Home'], 'secondary' => ['stanley-secondary.png', 'Feed and sidebar'], 'tertiary' => ['stanley-tertiary.png', 'About page']], 'someshitifound.photoblogs.fyi', 'https://someshitifound.photoblogs.fyi/', 'Kubrick, a long-form skin authored by Michael Heilemann and released in 2005, was the most amazing thing WordPress did. It shipped as the default skin for WordPress 1.5, although it was merely referred to as "Default" and still is today. It was simple and it was beautiful and it defined an early era of blogging. WordPress dropped support for this theme in 2010, which was a crime. We couldn\'t use the name or the code, but we\'re keeping the look alive because it\'s a critical piece of blogging history. There was a time when WordPress did things right and we\'re honoring this one.', 'SMACKTALK (3.0)', 'Long-form photography / Kubrick-inspired blog'],
+    ['BEATBOX', ['primary' => ['beatbox-primary.png'], 'secondary' => ['beatbox-secondary.png'], 'tertiary' => ['beatbox-tertiary.png']], '', '', 'The first website skin where a big photo library behaves like a 1970s colour organ, in time with the music, with the borders of the main photos doing double duty as audio level meters. We crashed a concert light show into a photo blog and we&rsquo;re not apologizing for a fucking thing.<br>Alberta country artist Garrett Gregory had it first, as a Christmas present from a friend, in 2026.', 'GRAMOFSMACK (2.0)', 'Three-column colour-organ grid / docked audio transport'],
 ];
 
 $design_credits = [
@@ -98,7 +99,9 @@ require_once __DIR__ . '/includes/header.php';
                     <?php if (isset($design_credits[$name])): ?>
                         <p><?php echo $design_credits[$name]; ?></p>
                     <?php endif; ?>
+                    <?php if ($url !== '' && $domain !== ''): ?>
                     <a class="live" href="<?php echo htmlspecialchars($url); ?>" target="_blank" rel="noopener">View <?php echo htmlspecialchars($domain); ?> &rarr;</a>
+                    <?php endif; ?>
                 </article>
             <?php endforeach; ?>
         </div>
