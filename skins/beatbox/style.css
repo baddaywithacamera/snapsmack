@@ -130,16 +130,18 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--bb-link-color, 
   background: radial-gradient(circle at 50% 45%, rgba(17, 17, 18, 0.08) 0%, rgba(17, 17, 18, 0.36) 100%);
 }
 /* How far a hit has lifted this photograph: 0 = with the wall, 1 = full. Registered so it
-   can fade on its own while the wall underneath follows the music every frame. */
+   can fade on its own while the wall underneath follows the music every frame.
+   Both syntax descriptors use a CSS escape for the opening angle bracket so
+   the connected OH SNAP preview can keep its markup check intact. */
 @property --bb-lift {
-  syntax: "<number>";
+  syntax: "\3c number>";
   inherits: false;
   initial-value: 0;
 }
 
 /* The wall's own brightness, which the player sets on each photograph from the meter. */
 @property --bb-base {
-  syntax: "<number>";
+  syntax: "\3c number>";
   inherits: false;
   initial-value: 0.28;
 }
