@@ -215,4 +215,96 @@ def test_the_library_does_not_share_the_global_thread_pool():
     init = inspect.getsource(library_window.LibraryWindow.__init__)
     assert "self._pool = QThreadPool.globalInstance()" not in init
     assert "self._pool = QThreadPool(self)" in init
+
+
+def test_bounded_lru_icon_cache_survives_revisit_and_evicts_oldest(tmp_path, monkeypatch):
+    from PySide6.QtGui import QIcon, QImage
+    from PySide6.QtWidgets import QApplication
+
+    app = QApplication.instance() or QApplication([])
+    monkeypatch.setattr(library_window.QStandardPaths, "writableLocation", lambda _k: str(tmp_path))
+    window = library_window.LibraryWindow()
+    try:
+        window._MAX_ICON_CACHE = 3
+        files = []
+        for idx in range(5):
+            path = str(tmp_path / f"img_{idx}.jpg")
+            Image.new("RGB", (20, 20), (idx * 40, 80, 120)).save(path)
+            files.append(path)
+
+        qimg = QImage(16, 16, QImage.Format_RGB32)
+        for path in files[:4]:
+            window._on_thumb(path, qimg, 0.0)
+
+        assert len(window._icons) == 3
+        assert files[0] not in window._icons
+        assert set(window._icons.keys()) == set(files[1:4])
+
+        # Accessing files[1] promotes it, so adding files[4] evicts files[2].
+        assert window._cached_icon(files[1], window._thumbnail_version(files[1])) is not None
+        window._on_thumb(files[4], qimg, 0.0)
+        assert len(window._icons) == 3
+        assert files[2] not in window._icons
+        assert set(window._icons.keys()) == {files[1], files[3], files[4]}
+
+        # Revisiting a folder preserves cached icons rather than clearing them.
+        started = []
+        monkeypatch.setattr(window, "_start_thumbnail", lambda p, attempt=0: started.append(p))
+        window._scan_generation += 1
+        window._paths = files[1:5]
+        window._populate()
+        assert files[1] in window._icons
+        assert files[1] not in started
+        assert files[3] not in started
+        assert files[4] not in started
+    finally:
+        window.close()
+
+
+def test_populate_decodes_visible_items_and_details_update_in_place(tmp_path, monkeypatch):
+    from PySide6.QtWidgets import QApplication
+
+    app = QApplication.instance() or QApplication([])
+    monkeypatch.setattr(library_window.QStandardPaths, "writableLocation", lambda _k: str(tmp_path))
+    window = library_window.LibraryWindow()
+    try:
+        paths = []
+        for idx in range(120):
+            path = str(tmp_path / f"photo_{idx:03d}.jpg")
+            Image.new("RGB", (16, 16), (50, 90, 130)).save(path)
+            paths.append(path)
+
+        started = []
+        monkeypatch.setattr(window, "_start_thumbnail", lambda p, attempt=0: started.append(p))
+
+        window._scan_generation += 1
+        window._paths = paths
+        window._populate()
+        app.processEvents()
+
+        assert len(window._items) == 120
+        # Only visible/fallback viewport items are requested, not all 120.
+        assert 0 < len(started) <= 45
+
+        # Saving details updates labels in-place without rebuilding the grid.
+        populate_calls = 0
+        real_populate = window._populate
+
+        def counted_populate():
+            nonlocal populate_calls
+            populate_calls += 1
+            return real_populate()
+
+        monkeypatch.setattr(window, "_populate", counted_populate)
+        window._items[paths[0]].setSelected(True)
+        window.favorite_check.setChecked(True)
+        idx = window.rating_combo.findData(4)
+        window.rating_combo.setCurrentIndex(idx)
+        window.tags_edit.setText("sunset")
+        window._save_selected_details()
+
+        assert populate_calls == 0
+        assert "♥ ★★★★" in window._items[paths[0]].text()
+    finally:
+        window.close()
 # ===== SNAPSMACK EOF =====
