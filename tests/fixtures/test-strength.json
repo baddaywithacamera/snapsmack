@@ -3299,9 +3299,12 @@
         ]
     },
     "overlay-contract-regression.php": {
-        "assertions": 27,
-        "predicates": 14,
-        "thresholds": []
+        "assertions": 31,
+        "predicates": 16,
+        "thresholds": [
+            2,
+            2
+        ]
     },
     "owner-gutter-reaches-the-grid-regression.php": {
         "assertions": 36,
@@ -4065,7 +4068,7 @@
     },
     "remaining-public-control-authority-regression.php": {
         "assertions": 16,
-        "predicates": 10,
+        "predicates": 11,
         "thresholds": [
             30,
             30,

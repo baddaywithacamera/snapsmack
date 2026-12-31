@@ -1,8 +1,14 @@
 {
     "schema_version": 2,
     "name": "HIP TO BE SQUARE",
-    "version": "1.3.23",
-    "scrolltime_pages": ["landing", "archive"],
+    "version": "0.9.0",
+    "version_epoch": 1,
+    "rebaselined_from": "1.3.23",
+    "requires_snapsmack": "0.7.1055",
+    "scrolltime_pages": [
+        "landing",
+        "archive"
+    ],
     "author": "Sean McCormick",
     "support": "sean@baddaywithacamera.ca",
     "description": "It's hip to be square. Photorealistic gallery frames with a bold teal palette, bright yellow and cyan accents, and every image cropped to a perfect square — because sometimes it's cool to be a little unconventional. Fore!",
@@ -11,6 +17,7 @@
         "supports_wall": false,
         "archive_layouts": [
             "square",
+            "cropped",
             "masonry"
         ],
         "supports_slider": true,
@@ -32,7 +39,8 @@
         "smack-keyboard",
         "smack-slider",
         "smack-community",
-        "smack-overlay"
+        "smack-overlay",
+        "smack-tag-infinite"
     ],
     "options": {
         "htbs_wall_texture": {
@@ -646,6 +654,55 @@
             },
             "selector": "body, .description, .meta",
             "property": "font-family"
+        },
+        "htbs_content_max_width": {
+            "section": "LAYOUT",
+            "type": "range",
+            "label": "Content Max Width (px)",
+            "default": "960",
+            "min": "800",
+            "max": "1800",
+            "selector": ":root",
+            "property": "--content-max-width",
+            "unit": "px"
+        },
+        "htbs_force_square": {
+            "section": "IMAGE CROP",
+            "type": "select",
+            "label": "Force Square Crop",
+            "help": "Crops every archive thumbnail to a square. The frame, mat and bevel are unchanged; only the shape of the picture inside them changes. Square is how this skin has always rendered; Original Aspect leaves each thumbnail at the photograph's own proportions.",
+            "default": "1",
+            "options": {
+                "0": {
+                    "label": "No (Original Aspect)",
+                    "css": "{ aspect-ratio: auto; }"
+                },
+                "1": {
+                    "label": "Yes (Square)",
+                    "css": "{ aspect-ratio: 1; }"
+                }
+            },
+            "selector": ".htbs-archive-item .frame-image",
+            "property": "custom-square-crop"
+        },
+        "masonry_border_color": {
+            "section": "ARCHIVE",
+            "type": "color",
+            "label": "Masonry Border Colour",
+            "default": "#ffffff",
+            "selector": ":root",
+            "property": "--masonry-border-color"
+        },
+        "masonry_border_width": {
+            "section": "ARCHIVE",
+            "type": "range",
+            "label": "Masonry Border Width (px)",
+            "default": "0",
+            "min": "0",
+            "max": "6",
+            "unit": "px",
+            "selector": ":root",
+            "property": "--masonry-border-width"
         }
     },
     "admin_styling": "\r\n        .metadata-selector-row { display: flex; justify-content: space-between; align-items: center; margin-top: -15px; margin-bottom: 50px; }\r\n        .skin-switcher-form { display: flex; align-items: center; gap: 10px; }\r\n        .skin-switcher-form label { margin: 0 !important; }\r\n        .control-group-flex { display: flex; align-items: center; gap: 20px; }\r\n        .control-group-flex input { flex: 1; }\r\n        .active-val { width: 50px; text-align: right; font-family: monospace; }\r\n        .hex-display { font-family: monospace; }\r\n    ",

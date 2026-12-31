@@ -29,6 +29,7 @@
     --text-secondary: #6a8a96;
     --accent-color: #00e5ff;
     --grid-cols: 4;
+    --content-max-width: 960px;
 }
 
 /* ============================================================================
@@ -513,7 +514,7 @@ a:hover {
 #infobox {
     text-align: center;
     margin: 24px auto;
-    max-width: 960px;
+    max-width: var(--content-max-width);
 }
 
 #infobox .nav-links {
@@ -824,10 +825,17 @@ body.archive-page #scroll-stage {
 }
 
 /* Archive images */
+/* Archive images fill the frame and crop the excess, as GALLERIA does, so
+   the Force Square Crop control squares the picture as well as the frame. */
+.htbs-archive-item .frame-image {
+    overflow: hidden;
+}
+
 .htbs-archive-item .frame-image img {
     width: 100%;
-    height: auto;
+    height: 100%;
     display: block;
+    object-fit: cover;
 }
 
 /* Title overlay on archive items */
@@ -1622,8 +1630,19 @@ body.static-transmission #scroll-stage {
     flex-direction: column;
 }
 
+/* Borrowed from GALLERIA (7e0a670a0): one centred reading column for the
+   framed static page. */
+body.static-transmission #scroll-stage > .static-content {
+    width: 100%;
+    max-width: var(--static-content-width, 720px);
+    margin: 0 auto;
+    padding: 60px var(--static-content-gutter, 40px) 80px;
+    box-sizing: border-box;
+}
+
 /* Page title — big, airy, gallery-catalog feel */
-.static-page-title {
+.static-page-title,
+.blogroll-page-title {
     font-family: Georgia, 'Times New Roman', serif;
     font-size: 28px;
     font-weight: 400;
@@ -1633,6 +1652,24 @@ body.static-transmission #scroll-stage {
     margin: 0 0 60px 0;
     padding-bottom: 20px;
     border-bottom: 1px solid rgba(0, 228, 255, 0.12);
+}
+
+/* Borrowed from GALLERIA (7e0a670a0): the shared blogroll renderer supplies
+   the links' canvas, while its page heading is a sibling. Keep both inside one
+   reading column. */
+.blogroll-page {
+    width: 100%;
+    max-width: 800px;
+    margin: 60px auto 80px;
+    padding: 0 20px;
+    box-sizing: border-box;
+}
+
+.blogroll-page > .blogroll-canvas {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
 }
 
 /* Blogroll canvas — generous centered content lane */
