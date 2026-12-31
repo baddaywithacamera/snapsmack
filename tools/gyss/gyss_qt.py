@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 import requests
 from PySide6.QtCore import QObject, Qt, Signal, QSize, QUrl, QSettings, QTimer
-from PySide6.QtGui import QAction, QColor, QDesktopServices, QIcon, QKeySequence, QPixmap
+from PySide6.QtGui import QAction, QColor, QDesktopServices, QIcon, QImage, QKeySequence, QPixmap
 from PySide6.QtWidgets import (QApplication,QAbstractItemView,QCheckBox,QColorDialog,QComboBox,QDialog,QFormLayout,QFrame,QHBoxLayout,QLabel,QLineEdit,QListView,QListWidget,QListWidgetItem,QMainWindow,QMessageBox,QProgressBar,QPushButton,QScrollArea,QSpinBox,QStackedWidget,QTextEdit,QVBoxLayout,QWidget)
 
 HERE=os.path.dirname(os.path.abspath(__file__)); SHARED=os.path.abspath(os.path.join(HERE,"..","_shared")); sys.path.insert(0,SHARED)
@@ -472,8 +472,27 @@ class Window(QMainWindow):
         return rd(ip,{"images":{}}),rd(mp,{"categories":[],"albums":[],"synced_at":None})
     def library_status(self):
         if not self.profile:self.lib_status.setText("Choose a site above.");return
-        index,meta=self.local(); self.lib_status.setText(f"{len(index.get('images',{}))} photographs saved locally\nLast synced: {meta.get('synced_at') or 'never'}")
-        self.meta={"categories":meta.get("categories",[]),"albums":meta.get("albums",[])};self.fill_meta()
+        site_url=self.profile["site_url"]
+        index,meta=self.local()
+        count=len(index.get("images",{}))
+        synced_at=meta.get("synced_at")
+        cats=meta.get("categories",[])
+        albs=meta.get("albums",[])
+        if snap_library and snap_library.is_synced(site_url):
+            if count==0:
+                try:count=len(snap_library.all_assets(site_url))
+                except Exception:pass
+            if not synced_at:
+                try:synced_at=snap_library.synced_at(site_url) or ""
+                except Exception:pass
+            if not cats:
+                try:cats=[{"id":rid,"name":name} for name,rid in snap_library.category_map(site_url).items()]
+                except Exception:pass
+            if not albs:
+                try:albs=[{"id":rid,"name":name} for name,rid in snap_library.album_map(site_url).items()]
+                except Exception:pass
+        self.lib_status.setText(f"{count:,} photographs saved locally\nLast synced: {synced_at or 'never'}")
+        self.meta={"categories":cats,"albums":albs};self.fill_meta()
     def sync_library(self):
         if not self.require_api():return
         def work():
@@ -565,12 +584,32 @@ class Window(QMainWindow):
         except OSError as exc:QMessageBox.critical(self,"Could not open COLD SNAP",str(exc));return
         self.status.setText(f"● Sent {len(photos)} photographs to COLD TAKE")
     def browse_local(self):
-        if not self.profile:return
-        index,_=self.local(); rows=list(index.get("images",{}).values()); cid=self.cat.currentData();aid=self.alb.currentData()
-        if cid is not None:rows=[x for x in rows if cid in x.get("category_ids",[])]
-        if aid is not None:rows=[x for x in rows if aid in x.get("album_ids",[])]
-        if not rows:QMessageBox.information(self,"Library is empty","Sync this site first, or clear the filters.");return
-        rows=sorted(rows,key=lambda x:(x.get("sort_order",0),-int(x.get("id",0))));limit=self.limit.value();self.photos=rows[:limit];self.photo_subset_total=len(rows);self.begin_sort()
+        if not self.profile or self.busy:return
+        site_url=self.profile["site_url"]; cid=self.cat.currentData(); aid=self.alb.currentData(); limit=self.limit.value()
+        site_root=snap_home.site_dir(site_url)
+        def work():
+            self.worker.progress.emit("Reading local library",0,1)
+            index,_=self.local(); rows=list(index.get("images",{}).values())
+            if cid is not None:rows=[x for x in rows if cid in x.get("category_ids",[])]
+            if aid is not None:rows=[x for x in rows if aid in x.get("album_ids",[])]
+            rows=sorted(rows,key=lambda x:(x.get("sort_order",0),-int(x.get("id",0))))
+            total=len(rows); selected=rows[:limit]; thumbs={}
+            for n,photo in enumerate(selected,1):
+                rel=photo.get("thumb_file")
+                if rel:
+                    tpath=os.path.join(site_root,rel.replace("/",os.sep))
+                    if os.path.exists(tpath):
+                        img=QImage(tpath)
+                        if not img.isNull():thumbs[int(photo["id"])]=img
+                if n==len(selected) or n%25==0:
+                    self.worker.progress.emit("Loading local thumbnails",n,max(len(selected),1))
+            return {"rows":selected,"total":total,"thumbs":thumbs}
+        def loaded(result):
+            if not result["rows"]:
+                QMessageBox.information(self,"Library is empty","Sync this site first, or clear the filters.");return
+            self.photos=result["rows"]; self.photo_subset_total=result["total"]
+            self.begin_sort(preloaded_thumbs=result["thumbs"])
+        self.run(work,loaded)
     def pull_live(self):
         if not self.require_api():return
         f={"limit":self.limit.value()}
@@ -592,10 +631,12 @@ class Window(QMainWindow):
         self.run(work,lambda r:(setattr(self,"photos",r.get("photos",[])),self.begin_sort()))
     def thumb(self,p):
         rel=p.get("thumb_file"); path=os.path.join(snap_home.site_dir(self.profile["site_url"]),rel.replace("/",os.sep)) if rel else ""; pix=QPixmap(path) if path and os.path.exists(path) else QPixmap(); return QIcon(pix) if not pix.isNull() else QIcon()
-    def begin_sort(self):
+    def begin_sort(self,preloaded_thumbs=None):
         self.original={int(p["id"]):dict(p) for p in self.photos};self.photo_list.clear()
         for p in self.photos:
-            it=QListWidgetItem(self.thumb(p),p.get("title") or p.get("filename") or f"Photo {p['id']}");it.setData(Qt.UserRole,p);self.photo_list.addItem(it)
+            qimg=preloaded_thumbs.get(int(p["id"])) if preloaded_thumbs else None
+            icon=QIcon(QPixmap.fromImage(qimg)) if qimg is not None and not qimg.isNull() else self.thumb(p)
+            it=QListWidgetItem(icon,p.get("title") or p.get("filename") or f"Photo {p['id']}");it.setData(Qt.UserRole,p);self.photo_list.addItem(it)
         mismatched=sum(self.shape_orientation(p) is not None and self.shape_orientation(p)!=p.get("orientation") for p in self.photos)
         self.configure_mode()
         if getattr(self,"photo_subset_total",len(self.photos))>len(self.photos):self.sort_intro.setText(self.sort_intro.text()+f" Showing {len(self.photos):,} of {self.photo_subset_total:,} matching photographs; change the Library limit or filters to choose a different working set.")
