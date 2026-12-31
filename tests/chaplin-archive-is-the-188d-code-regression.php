@@ -173,42 +173,31 @@ if (preg_match('/--last-row-ar-sum: ([0-9.]+)/', $html, $m)) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-echo "\n188D CLAMPED THE THUMBNAILS AND LEFT THE MASONRY ALONE\n";
+echo "\nNATURAL ASPECT KEEPS THE WHOLE FRAME AND THE MASONRY ROWS KEEP THEIR RATIOS\n";
 // ─────────────────────────────────────────────────────────────────────────────
-// Two different rules in one template, and getting them the same way round is
-// the difference between a tidy grid and a 27,824px wall. The thumbnail grid
-// clamps to 2:3..3:2 so no cell can be absurdly tall; the justified row needs
-// the TRUE ratio or the row arithmetic is wrong.
-
-// THE TWO GRIDS ARE SLICED APART FIRST, AND THAT IS THE WHOLE POINT.
-//
-// FOUND BY MUTATION. These checks used to count ratios across the WHOLE
-// archive, so removing the thumbnail clamp SURVIVED: the justified grid emits
-// the unclamped 0.6667 for the same photograph, and the count stayed up while
-// the thumbnails had gone unclamped. A check that cannot tell the two grids
-// apart cannot test a rule that applies to only one of them.
+// SS-1001: the owner retired the old thumbnail clamp for Natural Aspect.
+// Check each pane on its own so a correct masonry ratio cannot mask a
+// clipped thumbnail.
 $cut = strpos($html, 'id="justified-grid"');
 $thumbs = $cut !== false ? substr($html, 0, $cut) : $html;
 $masonry = $cut !== false ? substr($html, $cut) : '';
 $check('the two grids are separable, or the checks below mean nothing',
        $thumbs !== '' && $masonry !== '' && !str_contains($thumbs, 'justified-item'));
 
-$check('a 3:2 photograph clamps to 1.5 in the THUMBNAIL grid',
+$check('a 3:2 photograph keeps 1.5 in the thumbnail grid',
        str_contains($thumbs, 'aspect-ratio: 1.5;'));
-$check('a 2:3 photograph clamps to 0.6667 there, not lower',
+$check('a 2:3 photograph keeps 0.6667 in the thumbnail grid',
        str_contains($thumbs, 'aspect-ratio: 0.6667;'));
-$check('  and a 9:16 photograph is ALSO clamped to 0.6667 in the thumbnails',
-       substr_count($thumbs, 'aspect-ratio: 0.6667;') === 2);
-$check('  so NO thumbnail is steeper than 2:3',
-       !str_contains($thumbs, 'aspect-ratio: 0.5625;'));
-$check('  and none is wider than 3:2',
-       !str_contains($thumbs, 'aspect-ratio: 1.7778;'));
+$check('a tall 9:16 photograph keeps its entire natural ratio',
+       str_contains($thumbs, 'aspect-ratio: 0.5625;'));
+$check('a wide 16:9 photograph keeps its entire natural ratio',
+       str_contains($thumbs, 'aspect-ratio: 1.7778;'));
 $check('a portrait thumb carries .chap-thumb-portrait',
        substr_count($html, 'chap-thumb chap-thumb-portrait') === 2);
-$check('but the masonry keeps the TRUE 16:9 ratio, unclamped',
-       str_contains($html, 'aspect-ratio: 1.7778;'));
+$check('the masonry keeps the true 16:9 ratio',
+       str_contains($masonry, 'aspect-ratio: 1.7778;'));
 $check('  and the true 9:16 ratio, unclamped',
-       str_contains($html, 'aspect-ratio: 0.5625;'));
+       str_contains($masonry, 'aspect-ratio: 0.5625;'));
 $check('the masonry item grows by its aspect, 188D\'s flex-grow',
        str_contains($html, 'flex-grow: 178;') && str_contains($html, 'flex-basis: 0;'));
 

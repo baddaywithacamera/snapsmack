@@ -1057,7 +1057,11 @@ body.archive-page #scroll-stage {
   transition: transform 0.3s ease;
 }
 
-.chap-archive-item:hover .chap-thumb img {
+.chap-archive-grid.cropped-grid .chap-thumb img {
+  object-fit: contain;
+}
+
+.chap-archive-grid:not(.cropped-grid) .chap-archive-item:hover .chap-thumb img {
   transform: scale(1.02);
 }
 
