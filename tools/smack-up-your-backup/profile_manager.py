@@ -343,6 +343,9 @@ def new_profile_template() -> Dict:
         "cloud_provider":        "google_drive", # "google_drive" | "none" — GDrive is the default cloud target
         "cloud_credentials_file":"",
         "cloud_folder_id":       "",
+        "secondary_cloud_provider": "none",
+        "secondary_cloud_credentials_file": "",
+        "secondary_cloud_folder_id": "",
         "backup_dir":            os.path.join((os.environ.get("SNAPSMACK_HOME") or "").strip() or r"C:\snapsmack", "staging"),
         "last_backup_date":      "",
         "pacing_delay":          0,              # Full Send — FTP download doesn't strain a server; throttle per-profile only for fragile shared hosts
@@ -388,7 +391,8 @@ def _sync_jobs() -> List[Dict]:
 
 
 def _credential_refs(profiles: List[Dict], jobs: List[Dict]) -> List[str]:
-    refs = {str(p.get("cloud_credentials_file", "") or "") for p in profiles}
+    refs = {str(p.get(key, "") or "") for p in profiles
+            for key in ("cloud_credentials_file", "secondary_cloud_credentials_file")}
     for job in jobs:
         refs.add(str(job.get("source_credentials_file", "") or ""))
         refs.add(str(job.get("dest_credentials_file", "") or ""))
