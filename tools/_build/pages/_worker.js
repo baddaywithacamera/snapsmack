@@ -58,6 +58,8 @@ export default {
     // fetches latest.json -- got br it could not parse. Without the label the
     // runtime sends the decoded body; Cloudflare may still compress it for
     // visitors that ask.
+    // The validators described the compressed bytes, not the ones sent now.
+    if (out.has('content-encoding')) out.delete('etag');
     out.delete('content-encoding');
     out.delete('content-length');
     const loc = out.get('location');

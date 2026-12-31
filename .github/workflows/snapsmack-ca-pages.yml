@@ -18,6 +18,9 @@ on:
     paths:
       - 'projects/snapsmack-ca/**'
       - 'tools/_build/render-snapsmack-ca-static.php'
+      - 'tools/_build/compare-snapsmack-ca-live.php'
+      - 'tools/_build/pages/**'
+      - 'tests/snapsmack-ca-pages-build-groups-every-page-regression.php'
       - '.github/workflows/snapsmack-ca-pages.yml'
   workflow_dispatch:
 

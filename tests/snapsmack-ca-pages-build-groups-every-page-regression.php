@@ -49,7 +49,8 @@ $check('every top-level page of the site is in a group' . ($loose ? ': ' . implo
 foreach ($all as $name) $check("{$name} exists in the site source", is_file($root . '/projects/snapsmack-ca/' . $name));
 
 $check('.php addresses are served as web pages', str_contains($script, '"/*.php\n  Content-Type: text/html; charset=utf-8\n'));
-$check('the home address serves index.php', str_contains($script, "'/ /index.php 200'"));
+$check('the home address serves index.php, one rule per line ending in a newline',
+    str_contains($script, "implode(\"\\n\", array_merge(['/ /index.php 200'], \$redirects)) . \"\\n\""));
 $check('favicon.png, live today, is published', in_array('favicon.png', $list('PLAIN_FILES'), true));
 // Every top-level name in the source is placed somewhere, not only .php files.
 $placed = array_merge($all, $list('PLAIN_FILES'), $list('PLAIN_DIRS'), $list('NOT_PUBLISHED'));
@@ -66,7 +67,17 @@ foreach (glob($root . '/projects/snapsmack-ca/faq-*.php') ?: [] as $f) {
     $check(basename($f) . ' has a 301 the build can copy',
         (bool)preg_match("/header\\('Location: brass-tacks\\.php#faq-[a-z]+', true, 301\\)/", (string)file_get_contents($f)));
 }
-$check('the build refuses to empty a folder that is not a previous build', str_contains($script, 'is not empty and is not a previous build'));
+// BEHAVIOUR: the build refuses to empty a folder it did not make. The guard
+// runs before any page is built or any network call.
+$tmp = sys_get_temp_dir() . '/pages-guard-' . bin2hex(random_bytes(4));
+mkdir($tmp);
+file_put_contents("$tmp/keep.txt", 'someone else\'s file');
+file_put_contents("$tmp/_headers", 'a file merely called _headers');
+exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/tools/_build/render-snapsmack-ca-static.php') . ' '
+    . escapeshellarg($tmp) . ' 2>&1', $gout, $gcode);
+$check('the build refuses a non-empty folder without its marker, even one holding a _headers file',
+    $gcode !== 0 && is_file("$tmp/keep.txt") && str_contains(implode(' ', $gout), 'is not empty and is not a previous build'));
+@unlink("$tmp/keep.txt"); @unlink("$tmp/_headers"); @rmdir($tmp);
 $check('the source folder is never written to', str_contains($script, "rs_copy_tree(\$src, \$work)") && !str_contains($script, 'file_put_contents("$src'));
 
 // THE ROUTER. Every installed site calls snapsmack.ca/releases/... by exact
@@ -89,8 +100,55 @@ $check('the workflow builds with the render script', str_contains($wf, 'php tool
 $check('the workflow cannot deploy (deploy job is if: false)', (bool)preg_match('/\n  deploy:\n(?:.*\n){0,2}    if: false/', $wf));
 $check('every build is compared with the live site, report only',
     str_contains($wf, 'php tools/_build/compare-snapsmack-ca-live.php dist') && str_contains($wf, 'continue-on-error: true'));
-$cmp = (string)@file_get_contents($root . '/tools/_build/compare-snapsmack-ca-live.php');
-$check('the comparison never writes to either copy and always exits 0', $cmp !== '' && str_contains($cmp, "exit(0);") && !str_contains($cmp, 'file_put_contents($file') && !str_contains($cmp, 'unlink'));
+$check('a change to the build, the router, the comparison or this test runs the workflow',
+    str_contains($wf, "- 'tools/_build/compare-snapsmack-ca-live.php'") && str_contains($wf, "- 'tools/_build/pages/**'")
+    && str_contains($wf, "- 'tests/snapsmack-ca-pages-build-groups-every-page-regression.php'"));
+
+// BEHAVIOUR of the comparison, against a loopback stand-in for the live site:
+// an identical page, a changed page, a page only live has (on its sitemap),
+// a contact address Cloudflare masks that did NOT change and one that DID.
+$cdist = sys_get_temp_dir() . '/pages-cmp-dist-' . bin2hex(random_bytes(4));
+$clive = sys_get_temp_dir() . '/pages-cmp-live-' . bin2hex(random_bytes(4));
+mkdir($cdist); mkdir($clive);
+$cf = static function (string $addr): string {       // Cloudflare's own encoding
+    $key = 0x5a; $hex = sprintf('%02x', $key);
+    foreach (str_split($addr) as $ch) $hex .= sprintf('%02x', ord($ch) ^ $key);
+    return $hex;
+};
+$page = static fn(string $body): string => "<html><body>{$body}</body></html>\n";
+file_put_contents("$cdist/same.php", $page('<a href="mailto:sean@example.test">sean@example.test</a>'));
+file_put_contents("$clive/same.php", $page('<a href="/cdn-cgi/l/email-protection#' . $cf('sean@example.test') . '"><span class="__cf_email__" data-cfemail="' . $cf('sean@example.test') . '">[email&#160;protected]</span></a>'));
+file_put_contents("$cdist/changed.php", $page('old text'));
+file_put_contents("$clive/changed.php", $page('new text'));
+file_put_contents("$cdist/address.php", $page('<a href="mailto:old@example.test">old@example.test</a>'));
+file_put_contents("$clive/address.php", $page('<a href="/cdn-cgi/l/email-protection#' . $cf('new@example.test') . '">x</a>'));
+file_put_contents("$clive/sitemap.xml", '<urlset><url><loc>https://x.test/same.php</loc></url><url><loc>https://x.test/live-only.php</loc></url></urlset>');
+$before = md5((string)serialize(array_map('md5_file', glob("$cdist/*"))));
+$sock = stream_socket_server('tcp://127.0.0.1:0'); $port = (int)substr((string)stream_socket_get_name($sock, false), strrpos((string)stream_socket_get_name($sock, false), ':') + 1); fclose($sock);
+file_put_contents("$clive/router.php", '<?php $p = __DIR__ . parse_url($_SERVER["REQUEST_URI"], PHP_URL_PATH); if (is_file($p) && basename($p) !== "router.php") { header(str_ends_with($p, ".xml") ? "Content-Type: application/xml" : "Content-Type: text/html"); readfile($p); return true; } http_response_code(404); return true;');
+$null = PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null';
+$srv = proc_open([PHP_BINARY, '-S', "127.0.0.1:{$port}", '-t', $clive, "$clive/router.php"], [['file', $null, 'r'], ['file', $null, 'w'], ['file', $null, 'w']], $pp);
+for ($i = 0; $i < 50; $i++) { if ($c = @fsockopen('127.0.0.1', $port, $e1, $e2, 0.2)) { fclose($c); break; } usleep(100000); }
+$cmpRun = static function (string $base) use ($root, $cdist): array {
+    exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/tools/_build/compare-snapsmack-ca-live.php') . ' '
+        . escapeshellarg($cdist) . ' ' . escapeshellarg('--base=' . $base) . ' 2>&1', $o, $c);
+    return [implode("\n", $o), $c];
+};
+try {
+    [$rep, $code] = $cmpRun("http://127.0.0.1:{$port}");
+    $check('comparison: a page that matches once Cloudflare\'s email masking is undone counts as identical', str_contains($rep, '1 page(s) identical'));
+    $check('comparison: a changed page is listed', str_contains($rep, '- changed.php:'));
+    $check('comparison: a changed contact address is listed, not hidden by the masking', str_contains($rep, '- address.php:'));
+    $check('comparison: a page live has but the build lacks is listed from the sitemap', str_contains($rep, '- /live-only.php'));
+    $check('comparison: exits 0 after finding differences', $code === 0);
+    [$rep2, $code2] = $cmpRun('http://127.0.0.1:1');
+    $check('comparison: an unreachable live site is reported and still exits 0', $code2 === 0 && str_contains($rep2, 'Could not read from live'));
+    $check('comparison: the build folder is unchanged afterwards', md5((string)serialize(array_map('md5_file', glob("$cdist/*")))) === $before);
+} finally {
+    if (is_resource($srv)) { proc_terminate($srv); proc_close($srv); }
+    foreach (array_merge(glob("$cdist/*") ?: [], glob("$clive/*") ?: []) as $f) @unlink($f);
+    @rmdir($cdist); @rmdir($clive);
+}
 $check('the workflow only reads the repository', str_contains($wf, "permissions:\n  contents: read"));
 
 echo "\n" . ($fails === [] ? "ALL PASS ({$checks} checks)\n" : count($fails) . " FAILED of {$checks}\n");

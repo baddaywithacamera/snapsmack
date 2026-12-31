@@ -152,7 +152,12 @@ if ($loose !== []) rs_fail("put these pages in a group first: " . implode(', ', 
 
 // Refuse to empty a folder that holds anything but a previous build: the out
 // folder is erased first, so a mistyped path must not cost anyone their files.
-if (is_dir($out) && (scandir($out) ?: []) !== ['.', '..'] && !is_file($out . '/_headers')) {
+// The marker is a file only this build writes, holding the line below; a
+// folder that merely contains a file called _headers is not enough (Muse 23444).
+const BUILD_MARKER = '.snapsmack-pages-build';
+const BUILD_MARKER_TEXT = "snapsmack.ca static build output; safe for the build to replace\n";
+if (is_dir($out) && (scandir($out) ?: []) !== ['.', '..']
+    && (string)@file_get_contents($out . '/' . BUILD_MARKER) !== BUILD_MARKER_TEXT) {
     rs_fail("{$out} is not empty and is not a previous build; pick an empty or new folder");
 }
 $redirects = rs_fragment_redirects($src);
@@ -215,6 +220,7 @@ try {
     file_put_contents("$out/_routes.json", json_encode(['version' => 1, 'include' => ORIGIN_ROUTES, 'exclude' => []],
         JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
     file_put_contents("$out/_redirects", implode("\n", array_merge(['/ /index.php 200'], $redirects)) . "\n");
+    file_put_contents("$out/" . BUILD_MARKER, BUILD_MARKER_TEXT);
     echo "{$written} pages rendered to {$out}\n";
 } finally {
     rs_erase($work);
