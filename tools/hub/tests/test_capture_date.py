@@ -88,4 +88,63 @@ def test_batch_rename_writes_the_capture_date(tmp_path):
     assert os.path.basename(completed[0][1]) == "2024-07-04-1.jpg"
 
 
+def test_import_skips_hashing_unrelated_destination_files_and_keeps_duplicate_protection(tmp_path, monkeypatch):
+    destination = tmp_path / "library"
+    sub = destination / "2024" / "07"
+    sub.mkdir(parents=True)
+    # 400 unrelated destination files with distinct sizes.
+    for idx in range(400):
+        (sub / f"existing_{idx:04d}.jpg").write_bytes(b"X" * (1000 + idx))
+
+    existing_dup = sub / "already_there.jpg"
+    dup_payload = b"DUPLICATE_IMAGE_BYTES" * 10
+    existing_dup.write_bytes(dup_payload)
+
+    incoming_dir = tmp_path / "card"
+    incoming_dir.mkdir()
+    dup_source = incoming_dir / "copy_of_existing.jpg"
+    dup_source.write_bytes(dup_payload)
+    new_source = incoming_dir / "brand_new.jpg"
+    new_source.write_bytes(b"BRAND_NEW_IMAGE" * 13)
+    batch_dup = incoming_dir / "brand_new_again.jpg"
+    batch_dup.write_bytes(b"BRAND_NEW_IMAGE" * 13)
+
+    hashed_paths = []
+    real_hash = organizer_ops.photo_manager.content_hash
+
+    def counted_hash(path):
+        hashed_paths.append(os.path.abspath(path))
+        return real_hash(path)
+
+    monkeypatch.setattr(organizer_ops.photo_manager, "content_hash", counted_hash)
+
+    outputs, skipped = organizer_ops.import_photos(
+        [str(dup_source), str(new_source), str(batch_dup)],
+        str(destination), date_folders=False, skip_duplicates=True)
+
+    assert len(outputs) == 1
+    assert os.path.basename(outputs[0]) == "brand_new.jpg"
+    assert set(skipped) == {str(dup_source), str(batch_dup)}
+    # Only the 3 incoming files and the 1 size-matching destination file were hashed;
+    # none of the 400 differently-sized destination files were touched.
+    assert len(hashed_paths) == 4
+    assert os.path.abspath(str(existing_dup)) in hashed_paths
+
+
+def test_import_task_emits_error_on_unexpected_exception(monkeypatch, tmp_path):
+    from slapper_qt import library_window
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("unexpected boom")
+
+    monkeypatch.setattr(library_window, "import_photos", boom)
+    seen = []
+    signals = library_window._ImportSignals()
+    signals.finished.connect(
+        lambda outputs, skipped, dest, err: seen.append((outputs, skipped, dest, err)))
+
+    library_window._ImportTask(["a.jpg"], str(tmp_path), False, signals).run()
+    assert seen == [([], [], str(tmp_path), "unexpected boom")]
+
+
 # ===== SNAPSMACK EOF =====
