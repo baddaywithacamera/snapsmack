@@ -482,6 +482,9 @@ function snapsmack_smacktalk_single(PDO $pdo, array $settings, string $base, str
     $categories = $albums = [];
     $signature = null;
     $author = $repository->postAuthorDisplayName((int)$post['id']);
+    if ($author === '') {
+        $author = trim((string)($settings['site_author'] ?? ''));
+    }
     try {
         $previous = $repository->adjacentPosts((int)$post['id'], 'longform', false);
         $next = $repository->adjacentPosts((int)$post['id'], 'longform', true);
