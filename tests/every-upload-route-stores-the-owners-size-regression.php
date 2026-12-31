@@ -337,6 +337,33 @@ try {
         }
     }
 
+    // Force writes to the thumbnail directory to fail while the original can still be saved.
+    $thumbDir = "$site/img_uploads/" . date('Y/m') . '/thumbs';
+    $savedThumbDir = $thumbDir . '-fixture-backup';
+    if (!rename($thumbDir, $savedThumbDir)) {
+        throw new RuntimeException('Could not move the fixture thumbnail directory');
+    }
+    try {
+        if (file_put_contents($thumbDir, 'Blocks thumbnail writes') === false) {
+            throw new RuntimeException('Could not block fixture thumbnail writes');
+        }
+        $set($off + ['site_mode' => 'photoblog', 'active_skin' => 'new-horizon']);
+        $before = $last();
+        $said = $send('smack-post-solo.php', $csrf + ['title' => 'Thumbnail write failure',
+            'img_status' => 'published', 'img_file' => $file($native)]);
+        $id = $last();
+        $row = $id > $before
+            ? $pdo->query("SELECT img_thumb_medium FROM snap_images WHERE id={$id}")->fetch(PDO::FETCH_ASSOC)
+            : false;
+        $check('Solo still stores the source when thumbnails cannot be written',
+            $id > $before && $sizeOf($id) === '1200x800', $said);
+        $check('Solo stores NULL for the unwritten medium thumbnail',
+            $row !== false && $row['img_thumb_medium'] === null, $said);
+    } finally {
+        if (is_file($thumbDir)) unlink($thumbDir);
+        rename($savedThumbDir, $thumbDir);
+    }
+
     // ── the repair route: only ever larger, and reversible ───────────────────
     $set($old + ['image_max_resolution' => '4k', 'site_mode' => 'photoblog', 'active_skin' => 'new-horizon']);
     $image = $seed($small, 1900, 1425);
