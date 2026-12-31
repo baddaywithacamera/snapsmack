@@ -35,19 +35,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($new_pass !== $confirm) {
         $err = 'Passwords do not match.';
     } else {
-        $hash = password_hash($new_pass, PASSWORD_BCRYPT, ['cost' => 12]);
-        $pdo->prepare("UPDATE snap_users SET password_hash = ? WHERE id = ?")
-            ->execute([$hash, $uid]);
-        snapsmack_clear_force_change($pdo, $uid);
-        unset($_SESSION['force_password_change']);
-        if (!empty($_SESSION['break_glass_recovery'])) {
-            unset($_SESSION['break_glass_recovery']);
-            $_SESSION['totp_enrol_required'] = true;
-            header("Location: smack-2fa.php?enrol=required&from=break-glass");
+        $cur_stmt = $pdo->prepare("SELECT password_hash FROM snap_users WHERE id = ? LIMIT 1");
+        $cur_stmt->execute([$uid]);
+        $cur_hash = $cur_stmt->fetchColumn();
+        if (is_string($cur_hash) && $cur_hash !== '' && password_verify($new_pass, $cur_hash)) {
+            $err = 'New password cannot be the same as your current or temporary password.';
         } else {
-            header('Location: ' . ((($_SESSION['snapsmack_login_return'] ?? '') === 'app') ? 'app' : 'smack-admin.php?msg=password_changed'));
+            $hash = password_hash($new_pass, PASSWORD_BCRYPT, ['cost' => 12]);
+            $pdo->prepare("UPDATE snap_users SET password_hash = ? WHERE id = ?")
+                ->execute([$hash, $uid]);
+            snapsmack_clear_force_change($pdo, $uid);
+            unset($_SESSION['force_password_change']);
+            if (!empty($_SESSION['break_glass_recovery'])) {
+                unset($_SESSION['break_glass_recovery']);
+                $_SESSION['totp_enrol_required'] = true;
+                header("Location: smack-2fa.php?enrol=required&from=break-glass");
+            } else {
+                header('Location: ' . ((($_SESSION['snapsmack_login_return'] ?? '') === 'app') ? 'app' : 'smack-admin.php?msg=password_changed'));
+            }
+            exit;
         }
-        exit;
     }
 }
 
@@ -67,7 +74,7 @@ include 'core/sidebar.php';
                 Your Break-Glass Card revoked the old password and every other login credential.
                 Set a new password now; next you will enrol two-factor authentication again.
             <?php else: ?>
-                You logged in with a one-time recovery code. You must set a new password before continuing.
+                You must set a new password before continuing.
             <?php endif; ?>
         </p>
 

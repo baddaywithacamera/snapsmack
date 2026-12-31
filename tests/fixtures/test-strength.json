@@ -1792,6 +1792,25 @@
         "predicates": 19,
         "thresholds": []
     },
+    "force-password-change-first-signin-regression.php": {
+        "assertions": 20,
+        "predicates": 11,
+        "thresholds": [
+            80,
+            100,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            302,
+            302,
+            302,
+            302,
+            302
+        ]
+    },
     "forum-board-counter-regression.php": {
         "assertions": 23,
         "predicates": 7,
