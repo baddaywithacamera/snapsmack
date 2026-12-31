@@ -107,10 +107,9 @@ $titles = array_values(array_filter(array_map('trim', $titles_raw)));
 // and once flipped a 1,076-post GramOfSmack blog into a photoblog). The mode
 // follows the active skin: photoblog = SMACKONEOUT/solo, carousel = GRAMOFSMACK.
 $authoring_settings = $pdo->query(
-    "SELECT setting_key, setting_val FROM snap_settings WHERE setting_key IN ('site_mode', 'greymatter_mode')"
+    "SELECT setting_key, setting_val FROM snap_settings WHERE setting_key = 'site_mode'"
 )->fetchAll(PDO::FETCH_KEY_PAIR);
 $site_mode = (string)($authoring_settings['site_mode'] ?? '') ?: 'photoblog';
-require_once __DIR__ . '/core/shortcode-vocabulary.php';
 
 // Publishing invariants belong to the destination site, not to a desktop
 // tool's remembered preferences.  Clients read these on connect and fail
@@ -178,6 +177,7 @@ $publishing_policy['image'] = [
 // and max, selects validated against the declared list).
 require_once 'core/skin-settings.php';
 require_once 'core/skin-presentation.php';
+require_once 'core/shortcode-vocabulary.php';
 
 $skin_settings = $pdo->query(
     "SELECT setting_key, setting_val FROM snap_settings"
@@ -208,7 +208,7 @@ echo json_encode([
     'titles'     => $titles,
     'site_mode'  => $site_mode,
     'shortcode_vocabulary' => [
-        'greycodes' => snap_greycodes_enabled($authoring_settings),
+        'greycodes' => snap_greycodes_enabled($skin_settings),
         'names' => (object)snap_shortcode_names(),
         'links' => (object)(snap_shortcode_vocabulary()['links'] ?? []),
     ],
