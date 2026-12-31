@@ -162,6 +162,46 @@ function sc_skin_source_is_commit(string $source): bool {
     return preg_match('/^[a-f0-9]{40}$/D', $source) === 1;
 }
 
+/** Compare deployed authority bytes with one pinned commit from the configured GitHub dev branch. */
+function sc_skin_authority_problems(string $root): array {
+    $repo = 'repos/' . SNAPSMACK_GITHUB_REPO;
+    $dev = sc_github_get($repo . '/commits/dev');
+    $commit = $dev['sha'] ?? '';
+    if (!is_string($commit) || !sc_skin_source_is_commit($commit)) {
+        return ['NOT CHECKED — packaging blocked. GitHub did not return the configured dev commit. Check GitHub access and retry.'];
+    }
+
+    $unavailable = [];
+    $mismatches = [];
+    foreach (['core/skin-security-policy.php', 'core/manifest-inventory.php', 'assets/ASSET-INVENTORY.json'] as $path) {
+        $entry = sc_github_get($repo . '/contents/' . $path . '?ref=' . $commit);
+        $encoded = $entry['content'] ?? null;
+        $expected = ($entry['type'] ?? '') === 'file' && ($entry['path'] ?? '') === $path
+            && ($entry['encoding'] ?? '') === 'base64' && is_string($encoded)
+            ? base64_decode($encoded, true) : false;
+        if ($expected === false || $expected === '' || ($entry['size'] ?? null) !== strlen($expected)) {
+            $unavailable[] = $path . ' — no verified reference bytes from GitHub.';
+            continue;
+        }
+
+        $local_hash = @hash_file('sha256', $root . '/' . $path);
+        $expected_hash = hash('sha256', $expected);
+        if ($local_hash !== $expected_hash) {
+            $mismatches[] = $path . ' — local SHA-256: ' . ($local_hash ?: 'missing or unreadable')
+                . '; expected SHA-256: ' . $expected_hash . '.';
+        }
+    }
+    if ($unavailable) {
+        return ['NOT CHECKED — packaging blocked. Dev reference ' . $commit . ' is incomplete. Check GitHub access and retry.',
+            ...$unavailable, ...$mismatches];
+    }
+    if ($mismatches) {
+        return ['BLOCKED — installed skin authority differs from dev commit ' . $commit . '.', ...$mismatches,
+            'Use Smack Central → Update to install an approved release with the matching authority, then retry packaging.'];
+    }
+    return [];
+}
+
 /**
  * The SnapSmack release a commit belongs to, read from its core/constants.php,
  * or '' if it cannot be read. SS-1819: the packager showed only a commit ID,
@@ -703,6 +743,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
             $build_errors[] = 'The fetched files do not belong to the selected reviewed commit. Fetch the commit again.';
             goto render;
         }
+
+        $sc_authority_root = dirname(__DIR__);
+        $build_errors = sc_skin_authority_problems($sc_authority_root);
+        if ($build_errors) goto render;
+
         $repo_skins = sc_read_manifests($tmp_dir . 'skins/');
         $source_release = (string)($source['release'] ?? '');
         $selected   = (array)($_POST['skins'] ?? []);
@@ -741,7 +786,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $preflight_ok) {
                 // The candidate ref must never supply the rules used to judge
                 // itself. Use Smack Central's deployed policy and asset
                 // inventory as the trusted authority root.
-                $sc_authority_root = dirname(__DIR__);
                 $sc_policy = $sc_authority_root . '/core/skin-security-policy.php';
                 if (!is_file($sc_policy)) {
                     $build_results[] = ['slug' => $slug, 'ok' => false,

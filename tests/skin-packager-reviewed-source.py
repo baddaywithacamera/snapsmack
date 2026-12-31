@@ -4,6 +4,7 @@
 # Last non-empty line must be the Python SNAPSMACK EOF marker.
 
 from pathlib import Path
+from hashlib import sha256
 import json
 import re
 import shutil
@@ -16,6 +17,12 @@ repo = Path(__file__).resolve().parents[1]
 target = "c0979a578752a684f5756b06a4a87ec5e36abc7d"
 stale = "55fe23fee4fc40d39f0a8886bf9eb48a4355f37e"
 baseline = "tests/fixtures/skin-version-content-baseline.json"
+authority_commit = "2" * 40
+authority_paths = (
+    "core/skin-security-policy.php",
+    "core/manifest-inventory.php",
+    "assets/ASSET-INVENTORY.json",
+)
 
 
 def git_bytes(ref, name):
@@ -26,10 +33,16 @@ def verify(root):
     app = root / "smack-central"
     app.mkdir()
     shutil.copy(repo / "smack-central/sc-skins.php", app)
+    shutil.copy(repo / "smack-central/sc-skins-signed.php", app)
     shutil.copytree(repo / "core", root / "core")
     (root / "assets").mkdir()
     shutil.copy(repo / "assets/ASSET-INVENTORY.json", root / "assets")
     (root / "releases").mkdir()
+    authority = root / "dev-authority"
+    for relative in authority_paths:
+        expected = authority / relative
+        expected.parent.mkdir(parents=True, exist_ok=True)
+        expected.write_bytes((root / relative).read_bytes())
     (app / "sc-auth.php").write_text("""<?php
     define('RELEASES_DIR', dirname(__DIR__) . '/releases');
     define('RELEASES_URL', 'https://example.test/releases');
@@ -64,10 +77,21 @@ def verify(root):
         return copy($GLOBALS['argv'][3], $dest);
     }
     function sc_github_get(string $endpoint): array|false {
+        if ($endpoint === 'repos/baddaywithacamera/snapsmack/commits/dev') {
+            return is_file(__DIR__ . '/github-offline') ? false : ['sha' => $GLOBALS['argv'][4]];
+        }
         $prefix = 'repos/baddaywithacamera/snapsmack/contents/';
+        if (!str_starts_with($endpoint, $prefix)) throw new RuntimeException('Unexpected GitHub request.');
         [$path, $query] = explode('?', substr($endpoint, strlen($prefix)), 2);
-        if ($query !== 'ref=' . $GLOBALS['target']) throw new RuntimeException('Contents request was not pinned.');
         $path = rawurldecode($path);
+        if ($query === 'ref=' . $GLOBALS['argv'][4]) {
+            $file = __DIR__ . '/dev-authority/' . $path;
+            if (!is_file($file)) return false;
+            $bytes = file_get_contents($file);
+            return ['type'=>'file', 'path'=>$path, 'size'=>strlen($bytes),
+                    'encoding'=>'base64', 'content'=>base64_encode($bytes)];
+        }
+        if ($query !== 'ref=' . $GLOBALS['target']) throw new RuntimeException('Contents request was not pinned.');
         $zip = new ZipArchive();
         $zip->open($GLOBALS['argv'][3]);
         $archive_prefix = 'snapsmack-' . $GLOBALS['target'] . '/' . $path;
@@ -92,6 +116,8 @@ def verify(root):
     }
     $_SERVER['REQUEST_METHOD'] = 'POST';
     $_POST = json_decode($argv[1], true);
+    $_SESSION = ['sc_skins_csrf' => 'fixture-session-token'];
+    $_POST['csrf'] = 'fixture-session-token';
     $target = $argv[2];
     include __DIR__ . '/smack-central/sc-skins.php';
     """)
@@ -99,7 +125,7 @@ def verify(root):
 
     def request(**values):
         cp = subprocess.run(
-            ["php", str(runner), json.dumps(values), target, str(archive)],
+            ["php", str(runner), json.dumps(values), target, str(archive), authority_commit],
             cwd=root, encoding="utf-8", capture_output=True,
         )
         if cp.returncode:
@@ -132,6 +158,38 @@ def verify(root):
     assert "do not belong to the selected reviewed commit" in package(run, "1" * 40)
     assert not list((root / "releases").rglob("*.zip"))
     print("A cached extraction refuses a different SHA.")
+
+    # Installed authority drift must block the real Package & Publish action.
+    # The GitHub dev authority is deliberately independent of the candidate ref.
+    releases_before = sorted((root / "releases").rglob("*"))
+    for relative in authority_paths:
+        deployed = root / relative
+        expected = (authority / relative).read_bytes()
+        drifted = expected + b"\n"
+        deployed.write_bytes(drifted)
+        out = package(run)
+        assert "BLOCKED" in out and authority_commit in out and relative in out, out
+        assert sha256(drifted).hexdigest() in out and sha256(expected).hexdigest() in out, out
+        assert "approved release with the matching authority" in out, out
+        assert deployed.read_bytes() == drifted
+        assert sorted((root / "releases").rglob("*")) == releases_before
+        deployed.write_bytes(expected)
+
+    offline = root / "github-offline"
+    offline.touch()
+    assert "NOT CHECKED" in package(run)
+    assert sorted((root / "releases").rglob("*")) == releases_before
+    offline.unlink()
+
+    reference = authority / authority_paths[-1]
+    saved = reference.read_bytes()
+    reference.unlink()
+    out = package(run)
+    assert "NOT CHECKED" in out and authority_paths[-1] in out, out
+    assert sorted((root / "releases").rglob("*")) == releases_before
+    reference.write_bytes(saved)
+    print("Stale installed authority and missing GitHub reference blocked the package with no output changes.")
+
     result = package(run)
     registry = root / "releases/skins/registry.json"
     published = root / "releases/skins/alfred-0.7.37.zip"
