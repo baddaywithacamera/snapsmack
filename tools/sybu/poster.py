@@ -22,6 +22,7 @@ import os
 import re
 import shutil
 import tempfile
+from contextlib import ExitStack
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional
 
@@ -735,9 +736,21 @@ def _resp_msg(r, default: str) -> str:
 
 def _gram_upload(conn: 'GramConnection', local_path: str, name: str = '') -> dict:
     """Upload one image to threeacross/gram/upload. Returns the server dict
-    (path, thumb_square, thumb_aspect, width, height). Raises on failure."""
-    with open(local_path, 'rb') as fh:
+    (path, thumbnail paths, width, height). Raises on upload failure."""
+    with ExitStack() as stack:
+        fh = stack.enter_context(open(local_path, 'rb'))
         files = {'image': (name or os.path.basename(local_path), fh, _mime(local_path))}
+        try:
+            import snap_thumbs
+            directory = stack.enter_context(tempfile.TemporaryDirectory(prefix='sybu-gram-thumbs-'))
+            thumbnails = snap_thumbs.generate_thumbs(local_path, thumb_dir=directory, include_medium=True)
+            if thumbnails:
+                for key, field in (('sq_path', 'thumb_square'), ('asp_path', 'thumb_aspect'), ('med_path', 'thumb_medium')):
+                    path = thumbnails[key]
+                    handle = stack.enter_context(open(path, 'rb'))
+                    files[field] = (os.path.basename(path), handle, 'image/jpeg')
+        except Exception:
+            log.warning('Could not prepare all gram thumbnails on the desktop. The site fills any missing sizes.', exc_info=True)
         r = conn.session.post(conn._api('threeacross/gram/upload'), files=files, timeout=120)
     if r.status_code in (401, 403, 429):
         raise RuntimeError(_resp_msg(r, 'Image upload rejected (key scope / consent / rate limit).'))

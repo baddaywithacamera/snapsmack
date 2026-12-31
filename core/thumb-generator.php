@@ -122,7 +122,7 @@ function snapsmack_generate_thumbs(
     $paths = $imported_thumbs === null
         ? ['sq_path' => $thumb_dir_rel . '/t_' . $base, 'asp_path' => $thumb_dir_rel . '/a_' . $base]
         : snapsmack_import_thumb_paths($rel);
-    $stored = array_intersect_assoc($paths, $imported_thumbs ?? []);
+    $stored = array_intersect_key($imported_thumbs ?? [], $paths);
     $dimensions = ['width' => (int)$info[0], 'height' => (int)$info[1]];
     if (count($stored) === count($paths)) return $stored + $dimensions;
     // SS-1151: never hand GD an image over the 16 MP ceiling (core/image-admit.php).
