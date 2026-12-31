@@ -600,9 +600,22 @@ function snapsmack_public_controller(SnapPublicRepository $repository, array $re
             : (snapsmack_photo_response($repository, $item, $navigation)
                 + ['filmstrip' => snapsmack_filmstrip_for($repository, $settings)])));
         $pageItem = $slug !== '' ? $repository->activePageBySlug($slug) : null;
-        return $pageItem === null
-            ? ['status' => 404, 'kind' => 'not_found', 'navigation' => $navigation]
-            : ['status' => 200, 'kind' => 'page', 'item' => $pageItem, 'navigation' => $navigation];
+        if ($pageItem !== null) return ['status' => 200, 'kind' => 'page', 'item' => $pageItem, 'navigation' => $navigation];
+    }
+
+    // Long-form links use a root slug. Keep the existing photograph and page
+    // precedence, then resolve a published story on long-form sites.
+    if ($route === 'resolve' || $route === 'post') {
+        if ($route === 'resolve') {
+            $item = $slug !== '' && ($settings['site_mode'] ?? '') === 'smacktalk'
+                ? $repository->postBySlug($slug, 'longform') : null;
+        } else {
+            $item = $slug !== '' ? $repository->postBySlug($slug) : $repository->postById($id);
+        }
+        if ($item === null) return ['status' => 404, 'kind' => 'not_found', 'navigation' => $navigation];
+        return ['status' => 200, 'kind' => 'post', 'item' => $item,
+            'photographs' => $repository->photographsForPost((int)$item['id']),
+            'comments' => $repository->approvedComments(null, (int)$item['id']), 'navigation' => $navigation];
     }
 
     if ($route === 'landing' || $route === 'blog') {
@@ -755,13 +768,6 @@ function snapsmack_public_controller(SnapPublicRepository $repository, array $re
             ? snapsmack_grid_modal_photo_response($repository, $item, $settings, $navigation, $perPage, $fragment, $skin)
             : (snapsmack_photo_response($repository, snapsmack_game_on_focus_item($item), $navigation)
                 + ['filmstrip' => $filmstrip])));
-    }
-    if ($route === 'post') {
-        $item = $slug !== '' ? $repository->postBySlug($slug) : $repository->postById($id);
-        if ($item === null) return ['status' => 404, 'kind' => 'not_found', 'navigation' => $navigation];
-        return ['status' => 200, 'kind' => 'post', 'item' => $item,
-            'photographs' => $repository->photographsForPost((int)$item['id']),
-            'comments' => $repository->approvedComments(null, (int)$item['id']), 'navigation' => $navigation];
     }
     if ($route === 'archive') {
         // DEFAULT LAYOUT -> DISABLED turns the archive off. archive.php sends
