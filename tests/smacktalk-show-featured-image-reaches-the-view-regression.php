@@ -84,7 +84,9 @@ $siteIdentity = ['site_author' => 'Site Owner'];
 $named = snapsmack_smacktalk_single($pdo, $siteIdentity, '/', 'shown', 0);
 $unnamed = snapsmack_smacktalk_single($pdo, $siteIdentity, '/', 'hidden', 0);
 sfi_test(($named['author'] ?? null) === 'Photo Writer', 'the assigned writer display name reaches the public story');
-sfi_test(($unnamed['author'] ?? null) === '', 'a missing display name does not expose the account login or site owner');
+sfi_test(($unnamed['author'] ?? null) === 'Site Owner', 'an empty display name falls back to the public site author');
+$anonymous = snapsmack_smacktalk_single($pdo, [], '/', 'hidden', 0);
+sfi_test(($anonymous['author'] ?? null) === '', 'an empty display name without a site author never exposes the login');
 
 $r = snapsmack_smacktalk_single($pdo, [], '/', 'hidden', 0);
 sfi_test(is_array($r) && ($r['post']['show_featured_image'] ?? null) === 0,
