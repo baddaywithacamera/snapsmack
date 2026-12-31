@@ -1,0 +1,94 @@
+<!doctype html>
+<!-- SNAPSMACK_EOF_HEADER: last non-empty line must be the canonical marker. -->
+<meta charset="utf-8">
+<title>Local skin engine runner</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-l1h7WTIX9cCuTcKXl9WxkAz8MF/XxJnsMPOJOosgbQ8=' data:; worker-src blob:; base-uri 'none'; form-action 'none'">
+<script>
+(() => {
+    'use strict';
+
+    function connect(event) {
+        if (event.source !== parent || event.data?.kind !== 'start' || event.ports.length !== 1) return;
+        removeEventListener('message', connect);
+        const port = event.ports[0];
+        let worker;
+        let watchdog;
+        let pending = false;
+        let effects = 0;
+
+        function fail() {
+            clearTimeout(watchdog);
+            worker?.terminate();
+            URL.revokeObjectURL(workerUrl);
+            engineChannel.port1.close();
+            port.postMessage({ kind: 'error' });
+            port.close();
+        }
+
+        const engineChannel = new MessageChannel();
+        const workerSource = [
+            "for (const name of ['Worker', 'SharedWorker']) Object.defineProperty(globalThis, name, { value: undefined, configurable: false, writable: false });",
+            "addEventListener('message', async (event) => {",
+            "    event.stopImmediatePropagation();",
+            "    const port = event.ports[0];",
+            "    const post = port.postMessage.bind(port);",
+            "    let display;",
+            "    port.onmessage = async ({data}) => {",
+            "        try {",
+            "            await display(data, (effect) => post({kind:'effect', effect}));",
+            "            post({kind:'done'});",
+            "        } catch { post({kind:'error'}); }",
+            "    };",
+            "    try {",
+            "        ({onDisplay: display} = await import(event.data));",
+            "        if (typeof display !== 'function') throw new Error('Define onDisplay(event, paint).');",
+            "        post({kind:'ready'});",
+            "    } catch { post({kind:'error'}); }",
+            "}, { once: true });",
+        ].join('\n');
+        const workerUrl = URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' }));
+        const engineUrl = 'data:text/javascript,' + encodeURIComponent(event.data.source + '\nexport { onDisplay };');
+        try {
+            worker = new Worker(workerUrl);
+        } catch {
+            fail();
+            return;
+        }
+
+        worker.onerror = fail;
+        engineChannel.port1.onmessageerror = fail;
+        engineChannel.port1.onmessage = ({ data }) => {
+            if (data?.kind === 'error') {
+                fail();
+                return;
+            }
+            if (data?.kind === 'effect' && pending) {
+                if (++effects > 64) {
+                    fail();
+                    return;
+                }
+                port.postMessage(data);
+            } else if (data?.kind === 'ready' || data?.kind === 'done') {
+                clearTimeout(watchdog);
+                pending = false;
+                if (data.kind === 'ready') {
+                    URL.revokeObjectURL(workerUrl);
+                    port.postMessage({ kind: 'ready' });
+                }
+            }
+        };
+        port.onmessage = ({ data }) => {
+            if (data?.kind !== 'display' || pending) return;
+            pending = true;
+            effects = 0;
+            watchdog = setTimeout(fail, 1000);
+            engineChannel.port1.postMessage(data.event);
+        };
+        watchdog = setTimeout(fail, 1000);
+        worker.postMessage(engineUrl, [engineChannel.port2]);
+    }
+
+    addEventListener('message', connect);
+})();
+</script>
+<!-- ===== SNAPSMACK EOF ===== -->
