@@ -67,8 +67,8 @@ $_nav = function(string $active): string {
            ss_nav_link('hairy-muff.php',     'Ethics &amp; licence &middot; HAIRY MUFF!', 'hairy-muff', $active) .
            ss_nav_link('buzzers.php',        'Security audits &middot; BUZZERS!',        'buzzers',    $active) .
            ss_nav_link('ding-dong-bell.php', 'Operability audits &middot; DING DONG BELL!', 'ding-dong', $active) .
-           ss_nav_link('how-we-work.php',   'How we work',                        'how-we-work', $active) .
-           ss_nav_link('source-code.php',    'Source code',                         'source-code', $active) .
+           ss_nav_link('how-we-work.php',   'How we work &middot; SLAP &amp; TICKLE!',                        'how-we-work', $active) .
+           ss_nav_link('source-code.php',    'Source code &middot; GET YER KIT OFF!',                         'source-code', $active) .
            ss_nav_link('the-reckoning.php',  'By the numbers &middot; THE RECKONING!',   'reckoning',  $active) .
            ss_nav_link('hows-yer-father.php','Architecture &middot; HOW&rsquo;S YER FATHER?', 'hows-yer-father', $active) .
            ss_nav_link('bugger.php',         'Emergency help &middot; BUGGER!',          'bugger',     $active) .
