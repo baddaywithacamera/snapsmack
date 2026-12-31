@@ -110,6 +110,7 @@ try {
     $copy("$root/skins/new-horizon", "$site/skins/new-horizon");
     mkdir("$site/assets", 0777, true);
     copy("$root/assets/ASSET-INVENTORY.json", "$site/assets/ASSET-INVENTORY.json");
+    copy("$root/assets/shortcode-vocabulary.json", "$site/assets/shortcode-vocabulary.json");
     foreach (glob("$root/*.php") as $f) copy($f, "$site/" . basename($f));
     file_put_contents("$site/core/db.php", "<?php\nrequire_once __DIR__ . '/constants.php';\n\$pdo = new PDO('mysql:host=127.0.0.1;port={$dbPort};dbname=reimport;charset=utf8mb4','root','{$secret}',"
         . "[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);\n");
@@ -118,11 +119,13 @@ try {
         '-S', "127.0.0.1:{$webPort}", '-t', $site]), [['file', $null, 'r'], ['file', "$work/web.log", 'w'], ['file', "$work/web.log", 'a']], $p);
     for ($i = 0; $i < 80; $i++) { if ($s = @fsockopen('127.0.0.1', $webPort, $n, $e, 0.3)) { fclose($s); break; } usleep(150000); }
 
-    $call = static function (string $route, array $fields = [], array $query = []) use ($webPort, $key): array {
+    $call = static function (string $route, array $fields = [], array $query = [], bool $sendJson = false) use ($webPort, $key): array {
         $c = curl_init("http://127.0.0.1:{$webPort}/core/smackpress-api.php?" . http_build_query(['route' => $route] + $query));
+        $headers = ["Authorization: Bearer {$key}", 'X-Requested-With: XMLHttpRequest'];
+        if ($sendJson) $headers[] = 'Content-Type: application/json';
         curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 120, CURLOPT_PROXY => '',
-            CURLOPT_HTTPHEADER => ["Authorization: Bearer {$key}", 'X-Requested-With: XMLHttpRequest']]
-            + ($fields ? [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $fields] : []));
+            CURLOPT_HTTPHEADER => $headers]
+            + ($fields ? [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $sendJson ? json_encode($fields, JSON_THROW_ON_ERROR) : $fields] : []));
         $body = (string)curl_exec($c);
         $status = (int)curl_getinfo($c, CURLINFO_RESPONSE_CODE);
         unset($c);
@@ -210,6 +213,23 @@ try {
     $check('a photograph owned by a post is not handed out again', $sigOwned > 0 && $sigOwned !== $sig, $said);
     $check('nothing was deleted', is_file("$site/$stored")
         && (int)$pdo->query("SELECT COUNT(*) FROM snap_images WHERE id IN ({$first},{$sig},{$second})")->fetchColumn() === 3);
+
+    $grey = "{{image:g{$second}}}";
+    [$status, $json, $raw] = $call('smackpress/posts', ['title' => 'Greycode post', 'content' => $grey], sendJson: true);
+    $postId = (int)($json['post_id'] ?? 0);
+    $bucket = $pdo->prepare('SELECT image_id FROM snap_bucket_items WHERE post_id=?');
+    $bucket->execute([$postId]);
+    $check('a Greycode alone places a photo in the post bucket', $status === 200 && $postId > 0
+        && array_map('intval', $bucket->fetchAll(PDO::FETCH_COLUMN)) === [$second], $raw);
+
+    [$status, $json, $raw] = $call('smackpress/pages', ['title' => 'Greycode page', 'content' => $grey], sendJson: true);
+    $pageId = (int)($json['page_id'] ?? 0);
+    $check('the static page creates successfully', $status === 200 && $pageId > 0, $raw);
+    [$status, $json, $raw] = $call("smackpress/pages/{$pageId}");
+    $page = $json['page'] ?? [];
+    $check('reading static page media finds the photo and preserves the Greycode', $status === 200
+        && array_column($page['bucket'] ?? [], 'id') === [$second]
+        && str_contains((string)($page['content'] ?? ''), $grey), $raw);
 } catch (Throwable $e) {
     $fails[] = 'the test site could not be built: ' . $e->getMessage();
     echo 'FAIL ' . end($fails) . ' line ' . $e->getLine() . "\n";

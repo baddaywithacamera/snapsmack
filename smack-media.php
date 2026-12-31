@@ -332,7 +332,8 @@ include 'core/sidebar.php';
                         <div class="asset-filename dim"><?php echo htmlspecialchars($a['asset_name']); ?></div>
 
                         <div class="asset-shortcode-row">
-                            <div class="shortcode-display" onclick="copyToClipboard(this)">[img:<?php echo $a['id']; ?>|full|center]</div>
+                            <?php $embed_code = '[img:' . (int)$a['id'] . '|full|center]'; ?>
+                            <div class="shortcode-display" onclick="copyToClipboard(this)"><?php echo htmlspecialchars($greycodes_enabled ? snap_greycode_example($embed_code) : $embed_code); ?></div>
                         </div>
 
                         <div class="asset-controls">

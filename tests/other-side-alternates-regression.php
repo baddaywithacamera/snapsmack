@@ -79,6 +79,9 @@ $captions = snapsmack_alternates_resolve($pdo, ['x5.c', 'x6.c', 'x7.c', 'x8.c', 
 $check('Library captions are separate from Gallery and require a public post or page reference',
     array_keys($captions) === ['x5.c', 'x7.c', 'x10.c', 'i5.c']
     && $captions['x5.c']['text'] === 'Library 5' && $captions['i5.c']['text'] === 'Alt pub x');
+$pdo->exec("INSERT INTO snap_pages VALUES (11,1,'{{image:09|full}} {{image:g8}}')");
+$check('a public Greycode exposes the matching Library alternate without confusing the Gallery',
+    array_keys(snapsmack_alternates_resolve($pdo, ['x8.c', 'x9.c'], $settings, static fn($text) => $text)) === ['x9.c']);
 
 // --- what the endpoint hands out --------------------------------------------------------
 $rendered = [];

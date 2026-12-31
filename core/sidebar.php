@@ -191,7 +191,7 @@ foreach ($_section_map as $sec => $_sec_pages) {
                     </li>
                     <?php if (($settings['site_mode'] ?? 'photoblog') !== 'carousel'): ?>
                     <li class="<?php echo ($current_page == 'smack-shortcodes.php') ? 'active' : ''; ?>">
-                        <a href="smack-shortcodes.php">Smackcodes</a>
+                        <a href="smack-shortcodes.php"><?php echo !empty($greycodes_enabled) ? 'Greycodes' : 'Smackcodes'; ?></a>
                     </li>
                     <?php endif; ?>
                     <li class="<?php echo ($current_page == 'smack-privacy.php') ? 'active' : ''; ?>">

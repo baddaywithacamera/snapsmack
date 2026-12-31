@@ -249,6 +249,7 @@
         if (!ta) return;
         var width  = widthEl ? Math.max(20, Math.min(100, parseInt(widthEl.value, 10) || 100)) : 100;
         var tag    = '[img:g' + id + '|full|center|' + width + ']';
+        tag = window.SnapShortcodeVocabulary?.format(tag) ?? tag;
         var start  = ta.selectionStart;
         var end    = ta.selectionEnd;
         var before = ta.value.substring(0, start);

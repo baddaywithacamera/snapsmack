@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
     QPlainTextEdit, QComboBox, QPushButton, QMenu, QSpinBox, QCheckBox,
 )
 
-from .shortcode_bar import AUTHORING_LINK_RE
+from .shortcode_bar import AUTHORING_LINK_RE, format_shortcode_template
 from .widgets import hint, field_label
 
 # ── Block model ──────────────────────────────────────────────────────────────
@@ -58,7 +58,10 @@ RATIO_PRESETS = {
 }
 
 
-def serialize_block(b: dict) -> str:
+def serialize_block(b: dict, shortcode_names: dict | None = None) -> str:
+    def code(template: str) -> str:
+        return format_shortcode_template(template, shortcode_names or {})
+
     t = b.get("type", "para")
     if t == "para":
         text = str(b.get("text", ""))
@@ -66,7 +69,7 @@ def serialize_block(b: dict) -> str:
             match = re.search(r"\S", text)
             if match:
                 i = match.start()
-                text = text[:i] + f"[dropcap]{text[i]}[/dropcap]" + text[i + 1:]
+                text = text[:i] + code("[dropcap]") + text[i] + code("[/dropcap]") + text[i + 1:]
         return text
     if t == "heading":
         lvl = 3 if int(b.get("level", 2)) == 3 else 2
@@ -74,7 +77,7 @@ def serialize_block(b: dict) -> str:
     if t == "quote":
         return f"<blockquote>{b.get('text', '')}</blockquote>"
     if t == "pullquote":
-        return f"[pullquote]{b.get('text', '')}[/pullquote]"
+        return code("[pullquote]") + str(b.get("text", "")) + code("[/pullquote]")
     if t == "hr":
         return "<hr>"
     if t == "list":
@@ -99,18 +102,21 @@ def serialize_block(b: dict) -> str:
             safe_cap = cap.replace("]", "").replace("|", " - ").replace("\n", " ").strip()
             if safe_cap:
                 parts.append(f"caption={safe_cap}")
-        return "[img:" + "|".join(parts) + "]"
+        token = "[img:" + "|".join(parts) + "]"
+        # Unsent images still use local bucket markers. Only final site IDs
+        # may use the alternate vocabulary in the visible authoring text.
+        return code(token) if re.fullmatch(r"g?\d+", parts[0], re.I) else token
     if t == "columns":
         cols = b.get("cols") or [[]]
-        rendered = [serialize_blocks(_normalise_cell(c)) for c in cols]
+        rendered = [serialize_blocks(_normalise_cell(c), shortcode_names) for c in cols]
         ratio = _normalise_ratio(str(b.get("ratio") or "equal"), len(cols))
         ratio_attr = "" if ratio == "equal" else f" ratio={ratio}"
-        out = f"[columns={len(cols)}{ratio_attr}]\n{rendered[0]}\n"
+        out = code(f"[columns={len(cols)}{ratio_attr}]") + f"\n{rendered[0]}\n"
         for cell in rendered[1:]:
-            out += f"\n[col]\n\n{cell}\n"
-        return out + "[/columns]"
+            out += "\n" + code("[col]") + f"\n\n{cell}\n"
+        return out + code("[/columns]")
     if t == "spacer":
-        return f"[spacer:{max(1, min(100, int(b.get('px', 20) or 20)))}]"
+        return code(f"[spacer:{max(1, min(100, int(b.get('px', 20) or 20)))}]")
     if t == "mosaic":
         if b.get("mosaic_id") and b.get("remote_mosaic"):
             return b.get("site_shortcode") or f"[mosaic:{int(b['mosaic_id'])}]"
@@ -170,20 +176,24 @@ def remap_mosaic_mirrors(mirrors, retained_indices):
     return result
 
 
-def serialize_blocks(blocks: list) -> str:
-    parts = [serialize_block(b) for b in (blocks or [])]
+def serialize_blocks(blocks: list, shortcode_names: dict | None = None) -> str:
+    if shortcode_names and any("src" in b for b in (blocks or [])):
+        return serialize_site_blocks(blocks, shortcode_names)
+    parts = [serialize_block(b, shortcode_names) for b in (blocks or [])]
     return "\n\n".join(p for p in parts if p != "")
 
 
 # Shortcodes BIGGIE understands as blocks; any OTHER [name…] construct in a
 # segment turns the whole segment into a RAW block (verbatim passthrough).
 _KNOWN_SC = {"img", "columns", "col", "dropcap", "pullquote", "spacer", "mosaic"}
+_GREY_TOKEN = re.compile(r"\{\{/?[a-z][a-z0-9_-]*[^{}\r\n]*\}\}", re.I)
 
 _MULTI = re.compile(
     r"(\[columns=\d+(?:\s+ratio=[0-9-]+)?\].*?\[/columns\]"
     r"|<(?:ul|ol)>.*?</(?:ul|ol)>"
     r"|<blockquote>.*?</blockquote>"
-    r"|\[pullquote\].*?\[/pullquote\])",
+    r"|\[pullquote\].*?\[/pullquote\]"
+    r"|\{\{(?P<grey>[a-z][a-z0-9_-]*)[^{}\r\n]*\}\}.*?\{\{/(?P=grey)\}\})",
     re.DOTALL | re.IGNORECASE)
 
 MOSAIC_TOKEN = re.compile(
@@ -352,6 +362,8 @@ def _classify(seg: str) -> dict:
     if re.match(r"^\[mosaic:\d+\]$", seg, re.IGNORECASE):
         return {"type": "raw", "text": seg}
     # Unrecognised shortcode anywhere in the segment → RAW (verbatim keep).
+    if _GREY_TOKEN.search(seg):
+        return {"type": "raw", "text": seg}
     for name in _RX["any_sc"].findall(seg):
         if name.lower() not in _KNOWN_SC:
             return {"type": "raw", "text": seg}
@@ -593,7 +605,7 @@ def parse_site_html(html: str) -> list:
     return blocks
 
 
-def serialize_site_blocks(blocks: list) -> str:
+def serialize_site_blocks(blocks: list, shortcode_names: dict | None = None) -> str:
     """Imported blocks → the bytes they came from.
 
     Only meaningful while every block still carries its "src". A block the
@@ -606,7 +618,7 @@ def serialize_site_blocks(blocks: list) -> str:
         if "src" in b:
             out.append(str(b.get("src", "")) + str(b.get("sep", "")))
         else:
-            out.append(serialize_block(b) + str(b.get("sep", "")))
+            out.append(serialize_block(b, shortcode_names) + str(b.get("sep", "")))
     return "".join(out)
 
 

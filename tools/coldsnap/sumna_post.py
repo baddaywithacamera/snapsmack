@@ -482,6 +482,24 @@ class SumnaConnection:
         return ""
 
     # -- site mode probe ----------------------------------------------------
+    def fetch_shortcode_names(self, timeout: int = 6) -> dict[str, str]:
+        """Return the selected site's insertion aliases, or use SMACKCODES."""
+        response = self.session.get(f"{self.base_url}/sybu-data.php", timeout=timeout)
+        response.raise_for_status()
+        data = response.json()
+        vocabulary = data.get("shortcode_vocabulary") if isinstance(data, dict) else None
+        if not isinstance(vocabulary, dict) or vocabulary.get("greycodes") is not True:
+            return {}
+        names = vocabulary.get("names")
+        if not isinstance(names, dict):
+            return {}
+        links = vocabulary.get("links")
+        if isinstance(links, dict):
+            names = {**names, **links}
+        valid_name = re.compile(r"[a-z][a-z0-9_-]*").fullmatch
+        return {key: value for key, value in names.items()
+                if valid_name(key) and isinstance(value, str) and valid_name(value)}
+
     def probe_site_mode(self, timeout: int = 12) -> Tuple[str, bool, str]:
         """
         Return (site_mode, reachable, note). Tries sybu-data.php first (it can

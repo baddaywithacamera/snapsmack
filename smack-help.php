@@ -553,7 +553,7 @@ public site is unaffected. Admin themes change colours and accents but share the
 geometric layout (admin-theme-geometry-master.css).</p>
 
 <h4>Available Admin Themes</h4>
-<p>50 Shades of Greymatter, Amber Phosphorus, Blue Skies, Bumblebee, Caribbean Blue,
+<p>Grey Day, Amber Phosphorus, Blue Skies, Bumblebee, Caribbean Blue,
 Dapper Dan, Green Arrow, Green Phosphorus, Inspector Clouseau, Mi Casa Es Su Picasa,
 Midnight Lime (default), Minty Fresh, Peach Melba, Pixelpast, Purple Rain,
 The Black Pearl.</p>
@@ -4445,6 +4445,15 @@ if (!empty($settings['active_skin'])) {
 // =========================================================================
 //  ROLE-BASED FILTERING
 // =========================================================================
+
+if ($greycodes_enabled) {
+    $help_topics['shortcodes']['title'] = 'Greycodes';
+    $help_topics['shortcodes']['content'] = str_replace(
+        ['Smackcode Reference', 'Smackcodes are special tags'],
+        ['Greycode Reference', 'Greycodes are special tags'],
+        snap_greycode_example($help_topics['shortcodes']['content'])
+    ) . '<p>You can mix Greycodes with Smackcodes. Greymatter template variables, karma, mood and music, custom fields, and GIF emoticons have no post-code equivalent here.</p>';
+}
 
 // Editors only see topics without a role restriction (or role=editor).
 // Admins see everything.

@@ -1,0 +1,122 @@
+/*
+ * SNAPSMACK_EOF_HEADER
+ * Greymatter 1.8.2 admin colours on the existing SNAPSMACK admin layout.
+ * Source references are relative to the Greymatter 1.8.2 distribution.
+ */
+
+:root {
+    --gm-background: #bdbcaf; /* cgi-bin/libs/Gm_Web.pm:98-101 */
+    --gm-paper: #fff; /* cgi-bin/libs/Gm_Web.pm:114 */
+    --gm-ink: #000; /* cgi-bin/libs/Gm_Web.pm:65,116 */
+    --gm-field: #eeeeff; /* cgi-bin/libs/Gm_Web.pm:74,82,239,244 */
+    --gm-neutral: #ffffd0; /* cgi-bin/libs/Gm_Web.pm:64,282 */
+    --gm-positive: #d0ffd0; /* cgi-bin/libs/Gm_Web.pm:268,288 */
+    --gm-negative: #ffd0d0; /* cgi-bin/libs/Gm_Web.pm:276 */
+    --gm-section: #c0c0c0; /* cgi-bin/gm.cgi:580,704 */
+    --gm-info: #d0e0ff; /* cgi-bin/libs/Gm_Web.pm:145 */
+    --gm-heading: #b0b0d0; /* cgi-bin/libs/Gm_Web.pm:172 */
+    --gm-row: #fafaff; /* cgi-bin/libs/Gm_Constants.pm:27 */
+    --gm-alt-row: #eef8ff; /* cgi-bin/libs/Gm_Constants.pm:28 */
+    --gm-template-heading: #e0f0ff; /* cgi-bin/gm.cgi:5503-5504 */
+    --gm-error: #f00; /* cgi-bin/libs/Gm_Web.pm:130 */
+    --gm-status: #00f; /* cgi-bin/libs/Gm_Web.pm:134 */
+    --accent: var(--gm-ink);
+    --admin-input-bg: var(--gm-field);
+    --admin-text: var(--gm-ink);
+    --admin-border: var(--gm-ink);
+    --admin-secondary-bg: var(--gm-neutral);
+    --admin-secondary-fg: var(--gm-ink);
+    --admin-secondary-hover-bg: var(--gm-heading);
+    --danger: var(--gm-error);
+}
+
+html, body {
+    background-color: var(--gm-background);
+    color: var(--gm-ink);
+    color-scheme: light;
+}
+
+a, .nav-section-toggle, .nav-section-links a, .sidebar-brand, .dim {
+    color: var(--gm-ink);
+}
+
+.main, .main-content, .box, .post-box, .modal-content, .shortcode-card {
+    background-color: var(--gm-paper);
+    border-color: var(--gm-ink);
+    color: var(--gm-ink);
+}
+
+.sidebar, .header-row, .nav-section-links li.active a {
+    background-color: var(--gm-section);
+    border-color: var(--gm-ink);
+}
+
+input:not([type="button"], [type="submit"], [type="reset"]), select, textarea {
+    background-color: var(--gm-field);
+    border-color: var(--gm-ink);
+    color: var(--gm-ink);
+}
+
+button, .btn-secondary, .sc-btn {
+    background-color: var(--gm-neutral);
+    border-color: var(--gm-ink);
+    color: var(--gm-ink);
+}
+
+button[type="submit"], input[type="submit"], .master-update-btn, .btn-primary {
+    background-color: var(--gm-positive);
+    border-color: var(--gm-ink);
+    color: var(--gm-ink);
+}
+
+button[type="reset"], .btn-danger, .alert-error {
+    background-color: var(--gm-negative);
+    border-color: var(--gm-ink);
+    color: var(--gm-ink);
+}
+
+.alert-success, .alert, .info-box {
+    background-color: var(--gm-info);
+    border-color: var(--gm-ink);
+    color: var(--gm-ink);
+}
+
+.alert-error {
+    background-color: var(--gm-negative);
+}
+
+th {
+    background-color: var(--gm-heading);
+    border-color: var(--gm-ink);
+}
+
+.sc-toolbar .sc-shortcode-select {
+    border: 1px solid var(--gm-ink);
+}
+
+.admin-body .smack-app-badge,
+.admin-body .smack-app-status,
+.admin-body .smack-app-draft {
+    background: var(--gm-section);
+    color: var(--gm-ink);
+    border-color: var(--gm-ink);
+}
+
+.admin-body .smack-app-badge strong,
+.admin-body .smack-app-badge a {
+    color: var(--gm-ink);
+}
+
+.admin-body .shortcode-header {
+    background-color: var(--gm-template-heading);
+}
+
+tbody tr:nth-child(odd) { background-color: var(--gm-row); }
+tbody tr:nth-child(even) { background-color: var(--gm-alt-row); }
+
+button:hover, .btn-secondary:hover, .btn-primary:hover, .btn-danger:hover {
+    background-color: var(--gm-ink);
+    color: var(--gm-paper);
+}
+
+/* ===== SNAPSMACK EOF ===== */

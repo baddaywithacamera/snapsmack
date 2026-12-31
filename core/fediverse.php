@@ -40,6 +40,7 @@ require_once __DIR__ . '/public-address.php';  // SS-2205: the one public-addres
 require_once __DIR__ . '/client-ip.php';  // mandatory security boundary — SECAUDIT 035
 require_once __DIR__ . '/alt-text.php';   // raw ALT resolver for JSON-LD attachments
 require_once __DIR__ . '/fediverse-derivative-metadata.php';
+require_once __DIR__ . '/shortcode-vocabulary.php';
 
 function sv_enabled(array $settings): bool {
     // SMACKTHEMUP is a non-federated mode by design (spec §5.3). Federation-off
@@ -6773,7 +6774,8 @@ function sv_note_for_longform(PDO $pdo, array $post, array $settings): ?array {
     $ids = [];
     $cover_id = (int)($post['featured_image_id'] ?? 0);
     if ($cover_id > 0) $ids[] = $cover_id;
-    if (preg_match_all('/\[img:\s*g?\s*(\d+)[^\]]*\]/i', (string)($post['content'] ?? ''), $mm)) {
+    $media_body = snap_normalize_greycodes((string)($post['content'] ?? ''));
+    if (preg_match_all('/\[img:\s*g?\s*(\d+)[^\]]*\]/i', $media_body, $mm)) {
         foreach ($mm[1] as $sid) { $ids[] = (int)$sid; }
     }
     $ids = array_values(array_unique(array_filter($ids, function ($v) { return $v > 0; })));

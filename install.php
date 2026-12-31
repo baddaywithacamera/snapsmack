@@ -349,7 +349,7 @@ if (!isset($_SESSION['db_lockout_until'])) $_SESSION['db_lockout_until'] = 0;
 $raw_step = $_POST['step'] ?? 0;
 // '1b' = edition chooser (between env check and DB config)
 // 'r*' = recovery mode steps
-$step = (is_string($raw_step) && (str_starts_with($raw_step, 'r') || $raw_step === '1b' || $raw_step === '4b' || $raw_step === 'secopt'))
+$step = (is_string($raw_step) && (str_starts_with($raw_step, 'r') || in_array($raw_step, ['1b', 'greymatter', '4b', 'secopt'], true)))
     ? $raw_step
     : (int)$raw_step;
 $errors = [];
@@ -357,6 +357,15 @@ $success = [];
 
 
 // --- STEP PROCESSORS ---
+
+if ($step === 'greymatter' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    if ($recovery_mode || $installer_is_fedistructure || ($_SESSION['site_mode'] ?? '') !== 'smacktalk') {
+        $step = $recovery_mode ? 'r2' : '1b';
+    } else {
+        $_SESSION['greymatter_mode'] = ($_POST['greymatter_mode'] ?? '0') === '1' ? '1' : '0';
+        $step = 2;
+    }
+}
 
 // =====================================================================
 // STEP 2 HANDLER: Edition selection and database connection test
@@ -406,6 +415,10 @@ if ($step === 2 && $_SERVER['REQUEST_METHOD'] === 'POST' && empty($errors)) {
                 $step = 2; // stay on this step; do not adopt the conflicting mode
             } else {
                 $_SESSION['site_mode'] = $posted_mode;
+                if (!$db_submitted && !$recovery_mode) {
+                    unset($_SESSION['greymatter_mode']);
+                    if ($posted_mode === 'smacktalk') $step = 'greymatter';
+                }
             }
         } elseif (empty($_SESSION['site_mode'])) {
             $_SESSION['site_mode'] = 'photoblog'; // safe default
@@ -1422,6 +1435,7 @@ try {
                 'site_url'                  => $_SESSION['site_url'] ?? '',
                 'site_email'                => $_SESSION['admin_email'] ?? '',
                 'site_mode'                 => $install_mode,
+                'greymatter_mode'           => $install_mode === 'smacktalk' && ($_SESSION['greymatter_mode'] ?? '0') === '1' ? '1' : '0',
                 'distribution'              => $install_distribution,
                 'distribution_profile'      => $install_profile,
                 'node_role'                 => $install_role,
@@ -2503,7 +2517,7 @@ if ($recovery_mode && $step === 'r4' && $_SERVER['REQUEST_METHOD'] === 'POST' &&
     } elseif ($recovery_mode) {
         $recovery_map = ['r2' => 1, 'r3' => 2, 'r4' => 3, 'r4_exec' => 3];
         $current_num = $recovery_map[$step] ?? 1;
-    } elseif ($step === '1b') {
+    } elseif ($step === '1b' || $step === 'greymatter') {
         $current_num = 2;
     } elseif ($step === 2) {
         $current_num = 3;
@@ -2743,6 +2757,24 @@ if ($recovery_mode && $step === 'r4' && $_SERVER['REQUEST_METHOD'] === 'POST' &&
     <?php // ============================================================= ?>
     <?php // STEP 2: Database Configuration ?>
     <?php // ============================================================= ?>
+    <?php if ($step === 'greymatter'): ?>
+        <h2>SMACKTALK interface</h2>
+        <p>You can change this later in Configuration under Site Identity &amp; Branding.</p>
+        <form method="post">
+            <input type="hidden" name="step" value="greymatter">
+            <div class="install-mode-grid">
+                <label class="install-mode-card">
+                    <input type="radio" name="greymatter_mode" value="0" checked>
+                    <span class="install-mode-card-inner"><span class="install-mode-name">SNAPSMACK default interface</span></span>
+                </label>
+                <label class="install-mode-card">
+                    <input type="radio" name="greymatter_mode" value="1">
+                    <span class="install-mode-card-inner"><span class="install-mode-name">Throwback: Greymatter colour scheme + greycodes in the editor</span></span>
+                </label>
+            </div>
+            <button type="submit">Continue</button>
+        </form>
+    <?php endif; ?>
     <?php if ($step === 2): ?>
         <h2>Step 3 — Database Configuration</h2>
         <p class="install-desc-note">Enter the database credentials from your hosting control panel. The database must already exist.</p>

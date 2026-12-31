@@ -1360,7 +1360,7 @@
         ]
     },
     "federation-derivative-metadata-regression.php": {
-        "assertions": 40,
+        "assertions": 42,
         "predicates": 6,
         "thresholds": [
             100,
@@ -2990,7 +2990,7 @@
         ]
     },
     "mosaic-read-and-update-contract-regression.php": {
-        "assertions": 67,
+        "assertions": 68,
         "predicates": 19,
         "thresholds": [
             2,
@@ -3264,7 +3264,7 @@
         ]
     },
     "other-side-alternates-regression.php": {
-        "assertions": 42,
+        "assertions": 43,
         "predicates": 33,
         "thresholds": []
     },
@@ -4265,6 +4265,11 @@
         "predicates": 1,
         "thresholds": []
     },
+    "shortcode-vocabulary-regression.php": {
+        "assertions": 8,
+        "predicates": 5,
+        "thresholds": []
+    },
     "shots-fired-schedule-endpoint-regression.php": {
         "assertions": 38,
         "predicates": 1,
@@ -4905,8 +4910,8 @@
         ]
     },
     "smackpress-reimport-reuses-images-mariadb-regression.php": {
-        "assertions": 20,
-        "predicates": 1,
+        "assertions": 23,
+        "predicates": 2,
         "thresholds": [
             2,
             3,
@@ -4914,6 +4919,9 @@
             24,
             80,
             100,
+            200,
+            200,
+            200,
             200,
             404
         ]
@@ -5129,7 +5137,7 @@
         ]
     },
     "ss-1880-cover-rotation-square-regression.php": {
-        "assertions": 21,
+        "assertions": 27,
         "predicates": 5,
         "thresholds": []
     },
@@ -5618,8 +5626,8 @@
         "thresholds": []
     },
     "stats-photo-links-open-a-page-regression.php": {
-        "assertions": 18,
-        "predicates": 2,
+        "assertions": 21,
+        "predicates": 4,
         "thresholds": []
     },
     "stats-single-direct-bot-rule-regression.php": {

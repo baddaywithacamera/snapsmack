@@ -67,7 +67,7 @@ if (function_exists('imagecreatetruecolor')) {
     @mkdir($sandbox . '/core', 0755, true);
     @mkdir($sandbox . '/img_uploads/longform-rotations/r270/img_uploads/post1', 0755, true);
     copy($root . '/backfill-thumbs.php', $sandbox . '/backfill-thumbs.php');
-    foreach (['longform-image-rotation.php', 'image-exif-orientation.php', 'image-admit.php', 'image-limits.php', 'image-icc.php', 'thumb-generator.php'] as $coreFile) {
+    foreach (['longform-image-rotation.php', 'image-exif-orientation.php', 'image-admit.php', 'image-limits.php', 'image-icc.php', 'thumb-generator.php', 'shortcode-vocabulary.php'] as $coreFile) {
         copy($root . '/core/' . $coreFile, $sandbox . '/core/' . $coreFile);
     }
     file_put_contents($sandbox . '/core/auth-smack.php', "<?php\n"
@@ -127,6 +127,13 @@ if (function_exists('imagecreatetruecolor')) {
     $rendition = snapsmack_longform_cover_rendition('[img:g7|r270]', 7, $srcRel, $root);
     $ok(is_array($rendition) && ($rendition['img_thumb_square'] ?? '') === $sqRel,
         'snapsmack_longform_cover_rendition() returns t_ square');
+    $grey = '{{image:g7|full|center|r270}}';
+    $ok($rendition !== null && snapsmack_longform_cover_rendition($grey, 7, $srcRel, $root) === $rendition,
+        'a Greycode-only placement returns the same cover path, rotated dimensions and thumbnails');
+    $ok(snapsmack_longform_cover_rendition('<code>' . $grey . '</code>', 7, $srcRel, $root) === null,
+        'a literal Greycode does not rotate the cover');
+    $ok(snapsmack_longform_cover_rendition($grey . ' [img:g7]', 7, $srcRel, $root) === null,
+        'mixed vocabulary preserves the existing rule for conflicting cover placements');
 
     // Cleanup
     $rotBase = $root . "/img_uploads/longform-rotations/r270/img_uploads/{$tag}";
