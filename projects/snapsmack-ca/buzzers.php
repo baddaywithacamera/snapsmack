@@ -176,6 +176,8 @@ require_once __DIR__ . '/includes/header.php';
         <div class="wrap">
             <h3>Audit Register</h3>
             <ol>
+                <li><span class="idx-date">Dec 30</span><a href="#a081">Forum moderator audit log and removal of stored master key</a></li>
+                <li><span class="idx-date">Dec 30</span><a href="#a082">Request token check on SMACK CENTRAL updates</a></li>
                 <li><span class="idx-date">Dec 30</span><a href="#a080b">Seven earlier fixes for installs, Recovery Kits and desktop settings</a></li>
                 <li><span class="idx-date">Dec 30</span><a href="#a080c">Release signing key replacement and the SMACKBACK baseline</a></li>
                 <li><span class="idx-date">Dec 29</span><a href="#a080">Seven more fixes for fleet setup, federation and publishing</a></li>
@@ -261,6 +263,20 @@ require_once __DIR__ . '/includes/header.php';
 
     <section class="posts">
         <div class="wrap">
+
+            <article class="post" id="a081">
+                <div class="post-meta"><span class="post-date">December 30, 2026</span><span class="post-tag">SECAUDIT 081</span></div>
+                <h2>Forum moderator audit log and removal of stored master key</h2>
+                <p>This report records the forum moderator audit log and removal of the stored master key. It explains which releases include the fix and what owners should check on existing installs.</p>
+                <a class="report-link" href="secaudits/2026-12-30-081-forum-moderation-log-and-master-key.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a>
+            </article>
+
+            <article class="post" id="a082">
+                <div class="post-meta"><span class="post-date">December 30, 2026</span><span class="post-tag">SECAUDIT 082</span></div>
+                <h2>Request token check on SMACK CENTRAL updates</h2>
+                <p>This report records the request-token check added to SMACK CENTRAL updates. The check is present on snapsmack.ca. A normal update pull is still pending.</p>
+                <a class="report-link" href="secaudits/2026-12-30-082-central-update-request-token.pdf" target="_blank" rel="noopener">Read the full report &rarr;</a>
+            </article>
 
             <article class="post" id="a080b">
                 <div class="post-meta"><span class="post-date">December 30, 2026</span><span class="post-tag">SECAUDIT 080B</span></div>
